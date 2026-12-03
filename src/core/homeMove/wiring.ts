@@ -7,6 +7,7 @@ import { forgeSignInHost } from "@shared/integrations";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { CLEANUP_LOOK_OFFER } from "@shared/runbooks";
+import { STANDBY_SECRETS_HYBRID_CHANGE } from "@shared/standby";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import type { CoreServices } from "../coreServices";
 import { ownComputerName } from "../devices/computerName";
@@ -199,6 +200,9 @@ export function outgoingHomeMove(
         (services.workDevices.version(deviceId)?.changes?.includes(HOME_MOVE_SECRETS_CHANGE) ??
           false),
       host.secrets?.approver,
+      (deviceId) =>
+        services.workDevices.version(deviceId)?.changes?.includes(STANDBY_SECRETS_HYBRID_CHANGE) ??
+        false,
     ),
     integrationsSignedIn: () =>
       services.integrations

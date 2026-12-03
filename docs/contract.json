@@ -141729,6 +141729,9 @@
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "hybrid": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -141754,6 +141757,11 @@
                   "type": "null"
                 }
               ]
+            },
+            "pq": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1608
             }
           },
           "required": [
@@ -142338,6 +142346,14 @@
                 },
                 "ask": {
                   "type": "boolean"
+                },
+                "hybrid": {
+                  "type": "boolean"
+                },
+                "upgrade": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
                 }
               },
               "required": [
@@ -142374,6 +142390,11 @@
                   "type": "null"
                 }
               ]
+            },
+            "pq": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1608
             }
           },
           "required": [

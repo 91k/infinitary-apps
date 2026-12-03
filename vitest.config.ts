@@ -48,6 +48,9 @@ const isolatedUnit = [
   // Sets Node's process-wide TLS key exchange default.
   "src/main/hybridKeyExchange.test.ts",
   "src/core/selfSource/resolveAsync.test.ts",
+  // Stands in for a runtime without ML-KEM by mocking node:crypto, which a
+  // shared worker may already hold through another file's import.
+  "src/core/standby/noKem.test.ts",
   // Stands in for a failing disk by mocking node:fs and ./identity, which a
   // shared worker may already hold through another file's import.
   "src/core/devices/joinedHome.test.ts",

@@ -1030,6 +1030,7 @@ None of these asks anything of that computer.
 A computer that keeps a copy whose sealed file already holds its key moves as before, with no question (below, "Secrets on a computer that keeps a copy").
 
 Move now asks that computer for its lock with `inf:home:lock`, bound to the move's id: it answers the public half of its own lock, the one a copy keeps, or makes one now in the same keychain item when it keeps none, and notes in the move's folder that it made it (`IncomingHomeMove.lock`, `src/core/homeMove/arriving.ts`).
+A computer whose hello lists `standby-secrets-hybrid` also answers its lock's ML-KEM half (below, "The post-quantum half").
 Nobody is asked there: the captain confirms on the computer the Secrets leave.
 The old home then asks its own Touch ID, password or polkit prompt once, through the protected owner (`ProtectedSecrets.confirmMove`, `src/core/secrets/protected.ts`), naming the destination.
 A yes gives the owner one pass, held only in its memory, bound to that move and that lock.
@@ -1085,6 +1086,29 @@ Secrets of its own there - a computer that was the home before, whose own Secret
 A lock store still locked when the captain answers finishes the answer at the next change of Secrets there, with no restart.
 Until the captain answers, this computer uses its own and nothing is sealed over the copy's.
 It keeps which exact sealed file it took beside the record, never in it (`standby-secrets-taken.json`, by the file's home, what it was made from and when), so a start after one that took the values but stopped before sealing again knows that file as taken and seals them for the other copies, while a later file from the same home is never mistaken for one it took.
+
+### The post-quantum half
+
+Each lock can also carry an ML-KEM-768 half, so that computer's entry in the sealed file opens only with both private halves, under the contract change `standby-secrets-hybrid` (`src/shared/contract-changes/standby-secrets-hybrid.md`).
+The computer keeps the half's private key in a second item under the same Standby Secrets name (the custody slot `post-quantum`), beside its X25519 lock, which it never writes again (`keepHalf`, `src/core/standby/lock.ts`).
+It keeps the private key in ML-KEM's 64-byte seed form, so the item fits the 2,560 bytes one Windows credential holds (`makeHalf`, `src/core/standby/sealedSecrets.ts`).
+A home asks for a half only of a computer in reach whose hello lists the change.
+A new Keep Secrets asks with `hybrid`, and that computer makes its half after the same one confirmation it asks today.
+A computer that kept its lock before the change is asked once per connection with `upgrade`, naming the lock the home holds for it; it answers its half with no confirmation, and only when that is its own lock, so the person's earlier confirmation carries.
+The home keeps the half beside the lock in `devices/standby-locks.json` and counts it in what the sealed file was made from, so it seals again at its next chance with no value changed.
+A hybrid entry seals the archive's key under HKDF-SHA256 over the X25519 and ML-KEM shared secrets, salted with the one-time key, the lock and the ML-KEM ciphertext, bound to the archive under its own info string, and carries that ciphertext in `kem` (`sealKeyTo`, `src/core/standby/sealedSecrets.ts`).
+A first mate that starts from a copy reads both items to open a hybrid entry, and a locked store waits as it does for the lock alone.
+
+Every older version still reads both files, so the file's format stays 1.
+A home from before never asks for a half and seals X25519, which every version opens; a computer from before is never asked and its entry stays X25519, so it can always take over.
+A computer whose hello no longer lists the change, as after a downgrade, loses its half from the list on its next connection and is sealed X25519 again; one merely out of reach keeps it.
+A downgraded computer that takes over before the home saw it cannot open its hybrid entry and starts without the Secrets, as with any archive its version cannot open, until it updates again; a downgrade removes neither item.
+An older home drops the new fields when it reads the files, sees that the sealed file was made from something else, and seals every entry X25519 again.
+A store that is locked, or a runtime without ML-KEM, answers no half: the first is asked again on the next connection, and the second stays on X25519.
+A move asks its destination's half the same way with `inf:home:lock`, under the same one confirmation at Move now; a lock and half made for a move that does not finish both go.
+
+The file is only as strong as its weakest entry, since one key opens the archive for every lock: it is protected once every computer keeping the Secrets with a copy runs a version with the change and has been in reach while the home's Secrets were open.
+Values sealed before then stay readable to a later break of X25519 in any earlier copy or recording of the file; only changing those values closes that.
 
 ## Taking over
 

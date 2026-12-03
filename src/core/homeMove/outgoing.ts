@@ -28,7 +28,7 @@ import { z } from "zod";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { writePrivate } from "../devices/identity";
 import { DATABASES } from "../folderMove/rewrite";
-import { isLockKey } from "../standby/sealedSecrets";
+import { isHalfKey, isLockKey } from "../standby/sealedSecrets";
 import { git } from "../workspace/git";
 import {
   COPY_ONLY_ROOTS,
@@ -181,11 +181,13 @@ export type OutgoingHost = {
    */
   moveSecrets?: {
     speaks: (deviceId: string) => boolean;
+    /** Whether the destination lists `standby-secrets-hybrid`, so its lock answers its ML-KEM half. */
+    hybrid?: (deviceId: string) => boolean;
     approvers: MoveApproversRoute;
     ready: () => Promise<"ready" | "closed" | "no-confirm">;
     confirm: (
       move: string,
-      lock: { device: string; key: string },
+      lock: { device: string; key: string; pq?: string },
       name: string,
     ) => Promise<"confirmed" | "refused" | "unavailable">;
     seal: (move: string, self: { label: string; paired: string }) => Promise<boolean>;
@@ -536,11 +538,16 @@ export class OutgoingHomeMove {
     if (!moving) return "unavailable";
     let answer: "confirmed" | "refused" | "unavailable" = "unavailable";
     try {
-      const { key } = homeMoveOrders[HOME_LOCK_ORDER].response.parse(
-        await this.host.ask(deviceId, HOME_LOCK_ORDER, [{ move }]),
+      const hybrid = moving.hybrid?.(deviceId) === true;
+      const { key, pq } = homeMoveOrders[HOME_LOCK_ORDER].response.parse(
+        await this.host.ask(deviceId, HOME_LOCK_ORDER, [{ move, ...(hybrid ? { hybrid } : {}) }]),
       );
       if (key && isLockKey(key))
-        answer = await moving.confirm(move, { device: deviceId, key }, name);
+        answer = await moving.confirm(
+          move,
+          { device: deviceId, key, ...(hybrid && pq && isHalfKey(pq) ? { pq } : {}) },
+          name,
+        );
     } catch {
       answer = "unavailable";
     }

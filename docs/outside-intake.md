@@ -378,7 +378,7 @@ It checks each draft:
 
 - **Every write**: the item is open, or is the closed item a round listed.
   Each new outside act gets one crew reply, so a reply passes only when no crew reply came after its author's newest act, with one exception that answers the crew's own work rather than an outside act.
-  A bug's reply after its reproduce step, or an idea's after its evaluation ("Measure first"), passes when the issue still carries `needs triage` and the one crew reply after its author's newest act is its first reply, which carries no mark and so leaves that label on.
+  A bug's reply after its reproduce step, or an idea's after its evaluation ("Measure first"), passes when the issue still carries `needs triage` or has no disposition label, and the one crew reply after its author's newest act is its first reply, which carries no mark.
   The next check holds it to the record instead.
 - **What the crew's tasks found or did**: every claim of a task's work, such as whether, where and on which version a bug reproduced, where its fix stands, or that a plan step started, matches the reports in the task record at send time of the tasks its entry names, each read with `tasks` and linked to the draft's issue.
   A task's summary, the draft's own line on why it follows this method, and an earlier reply are no evidence; a claim of a task's work that the reports of the tasks its entry names do not show is cannot tell, and one whose entry names no task is odd ("What is odd").

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { REFRESH_TOKEN_LAPSED } from "@shared/credentialHealth";
 import type {
   ModelsCatalogView,
@@ -27,11 +28,34 @@ import { fetchOpenCodeGoQuota } from "./providers/opencodeGo";
 export const CLAUDE_ASK_INTERVAL_MS = 5 * 60 * 1000;
 /** After a 429 the next ask waits this long, or the vendor's retry-after if longer. */
 export const CLAUDE_RATE_LIMIT_BACKOFF_MS = 10 * 60 * 1000;
+/** A retry-after longer than this waits this long, so a bad value cannot hold an account for days. */
+export const CLAUDE_RATE_LIMIT_MAX_MS = 24 * 60 * 60 * 1000;
 /** Timer drift: a tick one interval after the last ask must not be skipped. */
 const ASK_SLACK_MS = 2_000;
 
 /** One answer from the usage service, under the login it was asked with. */
 type ClaudeAsk = { at: number; nextAskAt: number; view: QuotaProviderView; login?: string };
+
+/**
+ * A Claude sign-in the usage service rejected and renewal did not fix
+ * (docs/quota.md, "A rejected sign-in is held"). Nothing is asked with it
+ * again until the saved sign-in is no longer `credential`, the login is no
+ * longer `login`, the account's accepted mark moves past `accepted`, or a
+ * person rechecks. Kept in memory only: saving it would mean saving a
+ * fingerprint of the access token.
+ */
+type ClaudeHold = {
+  /** SHA-256 of the rejected access token, never the token. */
+  credential: string;
+  login?: string;
+  accepted: number;
+  view: QuotaProviderView;
+  /** The renewal could not run (a live session or a busy store): the next tick tries it again. */
+  renewAgain: boolean;
+};
+
+/** A wait the usage service asked for, saved on the account's row (`AccountRecord.quotaWait`). */
+export type SavedQuotaWait = { until: number; login?: string };
 
 export type QuotaFetchResult = {
   snapshot: QuotaSnapshotView;
@@ -81,7 +105,44 @@ export type QuotaFetcherOptions = {
    * changed is dropped (docs/quota.md "A changed login").
    */
   loginOf?: (accountId: string) => string | undefined;
+  /**
+   * How many times the account's login was accepted this run
+   * (`AccountVault.acceptedMark`): a turn served on it moves it, which ends a
+   * held Claude rejection.
+   */
+  acceptedMark?: (accountId: string) => number;
+  /**
+   * Where a Claude account's 429 wait is kept across restarts: the
+   * account's own registry row on this computer (`AccountVault.quotaWait`).
+   */
+  savedWait?: {
+    read: (accountId: string) => SavedQuotaWait | undefined;
+    write: (accountId: string, wait: SavedQuotaWait | undefined) => void;
+  };
 };
+
+/**
+ * How long a 429 asks the next unforced read to wait: the longer of ten
+ * minutes and the answer's Retry-After, read as whole seconds or as an HTTP
+ * date, and never more than a day. A missing or unreadable value is no
+ * Retry-After.
+ */
+export function claudeRateLimitWaitMs(retryAfter: string | undefined, now: number): number {
+  const text = retryAfter?.trim() ?? "";
+  let asked = 0;
+  if (/^\d+$/.test(text)) asked = Number(text) * 1000;
+  else if (text) {
+    const at = Date.parse(text);
+    if (Number.isFinite(at)) asked = at - now;
+  }
+  return Math.min(CLAUDE_RATE_LIMIT_MAX_MS, Math.max(CLAUDE_RATE_LIMIT_BACKOFF_MS, asked));
+}
+
+function credentialDigest(auth: ManagedAuth): string {
+  return createHash("sha256")
+    .update(auth.apiKey ?? "")
+    .digest("hex");
+}
 
 /**
  * The per-account quota sensor (broker phase 2): the provider fetchers are
@@ -98,13 +159,17 @@ export function createQuotaFetcher(
   // resume and the interval share this one ledger, so extra refreshes between
   // asks serve the last answer instead of spending the vendor's rate limit.
   const claudeAsks = new Map<string, ClaudeAsk>();
+  const claudeHolds = new Map<string, ClaudeHold>();
   return async (reason = "interval") => {
     const fetchedAt = now();
     const generatedAt = new Date(fetchedAt).toISOString();
     const allowPrompt = reason === "demand";
     const providers = await Promise.all(
       options.auth.accounts().map((account) =>
-        fetchOneAccount(account, options, fetchedAt, allowPrompt, claudeAsks)
+        fetchOneAccount(account, options, fetchedAt, allowPrompt, {
+          asks: claudeAsks,
+          holds: claudeHolds,
+        })
           .catch(
             (): QuotaProviderView => ({
               provider: account.quotaId,
@@ -146,14 +211,15 @@ async function fetchOneAccount(
   options: QuotaFetcherOptions,
   now: number,
   allowPrompt: boolean,
-  claudeAsks: Map<string, ClaudeAsk>,
+  claude: { asks: Map<string, ClaudeAsk>; holds: Map<string, ClaudeHold> },
 ): Promise<QuotaProviderView> {
   const { auth } = options;
+  const accountId = account.accountId;
   const throttled = account.quotaId === "claude";
   const base = {
     provider: account.quotaId,
     label: account.providerLabel,
-    accountId: account.accountId,
+    accountId,
     accountLabel: account.accountLabel,
     stale: false as const,
   };
@@ -173,80 +239,180 @@ async function fetchOneAccount(
 
   let managed: ManagedAuth | undefined;
   try {
-    managed = await auth.resolve(account.accountId, { allowPrompt });
+    managed = await auth.resolve(accountId, { allowPrompt });
   } catch {
     managed = undefined;
   }
-  if (!managed) return view(auth.unresolved?.(account.accountId) ?? CREDENTIAL_UNAVAILABLE);
+  if (!managed) return view(auth.unresolved?.(accountId) ?? CREDENTIAL_UNAVAILABLE);
   if (managed.account) base.accountLabel = managed.account;
 
-  // Resolve the store before using a cached allowance: the current login
-  // comes from that same read, without a separate focus-time scan.
-  const login = options.loginOf?.(account.accountId);
-  if (throttled) {
-    const last = claudeAsks.get(account.accountId);
-    // A person's Retry always asks; everything else waits out the interval,
-    // unless the login changed since the last answer.
-    if (last && last.login === login && !allowPrompt && now < last.nextAskAt - ASK_SLACK_MS)
-      return last.view;
-  }
+  // Resolve the store before using a cached allowance or a hold: the current
+  // login and saved sign-in come from that same local read, which sends
+  // nothing to the vendor.
+  const login = options.loginOf?.(accountId);
+  const accepted = options.acceptedMark?.(accountId) ?? 0;
+
+  const renew = async (): Promise<QuotaRenewal> => {
+    if (!auth.renew) return { outcome: "unsupported" };
+    try {
+      return await auth.renew(accountId);
+    } catch {
+      return { outcome: "failed" };
+    }
+  };
+  // A rejected Claude sign-in is not sent again until a release fact; any
+  // other provider is asked again on its next refresh, as before.
+  const held = (
+    result: QuotaProviderView,
+    rejected: ManagedAuth,
+    renewAgain: boolean,
+  ): QuotaProviderView => {
+    if (throttled && result.status !== "skipped") {
+      claude.holds.set(accountId, {
+        credential: credentialDigest(rejected),
+        ...(login !== undefined ? { login } : {}),
+        accepted,
+        view: result,
+        renewAgain,
+      });
+    }
+    return result;
+  };
   // From here the vendor is asked, so the answer is what the next refreshes serve.
   const answered = (outcome: ProviderOutcome): QuotaProviderView => {
     // The login changed while the vendor was asked: the answer is the old
     // login's, so it is neither kept nor shown as this account's.
-    if (options.loginOf && options.loginOf(account.accountId) !== login)
+    if (options.loginOf && options.loginOf(accountId) !== login)
       return { ...base, status: "skipped", windows: [] };
     const result = view(outcome);
     if (throttled) {
-      const retryAfterMs = Number(outcome.retryAfter) * 1000;
-      const wait =
-        outcome.status === "rate_limited"
-          ? Math.max(CLAUDE_RATE_LIMIT_BACKOFF_MS, Number.isFinite(retryAfterMs) ? retryAfterMs : 0)
-          : CLAUDE_ASK_INTERVAL_MS;
-      claudeAsks.set(account.accountId, {
+      const limited = outcome.status === "rate_limited";
+      const wait = limited
+        ? claudeRateLimitWaitMs(outcome.retryAfter, now)
+        : CLAUDE_ASK_INTERVAL_MS;
+      claude.asks.set(accountId, {
         at: now,
         nextAskAt: now + wait,
         view: result,
         ...(login !== undefined ? { login } : {}),
       });
+      if (limited)
+        options.savedWait?.write(accountId, {
+          until: now + wait,
+          ...(login !== undefined ? { login } : {}),
+        });
+      else if (outcome.status === "ok") options.savedWait?.write(accountId, undefined);
     }
-    if (outcome.status === "ok") options.onAccepted?.(account.accountId, outcome.windows);
+    if (outcome.status === "ok") options.onAccepted?.(accountId, outcome.windows);
     return result;
   };
+  // A renewal that did not change the store leaves the rejection standing.
+  const unrenewed = (
+    renewal: QuotaRenewal,
+    rejection: ProviderOutcome,
+    rejected: ManagedAuth,
+  ): QuotaProviderView => {
+    // No renewer for this account (Pi after getAuth already refreshed):
+    // the vendor 401 stands.
+    if (renewal.outcome === "unsupported") return held(answered(rejection), rejected, false);
+    // A renewal that ran and could not change the store, or could not run,
+    // is still "we could not find out this time", never "sign in again".
+    return held(
+      view({ status: "unavailable", windows: [], reason: `renewal_${renewal.outcome}` }),
+      rejected,
+      renewal.outcome === "deferred_session" || renewal.outcome === "deferred_busy",
+    );
+  };
+  const retryRenewed = async (renewed: ManagedAuth): Promise<QuotaProviderView> => {
+    const second = await attempt(account, options, renewed, now);
+    if (second.status === "ok") {
+      // The vendor rejected the credential, the account's own client renewed it,
+      // and the retry landed. This marker is the ONLY positive trace a renewal
+      // leaves: without it an `ok` row after a failure is indistinguishable from
+      // plain network recovery, so nobody reading a snapshot could ever confirm
+      // that recovery worked - only that it had not. A code, never a credential.
+      return answered({ ...second, reason: "renewal_succeeded" });
+    }
+    if (second.status !== "auth_required") return answered(second);
+    // Rejected again, with a credential the account's own client just rewrote.
+    // That is the one state that may ask for a sign-in.
+    return held(answered({ ...second, reason: "rejected_after_renewal" }), renewed, false);
+  };
+
+  // Claude asked Infinitary to wait, and the wait is kept on the account's
+  // row: only a person's Recheck asks inside it.
+  const savedWait = (): QuotaProviderView | undefined => {
+    if (allowPrompt) return undefined;
+    const wait = options.savedWait?.read(accountId);
+    if (!wait || wait.login !== login || now >= wait.until) return undefined;
+    const last = claude.asks.get(accountId);
+    if (last && last.login === login) return last.view;
+    return view({
+      status: "rate_limited",
+      windows: [],
+      reason: "rate_limited",
+      retryAfter: String(Math.ceil((wait.until - now) / 1000)),
+    });
+  };
+
+  if (throttled) {
+    const standing = claude.holds.get(accountId);
+    // A release fact: the saved sign-in, the login or the accepted mark moved.
+    const hold =
+      standing &&
+      standing.credential === credentialDigest(managed) &&
+      standing.login === login &&
+      standing.accepted === accepted
+        ? standing
+        : undefined;
+    if (!hold) claude.holds.delete(accountId);
+    if (hold && allowPrompt) {
+      // A person's Recheck: renew first, then ask once.
+      claude.holds.delete(accountId);
+      const renewal = await renew();
+      if (renewal.outcome === "renewed") return retryRenewed(renewal.auth);
+      const once = await attempt(account, options, managed, now);
+      if (once.status !== "auth_required") return answered(once);
+      return unrenewed(renewal, once, managed);
+    }
+    if (hold) {
+      if (!hold.renewAgain) return hold.view;
+      // The renewal could not run last time: try the renewal again, never
+      // the request with the rejected sign-in.
+      const renewal = await renew();
+      if (renewal.outcome === "renewed") {
+        claude.holds.delete(accountId);
+        return savedWait() ?? retryRenewed(renewal.auth);
+      }
+      hold.view = view({
+        status: "unavailable",
+        windows: [],
+        reason: `renewal_${renewal.outcome}`,
+      });
+      hold.renewAgain =
+        renewal.outcome === "deferred_session" || renewal.outcome === "deferred_busy";
+      return hold.view;
+    }
+    if (!allowPrompt) {
+      // A person's Recheck always asks; everything else waits out the
+      // interval or Claude's saved wait, unless the login changed since.
+      const last = claude.asks.get(accountId);
+      if (last && last.login === login && now < last.nextAskAt - ASK_SLACK_MS) return last.view;
+      const waiting = savedWait();
+      if (waiting) return waiting;
+      // A wait that is over, or another login's, ends.
+      if (options.savedWait?.read(accountId)) options.savedWait.write(accountId, undefined);
+    }
+  }
+
   const first = await attempt(account, options, managed, now);
   if (first.status !== "auth_required") return answered(first);
   // A provider-refused Pi/Copilot sign-in is already proof. Claude saved
   // dates never produce this reason.
   if (first.reason === REFRESH_TOKEN_LAPSED) return answered(first);
-  if (!auth.renew) return answered(first);
-
-  let renewal: QuotaRenewal;
-  try {
-    renewal = await auth.renew(account.accountId);
-  } catch {
-    renewal = { outcome: "failed" };
-  }
-  if (renewal.outcome !== "renewed") {
-    // No renewer for this account (Pi after getAuth already refreshed):
-    // the vendor 401 stands. A renewal that ran and could not
-    // change the store is still "we could not find out this time".
-    if (renewal.outcome === "unsupported") return answered(first);
-    // A renewal that could not run is not an answer: ask again next refresh.
-    return view({ status: "unavailable", windows: [], reason: `renewal_${renewal.outcome}` });
-  }
-  const second = await attempt(account, options, renewal.auth, now);
-  if (second.status === "ok") {
-    // The vendor rejected the credential, the account's own client renewed it,
-    // and the retry landed. This marker is the ONLY positive trace a renewal
-    // leaves: without it an `ok` row after a failure is indistinguishable from
-    // plain network recovery, so nobody reading a snapshot could ever confirm
-    // that recovery worked - only that it had not. A code, never a credential.
-    return answered({ ...second, reason: "renewal_succeeded" });
-  }
-  if (second.status !== "auth_required") return answered(second);
-  // Rejected again, with a credential the account's own client just rewrote.
-  // That is the one state that may ask for a sign-in.
-  return answered({ ...second, reason: "rejected_after_renewal" });
+  const renewal = await renew();
+  if (renewal.outcome !== "renewed") return unrenewed(renewal, first, managed);
+  return retryRenewed(renewal.auth);
 }
 
 /** One bounded request, with a thrown transport turned into its own reason. */

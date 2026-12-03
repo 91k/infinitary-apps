@@ -1,5 +1,5 @@
 ---
-source: c8615b721705dc39
+source: 51a5434f194e0c52
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -81,6 +81,8 @@ Laissez le pointeur sur une jauge pour voir quand elle se réinitialise.
 - Le nombre devient orange sous la moitié, et rouge sous un cinquième.
 - À côté des jauges, un mot résume le compte : **dans le rythme**, **épuisée dans** suivi d’une durée, ou **épuisée**.
 - **il y a 3 h** signifie que la dernière lecture est ancienne, donc ses nombres sont estompés.
+  Une lecture de Claude reste ancienne tant que Claude refuse la connexion enregistrée ou demande à Infinitary d’attendre, car Infinitary cesse alors de la lire.
+  Elle est relue dès que la connexion change ou qu’un travail s’exécute sur ce compte, après l’attente de Claude, ou quand vous appuyez sur **Actualiser**.
 - Un tiret signifie que cette allocation n’a pas été lue.
 - Un compte Codex qui détient des [réinitialisations enregistrées](#saved-codex-resets) en indique le nombre sous ses jauges.
 

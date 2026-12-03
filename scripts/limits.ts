@@ -483,6 +483,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/quota/grpcWeb.ts": {
     MAX_FIELD_NUMBER: outside("none needed: the format's own bound; a bad message reads as protocol"),
   },
+  "src/core/quota/fetchQuota.ts": {
+    // INF-8652's approved plan: a Retry-After past 24 hours waits 24 hours, so a bad value cannot hold an account for days.
+    CLAUDE_RATE_LIMIT_MAX_MS: {
+      rests: "consent",
+      way: "the account is asked again after a day; a person's Refresh asks at once",
+    },
+  },
   "src/core/quota/http.ts": {
     BODY_LIMIT_BYTES: physical("refused unread as oversized; the meter reads unavailable, reason named"),
   },

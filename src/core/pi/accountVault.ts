@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
-import type { AccountView, CredentialKind } from "@shared/accounts";
+import type { AccountView } from "@shared/accounts";
 import {
   CUT_OFF_CLASSES,
   type CutOff,
@@ -62,9 +62,10 @@ import {
   servesModels,
 } from "../accounts/credentialHealth";
 import type { AppPaths } from "../paths";
+import type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accountRecord";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
 import { claudeLoginContext, MachineLogins } from "./machineLogins";
-import { type ModelHold, ModelHoldBook } from "./modelHolds";
+import { ModelHoldBook } from "./modelHolds";
 import { modelLookup } from "./modelRuntime";
 import { authPathIn, enforceAuthFileMode, PiAccountBackend } from "./piAccountBackend";
 import type { AuthInteractionBridge, ResolvedProviderAuth } from "./piAuth";
@@ -104,96 +105,7 @@ const REGISTRY_VERSION = 1;
  */
 const STATUS_TTL_MS = 30_000;
 
-export type AccountRecord = {
-  id: string;
-  providerId: string;
-  kind: CredentialKind;
-  label: string;
-  enabled: boolean;
-  createdAt: number;
-  lastConnectedAt?: number;
-  /** Round-robin cursor for selection among unknown-quota accounts. */
-  lastSelectedAt?: number;
-  /**
-   * The login its store last named (`CredentialStamp.login`), for a backend
-   * that can say: a different one later is a changed login (`onLoginChange`).
-   */
-  login?: string;
-  /**
-   * A typed cut-off standing on this account (`noteCutOff`). Absent on a row
-   * written before it existed, which is simply no cut-off.
-   */
-  cutOff?: AccountCutOff;
-  /** One model's spent allowances (`./modelHolds`); absent is none, as on an older row. */
-  modelHolds?: Record<string, ModelHold>;
-  /**
-   * Keep going on credits (docs/quota.md): once the allowance is spent, the
-   * account keeps serving on its provider's credits. Absent is off, as on a
-   * row written before it existed.
-   */
-  keepGoingOnCredits?: boolean;
-  /**
-   * Use saved resets on their own (docs/quota.md "Saved resets on their
-   * own"): with work waiting on the account's spent Codex allowance,
-   * Infinitary may use one of its saved resets without a click. Absent is
-   * off, as on a row written before it existed.
-   */
-  useSavedResets?: boolean;
-  /**
-   * The captain tried a spent allowance anyway (`tryPastSpent`): the
-   * account goes by its provider's answers, not its allowance reading,
-   * until the provider refuses it again or the store names another login.
-   * The client can answer on a login the store does not name, such as a
-   * token its launcher passes, and only the provider sees that one.
-   */
-  goesByAnswers?: boolean;
-  /**
-   * The attempt to use one of the account's saved Codex resets that Codex
-   * has not answered clearly yet (docs/codex-client.md): its key is sent
-   * again on the next try, so a lost answer never uses a second reset.
-   */
-  savedResetAttempt?: { key: string; creditId?: string };
-};
-
-/**
- * A cut-off recorded on an account (the cut-off contract, docs/quota.md
- * "Typed cut-offs"): the class a session observed, when, and the stamp -
- * the login and client it was seen under - so it clears only when a fact
- * changes, never on a timer:
- *
- * - `no_headroom` at `resetsAt`;
- * - `signed_out` when the store's credential is written again (a new
- *   sign-in; a dead login cannot renew itself), names another login, or the
- *   provider accepts that same login again (`noteAccepted`: a good allowance
- *   reading, a turn that succeeded, or the row's Sign in);
- * - `refused` when the store names another login, the client's version
- *   changes, or the captain says "Try Claude again" (`tryAgain`). A live
- *   credential renews itself routinely, so a rewrite alone is not a changed
- *   login for a refusal.
- *
- * A stamp part the note could not see is adopted from the next read that
- * does, never counted as a change.
- */
-export type AccountCutOff = {
-  class: CutOffClass;
-  /** When it was observed, epoch ms. */
-  since: number;
-  /** When a spent allowance returns, epoch ms (`no_headroom` only). */
-  resetsAt?: number;
-  /** The refusal asked for usage credits (`refused` only, `CutOff.credits`). */
-  credits?: true;
-  /**
-   * The lowest percent left the sensor read since a spent allowance was
-   * observed (`noteCutOff`, then `noteReading`): a later reading that shows
-   * more ends the hold early, as after a top-up or a reset the vendor gave
-   * back before the one it named.
-   */
-  leftPercent?: number;
-  stamp: CredentialStamp;
-};
-
-/** What the sensor showed when a spent allowance was held (`noteCutOff`). */
-export type HoldSeen = { leftPercent?: number; creditsLeft?: number };
+export type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accountRecord";
 
 type Registry = {
   version: number;
@@ -261,6 +173,8 @@ export class AccountVault {
   private readonly healthInFlight = new Map<string, Promise<CredentialHealth>>();
   /** Pi accounts whose last credential read the provider refused the refresh token for. */
   private readonly lapsedRefresh = new Set<string>();
+  /** `acceptedMark`'s counts, in memory: a restart starts every account at zero. */
+  private readonly acceptedMarks = new Map<string, number>();
 
   private readonly pi: PiAccountBackend;
   private readonly now: () => number;
@@ -1011,9 +925,38 @@ export class AccountVault {
    * sign-out stood.
    */
   noteAccepted(accountId: string): boolean {
+    this.acceptedMarks.set(accountId, this.acceptedMark(accountId) + 1);
     if (this.cutOff(accountId)?.class !== "signed_out") return false;
     this.clearCutOff(accountId);
     return true;
+  }
+
+  /**
+   * How many times this run the provider accepted the account's login
+   * (`noteAccepted`): a turn served on it, a good allowance reading or its
+   * Sign in. The quota sensor holds a rejected Claude sign-in until this
+   * moves, among other facts (docs/quota.md, "A rejected sign-in is held").
+   */
+  acceptedMark(accountId: string): number {
+    return this.acceptedMarks.get(accountId) ?? 0;
+  }
+
+  /** The allowance wait saved on the account's row, if one stands. */
+  quotaWait(accountId: string): QuotaWait | undefined {
+    const wait = this.registry.accounts.find((entry) => entry.id === accountId)?.quotaWait;
+    return wait ? { ...wait } : undefined;
+  }
+
+  /** Save, replace or end the account's allowance wait; an unchanged one writes nothing. */
+  setQuotaWait(accountId: string, wait: QuotaWait | undefined): void {
+    const account = this.registry.accounts.find((entry) => entry.id === accountId);
+    if (!account) return;
+    const saved = account.quotaWait;
+    if (!wait && !saved) return;
+    if (wait && saved?.until === wait.until && saved.login === wait.login) return;
+    if (wait) account.quotaWait = { ...wait };
+    else delete account.quotaWait;
+    this.saveRegistry();
   }
 
   /**
@@ -1590,7 +1533,10 @@ export class AccountVault {
     const changed = account.login !== undefined;
     account.login = login;
     // The new login's reading is its own: nothing tried on the old one stands.
-    if (changed) delete account.goesByAnswers;
+    if (changed) {
+      delete account.goesByAnswers;
+      delete account.quotaWait;
+    }
     this.saveRegistry();
     if (!changed) return false;
     this.clearCutOff(accountId);

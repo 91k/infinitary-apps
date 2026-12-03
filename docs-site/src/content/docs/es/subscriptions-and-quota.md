@@ -1,5 +1,5 @@
 ---
-source: c8615b721705dc39
+source: 51a5434f194e0c52
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -81,6 +81,8 @@ Deja el puntero sobre un medidor para ver cuándo se renueva.
 - El número se vuelve ámbar por debajo de la mitad, y rojo por debajo de una quinta parte.
 - Junto a los medidores, una palabra resume la cuenta: **al ritmo**, **se agota en** un tiempo, o **agotada**.
 - **hace 3 h** significa que la última lectura es antigua, así que sus números aparecen atenuados.
+  Una lectura de Claude sigue siendo antigua mientras Claude rechaza el inicio de sesión guardado o le pide a Infinitary que espere, porque entonces Infinitary deja de leerla.
+  Se vuelve a leer cuando cambia el inicio de sesión o hay trabajo en esa cuenta, después de la espera de Claude, o cuando pulsas **Actualizar**.
 - Un guion significa que esa asignación no se leyó.
 - Una cuenta de Codex que tiene [restablecimientos guardados](#saved-codex-resets) dice cuántos debajo de sus medidores.
 

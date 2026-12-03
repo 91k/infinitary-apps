@@ -1583,6 +1583,44 @@ describe("a typed cut-off on the account", () => {
     await vi.waitFor(() => expect(afterRestart).toEqual([id]));
   });
 
+  // INF-8652 part 1: Claude's 429 wait is kept on the account's own row on
+  // this computer, survives a restart, ends with a login change and never
+  // touches a sibling account.
+  it("keeps Claude's saved wait on the account's row across a restart until the login changes", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const sibling = (await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).id;
+    await vault.health(id, { refresh: true });
+    const until = world.facts.now + 3_600_000;
+    vault.setQuotaWait(id, { until, login: "login-a" });
+
+    const reopened = world.open();
+    expect(reopened.quotaWait(id)).toEqual({ until, login: "login-a" });
+    expect(reopened.quotaWait(sibling)).toBeUndefined();
+    const row = (
+      JSON.parse(readFileSync(join(world.paths.accountsDir, "registry.json"), "utf8")) as {
+        accounts: { id: string; quotaWait?: unknown }[];
+      }
+    ).accounts.find((account) => account.id === id);
+    expect(row?.quotaWait).toEqual({ until, login: "login-a" });
+
+    world.facts.stamp = { login: "login-b", written: "file:2", client: "2.1.234" };
+    await reopened.health(id, { refresh: true });
+    expect(reopened.quotaWait(id)).toBeUndefined();
+    expect(world.open().quotaWait(id)).toBeUndefined();
+  });
+
+  it("moves an account's accepted mark on each accepted turn, and only that account's", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const sibling = (await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).id;
+    expect(vault.acceptedMark(id)).toBe(0);
+    vault.noteAccepted(id);
+    vault.noteAccepted(id);
+    expect(vault.acceptedMark(id)).toBe(2);
+    expect(vault.acceptedMark(sibling)).toBe(0);
+  });
+
   it("holds a spent allowance until its reset without withholding the account", async () => {
     const world = claudeWorld();
     const { vault, id } = await signedInClaude(world);

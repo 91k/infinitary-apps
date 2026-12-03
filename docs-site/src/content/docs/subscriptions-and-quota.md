@@ -80,6 +80,8 @@ Rest the pointer on a meter to see when it resets.
 - The number turns amber below half, and red below a fifth.
 - Beside the meters, one word sums up the account: **on pace**, **empty in** a time, or **empty now**.
 - **as of 3h ago** means the last reading is old, so its numbers are dimmed.
+  A Claude reading stays old while Claude refuses the saved sign-in or asks Infinitary to wait, since Infinitary then stops reading it.
+  It is read again once the sign-in changes or work runs on that account, after Claude's wait, or when you press **Refresh**.
 - A dash means that allowance was not read.
 - A Codex account that holds [saved resets](#saved-codex-resets) says how many under its meters.
 

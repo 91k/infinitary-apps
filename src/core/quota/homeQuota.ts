@@ -269,6 +269,11 @@ export function startHomeQuota(options: {
         ...(options.standIns.quotaEndpoints ? { endpoints: options.standIns.quotaEndpoints } : {}),
         models: () => catalogModels(),
         loginOf: (accountId) => vault.loginSync(accountId),
+        acceptedMark: (accountId) => vault.acceptedMark(accountId),
+        savedWait: {
+          read: (accountId) => vault.quotaWait(accountId),
+          write: (accountId, wait) => vault.setQuotaWait(accountId, wait),
+        },
         // A session's refusal is a zero window until its reset, even on a
         // sensed row: the vendor said no, and the sensor lags behind it.
         onAccepted: (accountId, windows) => {

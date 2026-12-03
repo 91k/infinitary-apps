@@ -12,6 +12,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Four rules that must not regress:
   - **The vendor's verdict drives reactive recovery.**
     A 401 - and only a 401, never a 403, which is also how a WAF refuses - makes `fetchOneAccount` (`src/core/quota/fetchQuota.ts`) ask `AccountBackend.renew` (`vendor_rejected`), then retry once after an observed credential change.
+    A Claude rejection the renewal did not fix is then held until a release fact ("A rejected sign-in is held" below).
     Claude sessions renew their own sign-in; health reads the modification-date-cached store without a client status poll or an advance renewal.
     Only after a rejection, with no live session and the store slot free, `ClaudeAuthBackend.renew` asks `auth status --json` once and rereads the store (`docs/claude-renew-probe.md`).
     It runs no fallback command and never speaks Anthropic OAuth.
@@ -85,8 +86,31 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 - A read through Apple's tool that fails or runs out of time is `keychain_read_incomplete`: retryable on the next refresh, never held until Retry, and its words never mention Always Allow.
   Every silent operation keeps the existing five-second read allowance, including its metadata, access-rule and value work in the child.
   An explicit interactive operation keeps the existing two-minute dialog allowance; a stalled or failed child never blocks the main thread and is never a false absence.
-- Claude's usage service is asked at most once per account every five minutes (`CLAUDE_ASK_INTERVAL_MS`), and ten minutes after a 429 whatever its retry-after says.
-  Refreshes between asks resolve the store first and serve the last answer only for the same login; a person's Retry always asks.
+- Claude's usage service is asked at most once per account every five minutes (`CLAUDE_ASK_INTERVAL_MS`).
+  Refreshes between asks resolve the store first and serve the last answer only for the same login; a person's Retry always asks, once per press, also inside Claude's wait below.
+
+### Claude's wait
+
+A 429 waits the longer of ten minutes and its Retry-After, read as whole seconds or as an HTTP date and capped at 24 hours (`claudeRateLimitWaitMs`); a missing, past or unreadable Retry-After waits ten minutes.
+The deadline is saved on the account's own registry row on that computer (`AccountRecord.quotaWait`, with the login it was given under), so an app start reads it and asks nothing before it.
+Until then the row keeps its last windows with their age and the reason `rate_limited`.
+A changed login ends the wait (`AccountVault`'s login change), a reading Claude answers clears it, the first tick after it ends removes it from the row, and a 429 never starts a renewal.
+
+### A rejected sign-in is held
+
+After a 401 that renewal did not fix (`renewal_unchanged`, `renewal_failed` and the other `renewal_*` reasons, a renewer that cannot renew, or `rejected_after_renewal`), the account sends no allowance request with that same sign-in.
+The hold lives in the fetcher's memory with a SHA-256 of the rejected access token, never the token, and ends when:
+
+- the saved sign-in changes, which each tick's local store read sees without asking Claude;
+- a turn is served on the account (`AccountVault.acceptedMark`, moved by `noteAccepted`);
+- the account's login changes;
+- a person rechecks: the renewal runs at once, then one request is sent.
+
+A renewal stopped by a live session or a busy store (`renewal_deferred_session`, `renewal_deferred_busy`) is tried again on the next tick; the request with the rejected sign-in is not.
+A held row keeps its last windows with their age and never shows zero; only `rejected_after_renewal` asks for a sign-in, as before.
+The hold is not saved, since saving it would mean saving a fingerprint of the access token: after an app start the first tick sends the sign-in once more.
+Each account keeps its own hold and wait, the home and every computer that runs work alike, and a 403 stays an ordinary failure asked again after five minutes.
+`src/core/quota/claudeHold.test.ts` replays a recorded morning of rejected and limited asks, and `claudeHold.property.test.ts` checks these rules over seeded sequences.
 
 ## Allowances read while work runs and on a press
 

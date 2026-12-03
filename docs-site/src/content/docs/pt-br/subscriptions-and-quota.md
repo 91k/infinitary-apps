@@ -1,5 +1,5 @@
 ---
-source: c8615b721705dc39
+source: 51a5434f194e0c52
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -81,6 +81,8 @@ Deixe o ponteiro sobre um medidor para ver quando ele renova.
 - O número fica âmbar abaixo da metade e vermelho abaixo de um quinto.
 - Ao lado dos medidores, uma palavra resume a conta: **no ritmo**, **esgota em** um certo tempo, ou **esgotada**.
 - **há 3 h** quer dizer que a última leitura está desatualizada, então os números dela ficam esmaecidos.
+  Uma leitura do Claude continua desatualizada enquanto o Claude recusa o login salvo ou pede ao Infinitary que espere, porque o Infinitary para de lê-la nesse período.
+  Ela é lida de novo quando o login muda ou algum trabalho roda nessa conta, depois da espera do Claude, ou quando você toca em **Atualizar**.
 - Um traço quer dizer que aquela franquia não foi lida.
 - Uma conta do Codex que tem [redefinições salvas](#saved-codex-resets) diz quantas, abaixo dos medidores dela.
 

@@ -244,6 +244,11 @@ export async function startComputerAccounts(
     http: options.http ?? createQuotaHttp(),
     models: () => [],
     loginOf: (accountId) => vault.loginSync(accountId),
+    acceptedMark: (accountId) => vault.acceptedMark(accountId),
+    savedWait: {
+      read: (accountId) => vault.quotaWait(accountId),
+      write: (accountId, wait) => vault.setQuotaWait(accountId, wait),
+    },
     onAccepted: (accountId, windows) => {
       vault.noteAccepted(accountId);
       // More left than when the allowance was refused: credits were added.

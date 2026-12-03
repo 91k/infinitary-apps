@@ -100,7 +100,12 @@ export async function pressWindowKey(
  * stage prepared while the keyboard was in another page is waiting to hand
  * focus to the window's own page (docs/keyboard.md, "Cards and frames"):
  * it returns once the window's page has taken focus and given it back to
- * the page that held it.
+ * the page that held it. Only a page born after focus last moved from one
+ * page to another waits so: when the page holding the keyboard is slow
+ * enough to take focus after the stage prepared one, that move tells it,
+ * nothing is handed over, and this wait times out. A journey that only
+ * needs its next key to land goes through `focusFrameAfterStage`
+ * (./stack.ts), which tells every page whatever the order.
  */
 export async function windowComesForward(app: ElectronApplication, page: Page): Promise<void> {
   type Handoff = { handoff?: "taken" | "given back" };

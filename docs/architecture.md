@@ -872,8 +872,9 @@ Every class reaches the seat through the one admission ladder, the same for a Pi
   The refused card's "Try again" clears the refusal (S7's `tryAgain`) and drains once: that drain is the attempt.
   The spent-allowance card's "Recheck allowance" reads the account's login and its allowance again (`FirstmateAgent.recheckAllowance`), then reads the way back and drains once; a switched login clears the old login's spent allowance, so the kept words go through once.
   Its attempt, offered once a recheck from the card leaves the seat paused (whether or not its reading was taken), ends the hold and its refused reading on the captain's word (`Flagship.tryPastSpent`) and drains once: that drain is the attempt, and the provider's answer to it decides, as for a refusal (`docs/quota.md`, "Clearing, only when a fact changes").
-- **Moving across backends** (the owner's Q4 b): each backend resumes its own last session.
+- **Moving across backends** (the owner's Q4 b, amended INF-8592 finding 4): a move between Claude, Antigravity and the subscriptions that run through Pi starts a new conversation on the backend it reaches, however recent that backend's last session is, and the old session's file is kept; a move that stays on one backend keeps its conversation.
   The attachment that carries out a move queues a typed `seat-moved` wake for its first turn, naming where the seat was and why; when the move changed sessions it carries a bounded digest of the turns that session has not seen (`seatDigest.ts`: at most six turns, 280 characters per quoted excerpt, eight tool names per turn, the whole wake under 5,500 characters) - what the host saw on its own seam, never the other backend's transcript.
+  A failed turn that called no tool is left out of the digest, so turns that did something fill its six.
   The context block stays the host's truth.
   A move makes the rows held for the account it left due at once.
 - **The ledger.**

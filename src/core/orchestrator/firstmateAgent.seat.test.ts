@@ -423,9 +423,12 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
     expect(codex.prompts[0]).toContain(
       "Your seat moved on the captain's word: you now answer on Codex (gpt-5.5); before, you answered on Claude (claude-opus), which had stopped answering.",
     );
+    // The Claude turn failed before it used a tool, so the digest leaves it
+    // out (INF-8592 finding 4); its words still reach the new seat.
     expect(codex.prompts[0]).toContain(
-      '- the captain said "hello"; you used no tool; the turn failed',
+      "The host has no record of turns you took there that this conversation has not seen.",
     );
+    expect(codex.prompts[0]).not.toContain("the turn failed");
     expect(codex.prompts[0]).toContain("[user]\nhello");
     codex.emit({ type: "tool_start", taskId: "firstmate", callId: "c1", toolName: "emit_card" });
     codex.emitTurnEnd("Answered on Codex.");
@@ -451,6 +454,10 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
     t.supervisor.cardActions.act("card-fm-move-back", "move-flagship");
     await tick();
     expect(t.specs[2]?.binding).toEqual({ backend: "claude", accountId: CLAUDE_ACCOUNT });
+    // A move from another backend starts a new Claude conversation rather
+    // than reopening the one it left (INF-8592 finding 4).
+    expect(resumeOf(t.specs[1])).toBeUndefined();
+    expect(resumeOf(t.specs[2])).toBeUndefined();
     expect(t.settings.getFirstmateMovedFrom()).toBeNull();
     t.agent.pokeInbox();
     await tick();

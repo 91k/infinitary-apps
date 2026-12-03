@@ -52,7 +52,7 @@ import {
   seatPausedLine,
   seatSessionSpec,
 } from "./seat";
-import { digestFor, seatIdentity } from "./seatDigest";
+import { digestFor, seatBackendOf, seatIdentity } from "./seatDigest";
 
 /**
  * Consecutive flagship runaways (max_time_limit / token-generation /
@@ -354,7 +354,16 @@ export class FirstmateSeat {
     this.boundLocal = Boolean(local);
     await mkdir(this.options.paths.firstmateHomeDir, { recursive: true });
     await mkdir(this.options.paths.firstmateSessionsDir, { recursive: true });
-    const resume = this.recordedResume(binding.backend);
+    // A move from another backend starts a new conversation from the
+    // digest: that backend's own last session may be weeks old and would
+    // read as the current one. Its file stays where it is.
+    const fromBackend = this.pendingMove?.fromIdentity
+      ? seatBackendOf(this.pendingMove.fromIdentity)
+      : undefined;
+    const resume =
+      fromBackend && fromBackend !== binding.backend
+        ? undefined
+        : this.recordedResume(binding.backend);
     const tools = this.host.tools();
     this.toolsSha = toolsFingerprint(tools);
     this.promptSha = firstmatePromptSha(binding.backend);

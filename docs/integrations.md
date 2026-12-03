@@ -34,6 +34,7 @@ Discovery gives each row's reference as `connection` (the roster, `show`), and a
 ## Names
 
 A name is how the person, the first mate and the crew reach a connection, so the service is the one owner of every name and id (INF-946, piece 2; the captain's approval extends INF-882's rule to every kind).
+Within the service, `connectionNames.ts` holds pending names, repairs clashes and compares names for lookups; connection references are reconciled by `connectionRows.ts`.
 Names compare ignoring case and surrounding spaces, and one compared form belongs to one holder: a row's name, a row's id, a name or id an addition or sign-in is waiting on, or a reserved identity's names while it is signed out.
 A kind with one connection declares its identity (`IntegrationBinding.identity`): GitHub and Google do, so their id, default name and saved custom name stay theirs even while signed out.
 Adding, signing in, renaming and restoring a default name all run the same check, and a new name that another holds is refused in words; so is a name shaped like a reference.

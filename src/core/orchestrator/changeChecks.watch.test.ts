@@ -1,4 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  type ForkCheck,
+  type ForkRun,
+  forkCheckRoutes,
+  forkChecks,
+  forkPull,
+  forkRuns,
+  stub as githubStub,
+} from "../../../tests/helpers/githubForgeStub";
 import { FakeForge, insertDirectPrTask, setup } from "../../../tests/helpers/prCiHarness";
 import { ForgeAllowanceSpent, type ForgeChange, ForgeError } from "../forge";
 import { InboxStore } from "../storage/inboxStore";
@@ -414,6 +423,57 @@ ${said}`);
         wakes,
       }),
     );
+  });
+
+  // A fork's checks named no pull request and GitHub's list of runs left theirs out, so each
+  // reading was incomplete and the watch ended as unreadable while the checks still ran.
+  it("watches a fork's check whose run GitHub's list leaves out, and wakes once it finishes", async () => {
+    const running: { check: ForkCheck; run: ForkRun } = {
+      check: { ...forkChecks.careful, status: "in_progress", conclusion: null, completed_at: null },
+      run: { ...forkRuns.careful, status: "in_progress", conclusion: null },
+    };
+    let careful = running;
+    const { forge: github } = await githubStub(
+      forkCheckRoutes({
+        checks: () => [forkChecks.agreement, careful.check, forkChecks.flag],
+        listed: () => [forkRuns.agreement],
+        byId: () => [forkRuns.agreement, careful.run, forkRuns.flag],
+      }),
+      undefined,
+      { owner: "octo", name: "meter", source: { id: 1480988597, fullName: forkPull.headRepo } },
+    );
+    const forge = new FakeForge();
+    forge.change = { ...forkPull, title: "feat(i18n): add Russian to the app and the docs site" };
+    forge.checks = (change, movedPast) => github.checks(change, movedPast);
+    const { tasks, repos, service } = setup({ forge });
+    await insertDirectPrTask(tasks, repos, { branch: forkPull.branch });
+
+    await service.checkTool.checkForCrew("ab12cd34");
+    const armed = tasks.get("ab12cd34")?.delivery?.ciWatch;
+    expect(armed).toMatchObject({ head: forkPull.headSha });
+    const wakes: TypedWake[] = [];
+    const watcher = new CheckWatcher({
+      tasks,
+      inbox: { woken: () => false },
+      read: (id) => service.checks.readWatched(id),
+      steer: async (_id, wake) => {
+        wakes.push(wake);
+      },
+    });
+    await watcher.poll(armed!.nextAt);
+    const standing = tasks.get("ab12cd34")?.delivery?.ciWatch;
+    expect({ standing, wakes }).toMatchObject({
+      standing: { head: forkPull.headSha, since: armed!.since },
+      wakes: [],
+    });
+
+    careful = { check: forkChecks.careful, run: forkRuns.careful };
+    await watcher.poll(standing!.nextAt);
+    expect({
+      ci: tasks.get("ab12cd34")?.delivery?.ci,
+      watch: tasks.get("ab12cd34")?.delivery?.ciWatch,
+      wakes: wakes.map((wake) => wake.facts),
+    }).toMatchObject({ ci: "green", watch: undefined, wakes: [{ outcome: "finished" }] });
   });
 
   // INF-2149: a spent hourly allowance ended every watch as unreadable and woke every crewmate,

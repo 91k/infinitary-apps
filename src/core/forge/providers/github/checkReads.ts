@@ -73,6 +73,9 @@ type BranchRequest = {
   head: { ref: string; sha?: string; repo?: RunRepository | null };
 };
 
+/** Unlisted runs read at once by their ids. */
+const AT_ONCE = 5;
+
 function repositoryMatch(
   run: RunRepository | null | undefined,
   request: RunRepository | null | undefined,
@@ -122,24 +125,13 @@ export class GitHubChecks {
         `${this.options.repoPath}/actions/runs?head_sha=${sha}&per_page=100`,
       )) as { total_count?: number; workflow_runs?: SuiteRunJson[] };
       const listed = workflowRuns.workflow_runs ?? [];
-      if (change.number !== undefined) unlisted = await this.readUnlistedRuns(runs.items, listed);
+      if (change.number !== undefined)
+        ({ runs: unlisted, problem } = await this.readUnlistedRuns(runs.items, listed));
       const ownership = await this.scopeWorkflows(change, head, [...listed, ...unlisted]);
       scoped = ownership.runs;
-      if (ownership.ambiguous) problem = unattributed;
+      if (ownership.ambiguous) problem ??= unattributed;
     } catch (caught) {
-      // F25: a passing network error is not a lasting refusal, with or without cancellations.
-      if (
-        isSignInForgeFailure(caught) ||
-        isTransientForgeFailure(caught) ||
-        allowanceResetOf(caught) !== undefined
-      )
-        throw caught;
-      const why = caught instanceof Error ? caught.message : String(caught);
-      // i18n-exempt: the forge gateway diagnostic retained verbatim for tool reads
-      problem =
-        caught instanceof ForgeError && caught.failure === "permission"
-          ? `${this.options.place} refused access to the remaining checks. ${why}`
-          : `${this.options.place} could not provide all check runs: ${why}`;
+      problem = this.refusal(caught);
     }
     const listed = workflowRuns?.workflow_runs ?? [];
     const knownSuites = new Set([...listed, ...unlisted].map((run) => run.check_suite_id));
@@ -200,15 +192,37 @@ export class GitHubChecks {
   }
 
   /**
-   * GitHub's list of a version's runs can lag behind the checks those runs
-   * already posted there, for many minutes after they finish, and a fork's
-   * runs and checks name no pull request: such a check could not be
-   * attributed, and the reading stayed incomplete. An Actions check's details
-   * page names its run, so that run is read by its id, kept only when it
-   * holds the check's suite, and meets the same ownership rules as a listed
-   * run.
+   * Why a side read was refused, kept with the partial facts. A missing
+   * sign-in, a passing network error (F25, with or without cancellations) or
+   * a spent allowance is not a lasting refusal, so it still throws.
    */
-  private async readUnlistedRuns(checks: CheckRunJson[], listed: SuiteRunJson[]) {
+  private refusal(caught: unknown): string {
+    if (
+      isSignInForgeFailure(caught) ||
+      isTransientForgeFailure(caught) ||
+      allowanceResetOf(caught) !== undefined
+    )
+      throw caught;
+    const why = caught instanceof Error ? caught.message : String(caught);
+    // i18n-exempt: the forge gateway diagnostic retained verbatim for tool reads
+    return caught instanceof ForgeError && caught.failure === "permission"
+      ? `${this.options.place} refused access to the remaining checks. ${why}`
+      : `${this.options.place} could not provide all check runs: ${why}`;
+  }
+
+  /**
+   * GitHub's list of a version's runs can lag behind the checks those runs
+   * already posted there, for many minutes after they finish, and GitHub can
+   * leave the pull request links of a run and its checks empty, such as a
+   * fork's: such a check could not be attributed, and the reading stayed
+   * incomplete. A run read by its id counts only when it holds the check's
+   * suite. A refused read leaves its check unattributed and the reading
+   * incomplete, and keeps every other run.
+   */
+  private async readUnlistedRuns(
+    checks: CheckRunJson[],
+    listed: SuiteRunJson[],
+  ): Promise<{ runs: SuiteRunJson[]; problem?: string }> {
     const listedSuites = new Set(listed.map((run) => run.check_suite_id));
     const runOfSuite = new Map<number, number>();
     for (const check of checks) {
@@ -218,14 +232,26 @@ export class GitHubChecks {
       const id = /\/actions\/runs\/([0-9]+)(?:[/?#]|$)/.exec(check.details_url ?? "")?.[1];
       if (id) runOfSuite.set(suite, Number(id));
     }
-    const read: SuiteRunJson[] = [];
-    for (const [suite, id] of runOfSuite) {
-      const run = (await this.options.read(
-        `${this.options.repoPath}/actions/runs/${id}`,
-      )) as SuiteRunJson;
-      if (run.check_suite_id === suite) read.push(run);
+    const lookups = [...runOfSuite];
+    const runs: SuiteRunJson[] = [];
+    let problem: string | undefined;
+    for (let start = 0; start < lookups.length; start += AT_ONCE) {
+      const group = await Promise.all(
+        lookups.slice(start, start + AT_ONCE).map(async ([suite, id]) => {
+          try {
+            const run = (await this.options.read(
+              `${this.options.repoPath}/actions/runs/${id}`,
+            )) as SuiteRunJson;
+            return run.check_suite_id === suite ? [run] : [];
+          } catch (caught) {
+            problem ??= this.refusal(caught);
+            return [];
+          }
+        }),
+      );
+      runs.push(...group.flat());
     }
-    return read;
+    return { runs, ...(problem ? { problem } : {}) };
   }
 
   /**

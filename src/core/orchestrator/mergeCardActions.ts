@@ -335,6 +335,18 @@ export class MergeCardActions {
           }${assigned.uncommitted ? "; edits not yet committed are not in it" : ""}`,
           { news: true, data: { reviewTaskId: reviewId } },
         );
+      this.toldBuilder(
+        taskId,
+        {
+          review: {
+            key: review?.key || reviewId,
+            head: assigned.head,
+            ...(offered && offered !== assigned.head ? { offered } : {}),
+            ...(assigned.uncommitted ? { uncommitted: true as const } : {}),
+          },
+        },
+        `review-from-card:${reviewId}`,
+      );
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       this.core.options.broadcastEvent({
@@ -343,7 +355,36 @@ export class MergeCardActions {
         taskId,
       });
       this.cardActionUndone(card, taskId, label, "start-review", message);
+      this.toldBuilder(taskId, { undone: message }, `review-from-card:undone:${this.core.now()}`);
     }
+  }
+
+  /**
+   * The builder hears what its card's Review carefully press started, on its
+   * durable lane: guidance its next or running turn reads, never a turn of
+   * its own (`isStandingNotice`).
+   */
+  private toldBuilder(
+    taskId: string,
+    outcome:
+      | { review: { key: string; head: string; offered?: string; uncommitted?: true } }
+      | {
+          undone: string;
+        },
+    once: string,
+  ): void {
+    const record = this.core.options.tasks.get(taskId);
+    if (!record || TaskService.isClosed(record)) return;
+    this.core.options.inbox.enqueueSteerOnce(taskId, {
+      facts: {
+        kind: "review-from-card",
+        task: { id: taskId, key: record.key, title: record.title },
+        ...outcome,
+      },
+      once,
+    });
+    if (this.core.tasks.get(taskId)?.turn.running)
+      void this.core.watch.sweepTaskLane(taskId, this.core.now());
   }
 
   /**

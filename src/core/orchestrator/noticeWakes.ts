@@ -278,6 +278,20 @@ export type NoticeFacts =
     }
   | {
       /**
+       * What became of the review the captain's Review carefully press asks
+       * for, told to the builder (INF-8592 finding 7): the press starts it
+       * from the click, and a builder that never heard which review it
+       * started asked the first mate to start one. `review` names the one
+       * started; `undone` is why none started, which the first mate already
+       * heard (`card-action-undone`).
+       */
+      kind: "review-from-card";
+      task: { id: string; key: string; title: string };
+      review?: { key: string; head: string; offered?: string; uncommitted?: true };
+      undone?: string;
+    }
+  | {
+      /**
        * The captain's standing override on the task changed (INF-1216): the
        * one now standing, or the one he took back. Guidance for the next
        * turn, like a policy notice, never a turn of its own.
@@ -766,6 +780,11 @@ export const NOTICE_WORDS: KindWords<NoticeFacts> = {
   "away-copy-kept": (facts) => awayCopyKeptWords(facts),
   "task-policies-changed": (facts) =>
     `Current policies for ${facts.task.key || facts.task.id}: ${JSON.stringify(facts.policies)}. These replace earlier delivery/care/merging instructions, not scope. Keep working without restarting; never start queued work from this notice. Before the next push or merge, perform any validation/review the new care requires. Retain published work, the existing pull request, evidence, repair counts and all unrelated holds. A lower care removes only policy-owned requirements. Explicit self-merging permission can release an already-ready result: the first mate rechecks every requirement and uses the existing settle path, without another approval click. It grants no permission past other decisions, explicit withdrawal holds, dependencies, caps or failed checks. Ask-first cancels unsent merges; a merge already sent cannot be stopped. Read the current record before acting.${facts.guidance?.length ? `\n\n${POLICY_GUIDANCE_HEADING}\n\n${facts.guidance.join("\n\n")}` : ""}`,
+  "review-from-card": ({ review, undone }) =>
+    // i18n-exempt: a notice served to a crewmate, never shown to a person
+    review
+      ? `The captain pressed Review carefully on your merge card, and the app started review ${review.key} of your committed version ${review.head.slice(0, 7)}${review.offered ? `, newer than ${review.offered.slice(0, 7)} on that card` : ""}${review.uncommitted ? "; edits you have not committed are not in it" : ""}. Do not ask the first mate to start a review of this version: its findings and verdict reach you as any review's do.`
+      : `The captain pressed Review carefully on your merge card, and the app could not start its review: ${undone?.trim() || "no reason was given."} The first mate heard this with the reason and starts the review or tells the captain what stops it, so do not ask it again.`,
   "task-override-changed": ({ override, withdrawn, directionChanged }) => {
     const direction = override.direction;
     if (withdrawn)

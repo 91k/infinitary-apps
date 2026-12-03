@@ -335,6 +335,37 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
         'Current policies for 479823ee: {"delivery":{"value":"direct-pr","source":"project"},"autonomy":{"value":false,"source":"project"},"rigor":{"value":"standard","source":"project","requested":"standard"},"revision":1}. These replace earlier delivery/care/merging instructions, not scope. Keep working without restarting; never start queued work from this notice. Before the next push or merge, perform any validation/review the new care requires. Retain published work, the existing pull request, evidence, repair counts and all unrelated holds. A lower care removes only policy-owned requirements. Explicit self-merging permission can release an already-ready result: the first mate rechecks every requirement and uses the existing settle path, without another approval click. It grants no permission past other decisions, explicit withdrawal holds, dependencies, caps or failed checks. Ask-first cancels unsent merges; a merge already sent cannot be stopped. Read the current record before acting.',
     },
   ],
+  "review-from-card": [
+    {
+      name: "the press started a review of a newer commit than the card offered, with edits not committed",
+      wake: {
+        facts: {
+          kind: "review-from-card",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          review: {
+            key: "INF-2701",
+            head: "0123456789abcdef0123456789abcdef01234567",
+            offered: "fedcba9876543210fedcba9876543210fedcba98",
+            uncommitted: true,
+          },
+        },
+      },
+      words:
+        "The captain pressed Review carefully on your merge card, and the app started review INF-2701 of your committed version 0123456, newer than fedcba9 on that card; edits you have not committed are not in it. Do not ask the first mate to start a review of this version: its findings and verdict reach you as any review's do.",
+    },
+    {
+      name: "the press started no review",
+      wake: {
+        facts: {
+          kind: "review-from-card",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          undone: "INF-2696 has no commits on its branch to review yet.",
+        },
+      },
+      words:
+        "The captain pressed Review carefully on your merge card, and the app could not start its review: INF-2696 has no commits on its branch to review yet. The first mate heard this with the reason and starts the review or tells the captain what stops it, so do not ask it again.",
+    },
+  ],
   "task-override-changed": [
     {
       name: "standing",

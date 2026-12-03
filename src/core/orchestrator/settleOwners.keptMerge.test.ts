@@ -1174,6 +1174,17 @@ describe("CrewSupervisor", () => {
                 `the app started review ${review?.key} of version ${APPROVED.slice(0, 7)}`,
           ),
       ).toBe(true);
+      // INF-8592 finding 7: the builder hears which review its press
+      // started and at which version, so it asks the first mate for none.
+      const heard = () =>
+        [...h.crewmate.promptCalls, ...h.crewmate.steer.mock.calls.map(([text]) => text)].join(
+          "\n",
+        );
+      await vi.waitFor(() =>
+        expect(heard()).toContain(
+          `The captain pressed Review carefully on your merge card, and the app started review ${review?.key} of your committed version ${APPROVED.slice(0, 7)}. Do not ask the first mate to start a review of this version: its findings and verdict reach you as any review's do.`,
+        ),
+      );
       await expect(
         h.supervisor.intake.commission({
           title: "Review",
@@ -1215,6 +1226,17 @@ describe("CrewSupervisor", () => {
       expect(wakes[0]).toContain(`(${h.card.id}) for task ${key} "Ship the meter"`);
       expect(wakes[0]).toContain("could not start the review the button asks for");
       expect(wakes[0]).toContain("no commits on its branch to review yet");
+      // INF-8592 finding 7: the builder hears that none started and that
+      // the first mate already has it, so it does not ask again.
+      const heard = () =>
+        [...h.crewmate.promptCalls, ...h.crewmate.steer.mock.calls.map(([text]) => text)].join(
+          "\n",
+        );
+      await vi.waitFor(() =>
+        expect(heard()).toMatch(
+          /The captain pressed Review carefully on your merge card, and the app could not start its review: [^\n]*no commits on its branch to review yet[^\n]* The first mate heard this with the reason and starts the review or tells the captain what stops it, so do not ask it again\./,
+        ),
+      );
     });
 
     it("reviews a task with no recorded words of the captain's against its goal from the merge card", async () => {

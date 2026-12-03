@@ -114,6 +114,13 @@ Its settings come first, each with a switch that shows whether it is on; picking
 When you have two or more accounts of the provider your first mate uses, Settings lets you pick which one your first mate answers on.
 A **firstmate** tag marks that account.
 
+## New models
+
+When a provider starts offering one of your accounts a new model, it appears under **Not in use** in **Models**, and a line in your feed says so.
+Infinitary checks each account's models when it starts, about every four hours, soon after your plan changes, and when you open **Intelligence**.
+A check sends no prompt, so it uses none of your allowance.
+Amazon Bedrock and custom API connections are not checked this way.
+
 ## When an allowance runs out
 
 Your crew moves on by itself.

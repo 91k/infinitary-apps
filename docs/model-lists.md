@@ -106,11 +106,19 @@ The captain's two rules:
   - A pass starts without being awaited - after the startup liveness sweep, daily, and when an account connects, signs in or is switched on - and each read is bounded.
   - While the app stays open, the catalog pass (`AccountStore.refreshCatalogs`) runs every `CATALOG_REFRESH_EVERY_MS`, five minutes past Pi's own 4-hour pi.dev window, on this Mac and on every computer that runs work.
     It asks pi.dev again for every enabled Pi account, then reads each Codex and Grok account's own list again, so a model the provider published since reaches the lists with no restart.
+    On this Mac it reads each Claude account's client list too (`clientLists`); a computer that runs work keeps Claude on its own daily schedule (`docs/helper.md`, "Its own sign-ins").
     The list is read after the catalog lands, so the safety rail judges it against the catalog it narrows.
     On this Mac each pass also runs Antigravity's background offer check (`AntigravityHome.checkOffers`, `docs/antigravity-client.md`, "The model list").
     An account checked between passes, as at its sign-in, is still inside Pi's window at the next pass, so a model published just after can take up to two periods, about eight hours, to land.
     OpenRouter's catalog has no Pi window: Pi narrows it to the account's key, so every pass asks pi.dev and OpenRouter's own model list again.
-    Claude keeps its daily read: its list comes from the installed client, not pi.dev.
+  - Three more moments start reads on this Mac, none awaited and none sending a model turn:
+    - Opening Settings → Intelligence (`inf:quota:opened`) reads each enabled account whose last read that ran started `SETTINGS_READ_GAP_TICKS` periods ago or more, ten minutes in a packaged app (`AccountStore.readStale`), so a plan upgrade shows while the person looks.
+      Opening it twice inside that gap reads once.
+      A Pi account's catalog is asked for through Pi, whose own 4-hour window still decides whether pi.dev is asked, except OpenRouter's, which has none, so each such open asks pi.dev and OpenRouter again; Bedrock and custom connections are not asked at all.
+    - A read deferred because a session held its store is no try: the one before it stands, and the next allowance reading starts it again (`ServedModels.retryDeferred`), not the next day.
+      It starts where the allowance read ends (`startHomeQuota`'s refresh), never on a snapshot push: a list read's own settle pushes the snapshot again, so a retry started from a push would start itself.
+    - An allowance reading that names a different plan than the account's previous reading did (Claude's saved `subscriptionType`, Codex's `plan_type`) starts that account's read once (`PlanWatch`); the first reading only sets what later ones are compared with.
+      Computers that run work read on a plan change too.
   - No user path awaits one: not launch, the first-run gate, opening Settings, starting a crewmate, or routing.
     Until a read lands, the shipped catalog serves.
     Either list carries each model's name, so the Models board names a Claude model ("Claude Opus 5.5") from launch, before the first allowance read builds the quota catalog (`createAccountStore`).
@@ -245,11 +253,14 @@ Specified in the design skill, `components/quota/ModelsBoard.prompt.md`:
 
 - `modelListing.test.ts`: the rule against Claude's Sonnet 5.5 listing (including older generations) and each Pi provider's catalog shape.
 - `servedModels.test.ts`: never blocking; failure, deferral and the rail.
+- `homeQuota.test.ts`: a deferred read is tried again once per allowance read, never by the push its own settle makes.
+- `accountStore.test.ts`: Claude in this Mac's pass, a deferred read landing at the next allowance reading, and Settings opens reading an account only once its last read is ten minutes old, the last as a seeded property test.
+- `planWatch.test.ts` and `fetchQuota.test.ts`: a plan change reads once, from Codex's answer or Claude's saved login.
 - `catalogReaders.test.ts`: each reader's failures, and the rail.
 - `modelSlots.test.ts`: listing, news and the board's new mark, departures, the fallback rungs.
 - `servedStarters.test.ts`: a served list seeds first-seen models and reset, leaves saved levels alone, survives a start with no network, and a 404 withdraws it.
 - `modelRuntime.test.ts`: the create never waits on pi.dev.
-- `tests/e2e/model-lists.spec.ts`: a read that never answers, a successful read, a departure across a relaunch, a failed read - all end to end, over a Claude account whose stand-in client answers the SDK's model list.
+- `tests/e2e/model-lists.spec.ts`: a read that never answers, a successful read, a departure across a relaunch, a failed read, and a model gained while the app is open showing in Add model after Settings opens, with no turn - all end to end, over a Claude account whose stand-in client answers the SDK's model list.
 
 ## Notes moved from AGENTS.md
 

@@ -19,6 +19,7 @@ import {
   CATALOG_REFRESH_EVERY_MS,
   createAccountStore,
 } from "../models/accountStore";
+import { PlanWatch } from "../models/planWatch";
 import type { AccountVault } from "../pi/accountVault";
 import { PiAccountBackend } from "../pi/piAccountBackend";
 import { PiAuthService } from "../pi/piAuth";
@@ -249,8 +250,11 @@ export async function startComputerAccounts(
       read: (accountId) => vault.quotaWait(accountId),
       write: (accountId, wait) => vault.setQuotaWait(accountId, wait),
     },
-    onAccepted: (accountId, windows) => {
+    onAccepted: (accountId, windows, plan) => {
       vault.noteAccepted(accountId);
+      // A plan other than the last reading's can change what the account is
+      // offered: its list is read now, not after the day is out.
+      if (plans.changed(accountId, plan)) void readModels(accountId);
       // More left than when the allowance was refused: credits were added.
       const left = lowestLeft(windows);
       if (left !== undefined) vault.noteReading(accountId, left);
@@ -259,12 +263,14 @@ export async function startComputerAccounts(
     },
     now,
   });
-  // Each account's own model list is read as this Mac reads its own: when it
-  // is first seen here, after a sign-in, and once a day after its last try,
-  // whether that try succeeded or failed. A read that could not start while
+  // Each account's own model list is read here when it is first seen, after
+  // a sign-in, at a plan change, and once a day after its last try, whether
+  // that try succeeded or failed; the home reads its own more often
+  // (docs/model-lists.md, "Where served comes from"). A read that could not start while
   // a session held the login's store is no try, so the next allowance read
   // starts it again.
   const listTried = new Map<string, number>();
+  const plans = new PlanWatch();
   const readModels = (accountId: string): Promise<void> => {
     listTried.set(accountId, now());
     return served.refresh(accountId).then((settled) => {

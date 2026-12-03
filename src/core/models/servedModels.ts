@@ -87,6 +87,10 @@ export class ServedModels {
   private readonly inFlight = new Map<string, Promise<CatalogReadSettled>>();
   private readonly logged = new Map<string, string>();
   private readonly announced = new Map<string, string>();
+  /** When each account's last read that ran started; a deferred read is no try. */
+  private readonly tried = new Map<string, number>();
+  /** Accounts whose last read could not start while a session held their store. */
+  private readonly deferred = new Set<string>();
 
   constructor(private readonly options: ServedModelsOptions) {}
 
@@ -114,6 +118,32 @@ export class ServedModels {
     return Object.hasOwn(this.options.readers, providerId);
   }
 
+  /**
+   * When the account's last read started, whatever it settled as. A read
+   * that could not start (deferred) is no try, so the one before it stands.
+   * Undefined: never tried this session.
+   */
+  lastTried(accountId: string): number | undefined {
+    return this.tried.get(accountId);
+  }
+
+  /**
+   * Start again each read that was deferred because a session held its
+   * store and has not run since. Callers start it at a moment the store is
+   * more likely free (the next allowance read), never on a timer of its own.
+   */
+  retryDeferred(): Promise<void> {
+    const enabled = new Map(
+      this.options.accounts().map((account) => [account.accountId, account] as const),
+    );
+    return Promise.all(
+      [...this.deferred].flatMap((accountId) => {
+        const account = enabled.get(accountId);
+        return account ? [this.start(account)] : [];
+      }),
+    ).then(() => undefined);
+  }
+
   /** The account's last successful read this session, if one is in hand. */
   read(accountId: string): { models: readonly ServedModel[]; at: number } | undefined {
     return this.latest.get(accountId);
@@ -138,6 +168,8 @@ export class ServedModels {
     this.speedMetadata.delete(accountId);
     this.logged.delete(accountId);
     this.announced.delete(accountId);
+    this.tried.delete(accountId);
+    this.deferred.delete(accountId);
   }
 
   private start(account: CatalogAccount): Promise<CatalogReadSettled | undefined> {
@@ -145,15 +177,26 @@ export class ServedModels {
     if (!reader) return Promise.resolve(undefined);
     const running = this.inFlight.get(account.accountId);
     if (running) return running;
-    const promise = this.run(account, reader).finally(() => {
+    const previous = this.tried.get(account.accountId);
+    this.tried.set(account.accountId, this.now());
+    const promise = this.run(account, reader, previous).finally(() => {
       this.inFlight.delete(account.accountId);
     });
     this.inFlight.set(account.accountId, promise);
     return promise;
   }
 
-  private async run(account: CatalogAccount, reader: CatalogReader): Promise<CatalogReadSettled> {
+  private async run(
+    account: CatalogAccount,
+    reader: CatalogReader,
+    previousTry: number | undefined,
+  ): Promise<CatalogReadSettled> {
     const result = await this.bounded(reader, account);
+    if (result.status === "deferred") {
+      if (previousTry === undefined) this.tried.delete(account.accountId);
+      else this.tried.set(account.accountId, previousTry);
+      this.deferred.add(account.accountId);
+    } else this.deferred.delete(account.accountId);
     if (result.status === "deferred" || result.status === "skipped") {
       this.options.onSettled?.(account);
       return result.status;

@@ -61,6 +61,12 @@ export type MockClaudeClientOptions = {
    */
   listModelsFile?: string;
   listModelsHangMs?: number;
+  /**
+   * A file the stub appends one line to for each model-list read it answers
+   * (`initialize`), and one naming any other message a catalog session sent
+   * it (`message user`), so a spec counts the reads and proves none ran a turn.
+   */
+  listModelsLog?: string;
   /** Run a turn session on a real client against the mock provider (turn mode, above). */
   turns?: MockClaudeTurns;
 };
@@ -164,11 +170,12 @@ export function writeMockClaudeClient(dir: string, options: MockClaudeClientOpti
     version: options.version ?? "99.0.0",
     listing: options.listModelsFile ?? null,
     hangMs: options.listModelsHangMs ?? 0,
+    readsLog: options.listModelsLog ?? null,
   };
   if (!options.turns) {
     return writeClientScript(
       dir,
-      `const { email, plan, version, listing, hangMs, turns } = ${JSON.stringify({ ...settings, turns: null })};`,
+      `const { email, plan, version, listing, hangMs, readsLog, turns } = ${JSON.stringify({ ...settings, turns: null })};`,
     );
   }
   const prepared = boxedExecutables();
@@ -218,7 +225,7 @@ function writeClientScript(dir: string, initialization: string): string {
     path,
     `#!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { delimiter, isAbsolute, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -297,7 +304,9 @@ if (turns !== null && runsTurns) {
       } catch {
         return;
       }
-      if (message.type !== "control_request" || message.request?.subtype !== "initialize") return;
+      const initialize = message.type === "control_request" && message.request?.subtype === "initialize";
+      if (readsLog) appendFileSync(readsLog, initialize ? "initialize\\n" : "message " + message.type + "\\n");
+      if (!initialize) return;
       process.stdout.write(
         JSON.stringify({
           type: "control_response",
@@ -396,7 +405,7 @@ if (!home) { process.stderr.write("no HOME\\n"); process.exit(2); }
 let settings;
 try { settings = JSON.parse(readFileSync(join(home, ${JSON.stringify(STATE_DIR)}, "options.json"), "utf8")); }
 catch { process.stderr.write("unconfigured HOME\\n"); process.exit(2); }
-const { email, plan, version, listing, hangMs, turns } = settings;
+const { email, plan, version, listing, hangMs, readsLog, turns } = settings;
 `,
   );
   const launcher = process.platform === "win32" ? path : join(dir, "claude-stub");

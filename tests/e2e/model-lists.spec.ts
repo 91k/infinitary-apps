@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { CLAUDE_MODELS } from "../../src/core/claude/claudeModels";
@@ -13,12 +13,14 @@ import { CLAUDE_PROVIDER_ID, catalogEntry } from "../../src/shared/providers";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedAccountRegistry, seedAccountStore } from "./accountFixtures";
 import { expectClaudeConnected, launchSignedInClaude } from "./claudeAccount";
+import { SHORT_TICK } from "./launch";
 import {
   type MockClaudeClientOptions,
   writeClaudeModelListing,
   writeMockClaudeClient,
 } from "./mockClaudeClient";
 import { modelsSection } from "./modelsBoard";
+import { regionShot } from "./pictures";
 import { feedLine } from "./rails";
 import { claudeStarter } from "./starters";
 
@@ -118,11 +120,16 @@ async function claudeRows(page: Page): Promise<string[]> {
   return [...new Set(keys)].sort();
 }
 
-function claudeLaunch(userDataDir: string, options: MockClaudeClientOptions) {
+function claudeLaunch(
+  userDataDir: string,
+  options: MockClaudeClientOptions,
+  env: Record<string, string> = {},
+) {
   return launchSignedInClaude(CLAUDE_ACCOUNT, {
     withMockProvider: true,
     userDataDir,
     env: {
+      ...env,
       // Dummy credentials never reach the provider's allowance endpoint.
       INFINITARY_CLAUDE_USAGE_URL: "http://127.0.0.1:9/usage",
       INFINITARY_CLAUDE_CLI: writeMockClaudeClient(join(userDataDir, "claude-stub"), options),
@@ -301,6 +308,59 @@ test("an older successful catalog cannot remove the runnable Haiku low starter",
       provider: "anthropic-claude",
       id: "claude-haiku-5-5",
     });
+  } finally {
+    await app.close();
+  }
+});
+
+// INF-8664's approved plan, part 2: opening Settings reads an account's list
+// again once its last read is ten periods old, and no read runs a turn.
+test("opening Settings reads a list again: a model the account gained since shows in Add model", async () => {
+  test.setTimeout(2 * 60_000);
+  const userDataDir = scratchDir("infinitary-e2e-");
+  seedClaudeAccount(userDataDir);
+  const listing = join(userDataDir, "claude-listing.json");
+  const reads = join(userDataDir, "claude-list-reads.log");
+  const answered = () =>
+    existsSync(reads) ? readFileSync(reads, "utf8").split("\n").filter(Boolean) : [];
+  const readCount = () => answered().filter((line) => line === "initialize").length;
+  writeClaudeModelListing(listing, CLAUDE_CURRENT);
+  // SHORT_TICK's two-second period makes the ten periods twenty seconds.
+  const app = await claudeLaunch(
+    userDataDir,
+    { listModelsFile: listing, listModelsLog: reads },
+    SHORT_TICK,
+  );
+  try {
+    await expectClaudeConnected(app.page, CLAUDE_ACCOUNT);
+    await expect.poll(readCount, { timeout: 25_000 }).toBeGreaterThanOrEqual(1);
+    const first = readCount();
+    // The account gains a model after its last read, with the app open.
+    writeClaudeModelListing(listing, WITH_SONNET_5_6);
+
+    // The person comes back to Settings later: the opening reads the list.
+    // Leaving the Intelligence tab and coming back mounts it again.
+    await expect(async () => {
+      await openModels(app.page);
+      await app.page.getByRole("tab", { name: "General", exact: true }).click();
+      await openModels(app.page);
+      await expect.poll(readCount, { timeout: 3_000 }).toBeGreaterThan(first);
+    }).toPass({ timeout: 60_000, intervals: [2_000] });
+
+    const models = await openModels(app.page);
+    const low = models.locator('[data-slot-group="low"]');
+    await low.getByRole("button", { name: "Add model" }).click();
+    const picker = low.getByRole("group", { name: `Add a model to ${levelList(["low"])}` });
+    await picker
+      .getByRole("textbox", { name: `Find a model to add to ${levelList(["low"])}` })
+      .fill("sonnet 5.6");
+    await expect(
+      picker.getByRole("button", { name: `Add Claude Sonnet 5.6 to ${levelList(["low"])}` }),
+    ).toBeVisible({ timeout: 25_000 });
+    await regionShot(low, test.info().outputPath("evidence", "settings-open-gained-model.png"));
+
+    // Every read was a model-list read: no catalog session sent a turn.
+    expect(answered().filter((line) => line === "message user")).toEqual([]);
   } finally {
     await app.close();
   }

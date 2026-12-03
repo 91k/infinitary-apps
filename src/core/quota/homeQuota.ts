@@ -22,6 +22,7 @@ import {
   readClaudeStore,
 } from "../claude/claudeQuota";
 import type { HostCapabilities } from "../host";
+import { PlanWatch } from "../models/planWatch";
 import type { ServedModels } from "../models/servedModels";
 import type { CardService } from "../orchestrator/cardService";
 import type { AccountVault } from "../pi/accountVault";
@@ -139,8 +140,14 @@ export function startHomeQuota(options: {
   broadcast: (snapshot: QuotaSnapshotView) => void;
   /** Claude access an organization or the person set up for Claude Code (`ClaudeAuthBackend.access`). */
   claudeAccess?: () => Promise<ClaudeAccess | undefined>;
+  /**
+   * A fresh reading named another plan than the account's previous reading
+   * did (`PlanWatch`), which can change the models it is offered.
+   */
+  planChanged?: (accountId: string) => void;
 }): HomeQuota {
   const { host, db, vault, served, auth } = options;
+  const plans = new PlanWatch();
   const pushedQuota = new PushedQuotaStore(db);
   const usage = new UsageStore(db);
   // The row carries the switch only while the provider has not refused the
@@ -276,8 +283,9 @@ export function startHomeQuota(options: {
         },
         // A session's refusal is a zero window until its reset, even on a
         // sensed row: the vendor said no, and the sensor lags behind it.
-        onAccepted: (accountId, windows) => {
+        onAccepted: (accountId, windows, plan) => {
           vault.noteAccepted(accountId);
+          if (plans.changed(accountId, plan)) options.planChanged?.(accountId);
           // More left than when the allowance was refused: credits were
           // added, so the hold and its refused reading end now.
           const left = lowestLeft(windows);
@@ -348,7 +356,17 @@ export function startHomeQuota(options: {
         ],
       });
   const quota = new QuotaService({
-    refresh: quotaRefresh,
+    refresh: async (reason) => {
+      try {
+        return await quotaRefresh(reason);
+      } finally {
+        // A list read a session's hold on its store deferred is tried again
+        // here, not a day later, and never on a snapshot push: a list read's
+        // own settle pushes the snapshot again (`QuotaService.recatalog`), so
+        // a retry started from a push would start itself.
+        void served.retryDeferred();
+      }
+    },
     db,
     // The fixture seam (dev/e2e) supplies its own catalog; only the real
     // fetcher's catalog is rebuilt when a read lands.

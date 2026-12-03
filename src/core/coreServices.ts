@@ -405,8 +405,9 @@ export type CoreServices = {
   codexSignedIn: (accountId: string) => boolean;
   /**
    * The person opened Subscriptions: the allowances read only on a press
-   * are read now, and the snapshot comes back (docs/quota.md). Absent reads
-   * nothing.
+   * are read now, and the snapshot comes back (docs/quota.md); each
+   * account's model list not read in the last ten minutes is started too,
+   * never awaited (docs/model-lists.md). Absent reads nothing.
    */
   allowanceOpened?: () => Promise<QuotaSnapshotView | undefined>;
   settings: SettingsStore;

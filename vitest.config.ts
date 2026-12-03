@@ -98,6 +98,9 @@ const isolatedUnit = [
   "src/core/models/accountStore.test.ts",
   "src/core/models/catalogReaders.test.ts",
   "src/core/orchestrator/localOrchestrator.test.ts",
+  // Both mock the allowance HTTP client (`src/core/quota/http`).
+  "src/core/orchestrator/firstmateSpentAttempt.test.ts",
+  "src/core/quota/homeQuota.test.ts",
   // It counts card bodies read through a module mock of the card words reader (INF-3909).
   "src/core/tasks/taskTimeline.test.ts",
   "src/core/pi/accountVault.test.ts",

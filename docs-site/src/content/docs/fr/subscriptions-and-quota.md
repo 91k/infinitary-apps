@@ -1,5 +1,5 @@
 ---
-source: 48644be1537fa64c
+source: 51850c808f265b20
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -114,6 +114,13 @@ Ses réglages viennent en premier, chacun avec un interrupteur qui montre s’il
 
 Quand vous avez au moins deux comptes du fournisseur qu’utilise votre second, les Réglages vous laissent choisir celui sur lequel votre second répond.
 Une étiquette **second** signale ce compte.
+
+## Nouveaux modèles {#new-models}
+
+Quand un fournisseur propose un nouveau modèle à l’un de vos comptes, il apparaît sous **Inutilisés** dans **Modèles**, et une ligne de votre fil vous le signale.
+Infinitary vérifie les modèles de chaque compte au démarrage, environ toutes les quatre heures, peu après un changement de votre forfait, et quand vous ouvrez **Intelligence**.
+Une vérification n’envoie aucun prompt, elle ne consomme donc rien de votre allocation.
+Les connexions Amazon Bedrock et d’API personnalisée ne sont pas vérifiées ainsi.
 
 ## Quand une allocation est épuisée {#when-an-allowance-runs-out}
 

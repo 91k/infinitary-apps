@@ -520,6 +520,29 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     expect(servedThere(world, "openai-codex")).toContain(pinned);
   });
 
+  // INF-8664's approved plan, part 2: a reading naming a different plan than
+  // the account's previous one reads its list there once.
+  it("reads a Codex account's own list there once when its allowance reading names a new plan", async () => {
+    vi.stubEnv("INFINITARY_CODEX_MODELS_URL", CODEX_MODELS_URL);
+    standInProviders();
+    const starters = Object.keys(STARTER_SLOTS["openai-codex"] ?? {});
+    const world = await joined({ codexModels: starters });
+    await signInToCodex(world);
+    await expect.poll(() => servedThere(world, "openai-codex")).toEqual([...starters].sort());
+    const listReads = () =>
+      world.allowance.asked.filter(
+        ({ url }) => new URL(url).pathname === "/backend-api/codex/models",
+      ).length;
+    const { accounts } = await world.held();
+    await accounts.readAllowance("interval");
+    await accounts.readAllowance("interval");
+    const settled = listReads();
+
+    world.allowance.codex.plan = "pro";
+    await accounts.readAllowance("interval");
+    await expect.poll(listReads).toBe(settled + 1);
+  });
+
   // INF-84's review of FI3-1806: a list read is tried again once a day, as here.
   it("asks Claude's client there for its model list at a sign-in, and not again with each allowance reading", async () => {
     const world = await joined({ claudeLogin: "live", claudeModels: "no answer" });

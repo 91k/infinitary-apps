@@ -287,11 +287,14 @@ export function standInSavedPasswords(options: { allows: boolean }) {
 function standInAllowance(codexModels?: readonly string[]): {
   http: QuotaHttp;
   asked: { url: string; auth?: string }[];
-  /** What Codex's usage says from the next read on: how much is used, and its credits. */
-  codex: { usedPercent: number; credits?: Record<string, unknown> };
+  /** What Codex's usage says from the next read on: how much is used, its plan and its credits. */
+  codex: { usedPercent: number; plan: string; credits?: Record<string, unknown> };
 } {
   const asked: { url: string; auth?: string }[] = [];
-  const codex: { usedPercent: number; credits?: Record<string, unknown> } = { usedPercent: 12 };
+  const codex: { usedPercent: number; plan: string; credits?: Record<string, unknown> } = {
+    usedPercent: 12,
+    plan: "plus",
+  };
   return {
     asked,
     codex,
@@ -306,7 +309,7 @@ function standInAllowance(codexModels?: readonly string[]): {
         return {
           status: 200,
           json: {
-            plan_type: "plus",
+            plan_type: codex.plan,
             rate_limit: {
               primary_window: {
                 used_percent: codex.usedPercent,

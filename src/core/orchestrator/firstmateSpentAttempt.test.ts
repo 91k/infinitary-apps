@@ -169,7 +169,7 @@ async function boot(
     standIns: {},
     db,
     vault,
-    served: { read: () => undefined } as never,
+    served: { read: () => undefined, retryDeferred: async () => {} } as never,
     auth: { catalogModels: () => [] } as never,
     broadcast: () => onQuota(),
   });

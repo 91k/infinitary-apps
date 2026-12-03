@@ -95,9 +95,11 @@ export type QuotaFetcherOptions = {
    * The vendor just accepted this account's credential: a fresh allowance
    * reading came back ok. A cached answer is not a fresh acceptance, so a
    * throttled Claude row does not call this. `windows` is the sensor's own
-   * reading, before any refusal is laid over it.
+   * reading, before any refusal is laid over it. `plan` is the plan the
+   * reading names - the vendor's answer (Codex's `plan_type`) or else the
+   * credential it was read with (Claude's `subscriptionType`) - when known.
    */
-  onAccepted?: (accountId: string, windows: QuotaWindowView[]) => void;
+  onAccepted?: (accountId: string, windows: QuotaWindowView[], plan?: string) => void;
   /**
    * The login the account's store names now (`AccountVault.loginSync`): an
    * answer asked under another login is not this account's any more, so it
@@ -279,7 +281,7 @@ async function fetchOneAccount(
     return result;
   };
   // From here the vendor is asked, so the answer is what the next refreshes serve.
-  const answered = (outcome: ProviderOutcome): QuotaProviderView => {
+  const answered = (outcome: ProviderOutcome, used: ManagedAuth): QuotaProviderView => {
     // The login changed while the vendor was asked: the answer is the old
     // login's, so it is neither kept nor shown as this account's.
     if (options.loginOf && options.loginOf(accountId) !== login)
@@ -303,7 +305,8 @@ async function fetchOneAccount(
         });
       else if (outcome.status === "ok") options.savedWait?.write(accountId, undefined);
     }
-    if (outcome.status === "ok") options.onAccepted?.(accountId, outcome.windows);
+    if (outcome.status === "ok")
+      options.onAccepted?.(accountId, outcome.windows, outcome.plan ?? used.plan);
     return result;
   };
   // A renewal that did not change the store leaves the rejection standing.
@@ -314,7 +317,8 @@ async function fetchOneAccount(
   ): QuotaProviderView => {
     // No renewer for this account (Pi after getAuth already refreshed):
     // the vendor 401 stands.
-    if (renewal.outcome === "unsupported") return held(answered(rejection), rejected, false);
+    if (renewal.outcome === "unsupported")
+      return held(answered(rejection, rejected), rejected, false);
     // A renewal that ran and could not change the store, or could not run,
     // is still "we could not find out this time", never "sign in again".
     return held(
@@ -331,12 +335,12 @@ async function fetchOneAccount(
       // leaves: without it an `ok` row after a failure is indistinguishable from
       // plain network recovery, so nobody reading a snapshot could ever confirm
       // that recovery worked - only that it had not. A code, never a credential.
-      return answered({ ...second, reason: "renewal_succeeded" });
+      return answered({ ...second, reason: "renewal_succeeded" }, renewed);
     }
-    if (second.status !== "auth_required") return answered(second);
+    if (second.status !== "auth_required") return answered(second, renewed);
     // Rejected again, with a credential the account's own client just rewrote.
     // That is the one state that may ask for a sign-in.
-    return held(answered({ ...second, reason: "rejected_after_renewal" }), renewed, false);
+    return held(answered({ ...second, reason: "rejected_after_renewal" }, renewed), renewed, false);
   };
 
   // Claude asked Infinitary to wait, and the wait is kept on the account's
@@ -372,7 +376,7 @@ async function fetchOneAccount(
       const renewal = await renew();
       if (renewal.outcome === "renewed") return retryRenewed(renewal.auth);
       const once = await attempt(account, options, managed, now);
-      if (once.status !== "auth_required") return answered(once);
+      if (once.status !== "auth_required") return answered(once, managed);
       return unrenewed(renewal, once, managed);
     }
     if (hold) {
@@ -406,10 +410,10 @@ async function fetchOneAccount(
   }
 
   const first = await attempt(account, options, managed, now);
-  if (first.status !== "auth_required") return answered(first);
+  if (first.status !== "auth_required") return answered(first, managed);
   // A provider-refused Pi/Copilot sign-in is already proof. Claude saved
   // dates never produce this reason.
-  if (first.reason === REFRESH_TOKEN_LAPSED) return answered(first);
+  if (first.reason === REFRESH_TOKEN_LAPSED) return answered(first, managed);
   const renewal = await renew();
   if (renewal.outcome !== "renewed") return unrenewed(renewal, first, managed);
   return retryRenewed(renewal.auth);

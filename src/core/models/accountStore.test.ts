@@ -5,8 +5,8 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
 import { CLAUDE_HAIKU_CATALOG_VERSION, type ClaudeModelRow } from "../claude/claudeModelCatalog";
 import { CLAUDE_MODELS } from "../claude/claudeModels";
-import { resetStoreLeasesForTest } from "../claude/claudeStoreLease";
-import { createAccountStore } from "./accountStore";
+import { acquireSessionLease, resetStoreLeasesForTest } from "../claude/claudeStoreLease";
+import { createAccountStore, SETTINGS_READ_GAP_TICKS } from "./accountStore";
 
 /**
  * A Claude account's models keep their names through the account store
@@ -119,5 +119,151 @@ describe("a Claude account's model list", () => {
     const account = await store.vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
     await store.served.refresh(account.id);
     expect(readIn).toEqual([ownFolder]);
+  });
+});
+
+/**
+ * INF-8664's approved plan, part 2 ("Read every account's model list on one
+ * schedule"): Claude's list joins the catalog pass, a read a session's hold
+ * deferred lands at the next allowance read, and opening Settings reads an
+ * account again only once its last read is ten minutes old.
+ */
+const TEN_MINUTES = SETTINGS_READ_GAP_TICKS * 60_000;
+
+const SONNET_5_6: ClaudeModelRow = {
+  value: "claude-sonnet-5-6",
+  resolvedModel: "claude-sonnet-5-6",
+  displayName: "Sonnet 5.6",
+};
+
+/** A Claude account whose stand-in client lists `rows` and counts each list it was asked for. */
+async function countedClaudeStore() {
+  const dir = scratchDir("infinitary-account-store-");
+  const configDir = join(dir, "claude-config");
+  const client = { rows: CLIENT_ROWS, reads: [] as number[] };
+  let clock = Date.parse("2026-12-03T09:00:00Z");
+  const store = createAccountStore(
+    { accountsDir: join(dir, "accounts") },
+    {
+      backends: [claudeCredential],
+      packaged: false,
+      claudeConfigDir: () => configDir,
+      claudeList: {
+        read: async () => {
+          client.reads.push(clock);
+          return client.rows;
+        },
+        clientVersion: async () => CLAUDE_HAIKU_CATALOG_VERSION,
+      },
+      rail: { protectedIds: () => [] },
+      now: () => clock,
+    },
+  );
+  const account = await store.vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
+  await store.vault.status(account.id, { refresh: true });
+  const servedIds = () => store.served.read(account.id)?.models.map((model) => model.id) ?? [];
+  const advance = (ms: number) => {
+    clock += ms;
+  };
+  return {
+    ...store,
+    accountId: account.id,
+    configDir,
+    client,
+    servedIds,
+    advance,
+    now: () => clock,
+  };
+}
+
+describe("when a Claude account's list is read again", () => {
+  it("this Mac's catalog pass reads the client's list; a work computer's pass leaves it to its own schedule", async () => {
+    const store = await countedClaudeStore();
+    await store.served.refresh(store.accountId);
+    store.client.rows = [SONNET_5_6, ...CLIENT_ROWS];
+
+    await store.refreshCatalogs();
+    expect(store.client.reads).toHaveLength(1);
+    expect(store.servedIds()).not.toContain("claude-sonnet-5-6");
+
+    await store.refreshCatalogs({ clientLists: true });
+    expect(store.client.reads).toHaveLength(2);
+    expect(store.servedIds()).toContain("claude-sonnet-5-6");
+  });
+
+  it("lists a model the client gained while a session held its store at the next allowance read, not the next day", async () => {
+    const store = await countedClaudeStore();
+    await store.served.refresh(store.accountId);
+    store.client.rows = [SONNET_5_6, ...CLIENT_ROWS];
+
+    const release = await acquireSessionLease(store.configDir);
+    await store.refreshCatalogs({ clientLists: true });
+    // The session still holds the store when an allowance reading lands.
+    await store.served.retryDeferred();
+    expect(store.client.reads).toHaveLength(1);
+    expect(store.servedIds()).not.toContain("claude-sonnet-5-6");
+
+    release();
+    await store.served.retryDeferred();
+    expect(store.client.reads).toHaveLength(2);
+    expect(store.servedIds()).toContain("claude-sonnet-5-6");
+
+    // A read that ran is not repeated at the reading after.
+    await store.served.retryDeferred();
+    expect(store.client.reads).toHaveLength(2);
+  });
+
+  it("reads once for two Settings opens inside ten minutes, and again once ten minutes have passed", async () => {
+    const store = await countedClaudeStore();
+    await store.readStale(TEN_MINUTES);
+    store.advance(TEN_MINUTES - 1);
+    await store.readStale(TEN_MINUTES);
+    expect(store.client.reads).toHaveLength(1);
+
+    store.advance(1);
+    await store.readStale(TEN_MINUTES);
+    expect(store.client.reads).toHaveLength(2);
+  });
+
+  /**
+   * Formal verification, property test: "Opening Settings reads an
+   * account's model list exactly when the last read of it that ran started
+   * ten minutes or more ago, or none has run." Each case is a seeded run of
+   * Settings opens, catalog passes, a session taking or leaving the store
+   * and the clock moving between 0 and 15 minutes.
+   */
+  it("opening Settings reads a list exactly when its last read that ran is ten minutes old or none ran", async () => {
+    let seed = 0x5eed_8664;
+    const random = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let run = 0; run < 40; run += 1) {
+      resetStoreLeasesForTest();
+      const store = await countedClaudeStore();
+      let release: (() => void) | undefined;
+      for (let step = 0; step < 25; step += 1) {
+        const pick = random();
+        if (pick < 0.45) {
+          const lastRan = store.client.reads.at(-1);
+          const due =
+            release === undefined &&
+            (lastRan === undefined || store.now() - lastRan >= TEN_MINUTES);
+          const before = store.client.reads.length;
+          await store.readStale(TEN_MINUTES);
+          expect(store.client.reads.length - before, `run ${run}, step ${step}`).toBe(due ? 1 : 0);
+        } else if (pick < 0.6) {
+          await store.refreshCatalogs({ clientLists: true });
+        } else if (pick < 0.75) {
+          if (release) {
+            release();
+            release = undefined;
+          } else release = await acquireSessionLease(store.configDir);
+        } else store.advance(Math.floor(random() * 15 * 60_000));
+      }
+      release?.();
+    }
   });
 });

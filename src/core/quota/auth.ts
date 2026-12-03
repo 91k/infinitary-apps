@@ -16,6 +16,8 @@ export type ManagedAuth = {
   usingOAuth: boolean;
   /** Current identity carried by the same store read as the credential, when known. */
   account?: string;
+  /** The plan the same store read names (Claude's saved `subscriptionType`), when known. */
+  plan?: string;
 };
 
 /** One quota-sensed account: the vault account plus its provider mapping. */

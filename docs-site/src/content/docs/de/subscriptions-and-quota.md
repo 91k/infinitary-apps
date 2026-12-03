@@ -1,5 +1,5 @@
 ---
-source: 48644be1537fa64c
+source: 51850c808f265b20
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -114,6 +114,13 @@ Seine Einstellungen stehen oben, jede mit einem Schalter, der zeigt, ob sie an i
 
 Wenn du zwei oder mehr Konten des Anbieters hast, den dein erster Offizier nutzt, lässt dich Einstellungen wählen, auf welchem dein erster Offizier antwortet.
 Ein Etikett **Offizier** markiert dieses Konto.
+
+## Neue Modelle {#new-models}
+
+Wenn ein Anbieter einem deiner Konten ein neues Modell anbietet, erscheint es unter **Nicht in Gebrauch** in **Modelle**, und eine Zeile in deinem Feed sagt es dir.
+Infinitary prüft die Modelle jedes Kontos beim Start, etwa alle vier Stunden, kurz nachdem sich dein Tarif ändert, und wenn du **Intelligenz** öffnest.
+Eine Prüfung sendet keinen Prompt und verbraucht daher nichts von deinem Kontingent.
+Amazon Bedrock und Verbindungen über eine eigene API werden so nicht geprüft.
 
 ## Wenn ein Kontingent aufgebraucht ist {#when-an-allowance-runs-out}
 

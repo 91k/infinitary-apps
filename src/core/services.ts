@@ -59,7 +59,11 @@ import { startHomeIntegrations } from "./integrations/homeIntegrations";
 import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type JobExit, JobManager, jobExitWake } from "./jobs/jobManager";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
-import { CATALOG_REFRESH_EVERY_MS, createAccountStore } from "./models/accountStore";
+import {
+  CATALOG_REFRESH_EVERY_MS,
+  createAccountStore,
+  SETTINGS_READ_GAP_TICKS,
+} from "./models/accountStore";
 import { isObserveEnabled } from "./observe/gate";
 import { ObserveService } from "./observe/observeService";
 import { createCrewmateTranscriptResolver } from "./observe/transcriptSource";
@@ -209,7 +213,7 @@ export async function createServices(
   // every computer that runs work builds its own. The rail protects the
   // slot record's starter and kept ids, read once a read lands, long after
   // the record exists below.
-  const { vault, served, refreshCatalogs } = createAccountStore(paths, {
+  const { vault, served, refreshCatalogs, readAccount, readStale } = createAccountStore(paths, {
     pi: piBackend,
     backends: [claudeBackend, antigravity.backend],
     antigravityOffers: antigravity.offers,
@@ -560,6 +564,8 @@ export async function createServices(
     served,
     auth,
     claudeAccess: () => claudeBackend.access(),
+    // A plan change can change what the account is offered: its list is read now.
+    planChanged: (accountId) => void readAccount(accountId),
     broadcast: (snapshot) => {
       placedWork.observe("home", snapshot);
       onQuotaRefreshed();
@@ -1583,7 +1589,7 @@ export async function createServices(
   // A model a connected account's provider publishes reaches its lists while
   // the app stays open (docs/model-lists.md, "Where "served" comes from").
   const catalogInterval = setInterval(() => {
-    void refreshCatalogs();
+    void refreshCatalogs({ clientLists: true });
     void antigravity.checkOffers();
   }, CATALOG_REFRESH_EVERY_MS);
   const observe = new ObserveService({
@@ -1751,7 +1757,12 @@ export async function createServices(
     broadcastEvent,
     activityRun: eventSeam.activityRun,
     quota,
-    allowanceOpened: () => antigravity.opened(),
+    // Opening Settings reads each account's list unless it was tried in the
+    // last ten periods (ten minutes in a packaged app); nothing waits on it.
+    allowanceOpened: () => {
+      void readStale(SETTINGS_READ_GAP_TICKS * ticker.periodMs);
+      return antigravity.opened();
+    },
     settings,
     notificationsSwitched: () => notifier.switched(),
     runbooks,

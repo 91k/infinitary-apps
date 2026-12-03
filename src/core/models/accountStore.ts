@@ -9,6 +9,7 @@ import { claudeAvailableModels } from "../claude/claudeModels";
 import type { AppPaths } from "../paths";
 import { AccountVault, type AccountVaultOptions } from "../pi/accountVault";
 import { PI_CATALOG_WINDOW_MS } from "../pi/modelRuntime";
+import { PiAccountBackend } from "../pi/piAccountBackend";
 import type { QuotaHttp } from "../quota/http";
 import { claudeListReader } from "./clientLists";
 import { codexListReader, grokListReader, railVerdict } from "./piAccountLists";
@@ -71,6 +72,14 @@ export type AccountStoreOptions = Omit<
  */
 export const CATALOG_REFRESH_EVERY_MS = PI_CATALOG_WINDOW_MS + 5 * 60 * 1000;
 
+/**
+ * How many of the app's one-minute periods (`TICK_PERIOD_MS`) must pass
+ * after an account's last read before opening Settings reads it again: ten
+ * minutes in a packaged app, sooner in proportion where a test run
+ * shortens the period. Opening Settings twice in a row reads once.
+ */
+export const SETTINGS_READ_GAP_TICKS = 10;
+
 export type AccountStore = {
   vault: AccountVault;
   served: ServedModels;
@@ -78,10 +87,23 @@ export type AccountStore = {
    * The catalog pass: a model a connected account's provider published
    * while the app stays open reaches its lists, with no restart. It asks
    * pi.dev again for every Pi account, then reads again each account's own
-   * list that narrows Pi's catalog (Codex, Grok). Resolves once both have
+   * list that narrows Pi's catalog (Codex, Grok). With `clientLists`, as on
+   * this Mac, it reads each Claude account's client list too; a computer
+   * that runs work keeps those on its own schedule. Resolves once all have
    * settled; never rejects.
    */
-  refreshCatalogs: () => Promise<void>;
+  refreshCatalogs: (options?: { clientLists?: boolean }) => Promise<void>;
+  /**
+   * One account's read now, as the catalog pass reads it: a Pi account's
+   * catalog (inside Pi's own window) and then its own list, any other
+   * account's list. Never rejects; nothing waits on it.
+   */
+  readAccount: (accountId: string) => Promise<void>;
+  /**
+   * The read Settings opening starts (docs/model-lists.md): each enabled
+   * account whose last try started `gapMs` or more ago, or never.
+   */
+  readStale: (gapMs: number) => Promise<void>;
 };
 
 export function createAccountStore(
@@ -104,8 +126,11 @@ export function createAccountStore(
   // are the shipped catalog. Either way each keeps its name, so the Models
   // board names it before the first allowance read builds the catalog.
   let served: ServedModels | undefined;
+  // Held here too, so one account's catalog can be asked for alone.
+  const pi = vaultOptions.pi ?? new PiAccountBackend();
   const vault = AccountVault.create(paths, {
     ...vaultOptions,
+    pi,
     modelsForAccount: ({ accountId, providerId }) => {
       const read = served?.read(accountId);
       if (read)
@@ -183,17 +208,56 @@ export function createAccountStore(
   // Each account's own list is read after Pi's catalog lands, so the rail
   // judges it against the catalog it will narrow: a starter or kept model
   // that only just arrived is never filtered out by a list that omits it.
-  const refreshCatalogs = async (): Promise<void> => {
-    await vault.refreshPiCatalogs();
+  const now = vaultOptions.now ?? Date.now;
+  // When each Pi account's catalog was last asked for here; its own list's
+  // tries are the served reads' own (`ServedModels.lastTried`).
+  const piTried = new Map<string, number>();
+  const isPi = (providerId: string) => backendForProvider(providerId) === "pi";
+  const refreshCatalogs = async (passOptions?: { clientLists?: boolean }): Promise<void> => {
+    const enabled = vault.list().filter((account) => account.enabled);
+    for (const account of enabled) if (isPi(account.providerId)) piTried.set(account.id, now());
+    const clients = passOptions?.clientLists
+      ? enabled
+          .filter((account) => account.providerId === CLAUDE_PROVIDER_ID)
+          .map((account) => ownLists.refresh(account.id))
+      : [];
+    await Promise.all([
+      vault.refreshPiCatalogs().then(() =>
+        Promise.all(
+          vault
+            .list()
+            .filter((account) => isPi(account.providerId) && ownLists.reads(account.providerId))
+            .map((account) => ownLists.refresh(account.id)),
+        ),
+      ),
+      ...clients,
+    ]);
+  };
+  const readAccount = async (accountId: string): Promise<void> => {
+    const account = vault.list().find((entry) => entry.id === accountId && entry.enabled);
+    if (!account) return;
+    if (!isPi(account.providerId)) {
+      await ownLists.refresh(accountId);
+      return;
+    }
+    piTried.set(accountId, now());
+    await pi.refreshCatalog({ accountId, providerId: account.providerId });
+    if (ownLists.reads(account.providerId)) await ownLists.refresh(accountId);
+  };
+  const readStale = async (gapMs: number): Promise<void> => {
+    const at = now();
     await Promise.all(
       vault
         .list()
-        .filter(
-          (account) =>
-            backendForProvider(account.providerId) === "pi" && ownLists.reads(account.providerId),
-        )
-        .map((account) => ownLists.refresh(account.id)),
+        .filter((account) => account.enabled)
+        .filter((account) => {
+          const tries = [piTried.get(account.id), ownLists.lastTried(account.id)].filter(
+            (tried): tried is number => tried !== undefined,
+          );
+          return tries.length === 0 || at - Math.max(...tries) >= gapMs;
+        })
+        .map((account) => readAccount(account.id)),
     );
   };
-  return { vault, served, refreshCatalogs };
+  return { vault, served: ownLists, refreshCatalogs, readAccount, readStale };
 }

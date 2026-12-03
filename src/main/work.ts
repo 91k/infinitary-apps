@@ -22,7 +22,7 @@ import { memoryPressureStandIn, readResourceMemory } from "./host/resourceMemory
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
 import { createTaskBrowserHost } from "./host/taskBrowser";
 import { createMediaProbe, createTypefaceProbe } from "./mediaProbe";
-import { startOwnDisplay } from "./ownDisplay";
+import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { openWindowOnReopen } from "./runReopen";
 import { windowsStdin } from "./windowsStdin";
 import { workContext } from "./workContext";
@@ -100,8 +100,9 @@ const DRAWING_COMMANDS = new Set(["join", "run", "update", "remove", "connect"])
  * What the work mode needs before Chromium opens a display: on Linux, a
  * display of its own (./ownDisplay.ts), which outlives any desktop session;
  * a Wayland session's own, which Chromium chose at its start; or with no
- * Xvfb, an X session's. With no way to draw it says what to install, ends
- * the work mode, and answers false.
+ * Xvfb, or one that would not start, an X session's. With no way to draw it
+ * says what to install, or what Xvfb said, ends the work mode, and answers
+ * false.
  */
 export async function prepareWorkMode(args: readonly string[]): Promise<boolean> {
   const platform = hostPlatform();
@@ -109,12 +110,16 @@ export async function prepareWorkMode(args: readonly string[]): Promise<boolean>
   if (platform !== "linux" || !DRAWING_COMMANDS.has(args[0] ?? "")) return true;
   const { place } = workContext();
   const chromiumPlatform = app.commandLine.getSwitchValue("ozone-platform");
-  if (
-    await startOwnDisplay({ platform, env: process.env, chromiumPlatform, dataDir: place.dataDir })
-  )
-    return true;
+  const own = await startOwnDisplay({
+    platform,
+    env: process.env,
+    chromiumPlatform,
+    dataDir: place.dataDir,
+  });
+  if (own.kind === "started") return true;
   if (process.env.DISPLAY || process.env.WAYLAND_DISPLAY) return true;
-  process.stdout.write(`${helperWords.needsDisplay.join("\n")}\n`, () => app.exit(1));
+  const words = own.kind === "xvfb-failed" ? xvfbFailedWords(own) : helperWords.needsDisplay;
+  process.stdout.write(`${words.join("\n")}\n`, () => app.exit(1));
   return false;
 }
 

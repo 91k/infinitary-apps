@@ -1345,6 +1345,11 @@
 "dialogOpenInDockDetail" = "Klick im Dock auf Infinitary, um sein Fenster zu zeigen.";
 "dialogOpenOnceClosed" = "Hier öffnen, sobald es geschlossen ist";
 "dialogSandboxOffPackageDetail" = "Die Sandbox hält Webseiten und Karten vom Rest deines Computers getrennt. Dieses System lässt Infinitary sie nicht einrichten, etwa in einem Container, deshalb läuft Infinitary ohne sie.";
+"displayXvfbFailed" = "Xvfb ist auf diesem Computer installiert, ließ sich aber nicht starten, und Infinitary braucht es, um ohne Bildschirm zu laufen.";
+"displayXvfbFix" = "Behebe, was Xvfb am Starten hindert, und führ diesen Befehl dann erneut aus.";
+"displayXvfbSaid" = "Xvfb meldete: %1$@";
+"displayXvfbSilent" = "Xvfb hat sich beendet, ohne einen Grund zu nennen.";
+"displayXvfbSlow" = "Xvfb startete noch, als Infinitary aufhörte, darauf zu warten.";
 "feedAnswered" = "Beantwortet";
 "feedAnsweredWith" = "Beantwortet: %1$@";
 "feedAsksFirst" = "fragt vorher";

@@ -339,10 +339,15 @@ So the work mode on Linux draws on a display of its own, as Orca's windowless mo
   On WSL 2 with WSLg, which Windows turns on by default, that folder is WSLg's own read-only mount, so where it is a link or a folder this user may not write, Xvfb listens on the abstract socket alone (`-nolisten unix`), behind the same key; anywhere else it keeps both.
 - **Gone when the work mode is.**
   Xvfb runs under a small keeper in a session of its own, which ends it once the work mode's end of its input closes, so the display outlives every window Chromium closes on the way out, and Ctrl-C in a terminal reaches the work mode alone; under systemd the stop reaches the run first and the keeper after it (above).
+  The keeper lets go of Xvfb's error output and of the descriptor Xvfb names its display on, so both close the moment Xvfb ends, and the work mode reads the rest of that output and drops it for as long as Xvfb runs.
 - **Its own over the person's.**
   It draws on its own display even inside a desktop session, which can end while the work runs on; only where Chromium chose Wayland at its start, which Electron writes into the command line (`--ozone-platform`), does it draw on the session's.
 - **No Xvfb.**
   Each Linux package requires it (`docs/linux-packages.md`); an AppImage cannot, so with no Xvfb the work mode draws on an X session's display when it has one, and otherwise says "Infinitary needs Xvfb to run work on a computer with no screen." and "Install Xvfb with your system's software, then run this again." and exits 1.
+- **Xvfb that would not start.**
+  Xvfb installed but ending before it names a display, as it does with no `xkbcomp` to compile its keymap, is known as soon as it ends, not after the 10 seconds a display may take.
+  With no X session's display to draw on instead, the work mode says "Xvfb is installed on this computer, but it would not start, and Infinitary needs it to run with no screen.", then why: "Xvfb said:" and Xvfb's last line, which is the fatal error an X server ends on, or what the system said when it could not run Xvfb at all, such as a library it could not load; "Xvfb stopped without saying why." when it said nothing; or "Xvfb was still starting when Infinitary stopped waiting for it." after those 10 seconds.
+  It ends with "Fix what keeps Xvfb from starting, then run this again." and exits 1.
 
 ## A Mac that also controls
 

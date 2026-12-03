@@ -1345,6 +1345,11 @@
 "dialogOpenInDockDetail" = "点按程序坞中的 Infinitary 以显示它的窗口。";
 "dialogOpenOnceClosed" = "关闭后在这里打开";
 "dialogSandboxOffPackageDetail" = "沙盒让网页和卡片与电脑的其余部分隔开。这个系统不允许 Infinitary 创建沙盒，比如在容器中，所以 Infinitary 会在没有沙盒的情况下运行。";
+"displayXvfbFailed" = "这台电脑已安装 Xvfb，但它无法启动，而 Infinitary 需要它才能在没有屏幕的情况下运行。";
+"displayXvfbFix" = "请解决导致 Xvfb 无法启动的问题，然后再次运行此命令。";
+"displayXvfbSaid" = "Xvfb 提示：%1$@";
+"displayXvfbSilent" = "Xvfb 停止了，没有说明原因。";
+"displayXvfbSlow" = "Infinitary 停止等待时，Xvfb 仍在启动。";
 "feedAnswered" = "已回答";
 "feedAnsweredWith" = "已回答：%1$@";
 "feedAsksFirst" = "先询问";

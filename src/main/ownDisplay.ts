@@ -1,9 +1,11 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { accessSync, constants, lstatSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import type { Socket } from "node:net";
 import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
 import { findOnPath } from "@core/userBin";
+import * as m from "@shared/i18n/messages.generated";
 
 /**
  * A display of the work mode's own on Linux (docs/helper.md, "No screen
@@ -24,21 +26,46 @@ import { findOnPath } from "@core/userBin";
 /** How long Xvfb may take to say which display it took. */
 const XVFB_START_MS = 10_000;
 
+/**
+ * How much of what Xvfb writes to its error output a start keeps, in
+ * characters: a failing Xvfb names its fatal error last, and one refused a
+ * socket on every display number writes megabytes before it.
+ */
+const XVFB_SAID_KEPT = 16_384;
+
+/** The longest line of Xvfb's a person reads. */
+const XVFB_SAID_LINE = 300;
+
 const AUTH_FILE = "display.auth";
 
 /** Where Xvfb makes its socket file, a path built into it. */
 const X_SOCKET_DIR = "/tmp/.X11-unix";
 
-export type OwnDisplay = { display: string; stop: () => void };
+/**
+ * Xvfb on the search path that gave no display: it `ended`, its last words
+ * `said` when it wrote any, or it was still starting when the wait ran out.
+ */
+export type XvfbFailed = { kind: "xvfb-failed"; ended: boolean; said: string | null };
+
+/**
+ * How the start went: `started` on a display of its own; `not-needed` on a
+ * system other than Linux, or where Chromium chose Wayland; `no-xvfb` with
+ * no Xvfb on the search path; or Xvfb there that would not start.
+ */
+export type OwnDisplayStart =
+  | { kind: "started"; display: string; stop: () => void }
+  | { kind: "not-needed" }
+  | { kind: "no-xvfb" }
+  | XvfbFailed;
 
 /**
  * Starts the display and points this process at it (`DISPLAY`,
- * `XAUTHORITY`); null with no Xvfb on the search path, or one that would not
- * start. Never on a system other than Linux, or where Chromium chose Wayland,
- * since it chooses once at its start, before this code runs, and would then
- * never open an X display. Electron writes its choice into the command line
- * (`--ozone-platform`): Wayland whenever `XDG_SESSION_TYPE` says `wayland`
- * and no switch names another, whatever display variables there are.
+ * `XAUTHORITY`). Never on a system other than Linux, or where Chromium chose
+ * Wayland, since it chooses once at its start, before this code runs, and
+ * would then never open an X display. Electron writes its choice into the
+ * command line (`--ozone-platform`): Wayland whenever `XDG_SESSION_TYPE`
+ * says `wayland` and no switch names another, whatever display variables
+ * there are.
  */
 export async function startOwnDisplay(options: {
   platform: string;
@@ -50,11 +77,12 @@ export async function startOwnDisplay(options: {
   xvfb?: string;
   /** The folder whose state chooses Xvfb's listeners; Xvfb itself always uses its own. */
   socketDir?: string;
-}): Promise<OwnDisplay | null> {
+}): Promise<OwnDisplayStart> {
   const { env } = options;
-  if (options.platform !== "linux" || options.chromiumPlatform === "wayland") return null;
+  if (options.platform !== "linux" || options.chromiumPlatform === "wayland")
+    return { kind: "not-needed" };
   const xvfb = options.xvfb ?? findOnPath("Xvfb", hostEnv());
-  if (!xvfb) return null;
+  if (!xvfb) return { kind: "no-xvfb" };
   mkdirSync(options.dataDir, { recursive: true, mode: 0o700 });
   const auth = join(options.dataDir, AUTH_FILE);
   // A fresh key each start, only this user's to read.
@@ -63,14 +91,17 @@ export async function startOwnDisplay(options: {
   // Xvfb runs under a small keeper in a session of its own, which ends it
   // once this process is gone - its end of the keeper's input closes then -
   // so the display outlives every window Chromium closes on the way out, and
-  // Ctrl-C in a terminal reaches the work mode alone.
+  // Ctrl-C in a terminal reaches the work mode alone. The keeper lets go of
+  // Xvfb's error output and display descriptor once Xvfb has them, so both
+  // end the moment Xvfb does: a start that fails is known then, not when
+  // the wait runs out.
   let keeper: ChildProcess;
   try {
     keeper = spawn(
       "/bin/sh",
       [
         "-c",
-        '"$0" "$@" & x=$!; read -r _; kill "$x" 2>/dev/null; wait "$x"',
+        '"$0" "$@" & x=$!; exec 2>/dev/null 3>&-; read -r _; kill "$x" 2>/dev/null; wait "$x"',
         xvfb,
         "-displayfd",
         "3",
@@ -83,42 +114,80 @@ export async function startOwnDisplay(options: {
         "0",
         "1920x1080x24",
       ],
-      { env: hostEnv(), stdio: ["pipe", "ignore", "ignore", "pipe"], detached: true },
+      { env: hostEnv(), stdio: ["pipe", "ignore", "pipe", "pipe"], detached: true },
     );
   } catch {
-    return null;
+    return { kind: "xvfb-failed", ended: true, said: null };
   }
-  const number = await new Promise<string | null>((resolve) => {
-    let said = "";
-    const timer = setTimeout(() => resolve(null), XVFB_START_MS);
+  let output = "";
+  const errors = keeper.stderr;
+  errors?.setEncoding("utf8");
+  errors?.on("data", (chunk: string) => {
+    output = (output + chunk).slice(-XVFB_SAID_KEPT);
+  });
+  const number = await new Promise<string | { ended: boolean }>((resolve) => {
+    let told = "";
+    const timer = setTimeout(() => resolve({ ended: false }), XVFB_START_MS);
+    const settle = (answer: string | { ended: boolean }) => {
+      clearTimeout(timer);
+      resolve(answer);
+    };
     keeper.stdio[3]?.on("data", (chunk: Buffer) => {
-      said += String(chunk);
-      const line = said.split("\n")[0]?.trim();
-      if (said.includes("\n") && line && /^\d+$/.test(line)) {
-        clearTimeout(timer);
-        resolve(line);
-      }
+      told += String(chunk);
+      const line = told.split("\n")[0]?.trim();
+      if (told.includes("\n") && line && /^\d+$/.test(line)) settle(line);
     });
-    keeper.once("error", () => {
-      clearTimeout(timer);
-      resolve(null);
-    });
-    keeper.once("exit", () => {
-      clearTimeout(timer);
-      resolve(null);
-    });
+    // Only Xvfb holds its error output, so it ends when Xvfb has, with
+    // every word it wrote already read.
+    errors?.once("end", () => settle({ ended: true }));
+    keeper.once("error", () => settle({ ended: true }));
+    keeper.once("exit", () => settle({ ended: true }));
   });
   const stop = () => keeper.stdin?.end();
   keeper.stdio[3]?.destroy();
-  if (number === null) {
+  if (typeof number !== "string") {
     stop();
-    return null;
+    errors?.destroy();
+    return { kind: "xvfb-failed", ended: number.ended, said: lastWords(output) };
   }
+  // Read to the end and dropped: an output nobody reads fills, and Xvfb
+  // would then stop at its next word.
+  errors?.removeAllListeners("data");
+  errors?.resume();
+  (errors as Socket | null)?.unref();
   keeper.unref();
   const display = `:${number}`;
   env.DISPLAY = display;
   env.XAUTHORITY = auth;
-  return { display, stop };
+  return { kind: "started", display, stop };
+}
+
+/**
+ * The line that says why Xvfb ended: its last one with words, which is the
+ * fatal error an X.Org server ends on, or what the system said when it could
+ * not run Xvfb at all, such as a library it could not load. Its log marks,
+ * "(EE)", go: the server ends on one with nothing after it.
+ */
+export function lastWords(output: string): string | null {
+  const said = output
+    .split("\n")
+    .map((line) => line.replaceAll("(EE)", "").trim())
+    .findLast(Boolean);
+  return said ? said.slice(0, XVFB_SAID_LINE) : null;
+}
+
+/**
+ * What a person reads where Xvfb is on this computer but gave no display
+ * (docs/helper.md, "No screen needed"): Xvfb's own last words when it ended
+ * with some, since they name what a person can fix.
+ */
+export function xvfbFailedWords(failed: XvfbFailed): string[] {
+  const why = !failed.ended
+    ? m.displayXvfbSlow()
+    : failed.said
+      ? m.displayXvfbSaid({ said: failed.said })
+      : m.displayXvfbSilent();
+  return [m.displayXvfbFailed(), why, m.displayXvfbFix()];
 }
 
 /**

@@ -1,10 +1,17 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { connect } from "node:net";
 import { join } from "node:path";
 import { findOnPath } from "@core/userBin";
 import { afterEach, describe, expect, it } from "vitest";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
-import { type OwnDisplay, startOwnDisplay } from "./ownDisplay";
+import { type OwnDisplayStart, startOwnDisplay } from "./ownDisplay";
 
 // Intent: INF-8182 - on WSL 2 with WSLg, Windows' default, /tmp/.X11-unix is WSLg's own read-only
 // mount, where Xvfb cannot make its socket file; the work mode's own display never started there,
@@ -50,9 +57,9 @@ function xAnswer(display: string, key?: Buffer): Promise<number> {
 
 describe.runIf(process.platform === "linux")("the work mode's own display on Linux", () => {
   const xvfb = findOnPath("Xvfb", process.env);
-  let started: OwnDisplay | null = null;
+  let started: OwnDisplayStart | null = null;
   afterEach(() => {
-    started?.stop();
+    if (started?.kind === "started") started.stop();
     started = null;
   });
 
@@ -68,10 +75,11 @@ describe.runIf(process.platform === "linux")("the work mode's own display on Lin
       xvfb,
       ...(socketDir ? { socketDir } : {}),
     });
-    expect(started?.display).toMatch(/^:\d+$/);
-    expect(env.DISPLAY).toBe(started?.display);
+    const display = started.kind === "started" ? started.display : "";
+    expect(display).toMatch(/^:\d+$/);
+    expect(env.DISPLAY).toBe(display);
     expect(env.XAUTHORITY).toBe(join(dataDir, "display.auth"));
-    return { display: started?.display ?? "", auth: env.XAUTHORITY ?? "" };
+    return { display, auth: env.XAUTHORITY ?? "" };
   }
 
   /** Starts the display with `socketDir` as Xvfb's socket folder, and reaches it as an X client would. */
@@ -106,5 +114,35 @@ describe.runIf(process.platform === "linux")("the work mode's own display on Lin
   it("keeps its socket file where the socket folder takes one", async () => {
     const { display } = await start();
     expect(existsSync(`/tmp/.X11-unix/X${display.slice(1)}`)).toBe(true);
+  });
+
+  // Intent: INF-8200 - where Xvfb was installed but would not start, the work said it needs Xvfb, and
+  // only once its 10-second wait ran out: INF-8501's journal of a Ubuntu computer with no xkbcomp.
+  it("says what an installed Xvfb that would not start said, as soon as it stops", async () => {
+    expect(xvfb, "Xvfb on this Linux computer's search path").toBeDefined();
+    // Xvfb itself, given a keymap folder that does not exist: it fails as it does with no xkbcomp.
+    const dir = scratchDir("inf-own-display-");
+    const failing = join(dir, "Xvfb");
+    writeFileSync(failing, `#!/bin/sh\nexec '${xvfb}' "$@" -xkbdir '${dir}/nowhere'\n`, {
+      mode: 0o755,
+    });
+    const env: NodeJS.ProcessEnv = {};
+    const began = performance.now();
+    started = await startOwnDisplay({
+      platform: "linux",
+      env,
+      chromiumPlatform: "x11",
+      dataDir: join(dir, "work"),
+      xvfb: failing,
+    });
+    const took = performance.now() - began;
+    expect(started).toEqual({
+      kind: "xvfb-failed",
+      ended: true,
+      said: "Failed to activate virtual core keyboard: 2",
+    });
+    expect(env).toEqual({});
+    // Well inside the 10 seconds a display may take: Xvfb stops in about a tenth of a second.
+    expect(took).toBeLessThan(5_000);
   });
 });

@@ -1345,6 +1345,11 @@
 "dialogOpenInDockDetail" = "Click Infinitary in the Dock to show its window.";
 "dialogOpenOnceClosed" = "Open here once it closes";
 "dialogSandboxOffPackageDetail" = "The sandbox keeps web pages and cards apart from the rest of your computer. This system does not let Infinitary make it, as in a container, so Infinitary runs without it.";
+"displayXvfbFailed" = "Xvfb is installed on this computer, but it would not start, and Infinitary needs it to run with no screen.";
+"displayXvfbFix" = "Fix what keeps Xvfb from starting, then run this again.";
+"displayXvfbSaid" = "Xvfb said: %1$@";
+"displayXvfbSilent" = "Xvfb stopped without saying why.";
+"displayXvfbSlow" = "Xvfb was still starting when Infinitary stopped waiting for it.";
 "feedAnswered" = "Answered";
 "feedAnsweredWith" = "Answered: %1$@";
 "feedAsksFirst" = "asks first";

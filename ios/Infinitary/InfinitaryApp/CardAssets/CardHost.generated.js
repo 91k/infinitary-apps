@@ -45313,6 +45313,142 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The sandbox keeps web pages and cards apart from the rest of your computer. This system does not let Infinitary make it, as in a container, so Infinitary runs without it.`;
   }
+  function displayXvfbFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Xvfb مثبّت على هذا الحاسوب، لكنه لم يبدأ، ويحتاج إليه Infinitary ليعمل من دون شاشة.`;
+      case "de":
+        return `Xvfb ist auf diesem Computer installiert, ließ sich aber nicht starten, und Infinitary braucht es, um ohne Bildschirm zu laufen.`;
+      case "es":
+        return `Xvfb está instalado en esta computadora, pero no se pudo iniciar, e Infinitary lo necesita para ejecutarse sin pantalla.`;
+      case "fr":
+        return `Xvfb est installé sur cet ordinateur, mais il n’a pas pu démarrer, et Infinitary en a besoin pour fonctionner sans écran.`;
+      case "ja":
+        return `このコンピューターには Xvfb がインストールされていますが、起動できませんでした。Infinitary を画面なしで実行するには Xvfb が必要です。`;
+      case "ko":
+        return `이 컴퓨터에 Xvfb가 설치되어 있지만 시작되지 않았어요. Infinitary를 화면 없이 실행하려면 Xvfb가 필요해요.`;
+      case "pt-BR":
+        return `O Xvfb está instalado neste computador, mas não conseguiu iniciar, e o Infinitary precisa dele para funcionar sem tela.`;
+      case "zh-Hans":
+        return `这台电脑已安装 Xvfb，但它无法启动，而 Infinitary 需要它才能在没有屏幕的情况下运行。`;
+      case "zh-Hant":
+        return `這台電腦已安裝 Xvfb，但它無法啟動，而 Infinitary 需要它才能在沒有螢幕的情況下執行。`;
+      case "en-XA":
+        return `[Ẋṽƒƀ îš îñšţáļļéð öñ ţĥîš çöɱþûţéŕ, ƀûţ îţ ŵöûļð ñöţ šţáŕţ, áñð Îñƒîñîţáŕý ñééðš îţ ţö ŕûñ ŵîţĥ ñö šçŕééñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Xvfb is installed on this computer, but it would not start, and Infinitary needs it to run with no screen.‬`;
+    }
+    return `Xvfb is installed on this computer, but it would not start, and Infinitary needs it to run with no screen.`;
+  }
+  function displayXvfbFix() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أصلح ما يمنع Xvfb من البدء، ثم شغّل هذا الأمر مرة أخرى.`;
+      case "de":
+        return `Behebe, was Xvfb am Starten hindert, und führ diesen Befehl dann erneut aus.`;
+      case "es":
+        return `Corrige lo que impide que Xvfb se inicie y luego vuelve a ejecutar este comando.`;
+      case "fr":
+        return `Corrigez ce qui empêche Xvfb de démarrer, puis relancez cette commande.`;
+      case "ja":
+        return `Xvfb が起動できない原因を解消してから、このコマンドをもう一度実行してください。`;
+      case "ko":
+        return `Xvfb가 시작되지 않는 원인을 해결한 다음 이 명령을 다시 실행하세요.`;
+      case "pt-BR":
+        return `Corrija o que impede o Xvfb de iniciar e depois execute este comando de novo.`;
+      case "zh-Hans":
+        return `请解决导致 Xvfb 无法启动的问题，然后再次运行此命令。`;
+      case "zh-Hant":
+        return `請解決導致 Xvfb 無法啟動的問題，然後再次執行此指令。`;
+      case "en-XA":
+        return `[Ƒîẋ ŵĥáţ ķééþš Ẋṽƒƀ ƒŕöɱ šţáŕţîñĝ, ţĥéñ ŕûñ ţĥîš áĝáîñ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Fix what keeps Xvfb from starting, then run this again.‬`;
+    }
+    return `Fix what keeps Xvfb from starting, then run this again.`;
+  }
+  function displayXvfbSaid(input2) {
+    const said2 = input2.said;
+    switch (currentLanguage()) {
+      case "ar":
+        return `قال Xvfb: ${said2}`;
+      case "de":
+        return `Xvfb meldete: ${said2}`;
+      case "es":
+        return `Xvfb dijo: ${said2}`;
+      case "fr":
+        return `Xvfb a dit : ${said2}`;
+      case "ja":
+        return `Xvfb のメッセージ: ${said2}`;
+      case "ko":
+        return `Xvfb 메시지: ${said2}`;
+      case "pt-BR":
+        return `O Xvfb disse: ${said2}`;
+      case "zh-Hans":
+        return `Xvfb 提示：${said2}`;
+      case "zh-Hant":
+        return `Xvfb 提示：${said2}`;
+      case "en-XA":
+        return `[Ẋṽƒƀ šáîð: ${said2} ~~~~]`;
+      case "ar-XB":
+        return `‮Xvfb said: ‬${said2}`;
+    }
+    return `Xvfb said: ${said2}`;
+  }
+  function displayXvfbSilent() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقف Xvfb من دون أن يذكر السبب.`;
+      case "de":
+        return `Xvfb hat sich beendet, ohne einen Grund zu nennen.`;
+      case "es":
+        return `Xvfb se detuvo sin decir por qué.`;
+      case "fr":
+        return `Xvfb s’est arrêté sans dire pourquoi.`;
+      case "ja":
+        return `Xvfb は理由を示さずに停止しました。`;
+      case "ko":
+        return `Xvfb가 이유를 알리지 않고 멈췄어요.`;
+      case "pt-BR":
+        return `O Xvfb parou sem dizer por quê.`;
+      case "zh-Hans":
+        return `Xvfb 停止了，没有说明原因。`;
+      case "zh-Hant":
+        return `Xvfb 停止了，沒有說明原因。`;
+      case "en-XA":
+        return `[Ẋṽƒƀ šţöþþéð ŵîţĥöûţ šáýîñĝ ŵĥý. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Xvfb stopped without saying why.‬`;
+    }
+    return `Xvfb stopped without saying why.`;
+  }
+  function displayXvfbSlow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كان Xvfb لا يزال يبدأ عندما توقف Infinitary عن انتظاره.`;
+      case "de":
+        return `Xvfb startete noch, als Infinitary aufhörte, darauf zu warten.`;
+      case "es":
+        return `Xvfb todavía se estaba iniciando cuando Infinitary dejó de esperarlo.`;
+      case "fr":
+        return `Xvfb démarrait encore quand Infinitary a cessé de l’attendre.`;
+      case "ja":
+        return `Infinitary が待つのをやめた時点で、Xvfb はまだ起動中でした。`;
+      case "ko":
+        return `Infinitary가 기다리기를 멈췄을 때 Xvfb는 아직 시작 중이었어요.`;
+      case "pt-BR":
+        return `O Xvfb ainda estava iniciando quando o Infinitary parou de esperar por ele.`;
+      case "zh-Hans":
+        return `Infinitary 停止等待时，Xvfb 仍在启动。`;
+      case "zh-Hant":
+        return `Infinitary 停止等待時，Xvfb 仍在啟動。`;
+      case "en-XA":
+        return `[Ẋṽƒƀ ŵáš šţîļļ šţáŕţîñĝ ŵĥéñ Îñƒîñîţáŕý šţöþþéð ŵáîţîñĝ ƒöŕ îţ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Xvfb was still starting when Infinitary stopped waiting for it.‬`;
+    }
+    return `Xvfb was still starting when Infinitary stopped waiting for it.`;
+  }
   function feedAnswered() {
     switch (currentLanguage()) {
       case "ar":
@@ -135321,6 +135457,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     dialogOpenInDockDetail,
     dialogOpenOnceClosed,
     dialogSandboxOffPackageDetail,
+    displayXvfbFailed,
+    displayXvfbFix,
+    displayXvfbSaid,
+    displayXvfbSilent,
+    displayXvfbSlow,
     feedAnswered,
     feedAnsweredWith,
     feedAsksFirst,
@@ -139651,6 +139792,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "dialogOpenInDockDetail": [],
     "dialogOpenOnceClosed": [],
     "dialogSandboxOffPackageDetail": [],
+    "displayXvfbFailed": [],
+    "displayXvfbFix": [],
+    "displayXvfbSaid": ["said"],
+    "displayXvfbSilent": [],
+    "displayXvfbSlow": [],
     "feedAnswered": [],
     "feedAnsweredWith": ["answer"],
     "feedAsksFirst": [],

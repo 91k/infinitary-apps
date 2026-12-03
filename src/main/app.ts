@@ -95,7 +95,7 @@ import { followWindowCommands, moveCommands, shellCommands } from "./keyboard";
 import { KeyReminderStore } from "./keyReminders";
 import { deferCoreDisposal } from "./lifecycle";
 import { answerStartupAsks, STARTUP_ASK_BUTTONS, startupAsks } from "./linuxStartup";
-import { startOwnDisplay } from "./ownDisplay";
+import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading, followPresence, presenceWatch } from "./presence";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
 import { followRendererRecovery } from "./rendererRecovery";
@@ -508,21 +508,20 @@ export async function startApp(
     // On Linux a run draws its hidden pages - a task's browser, a card's
     // demo checked before it goes up - on a display of its own, which
     // outlives any desktop session, as the work mode does (./ownDisplay.ts).
-    ownDisplay = Boolean(
-      await startOwnDisplay({
-        platform: hostPlatform(),
-        env: process.env,
-        chromiumPlatform: app.commandLine.getSwitchValue("ozone-platform"),
-        dataDir: app.getPath("userData"),
-      }),
-    );
+    const own = await startOwnDisplay({
+      platform: hostPlatform(),
+      env: process.env,
+      chromiumPlatform: app.commandLine.getSwitchValue("ozone-platform"),
+      dataDir: app.getPath("userData"),
+    });
+    ownDisplay = own.kind === "started";
     if (
       !ownDisplay &&
       hostPlatform() === "linux" &&
       !process.env.DISPLAY &&
       !process.env.WAYLAND_DISPLAY
     ) {
-      endRun(1, RUN_WORDS.needsDisplay);
+      endRun(1, own.kind === "xvfb-failed" ? xvfbFailedWords(own) : RUN_WORDS.needsDisplay);
       return;
     }
   }

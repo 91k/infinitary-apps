@@ -1408,6 +1408,11 @@ public enum PhoneMessages {
     public static func `dialogOpenInDockDetail`() -> String { PhoneWords.format("dialogOpenInDockDetail", []) }
     public static func `dialogOpenOnceClosed`() -> String { PhoneWords.format("dialogOpenOnceClosed", []) }
     public static func `dialogSandboxOffPackageDetail`() -> String { PhoneWords.format("dialogSandboxOffPackageDetail", []) }
+    public static func `displayXvfbFailed`() -> String { PhoneWords.format("displayXvfbFailed", []) }
+    public static func `displayXvfbFix`() -> String { PhoneWords.format("displayXvfbFix", []) }
+    public static func `displayXvfbSaid`(`said`: String) -> String { PhoneWords.format("displayXvfbSaid", [`said`]) }
+    public static func `displayXvfbSilent`() -> String { PhoneWords.format("displayXvfbSilent", []) }
+    public static func `displayXvfbSlow`() -> String { PhoneWords.format("displayXvfbSlow", []) }
     public static func `feedAnswered`() -> String { PhoneWords.format("feedAnswered", []) }
     public static func `feedAnsweredWith`(`answer`: String) -> String { PhoneWords.format("feedAnsweredWith", [`answer`]) }
     public static func `feedAsksFirst`() -> String { PhoneWords.format("feedAsksFirst", []) }
@@ -6940,6 +6945,11 @@ extension PhoneWords {
         "dialogOpenInDockDetail": [],
         "dialogOpenOnceClosed": [],
         "dialogSandboxOffPackageDetail": [],
+        "displayXvfbFailed": [],
+        "displayXvfbFix": [],
+        "displayXvfbSaid": ["said"],
+        "displayXvfbSilent": [],
+        "displayXvfbSlow": [],
         "feedAnswered": [],
         "feedAnsweredWith": ["answer"],
         "feedAsksFirst": [],

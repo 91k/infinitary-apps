@@ -1345,6 +1345,11 @@
 "dialogOpenInDockDetail" = "انقر على Infinitary في شريط Dock لإظهار نافذته.";
 "dialogOpenOnceClosed" = "افتحه هنا بعد إغلاقه";
 "dialogSandboxOffPackageDetail" = "يفصل وضع الحماية صفحات الويب والبطاقات عن بقية حاسوبك. لا يسمح هذا النظام لـ Infinitary بإنشائه، كما في الحاوية، لذا يعمل Infinitary بدونه.";
+"displayXvfbFailed" = "Xvfb مثبّت على هذا الحاسوب، لكنه لم يبدأ، ويحتاج إليه Infinitary ليعمل من دون شاشة.";
+"displayXvfbFix" = "أصلح ما يمنع Xvfb من البدء، ثم شغّل هذا الأمر مرة أخرى.";
+"displayXvfbSaid" = "قال Xvfb: %1$@";
+"displayXvfbSilent" = "توقف Xvfb من دون أن يذكر السبب.";
+"displayXvfbSlow" = "كان Xvfb لا يزال يبدأ عندما توقف Infinitary عن انتظاره.";
 "feedAnswered" = "تمت الإجابة";
 "feedAnsweredWith" = "الإجابة: %1$@";
 "feedAsksFirst" = "يسأل أولًا";

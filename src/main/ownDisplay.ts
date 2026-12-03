@@ -1,7 +1,15 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { accessSync, constants, lstatSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import type { Socket } from "node:net";
+import {
+  accessSync,
+  constants,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { hostEnv } from "@core/hostEnv";
 import { findOnPath } from "@core/userBin";
@@ -28,8 +36,8 @@ const XVFB_START_MS = 10_000;
 
 /**
  * How much of what Xvfb writes to its error output a start keeps, in
- * characters: a failing Xvfb names its fatal error last, and one refused a
- * socket on every display number writes megabytes before it.
+ * characters: a failing Xvfb names its fatal error last, after however many
+ * warnings came before it.
  */
 const XVFB_SAID_KEPT = 16_384;
 
@@ -41,6 +49,9 @@ const AUTH_FILE = "display.auth";
 /** Where Xvfb makes its socket file, a path built into it. */
 const X_SOCKET_DIR = "/tmp/.X11-unix";
 
+/** The highest display number an X server takes. */
+const LAST_DISPLAY = 65_535;
+
 /**
  * Xvfb on the search path that gave no display: it `ended`, its last words
  * `said` when it wrote any, or it was still starting when the wait ran out.
@@ -50,12 +61,14 @@ export type XvfbFailed = { kind: "xvfb-failed"; ended: boolean; said: string | n
 /**
  * How the start went: `started` on a display of its own; `not-needed` on a
  * system other than Linux, or where Chromium chose Wayland; `no-xvfb` with
- * no Xvfb on the search path; or Xvfb there that would not start.
+ * no Xvfb on the search path; `no-free-display` where no display number
+ * could be claimed for it; or Xvfb there that would not start.
  */
 export type OwnDisplayStart =
   | { kind: "started"; display: string; stop: () => void }
   | { kind: "not-needed" }
   | { kind: "no-xvfb" }
+  | { kind: "no-free-display" }
   | XvfbFailed;
 
 /**
@@ -88,6 +101,8 @@ export async function startOwnDisplay(options: {
   // A fresh key each start, only this user's to read.
   rmSync(auth, { force: true });
   writeFileSync(auth, xauthority(randomBytes(16)), { mode: 0o600, flag: "wx" });
+  const claimed = await claimFreeDisplay();
+  if (!claimed) return { kind: "no-free-display" };
   // Xvfb runs under a small keeper in a session of its own, which ends it
   // once this process is gone - its end of the keeper's input closes then -
   // so the display outlives every window Chromium closes on the way out, and
@@ -103,6 +118,7 @@ export async function startOwnDisplay(options: {
         "-c",
         '"$0" "$@" & x=$!; exec 2>/dev/null 3>&-; read -r _; kill "$x" 2>/dev/null; wait "$x"',
         xvfb,
+        `:${claimed.number}`,
         "-displayfd",
         "3",
         "-auth",
@@ -117,6 +133,7 @@ export async function startOwnDisplay(options: {
       { env: hostEnv(), stdio: ["pipe", "ignore", "pipe", "pipe"], detached: true },
     );
   } catch {
+    claimed.release();
     return { kind: "xvfb-failed", ended: true, said: null };
   }
   let output = "";
@@ -143,7 +160,10 @@ export async function startOwnDisplay(options: {
     keeper.once("error", () => settle({ ended: true }));
     keeper.once("exit", () => settle({ ended: true }));
   });
-  const stop = () => keeper.stdin?.end();
+  const stop = () => {
+    keeper.stdin?.end();
+    claimed.release();
+  };
   keeper.stdio[3]?.destroy();
   if (typeof number !== "string") {
     stop();
@@ -188,6 +208,82 @@ export function xvfbFailedWords(failed: XvfbFailed): string[] {
       ? m.displayXvfbSaid({ said: failed.said })
       : m.displayXvfbSilent();
   return [m.displayXvfbFailed(), why, m.displayXvfbFix()];
+}
+
+/**
+ * Claims the lowest display no X server holds, for Xvfb to start on by name.
+ * Left to choose with `-displayfd`, Xvfb skips a display only where its
+ * listeners fail to bind, and `-displayfd` also stops it reading or making
+ * the display's lock: so where a session's Xwayland holds `:0` by its lock
+ * and socket file alone, with no abstract socket - Hyprland's default -
+ * Xvfb binds the free abstract name, deletes Xwayland's socket file and
+ * binds its own there, and the session's X programs reach Xvfb instead.
+ *
+ * A display is free here with no live lock, no socket file and a free
+ * abstract name. The claim is a lock in the X servers' own format naming this
+ * process, made only where none is, so another X server that reads locks
+ * and another work mode's Xvfb both leave the display alone; `release`
+ * removes it once Xvfb is gone. A work mode keeps no `stop`, and one may be
+ * killed while it waits for Xvfb, so its lock outlives it: a lock whose
+ * process has ended is taken over, as X servers take one over. Where no
+ * lock can be written at all - a read-only /tmp - Xvfb starts on the free
+ * number unclaimed, so its own words say why it cannot run there.
+ */
+async function claimFreeDisplay(): Promise<{ number: number; release: () => void } | null> {
+  for (let number = 0; number <= LAST_DISPLAY; number += 1) {
+    const lock = `/tmp/.X${number}-lock`;
+    const abandoned = present(lock) && lockAbandoned(lock);
+    if ((present(lock) && !abandoned) || present(`${X_SOCKET_DIR}/X${number}`)) continue;
+    if (!(await abstractNameFree(`${X_SOCKET_DIR}/X${number}`))) continue;
+    if (abandoned) rmSync(lock, { force: true });
+    try {
+      writeFileSync(lock, `${String(process.pid).padStart(10)}\n`, { mode: 0o444, flag: "wx" });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") continue;
+      return { number, release: () => {} };
+    }
+    return { number, release: () => rmSync(lock, { force: true }) };
+  }
+  return null;
+}
+
+/**
+ * Whether the process a lock names has ended. A lock that names no process
+ * readable here, or one this user may not signal, counts as held.
+ */
+function lockAbandoned(lock: string): boolean {
+  let pid: number;
+  try {
+    pid = Number(readFileSync(lock, "utf8").trim());
+  } catch {
+    return false;
+  }
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ESRCH";
+  }
+}
+
+/** Whether anything, a dangling link included, is at `path`. */
+function present(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether no listener holds the abstract socket `name`, the one X clients try first. */
+function abstractNameFree(name: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = createServer();
+    probe.once("error", () => resolve(false));
+    probe.listen({ path: `\0${name}` }, () => probe.close(() => resolve(true)));
+  });
 }
 
 /**

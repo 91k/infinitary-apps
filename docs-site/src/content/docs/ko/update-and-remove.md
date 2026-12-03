@@ -1,5 +1,5 @@
 ---
-source: 9d4a1acd91fab44f
+source: 914b793804943b0b
 title: Infinitary 업데이트와 제거
 description: 설치 방식마다 새 안정 버전을 받는 방법과, 저장된 작업을 남겨 둔 채 Infinitary를 제거하는 방법이에요.
 ---
@@ -74,6 +74,13 @@ Homebrew는 앱을 바꾸는 동안 Infinitary를 종료하므로, 끝나면 Inf
 3. Infinitary가 닫히고 설치 프로그램이 교체한 뒤, 새 버전의 Infinitary가 다시 열려요.
 
 설치를 끝낼 수 없으면 아무것도 바뀌지 않고 선원들의 작업은 계속돼요.
+
+## 안정 버전 또는 알파 {#stable-or-alpha}
+
+다운로드 페이지에서 받은 Mac 사본, Windows, .deb나 .rpm 패키지 또는 AppImage로 설치한 Linux에서는 설정 → **일반**의 **버전** 아래에 **업데이트 채널** 행이 있어요.
+**안정**은 공개된 릴리스를 따르고, **알파**는 이른 릴리스도 받아요.
+채널을 바꿔도 더 오래된 버전이 설치되지는 않아요. 최신 안정 버전보다 새로운 알파를 쓰고 있다면 **안정**은 다음 안정 버전을 기다려요.
+Homebrew, Arch, Omarchy, NixOS 사본은 패키지가 설치한 채널을 따라요.
 
 ## 다른 컴퓨터와 휴대폰 {#your-other-computers-and-your-phone}
 

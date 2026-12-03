@@ -1,5 +1,5 @@
 ---
-source: 9d4a1acd91fab44f
+source: 914b793804943b0b
 title: 更新和移除 Infinitary
 description: 每种安装方式如何获得新的稳定版，以及如何移除 Infinitary 并保留你已保存的工作。
 ---
@@ -74,6 +74,13 @@ Homebrew 在替换 Infinitary 时会退出它，所以完成后请再次打开 I
 3. Infinitary 关闭，安装程序替换它，然后新版本的 Infinitary 再次打开。
 
 如果安装无法完成，什么都不会改变，船员的工作会继续进行。
+
+## 稳定版或 Alpha 版 {#stable-or-alpha}
+
+在从下载页获取的 Mac 副本、Windows，以及使用 .deb 或 .rpm 软件包或 AppImage 的 Linux 上，设置 → **通用** 的 **版本** 下有一行 **更新渠道**。
+**稳定版** 跟随已发布的版本，**Alpha 版** 还包含早期版本。
+切换渠道从不会安装更旧的版本：如果你用的 Alpha 版比最新的稳定版还新，**稳定版** 会等待下一个稳定版。
+来自 Homebrew、Arch、Omarchy 或 NixOS 的副本跟随其软件包安装的渠道。
 
 ## 你的其他电脑和你的手机 {#your-other-computers-and-your-phone}
 

@@ -1,5 +1,5 @@
 ---
-source: 9d4a1acd91fab44f
+source: 914b793804943b0b
 title: Atualizar e remover o Infinitary
 description: Como cada tipo de instalação recebe uma nova versão estável e como remover o Infinitary mantendo seu trabalho salvo.
 ---
@@ -74,6 +74,13 @@ O aviso então mostra um comando que instala a mesma versão manualmente.
 3. O Infinitary fecha, o instalador o substitui e o Infinitary abre de novo na nova versão.
 
 Se a instalação não puder terminar, nada muda e o trabalho da sua tripulação continua.
+
+## Estável ou alfa {#stable-or-alpha}
+
+Ajustes → **Geral** tem uma linha **Canal de atualização** em **Versão** em uma cópia de Mac da página de downloads, no Windows e no Linux a partir do pacote .deb ou .rpm ou de um AppImage.
+**Estável** segue as versões publicadas, e **Alfa** inclui versões antecipadas.
+Trocar de canal nunca instala uma versão mais antiga: em uma alfa mais nova que a última estável, **Estável** espera a próxima estável.
+Uma cópia do Homebrew, Arch, Omarchy ou NixOS segue o canal que o pacote dela instalou.
 
 ## Seus outros computadores e seu celular {#your-other-computers-and-your-phone}
 

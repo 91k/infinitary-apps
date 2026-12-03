@@ -104,6 +104,10 @@ A retry adopts published package bytes before rendering their recipes again.
 
 A Linux installation updates through the one update reader (`src/core/update/updateChecker.ts`), never a second one, from the builds file above.
 
+- **Which channel.**
+  A deb, an rpm or an AppImage follows its channel marker in the data folder and otherwise its version's channel, and offers Stable or Alpha in Settings → General as a direct Mac copy does, except that a change while an update installs is refused rather than stopping the download, and the row locks while that window's install runs (`channelLocked`).
+  A choice there saves a marker with no version, which holds through every later version, installed by the app or by hand; an update the app installs keeps it so, and with no choice it writes its channel with the version it installed.
+  Arch, Omarchy and NixOS copies offer no choice, since the channel is the recipe's.
 - **Which package it is.**
   The deb and the rpm carry `resources/package-type` (`electron-builder.linux.yml`), the Arch recipe and the Nix package write their own, and an AppImage is told by its runtime's `APPIMAGE` and `APPDIR` (`src/core/update/linuxInstall.ts`).
   An installation whose package Infinitary cannot name is offered the version and its release page, and installs nothing.
@@ -130,13 +134,14 @@ A Windows installation updates through the same update reader, from the builds f
 
 - **Which channel.**
   It follows its channel marker in the data folder, which the app writes just before it hands an update over, and otherwise its version's channel, as on a Mac.
+  Settings → General offers Stable or Alpha, as on Linux ("Updates on Linux" above), a window controlling another computer included, so a copy installed from the old alpha downloads page can choose Stable; a change while an update installs is refused, as on Linux.
   A channel whose version carries no Windows installer offers it nothing, and the Version row says no release is available on that channel yet.
 - **One click.**
   The Version row offers Update and restart.
   The app downloads the installer into its data folder (`updates`), refuses bytes whose SHA-256 is not the published one, and saves the crew's work ("Saving work before an update" below).
   It then hands the installer to a hidden Windows PowerShell, the hand-over, which waits for the app's own process to end, runs the installer as a silent update and reads how it ended (`windowsHandOverScript`, `src/core/update/windowsInstall.ts`).
   Windows ends every process a Task Scheduler task started when the task's command ends, so Windows PowerShell asks Windows' own process service (`Win32_Process.Create`) to start the hand-over, which then belongs to no task and outlives the command.
-  The app writes its channel marker with the version it hands over before the hand-over, since the installer runs after the app ends: a marker it cannot read or write hands nothing over, and a hand-over that fails puts the earlier marker back whole, or says it could not and asks the person to check the channel in Settings → General.
+  The app writes its channel marker with the version it hands over (a channel the person chose stays with no version) before the hand-over, since the installer runs after the app ends: a marker it cannot read or write hands nothing over, and a hand-over that fails puts the earlier marker back whole, or says it could not and asks the person to check the channel in Settings → General.
   Then it ends: a window quits, and a command ends with 75 as for any update (`docs/run.md`, "After an update").
   The installer replaces the copy for this person alone, with no administrator, and keeps the data folder and the Task Scheduler tasks, which name the same program.
   The new copy opens on the data folder the old one was opened on: the person's own through the Start menu entry, as the installer's `--force-run` opens it, whose window starts the scheduled command again, and a folder named with `--user-data-dir` by the hand-over, with that folder again, whose window runs its own first mate as it did before, since a switched data folder starts no command (`docs/run.md`).
@@ -955,6 +960,7 @@ An item is done when its result is recorded where it names; it is never ticked h
 - `tests/e2e/mac-updates.spec.ts` drives keyboard selection, restart persistence, progress, recovery, cancellation, Saving work, Update later, and Update now once the save's limit let the update go, from the panel and from command search, through the hermetic app.
 - `src/core/orchestrator/crewSessions.reopen.test.ts` ("saving work before this computer's update") owns the hold, the safe stop, a later turn of a task already stopped, Update later and the carry-on after the restart, and a later turn on a computer that runs work held by the same row; `tests/helpers/sessionContract.ts` owns each backend's safe stop.
 - `src/core/update/linuxInstall.test.ts` and `src/core/update/updateChecker.test.ts` own the Linux save before replacement and its Update later.
+- `src/core/update/updateChecker.test.ts` ("choosing Stable or Alpha outside a Mac") and `src/core/update/updateDownload.test.ts` own the Windows and Linux channel choice and how an update keeps it; `tests/e2e/update-channels.spec.ts` drives it from Settings on a deb copy and on a deb window controlling another computer.
 - The `tests/release-workflows-*.test.ts` files evaluate the release workflow's conditions, promotion evidence and no-publication rehearsals.
 - `tests/e2e/installed-update-work.spec.ts` checks that a fresh app accepts the proof's local connection and message while its real provider stream stays open, then retains the message after stopping.
 - `tests/installed-update-fixtures.test.ts` exercises coherent archive reads across an ordered replacement and the real saved-work mover's retained recovery copy.

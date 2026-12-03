@@ -1,5 +1,5 @@
 ---
-source: 9d4a1acd91fab44f
+source: 914b793804943b0b
 title: Mettre à jour et supprimer Infinitary
 description: Comment chaque type d’installation reçoit une nouvelle version stable, et comment supprimer Infinitary en gardant votre travail enregistré.
 ---
@@ -74,6 +74,13 @@ L’avis affiche alors une commande qui installe la même version à la main.
 3. Infinitary se ferme, le programme d’installation le remplace, et Infinitary se rouvre sur la nouvelle version.
 
 Si l’installation ne peut pas aboutir, rien ne change et le travail de votre équipage continue.
+
+## Stable ou alpha {#stable-or-alpha}
+
+Réglages → **Général** a une ligne **Canal de mise à jour** sous **Version** sur une copie Mac de la page de téléchargement, sous Windows et sous Linux depuis le paquet .deb ou .rpm ou une AppImage.
+**Stable** suit les versions publiées, et **Alpha** inclut les versions précoces.
+Changer de canal n’installe jamais une version plus ancienne : sur une alpha plus récente que la dernière stable, **Stable** attend la prochaine stable.
+Une copie de Homebrew, Arch, Omarchy ou NixOS suit le canal que son paquet a installé.
 
 ## Vos autres ordinateurs et votre téléphone {#your-other-computers-and-your-phone}
 

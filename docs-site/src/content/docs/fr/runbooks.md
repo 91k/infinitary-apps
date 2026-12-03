@@ -1,5 +1,5 @@
 ---
-source: e7bdc56a596a1f24
+source: a84bde2d26174724
 title: Procédures
 description: Les consignes écrites que suivent votre second et votre équipage pour certains types de travail, et comment les activer ou les désactiver, les lire, créer les vôtres ou en ajouter.
 ---
@@ -104,6 +104,8 @@ Demandez-en une à votre second, par exemple : « Crée une procédure qui ajout
 La carte de fusion suivante affiche la section, sans mise à jour d’Infinitary.
 Une procédure peut redessiner de la même façon le tableau Live validation de la carte de fusion, par exemple : « Crée une procédure qui affiche Live validation en une ligne par scénario. »
 Infinitary le remplit à partir de son propre relevé de ce qui a été vérifié en direct, si bien que le membre d’équipage ne l’écrit jamais.
+Elle peut aussi redessiner la liste des vérifications sous Checked et le volet How it was checked, par exemple : « Crée une procédure qui affiche les vérifications sous forme de tableau. »
+L’équipier écrit toujours les vérifications qu’il a faites, et Infinitary les dessine avec les modèles de la procédure.
 
 ## Faire d’une procédure intégrée la vôtre {#make-a-built-in-runbook-yours}
 

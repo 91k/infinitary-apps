@@ -103,6 +103,8 @@ Ask your first mate for one, such as "Make a runbook that adds a Screen reader s
 The next merge card shows the section, with no update to Infinitary.
 A runbook can redraw the merge card's Live validation table the same way, such as "Make a runbook that shows Live validation as one line per scenario."
 Infinitary fills it from its own record of what was checked live, so the crewmate never writes it.
+It can redraw the list of checks under Checked and the How it was checked fold too, such as "Make a runbook that shows the checks as a table."
+The crewmate still writes the checks it ran, and Infinitary draws them through the runbook's templates.
 
 ## Make a built-in runbook yours
 

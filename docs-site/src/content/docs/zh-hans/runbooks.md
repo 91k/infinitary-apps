@@ -1,5 +1,5 @@
 ---
-source: e7bdc56a596a1f24
+source: a84bde2d26174724
 title: 操作手册
 description: 你的大副和船员在各类工作中遵循的书面指导，以及如何开启或关闭、阅读它，或制作、添加你自己的操作手册。
 ---
@@ -104,6 +104,8 @@ Infinitary 自带一些操作手册，你也可以制作或添加更多。
 下一张合并卡片就会显示这一节，无需更新 Infinitary。
 操作手册也可以用同样的方式重画合并卡片上的 Live validation 表格，例如："做一个操作手册，把 Live validation 显示为每个场景一行。"
 Infinitary 用它自己对实际检查内容的记录来填写这张表，所以船员从不撰写它。
+它也可以重画 Checked 下的检查列表和折叠的 How it was checked，例如："做一个操作手册，把检查显示为表格。"
+船员仍然写下自己做过的检查，Infinitary 用操作手册的模板来画。
 
 ## 把内置操作手册变成你的 {#make-a-built-in-runbook-yours}
 

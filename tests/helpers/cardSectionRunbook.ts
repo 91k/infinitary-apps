@@ -152,3 +152,61 @@ export function writeShortValidationRunbook(replace: Record<string, string> = {}
   }
   return root;
 }
+
+/**
+ * A personal runbook that redraws the checked facts as a two-column table,
+ * by declaring the story field's own section id (docs/forge.md, "A
+ * section"): a person who wants each check and its result side by side.
+ * The crewmate still gives the facts as the story's `checked`.
+ */
+export const CHECKS_TABLE_SECTION = {
+  id: "checked",
+  title: "Checks run",
+  place: "checked",
+  order: 30,
+  from: "checked",
+  schema: "sections/checks.schema.json",
+  card: "sections/checks.card.html",
+  pullRequest: "sections/checks.pull-request.md",
+} satisfies CardSectionDeclaration;
+
+export const CHECKS_TABLE_MANIFEST = {
+  id: "checks-table",
+  name: "Checks table",
+  description: "Show each checked fact and its result side by side.",
+  author: "You",
+  version: "1.0.0",
+  cardSections: [CHECKS_TABLE_SECTION],
+} satisfies RunbookManifest;
+
+export const CHECKS_TABLE_FILES: Record<string, string> = {
+  "runbook.json": JSON.stringify(CHECKS_TABLE_MANIFEST, null, 2),
+  "sections/checks.schema.json": JSON.stringify({
+    type: "object",
+    required: ["facts"],
+    properties: {
+      facts: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["check", "result"],
+          properties: { check: { type: "string" }, result: { type: "string" } },
+        },
+      },
+    },
+  }),
+  "sections/checks.card.html":
+    "<table data-checks-table><thead><tr><th>{{title}}</th><th>Result</th></tr></thead><tbody>{{#facts}}<tr><td>{{check}}</td><td>{{result}}</td></tr>{{/facts}}</tbody></table>\n",
+  "sections/checks.pull-request.md":
+    "| {{title}} | Result |\n| --- | --- |{{#facts}}\n| {{check}} | {{result}} |{{/facts}}\n",
+};
+
+/** The checks table runbook written into a fresh folder, with any file replaced. */
+export function writeChecksTableRunbook(replace: Record<string, string> = {}): string {
+  const root = scratchDir("infinitary-checks-table-runbook-");
+  for (const [file, text] of Object.entries({ ...CHECKS_TABLE_FILES, ...replace })) {
+    mkdirSync(join(root, file, ".."), { recursive: true });
+    writeFileSync(join(root, file), text);
+  }
+  return root;
+}

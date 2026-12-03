@@ -1,4 +1,5 @@
 import {
+  CARD_SECTION_RECORD_WORDS,
   isCardSectionRecord,
   type SavedCardSection,
   type StagedCardSection,
@@ -53,7 +54,7 @@ export function filledSections(
     if (isCardSectionRecord(section.id))
       throw new Error(
         // i18n-exempt: served to the crewmate as a tool answer
-        `Refused: the card section ${section.id} is drawn by the app from its own ${section.id} record, never from a story's data. Leave it out of sections. ${NOT_SAVED}`,
+        `Refused: the card section ${section.id} is drawn by the app from ${CARD_SECTION_RECORD_WORDS[section.id]}, never from a story's data. Leave it out of sections. ${NOT_SAVED}`,
       );
     const definition = lookup(section.id);
     if (!definition)

@@ -259,6 +259,14 @@ describe("a section the host draws from its record", () => {
     expect(refused).toBeLessThan(CASES);
   });
 
+  // INF-8259's approved plan, part 3: the crewmate keeps giving checked
+  // facts and verification lines as the story's own fields.
+  it("refuses the checked facts as a section, pointing to the story's own checked field", () => {
+    expect(() => filledSections([{ id: "checked", data: { facts: [] } }], lookup)).toThrow(
+      "Refused: the card section checked is drawn by the app from the story's own checked facts, which you give as the story's checked field, never from a story's data. Leave it out of sections. The story was not saved.",
+    );
+  });
+
   it("leaves it out of what an ask asks a story for", () => {
     expect(unansweredAsk([], [["live-validation"]], lookup)).toBeUndefined();
     expect(unansweredAsk([], [["live-validation", "screen-reader"]], lookup)).toContain(

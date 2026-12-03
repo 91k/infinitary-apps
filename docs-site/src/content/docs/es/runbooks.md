@@ -1,5 +1,5 @@
 ---
-source: e7bdc56a596a1f24
+source: a84bde2d26174724
 title: Manuales
 description: La guía escrita que siguen tu primer oficial y tu tripulación para tipos de trabajo, y cómo activarla o desactivarla, leerla y crear o agregar la tuya.
 ---
@@ -104,6 +104,8 @@ Pídele uno a tu primer oficial, por ejemplo: "Crea un manual que añada una sec
 La siguiente tarjeta de fusión muestra la sección, sin actualizar Infinitary.
 Un manual puede volver a dibujar de la misma forma la tabla Live validation de la tarjeta de fusión, por ejemplo: "Crea un manual que muestre Live validation como una línea por escenario."
 Infinitary la rellena con su propio registro de lo que se comprobó en vivo, así que el tripulante nunca la escribe.
+También puede volver a dibujar la lista de comprobaciones de Checked y el desplegable How it was checked, por ejemplo: "Crea un manual que muestre las comprobaciones como una tabla."
+El tripulante sigue escribiendo las comprobaciones que hizo, e Infinitary las dibuja con las plantillas del manual.
 
 ## Hacer tuyo un manual incluido {#make-a-built-in-runbook-yours}
 

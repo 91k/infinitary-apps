@@ -28,9 +28,11 @@ function riskLine(story: ChangePresentation): string {
 }
 
 /**
- * The story's own sections with the ones the host draws from its records
- * first, so at an equal order number a record's section comes before the
- * crewmate's and the runbooks' (docs/forge.md, "A section").
+ * The story's own sections with the ones the host draws first - Live
+ * validation, the checked facts and the How it was checked lines, the
+ * app's default section files or a runbook's replacement - so at an equal
+ * order number they come before the crewmate's and the runbooks'
+ * (docs/forge.md, "A section").
  */
 function withRecordSections(story: ChangePresentation, records?: RecordSectionLookup) {
   return [...recordSections(story, records), ...(story.cardSections ?? [])];
@@ -135,17 +137,8 @@ export function tieredPresentationMarkdown(
         .join("\n\n"),
     }),
     `## ${TIERED_STORY_HEADINGS[3]}`,
-    ...at("checked", {
-      checkedFacts: story.checked
-        ?.map((item) => `- [x] ${md(item.check)}: ${md(item.result)}`)
-        .join("\n"),
-    }),
-    fold(
-      "How it was checked",
-      at("how-it-was-checked", { verification: story.verification.map(md).join("\n\n") }).join(
-        "\n\n",
-      ),
-    ),
+    ...at("checked", {}),
+    fold("How it was checked", at("how-it-was-checked", {}).join("\n\n")),
     ...at("heading", {}, (title) => `## ${md(title)}`),
     "### Risk",
     md(riskLine(story)),
@@ -236,7 +229,7 @@ export function tieredPresentationCardBody(
   const fold = (title: string, lines: string[]) =>
     lines.length ? `<details><summary>${title}</summary>${paragraphs(lines)}</details>` : "";
   const at = placed(withRecordSections(story, records), "card");
-  const how = at("how-it-was-checked", { verification: paragraphs(story.verification) });
+  const how = at("how-it-was-checked", {});
   return [
     `<h3>${TIERED_STORY_HEADINGS[0]}</h3>`,
     ...at("why", { content: paragraphs(story.why) }),
@@ -260,9 +253,7 @@ export function tieredPresentationCardBody(
         .join("\n"),
     }),
     `<h3>${TIERED_STORY_HEADINGS[3]}</h3>`,
-    ...at("checked", {
-      checkedFacts: `<ul style="list-style:none;padding-left:0">${story.checked?.map((item) => `<li><span aria-hidden="true" style="color:var(--ok)">✓</span> ${html(item.check)}: ${html(item.result)}</li>`).join("") ?? ""}</ul>`,
-    }),
+    ...at("checked", {}),
     how.length ? `<details><summary>How it was checked</summary>${how.join("\n")}</details>` : "",
     ...at("heading", {}, (title) => `<h3>${html(title)}</h3>`),
     fold("Not done", story.unfinished),

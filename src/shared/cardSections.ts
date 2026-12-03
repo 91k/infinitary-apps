@@ -23,28 +23,44 @@ export const CARD_SECTION_PLACES = [
 export type CardSectionPlace = (typeof CARD_SECTION_PLACES)[number];
 
 /**
- * The order numbers of the app's own content at each place, which a
- * section's `order` sorts against; a section without one goes after it.
- * Under Checked the checked facts come at 30, after the app's default Live
- * validation section at 20 (`resources/card-sections`); inside How it was
- * checked the crewmate's lines come at 50; at the other places the app's
- * words come at 50.
+ * The order number of the app's own words at a place, which a section's
+ * `order` sorts against; a section without one goes after them. Under
+ * Checked and inside How it was checked the app holds no words of its own:
+ * its default sections stand there (`resources/card-sections`), Live
+ * validation at 20 and the checked facts at 30 under Checked, and the
+ * crewmate's lines at 50 inside the fold.
  */
 export const CARD_SECTION_APP_ORDER = {
   content: 50,
-  checkedFacts: 30,
-  verification: 50,
 } as const;
 
 /**
- * The host's records a section may be drawn from (`from`), a closed list:
- * the host gives such a section's data from its own record each time it
- * draws the card or the pull request, and a crewmate never gives it. Each
- * record's section id is the record's own name, so a runbook replaces the
- * app's default section by declaring that id (docs/forge.md, "A section").
+ * What the host draws a section from (`from`), a closed list: its
+ * validation record, or the story's own checked facts or verification
+ * lines, which the crewmate gives as the story's `checked` and
+ * `verification`. The host gives such a section's data each time it draws
+ * the card or the pull request, and a crewmate never gives it as a
+ * section. Each one's section id is its own name, so a runbook replaces
+ * the app's default section by declaring that id (docs/forge.md, "A
+ * section").
  */
-export const CARD_SECTION_RECORDS = ["live-validation"] as const;
+export const CARD_SECTION_RECORDS = ["live-validation", "checked", "verification"] as const;
 export type CardSectionRecord = (typeof CARD_SECTION_RECORDS)[number];
+
+/**
+ * Where each record's data comes from, as a refusal names it to the
+ * crewmate: the checked facts and verification lines are the story's own
+ * fields, which the crewmate gives there.
+ */
+export const CARD_SECTION_RECORD_WORDS: Record<CardSectionRecord, string> = {
+  // i18n-exempt: part of a refusal served to the crewmate
+  "live-validation": "its own live-validation record",
+  // i18n-exempt: part of a refusal served to the crewmate
+  checked: "the story's own checked facts, which you give as the story's checked field",
+  // i18n-exempt: part of a refusal served to the crewmate
+  verification:
+    "the story's own verification lines, which you give as the story's verification field",
+};
 
 export function isCardSectionRecord(id: string): id is CardSectionRecord {
   return (CARD_SECTION_RECORDS as readonly string[]).includes(id);

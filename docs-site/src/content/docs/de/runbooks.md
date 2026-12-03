@@ -1,5 +1,5 @@
 ---
-source: e7bdc56a596a1f24
+source: a84bde2d26174724
 title: Leitfäden
 description: Die geschriebene Anleitung, der dein erster Offizier und deine Crew bei bestimmten Arten von Arbeit folgen – und wie du sie ein- oder ausschaltest, liest und eigene erstellst oder hinzufügst.
 ---
@@ -104,6 +104,8 @@ Bitte deinen ersten Offizier um einen, etwa „Erstelle einen Leitfaden, der Mer
 Die nächste Merge-Karte zeigt den Abschnitt, ohne ein Update von Infinitary.
 Ein Leitfaden kann die Tabelle Live validation der Merge-Karte auf dieselbe Weise neu zeichnen, etwa „Erstelle einen Leitfaden, der Live validation als eine Zeile pro Szenario zeigt.“
 Infinitary füllt sie aus seiner eigenen Aufzeichnung dessen, was live geprüft wurde, sodass das Crewmitglied sie nie schreibt.
+Er kann auch die Liste der Prüfungen unter Checked und den aufklappbaren Bereich How it was checked neu zeichnen, etwa „Erstelle einen Leitfaden, der die Prüfungen als Tabelle zeigt.“
+Das Crewmitglied schreibt weiterhin die Prüfungen, die es ausgeführt hat, und Infinitary zeichnet sie mit den Vorlagen des Leitfadens.
 
 ## Einen mitgelieferten Leitfaden zu deinem eigenen machen {#make-a-built-in-runbook-yours}
 

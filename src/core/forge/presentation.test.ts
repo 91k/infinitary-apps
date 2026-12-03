@@ -6,7 +6,9 @@ import { DomUtils, parseDocument } from "htmlparser2";
 import { describe, expect, it } from "vitest";
 import { DEMO_POSTER, DEMO_RECORDING } from "../../../tests/e2e/demoFixtures";
 import {
+  CHECKS_TABLE_MANIFEST,
   SHORT_VALIDATION_SECTION,
+  writeChecksTableRunbook,
   writeShortValidationRunbook,
 } from "../../../tests/helpers/cardSectionRunbook";
 import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
@@ -474,6 +476,23 @@ describe("version-two stories read in two tiers", () => {
     expect(body).not.toContain("**Live validation:**");
     expect(body).toContain(
       "## Scenarios run live\n\n**Scenarios run live** · Demonstrated for this version\n\n- Play both recordings to their end: Passed live",
+    );
+  });
+  // INF-8259's approved plan, part 3: a runbook replaces the app's checked
+  // facts by declaring their id, and the crewmate still gives `checked`.
+  it("draws a runbook's checked facts under Checked in place of the app's list", () => {
+    const selected = tiered();
+    const [section] = readCardSections(writeChecksTableRunbook(), CHECKS_TABLE_MANIFEST);
+    const records = (id: string) => (id === "checked" ? section : undefined);
+    const card = presentationCardBody(selected, undefined, records);
+    const body = presentationMarkdown(selected, urls, "passed", records);
+    expect(card).not.toContain("✓ Recording");
+    expect(card).toContain(
+      "<h3>Checked</h3>\n<table data-checks-table><thead><tr><th>Checks run</th><th>Result</th></tr></thead><tbody><tr><td>Recording</td><td>Both players remain whole.</td></tr></tbody></table>\n<details><summary>How it was checked</summary><p>Opened both native players and compared their full frames.</p></details>",
+    );
+    expect(body).not.toContain("- [x] Recording");
+    expect(body).toContain(
+      "## Checked\n\n| Checks run | Result |\n| --- | --- |\n| Recording | Both players remain whole\\. |\n\n<details>\n<summary>How it was checked</summary>",
     );
   });
 });

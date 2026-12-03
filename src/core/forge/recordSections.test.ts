@@ -1,16 +1,21 @@
 import type { LiveValidationSummary } from "@shared/liveValidationSummary";
 import { describe, expect, it } from "vitest";
 import {
+  CHECKS_TABLE_MANIFEST,
   SHORT_VALIDATION_MANIFEST,
+  writeChecksTableRunbook,
   writeShortValidationRunbook,
 } from "../../../tests/helpers/cardSectionRunbook";
 import { readCardSections, sectionDataRefusal } from "../runbooks/cardSections";
 import {
   appCardSection,
+  checkedData,
   liveValidationData,
   liveValidationSection,
   type RecordSectionLookup,
   recordFallbackWords,
+  recordSections,
+  verificationData,
 } from "./recordSections";
 
 /**
@@ -141,5 +146,73 @@ describe("the Live validation section", () => {
     expect(
       recordFallbackWords({ liveValidation: SUMMARY }, lookupOf(writeShortValidationRunbook())),
     ).toBeUndefined();
+  });
+});
+
+/**
+ * INF-8259's approved plan, part 3: the checked facts and the How it was
+ * checked lines are the app's default sections, drawn from the story's own
+ * `checked` and `verification`, and a runbook replaces either by declaring
+ * its id.
+ */
+describe("the Checked facts and How it was checked sections", () => {
+  const STORY = {
+    version: 2 as const,
+    checked: [
+      { check: "Unit tests", result: "412 passed" },
+      { check: "Settings page", result: "Opens with the new <Save> button" },
+    ],
+    verification: ["pnpm vitest run src/core/forge", "Opened Settings & saved twice"],
+  };
+
+  function checksLookup(root: string): RecordSectionLookup {
+    const [section] = readCardSections(root, CHECKS_TABLE_MANIFEST);
+    return (id) => (section?.declaration.id === id ? section : undefined);
+  }
+
+  it("gives each app default its own schema's data, at the place and order the docs name", () => {
+    const checked = appCardSection("checked");
+    const verification = appCardSection("verification");
+    expect(sectionDataRefusal(checked, checkedData(STORY).card)).toBeUndefined();
+    expect(sectionDataRefusal(checked, checkedData({}).card)).toBeUndefined();
+    expect(sectionDataRefusal(verification, verificationData(STORY).card)).toBeUndefined();
+    expect(checked.declaration).toMatchObject({ place: "checked", order: 30 });
+    expect(verification.declaration).toMatchObject({ place: "how-it-was-checked", order: 50 });
+  });
+
+  it("draws one How it was checked paragraph per line, and nothing for a story with none", () => {
+    const lines = recordSections(STORY).find((section) => section.id === "verification");
+    expect(lines?.card).toBe(
+      "<p>pnpm vitest run src/core/forge</p>\n<p>Opened Settings &amp; saved twice</p>",
+    );
+    expect(lines?.markdown).toBe(
+      "pnpm vitest run src\\/core\\/forge\n\nOpened Settings &amp; saved twice",
+    );
+    const none = recordSections({ ...STORY, verification: [] }).find(
+      (section) => section.id === "verification",
+    );
+    expect(none).toMatchObject({ card: "", markdown: "" });
+  });
+
+  it("draws a runbook's replacement for the checked facts, still from the story's checked", () => {
+    const [checked] = recordSections(STORY, checksLookup(writeChecksTableRunbook()));
+    expect(checked).toMatchObject({ id: "checked", title: "Checks run", place: "checked" });
+    expect(checked?.card).toBe(
+      "<table data-checks-table><thead><tr><th>Checks run</th><th>Result</th></tr></thead><tbody><tr><td>Unit tests</td><td>412 passed</td></tr><tr><td>Settings page</td><td>Opens with the new &lt;Save&gt; button</td></tr></tbody></table>",
+    );
+    expect(checked?.markdown).toBe(
+      "| Checks run | Result |\n| --- | --- |\n| Unit tests | 412 passed |\n| Settings page | Opens with the new &lt;Save&gt; button |",
+    );
+  });
+
+  it("draws the app's own checked facts when the replacement's card holds a button, and says why", () => {
+    const button = writeChecksTableRunbook({
+      "sections/checks.card.html":
+        "<table>{{#facts}}<tr><td>{{check}}</td><td><button>Run again</button></td></tr>{{/facts}}</table>\n",
+    });
+    expect(recordSections(STORY, checksLookup(button))).toEqual(recordSections(STORY));
+    expect(recordFallbackWords(STORY, checksLookup(button))).toBe(
+      "The runbook's Checks run section cannot draw this change's checked facts, so its merge card and pull request show the app's own: the part is pictures and words only, with no question, field or button; the merge card's one answer is the app's merge action. Report this to the first mate; the runbook's files need the fix.",
+    );
   });
 });

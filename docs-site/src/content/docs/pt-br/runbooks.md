@@ -1,5 +1,5 @@
 ---
-source: e7bdc56a596a1f24
+source: a84bde2d26174724
 title: Manuais
 description: As orientações escritas que seu imediato e sua tripulação seguem em cada tipo de trabalho, e como ativá-las ou desativá-las, lê-las e criar ou adicionar as suas.
 ---
@@ -104,6 +104,8 @@ Peça um ao seu imediato, como "Crie um manual que adicione uma seção Leitor d
 O próximo cartão de merge mostra a seção, sem atualizar o Infinitary.
 Um manual pode redesenhar da mesma forma a tabela Live validation do cartão de merge, como "Crie um manual que mostre Live validation em uma linha por cenário."
 O Infinitary a preenche com o próprio registro do que foi verificado ao vivo, então o tripulante nunca a escreve.
+Ele também pode redesenhar a lista de verificações em Checked e a seção recolhida How it was checked, como "Crie um manual que mostre as verificações em uma tabela."
+O tripulante continua escrevendo as verificações que fez, e o Infinitary as desenha com os modelos do manual.
 
 ## Tornar seu um manual incluído {#make-a-built-in-runbook-yours}
 

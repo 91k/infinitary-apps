@@ -350,8 +350,9 @@ export function fillCardSection(
  * A section drawn from a host record (`from`), filled each time the host
  * draws the card or the pull request: each output from its own data, since
  * the record shows the card more than it publishes, and its foot from the
- * card's. Nothing is trimmed or bounded: the card's size check measures the
- * whole card.
+ * card's. Each output is trimmed as a story's section is, so a template may
+ * end each list item with a line break; nothing is bounded: the card's size
+ * check measures the whole card.
  */
 export function fillRecordSection(
   definition: CardSectionDefinition,
@@ -361,13 +362,13 @@ export function fillRecordSection(
   const card = { ...data.card, title: declaration.title };
   const foot = sectionFoot(definition, data.card, card);
   return {
-    card: fillSectionTemplate(definition.card, card, presentationHtmlText, partials),
+    card: fillSectionTemplate(definition.card, card, presentationHtmlText, partials).trim(),
     markdown: fillSectionTemplate(
       definition.pullRequest,
       { ...data.markdown, title: declaration.title },
       presentationMarkdownText,
       partials,
-    ),
+    ).trim(),
     ...(foot ? { foot } : {}),
   };
 }

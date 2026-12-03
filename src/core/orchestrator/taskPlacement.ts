@@ -474,7 +474,10 @@ export class TaskPlacement {
     const machines = this.options.machines;
     return resolveWorkComputer(
       ask,
-      (machines?.computers() ?? []).map((id) => ({ id, name: machines?.nameOf(id) ?? id })),
+      (machines?.computers() ?? []).map((id) => {
+        const ownName = machines?.ownNameOf?.(id);
+        return { id, name: machines?.nameOf(id) ?? id, ...(ownName ? { ownName } : {}) };
+      }),
     );
   }
 
@@ -611,9 +614,11 @@ export class TaskPlacement {
     const workers = machines.computers().map((device) => {
       const place = machines.placeOf(device);
       const ssh = home && machines.reachedBySsh?.(device) === true ? { ssh: true as const } : {};
+      const ownName = machines.ownWordOf?.(device);
+      const own = ownName ? { ownName } : {};
       return place.where.startsWith("as ")
-        ? { name: place.who, sameComputer: true, ...ssh }
-        : { name: machines.nameOf(device), ...ssh };
+        ? { name: place.who, sameComputer: true, ...own, ...ssh }
+        : { name: machines.nameOf(device), ...own, ...ssh };
     });
     const here = home
       ? undefined

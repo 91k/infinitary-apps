@@ -452,6 +452,14 @@ export type CrewMachines = {
   computers(): readonly string[];
   /** The computer's name, as Devices lists it. */
   nameOf(machine: string): string;
+  /** Its own name while the person chose another (`nameOf`), which selects it too. */
+  ownNameOf?(machine: string): string | undefined;
+  /**
+   * The crew's and the files command's second word for it while the person
+   * chose another name (`ownPlaceWord`): its own name, or its user for
+   * another user on this Mac, whose own name selects the home there.
+   */
+  ownWordOf?(machine: string): string | undefined;
   /** How the home's words place the computer (`signInPlace`): "Mac mini", "Running as Builder". */
   placeOf(machine: string): ReturnType<typeof signInPlace>;
   /**

@@ -107,10 +107,12 @@ function contextText(context: Record<string, unknown>): string {
 /**
  * What the first input after a fold says (INF-1712): the summary may have
  * lost what the captain asked and what is waiting on them, so the agent
- * reads them back from the app before it goes on.
+ * reads them back from the app before it goes on - as the short index
+ * (INF-8684), since the full overview grew past 20k tokens and was re-read
+ * on every fold.
  */
 export const FOLD_RECOVERY =
-  "Your conversation was just folded into a summary, so this context is complete again. Before you continue, read open_work: every message of the captain's still open and every open card, as the app holds them now. Carry on from those, not from the summary alone. Reading reopens nothing and grants no permission.";
+  "Your conversation was just folded into a summary, so this context is complete again. Before you continue, read open_work with index: one short row for every message of the captain's still open and every open card, as the app holds them now. Read a row whole by its ask or card before you act on it. Carry on from those, not from the summary alone. Reading reopens nothing and grants no permission.";
 
 /**
  * A maybe-line for the on-screen card. The line carries its own caveat

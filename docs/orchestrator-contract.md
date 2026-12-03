@@ -263,7 +263,8 @@ Each input the first mate is served opens with one context, and a context carrie
   `firstmate_tasks` lists each live task assigned to the first mate (`docs/task-graph.md`, "A task assigned to the first mate"), such as an after-merge step a merge left to it: its key, title, goal, where it stands - waiting for its blockers, due at the next sweep, unstarted, or handed to the first mate - what it waits for, for a step its origin's key and why, since when it stood and how it closes.
   It goes whole in each new conversation and after a fold, then as a row joins, changes or closes, and the `backlog` count leaves those tasks out.
 - **A fold reads open work back.**
-  After a fold, the next context carries `recovery` (`FOLD_RECOVERY`): before going on, the first mate reads `open_work`, which lists every message of the captain's not yet ended and every open card as the app holds them now, and reads one whole by `ask` or `card`.
+  After a fold, the next context carries `recovery` (`FOLD_RECOVERY`): before going on, the first mate reads `open_work` with `index`, one short row for every message of the captain's not yet ended and every open card as the app holds them now, and reads a row whole by `ask` or `card` before acting on it.
+  A bare `open_work` reads the full overview: each message's first 400 characters and the tasks it lists, and each card's choices and the captain's words it still owes an answer to.
   The messages include those still in a turn or waiting to be read, which the answer check judges only once their turn closes; `open_asks` lists them too.
   A message read whole carries its pictures as the pictures themselves, each checked against its saved copy, and a thread carries the settings the captain sent with each reply.
   A read longer than one part comes in parts of one version: each part names the next, bound to a digest of the whole, and a part of a version that changed since is refused rather than stitched to an older one.

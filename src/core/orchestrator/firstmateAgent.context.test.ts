@@ -658,6 +658,36 @@ describe("INF-1712: a context carries what changed, and a fold reads open work b
       unanswered: replied,
     });
 
+    // INF-8684 fix 1: a fold reads the index, one short row per message and
+    // card, while the overview and each whole message or card stay a read away.
+    const indexText = textOf(await read?.execute("i1", { index: true }));
+    const indexRows = indexText
+      .split("\n")
+      .filter((line) => line.startsWith("{"))
+      .map((line) => JSON.parse(line));
+    expect(indexText).toContain(`asks (${count + 1}):`);
+    expect(indexText).toContain("cards (2):");
+    expect(indexRows[0]).toEqual({
+      ask_id: "ask-0",
+      sent: overview.asks[0].sent,
+      words: "Message 0: keep the meter steady keep the meter steady keep the meter steady kee…",
+      whole: "ask ask-0",
+      state: overview.asks[0].state,
+      tasks: 1,
+    });
+    expect(indexRows.find((row) => row.card_id === "card-t1-1")).toEqual({
+      card_id: "card-t1-1",
+      kind: cards.find((card) => card.card_id === "card-t1-1")?.kind,
+      task: tasks.get("t1")?.key,
+      title: "Which retry?",
+      waits_on: "its author's answer",
+    });
+    expect(indexRows).toHaveLength(count + 1 + 2);
+    expect(indexText.length * 3).toBeLessThan(textOf(await read?.execute("o1b", {})).length);
+    expect(textOf(await read?.execute("i2", { index: true, card: "card-t1-1" }))).toBe(
+      "Read one: ask, card or index.",
+    );
+
     const whole = jsonOf(textOf(await read?.execute("o2", { ask: "ask-3" })));
     expect(whole).toMatchObject({
       ask_id: "ask-3",

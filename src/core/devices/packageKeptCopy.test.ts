@@ -119,7 +119,13 @@ async function joinedPackage(
       context,
     );
   const run = old();
-  await expect.poll(() => at.view()?.otherVersion?.app).toBe(oldVersion);
+  // Read from every list the home pushed, not the list as it reads now: with
+  // the nudge on, an eligible package's update starts as the home hears its
+  // version, and its run can end, leaving the list, between two of a poll's looks.
+  const listedVersion = () =>
+    at.pushed.flat().find((device) => device.id === at.deviceId && device.otherVersion)
+      ?.otherVersion?.app;
+  await expect.poll(listedVersion).toBe(oldVersion);
   return {
     at,
     run,

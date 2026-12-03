@@ -654,6 +654,54 @@ export class TaskTurns {
   }
 
   /**
+   * A fold of the crewmate's conversation that no input has told it yet
+   * (docs/orchestrator-contract.md, "A crewmate's fold sends it back to its
+   * record"), kept on the record so a conversation reopened after a quit,
+   * an update or a move still tells it. `conversation` is the resume token
+   * the record names, which a renewal replaces. A `note` with no feed line;
+   * `untoldFold` reads it back.
+   */
+  holdFold(id: string, conversation: string): void {
+    // i18n-exempt: an English timeline note, as a hold's own lines are
+    this.foldNote(id, "its conversation was folded into a summary", { fold: { conversation } });
+  }
+
+  /** The crewmate read an input telling it that fold: nothing is left to tell. */
+  foldTold(id: string, conversation: string): void {
+    // i18n-exempt: an English timeline note, as a hold's own lines are
+    this.foldNote(id, "it read that its conversation was folded, with the reread of its record", {
+      foldTold: { conversation },
+    });
+  }
+
+  /** The conversation whose newest fold no input has told yet, by its resume token. */
+  untoldFold(id: string): string | undefined {
+    const held = this.writer.events.latestWithObject(id, "note", "fold");
+    if (!held) return undefined;
+    const told = this.writer.events.latestWithObject(id, "note", "foldTold");
+    if (told && told.id > held.id) return undefined;
+    const conversation = (held.data?.fold as { conversation?: unknown } | undefined)?.conversation;
+    return typeof conversation === "string" ? conversation : undefined;
+  }
+
+  private foldNote(id: string, text: string, data: Record<string, unknown>): void {
+    const at = this.writer.now();
+    const run = this.writer.write(() => {
+      if (!this.writer.store.get(id)) return;
+      this.writer.addEvent({
+        taskId: id,
+        at,
+        actor: "host",
+        kind: "note",
+        text,
+        data: { ...data, news: false },
+        feed: false,
+      });
+    });
+    run();
+  }
+
+  /**
    * The steers of lane rows `rows` were carried by an input their session read, noted as `note`
    * (`TaskEventStore.notePromptRows`): how many steered events took the note.
    */

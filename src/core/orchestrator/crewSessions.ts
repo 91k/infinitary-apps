@@ -26,6 +26,7 @@ import {
   LOCAL_MACHINE_ID,
   type ModelSession,
   recordNameOf,
+  type SessionEvent,
   type SessionSpec,
 } from "../session/session";
 import { INBOX_ATTEMPT_MAX, type InboxRow } from "../storage/inboxStore";
@@ -40,6 +41,7 @@ import { TaskService } from "../tasks/taskService";
 import { provisionTaskTemp } from "../tasks/taskTemp";
 import { withCommitName } from "../workspace/commitName";
 import type { CrewCore } from "./crewCore";
+import { foldRecoveryText, foldTold, heardFold } from "./crewFolds";
 import type { InterruptSource, MoveTarget, TaskRuntime } from "./crewRuntime";
 import {
   type CrewmateRestart,
@@ -415,18 +417,7 @@ export class CrewSessions {
       .filter((event) => event.kind === "briefed")
       .at(-1);
     const brief = briefed ? this.core.options.tasks.servedBrief(briefed) : undefined;
-    // A Pi conversation's token is its file; a Claude or Antigravity one's
-    // names the app's record in the task's sessions folder.
-    const named = (dir: string) =>
-      isAbsolute(restart.from) ? restart.from : join(dir, `${recordNameOf(restart.from)}.jsonl`);
-    let earlier: string | undefined;
-    if (machine === LOCAL_MACHINE_ID) {
-      const path = named(crewmateSessionsDir(this.core.options.paths, taskId));
-      if (existsSync(path)) earlier = path;
-    } else {
-      const folders = this.core.options.machines?.folders(machine, taskId);
-      if (folders) earlier = named(folders.sessions);
-    }
+    const earlier = this.savedConversation(taskId, machine, restart.from);
     this.core.options.inbox.enqueueWake(
       taskId,
       conversationRestartWake({
@@ -438,6 +429,89 @@ export class CrewSessions {
       "agent",
       taskId,
     );
+  }
+
+  /**
+   * What a turn of the task tells of a fold, or undefined when there is none
+   * to tell: a fold heard and not yet read, or, on a computer that cannot
+   * say it folded, the possibility on every turn after the conversation's first.
+   */
+  foldToTell(task: TaskRuntime): string | undefined {
+    const told = foldTold({
+      fold: task.fold,
+      conversation: task.session?.sessionId,
+      foldsHeard: this.core.facts.foldsHeard(task.id),
+      turnedIn: task.turnedIn,
+    });
+    if (!told) return undefined;
+    const token = this.core.options.tasks.get(task.id)?.sessionFile;
+    const saved = token
+      ? this.savedConversation(task.id, this.core.facts.machineOf(task.id), token)
+      : undefined;
+    return foldRecoveryText({ told, taskKey: task.key || task.id, ...(saved ? { saved } : {}) });
+  }
+
+  /**
+   * The fold line `foldToTell` gives once the task's conversation opens, for
+   * a task with none open: the open resumes the conversation its record
+   * names, which has had turns and owes the fold no input told it
+   * (`openResumed`), unless a waiting restart opens it fresh. A weighing of
+   * the order that would carry a line counts it, as that order holds it.
+   */
+  foldToTellOnOpen(taskId: string): string | undefined {
+    const record = this.core.options.tasks.get(taskId);
+    const token = record?.sessionFile;
+    if (!record || !token || this.waitingRestart(record)) return undefined;
+    const told = foldTold({
+      fold:
+        this.core.options.tasks.turns.untoldFold(taskId) === token
+          ? { conversation: token }
+          : undefined,
+      conversation: token,
+      foldsHeard: this.core.facts.foldsHeard(taskId),
+      turnedIn: token,
+    });
+    if (!told) return undefined;
+    const saved = this.savedConversation(taskId, this.core.facts.machineOf(taskId), token);
+    return foldRecoveryText({ told, taskKey: record.key || taskId, ...(saved ? { saved } : {}) });
+  }
+
+  /**
+   * What the conversation holds of its folds after one of its session's
+   * events (`crewFolds.ts`). A fold is kept on the task record by the
+   * conversation's resume token until an input telling it is read, so a
+   * reopen still tells it; one in a turn that goes on, or whose backend
+   * cannot say, is steered into that turn at once.
+   */
+  hearFold(task: TaskRuntime, event: SessionEvent): void {
+    const before = task.fold;
+    task.fold = heardFold(before, event, task.session?.sessionId);
+    if (task.fold === before) return;
+    const token = this.core.options.tasks.get(task.id)?.sessionFile;
+    if (event.type === "context_compacted") {
+      if (token) this.core.options.tasks.turns.holdFold(task.id, token);
+      if (event.turn !== undefined) this.core.steer.steerFold(task);
+    } else if (!task.fold) {
+      task.foldSteer = undefined;
+      if (token) this.core.options.tasks.turns.foldTold(task.id, token);
+    }
+  }
+
+  /**
+   * Where the conversation `token` names is saved on the computer it runs
+   * on, when that is known: on this Mac only once the file is there.
+   */
+  savedConversation(taskId: string, machine: string, token: string): string | undefined {
+    // A Pi conversation's token is its file; a Claude or Antigravity one's
+    // names the app's record in the task's sessions folder.
+    const named = (dir: string) =>
+      isAbsolute(token) ? token : join(dir, `${recordNameOf(token)}.jsonl`);
+    if (machine === LOCAL_MACHINE_ID) {
+      const path = named(crewmateSessionsDir(this.core.options.paths, taskId));
+      return existsSync(path) ? path : undefined;
+    }
+    const folders = this.core.options.machines?.folders(machine, taskId);
+    return folders ? named(folders.sessions) : undefined;
   }
 
   /**
@@ -1025,6 +1099,17 @@ export class CrewSessions {
       throw new Error("This task's crewmate was let go while its conversation opened.");
     }
     task.session = session;
+    // A reopened conversation, not a renewed one, has had turns, and still
+    // owes the fold the record says no input told it.
+    if (
+      !fresh &&
+      record.sessionFile &&
+      crewmateResumeToken(session.resume()) === record.sessionFile
+    ) {
+      task.turnedIn = session.sessionId;
+      if (this.core.options.tasks.turns.untoldFold(record.id) === record.sessionFile)
+        task.fold = { conversation: session.sessionId };
+    }
     this.endIfLetGo(task);
     this.acceptOpened(session);
     this.core.moves.openedThere(record.id);

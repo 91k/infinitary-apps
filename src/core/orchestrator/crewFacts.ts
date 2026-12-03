@@ -486,6 +486,14 @@ export class CrewFacts {
     return this.core.options.tasks.get(taskId)?.deviceId ?? LOCAL_MACHINE_ID;
   }
 
+  /** Whether the computer holding the task's conversation tells the app each time it folds (`CrewMachines.reportsFolds`). */
+  foldsHeard(taskId: string): boolean {
+    const machine = this.machineOf(taskId);
+    return (
+      machine === LOCAL_MACHINE_ID || this.core.options.machines?.reportsFolds?.(machine) === true
+    );
+  }
+
   /**
    * The task runs on a computer that runs work, which is out of reach or
    * back and not yet caught up (docs/helper.md, "Holding a conversation"):

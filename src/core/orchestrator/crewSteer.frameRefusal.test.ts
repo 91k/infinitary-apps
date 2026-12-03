@@ -299,6 +299,7 @@ describe("a line its computer's link refused as longer than one frame", () => {
         machines: workComputer(MINI, "Studio Mac mini", {
           frameRoom: linkRoom(boot),
           folders: () => ({ work: "/tmp/wt", sessions: "/tmp/sessions" }),
+          reportsFolds: () => true,
           factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
           takesResponses: () => true,
         }),
@@ -1274,6 +1275,7 @@ describe("a line its computer's link refused as longer than one frame", () => {
         machines: workComputer(MINI, "Studio Mac mini", {
           frameRoom: linkRoom(boot),
           folders: () => ({ work: "/tmp/wt", sessions: "/tmp/sessions" }),
+          reportsFolds: () => true,
           factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
         }),
       },

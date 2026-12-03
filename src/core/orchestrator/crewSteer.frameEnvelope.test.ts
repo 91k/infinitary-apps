@@ -25,6 +25,7 @@ import {
   MINI,
   readFrame,
   running,
+  sha256,
   through,
 } from "../../../tests/helpers/framedLink";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -126,6 +127,7 @@ describe("a refused line weighed by the envelope its computer's link gives an or
         ready,
         frameRoom: linkRoom(boot),
         folders: () => ({ work: "/tmp/wt", sessions: "/tmp/sessions" }),
+        reportsFolds: () => true,
         factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
       }),
     });
@@ -274,6 +276,50 @@ describe("a refused line weighed by the envelope its computer's link gives an or
     ).toBe(true);
     expect(outstandingGuidance(authorization())).toBeUndefined();
     expect(held()).toBeUndefined();
+    await fresh.disposeAll();
+  });
+
+  // A fold heard after the turn's last request is kept on the record untold when the home stops
+  // (docs/orchestrator-contract.md, "A crewmate's fold sends it back to its record"). The reopen
+  // of that conversation tells it ahead of the lines, so the order that would carry the set-aside
+  // row is weighed with that line (`candidateFrameBytes`): at a one-digit id the row alone fits
+  // exactly, but beside the fold line it does not, so the first mate's message goes alone, carrying
+  // the line, and the row stays set aside until that line is read. A later fold in the open
+  // conversation weighs the same way.
+  it("weighs a set-aside relay with the fold line its reopen tells", async () => {
+    const { h, cold, authorization } = await setAsideCold();
+    const token = h.tasks.get(h.taskId)?.sessionFile;
+    if (!token) throw new Error("the record names no conversation to reopen");
+    h.tasks.turns.holdFold(h.taskId, token);
+    const boot = fakeCrewmate();
+    const after: Frame[] = [];
+    through(boot, framedPlaced(h.taskId, after, { home: homeCount() }));
+    const { fresh } = await restart(h, boot);
+    const held = () => fresh.settling.approvals.guardOf(h.taskId, authorization(), true).held?.();
+    const tries = (words: string) => after.filter((frame) => frame.text.includes(words)).length;
+    expect(held()).toContain("too long for the order that would carry them now");
+
+    await fresh.steer.steerCrewmate(h.taskId, "Over to you.", "firstmate");
+    await vi.waitFor(() => expect(tries("Over to you.")).toBe(1));
+    const alone = after.find((frame) => frame.text.includes("Over to you."));
+    expect(alone?.text).toContain("Your conversation was folded into a summary");
+    expect(tries("Cold message.")).toBe(0);
+    expect(h.inbox.get(cold.id)?.escalatedAt).not.toBeNull();
+    boot.emit({
+      type: "input_read",
+      textSha256: sha256(alone?.text ?? ""),
+      entry: "id:u9",
+      order: alone?.orderId,
+    });
+    boot.finishPrompt();
+    await tick();
+    // Told and read, the line leaves the weighing, and the row fits again.
+    expect(held()).not.toContain("too long for the order that would carry them now");
+    // A new fold after the turn's last request, while the conversation stays open, is told on the
+    // next input, so the weighing counts it again.
+    boot.emit({ type: "context_compacted" });
+    await tick();
+    expect(held()).toContain("too long for the order that would carry them now");
     await fresh.disposeAll();
   });
 

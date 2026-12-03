@@ -207,7 +207,11 @@ export async function readFrame(
 
 export const MINI = "mini-device";
 
-/** A crewmate in its first turn, on a supervisor whose computer that runs work answers `fields`. */
+/**
+ * A crewmate in its first turn, on a supervisor whose computer that runs work answers `fields`. The
+ * computer tells the app each time a conversation folds, as a current one does, so an order carries
+ * no fold line until a fold is heard (`crewFolds.ts`) and a frame's bytes are the lines' own.
+ */
 export async function running(
   fields: Parameters<typeof workComputer>[2] = {},
   crewmate = fakeCrewmate(),
@@ -215,7 +219,11 @@ export async function running(
 ) {
   const h = setup(crewmate, {
     ...extras,
-    machines: workComputer(MINI, "Studio Mac mini", { frameRoom: linkRoom(crewmate), ...fields }),
+    machines: workComputer(MINI, "Studio Mac mini", {
+      frameRoom: linkRoom(crewmate),
+      reportsFolds: () => true,
+      ...fields,
+    }),
   });
   const { taskId } = await h.supervisor.intake.commission({
     title: "Count presses",

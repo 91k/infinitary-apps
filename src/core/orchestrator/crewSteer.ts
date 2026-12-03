@@ -20,6 +20,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { entryNote, inputNote } from "../tasks/crewTranscript";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
+import { handedFold } from "./crewFolds";
 import type {
   HandedInput,
   SteerDelivery,
@@ -1127,6 +1128,38 @@ export class CrewSteer {
     } finally {
       for (const id of ids) this.steeringRows.delete(id);
     }
+  }
+
+  /**
+   * The fold line steered into the running turn the fold landed in, as the
+   * first mate's recovery is (`FirstmateAgent.afterFold`), so the rest of
+   * that turn reads it before going on. It is no lane row: a turn that ends
+   * before the line is read leaves the fold untold for the next turn
+   * (`CrewTurns`' undelivered steers). A backend that takes guidance only
+   * between turns, a review, and a turn held for its computer leave it to
+   * the next turn's input.
+   */
+  steerFold(task: TaskRuntime): void {
+    const session = task.session;
+    const fold = task.fold;
+    if (!session || !fold || task.turn.closing || !task.turn.running) return;
+    if (session.controlProfile.steer === "followup-queue") return;
+    if (this.core.reviewBuilderOf(this.core.options.tasks.get(task.id)) !== undefined) return;
+    if (this.core.facts.outOfReach(task.id) || this.core.updates.heldForUpdate(task.id)) return;
+    const text = this.core.sessions.foldToTell(task);
+    if (!text) return;
+    task.fold = handedFold(fold, text, true);
+    task.foldSteer = text;
+    // Ahead of the steers still queued, so the turn's next request reads it
+    // before going on; Pi's plain steer awaits before queueing, so its retry
+    // after a fold could start without it.
+    const steer = session.steerFirst ? session.steerFirst(text) : session.steer(text);
+    steer.catch(() => {
+      // Not taken: no read can witness it, so the next input tells it.
+      if (task.foldSteer !== text) return;
+      task.foldSteer = undefined;
+      if (task.fold) task.fold = { conversation: task.fold.conversation };
+    });
   }
 
   /**

@@ -4,7 +4,7 @@ import { renderDirections } from "../knowledge/directions";
 import { capWithOverflow } from "../overflow";
 import { promptOrderArgs } from "../placed/placedSession";
 import { SESSION_COMPACTION, summaryCompaction } from "../session/compaction";
-import { LOCAL_MACHINE_ID, type SessionCompaction } from "../session/session";
+import type { SessionCompaction } from "../session/session";
 import { INBOX_ATTEMPT_MAX } from "../storage/inboxStore";
 import type { CrewCore } from "./crewCore";
 import { servesDirections } from "./crewDirections";
@@ -34,6 +34,8 @@ export type PromptParts = {
   /** A renewed conversation's reason, then a report the last turn kept, ahead of the lines. */
   leading?: string;
   kept?: string;
+  /** The line telling a fold since the last input (`crewFolds.ts`), ahead of the lines. */
+  fold?: string;
   lane: string;
   /** The rows whose lines `lane` holds, and every row the prompt carries. */
   laneIds: readonly number[];
@@ -53,7 +55,7 @@ export function composePrompt(
   parts: PromptParts,
   measure = false,
 ): { served: string; lane: number } {
-  let served = [parts.leading, parts.kept, parts.lane]
+  let served = [parts.leading, parts.kept, parts.fold, parts.lane]
     .filter((part) => part !== undefined)
     .join("\n\n");
   const lane = served.length;
@@ -86,11 +88,12 @@ export type Remark = { mark: number; scope?: string };
  * there unsent. A running turn that takes steers
  * takes the row as a native steer, its line alone (`CrewWatch.sweepTaskLane`); otherwise the next
  * prompt carries it, with a started task in the backlog's lead, a renewed conversation's reason, a
- * report the last turn kept, the directions, the other pending requests, the review assignment and
- * the home's summary rule. Read without claiming, telling or writing anything. A task with no
- * runtime opens a new conversation, which hears the directions; a review assignment counts as
- * last served. `bare` weighs the shortest order any route makes of the line on any link: a steer
- * under the shortest id in the shortest spelling (`shortestChannel`).
+ * report the last turn kept, a fold still to tell, the directions, the other pending requests, the
+ * review assignment and the home's summary rule. Read without claiming, telling or writing
+ * anything. A task with no open conversation is weighed as its reopen serves it: the directions
+ * again, and the fold its record still holds untold (`CrewSessions.foldToTellOnOpen`); a review
+ * assignment counts as last served. `bare` weighs the shortest order any route makes of the line
+ * on any link: a steer under the shortest id in the shortest spelling (`shortestChannel`).
  */
 export function candidateFrameBytes(
   core: CrewCore,
@@ -136,6 +139,9 @@ export function candidateFrameBytes(
   const report = core.options.tasks.turns.keptReport(taskId);
   const lane = core.facts.inBacklog(taskId) ? `${BACKLOG_STEER_LINE}\n\n${lines}` : lines;
   const ids = [...leading.map((other) => other.id), id];
+  const fold = task?.session
+    ? core.sessions.foldToTell(task)
+    : core.sessions.foldToTellOnOpen(taskId);
   const { served } = composePrompt(
     core,
     taskId,
@@ -145,6 +151,7 @@ export function candidateFrameBytes(
       ...(report && task?.keptReportTold !== report.eventId
         ? { kept: keptReportNote(report.summary) }
         : {}),
+      ...(fold !== undefined ? { fold } : {}),
       lane,
       laneIds: [id],
       ids,
@@ -225,10 +232,12 @@ export function directionsFor(
     core.options.knowledge.directions.standing({ kind: "crewmate", taskId, repoId }),
   );
   if (!block) return undefined;
-  const machine = core.facts.machineOf(taskId);
-  const foldsHeard =
-    machine === LOCAL_MACHINE_ID || core.options.machines?.reportsFolds?.(machine) === true;
-  return servesDirections(task?.directions, task?.session?.sessionId, block, foldsHeard)
+  return servesDirections(
+    task?.directions,
+    task?.session?.sessionId,
+    block,
+    core.facts.foldsHeard(taskId),
+  )
     ? block
     : undefined;
 }

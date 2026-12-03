@@ -1323,7 +1323,7 @@
   "settingsRunbookCareName": "Уровни тщательности",
   "settingsRunbookCasualProjectsDescription": "Как старпом настраивает небольшие проекты для развлечения или личного использования.",
   "settingsRunbookCasualProjectsName": "Проекты для себя",
-  "settingsRunbookComputerCleanupDescription": "После вашего разрешения — осмотр, который только читает данные, и карточка, где вы выбираете, какие остатки остановить или удалить.",
+  "settingsRunbookComputerCleanupDescription": "После вашего разрешения — осмотр, который только читает данные, карточка, где вы выбираете, какие остатки остановить или удалить, и наблюдение за службой изменений файлов на каждом Mac.",
   "settingsRunbookComputerCleanupName": "Очистка компьютера",
   "settingsRunbookDeliveryDescription": "Как члены экипажа оценивают проверки, исправления и готовность к слиянию.",
   "settingsRunbookDeliveryName": "Оценка доставки",

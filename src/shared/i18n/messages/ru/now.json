@@ -164,6 +164,7 @@
     "many": "{count} сбоев запуска",
     "other": "{count} сбоя запуска"
   },
+  "nowPanelRowFirstmate": "старпом",
   "nowPanelRowFoundOn": "найдена в задаче {key}",
   "nowPanelRowHeld": "задержана",
   "nowPanelRowMaintainers": "сопровождающие",

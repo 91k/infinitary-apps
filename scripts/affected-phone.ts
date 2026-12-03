@@ -1143,6 +1143,64 @@ export function ownEdits(since: string, now: string): string[] {
     .filter((path) => before.get(path) !== after.get(path));
 }
 
+/**
+ * The zero-context diff a words, generated-file or test reader reads after a pass: `changeDiff`, those files' diff over
+ * the whole change, keeping only the hunks that carry a line whose count differs between the change's own edit at its
+ * last pass (`passEdit`) and now (`nowEdit`), each read from its own merge point as ownEdits reads them. An edit the
+ * pass already proved then counts for nothing, and a hunk mixing it with a newer line is kept whole. Kept hunks are a
+ * subset of the whole change's, so a request after a pass never reaches a part the whole change would not. A kept
+ * hunk's old side is renumbered against the file with only the kept hunks undone, since `before` rebuilds the old file
+ * from them and reads removed lines there. A file with no line of its own to match, such as a binary or mode-only edit,
+ * is kept whole.
+ */
+export function sinceDiff(changeDiff: string, passEdit: string, nowEdit: string): string {
+  const pass = fileEdits(passEdit);
+  const now = fileEdits(nowEdit);
+  const count = (edit: string | undefined) => {
+    const counts = new Map<string, number>();
+    for (const line of edit?.split("\n") ?? []) if (/^[+-]/.test(line)) counts.set(line, (counts.get(line) ?? 0) + 1);
+    return counts;
+  };
+  return changeDiff.split(/^(?=diff --git )/m).map((section) => {
+    if (!section.startsWith("diff --git ")) return section;
+    const lines = section.split("\n");
+    const start = lines.findIndex((line) => line.startsWith("@@"));
+    const header = start < 0 ? lines : lines.slice(0, start);
+    const added = header.find((line) => line.startsWith("+++ "))?.slice(4);
+    const removed = header.find((line) => line.startsWith("--- "))?.slice(4);
+    const path = added && added !== "/dev/null" ? added.replace(/^b\//, "") : removed?.replace(/^a\//, "");
+    if (start < 0 || !path) return section;
+    const before = count(pass.get(path));
+    const after = count(now.get(path));
+    // A line matches by its text alone, whichever side of the edit it was on.
+    const own = new Set([...new Set([...before.keys(), ...after.keys()])]
+      .filter((line) => before.get(line) !== after.get(line)).map((line) => line.slice(1)));
+    if (!own.size) return section;
+    const hunks: string[][] = [];
+    for (const line of lines.slice(start)) {
+      if (line.startsWith("@@")) hunks.push([line]);
+      else hunks.at(-1)!.push(line);
+    }
+    let offset = 0;
+    let dropped = false;
+    const kept: string[] = [];
+    for (const [head, ...body] of hunks) {
+      const parts = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/.exec(head!);
+      if (!parts) return section;
+      const oldCount = parts[1] === undefined ? 1 : Number(parts[1]);
+      const newStart = Number(parts[2]);
+      const newCount = parts[3] === undefined ? 1 : Number(parts[3]);
+      if (!body.some((line) => /^[+-]/.test(line) && own.has(line.slice(1)))) { dropped = true; continue; }
+      // git names the line before a removal on the new side, and the line before an insertion on the old side.
+      const oldStart = (newCount === 0 ? newStart + 1 : oldCount === 0 ? newStart - 1 : newStart) + offset;
+      kept.push(dropped ? `@@ -${oldStart},${oldCount} +${newStart},${newCount} @@${parts[4]}` : head!, ...body);
+      offset += oldCount - newCount;
+    }
+    const trailing = lines.at(-1) === "" && kept.at(-1) !== "" ? [""] : [];
+    return [...header, ...kept, ...trailing].join("\n");
+  }).join("");
+}
+
 function main(): void {
   const { values } = parseArgs({ options: {
     base: { type: "string", default: "origin/main" },
@@ -1180,14 +1238,16 @@ function main(): void {
   } catch { /* An unreadable comparison must not silently omit the gate. */ }
   // INF-4071: after a pass, only the files the change's own edits since that version reach count; the others keep
   // the earlier pass as their proof. A last pass that cannot be read leaves the whole change counted.
-  let since: { commit: string; files: string[]; batch?: string } | undefined;
+  let since: { commit: string; files: string[]; batch?: string; passEdit: string; nowEdit: string } | undefined;
   if (values.since && paths) {
     try {
       const edit = (from: string, to: string) => git(["diff", "-U0", "--full-index", "--no-renames", `${from}...${to}`, "--"]);
       const last = batchBase(requestBase(readable.base, values.since, git).base, values.since, git, earlier);
       if (last.batch) console.error(`The last pass ${values.since} was built on the batch version ${last.batch}; reading its edit from it.`);
-      const files = ownEdits(edit(last.base, values.since), edit(base.base, values.head));
-      since = { commit: values.since, files, ...(last.batch ? { batch: last.batch } : {}) };
+      const passEdit = edit(last.base, values.since);
+      const nowEdit = edit(base.base, values.head);
+      const files = ownEdits(passEdit, nowEdit);
+      since = { commit: values.since, files, passEdit, nowEdit, ...(last.batch ? { batch: last.batch } : {}) };
       paths = files;
     } catch {
       console.error(`Phone last pass ${values.since} could not be read; comparing the whole change with ${base.base}.`);
@@ -1196,10 +1256,17 @@ function main(): void {
   // The test files the comparison counts, so a narrowed comparison reads no other test file's edits.
   const macTests = PHONE_PARTS.flatMap((part) => "mac" in part && part.mac ? [suiteFile(part)!] : []);
   const testSpec = since ? since.files.filter((path) => path.startsWith(UI_TESTS) || hostedTest(path)) : [UI_TESTS, APP_TESTS, ...macTests];
+  // Fix 4 of the daily velocity review (the captain's "compare words and test edits only since that pass"): after a
+  // pass, the words, generated-file and test readers read only the change's own edits since it (sinceDiff), so an edit
+  // the pass already proved reaches no part again.
+  const changeDiff = (files: string[]) => {
+    const diff = git(["diff", "-U0", "--no-renames", range, "--", ...files]);
+    return since ? sinceDiff(diff, since.passEdit, since.nowEdit) : diff;
+  };
   let generatedDiff: string | undefined;
   if (paths?.includes(GENERATED_CONTRACT)) {
     try {
-      generatedDiff = git(["diff", "-U0", range, "--", GENERATED_CONTRACT]);
+      generatedDiff = changeDiff([GENERATED_CONTRACT]);
     } catch { /* An unreadable file comparison selects the gate. */ }
   }
   const decision = phoneDecision(paths, generatedDiff, { virtualMac });
@@ -1208,7 +1275,7 @@ function main(): void {
   if (decision.run) {
     let testDiff: string | undefined;
     try {
-      testDiff = testSpec.length ? git(["diff", "-U0", "--no-renames", range, "--", ...testSpec]) : "";
+      testDiff = testSpec.length ? changeDiff(testSpec) : "";
     } catch { /* Counted as every part edited. */ }
     const generated = new Map<string, string[] | undefined>();
     const changedGenerated = decision.reasons.filter((path) =>
@@ -1223,7 +1290,7 @@ function main(): void {
       } catch { /* With no sources read, each generated file keeps every part. */ }
       for (const path of changedGenerated) {
         let diff: string | undefined;
-        try { diff = git(["diff", "-U0", "--no-renames", range, "--", path]); } catch { /* Every part keeps it. */ }
+        try { diff = changeDiff([path]); } catch { /* Every part keeps it. */ }
         const reach = phoneWordsFile(path) ? wordsReach : generatedReach;
         generated.set(path, sources.size ? reach(diff, readFile(join(root, path)), sources, path) : undefined);
       }

@@ -33,6 +33,7 @@ The connection that carries a paired device's requests and pushes is `docs/conne
 
 Each side has an ECDSA P-256 key and a self-signed certificate that carries it (`src/core/devices/identity.ts`), and each shows its certificate in the TLS 1.3 handshake: the home as the server, the device as the client.
 A key's pin is SHA-256 over its SubjectPublicKeyInfo, base64url.
+The handshake's key exchange is X25519MLKEM768, the hybrid of X25519 and the post-quantum ML-KEM-768, so a recorded connection stays closed unless both break; a side that lacks the hybrid, such as a computer not yet updated or an older iPhone, connects on X25519 (`docs/connection.md`, "TLS 1.3 only, on every address").
 
 - **The home's key** is made with the first link, as `devices/home-key.pem` and `devices/home-cert.pem`, and kept for as long as the folder is.
   A device trusts the home because its key hashes to the pin the device holds; it reads no name or date in the certificate, which is only the envelope TLS carries the key in.

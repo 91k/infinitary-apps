@@ -1,7 +1,7 @@
 ---
-source: 7d5e8f937191909c
+source: e2741e4d23f81a07
 title: Установка
-description: Скачайте стабильную версию Infinitary для Mac, Linux или Windows или запросите приглашение в закрытое тестирование TestFlight для iPhone и iPad.
+description: Скачайте стабильную версию Infinitary для Mac, Linux или Windows или установите её на iPhone и iPad из App Store.
 ---
 
 Скачайте стабильную версию Infinitary для [Mac](https://getinfinitary.com/downloads/#macos), [Linux](https://getinfinitary.com/downloads/#linux) или [Windows](https://getinfinitary.com/downloads/#windows).
@@ -38,8 +38,8 @@ Infinitary для Windows — экспериментальная версия.
 
 ## На iPhone и iPad {#on-iphone-and-ipad}
 
-Infinitary для iPhone и iPad проходит закрытое тестирование в TestFlight.
-[Напишите на help@getinfinitary.com, чтобы запросить приглашение](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+Установите Infinitary для iPhone и iPad из [App Store](https://apps.apple.com/app/infinitary/id6838484382).
+Чтобы пробовать новые версии раньше других, [напишите на help@getinfinitary.com и присоединитесь к TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 Как подключиться к своему компьютеру, читайте на странице [iPhone и iPad](/ru/iphone-and-ipad/).
 
 ## Что понадобится {#what-you-need}

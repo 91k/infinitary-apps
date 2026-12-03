@@ -37,6 +37,7 @@
   "accountsAntigravityWarningSuspend": "Se o Google decidir que um uso viola os termos, pode suspender seu acesso ao Antigravity, e você pode recorrer. Sua conta do Google não é afetada.",
   "accountsAntigravityWarningTitle": "Use seu plano do Google AI",
   "accountsClaudeAlreadyConnected": "Esta conta do Claude já está conectada. Para adicionar outra, entre em uma conta do Claude diferente.",
+  "accountsClaudeInstallFirst": "instale o Claude Code primeiro",
   "accountsClaudeLoginUnreadable": "O Infinitary não conseguiu ler o login do Claude em {here}, então não iniciou um novo login por cima dele. Tente de novo; se continuar acontecendo, encerre o Infinitary e abra-o pelo Dock.",
   "accountsClaudeLoginUnreadableReopen": "O Infinitary não conseguiu ler o login do Claude em {here}, então não iniciou um novo login por cima dele. Tente de novo; se continuar acontecendo, encerre o Infinitary e abra-o novamente.",
   "accountsClaudeNotThisAccount": "Essa não é a conta do Claude que esta assinatura tinha. Entre na mesma conta, ou desconecte esta assinatura e adicione a outra conta.",

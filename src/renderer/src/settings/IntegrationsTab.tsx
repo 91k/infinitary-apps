@@ -44,7 +44,7 @@ import { useCopyCode } from "../accounts/CopyCode";
 import { useShellStore } from "../app/store";
 import { Badge, Button, Input, RowMenu, StatusDot, type StatusDotTone, Switch } from "../design";
 import { focusWithRing } from "../design/focus";
-import { useHereAs } from "../devices/useFirstMatePlace";
+import { useFirstMateName, useHereAs } from "../devices/useFirstMatePlace";
 import {
   googleUpdateThereWords,
   isView,
@@ -1296,7 +1296,7 @@ function InboxSection({
   onTurn: (on: boolean) => void;
   onLink: () => void;
 }) {
-  const here = useHereAs();
+  const firstMateName = useFirstMateName();
   const on = inbox !== undefined && !inbox.paused;
   const box = useRef<HTMLDivElement>(null);
   // A card or a panel that named the Inbox (`settingsItem` "inbox"): its
@@ -1321,7 +1321,11 @@ function InboxSection({
       <div className="fm-integrations-inbox-head">
         <div>
           <div className="fm-integrations-inbox-title">{INBOX_WORDS.title}</div>
-          <p className="fm-integrations-door-lead">{here(INBOX_WORDS.intro)}</p>
+          <p className="fm-integrations-door-lead">
+            {firstMateName === null
+              ? INBOX_WORDS.intro
+              : m.settingsIntegrationsCommandIntro({ computer: firstMateName })}
+          </p>
         </div>
         <Switch checked={on} disabled={!loaded} aria-label={INBOX_WORDS.toggle} onChange={onTurn} />
       </div>

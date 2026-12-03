@@ -173,6 +173,7 @@ They hang off the frozen `window.infinitary.models` namespace; the top-level key
 ## The uses
 
 `DECISION_USES` in `src/shared/decisionUses.ts` is the one list of the ways Infinitary asks a decision model a question; the Uses list in Settings draws from it alone.
+Settings words each row from the catalog in the window's language (`DecisionsGroup.tsx`), and each entry's English name, reads line and disclosure are the same catalog messages in English.
 Each entry has a kind:
 
 - `always-on`: Infinitary needs it to work; its switch shows on and locked (task classification).

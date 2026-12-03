@@ -61,7 +61,7 @@ import { normalizePrivateSite, type PrivateSitesView } from "./privateSites";
 import { projectSetupProposalSchema } from "./projectSetup";
 import { catalogEntry } from "./providers";
 import { type RoutingSettings, restoredPins } from "./quota";
-import { reasoningWord } from "./reasoning";
+import { reasoningWordInEnglish } from "./reasoning";
 import type { ReleaseNotesView } from "./releaseTracking";
 import { remoteLoginAddressSchema, remoteLoginWords } from "./remoteLogin";
 import {
@@ -1294,7 +1294,7 @@ const actionLines = {
     toRequest: (v) => [v.key, v.slot, v.level],
     readValue: (c) => ({ slots: c }),
     done: (v) =>
-      `${v.key} at ${v.slot}: ${v.level === null ? "Use level default" : reasoningWord({ level: reasoningChoiceSchema.parse(v.level) })}`,
+      `${v.key} at ${v.slot}: ${v.level === null ? "Use level default" : reasoningWordInEnglish({ level: reasoningChoiceSchema.parse(v.level) })}`,
   },
   "crew-slots-reset": {
     area: "intelligence",

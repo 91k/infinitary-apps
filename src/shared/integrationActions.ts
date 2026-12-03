@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { ActionLine } from "./actions";
 import { isServerIntegration, SERVER_INTEGRATION_KINDS } from "./forgeKinds";
 import { FORGE_HOST_NAME } from "./forges";
+import { inLanguage } from "./i18n/current.ts";
+import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
 import {
   INBOX_WORDS,
@@ -97,12 +99,17 @@ export const integrationLines = {
       // The inbox signs in to nothing: its card opens its switch (INF-5348).
       if (kind === "inbox") {
         if (v.host) throw new Error(`${name} takes no host.`);
+        // The refusal and the offer's sentences are English, so the command's words stay English in them.
+        const inbox = inLanguage(SOURCE_LANGUAGE, () => ({
+          title: INBOX_WORDS.title,
+          intro: INBOX_WORDS.intro,
+        }));
         if (view.integrations.some((row) => row.kind === "inbox" && !row.paused))
-          throw new Error(`${INBOX_WORDS.title} is already on; integrations lists it.`);
+          throw new Error(`${inbox.title} is already on; integrations lists it.`);
         return {
           cardId: "app-integration-add-inbox",
-          title: `Turn on the ${INBOX_WORDS.title}`,
-          paragraphs: [INBOX_WORDS.intro, `Open Integrations and turn on ${INBOX_WORDS.title}.`],
+          title: `Turn on the ${inbox.title}`,
+          paragraphs: [inbox.intro, `Open Integrations and turn on ${inbox.title}.`],
           label: "Open Integrations",
           decline: "Not now",
           arrival: { section: "integrations", item: "inbox" },

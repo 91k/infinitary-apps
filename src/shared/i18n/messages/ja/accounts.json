@@ -37,6 +37,7 @@
   "accountsAntigravityWarningSuspend": "Google が規約違反と判断した場合、Antigravity へのアクセスが停止されることがあり、異議を申し立てられます。Google アカウントには影響しません。",
   "accountsAntigravityWarningTitle": "Google AI のプランを使う",
   "accountsClaudeAlreadyConnected": "この Claude アカウントはすでに接続されています。別のアカウントを追加するには、別の Claude アカウントにサインインしてください。",
+  "accountsClaudeInstallFirst": "先に Claude Code をインストール",
   "accountsClaudeLoginUnreadable": "Infinitary は {here} の Claude のログインを読み取れなかったため、その上に新しいサインインを始めませんでした。もう一度お試しください。繰り返し起きる場合は、Infinitary を終了して Dock から開いてください。",
   "accountsClaudeLoginUnreadableReopen": "Infinitary は {here} の Claude のログインを読み取れなかったため、その上に新しいサインインを始めませんでした。もう一度お試しください。繰り返し起きる場合は、Infinitary を終了してもう一度開いてください。",
   "accountsClaudeNotThisAccount": "このサブスクリプションのものとは別の Claude アカウントです。同じアカウントにサインインするか、このサブスクリプションの接続を解除してもう一方のアカウントを追加してください。",

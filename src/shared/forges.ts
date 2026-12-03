@@ -302,7 +302,9 @@ export type ForgeCliSignInResult = z.infer<typeof forgeCliSignInResultSchema>;
 export const FORGE_CLI_WORDS = {
   offer: forgeCliOffer(),
   use: "Use GitHub CLI",
-  through: "through GitHub CLI",
+  get through() {
+    return m.settingsIntegrationsThroughCli();
+  },
   checking: "Asking GitHub CLI...",
   reauth: "Sign in to GitHub CLI again, then Check now.",
   failed: "Could not ask GitHub CLI. Try again.",

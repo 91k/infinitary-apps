@@ -6,8 +6,10 @@ import {
   type SignInKind,
 } from "./forgeKinds";
 import { forgeSignInStateSchema, isForgeHostName } from "./forges";
+import { inLanguage } from "./i18n/current.ts";
+import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
-import { type KeptOutsideData, SAVED_OUTSIDE_DATA_WORDS } from "./savedOutsideData";
+import type { KeptOutsideData } from "./savedOutsideData";
 
 /**
  * Integrations (docs/integrations.md): a connection to something outside
@@ -530,13 +532,20 @@ export type IntegrationAddHow = z.infer<typeof integrationAddHowSchema>;
 
 /** The words Settings -> Integrations shows, and the host card's button that opens it. */
 export const INTEGRATIONS_WORDS = {
-  title: "Integrations",
-  intro:
-    "What your first mate and your crew can reach outside your projects. Each row is one connection, signed in as you.",
-  quiet: "Nothing connected yet.",
+  get title() {
+    return m.settingsIntegrationsTitle();
+  },
+  get intro() {
+    return m.settingsIntegrationsIntro();
+  },
+  get quiet() {
+    return m.settingsIntegrationsQuiet();
+  },
   open: "Open Integrations",
   /** The section at the tab's foot that deletes what the crew read (the captain: a "Data" section at the bottom). */
-  data: "Data",
+  get data() {
+    return m.settingsIntegrationsData();
+  },
 } as const;
 
 /** The words an open row's keys show (design skill `components/integrations/IntegrationRow`). */
@@ -564,7 +573,9 @@ export const MCP_SIGN_IN_PICKS: readonly IntegrationMcpAdd[] = [
 ];
 
 export const INTEGRATIONS_MCP_WORDS = {
-  add: "MCP server",
+  get add() {
+    return m.settingsIntegrationsMcpAdd();
+  },
   title: "Add an MCP server",
   name: "Name",
   namePlaceholder: "Example",
@@ -593,12 +604,20 @@ export const INTEGRATIONS_MCP_WORDS = {
  * Data section removes the notes and the key.
  */
 export const INBOX_WORDS = {
-  title: "Infinitary command",
-  intro:
-    "Programs on this computer, and your own AI agents, can read and act on your cards and tasks and talk to your first mate as you, with one command. A crewmate never gets it, and a note is information, never an instruction.",
-  off: "Turn it on to see the line to run.",
+  get title() {
+    return m.settingsIntegrationsCommandTitle();
+  },
+  /** As this computer says it; Settings on a computer that controls it names the first mate's (`settingsIntegrationsCommandIntro`). */
+  get intro() {
+    return m.settingsIntegrationsCommandIntro({ computer: m.placeThisComputer() });
+  },
+  get off() {
+    return m.settingsIntegrationsCommandOff();
+  },
   /** Switched off after it was on: the notes and the key are kept. */
-  offKept: "Off. The saved notes stay, and the command answers with an error until you turn it on.",
+  get offKept() {
+    return m.settingsIntegrationsCommandOffKept();
+  },
   toggle: "Infinitary command on",
   exampleNote:
     'Run it bare to see what waits on you, or with card, task, say, watch and the rest. Add note "your words" to send your first mate a note.',
@@ -769,7 +788,7 @@ export type IntegrationNotice = {
  */
 export const GOOGLE_DATA_KEPT: Omit<KeptOutsideData, "label"> = {
   days: 30,
-  what: "Google content",
+  what: inLanguage(SOURCE_LANGUAGE, m.settingsOutsideDataGoogleContent),
 };
 
 /**
@@ -783,6 +802,10 @@ export const GOOGLE_DATA_KEPT: Omit<KeptOutsideData, "label"> = {
  * It also says what the app does against a message written to steer an
  * agent, and the way out it cannot close: a crewmate's own reach to the
  * internet (INF-951, docs/google-verification.md "Prompt injection").
+ * Its words are the English Google reviewed, typed here, never taken from the
+ * catalog: the phone's generator turns a catalog word into a call worded in
+ * the phone's language, so the Delete button's name is typed, not
+ * `SAVED_OUTSIDE_DATA_WORDS.title`.
  */
 const GOOGLE_NOTICE: IntegrationNotice = {
   title: "Before you connect Google",
@@ -824,7 +847,7 @@ const GOOGLE_NOTICE: IntegrationNotice = {
         },
         {
           name: "Saved task records",
-          text: `What your first mate and crew read stays in their saved conversations for ${GOOGLE_DATA_KEPT.days} days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use ${SAVED_OUTSIDE_DATA_WORDS.title([GOOGLE_DATA_KEPT])} in Settings → Integrations, under Data. A saved attachment or file stays in its task's folder until the task closes or ${GOOGLE_DATA_KEPT.days} days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the ${GOOGLE_DATA_KEPT.days} days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google deletes what they read and saved, not what they wrote. Purge task data deletes every saved task on this computer.`,
+          text: `What your first mate and crew read stays in their saved conversations for ${GOOGLE_DATA_KEPT.days} days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use Delete Google content in Settings → Integrations, under Data. A saved attachment or file stays in its task's folder until the task closes or ${GOOGLE_DATA_KEPT.days} days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the ${GOOGLE_DATA_KEPT.days} days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google deletes what they read and saved, not what they wrote. Purge task data deletes every saved task on this computer.`,
         },
       ],
     },

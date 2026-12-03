@@ -1,7 +1,7 @@
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { AccountView } from "../../../shared/accounts";
-import { COMPUTER, HERE } from "../../../shared/deviceNames";
+import { HERE } from "../../../shared/deviceNames";
 import { API_KEY_LABEL } from "../../../shared/providers";
 import {
   type QuotaCreditsView,
@@ -89,10 +89,7 @@ export const PERSONAL_RESOURCES_WORDS = {
     return m.settingsSubscriptionsPersonalResourcesTitle();
   },
   get description() {
-    return m.settingsSubscriptionsPersonalResourcesDescription({
-      computer: COMPUTER.one,
-      computers: COMPUTER.many,
-    });
+    return m.settingsSubscriptionsPersonalResourcesDescription();
   },
 } as const;
 

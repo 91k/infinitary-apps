@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
 import { CLAUDE_ACCESS_IN_USE_TEXT, type ClaudeAccessSource } from "@shared/claudeAccess";
-import { CLAUDE_CHIP_INSTALL_NOTE, CLAUDE_CLIENT_MISSING_TEXT } from "@shared/claudeClient";
+import { CLAUDE_CLIENT_MISSING_TEXT, claudeChipInstallNote } from "@shared/claudeClient";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { desktopConventions } from "@shared/platform";
@@ -289,7 +289,7 @@ export class ClaudeAuthBackend implements AccountBackend {
   unavailable(): { note: string; detail: string } | undefined {
     return this.available()
       ? undefined
-      : { note: CLAUDE_CHIP_INSTALL_NOTE, detail: CLAUDE_CLIENT_MISSING_TEXT };
+      : { note: claudeChipInstallNote(), detail: CLAUDE_CLIENT_MISSING_TEXT };
   }
 
   /**

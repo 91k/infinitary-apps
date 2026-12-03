@@ -37,6 +37,7 @@
   "accountsAntigravityWarningSuspend": "如果 Google 認定某種使用違反其條款，可能會暫停你的 Antigravity 存取權，你可以提出申訴。你的 Google 帳戶不受影響。",
   "accountsAntigravityWarningTitle": "使用你的 Google AI 方案",
   "accountsClaudeAlreadyConnected": "此 Claude 帳號已連接。若要新增另一個，請登入其他 Claude 帳號。",
+  "accountsClaudeInstallFirst": "請先安裝 Claude Code",
   "accountsClaudeLoginUnreadable": "Infinitary 無法讀取 {here} 上的 Claude 登入，因此沒有在它之上開始新的登入。請再試一次；如果持續發生，請結束 Infinitary，然後從 Dock 開啟它。",
   "accountsClaudeLoginUnreadableReopen": "Infinitary 無法讀取 {here} 上的 Claude 登入，因此沒有在它之上開始新的登入。請再試一次；如果持續發生，請結束 Infinitary，然後重新開啟它。",
   "accountsClaudeNotThisAccount": "這不是此訂閱原本的 Claude 帳號。請登入同一個帳號，或中斷此訂閱的連接並新增另一個帳號。",

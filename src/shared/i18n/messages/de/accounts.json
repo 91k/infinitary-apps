@@ -37,6 +37,7 @@
   "accountsAntigravityWarningSuspend": "Wenn Google eine Nutzung als Verstoß gegen seine Bedingungen einstuft, kann es deinen Antigravity-Zugang sperren, und du kannst Einspruch erheben. Dein Google-Konto ist nicht betroffen.",
   "accountsAntigravityWarningTitle": "Deinen Google-AI-Tarif nutzen",
   "accountsClaudeAlreadyConnected": "Dieses Claude-Konto ist bereits verbunden. Um ein weiteres hinzuzufügen, melde dich bei einem anderen Claude-Konto an.",
+  "accountsClaudeInstallFirst": "zuerst Claude Code installieren",
   "accountsClaudeLoginUnreadable": "Infinitary konnte die Claude-Anmeldung auf {here} nicht lesen und hat deshalb keine neue Anmeldung darüber gestartet. Versuch es noch einmal – wenn es weiter passiert, beende Infinitary und öffne es über das Dock.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary konnte die Claude-Anmeldung auf {here} nicht lesen und hat deshalb keine neue Anmeldung darüber gestartet. Versuch es noch einmal – wenn es weiter passiert, beende Infinitary und öffne es erneut.",
   "accountsClaudeNotThisAccount": "Das ist ein anderes Claude-Konto als das, das dieses Abo hatte. Melde dich beim selben Konto an, oder trenne dieses Abo und füge das andere Konto hinzu.",

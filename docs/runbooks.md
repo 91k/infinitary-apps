@@ -16,6 +16,7 @@ A runbook that ships as an experiment, or one a new person need not meet while s
 Settings → Runbooks sits immediately after Intelligence and shares its visibility rules.
 Built in lists the bundled runbooks; Yours lists installed and personal ones, including an unreadable folder with its reason and no switch.
 Each valid row has its manifest's name and description, a keyboard-operable switch and save feedback.
+A built-in row and its panel titles show catalog words in the window's language (`runbookName`, `runbookDescription` and `runbookPanelTitles`, `src/shared/runbookWords.ts`), whose English `src/shared/runbookWords.test.ts` holds equal to each built-in's manifest; an installed or personal runbook, a copy of a built-in included, shows its own manifest's words.
 Runbook rows carry optional source and error fields (`runbookViewSchema`, `src/shared/runbooks.ts`).
 A built-in's View button opens a fresh read-only copy in a private temporary folder, never the signed app's own files.
 Its label on pointer rest or keyboard focus tells the person to ask the first mate to customize it.

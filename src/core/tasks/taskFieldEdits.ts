@@ -1,6 +1,6 @@
 import { fixedHoldWords } from "@shared/holds";
 import { placementRequirementsSchema } from "@shared/placement";
-import { reasoningWord } from "@shared/reasoning";
+import { reasoningWordInEnglish } from "@shared/reasoning";
 import { tagExpressionRefusal } from "@shared/tagExpression";
 import {
   POLICY_DELIVERY_WORDS,
@@ -430,7 +430,7 @@ export function updateTaskFields(
       if (reasoning !== current?.override_reasoning) {
         update.shape = withShapeKey(current, "override_reasoning", reasoning || undefined);
         const words = reasoning
-          ? `reasoning ${reasoningWord({ level: reasoning }).toLowerCase()}`
+          ? `reasoning ${reasoningWordInEnglish({ level: reasoning }).toLowerCase()}`
           : "reasoning follows Models";
         changes.push(`${words}${from}`);
       }

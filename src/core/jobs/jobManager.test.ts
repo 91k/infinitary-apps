@@ -34,7 +34,6 @@ vi.mock("../utilityQos", async (importOriginal) => {
 // at boot, so this file wires a scratch one.
 beforeAll(() => initOverflowDir(scratchDir("infinitary-job-overflow-")));
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** One event-loop turn: I/O callbacks run, and a fake clock does not move. */
 const turn = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -328,9 +327,10 @@ describe("JobManager (R2: the exit is the wake)", () => {
     const { jobs, exits } = manager();
     await jobs.run({ ownerId: "t1", command: "sleep 5", cwd: "/tmp", background: true });
     jobs.killForOwner("t1");
-    await wait(200);
+    // The job leaves the running set in the same close handler that would tell its owner, so
+    // once it is gone, any word it was going to send has been sent.
+    await expect.poll(() => jobs.hasRunningJobs("t1"), { timeout: 3_000 }).toBe(false);
     expect(exits).toEqual([]);
-    expect(jobs.hasRunningJobs("t1")).toBe(false);
   });
 
   it("names an owner's longest-running job, the reading the idle ladder bounds", async () => {

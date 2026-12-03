@@ -947,9 +947,9 @@ export const taskDetailSchema = taskViewSchema.extend({
     })
     .optional(),
   /**
-   * The outside issue the task answers where its project lives
-   * (`WorkShape.issue`), drawn as a link on the record's Info tab; absent
-   * when it answers none.
+   * Retired (`task-detail-issue-retired.md`): a home with that change never
+   * sends it, and a view draws nothing from it. It stays in the schema
+   * because removing a field breaks the contract until the next major.
    */
   issue: z.object({ number: z.number().int().positive(), url: z.string() }).optional(),
   /** Present only while Drop task applies. The footer confirms these lists. */

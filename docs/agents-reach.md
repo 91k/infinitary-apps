@@ -175,7 +175,8 @@ The host keeps it as a Build row on the reader's approval card instead of filing
 - A bug files as a read-only internal reproduce step whose report fits a typed result: whether it reproduced, the version tried, a question for the reporter when one is needed, and `next` once the captain chose on a step that did not reproduce: `ask` the reporter, `close` the issue or `keep` it for later (`REPRODUCE_RESULT_SCHEMA`).
   On no, the step's one card declares `continues`, so the captain's choice comes back to the step, which reports the typed result again with `next`.
   An idea files as a read-only plan step that designs for the underlying problem, not the literal ask.
-- The record keeps the issue as a typed link on the task's shape (`WorkShape.issue`), drawn on its record's Info tab.
-  A task built on a linked step carries it, as a fact for the intake round: the app writes no closing words from it where the change is published ("A change that answers an issue" in `docs/forge.md`).
-  Start again on a dropped linked task keeps its issue link, and on a Build row's step its kind and typed result too.
-- Every reader's brief lists the issues of its project linked to a task, each with its tasks newest first and each task's key, kind, state, closing reason, merge commit (`delivery.mergedSha`) with the first tag in the project's folder holding it, or that none there does (`firstTag`, read a few commits at a time, once per commit), and typed result, and nothing else (`linkedIssuesSection`), so it proposes no row an open task already answers and knows how each one ended.
+- The record keeps no link to the issue: the filed task, and every task built on it, holds no issue number or address, and its record's Info tab shows none.
+  The issue's address reaches the first mate only in the filed row's notice, which a waiting task's words name, and that task waits on the work (`docs/task-graph.md`, "A side-effect task").
+  A task an older build saved with an issue link (`WorkShape.issue`) reads without it, and its next write drops it (`docs/saved-data-compatibility.md`, "Retired task fields").
+  Start again on a Build row's step keeps its kind and typed result.
+- A reader's brief lists no other task of its project; what a project's own method needs a reader to know of its work, the first mate puts in its brief, as this project's intake round does (`docs/outside-intake.md`, "What a round knows of its builds").

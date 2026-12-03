@@ -293,19 +293,6 @@ export const workShapeSchema = z.object({
    */
   result_schema: z.record(z.string(), z.unknown()).optional(),
   /**
-   * The outside issue this task answers, where its project lives
-   * (docs/agents-reach.md, "A reader's Build rows"): written by the host
-   * when the captain's click files a reader's Build row, and carried by a
-   * task built on such a task (`basis`). A fact for the intake round only:
-   * the app writes no closing words from it.
-   */
-  issue: z
-    .object({
-      number: z.number().int().positive(),
-      url: z.string(),
-    })
-    .optional(),
-  /**
    * The task, by key, whose last commit this task's working copy starts at
    * (INF-799 piece 1): its branch head while its working copy is present,
    * else its kept ref. Declared by the first mate; the host checks it holds
@@ -580,7 +567,6 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "program_part",
   "built_on",
   "review_model",
-  "issue",
 ] as const satisfies readonly (keyof WorkShape)[];
 
 /** Derived at every read and never stored. */

@@ -251,9 +251,6 @@ export function workShape(
       ...(unsafeDataReader ? { unsafe_data_reader: true } : {}),
       ...(inFolder ? { in_place: { folder: true as const } } : {}),
       ...(ask?.skipped_plan_because ? { skipped_plan_because: ask.skipped_plan_because } : {}),
-      ...(inherited?.issue
-        ? { issue: { number: inherited.issue.number, url: inherited.issue.url } }
-        : {}),
       escalate_from: escalation.stamp.from,
       escalation: escalation.stamp,
     };
@@ -278,18 +275,7 @@ export function workShape(
     ...(ask?.unsafe_data_reader ? { unsafe_data_reader: true } : {}),
     ...(ask?.in_folder ? { in_place: { folder: true as const } } : {}),
     ...(ask?.skipped_plan_because ? { skipped_plan_because: ask.skipped_plan_because } : {}),
-    ...issueFromBasis(tasks, basis),
   };
-}
-
-/**
- * The outside issue a task built on another carries (docs/agents-reach.md,
- * "A reader's Build rows"): its basis's issue, a fact for the intake round
- * that closes nothing by itself.
- */
-function issueFromBasis(tasks: TaskService, basis: string | undefined): Pick<WorkShape, "issue"> {
-  const issue = basis ? tasks.resolve(basis)?.shape?.issue : undefined;
-  return issue ? { issue: { number: issue.number, url: issue.url } } : {};
 }
 
 /**

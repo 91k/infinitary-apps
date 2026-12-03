@@ -8,7 +8,6 @@ import {
 import { renderBasisSection } from "../../src/core/orchestrator/intentBrief";
 import { droppedLine, settlingText } from "../../src/core/orchestrator/settleWords";
 import { openDatabase } from "../../src/core/storage/db";
-import { TaskStore } from "../../src/core/storage/taskRecords";
 import { DISCARDED_LINE } from "../../src/core/tasks/taskFeed";
 import { TaskService } from "../../src/core/tasks/taskService";
 import { planSkippedText } from "../../src/shared/routingPolicy";
@@ -34,7 +33,6 @@ import {
   startedLine,
   statusLine,
 } from "./rails";
-import { readSavedData } from "./savedData";
 import {
   SEQ_BUG_NO,
   SEQ_BUG_NO_ASK,
@@ -684,7 +682,7 @@ async function startFromRecord(page: Page, key: string): Promise<void> {
   await recordBarButton(page, "next").click();
 }
 
-test("a Build row's bug that reproduces: the fix starts built on the reproduction and carries the issue", async () => {
+test("a Build row's bug that reproduces: the fix starts built on the reproduction", async () => {
   const { page } = launched;
   const reproduce = await rowTitled(page, SEQ_ROW_YES.reproduce);
   const reproduceDetail = detailOf(page, reproduce.id);
@@ -692,7 +690,6 @@ test("a Build row's bug that reproduces: the fix starts built on the reproductio
     status: "open",
     startPolicy: "on-request",
     deliverable: "answer",
-    issue: SEQ_ROW_ISSUE,
   });
   await startFromRecord(page, reproduce.key);
   // Its crewmate starts from the row's goal and why and where they came
@@ -702,19 +699,14 @@ test("a Build row's bug that reproduces: the fix starts built on the reproductio
   expect(started).not.toContain(`#${SEQ_ROW_ISSUE.number}`);
   expect(started).not.toContain(SEQ_ROW_ISSUE.url);
 
-  // "reproduced: yes" starts the fix built on the reproduction; the issue
-  // rides with it for the intake round's facts, and no change closes it.
+  // "reproduced: yes" starts the fix built on the reproduction.
   const fix = await rowTitled(page, SEQ_ROW_YES.fix);
   await expect.poll(detailOf(page, fix.id), { timeout: 30_000 }).toMatchObject({
     status: "active",
-    issue: SEQ_ROW_ISSUE,
   });
   const brief = await servedBrief(SEQ_ROW_FIX_GOAL);
   expect(brief).toContain(`grounded in ${reproduce.key}`);
   expect(brief).toContain(SEQ_ROW_REPRODUCED_YES);
-  expect(readSavedData(userDataDir, (db) => new TaskStore(db).get(fix.id)?.shape?.issue)).toEqual(
-    SEQ_ROW_ISSUE,
-  );
   await expect.poll(reproduceDetail, { timeout: 30_000 }).toMatchObject({
     status: "done",
     closedReason: "answered",

@@ -1418,39 +1418,24 @@ describe("the task graph (R1)", () => {
   });
 
   // Intent: INF-6426 piece A. A Build row's reproduce step started again is
-  // the same captain-picked step on the same outside issue, and a fix's
-  // closing link is the work's, not its attempt's.
-  it("start again keeps a Build row's reproduce step, its typed result and a fix's issue link", async () => {
+  // the same captain-picked step, with its kind and typed result.
+  it("start again keeps a Build row's reproduce step and its typed result", async () => {
     const { supervisor, tasks } = setup(fakeCrewmate());
-    const url = "https://github.com/octo/meter/issues/7";
     const step = seedTask(tasks, {
       id: "dropped-step",
       title: "Reproduce the negative reading",
       status: "cancelled",
-      shape: buildRowShape({ start: "reproduce", issue: 7, issueUrl: url }),
+      shape: buildRowShape({ start: "reproduce" }),
     });
-    const fix = seedTask(tasks, {
-      id: "dropped-fix",
-      title: "Fix the negative reading",
-      status: "cancelled",
-      shape: { kind: "fix", issue: { number: 7, url } },
-    });
-    for (const old of [step, fix]) tasks.placement.markWorkspaceRemoved(old.id);
-    const again = (id: string) => {
-      const result = supervisor.starts.startAgain(id);
-      if (!result.ok) throw new Error(result.text);
-      return result.task;
-    };
-    const freshStep = again(step.id);
-    const freshFix = again(fix.id);
-    expect(tasks.get(freshStep.id)?.shape).toMatchObject({
+    tasks.placement.markWorkspaceRemoved(step.id);
+    const result = supervisor.starts.startAgain(step.id);
+    if (!result.ok) throw new Error(result.text);
+    expect(tasks.get(result.task.id)?.shape).toMatchObject({
       kind: "reproduce",
       kind_source: "firstmate:build-row",
       deliverable: "answer",
       internal_step: true,
       result_schema: REPRODUCE_RESULT_SCHEMA,
-      issue: { number: 7, url },
     });
-    expect(tasks.get(freshFix.id)?.shape?.issue).toEqual({ number: 7, url });
   });
 });

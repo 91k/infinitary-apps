@@ -698,11 +698,6 @@ export class TaskService {
     return this.writer.store.shapes.movingOffComputer(computerId);
   }
 
-  /** A project's tasks linked to an outside issue, oldest first, read without the rest. */
-  listIssueLinked(repoId: string): TaskRecord[] {
-    return this.writer.store.listIssueLinked(repoId);
-  }
-
   /** Closed plans whose declared chain was never filed nor reminded of. */
   listUnfiledPlans(): TaskRecord[] {
     return this.writer.store.listUnfiledPlans();

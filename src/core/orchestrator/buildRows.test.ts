@@ -1,9 +1,7 @@
-import type { WorkShape } from "@shared/routingPolicy";
 import { type BuildRowAsk, WRITE_ASK_CAP } from "@shared/writeAsk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { seedTask } from "../tasks/seedTask";
 import { resultRefusal } from "../tasks/taskResult";
 import { TaskService } from "../tasks/taskService";
@@ -12,13 +10,11 @@ import {
   BUILD_ROW_SOURCE,
   BuildRows,
   type BuildRowsHost,
-  linkedIssuesSection,
   STANDING_ROW_PROVENANCE,
 } from "./buildRows";
 import { DELIVERY_WORDS } from "./deliveryWakes";
 import { writeAnsweredFacts } from "./integrationAsks";
 import { holdsReaderData } from "./readerData";
-import { workShape } from "./workShape";
 
 // Intent: INF-6426's approved plan, piece A. An outside reader's
 // file_followup naming an open issue becomes a Build row on its round's
@@ -26,11 +22,9 @@ import { workShape } from "./workShape";
 // (Start now, Keep for later, Don't file) and Not now files nothing. The
 // filed brief is the goal and why as shown plus one provenance line, with no
 // issue number or link; a bug files as a read-only reproduce step with a
-// typed result, and the record keeps the issue as a typed link. Each reader's
-// brief lists the project's tasks linked to an issue.
-// INF-6776's approved plan, part 2: that list groups the tasks by issue with
-// each one's closing reason and merge commit, and the reproduce step's
-// result gains next, the captain's choice after a step that did not reproduce.
+// typed result.
+// INF-6776's approved plan, part 2: the reproduce step's result gains next,
+// the captain's choice after a step that did not reproduce.
 // INF-6845's approved plan, piece 2: a filed row's notice to the first mate
 // names the issue's address the app read open, and nothing else is saved.
 // INF-7712's approved plan, part 3: an offer to start work gets the rule's
@@ -213,8 +207,10 @@ describe("a reader's Build rows", () => {
       kind: "reproduce",
       deliverable: "answer",
       internal_step: true,
-      issue: { number: 7, url: ISSUE_URL },
     });
+    // INF-6845's approved plan, piece 3: "buildRowShape saves no link"; the
+    // issue's address reaches the first mate in the notice above instead.
+    expect(task?.shape).not.toHaveProperty("issue");
     expect(task?.shape?.result_schema).toMatchObject({
       required: ["reproduced", "version"],
       properties: { reproduced: { type: "boolean" }, version: { type: "string" } },
@@ -262,7 +258,7 @@ describe("a reader's Build rows", () => {
       started: true,
       start: `Started ${task?.key}.`,
     });
-    expect(task?.shape).toMatchObject({ kind: "plan", issue: { number: 7, url: ISSUE_URL } });
+    expect(task?.shape).toMatchObject({ kind: "plan" });
     expect(task?.shape?.internal_step).toBeUndefined();
     expect(task?.prompt).toContain("This is an idea's plan step. Treat the ask as a symptom");
   });
@@ -281,8 +277,8 @@ describe("a reader's Build rows on its automation's standing answer", () => {
     expect(f.kept()).toEqual([]);
     expect(f.present).not.toHaveBeenCalled();
     expect(f.startNow.mock.calls).toEqual([[step?.key]]);
-    expect(step?.shape).toMatchObject({ kind: "reproduce", issue: { number: 7, url: ISSUE_URL } });
-    expect(plan?.shape).toMatchObject({ kind: "plan", issue: { number: 7, url: ISSUE_URL } });
+    expect(step?.shape).toMatchObject({ kind: "reproduce" });
+    expect(plan?.shape).toMatchObject({ kind: "plan" });
     expect(step?.prompt).toContain(STANDING_ROW_PROVENANCE);
     expect([step?.shape?.kind_source, plan?.shape?.kind_source]).toEqual([
       BUILD_ROW_SOURCE.standing,
@@ -396,83 +392,6 @@ describe("a Build row's From now on", () => {
   });
 });
 
-describe("a reader's linked-issue section", () => {
-  // INF-7716 Part 3: "Outside intake's issue lines in buildRows.ts give the first tag instead of the first release."
-  it("groups the project's linked tasks by issue with how each closed, its merge commit and first tag, and nothing else", async () => {
-    const f = fixture();
-    const mergedSha = "8b1d4e7a2c5f9e0b3d6a1c4f7e2b5d8a0c3f6e9b";
-    const untaggedSha = "3c6f9e2b5d8a1c4f7e0b3d6a9c2f5e8b1d4a7c0f";
-    // The project folder's tags, as `firstTag` reads them: the first merge sits in one, the second in none.
-    const reads: string[] = [];
-    const tagOf = async (commit: string) => {
-      reads.push(commit);
-      return commit === mergedSha ? "v0.8.10-alpha.3" : null;
-    };
-    const linked = (id: string, number: number, kind: WorkShape["kind"], createdAt: number) =>
-      seedTask(f.tasks, {
-        id,
-        title: `Stranger's words ${id}`,
-        status: "idle",
-        repoId: "repo-1",
-        createdAt,
-        shape: { kind, issue: { number, url: `https://github.com/octo/meter/issues/${number}` } },
-      });
-    linked("step-7", 7, "reproduce", 10);
-    f.tasks.turns.recordReport("step-7", {
-      text: "reproduced: yes",
-      declared: { result: { reproduced: true, version: "0.8.9" } },
-    });
-    f.tasks.close("step-7", { status: "done", reason: "answered", actor: "captain" });
-    linked("fix-7", 7, "implement", 20);
-    f.tasks.close("fix-7", { status: "done", reason: "merged", actor: "captain" });
-    seedDelivery(f.tasks, "fix-7", { mergedSha });
-    // A second change merged in one commit with the fix (INF-7806: one read per commit).
-    linked("docs-7", 7, "implement", 18);
-    f.tasks.close("docs-7", { status: "done", reason: "merged", actor: "captain" });
-    seedDelivery(f.tasks, "docs-7", { mergedSha });
-    linked("fix-11", 11, "implement", 25);
-    f.tasks.close("fix-11", { status: "done", reason: "merged", actor: "captain" });
-    seedDelivery(f.tasks, "fix-11", { mergedSha: untaggedSha });
-    linked("plan-9", 9, "plan", 15);
-    f.tasks.close("plan-9", { status: "dropped", reason: "superseded", actor: "firstmate" });
-    linked("plan-9b", 9, "plan", 30);
-    seedTask(f.tasks, {
-      id: "elsewhere",
-      title: "Another project's task",
-      status: "idle",
-      repoId: null,
-      shape: {
-        kind: "implement",
-        issue: { number: 7, url: "https://github.com/octo/other/issues/7" },
-      },
-    });
-
-    const key = (id: string) => f.tasks.get(id)?.key;
-    const section =
-      (await linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-1" }, tagOf)) ?? "";
-    expect(section.split("\n").slice(1)).toEqual([
-      "#9:",
-      `- ${key("plan-9b")}, plan, active`,
-      `- ${key("plan-9")}, plan, dropped, closed superseded`,
-      "#11:",
-      `- ${key("fix-11")}, implement, done, closed merged, merged at commit ${untaggedSha}, no tag in the project folder holds it`,
-      "#7:",
-      `- ${key("fix-7")}, implement, done, closed merged, merged at commit ${mergedSha}, first tag v0.8.10-alpha.3`,
-      `- ${key("docs-7")}, implement, done, closed merged, merged at commit ${mergedSha}, first tag v0.8.10-alpha.3`,
-      `- ${key("step-7")}, reproduce, done, closed answered, result {"reproduced":true,"version":"0.8.9"}`,
-    ]);
-    expect(reads.sort()).toEqual([untaggedSha, mergedSha].sort());
-    // With no folder to read, a line names its merge commit and says nothing of tags.
-    expect(
-      (await linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-1" }))?.split("\n"),
-    ).toContain(
-      `- ${key("fix-11")}, implement, done, closed merged, merged at commit ${untaggedSha}`,
-    );
-    expect(section).not.toContain("Stranger's words");
-    expect(await linkedIssuesSection(f.tasks, { id: "reader", repoId: "repo-2" })).toBeUndefined();
-  });
-});
-
 describe("a reproduce step's typed result", () => {
   it("takes next, the captain's choice after it did not reproduce, and its brief says when to report it", async () => {
     const f = fixture();
@@ -488,26 +407,5 @@ describe("a reproduce step's typed result", () => {
     expect(task?.prompt).toContain(
       'declare continues on it, since their choice is not your answer. Once they choose, report again with the same typed result and next: "ask", "keep" or "close", as they chose.',
     );
-  });
-});
-
-describe("work built on a linked step", () => {
-  // INF-6776 part 1: the issue link stays a fact for the intake round, and the
-  // app no longer marks any change as the one that closes it.
-  it("carries the issue to work built on a reproduce step or a plan, marking no change as its closer", async () => {
-    const f = fixture();
-    await f.keep();
-    await f.keep({ title: "Show the week's readings", startAs: "plan" });
-    const [bug, idea] = f.kept();
-    await f.rows.answer("reader", bug as BuildRowAsk, "once", "later");
-    await f.rows.answer("reader", idea as BuildRowAsk, "once", "later");
-    const reproduce = f.filed().find((task) => task.shape?.kind === "reproduce");
-    const plan = f.filed().find((task) => task.shape?.kind === "plan");
-    expect(workShape(f.tasks, { basis: reproduce?.key }).issue).toEqual({
-      number: 7,
-      url: ISSUE_URL,
-    });
-    expect(workShape(f.tasks, { basis: plan?.key }).issue).toEqual({ number: 7, url: ISSUE_URL });
-    expect(workShape(f.tasks, { basis: "builder" }).issue).toBeUndefined();
   });
 });

@@ -194,14 +194,17 @@ export function composed(
 }
 
 /**
- * A field an older build saved that nothing reads any more (INF-1288 piece 3):
- * a read leaves it out, so no surface shows it and the row's next write
- * no longer carries it. No migration rewrites the rows, so an older build
- * still opens the profile.
+ * Fields an older build saved that nothing reads any more: a work shape's
+ * `knowledge_access` (INF-1288 piece 3) and `issue`, the saved issue link
+ * (INF-6845 piece 3), and the delivery facts' `landedAt`. A read leaves
+ * them out, so no surface shows them and the row's next write no longer
+ * carries them. No migration rewrites the rows, so an older build still
+ * opens the profile.
  */
-function withoutRetired<T extends object>(value: T | null, field: string): T | null {
-  if (!value || !Object.hasOwn(value, field)) return value;
-  const { [field]: _retired, ...kept } = value as Record<string, unknown>;
+function withoutRetired<T extends object>(value: T | null, ...fields: string[]): T | null {
+  if (!value || !fields.some((field) => Object.hasOwn(value, field))) return value;
+  const kept = { ...(value as Record<string, unknown>) };
+  for (const field of fields) delete kept[field];
   return kept as T;
 }
 
@@ -235,7 +238,7 @@ export function fromRow(row: Row): TaskRecord {
     deviceId: row.device_id ?? null,
     placement: parseJson<CommittedPlacement>(row.placement_json ?? null),
     difficulty: row.difficulty,
-    shape: withoutRetired(parseJson<WorkShape>(row.shape_json), "knowledge_access"),
+    shape: withoutRetired(parseJson<WorkShape>(row.shape_json), "knowledge_access", "issue"),
     gate: row.gate_kind
       ? {
           kind: row.gate_kind,

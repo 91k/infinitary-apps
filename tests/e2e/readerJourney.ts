@@ -129,9 +129,9 @@ export async function approveBuildRowLater(card: Locator, body: FrameLocator): P
 /**
  * The app read the row's issue where the project lives before keeping it, and
  * the captain's Keep for later filed the row as a task that waits, its brief
- * the goal and why as the card showed them with no issue number or link, and
- * its record keeping the issue as a typed link. `requests` are the stand-in
- * GitHub's.
+ * the goal and why as the card showed them with no issue number or link.
+ * INF-6845's approved plan, piece 3: "buildRowShape saves no link", so its
+ * record holds no issue either. `requests` are the stand-in GitHub's.
  */
 export async function expectBuildRowFiled(page: Page, requests: string[]): Promise<void> {
   expect(requests).toContain(
@@ -146,18 +146,16 @@ export async function expectBuildRowFiled(page: Page, requests: string[]): Promi
   expect(detail?.brief).toContain(row.why);
   expect(detail?.brief).not.toContain(`#${row.issue}`);
   expect(detail?.brief).not.toContain("/issues/");
-  expect(detail?.issue).toEqual({
-    number: row.issue,
-    url: expect.stringMatching(BUILD_ROW_ISSUE_PATH),
-  });
+  expect(detail).not.toHaveProperty("issue");
 }
 
 /**
  * INF-6845's approved plan, piece 2: "When a reader's work row is filed, the
  * first mate's notice names the item's address the app already verified."
  * Keep for later reaches the first mate's next turn naming the filed task and
- * the reader by key and the address the app read for the issue, which the
- * record keeps as the task's typed link; `provider` is the scripted one.
+ * the reader by key and the address the app read for the issue, which no
+ * record keeps, so the notice is its only carrier; `provider` is the scripted
+ * one.
  */
 export async function expectBuildRowNotice(
   page: Page,
@@ -166,18 +164,25 @@ export async function expectBuildRowNotice(
 ): Promise<string> {
   const filed = await buildRowTask(page);
   if (!filed) throw new Error("The captain's click filed no Build row task");
-  const [detail, reader] = await page.evaluate(
-    (ids) => Promise.all(ids.map((taskId) => window.infinitary.tasks.detail(taskId))),
-    [filed.id, readerId],
-  );
-  const url = detail?.issue?.url ?? "";
-  expect(url).toMatch(BUILD_ROW_ISSUE_PATH);
+  const reader = await page.evaluate((taskId) => window.infinitary.tasks.detail(taskId), readerId);
+  const row = UNSAFE_DATA_READER_BUILD_ROW;
+  const addressed = new RegExp(`work on issue #${row.issue}, (\\S+), which the app read open`);
+  let url = "";
+  await expect
+    .poll(
+      () => {
+        for (const body of provider?.requestBodies() ?? []) url ||= addressed.exec(body)?.[1] ?? "";
+        return url;
+      },
+      { timeout: 45_000 },
+    )
+    .toMatch(BUILD_ROW_ISSUE_PATH);
   const notice = renderWake({
     facts: {
       kind: "build-row-filed",
       task: { id: filed.id, key: filed.key },
       reader: { id: readerId, key: reader?.key || readerId },
-      issue: UNSAFE_DATA_READER_BUILD_ROW.issue,
+      issue: row.issue,
       url,
       start: false,
     },

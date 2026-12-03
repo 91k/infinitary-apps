@@ -407,7 +407,6 @@ export function RecordCard({
                   <RecordRelations
                     detail={shown}
                     parentKey={parentKey}
-                    onOpenLink={openLink}
                     partsOpen={partsOpen}
                     onPartsToggle={toggleParts}
                   />

@@ -495,11 +495,12 @@ An older build opens the same database and keeps the index up to date on its own
 
 ## Retired task fields
 
-A work shape's `knowledge_access` and the delivery facts' `landedAt` are retired (INF-1288 piece 3): the first has granted nothing since every crewmate's knowledge became equal, and nothing read the second.
+A work shape's `knowledge_access` and `issue` and the delivery facts' `landedAt` are retired: `knowledge_access` has granted nothing since every crewmate's knowledge became equal (INF-1288 piece 3), nothing read `landedAt`, and `issue`, the outside issue a reader's Build row filed the task for, gave way to the issue's waiting task (INF-6845 piece 3; `docs/agents-reach.md`, "A reader's Build rows").
 A row an older build saved keeps them on disk, and `TaskStore` leaves them out when it reads the row, so no surface shows them.
 The row's next write of its shape or its delivery facts no longer carries them; a closed row that is never written again keeps them on disk, unread.
 An export an older build wrote imports without them, because the export's shapes drop a field they do not list.
-Both were optional, so an older build reads a row without them as before, and no database migration or format revision is needed.
+All three were optional, so an older build reads a row without them as before, and no database migration or format revision is needed.
+The query index an older build made over the saved issue link (`task_contracts_issue`) is dropped at startup with the other query indexes, and an older build makes it again.
 
 ## Task references
 

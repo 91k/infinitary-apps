@@ -759,7 +759,6 @@
   {"said":{"m":"cardRecordFoldNoPlan"},"words":"why there was no plan"},
   {"said":{"m":"cardRecordGoal"},"words":"Goal"},
   {"said":{"m":"cardRecordHoldsUp"},"words":"Holds up"},
-  {"said":{"m":"cardRecordIssue"},"words":"Issue"},
   {"said":{"m":"cardRecordLoading"},"words":"Loading"},
   {"said":{"m":"cardRecordNoPlanWhy"},"words":"Why your first mate built without a plan"},
   {"said":{"m":"cardRecordNoReason"},"words":"No reason was recorded."},

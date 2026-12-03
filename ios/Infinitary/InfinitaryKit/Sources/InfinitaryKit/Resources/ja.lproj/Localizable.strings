@@ -745,7 +745,6 @@
 "cardRecordFoldNoPlan" = "計画がなかった理由";
 "cardRecordGoal" = "目標";
 "cardRecordHoldsUp" = "待たせている作業";
-"cardRecordIssue" = "Issue";
 "cardRecordLoading" = "読み込み中";
 "cardRecordNoPlanWhy" = "一等航海士が計画なしで作成した理由";
 "cardRecordNoReason" = "理由は記録されていません。";

@@ -728,6 +728,42 @@ describe("TaskService (task-system P0)", () => {
     });
   });
 
+  // INF-6845's approved plan, piece 3: "A task saved before the change with
+  // an issue link still loads"; the link an older build kept with the task's
+  // contract facts reads as gone, and the row's next write drops it.
+  it("reads a task an older build saved with an issue link without it, and drops it at its next write", () => {
+    const { db, tasks } = setup();
+    const shape = {
+      kind: "reproduce",
+      kind_source: "firstmate:build-row",
+      deliverable: "answer",
+      internal_step: true,
+    } as const;
+    seedTask(tasks, {
+      id: "linked",
+      title: "Reproduce the negative reading",
+      status: "completed",
+      shape,
+    });
+    const issue = { number: 224, url: "https://github.com/octo/meter/issues/224" };
+    db.prepare(
+      "UPDATE task_contracts SET value_json = json_set(value_json, '$.issue', json(?)) WHERE task_id = ?",
+    ).run(JSON.stringify(issue), "linked");
+    const savedIssue = () =>
+      db
+        .prepare("SELECT json_extract(value_json, '$.issue') FROM task_contracts WHERE task_id = ?")
+        .pluck()
+        .get("linked");
+    expect(JSON.parse(String(savedIssue()))).toEqual(issue);
+
+    expect(tasks.get("linked")?.shape).toMatchObject(shape);
+    expect(tasks.get("linked")?.shape).not.toHaveProperty("issue");
+
+    tasks.placement.recordShape("linked", { deliverable: "answer" }, null);
+    expect(savedIssue()).toBeNull();
+    expect(tasks.get("linked")?.shape).toMatchObject(shape);
+  });
+
   it("interrupts a turn a dead process left running at boot, and only then", () => {
     const { db, tasks } = setup();
     seedTask(tasks, { id: "run", title: "running", status: "running", worktreeDir: "/wt/run" });

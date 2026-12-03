@@ -769,7 +769,7 @@ A reader that is the crew's own work from an automation's run, such as an outsid
 
 ### A change that answers an issue
 
-A task filed from a reader's Build row, and every task built on it, keeps the outside issue it answers (`WorkShape.issue`) as a fact for the intake round.
+A task filed from a reader's Build row, and every task built on it, keeps no link to the outside issue it answers (`docs/agents-reach.md`, "A reader's Build rows").
 The app writes no closing words of its own for it: a published change, a batch's description and its squash message carry only the crewmate's words around the story, the story, and the changes' titles.
 An outside action that waits on work, such as closing a work item, is its own task waiting on that work (`docs/task-graph.md`, "A side-effect task"), and a filed Build row's notice names its issue's address for that task's words (`docs/agents-reach.md`, "A reader's Build rows").
 

@@ -556,6 +556,7 @@ Broad code changes, extra confidence and a rigor level alone are not exceptions.
 Keep the checks "What a task branch requests" names, with their repetitions; do not add supplementary signed checks merely because portable code changed or a defect appeared on a Mac.
 
 The exceptions are an alpha candidate lacking reusable exact-source main proof, an evidenced full-run repair or infrastructure qualification that narrower checks cannot prove, coordinated missing-evidence recovery after reading existing runs/artifacts, or an explicit captain full-run request.
+The full-run repair exception never covers a held batch's fix: the batch's rebuild runs every check on it once it joins ("A held batch's repair").
 Preserve full Linux/Mac parallel-lane qualification and stable promotion's inherited-alpha rules.
 A change sent back from its batch is a named exception for the Linux checks alone: it requests `linux_only` ("A change sent back from its batch"), never `full_system`.
 Record the requesting task, exact source and reason explaining why narrower proof is insufficient.
@@ -852,6 +853,7 @@ A batch whose check failed holds, and its repair follows the app's `batch-repair
 Once the cause is found it fixes forward by default, sending a change back only when that change's code under test must change, the fix needs a decision, or the fix is not small; a test that still expects behavior a change replaced on purpose is brought up to date in the fix, never weakened, skipped or deleted.
 The batch's run holds what the repair reads: its failed jobs, the test files the test groups' confirms and the `failures` job read from their logs, and whether each confirm passed or failed on them.
 A file the repair's computer cannot run, such as a journey where journeys run only through CI, is judged from its log and the changes' diffs, or run through `journeys.yml` with `files` on a branch the repair pushes at the batch's version.
+The repair requests no full run of its own: no `verify.yml` with `full_system`, `linux_only` or `mac_only`, and no `source-journeys.yml` with `suite: full`, since the batch's rebuild with the fix runs that full set anyway; a failed file it needs to run again goes through `journeys.yml` with `files` alone.
 The batch's version is its branch's, `infinitary-batch/<id>`, which any clone fetches: one commit per change on the `main` version its last job names.
 A fix built on that version runs its branch's own check, which finds that version, skips every other step and passes in about a minute ("A pushed branch"), and the fix requests no journeys of its own: once it joins, the batch's rebuild runs every check and every journey on it with the held changes beside it, its release notes included ("The swept batch").
 The rebuild carries only the held changes, less any sent back, and the approved fix; changes approved during the hold go up in the next batch (`docs/forge.md`, "A held batch").

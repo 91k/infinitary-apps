@@ -37,6 +37,16 @@ import { FIRSTMATE_RECIPIENT, INBOX_ATTEMPT_MAX, type InboxRow } from "../storag
 import { declareMergeGuidance, outstandingGuidance } from "./mergeAuthorization";
 import { guidanceMarkOf, laneTurnText, renderWake } from "./wakes";
 
+// The cases weigh each order against one frame in bytes counted from the frame's size, so a 1 MiB
+// frame keeps every boundary they cross. At the link's own 64 MiB, each lane read decodes,
+// redacts and re-frames every frame-sized row, and a case runs past its test limit's wall cap on a
+// busy computer. The modules that weigh orders read this frame only in an isolated worker
+// (`unit-isolated`, vitest.config.ts).
+vi.mock("@shared/connection", async (actual) => ({
+  ...(await actual<typeof import("@shared/connection")>()),
+  CONNECTION_MAX_FRAME_BYTES: 1024 * 1024,
+}));
+
 fakeCrewTimersEachTest();
 
 describe("a refused line weighed by the envelope its computer's link gives an order now", () => {

@@ -183,6 +183,8 @@ const isolatedUnit = [
   "src/core/files/fileReach.test.ts",
   // Its hash mock must reach StandbyPeers even if another test loaded it unmocked.
   "src/core/standby/peers.test.ts",
+  // Its smaller frame must reach the modules that weigh orders, which other files load unmocked.
+  "src/core/orchestrator/crewSteer.frameEnvelope.test.ts",
 ];
 
 // The in-memory cohorts share one group, so one count: a worker per core but

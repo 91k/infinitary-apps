@@ -585,7 +585,7 @@ export function AuthAside({
   promptValue: string;
   onPromptValue: (value: string) => void;
   onAnswerPrompt: (value: string | null) => void;
-  /** Stops the sign-in; a provider's code step shows it beside the code. */
+  /** Stops the sign-in; any notice waiting on the browser or a code shows it. */
   onCancel: () => void;
   /** The Use GitHub Enterprise row, on a new Copilot account's code step. */
   enterprise?: EnterpriseChoice;
@@ -593,6 +593,10 @@ export function AuthAside({
 }) {
   const site = notice ? catalogEntry(notice.providerId)?.codeSignIn?.site : undefined;
   const codeStep = notice?.kind === "device_code" && notice.userCode && site;
+  // A sign-in left waiting on the person's browser or code has no other way
+  // out short of its code running out, which can take as long as the
+  // provider allows; a prompt carries its own Cancel.
+  const waiting = !prompt && (notice?.kind === "auth_url" || notice?.kind === "device_code");
   const body = (
     <>
       {codeStep && notice.userCode ? (
@@ -617,19 +621,26 @@ export function AuthAside({
               {m.accountsConnectClaudeOwnSubscription()}
             </div>
           )}
-          {notice.url && (
-            <div style={{ marginTop: 8 }}>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  const url = notice.url;
-                  if (!url) return;
-                  void window.infinitary.app.openExternal(url).catch(() => {});
-                }}
-              >
-                {m.accountsConnectOpenSignIn()}
-              </Button>
+          {(notice.url || waiting) && (
+            <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
+              {notice.url && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const url = notice.url;
+                    if (!url) return;
+                    void window.infinitary.app.openExternal(url).catch(() => {});
+                  }}
+                >
+                  {m.accountsConnectOpenSignIn()}
+                </Button>
+              )}
+              {waiting && (
+                <Button variant="ghost" size="sm" onClick={onCancel}>
+                  {m.accountsConnectCancel()}
+                </Button>
+              )}
             </div>
           )}
           {notice.userCode && (

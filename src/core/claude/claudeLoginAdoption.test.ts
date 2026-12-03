@@ -7,10 +7,10 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { HostKeychain, HostKeychainOutcome, HostKeychainQuery } from "../host";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 import {
-  CLAUDE_LOGIN_UNFINISHED_TEXT,
   CLAUDE_LOGIN_UNFINISHED_THERE_TEXT,
   CLAUDE_LOGIN_UNREADABLE_THERE_TEXT,
   ClaudeAuthBackend,
+  claudeLoginUnfinishedText,
 } from "./claudeAuth";
 import type { RunClaude } from "./claudeCli";
 import { keychainAccountName, keychainServiceFor, readClaudeStore } from "./claudeQuota";
@@ -365,7 +365,7 @@ describe("Claude sign-in again into an account's own folder on a computer that r
           if (changed) await pending;
           else
             await expect(pending).rejects.toThrow(
-              pasteCode ? CLAUDE_LOGIN_UNFINISHED_THERE_TEXT : CLAUDE_LOGIN_UNFINISHED_TEXT,
+              pasteCode ? CLAUDE_LOGIN_UNFINISHED_THERE_TEXT : claudeLoginUnfinishedText(),
             );
           expect(calls).toEqual([["auth", "login", "--claudeai"]]);
           expect(await readClaudeStore(dir, { keychain: passwords, env })).toMatchObject({

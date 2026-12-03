@@ -33,10 +33,10 @@ import type { HostKeychain } from "../host";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 import { readClaudeAccess } from "./claudeAccess";
 import {
-  CLAUDE_LOGIN_UNFINISHED_TEXT,
   CLAUDE_LOGIN_UNFINISHED_THERE_TEXT,
   CLAUDE_LOGIN_UNREADABLE_THERE_TEXT,
   ClaudeAuthBackend,
+  claudeLoginUnfinishedText,
   claudeLoginUnreadableText,
   MADE_LOGIN_FILE,
   parseStatus,
@@ -293,7 +293,12 @@ describe("ClaudeAuthBackend", () => {
           type: "oauth",
           bridge: bridge(),
         }),
-      ).rejects.toMatchObject({ message: CLAUDE_LOGIN_UNFINISHED_TEXT });
+      ).rejects.toMatchObject({
+        // The account signs in into a folder of its own, which a /login in
+        // the Terminal's Claude Code never reaches.
+        message:
+          "Claude failed to sign in. Check the internet connection on this computer, then try again.",
+      });
     }
     // A reason after the bare label is still Claude's own.
     const backend = new ClaudeAuthBackend({
@@ -318,7 +323,7 @@ describe("ClaudeAuthBackend", () => {
         bridge: bridge(),
       }),
     ).rejects.toMatchObject({ message: "SSL certificate error (SELF_SIGNED_CERT_IN_CHAIN)." });
-    expect(CLAUDE_LOGIN_UNFINISHED_TEXT).not.toMatch(/harness|keychain/i);
+    expect(claudeLoginUnfinishedText()).not.toMatch(/harness|keychain/i);
   });
 
   it("counts a login the client saved in the account's own folder before it stopped answering", async () => {
@@ -391,7 +396,7 @@ describe("ClaudeAuthBackend", () => {
     });
     expect(relay.prompts.some((prompt) => prompt.kind === "manual_code")).toBe(true);
     release();
-    await expect(login).rejects.toThrow(/\/login/);
+    await expect(login).rejects.toThrow(claudeLoginUnfinishedText());
   });
 
   it("refuses a key paste: a Claude subscription signs in through Claude", async () => {
@@ -809,7 +814,7 @@ describe("ClaudeAuthBackend: the row's Sign in runs Claude's own login", () => {
       configDir: () => store,
     });
     await expect(signInAgain(backend, ref)).rejects.toMatchObject({
-      message: CLAUDE_LOGIN_UNFINISHED_TEXT,
+      message: claudeLoginUnfinishedText(),
     });
   });
 

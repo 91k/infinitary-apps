@@ -39,6 +39,7 @@
   "accountsAntigravityWarningTitle": "使用你的 Google AI 套餐",
   "accountsClaudeAlreadyConnected": "此 Claude 账户已连接。要添加另一个，请登录其他 Claude 账户。",
   "accountsClaudeInstallFirst": "请先安装 Claude Code",
+  "accountsClaudeLoginUnfinished": "Claude 登录失败。请检查 {here} 的网络连接，然后再试一次。",
   "accountsClaudeLoginUnreadable": "Infinitary 无法读取 {here} 上的 Claude 登录，因此没有在它之上开始新的登录。请再试一次；如果仍然发生，请退出 Infinitary，然后从程序坞打开它。",
   "accountsClaudeLoginUnreadableReopen": "Infinitary 无法读取 {here} 上的 Claude 登录，因此没有在它之上开始新的登录。请再试一次；如果仍然发生，请退出 Infinitary，然后重新打开它。",
   "accountsClaudeNotThisAccount": "这不是此订阅原来的 Claude 账户。请登录同一个账户，或断开此订阅并添加另一个账户。",

@@ -52,7 +52,8 @@ It counts only a new login: a different credential in the store, or, where the s
 Both login paths bypass the credential cache when taking the before and after readings under the store lease, including after a status call, so writes within one modification-date tick neither hide a new login nor count a pre-existing credential as one.
 Those reads keep prompting disabled; ordinary health and allowance reads retain their modification-date cache.
 A second Sign in while one is open is refused in a sentence, and a sign-in asks macOS nothing itself.
-When that sign-in ends with no reason, the person is told Claude failed: on this computer, to run /login in the Claude Code CLI, whose saved login the first mate then uses; on a computer that runs work, to try again.
+When that sign-in ends with no reason, as the client's bare "Login failed: " when it cannot reach Claude, the person is told Claude failed: on this computer, to check its internet connection and try again (`claudeLoginUnfinishedText`); on a computer that runs work, to try again with the code Claude's sign-in page shows.
+Neither sends the person to /login in the Terminal's Claude Code: that signs in `~/.claude`, and every sign-in here goes into the account's own folder.
 
 ### Each Claude account's own folder
 

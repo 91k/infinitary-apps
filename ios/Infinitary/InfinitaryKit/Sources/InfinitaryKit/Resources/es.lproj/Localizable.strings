@@ -39,6 +39,7 @@
 "accountsAntigravityWarningTitle" = "Usa tu plan de Google AI";
 "accountsClaudeAlreadyConnected" = "Esta cuenta de Claude ya está conectada. Para añadir otra, inicia sesión en una cuenta de Claude distinta.";
 "accountsClaudeInstallFirst" = "instala Claude Code primero";
+"accountsClaudeLoginUnfinished" = "Claude no pudo iniciar sesión. Comprueba la conexión a internet en %1$@ y vuelve a intentarlo.";
 "accountsClaudeLoginUnreadable" = "Infinitary no pudo leer el inicio de sesión de Claude en %1$@, así que no inició una nueva sesión encima. Vuelve a intentarlo; si sigue pasando, cierra Infinitary y ábrelo desde el Dock.";
 "accountsClaudeLoginUnreadableReopen" = "Infinitary no pudo leer el inicio de sesión de Claude en %1$@, así que no inició una nueva sesión encima. Vuelve a intentarlo; si sigue pasando, cierra Infinitary y vuelve a abrirlo.";
 "accountsClaudeNotThisAccount" = "Esa cuenta de Claude no es la que tenía esta suscripción. Inicia sesión en la misma cuenta, o desconecta esta suscripción y añade la otra cuenta.";

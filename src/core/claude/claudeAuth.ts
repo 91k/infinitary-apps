@@ -176,12 +176,15 @@ export const CLAUDE_LOGIN_UNREADABLE_THERE_TEXT =
   "Infinitary couldn't read the Claude login there, so it didn't start a new sign-in over it. Try again.";
 
 /**
- * A sign-in that ended without Claude saying why. The browser page can say
- * the person is set up even then. The sentence names Claude's failure and
- * the login the person can finish in Claude Code, which we then use.
+ * A sign-in that ended without Claude saying why, as its client's bare
+ * "Login failed: " when it cannot reach Claude. The browser page can say the
+ * person is set up even then. The account signs in into a folder of its own,
+ * which a /login in the Terminal's Claude Code never reaches, so the sentence
+ * names that likely cause and another try here.
  */
-export const CLAUDE_LOGIN_UNFINISHED_TEXT =
-  "Claude failed to sign in. Open Terminal, start the Claude Code CLI, and run /login. Then connect Claude here again.";
+export function claudeLoginUnfinishedText(): string {
+  return m.accountsClaudeLoginUnfinished({ here: m.placeThisComputer() });
+}
 
 /**
  * The same on a computer that runs work (`pasteCode`), read at its home.
@@ -607,7 +610,7 @@ export class ClaudeAuthBackend implements AccountBackend {
       }
       if (outcome.kind === "refuse") throw new Error(claudeLoginUnreadableText());
       if (outcome.kind === "unfinished") {
-        throw new Error(unfinishedWords(outcome.ran, CLAUDE_LOGIN_UNFINISHED_TEXT));
+        throw new Error(unfinishedWords(outcome.ran, claudeLoginUnfinishedText()));
       }
     } finally {
       bridge.signal?.removeEventListener("abort", stop);

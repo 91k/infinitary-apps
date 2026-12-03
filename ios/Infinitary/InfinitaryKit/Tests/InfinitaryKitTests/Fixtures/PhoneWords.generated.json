@@ -39,6 +39,7 @@
   {"said":{"m":"accountsAntigravityWarningTitle"},"words":"Use your Google AI plan"},
   {"said":{"m":"accountsClaudeAlreadyConnected"},"words":"This Claude account is already connected. To add another, sign in to a different Claude account."},
   {"said":{"m":"accountsClaudeInstallFirst"},"words":"install Claude Code first"},
+  {"said":{"m":"accountsClaudeLoginUnfinished","a":{"here":"‹here›"}},"words":"Claude failed to sign in. Check the internet connection on ‹here›, then try again."},
   {"said":{"m":"accountsClaudeLoginUnreadable","a":{"here":"‹here›"}},"words":"Infinitary couldn't read the Claude login on ‹here›, so it didn't start a new sign-in over it. Try again - if it keeps happening, quit Infinitary and open it from the Dock."},
   {"said":{"m":"accountsClaudeLoginUnreadableReopen","a":{"here":"‹here›"}},"words":"Infinitary couldn't read the Claude login on ‹here›, so it didn't start a new sign-in over it. Try again - if it keeps happening, quit Infinitary and open it again."},
   {"said":{"m":"accountsClaudeNotThisAccount"},"words":"That is a different Claude account from the one this subscription had. Sign in to the same account, or disconnect this subscription and add the other account."},

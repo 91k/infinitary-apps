@@ -7799,6 +7799,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `install Claude Code first`;
   }
+  function accountsClaudeLoginUnfinished(input2) {
+    const here = input2.here;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر على Claude تسجيل الدخول. تحقّق من اتصال ${here} بالإنترنت، ثم حاول مرة أخرى.`;
+      case "de":
+        return `Claude konnte sich nicht anmelden. Prüf die Internetverbindung auf ${here} und versuch es dann noch einmal.`;
+      case "es":
+        return `Claude no pudo iniciar sesión. Comprueba la conexión a internet en ${here} y vuelve a intentarlo.`;
+      case "fr":
+        return `Claude n’a pas pu se connecter. Vérifiez la connexion Internet de ${here}, puis réessayez.`;
+      case "ja":
+        return `Claude のサインインに失敗しました。${here} のインターネット接続を確認してから、もう一度お試しください。`;
+      case "ko":
+        return `Claude 로그인에 실패했어요. ${here}의 인터넷 연결을 확인한 다음 다시 시도해 주세요.`;
+      case "pt-BR":
+        return `O Claude não conseguiu fazer login. Verifique se ${here} está conectado à internet e tente de novo.`;
+      case "zh-Hans":
+        return `Claude 登录失败。请检查 ${here} 的网络连接，然后再试一次。`;
+      case "zh-Hant":
+        return `Claude 登入失敗。請檢查 ${here} 的網路連線，然後再試一次。`;
+      case "en-XA":
+        return `[Çļáûðé ƒáîļéð ţö šîĝñ îñ. Çĥéçķ ţĥé îñţéŕñéţ çöññéçţîöñ öñ ${here}, ţĥéñ ţŕý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Claude failed to sign in. Check the internet connection on ‬${here}‮, then try again.‬`;
+    }
+    return `Claude failed to sign in. Check the internet connection on ${here}, then try again.`;
+  }
   function accountsClaudeLoginUnreadable(input2) {
     const here = input2.here;
     switch (currentLanguage()) {
@@ -138609,6 +138637,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityWarningTitle,
     accountsClaudeAlreadyConnected,
     accountsClaudeInstallFirst,
+    accountsClaudeLoginUnfinished,
     accountsClaudeLoginUnreadable,
     accountsClaudeLoginUnreadableReopen,
     accountsClaudeNotThisAccount,
@@ -143098,6 +143127,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityWarningTitle": [],
     "accountsClaudeAlreadyConnected": [],
     "accountsClaudeInstallFirst": [],
+    "accountsClaudeLoginUnfinished": ["here"],
     "accountsClaudeLoginUnreadable": ["here"],
     "accountsClaudeLoginUnreadableReopen": ["here"],
     "accountsClaudeNotThisAccount": [],

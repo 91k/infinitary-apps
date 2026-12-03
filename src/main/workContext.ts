@@ -51,8 +51,19 @@ const CARRIED_STAND_INS: readonly string[] = [
 
 export type WorkContext = {
   place: HelperPlace;
-  /** The background starts this app again as it was started here. */
+  /**
+   * The background starts this app again as it was started here, for work
+   * from another computer: the program itself, never the Ubuntu, Fedora or
+   * Arch package's launcher (`appLauncher`'s `program`).
+   */
   launcher: Launcher;
+  /**
+   * How the person's own run agent starts this app (./commandStarter.ts):
+   * through the package's launcher, which turns Chromium's sandbox off only
+   * where it cannot start, as in a container (docs/linux-packages.md, "The
+   * sandbox").
+   */
+  personLauncher: Launcher;
   /** Null when nothing may be set up in the background, as in a test. */
   serviceManager: ServiceManager | null;
   backgroundEnv: Readonly<Record<string, string>>;
@@ -111,17 +122,19 @@ export function workContext(isolatedUserData?: string): WorkContext {
           ? settingFrom(env, "SCHTASKS")
           : settingFrom(env, "LAUNCHCTL")
       )?.trim();
+  const starts = {
+    packaged: app.isPackaged,
+    platform,
+    execPath: process.execPath,
+    appDir: app.getAppPath(),
+    resourcesDir: process.resourcesPath,
+    env,
+  };
   return {
     place:
       isolatedUserData && !named ? { ...place, dataDir: join(isolatedUserData, "work") } : place,
-    launcher: appLauncher({
-      packaged: app.isPackaged,
-      platform,
-      execPath: process.execPath,
-      appDir: app.getAppPath(),
-      resourcesDir: process.resourcesPath,
-      env,
-    }),
+    launcher: appLauncher({ ...starts, program: true }),
+    personLauncher: appLauncher(starts),
     serviceManager: standIn
       ? serviceManagerAt(platform, launchctlAt(standIn), env)
       : isolated

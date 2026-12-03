@@ -1344,6 +1344,7 @@
 "dialogOpenInDock" = "Infinitary is already open.";
 "dialogOpenInDockDetail" = "Click Infinitary in the Dock to show its window.";
 "dialogOpenOnceClosed" = "Open here once it closes";
+"dialogSandboxOffPackageDetail" = "The sandbox keeps web pages and cards apart from the rest of your computer. This system does not let Infinitary make it, as in a container, so Infinitary runs without it.";
 "feedAnswered" = "Answered";
 "feedAnsweredWith" = "Answered: %1$@";
 "feedAsksFirst" = "asks first";

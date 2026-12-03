@@ -1344,6 +1344,7 @@
 "dialogOpenInDock" = "Infinitary مفتوح بالفعل.";
 "dialogOpenInDockDetail" = "انقر على Infinitary في شريط Dock لإظهار نافذته.";
 "dialogOpenOnceClosed" = "افتحه هنا بعد إغلاقه";
+"dialogSandboxOffPackageDetail" = "يفصل وضع الحماية صفحات الويب والبطاقات عن بقية حاسوبك. لا يسمح هذا النظام لـ Infinitary بإنشائه، كما في الحاوية، لذا يعمل Infinitary بدونه.";
 "feedAnswered" = "تمت الإجابة";
 "feedAnsweredWith" = "الإجابة: %1$@";
 "feedAsksFirst" = "يسأل أولًا";

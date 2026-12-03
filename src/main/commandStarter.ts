@@ -135,7 +135,7 @@ export function commandStarter(options: {
     homeDir: homedir(),
     uid: process.getuid?.() ?? userInfo().uid,
     unitsDir: userUnitsDir(process.env, homedir()),
-    launcher: options.work.launcher,
+    launcher: options.work.personLauncher,
     env: options.packaged ? {} : { ...carriedRunEnv(process.env), ...options.work.backgroundEnv },
     ...manager,
   };

@@ -1443,6 +1443,7 @@
   {"said":{"m":"dialogOpenInDock"},"words":"Infinitary is already open."},
   {"said":{"m":"dialogOpenInDockDetail"},"words":"Click Infinitary in the Dock to show its window."},
   {"said":{"m":"dialogOpenOnceClosed"},"words":"Open here once it closes"},
+  {"said":{"m":"dialogSandboxOffPackageDetail"},"words":"The sandbox keeps web pages and cards apart from the rest of your computer. This system does not let Infinitary make it, as in a container, so Infinitary runs without it."},
   {"said":{"m":"feedAnswered"},"words":"Answered"},
   {"said":{"m":"feedAnsweredWith","a":{"answer":"‹answer›"}},"words":"Answered: ‹answer›"},
   {"said":{"m":"feedAsksFirst"},"words":"asks first"},

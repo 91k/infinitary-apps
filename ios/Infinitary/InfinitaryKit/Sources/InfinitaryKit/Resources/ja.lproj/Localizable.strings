@@ -1344,6 +1344,7 @@
 "dialogOpenInDock" = "Infinitary はすでに開いています。";
 "dialogOpenInDockDetail" = "Dock の Infinitary をクリックすると、ウインドウが表示されます。";
 "dialogOpenOnceClosed" = "閉じたらここで開く";
+"dialogSandboxOffPackageDetail" = "サンドボックスは、Web ページとカードをコンピューターのほかの部分から切り離します。このシステムでは、コンテナーの中のように Infinitary がサンドボックスを作れないため、Infinitary はサンドボックスなしで動きます。";
 "feedAnswered" = "回答済み";
 "feedAnsweredWith" = "回答：%1$@";
 "feedAsksFirst" = "先に確認";

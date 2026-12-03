@@ -413,6 +413,7 @@ export async function startHomeDevices(options: {
     appDir: host.app.appDir,
     resourcesDir: host.app.resourcesDir,
     env: process.env,
+    program: true,
   });
   const inviteDevice = async (request: DeviceInviteRequest): Promise<DeviceInvite> => {
     // Every Mac added now can both control and run work, so no new link

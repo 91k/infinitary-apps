@@ -1407,6 +1407,7 @@ public enum PhoneMessages {
     public static func `dialogOpenInDock`() -> String { PhoneWords.format("dialogOpenInDock", []) }
     public static func `dialogOpenInDockDetail`() -> String { PhoneWords.format("dialogOpenInDockDetail", []) }
     public static func `dialogOpenOnceClosed`() -> String { PhoneWords.format("dialogOpenOnceClosed", []) }
+    public static func `dialogSandboxOffPackageDetail`() -> String { PhoneWords.format("dialogSandboxOffPackageDetail", []) }
     public static func `feedAnswered`() -> String { PhoneWords.format("feedAnswered", []) }
     public static func `feedAnsweredWith`(`answer`: String) -> String { PhoneWords.format("feedAnsweredWith", [`answer`]) }
     public static func `feedAsksFirst`() -> String { PhoneWords.format("feedAsksFirst", []) }
@@ -6930,6 +6931,7 @@ extension PhoneWords {
         "dialogOpenInDock": [],
         "dialogOpenInDockDetail": [],
         "dialogOpenOnceClosed": [],
+        "dialogSandboxOffPackageDetail": [],
         "feedAnswered": [],
         "feedAnsweredWith": ["answer"],
         "feedAsksFirst": [],

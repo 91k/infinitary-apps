@@ -1,3 +1,4 @@
+import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import type { SecretClipboard } from "@core/secrets/clipboard";
 import * as m from "@shared/i18n/messages.generated";
@@ -86,15 +87,24 @@ export type ElectronHostOptions = {
 
 /**
  * This app's autostart entry on a Linux desktop (./autostartEntry.ts): one
- * per data folder, named as that folder is, starting this AppImage, this
- * installed program, or in development Electron with this app.
+ * per data folder, named as that folder is, starting this AppImage, the
+ * Ubuntu, Fedora or Arch package's launcher (src/core/helper/launcher.ts),
+ * this installed program, or in development Electron with this app.
  */
 function autostartEntry(name: string): AutostartEntry {
   return {
     configDir: app.getPath("appData"),
     name,
     exec: app.isPackaged
-      ? [process.env.APPIMAGE || process.execPath]
+      ? [
+          process.env.APPIMAGE ||
+            packageLauncher({
+              resourcesDir: process.resourcesPath,
+              execPath: process.execPath,
+              env: process.env,
+            }) ||
+            process.execPath,
+        ]
       : [process.execPath, app.getAppPath()],
   };
 }

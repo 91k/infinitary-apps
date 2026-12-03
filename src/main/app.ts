@@ -1003,6 +1003,7 @@ export async function startApp(
           packaged: app.isPackaged,
           searchPath: hostPath(),
           sandboxOff: app.commandLine.hasSwitch("no-sandbox"),
+          appImage: !!process.env.APPIMAGE,
         }),
         async (question) => {
           if (windowless) {

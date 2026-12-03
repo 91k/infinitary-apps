@@ -45286,6 +45286,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Open here once it closes`;
   }
+  function dialogSandboxOffPackageDetail() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يفصل وضع الحماية صفحات الويب والبطاقات عن بقية حاسوبك. لا يسمح هذا النظام لـ Infinitary بإنشائه، كما في الحاوية، لذا يعمل Infinitary بدونه.`;
+      case "de":
+        return `Die Sandbox hält Webseiten und Karten vom Rest deines Computers getrennt. Dieses System lässt Infinitary sie nicht einrichten, etwa in einem Container, deshalb läuft Infinitary ohne sie.`;
+      case "es":
+        return `El sandbox mantiene las páginas web y las tarjetas separadas del resto de tu computadora. Este sistema no deja que Infinitary lo cree, como ocurre en un contenedor, así que Infinitary funciona sin él.`;
+      case "fr":
+        return `Le bac à sable sépare les pages web et les cartes du reste de votre ordinateur. Ce système ne permet pas à Infinitary de le créer, comme dans un conteneur, donc Infinitary fonctionne sans lui.`;
+      case "ja":
+        return `サンドボックスは、Web ページとカードをコンピューターのほかの部分から切り離します。このシステムでは、コンテナーの中のように Infinitary がサンドボックスを作れないため、Infinitary はサンドボックスなしで動きます。`;
+      case "ko":
+        return `샌드박스는 웹 페이지와 카드를 컴퓨터의 나머지 부분과 분리합니다. 이 시스템에서는 컨테이너 안처럼 Infinitary가 샌드박스를 만들 수 없어서, Infinitary는 샌드박스 없이 실행됩니다.`;
+      case "pt-BR":
+        return `O sandbox mantém as páginas da web e os cartões separados do resto do seu computador. Este sistema não deixa o Infinitary criá-lo, como acontece em um contêiner, então o Infinitary roda sem ele.`;
+      case "zh-Hans":
+        return `沙盒让网页和卡片与电脑的其余部分隔开。这个系统不允许 Infinitary 创建沙盒，比如在容器中，所以 Infinitary 会在没有沙盒的情况下运行。`;
+      case "zh-Hant":
+        return `沙盒讓網頁和卡片與電腦的其餘部分隔開。這個系統不允許 Infinitary 建立沙盒，例如在容器中，所以 Infinitary 會在沒有沙盒的情況下執行。`;
+      case "en-XA":
+        return `[Ţĥé šáñðƀöẋ ķééþš ŵéƀ þáĝéš áñð çáŕðš áþáŕţ ƒŕöɱ ţĥé ŕéšţ öƒ ýöûŕ çöɱþûţéŕ. Ţĥîš šýšţéɱ ðöéš ñöţ ļéţ Îñƒîñîţáŕý ɱáķé îţ, áš îñ á çöñţáîñéŕ, šö Îñƒîñîţáŕý ŕûñš ŵîţĥöûţ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The sandbox keeps web pages and cards apart from the rest of your computer. This system does not let Infinitary make it, as in a container, so Infinitary runs without it.‬`;
+    }
+    return `The sandbox keeps web pages and cards apart from the rest of your computer. This system does not let Infinitary make it, as in a container, so Infinitary runs without it.`;
+  }
   function feedAnswered() {
     switch (currentLanguage()) {
       case "ar":
@@ -135104,6 +135131,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     dialogOpenInDock,
     dialogOpenInDockDetail,
     dialogOpenOnceClosed,
+    dialogSandboxOffPackageDetail,
     feedAnswered,
     feedAnsweredWith,
     feedAsksFirst,
@@ -139426,6 +139454,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "dialogOpenInDock": [],
     "dialogOpenInDockDetail": [],
     "dialogOpenOnceClosed": [],
+    "dialogSandboxOffPackageDetail": [],
     "feedAnswered": [],
     "feedAnsweredWith": ["answer"],
     "feedAsksFirst": [],

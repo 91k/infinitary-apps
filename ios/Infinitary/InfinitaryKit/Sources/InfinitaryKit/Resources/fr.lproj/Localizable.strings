@@ -1344,6 +1344,7 @@
 "dialogOpenInDock" = "Infinitary est déjà ouvert.";
 "dialogOpenInDockDetail" = "Cliquez sur Infinitary dans le Dock pour afficher sa fenêtre.";
 "dialogOpenOnceClosed" = "Ouvrir ici une fois fermé";
+"dialogSandboxOffPackageDetail" = "Le bac à sable sépare les pages web et les cartes du reste de votre ordinateur. Ce système ne permet pas à Infinitary de le créer, comme dans un conteneur, donc Infinitary fonctionne sans lui.";
 "feedAnswered" = "Réponse donnée";
 "feedAnsweredWith" = "Réponse : %1$@";
 "feedAsksFirst" = "demande d’abord";

@@ -35,7 +35,7 @@ The Ubuntu and Fedora packages each replace, conflict with and provide `firstmat
 So apt or dnf, given the Infinitary package where `firstmate-3000` is installed, takes that package away and installs this one, as an older app does with an update it offers (`src/core/update/linuxInstall.ts`).
 Firstmate 3000's package put its program at `/opt/firstmate-3000/firstmate-3000` and its command at `/usr/bin/firstmate-3000`, and an older app starts again from the program it ran from once it installs an update.
 So the install script leaves both paths as links to `/opt/infinitary/infinitary`: an older app that installed this package starts Infinitary, and so does what an older app set up to start at login or in the background.
-The install script is electron-builder's own with that one step added (`packaging/linux/scripts/after-install.tpl`), and the step leaves a path alone while it still leads to a program elsewhere.
+The install script is electron-builder's own with this step and the ones below added, and its command link and sandbox helper test changed (`packaging/linux/scripts/after-install.tpl`); this step leaves a path alone while it still leads to a program elsewhere.
 On Ubuntu dpkg runs it once the replaced package is gone, but on Fedora rpm runs it before it takes the replaced package away, which deletes both paths, so the Fedora package makes the links again in `%posttrans`, once its whole transaction is done (`packaging/linux/scripts/rpm-posttrans.sh`).
 The removal script (`packaging/linux/scripts/after-remove.tpl`) takes the links away on a removal alone, never on an upgrade, and only while they still lead into `/opt/infinitary`.
 `scripts/check-linux-package.sh` checks that both paths lead to the installed program after each Ubuntu and Fedora install.
@@ -121,10 +121,22 @@ The package remains installed when that worker changes to its own copy (`docs/de
 
 ## The sandbox
 
-Chromium's sandbox stays on in every package: no package, desktop entry or AppImage passes `--no-sandbox`.
-On Ubuntu 24.04 and newer, which restrict user namespaces, the Ubuntu package's install script loads electron-builder's AppArmor profile that allows them; without user namespaces it makes the sandbox helper setuid instead.
+Chromium's sandbox stays on in every package wherever it can start: no package, desktop entry or AppImage names `--no-sandbox` in how it is started, and only a launcher adds it, where the sandbox cannot start.
+On Ubuntu 24.04 and newer, which restrict user namespaces, the Ubuntu package's install script loads electron-builder's AppArmor profile that allows them.
+Elsewhere it tests user namespaces as a person, with a uid map (`runuser -u nobody -- unshare -Ur true`), as Chromium makes them; where that fails and no profile loaded, it makes the sandbox helper setuid instead.
+The test runs as a person because a privileged container on a system that restricts user namespaces lets root make one but no other user, while its setuid helper works.
 Fedora, Arch and NixOS allow user namespaces, so the Arch recipe and the Nix package keep the helper an ordinary program.
 An AppImage's launcher turns the sandbox off on a system where it cannot make a user namespace, so the app asks there too.
+
+Chromium aborts before any of the app's own code runs when it can make neither its namespaces nor its setuid helper's.
+A container with Docker's defaults shows both: its seccomp filter refuses user namespaces and its root lacks `CAP_SYS_ADMIN`, so the setuid helper cannot make namespaces either.
+So the Ubuntu, Fedora and Arch packages' command, `/usr/bin/infinitary`, leads to a launcher, `/opt/infinitary/resources/launcher/infinitary`, rather than to the program itself.
+Its template is `packaging/linux/launcher/infinitary`; the build fills in the package's version (`packaging/linux/prepare-policy.mjs`), and the launcher answers `--version` and `-v` with it before Chromium starts, as the app has no version command.
+It keeps the sandbox on where the person can make a user namespace (`unshare -Ur true`), where the system restricts them and the package's AppArmor profile is installed, or where the helper is setuid root, may gain `CAP_SYS_ADMIN` and is not held by `no_new_privs`; anywhere else it adds `--no-sandbox`, and the app says its sandbox is off ("What the app checks at start"), in words of its own for a package, since an AppImage's words point to the package.
+The person's own starts lead to the launcher too: the menu entry, the login entry, the run agent the window starts and `start-at-boot`'s service (`appLauncher` and `packageLauncher`, `src/core/helper/launcher.ts`).
+The install script points the menu entry at the launcher, as electron-builder writes the program itself there and refuses another `Exec`, and the Arch recipe does the same; `dpkg --verify` and `rpm -V` therefore name the entry as changed.
+Work for another computer and the devices' commands still start the program itself, since the devices' rule refuses a computer without the sandbox (`docs/devices.md`); so do Firstmate 3000's program path and the Nix package, which wraps the program.
+`scripts/check-linux-package.sh` checks that the Ubuntu, Fedora and Arch menu entries start the launcher, and runs the Ubuntu package once more in an unprivileged container, with Docker's defaults, where the sandbox cannot start, and requires `--version` to answer with the package's version and a run to say its sandbox is off and start; Chromium may still stop its GPU process fatally once that run is told to stop with no screen, so only what comes before the stop is judged.
 A computer added by its address on any other Linux system gets the AppImage, with nobody there to ask, so the home refuses to add one where the sandbox would be off and points to the package and a link instead (`docs/devices.md`, "Adding, step by step").
 The command for another computer gets the AppImage too, so on such a computer it stops before it asks or gets anything, with the same pointer to the package and a link (`docs/devices.md`, "Joining by a command").
 Ubuntu 24.04 and 26.04 added by address get this package instead: the home installs it over SSH, so the profile loads and the sandbox stays on (`docs/devices.md`, "The Ubuntu package").

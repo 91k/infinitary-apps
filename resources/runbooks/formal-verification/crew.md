@@ -5,7 +5,7 @@ Before your first edit, decide from the user's words and the project's own docum
 When it does not, say so in one report line opening with "Formal verification:", add to your change story's sections {"id": "formal-verification-none", "data": {"reason": "<the same reason>"}}, and do nothing more.
 When it does, open the formal-verification skill and follow it:
 1. Write each rule as one plain sentence before you write its check, from the user's words and the project's documents, never from the code.
-2. Check it against the project's real code with the strongest method the skill names for the project's language.
+2. Check it against the project's real code with the first method the skill's order names that applies - a proof, a spec check, a bounded check - and a property test only when none of those applies, saying in your report why.
 3. Show the check failing once against code that breaks the rule, then restore the code.
 4. Add to your change story's sections {"id": "formal-verification", "data": {"rules": [...]}}, one entry per rule: rule; method property with cases, seed and eachCase (what each generated case varied), bounded or spec with bound, or proof; breaks, each bug you added on purpose that made the check fail; unknown, each point the check did not reach; and where they apply, conditions, fixed (each bug the check found in your change, which you fixed) and test (the committed check's path), as `sections/rules.schema.json` in this runbook's folder gives them. The merge card draws them under the label Formal verification. Say the same in your report, each line opening with "Formal verification:".
 

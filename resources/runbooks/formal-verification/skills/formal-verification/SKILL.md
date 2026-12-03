@@ -1,6 +1,6 @@
 ---
 name: formal-verification
-description: Check a rule that must hold in every case against a project's real code - whether a change has such a rule, writing it as one plain sentence, choosing a property test, a small model or a proof, the break check, and the exact words for the merge card. Read before checking any such rule; then read only the file for the method you use.
+description: Check a rule that must hold in every case against a project's real code - whether a change has such a rule, writing it as one plain sentence, choosing a proof, a spec check, a bounded check or a property test, the break check, and the exact words for the merge card. Read before checking any such rule; then read only the file for the method you use.
 ---
 
 # Formal verification
@@ -34,11 +34,15 @@ A rule the code already breaks is a defect to fix in this change or a question f
 
 ## Pick the method
 
-Use the strongest method that reaches the project's real code in its own language:
+Use the first method in this order that applies to the rule and reaches the project's real code in its own language:
 
-1. **A property test** in the project's own test runner is the default, for every language. Read `property-tests.md`.
-2. **A small model** is for orders of events across several actors, retries or a restart, where the hard cases are orders rather than values. Read `models.md`. A model never stands alone: each failing order it finds becomes a test of the real code.
-3. **A proof** only where a maintained prover reads the project's own language and code. Read `proofs.md`. Never prove a copy of the code written in another language: it proves nothing about what ships.
+1. **A proof**, where a maintained prover reads the project's own language and its real code. Read `proofs.md`. Never prove a copy of the code written in another language: it proves nothing about what ships.
+2. **A spec check**, where the rule is about orders of events across several actors, retries or a restart, and the hard cases are orders rather than values. Read `models.md`. A spec check never stands alone: each failing order it finds becomes a test of the real code.
+3. **A bounded check**, where the rule's cases are few enough to run every one on the real code, such as every list up to 6 items or every pair of states. Write it in the project's own test runner as a loop over every case, with the expected answer worked out as `property-tests.md` says, and name the bound.
+4. **A property test** in the project's own test runner, the fallback when no method above applies. Read `property-tests.md`.
+
+A proof that does not finish within the task falls back to the next method that applies, and the report says so.
+The report names the method each rule got and, for a property test, why no earlier method applied.
 
 A fixed number, such as a limit or a threshold, is pinned by an example test; a property can still check the rule on both sides of it.
 

@@ -865,7 +865,9 @@ A merge the record names no commit for is in no tag, and work that closed with n
 The host reads origin's tags with `git ls-remote --tags`, each annotated tag peeled to its commit, and a folder with no origin reads its own tags (`projectTags`, `src/core/workspace/projectTags.ts`).
 The folder's own fetches skip tags, so the host fetches the commits of matching tags the folder lacks with `fetchTagCommits` (`src/core/workspace/projectTags.ts`), run as one of the folder's fetches through `WorkspaceService.oneFetchAtATime`, which writes objects only: no tag, branch or `FETCH_HEAD`.
 Its reads ask no partial clone's remote for a missing object.
-It keeps no memory of tags it has seen: every look works the answer out again, so a tag that came while the app was closed is found at the first look.
+It keeps no list of tags it has seen: every look lists them again, so a tag that came while the app was closed is found at the first look.
+It keeps, in memory only, git's answer for each pair of commits it asked about (`holds`): a commit names its parents, so the answer never changes and a later look asks git only about a tag or merge it has not met.
+It keeps "not an ancestor" only from git's own answer in a folder with complete history, so a failed read, or a shallow folder that could later be deepened, is asked again; it keeps at most `ANCESTRY_ANSWERS_KEPT` answers, dropping the one asked longest ago.
 The waits read at the same time, those of one look and the rules one tick looks at, share one listing of each project's tags, dropped once read so the next look lists them again.
 An expression runs over the tag names on a thread of its own with a one-second limit, so a slow one fails that look and never holds the app; a fetch first reads again, inside the folder's fetch turn, which commits a wait read at the same time already fetched.
 A rule looks every five minutes (`TAG_LOOK_MINUTES`), and the host looks at the open tag-moment tasks whose waits all finished on the same cadence; only those rules' and tasks' projects are read.

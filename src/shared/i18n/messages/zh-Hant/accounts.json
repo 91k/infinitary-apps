@@ -104,7 +104,7 @@
   "accountsCustomApiCheckDetail": "檢查位置",
   "accountsCustomApiCheckModelFirst": "請先編輯並儲存，檢查這個模型。",
   "accountsCustomApiCheckedOnHome": "已在 {home} 上檢查",
-  "accountsCustomApiCheckingModel": "正在檢查 {model}（第 {index} 個，共 {total} 個）…",
+  "accountsCustomApiCheckingCount": "正在檢查（已完成 {done} 個，共 {total} 個）…",
   "accountsCustomApiCheckingPending": "檢查中…",
   "accountsCustomApiChooseCertificate": "選擇本機的 PEM CA 檔案",
   "accountsCustomApiChooseFailed": "無法選擇這個模型。",

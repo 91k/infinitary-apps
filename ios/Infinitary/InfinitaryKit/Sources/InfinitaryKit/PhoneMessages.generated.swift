@@ -106,7 +106,7 @@ public enum PhoneMessages {
     public static func `accountsCustomApiCheckDetail`() -> String { PhoneWords.format("accountsCustomApiCheckDetail", []) }
     public static func `accountsCustomApiCheckModelFirst`() -> String { PhoneWords.format("accountsCustomApiCheckModelFirst", []) }
     public static func `accountsCustomApiCheckedOnHome`(`home`: String) -> String { PhoneWords.format("accountsCustomApiCheckedOnHome", [`home`]) }
-    public static func `accountsCustomApiCheckingModel`(`index`: String, `model`: String, `total`: String) -> String { PhoneWords.format("accountsCustomApiCheckingModel", [`index`, `model`, `total`]) }
+    public static func `accountsCustomApiCheckingCount`(`done`: String, `total`: String) -> String { PhoneWords.format("accountsCustomApiCheckingCount", [`done`, `total`]) }
     public static func `accountsCustomApiCheckingPending`() -> String { PhoneWords.format("accountsCustomApiCheckingPending", []) }
     public static func `accountsCustomApiChooseCertificate`() -> String { PhoneWords.format("accountsCustomApiChooseCertificate", []) }
     public static func `accountsCustomApiChooseFailed`() -> String { PhoneWords.format("accountsCustomApiChooseFailed", []) }
@@ -5853,7 +5853,7 @@ extension PhoneWords {
         "accountsCustomApiCheckDetail": [],
         "accountsCustomApiCheckModelFirst": [],
         "accountsCustomApiCheckedOnHome": ["home"],
-        "accountsCustomApiCheckingModel": ["index", "model", "total"],
+        "accountsCustomApiCheckingCount": ["done", "total"],
         "accountsCustomApiCheckingPending": [],
         "accountsCustomApiChooseCertificate": [],
         "accountsCustomApiChooseFailed": [],

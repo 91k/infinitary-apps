@@ -106,7 +106,7 @@
   "accountsCustomApiCheckDetail": "Où elle a été vérifiée",
   "accountsCustomApiCheckModelFirst": "Modifiez et enregistrez pour vérifier d’abord ce modèle.",
   "accountsCustomApiCheckedOnHome": "Vérifiée sur {home}",
-  "accountsCustomApiCheckingModel": "Vérification de {model} ({index} sur {total})…",
+  "accountsCustomApiCheckingCount": "Vérification : {done} sur {total}…",
   "accountsCustomApiCheckingPending": "Vérification…",
   "accountsCustomApiChooseCertificate": "Choisir un fichier CA PEM local",
   "accountsCustomApiChooseFailed": "Impossible de choisir ce modèle.",

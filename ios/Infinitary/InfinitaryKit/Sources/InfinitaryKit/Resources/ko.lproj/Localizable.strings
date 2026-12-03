@@ -100,7 +100,7 @@
 "accountsCustomApiCheckDetail" = "확인한 곳";
 "accountsCustomApiCheckModelFirst" = "먼저 편집 후 저장해서 이 모델을 확인하세요.";
 "accountsCustomApiCheckedOnHome" = "%1$@에서 확인됨";
-"accountsCustomApiCheckingModel" = "%2$@ 확인 중(%3$@개 중 %1$@번째)…";
+"accountsCustomApiCheckingCount" = "확인 중(%2$@개 중 %1$@개 완료)…";
 "accountsCustomApiCheckingPending" = "확인 중…";
 "accountsCustomApiChooseCertificate" = "로컬 PEM CA 파일 선택";
 "accountsCustomApiChooseFailed" = "이 모델을 선택할 수 없었어요.";

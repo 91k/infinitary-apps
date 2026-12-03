@@ -100,7 +100,7 @@
 "accountsCustomApiCheckDetail" = "Where its check was made";
 "accountsCustomApiCheckModelFirst" = "Edit and Save to check this model first.";
 "accountsCustomApiCheckedOnHome" = "Checked on %1$@";
-"accountsCustomApiCheckingModel" = "Checking %2$@ (%1$@ of %3$@)…";
+"accountsCustomApiCheckingCount" = "Checking %1$@ of %2$@…";
 "accountsCustomApiCheckingPending" = "Checking…";
 "accountsCustomApiChooseCertificate" = "Choose a local PEM CA file";
 "accountsCustomApiChooseFailed" = "Could not choose this model.";

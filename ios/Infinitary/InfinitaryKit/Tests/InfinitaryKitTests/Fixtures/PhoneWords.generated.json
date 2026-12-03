@@ -104,7 +104,7 @@
   {"said":{"m":"accountsCustomApiCheckDetail"},"words":"Where its check was made"},
   {"said":{"m":"accountsCustomApiCheckModelFirst"},"words":"Edit and Save to check this model first."},
   {"said":{"m":"accountsCustomApiCheckedOnHome","a":{"home":"‹home›"}},"words":"Checked on ‹home›"},
-  {"said":{"m":"accountsCustomApiCheckingModel","a":{"index":"‹index›","model":"‹model›","total":"‹total›"}},"words":"Checking ‹model› (‹index› of ‹total›)…"},
+  {"said":{"m":"accountsCustomApiCheckingCount","a":{"done":"‹done›","total":"‹total›"}},"words":"Checking ‹done› of ‹total›…"},
   {"said":{"m":"accountsCustomApiCheckingPending"},"words":"Checking…"},
   {"said":{"m":"accountsCustomApiChooseCertificate"},"words":"Choose a local PEM CA file"},
   {"said":{"m":"accountsCustomApiChooseFailed"},"words":"Could not choose this model."},

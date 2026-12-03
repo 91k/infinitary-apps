@@ -109,7 +109,7 @@
   "accountsCustomApiCheckDetail": "أين فُحص",
   "accountsCustomApiCheckModelFirst": "عدّل واحفظ لفحص هذا النموذج أولًا.",
   "accountsCustomApiCheckedOnHome": "فُحص على {home}",
-  "accountsCustomApiCheckingModel": "جارٍ فحص {model} ({index} من {total})…",
+  "accountsCustomApiCheckingCount": "جارٍ الفحص ({done} من {total})…",
   "accountsCustomApiCheckingPending": "جارٍ الفحص…",
   "accountsCustomApiChooseCertificate": "اختيار ملف PEM CA محلي",
   "accountsCustomApiChooseFailed": "تعذّر اختيار هذا النموذج.",

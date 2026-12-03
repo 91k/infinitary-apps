@@ -66,6 +66,9 @@ const COMPUTER_ACCOUNT_SETTINGS = contractChange("computer-account-settings");
 /** A computer that approves and follows the home's own custom connections (`custom-connection-from-home.md`). */
 const CUSTOM_FROM_HOME = contractChange("custom-connection-from-home");
 
+/** A computer that checks several of a custom connection's models at once (`custom-checks-at-once.md`). */
+const CUSTOM_CHECKS_AT_ONCE = contractChange("custom-checks-at-once");
+
 /** A computer that signs in to GitLab and GitHub Enterprise from here (`computer-forge-servers.md`). */
 const COMPUTER_FORGE_SERVERS = contractChange("computer-forge-servers");
 
@@ -121,6 +124,8 @@ export class DeviceSignIns {
 
   private readonly said = new Map<string, Said>();
   private readonly running = new Map<string, Running>();
+  /** Each older computer's last custom model check in line (`custom-checks-at-once.md`). */
+  private readonly customChecks = new Map<string, Promise<void>>();
   /** Each saved-reset use waiting for its end, by its flow's id. */
   private readonly uses = new Map<string, (step: Extract<SignInStep, { kind: "ended" }>) => void>();
   /** Each Use saved resets on their own switch turning on there, waiting for its end: it uses no reset. */
@@ -433,6 +438,32 @@ export class DeviceSignIns {
       !this.takesCustomFromHome(deviceId)
     )
       throw new Error(`Update Infinitary on ${who} to use this connection there.`);
+    if (
+      channel === "inf:sign-ins:custom-check" &&
+      !listsChange(version?.changes, CUSTOM_CHECKS_AT_ONCE)
+    ) {
+      // A computer from before refuses a second check while one runs, so its checks wait in line here.
+      const before = this.customChecks.get(deviceId) ?? Promise.resolve();
+      const turn = before.then(() => this.send(deviceId, channel, args, who));
+      const settled = turn.then(
+        () => {},
+        () => {},
+      );
+      this.customChecks.set(deviceId, settled);
+      void settled.then(() => {
+        if (this.customChecks.get(deviceId) === settled) this.customChecks.delete(deviceId);
+      });
+      return turn;
+    }
+    return this.send(deviceId, channel, args, who);
+  }
+
+  private async send<C extends SignInOrderChannel>(
+    deviceId: string,
+    channel: C,
+    args: unknown[],
+    who: string,
+  ): Promise<SignInOrderResponse<C>> {
     if (!this.options.work.inReach(deviceId))
       throw new Error(`${who} is out of reach, so nothing was sent.`);
     let answer: unknown;

@@ -382,6 +382,8 @@ export const customApiViewSchema = z.object({
         .string()
         .max(CUSTOM_API_REASON_MAX + 1)
         .optional(),
+      /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
+      retryAfterMs: z.number().int().nonnegative().optional(),
     }),
   ),
 });

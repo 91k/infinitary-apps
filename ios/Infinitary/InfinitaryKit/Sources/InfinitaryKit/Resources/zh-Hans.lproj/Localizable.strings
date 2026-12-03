@@ -100,7 +100,7 @@
 "accountsCustomApiCheckDetail" = "检查位置";
 "accountsCustomApiCheckModelFirst" = "请先编辑并保存以检查此模型。";
 "accountsCustomApiCheckedOnHome" = "已在 %1$@ 上检查";
-"accountsCustomApiCheckingModel" = "正在检查 %2$@（第 %1$@ 个，共 %3$@ 个）…";
+"accountsCustomApiCheckingCount" = "正在检查（已完成 %1$@ 个，共 %2$@ 个）…";
 "accountsCustomApiCheckingPending" = "正在检查…";
 "accountsCustomApiChooseCertificate" = "选择一个本地 PEM CA 文件";
 "accountsCustomApiChooseFailed" = "无法选择此模型。";

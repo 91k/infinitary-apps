@@ -100,7 +100,7 @@
 "accountsCustomApiCheckDetail" = "Où elle a été vérifiée";
 "accountsCustomApiCheckModelFirst" = "Modifiez et enregistrez pour vérifier d’abord ce modèle.";
 "accountsCustomApiCheckedOnHome" = "Vérifiée sur %1$@";
-"accountsCustomApiCheckingModel" = "Vérification de %2$@ (%1$@ sur %3$@)…";
+"accountsCustomApiCheckingCount" = "Vérification : %1$@ sur %2$@…";
 "accountsCustomApiCheckingPending" = "Vérification…";
 "accountsCustomApiChooseCertificate" = "Choisir un fichier CA PEM local";
 "accountsCustomApiChooseFailed" = "Impossible de choisir ce modèle.";

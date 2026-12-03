@@ -15156,7 +15156,9 @@ ${events}` : prompt;
         /** The HTTP status the server answered the check with, when it answered with one. */
         status: number().int().optional(),
         /** A refusal's own reason: a short excerpt the transport cut and checked for echoed secrets. */
-        reason: string().max(CUSTOM_API_REASON_MAX + 1).optional()
+        reason: string().max(CUSTOM_API_REASON_MAX + 1).optional(),
+        /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
+        retryAfterMs: number().int().nonnegative().optional()
       })
     )
   });

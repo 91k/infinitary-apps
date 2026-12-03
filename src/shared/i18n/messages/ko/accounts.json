@@ -104,7 +104,7 @@
   "accountsCustomApiCheckDetail": "확인한 곳",
   "accountsCustomApiCheckModelFirst": "먼저 편집 후 저장해서 이 모델을 확인하세요.",
   "accountsCustomApiCheckedOnHome": "{home}에서 확인됨",
-  "accountsCustomApiCheckingModel": "{model} 확인 중({total}개 중 {index}번째)…",
+  "accountsCustomApiCheckingCount": "확인 중({total}개 중 {done}개 완료)…",
   "accountsCustomApiCheckingPending": "확인 중…",
   "accountsCustomApiChooseCertificate": "로컬 PEM CA 파일 선택",
   "accountsCustomApiChooseFailed": "이 모델을 선택할 수 없었어요.",

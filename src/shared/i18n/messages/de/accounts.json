@@ -105,7 +105,7 @@
   "accountsCustomApiCheckDetail": "Wo es geprüft wurde",
   "accountsCustomApiCheckModelFirst": "Bearbeite und speichere, um dieses Modell zuerst zu prüfen.",
   "accountsCustomApiCheckedOnHome": "Geprüft auf {home}",
-  "accountsCustomApiCheckingModel": "{model} wird geprüft ({index} von {total}) …",
+  "accountsCustomApiCheckingCount": "Wird geprüft: {done} von {total} …",
   "accountsCustomApiCheckingPending": "Wird geprüft …",
   "accountsCustomApiChooseCertificate": "Lokale PEM-CA-Datei wählen",
   "accountsCustomApiChooseFailed": "Dieses Modell konnte nicht gewählt werden.",

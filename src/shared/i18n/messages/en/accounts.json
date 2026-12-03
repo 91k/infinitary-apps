@@ -105,7 +105,7 @@
   "accountsCustomApiCheckDetail": "Where its check was made",
   "accountsCustomApiCheckModelFirst": "Edit and Save to check this model first.",
   "accountsCustomApiCheckedOnHome": "Checked on {home}",
-  "accountsCustomApiCheckingModel": "Checking {model} ({index} of {total})…",
+  "accountsCustomApiCheckingCount": "Checking {done} of {total}…",
   "accountsCustomApiCheckingPending": "Checking…",
   "accountsCustomApiChooseCertificate": "Choose a local PEM CA file",
   "accountsCustomApiChooseFailed": "Could not choose this model.",

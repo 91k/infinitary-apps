@@ -9563,35 +9563,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Checked on ${home}`;
   }
-  function accountsCustomApiCheckingModel(input2) {
-    const index = input2.index;
-    const model = input2.model;
+  function accountsCustomApiCheckingCount(input2) {
+    const done = input2.done;
     const total = input2.total;
     switch (currentLanguage()) {
       case "ar":
-        return `جارٍ فحص ${model} (${index} من ${total})…`;
+        return `جارٍ الفحص (${done} من ${total})…`;
       case "de":
-        return `${model} wird geprüft (${index} von ${total}) …`;
+        return `Wird geprüft: ${done} von ${total} …`;
       case "es":
-        return `Comprobando ${model} (${index} de ${total})…`;
+        return `Comprobando ${done} de ${total}…`;
       case "fr":
-        return `Vérification de ${model} (${index} sur ${total})…`;
+        return `Vérification : ${done} sur ${total}…`;
       case "ja":
-        return `${model} をチェック中（${index}/${total}）…`;
+        return `チェック中（${done}/${total}）…`;
       case "ko":
-        return `${model} 확인 중(${total}개 중 ${index}번째)…`;
+        return `확인 중(${total}개 중 ${done}개 완료)…`;
       case "pt-BR":
-        return `Verificando ${model} (${index} de ${total})…`;
+        return `Verificando ${done} de ${total}…`;
       case "zh-Hans":
-        return `正在检查 ${model}（第 ${index} 个，共 ${total} 个）…`;
+        return `正在检查（已完成 ${done} 个，共 ${total} 个）…`;
       case "zh-Hant":
-        return `正在檢查 ${model}（第 ${index} 個，共 ${total} 個）…`;
+        return `正在檢查（已完成 ${done} 個，共 ${total} 個）…`;
       case "en-XA":
-        return `[Çĥéçķîñĝ ${model} (${index} öƒ ${total})… ~~~~~~]`;
+        return `[Çĥéçķîñĝ ${done} öƒ ${total}… ~~~~~]`;
       case "ar-XB":
-        return `‮Checking ‬${model}‮ (‬${index}‮ of ‬${total}‮)…‬`;
+        return `‮Checking ‬${done}‮ of ‬${total}‮…‬`;
     }
-    return `Checking ${model} (${index} of ${total})…`;
+    return `Checking ${done} of ${total}…`;
   }
   function accountsCustomApiCheckingPending() {
     switch (currentLanguage()) {
@@ -139780,7 +139779,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiCheckDetail,
     accountsCustomApiCheckModelFirst,
     accountsCustomApiCheckedOnHome,
-    accountsCustomApiCheckingModel,
+    accountsCustomApiCheckingCount,
     accountsCustomApiCheckingPending,
     accountsCustomApiChooseCertificate,
     accountsCustomApiChooseFailed,
@@ -144306,7 +144305,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiCheckDetail": [],
     "accountsCustomApiCheckModelFirst": [],
     "accountsCustomApiCheckedOnHome": ["home"],
-    "accountsCustomApiCheckingModel": ["index", "model", "total"],
+    "accountsCustomApiCheckingCount": ["done", "total"],
     "accountsCustomApiCheckingPending": [],
     "accountsCustomApiChooseCertificate": [],
     "accountsCustomApiChooseFailed": [],
@@ -158794,7 +158793,9 @@ ${FRAME_KEYBOARD_SCRIPT}
         /** The HTTP status the server answered the check with, when it answered with one. */
         status: number().int().optional(),
         /** A refusal's own reason: a short excerpt the transport cut and checked for echoed secrets. */
-        reason: string().max(CUSTOM_API_REASON_MAX + 1).optional()
+        reason: string().max(CUSTOM_API_REASON_MAX + 1).optional(),
+        /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
+        retryAfterMs: number().int().nonnegative().optional()
       })
     )
   });

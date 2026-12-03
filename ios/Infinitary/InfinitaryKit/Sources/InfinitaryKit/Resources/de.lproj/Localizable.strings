@@ -100,7 +100,7 @@
 "accountsCustomApiCheckDetail" = "Wo es geprüft wurde";
 "accountsCustomApiCheckModelFirst" = "Bearbeite und speichere, um dieses Modell zuerst zu prüfen.";
 "accountsCustomApiCheckedOnHome" = "Geprüft auf %1$@";
-"accountsCustomApiCheckingModel" = "%2$@ wird geprüft (%1$@ von %3$@) …";
+"accountsCustomApiCheckingCount" = "Wird geprüft: %1$@ von %2$@ …";
 "accountsCustomApiCheckingPending" = "Wird geprüft …";
 "accountsCustomApiChooseCertificate" = "Lokale PEM-CA-Datei wählen";
 "accountsCustomApiChooseFailed" = "Dieses Modell konnte nicht gewählt werden.";

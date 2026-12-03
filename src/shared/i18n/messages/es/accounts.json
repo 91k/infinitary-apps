@@ -106,7 +106,7 @@
   "accountsCustomApiCheckDetail": "Dónde se comprobó",
   "accountsCustomApiCheckModelFirst": "Edita y guarda para comprobar primero este modelo.",
   "accountsCustomApiCheckedOnHome": "Comprobada en {home}",
-  "accountsCustomApiCheckingModel": "Comprobando {model} ({index} de {total})…",
+  "accountsCustomApiCheckingCount": "Comprobando {done} de {total}…",
   "accountsCustomApiCheckingPending": "Comprobando…",
   "accountsCustomApiChooseCertificate": "Elegir un archivo de CA PEM local",
   "accountsCustomApiChooseFailed": "No se pudo elegir este modelo.",

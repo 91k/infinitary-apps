@@ -691,6 +691,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/customApi.ts": {
     CUSTOM_API_REASON_MAX: physical("a longer refusal reason is cut and marked beside Save; the provider's console has the rest"),
   },
+  // INF-8364's approved plan names the minute.
+  "src/shared/customCheckPool.ts": {
+    CUSTOM_RATE_LIMIT_WAIT_MAX_MS: {
+      rests: "consent",
+      way: "the model is tried once more after a minute; a second refusal shows beside its row and Save can run again later",
+    },
+  },
   "src/shared/devices.ts": {
     PAIRING_LINK_ALSO_MAX: outside("installed readers refuse more; a link carries the first, the welcome all"),
   },

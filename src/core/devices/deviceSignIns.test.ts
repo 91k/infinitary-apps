@@ -111,6 +111,75 @@ describe("a computer's sign-ins view", () => {
       signIns.dispose();
     }
   });
+  // INF-8364's plan, part 2: a computer from before refuses a second model check while one
+  // runs, so the home sends it one at a time; a computer with the change takes them at once.
+  it("sends a computer's custom model checks one at a time unless it lists the change", async () => {
+    const changes: string[] = [];
+    const answers: (() => void)[] = [];
+    const asked: string[] = [];
+    const view = {
+      draftId: "draft-1",
+      label: "Gateway",
+      baseUrl: "https://gateway.example.test/v1",
+      mode: "public",
+      protocol: "openai-completions",
+      keyPresent: true,
+      noKey: false,
+      headers: [],
+      enabled: false,
+      allowStorageDefault: false,
+      certificates: [],
+      models: [],
+    };
+    const ask = vi.fn(
+      (_deviceId: string, _channel: string, args: unknown[]) =>
+        new Promise((resolve) => {
+          asked.push(String(args[1]));
+          answers.push(() => resolve(view));
+        }),
+    );
+    const signIns = new DeviceSignIns({
+      devices: () => [MINI],
+      work: {
+        ask,
+        onWorkDevice: () => () => {},
+        inReach: () => true,
+        version: () => ({ contract: PROTOCOL_VERSION, takesWork: true, changes: [...changes] }),
+      },
+      emit: () => {},
+      broadcastEvent: () => {},
+    });
+    const settle = async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+    try {
+      const checks = ["alpha", "beta", "gamma"].map((model) =>
+        signIns.custom(MINI.id, "inf:sign-ins:custom-check", ["draft-1", model]),
+      );
+      await settle();
+      expect(asked).toEqual(["alpha"]);
+      answers.shift()?.();
+      await settle();
+      expect(asked).toEqual(["alpha", "beta"]);
+      answers.shift()?.();
+      await settle();
+      answers.shift()?.();
+      await expect(Promise.all(checks)).resolves.toHaveLength(3);
+      expect(asked).toEqual(["alpha", "beta", "gamma"]);
+
+      changes.push("custom-checks-at-once");
+      asked.length = 0;
+      const atOnce = ["delta", "epsilon"].map((model) =>
+        signIns.custom(MINI.id, "inf:sign-ins:custom-check", ["draft-1", model]),
+      );
+      await settle();
+      expect(asked).toEqual(["delta", "epsilon"]);
+      for (const answer of answers.splice(0)) answer();
+      await expect(Promise.all(atOnce)).resolves.toHaveLength(2);
+    } finally {
+      signIns.dispose();
+    }
+  });
   // INF-4275: an older computer cannot save Keep going on credits, so the home never sends it.
   it("sends Keep going on credits only to a computer that lists the change, for an account it has", async () => {
     const changes: string[] = [];

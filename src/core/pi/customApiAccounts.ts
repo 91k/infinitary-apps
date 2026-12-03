@@ -19,6 +19,7 @@ import {
   withListedLimits,
 } from "@shared/customApi";
 import type { CustomFileDefinition, CustomHomeConnection } from "@shared/customApiFile";
+import { customCheckRetry, customChecksAtOnce, runCustomChecks } from "@shared/customCheckPool";
 import type { AccountRef } from "../accounts/accountBackend";
 import {
   approvedCustomApiCertificates,
@@ -78,9 +79,9 @@ type Stored = {
 type Draft = Stored & {
   id: string;
   abort: AbortController;
-  running: boolean;
   failures: Map<string, CustomApiError>;
-  checking?: string;
+  /** The models whose check is in flight; several run at once (`runCustomChecks`). */
+  checking: Set<string>;
   /**
    * The checks an unchanged Save set aside to check every model again. Fetch
    * prepares a draft too, so until this draft runs a check, the next Save from
@@ -413,7 +414,7 @@ export class CustomApiAccountOwner {
       id: revision(),
       abort: new AbortController(),
       failures: new Map(),
-      running: false,
+      checking: new Set(),
       // Only Use, or Approve again of a connection held since the home changed
       // it: an Edit there, or its retry, checks every model as before.
       ...(input.home && homeChecks?.length && (!original || held(original))
@@ -448,9 +449,8 @@ export class CustomApiAccountOwner {
 
   async check(draftId: string, modelId: string): Promise<CustomApiView> {
     const draft = this.requireDraft(draftId);
-    if (draft.running) throw new Error("A connection check is already running.");
-    draft.running = true;
-    draft.checking = modelId;
+    if (draft.checking.has(modelId)) throw new Error("This model's check is already running.");
+    draft.checking.add(modelId);
     draft.setAside = undefined;
     draft.failures.delete(modelId);
     try {
@@ -483,8 +483,7 @@ export class CustomApiAccountOwner {
       const safe = error instanceof CustomApiError ? error : new CustomApiError("malformed");
       draft.failures.set(modelId, safe);
     } finally {
-      draft.running = false;
-      draft.checking = undefined;
+      draft.checking.delete(modelId);
     }
     return this.viewStored(draft, false, undefined, draft);
   }
@@ -494,7 +493,8 @@ export class CustomApiAccountOwner {
    * check here, with this computer's key, every other model whose check
    * counts there, whose line here is the one checked there and that this
    * computer's list named takes that check, bound to this computer's
-   * fingerprint. Any other model is checked here as it would be without.
+   * fingerprint. Any other model is checked here as it would be without, and
+   * a model whose own check is in flight keeps the result of that check.
    */
   private borrowHomeChecks(draft: Draft, anchor: string): void {
     const home = draft.home;
@@ -503,6 +503,7 @@ export class CustomApiAccountOwner {
       const checked = home.checks.get(model.id);
       if (
         model.id === anchor ||
+        draft.checking.has(model.id) ||
         !checked ||
         !home.listed.has(model.id) ||
         home.refused.has(model.id) ||
@@ -548,7 +549,7 @@ export class CustomApiAccountOwner {
   /** Vault creates the directory/registry row. No discovery/generation on save. */
   async save(draftId: string, ref: AccountRef, paused: boolean): Promise<void> {
     const draft = this.requireDraft(draftId);
-    if (draft.running) throw new Error("Wait for the connection check or cancel it.");
+    if (draft.checking.size) throw new Error("Wait for the connection check or cancel it.");
     if (!draft.input.models.length) throw new Error("Add at least one model before saving.");
     if ((!paused || draft.input.replaceAccountId) && !this.allChecked(draft))
       throw new Error("Check every saved model before using this connection.");
@@ -636,10 +637,12 @@ export class CustomApiAccountOwner {
   /**
    * One fresh check of a saved connection whose saved checks no longer count,
    * such as checks an earlier version made (docs/saved-data-compatibility.md).
-   * It sends Check model's two requests per unchecked model, to the address,
+   * It sends Check model's requests per unchecked model, to the address,
    * key and settings the person already approved, and changes nothing but the
-   * proofs. Each passing model is saved at once; the first failure stops the
-   * check and comes back on its model, as a draft's does.
+   * proofs. Models are checked several at once, as Save checks them
+   * (`runCustomChecks`); each passing model is saved at once, and the first
+   * failure starts no further check and comes back on its model, as a
+   * draft's does.
    */
   async recheck(accountId: string, only?: readonly string[]): Promise<CustomApiView> {
     const live = this.requireLive(accountId);
@@ -650,23 +653,37 @@ export class CustomApiAccountOwner {
     const failures = new Map<string, CustomApiError>();
     // A Disconnect or an applied replacement meanwhile ends this check.
     const superseded = () => live.closed || live.stored !== stored;
+    const unchecked = stored.input.models.filter(
+      (model) => !this.proofMatches(stored, model.id) && (!only || only.includes(model.id)),
+    );
     try {
-      for (const model of stored.input.models) {
-        if (this.proofMatches(stored, model.id) || (only && !only.includes(model.id))) continue;
-        try {
-          const proof = await checkCustomApiModel(this.candidate(stored, model.id), abort.signal);
-          if (superseded()) throw new CustomApiError("cancelled");
-          stored.proofs[model.id] = proof;
-          this.write(live.ref, stored);
-        } catch (error) {
-          if (superseded()) throw new CustomApiError(live.closed ? "closed" : "cancelled");
-          failures.set(
-            model.id,
-            error instanceof CustomApiError ? error : new CustomApiError("malformed"),
-          );
-          break;
-        }
-      }
+      await runCustomChecks<
+        (typeof unchecked)[number],
+        { proof?: CustomModelProof; failure?: CustomApiError }
+      >(unchecked, {
+        atOnce: customChecksAtOnce(stored.input.mode),
+        signal: abort.signal,
+        check: async (model) => {
+          try {
+            const proof = await checkCustomApiModel(this.candidate(stored, model.id), abort.signal);
+            if (superseded()) throw new CustomApiError("cancelled");
+            return { result: { proof } };
+          } catch (error) {
+            if (superseded()) throw new CustomApiError(live.closed ? "closed" : "cancelled");
+            const failure =
+              error instanceof CustomApiError ? error : new CustomApiError("malformed");
+            return { result: { failure }, retry: customCheckRetry(failure), stop: true };
+          }
+        },
+        finished: (model, { proof, failure }) => {
+          if (superseded()) return;
+          if (failure) failures.set(model.id, failure);
+          else if (proof) {
+            stored.proofs[model.id] = proof;
+            this.write(live.ref, stored);
+          }
+        },
+      });
       if (live.ready) this.registerRuntime(live, live.ready);
     } finally {
       if (live.rechecking === abort) live.rechecking = undefined;
@@ -1046,21 +1063,21 @@ export class CustomApiAccountOwner {
           ...(checked && stored.proofs[model.id]?.checkedOn === "home"
             ? { checkedOnHome: true }
             : {}),
-          state:
-            draft?.checking === model.id
-              ? "checking"
-              : failure
-                ? failure.category === "key-rejected"
-                  ? "key-rejected"
-                  : ["network", "timeout", "stalled", "certificate"].includes(failure.category)
-                    ? "unreachable"
-                    : "incompatible"
-                : checked
-                  ? "checked"
-                  : "untested",
+          state: draft?.checking.has(model.id)
+            ? "checking"
+            : failure
+              ? failure.category === "key-rejected"
+                ? "key-rejected"
+                : ["network", "timeout", "stalled", "certificate"].includes(failure.category)
+                  ? "unreachable"
+                  : "incompatible"
+              : checked
+                ? "checked"
+                : "untested",
           ...(failure ? { failure: failure.message, category: failure.category } : {}),
           ...(failure?.status !== undefined ? { status: failure.status } : {}),
           ...(failure?.reason ? { reason: failure.reason } : {}),
+          ...(failure?.retryAfterMs !== undefined ? { retryAfterMs: failure.retryAfterMs } : {}),
         };
       }),
     };

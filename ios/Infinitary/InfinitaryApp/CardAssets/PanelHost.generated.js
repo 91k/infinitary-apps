@@ -159399,6 +159399,8 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     watched = [];
     answeredSeq = 0;
+    /** Presses the frame said began in its window (`pressed`), counted from its birth. */
+    pressed = 0;
     /** Each `heard` waiting on the pong to its own ping, by that ping's number. */
     hearing = /* @__PURE__ */ new Map();
     missed = 0;
@@ -159662,8 +159664,9 @@ ${FRAME_KEYBOARD_SCRIPT}
           if (!message.focused && message.document === this.documentId)
             this.spec.onTyping?.(void 0);
           return;
-        // The window's own press count reads it (app/presses.ts).
+        // The window's own press count reads it too (app/presses.ts).
         case "pressed":
+          this.pressed += 1;
           return;
         case "key":
           if (message.document === this.documentId) this.spec.onKey?.(message.press);
@@ -159946,6 +159949,10 @@ ${FRAME_KEYBOARD_SCRIPT}
         this.hearing.set(seq, answered2);
         this.port.post({ fm: V, type: "ping", seq });
       });
+    }
+    /** How many presses the frame has said began in its window. */
+    pressesBegun() {
+      return this.pressed;
     }
     dispose() {
       if (this.disposed) return;

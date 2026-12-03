@@ -69,7 +69,7 @@ import {
   FRAME_WATCHDOG_INTERVAL_MS,
   FRAME_WATCHDOG_MISSES,
 } from "../../plugins/frames/frameController";
-import { giveFocusBack } from "../../plugins/frames/frameFocus";
+import { giveFocusBack, takeFocusFromFrame } from "../../plugins/frames/frameFocus";
 import { type CardStage, lendCardStage, notifyCardStage } from "../cardStage";
 import { dictationKeyTakenByPointer } from "../dictationKey";
 import { useCommandKeys } from "../keyHints";
@@ -775,7 +775,8 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   // The card pointed at takes focus once it appears (`focusCard`), unless
   // the captain began a press since he pointed, which decides where focus
   // goes (app/presses.ts): heard once every frame the pointing came from has
-  // answered, while the card stays the one shown for that request. A
+  // answered, while the card stays the one shown for that request, and again
+  // from the frame the card takes focus from (`takeFocusFromFrame`). A
   // request for a card that is no longer the one coming forward is let go,
   // so it never fires on a later visit.
   const focusedVisit = useRef(0);
@@ -793,7 +794,8 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     oncePressesHeard(() => {
       if (useShellStore.getState().cardFocusRequest !== cardFocusRequest) return;
       if (!entry.isConnected || entry.inert || entry.dataset.stageEntry !== "shown") return;
-      if (pressesSoFar() === since) focusWithRing(entry, { preventScroll: true });
+      if (pressesSoFar() === since)
+        takeFocusFromFrame(entry, (card) => focusWithRing(card, { preventScroll: true }));
     });
     useShellStore.setState({ cardFocusTarget: null });
   }, [cardFocusTarget, cardFocusRequest, stage.revealed, cardId]);

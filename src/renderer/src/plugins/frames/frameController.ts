@@ -429,6 +429,8 @@ export class FrameController {
    */
   private watched: { seq: number; judgedBy: number }[] = [];
   private answeredSeq = 0;
+  /** Presses the frame said began in its window (`pressed`), counted from its birth. */
+  private pressed = 0;
   /** Each `heard` waiting on the pong to its own ping, by that ping's number. */
   private readonly hearing = new Map<number, () => void>();
   private missed = 0;
@@ -788,8 +790,9 @@ export class FrameController {
         if (!message.focused && message.document === this.documentId)
           this.spec.onTyping?.(undefined);
         return;
-      // The window's own press count reads it (app/presses.ts).
+      // The window's own press count reads it too (app/presses.ts).
       case "pressed":
+        this.pressed += 1;
         return;
       case "key":
         if (message.document === this.documentId) this.spec.onKey?.(message.press);
@@ -1113,6 +1116,11 @@ export class FrameController {
       this.hearing.set(seq, answered);
       this.port.post({ fm: V, type: "ping", seq });
     });
+  }
+
+  /** How many presses the frame has said began in its window. */
+  pressesBegun(): number {
+    return this.pressed;
   }
 
   dispose(): void {

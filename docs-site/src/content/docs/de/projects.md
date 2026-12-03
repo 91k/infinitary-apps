@@ -1,5 +1,5 @@
 ---
-source: f10009875f03a0cd
+source: 679eb105b1514ee9
 title: Projekte
 description: Wie du ein Projekt zu Infinitary hinzufügst, mehrere Repositorys in einem zusammenfasst, ihm Tags gibst, das Fenster auf eines konzentrierst, wählst, wie seine Änderungen zusammengeführt werden, und es entfernst.
 ---
@@ -168,6 +168,7 @@ Bei einem Projekt mit gebündelten Pull Requests lässt dich das Panel **Bündel
 **Jetzt starten** startet das wartende Bündel, bevor die Wartezeit zwischen Bündeln endet.
 **Pausieren** hält neue Bündel zurück, auch über diese Wartezeit hinaus und nach einem Neustart, bis du **Fortsetzen** drückst.
 **Stoppen** schließt nach einer Rückfrage das Bündel, das gerade überprüft wird: Seine Änderungen kommen zurück an den Anfang der Reihe, behalten ihre Genehmigung und warten pausiert, bis du sie startest.
+Seine noch laufenden Überprüfungen werden dort, wo das Projekt liegt, abgebrochen, außer bei Bitbucket Data Center, dessen Überprüfungen ein anderer Dienst ausführt.
 **Erneut versuchen** lässt die Überprüfungen eines angehaltenen Bündels noch einmal laufen.
 
 **Vor dem Zusammenführen fragen** entscheidet, wer zusammenführt.

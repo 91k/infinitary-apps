@@ -145,6 +145,10 @@ function standInHost(ways: MergeWays) {
     unconfirmNext: undefined as { task?: string } | undefined,
     /** The merge references whose merge the host says failed. */
     refusedTasks: new Set<string>(),
+    /** Each cancel of a closed pull request's running checks the host took, by number and version. */
+    cancels: [] as { number: number; head: string; state: "open" | "closed" }[],
+    /** The host's words for refusing to cancel a pull request's running checks. */
+    cancelRefusal: undefined as string | undefined,
     /** The host's words for refusing to close a pull request, as Bitbucket may while it merges one. */
     closeRefusal: undefined as string | undefined,
     /** Something that happens as the host is asked to close a pull request. */
@@ -361,6 +365,15 @@ function standInHost(ways: MergeWays) {
     },
     deleteBranch: async (branch: string) => {
       host.branches.delete(branch);
+    },
+    cancelChecks: async (change: ForgeChange) => {
+      if (host.cancelRefusal) throw new ForgeError("refused", host.cancelRefusal);
+      const pull = host.pulls.get(change.number as number);
+      host.cancels.push({
+        number: change.number as number,
+        head: change.headSha,
+        state: pull?.state ?? "open",
+      });
     },
     ownComments: async (number: number, marker: string) =>
       (host.comments.get(number) ?? [])

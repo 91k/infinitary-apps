@@ -694,6 +694,7 @@ export class Batches {
    */
   async control(repoId: string, control: BatchControl): Promise<Said | undefined> {
     let settled: string[] = [];
+    let stopped: { repo: RepoView; open: OpenBatch } | undefined;
     const refused = await this.serial(repoId, async (): Promise<Said | undefined> => {
       const repo = this.options.repos.get(repoId);
       const record = this.record(repoId);
@@ -722,6 +723,7 @@ export class Batches {
         if (closed === "ended") return BATCH_WORDS.stopEnded;
         if (closed === "still-open") return BATCH_WORDS.stopStillOpen(label);
         settled = [...open.members, ...record.line].map((change) => change.taskId);
+        stopped = { repo, open };
         return undefined;
       }
       if (repo.delivery !== "queue-pr") return BATCH_WORDS.controlNotBatched(repo.name);
@@ -750,8 +752,35 @@ export class Batches {
       return undefined;
     });
     if (settled.length) this.options.settle(settled);
+    if (stopped) await this.cancelChecks(stopped.repo, stopped.open);
     if (!refused && control.control === "resume") void this.pass(repoId);
     return refused;
+  }
+
+  /**
+   * Cancel the runs still going at a stopped batch's version, once its pull request read
+   * closed: they can no longer merge anything. Outside the project's turn, since nothing
+   * here changes its record; a refusal is one Activity line and the stop stands.
+   */
+  private async cancelChecks(repo: RepoView, open: OpenBatch): Promise<void> {
+    const forge = this.options.forgeFor(repo);
+    if (!forge.cancelChecks) return;
+    try {
+      await forge.cancelChecks({
+        number: open.number,
+        branch: open.branch,
+        headSha: open.head,
+        url: open.url ?? null,
+      });
+    } catch (caught) {
+      this.options.note(
+        BATCH_WORDS.checksNotCancelled(
+          repo.name,
+          this.label(repo, open),
+          caught instanceof Error ? caught.message : String(caught),
+        ),
+      );
+    }
   }
 
   /** The same control for a request, where a refusal fails it with its words in the captain's language. */

@@ -4,6 +4,7 @@
   "feedAsksFirst": "先に確認",
   "feedBatchBlocked": "{project}：{label} はチェックに合格しましたが、{place} が必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。",
   "feedBatchBlockedHost": "{project}：{label} はチェックに合格しましたが、プロジェクトのホストが必須のレビューなどメインブランチのルールにより保留しています。そのルールが許可すると、マージされます。",
+  "feedBatchChecksNotCancelled": "{project}：{label} を停止しましたが、実行中のチェックをプロジェクトの置き場所で取り消せなかったため、終わるまで実行されます：{detail}",
   "feedBatchCreditMissing": "{project}：「{title}」をマージしましたが、そのコミットに {people} のクレジットがありません。",
   "feedBatchFixClosed": "{project}：待っていた修復が、その修正の承認前に閉じたため、{label} は保留のままです。別の修復の修正か「再試行」で保留が解けます。",
   "feedBatchFormedMany": {

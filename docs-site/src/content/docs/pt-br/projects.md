@@ -1,5 +1,5 @@
 ---
-source: f10009875f03a0cd
+source: 679eb105b1514ee9
 title: Projetos
 description: Como adicionar um projeto ao Infinitary, reunir vários repositórios em um só, criar etiquetas para ele, focar a janela em um deles, escolher como as mudanças dele são mescladas e removê-lo.
 ---
@@ -168,6 +168,7 @@ Em um projeto com solicitações de pull em lote, o painel **Lotes** deixa você
 **Começar agora** começa o lote em espera antes de acabar a espera entre lotes.
 **Pausar** segura os novos lotes, mesmo depois dessa espera e de um reinício, até você apertar **Retomar**.
 **Parar** fecha o lote em verificação depois de perguntar: as mudanças dele voltam para o começo da fila, mantêm a aprovação e esperam pausadas até você começá-las.
+As verificações dele ainda em andamento onde o projeto fica são canceladas, exceto no Bitbucket Data Center, cujas verificações outro serviço executa.
 **Tentar de novo** roda de novo as verificações de um lote retido.
 
 **Perguntar antes de mesclar** decide quem mescla.

@@ -67,6 +67,9 @@ export const BATCH_WORDS = {
   fixClosed: (project: string, label: string): Said =>
     said("feedBatchFixClosed", { project, label }),
   retried: (project: string, label: string): Said => said("feedBatchRetried", { project, label }),
+  /** The host refused to cancel a stopped batch's runs; the stop stands. */
+  checksNotCancelled: (project: string, label: string, detail: string): Said =>
+    said("feedBatchChecksNotCancelled", { project, label, detail }),
   /** A held batch runs its checks early with its declared fix, before the fix is approved. */
   trial: (project: string, label: string): Said => said("feedBatchTrial", { project, label }),
   /** That early run failed: the hold stays, and the fix's crewmate hears it. */

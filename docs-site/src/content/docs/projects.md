@@ -167,6 +167,7 @@ On a project with batched pull requests, the **Batches** panel lets you run its 
 **Start now** starts the waiting batch before the wait between batches ends.
 **Pause** holds new batches, even past that wait and after a restart, until you press **Resume**.
 **Stop** closes the batch being checked after asking: its changes go back to the front of the line, keep their approval, and wait paused until you start them.
+Its checks still running where the project lives are cancelled, except on Bitbucket Data Center, whose checks another service runs.
 **Try again** runs a held batch's checks again.
 
 **Ask before merging** decides who merges.

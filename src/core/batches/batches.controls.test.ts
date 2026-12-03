@@ -10,7 +10,9 @@ import { BATCH_WORDS } from "./batches";
 // approved plan's done-when list, with a 3-hour gap: Start now forms a batch at once and the gap
 // counts from it; Pause holds past the gap and survives a restart; Resume forms at once when the
 // gap has passed; Stop closes the pull request, its changes wait paused with their approvals, and
-// the last day shows it stopped. The project and its host are `batchesHarness.ts`.
+// the last day shows it stopped. The approved plan's part 2: Stop cancels the stopped batch's
+// queued or running checks once its pull request reads closed, and a refused cancel is one
+// Activity line that never undoes the stop. The project and its host are `batchesHarness.ts`.
 
 const PARSER: BatchChange = {
   taskId: "t-parser",
@@ -244,6 +246,35 @@ describe("Stop", () => {
     expect(home.members()).toEqual([PARSER.taskId, EXPORT.taskId, LEGEND.taskId]);
   });
 
+  it("cancels the stopped batch's running checks at its version once its pull request reads closed", async () => {
+    const home = await checking();
+    const head = home.open().head;
+    expect(await home.batches.control(REPO, { control: "stop", head })).toBeUndefined();
+    expect(home.host.cancels).toEqual([{ number: 31, head, state: "closed" }]);
+    expect(home.heard.notes.filter((note) => note.m === "feedBatchChecksNotCancelled")).toEqual([]);
+  });
+
+  it("stands when the host refuses the cancel, with one Activity line saying so", async () => {
+    const home = await checking();
+    const head = home.open().head;
+    home.host.cancelRefusal = "GitHub answered 403 to POST /repos/acme/meter/actions/runs/7/cancel";
+    expect(await home.batches.control(REPO, { control: "stop", head })).toBeUndefined();
+    expect(home.host.pulls.get(31)?.state).toBe("closed");
+    expect(home.record().open).toBeUndefined();
+    expect(home.record().line.map((change) => change.taskId)).toEqual([
+      PARSER.taskId,
+      EXPORT.taskId,
+    ]);
+    expect(home.record().paused).toBeDefined();
+    expect(home.heard.notes.filter((note) => note.m === "feedBatchChecksNotCancelled")).toEqual([
+      BATCH_WORDS.checksNotCancelled(
+        "meter",
+        "#31",
+        "GitHub answered 403 to POST /repos/acme/meter/actions/runs/7/cancel",
+      ),
+    ]);
+  });
+
   it("is refused for a held batch, which is answered by its repair or Try again", async () => {
     const home = await checking();
     home.host.report([passed("build"), failed("unit-tests")]);
@@ -254,6 +285,7 @@ describe("Stop", () => {
       BATCH_WORDS.stopHeld("#31"),
     );
     expect(home.host.pulls.get(31)?.state).toBe("open");
+    expect(home.host.cancels).toEqual([]);
   });
 
   it("is refused once the batch is in the host's merge queue or its merge was sent", async () => {
@@ -266,6 +298,7 @@ describe("Stop", () => {
       await queued.batches.control(REPO, { control: "stop", head: queued.open().head }),
     ).toEqual(BATCH_WORDS.stopQueued("#31"));
     expect(queued.host.pulls.get(31)?.state).toBe("open");
+    expect(queued.host.cancels).toEqual([]);
 
     const sent = await checking();
     sent.host.noVersion = true;
@@ -277,6 +310,7 @@ describe("Stop", () => {
       BATCH_WORDS.stopUnconfirmed("#31"),
     );
     expect(sent.host.pulls.get(31)?.state).toBe("open");
+    expect(sent.host.cancels).toEqual([]);
   });
 
   it("is refused for a version that is no longer the open batch's", async () => {
@@ -285,6 +319,7 @@ describe("Stop", () => {
       BATCH_WORDS.stopEnded,
     );
     expect(home.host.pulls.get(31)?.state).toBe("open");
+    expect(home.host.cancels).toEqual([]);
   });
 
   it("follows a batch that merged as it was closed as merged, and keeps one whose close the host refused", async () => {
@@ -296,6 +331,7 @@ describe("Stop", () => {
     );
     expect(refused.open().head).toBe(head);
     expect(refused.record().paused).toBeUndefined();
+    expect(refused.host.cancels).toEqual([]);
 
     const landed = await checking();
     landed.host.duringClose = () => landed.host.land(31, "rebase");
@@ -305,6 +341,7 @@ describe("Stop", () => {
     expect(landed.record().open).toBeUndefined();
     expect(landed.place(PARSER)).toMatchObject({ state: "merged", receipt: { number: 31 } });
     expect(landed.record().paused).toBeUndefined();
+    expect(landed.host.cancels).toEqual([]);
   });
 
   it("pauses new batches and says the close is unconfirmed when the pull request cannot be read back", async () => {
@@ -320,6 +357,8 @@ describe("Stop", () => {
     );
     expect(home.host.pulls.get(31)?.state).toBe("closed");
     expect(home.record().paused).toBeDefined();
+    // A close the app could not read back cancels nothing: the batch may still be open.
+    expect(home.host.cancels).toEqual([]);
 
     // Once the pull request reads again, its changes go back in line, and nothing forms.
     home.host.pullUnreadable = false;

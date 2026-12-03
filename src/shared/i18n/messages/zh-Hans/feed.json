@@ -4,6 +4,7 @@
   "feedAsksFirst": "先询问",
   "feedBatchBlocked": "{project}：{label} 已通过检查，但 {place} 因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。",
   "feedBatchBlockedHost": "{project}：{label} 已通过检查，但项目的托管平台因必需的审查或主分支的其他规则暂缓了它。等这条规则放行后，它就会合并。",
+  "feedBatchChecksNotCancelled": "{project}：{label} 已停止，但在项目所在之处仍在运行的检查未能取消，它们会运行到结束：{detail}",
   "feedBatchCreditMissing": "{project}：“{title}”已合并，但它的提交不再署名 {people}。",
   "feedBatchFixClosed": "{project}：它等待的修复在修正获批前就关闭了，所以 {label} 仍暂缓。另一个修复的修正，或“重试”，会解除暂缓。",
   "feedBatchFormedMany": {

@@ -1,5 +1,5 @@
 ---
-source: f10009875f03a0cd
+source: 679eb105b1514ee9
 title: Proyectos
 description: Cómo agregar un proyecto a Infinitary, reunir varios repositorios en uno, darle etiquetas, centrar la ventana en uno, elegir cómo se fusionan sus cambios y quitarlo.
 ---
@@ -168,6 +168,7 @@ En un proyecto con solicitudes de incorporación de cambios por lotes, el panel 
 **Empezar ahora** empieza el lote en espera antes de que termine la espera entre lotes.
 **Pausar** retiene los lotes nuevos, incluso pasada esa espera y tras un reinicio, hasta que pulses **Reanudar**.
 **Detener** cierra el lote que se está comprobando después de preguntarte: sus cambios vuelven al principio de la fila, conservan su aprobación y esperan en pausa hasta que los empieces.
+Sus comprobaciones que siguen en marcha donde vive el proyecto se cancelan, salvo en Bitbucket Data Center, cuyas comprobaciones ejecuta otro servicio.
 **Volver a intentar** vuelve a ejecutar las comprobaciones de un lote retenido.
 
 **Preguntar antes de fusionar** decide quién fusiona.

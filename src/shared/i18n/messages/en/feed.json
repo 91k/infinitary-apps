@@ -4,6 +4,7 @@
   "feedAsksFirst": "asks first",
   "feedBatchBlocked": "{project}: {label} passed its checks, and {place} holds it for a required review or another rule on the main branch. It merges once that rule lets it through.",
   "feedBatchBlockedHost": "{project}: {label} passed its checks, and the project's host holds it for a required review or another rule on the main branch. It merges once that rule lets it through.",
+  "feedBatchChecksNotCancelled": "{project}: {label} stopped, but the checks still running for it were not cancelled where the project lives, so they run until they finish: {detail}",
   "feedBatchCreditMissing": "{project}: \"{title}\" merged, and its commit no longer credits {people}.",
   "feedBatchFixClosed": "{project}: {label} stays held because the repair it waited for closed before its fix was approved. Another repair's fix, or Try again, ends the hold.",
   "feedBatchFormedMany": {

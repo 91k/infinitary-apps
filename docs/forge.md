@@ -1616,10 +1616,12 @@ Each control's feed line names who did it.
   When the pull request cannot be read back after the close, the app saves the pause and says the close is unconfirmed; a later pass that reads it closed puts its changes back in line, still paused.
   Stop closes and reads back the same way the app replaces a batch whose checks the host waited on (`closeAndReadBack`, which `replaceWaited` also calls).
 
-Stop never cancels the batch's check runs, which end on their own; the app no longer reads them.
+Once the stopped batch's pull request reads closed, the app cancels the runs still queued or running at its version (`Forge.cancelChecks`), since they can no longer merge anything: GitHub Actions runs that a push to the batch's branch or its pull request started (GitHub lists a run's pull requests only while they are open, so the branch decides), GitLab pipelines that speak for its version on its branch or its merge request's refs, and Bitbucket Pipelines at its version on its branch or for its pull request.
+Bitbucket Data Center offers no cancel, since another service posts its build statuses.
+A cancel the host refuses is one Activity line naming the host's words (`feedBatchChecksNotCancelled`), and the stop stands; a Stop that is refused, or whose close is not read back closed, cancels nothing.
 A project on another delivery refuses every control.
 
-Evidence: `src/core/batches/batches.controls.test.ts`, the seeded property test `batches.controls.property.test.ts` (no batch forms while paused, Start now forms only with none open, a stopped batch never merges at its stopped version and its changes return in order with their approvals), `src/core/core.settings.test.ts` ("pauses and resumes a batched project's new batches from the first mate"), and the journey `tests/e2e/batch-panel.spec.ts`.
+Evidence: `src/core/batches/batches.controls.test.ts`, the seeded property test `batches.controls.property.test.ts` (no batch forms while paused, Start now forms only with none open, a stopped batch never merges at its stopped version and its changes return in order with their approvals, and checks are cancelled only at a stopped version whose pull request read closed, once per stop), the provider tests of each host's cancel (`providers/github/batches.test.ts`, `providers/gitlab/batches.test.ts`, `providers/bitbucket/bitbucketForge.test.ts`), `src/core/core.settings.test.ts` ("pauses and resumes a batched project's new batches from the first mate"), and the journey `tests/e2e/batch-panel.spec.ts`.
 
 ## A project that still carries the team queue's files
 

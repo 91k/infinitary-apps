@@ -17,6 +17,7 @@ import {
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
+  isSignInForgeFailure,
   type TeamQueueLeftovers,
 } from "../../forge";
 import { gitLabReleaseUpload, nextGitLabPagePath, parseGitLabApiRequest } from "./api";
@@ -124,6 +125,9 @@ const TEAM_QUEUE_FILES: Record<string, readonly string[]> = {
   ".gitlab": ["infinitary-queue.yml", "infinitary-batch.yml", "infinitary-batch-checks.yml"],
   ".gitlab/infinitary": ["compose.sh", "rules.mjs", "message.mjs", "gitlab.mjs", "gitlab-cli.mjs"],
 };
+
+/** A pipeline's statuses past cancelling: finished, or already being cancelled. */
+const PIPELINE_ENDED = new Set(["success", "failed", "canceled", "canceling", "skipped"]);
 
 /** A merge request's own refs: its head, its merged result, its merge train. */
 const MERGE_REQUEST_REF = /^refs\/merge-requests\/(\d+)\/(head|merge|train)$/;
@@ -355,6 +359,45 @@ export class GitLabForge implements Forge {
       complete &&= read.complete;
     }
     return { items, complete };
+  }
+
+  /**
+   * The pipelines that speak for the closed change's head, as `checks` counts them, on its
+   * own branch or its merge request's refs; each one not finished is cancelled.
+   */
+  async cancelChecks(change: ForgeChange): Promise<void> {
+    const iid = change.number;
+    const ofRequest =
+      iid === undefined
+        ? []
+        : await this.pipelines(`${this.mergeRequestPath(iid)}/pipelines?per_page=100`);
+    const onHead = await this.pipelines(
+      `${this.sourcePath()}/pipelines?sha=${encodeURIComponent(change.headSha)}&per_page=100`,
+    );
+    const counted = await this.countedPipelines([...ofRequest, ...onHead], change.headSha, iid);
+    const refused: string[] = [];
+    for (const pipeline of counted) {
+      const ref = MERGE_REQUEST_REF.exec(pipeline.ref);
+      const own = ref ? Number(ref[1]) === iid : pipeline.ref === change.branch;
+      if (!own || PIPELINE_ENDED.has(pipeline.status)) continue;
+      try {
+        await this.client.request(
+          "POST",
+          `${this.pipelineProject(pipeline)}/pipelines/${pipeline.id}/cancel`,
+          undefined,
+          GITLAB_READ_MAX_BYTES,
+        );
+      } catch (caught) {
+        if (isSignInForgeFailure(caught)) throw caught;
+        refused.push(caught instanceof Error ? caught.message : String(caught));
+      }
+    }
+    if (refused.length)
+      throw new ForgeError(
+        "refused",
+        // i18n-exempt: the host's own refusal, kept beside the Activity line that names it
+        `${this.place} did not cancel ${refused.length} of the pipelines: ${refused.join("; ")}`,
+      );
   }
 
   /**

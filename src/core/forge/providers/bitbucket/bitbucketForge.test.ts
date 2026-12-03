@@ -824,3 +824,67 @@ describe("a Bitbucket Cloud contribution from a fork", () => {
     });
   });
 });
+
+// Intent: the approved plan for batch controls, part 2: Stop stops the Bitbucket Pipelines still
+// running at the stopped batch's version on its own branch, by a push or for its pull request; a
+// completed pipeline, or another branch's, is left alone, and a refusal is said once.
+describe("stopping a stopped batch's Bitbucket pipelines", () => {
+  const LIST = `GET ${REPO}/pipelines?sort=-created_on&pagelen=100`;
+  const uuid = (n: number) => `{0b5e2c1a-7d3f-4e8a-9c6b-00000000000${n}}`;
+  const stop = (n: number) => `POST ${REPO}/pipelines/${encodeURIComponent(uuid(n))}/stopPipeline`;
+  const pipeline = (n: number, state: string, target: Record<string, unknown>, sha = HEAD) => ({
+    type: "pipeline",
+    uuid: uuid(n),
+    build_number: 40 + n,
+    state: { name: state, type: `pipeline_state_${state.toLowerCase()}` },
+    target: { ...target, commit: { type: "commit", hash: sha } },
+  });
+  const PIPELINES = [
+    pipeline(1, "IN_PROGRESS", {
+      type: "pipeline_pullrequest_target",
+      source: BRANCH,
+      destination: "main",
+    }),
+    pipeline(2, "PENDING", { type: "pipeline_ref_target", ref_type: "branch", ref_name: BRANCH }),
+    pipeline(3, "COMPLETED", { type: "pipeline_ref_target", ref_type: "branch", ref_name: BRANCH }),
+    // The same commit pushed to another branch runs that branch's pipeline, not the batch's.
+    pipeline(4, "IN_PROGRESS", {
+      type: "pipeline_ref_target",
+      ref_type: "branch",
+      ref_name: "main",
+    }),
+    // An earlier version of the batch's branch is not the stopped one.
+    pipeline(
+      5,
+      "IN_PROGRESS",
+      { type: "pipeline_ref_target", ref_type: "branch", ref_name: BRANCH },
+      NEWER,
+    ),
+  ];
+  const stops = (sent: Sent[]) =>
+    sent.filter((request) => request.method === "POST").map((request) => request.path);
+
+  it("stops the batch's own pipelines not completed, and none other", async () => {
+    const { forge, sent } = standIn({
+      [LIST]: () => Response.json({ values: PIPELINES, pagelen: 100 }),
+      [stop(1)]: () => new Response(null, { status: 204 }),
+      [stop(2)]: () => new Response(null, { status: 204 }),
+    });
+    await expect(forge.cancelChecks(change)).resolves.toBeUndefined();
+    expect(stops(sent)).toEqual([stop(1).slice(5), stop(2).slice(5)]);
+  });
+
+  it("tries every pipeline before a refusal throws, naming how many Bitbucket refused", async () => {
+    const { forge, sent } = standIn({
+      [LIST]: () => Response.json({ values: PIPELINES, pagelen: 100 }),
+      [stop(1)]: () =>
+        Response.json({ type: "error", error: { message: "Forbidden" } }, { status: 403 }),
+      [stop(2)]: () => new Response(null, { status: 204 }),
+    });
+    await expect(forge.cancelChecks(change)).rejects.toMatchObject({
+      failure: "refused",
+      message: expect.stringContaining("did not stop 1 of the pipelines"),
+    });
+    expect(stops(sent)).toHaveLength(2);
+  });
+});

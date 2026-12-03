@@ -1476,6 +1476,7 @@
   {"said":{"m":"feedAsksFirst"},"words":"asks first"},
   {"said":{"m":"feedBatchBlocked","a":{"label":"‹label›","place":"‹place›","project":"‹project›"}},"words":"‹project›: ‹label› passed its checks, and ‹place› holds it for a required review or another rule on the main branch. It merges once that rule lets it through."},
   {"said":{"m":"feedBatchBlockedHost","a":{"label":"‹label›","project":"‹project›"}},"words":"‹project›: ‹label› passed its checks, and the project's host holds it for a required review or another rule on the main branch. It merges once that rule lets it through."},
+  {"said":{"m":"feedBatchChecksNotCancelled","a":{"detail":"‹detail›","label":"‹label›","project":"‹project›"}},"words":"‹project›: ‹label› stopped, but the checks still running for it were not cancelled where the project lives, so they run until they finish: ‹detail›"},
   {"said":{"m":"feedBatchCreditMissing","a":{"people":"‹people›","project":"‹project›","title":"‹title›"}},"words":"‹project›: \"‹title›\" merged, and its commit no longer credits ‹people›."},
   {"said":{"m":"feedBatchFixClosed","a":{"label":"‹label›","project":"‹project›"}},"words":"‹project›: ‹label› stays held because the repair it waited for closed before its fix was approved. Another repair's fix, or Try again, ends the hold."},
   {"said":{"m":"feedBatchFormedMany","a":{"count":0,"label":"‹label›","project":"‹project›"}},"words":"‹project›: 0 approved changes went up as one batch, ‹label›."},

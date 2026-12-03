@@ -1,5 +1,5 @@
 ---
-source: f10009875f03a0cd
+source: 679eb105b1514ee9
 title: Projets
 description: Comment ajouter un projet à Infinitary, y réunir plusieurs dépôts, lui donner des étiquettes, concentrer la fenêtre sur un seul projet, choisir comment ses changements sont fusionnés et le retirer.
 ---
@@ -168,6 +168,7 @@ Sur un projet en demandes de tirage groupées, le panneau **Lots** vous laisse g
 **Démarrer maintenant** lance le lot en attente avant la fin de l’attente entre les lots.
 **Mettre en pause** retient les nouveaux lots, même au-delà de cette attente et après un redémarrage, jusqu’à ce que vous appuyiez sur **Reprendre**.
 **Arrêter** ferme le lot en cours de vérification après vous l’avoir demandé : ses modifications reviennent en tête de file, gardent leur approbation et attendent en pause jusqu’à ce que vous les lanciez.
+Ses vérifications encore en cours là où se trouve le projet sont annulées, sauf sur Bitbucket Data Center, dont les vérifications sont lancées par un autre service.
 **Réessayer** relance les vérifications d’un lot retenu.
 
 **Demander avant de fusionner** décide qui fusionne.

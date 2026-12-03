@@ -9,6 +9,8 @@ import { failed, passed, REPO, running, setup } from "../../../tests/helpers/bat
 // 2. Start now forms a batch only when no batch is open.
 // 3. A stopped batch never merges at the stopped version, and its changes go back to the front of
 //    the line in their order, each with its approval.
+// 4. The app cancels a batch's running checks only at a version the captain stopped, after its
+//    pull request read closed, and once for each stop (part 2 of the plan).
 // Each case is a seeded sequence of what the captain, the host and the app's passes do, applied
 // to the real Batches service; the rules are checked after every step.
 
@@ -107,6 +109,8 @@ async function runCase(seed: number) {
   const unapproved = [...CHANGES];
   /** Every version the captain stopped. */
   const stopped = new Set<string>();
+  /** How many Stops the app answered without a refusal. */
+  let stops = 0;
   const trail: Step[] = [];
   for (let n = 0; n < STEPS; n++) {
     const step = stepOf(next, unapproved);
@@ -200,6 +204,14 @@ async function runCase(seed: number) {
     }
     // ...and never merges at the stopped version.
     for (const merge of home.host.merges) expect(stopped.has(merge.head), where).toBe(false);
+
+    // Rule 4: every cancel is of a stopped version whose pull request read closed, one per stop.
+    if (step.kind === "control" && step.control === "stop" && answer === undefined) stops += 1;
+    for (const cancel of home.host.cancels) {
+      expect(stopped.has(cancel.head), where).toBe(true);
+      expect(cancel.state, where).toBe("closed");
+    }
+    expect(home.host.cancels.length, where).toBe(stops);
   }
   return { stops: stopped.size };
 }

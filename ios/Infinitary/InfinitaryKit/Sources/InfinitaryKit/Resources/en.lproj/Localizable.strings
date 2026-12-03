@@ -1394,6 +1394,7 @@
 "feedAsksFirst" = "asks first";
 "feedBatchBlocked" = "%3$@: %1$@ passed its checks, and %2$@ holds it for a required review or another rule on the main branch. It merges once that rule lets it through.";
 "feedBatchBlockedHost" = "%2$@: %1$@ passed its checks, and the project's host holds it for a required review or another rule on the main branch. It merges once that rule lets it through.";
+"feedBatchChecksNotCancelled" = "%3$@: %2$@ stopped, but the checks still running for it were not cancelled where the project lives, so they run until they finish: %1$@";
 "feedBatchCreditMissing" = "%2$@: \"%3$@\" merged, and its commit no longer credits %1$@.";
 "feedBatchFixClosed" = "%2$@: %1$@ stays held because the repair it waited for closed before its fix was approved. Another repair's fix, or Try again, ends the hold.";
 "feedBatchFormedOne" = "%2$@: an approved change went up as %1$@.";

@@ -64,6 +64,9 @@ type SuiteRunJson = {
   pull_requests?: (Pick<BranchRequest, "number"> & Partial<Pick<BranchRequest, "head">>)[];
 };
 
+/** The events whose runs are a change's own checks: a push to its branch, or its pull request. */
+const CANCELLED_EVENTS = new Set(["push", "pull_request", "pull_request_target"]);
+
 type RunRepository = { id?: number; full_name?: string };
 
 type BranchRequest = {
@@ -192,6 +195,42 @@ export class GitHubChecks {
         workflowRuns !== null &&
         (workflowRuns.total_count ?? workflows.length) <= workflows.length,
     };
+  }
+
+  /**
+   * Cancel the workflow runs still queued or running at the closed change's version on its own
+   * branch of its own repository, which a push to it or its pull request started, through
+   * `cancel`, which settles quietly for a run GitHub says finished meanwhile. The branch, not the
+   * pull request link, decides: GitHub lists a run's pull requests only while they are open.
+   * Every run is tried before a refusal throws.
+   */
+  async cancel(change: ForgeChange, cancel: (run: number) => Promise<void>): Promise<void> {
+    const listed = (await this.options.read(
+      `${this.options.repoPath}/actions/runs?head_sha=${encodeURIComponent(change.headSha)}&per_page=100`,
+    )) as { workflow_runs?: SuiteRunJson[] } | null;
+    const source = this.options.source.toLowerCase();
+    const runs = (listed?.workflow_runs ?? []).filter(
+      (run) =>
+        CANCELLED_EVENTS.has(run.event) &&
+        run.head_branch === change.branch &&
+        (!run.head_repository?.full_name || run.head_repository.full_name.toLowerCase() === source),
+    );
+    const refused: string[] = [];
+    for (const run of runs) {
+      if (run.status === "completed" || run.id === undefined) continue;
+      try {
+        await cancel(run.id);
+      } catch (caught) {
+        if (isSignInForgeFailure(caught)) throw caught;
+        refused.push(caught instanceof Error ? caught.message : String(caught));
+      }
+    }
+    if (refused.length)
+      throw new ForgeError(
+        "refused",
+        // i18n-exempt: the host's own refusal, kept beside the Activity line that names it
+        `${this.options.place} did not cancel ${refused.length} of the runs: ${refused.join("; ")}`,
+      );
   }
 
   /**

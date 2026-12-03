@@ -46196,6 +46196,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${project}: ${label} passed its checks, and the project's host holds it for a required review or another rule on the main branch. It merges once that rule lets it through.`;
   }
+  function feedBatchChecksNotCancelled(input2) {
+    const detail = input2.detail;
+    const label = input2.label;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${project}: أُوقفت الدفعة ${label}، لكن الفحوصات التي ما زالت تعمل لم تُلغَ حيث يوجد المشروع، فستستمر حتى تنتهي: ${detail}`;
+      case "de":
+        return `${project}: ${label} wurde gestoppt, aber die noch laufenden Überprüfungen wurden dort, wo das Projekt liegt, nicht abgebrochen und laufen bis zu ihrem Ende weiter: ${detail}`;
+      case "es":
+        return `${project}: ${label} se detuvo, pero las comprobaciones que seguían en marcha no se cancelaron donde vive el proyecto, así que siguen hasta terminar: ${detail}`;
+      case "fr":
+        return `${project} : ${label} a été arrêté, mais les vérifications encore en cours n’ont pas été annulées là où se trouve le projet ; elles continuent jusqu’à leur fin : ${detail}`;
+      case "ja":
+        return `${project}：${label} を停止しましたが、実行中のチェックをプロジェクトの置き場所で取り消せなかったため、終わるまで実行されます：${detail}`;
+      case "ko":
+        return `${project}: ${label}을(를) 중지했지만, 실행 중인 검사를 프로젝트가 있는 곳에서 취소하지 못해 끝날 때까지 실행돼요: ${detail}`;
+      case "pt-BR":
+        return `${project}: ${label} foi parado, mas as verificações ainda em andamento não foram canceladas onde o projeto fica, então elas seguem até terminar: ${detail}`;
+      case "zh-Hans":
+        return `${project}：${label} 已停止，但在项目所在之处仍在运行的检查未能取消，它们会运行到结束：${detail}`;
+      case "zh-Hant":
+        return `${project}：${label} 已停止，但在專案所在之處仍在執行的檢查未能取消，它們會執行到結束：${detail}`;
+      case "en-XA":
+        return `[${project}: ${label} šţöþþéð, ƀûţ ţĥé çĥéçķš šţîļļ ŕûññîñĝ ƒöŕ îţ ŵéŕé ñöţ çáñçéļļéð ŵĥéŕé ţĥé þŕöĵéçţ ļîṽéš, šö ţĥéý ŕûñ ûñţîļ ţĥéý ƒîñîšĥ: ${detail} ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${project}‮: ‬${label}‮ stopped, but the checks still running for it were not cancelled where the project lives, so they run until they finish: ‬${detail}`;
+    }
+    return `${project}: ${label} stopped, but the checks still running for it were not cancelled where the project lives, so they run until they finish: ${detail}`;
+  }
   function feedBatchCreditMissing(input2) {
     const people = input2.people;
     const project = input2.project;
@@ -139115,6 +139145,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedAsksFirst,
     feedBatchBlocked,
     feedBatchBlockedHost,
+    feedBatchChecksNotCancelled,
     feedBatchCreditMissing,
     feedBatchFixClosed,
     feedBatchFormedMany,
@@ -143583,6 +143614,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedAsksFirst": [],
     "feedBatchBlocked": ["label", "place", "project"],
     "feedBatchBlockedHost": ["label", "project"],
+    "feedBatchChecksNotCancelled": ["detail", "label", "project"],
     "feedBatchCreditMissing": ["people", "project", "title"],
     "feedBatchFixClosed": ["label", "project"],
     "feedBatchFormedMany": ["count", "label", "project"],

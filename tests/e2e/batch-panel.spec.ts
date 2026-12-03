@@ -801,7 +801,8 @@ async function launchChecking() {
   github.serveNumbered({ number: 31, branch: BRANCH, title: "Batch of 2 changes", headSha: HEAD });
   // #31's branch was pushed before this copy was made; every later branch is the app's own push.
   github.headOf((branch) => (branch === BRANCH ? HEAD : branchHead(branch)));
-  github.setChecks(RUNNING);
+  // The batch's unit tests run as workflow run 7, which its pull request started on its branch.
+  github.setChecks(RUNNING.map((check) => ({ ...check, run: 7, branch: BRANCH })));
   seedGitHubSignIn(userDataDir);
   const db = openDatabase(userDataDir);
   seedProject(db, {
@@ -895,7 +896,8 @@ async function launchChecking() {
 // on Stop: "Close it: changes go back in line, paused". The approved plan's done-when list: Pause
 // holds the waiting batch, Resume lets it go, Stop closes the pull request, its changes wait
 // paused, and the last day shows it stopped by the captain, and Start now forms the next batch at
-// once. Every feature works from the keyboard (docs/keyboard.md), so the panel is driven by keys.
+// once. Its part 2: a running workflow on a disposable GitHub reads cancelled after Stop. Every
+// feature works from the keyboard (docs/keyboard.md), so the panel is driven by keys.
 test("the Batches panel pauses, resumes, stops and starts batches by keys", async () => {
   test.setTimeout(3 * 60_000);
   const { launched, github } = await launchChecking();
@@ -944,6 +946,7 @@ test("the Batches panel pauses, resumes, stops and starts batches by keys", asyn
       await expect(confirm).toHaveCount(0);
       await expect(at("stop")).toBeFocused();
       expect(github.deletedBranches()).not.toContain(BRANCH);
+      expect(github.cancelledCheckRuns()).toEqual([]);
     });
 
     await test.step("Stop batch closes the pull request and puts its changes back in line, paused", async () => {
@@ -951,6 +954,8 @@ test("the Batches panel pauses, resumes, stops and starts batches by keys", asyn
       await pressKey(at("confirm"), "Enter");
       // The app deletes the batch's branch only once GitHub reads its pull request closed.
       await expect.poll(() => github.deletedBranches(), { timeout: 30_000 }).toContain(BRANCH);
+      // Its workflow run still running at the stopped version is cancelled.
+      await expect.poll(() => github.cancelledCheckRuns(), { timeout: 30_000 }).toEqual([7]);
       await expect(body.locator("[data-batches-open]")).toHaveCount(0);
       await expect(body.locator("[data-batches-line]")).toContainText(
         words.batchesPanelWaiting({ count: 3 }),
@@ -969,6 +974,8 @@ test("the Batches panel pauses, resumes, stops and starts batches by keys", asyn
     });
 
     await test.step("Start now forms the next batch at once with the changes that went back", async () => {
+      // The next batch's own checks start running at its new version.
+      github.setChecks(RUNNING.map((check) => ({ ...check })));
       const line = at("line").locator("button").first();
       await focusOn(line);
       await pressKey(line, "ArrowDown");

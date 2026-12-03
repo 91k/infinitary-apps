@@ -23,6 +23,7 @@ import {
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
+  isSignInForgeFailure,
   type MergeAnswer,
 } from "../../forge";
 import {
@@ -121,6 +122,15 @@ type MergeabilityJson = {
 
 /** Bitbucket's largest page of a list read. */
 const PAGE_LENGTH = 100;
+/** Bitbucket Pipelines' largest page. */
+const PIPELINE_PAGE_LENGTH = 100;
+
+/** A pipeline as the repository's list gives it: a push's names its branch, a pull request's its source. */
+type PipelineListJson = {
+  uuid?: string;
+  state?: { name?: string } | null;
+  target?: { ref_name?: string; source?: string; commit?: { hash?: string } | null } | null;
+};
 
 /** The page size Bitbucket answers a list with when the read names none. */
 const BITBUCKET_DEFAULT_PAGE_LENGTH = 10;
@@ -753,6 +763,44 @@ export class BitbucketForge implements Forge {
     } catch (caught) {
       if (!(caught instanceof ForgeError && caught.failure === "not-found")) throw caught;
     }
+  }
+
+  /**
+   * The newest pipelines at the closed change's head on its own branch, by a push to it or
+   * for its pull request; each one not completed is stopped. A pipeline older than the
+   * newest page of the repository's pipelines has long finished.
+   */
+  async cancelChecks(change: ForgeChange): Promise<void> {
+    const listed = await this.read<{ values?: PipelineListJson[] } | null>(
+      `${this.repositoryPath()}/pipelines?sort=-created_on&pagelen=${PIPELINE_PAGE_LENGTH}`,
+    );
+    if (!Array.isArray(listed?.values)) throw unreadableError(this.place, "its pipelines");
+    const refused: string[] = [];
+    for (const pipeline of listed.values) {
+      const target = pipeline.target;
+      if (
+        !pipeline.uuid ||
+        pipeline.state?.name === "COMPLETED" ||
+        target?.commit?.hash !== change.headSha ||
+        (target.ref_name !== change.branch && target.source !== change.branch)
+      )
+        continue;
+      try {
+        await this.client.request(
+          "POST",
+          `${this.repositoryPath()}/pipelines/${encodeURIComponent(pipeline.uuid)}/stopPipeline`,
+        );
+      } catch (caught) {
+        if (isSignInForgeFailure(caught)) throw caught;
+        refused.push(caught instanceof Error ? caught.message : String(caught));
+      }
+    }
+    if (refused.length)
+      throw new ForgeError(
+        "refused",
+        // i18n-exempt: the host's own refusal, kept beside the Activity line that names it
+        `${this.place} did not stop ${refused.length} of the pipelines: ${refused.join("; ")}`,
+      );
   }
 
   label(change: ForgeChange): string {

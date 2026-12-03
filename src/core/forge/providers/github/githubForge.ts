@@ -412,7 +412,7 @@ export class GitHubForge implements Forge {
     return changeOf(JSON.parse(answer.body) as PullJson, input.branch);
   }
 
-  checks(change: ForgeChange, movedPast?: string) {
+  private checkReads(change: ForgeChange): GitHubChecks {
     return new GitHubChecks({
       place: this.place,
       repoPath: this.repoPath(),
@@ -422,7 +422,33 @@ export class GitHubForge implements Forge {
         `${this.owner()}/${this.location.name}`,
       read: (path) => this.request("GET", path),
       pages: (path, itemsOf) => this.pages(path, itemsOf),
-    }).read(change, movedPast);
+    });
+  }
+
+  checks(change: ForgeChange, movedPast?: string) {
+    return this.checkReads(change).read(change, movedPast);
+  }
+
+  async cancelChecks(change: ForgeChange): Promise<void> {
+    await this.checkReads(change).cancel(change, async (run) => {
+      let status: number | undefined;
+      try {
+        await this.request(
+          "POST",
+          `${this.repoPath()}/actions/runs/${run}/cancel`,
+          undefined,
+          API_VERSION,
+          undefined,
+          undefined,
+          (observed) => {
+            status = observed;
+          },
+        );
+      } catch (caught) {
+        // GitHub answers 409 for a run that finished between the reading and the cancel.
+        if (status !== 409) throw caught;
+      }
+    });
   }
 
   async branchChecks(): Promise<{ sha: string; checks: ForgeChecks }> {

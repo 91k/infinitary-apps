@@ -4,6 +4,7 @@
   "feedAsksFirst": "fragt vorher",
   "feedBatchBlocked": "{project}: {label} hat seine Überprüfungen bestanden, und {place} hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.",
   "feedBatchBlockedHost": "{project}: {label} hat seine Überprüfungen bestanden, und der Host des Projekts hält ihn für ein erforderliches Review oder eine andere Regel des Hauptbranchs zurück. Er wird zusammengeführt, sobald diese Regel ihn durchlässt.",
+  "feedBatchChecksNotCancelled": "{project}: {label} wurde gestoppt, aber die noch laufenden Überprüfungen wurden dort, wo das Projekt liegt, nicht abgebrochen und laufen bis zu ihrem Ende weiter: {detail}",
   "feedBatchCreditMissing": "{project}: „{title}“ wurde zusammengeführt, und sein Commit nennt {people} nicht mehr.",
   "feedBatchFixClosed": "{project}: {label} bleibt angehalten, weil die Reparatur, auf die es wartete, geschlossen wurde, bevor ihre Korrektur bestätigt war. Die Korrektur einer anderen Reparatur oder „Erneut versuchen“ beendet das Anhalten.",
   "feedBatchFormedMany": {

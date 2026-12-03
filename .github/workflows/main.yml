@@ -88,7 +88,11 @@ jobs:
   # its files. They are a passed batch's when the pull request's own run
   # passed on exactly them and the batch changed no file under .github/ that
   # run reads, since it reads them from the pull request itself; a changed
-  # check file it never reads, such as release.yml, chose nothing of it.
+  # check file it never reads, such as release.yml, chose nothing of it. A
+  # batch that changed one still covers its push when its run passed every
+  # job the full check below runs outright, with no confirm or retry
+  # standing in (INF-8458's fix, the captain's pick "Both: rerun less often,
+  # and confirm what still reruns"). The sort writes why to the run's summary.
   sort:
     name: ${{ format('{0} · Compare with checked batches', (github.event_name != 'workflow_dispatch' && 'Main push' || 'Manual request')) }}
     runs-on: ubuntu-24.04
@@ -111,11 +115,13 @@ jobs:
         continue-on-error: true
         with: &sort-checkout
           # The sort, its reader of a batch pull request's own run, the job
-          # names' reader, and the check files that run reads.
+          # names' reader, the reader of which jobs main's full check runs,
+          # and the check files that run reads.
           sparse-checkout: |
             scripts/batch.mjs
             scripts/batch-pull.mjs
             scripts/ci-job-names.mjs
+            scripts/main-alpha-proof.mjs
             .github/
           sparse-checkout-cone-mode: false
       - name: Wait until GitHub takes the job's token
@@ -158,16 +164,19 @@ jobs:
           script: |
             const {pathToFileURL} = require('node:url');
             const batch = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch.mjs`).href);
-            let sorted = {kind: 'full'};
+            let sorted = {kind: 'full', reason: 'A check started by hand runs the full check.'};
             if (context.eventName === 'push') {
               try {
                 const tree = process.env.TREE || (await github.rest.repos.getCommit({...context.repo, ref: context.sha})).data.commit.tree.sha;
                 const checkFiles = await batch.readCheckFiles(process.env.GITHUB_WORKSPACE);
                 sorted = await batch.readMainPush(github, context.repo, {sha: context.sha, tree, checkFiles});
               } catch (error) {
-                core.warning(`The push could not be sorted, so the full check runs: ${error.message}`);
+                sorted = {kind: 'full', reason: `The push could not be sorted, so the full check runs: ${error.message}`};
+                core.warning(sorted.reason);
               }
             }
+            core.notice(sorted.reason);
+            await core.summary.addHeading('How this push was sorted').addRaw(sorted.reason).write();
             core.setOutput('kind', sorted.kind);
             core.setOutput('batch', String(sorted.run ?? ''));
             core.setOutput('pull', String(sorted.pull ?? ''));
@@ -227,6 +236,11 @@ jobs:
       # Main's Linux jobs run on GitHub's hosted machines
       # (docs/testing.md, "Main's desktop release check").
       hosted: true
+      # A failed Linux test group confirms its failed test files, three
+      # rounds, in its own job, and passes when they pass, as the swept batch
+      # confirms its own (INF-8458's fix; docs/testing.md, "Main's desktop
+      # release check"). Main's check is still never retried.
+      confirm_in_group: true
   # The Linux automatic startup fixtures, beside the full check, on GitHub's
   # hosted Ubuntu; a covered push's batch ran them (batch-checks.yml).
   startup:

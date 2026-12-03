@@ -668,7 +668,9 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     const shardsOf = new Map<string, string[]>();
     for (const { name, runs } of jobs) {
       for (const run of runs) {
-        const [tool, script, ...args] = run.split(/\s+/);
+        // verify.yml's test groups keep their log for main's confirm.
+        const kept = run.replace(/ 2>&1 \| tee "\$RUNNER_TEMP\/linux-tests\.log"$/, "");
+        const [tool, script, ...args] = kept.split(/\s+/);
         if (tool !== "pnpm" || script !== "test") continue;
         const selected: string[] = [];
         let shard = "whole";

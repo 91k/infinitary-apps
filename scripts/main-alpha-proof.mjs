@@ -211,6 +211,27 @@ function verifyBatchPullEvidence(run, named, tree) {
   return { runId: run.id, attempt: run.run_attempt, url: run.html_url, journeys: everyLinuxJourney(jobs, "verify / ") };
 }
 
+// verify.yml's first job, and the Linux startup fixtures main's full check
+// runs beside verify.yml (main.yml's startup job), as a batch run names them
+// under its checks.
+const VERIFY_REQUEST = "verify / Check verification request";
+const LINUX_STARTUP = "Linux startup / Automatic startup checks (Linux)";
+
+/**
+ * Whether a batch pull request's run, by its latest jobs, ran every job main's
+ * full check runs and passed each outright: verify.yml's request, Linux checks
+ * and Mac lanes (checksPassed), and the Linux startup fixtures. A job its
+ * confirm or a Mac allocation retry stood in for does not count, since those
+ * are the batch's own workflow's verdicts, which a batch that changed its
+ * check files chose itself (scripts/batch.mjs, sortBatchPull).
+ */
+export function ranMainCheck(named) {
+  const jobs = under(named, BATCH_PULL_CHECKS);
+  const verify = jobs.filter((job) => job.name.startsWith("verify / "));
+  return checksPassed(verify, "verify / ") &&
+    [VERIFY_REQUEST, LINUX_STARTUP].every((name) => jobs.some((job) => job.name === name && green(job)));
+}
+
 /** The batch run's full check passed on exactly `tree`, the alpha source's files. */
 export function verifyBatchEvidence(run, named, repository, tree) {
   const pulled = isBatchPullRun(run, repository);

@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readCheckFiles, readMainPush } from "../scripts/batch.mjs";
+import { readCheckFiles, readMainPush, sortBatchPull } from "../scripts/batch.mjs";
 import {
   confirmPlan,
   failedTestFiles,
@@ -17,7 +17,6 @@ import {
   BATCH_PULL_RUN,
   batchPullTree,
   batchRunCheckFiles,
-  sortBatchPull,
   windowsOnlyCheckFiles,
 } from "../scripts/batch-pull.mjs";
 import { verifyBatchEvidence } from "../scripts/main-alpha-proof.mjs";
@@ -135,6 +134,8 @@ const jobsOf = (scenario: Scenario, failed: string[] = []) =>
     status: "completed",
     conclusion: failed.includes(name) ? "failure" : "success",
   }));
+/** A sort's verdict without its reason, which the tests of the reason read whole. */
+const verdictOf = <T extends { reason: string }>({ reason: _reason, ...verdict }: T) => verdict;
 const run = (conclusion: string) => ({
   id: rehearsal.run,
   run_attempt: 1,
@@ -712,14 +713,16 @@ describe("main's check sorting a push that merged a batch pull request", () => {
   const passed = { id: rehearsal.run, jobs: jobsOf(passedRun) };
   const files = [{ filename: "src/core/session/tools.ts" }, { filename: "docs/testing.md" }];
   const sorted = (input: Partial<Parameters<typeof sortBatchPull>[0]>) =>
-    sortBatchPull({
-      tree: rehearsal.tree,
-      runs: [passed],
-      files,
-      total: files.length,
-      checkFiles,
-      ...input,
-    });
+    verdictOf(
+      sortBatchPull({
+        tree: rehearsal.tree,
+        runs: [passed],
+        files,
+        total: files.length,
+        checkFiles,
+        ...input,
+      }),
+    );
 
   it("reads files that are exactly the batch's as covered, whether it passed outright or on its confirm", () => {
     expect(batchPullTree(passed.jobs)).toBe(rehearsal.tree);
@@ -744,7 +747,14 @@ describe("main's check sorting a push that merged a batch pull request", () => {
     expect(sorted({ runs: [{ id: rehearsal.run, jobs: outside }] })).toEqual({ kind: "full" });
   });
 
-  it("never reuses the run of a batch that changed a file its own check is made of", () => {
+  // A batch that changed its own check and passed only on its own confirm
+  // or retry; a run that passed outright is held below.
+  const confirmed = {
+    id: rehearsal.run,
+    jobs: jobsOf(confirmedRun, [`${BATCH_PULL_CHECKS}${FAILED_JOB}`]),
+  };
+
+  it("never reuses a run that leaned on its confirm when the batch changed a file its own check is made of", () => {
     for (const changed of [
       { filename: ".github/workflows/batch-checks.yml" },
       { filename: ".github/workflows/verify.yml" },
@@ -759,11 +769,77 @@ describe("main's check sorting a push that merged a batch pull request", () => {
         previous_filename: ".github/workflows/full-check.yml",
       },
     ])
-      expect(sorted({ files: [...files, changed], total: 3 }), changed.filename).toEqual({
+      expect(
+        sorted({ runs: [confirmed], files: [...files, changed], total: 3 }),
+        changed.filename,
+      ).toEqual({
         kind: "full",
       });
     // A list GitHub cut short may hide one.
-    expect(sorted({ total: 3001 })).toEqual({ kind: "full" });
+    expect(sorted({ runs: [confirmed], total: 3001 })).toEqual({ kind: "full" });
+  });
+
+  // INF-8458's fix, the captain's pick "Both: rerun less often, and confirm
+  // what still reruns": main check #109 reran batch #338's exact version
+  // only because the batch changed batch-checks.yml and verify.yml, though
+  // its run had passed every job main's full check runs.
+  it("reuses the run of a batch that changed its own check files when that run passed every job main's full check runs outright", () => {
+    const changed = [
+      ...files,
+      { filename: ".github/workflows/batch-checks.yml" },
+      { filename: ".github/workflows/verify.yml" },
+    ];
+    expect(sorted({ files: changed, total: 4 })).toEqual({ kind: "covered", run: rehearsal.run });
+    // Each job main's full check runs, read from main.yml itself, is needed:
+    // a batch run without it, or with it failed, is no cover.
+    const mainChecks = runJobNames("main.yml", {
+      github: { event_name: "push", sha: rehearsal.head },
+      needs: {
+        find: { outputs: { alphas: "[]", waited: "false" } },
+        sort: { outputs: { kind: "full" } },
+      },
+    }).filter((name) => /^Main push · (Desktop checks|Linux startup) \/ /.test(name));
+    expect(mainChecks).toContain("Main push · Desktop checks / Main push · Browser tests (Linux)");
+    for (const name of mainChecks) {
+      const own = `${BATCH_PULL_CHECKS}${name.replaceAll("Main push · ", "Merge batch · ")}`;
+      expect(passed.jobs.map((job) => job.name)).toContain(own);
+      const without = { id: rehearsal.run, jobs: passed.jobs.filter((job) => job.name !== own) };
+      expect(sorted({ runs: [without], files: changed, total: 4 }), name).toEqual({ kind: "full" });
+      const failed = {
+        id: rehearsal.run,
+        jobs: passed.jobs.map((job) =>
+          job.name === own ? { ...job, conclusion: "failure" } : job,
+        ),
+      };
+      expect(sorted({ runs: [failed], files: changed, total: 4 }), name).toEqual({ kind: "full" });
+    }
+  });
+
+  it("says why it sorted the push, naming the changed check files", () => {
+    const reason = (input: Partial<Parameters<typeof sortBatchPull>[0]>) =>
+      sortBatchPull({
+        tree: rehearsal.tree,
+        pull: rehearsal.number,
+        runs: [passed],
+        files,
+        total: files.length,
+        checkFiles,
+        ...input,
+      }).reason;
+    const changed = [...files, { filename: ".github/workflows/verify.yml" }];
+    expect(reason({})).toBe(`Batch run ${rehearsal.run} passed on exactly these files.`);
+    expect(reason({ files: changed, total: 3 })).toBe(
+      `Batch run ${rehearsal.run} passed on exactly these files and passed every job main's full check runs outright; it changed .github/workflows/verify.yml, which its own run reads.`,
+    );
+    expect(reason({ runs: [confirmed], files: changed, total: 3 })).toBe(
+      `Batch run ${rehearsal.run} passed on exactly these files, but it changed .github/workflows/verify.yml, which its own run reads, and that run did not pass every job main's full check runs outright, so main's full check runs.`,
+    );
+    expect(reason({ runs: [confirmed], total: 3001 })).toBe(
+      `Batch run ${rehearsal.run} passed on exactly these files, but GitHub listed only part of its files, so it may have changed a check file its own run reads, and that run did not pass every job main's full check runs outright, so main's full check runs.`,
+    );
+    expect(reason({ tree: "d".repeat(40) })).toBe(
+      `No run of batch pull request #${rehearsal.number} passed on exactly these files, so main's full check runs.`,
+    );
   });
 
   // INF-4347's fix the captain started: "Check main again only for check
@@ -797,9 +873,11 @@ describe("main's check sorting a push that merged a batch pull request", () => {
       kind: "covered",
       run: rehearsal.run,
     });
-    // The same batch that also changes a check file other checks read gets the full check.
+    // The same batch that also changes a check file other checks read, and
+    // passed only on its confirm, gets the full check.
     expect(
       sorted({
+        runs: [confirmed],
         files: [...files, changed, { filename: ".github/workflows/verify.yml" }],
         total: 4,
       }),
@@ -901,8 +979,11 @@ describe("main's check sorting a push that merged a batch pull request", () => {
       },
     };
     const push = { sha: merge, tree: rehearsal.tree, checkFiles };
-    expect(await readMainPush(github, repo, push)).toEqual({ kind: "covered", run: rehearsal.run });
-    expect(await readMainPush(github, repo, { ...push, tree: "d".repeat(40) })).toEqual({
+    expect(verdictOf(await readMainPush(github, repo, push))).toEqual({
+      kind: "covered",
+      run: rehearsal.run,
+    });
+    expect(verdictOf(await readMainPush(github, repo, { ...push, tree: "d".repeat(40) }))).toEqual({
       kind: "full",
     });
     // Intent: INF-7279's approved plan, a batch carrying an outside pull request merges as the
@@ -915,12 +996,18 @@ describe("main's check sorting a push that merged a batch pull request", () => {
         base: { ref: "main", repo: { full_name: REPOSITORY } },
       },
     ];
-    expect(await readMainPush(github, repo, push)).toEqual({ kind: "covered", run: rehearsal.run });
+    expect(verdictOf(await readMainPush(github, repo, push))).toEqual({
+      kind: "covered",
+      run: rehearsal.run,
+    });
     carried = [];
     // A fork's branch of that name is no batch: main's sort reads it as an
     // outside pull request (below).
     // A commit that merged no pull request is checked in full.
-    expect(await readMainPush(github, repo, { ...push, sha: rehearsal.base })).toEqual({
+    expect((await readMainPush(github, repo, { ...push, sha: rehearsal.base })).reason).toBe(
+      "GitHub named no pull request this commit merged, so main's full check runs.",
+    );
+    expect(verdictOf(await readMainPush(github, repo, { ...push, sha: rehearsal.base }))).toEqual({
       kind: "full",
     });
   });
@@ -983,7 +1070,8 @@ describe("main's check leaving a push that merged an outside pull request to the
       (await list(parameters)).data,
   });
   const push = { sha: merge, tree: rehearsal.tree, checkFiles };
-  const sort = (input: Parameters<typeof githubOf>[0]) => readMainPush(githubOf(input), repo, push);
+  const sort = async (input: Parameters<typeof githubOf>[0]) =>
+    verdictOf(await readMainPush(githubOf(input), repo, push));
   // The jobs main.yml's own run shows on a push it leaves to the next batch.
   const left = runJobNames("main.yml", {
     github: { event_name: "push", sha: parent },

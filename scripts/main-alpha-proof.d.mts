@@ -43,6 +43,8 @@ export function verifyCoveredMain(
   repository: string,
   source: string,
 ): number;
+/** Whether a batch pull request's run, by its latest jobs, ran every job main's full check runs and passed each outright. */
+export function ranMainCheck(jobs: readonly NamedJob[]): boolean;
 /** Checks that a batch run's full check passed on exactly `tree`. */
 export function verifyBatchEvidence(
   run: MainRun,

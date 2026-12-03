@@ -1,9 +1,15 @@
-import { posix } from "node:path";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, posix } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { runJobNames } from "./helpers/ciJobNames";
 import {
+  githubScript,
   loadYamlFile,
   read,
+  root,
   type WorkflowStep as Step,
   workflowString,
   workflowValue,
@@ -404,5 +410,165 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         return matches ? !excluded : included;
       }, false);
     expect(files.some(selected)).toBe(runs);
+  });
+});
+
+// INF-8458's fix, the captain's pick "Both: rerun less often, and confirm what
+// still reruns": main check #109 reran a batch's exact version and turned red
+// on one browser test's one-off miss, which the batch's own confirm would
+// have run again. Main's full check now confirms a failed Linux test group's
+// failed files, three rounds, in the group's own job, so its run, main's
+// green mark and the alpha read a confirmed group as passed.
+describe("main's confirm of a failed Linux test group", () => {
+  type GroupStep = Step & { shell?: string; "continue-on-error"?: boolean | string };
+  const verify = loadYamlFile(".github/workflows/verify.yml") as {
+    jobs: Record<string, { steps: GroupStep[] }>;
+  };
+  const steps = verify.jobs["linux-tests"]?.steps ?? [];
+  const tests = steps.find((step) => step.id === "tests");
+  const reader = steps.find((step) => step.id === "confirm-read");
+  const confirm = steps.find((step) => step.name === "Confirm the failed test files, three rounds");
+  const callWith = (file: string, job: string) =>
+    ((
+      loadYamlFile(`.github/workflows/${file}`) as {
+        jobs: Record<string, { with?: Record<string, unknown> }>;
+      }
+    ).jobs[job]?.with ?? {}) as Record<string, unknown>;
+  // The browser group's failure on main check #109, as Vitest printed it.
+  const FILE = "tests/browser/card-overlay-width.test.tsx";
+  const failedLog = [
+    ` FAIL  |browser| ${FILE} > the tradeoff card in a right-to-left window > keeps its trailing air`,
+    "AssertionError: expected 15 to be 16 // Object.is equality",
+    "",
+    " Test Files  1 failed | 225 passed (226)",
+    "      Tests  1 failed | 1386 passed (1387)",
+  ].join("\n");
+
+  /** The reader step's own script, run as GitHub runs it, on a test log. */
+  const readLog = (log: string) => {
+    const folder = mkdtempSync(join(tmpdir(), "main-confirm-"));
+    const env = {
+      ...process.env,
+      LOG: join(folder, "linux-tests.log"),
+      GITHUB_OUTPUT: join(folder, "output"),
+    };
+    writeFileSync(env.LOG, log);
+    writeFileSync(env.GITHUB_OUTPUT, "");
+    const ran = spawnSync("bash", ["-e", "-c", reader?.run ?? "exit 9"], {
+      cwd: root,
+      env,
+      encoding: "utf8",
+    });
+    const output = readFileSync(env.GITHUB_OUTPUT, "utf8");
+    rmSync(folder, { recursive: true, force: true });
+    return { status: ran.status, stdout: ran.stdout, output };
+  };
+
+  it("runs only for main's call, once a test group failed, and lets the confirm decide the group", () => {
+    expect(callWith("main.yml", "verify").confirm_in_group).toBe(true);
+    expect(callWith("batch-checks.yml", "sweep")).not.toHaveProperty("confirm_in_group");
+    // The tests' own failure stands for every other caller, and the log it keeps reaches the reader.
+    expect(
+      workflowString(String(tests?.["continue-on-error"]), { inputs: { confirm_in_group: true } }),
+    ).toBe("true");
+    for (const inputs of [{ confirm_in_group: false }, {}])
+      expect(workflowString(String(tests?.["continue-on-error"]), { inputs })).toBe("false");
+    expect(tests?.shell).toBe("bash");
+    expect(tests?.run).toMatch(/\| tee "\$RUNNER_TEMP\/linux-tests\.log"$/);
+    expect(workflowString(reader?.env?.LOG ?? "", { runner: { temp: "/tmp/runner" } })).toBe(
+      "/tmp/runner/linux-tests.log",
+    );
+    const ran = (step: GroupStep | undefined, inputs: object, outcomes: Record<string, string>) =>
+      workflowValue(step?.if ?? "", {
+        inputs,
+        steps: Object.fromEntries(
+          Object.entries(outcomes).map(([id, outcome]) => [id, { outcome }]),
+        ),
+      });
+    const main = { confirm_in_group: true };
+    expect(ran(reader, main, { tests: "failure" })).toBe(true);
+    expect(ran(confirm, main, { tests: "failure", "confirm-read": "success" })).toBe(true);
+    // A passing group, a log the reader could not answer, or any other caller confirms nothing.
+    expect(ran(reader, main, { tests: "success" })).toBe(false);
+    expect(ran(confirm, main, { tests: "failure", "confirm-read": "failure" })).toBe(false);
+    expect(ran(reader, { confirm_in_group: false }, { tests: "failure" })).toBe(false);
+    // The confirm runs the files the reader named through the swept batch's confirm.
+    expect(
+      workflowString(confirm?.env?.FILES ?? "", {
+        steps: { "confirm-read": { outputs: { files: FILE } } },
+      }),
+    ).toBe(FILE);
+    expect(confirm?.run?.split("\n")[0]).toBe('node scripts/batch-confirm.ts --files "$FILES"');
+  });
+
+  it("reads the failed test files from the group's log, and keeps the group failed when no rerun answers it", () => {
+    const failed = readLog(failedLog);
+    expect(failed.status).toBe(0);
+    expect(failed.output).toBe(`files=${FILE}\n`);
+    // A run its time limit stopped never printed Vitest's closing summary.
+    const stopped = readLog(failedLog.split("\n").slice(0, 2).join("\n"));
+    expect(stopped.status).toBe(1);
+    expect(stopped.stdout).toContain("::error title=The tests did not finish::");
+    expect(stopped.output).toBe("");
+    // A run that failed with no failed file named, such as a setup error.
+    const unnamed = readLog(" Test Files  226 passed (226)\n      Tests  1387 passed (1387)\n");
+    expect(unnamed.status).toBe(1);
+    expect(unnamed.stdout).toContain("::error title=No failed test file::");
+  });
+});
+
+// The same fix: the sort writes why it sorted the push to the run's summary,
+// so a full check such as main check #108's says why it ran.
+describe("main's sort saying why", () => {
+  it("writes its reason to the run's summary and a notice", async () => {
+    const main = loadYamlFile(".github/workflows/main.yml") as {
+      jobs: Record<string, { steps: Step[] }>;
+    };
+    const sort = main.jobs.sort?.steps.find((step) => step.id === "sort");
+    const run = async (eventName: string) => {
+      const said: string[] = [];
+      const outputs: Record<string, string> = {};
+      const summary = {
+        addHeading: (text: string) => (said.push(text), summary),
+        addRaw: (text: string) => (said.push(text), summary),
+        write: async () => {},
+      };
+      const core = {
+        summary,
+        notice: (text: string) => said.push(`notice: ${text}`),
+        warning: (text: string) => said.push(`warning: ${text}`),
+        setOutput: (name: string, value: string) => {
+          outputs[name] = value;
+        },
+      };
+      // A commit GitHub names no merged pull request for.
+      const github = {
+        rest: {
+          repos: { listPullRequestsAssociatedWithCommit: async () => ({ data: [] }) },
+        },
+      };
+      const context = {
+        eventName,
+        repo: { owner: "example", repo: "project" },
+        sha: "a".repeat(40),
+      };
+      await githubScript(String(sort?.with?.script), [
+        "require",
+        "core",
+        "github",
+        "context",
+        "process",
+      ])(createRequire(import.meta.url), core, github, context, {
+        env: { GITHUB_WORKSPACE: root, TREE: "b".repeat(40) },
+      });
+      return { said, outputs };
+    };
+    const pushed = await run("push");
+    const reason = "GitHub named no pull request this commit merged, so main's full check runs.";
+    expect(pushed.said).toEqual([`notice: ${reason}`, "How this push was sorted", reason]);
+    expect(pushed.outputs.kind).toBe("full");
+    const requested = await run("workflow_dispatch");
+    expect(requested.said).toContain("A check started by hand runs the full check.");
+    expect(requested.outputs.kind).toBe("full");
   });
 });

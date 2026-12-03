@@ -96,6 +96,15 @@ on:
         required: false
         type: boolean
         default: false
+      # Only main.yml's call takes it (docs/testing.md, "Main's desktop
+      # release check"): its run has no verdict job of its own, so a group
+      # whose files passed their confirm passes in its own job, and the run
+      # ends passed, as main's green mark and the alpha read it.
+      confirm_in_group:
+        description: Confirm a failed Linux test group's failed test files, three rounds, in the group's own job, which passes when they pass
+        required: false
+        type: boolean
+        default: false
       batch_retry_lanes:
         description: JSON array of hosted Mac lanes a merge batch or an alpha cut is retrying after allocation refusal
         type: string
@@ -961,10 +970,15 @@ jobs:
         with:
           working-directory: .verify-tooling
       # A stuck test ends sooner, by its own cap (ci.yml says why); the longest
-      # group takes about a fifth of this limit on a hosted machine.
-      - run: pnpm test $PROJECTS --shard="$SHARD/$SHARDS"
+      # group takes about a fifth of this limit on a hosted machine. Its log
+      # is kept for the confirm below, which reads the failed files from it.
+      - id: tests
+        run: pnpm test $PROJECTS --shard="$SHARD/$SHARDS" 2>&1 | tee "$RUNNER_TEMP/linux-tests.log"
+        # GitHub's bash shell sets pipefail, so the step fails when the tests do.
+        shell: bash
         # shellcheck disable=SC2086 # one word per project flag
         timeout-minutes: 60
+        continue-on-error: ${{ inputs.confirm_in_group == true }}
         env:
           PROJECTS: ${{ matrix.projects }}
           SHARD: ${{ matrix.shard }}
@@ -973,6 +987,45 @@ jobs:
           INFINITARY_PERF_BUDGETS: ${{ inputs.perf && '1' || '' }}
           # Also writes each file's time, which the next step keeps (vitest.config.ts).
           INFINITARY_TEST_TIMING_FILE: vitest-timing.json
+      # Main's confirm of this group (inputs.confirm_in_group; INF-8458's fix,
+      # the captain's pick "Both: rerun less often, and confirm what still
+      # reruns"): once the tests failed, the test files the log names as
+      # failed (scripts/batch-failures.mjs) run three more rounds on the same
+      # machine and version, as the swept batch's confirm runs them
+      # (scripts/batch-confirm.ts), so the browser tests run on the Chromium
+      # this job installed. The group passes only when every round passes. A
+      # run that never printed Vitest's closing summary, such as one its time
+      # limit stopped, or a log that names no failed file, failed for
+      # something no rerun of a test answers, so the group stays failed.
+      - id: confirm-read
+        name: Read the failed test files
+        if: ${{ !cancelled() && inputs.confirm_in_group && steps.tests.outcome == 'failure' }}
+        env:
+          LOG: ${{ runner.temp }}/linux-tests.log
+        run: |
+          if ! sed 's/\x1b\[[0-9;]*m//g' "$LOG" | grep -Eq '^ *Test Files +'; then
+            echo "::error title=The tests did not finish::Vitest printed no closing summary, so nothing runs again and this group stays failed."
+            exit 1
+          fi
+          files="$(node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { failedTestFiles } from "./scripts/batch-failures.mjs";
+            console.log(failedTestFiles(readFileSync(process.env.LOG, "utf8")).join(" "));
+          ')"
+          if [ -z "$files" ]; then
+            echo "::error title=No failed test file::The log named no failed test file, so nothing runs again and this group stays failed."
+            exit 1
+          fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - name: Confirm the failed test files, three rounds
+        if: ${{ !cancelled() && inputs.confirm_in_group && steps.tests.outcome == 'failure' && steps.confirm-read.outcome == 'success' }}
+        timeout-minutes: 30
+        env:
+          FILES: ${{ steps.confirm-read.outputs.files }}
+        run: |
+          node scripts/batch-confirm.ts --files "$FILES"
+          echo "::warning title=Passed on its confirm::$FILES failed once and passed three more rounds on the same version."
+          printf '### Passed on its confirm\n\n%s failed once and passed three more rounds on the same version.\n' "$FILES" >> "$GITHUB_STEP_SUMMARY"
       # The measured time of each file, which scripts/shard-timings.ts turns into
       # the record the unit groups are balanced by (docs/test-cohorts.md, "Balanced groups").
       - name: Keep the test times

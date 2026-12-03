@@ -413,8 +413,16 @@ export function verifyLinuxTests(given: Record<string, unknown>): {
   const entries = (job.strategy?.matrix.include ?? []) as Record<string, unknown>[];
   return entries.map((matrix) => {
     const contexts = { inputs, matrix };
+    // On a passing run every earlier step succeeded.
+    const outcomes = Object.fromEntries(
+      job.steps.flatMap(({ id }) => (id ? [[id, { outcome: "success" }]] : [])),
+    );
     const steps = firstTry(job.steps)
-      .filter((step) => step.if === undefined || workflowValue(step.if, contexts) === true)
+      .filter(
+        (step) =>
+          step.if === undefined ||
+          workflowValue(step.if, { ...contexts, steps: outcomes }) === true,
+      )
       .map((step) => (step.run ? { run: interpolated(step, contexts) } : { uses: step.uses }));
     return {
       name: workflowString(job.name ?? "linux-tests", contexts),

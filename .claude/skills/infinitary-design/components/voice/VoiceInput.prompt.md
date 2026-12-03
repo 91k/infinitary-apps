@@ -60,6 +60,7 @@ A line typed under the first mate's own card is also a message: its row keeps th
 While the first mate works and a lone card row is the newest round, the row starts with the first mate's 14 px mark, ember and spinning as a reply's, at the line's start with no words, so the row stays 22 px.
 On a card round the card's title is the round's button: it opens the conversation at that round, as every press on the strip does, and the card opens from its tile there; it takes a Tab stop and the focus ring, and lifts to `--fg-1` with its round.
 Putting a card aside, a card taken down and a choice its author or its script made are not rounds.
+The phone draws the same row at its own sizes (INF-8555's plan, `docs/ios.md` "Talk and tasks"): the card mark at 14 pt scaled with the text in the title's colour, the name beside the bubble at the trailing edge, the row's first 24 pt kept for the first mate's mark, and the bubble up to 55% of the row with no cap on the name.
 No quotation marks: the side says who said it.
 A message of pictures alone reads "A picture".
 The reply is the first mate's closing sentence, about 40 characters saying what took effect (INF-772), and the app's own words, such as a card's title or "Started:" with the task's title, when it wrote none.

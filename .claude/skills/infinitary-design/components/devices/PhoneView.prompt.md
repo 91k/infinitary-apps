@@ -236,7 +236,7 @@ Each code has a white quiet margin in both themes because the phone's camera mus
 ## Talk and tasks
 
 The joined screen keeps the message box at the foot of Home, with the last captain turn and the first mate’s reply immediately above it.
-The last turn is two bare centred lines, one each, with no border, fill or padding: the captain's words in the secondary ink, the reply in the primary ink, each inside quotation marks in the muted ink.
+The last turn is the Mac's Chat layout (`components/voice/VoiceInput.prompt.md`): the captain's words in a bubble on the right and each reply beside the first mate's mark on the left; a card round is one row with the card mark and the card's title beside the answer at the trailing edge, the row's first 24 pt kept for the first mate's mark (`docs/ios.md`, "Talk and tasks").
 The message field, Photos and Send sit inside the one capsule, Send at its right edge and dimmed until there is something to send.
 The native multiline field takes the keyboard’s dictation; there is no second microphone or speech engine.
 Photos opens the system library picker, and selected photos appear as removable thumbnail chips above the field.

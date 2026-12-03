@@ -25,7 +25,7 @@ See [Tasks and crewmates](/tasks-and-crewmates/).
 
 Type in the message box at the bottom of the window and send it.
 Your last two messages and your first mate's short replies stay just above the box.
-An answer you gave on a card shows there too.
+An answer you gave on a card shows there too, beside a small card mark and the card's title.
 The older of the two fades after a few seconds.
 Press these lines to read [the whole conversation](#the-whole-conversation).
 

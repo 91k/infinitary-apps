@@ -1,5 +1,5 @@
 ---
-source: 17add309e1496974
+source: 2ef9bf8edad67263
 title: Le second
 description: Qui est votre second, ce qu’il fait et ne fait pas, comment lui parler et comment choisir le modèle avec lequel il répond.
 ---
@@ -26,7 +26,7 @@ Voir [Tâches et équipiers](/fr/tasks-and-crewmates/).
 
 Tapez dans la zone de message en bas de la fenêtre et envoyez.
 Vos deux derniers messages et les courtes réponses de votre second restent juste au-dessus de la zone.
-Une réponse que vous avez donnée sur une carte s’y affiche aussi.
+Une réponse que vous avez donnée sur une carte s’y affiche aussi, à côté d’une petite marque de carte et du titre de la carte.
 Le plus ancien des deux s’estompe après quelques secondes.
 Appuyez sur ces lignes pour lire [toute la conversation](#the-whole-conversation).
 

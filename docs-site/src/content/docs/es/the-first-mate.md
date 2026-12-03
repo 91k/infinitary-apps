@@ -1,5 +1,5 @@
 ---
-source: 17add309e1496974
+source: 2ef9bf8edad67263
 title: El primer oficial
 description: Quién es tu primer oficial, qué hace y qué no hace, cómo hablarle y cómo elegir el modelo con el que responde.
 ---
@@ -26,7 +26,7 @@ Consulta [Tareas y tripulantes](/es/tasks-and-crewmates/).
 
 Escribe en el cuadro de mensaje de la parte inferior de la ventana y envíalo.
 Tus dos últimos mensajes y las respuestas cortas de tu primer oficial se quedan justo encima del cuadro.
-Una respuesta que diste en una tarjeta también aparece ahí.
+Una respuesta que diste en una tarjeta también aparece ahí, junto a una pequeña marca de tarjeta y el título de la tarjeta.
 El más antiguo de los dos se desvanece después de unos segundos.
 Presiona esas líneas para leer [toda la conversación](#the-whole-conversation).
 

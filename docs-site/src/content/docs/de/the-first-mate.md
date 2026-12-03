@@ -1,5 +1,5 @@
 ---
-source: 17add309e1496974
+source: 2ef9bf8edad67263
 title: Der erste Offizier
 description: Wer dein erster Offizier ist, was er tut und was nicht, wie du mit ihm sprichst und wie du das Modell wählst, mit dem er antwortet.
 ---
@@ -26,7 +26,7 @@ Siehe [Aufgaben und Crewmitglieder](/de/tasks-and-crewmates/).
 
 Tipp in das Nachrichtenfeld unten im Fenster und sende es ab.
 Deine letzten zwei Nachrichten und die kurzen Antworten deines ersten Offiziers bleiben direkt über dem Feld.
-Auch eine Antwort, die du auf einer Karte gegeben hast, steht dort.
+Auch eine Antwort, die du auf einer Karte gegeben hast, steht dort, neben einem kleinen Kartenzeichen und dem Titel der Karte.
 Die ältere der beiden verblasst nach ein paar Sekunden.
 Drück auf diese Zeilen, um [die ganze Unterhaltung](#the-whole-conversation) zu lesen.
 

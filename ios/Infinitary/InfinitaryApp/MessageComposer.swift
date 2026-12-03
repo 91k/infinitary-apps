@@ -16,6 +16,8 @@ struct MessageComposer: View {
     @Environment(\.verticalSizeClass) private var verticalSize
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The card mark on a card round: 14 points at the default text size, growing with the strip's words.
+    @ScaledMetric(relativeTo: .subheadline) private var cardMarkSize: CGFloat = 14
     /// INF-6366: the Conversation, open at the strip round pressed, and what it read, kept only while a card a tile
     /// opened is in front.
     @State private var conversationOpen: ConversationOpening?
@@ -318,27 +320,30 @@ struct MessageComposer: View {
         }
     }
 
-    /// A card round's one row: the card glyph and title on the left and the bubble on the right, each opening the
-    /// Conversation at the round; the card itself opens from the Conversation's tile (INF-6623's plan).
-    /// A round that is not also a message has no reply line, so while it is the newest and the first mate works the row
-    /// starts with the spinning mark and no words, at its own height (INF-6365's review, the captain's choice).
+    /// A card round's one row, drawn as the Mac's (INF-8555's plan): the card mark and title beside the bubble at the
+    /// trailing edge, each opening the Conversation at the round; the card itself opens from the Conversation's tile
+    /// (INF-6623's plan). The row's first 24 points are the first mate's logo column, so the card mark never stands where
+    /// the logo does: a round that is not also a message has no reply line, so while it is the newest and the first mate
+    /// works the logo spins there with no words (INF-6365's review, the captain's choice), and leaving moves nothing.
     private func cardRow(_ round: PhoneConversationRound, card: PhoneConversationRound.Card, id: String, working: Bool,
                          open: @escaping () -> Void) -> some View {
-        HStack(spacing: PhoneTheme.space2) {
+        ZStack(alignment: .leading) {
+            CardRoundRow {
+                Button(action: open) {
+                    HStack(spacing: 6) {
+                        CardMark().stroke(style: StrokeStyle(lineWidth: cardMarkSize / 12, lineCap: .round))
+                            .frame(width: cardMarkSize, height: cardMarkSize).accessibilityHidden(true)
+                        WholeWordsLine(words: card.title)
+                    }.foregroundStyle(PhoneTheme.secondary).frame(minHeight: 28).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityHint(PhoneMessages.phoneComposerConversationHint())
+                    .accessibilityIdentifier("\(id)-card")
+                bubble(round, id: id, open: open)
+            }
             if working {
                 MateMark(working: true, still: reduceMotion).frame(width: 16, height: 16)
                     .accessibilityElement(children: .ignore).accessibilityLabel(PhoneMessages.phoneComposerWorking())
                     .accessibilityIdentifier("\(id)-card-working")
             }
-            Button(action: open) {
-                HStack(spacing: 6) {
-                    Image(systemName: "rectangle.portrait").font(.system(size: 11)).foregroundStyle(PhoneTheme.muted)
-                    WholeWordsLine(words: card.title).foregroundStyle(PhoneTheme.secondary)
-                }.frame(minHeight: 28).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityHint(PhoneMessages.phoneComposerConversationHint())
-                .accessibilityIdentifier("\(id)-card")
-            Spacer(minLength: 0)
-            bubble(round, id: id, open: open).layoutPriority(1)
         }.frame(maxWidth: .infinity)
     }
 
@@ -447,6 +452,52 @@ struct BubbleColumn: Layout {
 
     private func widest(_ width: CGFloat?) -> ProposedViewSize {
         ProposedViewSize(width: width.map { $0 * 0.75 }, height: nil)
+    }
+}
+
+/// A card round's name and bubble at the row's trailing edge, 8 points apart, clear of the first mate's 24-point logo
+/// column (INF-8555's plan, the captain's staged `card_mark`: the card mark beside the answer, which keeps up to 55% of
+/// the row). The bubble keeps its words up to that share and the name takes the room left; each cuts on a whole word.
+struct CardRoundRow: Layout {
+    static let logoColumn: CGFloat = 24
+    static let gap: CGFloat = 8
+    static let answerShare: CGFloat = 0.55
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (name, bubble) = sizes(proposal.width, subviews)
+        return CGSize(width: proposal.width ?? Self.logoColumn + name.width + Self.gap + bubble.width,
+                      height: max(name.height, bubble.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        let (name, bubble) = sizes(bounds.width, subviews)
+        subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing,
+                          proposal: ProposedViewSize(width: bubble.width, height: nil))
+        subviews[0].place(at: CGPoint(x: bounds.maxX - bubble.width - Self.gap, y: bounds.midY), anchor: .trailing,
+                          proposal: ProposedViewSize(width: name.width, height: nil))
+    }
+
+    /// The bubble first, up to its share, then the name in what is left after the logo column and the gap.
+    private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> (name: CGSize, bubble: CGSize) {
+        guard subviews.count == 2 else { return (.zero, .zero) }
+        let bubble = subviews[1].sizeThatFits(ProposedViewSize(width: width.map { $0 * Self.answerShare }, height: nil))
+        let room = width.map { max(0, $0 - Self.logoColumn - Self.gap - bubble.width) }
+        let name = subviews[0].sizeThatFits(ProposedViewSize(width: room, height: nil))
+        return (CGSize(width: min(name.width, room ?? name.width), height: name.height), bubble)
+    }
+}
+
+/// The Mac's card mark (`CardName` in src/renderer/src/app/LastTurn.tsx) on its 12-unit grid: a card with two lines.
+struct CardMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        let unit = min(rect.width, rect.height) / 12
+        let at = { (x: CGFloat, y: CGFloat) in CGPoint(x: rect.minX + x * unit, y: rect.minY + y * unit) }
+        var path = Path(roundedRect: CGRect(origin: at(1.5, 2), size: CGSize(width: 9 * unit, height: 8 * unit)),
+                        cornerRadius: 1.5 * unit)
+        path.move(to: at(3.75, 5)); path.addLine(to: at(8.25, 5))
+        path.move(to: at(3.75, 7.25)); path.addLine(to: at(6.5, 7.25))
+        return path
     }
 }
 

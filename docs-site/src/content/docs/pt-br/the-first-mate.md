@@ -1,5 +1,5 @@
 ---
-source: 17add309e1496974
+source: 2ef9bf8edad67263
 title: O imediato
 description: Quem é o seu imediato, o que ele faz e o que não faz, como falar com ele e como escolher o modelo com que ele responde.
 ---
@@ -26,7 +26,7 @@ Veja [Tarefas e tripulantes](/pt-br/tasks-and-crewmates/).
 
 Digite na caixa de mensagem, na parte de baixo da janela, e envie.
 Suas duas últimas mensagens e as respostas curtas do seu imediato ficam logo acima da caixa.
-Uma resposta que você deu em um cartão também aparece ali.
+Uma resposta que você deu em um cartão também aparece ali, ao lado de uma pequena marca de cartão e do título do cartão.
 A mais antiga das duas some depois de alguns segundos.
 Pressione essas linhas para ler [a conversa inteira](#the-whole-conversation).
 

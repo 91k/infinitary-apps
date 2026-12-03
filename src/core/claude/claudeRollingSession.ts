@@ -58,7 +58,7 @@ import { CLAUDE_STEER_PRIORITY, claudeSessionOptions } from "./claudeSessionOpti
 import { ClaudeSessionRecord, type Pushed, sha256 } from "./claudeSessionRecord";
 import { folderToRestore, lastRecordedFolder, shellFolderRestore } from "./claudeShellFolder";
 import { acquireSessionLease } from "./claudeStoreLease";
-import type { ClaudeTranscriptLookup } from "./claudeTranscript";
+import { ClaudeTranscriptLookup, carryTranscript } from "./claudeTranscript";
 import { claudeCodingReasoning } from "./reasoning";
 
 /** The progress a shortening of the conversation reports itself by, as Pi's does. */
@@ -704,6 +704,9 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const calls = this.callUsage();
     try {
       this.stillServing(mine);
+      const configDir = configDirFor(this.deps, this.config.accountId);
+      await this.followFolder(configDir);
+      this.stillServing(mine);
       // A session the client has recorded resumes; one it has not (no turn
       // yet) starts under the same id.
       const recorded = this.record.clientTranscript(this.id) !== null;
@@ -741,7 +744,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       const options = claudeSessionOptions({
         spec: this.spec,
         env,
-        configDir: configDirFor(this.deps, this.config.accountId),
+        configDir,
         executable: resolveClaudeExecutable(env),
         stderr: (data) => this.note((costReports?.redact(data) ?? data).trimEnd()),
         exit,
@@ -789,6 +792,34 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     this.connection = connection;
     connection.done = this.pumpQuery(query, exit);
     return connection;
+  }
+
+  /**
+   * An account's sign-in can move it into another Claude Code folder while
+   * this session stays open (the own-folder sign-in, `claudeAuth.ts`). The
+   * client then runs in the new folder, so the conversation's transcript is
+   * carried there and read there from now on: resuming from the old
+   * folder's copy would have the client answer "No conversation found". A carry that fails leaves the old folder in place, so the next
+   * attach tries again.
+   */
+  private async followFolder(configDir: string): Promise<void> {
+    const from = this.record.clientFolder;
+    if (configDir === from) return;
+    const transcripts = new ClaudeTranscriptLookup(configDir, this.spec.cwd);
+    const carried = await carryTranscript(
+      transcripts,
+      [from, ...(this.deps.loginFolders?.() ?? [])],
+      this.spec.cwd,
+      this.id,
+    );
+    if (!carried && this.record.clientTranscript(this.id) !== null) {
+      // i18n-exempt: a log line, not shown
+      this.note(`the transcript of session ${this.id} could not be carried to ${configDir}`);
+      return;
+    }
+    // i18n-exempt: a log line, not shown
+    if (carried) this.note(`carried session ${this.id}'s transcript from ${from} to ${configDir}`);
+    this.record.follow(transcripts);
   }
 
   /**

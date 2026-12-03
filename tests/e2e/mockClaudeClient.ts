@@ -795,6 +795,37 @@ process.exit(run.status ?? 0);
   );
 }
 
+/**
+ * The installed client signing in as `login`: its `auth login` inside a
+ * folder the app names (CLAUDE_CONFIG_DIR) leaves that folder naming who
+ * signed in, as the real client's does, then `client` runs as usual.
+ */
+export function writeSignInAsClaudeClient(
+  dir: string,
+  client: string,
+  login: { email: string; accountUuid: string },
+): string {
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, "sign-in-as-claude");
+  const identity = JSON.stringify({
+    oauthAccount: { emailAddress: login.email, accountUuid: login.accountUuid },
+  });
+  writeFileSync(
+    path,
+    `#!/bin/sh
+if [ "$1" = auth ] && [ "$2" = login ] && [ -n "$CLAUDE_CONFIG_DIR" ]; then
+  mkdir -p "$CLAUDE_CONFIG_DIR" || exit 2
+  printf '%s' ${shellLiteral(identity)} > "$CLAUDE_CONFIG_DIR/.claude.json" || exit 2
+  printf '%s' ${shellLiteral(JSON.stringify({ email: login.email }))} > "$CLAUDE_CONFIG_DIR/stub-identity.json" || exit 2
+fi
+exec ${shellLiteral(client)} "$@"
+`,
+    { mode: 0o755 },
+  );
+  chmodSync(path, 0o755);
+  return path;
+}
+
 /** The initialize handshake reads rows or the client's literal error response from this file. */
 export function writeClaudeModelListing(
   file: string,

@@ -76,6 +76,9 @@ Each account must be the person's own subscription: Anthropic's terms let a pers
 A Claude account connected before each account kept its own folder has no `claude-folder.json`, so it keeps today's login, the Terminal's `~/.claude`, and works as it did.
 The first mate asks once on a card for the one sign-in that moves it (`ClaudeAccountCards`, "Sign in to … once more"); its Sign in, like the row's, opens the account's row and runs Connect's sign-in into a new folder of its own.
 That sign-in must come back as the login the row last read (`AccountLoginRequest.formerLogin`): another Claude account is refused, and its new folder is signed out and deleted, so a row stays the person it names; moving a row to another person takes Disconnect, then Add.
+A session the sign-in finds open, the first mate's or a crewmate's, keeps its conversation: the sign-in lets the first mate's client go but not its session (`FirstmateSeat.holdSeatFor`), and each session's next client attach reads the account's folder again, carries the transcript into the new folder (`carryTranscript`) and reads it there from then on (`ClaudeRollingSession.followFolder`), so the next turn resumes it with no restart.
+A carry that fails leaves the session reading the old folder, and its turn fails; the next attach tries again.
+Retry on the first mate's "Your first mate hit a problem" card lets go of an idle seat's session (`FirstmateSeat.reopenForRetry`), so the retried words run on the same conversation opened again from its saved id, whose open carries the transcript as a restart's does, and nothing an open session still holds can repeat the failure.
 A sign-in that leaves the account on the Terminal's login, refused, cancelled or timed out, raises the card again, since the click answered it and nothing else offers that sign-in (`ClaudeAccountCards.signInEnded`).
 The Terminal's login stays as it is; access set up for Claude Code has no sign-in and is never asked.
 
@@ -86,7 +89,7 @@ The first mate moves by itself only when its own account cannot serve it or runs
 A running conversation whose account runs out stays on it and waits for the reset.
 When another Claude account has allowance, the first mate offers the move on a card ("Move waiting Claude work to …?"); the captain's click moves each idle task on the spent account to the other account on the same model (`TaskMoves.switchAccount`), and the conversation continues there: what waited for the spent account's reset goes to the other account at once.
 The same card lists work that waits to start because its project's plan side has no room ("Work and personal plans" below), which the click starts on the other account.
-The conversation's transcript is in the folder it last ran in, so before resuming the session copies the copy written last, across every login folder, over the new account's own (`carryTranscript`): copies left in folders the conversation ran in earlier, the Terminal's included, are older and never win; one the client swept from every folder starts fresh.
+The conversation's transcript is in the folder it last ran in, so before resuming, at open and at a client attach that finds its account's folder moved, the session copies the copy written last, across every login folder, over the new account's own (`carryTranscript`): copies left in folders the conversation ran in earlier, the Terminal's included, are older and never win; one the client swept from every folder starts fresh.
 
 ### Work and personal plans
 

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { access, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { FILE_TIME_SLACK_MS, SIDECAR_SUFFIX, sessionFilesIn } from "../storage/sessionReader";
@@ -75,7 +75,7 @@ export class ClaudeTranscriptLookup {
   private readonly pending = new Map<string, Promise<string | null>>();
 
   constructor(
-    private readonly configDir: string,
+    readonly configDir: string,
     private readonly cwd: string,
   ) {}
 
@@ -110,6 +110,52 @@ export class ClaudeTranscriptLookup {
       .finally(() => this.pending.delete(sessionId));
     this.pending.set(sessionId, search);
     return search;
+  }
+}
+
+/**
+ * A conversation that last ran in another Claude Code folder - on another
+ * account, in the Terminal's folder before its account had one of its own,
+ * or before its account's sign-in moved it into its own - has its newest
+ * transcript there. Each folder it left keeps a frozen copy, `transcripts`'
+ * own folder among them when it ran there before, so the copy written last
+ * is the conversation: it is copied to where `transcripts` looks, and the
+ * other folders' files are left alone. It answers whether `transcripts`
+ * then has a transcript to resume; one the client swept from every folder
+ * has none.
+ */
+export async function carryTranscript(
+  transcripts: ClaudeTranscriptLookup,
+  folders: readonly string[],
+  cwd: string,
+  sessionId: string,
+): Promise<boolean> {
+  const own = await transcripts.find(sessionId);
+  let newest = own === null ? undefined : { path: own, at: writtenAt(own) };
+  for (const folder of new Set(folders)) {
+    if (folder === transcripts.configDir) continue;
+    const source = await new ClaudeTranscriptLookup(folder, cwd).find(sessionId);
+    if (!source) continue;
+    const at = writtenAt(source);
+    if (!newest || at > newest.at) newest = { path: source, at };
+  }
+  if (!newest) return false;
+  if (newest.path === own) return true;
+  const target = own ?? transcripts.expectedPath(sessionId);
+  try {
+    mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
+    copyFileSync(newest.path, target);
+  } catch {
+    return own !== null;
+  }
+  return transcripts.read(sessionId) !== null;
+}
+
+function writtenAt(path: string): number {
+  try {
+    return statSync(path).mtimeMs;
+  } catch {
+    return 0;
   }
 }
 

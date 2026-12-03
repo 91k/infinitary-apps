@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { copyFileSync, mkdirSync, statSync } from "node:fs";
-import { dirname } from "node:path";
 import { hostEnv, withTaskShell } from "../hostEnv";
 import { TICK_PERIOD_MS } from "../orchestrator/ticker";
 import type { SessionClock } from "../session/bounds";
@@ -25,7 +23,7 @@ import {
 } from "./claudeQueryCore";
 import { ClaudeRollingSession } from "./claudeRollingSession";
 import { acquireSessionLease } from "./claudeStoreLease";
-import { ClaudeTranscriptLookup } from "./claudeTranscript";
+import { ClaudeTranscriptLookup, carryTranscript } from "./claudeTranscript";
 
 /**
  * Claude's implementation of the one session contract
@@ -194,7 +192,7 @@ export function createClaudeSessionFactory(deps: ClaudeSessionDeps): SessionFact
     const transcripts = new ClaudeTranscriptLookup(configDirFor(deps, accountId), spec.cwd);
     const recorded =
       requested !== undefined &&
-      (await carryTranscript(deps, accountId, spec.cwd, transcripts, requested));
+      (await carryTranscript(transcripts, deps.loginFolders?.() ?? [], spec.cwd, requested));
     if (requested !== undefined && !recorded) {
       noteTo(deps)(`the client has no transcript for session ${requested}; starting fresh`);
     }
@@ -269,51 +267,4 @@ export function createClaudeSessionFactory(deps: ClaudeSessionDeps): SessionFact
       return new ClaudeOneShotSession(spec, binding.accountId, env, deps, release, access);
     },
   };
-}
-
-/**
- * A conversation that last ran on another Claude account, or in the
- * Terminal's folder before its account had a folder of its own, has its
- * newest transcript in that folder. Each folder it left keeps a frozen
- * copy, this account's own among them when it ran here before, so the copy
- * written last is the conversation: it is copied to where this account's
- * client looks, and the other folders' files are left alone. It answers
- * whether this account's client then has a transcript to resume; one the
- * client swept from every folder starts fresh.
- */
-async function carryTranscript(
-  deps: ClaudeSessionDeps,
-  accountId: string,
-  cwd: string,
-  transcripts: ClaudeTranscriptLookup,
-  sessionId: string,
-): Promise<boolean> {
-  const here = configDirFor(deps, accountId);
-  const own = await transcripts.find(sessionId);
-  let newest = own === null ? undefined : { path: own, at: writtenAt(own) };
-  for (const folder of deps.loginFolders?.() ?? []) {
-    if (folder === here) continue;
-    const source = await new ClaudeTranscriptLookup(folder, cwd).find(sessionId);
-    if (!source) continue;
-    const at = writtenAt(source);
-    if (!newest || at > newest.at) newest = { path: source, at };
-  }
-  if (!newest) return false;
-  if (newest.path === own) return true;
-  const target = own ?? transcripts.expectedPath(sessionId);
-  try {
-    mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
-    copyFileSync(newest.path, target);
-  } catch {
-    return own !== null;
-  }
-  return transcripts.read(sessionId) !== null;
-}
-
-function writtenAt(path: string): number {
-  try {
-    return statSync(path).mtimeMs;
-  } catch {
-    return 0;
-  }
 }

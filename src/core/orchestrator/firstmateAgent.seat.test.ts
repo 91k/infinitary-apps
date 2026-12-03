@@ -27,6 +27,7 @@ import {
   type FakeSession,
   fakeClockEachTest,
   fakeSession,
+  resumeOf,
   setup,
   tick,
 } from "../../../tests/helpers/firstmateHarness";
@@ -617,15 +618,23 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
     await tick();
     expect(t.cards().map((card) => card.id)).toEqual(["card-fm-turn-failure"]);
 
+    // Retry lets go of the open session (INF-8535's approved plan, the
+    // captain's "Build the plan's reopen"): the words run on a new one.
     t.supervisor.cardActions.act("card-fm-turn-failure", "retry-firstmate");
     await tick();
-    expect(seat.prompts).toHaveLength(3);
-    expect(seat.prompts[2]?.split("[user]\nhello")).toHaveLength(2);
-    seat.emitTurnEnd("Hello again.");
-    seat.resolveNextPrompt();
+    expect(seat.dispose).toHaveBeenCalledTimes(1);
+    expect(seat.prompts).toHaveLength(2);
+    expect(t.sessions).toHaveLength(2);
+    // The same conversation, opened again from its saved id.
+    expect(resumeOf(t.specs[1])).toEqual({ backend: "claude", sessionId: seat.sessionId });
+    const reopened = t.sessions[1] as FakeSession;
+    expect(reopened.prompts).toHaveLength(1);
+    expect(reopened.prompts[0]?.split("[user]\nhello")).toHaveLength(2);
+    reopened.emitTurnEnd("Hello again.");
+    reopened.resolveNextPrompt();
     await tick();
     await ticksPass(t.agent, 2);
-    expect(seat.prompts).toHaveLength(3);
+    expect(reopened.prompts).toHaveLength(1);
     expect(t.cards()).toEqual([]);
   });
 
@@ -651,8 +660,8 @@ describe("the paused seat: each cut-off class through the ladder (W1 S9)", () =>
     expect(seat.prompts).toHaveLength(1);
     t.supervisor.cardActions.act("card-fm-turn-failure", "retry-firstmate");
     await tick();
-    expect(seat.prompts).toHaveLength(2);
-    expect(seat.prompts[1]).toContain("hello");
+    expect(seat.prompts).toHaveLength(1);
+    expect((t.sessions[1] as FakeSession).prompts[0]).toContain("hello");
   });
 
   it("a pause outlives a restart without repeating itself, and its card goes when the account serves again (review S3)", async () => {

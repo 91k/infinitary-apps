@@ -202,6 +202,16 @@ export class FirstmateSeat {
   }
 
   /**
+   * Retry on the first mate's failure card: an idle seat lets go of its
+   * session, so the retried turn opens it again from its saved id, as a
+   * restart does, and nothing a stale open session holds can fail it again.
+   */
+  reopenForRetry(): void {
+    if (this.host.running() || this.session?.isStreaming()) return;
+    this.detach();
+  }
+
+  /**
    * The quit: let go of the session, and let no attach still in flight make
    * a folder, open a session or write the record after it. An attach waiting
    * on its model or account stops at its next step; one already opening is

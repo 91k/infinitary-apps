@@ -379,6 +379,7 @@ export class FirstmateAgent {
       retryConverse: () => {
         this.seat.runawayRefused = false;
         this.seat.runawayStreak = 0;
+        this.seat.reopenForRetry();
         // The failed turn's words wait on the lane: Retry makes them due now.
         this.options.inbox.endOutage(FIRSTMATE_RECIPIENT);
         void this.drainInbox();

@@ -71,6 +71,7 @@
 "accountsCustomApiAddTitleOn" = "%1$@添加自定义 API";
 "accountsCustomApiAddressLabel" = "地址";
 "accountsCustomApiAddressNeeded" = "请输入服务器的地址。";
+"accountsCustomApiAllShownAdded" = "显示的模型都已添加";
 "accountsCustomApiAnswerKind" = "%1$@（%2$@）";
 "accountsCustomApiAnswerReserved" = "%1$@（保留地址）";
 "accountsCustomApiApproveCertificates" = "我批准这些证书只用于此私有连接";
@@ -165,6 +166,7 @@
 "accountsCustomApiFileTitle" = "连接文件";
 "accountsCustomApiFileUnreadable" = "Infinitary 无法读取此文件。其中的连接保持上次读取的内容。";
 "accountsCustomApiFileUnused" = "此处不使用：%1$@";
+"accountsCustomApiFilterModels" = "筛选模型";
 "accountsCustomApiFindReasoning" = "检查时查找";
 "accountsCustomApiFindReasoningHint" = "查找会比较回复，观察推理是否开始或停止。检查找到的级别前，每个模型最多可能收到四次简短的测试请求。";
 "accountsCustomApiFirstMate" = "大副";
@@ -210,6 +212,7 @@
 "accountsCustomApiNameLabel" = "名称";
 "accountsCustomApiNameNeeded" = "请为此连接命名。";
 "accountsCustomApiNoList" = "此服务器不提供模型列表。请手动添加。";
+"accountsCustomApiNoMatch" = "没有列出的模型符合此筛选。";
 "accountsCustomApiNoModels" = "还没有模型。从服务器获取，或手动添加一个。";
 "accountsCustomApiNotChat" = "不是聊天模型";
 "accountsCustomApiNotOffered" = "此服务器不提供 %1$@。";
@@ -285,6 +288,7 @@
 "accountsCustomApiSentToken" = "令牌";
 "accountsCustomApiSeparate" = "使用不同的地址会另存为一个独立的连接。原连接会一直保留，直到你断开它。";
 "accountsCustomApiServer" = "服务器无法完成请求。请稍后重试。";
+"accountsCustomApiShownCount" = "%2$@ / %1$@";
 "accountsCustomApiStatusChecked" = "已检查";
 "accountsCustomApiStatusNotChecked" = "未检查";
 "accountsCustomApiStatusPaused" = "已暂停";

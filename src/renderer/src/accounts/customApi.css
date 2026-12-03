@@ -516,3 +516,24 @@
   color: var(--danger);
   border-color: var(--danger);
 }
+/* The listed models' filter, its count and Add N shown, on one line above the picks. */
+.fm-custom-pick-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+.fm-custom-pick-tools > :first-child {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.fm-custom-pick-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+.fm-custom-pick[aria-pressed="true"] {
+  color: var(--fg-2);
+  border-color: var(--accent);
+}

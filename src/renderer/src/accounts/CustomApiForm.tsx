@@ -35,6 +35,7 @@ import { HERE } from "@shared/deviceNames";
 import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { FirstmateChoice } from "./CustomApiFirstmate";
+import { CustomListedModels } from "./CustomModelPicker";
 import { CustomModelPrice, type PriceText, priceText, typedCost } from "./CustomModelPrice";
 import {
   CustomReasoningDetail,
@@ -370,6 +371,7 @@ export function CustomApiForm({
   }, [models.length, id]);
   const [listed, setListed] = useState<CustomListedModel[]>();
   const [noList, setNoList] = useState(false);
+  const addedIds = new Set(models.map((model) => model.id.trim()));
   const [line, setLine] = useState<CustomApiAddress>(
     original ? { destination: original.baseUrl, network: original.mode } : {},
   );
@@ -516,6 +518,33 @@ export function CustomApiForm({
     setModels((current) =>
       current.map((model) => (model.uiId === uiId ? { ...model, ...change } : model)),
     );
+  };
+  /** Each listed model as a new line, with the sizes the server states. */
+  const addListed = (entries: CustomListedModel[]) => {
+    edited("models");
+    setModels((current) => [
+      ...current,
+      ...entries.map((entry) =>
+        withExactProfile(
+          {
+            ...emptyModel(),
+            id: entry.id,
+            context: entry.context ?? 0,
+            output: entry.output ?? 0,
+          },
+          protocol,
+          profiles,
+        ),
+      ),
+    ]);
+  };
+  const removeListed = (modelId: string) => {
+    edited("models");
+    const gone = models.filter((model) => model.id.trim() === modelId).map((row) => row.uiId);
+    setRowErrors((current) =>
+      Object.fromEntries(Object.entries(current).filter(([uiId]) => !gone.includes(uiId))),
+    );
+    setModels((current) => current.filter((model) => !gone.includes(model.uiId)));
   };
   const cancel = () => {
     closed.current = true;
@@ -1450,51 +1479,13 @@ export function CustomApiForm({
               </p>
             )}
             {listed && (
-              <div className="fm-custom-avail" data-custom-listed-models>
-                <p className="fm-custom-hint">
-                  {listed.length
-                    ? m.accountsCustomApiListed({ count: listed.length })
-                    : m.accountsCustomApiListedNone()}
-                </p>
-                {listed.map((entry) => {
-                  const added = models.some((model) => model.id.trim() === entry.id);
-                  return (
-                    <button
-                      type="button"
-                      key={entry.id}
-                      className="fm-custom-pick"
-                      data-custom-listed={entry.id}
-                      aria-pressed={added}
-                      disabled={added || entry.notChat || busy !== "" || locked}
-                      onClick={() => {
-                        edited("models");
-                        setModels((current) => [
-                          ...current,
-                          withExactProfile(
-                            {
-                              ...emptyModel(),
-                              id: entry.id,
-                              context: entry.context ?? 0,
-                              output: entry.output ?? 0,
-                            },
-                            protocol,
-                            profiles,
-                          ),
-                        ]);
-                      }}
-                    >
-                      {entry.notChat ? "" : added ? "✓ " : "+ "}
-                      {entry.id}
-                      {entry.notChat && (
-                        <span className="fm-custom-pick-note">
-                          {" · "}
-                          {m.accountsCustomApiNotChat()}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              <CustomListedModels
+                listed={listed}
+                added={addedIds}
+                disabled={busy !== "" || locked}
+                onAdd={addListed}
+                onRemove={removeListed}
+              />
             )}
             {models.length ? (
               <div className="fm-custom-rows">

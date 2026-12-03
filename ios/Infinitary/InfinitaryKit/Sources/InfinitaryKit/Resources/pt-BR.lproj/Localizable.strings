@@ -71,6 +71,7 @@
 "accountsCustomApiAddTitleOn" = "Adicionar uma API personalizada %1$@";
 "accountsCustomApiAddressLabel" = "Endereço";
 "accountsCustomApiAddressNeeded" = "Digite o endereço do servidor.";
+"accountsCustomApiAllShownAdded" = "Todos os exibidos foram adicionados";
 "accountsCustomApiAnswerKind" = "%1$@ (%2$@)";
 "accountsCustomApiAnswerReserved" = "%1$@ (reservado)";
 "accountsCustomApiApproveCertificates" = "Aprovo estes certificados só para esta conexão privada";
@@ -165,6 +166,7 @@
 "accountsCustomApiFileTitle" = "Arquivo de conexões";
 "accountsCustomApiFileUnreadable" = "O Infinitary não consegue ler este arquivo. As conexões dele mantêm a última leitura.";
 "accountsCustomApiFileUnused" = "Não usado aqui: %1$@";
+"accountsCustomApiFilterModels" = "Filtrar modelos";
 "accountsCustomApiFindReasoning" = "Detectar ao verificar";
 "accountsCustomApiFindReasoningHint" = "A detecção compara respostas para ver se o raciocínio começa ou para. Pode enviar até quatro solicitações curtas por modelo antes de verificar os níveis encontrados.";
 "accountsCustomApiFirstMate" = "Imediato";
@@ -210,6 +212,7 @@
 "accountsCustomApiNameLabel" = "Nome";
 "accountsCustomApiNameNeeded" = "Dê um nome a esta conexão.";
 "accountsCustomApiNoList" = "Este servidor não lista os modelos dele. Adicione-os manualmente.";
+"accountsCustomApiNoMatch" = "Nenhum modelo da lista corresponde a este filtro.";
 "accountsCustomApiNoModels" = "Ainda não há modelos. Busque-os no servidor ou adicione um manualmente.";
 "accountsCustomApiNotChat" = "Não é um modelo de chat";
 "accountsCustomApiNotOffered" = "Este servidor não oferece %1$@.";
@@ -285,6 +288,7 @@
 "accountsCustomApiSentToken" = "o token";
 "accountsCustomApiSeparate" = "Um endereço diferente salva uma conexão separada. A original continua até você desconectá-la.";
 "accountsCustomApiServer" = "O servidor não conseguiu concluir a solicitação. Tente de novo daqui a pouco.";
+"accountsCustomApiShownCount" = "%2$@ de %1$@";
 "accountsCustomApiStatusChecked" = "Verificada";
 "accountsCustomApiStatusNotChecked" = "Não verificada";
 "accountsCustomApiStatusPaused" = "Pausada";

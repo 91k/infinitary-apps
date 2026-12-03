@@ -71,6 +71,7 @@
 "accountsCustomApiAddTitleOn" = "إضافة API مخصصة %1$@";
 "accountsCustomApiAddressLabel" = "العنوان";
 "accountsCustomApiAddressNeeded" = "أدخل عنوان الخادم.";
+"accountsCustomApiAllShownAdded" = "أُضيفت كل النماذج المعروضة";
 "accountsCustomApiAnswerKind" = "%1$@ (%2$@)";
 "accountsCustomApiAnswerReserved" = "%1$@ (محجوز)";
 "accountsCustomApiApproveCertificates" = "أوافق على هذه الشهادات لهذا الاتصال الخاص فقط";
@@ -165,6 +166,7 @@
 "accountsCustomApiFileTitle" = "ملف الاتصالات";
 "accountsCustomApiFileUnreadable" = "لا يستطيع Infinitary قراءة هذا الملف. تحتفظ اتصالاته بآخر قراءة.";
 "accountsCustomApiFileUnused" = "غير مستخدَم هنا: %1$@";
+"accountsCustomApiFilterModels" = "تصفية النماذج";
 "accountsCustomApiFindReasoning" = "البحث عند التحقق";
 "accountsCustomApiFindReasoningHint" = "يقارن البحث الردود ليرى ما إذا كان الاستدلال يبدأ أم يتوقف. قد يرسل حتى أربعة طلبات اختبار قصيرة لكل نموذج قبل التحقق من المستويات.";
 "accountsCustomApiFirstMate" = "نائب القبطان";
@@ -210,6 +212,7 @@
 "accountsCustomApiNameLabel" = "الاسم";
 "accountsCustomApiNameNeeded" = "سمِّ هذا الاتصال.";
 "accountsCustomApiNoList" = "لا يعرض هذا الخادم قائمة بنماذجه. أضفها يدويًا.";
+"accountsCustomApiNoMatch" = "لا يطابق أي نموذج مُدرج هذه التصفية.";
 "accountsCustomApiNoModels" = "لا نماذج بعد. اجلبها من الخادم، أو أضف واحدًا يدويًا.";
 "accountsCustomApiNotChat" = "ليس نموذج محادثة";
 "accountsCustomApiNotOffered" = "لا يوفّر هذا الخادم %1$@.";
@@ -285,6 +288,7 @@
 "accountsCustomApiSentToken" = "رمز الوصول";
 "accountsCustomApiSeparate" = "يُحفظ العنوان المختلف اتصالًا منفصلًا. ويبقى الاتصال الأصلي حتى تقطعه.";
 "accountsCustomApiServer" = "تعذّر على الخادم إكمال الطلب. حاول مرة أخرى بعد لحظة.";
+"accountsCustomApiShownCount" = "%2$@ من %1$@";
 "accountsCustomApiStatusChecked" = "فُحص";
 "accountsCustomApiStatusNotChecked" = "لم يُفحص";
 "accountsCustomApiStatusPaused" = "متوقف مؤقتًا";

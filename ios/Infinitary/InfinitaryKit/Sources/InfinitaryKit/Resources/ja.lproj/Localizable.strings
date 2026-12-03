@@ -71,6 +71,7 @@
 "accountsCustomApiAddTitleOn" = "カスタム API を%1$@追加";
 "accountsCustomApiAddressLabel" = "アドレス";
 "accountsCustomApiAddressNeeded" = "サーバーのアドレスを入力してください。";
+"accountsCustomApiAllShownAdded" = "表示中のモデルはすべて追加済み";
 "accountsCustomApiAnswerKind" = "%1$@（%2$@）";
 "accountsCustomApiAnswerReserved" = "%1$@（予約済み）";
 "accountsCustomApiApproveCertificates" = "これらの証明書をこの非公開の接続でのみ使うことを承認します";
@@ -165,6 +166,7 @@
 "accountsCustomApiFileTitle" = "接続ファイル";
 "accountsCustomApiFileUnreadable" = "Infinitary はこのファイルを読み込めません。接続は前回読み込んだ内容のままです。";
 "accountsCustomApiFileUnused" = "ここでは使わない設定：%1$@";
+"accountsCustomApiFilterModels" = "モデルを絞り込む";
 "accountsCustomApiFindReasoning" = "確認時に検出";
 "accountsCustomApiFindReasoningHint" = "検出では応答を比較し、推論が始まるか止まるかを確認します。見つけたレベルの確認前に、モデルごとに最大4件の短いリクエストを送る場合があります。";
 "accountsCustomApiFirstMate" = "一等航海士";
@@ -210,6 +212,7 @@
 "accountsCustomApiNameLabel" = "名前";
 "accountsCustomApiNameNeeded" = "この接続に名前を付けてください。";
 "accountsCustomApiNoList" = "このサーバーはモデルの一覧を公開していません。手動で追加してください。";
+"accountsCustomApiNoMatch" = "この絞り込みに一致するモデルはありません。";
 "accountsCustomApiNoModels" = "モデルはまだありません。サーバーから取得するか、手動で追加してください。";
 "accountsCustomApiNotChat" = "チャットモデルではありません";
 "accountsCustomApiNotOffered" = "このサーバーは %1$@ を提供していません。";
@@ -285,6 +288,7 @@
 "accountsCustomApiSentToken" = "トークン";
 "accountsCustomApiSeparate" = "アドレスが異なる場合は、別の接続として保存されます。元の接続は、接続を解除するまで残ります。";
 "accountsCustomApiServer" = "サーバーがリクエストを完了できませんでした。少し待ってからもう一度お試しください。";
+"accountsCustomApiShownCount" = "%2$@/%1$@";
 "accountsCustomApiStatusChecked" = "チェック済み";
 "accountsCustomApiStatusNotChecked" = "未チェック";
 "accountsCustomApiStatusPaused" = "一時停止中";

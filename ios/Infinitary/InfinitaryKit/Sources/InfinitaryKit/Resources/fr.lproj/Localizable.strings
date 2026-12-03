@@ -71,6 +71,7 @@
 "accountsCustomApiAddTitleOn" = "Ajouter une API personnalisée %1$@";
 "accountsCustomApiAddressLabel" = "Adresse";
 "accountsCustomApiAddressNeeded" = "Saisissez l’adresse du serveur.";
+"accountsCustomApiAllShownAdded" = "Tous les modèles affichés sont ajoutés";
 "accountsCustomApiAnswerKind" = "%1$@ (%2$@)";
 "accountsCustomApiAnswerReserved" = "%1$@ (réservée)";
 "accountsCustomApiApproveCertificates" = "J’approuve ces certificats uniquement pour cette connexion privée";
@@ -165,6 +166,7 @@
 "accountsCustomApiFileTitle" = "Fichier de connexions";
 "accountsCustomApiFileUnreadable" = "Infinitary ne peut pas lire ce fichier. Ses connexions gardent leur dernière lecture.";
 "accountsCustomApiFileUnused" = "Non utilisé ici : %1$@";
+"accountsCustomApiFilterModels" = "Filtrer les modèles";
 "accountsCustomApiFindReasoning" = "Détecter lors de la vérification";
 "accountsCustomApiFindReasoningHint" = "La détection compare les réponses pour voir si le raisonnement commence ou s’arrête. Elle peut envoyer jusqu’à quatre requêtes courtes par modèle avant de vérifier les niveaux trouvés.";
 "accountsCustomApiFirstMate" = "Second";
@@ -210,6 +212,7 @@
 "accountsCustomApiNameLabel" = "Nom";
 "accountsCustomApiNameNeeded" = "Donnez un nom à cette connexion.";
 "accountsCustomApiNoList" = "Ce serveur ne liste pas ses modèles. Ajoutez-les à la main.";
+"accountsCustomApiNoMatch" = "Aucun modèle de la liste ne correspond à ce filtre.";
 "accountsCustomApiNoModels" = "Aucun modèle pour l’instant. Récupérez-les depuis le serveur, ou ajoutez-en un à la main.";
 "accountsCustomApiNotChat" = "Pas un modèle de chat";
 "accountsCustomApiNotOffered" = "Ce serveur ne propose pas %1$@.";
@@ -285,6 +288,7 @@
 "accountsCustomApiSentToken" = "le jeton";
 "accountsCustomApiSeparate" = "Une adresse différente enregistre une connexion distincte. L’originale reste jusqu’à ce que vous la déconnectiez.";
 "accountsCustomApiServer" = "Le serveur n’a pas pu traiter la requête. Réessayez dans un instant.";
+"accountsCustomApiShownCount" = "%2$@ sur %1$@";
 "accountsCustomApiStatusChecked" = "Vérifiée";
 "accountsCustomApiStatusNotChecked" = "Non vérifiée";
 "accountsCustomApiStatusPaused" = "En pause";

@@ -28,7 +28,8 @@ Connection facts and fingerprint text use the mono face and wrap, never truncate
 A key stays masked and clears on preparation/cancel.
 Separate checkbox labels approve the destination, local HTTP, public CA fingerprints, and optional server-retention defaults.
 Saving paused makes no requests; a billable synthetic check and explicit first mate or model-board placement are distinct actions.
-Models may be left empty: after the approved Continue the server's own list reads under "Models on this server", one row each with the mono ID, its limits in words ("Limits unknown" when none are listed) and a small ghost Add that reads "Added" once chosen.
+Fetch from server lists the server's models in a dashed box above the model lines, each a mono pill reading "+ id", "✓ id" with an `--accent` border once added (pressing it again removes the line), or disabled with "· Not a chat model".
+Above the pills sits one wrapping row: a search Input "Filter models" that narrows them by any part of the ID, ignoring case, a mono `--text-xs` `--fg-3` count ("12 of 41") and a small secondary Button "Add N shown", which reads "All shown are added" and is disabled when nothing shown is left to add.
 The account row uses the existing rename, Pause/Resume and Disconnect actions.
 Disconnect asks once with its work-stopping and local-only consequences.
 Checked is not selected; unknown allowance, usage and price are not zero.

@@ -72,6 +72,8 @@ describe("programs (INF-799 piece 2)", () => {
       remote?: string;
       /** The model each part's stand-in session reports it runs on. */
       model?: { provider: string; id: string };
+      /** The model the captain named for the task whose crewmate starts the program. */
+      captainModel?: string;
     } = {},
   ) {
     const crewmate = () => fakeCrewmate(options.model ? { model: options.model } : {});
@@ -93,13 +95,28 @@ describe("programs (INF-799 piece 2)", () => {
     execFileSync("git", ["-C", dir, "init", "--initial-branch=main"]);
     if (options.remote) execFileSync("git", ["-C", dir, "remote", "add", "origin", options.remote]);
     const { repo } = await harness.repos.setup({ kind: "adopt", path: dir, name: "meterlab" });
-    const program = harness.supervisor.intake.plan({
-      title: "Cap the meter's rendered results",
-      intent: intentOf("Cap what the meter renders."),
-      repoId: repo.id,
-      startPolicy: options.startPolicy ?? "when-ready",
-      shape: { program: { script, bound }, ...(options.premium ? { premium_ask: true } : {}) },
-    });
+    const starter = options.captainModel
+      ? harness.supervisor.intake.plan({
+          title: "Audit the meter",
+          intent: intentOf("Audit the meter; this should be done by a meter-9 crewmate."),
+          repoId: repo.id,
+          startPolicy: "on-request",
+          shape: { override_model_id: options.captainModel },
+        })
+      : undefined;
+    const program = harness.supervisor.intake.plan(
+      {
+        title: "Cap the meter's rendered results",
+        intent: intentOf("Cap what the meter renders."),
+        repoId: repo.id,
+        startPolicy: options.startPolicy ?? "when-ready",
+        shape: { program: { script, bound }, ...(options.premium ? { premium_ask: true } : {}) },
+      },
+      // Found on the starter's task as start_program links it.
+      (filed) => {
+        if (starter) harness.tasks.graph.link(filed.id, starter.id, "discovered-from", "crewmate");
+      },
+    );
     harness.supervisor.intake.graphChanged();
     const part = (call: number) =>
       vi.waitFor(() => {
@@ -287,6 +304,36 @@ describe("programs (INF-799 piece 2)", () => {
       ).toEqual([]);
       await h.report(0, "Read it.");
       await vi.waitFor(() => expect(h.tasks.get(h.program.id)?.status).toBe("done"), PROGRAM_WAIT);
+    });
+
+    // INF-8592 finding 3 part 3: the audit task the captain named a premium model for had its
+    // program's parts on that same model refused.
+    it("starts a part on the premium model the captain named for the starter's task, and refuses another", async () => {
+      const script = `await task("Investigate the meter.", { model: "meter-9" }); return "checked";`;
+      for (const captainModel of ["meter-9", "openrouter/meter-9"]) {
+        const h = await programHarness(script, 1, {
+          extras: router([usual, premium]),
+          model: premium,
+          captainModel,
+        });
+        const part = await h.part(0);
+        expect(part.shape).toMatchObject({ override_model_id: "meter-9" });
+        expect(h.sessionSpecs.find((spec) => spec.owner === part.id)?.model).toEqual(premium);
+        await h.report(0, "Checked the meter.");
+        await vi.waitFor(
+          () => expect(h.tasks.get(h.program.id)?.status).toBe("done"),
+          PROGRAM_WAIT,
+        );
+      }
+      const other = await programHarness(script, 1, {
+        extras: router([usual, premium]),
+        captainModel: "meter-1",
+      });
+      await vi.waitFor(
+        () => expect(other.tasks.get(other.program.id)?.status).toBe("dropped"),
+        PROGRAM_WAIT,
+      );
+      expect(other.tasks.graph.children(other.program.id)).toEqual([]);
     });
 
     it("never starts a waiting part whose model was moved to premium without the program's premium ask", async () => {
@@ -922,13 +969,16 @@ describe("programs (INF-799 piece 2)", () => {
     }
   });
 
-  it("refuses a program outside a project, filing nothing", () => {
+  // INF-8592 finding 3 part 1: the captain asked why a program needed a project; its parts
+  // run in working copies of the default workspace instead.
+  it("files a program outside a project, for the default workspace", () => {
     const { supervisor, tasks } = setup(fakeCrewmate(), { programProcess });
-    const plan = (shape: WorkShapeAsk) => () =>
-      supervisor.intake.plan({ title: "Cap results", intent: intentOf("Cap them."), shape });
-    expect(plan({ program: { script: "return 1;", bound: 1 } })).toThrow(
-      "A program runs its parts in a project",
-    );
-    expect(tasks.list()).toHaveLength(0);
+    const filed = supervisor.intake.plan({
+      title: "Cap results",
+      intent: intentOf("Cap them."),
+      shape: { program: { script: "return 1;", bound: 1 } } satisfies WorkShapeAsk,
+    });
+    expect(tasks.list().map((row) => row.id)).toEqual([filed.id]);
+    expect(tasks.get(filed.id)).toMatchObject({ repoId: null, shape: { program: { bound: 1 } } });
   });
 });

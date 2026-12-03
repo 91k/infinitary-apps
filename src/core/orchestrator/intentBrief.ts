@@ -811,6 +811,21 @@ export function renderResultShapeSection(schema: Record<string, unknown>): strin
 }
 
 /**
+ * Why this crewmate has no start_program where a brief may ask for one
+ * (INF-8592 finding 3, docs/programs.md "Starting a program"), so a brief
+ * that asks for a program is carried out rather than searched for.
+ */
+export function renderProgramsWithheldLine(reason: "personal" | "off"): string {
+  // i18n-exempt: served to the crewmate's model in its brief, stays English
+  const why =
+    reason === "personal"
+      ? "this workspace's tasks build in one shared folder, so a program's parts would edit the same files at once"
+      : "the captain switched the Programs runbook off";
+  // i18n-exempt: served to the crewmate's model in its brief, stays English
+  return `Programs: start_program is not served to this task, because ${why}. Where your brief asks for a program, do its parts yourself, one after another, and say so in your report.`;
+}
+
+/**
  * A part of a program (INF-799 piece 2, docs/programs.md): the host's
  * runner filed it from one task() call of a script, and reads its report's
  * result as that call's answer. It delivers its branch and its result,

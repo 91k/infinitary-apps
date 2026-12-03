@@ -758,7 +758,7 @@ export class TaskIntake {
     const handOff = handOffShape(this.options.tasks, input.shape, placement.repoId);
     if ("refused" in handOff) throw new TaskGraphRefusal(`Nothing was filed. ${handOff.refused}`);
     const program = input.shape?.program
-      ? programShape(input.shape, placement.repoId, placement.personal, this.options.programProcess)
+      ? programShape(input.shape, placement.personal, this.options.programProcess)
       : undefined;
     if (typeof program === "string") throw new TaskGraphRefusal(`Nothing was filed. ${program}`);
     const startAt = this.startAtApproval(input.shape?.start_at_approval, placement.blockedBy);

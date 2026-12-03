@@ -24,6 +24,7 @@ import type { TaskService } from "../tasks/taskService";
 import { checkedOutRefFor } from "../workspace/workspaceService";
 import type { CardService } from "./cardService";
 import { otherCheckedOutBranch } from "./checkedOutHead";
+import { programsWithheld } from "./crewmatePrograms";
 import { type CrewmateProcedureFacts, crewmateProcedureFor } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import {
@@ -41,6 +42,7 @@ import {
   renderOperationShapeSection,
   renderPicturesSection,
   renderProgramPartSection,
+  renderProgramsWithheldLine,
   renderResultShapeSection,
   renderReviewedPlanSection,
   renderRigorSection,
@@ -318,6 +320,11 @@ export class CrewBrief {
       sections.push([
         renderProgramPartSection({ key: program.key || program.id, title: program.title }),
       ]);
+    const withheld =
+      record && !program && record.shape?.kind !== "review" && !record.shape?.unsafe_data_reader
+        ? programsWithheld(this.options, record)
+        : undefined;
+    if (withheld) sections.push([renderProgramsWithheldLine(withheld)]);
     const branchFrom =
       fromSource && record?.shape?.branch_from
         ? branchFromSource(this.options.tasks, record.shape.branch_from, record.repoId, record.id)

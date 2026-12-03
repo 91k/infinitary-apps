@@ -18,7 +18,7 @@ import { crewmateHandoverDir, crewmateSessionsDir, crewmateTempDir } from "../pa
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
 import { parseAccountKey } from "../placed/placedAccounts";
 import { sameModel } from "../placed/placedSpecs";
-import { namedPremiumUnasked } from "../program/programScript";
+import { namedPremiumUnasked, programCaptainModel } from "../program/programScript";
 import { keepsThere } from "../routing/computerPool";
 import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
@@ -115,10 +115,12 @@ export class CrewSessions {
   premiumUnasked(taskId: string): string | undefined {
     const record = this.core.options.tasks.get(taskId);
     const shape = record?.shape;
+    const program = record?.parentId ? this.core.options.tasks.get(record.parentId) : undefined;
     return namedPremiumUnasked(
       this.core.options.router,
       { model: shape?.program_part?.model, override_model_id: shape?.override_model_id?.trim() },
-      record?.parentId ? this.core.options.tasks.get(record.parentId) : undefined,
+      program,
+      programCaptainModel(this.core.options.tasks, program),
     );
   }
 

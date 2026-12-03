@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "fork-pull-request-checks-stay-watched",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A pull request from your fork keeps its checks watched",
+      "body": "When a crewmate opens a pull request from your fork on GitHub, it now reads every check that ran on it and hears when one finishes, even while GitHub is slow to list the runs behind those checks. Before, the reading could stop short, the app stopped watching the checks, and the crewmate had to read them again by hand.",
+      "noPicture": "This changes how the app reads a pull request's checks, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

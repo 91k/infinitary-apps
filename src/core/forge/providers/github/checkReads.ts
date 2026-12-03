@@ -18,6 +18,8 @@ type CheckRunJson = {
   check_suite?: { id: number } | null;
   app?: { slug?: string };
   pull_requests?: { number: number }[];
+  /** For a GitHub Actions job, the page of its workflow run and job. */
+  details_url?: string | null;
   started_at?: string | null;
   completed_at?: string | null;
 };
@@ -110,6 +112,7 @@ export class GitHubChecks {
     // both that gap and the checks a later run decides. Preserve a refused side list's
     // reason with the partial facts; existing sign-in/transient boundaries stay intact.
     let workflowRuns: { total_count?: number; workflow_runs?: SuiteRunJson[] } | null = null;
+    let unlisted: SuiteRunJson[] = [];
     let problem: string | undefined;
     // i18n-exempt: served to the crew in a check reading, as the reasons below are
     const unattributed = `${this.options.place} did not identify the pull request for some workflow runs.`;
@@ -118,7 +121,9 @@ export class GitHubChecks {
       workflowRuns = (await this.options.read(
         `${this.options.repoPath}/actions/runs?head_sha=${sha}&per_page=100`,
       )) as { total_count?: number; workflow_runs?: SuiteRunJson[] };
-      const ownership = await this.scopeWorkflows(change, head, workflowRuns.workflow_runs ?? []);
+      const listed = workflowRuns.workflow_runs ?? [];
+      if (change.number !== undefined) unlisted = await this.readUnlistedRuns(runs.items, listed);
+      const ownership = await this.scopeWorkflows(change, head, [...listed, ...unlisted]);
       scoped = ownership.runs;
       if (ownership.ambiguous) problem = unattributed;
     } catch (caught) {
@@ -136,14 +141,14 @@ export class GitHubChecks {
           ? `${this.options.place} refused access to the remaining checks. ${why}`
           : `${this.options.place} could not provide all check runs: ${why}`;
     }
-    const workflows = workflowRuns?.workflow_runs ?? [];
-    const listedSuites = new Set(workflows.map((run) => run.check_suite_id));
+    const listed = workflowRuns?.workflow_runs ?? [];
+    const knownSuites = new Set([...listed, ...unlisted].map((run) => run.check_suite_id));
     const scopedSuites = new Set(scoped.map((run) => run.check_suite_id));
     const jobs =
       change.number === undefined
         ? runs.items
         : runs.items.filter((job) => {
-            if (job.check_suite && listedSuites.has(job.check_suite.id))
+            if (job.check_suite && knownSuites.has(job.check_suite.id))
               return scopedSuites.has(job.check_suite.id);
             if (job.pull_requests?.length)
               return job.pull_requests.some((pull) => pull.number === change.number);
@@ -190,8 +195,37 @@ export class GitHubChecks {
         runs.complete &&
         statuses.complete &&
         workflowRuns !== null &&
-        (workflowRuns.total_count ?? workflows.length) <= workflows.length,
+        (workflowRuns.total_count ?? listed.length) <= listed.length,
     };
+  }
+
+  /**
+   * GitHub's list of a version's runs can lag behind the checks those runs
+   * already posted there, for many minutes after they finish, and a fork's
+   * runs and checks name no pull request: such a check could not be
+   * attributed, and the reading stayed incomplete. An Actions check's details
+   * page names its run, so that run is read by its id, kept only when it
+   * holds the check's suite, and meets the same ownership rules as a listed
+   * run.
+   */
+  private async readUnlistedRuns(checks: CheckRunJson[], listed: SuiteRunJson[]) {
+    const listedSuites = new Set(listed.map((run) => run.check_suite_id));
+    const runOfSuite = new Map<number, number>();
+    for (const check of checks) {
+      const suite = check.check_suite?.id;
+      if (suite === undefined || listedSuites.has(suite) || runOfSuite.has(suite)) continue;
+      if (check.pull_requests?.length || check.app?.slug !== "github-actions") continue;
+      const id = /\/actions\/runs\/([0-9]+)(?:[/?#]|$)/.exec(check.details_url ?? "")?.[1];
+      if (id) runOfSuite.set(suite, Number(id));
+    }
+    const read: SuiteRunJson[] = [];
+    for (const [suite, id] of runOfSuite) {
+      const run = (await this.options.read(
+        `${this.options.repoPath}/actions/runs/${id}`,
+      )) as SuiteRunJson;
+      if (run.check_suite_id === suite) read.push(run);
+    }
+    return read;
   }
 
   /**

@@ -78,6 +78,11 @@ test("each card opens in the overlay at its window width, hugging the panel's tr
   await openWindow(bridge);
 
   for (const rightToLeft of [false, true]) {
+    // The direction changes with the stage at rest, so the panel's entrance it
+    // replays (card-overlay-in-rtl) is the only move left for `show` to wait
+    // out, and a read before that entrance ends fails here every time, not
+    // only on a slow runner.
+    await stageAtRest();
     document.documentElement.setAttribute("dir", rightToLeft ? "rtl" : "ltr");
     const side = rightToLeft ? "in a right-to-left language" : "left to right";
     expectPlace(await show(WIDE), WIDE_PX, rightToLeft, `the tradeoff card, ${side}`);

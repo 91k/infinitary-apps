@@ -21,14 +21,21 @@ import { panelBody } from "./frames";
 import { seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
 import { leaveSettings } from "./handoverCards";
 import { launchApp, SHORT_TICK } from "./launch";
-import { resizeWindow } from "./layout";
-import { shownPanelCardBody } from "./panelCards";
+import { pressPointer, resizeWindow } from "./layout";
+import { panelHeaderButton, shownPanelCardBody } from "./panelCards";
 import { heroShot, regionShot, windowShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { nowRow, openGroup, recordCard } from "./rails";
 import { settingsSection } from "./settings";
 import { minimizeForLegacyView, shownCard } from "./stack";
-import { focusOn, pressKey, pressKeyTakingFrame, runFromSearch } from "./windowKeys";
+import {
+  commandSearch,
+  focusOn,
+  pressKey,
+  pressKeyTakingFrame,
+  pressWindowKey,
+  runFromSearch,
+} from "./windowKeys";
 
 /**
  * The Batches panel (docs/forge.md, "The Batches panel"), the captain's ask
@@ -781,9 +788,10 @@ test("each left-out row says its next step and who has it, and one that needs yo
  * A batched project with a 3-hour gap whose batch #31 of two changes runs its checks, and one
  * more change waiting in line; launched against a disposable GitHub serving the batch's pull
  * request with its checks still running. Each change is a real commit on its own branch, so the
- * app's own combine and push can form the next batch.
+ * app's own combine and push can form the next batch. `paused` instead has no batch open and all
+ * three changes waiting with new batches paused, with Chromium's routed pointer for real presses.
  */
-async function launchChecking() {
+async function launchChecking({ paused = false }: { paused?: boolean } = {}) {
   const userDataDir = scratchDir("infinitary-batch-controls-");
   const { repoDir, branchHead } = seedRepo(userDataDir);
   const git = (...args: string[]) =>
@@ -864,28 +872,40 @@ async function launchChecking() {
     body: "",
     at: now - 3 * 60 * 60_000,
   });
-  new RepoRegistry(db, userDataDir).recordBatch(REPO, {
-    line: [change("legend")],
-    open: {
-      branch: BRANCH,
-      base: "0000000000000000000000000000000000000000",
-      head: HEAD,
-      since: now - 41 * 60_000,
-      number: 31,
-      url: "https://github.com/o/meterlab/pull/31",
-      members: [
-        { ...change("parser"), commit: "a".repeat(40) },
-        { ...change("export"), commit: HEAD },
-      ],
-    },
-    formed: now - 41 * 60_000,
-    receipts: [],
-    leftOut: [],
-  });
+  new RepoRegistry(db, userDataDir).recordBatch(
+    REPO,
+    paused
+      ? {
+          line: ids.map(change),
+          formed: now - 41 * 60_000,
+          paused: { at: now - 105 * 60_000 },
+          receipts: [],
+          leftOut: [],
+        }
+      : {
+          line: [change("legend")],
+          open: {
+            branch: BRANCH,
+            base: "0000000000000000000000000000000000000000",
+            head: HEAD,
+            since: now - 41 * 60_000,
+            number: 31,
+            url: "https://github.com/o/meterlab/pull/31",
+            members: [
+              { ...change("parser"), commit: "a".repeat(40) },
+              { ...change("export"), commit: HEAD },
+            ],
+          },
+          formed: now - 41 * 60_000,
+          receipts: [],
+          leftOut: [],
+        },
+  );
   db.close();
   const launched = await launchApp({
     userDataDir,
     withMockProvider: true,
+    gpuBenchmarking: paused,
     env: { ...github.env, ...SHORT_TICK },
   });
   return { launched, github, keys };
@@ -1025,6 +1045,73 @@ test("a Stop the app cannot finish says why, pauses new batches and keeps the ke
     await expect(at("stop")).toBeFocused();
     await expect(body.locator("[data-batches-paused]")).toBeVisible();
     await expect(at("resume")).toBeVisible();
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+// The captain pressed Start now in a paused Batches panel with their own mouse and was told "Only
+// your own click or key press in this panel changes a setting" (INF-8674): after the app had put
+// focus back into a card's frame itself, closing command search, the window's page went on naming
+// that card while Chromium had moved focus into the panel. Start now and Resume share one path, so
+// both are pressed from that state; a script's click there still changes nothing.
+test("a mouse press on Resume or Start now counts after command search closes back into a card", async () => {
+  test.setTimeout(3 * 60_000);
+  const { launched, github } = await launchChecking({ paused: true });
+  const { page, app } = launched;
+  try {
+    const panel = batchesPanel(page);
+    await expect(panel).toBeAttached({ timeout: 30_000 });
+    if ((await panel.getAttribute("data-side-panel-collapsed")) !== null)
+      await panel.getByRole("button", { name: `Expand ${batchesManifest.title}` }).click();
+    const body = panelBody(page, PANEL);
+    const at = (stop: string) => body.locator(`[data-batches-stop="${stop}:${REPO}"]`);
+    const paused = body.locator("[data-batches-paused]");
+    const refused = body.locator("[data-batches-refused]");
+    await expect(paused).toBeVisible({ timeout: 30_000 });
+    await panelHeaderButton(page, PANEL, "open").click();
+    // A heading in the details card: a press there focuses the card and runs nothing.
+    const card = shownPanelCardBody(page, PANEL, "details")
+      .locator("[data-batches-details] h3")
+      .first();
+    await expect(card).toBeVisible();
+    const pageNamesCard = () =>
+      page.evaluate(
+        () =>
+          document.activeElement instanceof HTMLIFrameElement &&
+          document.activeElement.closest("[data-panel-card-page]") !== null,
+      );
+    // The captain's own press in the card, then command search opened and closed back into it.
+    const closeSearchIntoCard = async () => {
+      await pressPointer(page, card);
+      await pressWindowKey(app, "k", ["meta"]);
+      await expect(commandSearch(page).dialog).toBeVisible();
+      await pressWindowKey(app, "Escape");
+      await expect(commandSearch(page).dialog).toHaveCount(0);
+      await expect.poll(pageNamesCard).toBe(true);
+    };
+
+    await test.step("a script's click in the panel while the card holds focus changes nothing", async () => {
+      await closeSearchIntoCard();
+      await at("resume").evaluate((button) => (button as HTMLButtonElement).click());
+      await expect(refused).toHaveText(m.panelChangeNotAsked());
+      await expect(paused).toBeVisible();
+    });
+
+    await test.step("the captain's own press on Resume lets new batches form", async () => {
+      await closeSearchIntoCard();
+      await pressPointer(page, at("resume"));
+      await expect(paused).toHaveCount(0);
+      await expect(refused).toHaveCount(0);
+    });
+
+    await test.step("the captain's own press on Start now forms the next batch at once", async () => {
+      await closeSearchIntoCard();
+      await pressPointer(page, at("start-now"));
+      await expect.poll(() => github.pulls().length, { timeout: 30_000 }).toBe(1);
+      await expect(refused).toHaveCount(0);
+    });
   } finally {
     await launched.close();
     await github.close();

@@ -1295,6 +1295,8 @@ export type FirstmateApi = {
     unmountFrame: (mountId: string) => Promise<{ ok: true }>;
     /** Answers once the main process runs; the frame watchdog asks it each tick. */
     mainAlive: () => Promise<{ ok: true }>;
+    /** The name of the window's frame Chromium has focus in, or null for the window's own page. */
+    focusedFrame: () => Promise<string | null>;
     /**
      * Executes one read-catalog entry (src/shared/reads.ts) by name. `grant`
      * is what the plugin host adds from the plugin's manifest (the views a

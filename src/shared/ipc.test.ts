@@ -370,6 +370,7 @@ describe("ipc contract", () => {
       "inf:files:choose",
       "inf:files:inspect",
       "inf:frames:alive",
+      "inf:frames:focused",
       "inf:frames:mount",
       "inf:frames:unmount",
       "inf:keyboard:keymap",

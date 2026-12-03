@@ -886,6 +886,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       mountFrame: (request) => invoke("inf:frames:mount", request),
       unmountFrame: (mountId) => invoke("inf:frames:unmount", mountId),
       mainAlive: () => invoke("inf:frames:alive"),
+      focusedFrame: () => invoke("inf:frames:focused"),
       read: <N extends ReadName>(name: N, args: ReadArgs<N>, grant?: ReadGrant) =>
         invokeRead(name, args, grant) as Promise<ReadResult<N>>,
       fetch: (call) => invoke("inf:plugins:fetch", call),

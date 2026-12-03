@@ -36,7 +36,7 @@ import {
 import { copyInWindow, showBrowserMenu } from "../browserMenu";
 import type { CardOverlayHost } from "../cardOverlayWindow";
 import type { FrameMountRegistry } from "../frames/frameMounts";
-import { offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
+import { focusedFrameName, offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
 import type { KeyReminderStore } from "../keyReminders";
 import { noticedCard, takeNotifiedCard } from "../notifiedCard";
 import { presenceWatch } from "../presence";
@@ -511,6 +511,8 @@ export function registerIpc(options: IpcOptions): void {
   });
 
   handleInvoke("inf:frames:alive", rendererSource, () => ({ ok: true as const }));
+
+  handleInvoke("inf:frames:focused", rendererSource, (event) => focusedFrameName(event.sender));
 
   // Whether macOS lets this app use the microphone, for the line under the
   // input (docs/composer.md, "Voice"); reading it never asks. Voice stays

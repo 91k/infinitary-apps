@@ -229,4 +229,13 @@ export const panelChannels = {
     request: z.tuple([]),
     response: okSchema,
   },
+  // The name of the window's frame that holds focus as Chromium itself keeps
+  // it (`webContents.focusedFrame`), or null for the window's own page: the
+  // page's own record can go on naming another frame (`frameHoldsFocus`).
+  "inf:frames:focused": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: z.string().nullable(),
+  },
 } as const satisfies Record<string, ChannelDeclaration>;

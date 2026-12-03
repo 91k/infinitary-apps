@@ -1,5 +1,5 @@
 ---
-source: 456d5d01e45bac95
+source: df2ff346405655e6
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -167,7 +167,7 @@ Veja [Sua primeira tarefa](/pt-br/your-first-task/) para saber o que cada botão
 ## Coisas que só você pode fazer {#things-only-you-can-do}
 
 Às vezes uma mudança precisa, depois de mesclada, de algo que só você pode fazer, como atualizar um app em outro computador.
-O cartão de mesclagem então lista isso no topo, em “Depois da mesclagem, você precisa…”, com o que acontece se você esperar.
+O cartão de mesclagem então lista isso depois de descrever a mudança, em “Depois da mesclagem, você precisa…”, com o que acontece se você esperar.
 Um plano também pode precisar de uma etapa assim, como uma compra ou um pedido em seu nome.
 O cartão dele lista isso em “Etapas que só você pode fazer”, e depois que você aprova o plano, as partes que precisam da etapa esperam por ela.
 Um plano dividido em partes mostra “Quando cada parte e etapa começa” como um gráfico depois do próprio texto e das perguntas, com essas etapas logo em seguida; qualquer outro plano lista as etapas no topo.

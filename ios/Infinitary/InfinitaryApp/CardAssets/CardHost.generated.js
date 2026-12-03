@@ -153572,6 +153572,7 @@ a:hover {
 `;
   const AFTER_MERGE_STYLE = `
   [data-inf-after-merge] { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); color: var(--fg-2); }
+  [data-inf-after-merge="end"] { margin: var(--space-3) 0 0; }
   [data-inf-after-merge] p { margin: 0; }
   [data-inf-after-merge] section + section { margin-top: var(--space-2); }
   [data-inf-after-merge-lead] { color: var(--fg-1); }

@@ -394,12 +394,12 @@ Hide only hides; the saved card, its thread and its record keep everything.
   A task record's Cards row (`TaskRecord`), the Tasks filter's results and the first mate all open the same entry through the one shared show-card action.
   Nothing about a past card is a new stored card or a notification; its own opening is not a feed line either, except the first mate's pointing, which leaves one.
 
-A merge card's after-merge strip leads its body, inside the body's scroller, so it scrolls away as the captain reads on and never takes room from the body, the field or the buttons.
-The host writes it as the body document's own first part, an `inf-panel` above the author's words, never as chrome above the body's frame: a frame scrolled wholly out of sight never draws.
-Beside the risk chart it keeps its border clear of the chart, as any panel at the body's start does.
+A merge card's after-merge strip ends its body, inside the body's scroller, so the captain reads it after the change's own account, just above the field and Merge, and it never takes room from the body, the field or the buttons.
+The host writes it as the body document's own last part, an `inf-panel` below the author's words and above the fact strip a past card's body still carries, never as chrome around the body's frame: a frame scrolled wholly out of sight never draws.
+Beside the risk chart it keeps its border clear of the chart, as any panel does.
 The strip draws nothing when the card has neither required captain actions nor after-merge steps.
 The required captain actions come first, under the lead “After merging, you need to…” in `--warn`, the only tinted words in the strip: they are work only the captain can do.
-A card that merges nothing, such as a plan card, draws its steps for the captain in the same strip under the lead “Steps only you can do” in `--warn`, since no merge comes first; a merge card keeps the merge lead after its buttons go, read from its risk chart (`stepsWaitForMerge`).
+A card that merges nothing, such as a plan card, draws its steps for the captain in the same strip at the start of its body under the lead “Steps only you can do” in `--warn`, since no merge comes first; a merge card keeps the merge lead and the end of its body after its buttons go, read from its risk chart (`stepsWaitForMerge`).
 A plan card that declares parts draws those steps in its body instead, beside when each part starts, and the strip leaves them out.
 Each names its action, target and consequence in the normal body size, followed by its “Why only you” line when available, with no count, disclosure or truncation.
 After successful merging, each independent obligation gets a decision card that repeats the reason beside its inert instructions, with a specific confirmation and Not now.

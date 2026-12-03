@@ -1,5 +1,5 @@
 ---
-source: b6464187ed8488d0
+source: fa28d7c2fb4a5011
 title: Votre première tâche
 description: Le parcours d’une tâche, de ce que vous tapez jusqu’à la fusion du changement.
 ---
@@ -80,7 +80,7 @@ L’équipier répond dans un fil à côté de la carte, et met la carte à jour
 La tâche se ferme et passe dans Terminées, dans Tâches.
 Sa fiche garde ce que vous avez demandé, ce qui a changé, les éléments et ce que vous avez décidé.
 
-Si le changement demande, après sa fusion, quelque chose que vous seul pouvez faire, la carte de fusion le dit en haut, sous « Après la fusion, vous devez… ».
+Si le changement demande, après sa fusion, quelque chose que vous seul pouvez faire, la carte de fusion le dit après la description du changement, sous « Après la fusion, vous devez… ».
 Voir [Cartes et décisions](/fr/cards-and-decisions/).
 
 ## Fusionner sans demander {#merging-without-asking}

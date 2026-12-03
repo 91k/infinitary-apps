@@ -1360,15 +1360,17 @@ struct PhoneCardPane: View {
             if card.isPast {
                 Text(ending).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("past-ending")
             }
-            // INF-3149, the captain's direction C: what happens after the merge leads the body and scrolls away with it.
-            // The Mac's stepsWaitForMerge: a merge button, or the risk only a merge card carries, which it keeps once
-            // its buttons go (the app merging on its own, a past card).
+            // INF-3149, the captain's direction C: what happens after the merge scrolls with the body. The Mac's
+            // stepsWaitForMerge: a merge button, or the risk only a merge card carries, which it keeps once its buttons
+            // go (the app merging on its own, a past card).
             let merges = card.value["risk"] != .null || card.actions.contains { action in
                 let effect = action["effect"]
                 return effect["kind"].text == "merge" || effect["kind"].text == "request_merge"
                     || (effect["kind"].text == "settle" && effect["mode"].text == "merge")
             }
-            PhoneAfterMerge(actions: card.captainSteps(merges: merges), steps: card.value["afterMerge"].list, merges: merges)
+            let afterMerge = PhoneAfterMerge(actions: card.captainSteps(merges: merges), steps: card.value["afterMerge"].list, merges: merges)
+            // The Mac's afterMergeParts: a card that merges nothing leads its body with the steps only the captain can do.
+            if !merges { afterMerge }
             if let failure = host.failure {
                 Text(failure).foregroundStyle(PhoneTheme.secondary)
                 if host.reading["of"].numeric != nil {
@@ -1402,6 +1404,9 @@ struct PhoneCardPane: View {
                     }
                 }
             }
+            // INF-8391, the captain's "it should be close to the bottom": a merge card's strip follows the change's own
+            // account, as the Mac's ends its body.
+            if merges { afterMerge }
             if let notice = host.notice { Text(notice).foregroundStyle(PhoneTheme.warning).accessibilityIdentifier("card-notice") }
             if card.value["attachment"] != .null {
                 PhoneBrowserStrip(attachment: card.value["attachment"], session: session) { host.notice = PhoneMessages.phoneCardsDoThisOn(computer: session.mac.name) }

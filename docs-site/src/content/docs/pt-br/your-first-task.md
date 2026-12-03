@@ -1,5 +1,5 @@
 ---
-source: b6464187ed8488d0
+source: fa28d7c2fb4a5011
 title: Sua primeira tarefa
 description: Um passo a passo de uma tarefa, de digitar o que você quer até mesclar a mudança.
 ---
@@ -80,7 +80,7 @@ O tripulante responde em uma conversa ao lado do cartão e atualiza o cartão qu
 A tarefa é encerrada e vai para Concluídas em Tarefas.
 O registro dela guarda o que você pediu, o que mudou, as evidências e o que você decidiu.
 
-Se a mudança precisar de algo que só você pode fazer depois da mesclagem, o cartão de mesclagem avisa no topo, em “Depois da mesclagem, você precisa…”.
+Se a mudança precisar de algo que só você pode fazer depois da mesclagem, o cartão de mesclagem avisa depois de descrever a mudança, em “Depois da mesclagem, você precisa…”.
 Veja [Cartões e decisões](/pt-br/cards-and-decisions/).
 
 ## Mesclar sem perguntar {#merging-without-asking}

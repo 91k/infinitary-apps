@@ -166,7 +166,7 @@ See [Your first task](/your-first-task/) for what each button does while the che
 ## Things only you can do
 
 Sometimes a change needs something after it merges that only you can do, such as updating an app on another computer.
-The merge card then lists it at the top, under "After merging, you need to…", with what happens if you wait.
+The merge card then lists it after its account of the change, under "After merging, you need to…", with what happens if you wait.
 A plan can need such a step too, such as a purchase or a request in your name.
 Its card lists it under "Steps only you can do", and once you approve the plan, the parts that need the step wait for it.
 A plan split into parts shows "When each part and step starts" as a chart after its own words and questions, with these steps right after it; any other plan lists its steps at the top.

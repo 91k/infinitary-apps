@@ -15,7 +15,7 @@ import { RiskChart, riskBodyInset, riskChartBox } from "../design/cards/RiskChar
 import { RISK_CHART_GAP } from "../design/cards/riskRadar";
 import { useCutWords } from "../design/core/overflowTitle";
 import { NoteAnchor } from "./AnnotationControls";
-import { afterMergeStrip, stepsWaitForMerge } from "./afterMergeStrip";
+import { afterMergeParts } from "./afterMergeStrip";
 import { MessageList } from "./CardThread";
 import { pastReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
 import { footerGroups } from "./footerGroups";
@@ -300,12 +300,7 @@ export function PastCardColumn({
       <div data-past-card={past.id}>
         <HtmlCardBody
           body={past.body}
-          lead={afterMergeStrip(
-            past.requiredActions,
-            past.afterMerge,
-            stepsWaitForMerge(past),
-            past.body,
-          )}
+          {...afterMergeParts(past)}
           theme={theme}
           title={past.title}
           // Nothing a past body raises is declared, so the bridge refuses it.

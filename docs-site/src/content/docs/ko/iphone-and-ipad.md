@@ -1,5 +1,5 @@
 ---
-source: 59da2bc0d6f69c98
+source: 30c80dd96979cd70
 title: iPhone과 iPad
 description: App Store에서 iPhone과 iPad용 Infinitary를 받고, 컴퓨터에 연결해 카드를 읽고 메시지를 보내세요.
 ---
@@ -25,7 +25,7 @@ iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitar
 3. **코드 스캔**을 고르고 카메라를 컴퓨터의 코드에 비추세요.
 4. 컴퓨터 이름을 확인한 다음, 그 이름이 붙은 **연결**을 누르세요.
 
-<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="데모: 컴퓨터가 설정의 기기에 코드를 보여 주고, 휴대폰이 링크를 붙여 넣어 연결해요. 휴대폰에서 답한 카드는 컴퓨터에서도 사라져요."></video>
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="데모: 컴퓨터에서 설정의 기기를 열면 App Store 코드가 먼저, 연결 코드가 그다음에 나와요. 휴대폰에서 연결 링크를 붙여 넣고 카드에 답하면 그 카드가 컴퓨터에서도 사라져요."></video>
 
 데모에서는 휴대폰이 **링크 붙여 넣기**로 연결한 다음, 컴퓨터의 카드에 답해요.
 

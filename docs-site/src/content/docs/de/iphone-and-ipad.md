@@ -1,5 +1,5 @@
 ---
-source: 59da2bc0d6f69c98
+source: 30c80dd96979cd70
 title: iPhone und iPad
 description: Hol dir Infinitary für iPhone und iPad im App Store und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
@@ -25,7 +25,7 @@ Um neue Versionen früher auszuprobieren, [schreib eine E-Mail an help@getinfini
 3. Wähl **Code scannen** und richte deine Kamera auf den Code auf deinem Computer.
 4. Prüf den Namen des Computers und drück dann auf **Mit {Name} verbinden**, mit dem Namen deines Computers.
 
-<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Eine Demo: Der Computer zeigt unter Einstellungen, Geräte einen Code; das Telefon fügt seinen Link ein und verbindet sich; eine auf dem Telefon beantwortete Karte verschwindet dann auch vom Computer."></video>
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Eine Demo: Unter Einstellungen, Geräte zeigt der Computer zuerst den App-Store-Code und dann den Code zum Verbinden. Das Telefon fügt den Link zum Verbinden ein und beantwortet eine Karte, die auch vom Computer verschwindet."></video>
 
 Die Demo zeigt ein Telefon, das sich mit **Link einfügen** verbindet und dann eine Karte vom Computer beantwortet.
 

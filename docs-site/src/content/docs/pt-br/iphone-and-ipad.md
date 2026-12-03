@@ -1,5 +1,5 @@
 ---
-source: 59da2bc0d6f69c98
+source: 30c80dd96979cd70
 title: iPhone e iPad
 description: Baixe o Infinitary para iPhone e iPad na App Store e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
@@ -25,7 +25,7 @@ Para experimentar as versões novas antes, [envie um e-mail para help@getinfinit
 3. Escolha **Ler o código** e aponte a câmera para o código no seu computador.
 4. Confira o nome do computador e depois aperte **Conectar a** seguido desse nome.
 
-<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Uma demonstração: o computador mostra um código em Ajustes, Dispositivos; o celular cola o link e se conecta; um cartão respondido no celular depois sai também do computador."></video>
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Uma demonstração: em Ajustes, Dispositivos, o computador mostra primeiro o código da App Store e depois o código para conectar. O celular cola o link para conectar e responde a um cartão, que desaparece também do computador."></video>
 
 A demonstração mostra um celular se conectando com **Colar o link** e depois respondendo a um cartão do computador.
 

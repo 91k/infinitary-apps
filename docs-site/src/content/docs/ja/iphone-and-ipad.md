@@ -1,5 +1,5 @@
 ---
-source: 59da2bc0d6f69c98
+source: 30c80dd96979cd70
 title: iPhone と iPad
 description: iPhone と iPad 版 Infinitary を App Store で入手し、コンピューターに接続して、カードを読んだりメッセージを送ったりできます。
 ---
@@ -25,7 +25,7 @@ iPhone と iPad 版の Infinitary は [App Store](https://apps.apple.com/app/inf
 3. **コードをスキャン** を選び、カメラをコンピューターのコードに向けます。
 4. コンピューターの名前を確認し、その名前の入った **〜に接続** を押します。
 
-<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="デモ：コンピューターが設定のデバイスにコードを表示し、スマートフォンがそのリンクを貼り付けて接続します。スマートフォンで答えたカードは、コンピューターからも消えます。"></video>
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="デモ：コンピューターの設定にあるデバイスに、まず App Store のコード、次に接続用のコードが表示されます。スマートフォンで接続用のリンクを貼り付けてカードに答えると、そのカードはコンピューターからも消えます。"></video>
 
 デモでは、スマートフォンが **リンクを貼り付け** で接続し、コンピューターのカードに答えます。
 

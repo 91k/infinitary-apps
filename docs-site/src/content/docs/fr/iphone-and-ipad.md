@@ -1,5 +1,5 @@
 ---
-source: 59da2bc0d6f69c98
+source: 30c80dd96979cd70
 title: iPhone et iPad
 description: Téléchargez Infinitary pour iPhone et iPad dans l’App Store, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -25,7 +25,7 @@ Pour essayer les nouvelles versions en avance, [écrivez à help@getinfinitary.c
 3. Choisissez **Scanner le code** et pointez votre appareil photo vers le code sur votre ordinateur.
 4. Vérifiez le nom de l’ordinateur, puis appuyez sur **Rejoindre** suivi de ce nom.
 
-<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Une démo : l’ordinateur affiche un code dans Réglages, Appareils ; le téléphone colle son lien et rejoint l’ordinateur ; une carte répondue sur le téléphone quitte ensuite aussi l’ordinateur."></video>
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Une démo : dans Réglages, Appareils, l’ordinateur affiche d’abord le code de l’App Store, puis le code pour le rejoindre. Le téléphone colle le lien pour rejoindre l’ordinateur et répond à une carte, qui disparaît aussi de l’ordinateur."></video>
 
 La démo montre un téléphone qui rejoint l’ordinateur avec **Coller son lien**, puis répond à une carte venue de l’ordinateur.
 

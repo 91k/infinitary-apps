@@ -58,6 +58,7 @@ The site's security policy plays media only from the site's own files ("Publishi
 
 `join-your-computer.mp4`, on the iPhone and iPad page, is the pairing video the App Store review notes send reviewers to (`docs/ios.md`, "App Store releases").
 It sets the desktop app, launched through `tests/e2e/launch.ts` with a made-up computer name and one seeded card, beside the phone app in an iOS simulator in dark appearance, on a 1920 by 1080 frame with no words of its own.
+On the desktop, **+ A phone** opens **Get the app** with the App Store code, then **I have the app** opens **Join** with the joining code.
 The phone joins through **Paste its link**, because a simulator has no camera, with the link placed on the simulator's own pasteboard, then answers the card, which leaves the computer too.
 The simulator's own recording keeps true presentation times but not decode times, so the phone's frames are set into the video by their presentation times, never by seeking that recording.
 Retake it with the same made-up names when the Devices panel, the phone's welcome or join screens, or how a card reads on either changes enough to mislead.

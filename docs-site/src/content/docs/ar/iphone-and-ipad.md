@@ -1,5 +1,5 @@
 ---
-source: 59da2bc0d6f69c98
+source: 30c80dd96979cd70
 title: iPhone وiPad
 description: احصل على Infinitary لـ iPhone وiPad من App Store، ثم انضم إلى حاسوبك لقراءة البطاقات وإرسال الرسائل.
 ---
@@ -25,7 +25,7 @@ description: احصل على Infinitary لـ iPhone وiPad من App Store، ثم
 3. اختر **مسح الرمز** ووجّه الكاميرا نحو الرمز على حاسوبك.
 4. تحقق من اسم الحاسوب، ثم اضغط **الانضمام إلى** متبوعًا بذلك الاسم.
 
-<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="عرض توضيحي: يعرض الحاسوب رمزًا في الإعدادات، الأجهزة؛ يلصق الهاتف رابطه وينضم؛ ثم تختفي من الحاسوب أيضًا بطاقة أُجيب عنها على الهاتف."></video>
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="عرض توضيحي: في الأجهزة ضمن الإعدادات، يعرض الحاسوب رمز App Store أولًا، ثم رمز الانضمام. يلصق الهاتف رابط الانضمام ويجيب عن بطاقة، فتختفي من الحاسوب أيضًا."></video>
 
 يُظهر العرض التوضيحي هاتفًا ينضم عبر **لصق رابطه**، ثم يجيب عن بطاقة من الحاسوب.
 

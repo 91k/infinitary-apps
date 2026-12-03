@@ -1,5 +1,5 @@
 ---
-source: 59da2bc0d6f69c98
+source: 30c80dd96979cd70
 title: iPhone 和 iPad
 description: 在 App Store 取得 iPhone 和 iPad 版 Infinitary，然後加入你的電腦來讀卡片、傳訊息。
 ---
@@ -25,7 +25,7 @@ iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
 3. 選擇 **掃描條碼**，把相機對準電腦上的條碼。
 4. 確認電腦的名稱，然後按 **加入** 和那個名稱。
 
-<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="示範：電腦在設定的裝置裡顯示一個條碼；手機貼上它的連結並加入；在手機上回答的卡片隨後也會從電腦上消失。"></video>
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="示範：電腦在設定的裝置裡先顯示 App Store 條碼，再顯示加入用的條碼。手機貼上加入連結並回答卡片，這張卡片也會從電腦上消失。"></video>
 
 示範中，手機用 **貼上它的連結** 加入，然後回答一張來自電腦的卡片。
 

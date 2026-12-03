@@ -98,9 +98,17 @@ export type AccountLoginRequest = AccountRef & {
    * The account already exists and signs in again (`AccountVault.signIn`):
    * the login its store holds is the one the provider refused or that went
    * away, so the provider's own login runs rather than that login being
-   * used once more. Absent on a first connect (`AccountVault.add`).
+   * used once more. Antigravity, whose program keeps its own sign-in, asks
+   * the program live first, as a first connect does (docs/antigravity-client.md,
+   * "Signing in"). Absent on a first connect (`AccountVault.add`).
    */
   again?: boolean;
+  /**
+   * The person asked to sign in with another account of the provider's
+   * (Antigravity's "Sign in with another Google account"): the provider's
+   * own login runs at once, never a sign-in its client already holds.
+   */
+  another?: boolean;
   /**
    * Other stores of this provider: for sign-ins that replace a shared local
    * identity, and for a Claude sign-in that must not repeat another

@@ -85,6 +85,7 @@ export type FirstmateWakeKind =
   | "queued-start-failed"
   | "asked-start-waits"
   | "captain-start"
+  | "firstmate-task-handed"
   | "event-watch-gone"
   | "dead-gate"
   | "nothing-merged"

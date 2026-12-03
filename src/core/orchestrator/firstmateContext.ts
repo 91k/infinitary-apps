@@ -14,6 +14,7 @@ import { pastCardEndingWords } from "@shared/pastCard";
 import { catalogEntry } from "@shared/providers";
 import { PREMIUM_SLOT, SLOTS, type Slot, servedModelKey, servedProviderOf } from "@shared/quota";
 import { opensPullRequest, type RepoView } from "@shared/repos";
+import { assignedToFirstmate } from "@shared/routingPolicy";
 import { cutText } from "@shared/textCut";
 import { encode } from "@toon-format/toon";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
@@ -40,6 +41,7 @@ import type { CardResolution } from "../storage/cardStore";
 import type { ScheduleRecord } from "../storage/scheduleStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { standingDependencyWaits } from "../tasks/dependencyWaits";
+import { FIRSTMATE_TASK_CLOSE_WORDS, liveFirstmateTasks } from "../tasks/firstmateTasks";
 import { type TaskCardClick, TaskService } from "../tasks/taskService";
 import { cardEmitter } from "./cardEmit";
 import { firstmateSignOffRefusal } from "./cardSignOff";
@@ -713,6 +715,10 @@ export class FirstmateContext {
       ),
       computer_versions: whole(computerVersions),
       backlog: whole(this.renderBacklog()),
+      // Every task assigned to the first mate stays listed until it closes
+      // it (part 1 of INF-8221's plan, and the captain's "build it" on it):
+      // whole in each new conversation and after each fold, then as it changes.
+      firstmate_tasks: rows(this.firstmateTaskRows()),
       open_cards: rows(this.openCardRows()),
       open_asks: whole(this.renderOpenAsks().open_asks),
       introduction: whole(
@@ -1059,6 +1065,50 @@ export class FirstmateContext {
   }
 
   /**
+   * The live tasks assigned to the first mate (`WorkShape.doer`), oldest
+   * first: whether each is in its hands, waits on other tasks or waits for a
+   * start, and, for one a merge filed, the change it came from. Its since is
+   * a time, not an age, so a row changes only when the task does.
+   */
+  private firstmateTaskRows(): { id: string; value: unknown }[] {
+    const tasks = this.options.tasks;
+    return liveFirstmateTasks(tasks).map((record) => {
+      const step = record.delivery?.firstmateStep;
+      const origin = step ? tasks.get(step.origin) : undefined;
+      const waits = tasks.graph
+        .blockers(record.id)
+        .filter((blocker) => !TaskService.blockerCleared(blocker))
+        .map((blocker) => blocker.key || blocker.id);
+      return {
+        id: record.id,
+        value: {
+          task: record.key || record.id,
+          task_id: record.id,
+          title: this.taskTitle(record),
+          goal: record.goal ?? "",
+          // i18n-exempt: served to the first mate, never shown to a person
+          state: tasks.starts.handedToFirstmate(record.id)
+            ? "yours now: it was handed to you"
+            : waits.length > 0
+              ? "waits for its blocked_by tasks; it is handed to you when they close"
+              : record.startPolicy === "when-ready"
+                ? "handed to you at the next sweep"
+                : "unstarted: update_task start_now or the captain's Start hands it to you",
+          ...(waits.length ? { blocked_by: waits } : {}),
+          ...(step
+            ? {
+                after_merge_of: origin ? origin.key || origin.id : step.origin,
+                ...(step.why ? { why: step.why } : {}),
+              }
+            : {}),
+          since: new Date(record.createdAt).toISOString(),
+          close: FIRSTMATE_TASK_CLOSE_WORDS,
+        },
+      };
+    });
+  }
+
+  /**
    * The backlog (INF-1712): unstarted work, counted per project. The rows
    * are read with the tasks tool; a count is never a reason to start one.
    */
@@ -1067,6 +1117,8 @@ export class FirstmateContext {
     const byProject = new Map<string, TaskRecord[]>();
     for (const record of tasks.listLive()) {
       if (record.status !== "open") continue;
+      // A task assigned to the first mate is listed in its own section, never crew work.
+      if (assignedToFirstmate(record)) continue;
       byProject.set(record.projectId, [...(byProject.get(record.projectId) ?? []), record]);
     }
     if (byProject.size === 0) return undefined;

@@ -152,6 +152,7 @@
     "one": "{count} nicht gestartet",
     "other": "{count} nicht gestartet"
   },
+  "nowPanelRowFirstmate": "erster Offizier",
   "nowPanelRowFoundOn": "gefunden bei {key}",
   "nowPanelRowHeld": "zurückgehalten",
   "nowPanelRowMaintainers": "Maintainer",

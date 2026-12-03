@@ -183,10 +183,10 @@ public enum PhoneTaskGroup: String, CaseIterable, Sendable {
         case .landed: PhoneWords.sentence(PhoneMessages.`taskGroupLanded`())
         }
     }
-    public static func reading(status: String, work: Bool, required: Bool, waiting: Bool, starting: Bool, onRequest: Bool, minimized: Bool = false, backlog: Bool = false) -> Self? {
+    public static func reading(status: String, work: Bool, required: Bool, waiting: Bool, starting: Bool, onRequest: Bool, minimized: Bool = false, backlog: Bool = false, handed: Bool = false) -> Self? {
         guard let state = ["open","active","done","dropped"].firstIndex(of: status) else { return nil }
-        let bits = (backlog ? 64 : 0) + (minimized ? 32 : 0) + (work ? 16 : 0) + (required ? 8 : 0) + (waiting ? 4 : 0) + (starting ? 2 : 0) + (onRequest ? 1 : 0)
-        return readings[state * 128 + bits]
+        let bits = (handed ? 128 : 0) + (backlog ? 64 : 0) + (minimized ? 32 : 0) + (work ? 16 : 0) + (required ? 8 : 0) + (waiting ? 4 : 0) + (starting ? 2 : 0) + (onRequest ? 1 : 0)
+        return readings[state * 256 + bits]
     }
     private static let readings: [Self?] = [
         .queued, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
@@ -213,6 +213,38 @@ public enum PhoneTaskGroup: String, CaseIterable, Sendable {
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
@@ -233,6 +265,38 @@ public enum PhoneTaskGroup: String, CaseIterable, Sendable {
         .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
         .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
         .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
@@ -266,6 +330,7 @@ public enum PhoneTaskRowWords {
     public static let held = PhoneMessages.`nowPanelRowHeld`()
     public static let maintainers = PhoneMessages.`nowPanelRowMaintainers`()
     public static let putOff = PhoneMessages.`nowPanelRowPutOff`()
+    public static let firstmate = PhoneMessages.`nowPanelRowFirstmate`()
     public static let reachConnecting = PhoneMessages.`nowPanelRowConnecting`()
     public static let reachUpdating = PhoneMessages.`nowPanelRowUpdating`()
     public static let reachRestarting = PhoneMessages.`nowPanelRowRestarting`()

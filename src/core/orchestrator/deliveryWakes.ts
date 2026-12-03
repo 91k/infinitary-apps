@@ -14,6 +14,7 @@ import { INTEGRATIONS_COMMAND } from "../integrations/commandWords";
 import type { SecretAskEnded } from "../secrets/asks";
 import type { SecretBringEnded } from "../secrets/bring";
 import type { EndedUseReceipt } from "../secrets/requests";
+import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import type { SettleRefusal } from "../tasks/taskGraph";
 import type { KindWords, TypedWake, WakeFacts, WakeTask } from "./wakes";
 
@@ -1059,9 +1060,12 @@ export function afterMergeWords(
       ? `It started nothing for ${named(skipped)}, closed before the merge; decide whether its work still needs a task.`
       : "",
     firstmate.length
-      ? `Its merge card left these after-merge steps to you, changes in the app that no crewmate can reach; no task was filed for them, so do each now with your own tools: ${firstmate
-          .map((step) => `"${step.title}": ${step.goal}${step.why ? ` (why: ${step.why})` : ""}`)
-          .join("; ")}.`
+      ? `Its merge card left these after-merge steps to you, changes in the app that no crewmate can reach; each is a task assigned to you, handed to you once nothing it waits for holds it, and listed in your context until you close it: ${firstmate
+          .map(
+            (step) =>
+              `${step.key ? `${step.key} ` : ""}"${step.title}": ${step.goal}${step.why ? ` (why: ${step.why})` : ""}`,
+          )
+          .join("; ")}. For each: ${FIRSTMATE_TASK_CLOSE_WORDS}`
       : "",
   ]
     .filter(Boolean)

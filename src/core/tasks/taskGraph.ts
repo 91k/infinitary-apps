@@ -1,6 +1,7 @@
 import type { OpenEffect } from "@shared/cards";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { fixedHoldWords, overridePasses } from "@shared/holds";
+import { assignedToFirstmate } from "@shared/routingPolicy";
 import { taskStatusSchema } from "@shared/tasks";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskLink, TaskLinkType } from "../storage/taskLinkStore";
@@ -1231,10 +1232,13 @@ export class TaskGraph {
    * Whether only a start - the Firstmate's or the captain's - begins this
    * work (FI3-671): it is open and the ready sweep will not start it (on
    * request, held, or waiting on blockers of its own), or it was dropped.
+   * A task handed to the first mate stays open on request with no session,
+   * yet its start already happened: nothing waits for one.
    */
   awaitsStart(record: TaskRecord): boolean {
     if (record.status === "dropped") return true;
     if (record.status !== "open") return false;
+    if (assignedToFirstmate(record) && this.tasks.starts.handedToFirstmate(record.id)) return false;
     return !(record.startPolicy === "when-ready" && this.flagsOf(record).ready);
   }
 

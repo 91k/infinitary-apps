@@ -135,8 +135,8 @@ export function backlogOrder(a: PanelTaskRow, b: PanelTaskRow): number {
 /**
  * The one dim word a row may carry. A crew filing reads "found on X"; work
  * waiting on its checks reads "checks", or "batch" for a pending batch status;
- * work resting on someone outside names who, and work the captain put off
- * reads "put off".
+ * work resting on someone outside names who, work the captain put off
+ * reads "put off", and a task assigned to the first mate reads "first mate".
  */
 export function wordOf(task: PanelTaskRow): string {
   const marks = startMarks(task);
@@ -160,6 +160,10 @@ export function wordOf(task: PanelTaskRow): string {
   if (task.status !== "open") return "";
   if (task.flags.blocked) return ROW_WORDS.blocked;
   if (task.flags.held) return ROW_WORDS.held;
+  // A task assigned to the first mate, handed or not, says whose it is (the
+  // captain's answer on INF-8452's review: "Show it under Working, marked
+  // first mate, Start off"); a wait still says itself first.
+  if (task.firstmate) return ROW_WORDS.firstmate;
   if (task.foundOn) return foundOnWords(task.foundOn);
   return "";
 }

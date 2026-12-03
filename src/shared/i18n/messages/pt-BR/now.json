@@ -158,6 +158,7 @@
     "many": "{count} não iniciaram",
     "other": "{count} não iniciaram"
   },
+  "nowPanelRowFirstmate": "imediato",
   "nowPanelRowFoundOn": "encontrada em {key}",
   "nowPanelRowHeld": "retida",
   "nowPanelRowMaintainers": "mantenedores",

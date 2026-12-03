@@ -491,10 +491,15 @@ A part left last behind other stopped parts is not its parent's only open part, 
 INF-6664 piece 1: the waiting work that no wake reports to the first mate, read from typed facts the record already holds.
 INF-6853 adds every hold and every wait on work nobody has started, so the first mate can judge whether to check with the captain: a hold's reason is words no code reads, and a wait on work the captain stopped wakes no one ("A wait on work the captain stopped is the captain's turn" above).
 INF-7116 adds idle work nothing runs or watches: a leftover row in a task's inbox can make every watcher read idle work as moving, so no wake reports it.
+INF-8221 part 1 adds the tasks assigned to the first mate, such as the after-merge steps a merge left to it, which no wake reports again once their filing or hand-off was named (the captain's "Keep it listed for the first mate, and on Heartbeat's list").
 The next-move check wakes no one about a part the captain stopped and asks the captain only once it is its parent's last open part ("The last part the captain stopped" above), and the first mate's context counts unstarted work per project without listing it, so a part parked half way through begun work stood with nobody reading it again.
 `standingWork(host, now)` (`src/core/orchestrator/standingWork.ts`) only reads; the heartbeat serves it (`docs/automation.md`, "The heartbeat").
 
-It has five kinds of row, one per task, read in this order for a started task:
+It has six kinds of row, one per task: a task assigned to the first mate, then, in this order for a started task, the other five:
+
+- **A task assigned to the first mate** (`firstmate-task`): live work whose shape names the first mate as its doer (`docs/task-graph.md`, "A task assigned to the first mate"), until the first mate closes or drops it.
+  Its fields are its key and title, its goal between reader-data marks, whether a start handed it to the first mate yet (`handed`), for an after-merge step its origin's key (`after_merge_of`), and when it was filed as its since.
+  It is never counted as filed for later.
 
 - **A parked part** (`parked-part`): live work the captain stopped (`TaskStarts.stoppedByCaptain`) whose parent is begun: live, not a task that delivers an answer, and it or another part started building work, as the next-move check reads it (a part that delivers an answer, a dropped part and a part the captain stopped do not count).
   Its fields are its key and title, its parent's key, since when it stood (its newest line that stopped or started it, `TaskStarts.latestStopAt`), its parent's other open parts, and whether every task it waits on has closed (`TaskGraph.waitingOn`).

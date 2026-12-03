@@ -430,6 +430,9 @@ try {
       ["backlog on a computer out of reach", { status: "open", activity: null, workPosture: undefined, startPolicy: "on-request",
         executionDeviceId: "dev-mini", place: { name: "Mac mini", where: "on Mac mini", reach: "out-of-reach" } }],
       ["backlog by itself", { status: "open", activity: null, workPosture: undefined, startPolicy: "on-request" }],
+      // INF-8452: a task handed to the first mate reads Working with its words; one only assigned waits for Start.
+      ["handed to the first mate", { status: "open", activity: null, workPosture: undefined, startPolicy: "on-request", assignee: "firstmate", firstmate: "handed" }],
+      ["assigned to the first mate", { status: "open", activity: null, workPosture: undefined, startPolicy: "on-request", assignee: "firstmate", firstmate: "assigned" }],
       ["waiting for a batch", { ...read, workPosture: { state: "active", reason: "checks", batch: "waiting" } }],
       ["running in a batch", { ...read, workPosture: { state: "active", reason: "checks", batch: "in-batch" } }],
       ["paused in a batch", { ...read, workPosture: { state: "active", reason: "checks", batch: "paused" } }],
@@ -898,6 +901,8 @@ try {
       ["queued", row(3110, "Count the buoys", { startPolicy: "when-ready" })],
       ["queued, waiting on a task", row(3111, "Light the buoys", { startPolicy: "when-ready", ...flags(true, false), blockedBy: ["INF-3110"] })],
       ["queued, starting", row(3112, "Ring the bell", { startPolicy: "when-ready", startAttempt: { phase: "preparing", since: now - 5_000 } })],
+      // INF-8452: a task handed to the first mate lists under Working with nothing to start or queue.
+      ["handed to the first mate", row(3128, "Draft the harbour notice", { startPolicy: "on-request", assignee: "firstmate", firstmate: "handed" })],
       ["working", row(3113, "Survey the floor", { ...started(30), activity: "running", workPosture: { state: "active", reason: "turn" } })],
       ["working, interrupted", row(3114, "Haul the nets", { ...started(40), activity: "interrupted", problem: "The model stopped answering." })],
       ["working, a part of a working parent", row(3115, "Mend the nets", { ...started(20), activity: "running",

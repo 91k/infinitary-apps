@@ -758,7 +758,8 @@ Command-Return sends from either message field; native controls retain hardware-
 Send, and Command-Return through its shortcut, sends only what the button would, so a press that arrives before the emptied box draws, as a repeated key can, sends nothing (INF-7097).
 
 The Tasks tab is the Mac's Tasks panel in a phone's hands (INF-2928, the captain's direction A): its groups, order, rows, search and tap are the Mac's (`src/panels/now/rows.ts`), ported in `PhoneTaskList`.
-Its five groups come from `src/shared/nowPanel.ts`, generated as a finite native lookup with seven inputs, so the phone does not own another grouping rule.
+Its five groups come from `src/shared/nowPanel.ts`, generated as a finite native lookup with eight inputs, so the phone does not own another grouping rule.
+A task handed to the first mate lists under Working, reads Working · With your first mate, offers no Start or Queue and counts as working in the Filter and the widget, as on the Mac (INF-8452); one only assigned to the first mate waits in Backlog and says your first mate does it when you press Start.
 The phone keeps a working parent and its live parts together, hides dropped rows and closed ordinary operations from the groups, and keeps them searchable.
 Only the groups with tasks show.
 The scroll view keeps group headers and rows as individual lazy items, using one flat sequence with stable row identities rather than a single tall stack per group, so an update can remeasure the rows at the current position.
@@ -773,7 +774,7 @@ Pinned comes first, never folds, and holds every task the captain pinned, whatev
 Waiting on you, Working and Queued always show their rows, under a micro uppercase label with no count; Backlog and Done fold, start folded and show their count, and Backlog adds "· N could not start" and "· N new".
 On a home on major 16 or later, or one that lists `board-without-closed`, the phone's first board read leaves out the week's closed rows (`docs/task-retention.md`, "A view's first board read"); Done counts the rows left out, and opening Done, a search or a task the light board lacks reads the whole board once (`ReadOnlySession.readClosedRows`).
 Rows follow the Mac's order: priority, then oldest first, with Done newest closed first and a part indented under its parent in the same group, up to three levels.
-Each row shows the Mac's status mark (`PhoneTaskMark`), the key, the title and the Mac's one dim word: starting, could not start, checks, waiting, blocked, held or found on another task.
+Each row shows the Mac's status mark (`PhoneTaskMark`), the key, the title and the Mac's one dim word: starting, could not start, checks, waiting, blocked, held, first mate or found on another task.
 Working lists last the tasks resting at its end, under the Mac's "waiting on others" and "put off by you" sub-lines, each row's word naming who holds it, and the Filter's counts leave them out (`PhoneTaskList.rest`, the Mac's `workingRestOf`).
 A title takes up to two lines on an iPhone, which has no pointer to show the rest, and one on an iPad, as on the Mac.
 After the title a row names neither its project nor where the task runs, as on the Mac; only when that computer cannot take work does it end with out of reach, takes no new work or connecting, kept whole beside a long title, while its spoken label still names the project and the computer.

@@ -158,6 +158,7 @@
     "many": "{count} de ellas no pudieron iniciarse",
     "other": "{count} no pudieron iniciarse"
   },
+  "nowPanelRowFirstmate": "primer oficial",
   "nowPanelRowFoundOn": "hallada en {key}",
   "nowPanelRowHeld": "retenida",
   "nowPanelRowMaintainers": "mantenedores",

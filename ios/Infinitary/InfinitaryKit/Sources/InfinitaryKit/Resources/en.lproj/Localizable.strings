@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "First mate · problem: %1$@";
 "feedFirstMateSaid" = "First mate: %1$@";
 "feedFirstMateSet" = "First mate · %1$@";
+"feedFirstmateStepFiled" = "Filed for your first mate when %1$@ merged, as its merge card listed";
+"feedFirstmateStepFiledWhy" = "Filed for your first mate when %1$@ merged, as its merge card listed: %2$@";
+"feedHandedToFirstmate" = "Handed to your first mate, which does it with its own tools";
 "feedMerged" = "Merged";
 "feedMergesOnItsOwn" = "merges on its own";
 "feedModelCreditsRanOut" = "this model needs extra usage, and it is used up - it goes on once extra usage has room again or the plan resets";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "checks";
 "nowPanelRowConnecting" = "connecting";
 "nowPanelRowCouldNotStart" = "could not start";
+"nowPanelRowFirstmate" = "first mate";
 "nowPanelRowFoundOn" = "found on %1$@";
 "nowPanelRowHeld" = "held";
 "nowPanelRowMaintainers" = "maintainers";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "waiting on you";
 "taskGroupWaitingOnOthers" = "waiting on others";
 "taskGroupWorking" = "working";
+"taskHandedToFirstmate" = "Handed %1$@ to your first mate.";
 "taskHoldAsksFirst" = "asking first";
 "taskHoldChecks" = "the checks";
 "taskHoldCostLimit" = "the cost limit";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "a retired hold";
 "taskHoldStory" = "the saved story";
 "taskHoldWaits" = "the waits";
+"taskMoveWithFirstmate" = "It is with your first mate.";
 "taskNoteReworkHeld" = "Kept the merge card “%1$@” from you until its new version's checks end.";
 "taskNoteSameFiles" = "%1$@ has the same files as %2$@, so the review and proof there cover it.";
 "taskOverrideDirectionGone" = "Your direction d:%1$@ no longer stands, so it stops passing %2$@ on this task.";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · start of wait not recorded";
 "taskQueueWaitTag" = "Waiting for a tag holding %1$@";
 "taskStartWaitsTag" = "Cannot start %1$@ yet: it starts once one of its project's tags holds all the merged work it waits on.";
+"taskStartWithFirstmate" = "%1$@ is with your first mate already: it does the work with its own tools, so no crewmate starts it.";
 "taskStatusComputerRestarting" = "%1$@ is restarting";
 "taskStatusComputerUpdating" = "%1$@ is updating";
+"taskStatusFirstmateOnStart" = "Your first mate does it when you press Start";
+"taskStatusWithFirstmate" = "With your first mate";
 "taskTabActivity" = "Activity";
 "taskTabCards" = "Cards";
 "taskTabCrewmate" = "Crewmate";

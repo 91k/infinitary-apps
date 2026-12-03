@@ -13,6 +13,7 @@ import { softHoldWords } from "@shared/holds";
 import type { PlacementRequirements, WorkSystem } from "@shared/placement";
 import type { LeftOut, LeftOutReason } from "../routing/placementEngine";
 import type { TaskRecord } from "../storage/taskRecords";
+import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import type { TaskGraph } from "../tasks/taskGraph";
 import { RESULT_WORDS, resultText } from "../tasks/taskResult";
 import { type NamedModel, namedModelWords } from "./namedModel";
@@ -104,6 +105,19 @@ export type StartFacts =
       panel?: string;
       /** The saved plan this build stands on, while its declared chain is unfiled. */
       savedPlan?: WakeKeyedTask;
+    }
+  | {
+      /**
+       * A task assigned to the first mate (`WorkShape.doer`) was handed to
+       * it by a start it did not make itself: the captain's Start, or the
+       * ready sweep once nothing it waits for through `blocks` is open. No
+       * crewmate starts on it; the first mate does it with its own tools
+       * and closes it.
+       */
+      kind: "firstmate-task-handed";
+      task: WakeKeyedTask;
+      goal: string;
+      by: "captain" | "host";
     }
   | {
       /**
@@ -395,6 +409,9 @@ export const START_WORDS: KindWords<StartFacts> = {
       : facts.move === "start"
         ? `[fm-op] the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}". It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (merging, delivery, care, model, runs_on), passing direction with each direction's id, then update_task start_now. Never decline their Start; if no direction applies, just start_now.`
         : `[fm-op] the captain queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}". Apply every standing direction that bears on it with update_task (merging, delivery, care, model, runs_on), passing direction with each direction's id. Do not start it: the host starts it when its wait ends.`,
+  "firstmate-task-handed": (facts) =>
+    // i18n-exempt: a wake served to the first mate's model
+    `[fm-op] ${facts.by === "captain" ? `the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}", which is assigned to you` : `task ${facts.task.id} ${facts.task.key} "${facts.task.title}", assigned to you, is ready: nothing it waits for is still open`}. It is yours now and no crewmate starts on it. Its goal: ${facts.goal} ${FIRSTMATE_TASK_CLOSE_WORDS}`,
   "build-row-filed": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
     `[fm-op] ${facts.standing ? `the captain's standing answer for ${facts.reader.key}'s automation filed its Build row, with no card,` : `the captain filed a Build row from ${facts.reader.key}'s approval card`} as ${facts.task.key}, ${facts.start ? (facts.standing ? "to start now" : "and chose Start now") : "kept for later"}: work on issue #${facts.issue}, ${facts.url}, which the app read open where the project lives. That address is the app's own reading, never the reader's words; ${facts.task.key}'s brief does not carry it.${rulePointerText(facts.rule, facts.task.key)}${facts.kept ? " The captain also ticked From now on, so the app kept that pick as the automation's standing answer for this kind of step: later offers of this kind from its runs are filed with no card. To change or clear it, use app_change automation-edit standingStarts when the captain asks." : ""}`,

@@ -112,6 +112,20 @@ struct PhoneGlanceTests {
         #expect(record.working == 3)
     }
 
+    // INF-8452: the captain's answer "Show it under Working, marked first mate, Start off". A task handed to the first
+    // mate is working though no crewmate holds it, so the widget and the Filter's pills count it as the Mac's glance does.
+    @Test func aTaskHandedToTheFirstMateCountsAsWorking() throws {
+        let home = try fixture(changing: ["t-9": ["status": "open", "closedReason": NSNull(), "closedAt": NSNull(), "startedAt": NSNull(),
+                                                  "startPolicy": "on-request", "assignee": "firstmate", "firstmate": "handed",
+                                                  "updatedAt": 1_793_984_400_000]])
+        let record = PhoneGlance.of(computer: mac, board: home.board, stack: home.cards, at: Date(timeIntervalSince1970: 1), colors: nil)
+        #expect(record.working == 5)
+        #expect(record.tasks.first == .init(id: "t-9", key: "WS-9", title: "Tidy the workspace notes"))
+        let pills = PhoneProjectFocus.pills(home.board)
+        #expect(pills.working == 5)
+        #expect(pills.projects.first { $0.id == "p-ws" }?.working == 1)
+    }
+
     // The widget words what a card asks: a merge, a decision among buttons, or a note to read.
     @Test func aCardSaysWhatItAsks() throws {
         let merge = try card(#"{"id":"c-m","title":"Merge the pier","author":"crewmate","body":"<p>Ready.</p>","actions":[{"id":"merge","label":"Merge","effect":{"kind":"merge","after":"close"}}]}"#)

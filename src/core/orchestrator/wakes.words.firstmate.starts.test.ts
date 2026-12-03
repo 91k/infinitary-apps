@@ -214,6 +214,36 @@ const CASES: WordsCases<FirstmateStartWakeKind> = {
         '[fm-op] the captain queued task 479823ee INF-2696 "Restructure the wakes file". Apply every standing direction that bears on it with update_task (merging, delivery, care, model, runs_on), passing direction with each direction\'s id. Do not start it: the host starts it when its wait ends.',
     },
   ],
+  // INF-8452, the captain's "assigned to first mate": a start the first mate
+  // did not make hands it the task, with its goal and how it closes.
+  "firstmate-task-handed": [
+    {
+      name: "the captain's Start",
+      wake: {
+        facts: {
+          kind: "firstmate-task-handed",
+          task: { id: "6a0c71d2", key: "INF-8460", title: "Delete the batch repair rule" },
+          goal: "Automation no longer has the rule that started a repair when a merge batch failed.",
+          by: "captain",
+        },
+      },
+      words:
+        '[fm-op] the captain pressed Start on task 6a0c71d2 INF-8460 "Delete the batch repair rule", which is assigned to you. It is yours now and no crewmate starts on it. Its goal: Automation no longer has the rule that started a repair when a merge batch failed. Do it with your own tools, then close it with settle_task done, why finished, with evidence of what you changed and what shows it, and a closing sentence naming it; drop it with update_task drop and a reason when other work covers it.',
+    },
+    {
+      name: "the ready sweep, once its waits closed",
+      wake: {
+        facts: {
+          kind: "firstmate-task-handed",
+          task: { id: "6a0c71d2", key: "INF-8460", title: "Delete the batch repair rule" },
+          goal: "Automation no longer has the rule that started a repair when a merge batch failed.",
+          by: "host",
+        },
+      },
+      words:
+        '[fm-op] task 6a0c71d2 INF-8460 "Delete the batch repair rule", assigned to you, is ready: nothing it waits for is still open. It is yours now and no crewmate starts on it. Its goal: Automation no longer has the rule that started a repair when a merge batch failed. Do it with your own tools, then close it with settle_task done, why finished, with evidence of what you changed and what shows it, and a closing sentence naming it; drop it with update_task drop and a reason when other work covers it.',
+    },
+  ],
   "build-row-filed": [
     {
       name: "kept for later",

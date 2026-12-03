@@ -119,7 +119,7 @@ export const SKIP_RULES_DESCRIPTION = [
  * a crewmate writes them; the card draws them, so no prose repeats them.
  */
 export const AFTER_MERGE_STORY_RULE =
-  "Optional afterMerge: work started once this merges, not repeated in prose; task: an unstarted task's key; doer firstmate for a change in the app itself (Automation, settings, directions): it files no task. When shipping a slice, holds names tasks waiting on yours (tasks key, blocked tasks) that still need the step's work: they wait for the step, not this merge. uses names what a step needs the captain's yes to use (resource, check, possible cost or change): their merge click allows it, so the step does not ask again; a merge the app makes alone allows nothing.";
+  "Optional afterMerge: work started once this merges, not repeated in prose; task: an unstarted task's key; doer firstmate for a change in the app itself (Automation, settings, directions): it files a task assigned to the first mate, which may name blockedBy. When shipping a slice, holds names tasks waiting on yours (tasks key, blocked tasks) that still need the step's work: they wait for the step, not this merge. uses names what a step needs the captain's yes to use (resource, check, possible cost or change): their merge click allows it, so the step does not ask again; a merge the app makes alone allows nothing.";
 
 /**
  * INF-3749's free-form part, as the captain amended it: "a freeform

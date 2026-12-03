@@ -10,6 +10,7 @@ import { TASK_CARD_VIA } from "@shared/provenance";
 import { catalogEntry } from "@shared/providers";
 import { opensPullRequest } from "@shared/repos";
 import {
+  assignedToFirstmate,
   isFolderRepair,
   isFolderWork,
   isPullRepair,
@@ -39,6 +40,7 @@ import { briefCarriesPictures, type CrewBrief } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
 import { CrewTurn } from "./crewTurn";
+import { handToFirstmate } from "./firstmateHandoff";
 import type { RunningJob } from "./idleLadder";
 import { levelGateEnd } from "./intake";
 import {
@@ -1196,6 +1198,9 @@ export class CrewStarts {
       this.core.programs.run(taskId);
       return;
     }
+    // The ready sweep's start, or any other, on a task assigned to the first mate.
+    if (assignedToFirstmate(record))
+      return void handToFirstmate(this.core, record, options.requested ?? { by: "host" });
     // A start that lost a computer it needs waits for that computer to be
     // back, and its next start is a recovery nobody needs to hear of
     // (INF-5142 part 4). One whose computer is gone from the list waits no more.
@@ -1601,6 +1606,14 @@ export class CrewStarts {
       );
     const refused = this.core.hostOps.startRefusal(record, audience, handle);
     if (refused) return refused;
+    // A task assigned to the first mate is handed to it at once: its Start
+    // asks the first mate to do the work itself, so no directions turn waits
+    // in between and no crewmate begins.
+    if (assignedToFirstmate(record)) {
+      this.core.hostOps.pendingStarts.delete(record.id);
+      const by = audience === "captain" ? "captain" : "firstmate";
+      return handToFirstmate(this.core, record, { by, from, panel }, handle);
+    }
     // The captain's Start goes to the Firstmate first, so his standing
     // directions apply before a crewmate begins. The Firstmate's own
     // start_now on that pending Start is the same press, finished.

@@ -252,6 +252,12 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           description: "As spawn_crewmate's shape.internal_step.",
         }),
       ),
+      doer: Type.Optional(
+        stringEnum(["firstmate"], {
+          description:
+            "firstmate assigns it to you, for work only you can do with your own tools, such as a change in the app: its start (start_now, the captain's Start, or blocked_by closing for when-ready) hands it to you and no crewmate starts on it; close it with settle_task done, why finished, with evidence, or update_task drop with a reason. Omit for crew work.",
+        }),
+      ),
       // Their rule is said once, in the served sequences guide (INF-799).
       result_schema: Type.Optional(RESULT_SCHEMA_PARAM),
       branch_from: Type.Optional(Type.String()),
@@ -306,6 +312,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.kind ? { kind: params.kind } : {}),
         // Read by presence, as spawn_crewmate's (INF-7712 part 1).
         ...(params.internal_step !== undefined ? { internal_step: params.internal_step } : {}),
+        ...(params.doer ? { doer: params.doer } : {}),
         ...(params.result_schema
           ? { result_schema: params.result_schema as Record<string, unknown> }
           : {}),

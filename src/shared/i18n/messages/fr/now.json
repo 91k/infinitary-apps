@@ -158,6 +158,7 @@
     "many": "{count} n’ont pas pu démarrer",
     "other": "{count} n’ont pas pu démarrer"
   },
+  "nowPanelRowFirstmate": "second",
   "nowPanelRowFoundOn": "trouvée sur {key}",
   "nowPanelRowHeld": "retenue",
   "nowPanelRowMaintainers": "mainteneurs",

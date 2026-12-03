@@ -176,6 +176,7 @@
     "many": "تعذّر بدء {count}",
     "other": "تعذّر بدء {count}"
   },
+  "nowPanelRowFirstmate": "نائب القبطان",
   "nowPanelRowFoundOn": "وُجدت في {key}",
   "nowPanelRowHeld": "معلّقة",
   "nowPanelRowMaintainers": "المشرفون",

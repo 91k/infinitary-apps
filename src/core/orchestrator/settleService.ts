@@ -925,6 +925,7 @@ export class SettleService {
           taskId,
           actor === undefined ? undefined : closeActor(actor),
         );
+        this.host.tasks.delivery.activateFirstmateSteps(taskId);
         this.host.tasks.note(taskId, result.text, { news: true, feed: true, actor: "host" });
       },
       () => {},
@@ -1465,7 +1466,7 @@ export class SettleService {
     // It also wakes once when the merge filed its story's after-merge steps
     // (INF-2796), so the first mate can drop one another task already covers.
     // A step its story left to the first mate, a change in the app, wakes it
-    // too: no task holds that step, so the wake is its one hand-over.
+    // too, naming the row the merge filed for it.
     const wentThrough = result.ok && mode !== "discard";
     const afterMerge = wentThrough ? this.host.tasks.delivery.filedAfterMergeSteps(taskId) : [];
     const firstmateSteps = wentThrough

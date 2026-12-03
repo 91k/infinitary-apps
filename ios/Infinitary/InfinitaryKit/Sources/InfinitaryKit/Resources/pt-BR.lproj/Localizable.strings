@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "Imediato · problema: %1$@";
 "feedFirstMateSaid" = "Imediato: %1$@";
 "feedFirstMateSet" = "Imediato · %1$@";
+"feedFirstmateStepFiled" = "Registrada para seu imediato quando %1$@ foi mesclada, como o cartão de mesclagem listava";
+"feedFirstmateStepFiledWhy" = "Registrada para seu imediato quando %1$@ foi mesclada, como o cartão de mesclagem listava: %2$@";
+"feedHandedToFirstmate" = "Entregue ao seu imediato, que a faz com as próprias ferramentas";
 "feedMerged" = "Mesclada";
 "feedMergesOnItsOwn" = "mescla por conta própria";
 "feedModelCreditsRanOut" = "este modelo precisa de uso extra, e ele acabou - continua assim que o uso extra tiver espaço de novo ou o plano for renovado";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "verificações";
 "nowPanelRowConnecting" = "conectando";
 "nowPanelRowCouldNotStart" = "não iniciou";
+"nowPanelRowFirstmate" = "imediato";
 "nowPanelRowFoundOn" = "encontrada em %1$@";
 "nowPanelRowHeld" = "retida";
 "nowPanelRowMaintainers" = "mantenedores";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "aguardando você";
 "taskGroupWaitingOnOthers" = "aguardando outras pessoas";
 "taskGroupWorking" = "trabalhando";
+"taskHandedToFirstmate" = "%1$@ foi entregue ao seu imediato.";
 "taskHoldAsksFirst" = "a consulta prévia";
 "taskHoldChecks" = "as verificações";
 "taskHoldCostLimit" = "o limite de custo";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "uma retenção que não existe mais";
 "taskHoldStory" = "a história salva";
 "taskHoldWaits" = "as esperas";
+"taskMoveWithFirstmate" = "Está com seu imediato.";
 "taskNoteReworkHeld" = "Segurei o cartão de mesclagem “%1$@” até as verificações da nova versão terminarem.";
 "taskNoteSameFiles" = "%1$@ tem os mesmos arquivos que %2$@, então a revisão e a prova daquela versão o cobrem.";
 "taskOverrideDirectionGone" = "Sua diretriz d:%1$@ não vale mais, então deixa de liberar %2$@ nesta tarefa.";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · início da espera não registrado";
 "taskQueueWaitTag" = "Aguardando uma tag que contenha %1$@";
 "taskStartWaitsTag" = "Ainda não é possível iniciar %1$@: ela começa quando uma das tags do projeto contém todo o trabalho mesclado que ela aguarda.";
+"taskStartWithFirstmate" = "%1$@ já está com seu imediato: ele faz o trabalho com as próprias ferramentas, então nenhum tripulante a inicia.";
 "taskStatusComputerRestarting" = "%1$@ está reiniciando";
 "taskStatusComputerUpdating" = "%1$@ está atualizando";
+"taskStatusFirstmateOnStart" = "Seu imediato faz quando você pressiona Iniciar";
+"taskStatusWithFirstmate" = "Com seu imediato";
 "taskTabActivity" = "Atividade";
 "taskTabCards" = "Cartões";
 "taskTabCrewmate" = "Tripulante";

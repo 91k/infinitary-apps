@@ -48436,6 +48436,90 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `First mate · ${text}`;
   }
+  function feedFirstmateStepFiled(input2) {
+    const change = input2.change;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سُجّلت لنائب القبطان عند دمج ${change}، كما ذكرت بطاقة الدمج`;
+      case "de":
+        return `Für deinen ersten Offizier angelegt, als ${change} zusammengeführt wurde, wie seine Karte zum Zusammenführen es aufführte`;
+      case "es":
+        return `Registrada para tu primer oficial cuando se fusionó ${change}, como indicaba su tarjeta de fusión`;
+      case "fr":
+        return `Enregistrée pour votre second quand ${change} a été fusionnée, comme sa carte de fusion l’indiquait`;
+      case "ja":
+        return `${change} のマージ時に、マージカードの記載どおり一等航海士の作業として登録`;
+      case "ko":
+        return `${change} 병합 때 병합 카드에 적힌 대로 일등항해사의 일로 등록함`;
+      case "pt-BR":
+        return `Registrada para seu imediato quando ${change} foi mesclada, como o cartão de mesclagem listava`;
+      case "zh-Hans":
+        return `${change} 合并时，按其合并卡片所列，记为大副的任务`;
+      case "zh-Hant":
+        return `${change} 合併時，依其合併卡片所列，記為大副的任務`;
+      case "en-XA":
+        return `[Ƒîļéð ƒöŕ ýöûŕ ƒîŕšţ ɱáţé ŵĥéñ ${change} ɱéŕĝéð, áš îţš ɱéŕĝé çáŕð ļîšţéð ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Filed for your first mate when ‬${change}‮ merged, as its merge card listed‬`;
+    }
+    return `Filed for your first mate when ${change} merged, as its merge card listed`;
+  }
+  function feedFirstmateStepFiledWhy(input2) {
+    const change = input2.change;
+    const why = input2.why;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سُجّلت لنائب القبطان عند دمج ${change}، كما ذكرت بطاقة الدمج: ${why}`;
+      case "de":
+        return `Für deinen ersten Offizier angelegt, als ${change} zusammengeführt wurde, wie seine Karte zum Zusammenführen es aufführte: ${why}`;
+      case "es":
+        return `Registrada para tu primer oficial cuando se fusionó ${change}, como indicaba su tarjeta de fusión: ${why}`;
+      case "fr":
+        return `Enregistrée pour votre second quand ${change} a été fusionnée, comme sa carte de fusion l’indiquait : ${why}`;
+      case "ja":
+        return `${change} のマージ時に、マージカードの記載どおり一等航海士の作業として登録: ${why}`;
+      case "ko":
+        return `${change} 병합 때 병합 카드에 적힌 대로 일등항해사의 일로 등록함: ${why}`;
+      case "pt-BR":
+        return `Registrada para seu imediato quando ${change} foi mesclada, como o cartão de mesclagem listava: ${why}`;
+      case "zh-Hans":
+        return `${change} 合并时，按其合并卡片所列，记为大副的任务：${why}`;
+      case "zh-Hant":
+        return `${change} 合併時，依其合併卡片所列，記為大副的任務：${why}`;
+      case "en-XA":
+        return `[Ƒîļéð ƒöŕ ýöûŕ ƒîŕšţ ɱáţé ŵĥéñ ${change} ɱéŕĝéð, áš îţš ɱéŕĝé çáŕð ļîšţéð: ${why} ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Filed for your first mate when ‬${change}‮ merged, as its merge card listed: ‬${why}`;
+    }
+    return `Filed for your first mate when ${change} merged, as its merge card listed: ${why}`;
+  }
+  function feedHandedToFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سُلّمت إلى نائب القبطان، الذي ينفّذها بأدواته الخاصة`;
+      case "de":
+        return `An deinen ersten Offizier übergeben, der sie mit seinen eigenen Werkzeugen erledigt`;
+      case "es":
+        return `Entregada a tu primer oficial, que la hace con sus propias herramientas`;
+      case "fr":
+        return `Remise à votre second, qui la fait avec ses propres outils`;
+      case "ja":
+        return `一等航海士に渡しました。一等航海士が自分のツールで行います`;
+      case "ko":
+        return `일등항해사에게 넘김. 일등항해사가 자기 도구로 해요`;
+      case "pt-BR":
+        return `Entregue ao seu imediato, que a faz com as próprias ferramentas`;
+      case "zh-Hans":
+        return `已交给大副，由大副用自己的工具完成`;
+      case "zh-Hant":
+        return `已交給大副，由大副用自己的工具完成`;
+      case "en-XA":
+        return `[Ĥáñðéð ţö ýöûŕ ƒîŕšţ ɱáţé, ŵĥîçĥ ðöéš îţ ŵîţĥ îţš öŵñ ţööļš ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Handed to your first mate, which does it with its own tools‬`;
+    }
+    return `Handed to your first mate, which does it with its own tools`;
+  }
   function feedMerged() {
     switch (currentLanguage()) {
       case "ar":
@@ -130213,6 +130297,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `working`;
   }
+  function taskHandedToFirstmate(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سُلّمت ${task} إلى نائب القبطان.`;
+      case "de":
+        return `${task} an deinen ersten Offizier übergeben.`;
+      case "es":
+        return `${task} pasó a tu primer oficial.`;
+      case "fr":
+        return `${task} a été confiée à votre second.`;
+      case "ja":
+        return `${task} を一等航海士に渡しました。`;
+      case "ko":
+        return `${task}을(를) 일등항해사에게 넘겼어요.`;
+      case "pt-BR":
+        return `${task} foi entregue ao seu imediato.`;
+      case "zh-Hans":
+        return `已把 ${task} 交给你的大副。`;
+      case "zh-Hant":
+        return `已把 ${task} 交給你的大副。`;
+      case "en-XA":
+        return `[Ĥáñðéð ${task} ţö ýöûŕ ƒîŕšţ ɱáţé. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Handed ‬${task}‮ to your first mate.‬`;
+    }
+    return `Handed ${task} to your first mate.`;
+  }
   function taskHoldAsksFirst() {
     switch (currentLanguage()) {
       case "ar":
@@ -130482,6 +130594,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮the waits‬`;
     }
     return `the waits`;
+  }
+  function taskMoveWithFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إنها مع نائب القبطان.`;
+      case "de":
+        return `Sie liegt bei deinem ersten Offizier.`;
+      case "es":
+        return `Está con tu primer oficial.`;
+      case "fr":
+        return `Elle est entre les mains de votre second.`;
+      case "ja":
+        return `一等航海士が担当しています。`;
+      case "ko":
+        return `일등항해사가 맡고 있어요.`;
+      case "pt-BR":
+        return `Está com seu imediato.`;
+      case "zh-Hans":
+        return `它在你的大副手上。`;
+      case "zh-Hant":
+        return `它在你的大副手上。`;
+      case "en-XA":
+        return `[Îţ îš ŵîţĥ ýöûŕ ƒîŕšţ ɱáţé. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It is with your first mate.‬`;
+    }
+    return `It is with your first mate.`;
   }
   function taskNoteReworkHeld(input2) {
     const title = input2.title;
@@ -131017,6 +131156,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Cannot start ${task} yet: it starts once one of its project's tags holds all the merged work it waits on.`;
   }
+  function taskStartWithFirstmate(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${task} لدى نائب القبطان الآن: يعمل عليها بأدواته، فلا يبدؤها أي فرد من الطاقم.`;
+      case "de":
+        return `${task} liegt schon bei deinem ersten Offizier: Er erledigt sie mit seinen eigenen Werkzeugen, daher startet sie kein Crewmitglied.`;
+      case "es":
+        return `${task} ya está con tu primer oficial: hace el trabajo con sus propias herramientas, así que ningún tripulante la inicia.`;
+      case "fr":
+        return `${task} est déjà chez votre second : il fait le travail avec ses propres outils, donc aucun membre d’équipage ne la démarre.`;
+      case "ja":
+        return `${task} はすでに一等航海士が担当しています。自分のツールで作業するので、クルーは開始しません。`;
+      case "ko":
+        return `${task}은(는) 이미 일등항해사가 맡고 있어요. 자기 도구로 일하므로 크루가 시작하지 않아요.`;
+      case "pt-BR":
+        return `${task} já está com seu imediato: ele faz o trabalho com as próprias ferramentas, então nenhum tripulante a inicia.`;
+      case "zh-Hans":
+        return `${task} 已交给你的大副：它用自己的工具完成这项工作，所以不会有船员开始它。`;
+      case "zh-Hant":
+        return `${task} 已交給你的大副：它用自己的工具完成這項工作，所以不會有船員開始它。`;
+      case "en-XA":
+        return `[${task} îš ŵîţĥ ýöûŕ ƒîŕšţ ɱáţé áļŕéáðý: îţ ðöéš ţĥé ŵöŕķ ŵîţĥ îţš öŵñ ţööļš, šö ñö çŕéŵɱáţé šţáŕţš îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ is with your first mate already: it does the work with its own tools, so no crewmate starts it.‬`;
+    }
+    return `${task} is with your first mate already: it does the work with its own tools, so no crewmate starts it.`;
+  }
   function taskStatusComputerRestarting(input2) {
     const computer = input2.computer;
     switch (currentLanguage()) {
@@ -131072,6 +131239,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer}‮ is updating‬`;
     }
     return `${computer} is updating`;
+  }
+  function taskStatusFirstmateOnStart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يتولاها نائب القبطان عندما تضغط على بدء`;
+      case "de":
+        return `Dein erster Offizier erledigt sie, wenn du auf Starten drückst`;
+      case "es":
+        return `Tu primer oficial la hace cuando pulsas Iniciar`;
+      case "fr":
+        return `Votre second s’en charge quand vous appuyez sur Démarrer`;
+      case "ja":
+        return `開始を押すと一等航海士が担当します`;
+      case "ko":
+        return `시작을 누르면 일등항해사가 맡아요`;
+      case "pt-BR":
+        return `Seu imediato faz quando você pressiona Iniciar`;
+      case "zh-Hans":
+        return `按下开始后由你的大副处理`;
+      case "zh-Hant":
+        return `按下開始後由你的大副處理`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé ðöéš îţ ŵĥéñ ýöû þŕéšš Šţáŕţ ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate does it when you press Start‬`;
+    }
+    return `Your first mate does it when you press Start`;
+  }
+  function taskStatusWithFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مع نائب القبطان`;
+      case "de":
+        return `Bei deinem ersten Offizier`;
+      case "es":
+        return `Con tu primer oficial`;
+      case "fr":
+        return `Avec votre second`;
+      case "ja":
+        return `一等航海士が担当中`;
+      case "ko":
+        return `일등항해사가 맡음`;
+      case "pt-BR":
+        return `Com seu imediato`;
+      case "zh-Hans":
+        return `由大副处理`;
+      case "zh-Hant":
+        return `由大副處理`;
+      case "en-XA":
+        return `[Ŵîţĥ ýöûŕ ƒîŕšţ ɱáţé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮With your first mate‬`;
+    }
+    return `With your first mate`;
   }
   function taskTabActivity() {
     switch (currentLanguage()) {
@@ -139421,6 +139642,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedFirstMateProblem,
     feedFirstMateSaid,
     feedFirstMateSet,
+    feedFirstmateStepFiled,
+    feedFirstmateStepFiledWhy,
+    feedHandedToFirstmate,
     feedMerged,
     feedMergesOnItsOwn,
     feedModelCreditsRanOut,
@@ -142221,6 +142445,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskGroupWaiting,
     taskGroupWaitingOnOthers,
     taskGroupWorking,
+    taskHandedToFirstmate,
     taskHoldAsksFirst,
     taskHoldChecks,
     taskHoldCostLimit,
@@ -142231,6 +142456,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskHoldRetired,
     taskHoldStory,
     taskHoldWaits,
+    taskMoveWithFirstmate,
     taskNoteReworkHeld,
     taskNoteSameFiles,
     taskOverrideDirectionGone,
@@ -142250,8 +142476,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskQueueWaitSinceUnrecorded,
     taskQueueWaitTag,
     taskStartWaitsTag,
+    taskStartWithFirstmate,
     taskStatusComputerRestarting,
     taskStatusComputerUpdating,
+    taskStatusFirstmateOnStart,
+    taskStatusWithFirstmate,
     taskTabActivity,
     taskTabCards,
     taskTabCrewmate,
@@ -143890,6 +144119,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedFirstMateProblem": ["problem"],
     "feedFirstMateSaid": ["text"],
     "feedFirstMateSet": ["text"],
+    "feedFirstmateStepFiled": ["change"],
+    "feedFirstmateStepFiledWhy": ["change", "why"],
+    "feedHandedToFirstmate": [],
     "feedMerged": [],
     "feedMergesOnItsOwn": [],
     "feedModelCreditsRanOut": [],
@@ -146690,6 +146922,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskGroupWaiting": [],
     "taskGroupWaitingOnOthers": [],
     "taskGroupWorking": [],
+    "taskHandedToFirstmate": ["task"],
     "taskHoldAsksFirst": [],
     "taskHoldChecks": [],
     "taskHoldCostLimit": [],
@@ -146700,6 +146933,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskHoldRetired": [],
     "taskHoldStory": [],
     "taskHoldWaits": [],
+    "taskMoveWithFirstmate": [],
     "taskNoteReworkHeld": ["title"],
     "taskNoteSameFiles": ["head", "reviewed"],
     "taskOverrideDirectionGone": ["direction", "holds"],
@@ -146719,8 +146953,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskQueueWaitSinceUnrecorded": ["wait"],
     "taskQueueWaitTag": ["tasks"],
     "taskStartWaitsTag": ["task"],
+    "taskStartWithFirstmate": ["task"],
     "taskStatusComputerRestarting": ["computer"],
     "taskStatusComputerUpdating": ["computer"],
+    "taskStatusFirstmateOnStart": [],
+    "taskStatusWithFirstmate": [],
     "taskTabActivity": [],
     "taskTabCards": [],
     "taskTabCrewmate": [],
@@ -159873,6 +160110,16 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     internal_step: boolean().optional(),
     /**
+     * Who does the task: the first mate itself, for work only it can do with
+     * its own tools, such as a change in the app (docs/task-graph.md, "A task
+     * assigned to the first mate"); a crewmate when absent. A start on such a
+     * task - the captain's Start, start_now or the ready sweep once its
+     * `blocks` waits clear - hands it to the first mate and opens no crewmate.
+     * A typed fact the first mate or the host declares when filing it; the
+     * host never infers it from words.
+     */
+    doer: _enum(["firstmate"]).optional(),
+    /**
      * The first mate's declaration that this answer task reads words from
      * outside its project's own people, such as issues and pull requests
      * strangers open (docs/agents-reach.md, "An unsafe data reader"): its session
@@ -160103,6 +160350,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     runs_on_ask: true,
     placement_requirements: true,
     internal_step: true,
+    doer: true,
     unsafe_data_reader: true,
     skipped_plan_because: true,
     result_schema: true,
@@ -161001,6 +161249,8 @@ ${FRAME_KEYBOARD_SCRIPT}
       const mark = task.startPolicy === "on-request" ? "backlog" : "queued";
       return reading(mark, "Could not start");
     }
+    if (task.status === "open" && task.firstmate === "handed")
+      return reading("working", taskStatusWithFirstmate());
     if (task.status === "open") {
       const mark = task.partsStatus ?? (task.startPolicy === "on-request" ? "backlog" : "queued");
       if (task.queueWait) return reading(mark, task.queueWait.line);
@@ -161009,7 +161259,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       if (away) return awayReading(mark, holds);
       return reading(
         mark,
-        holds ?? (mark === "backlog" ? "Starts when you press Start" : "Starts by itself when ready")
+        holds ?? (mark === "backlog" ? task.firstmate === "assigned" ? taskStatusFirstmateOnStart() : "Starts when you press Start" : "Starts by itself when ready")
       );
     }
     const waits = task.blockedBy ?? [];
@@ -161442,6 +161692,13 @@ ${FRAME_KEYBOARD_SCRIPT}
      * home, so the stage draws a constellation only for a program.
      */
     program: literal(true).optional(),
+    /**
+     * The task is assigned to the first mate (`WorkShape.doer`): `handed` once
+     * a start or its filing handed it over (docs/task-graph.md, "A task
+     * assigned to the first mate"), `assigned` before. Absent on every other
+     * task, and on an older home, so the board draws such a task as any other.
+     */
+    firstmate: _enum(["assigned", "handed"]).optional(),
     /** Where it runs, in words, when another computer runs it; absent on this Mac. */
     place: taskPlaceSchema.optional(),
     /**
@@ -164575,7 +164832,7 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
     const parent = task.status === "open" && task.children.total > 0;
     const backlog = task.status === "active" && task.backlogSince !== void 0;
     const blocked = !backlog && (task.blockedBy.length > 0 || task.flags.blocked);
-    const startable = backlog || task.status === "open" && !parent && (task.startPolicy === "on-request" || blocked);
+    const startable = backlog || task.status === "open" && !parent && task.firstmate !== "handed" && (task.startPolicy === "on-request" || blocked);
     const next = mark === "waiting" ? task.waitingCardId || task.requiredAction && task.requiredAction.state !== "blocked" ? "show-card" : null : mark === "starting" ? "starting" : !work ? null : startable ? task.startNotice ? "try-again" : "start" : mark === "interrupted" ? "continue" : null;
     return {
       end: mark === "starting" ? null : end,
@@ -164624,13 +164881,14 @@ ${autoHeight ? PANEL_AUTO_HEIGHT_STYLE : PANEL_FILL_STYLE}`;
     const started = no("It has already started.");
     const starting = bar?.next === "starting";
     const heldStart = no("It is starting.");
-    const start = starting ? heldStart : bar?.next === "start" || bar?.next === "try-again" ? bar.blocked ? no(`${keyList(task.blockedBy)} must finish first.`) : OK : task.status === "active" ? started : parts ? no("Its parts are the work. Start a part instead.") : bar?.next === "show-card" || task.waitingCardId ? no("It waits for your answer on its card.") : task.startPolicy === "when-ready" ? no("It is queued. It starts by itself once nothing holds it.") : no("It cannot start from here.");
+    const withFirstmate = task.status === "open" && task.firstmate === "handed" ? no(taskMoveWithFirstmate()) : null;
+    const start = starting ? heldStart : withFirstmate ? withFirstmate : bar?.next === "start" || bar?.next === "try-again" ? bar.blocked ? no(`${keyList(task.blockedBy)} must finish first.`) : OK : task.status === "active" ? started : parts ? no("Its parts are the work. Start a part instead.") : bar?.next === "show-card" || task.waitingCardId ? no("It waits for your answer on its card.") : task.startPolicy === "when-ready" ? no("It is queued. It starts by itself once nothing holds it.") : no("It cannot start from here.");
     const stop = bar?.end === "stop-task" ? OK : unstarted ? no("It has not started. Drop task drops it.") : no("It cannot be stopped from here.");
     const resume = bar?.next === "continue" ? OK : no("Only interrupted work continues.");
     const drop = bar?.end === "drop-task" ? OK : task.status === "active" ? no("It has started. Stopping it drops it and keeps a copy of its work.") : no("It cannot be dropped from here.");
     const underway = task.status === "active";
     const inBacklog = underway && task.backlogSince !== void 0;
-    const queueGuard = starting ? heldStart : underway ? null : !unstarted ? started : parts ? no("Its parts do the work. Move a part instead.") : null;
+    const queueGuard = starting ? heldStart : withFirstmate ? withFirstmate : underway ? null : !unstarted ? started : parts ? no("Its parts do the work. Move a part instead.") : null;
     const queue = queueGuard ?? (underway ? no("It has already started. Start picks it up from the backlog.") : task.startPolicy === "when-ready" ? no("It is already queued.") : OK);
     const waitsForWord = underway ? inBacklog : task.startPolicy === "on-request";
     const unqueue = queueGuard ?? (waitsForWord ? no("It already waits for your word.") : OK);

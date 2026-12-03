@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "一等航海士 · 問題：%1$@";
 "feedFirstMateSaid" = "一等航海士：%1$@";
 "feedFirstMateSet" = "一等航海士 · %1$@";
+"feedFirstmateStepFiled" = "%1$@ のマージ時に、マージカードの記載どおり一等航海士の作業として登録";
+"feedFirstmateStepFiledWhy" = "%1$@ のマージ時に、マージカードの記載どおり一等航海士の作業として登録: %2$@";
+"feedHandedToFirstmate" = "一等航海士に渡しました。一等航海士が自分のツールで行います";
 "feedMerged" = "マージ済み";
 "feedMergesOnItsOwn" = "自動でマージ";
 "feedModelCreditsRanOut" = "このモデルには追加使用量が必要ですが、使い切っています - 追加使用量に余裕が戻るか、プランがリセットされると再開します";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "チェック";
 "nowPanelRowConnecting" = "接続中";
 "nowPanelRowCouldNotStart" = "開始できません";
+"nowPanelRowFirstmate" = "一等航海士";
 "nowPanelRowFoundOn" = "%1$@ で発見";
 "nowPanelRowHeld" = "保留中";
 "nowPanelRowMaintainers" = "メンテナー";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "あなた待ち";
 "taskGroupWaitingOnOthers" = "他の人待ち";
 "taskGroupWorking" = "作業中";
+"taskHandedToFirstmate" = "%1$@ を一等航海士に渡しました。";
 "taskHoldAsksFirst" = "先に確認";
 "taskHoldChecks" = "チェック";
 "taskHoldCostLimit" = "コスト上限";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "廃止された項目";
 "taskHoldStory" = "保存したストーリー";
 "taskHoldWaits" = "ほかの作業の待ち";
+"taskMoveWithFirstmate" = "一等航海士が担当しています。";
 "taskNoteReworkHeld" = "新しいバージョンのチェックが終わるまで、マージカード「%1$@」をあなたに戻さずにおきました。";
 "taskNoteSameFiles" = "%1$@ は %2$@ と同じファイルなので、そこでのレビューと証明がこのバージョンにも適用されます。";
 "taskOverrideDirectionGone" = "あなたの方針 d:%1$@ は有効でなくなったため、このタスクで%2$@の保留を越えられなくなりました。";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · 待機開始時刻は記録されていません";
 "taskQueueWaitTag" = "%1$@ を含むタグ待ち";
 "taskStartWaitsTag" = "%1$@ はまだ開始できません。待っているマージ済みの作業すべてをプロジェクトのいずれかのタグが含んだときに開始します。";
+"taskStartWithFirstmate" = "%1$@ はすでに一等航海士が担当しています。自分のツールで作業するので、クルーは開始しません。";
 "taskStatusComputerRestarting" = "%1$@ は再起動中";
 "taskStatusComputerUpdating" = "%1$@ は更新中";
+"taskStatusFirstmateOnStart" = "開始を押すと一等航海士が担当します";
+"taskStatusWithFirstmate" = "一等航海士が担当中";
 "taskTabActivity" = "アクティビティ";
 "taskTabCards" = "カード";
 "taskTabCrewmate" = "乗組員";

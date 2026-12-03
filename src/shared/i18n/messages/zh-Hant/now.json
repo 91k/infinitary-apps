@@ -146,6 +146,7 @@
     "plural": "count",
     "other": "{count} 項無法啟動"
   },
+  "nowPanelRowFirstmate": "大副",
   "nowPanelRowFoundOn": "發現於 {key}",
   "nowPanelRowHeld": "暫緩",
   "nowPanelRowMaintainers": "維護者",

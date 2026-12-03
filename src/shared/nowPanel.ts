@@ -88,7 +88,7 @@ export type NowGroupInput = Pick<
   | "startAttempt"
   | "activity"
 > &
-  Partial<Pick<TaskView, "backlogSince" | "workPosture">>;
+  Partial<Pick<TaskView, "backlogSince" | "workPosture" | "firstmate">>;
 
 export function nowGroupOf(task: NowGroupInput): NowGroup | null {
   if (task.answerNoteId || task.minimizedCardId) return "waiting";
@@ -119,6 +119,8 @@ export function nowGroupOf(task: NowGroupInput): NowGroup | null {
           : "working";
     case "open":
       if (task.waitingCardId) return "waiting";
+      // Handed to the first mate, which works on it: Working, though it never went active.
+      if (task.firstmate === "handed") return "working";
       return task.startPolicy === "on-request" ? "backlog" : "queued";
   }
 }

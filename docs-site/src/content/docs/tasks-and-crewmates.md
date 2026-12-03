@@ -17,6 +17,7 @@ Tasks, on the right of the window, lists your tasks by where they stand:
 - **Queued**: it starts by itself once what it waits on is done, such as another task.
 - **Backlog**: it waits for you to start it.
   Press **Start** on its row when you want it to begin.
+  A task assigned to your first mate, such as a step it does itself after a merge, waits here too: its **Start** hands it to your first mate instead of a crewmate. Once your first mate has it, it moves to **Working**, reads *With your first mate* and has no **Start**, and it stays until your first mate closes it.
 - **Done · 7d**: finished this week.
 
 A row may add a word after its title, such as "blocked", "held", "checks" or "could not start".

@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "Second · problème : %1$@";
 "feedFirstMateSaid" = "Second : %1$@";
 "feedFirstMateSet" = "Second · %1$@";
+"feedFirstmateStepFiled" = "Enregistrée pour votre second quand %1$@ a été fusionnée, comme sa carte de fusion l’indiquait";
+"feedFirstmateStepFiledWhy" = "Enregistrée pour votre second quand %1$@ a été fusionnée, comme sa carte de fusion l’indiquait : %2$@";
+"feedHandedToFirstmate" = "Remise à votre second, qui la fait avec ses propres outils";
 "feedMerged" = "Fusionnée";
 "feedMergesOnItsOwn" = "fusionne seul";
 "feedModelCreditsRanOut" = "ce modèle a besoin d’utilisation supplémentaire, et elle est épuisée - le travail reprend dès que l’utilisation supplémentaire a de nouveau de la marge ou que le forfait se réinitialise";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "vérifications";
 "nowPanelRowConnecting" = "connexion";
 "nowPanelRowCouldNotStart" = "n’a pas pu démarrer";
+"nowPanelRowFirstmate" = "second";
 "nowPanelRowFoundOn" = "trouvée sur %1$@";
 "nowPanelRowHeld" = "retenue";
 "nowPanelRowMaintainers" = "mainteneurs";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "en attente de vous";
 "taskGroupWaitingOnOthers" = "en attente d'autres personnes";
 "taskGroupWorking" = "en cours";
+"taskHandedToFirstmate" = "%1$@ a été confiée à votre second.";
 "taskHoldAsksFirst" = "la demande préalable";
 "taskHoldChecks" = "les vérifications";
 "taskHoldCostLimit" = "le plafond de coût";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "une retenue qui n’existe plus";
 "taskHoldStory" = "le récit enregistré";
 "taskHoldWaits" = "les attentes";
+"taskMoveWithFirstmate" = "Elle est entre les mains de votre second.";
 "taskNoteReworkHeld" = "Carte de fusion « %1$@ » gardée de côté jusqu’à la fin des vérifications de sa nouvelle version.";
 "taskNoteSameFiles" = "%1$@ a les mêmes fichiers que %2$@ : la revue et la preuve de cette version le couvrent.";
 "taskOverrideDirectionGone" = "Votre consigne d:%1$@ n’est plus en vigueur : elle ne lève plus %2$@ sur cette tâche.";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · début de l’attente non enregistré";
 "taskQueueWaitTag" = "Attend un tag qui contienne %1$@";
 "taskStartWaitsTag" = "Impossible de démarrer %1$@ pour l’instant : elle démarre dès qu’un des tags de son projet contient tout le travail fusionné qu’elle attend.";
+"taskStartWithFirstmate" = "%1$@ est déjà chez votre second : il fait le travail avec ses propres outils, donc aucun membre d’équipage ne la démarre.";
 "taskStatusComputerRestarting" = "%1$@ redémarre";
 "taskStatusComputerUpdating" = "%1$@ se met à jour";
+"taskStatusFirstmateOnStart" = "Votre second s’en charge quand vous appuyez sur Démarrer";
+"taskStatusWithFirstmate" = "Avec votre second";
 "taskTabActivity" = "Activité";
 "taskTabCards" = "Cartes";
 "taskTabCrewmate" = "Équipier";

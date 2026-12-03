@@ -71,6 +71,17 @@ export function isQuickAnswer(
 }
 
 /**
+ * Whether a task is assigned to the first mate (`WorkShape.doer`): every
+ * start path, the close rule, the first mate's context, Heartbeat's list
+ * and the board read this one fact.
+ */
+export function assignedToFirstmate(
+  record: { shape?: { doer?: "firstmate" } | null } | null | undefined,
+): boolean {
+  return record?.shape?.doer === "firstmate";
+}
+
+/**
  * What a piece of work DELIVERS (the deliverable axis, crew-posture
  * rationalization Task B, captain F1 A of 2026-09-20). Orthogonal to the
  * kind and to the tier: an `answer` task finds something out and lands one
@@ -251,6 +262,16 @@ export const workShapeSchema = z.object({
    * before it - is the captain's own ask, his to close.
    */
   internal_step: z.boolean().optional(),
+  /**
+   * Who does the task: the first mate itself, for work only it can do with
+   * its own tools, such as a change in the app (docs/task-graph.md, "A task
+   * assigned to the first mate"); a crewmate when absent. A start on such a
+   * task - the captain's Start, start_now or the ready sweep once its
+   * `blocks` waits clear - hands it to the first mate and opens no crewmate.
+   * A typed fact the first mate or the host declares when filing it; the
+   * host never infers it from words.
+   */
+  doer: z.enum(["firstmate"]).optional(),
   /**
    * The first mate's declaration that this answer task reads words from
    * outside its project's own people, such as issues and pull requests
@@ -518,6 +539,7 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "runs_on_ask",
   "placement_requirements",
   "internal_step",
+  "doer",
   "unsafe_data_reader",
   "skipped_plan_because",
   "result_schema",
@@ -609,6 +631,7 @@ export const workShapeAskSchema = workShapeSchema
     runs_on_ask: true,
     placement_requirements: true,
     internal_step: true,
+    doer: true,
     unsafe_data_reader: true,
     skipped_plan_because: true,
     result_schema: true,

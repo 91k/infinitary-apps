@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "Primer oficial · problema: %1$@";
 "feedFirstMateSaid" = "Primer oficial: %1$@";
 "feedFirstMateSet" = "Primer oficial · %1$@";
+"feedFirstmateStepFiled" = "Registrada para tu primer oficial cuando se fusionó %1$@, como indicaba su tarjeta de fusión";
+"feedFirstmateStepFiledWhy" = "Registrada para tu primer oficial cuando se fusionó %1$@, como indicaba su tarjeta de fusión: %2$@";
+"feedHandedToFirstmate" = "Entregada a tu primer oficial, que la hace con sus propias herramientas";
 "feedMerged" = "Fusionada";
 "feedMergesOnItsOwn" = "fusiona por su cuenta";
 "feedModelCreditsRanOut" = "este modelo necesita uso adicional, y está agotado - sigue en cuanto el uso adicional vuelva a tener margen o el plan se restablezca";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "comprobaciones";
 "nowPanelRowConnecting" = "conectando";
 "nowPanelRowCouldNotStart" = "no pudo iniciarse";
+"nowPanelRowFirstmate" = "primer oficial";
 "nowPanelRowFoundOn" = "hallada en %1$@";
 "nowPanelRowHeld" = "retenida";
 "nowPanelRowMaintainers" = "mantenedores";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "esperándote";
 "taskGroupWaitingOnOthers" = "esperando a otros";
 "taskGroupWorking" = "trabajando";
+"taskHandedToFirstmate" = "%1$@ pasó a tu primer oficial.";
 "taskHoldAsksFirst" = "la consulta previa";
 "taskHoldChecks" = "las comprobaciones";
 "taskHoldCostLimit" = "el límite de costo";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "una retención que ya no existe";
 "taskHoldStory" = "la historia guardada";
 "taskHoldWaits" = "las esperas";
+"taskMoveWithFirstmate" = "Está con tu primer oficial.";
 "taskNoteReworkHeld" = "Retuve la tarjeta de fusión «%1$@» hasta que terminen las comprobaciones de su nueva versión.";
 "taskNoteSameFiles" = "%1$@ tiene los mismos archivos que %2$@, así que la revisión y la prueba de esa versión lo cubren.";
 "taskOverrideDirectionGone" = "Tu directriz d:%1$@ ya no está vigente, así que deja de superar %2$@ en esta tarea.";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · inicio de la espera no registrado";
 "taskQueueWaitTag" = "Esperando un tag que contenga %1$@";
 "taskStartWaitsTag" = "Todavía no se puede iniciar %1$@: se inicia cuando uno de los tags de su proyecto contiene todo el trabajo fusionado que espera.";
+"taskStartWithFirstmate" = "%1$@ ya está con tu primer oficial: hace el trabajo con sus propias herramientas, así que ningún tripulante la inicia.";
 "taskStatusComputerRestarting" = "%1$@ se está reiniciando";
 "taskStatusComputerUpdating" = "%1$@ se está actualizando";
+"taskStatusFirstmateOnStart" = "Tu primer oficial la hace cuando pulsas Iniciar";
+"taskStatusWithFirstmate" = "Con tu primer oficial";
 "taskTabActivity" = "Actividad";
 "taskTabCards" = "Tarjetas";
 "taskTabCrewmate" = "Tripulante";

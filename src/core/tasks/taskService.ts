@@ -1731,6 +1731,7 @@ export class TaskService {
       if (input.reason === "merged" || input.reason === "landed") {
         this.delivery.activateRequiredActions(id);
         this.delivery.activateAfterMergeSteps(id, input.actor);
+        this.delivery.activateFirstmateSteps(id);
       }
       this.writer.addEvent({
         taskId: id,

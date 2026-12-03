@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "Erster Offizier · Problem: %1$@";
 "feedFirstMateSaid" = "Erster Offizier: %1$@";
 "feedFirstMateSet" = "Erster Offizier · %1$@";
+"feedFirstmateStepFiled" = "Für deinen ersten Offizier angelegt, als %1$@ zusammengeführt wurde, wie seine Karte zum Zusammenführen es aufführte";
+"feedFirstmateStepFiledWhy" = "Für deinen ersten Offizier angelegt, als %1$@ zusammengeführt wurde, wie seine Karte zum Zusammenführen es aufführte: %2$@";
+"feedHandedToFirstmate" = "An deinen ersten Offizier übergeben, der sie mit seinen eigenen Werkzeugen erledigt";
 "feedMerged" = "Zusammengeführt";
 "feedMergesOnItsOwn" = "führt selbst zusammen";
 "feedModelCreditsRanOut" = "dieses Modell braucht zusätzliche Nutzung, und die ist aufgebraucht - es geht weiter, sobald die zusätzliche Nutzung wieder Raum hat oder der Tarif zurückgesetzt wird";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "Überprüfungen";
 "nowPanelRowConnecting" = "verbindet";
 "nowPanelRowCouldNotStart" = "nicht gestartet";
+"nowPanelRowFirstmate" = "erster Offizier";
 "nowPanelRowFoundOn" = "gefunden bei %1$@";
 "nowPanelRowHeld" = "zurückgehalten";
 "nowPanelRowMaintainers" = "Maintainer";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "wartet auf dich";
 "taskGroupWaitingOnOthers" = "wartet auf andere";
 "taskGroupWorking" = "in Arbeit";
+"taskHandedToFirstmate" = "%1$@ an deinen ersten Offizier übergeben.";
 "taskHoldAsksFirst" = "das Fragen vorher";
 "taskHoldChecks" = "die Überprüfungen";
 "taskHoldCostLimit" = "die Kostengrenze";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "ein Halt, den es nicht mehr gibt";
 "taskHoldStory" = "die gespeicherte Geschichte";
 "taskHoldWaits" = "das Warten auf andere Arbeit";
+"taskMoveWithFirstmate" = "Sie liegt bei deinem ersten Offizier.";
 "taskNoteReworkHeld" = "Die Karte zum Zusammenführen „%1$@“ zurückgehalten, bis die Überprüfungen ihrer neuen Version fertig sind.";
 "taskNoteSameFiles" = "%1$@ hat dieselben Dateien wie %2$@, daher gelten das Review und der Nachweis dort auch hierfür.";
 "taskOverrideDirectionGone" = "Deine Vorgabe d:%1$@ gilt nicht mehr, daher halten diese Punkte die Aufgabe wieder zurück: %2$@.";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · Beginn der Wartezeit nicht erfasst";
 "taskQueueWaitTag" = "Wartet auf ein Tag, das %1$@ enthält";
 "taskStartWaitsTag" = "%1$@ kann noch nicht starten: Sie startet, sobald eines der Tags ihres Projekts die gesamte zusammengeführte Arbeit enthält, auf die sie wartet.";
+"taskStartWithFirstmate" = "%1$@ liegt schon bei deinem ersten Offizier: Er erledigt sie mit seinen eigenen Werkzeugen, daher startet sie kein Crewmitglied.";
 "taskStatusComputerRestarting" = "%1$@ wird neu gestartet";
 "taskStatusComputerUpdating" = "%1$@ wird aktualisiert";
+"taskStatusFirstmateOnStart" = "Dein erster Offizier erledigt sie, wenn du auf Starten drückst";
+"taskStatusWithFirstmate" = "Bei deinem ersten Offizier";
 "taskTabActivity" = "Aktivität";
 "taskTabCards" = "Karten";
 "taskTabCrewmate" = "Crewmitglied";

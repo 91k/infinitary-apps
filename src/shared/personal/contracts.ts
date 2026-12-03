@@ -232,6 +232,8 @@ export type PanelTaskRow = {
   parentId: string | null;
   /** A script-run program; its direct children are its parts. Absent on older homes. */
   program?: true;
+  /** Assigned to the first mate: `handed` once it has the task, `assigned` before. Absent otherwise, and on older homes. */
+  firstmate?: "assigned" | "handed";
   kind: "work" | "question" | "decision" | "operation";
   title: string;
   goal: string | null;

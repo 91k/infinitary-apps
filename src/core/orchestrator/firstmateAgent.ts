@@ -1464,7 +1464,8 @@ export class FirstmateAgent {
         row.facts?.kind === "device-add" ||
         row.facts?.kind === "panel-update-asked" ||
         row.facts?.kind === "move-space-asked" ||
-        (row.facts?.kind === "captain-start" && row.facts.move === "start"),
+        (row.facts?.kind === "captain-start" && row.facts.move === "start") ||
+        (row.facts?.kind === "firstmate-task-handed" && row.facts.by === "captain"),
     );
     if (waited < this.coalesceMs && !waiting) {
       this.scheduleCoalesceDrain(this.coalesceMs - waited);

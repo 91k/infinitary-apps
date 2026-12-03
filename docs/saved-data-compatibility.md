@@ -814,3 +814,10 @@ A chain the readings before the ticks would read as no careful part is left as i
 To undo before any later writes, restore each from that table, drop the table and remove the migration's history row; a retired card stays resolved.
 An older build refuses the upgraded profile until that database migration is undone ("Before services start").
 `planChainTicks.test.ts` covers each kind of saved chain and the backfill rows, and `planCareful.test.ts` files a converted card's part at the Careful level through `start_plan`.
+
+## A task assigned to the first mate
+
+`doer` on a task's shape (`WorkShape.doer`, `docs/task-graph.md`, "A task assigned to the first mate") rides the existing `task_contracts` JSON, so no migration marks it and no existing row changes.
+A hand-off is an ordinary timeline status line marked `handedToFirstmate`, beside the task's start policy turning `on-request`.
+An older build drops `doer` when it reads the shape and treats such a task as crew work: its Start, or the ready sweep for one still set to start on its own, starts a crewmate on it, and a task handed already is no longer listed for the first mate.
+Nothing asks the person for a step.

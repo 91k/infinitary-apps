@@ -152,6 +152,7 @@
     "one": "{count} could not start",
     "other": "{count} could not start"
   },
+  "nowPanelRowFirstmate": "first mate",
   "nowPanelRowFoundOn": "found on {key}",
   "nowPanelRowHeld": "held",
   "nowPanelRowMaintainers": "maintainers",

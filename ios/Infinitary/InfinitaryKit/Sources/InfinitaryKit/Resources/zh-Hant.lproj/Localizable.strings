@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "大副 · 問題：%1$@";
 "feedFirstMateSaid" = "大副：%1$@";
 "feedFirstMateSet" = "大副 · %1$@";
+"feedFirstmateStepFiled" = "%1$@ 合併時，依其合併卡片所列，記為大副的任務";
+"feedFirstmateStepFiledWhy" = "%1$@ 合併時，依其合併卡片所列，記為大副的任務：%2$@";
+"feedHandedToFirstmate" = "已交給大副，由大副用自己的工具完成";
 "feedMerged" = "已合併";
 "feedMergesOnItsOwn" = "自行合併";
 "feedModelCreditsRanOut" = "這個模型需要額外用量，而它已用完 - 額外用量重新有餘裕或方案重置後會繼續";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "檢查";
 "nowPanelRowConnecting" = "連線中";
 "nowPanelRowCouldNotStart" = "無法啟動";
+"nowPanelRowFirstmate" = "大副";
 "nowPanelRowFoundOn" = "發現於 %1$@";
 "nowPanelRowHeld" = "暫緩";
 "nowPanelRowMaintainers" = "維護者";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "等你處理";
 "taskGroupWaitingOnOthers" = "等待他人";
 "taskGroupWorking" = "進行中";
+"taskHandedToFirstmate" = "已把 %1$@ 交給你的大副。";
 "taskHoldAsksFirst" = "先問過你";
 "taskHoldChecks" = "檢查";
 "taskHoldCostLimit" = "費用上限";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "已停用的項目";
 "taskHoldStory" = "已儲存的變更說明";
 "taskHoldWaits" = "對其他工作的等待";
+"taskMoveWithFirstmate" = "它在你的大副手上。";
 "taskNoteReworkHeld" = "在新版本的檢查結束前，暫不把合併卡片「%1$@」交給你。";
 "taskNoteSameFiles" = "%1$@ 與 %2$@ 檔案相同，因此那裡的審查和證明也涵蓋它。";
 "taskOverrideDirectionGone" = "你的指引 d:%1$@ 已不再有效，它在這項任務上不再越過%2$@的暫緩。";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · 未記錄等待開始時間";
 "taskQueueWaitTag" = "正在等待包含 %1$@ 的標籤";
 "taskStartWaitsTag" = "暫時無法開始 %1$@：當其專案的某個標籤包含它所等待的全部已合併工作時，它才會開始。";
+"taskStartWithFirstmate" = "%1$@ 已交給你的大副：它用自己的工具完成這項工作，所以不會有船員開始它。";
 "taskStatusComputerRestarting" = "%1$@ 正在重新啟動";
 "taskStatusComputerUpdating" = "%1$@ 正在更新";
+"taskStatusFirstmateOnStart" = "按下開始後由你的大副處理";
+"taskStatusWithFirstmate" = "由大副處理";
 "taskTabActivity" = "動態";
 "taskTabCards" = "卡片";
 "taskTabCrewmate" = "船員";

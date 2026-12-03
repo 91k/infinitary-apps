@@ -311,6 +311,19 @@ describe("a tile's one dim word", () => {
     // Done work is never urgent.
     expect(tileWordOf(task({ status: "done", priority: 0 }), null)).toBe("");
   });
+
+  // The captain's answer on INF-8452's review: "Show it under Working, marked
+  // first mate, Start off" - a tile says first mate, handed or not, after
+  // blocked and held.
+  it("names a task assigned to the first mate after blocked and held", () => {
+    const flags = task().flags;
+    expect(tileWordOf(task({ firstmate: "handed", priority: 0 }), "WEB-7")).toBe("first mate");
+    expect(tileWordOf(task({ firstmate: "assigned", foundOn: "FI3-9" }), null)).toBe("first mate");
+    expect(tileWordOf(task({ firstmate: "assigned", flags: { ...flags, held: true } }), null)).toBe(
+      "held",
+    );
+    expect(tileWordOf(task({ firstmate: "handed", status: "done" }), null)).toBe("");
+  });
 });
 
 describe("the project chips", () => {

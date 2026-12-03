@@ -146,6 +146,9 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     public let foundOn: String?
     public let filingNew: Bool?
     public let backlogSince: Double?
+    /// INF-8452: "assigned" for a task assigned to the first mate, "handed" once its start handed it over
+    /// (`taskViewSchema.firstmate`); nil on every other task and from an older Mac.
+    public let firstmate: String?
     /// INF-3127: when the captain pinned the task to the top of Tasks; nil while it is not pinned, and from an older Mac.
     public let pinnedAt: Double?
     /// The tags it carries, alphabetical (`taskTagViewSchema`, docs/task-tags.md); absent while it carries none, and
@@ -224,7 +227,7 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
                  waiting: waitingCardId != nil,
                  starting: startAttempt?.phase == "preparing" || startAttempt?.phase == "checking" || (status == "active" && activity == "starting"),
                  onRequest: startPolicy == "on-request", minimized: minimizedCardId != nil || answerNoteId != nil,
-                 backlog: backlogSince != nil)
+                 backlog: backlogSince != nil, handed: firstmate == "handed")
     }
     public struct StartAttempt: Decodable, Sendable {
         public let phase: String
@@ -238,6 +241,8 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         if waitingCardId != nil || answerNoteId != nil { return PhoneMessages.phoneWorkStateWaitingOnYou() }
         if startAttempt?.phase == "preparing" || startAttempt?.phase == "checking" { return PhoneMessages.phoneWorkStateStarting() }
         if !blockedBy.isEmpty { return PhoneMessages.phoneWorkStateWaitingOnTask() }
+        // Working though no crewmate holds it, as the Mac's row and summary read a task handed to the first mate.
+        if status == "open" && firstmate == "handed" { return "\(PhoneMessages.phoneWorkStateWorking()) · \(PhoneMessages.taskStatusWithFirstmate())" }
         if status == "open" { return startPolicy == "on-request" ? PhoneMessages.phoneWorkStateBacklog() : PhoneMessages.phoneWorkStateQueued() }
         switch activity {
         case "running": return PhoneMessages.phoneWorkStateWorking()

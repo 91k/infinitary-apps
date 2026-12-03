@@ -132,7 +132,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       // The reply says where the work landed (INF-2715): filed means the
       // backlog, and queued work says when it starts.
       host.turn.replyFacts.app =
-        record.startPolicy === "on-request"
+        record.startPolicy === "on-request" && !tasks.starts.handedToFirstmate(record.id)
           ? `Filed ${record.key} in the backlog: ${record.title}`
           : `${record.key} ${supervisor.intake.plannedWaiting(record)}: ${record.title}`;
       host.noteDelivery({
@@ -143,9 +143,11 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       });
       // A when-ready row nothing waits on is dispatched by this very sweep:
       // the answer says a crewmate starts, the fact the feed line states.
-      const waiting =
-        supervisor.facts.crewStatus(record.id)[0]?.gate ??
-        (record.startPolicy === "when-ready" ? "a crewmate starts on it now" : undefined);
+      // One assigned to the first mate and handed by its filing is its own now.
+      const waiting = tasks.starts.handedToFirstmate(record.id)
+        ? supervisor.intake.plannedWaiting(record)
+        : (supervisor.facts.crewStatus(record.id)[0]?.gate ??
+          (record.startPolicy === "when-ready" ? "a crewmate starts on it now" : undefined));
       return {
         taskId: record.id,
         key: record.key,

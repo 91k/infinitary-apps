@@ -18,7 +18,7 @@ import { escapeHtml } from "./prototypeSrcdoc";
  * The captain's own required actions come first, under a lead in the
  * warning color - work only the captain can do - then the steps the crew
  * starts on its own (INF-2796), each naming who does it: a crewmate, or the
- * first mate for a change in the app itself, which files no task (INF-3060's
+ * first mate for a change in the app itself, a task assigned to it (INF-3060's
  * finding 4). A card with neither has no strip: the empty string.
  * A card that merges nothing, such as a plan, declares steps only the
  * captain can do that wait for no merge, so its lead says that instead

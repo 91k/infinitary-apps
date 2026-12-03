@@ -1459,6 +1459,9 @@
 "feedFirstMateProblem" = "نائب القبطان · مشكلة: %1$@";
 "feedFirstMateSaid" = "نائب القبطان: %1$@";
 "feedFirstMateSet" = "نائب القبطان · %1$@";
+"feedFirstmateStepFiled" = "سُجّلت لنائب القبطان عند دمج %1$@، كما ذكرت بطاقة الدمج";
+"feedFirstmateStepFiledWhy" = "سُجّلت لنائب القبطان عند دمج %1$@، كما ذكرت بطاقة الدمج: %2$@";
+"feedHandedToFirstmate" = "سُلّمت إلى نائب القبطان، الذي ينفّذها بأدواته الخاصة";
 "feedMerged" = "دُمجت";
 "feedMergesOnItsOwn" = "يدمج تلقائيًا";
 "feedModelCreditsRanOut" = "يحتاج هذا النموذج إلى استخدام إضافي، وقد نفد - يستمر العمل عندما يتوفر الاستخدام الإضافي من جديد أو تتجدد الباقة";
@@ -2129,6 +2132,7 @@
 "nowPanelRowChecks" = "الفحوصات";
 "nowPanelRowConnecting" = "جارٍ الاتصال";
 "nowPanelRowCouldNotStart" = "تعذّر البدء";
+"nowPanelRowFirstmate" = "نائب القبطان";
 "nowPanelRowFoundOn" = "وُجدت في %1$@";
 "nowPanelRowHeld" = "معلّقة";
 "nowPanelRowMaintainers" = "المشرفون";
@@ -5227,6 +5231,7 @@
 "taskGroupWaiting" = "بانتظارك";
 "taskGroupWaitingOnOthers" = "بانتظار الآخرين";
 "taskGroupWorking" = "قيد العمل";
+"taskHandedToFirstmate" = "سُلّمت %1$@ إلى نائب القبطان.";
 "taskHoldAsksFirst" = "السؤال أولًا";
 "taskHoldChecks" = "الفحوصات";
 "taskHoldCostLimit" = "حد التكلفة";
@@ -5237,6 +5242,7 @@
 "taskHoldRetired" = "تعليق لم يعد موجودًا";
 "taskHoldStory" = "القصة المحفوظة";
 "taskHoldWaits" = "انتظار العمل الآخر";
+"taskMoveWithFirstmate" = "إنها مع نائب القبطان.";
 "taskNoteReworkHeld" = "أبقيتُ بطاقة الدمج «%1$@» عندي حتى تنتهي فحوصات نسختها الجديدة.";
 "taskNoteSameFiles" = "%1$@ فيها الملفات نفسها التي في %2$@، لذا تشملها المراجعة والإثبات هناك.";
 "taskOverrideDirectionGone" = "لم يعد توجيهك d:%1$@ قائمًا، فتوقّف عن تجاوز %2$@ في هذه المهمة.";
@@ -5256,8 +5262,11 @@
 "taskQueueWaitSinceUnrecorded" = "%1$@ · لم يُسجَّل بدء الانتظار";
 "taskQueueWaitTag" = "بانتظار وسم يتضمن %1$@";
 "taskStartWaitsTag" = "لا يمكن بدء %1$@ بعد: تبدأ حين يحمل أحد وسوم مشروعها كل العمل المدمج الذي تنتظره.";
+"taskStartWithFirstmate" = "%1$@ لدى نائب القبطان الآن: يعمل عليها بأدواته، فلا يبدؤها أي فرد من الطاقم.";
 "taskStatusComputerRestarting" = "%1$@ قيد إعادة التشغيل";
 "taskStatusComputerUpdating" = "%1$@ قيد التحديث";
+"taskStatusFirstmateOnStart" = "يتولاها نائب القبطان عندما تضغط على بدء";
+"taskStatusWithFirstmate" = "مع نائب القبطان";
 "taskTabActivity" = "النشاط";
 "taskTabCards" = "البطاقات";
 "taskTabCrewmate" = "فرد الطاقم";

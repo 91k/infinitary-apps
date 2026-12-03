@@ -1,5 +1,5 @@
 import type { DropTaskReview } from "@shared/cards";
-import type { Said } from "@shared/i18n/said";
+import { type Said, said, saidLine } from "@shared/i18n/said";
 import type { TASK_CARD_VIA } from "@shared/provenance";
 import type { Reasoning } from "@shared/reasoning";
 import {
@@ -606,6 +606,67 @@ export class TaskStarts {
       });
     });
     run();
+  }
+
+  /**
+   * A start on a task assigned to the first mate (`WorkShape.doer`;
+   * docs/task-graph.md, "A task assigned to the first mate"): it is handed
+   * to the first mate. As a program's run, the task stays open, since no
+   * crewmate holds it, and its hand-off is one event on its timeline -
+   * never startedAt, which draws the Crewmate tab, nor active, which every
+   * surface draws as a crewmate at work. It goes back on request, so the
+   * ready sweep does not hand it again. False when it is no longer open
+   * work or was handed already, so a second start hands nothing.
+   */
+  handToFirstmate(
+    id: string,
+    actor: "captain" | "firstmate" | "host",
+    from?: typeof TASK_CARD_VIA,
+    panel?: string,
+  ): boolean {
+    const run = this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      this.startAttempts.delete(id);
+      if (record.status !== "open" || record.kind !== "work") return false;
+      if (this.handedToFirstmate(id)) {
+        // A start that set it to start on its own first, such as a drag to
+        // Queued, goes back on request, or every ready sweep would read it
+        // as ready and hand nothing.
+        if (record.startPolicy === "when-ready")
+          this.writer.patch(id, { startPolicy: "on-request", updatedAt: this.writer.now() });
+        return false;
+      }
+      const at = this.writer.now();
+      const line = saidLine(said("feedHandedToFirstmate"));
+      this.writer.patch(id, {
+        startPolicy: "on-request",
+        gate: null,
+        startNotice: null,
+        updatedAt: at,
+      });
+      this.writer.addEvent({
+        taskId: id,
+        at,
+        actor,
+        kind: "status",
+        text: line.text,
+        data: {
+          said: line.said,
+          handedToFirstmate: true,
+          journal: true,
+          ...(from ? { via: from, ...(panel ? { panel } : {}) } : {}),
+        },
+      });
+      return true;
+    });
+    return run();
+  }
+
+  /** Whether this task was handed to the first mate (`handToFirstmate`), by a start or its filing. */
+  handedToFirstmate(id: string): boolean {
+    // Every wait chain and standing-list pass asks this (`TaskGraph.awaitsStart`),
+    // so it seeks the one event in SQLite rather than decoding the timeline.
+    return this.writer.events.hasEventWith(id, "status", "handedToFirstmate", 1);
   }
 
   claimForDispatch(

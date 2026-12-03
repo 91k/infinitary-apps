@@ -146,6 +146,7 @@
     "plural": "count",
     "other": "{count}件が開始できません"
   },
+  "nowPanelRowFirstmate": "一等航海士",
   "nowPanelRowFoundOn": "{key} で発見",
   "nowPanelRowHeld": "保留中",
   "nowPanelRowMaintainers": "メンテナー",

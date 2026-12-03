@@ -451,6 +451,8 @@ export type TaskDelivery = {
   reviewRoundPairs?: string[];
   requiredActionOffer?: RequiredActionOffer;
   captainAction?: CaptainAction;
+  /** This row is a first-mate step a merge filed; saved with the change evidence, so no migration adds it. */
+  firstmateStep?: import("@shared/afterMerge").FirstmateStepRow;
   /** Policies frozen with the closed outcome, never a routing/dispatch stamp. */
   closedPolicies?: EffectiveTaskPolicies;
   mode: TaskDeliveryMode;

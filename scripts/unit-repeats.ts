@@ -27,8 +27,10 @@ import { directUnitReach, unitFiles, VITEST_FILE } from "./unit-reach.ts";
  *   node scripts/unit-repeats.ts [--base <ref>] [--head <ref>] [--workers <n>] [--shard <index/count>] [--run]
  *   node scripts/unit-repeats.ts --reach [--base <ref>] [--part <index>[/<count>]] [--run]   (the branch check:
  *     edited test files and their unedited direct readers, once, on Linux; a wide selection in parts)
- *   node scripts/unit-repeats.ts --reach [--base <ref>] --later-parts   (the code checks job: the parts after
- *     the first, as the job matrix that runs them)
+ *   node scripts/unit-repeats.ts --reach [--base <ref>] --needs-part <index>   (a later part's machine: whether this
+ *     version's selection has that part, as its `run` output)
+ *   node scripts/unit-repeats.ts --reach [--base <ref>] --later-parts   (the code checks job: the parts past
+ *     REACH_PARTS_AT_ONCE, as the job matrix that runs them)
  *
  * The existing changed-path reader owns selection. Fresh rounds stop at the
  * first failure or interruption, without retries. An unreadable base fails.
@@ -183,8 +185,8 @@ export function reachTimings(): ShardTimings {
 
 /**
  * The selection split into the fewest parts of at most `most` measured seconds, each part on a machine of its own,
- * side by side (ci.yml's reached-tests runs the first, reached-tests-parts the others), so a wider change takes more
- * machines instead of a longer step. The parts are balanced by measured time (scripts/shard-balance.ts), and every
+ * side by side (ci.yml's reached-tests runs the first, reached-tests-parts the next ones up to REACH_PARTS_AT_ONCE,
+ * reached-tests-wide-parts any past those), so a wider change takes more machines instead of a longer step. The parts are balanced by measured time (scripts/shard-balance.ts), and every
  * machine computes the same parts from the same version.
  */
 export function reachParts(
@@ -198,9 +200,18 @@ export function reachParts(
 }
 
 /**
+ * How many parts start beside the first, before anything counts them: ci.yml's reached-tests-parts lists parts 2 to
+ * this one, and each machine counts the parts itself and ends after its install when the version needs fewer. They
+ * once waited for the code checks job to count them, which started them a median 3.2 minutes after the first part in
+ * 13 multi-part checks (INF-8593's velocity review); an unneeded one now costs about a minute of a hosted machine.
+ * Four covers most wide changes; the code checks still count and start any part past it (`laterParts`).
+ */
+export const REACH_PARTS_AT_ONCE = 4;
+
+/**
  * The files of the part `--part <index>[/<count>]` names. The count, when given, is the one the code checks job
- * counted for the matrix that starts the later parts: a machine that counts otherwise fails rather than leave a part
- * unrun.
+ * counted for the matrix that starts the parts past REACH_PARTS_AT_ONCE: a machine that counts otherwise fails rather
+ * than leave a part unrun.
  */
 export function reachPart(parts: readonly string[][], spec: string): string[] {
   const match = /^([1-9]\d*)(?:\/([1-9]\d*))?$/.exec(spec);
@@ -214,12 +225,21 @@ export function reachPart(parts: readonly string[][], spec: string): string[] {
   return [...(parts[index - 1] ?? [])];
 }
 
-/** The code checks job's output that starts the parts after the first: a matrix entry for each, or nothing for one part. */
+/** Whether a machine started for part `index` has a part to run: the version may need fewer parts than were started. */
+export function needsPart(parts: readonly string[][], index: number): boolean {
+  if (!Number.isInteger(index) || index < 1) throw new Error(`Invalid reader step part: ${index}`);
+  return index <= parts.length;
+}
+
+/**
+ * The code checks job's output that starts the parts past REACH_PARTS_AT_ONCE: a matrix entry for each, or nothing
+ * when the parts that start at once hold them all.
+ */
 export function laterParts(parts: readonly string[][]): string {
-  if (parts.length < 2) return "";
+  if (parts.length <= REACH_PARTS_AT_ONCE) return "";
   return JSON.stringify(
-    Array.from({ length: parts.length - 1 }, (_, index) => ({
-      part: index + 2,
+    Array.from({ length: parts.length - REACH_PARTS_AT_ONCE }, (_, index) => ({
+      part: index + REACH_PARTS_AT_ONCE + 1,
       parts: parts.length,
     })),
   );
@@ -422,12 +442,28 @@ function main(): void {
     const parts = reachParts(run, timings);
     const seconds = (files: readonly string[]) =>
       Math.round([...fileWeights(files, timings).values()].reduce((sum, took) => sum + took, 0));
+    if (args.includes("--needs-part")) {
+      const index = Number(value("--needs-part", ""));
+      let needed: boolean;
+      try {
+        needed = needsPart(parts, index);
+      } catch (error) {
+        console.error((error as Error).message);
+        process.exitCode = 1;
+        return;
+      }
+      console.log(
+        `The ${run.length} selected files hold about ${seconds(run)} measured seconds, so they run as ${parts.length} part${parts.length === 1 ? "" : "s"}; ${needed ? `this machine runs part ${index}.` : `part ${index} has nothing to run, so this machine ends here.`}`,
+      );
+      if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `run=${needed}\n`);
+      return;
+    }
     if (args.includes("--later-parts")) {
       const later = laterParts(parts);
       console.log(
         later
-          ? `The ${run.length} selected files hold about ${seconds(run)} measured seconds, so they run as ${parts.length} parts; the code checks start parts 2 to ${parts.length}: ${later}`
-          : `The ${run.length} selected files hold about ${seconds(run)} measured seconds, one part.`,
+          ? `The ${run.length} selected files hold about ${seconds(run)} measured seconds, so they run as ${parts.length} parts; the code checks start parts ${REACH_PARTS_AT_ONCE + 1} to ${parts.length}: ${later}`
+          : `The ${run.length} selected files hold about ${seconds(run)} measured seconds, ${parts.length} part${parts.length === 1 ? "" : "s"}, which start without waiting for this count.`,
       );
       if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `later=${later}\n`);
       return;

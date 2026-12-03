@@ -7,7 +7,7 @@ import { compileFunction, constants } from "node:vm";
 import { data, Evaluator, Lexer, Parser } from "@actions/expressions";
 import { expect } from "vitest";
 import { SIGNING_TEAMS } from "../../scripts/release-signing-team.ts";
-import { laterParts } from "../../scripts/unit-repeats.ts";
+import { laterParts, needsPart } from "../../scripts/unit-repeats.ts";
 import { hostEnv } from "../../src/core/hostEnv";
 import { scratchDir } from "./scratchDirs";
 
@@ -265,7 +265,8 @@ export function ciJobs(
   // as a held batch's repair is; empty for every other branch.
   batch = "",
   // How many parts the tests a change reaches take (scripts/unit-repeats.ts,
-  // reachParts), which the code checks count for reached-tests-parts.
+  // reachParts), which each later part's machine counts for itself and the
+  // code checks count for reached-tests-wide-parts.
   parts = 1,
   // A request's `branch_check` input, which runs the branch check as a push
   // of its branch does (docs/testing.md, "A diagnostic branch").
@@ -334,6 +335,26 @@ export function ciJobs(
         matrix: entry,
         strategy: { "job-index": index, "job-total": entries.length },
       };
+      // A later part's machine counts the parts itself, when its count step
+      // runs, in the output its own script writes.
+      const own = job.steps.find((step) => step.id === "count");
+      const counts =
+        own &&
+        typeof entry.part === "number" &&
+        (own.if === undefined || workflowValue(own.if, { github, inputs, steps }) === true)
+          ? {
+              count: {
+                outputs: {
+                  run: String(
+                    needsPart(
+                      Array.from({ length: parts }, () => []),
+                      entry.part,
+                    ),
+                  ),
+                },
+              },
+            }
+          : {};
       return {
         id,
         name: workflowString(job.name ?? id, { github, inputs, ...contexts }),
@@ -342,7 +363,12 @@ export function ciJobs(
         runs: job.steps.flatMap((step) =>
           step.run &&
           (step.if === undefined ||
-            workflowValue(step.if, { github, inputs, steps, ...contexts }) === true)
+            workflowValue(step.if, {
+              github,
+              inputs,
+              steps: { ...steps, ...counts },
+              ...contexts,
+            }) === true)
             ? [interpolated(step, { github, ...contexts })]
             : [],
         ),

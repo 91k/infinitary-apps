@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { PROBE_FILES } from "../scripts/affected-probes.ts";
 import { MAC_UNIT_FILES } from "../scripts/mac-unit-tests.ts";
 import {
+  laterParts,
+  needsPart,
   REACH_PART_SECONDS,
+  REACH_PARTS_AT_ONCE,
   REACH_RUN_FILES,
   REPEATS,
   reachArgs,
@@ -492,6 +495,34 @@ describe("the pull request's direct-reader round", () => {
       expect(reachPart(parts, `${count}/${count}`)).toEqual(parts[count - 1]);
       for (const unrun of [`2/${count + 1}`, `${count + 1}`, "0", "two"])
         expect(() => reachPart(parts, unrun), unrun).toThrow();
+    });
+
+    // INF-8593's velocity review, the captain's pick "Start later test parts
+    // together with part 1; each part counts the parts itself and ends at
+    // once when the change needs fewer": a machine started for a part past
+    // the version's count has nothing to run, every counted part has a
+    // machine, and the code checks start only the parts past the ones that
+    // start at once.
+    it("gives every counted part a machine, and ends a machine started for a part the version lacks", () => {
+      const parts = reachParts(files, timings);
+      const narrow = reachParts(files.slice(0, 1), timings);
+      expect(narrow).toHaveLength(1);
+      for (let part = 2; part <= REACH_PARTS_AT_ONCE; part++)
+        expect(needsPart(narrow, part), `part ${part}`).toBe(false);
+      expect(needsPart(parts, parts.length)).toBe(true);
+      expect(needsPart(parts, parts.length + 1)).toBe(false);
+      expect(() => needsPart(parts, 0)).toThrow();
+      const started = [
+        ...Array.from({ length: Math.min(parts.length, REACH_PARTS_AT_ONCE) }, (_, at) => at + 1),
+        ...(JSON.parse(laterParts(parts) || "[]") as { part: number; parts: number }[]).map(
+          (entry) => {
+            expect(entry.parts).toBe(parts.length);
+            return entry.part;
+          },
+        ),
+      ];
+      expect(started).toEqual(Array.from({ length: parts.length }, (_, at) => at + 1));
+      expect(laterParts(narrow)).toBe("");
     });
   });
 });

@@ -143,7 +143,6 @@ import { createInstalledUpdateChecker } from "./update/updateChecker";
 import { sayingLetGo } from "./update/updateWork";
 import { usageReportRoutes } from "./usageReport/usageConnection";
 import { adoptBundledGit } from "./workspace/bundledGit";
-import { ProjectContributions } from "./workspace/projectContributions";
 import { RepoRegistry } from "./workspace/repoRegistry";
 import { readProjectSshHosts, readSshHostNames, sshHostName } from "./workspace/sshHostName";
 import { WorkspaceService } from "./workspace/workspaceService";
@@ -1055,6 +1054,7 @@ export async function createServices(
       projectContributions: () => projectContributions,
       secrets: () => secrets,
       secretBrings: () => secretBrings,
+      fileRules: (repoId) => scheduler.fileRules(repoId),
     },
   });
   runsOnOf = (record) => supervisor.placement.runsOnFact(record);
@@ -1145,17 +1145,7 @@ export async function createServices(
     // The scheduler starts below; a move card is only asked for later.
     automationsAbout: (projectId) =>
       scheduler.rules().filter((rule) => rule.projectId === projectId).length,
-  });
-  supervisor.hostOps.setProjectChange({
-    apply: (arg) => {
-      if (ProjectContributions.ownsOffer(arg)) void projectContributions.answer(arg);
-      else void projectChanges.apply(arg);
-    },
-    decline: (arg) => {
-      if (ProjectContributions.ownsOffer(arg)) projectContributions.decline(arg);
-      else projectChanges.decline(arg);
-    },
-    inspect: (repoId) => projectChanges.inspect(repoId),
+    fileRulesOf: (repoId) => scheduler.fileRules(repoId).length,
   });
   // A sign-in where projects live, as the captain meets it (PR 1.2), and
   // the first read of every sign-in, below the UI.
@@ -1244,7 +1234,7 @@ export async function createServices(
   // Persistent cron prompts (R3) wake the first mate through the inbox, late-bound as it is built
   // below; the scheduler follows each delivery's row, and runbooks bring the heartbeat's rule.
   let notifyFirstmate: (wake: TypedWake, origin: "scheduled") => number | null = () => null;
-  const { scheduleStore, eventScreenOffer, scheduler } = startHomeAutomation({
+  const { scheduleStore, eventScreenOffer, scheduler, projectFiles } = startHomeAutomation({
     db,
     decisions,
     supervisor,
@@ -1256,6 +1246,9 @@ export async function createServices(
     integrations,
     integrationInbox,
     runbooks,
+    repos,
+    defaultBranchHead: async (repoDir, fetch) =>
+      (await workspace.dispatchBase(repoDir, "origin", { fetch })).sha,
   });
   const decisionUses = { db, tasks, models: decisions, settings, ticker };
   const corrections = startCorrections({
@@ -1362,7 +1355,10 @@ export async function createServices(
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
   });
   holdSeat = (accountId) => firstmate.holdSeatFor(accountId);
-  if (!options.paused) scheduler.start(ticker);
+  if (!options.paused) {
+    scheduler.start(ticker);
+    projectFiles.start(ticker);
+  }
   const savedOutsideData = startHomeSavedOutsideData({
     paths,
     outsideReads,
@@ -1610,6 +1606,7 @@ export async function createServices(
     codexSignedIn: (accountId) => vault.codexSignedIn(accountId),
     flagship,
     scheduler,
+    projectFiles,
     ticker,
     step,
     jobs,

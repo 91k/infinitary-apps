@@ -1158,7 +1158,9 @@ A branch rebuilt on a practice version, as the batch line tells a change that cl
 No checkout fetches a practice version's ref, `refs/infinitary/practice/<id>`, so the step lists those refs on the remote and takes them as it takes batch branches: the newest version the branch holds that holds the commit it left `main` at, with the notice naming it as a practice version.
 The app deletes a practice ref once no told rebuild names it, so a check that starts after that measures the branch from where it left `main`.
 The skip trusts nothing else: a branch no batch or practice version is under starts where it left `main` and runs every step, and so does one whose runs cannot be read in time, with a `Batch versions unread` warning, or whose practice refs cannot be listed, with a `Practice versions unread` warning.
-A pushed branch fetches every commit and every branch to find it, where a pull request fetches two commits, never asks for earlier batch versions or practice versions, since a fork's commits could carry one, and so always starts at its merge commit's base parent.
+A pushed branch's checkout fetches `main`'s whole history, every batch branch, every release tag (`v*`, stable and alpha, which the release notes check reads) and the pushed commit to find it, and leaves out the repository's other branches, which no step reads.
+It is a plain `git fetch` of those refs, the same step in each job, since `actions/checkout` fetches either every branch or a shallow history.
+A pull request fetches two commits, never asks for earlier batch versions or practice versions, since a fork's commits could carry one, and so always starts at its merge commit's base parent.
 Each push of a task's branch starts `ci.yml`: one named `inf/...`, as the built-in naming runbook names a task's branch, or `fm/task-*`, as every task branch was named before (`docs/architecture.md`, "A task's branch").
 So a task's change is checked with no pull request of its own, which is how a change reaches a batch (INF-3759's plan, piece 3; "The swept batch").
 A branch under another name is checked by its pull request, or by a request by hand, as a diagnostic branch is (below).

@@ -128,12 +128,53 @@ jobs:
       # which reached-tests-wide-parts runs; empty when they take no more.
       reach-parts: ${{ steps.reach-parts.outputs.later }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # A pull request's merge commit and its base parent, for the notes
+      # step, and a request's version and its parent.
+      - &pull-request-checkout
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          # The pull request's merge commit and its base parent, for the notes
-          # step. A pushed branch has no merge commit, so it fetches every
-          # commit to find the one it left main at.
-          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
+          fetch-depth: 2
+      # A pushed branch has no merge commit, so it fetches main's whole
+      # history to find the commit it left main at, the batch branches the
+      # change's base reads, the release tags the notes step reads, stable
+      # and alpha alike (scripts/release-notes.ts reads an alpha's tag as
+      # where a stable was promoted from), and the pushed commit. It leaves
+      # out the repository's other branches, about a thousand task branches
+      # no step reads: on GitHub's machines a checkout of every branch took
+      # 27 to 41 seconds and this fetch 16. actions/checkout fetches every
+      # branch or a shallow history and takes no list of refs, and deepening
+      # its shallow checkout took 28 seconds, so this step fetches once with
+      # plain git. Each job of the branch check runs this same step.
+      - &branch-checkout
+        name: Check out the branch with main, the batches and the release tags
+        if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.branch_check }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          # A self-hosted machine may keep an earlier job's files here.
+          shopt -s dotglob
+          rm -rf -- ./*
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          # The token rides this fetch alone, never the saved config, so no
+          # later step reads it from the checkout.
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          # Three tries, as actions/checkout makes, for a fetch the network drops.
+          for try in 1 2 3; do
+            if git -c protocol.version=2 fetch --no-tags --no-recurse-submodules origin "$GITHUB_SHA" \
+              '+refs/heads/main:refs/remotes/origin/main' \
+              '+refs/heads/infinitary-batch/*:refs/remotes/origin/infinitary-batch/*' \
+              '+refs/tags/v*:refs/tags/v*'; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            sleep $((try * 10))
+          done
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          git checkout -q --force -B "$GITHUB_REF_NAME" "$GITHUB_SHA"
       # Where the change starts, for the notes and phone flag steps here, and
       # the paths, reader and critical-path steps of the other two jobs, which
       # each find it the same way: the base parent of a pull request's merge
@@ -147,7 +188,7 @@ jobs:
       # step skips on it, so the check passes in about a minute: the batch's
       # own run checks the branch with every change beside it once it joins,
       # its release notes and phone contract flag included (batch-checks.yml's
-      # notes job; docs/testing.md, "A pushed branch"). The full checkout
+      # notes job; docs/testing.md, "A pushed branch"). The branch checkout
       # fetches every batch branch; a pull request's fetches none and asks for
       # no earlier or practice version, so it never skips. Plain git and the
       # runner's Python, so it runs before anything is set up.
@@ -229,10 +270,9 @@ jobs:
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          # As the code checks fetch, for the paths and reader steps.
-          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
+      # The code checks' two checkout steps, which say why.
+      - *pull-request-checkout
+      - *branch-checkout
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base
@@ -297,10 +337,9 @@ jobs:
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          # As the code checks fetch, for the paths step.
-          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
+      # The code checks' two checkout steps, which say why.
+      - *pull-request-checkout
+      - *branch-checkout
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base
@@ -363,10 +402,9 @@ jobs:
       matrix:
         part: [2, 3, 4]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          # As the code checks fetch, for the reader step.
-          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
+      # The code checks' two checkout steps, which say why.
+      - *pull-request-checkout
+      - *branch-checkout
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base
@@ -429,10 +467,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.code-checks.outputs.reach-parts) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          # As the code checks fetch, for the reader step.
-          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
+      # The code checks' two checkout steps, which say why.
+      - *pull-request-checkout
+      - *branch-checkout
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base
@@ -477,10 +514,9 @@ jobs:
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          # As the code checks fetch, for the paths and critical-path steps.
-          fetch-depth: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && !inputs.branch_check) && 2 || 0 }}
+      # The code checks' two checkout steps, which say why.
+      - *pull-request-checkout
+      - *branch-checkout
       # The code checks' step, which says why.
       - name: Find the change's base
         id: base

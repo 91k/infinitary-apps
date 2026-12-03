@@ -1,5 +1,5 @@
 import { execFile, execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import vitestConfig from "../vitest.config";
 import {
   type CiJob,
   ciJobs,
+  interpolated,
   loadCi,
   loadYamlFile,
   root,
@@ -44,6 +45,8 @@ const BRANCH_CHECK = ["code-checks", "reached-tests", "browser-tests", "build"];
  * REACH_PARTS_AT_ONCE start beside the branch check's other jobs.
  */
 const PARTS = "reached-tests-parts";
+/** The branch check's own checkout of a pushed branch (ci.yml). */
+const BRANCH_CHECKOUT = "Check out the branch with main, the batches and the release tags";
 
 /** The jobs a change starts on its own, in ci.yml's order: the branch check's and the parts that start at once. */
 const STARTED = ["code-checks", "reached-tests", "browser-tests", PARTS, "build"];
@@ -145,6 +148,32 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     expect(bases).toHaveLength(BRANCH_CHECK.length + 2);
     const [base] = bases;
     expect(base?.uses).toBe("./.github/actions/change-base");
+    // Each job checks out with one of two steps, the same in every job: a
+    // pull request's or a request's actions/checkout of two commits, and a
+    // pushed branch's or a branch check request's fetch of main, the batch
+    // branches, the release tags and the pushed commit (a daily velocity
+    // review's fix, the captain's pick "Fetch only main, batch branches,
+    // stable tags and the pushed commit in branch-check and docs site jobs,
+    // instead of all 969 branches"). "the change's base (ci.yml)" below runs
+    // the second.
+    const checkouts = [...BRANCH_CHECK, PARTS, WIDE].map(
+      (id) => ci.jobs[id]?.steps.slice(0, 2) ?? [],
+    );
+    const [[pullRequestCheckout, branchCheckout] = []] = checkouts;
+    for (const pair of checkouts) expect(pair).toEqual([pullRequestCheckout, branchCheckout]);
+    expect(pullRequestCheckout?.uses).toMatch(/^actions\/checkout@/);
+    expect(pullRequestCheckout?.with).toEqual({ "fetch-depth": 2 });
+    expect(branchCheckout?.name).toBe(BRANCH_CHECKOUT);
+    for (const [event, branchCheck, pulled] of [
+      ["pull_request", false, true],
+      ["workflow_dispatch", false, true],
+      ["workflow_dispatch", true, false],
+      ["push", false, false],
+    ] as const) {
+      const contexts = { github: { event_name: event }, inputs: { branch_check: branchCheck } };
+      expect(workflowValue(pullRequestCheckout?.if ?? "", contexts), event).toBe(pulled);
+      expect(workflowValue(branchCheckout?.if ?? "", contexts), event).toBe(!pulled);
+    }
     for (const other of bases) {
       expect(other.uses).toBe(base?.uses);
       expect(other.with).toEqual(base?.with);
@@ -228,6 +257,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       expect(step).toBeDefined();
     expect(windowMethods?.run).toContain("--files tests/e2e/phase0-guardrails.spec.ts");
     const gated = [
+      pullRequestCheckout,
+      branchCheckout,
       ...bases,
       notes,
       phoneFlag,
@@ -339,20 +370,26 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       expect(workflowValue(step.with?.from ?? "", { github: { event_name: eventName } })).toBe(
         from,
       );
+    // A pushed branch's checkout is a script of its own, ahead of the others.
+    const fetched =
+      eventName === "push" && branchCheckout
+        ? [interpolated(branchCheckout, { github: { event_name: eventName } })]
+        : [];
     for (const { id, name, runs } of machines)
       expect(runs.slice(0, runs.indexOf(install) + 1), name).toEqual(
         !change || !BRANCH_CHECK.includes(id)
-          ? [install]
+          ? [...fetched, install]
           : id === "code-checks"
             ? [
+                ...fetched,
                 `bash scripts/release-notes-change.sh ${from}`,
                 headroom[0]?.run,
                 phoneFlag?.run,
                 install,
               ]
             : id === "reached-tests"
-              ? [install]
-              : [paths?.run, install],
+              ? [...fetched, install]
+              : [...fetched, paths?.run, install],
       );
     const checks = machines
       .flatMap(({ runs }) => runs.slice(runs.indexOf(install) + 1))
@@ -408,7 +445,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       trigger
         ? AT_ONCE.map((part) => [
             `${trigger} · Tests a change reaches (Linux; part ${part})`,
-            [install, counting(part)],
+            [...fetched, install, counting(part)],
           ])
         : [],
     );
@@ -422,8 +459,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       trigger
         ? AT_ONCE.map((part) =>
             part <= 3
-              ? [install, counting(part), later?.run?.replace('"$PART"', String(part))]
-              : [install, counting(part)],
+              ? [...fetched, install, counting(part), later?.run?.replace('"$PART"', String(part))]
+              : [...fetched, install, counting(part)],
           )
         : [],
     );
@@ -439,7 +476,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       trigger
         ? [most - 1, most].map((part) => [
             `${trigger} · Tests a change reaches (Linux; part ${part}/${most})`,
-            [install, wideLater?.run?.replace('"$PART"', `${part}/${most}`)],
+            [...fetched, install, wideLater?.run?.replace('"$PART"', `${part}/${most}`)],
           ])
         : [],
     );
@@ -474,19 +511,25 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       expect(
         ran.map((step) => step.name ?? step.uses?.replace(/@.*/, "")),
         id,
-      ).toEqual(["actions/checkout", "Find the change's base"]);
+      ).toEqual([BRANCH_CHECKOUT, "Find the change's base"]);
     }
     // The base step is the shared action, so no job runs a script of its own,
     // and no machine counts parts there, so however wide the change, no
     // later part runs and none past the ones that start at once starts
-    // (INF-5493, INF-8593).
+    // (INF-5493, INF-8593); each runs only the branch checkout's script.
+    const checkout = loadCi().jobs["code-checks"]?.steps[1];
+    expect(checkout?.name).toBe(BRANCH_CHECKOUT);
+    const fetched = interpolated(checkout ?? {}, { github: { event_name: "push" } });
     expect(
       ciJobs("push", false, undefined, held, REACH_PARTS_AT_ONCE + 2).map(({ id, runs }) => [
         id,
         runs,
       ]),
     ).toEqual(
-      STARTED.flatMap((id) => (id === PARTS ? AT_ONCE.map(() => id) : [id])).map((id) => [id, []]),
+      STARTED.flatMap((id) => (id === PARTS ? AT_ONCE.map(() => id) : [id])).map((id) => [
+        id,
+        [fetched],
+      ]),
     );
     // The batch's own run reads the notes and the phone contract flag from
     // the main version the batch left, which the check skips here.
@@ -596,21 +639,6 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     expect(step?.run).toBe(
       `scripts/on-screen.sh node scripts/journey-runs.ts --base "$CHANGE_BASE" --files ${file} --alone-out playwright-report/alone -- --project=desktop`,
     );
-    // A pull request fetches its merge commit and its base parent; a pushed
-    // branch has no merge commit, so it fetches every commit to find the one
-    // it left main at (INF-3759's plan, piece 2).
-    const checkout = steps.find((candidate) => candidate.uses?.startsWith("actions/checkout@"));
-    const depth = (event: string, branchCheck = false) =>
-      workflowValue(String(checkout?.with?.["fetch-depth"]), {
-        github: { event_name: event },
-        inputs: event === "workflow_dispatch" ? { branch_check: branchCheck } : {},
-      });
-    expect(depth("pull_request")).toBe(2);
-    expect(depth("workflow_dispatch")).toBe(2);
-    expect(depth("push")).toBe(0);
-    // A request for the branch check finds where the branch left main as a
-    // push does (docs/testing.md, "A diagnostic branch").
-    expect(depth("workflow_dispatch", true)).toBe(0);
     // Every version of a pull request or a pushed branch that builds the
     // app, and no request.
     for (const [event, built, runs] of [
@@ -837,10 +865,10 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
  * that version, never the whole batch from main. The captain's later ask
  * ("we simply rely on them being covered by the batch's checks run") has the
  * step name that version as its `batch` output, which every later step skips
- * on. The real step's script runs against a scratch clone whose origin holds
- * main and the batch branches, as the full checkout of a pushed branch or a
- * request naming branch_check fetches them, and a stand-in for GitHub's list
- * of the batch workflow's runs and each run's jobs.
+ * on. The real step's script runs in a scratch checkout that ci.yml's own
+ * checkout of a pushed branch made from a scratch origin, and against a
+ * stand-in for GitHub's list of the batch workflow's runs and each run's
+ * jobs.
  */
 describe("the change's base (ci.yml)", () => {
   // The four jobs of the branch check share one composite action; its script
@@ -849,6 +877,9 @@ describe("the change's base (ci.yml)", () => {
     runs: { steps: { run?: string }[] };
   };
   const step = action.runs.steps[0];
+  const branchCheckout =
+    loadCi().jobs["code-checks"]?.steps.find((candidate) => candidate.name === BRANCH_CHECKOUT)
+      ?.run ?? "false";
   const repository = "infinitary-labs/infinitary-apps";
 
   /**
@@ -961,8 +992,36 @@ describe("the change's base (ci.yml)", () => {
     execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(dir, "origin.git")], { env });
     execFileSync("git", ["clone", "-q", join(dir, "origin.git"), work], { env });
     git("checkout", "-q", "-b", "main");
+    const checked = join(dir, "checked");
+    const checkedGit = (...args: string[]) =>
+      execFileSync("git", args, { cwd: checked, env, encoding: "utf8" }).trim();
+    // Runs ci.yml's pushed-branch checkout against the scratch origin; a pull
+    // request's actions/checkout stands in as a fetch of every branch.
+    const checkout = (event: string) => {
+      git("push", "-q", "--force", "--all", "origin");
+      git("push", "-q", "--force", "--tags", "origin");
+      if (event === "pull_request") {
+        git("fetch", "-q", "--prune", "origin");
+        return work;
+      }
+      rmSync(checked, { recursive: true, force: true });
+      mkdirSync(checked);
+      execFileSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", branchCheckout], {
+        cwd: checked,
+        env: {
+          ...env,
+          TOKEN: "token-of-this-run",
+          GITHUB_SERVER_URL: dir,
+          GITHUB_REPOSITORY: "origin.git",
+          GITHUB_SHA: git("rev-parse", "HEAD"),
+          GITHUB_REF_NAME: git("rev-parse", "--abbrev-ref", "HEAD"),
+        },
+        stdio: "pipe",
+      });
+      return checked;
+    };
     /**
-     * Pushes and fetches as the checkout does, then runs the step at HEAD for
+     * Checks out as the event's checkout does, then runs the step at HEAD for
      * the event given: the base it hands later steps, the batch or practice
      * version it names, if any, and what it wrote to its log.
      */
@@ -972,10 +1031,10 @@ describe("the change's base (ci.yml)", () => {
       deadlineSeconds = "20",
       { originAnswers = true } = {},
     ) => {
-      git("push", "-q", "--force", "--all", "origin");
-      git("fetch", "-q", "--prune", "origin");
+      const cwd = checkout(event);
+      const at = (...args: string[]) => execFileSync("git", args, { cwd, env });
       // A remote that stops answering after the checkout fetched it.
-      if (!originAnswers) git("remote", "set-url", "origin", join(dir, "gone.git"));
+      if (!originAnswers) at("remote", "set-url", "origin", join(dir, "gone.git"));
       const files = {
         GITHUB_ENV: join(dir, "github-env"),
         GITHUB_OUTPUT: join(dir, "github-output"),
@@ -986,7 +1045,7 @@ describe("the change's base (ci.yml)", () => {
         "bash",
         ["--noprofile", "--norc", "-eo", "pipefail", "-c", step?.run ?? "false"],
         {
-          cwd: work,
+          cwd,
           env: {
             ...env,
             FROM: event === "pull_request" ? "HEAD^1" : "origin/main",
@@ -999,15 +1058,52 @@ describe("the change's base (ci.yml)", () => {
             ...files,
           },
         },
-      ).finally(() => git("remote", "set-url", "origin", join(dir, "origin.git")));
+      ).finally(() => at("remote", "set-url", "origin", join(dir, "origin.git")));
       return {
         env: readFileSync(files.GITHUB_ENV, "utf8").trim(),
         output: readFileSync(files.GITHUB_OUTPUT, "utf8").trim(),
         log: stdout + stderr,
       };
     };
-    return { git, commit, changeBase };
+    return { git, commit, changeBase, checkout, checkedGit };
   }
+
+  // A daily velocity review's fix, the captain's pick "Fetch only main, batch
+  // branches, stable tags and the pushed commit in branch-check and docs site
+  // jobs, instead of all 969 branches": a pushed branch's checkout holds its
+  // own and main's whole history, each batch branch and every release tag,
+  // stable and alpha (scripts/release-notes.ts reads both), and leaves out
+  // the other task branches and the phone's tags, which no step reads.
+  it("checks out a pushed branch with main, the batch branches and the release tags alone", () => {
+    const { git, commit, checkout, checkedGit } = scratch();
+    const first = commit("main.txt");
+    git("tag", "v0.8.13", first);
+    git("tag", "v0.8.14-alpha.113", first);
+    git("tag", "phone-v0.26.0", first);
+    git("checkout", "-q", "-b", "infinitary-batch/7");
+    const held = commit("change-1.txt");
+    git("checkout", "-q", "main");
+    git("checkout", "-q", "-b", "inf/someone-else");
+    commit("other.txt");
+    git("checkout", "-q", "main");
+    const later = commit("main-later.txt");
+    git("checkout", "-q", "-b", "inf/this-change", first);
+    const head = commit("change.txt");
+    const checked = checkout("push");
+    expect(checkedGit("for-each-ref", "--format=%(refname) %(objectname)").split("\n")).toEqual([
+      `refs/heads/inf/this-change ${head}`,
+      `refs/remotes/origin/infinitary-batch/7 ${held}`,
+      `refs/remotes/origin/main ${later}`,
+      `refs/tags/v0.8.13 ${first}`,
+      `refs/tags/v0.8.14-alpha.113 ${first}`,
+    ]);
+    expect(checkedGit("rev-parse", "--is-shallow-repository")).toBe("false");
+    expect(checkedGit("rev-list", "HEAD").split("\n")).toEqual([head, first]);
+    expect(checkedGit("status", "--porcelain")).toBe("");
+    expect(readFileSync(join(checked, "change.txt"), "utf8")).toBe("change.txt\n");
+    // The token went with the fetch alone, so no later step finds it saved.
+    expect(checkedGit("config", "--list", "--local")).not.toContain("extraheader");
+  });
 
   it("starts a held batch's repair at the batch's version, and keeps it there on a later push", async () => {
     const { git, commit, changeBase } = scratch();

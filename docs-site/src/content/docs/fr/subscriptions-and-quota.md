@@ -1,5 +1,5 @@
 ---
-source: 51a5434f194e0c52
+source: 48644be1537fa64c
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -65,6 +65,7 @@ Tant qu’il fonctionne avec Antigravity, votre second ne lit pas lui-même Gmai
 Avant la connexion, Infinitary affiche ce que disent les conditions de Google : elles permettent à une autre app d’exécuter Antigravity sans modification, et si Google estime qu’un usage enfreint ses conditions, il peut suspendre votre accès à Antigravity, ce dont vous pouvez faire appel.
 La connexion Google propre à Antigravity vous connecte, donc Infinitary ne voit jamais votre mot de passe ni vos jetons, et vous pouvez connecter un seul compte Antigravity.
 Si Antigravity est déjà connecté sur votre ordinateur, **Se connecter avec Google** utilise cette connexion sans ouvrir la page de Google, et le compte affiche votre forfait, par exemple Antigravity Starter Quota.
+Infinitary demande à Antigravity quels modèles Gemini votre forfait propose au démarrage, toutes les quelques heures et quand vous ouvrez **Intelligence** dans les Réglages, sans envoyer de message, donc un modèle que Google ajoute à votre forfait apparaît tout seul.
 Pour utiliser un autre compte Google, choisissez **Se connecter avec un autre compte Google** dans le menu du compte ; cela change aussi le compte qu’utilise Antigravity dans votre terminal.
 Son allocation est lue toutes les cinq minutes pendant que votre équipage ou votre second y travaille, et quand vous ouvrez **Intelligence**.
 

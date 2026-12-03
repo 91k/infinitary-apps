@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { IntegrationsService } from "../integrations/service";
@@ -8,11 +10,17 @@ import type { PushedQuotaStore } from "../quota/pushedQuota";
 import type { QuotaService } from "../quota/quotaService";
 import type { SessionFactory } from "../session/session";
 import type { OfferedModel } from "./acpReading";
-import { AntigravityAuthBackend } from "./antigravityAuth";
+import { type AgyProgram, AntigravityAuthBackend, type OfferCheck } from "./antigravityAuth";
 import { AntigravityOffers } from "./antigravityModels";
 import type { AgyLaunch, AntigravitySessionDeps } from "./antigravitySession";
 import { AntigravityAllowance, antigravityAccounts, type UsageRead } from "./antigravityUsage";
 import { createAntigravitySessionFactory } from "./session";
+
+/**
+ * How long an account's offers stay fresh enough that opening Subscriptions
+ * checks them no sooner (INF-8664's approved plan, part 1).
+ */
+export const OFFERS_FRESH_MS = 10 * 60_000;
 
 /**
  * This Mac's Google AI plan through the installed Antigravity
@@ -21,27 +29,53 @@ import { createAntigravitySessionFactory } from "./session";
  * the served list), and its allowance is read every five minutes while
  * work runs and on the person's press (`sessions`, `press`, `opened`; "The
  * allowance"). `connect` wires the allowance once the quota service exists.
+ * The background offer check (`checkOffers`) asks the program what it
+ * offers each account with no conversation ("The model list").
  */
 export class AntigravityHome {
-  readonly offers = new AntigravityOffers();
+  readonly offers: AntigravityOffers;
   /** A sign-in check that opened a session hands over its models, as a session does. */
   readonly backend: AntigravityAuthBackend;
   private allowance: AntigravityAllowance | undefined;
   private quota: Pick<QuotaService, "latest" | "refresh"> | undefined;
   private noteCutOff: ((accountId: string, cutOff: CutOff) => void) | undefined;
   private kept: Pick<IntegrationsService, "kept"> | undefined;
+  private vault: Pick<AccountVault, "list" | "get" | "cutOff" | "health"> | undefined;
+  private served: Pick<ServedModels, "refresh"> | undefined;
+  /** The vault's folder of account folders, each account's at `<provider>/<account id>`. */
+  private accountsDir: string | undefined;
+  private readonly now: () => number;
+  private readonly log: (line: string) => void;
+  /** When each account's last background check started. */
+  private readonly checkedAt = new Map<string, number>();
+  /** The last failure logged for each account, so a failure logs once until its reason changes. */
+  private readonly loggedFailure = new Map<string, string>();
+  /** The pass of background checks running now; a trigger meanwhile joins it. */
+  private checks: Promise<void> | undefined;
 
-  /** Stand-ins for the program a test plays: its conversations and its usage report. */
+  /**
+   * Stand-ins for the program a test plays: its conversations, its usage
+   * report, the program the sign-in and the offer check start, and the clock.
+   */
   constructor(
     private readonly standIns: {
       launch?: AgyLaunch;
       home?: AntigravitySessionDeps["home"];
       readUsage?: () => Promise<UsageRead>;
+      program?: AgyProgram;
+      checkTimeoutMs?: number;
+      now?: () => number;
+      log?: (line: string) => void;
     } = {},
     options: { clientVersion?: string } = {},
   ) {
+    this.now = standIns.now ?? Date.now;
+    this.log = standIns.log ?? ((line) => console.warn(`[antigravity-offers] ${line}`));
+    this.offers = new AntigravityOffers(this.now);
     this.backend = new AntigravityAuthBackend({
       ...(options.clientVersion ? { clientVersion: options.clientVersion } : {}),
+      ...(standIns.program ? { program: standIns.program } : {}),
+      ...(standIns.checkTimeoutMs !== undefined ? { checkTimeoutMs: standIns.checkTimeoutMs } : {}),
       onOffered: (accountId, models) => {
         this.offers.note(accountId, models);
       },
@@ -53,7 +87,11 @@ export class AntigravityHome {
     pushed: Pick<PushedQuotaStore, "record">,
     quota: Pick<QuotaService, "latest" | "refresh">,
     noteCutOff: (accountId: string, cutOff: CutOff) => void,
+    offers: { served: Pick<ServedModels, "refresh">; accountsDir: string },
   ): void {
+    this.vault = vault;
+    this.served = offers.served;
+    this.accountsDir = offers.accountsDir;
     this.quota = quota;
     this.noteCutOff = noteCutOff;
     this.allowance = new AntigravityAllowance({
@@ -108,9 +146,78 @@ export class AntigravityHome {
     return this.allowance?.onPress() ?? Promise.resolve(false);
   }
 
-  /** The person opened Subscriptions: read, and answer the snapshot that shows it. */
+  /**
+   * The person opened Subscriptions: read, and answer the snapshot that
+   * shows it. Offers older than `OFFERS_FRESH_MS` are checked again
+   * meanwhile, never awaited: a changed list reaches the open view through
+   * the settled read's push.
+   */
   async opened(): Promise<QuotaSnapshotView | undefined> {
+    void this.checkOffers({ staleOnly: true });
     if (!(await this.press())) return this.quota?.latest();
     return this.quota?.refresh("pushed");
+  }
+
+  /**
+   * Asks the program what it offers each Antigravity account, one account
+   * at a time and with no conversation (`AntigravityAuthBackend.checkOffers`).
+   * A paused account and one a session found signed out are left alone.
+   * A changed list re-reads that account's served models; a new plan tier
+   * re-reads its row. Any other answer keeps the offers in hand and logs
+   * once until its reason changes. With `staleOnly`, an account whose offers
+   * or last check are inside `OFFERS_FRESH_MS` is skipped. Never rejects.
+   */
+  checkOffers(options: { staleOnly?: boolean } = {}): Promise<void> {
+    if (this.checks) return this.checks;
+    const pass = this.runChecks(options.staleOnly === true).finally(() => {
+      this.checks = undefined;
+    });
+    this.checks = pass;
+    return pass;
+  }
+
+  private async runChecks(staleOnly: boolean): Promise<void> {
+    const vault = this.vault;
+    const accountsDir = this.accountsDir;
+    if (!vault || !accountsDir) return;
+    for (const { id } of vault.list(ANTIGRAVITY_PROVIDER_ID)) {
+      // Read again before each check: an earlier one may have taken seconds.
+      if (!vault.get(id)?.enabled || vault.cutOff(id)?.class === "signed_out") continue;
+      if (staleOnly && this.fresh(id)) continue;
+      const ref = {
+        providerId: ANTIGRAVITY_PROVIDER_ID,
+        accountId: id,
+        dir: join(accountsDir, ANTIGRAVITY_PROVIDER_ID, id),
+      };
+      this.checkedAt.set(id, this.now());
+      let checked: OfferCheck;
+      try {
+        checked = await this.backend.checkOffers(ref);
+      } catch (caught) {
+        this.logFailure(id, `other: ${caught instanceof Error ? caught.message : String(caught)}`);
+        continue;
+      }
+      if (checked.outcome === "skipped") return;
+      if (checked.outcome === "failed") {
+        this.logFailure(id, checked.why);
+        continue;
+      }
+      this.loggedFailure.delete(id);
+      if (this.offers.note(id, checked.offered)) await this.served?.refresh(id).catch(() => {});
+      if (checked.tierChanged) await vault.health(id, { refresh: true }).catch(() => {});
+    }
+  }
+
+  /** Whether an account's offers, or its last check, are too recent to check again on opening. */
+  private fresh(accountId: string): boolean {
+    const last = Math.max(this.offers.heardAt(accountId) ?? 0, this.checkedAt.get(accountId) ?? 0);
+    return last > 0 && this.now() - last < OFFERS_FRESH_MS;
+  }
+
+  private logFailure(accountId: string, why: string): void {
+    if (this.loggedFailure.get(accountId) === why) return;
+    this.loggedFailure.set(accountId, why);
+    // i18n-exempt: a log line for developers
+    this.log(`${accountId}: the offer check kept the offers in hand (${why})`);
   }
 }

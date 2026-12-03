@@ -1,5 +1,5 @@
 ---
-source: 51a5434f194e0c52
+source: 48644be1537fa64c
 title: 訂閱方案與額度
 description: 如何加入你的 AI 訂閱方案、查看方案額度還剩多少，以及額度用完時船員會怎麼做。
 ---
@@ -65,6 +65,7 @@ Anthropic 的條款不允許共用登入，其方案限額也以一般的個人�
 登入之前，Infinitary 會顯示 Google 條款的內容：條款允許其他應用程式不加修改地執行 Antigravity；如果 Google 認定某種用法違反條款，可以暫停你的 Antigravity 存取權，你可以提出申訴。
 登入由 Antigravity 自己的 Google 登入完成，所以 Infinitary 絕不會看到你的密碼或權杖，你可以連結一個 Antigravity 帳號。
 如果你電腦上的 Antigravity 已經登入，**使用 Google 登入** 會直接使用這次登入，不開啟 Google 的頁面，帳號會顯示你的方案，例如 Antigravity Starter Quota。
+Infinitary 會在啟動時、每隔幾小時以及你在設定中開啟 **智慧等級** 時詢問 Antigravity 你的方案提供哪些 Gemini 模型，不傳送任何訊息，所以 Google 為你的方案新增的模型會自動出現。
 要使用其他 Google 帳號，請在帳號選單中選擇 **使用其他 Google 帳號登入**；這也會切換終端機中 Antigravity 使用的帳號。
 船員或大副用它工作時，它的額度每五分鐘讀取一次；你打開 **智慧等級** 時也會讀取。
 

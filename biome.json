@@ -336,6 +336,7 @@
         "!src/core/claude/claudeSession.contract.integration.test.ts",
         "!src/core/claude/claudeRollingSession.integration.test.ts",
         "!src/core/antigravity/antigravityAccount.integration.test.ts",
+        "!src/core/antigravity/antigravityOffers.integration.test.ts",
         "!src/core/antigravity/antigravitySession.integration.test.ts",
         "!src/core/claude/claudeSession.integration.test.ts",
         "!src/core/claude/claudeIdleReattach.integration.test.ts",

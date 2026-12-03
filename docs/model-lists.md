@@ -61,7 +61,7 @@ Changing the starting levels is a commit to that file in the tap; a development 
 | --- | --- | --- |
 | Claude | the installed client's `supportedModels()` (`readClaudeModelCatalog`), run in the account's own folder (the terminal's `~/.claude` only for an account connected before accounts had folders), checked for known-incomplete older metadata and an answer of aliases only, a one-shot under `claudeStoreLease` that **defers** while a crewmate session holds the store | `CLAUDE_MODELS` |
 | Codex, Grok | Pi's catalog (bundled plus the pi.dev overlay), filtered by the account's **own list**: `chatgpt.com/backend-api/codex/models?client_version=…` and `api.x.ai/v1/models`, read with the account's auth the way quota reads it, through the same bounded transport with a wider 8 MiB reply limit (a meter's is 64 KB; a list describing every model may run past that) | Pi's catalog, unfiltered |
-| Antigravity | the Gemini models the installed program offered when a session's conversation opened (`AntigravityOffers`), kept per account while the app runs; nothing starts the program just to ask (`docs/antigravity-client.md`, "The model list") | `ANTIGRAVITY_MODELS`, the model choice of the program's recorded answer |
+| Antigravity | the Gemini models the installed program offered when a session's conversation opened or the background offer check opened a session with no prompt, after the startup sweep, on each catalog pass and when Settings → Intelligence opens with offers over ten minutes old (`AntigravityOffers`), kept per account while the app runs (`docs/antigravity-client.md`, "The model list") | `ANTIGRAVITY_MODELS`, the model choice of the program's recorded answer |
 | Kimi Code | Pi's catalog (Kimi serves no list of its own) | - |
 | Copilot | Pi's catalog, which Pi itself narrows at sign-in to the models the account may use (it stores their ids with the sign-in), and keeps narrowed while the catalog refreshes | - |
 | OpenCode Go | Pi's catalog; OpenCode publishes its own list at `opencode.ai/inference/go/v1/models`, which pi.dev's overlay follows and the app does not read itself | - |
@@ -107,6 +107,7 @@ The captain's two rules:
   - While the app stays open, the catalog pass (`AccountStore.refreshCatalogs`) runs every `CATALOG_REFRESH_EVERY_MS`, five minutes past Pi's own 4-hour pi.dev window, on this Mac and on every computer that runs work.
     It asks pi.dev again for every enabled Pi account, then reads each Codex and Grok account's own list again, so a model the provider published since reaches the lists with no restart.
     The list is read after the catalog lands, so the safety rail judges it against the catalog it narrows.
+    On this Mac each pass also runs Antigravity's background offer check (`AntigravityHome.checkOffers`, `docs/antigravity-client.md`, "The model list").
     An account checked between passes, as at its sign-in, is still inside Pi's window at the next pass, so a model published just after can take up to two periods, about eight hours, to land.
     OpenRouter's catalog has no Pi window: Pi narrows it to the account's key, so every pass asks pi.dev and OpenRouter's own model list again.
     Claude keeps its daily read: its list comes from the installed client, not pi.dev.

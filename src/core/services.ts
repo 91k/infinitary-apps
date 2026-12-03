@@ -568,7 +568,10 @@ export async function createServices(
     },
   });
   const quota = homeQuota.quota;
-  antigravity.connect(vault, homeQuota.pushed, quota, homeQuota.noteCutOff);
+  antigravity.connect(vault, homeQuota.pushed, quota, homeQuota.noteCutOff, {
+    served,
+    accountsDir: paths.accountsDir,
+  });
   const quotaCatalogModels = homeQuota.catalogModels;
   const { recordClaudeRateLimit, noteCutOff } = homeQuota;
   const savedQuota = quota.latest();
@@ -1538,6 +1541,8 @@ export async function createServices(
     reconcileActivation();
     reconcileFirstRun();
     void served.refreshAll();
+    // Antigravity's offers are the program's answer, asked with no conversation.
+    void antigravity.checkOffers();
   });
   // The first launch and the startup note (firstLaunch.ts).
   const firstLaunch = startFirstLaunch({
@@ -1577,7 +1582,10 @@ export async function createServices(
   );
   // A model a connected account's provider publishes reaches its lists while
   // the app stays open (docs/model-lists.md, "Where "served" comes from").
-  const catalogInterval = setInterval(() => void refreshCatalogs(), CATALOG_REFRESH_EVERY_MS);
+  const catalogInterval = setInterval(() => {
+    void refreshCatalogs();
+    void antigravity.checkOffers();
+  }, CATALOG_REFRESH_EVERY_MS);
   const observe = new ObserveService({
     enabled: isObserveEnabled({
       packaged: host.app.packaged,

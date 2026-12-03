@@ -115,13 +115,14 @@ A turn the program ends with no usage ended on a failure it said in words, such 
 Antigravity serves crewmates and the first mate in the catalog (`google-antigravity`, `src/shared/providers.ts`), backed by `AntigravityAuthBackend` (`antigravityAuth.ts`), and the seat stands on its `antigravity-login` binding (`SEAT_BINDINGS`).
 Its chip is off, with "install Antigravity first", on a computer without the program.
 Pressing it shows Google's terms before anything starts, in the catalog entry's own words (`signInWarning`, `ANTIGRAVITY_SIGN_IN_WORDS` in `src/shared/antigravity.ts`): five sentences (what runs where, who holds the sign-in, what the terms allow, what a breach costs, and that the FAQ lags the terms), links to Google's terms and FAQ, and "Sign in with Google" beside "Not now" (design skill `components/core/ConnectChips`).
-Only "Sign in with Google" starts anything, and it first asks the program whether it is signed in already (`checkSignIn`, `antigravitySignInCheck.ts`).
+Only "Sign in with Google" starts the program's sign-in, and it first asks the program whether it is signed in already (`checkSignIn`, `antigravitySignInCheck.ts`).
 The check runs `agy acp --gemini-dir <folder>` in a folder of the account's own in the vault, never the person's own Antigravity folder, with the program's automatic update off and its account line hidden, as the allowance runs ("The allowance").
 It sends `initialize`, then `session/new` with no tool servers, then `session/close`, and stops the program; it sends no prompt, so it spends nothing of the plan, takes 20 seconds at most, and removes its folder afterwards.
 Only an opened session counts as signed in: the account is added at once with no Google page, and the program's models from that session go to `AntigravityOffers` as a session's do ("The model list").
 The program answers a missing, expired or revoked sign-in with the protocol's `auth_required` (-32000); that, the time limit, an exit, or any other answer runs the program's own sign-in, `agy acp --login`.
 The row names the plan tier the opened session reported (`_meta.antigravity.tier.name`, such as Antigravity Starter Quota), kept in the account's folder (`antigravity-tier.json`), and never the Google address.
 The row's menu offers "Sign in with another Google account" (`inf:accounts:sign-in` with `another`), which runs `agy acp --login` with no check and forgets the tier; its line says it also switches the account the person's terminal Antigravity uses, since the program keeps one sign-in for the whole user.
+The background offer check runs the same exchange with no sign-in after it ("The model list").
 The program opens no browser: it prints Google's sign-in link and waits on its stdin for the code Google's page shows after the person signs in.
 The app opens that link in the browser, also shows it in the sign-in's aside, and asks for the code in one prompt, which it writes to the program's stdin; the program's exit says whether it signed in.
 Stopping the sign-in stops the program.
@@ -132,10 +133,17 @@ That Sign in checks first too, so a program signed in again from the terminal cl
 
 ## The model list
 
-An Antigravity account serves the shipped Gemini list (`ANTIGRAVITY_MODELS`, `antigravityModels.ts`) until one of its sessions has opened a conversation.
-Each session hands over the models the program offered that sign-in when its conversation opened, and `AntigravityOffers` keeps the Gemini ones as the account's list, read by the served-models catalog (`docs/model-lists.md`).
-Nothing starts the program just to ask for its models.
-`AntigravityOffers` holds the list only while the app runs, so after a restart the account serves the shipped list again until a session opens.
+An Antigravity account serves the shipped Gemini list (`ANTIGRAVITY_MODELS`, `antigravityModels.ts`) until the program has named the models it offers that sign-in.
+Each session hands over the models the program offered when its conversation opened, and `AntigravityOffers` keeps the Gemini ones as the account's list, read by the served-models catalog (`docs/model-lists.md`); a changed list re-reads the account's served list.
+`AntigravityOffers` holds the list only while the app runs.
+
+The background offer check (`AntigravityAuthBackend.checkOffers`, run by `AntigravityHome.checkOffers`) asks the program without a conversation, so a model Google adds to the plan reaches the lists with no session and no press (INF-8664's approved plan, the captain's answer "on its own, plus that menu item").
+It is the sign-in check's exchange ("Signing in"): `agy acp --gemini-dir` in an `offer-check` folder inside the account's own folder, `initialize`, `session/new` with no tool servers, `session/close`, then the program is stopped and the folder removed, with no prompt, a 20-second limit and the usage report's environment (`usageEnv`).
+It runs after the startup sweep, on each catalog pass (`CATALOG_REFRESH_EVERY_MS`, `docs/model-lists.md`), and when the person opens Settings → Intelligence (`inf:quota:opened`) while the account's offers and its last check are over ten minutes old (`OFFERS_FRESH_MS`); that last trigger is never awaited.
+A session it opened that offers a Gemini model hands its Gemini models to `AntigravityOffers` and saves a plan tier the program named in `antigravity-tier.json`, whose one writer stays the backend, and the row reads it again.
+Any other answer (the protocol's sign-in error, the time limit, an exit, a malformed answer, or no Gemini model offered) keeps the offers and the tier in hand and logs once until its reason changes.
+The check never runs `agy acp --login`, `agy -p /usage` or `agy models`, opens no browser, reads no saved sign-in and records no cut-off: sessions and the person's press stay the only judges of the sign-in.
+It leaves a paused account and one with a `signed_out` cut-off alone, does nothing on a computer without the program or while the program's own sign-in runs, and checks one account at a time; a trigger while a pass runs joins that pass.
 
 The program asks Google which models a sign-in may use, so the offer changes on Google's side whatever the program's version.
 The shipped list names the model choice of the program's recorded `session/new` answer, `tests/fixtures/antigravity/session-new.json`, and `antigravityHome.integration.test.ts` holds the list to that answer and runs a new account's first turn on it.

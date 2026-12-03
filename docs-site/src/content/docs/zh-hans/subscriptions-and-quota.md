@@ -1,5 +1,5 @@
 ---
-source: 51a5434f194e0c52
+source: 48644be1537fa64c
 title: 订阅和额度
 description: 如何添加你的 AI 订阅、查看你的套餐额度还剩多少，以及额度用完时你的船员们会怎么做。
 ---
@@ -65,6 +65,7 @@ Anthropic 的条款不允许共享登录，其套餐限额也以普通的个人�
 登录之前，Infinitary 会显示 Google 条款的内容：条款允许其他应用不加修改地运行 Antigravity；如果 Google 认定某种用法违反条款，可以暂停你的 Antigravity 访问权限，你可以提出申诉。
 登录由 Antigravity 自己的 Google 登录完成，所以 Infinitary 永远看不到你的密码或令牌，你可以连接一个 Antigravity 账户。
 如果你电脑上的 Antigravity 已经登录，**使用 Google 登录** 会直接使用这次登录，不打开 Google 的页面，账户会显示你的套餐，例如 Antigravity Starter Quota。
+Infinitary 会在启动时、每隔几小时以及你在设置中打开 **智能** 时询问 Antigravity 你的套餐提供哪些 Gemini 模型，不发送任何消息，所以 Google 为你的套餐新增的模型会自动出现。
 要使用其他 Google 账户，请在账户菜单中选择 **使用其他 Google 账户登录**；这也会切换终端中 Antigravity 使用的账户。
 船员或大副用它工作时，它的额度每五分钟读取一次；你打开 **智能** 时也会读取。
 

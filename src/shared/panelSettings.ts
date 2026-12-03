@@ -146,6 +146,7 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "projects-folder": { unreadable: "names" },
   "custom-connection-file": { unreadable: "names" },
   "project-batch-answer": { unreadable: "names" },
+  "project-batch-control": { unreadable: "names" },
   runbook: { unreadable: "names" },
   "runbook-copy": { unreadable: "names" },
   "panel-collapse": { unreadable: "layout" },

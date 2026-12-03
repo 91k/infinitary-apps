@@ -1,5 +1,5 @@
 ---
-source: 53724ddadd9eadf2
+source: f10009875f03a0cd
 title: Projetos
 description: Como adicionar um projeto ao Infinitary, reunir vários repositórios em um só, criar etiquetas para ele, focar a janela em um deles, escolher como as mudanças dele são mescladas e removê-lo.
 ---
@@ -163,6 +163,12 @@ Um projeto que fica só neste computador oferece apenas **mesclagem local**.
 Quando uma mudança está pronta, o tripulante dela traz um cartão de mesclagem.
 O botão do cartão diz o que ele faz, como **Mesclar a solicitação de pull**, **Mesclar o branch** ou **Mesclar no próximo lote**.
 Se as verificações ainda estiverem em execução, o botão diz **Mesclar quando as verificações passarem**, e o Infinitary mescla assim que elas passarem.
+
+Em um projeto com solicitações de pull em lote, o painel **Lotes** deixa você conduzir os lotes à mão, e seu imediato faz o mesmo quando você pede.
+**Começar agora** começa o lote em espera antes de acabar a espera entre lotes.
+**Pausar** segura os novos lotes, mesmo depois dessa espera e de um reinício, até você apertar **Retomar**.
+**Parar** fecha o lote em verificação depois de perguntar: as mudanças dele voltam para o começo da fila, mantêm a aprovação e esperam pausadas até você começá-las.
+**Tentar de novo** roda de novo as verificações de um lote retido.
 
 **Perguntar antes de mesclar** decide quem mescla.
 Ele vem ligado em um projeto novo, então o trabalho terminado espera a sua palavra.

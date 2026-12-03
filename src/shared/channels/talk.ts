@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { sentPictureOwnerSchema, sentPictureReadSchema } from "../attachments";
-import { batchAnswerSchema, batchesViewSchema } from "../batches";
+import { batchAnswerSchema, batchControlSchema, batchesViewSchema } from "../batches";
 import { cardNotesSchema } from "../cardNotes";
 import {
   CARD_REPLY_MAX_CHARS,
@@ -350,6 +350,16 @@ export const talkChannels = {
     surface: "core",
     reach: "views",
     request: z.tuple([z.string().min(1), batchAnswerSchema]),
+    response: okSchema,
+  },
+  // The captain's control of a project's batches (docs/forge.md, "Batch
+  // controls"), from the Batches panel or the first mate: start the next batch
+  // now, pause or resume new batches, or stop the open batch.
+  "inf:repos:batch-control": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1), batchControlSchema]),
     response: okSchema,
   },
   // The Batches panel's read (docs/forge.md, "The Batches panel"): each

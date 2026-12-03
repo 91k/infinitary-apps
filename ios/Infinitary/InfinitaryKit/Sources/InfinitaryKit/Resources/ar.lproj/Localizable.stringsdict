@@ -435,6 +435,30 @@
       <string>دفعة جديدة · التغييرات: %1$ld</string>
     </dict>
   </dict>
+  <key>batchesPanelStopSays</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>يُغلق طلب السحب الخاص بها، وتعود التغييرات (%1$ld) إلى الانتظار، متوقفة مؤقتًا حتى تبدأها.</string>
+      <key>one</key>
+      <string>يُغلق طلب السحب الخاص بها، ويعود التغيير (%1$ld) إلى الانتظار، متوقفًا مؤقتًا حتى تبدأه.</string>
+      <key>two</key>
+      <string>يُغلق طلب السحب الخاص بها، وتعود التغييرات (%1$ld) إلى الانتظار، متوقفة مؤقتًا حتى تبدأها.</string>
+      <key>few</key>
+      <string>يُغلق طلب السحب الخاص بها، وتعود التغييرات (%1$ld) إلى الانتظار، متوقفة مؤقتًا حتى تبدأها.</string>
+      <key>many</key>
+      <string>يُغلق طلب السحب الخاص بها، وتعود التغييرات (%1$ld) إلى الانتظار، متوقفة مؤقتًا حتى تبدأها.</string>
+      <key>other</key>
+      <string>يُغلق طلب السحب الخاص بها، وتعود التغييرات (%1$ld) إلى الانتظار، متوقفة مؤقتًا حتى تبدأها.</string>
+    </dict>
+  </dict>
   <key>batchesPanelWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

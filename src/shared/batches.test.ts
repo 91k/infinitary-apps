@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  controlsOf,
   holdState,
   leftOutNext as panelLeftOutNext,
 } from "../../resources/runbooks/batches/panel/words";
@@ -17,6 +18,7 @@ import {
   mergeWayFor,
   type OpenBatch,
 } from "./batches";
+import type { PanelBatchRepo } from "./personal/contracts";
 import { ownsBatches, type RepoView } from "./repos";
 
 // Intent: the captain's approved plan for batches of their own, piece 1: a batch merges
@@ -326,5 +328,76 @@ describe("who a batch's commit can credit", () => {
     const kept = ["583231+octocat@users.noreply.github.com", "alice@meter.dev"];
     expect(passedOver.filter(creditable)).toEqual([]);
     expect(kept.filter(creditable)).toEqual(kept);
+  });
+});
+
+// Intent: the approved plan's panel buttons for the captain's batch controls: Start now and Pause
+// under the waiting row, or Start now and Resume while paused; Stop under a checking batch, never a
+// held or merging one; Try again on a held batch; and no controls from a home before them.
+describe("the controls the Batches panel offers", () => {
+  const change = {
+    taskId: "t-legend",
+    key: "INF-12",
+    title: "fix(chart): keep the legend inside the chart",
+  };
+  const waiting = { ...change, at: 1_000, afterKey: null, fix: false };
+  const open = (
+    over: Partial<NonNullable<PanelBatchRepo["open"]>> = {},
+  ): PanelBatchRepo["open"] => ({
+    number: 31,
+    url: "https://github.com/acme/meter/pull/31",
+    head: "9f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7d6",
+    since: 1_000,
+    members: [change],
+    hold: null,
+    queued: false,
+    stale: false,
+    fixKeys: [],
+    checks: null,
+    repair: null,
+    awaitsFix: false,
+    passed: false,
+    checkingFix: null,
+    ...over,
+  });
+  const repo = (over: Partial<PanelBatchRepo>): PanelBatchRepo => ({
+    repoId: "repo-meter",
+    name: "meter",
+    projectId: null,
+    place: "GitHub",
+    gap: 180,
+    nextBatchAt: null,
+    paused: null,
+    line: [],
+    open: null,
+    leftOut: [],
+    finished: [],
+    ...over,
+  });
+
+  it("offers Start now and Pause for changes in line, and Start now and Resume while paused", () => {
+    expect(controlsOf(repo({ line: [waiting] }))).toEqual(["start-now", "pause"]);
+    expect(controlsOf(repo({ line: [waiting], paused: 5_000 }))).toEqual(["start-now", "resume"]);
+    expect(controlsOf(repo({ paused: 5_000 }))).toEqual(["resume"]);
+  });
+
+  it("offers Stop on a batch whose checks run, and Try again, never Stop, on a held one", () => {
+    expect(controlsOf(repo({ open: open(), line: [waiting] }))).toEqual(["pause", "stop"]);
+    expect(
+      controlsOf(
+        repo({
+          open: open({
+            hold: { reason: "checks", at: 2_000, checks: ["unit-tests"], detail: null },
+          }),
+        }),
+      ),
+    ).toEqual(["try-again"]);
+    expect(controlsOf(repo({ open: open({ queued: true }) }))).toEqual([]);
+    expect(controlsOf(repo({ open: open({ number: null }) }))).toEqual([]);
+  });
+
+  it("offers nothing for a project read from a home before batch controls", () => {
+    const { paused: _paused, ...older } = repo({ line: [waiting] });
+    expect(controlsOf(older)).toEqual([]);
   });
 });

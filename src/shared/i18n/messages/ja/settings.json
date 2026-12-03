@@ -1014,6 +1014,7 @@
     "other": "最短で{count}分ごと"
   },
   "settingsProjectsBatchGapNow": "変更が承認されたらすぐ",
+  "settingsProjectsBatchGapPaused": "{time} に新しい一括プルリクエストを一時停止しました。一括プルリクエストのパネルで開始または再開できます。",
   "settingsProjectsBatchHeld": "一括プルリクエストを保留中",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

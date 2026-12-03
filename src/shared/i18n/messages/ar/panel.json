@@ -49,6 +49,7 @@
   "panelChangePersonalResources": "مواردك الشخصية",
   "panelChangePrivateSiteRemove": "سحب موقع خاص يمكن لمتصفح مهمة الوصول إليه",
   "panelChangeProjectBatchAnswer": "الإجابة عن سؤال دفعة مشروع",
+  "panelChangeProjectBatchControl": "بدء دفعات مشروع أو إيقافها مؤقتًا أو استئنافها أو إيقافها",
   "panelChangeProjectMove": "المشروع الذي يضم مستودعًا",
   "panelChangeProjectName": "اسم مشروع",
   "panelChangeProjectRunsOn": "الحاسوب الذي ينفّذ مهام مشروع",

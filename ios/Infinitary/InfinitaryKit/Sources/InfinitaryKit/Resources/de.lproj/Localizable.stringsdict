@@ -291,6 +291,22 @@
       <string>Neues Bündel · %1$ld Änderungen</string>
     </dict>
   </dict>
+  <key>batchesPanelStopSays</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Sein Pull Request wird geschlossen, und seine %1$ld Änderung wartet wieder, pausiert, bis du sie startest.</string>
+      <key>other</key>
+      <string>Sein Pull Request wird geschlossen, und seine %1$ld Änderungen warten wieder, pausiert, bis du sie startest.</string>
+    </dict>
+  </dict>
   <key>batchesPanelWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -635,7 +635,11 @@ function RepositorySettings({
       {ownBatch && (
         <PolicyRow
           title={BATCH_GAP_WORDS.title}
-          description={BATCH_GAP_WORDS.description}
+          description={
+            repo.batch?.paused
+              ? `${BATCH_GAP_WORDS.description} ${BATCH_GAP_WORDS.paused(repo.batch.paused.at)}`
+              : BATCH_GAP_WORDS.description
+          }
           wrapsBesideControl
           control={
             <BatchGapPicker gap={repo.batchGap} onChange={(batchGap) => onPatch({ batchGap })} />

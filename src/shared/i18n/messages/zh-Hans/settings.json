@@ -1014,6 +1014,7 @@
     "other": "最多每 {count} 分钟一次"
   },
   "settingsProjectsBatchGapNow": "改动一获批准就开始",
+  "settingsProjectsBatchGapPaused": "你在 {time} 暂停了新的一批。可在批量拉取请求面板中开始或恢复。",
   "settingsProjectsBatchHeld": "这批改动已暂缓",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

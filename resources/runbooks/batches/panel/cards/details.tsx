@@ -155,6 +155,15 @@ export default function BatchesDetails({ reads, point, view }: PanelProps) {
               </ul>
             </div>
           )}
+          {repo.paused != null && (
+            <div className="fm-batches-details-group" data-batches-details-paused="">
+              <h3>
+                <StatusDot tone="captain" label={m.batchesPanelPausedHeading()} />{" "}
+                {m.batchesPanelPausedHeading()}
+              </h3>
+              <p>{m.batchesPanelPausedLine({ time: clock(repo.paused) })}</p>
+            </div>
+          )}
           {repo.line.length > 0 && (
             <div className="fm-batches-details-group" data-batches-details-line="">
               <h3>{m.batchesPanelWaiting({ count: repo.line.length })}</h3>
@@ -208,7 +217,9 @@ export default function BatchesDetails({ reads, point, view }: PanelProps) {
                       <td>
                         {batch.outcome === "merged"
                           ? m.batchesPanelMergedNumber({ number: String(batch.number) })
-                          : m.batchesPanelClosedNumber({ number: String(batch.number) })}
+                          : batch.stopped
+                            ? m.batchesPanelStoppedNumber({ number: String(batch.number) })
+                            : m.batchesPanelClosedNumber({ number: String(batch.number) })}
                       </td>
                       <td>{batch.members.map(taskName).join(", ")}</td>
                       <td>{clock(batch.formed)}</td>

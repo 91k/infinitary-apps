@@ -49,6 +49,7 @@
   "panelChangePersonalResources": "개인 리소스",
   "panelChangePrivateSiteRemove": "작업 브라우저가 열 수 있는 비공개 사이트 취소",
   "panelChangeProjectBatchAnswer": "프로젝트의 일괄 처리 질문에 답하기",
+  "panelChangeProjectBatchControl": "프로젝트의 일괄 끌어오기 요청을 시작, 일시 정지, 재개 또는 중지하기",
   "panelChangeProjectMove": "저장소가 속한 프로젝트",
   "panelChangeProjectName": "프로젝트 이름",
   "panelChangeProjectRunsOn": "프로젝트 작업을 실행하는 컴퓨터",

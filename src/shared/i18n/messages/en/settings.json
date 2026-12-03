@@ -1034,6 +1034,7 @@
     "other": "At most every {count} minutes"
   },
   "settingsProjectsBatchGapNow": "As soon as a change is approved",
+  "settingsProjectsBatchGapPaused": "You paused new batches at {time}. The Batches panel starts or resumes them.",
   "settingsProjectsBatchHeld": "Batch held",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

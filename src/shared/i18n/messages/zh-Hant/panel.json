@@ -49,6 +49,7 @@
   "panelChangePersonalResources": "你的個人資源",
   "panelChangePrivateSiteRemove": "收回任務瀏覽器可存取的私人網站",
   "panelChangeProjectBatchAnswer": "回答專案的批次問題",
+  "panelChangeProjectBatchControl": "開始、暫停、繼續或停止專案的批次",
   "panelChangeProjectMove": "儲存庫所在的專案",
   "panelChangeProjectName": "專案的名稱",
   "panelChangeProjectRunsOn": "執行專案任務的電腦",

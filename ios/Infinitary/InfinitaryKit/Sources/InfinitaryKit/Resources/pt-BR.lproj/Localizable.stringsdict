@@ -327,6 +327,24 @@
       <string>Novo lote · %1$ld alterações</string>
     </dict>
   </dict>
+  <key>batchesPanelStopSays</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>A solicitação de pull dele é fechada, e a %1$ld alteração volta a esperar, pausada até você começar.</string>
+      <key>many</key>
+      <string>A solicitação de pull dele é fechada, e as %1$ld alterações voltam a esperar, pausadas até você começar.</string>
+      <key>other</key>
+      <string>A solicitação de pull dele é fechada, e as %1$ld alterações voltam a esperar, pausadas até você começar.</string>
+    </dict>
+  </dict>
   <key>batchesPanelWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

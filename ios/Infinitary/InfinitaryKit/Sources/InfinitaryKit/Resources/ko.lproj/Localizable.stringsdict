@@ -255,6 +255,20 @@
       <string>새 일괄 끌어오기 요청 · 변경 %1$ld개</string>
     </dict>
   </dict>
+  <key>batchesPanelStopSays</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>끌어오기 요청이 닫히고, 변경 %1$ld개는 대기로 돌아가 직접 시작할 때까지 일시 정지돼요.</string>
+    </dict>
+  </dict>
   <key>batchesPanelWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

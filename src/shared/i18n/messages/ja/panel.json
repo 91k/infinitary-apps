@@ -49,6 +49,7 @@
   "panelChangePersonalResources": "個人リソース",
   "panelChangePrivateSiteRemove": "タスクのブラウザが開ける非公開サイトを取り消す",
   "panelChangeProjectBatchAnswer": "プロジェクトのバッチの質問に答える",
+  "panelChangeProjectBatchControl": "プロジェクトの一括プルリクエストを開始、一時停止、再開、停止する",
   "panelChangeProjectMove": "リポジトリが属するプロジェクト",
   "panelChangeProjectName": "プロジェクトの名前",
   "panelChangeProjectRunsOn": "プロジェクトのタスクを実行するコンピュータ",

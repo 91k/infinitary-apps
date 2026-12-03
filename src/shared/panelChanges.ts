@@ -109,6 +109,7 @@ export const PANEL_CHANGES = {
   "projects-folder": true,
   "custom-connection-file": true,
   "project-batch-answer": true,
+  "project-batch-control": true,
   "cost-limit": true,
   "summary-point": true,
   notifications: true,

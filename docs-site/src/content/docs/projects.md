@@ -163,6 +163,12 @@ When a change is ready, its crewmate brings you a merge card.
 The card's button says what it does, such as **Merge the pull request**, **Merge the branch** or **Merge in the next batch**.
 If the checks are still running, the button reads **Merge when checks pass**, and Infinitary merges once they pass.
 
+On a project with batched pull requests, the **Batches** panel lets you run its batches by hand, and your first mate does the same when you ask.
+**Start now** starts the waiting batch before the wait between batches ends.
+**Pause** holds new batches, even past that wait and after a restart, until you press **Resume**.
+**Stop** closes the batch being checked after asking: its changes go back to the front of the line, keep their approval, and wait paused until you start them.
+**Try again** runs a held batch's checks again.
+
 **Ask before merging** decides who merges.
 It is on for a new project, so finished work waits for your word.
 Turn it off, and work that passes the checks may merge without asking you.

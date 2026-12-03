@@ -1,5 +1,5 @@
 ---
-source: 53724ddadd9eadf2
+source: f10009875f03a0cd
 title: Projekte
 description: Wie du ein Projekt zu Infinitary hinzufügst, mehrere Repositorys in einem zusammenfasst, ihm Tags gibst, das Fenster auf eines konzentrierst, wählst, wie seine Änderungen zusammengeführt werden, und es entfernst.
 ---
@@ -163,6 +163,12 @@ Ein Projekt, das nur auf diesem Computer liegt, bietet allein **Lokal zusammenf�
 Wenn eine Änderung bereit ist, bringt dir ihr Crewmitglied eine Karte zum Zusammenführen.
 Die Schaltfläche der Karte sagt, was sie tut, etwa **Pull Request zusammenführen**, **Branch zusammenführen** oder **Im nächsten Bündel zusammenführen**.
 Laufen die Überprüfungen noch, steht auf der Schaltfläche **Zusammenführen, sobald die Überprüfungen erfolgreich sind**, und Infinitary führt zusammen, sobald sie erfolgreich waren.
+
+Bei einem Projekt mit gebündelten Pull Requests lässt dich das Panel **Bündel** seine Bündel von Hand steuern, und dein erster Offizier tut dasselbe, wenn du ihn darum bittest.
+**Jetzt starten** startet das wartende Bündel, bevor die Wartezeit zwischen Bündeln endet.
+**Pausieren** hält neue Bündel zurück, auch über diese Wartezeit hinaus und nach einem Neustart, bis du **Fortsetzen** drückst.
+**Stoppen** schließt nach einer Rückfrage das Bündel, das gerade überprüft wird: Seine Änderungen kommen zurück an den Anfang der Reihe, behalten ihre Genehmigung und warten pausiert, bis du sie startest.
+**Erneut versuchen** lässt die Überprüfungen eines angehaltenen Bündels noch einmal laufen.
 
 **Vor dem Zusammenführen fragen** entscheidet, wer zusammenführt.
 Bei einem neuen Projekt ist es an, damit fertige Arbeit auf dein Wort wartet.

@@ -679,6 +679,7 @@ describe("ipc contract", () => {
       "inf:quota:refresh",
       "inf:quota:snapshot",
       "inf:repos:batch-answer",
+      "inf:repos:batch-control",
       "inf:repos:configure",
       "inf:repos:folder",
       "inf:repos:folder:set",

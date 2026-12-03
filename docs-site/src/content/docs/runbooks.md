@@ -53,6 +53,7 @@ Six start off until you turn them on: **Batched pull requests**, **Pull request 
   See [What you can ask for](/what-you-can-ask-for/#a-subject-learned-across-days).
 - **Batched pull requests**: merges your approved changes together as one batch pull request, so their checks run once.
   Turn it on to choose batched pull requests for a project in Settings → **Projects**.
+  Its **Batches** panel can start, pause, resume and stop a project's batches.
   See [Projects](/projects/#how-changes-reach-your-project).
 - **Pull request comments**: a crewmate answers comments on its pull request until it merges.
   It makes clear fixes by itself, and brings unclear ones to you as a choice.

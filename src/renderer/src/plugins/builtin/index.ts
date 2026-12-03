@@ -79,6 +79,8 @@ export function appPanelContent({ id, manifest, gate }: AppPanelFolder): FramedP
     code: { source: "builtin" },
     reads: [...(manifest.reads ?? [])],
     sql: [...(manifest.sql ?? [])],
+    // Its manifest's own grant: the app's panels ship with it, so no approval card asks for it.
+    actions: [...(manifest.actions ?? [])],
     moves: manifest.moves === true,
     decides: manifest.presence !== undefined && "code" in manifest.presence,
   };

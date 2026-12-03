@@ -79,6 +79,7 @@ function repoView(
     place: sources.place(repo) ?? null,
     gap,
     nextBatchAt: nextBatchAt(record, gap ?? undefined) ?? null,
+    paused: record.paused?.at ?? null,
     // A version whose rebuild stands waits for its rebuilt version in no batch: it reads as left out.
     line: record.line
       .filter((change) => !rebuildStands(record, change))
@@ -92,6 +93,7 @@ function repoView(
       ? {
           number: open.number ?? null,
           url: open.url ?? null,
+          head: open.head,
           since: open.since,
           members: open.members.map((member) => taskOf(member.taskId, member.title)),
           hold: open.hold
@@ -144,6 +146,7 @@ function repoView(
       formed: batch.formed,
       ended: batch.ended,
       outcome: batch.outcome,
+      ...(batch.stopped ? { stopped: true } : {}),
       holds: batch.holds,
       members: batch.members.map((member) => taskOf(member.taskId, member.title)),
     })),

@@ -1,4 +1,5 @@
-import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import batchesManifest from "../../resources/runbooks/batches/panel/manifest.json" with {
@@ -12,6 +13,7 @@ import { TaskService } from "../../src/core/tasks/taskService";
 import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import { BATCH_HOLD_WORDS } from "../../src/renderer/src/settings/projectsWords";
 import type { BatchRecord } from "../../src/shared/batches";
+import * as m from "../../src/shared/i18n/messages.generated";
 import { panelCommandId } from "../../src/shared/keyboard";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedDelivery } from "../helpers/taskDelivery";
@@ -308,6 +310,10 @@ test("the Batches panel shows a held batch, its line and its last day, and point
       const first = body.locator('[data-batches-stop="open:repo-meterlab"] button');
       await focusOn(first);
       await pressKey(first, "ArrowDown");
+      // With no one answering the hold, Try again leads, ahead of Open in Settings.
+      const tryAgain = body.locator('[data-batches-stop="try-again:repo-meterlab"]');
+      await expect(tryAgain).toBeFocused();
+      await pressKey(tryAgain, "ArrowDown");
       const answer = body.locator('[data-batches-stop="answer:repo-meterlab"]');
       await expect(answer).toBeFocused();
       await pressKey(answer, "ArrowDown");
@@ -765,6 +771,253 @@ test("each left-out row says its next step and who has it, and one that needs yo
       );
       if (evidence) await regionShot(group, join(evidence, "batches-details-left-out.png"));
     });
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+/**
+ * A batched project with a 3-hour gap whose batch #31 of two changes runs its checks, and one
+ * more change waiting in line; launched against a disposable GitHub serving the batch's pull
+ * request with its checks still running. Each change is a real commit on its own branch, so the
+ * app's own combine and push can form the next batch.
+ */
+async function launchChecking() {
+  const userDataDir = scratchDir("infinitary-batch-controls-");
+  const { repoDir, branchHead } = seedRepo(userDataDir);
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", repoDir, ...args], { stdio: "pipe" });
+  const heads = {} as Record<"parser" | "export" | "legend", string>;
+  for (const id of ["parser", "export", "legend"] as const) {
+    git("checkout", "--quiet", "-b", `inf/${id}`, "main");
+    writeFileSync(join(repoDir, `${id}.txt`), `${CHANGES[id]}\n`);
+    git("add", `${id}.txt`);
+    git("commit", "--quiet", "-m", CHANGES[id]);
+    heads[id] = branchHead(`inf/${id}`);
+    git("checkout", "--quiet", "main");
+  }
+  const github = await startGitHubStub();
+  github.serveNumbered({ number: 31, branch: BRANCH, title: "Batch of 2 changes", headSha: HEAD });
+  // #31's branch was pushed before this copy was made; every later branch is the app's own push.
+  github.headOf((branch) => (branch === BRANCH ? HEAD : branchHead(branch)));
+  github.setChecks(RUNNING);
+  seedGitHubSignIn(userDataDir);
+  const db = openDatabase(userDataDir);
+  seedProject(db, {
+    id: REPO,
+    path: repoDir,
+    name: "meterlab",
+    setupKind: "clone",
+    origin: "https://github.com/o/meterlab.git",
+    runsOn: null,
+    delivery: "queue-pr",
+    rigor: "quick",
+  });
+  db.prepare("UPDATE repos SET batch_gap_minutes = 180 WHERE id = ?").run(REPO);
+  seedHostedOrigins(db, userDataDir);
+  const tasks = new TaskService({ db, strict: true });
+  const now = Date.now();
+  const ids = ["parser", "export", "legend"] as const;
+  const keys = {} as Record<(typeof ids)[number], string>;
+  for (const id of ids) {
+    keys[id] = seedTask(tasks, {
+      id: `t-${id}`,
+      title: CHANGES[id],
+      repoId: REPO,
+      repoDir,
+      branch: `inf/${id}`,
+      status: "idle",
+      startPolicy: "on-request",
+    }).key;
+    // The captain's merge click kept each change's approval at its version.
+    seedDelivery(tasks, `t-${id}`, {
+      mergeAuthorization: {
+        version: 1,
+        id: `approval-${id}`,
+        generation: 1,
+        issuer: "captain",
+        at: now - 3 * 60 * 60_000,
+        card: { id: `card-${id}`, offerId: `offer-${id}`, actionId: "merge" },
+        target: {
+          repoId: REPO,
+          host: "github.com",
+          owner: "o",
+          name: "meterlab",
+          branch: `inf/${id}`,
+          delivery: "direct-pr",
+          method: "squash",
+        },
+        approvedHead: heads[id],
+        lineage: [],
+        proceedWithOpen: false,
+        status: "standing",
+      },
+    });
+  }
+  const change = (id: (typeof ids)[number]) => ({
+    taskId: `t-${id}`,
+    branch: `inf/${id}`,
+    head: heads[id],
+    title: CHANGES[id],
+    body: "",
+    at: now - 3 * 60 * 60_000,
+  });
+  new RepoRegistry(db, userDataDir).recordBatch(REPO, {
+    line: [change("legend")],
+    open: {
+      branch: BRANCH,
+      base: "0000000000000000000000000000000000000000",
+      head: HEAD,
+      since: now - 41 * 60_000,
+      number: 31,
+      url: "https://github.com/o/meterlab/pull/31",
+      members: [
+        { ...change("parser"), commit: "a".repeat(40) },
+        { ...change("export"), commit: HEAD },
+      ],
+    },
+    formed: now - 41 * 60_000,
+    receipts: [],
+    leftOut: [],
+  });
+  db.close();
+  const launched = await launchApp({
+    userDataDir,
+    withMockProvider: true,
+    env: { ...github.env, ...SHORT_TICK },
+  });
+  return { launched, github, keys };
+}
+
+// The captain's ask for manual control of their batches - "stop current batch, start the waiting
+// batch, hold the waiting batch (past the scheduled gap)" - on the Batches panel, and their answer
+// on Stop: "Close it: changes go back in line, paused". The approved plan's done-when list: Pause
+// holds the waiting batch, Resume lets it go, Stop closes the pull request, its changes wait
+// paused, and the last day shows it stopped by the captain, and Start now forms the next batch at
+// once. Every feature works from the keyboard (docs/keyboard.md), so the panel is driven by keys.
+test("the Batches panel pauses, resumes, stops and starts batches by keys", async () => {
+  test.setTimeout(3 * 60_000);
+  const { launched, github } = await launchChecking();
+  const { page } = launched;
+  try {
+    const panel = batchesPanel(page);
+    await expect(panel).toBeAttached({ timeout: 30_000 });
+    if ((await panel.getAttribute("data-side-panel-collapsed")) !== null)
+      await panel.getByRole("button", { name: `Expand ${batchesManifest.title}` }).click();
+    const body = panelBody(page, PANEL);
+    const at = (stop: string) => body.locator(`[data-batches-stop="${stop}:${REPO}"]`);
+
+    await test.step("Pause holds new batches in the captain's own words, and Resume lets them form", async () => {
+      // A batch is open, so Start now waits for it to end; End reaches the waiting row's Pause.
+      const first = at("open").locator("button").first();
+      await focusOn(first);
+      await pressKey(first, "End");
+      await expect(at("pause")).toBeFocused();
+      await expect(at("start-now")).toHaveCount(0);
+      await pressKey(at("pause"), "Enter");
+      await expect(body.locator("[data-batches-paused]")).toContainText(
+        words
+          .batchesPanelPausedLine({ time: "" })
+          .replace(/\s*\.$/, "")
+          .trim(),
+      );
+      // The keyboard stays on the control that took Pause's place.
+      await expect(at("resume")).toBeFocused();
+      await pressKey(at("resume"), "Enter");
+      await expect(body.locator("[data-batches-paused]")).toHaveCount(0);
+      await expect(at("pause")).toBeFocused();
+    });
+
+    await test.step("Stop asks first, and Keep it leaves the batch running", async () => {
+      await pressKey(at("pause"), "Home");
+      await pressKey(at("open").locator("button").first(), "ArrowDown");
+      await expect(at("stop")).toBeFocused();
+      await pressKey(at("stop"), "Enter");
+      const confirm = body.locator("[data-batches-confirm]");
+      await expect(confirm).toContainText(words.batchesPanelStopAsk({ number: "31" }));
+      await expect(confirm).toContainText(words.batchesPanelStopSays({ count: 2 }));
+      await expect(at("confirm")).toBeFocused();
+      await pressKey(at("confirm"), "ArrowDown");
+      await expect(at("keep")).toBeFocused();
+      await pressKey(at("keep"), "Enter");
+      await expect(confirm).toHaveCount(0);
+      await expect(at("stop")).toBeFocused();
+      expect(github.deletedBranches()).not.toContain(BRANCH);
+    });
+
+    await test.step("Stop batch closes the pull request and puts its changes back in line, paused", async () => {
+      await pressKey(at("stop"), "Enter");
+      await pressKey(at("confirm"), "Enter");
+      // The app deletes the batch's branch only once GitHub reads its pull request closed.
+      await expect.poll(() => github.deletedBranches(), { timeout: 30_000 }).toContain(BRANCH);
+      await expect(body.locator("[data-batches-open]")).toHaveCount(0);
+      await expect(body.locator("[data-batches-line]")).toContainText(
+        words.batchesPanelWaiting({ count: 3 }),
+      );
+      await expect(body.locator("[data-batches-paused]")).toBeVisible();
+      // The keyboard lands on the line its changes went back to.
+      await expect(at("line").locator("button").first()).toBeFocused();
+      await expect(at("resume")).toBeVisible();
+      const lastDay = body.getByRole("button", { name: words.batchesPanelLastDay(), exact: false });
+      await focusOn(lastDay);
+      await pressKey(lastDay, "Enter");
+      await expect(body.locator('[data-batches-finished="31"]')).toContainText(
+        words.batchesPanelStopped(),
+      );
+      expect(github.pulls()).toEqual([]);
+    });
+
+    await test.step("Start now forms the next batch at once with the changes that went back", async () => {
+      const line = at("line").locator("button").first();
+      await focusOn(line);
+      await pressKey(line, "ArrowDown");
+      await expect(at("start-now")).toBeFocused();
+      await pressKey(at("start-now"), "Enter");
+      // The app combines and pushes the three changes and opens the batch's pull request, with
+      // the three-hour gap since #31 formed under an hour gone.
+      await expect.poll(() => github.pulls().length, { timeout: 30_000 }).toBe(1);
+      await expect(body.locator("[data-batches-open]")).toBeVisible();
+      await expect(body.locator("[data-batches-paused]")).toHaveCount(0);
+      await expect(at("open").locator("button").first()).toBeFocused();
+    });
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+// A Stop whose close GitHub takes but cannot read back still pauses new batches, as the captain's
+// answer on Stop has it ("Close it: changes go back in line, paused"), and says so in the app's
+// words. It keeps the keyboard in the panel (docs/keyboard.md): the pressed button was disabled
+// while it ran, and a refused Stop's confirm is gone, so focus goes back to Stop.
+test("a Stop the app cannot finish says why, pauses new batches and keeps the keyboard on Stop", async () => {
+  test.setTimeout(3 * 60_000);
+  const { launched, github } = await launchChecking();
+  const { page } = launched;
+  try {
+    const panel = batchesPanel(page);
+    await expect(panel).toBeAttached({ timeout: 30_000 });
+    if ((await panel.getAttribute("data-side-panel-collapsed")) !== null)
+      await panel.getByRole("button", { name: `Expand ${batchesManifest.title}` }).click();
+    const body = panelBody(page, PANEL);
+    const at = (stop: string) => body.locator(`[data-batches-stop="${stop}:${REPO}"]`);
+    // GitHub cannot read #31 back, so the app cannot tell whether it closed.
+    github.setPullReadFailure(31, { status: 502, message: "Server Error" });
+    const first = at("open").locator("button").first();
+    await focusOn(first);
+    await pressKey(first, "ArrowDown");
+    await expect(at("stop")).toBeFocused();
+    await pressKey(at("stop"), "Enter");
+    await pressKey(at("confirm"), "Enter");
+    await expect(body.locator("[data-batches-refused]")).toHaveText(
+      m.batchesControlStopUnread({ label: "#31" }),
+      { timeout: 30_000 },
+    );
+    await expect(body.locator("[data-batches-confirm]")).toHaveCount(0);
+    await expect(at("stop")).toBeFocused();
+    await expect(body.locator("[data-batches-paused]")).toBeVisible();
+    await expect(at("resume")).toBeVisible();
   } finally {
     await launched.close();
     await github.close();

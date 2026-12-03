@@ -255,3 +255,89 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The batch controls (docs/forge.md, "Batch controls"): quiet buttons under the row they act
+   on, one leading when it is the captain's next step, and Stop's inline confirm. */
+.fm-batches-panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-block: 2px 6px;
+  padding-inline: 20px 6px;
+}
+
+.fm-batches-panel-control,
+.fm-batches-panel-fold {
+  margin: 0;
+  padding: 1px 8px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--fg-1);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.fm-batches-panel-fold {
+  border-color: transparent;
+  padding-inline: 0;
+  color: var(--fg-2);
+}
+
+.fm-batches-panel-control:hover,
+.fm-batches-panel-fold:hover {
+  background: var(--bg-3);
+}
+
+.fm-batches-panel-control-lead {
+  border-color: var(--line-2);
+  background: var(--bg-3);
+}
+
+.fm-batches-panel-control-danger {
+  border-color: var(--danger);
+  background: var(--danger-dim);
+  color: var(--fg-1);
+}
+
+.fm-batches-panel-control:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.fm-batches-panel-confirm {
+  margin-block: 2px 4px;
+  margin-inline: 20px 6px;
+  padding: 6px 0 0;
+  border-block-start: 1px solid var(--line-1);
+}
+
+.fm-batches-panel-confirm .fm-batches-panel-controls {
+  padding-inline: 0;
+}
+
+.fm-batches-panel-confirm-ask {
+  margin: 0;
+  color: var(--fg-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.fm-batches-panel-confirm-says {
+  margin: 2px 0 4px;
+  color: var(--fg-2);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.fm-batches-panel-refused {
+  margin: 0;
+  padding-block: 0 4px;
+  padding-inline: 20px 6px;
+  color: var(--warn);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatTime } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
 
 /**
@@ -349,6 +350,11 @@ export const finishedBatchSchema = z.object({
   formed: z.number(),
   ended: z.number(),
   outcome: z.enum(["merged", "closed"]),
+  /**
+   * Closed by the captain's Stop (docs/forge.md, "Batch controls"). Optional, so an
+   * older app reads the batch as closed.
+   */
+  stopped: z.literal(true).optional(),
   members: z.array(z.object({ taskId: z.string(), title: z.string() })),
   /** How many times it was held while it was open. */
   holds: z.number().int().nonnegative(),
@@ -443,6 +449,12 @@ export const batchRecordSchema = z.object({
    * batch combined again by its repair forms no new batch, so it moves nothing.
    */
   formed: z.number().optional(),
+  /**
+   * New batches are paused by the captain since `at` (epoch ms; docs/forge.md, "Batch
+   * controls"): no batch forms from the line, whatever the gap, until Resume or Start now.
+   * A held batch's repair never reads it. An older app ignores it and forms as before.
+   */
+  paused: z.object({ at: z.number() }).optional(),
   /** The batches that ended within `FINISHED_BATCH_KEPT_MS`, oldest first. */
   finished: z.array(finishedBatchSchema).optional(),
   /**
@@ -489,6 +501,30 @@ export const batchAnswerSchema = z.discriminatedUnion("action", [
   }),
 ]);
 export type BatchAnswer = z.infer<typeof batchAnswerSchema>;
+
+/**
+ * The captain's control of a project's batches (docs/forge.md, "Batch controls"), from the
+ * Batches panel or the first mate: form the next batch now, pause or resume new batches, or
+ * stop the open batch. `head` names the version Stop answers, so a Stop of a batch that
+ * ended or was combined again since is refused.
+ */
+export const batchControlSchema = z.discriminatedUnion("control", [
+  z.object({ control: z.literal("start-now") }),
+  z.object({ control: z.literal("pause") }),
+  z.object({ control: z.literal("resume") }),
+  z.object({ control: z.literal("stop"), head: z.string().min(1) }),
+]);
+export type BatchControl = z.infer<typeof batchControlSchema>;
+export const BATCH_CONTROLS = ["start-now", "pause", "resume", "stop"] as const;
+
+/**
+ * When the project's next batch may form under its gap (epoch ms), or
+ * undefined when one may form at once: no gap, or no batch formed yet.
+ * A pause is read apart (`BatchRecord.paused`).
+ */
+export function nextBatchAt(record: Pick<BatchRecord, "formed">, gap?: number): number | undefined {
+  return gap && record.formed !== undefined ? record.formed + gap * 60_000 : undefined;
+}
 
 /**
  * A repair's answer to a held batch (`check_change` `batch`): its own change
@@ -564,6 +600,9 @@ export function batchKindOf(state: string): BatchStatus["kind"] {
 }
 
 export const BATCH_STATUS_WORDS = {
+  /** A change in line while the captain paused new batches. */
+  // i18n-exempt: a batch check's status words are served to models, which read English.
+  paused: `${BATCH_WAITING_WORDS}; new batches are paused`,
   /** A change in line while the project's batch gap runs: the time its next batch starts. */
   waitingUntil: (time: string) => `${BATCH_WAITING_WORDS}; the next batch starts at ${time}`,
   batch: "In a batch; its checks are running",
@@ -695,6 +734,11 @@ export const BATCH_GAP_WORDS = {
   get description() {
     return m.settingsProjectsBatchGapDescription();
   },
+  /** The sentence the row adds while the captain paused new batches (docs/forge.md, "Batch controls"). */
+  paused: (at: number): string =>
+    m.settingsProjectsBatchGapPaused({
+      time: formatTime(at, { hour: "numeric", minute: "2-digit" }),
+    }),
   /** A gap in minutes as its choice reads, or As soon as a change is approved with none. */
   label: (gap: number | null | undefined): string =>
     !gap
@@ -750,6 +794,11 @@ export const batchesViewSchema = z.object({
       gap: z.number().nullable(),
       /** When the next batch may form under the gap (epoch ms), or null for at once. */
       nextBatchAt: z.number().nullable(),
+      /**
+       * When the captain paused new batches (epoch ms), or null while they form. Optional,
+       * as `head` and `stopped` below: a home from before batch controls sends none.
+       */
+      paused: z.number().nullable().optional(),
       line: z.array(
         batchTaskSchema.extend({
           at: z.number(),
@@ -763,6 +812,8 @@ export const batchesViewSchema = z.object({
         .object({
           number: z.number().int().positive().nullable(),
           url: z.string().nullable(),
+          /** Its version, which Stop names. */
+          head: z.string().optional(),
           since: z.number(),
           members: z.array(batchTaskSchema),
           hold: z
@@ -814,8 +865,10 @@ export const batchesViewSchema = z.object({
         }),
       ),
       finished: z.array(
-        finishedBatchSchema.omit({ members: true, url: true }).extend({
+        finishedBatchSchema.omit({ members: true, url: true, stopped: true }).extend({
           url: z.string().nullable(),
+          /** Closed by the captain's Stop. */
+          stopped: z.boolean().optional(),
           members: z.array(batchTaskSchema),
         }),
       ),

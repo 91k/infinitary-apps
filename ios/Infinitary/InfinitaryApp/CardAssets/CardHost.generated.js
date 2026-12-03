@@ -16873,6 +16873,314 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Every event`;
   }
+  function batchesControlNotBatched(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يرسل ${project} تغييراته في دفعات، لذا لم يُفعل شيء.`;
+      case "de":
+        return `${project} schickt seine Änderungen nicht in Bündeln, also wurde nichts getan.`;
+      case "es":
+        return `${project} no envía sus cambios en lotes, así que no se hizo nada.`;
+      case "fr":
+        return `${project} n’envoie pas ses modifications par lots, donc rien n’a été fait.`;
+      case "ja":
+        return `${project} は変更を一括プルリクエストで送っていないため、何もしていません。`;
+      case "ko":
+        return `${project}은(는) 변경을 일괄 끌어오기 요청으로 보내지 않아서 아무것도 하지 않았어요.`;
+      case "pt-BR":
+        return `${project} não envia suas alterações em lotes, então nada foi feito.`;
+      case "zh-Hans":
+        return `${project} 不按批发送改动，所以什么也没做。`;
+      case "zh-Hant":
+        return `${project} 不以批次送出變更，所以沒有做任何事。`;
+      case "en-XA":
+        return `[${project} ðöéš ñöţ šéñð îţš çĥáñĝéš îñ ƀáţçĥéš, šö ñöţĥîñĝ ŵáš ðöñé. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${project}‮ does not send its changes in batches, so nothing was done.‬`;
+    }
+    return `${project} does not send its changes in batches, so nothing was done.`;
+  }
+  function batchesControlStartEmpty(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد لدى ${project} تغيير منتظر يمكن أن يدخل دفعة الآن، لذا لم تبدأ أي دفعة.`;
+      case "de":
+        return `${project} hat keine wartende Änderung, die jetzt in ein Bündel kann, also wurde kein Bündel gestartet.`;
+      case "es":
+        return `${project} no tiene ningún cambio en espera que pueda entrar ahora en un lote, así que no se inició ningún lote.`;
+      case "fr":
+        return `${project} n’a aucune modification en attente qui puisse entrer dans un lot maintenant, donc aucun lot n’a démarré.`;
+      case "ja":
+        return `${project} には今一括プルリクエストに入れられる待機中の変更がないため、何も始めていません。`;
+      case "ko":
+        return `${project}에는 지금 일괄 끌어오기 요청에 넣을 수 있는 대기 중인 변경이 없어서 시작하지 않았어요.`;
+      case "pt-BR":
+        return `${project} não tem nenhuma alteração esperando que possa entrar em um lote agora, então nenhum lote começou.`;
+      case "zh-Hans":
+        return `${project} 现在没有可以放进一批的等待中的改动，所以没有开始新的一批。`;
+      case "zh-Hant":
+        return `${project} 現在沒有可以放進批次的等待中變更，所以沒有開始批次。`;
+      case "en-XA":
+        return `[${project} ĥáš ñö çĥáñĝé îñ ļîñé ţĥáţ çáñ ĝö îñ á ƀáţçĥ ñöŵ, šö ñö ƀáţçĥ šţáŕţéð. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${project}‮ has no change in line that can go in a batch now, so no batch started.‬`;
+    }
+    return `${project} has no change in line that can go in a batch now, so no batch started.`;
+  }
+  function batchesControlStartOpen(input2) {
+    const label = input2.label;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لدى ${project} بالفعل ${label} مفتوحة، لذا لم تبدأ دفعة جديدة. تبدأ التالية حين تنتهي.`;
+      case "de":
+        return `${project} hat ${label} schon offen, also wurde kein neues Bündel gestartet. Das nächste startet, sobald es endet.`;
+      case "es":
+        return `${project} ya tiene ${label} abierto, así que no se inició ningún lote nuevo. El siguiente empieza cuando termine.`;
+      case "fr":
+        return `${project} a déjà ${label} ouvert, donc aucun nouveau lot n’a démarré. Le suivant démarre une fois celui-ci terminé.`;
+      case "ja":
+        return `${project} ではすでに ${label} が開いているため、新しい一括プルリクエストは始めていません。次はそれが終わってから始まります。`;
+      case "ko":
+        return `${project}에 이미 ${label}이(가) 열려 있어서 새 일괄 끌어오기 요청을 시작하지 않았어요. 다음 요청은 그것이 끝나면 시작돼요.`;
+      case "pt-BR":
+        return `${project} já tem ${label} aberto, então nenhum lote novo começou. O próximo começa quando ele terminar.`;
+      case "zh-Hans":
+        return `${project} 已经有 ${label} 开着，所以没有开始新的一批。它结束后下一批才会开始。`;
+      case "zh-Hant":
+        return `${project} 已經有 ${label} 開著，所以沒有開始新的批次。它結束後下一個批次才會開始。`;
+      case "en-XA":
+        return `[${project} áļŕéáðý ĥáš ${label} öþéñ, šö ñö ñéŵ ƀáţçĥ šţáŕţéð. Ţĥé ñéẋţ öñé šţáŕţš öñçé îţ éñðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${project}‮ already has ‬${label}‮ open, so no new batch started. The next one starts once it ends.‬`;
+    }
+    return `${project} already has ${label} open, so no new batch started. The next one starts once it ends.`;
+  }
+  function batchesControlStartOpenPaused(input2) {
+    const label = input2.label;
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لدى ${project} بالفعل ${label} مفتوحة، لذا لم تبدأ دفعة جديدة. الدفعات الجديدة موقوفة مؤقتًا، لذا تنتظر التالية حتى تبدأها أو تستأنفها.`;
+      case "de":
+        return `${project} hat ${label} schon offen, also wurde kein neues Bündel gestartet. Neue Bündel sind pausiert, also wartet das nächste, bis du es startest oder sie fortsetzt.`;
+      case "es":
+        return `${project} ya tiene ${label} abierto, así que no se inició ningún lote nuevo. Los lotes nuevos están en pausa, así que el siguiente espera a que lo empieces o los reanudes.`;
+      case "fr":
+        return `${project} a déjà ${label} ouvert, donc aucun nouveau lot n’a démarré. Les nouveaux lots sont en pause : le suivant attend que vous le démarriez ou que vous les repreniez.`;
+      case "ja":
+        return `${project} ではすでに ${label} が開いているため、新しい一括プルリクエストは始めていません。新しい一括プルリクエストは一時停止中なので、次はあなたが開始するか再開するまで待ちます。`;
+      case "ko":
+        return `${project}에 이미 ${label}이(가) 열려 있어서 새 일괄 끌어오기 요청을 시작하지 않았어요. 새 일괄 끌어오기 요청이 일시 정지되어 있어서 다음 요청은 직접 시작하거나 재개할 때까지 기다려요.`;
+      case "pt-BR":
+        return `${project} já tem ${label} aberto, então nenhum lote novo começou. Os lotes novos estão pausados, então o próximo espera até você começá-lo ou retomá-los.`;
+      case "zh-Hans":
+        return `${project} 已经有 ${label} 开着，所以没有开始新的一批。新的一批已暂停，下一批会等到你开始或恢复。`;
+      case "zh-Hant":
+        return `${project} 已經有 ${label} 開著，所以沒有開始新的批次。新的批次已暫停，下一個批次會等到你開始或繼續。`;
+      case "en-XA":
+        return `[${project} áļŕéáðý ĥáš ${label} öþéñ, šö ñö ñéŵ ƀáţçĥ šţáŕţéð. Ñéŵ ƀáţçĥéš áŕé þáûšéð, šö ţĥé ñéẋţ öñé ŵáîţš ûñţîļ ýöû šţáŕţ îţ öŕ ŕéšûɱé ñéŵ ƀáţçĥéš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${project}‮ already has ‬${label}‮ open, so no new batch started. New batches are paused, so the next one waits until you start it or resume new batches.‬`;
+    }
+    return `${project} already has ${label} open, so no new batch started. New batches are paused, so the next one waits until you start it or resume new batches.`;
+  }
+  function batchesControlStopEnded() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تعد تلك الدفعة مفتوحة عند ذلك الإصدار، لذا لم يُوقف شيء. تعرضها لوحة الدفعات كما هي الآن.`;
+      case "de":
+        return `Dieses Bündel ist in dieser Version nicht mehr offen, also wurde nichts gestoppt. Das Bündel-Panel zeigt es, wie es jetzt ist.`;
+      case "es":
+        return `Ese lote ya no está abierto en esa versión, así que no se detuvo nada. El panel Lotes lo muestra como está ahora.`;
+      case "fr":
+        return `Ce lot n’est plus ouvert à cette version, donc rien n’a été arrêté. Le panneau Lots le montre tel qu’il est maintenant.`;
+      case "ja":
+        return `その一括プルリクエストはそのバージョンではもう開いていないため、何も停止していません。一括プルリクエストのパネルに現在の状態が表示されます。`;
+      case "ko":
+        return `그 일괄 끌어오기 요청은 그 버전에서 더 이상 열려 있지 않아서 아무것도 중지하지 않았어요. 일괄 끌어오기 요청 패널에 지금 상태가 보여요.`;
+      case "pt-BR":
+        return `Esse lote não está mais aberto nessa versão, então nada foi parado. O painel Lotes mostra como ele está agora.`;
+      case "zh-Hans":
+        return `那一批在那个版本已经不再开着，所以没有停止任何东西。批量拉取请求面板会显示它现在的样子。`;
+      case "zh-Hant":
+        return `那個批次在那個版本已不再開著，所以沒有停止任何東西。批次面板會顯示它現在的樣子。`;
+      case "en-XA":
+        return `[Ţĥáţ ƀáţçĥ îš ñö ļöñĝéŕ öþéñ áţ ţĥáţ ṽéŕšîöñ, šö ñöţĥîñĝ ŵáš šţöþþéð. Ţĥé Ɓáţçĥéš þáñéļ šĥöŵš îţ áš îţ îš ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That batch is no longer open at that version, so nothing was stopped. The Batches panel shows it as it is now.‬`;
+    }
+    return `That batch is no longer open at that version, so nothing was stopped. The Batches panel shows it as it is now.`;
+  }
+  function batchesControlStopHeld(input2) {
+    const label = input2.label;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${label} معلّقة، لذا لم تُوقف. أعد المحاولة أو أرجع تغييرات بدلًا من ذلك.`;
+      case "de":
+        return `${label} ist angehalten, also wurde es nicht gestoppt. Versuche es stattdessen erneut oder schicke Änderungen zurück.`;
+      case "es":
+        return `${label} está retenido, así que no se detuvo. Vuelve a intentarlo o devuelve cambios en su lugar.`;
+      case "fr":
+        return `${label} est retenu, donc il n’a pas été arrêté. Réessayez-le ou renvoyez des modifications à la place.`;
+      case "ja":
+        return `${label} は保留中のため、停止していません。代わりに再試行するか、変更を差し戻してください。`;
+      case "ko":
+        return `${label}이(가) 보류 중이라 중지하지 않았어요. 대신 다시 시도하거나 변경을 돌려보내세요.`;
+      case "pt-BR":
+        return `${label} está retido, então não foi parado. Tente de novo ou devolva alterações em vez disso.`;
+      case "zh-Hans":
+        return `${label} 已暂缓，所以没有停止。请改为重试，或把改动退回。`;
+      case "zh-Hant":
+        return `${label} 已暫緩，所以沒有停止。請改為再試一次，或把變更退回。`;
+      case "en-XA":
+        return `[${label} îš ĥéļð, šö îţ ŵáš ñöţ šţöþþéð. Ţŕý îţ áĝáîñ öŕ šéñð çĥáñĝéš ƀáçķ îñšţéáð. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${label}‮ is held, so it was not stopped. Try it again or send changes back instead.‬`;
+    }
+    return `${label} is held, so it was not stopped. Try it again or send changes back instead.`;
+  }
+  function batchesControlStopOpening() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُفتح طلب السحب لتلك الدفعة بعد، لذا لم يُوقف شيء. أعد المحاولة بعد قليل.`;
+      case "de":
+        return `Der Pull Request dieses Bündels ist noch nicht offen, also wurde nichts gestoppt. Versuche es gleich noch einmal.`;
+      case "es":
+        return `La solicitud de cambios de ese lote aún no está abierta, así que no se detuvo nada. Vuelve a intentarlo en un momento.`;
+      case "fr":
+        return `La demande de fusion de ce lot n’est pas encore ouverte, donc rien n’a été arrêté. Réessayez dans un instant.`;
+      case "ja":
+        return `その一括プルリクエストはまだ開いていないため、何も停止していません。少ししてから再試行してください。`;
+      case "ko":
+        return `그 일괄 끌어오기 요청이 아직 열리지 않아서 아무것도 중지하지 않았어요. 잠시 후 다시 시도하세요.`;
+      case "pt-BR":
+        return `A solicitação de pull desse lote ainda não está aberta, então nada foi parado. Tente de novo em instantes.`;
+      case "zh-Hans":
+        return `那一批的拉取请求还没有打开，所以没有停止任何东西。请稍后重试。`;
+      case "zh-Hant":
+        return `那個批次的 pull request 還沒開啟，所以沒有停止任何東西。請稍後再試一次。`;
+      case "en-XA":
+        return `[Ţĥáţ ƀáţçĥ'š þûļļ ŕéǫûéšţ îš ñöţ öþéñ ýéţ, šö ñöţĥîñĝ ŵáš šţöþþéð. Ţŕý áĝáîñ îñ á ɱöɱéñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮That batch's pull request is not open yet, so nothing was stopped. Try again in a moment.‬`;
+    }
+    return `That batch's pull request is not open yet, so nothing was stopped. Try again in a moment.`;
+  }
+  function batchesControlStopQueued(input2) {
+    const label = input2.label;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${label} موجودة بالفعل في قائمة انتظار الدمج حيث يوجد المشروع، لذا لم يعد بالإمكان إيقافها.`;
+      case "de":
+        return `${label} ist schon in der Zusammenführungs-Warteschlange dort, wo das Projekt liegt, und kann nicht mehr gestoppt werden.`;
+      case "es":
+        return `${label} ya está en la cola de fusión donde vive el proyecto, así que ya no se puede detener.`;
+      case "fr":
+        return `${label} est déjà dans la file de fusion là où se trouve le projet, donc il ne peut plus être arrêté.`;
+      case "ja":
+        return `${label} はプロジェクトの置き場所でマージキューにすでに入っているため、もう停止できません。`;
+      case "ko":
+        return `${label}은(는) 프로젝트가 있는 곳의 병합 대기열에 이미 들어가서 더 이상 중지할 수 없어요.`;
+      case "pt-BR":
+        return `${label} já está na fila de mesclagem onde o projeto fica, então não pode mais ser parado.`;
+      case "zh-Hans":
+        return `${label} 已经在项目所在之处的合并队列里，所以不能再停止。`;
+      case "zh-Hant":
+        return `${label} 已經在專案所在之處的合併佇列中，所以無法再停止。`;
+      case "en-XA":
+        return `[${label} îš áļŕéáðý îñ ţĥé ɱéŕĝé ǫûéûé ŵĥéŕé ţĥé þŕöĵéçţ ļîṽéš, šö îţ çáñ ñö ļöñĝéŕ ƀé šţöþþéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${label}‮ is already in the merge queue where the project lives, so it can no longer be stopped.‬`;
+    }
+    return `${label} is already in the merge queue where the project lives, so it can no longer be stopped.`;
+  }
+  function batchesControlStopStillOpen(input2) {
+    const label = input2.label;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تزال ${label} تظهر مفتوحة حيث يوجد المشروع، لذا تستمر الدفعة. أعد المحاولة بعد قليل.`;
+      case "de":
+        return `${label} wird dort, wo das Projekt liegt, noch als offen gelesen, also läuft das Bündel weiter. Versuche es gleich noch einmal.`;
+      case "es":
+        return `${label} todavía figura abierto donde vive el proyecto, así que el lote sigue en marcha. Vuelve a intentarlo en un momento.`;
+      case "fr":
+        return `${label} apparaît encore ouvert là où se trouve le projet, donc le lot continue. Réessayez dans un instant.`;
+      case "ja":
+        return `${label} はプロジェクトの置き場所でまだ開いていると読み取れるため、一括プルリクエストは続いています。少ししてから再試行してください。`;
+      case "ko":
+        return `${label}이(가) 프로젝트가 있는 곳에서 아직 열린 것으로 읽혀서 일괄 끌어오기 요청은 계속 진행돼요. 잠시 후 다시 시도하세요.`;
+      case "pt-BR":
+        return `${label} ainda aparece aberto onde o projeto fica, então o lote continua. Tente de novo em instantes.`;
+      case "zh-Hans":
+        return `在项目所在之处，${label} 仍显示为开着，所以这批改动继续进行。请稍后重试。`;
+      case "zh-Hant":
+        return `在專案所在之處，${label} 仍顯示為開著，所以批次會繼續進行。請稍後再試一次。`;
+      case "en-XA":
+        return `[${label} šţîļļ ŕéáðš áš öþéñ ŵĥéŕé ţĥé þŕöĵéçţ ļîṽéš, šö ţĥé ƀáţçĥ ķééþš ŕûññîñĝ. Ţŕý áĝáîñ îñ á ɱöɱéñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${label}‮ still reads as open where the project lives, so the batch keeps running. Try again in a moment.‬`;
+    }
+    return `${label} still reads as open where the project lives, so the batch keeps running. Try again in a moment.`;
+  }
+  function batchesControlStopUnconfirmed(input2) {
+    const label = input2.label;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُرسل دمج ${label} بالفعل، لذا لم يعد بالإمكان إيقافها.`;
+      case "de":
+        return `Das Zusammenführen von ${label} wurde schon gesendet, also kann es nicht mehr gestoppt werden.`;
+      case "es":
+        return `La fusión de ${label} ya se envió, así que ya no se puede detener.`;
+      case "fr":
+        return `La fusion de ${label} a déjà été envoyée, donc il ne peut plus être arrêté.`;
+      case "ja":
+        return `${label} のマージはすでに送信済みのため、もう停止できません。`;
+      case "ko":
+        return `${label}의 병합을 이미 보내서 더 이상 중지할 수 없어요.`;
+      case "pt-BR":
+        return `A mesclagem de ${label} já foi enviada, então não pode mais ser parada.`;
+      case "zh-Hans":
+        return `${label} 的合并已经发出，所以不能再停止。`;
+      case "zh-Hant":
+        return `${label} 的合併已經送出，所以無法再停止。`;
+      case "en-XA":
+        return `[Ţĥé ɱéŕĝé öƒ ${label} ŵáš áļŕéáðý šéñţ, šö îţ çáñ ñö ļöñĝéŕ ƀé šţöþþéð. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The merge of ‬${label}‮ was already sent, so it can no longer be stopped.‬`;
+    }
+    return `The merge of ${label} was already sent, so it can no longer be stopped.`;
+  }
+  function batchesControlStopUnread(input2) {
+    const label = input2.label;
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلب التطبيق إغلاق ${label} لكنه لم يتمكن من قراءتها مجددًا حيث يوجد المشروع، لذا لا يعرف إن أُغلقت. الدفعات الجديدة متوقفة مؤقتًا، ويقرؤها التطبيق مجددًا في جولته التالية.`;
+      case "de":
+        return `Die App hat das Schließen von ${label} angefordert, konnte es aber dort, wo das Projekt liegt, nicht zurücklesen, also ist unklar, ob es geschlossen wurde. Neue Bündel sind pausiert, und die App liest es beim nächsten Durchgang erneut.`;
+      case "es":
+        return `La app pidió cerrar ${label}, pero no pudo volver a leerlo donde vive el proyecto, así que no sabe si se cerró. Los lotes nuevos están en pausa, y la app lo vuelve a leer en su próxima pasada.`;
+      case "fr":
+        return `L’app a demandé la fermeture de ${label}, mais n’a pas pu le relire là où se trouve le projet, donc elle ne sait pas s’il est fermé. Les nouveaux lots sont en pause, et l’app le relit à son prochain passage.`;
+      case "ja":
+        return `${label} を閉じるよう依頼しましたが、プロジェクトの置き場所で読み返せなかったため、閉じたかどうかわかりません。新しい一括プルリクエストは一時停止中で、次の確認時にもう一度読み取ります。`;
+      case "ko":
+        return `앱이 ${label}을(를) 닫도록 요청했지만 프로젝트가 있는 곳에서 다시 읽지 못해서 닫혔는지 알 수 없어요. 새 일괄 끌어오기 요청은 일시 정지되어 있고, 앱이 다음 확인 때 다시 읽어요.`;
+      case "pt-BR":
+        return `O app pediu para fechar ${label}, mas não conseguiu lê-lo de volta onde o projeto fica, então não sabe se fechou. Novos lotes estão pausados, e o app lê de novo na próxima passagem.`;
+      case "zh-Hans":
+        return `应用已请求关闭 ${label}，但在项目所在之处读不回来，所以不能确定它是否已关闭。新的一批已暂停，应用会在下一轮再读一次。`;
+      case "zh-Hant":
+        return `應用程式已要求關閉 ${label}，但在專案所在之處讀不回來，所以無法確定它是否已關閉。新的批次已暫停，應用程式會在下一輪再讀一次。`;
+      case "en-XA":
+        return `[Ţĥé áþþ ášķéð ţö çļöšé ${label} ƀûţ çöûļð ñöţ ŕéáð îţ ƀáçķ ŵĥéŕé ţĥé þŕöĵéçţ ļîṽéš, šö îţ çáññöţ ţéļļ ŵĥéţĥéŕ îţ çļöšéð. Ñéŵ ƀáţçĥéš áŕé þáûšéð, áñð ţĥé áþþ ŕéáðš îţ áĝáîñ öñ îţš ñéẋţ þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The app asked to close ‬${label}‮ but could not read it back where the project lives, so it cannot tell whether it closed. New batches are paused, and the app reads it again on its next pass.‬`;
+    }
+    return `The app asked to close ${label} but could not read it back where the project lives, so it cannot tell whether it closed. New batches are paused, and the app reads it again on its next pass.`;
+  }
   function batchesReadWords() {
     switch (currentLanguage()) {
       case "ar":
@@ -33376,6 +33684,222 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮batch, merge, pull, request, held, waiting‬`;
     }
     return `batch, merge, pull, request, held, waiting`;
+  }
+  function commandPanelBatchesPanelPause() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أوقف الدفعات الجديدة مؤقتًا`;
+      case "de":
+        return `Neue Bündel pausieren`;
+      case "es":
+        return `Pausar los lotes nuevos`;
+      case "fr":
+        return `Mettre les nouveaux lots en pause`;
+      case "ja":
+        return `新しい一括プルリクエストを一時停止`;
+      case "ko":
+        return `새 일괄 끌어오기 요청 일시 정지`;
+      case "pt-BR":
+        return `Pausar novos lotes`;
+      case "zh-Hans":
+        return `暂停新的一批`;
+      case "zh-Hant":
+        return `暫停新批次`;
+      case "en-XA":
+        return `[Þáûšé ñéŵ ƀáţçĥéš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Pause new batches‬`;
+    }
+    return `Pause new batches`;
+  }
+  function commandPanelBatchesPanelPauseWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `دفعة, إيقاف, تعليق, انتظار`;
+      case "de":
+        return `Bündel, pausieren, anhalten, warten`;
+      case "es":
+        return `lote, pausar, retener, esperar`;
+      case "fr":
+        return `lot, pause, suspendre, attendre`;
+      case "ja":
+        return `一括, 一時停止, 止める, 待つ`;
+      case "ko":
+        return `일괄, 일시정지, 멈춤, 대기`;
+      case "pt-BR":
+        return `lote, pausar, segurar, esperar`;
+      case "zh-Hans":
+        return `批量, 暂停, 停住, 等待`;
+      case "zh-Hant":
+        return `批次, 暫停, 停住, 等待`;
+      case "en-XA":
+        return `[ƀáţçĥ, þáûšé, ĥöļð, ŵáîţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮batch, pause, hold, wait‬`;
+    }
+    return `batch, pause, hold, wait`;
+  }
+  function commandPanelBatchesPanelResume() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استأنف الدفعات الجديدة`;
+      case "de":
+        return `Neue Bündel fortsetzen`;
+      case "es":
+        return `Reanudar los lotes nuevos`;
+      case "fr":
+        return `Reprendre les nouveaux lots`;
+      case "ja":
+        return `新しい一括プルリクエストを再開`;
+      case "ko":
+        return `새 일괄 끌어오기 요청 재개`;
+      case "pt-BR":
+        return `Retomar novos lotes`;
+      case "zh-Hans":
+        return `恢复新的一批`;
+      case "zh-Hant":
+        return `繼續新批次`;
+      case "en-XA":
+        return `[Ŕéšûɱé ñéŵ ƀáţçĥéš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Resume new batches‬`;
+    }
+    return `Resume new batches`;
+  }
+  function commandPanelBatchesPanelResumeWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `دفعة, استئناف, متابعة, استكمال`;
+      case "de":
+        return `Bündel, fortsetzen, weiter, fortfahren`;
+      case "es":
+        return `lote, reanudar, continuar, seguir`;
+      case "fr":
+        return `lot, reprendre, continuer, relancer`;
+      case "ja":
+        return `一括, 再開, 続ける, 戻す`;
+      case "ko":
+        return `일괄, 재개, 계속, 다시`;
+      case "pt-BR":
+        return `lote, retomar, continuar, despausar`;
+      case "zh-Hans":
+        return `批量, 恢复, 继续, 取消暂停`;
+      case "zh-Hant":
+        return `批次, 繼續, 恢復, 取消暫停`;
+      case "en-XA":
+        return `[ƀáţçĥ, ŕéšûɱé, çöñţîñûé, ûñþáûšé ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮batch, resume, continue, unpause‬`;
+    }
+    return `batch, resume, continue, unpause`;
+  }
+  function commandPanelBatchesPanelStartNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ابدأ الدفعة التالية الآن`;
+      case "de":
+        return `Nächstes Bündel jetzt starten`;
+      case "es":
+        return `Empezar el próximo lote ahora`;
+      case "fr":
+        return `Démarrer le prochain lot maintenant`;
+      case "ja":
+        return `次の一括プルリクエストを今すぐ開始`;
+      case "ko":
+        return `다음 일괄 끌어오기 요청 지금 시작`;
+      case "pt-BR":
+        return `Começar o próximo lote agora`;
+      case "zh-Hans":
+        return `立即开始下一批`;
+      case "zh-Hant":
+        return `立即開始下一個批次`;
+      case "en-XA":
+        return `[Šţáŕţ ţĥé ñéẋţ ƀáţçĥ ñöŵ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Start the next batch now‬`;
+    }
+    return `Start the next batch now`;
+  }
+  function commandPanelBatchesPanelStartNowWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `دفعة, ابدأ, الآن, مبكرًا, تكوين`;
+      case "de":
+        return `Bündel, starten, jetzt, früh, bilden`;
+      case "es":
+        return `lote, empezar, ahora, antes, formar`;
+      case "fr":
+        return `lot, démarrer, maintenant, tôt, former`;
+      case "ja":
+        return `一括, 開始, 今すぐ, 早め, 作成`;
+      case "ko":
+        return `일괄, 시작, 지금, 일찍, 만들기`;
+      case "pt-BR":
+        return `lote, começar, agora, cedo, formar`;
+      case "zh-Hans":
+        return `批量, 开始, 立即, 提前, 组成`;
+      case "zh-Hant":
+        return `批次, 開始, 立即, 提前, 組成`;
+      case "en-XA":
+        return `[ƀáţçĥ, šţáŕţ, ñöŵ, éáŕļý, ƒöŕɱ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮batch, start, now, early, form‬`;
+    }
+    return `batch, start, now, early, form`;
+  }
+  function commandPanelBatchesPanelStop() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أوقف الدفعة المفتوحة`;
+      case "de":
+        return `Offenes Bündel stoppen`;
+      case "es":
+        return `Detener el lote abierto`;
+      case "fr":
+        return `Arrêter le lot ouvert`;
+      case "ja":
+        return `開いている一括プルリクエストを停止`;
+      case "ko":
+        return `열린 일괄 끌어오기 요청 중지`;
+      case "pt-BR":
+        return `Parar o lote aberto`;
+      case "zh-Hans":
+        return `停止开着的这批`;
+      case "zh-Hant":
+        return `停止開啟的批次`;
+      case "en-XA":
+        return `[Šţöþ ţĥé öþéñ ƀáţçĥ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Stop the open batch‬`;
+    }
+    return `Stop the open batch`;
+  }
+  function commandPanelBatchesPanelStopWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `دفعة, إيقاف, إغلاق, إلغاء`;
+      case "de":
+        return `Bündel, stoppen, schließen, abbrechen`;
+      case "es":
+        return `lote, detener, cerrar, cancelar`;
+      case "fr":
+        return `lot, arrêter, fermer, annuler`;
+      case "ja":
+        return `一括, 停止, 閉じる, 取り消し`;
+      case "ko":
+        return `일괄, 중지, 닫기, 취소`;
+      case "pt-BR":
+        return `lote, parar, fechar, cancelar`;
+      case "zh-Hans":
+        return `批量, 停止, 关闭, 取消`;
+      case "zh-Hant":
+        return `批次, 停止, 關閉, 取消`;
+      case "en-XA":
+        return `[ƀáţçĥ, šţöþ, çļöšé, çáñçéļ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮batch, stop, close, cancel‬`;
+    }
+    return `batch, stop, close, cancel`;
   }
   function commandPanelKnowledgeOpen() {
     switch (currentLanguage()) {
@@ -58284,6 +58808,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Answer a project's batch question‬`;
     }
     return `Answer a project's batch question`;
+  }
+  function panelChangeProjectBatchControl() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بدء دفعات مشروع أو إيقافها مؤقتًا أو استئنافها أو إيقافها`;
+      case "de":
+        return `Bündel eines Projekts starten, pausieren, fortsetzen oder stoppen`;
+      case "es":
+        return `Iniciar, pausar, reanudar o detener los lotes de un proyecto`;
+      case "fr":
+        return `Démarrer, mettre en pause, reprendre ou arrêter les lots d’un projet`;
+      case "ja":
+        return `プロジェクトの一括プルリクエストを開始、一時停止、再開、停止する`;
+      case "ko":
+        return `프로젝트의 일괄 끌어오기 요청을 시작, 일시 정지, 재개 또는 중지하기`;
+      case "pt-BR":
+        return `Iniciar, pausar, retomar ou parar os lotes de um projeto`;
+      case "zh-Hans":
+        return `开始、暂停、恢复或停止项目的批次`;
+      case "zh-Hant":
+        return `開始、暫停、繼續或停止專案的批次`;
+      case "en-XA":
+        return `[Šţáŕţ, þáûšé, ŕéšûɱé öŕ šţöþ á þŕöĵéçţ'š ƀáţçĥéš ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Start, pause, resume or stop a project's batches‬`;
+    }
+    return `Start, pause, resume or stop a project's batches`;
   }
   function panelChangeProjectMove() {
     switch (currentLanguage()) {
@@ -101778,6 +102329,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `As soon as a change is approved`;
   }
+  function settingsProjectsBatchGapPaused(input2) {
+    const time2 = input2.time;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أوقفت الدفعات الجديدة مؤقتًا عند ${time2}. تبدؤها لوحة الدفعات أو تستأنفها.`;
+      case "de":
+        return `Du hast neue Bündel um ${time2} pausiert. Im Bündel-Panel startest du sie oder setzt sie fort.`;
+      case "es":
+        return `Pausaste los lotes nuevos a las ${time2}. El panel Lotes los inicia o los reanuda.`;
+      case "fr":
+        return `Vous avez mis les nouveaux lots en pause à ${time2}. Le panneau Lots les démarre ou les reprend.`;
+      case "ja":
+        return `${time2} に新しい一括プルリクエストを一時停止しました。一括プルリクエストのパネルで開始または再開できます。`;
+      case "ko":
+        return `${time2}에 새 일괄 끌어오기 요청을 일시 정지했어요. 일괄 끌어오기 요청 패널에서 시작하거나 재개할 수 있어요.`;
+      case "pt-BR":
+        return `Você pausou novos lotes às ${time2}. O painel Lotes começa ou retoma os lotes.`;
+      case "zh-Hans":
+        return `你在 ${time2} 暂停了新的一批。可在批量拉取请求面板中开始或恢复。`;
+      case "zh-Hant":
+        return `你在 ${time2} 暫停了新批次。可在批次面板中開始或繼續。`;
+      case "en-XA":
+        return `[Ýöû þáûšéð ñéŵ ƀáţçĥéš áţ ${time2}. Ţĥé Ɓáţçĥéš þáñéļ šţáŕţš öŕ ŕéšûɱéš ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮You paused new batches at ‬${time2}‮. The Batches panel starts or resumes them.‬`;
+    }
+    return `You paused new batches at ${time2}. The Batches panel starts or resumes them.`;
+  }
   function settingsProjectsBatchHeld() {
     switch (currentLanguage()) {
       case "ar":
@@ -136945,6 +137524,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     automationWaitsFor,
     automationWaitsForNote,
     automationWaitsForPlaceholder,
+    batchesControlNotBatched,
+    batchesControlStartEmpty,
+    batchesControlStartOpen,
+    batchesControlStartOpenPaused,
+    batchesControlStopEnded,
+    batchesControlStopHeld,
+    batchesControlStopOpening,
+    batchesControlStopQueued,
+    batchesControlStopStillOpen,
+    batchesControlStopUnconfirmed,
+    batchesControlStopUnread,
     batchesReadWords,
     bedrockAddressInvalid,
     bedrockAddressMoved,
@@ -137476,6 +138066,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandNoticeWindowUpdating,
     commandPanelBatchesPanelOpen,
     commandPanelBatchesPanelOpenWords,
+    commandPanelBatchesPanelPause,
+    commandPanelBatchesPanelPauseWords,
+    commandPanelBatchesPanelResume,
+    commandPanelBatchesPanelResumeWords,
+    commandPanelBatchesPanelStartNow,
+    commandPanelBatchesPanelStartNowWords,
+    commandPanelBatchesPanelStop,
+    commandPanelBatchesPanelStopWords,
     commandPanelKnowledgeOpen,
     commandPanelKnowledgeOpenWords,
     commandPanelNowBoard,
@@ -138337,6 +138935,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangePersonalResources,
     panelChangePrivateSiteRemove,
     panelChangeProjectBatchAnswer,
+    panelChangeProjectBatchControl,
     panelChangeProjectMove,
     panelChangeProjectName,
     panelChangeProjectRunsOn,
@@ -139803,6 +140402,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsBatchGapHours,
     settingsProjectsBatchGapMinutes,
     settingsProjectsBatchGapNow,
+    settingsProjectsBatchGapPaused,
     settingsProjectsBatchHeld,
     settingsProjectsBatchHeldChecks,
     settingsProjectsBatchHeldChecksUnnamed,
@@ -141370,6 +141970,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "automationWaitsFor": [],
     "automationWaitsForNote": [],
     "automationWaitsForPlaceholder": [],
+    "batchesControlNotBatched": ["project"],
+    "batchesControlStartEmpty": ["project"],
+    "batchesControlStartOpen": ["label", "project"],
+    "batchesControlStartOpenPaused": ["label", "project"],
+    "batchesControlStopEnded": [],
+    "batchesControlStopHeld": ["label"],
+    "batchesControlStopOpening": [],
+    "batchesControlStopQueued": ["label"],
+    "batchesControlStopStillOpen": ["label"],
+    "batchesControlStopUnconfirmed": ["label"],
+    "batchesControlStopUnread": ["label"],
     "batchesReadWords": [],
     "bedrockAddressInvalid": [],
     "bedrockAddressMoved": ["host"],
@@ -141901,6 +142512,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandNoticeWindowUpdating": [],
     "commandPanelBatchesPanelOpen": [],
     "commandPanelBatchesPanelOpenWords": [],
+    "commandPanelBatchesPanelPause": [],
+    "commandPanelBatchesPanelPauseWords": [],
+    "commandPanelBatchesPanelResume": [],
+    "commandPanelBatchesPanelResumeWords": [],
+    "commandPanelBatchesPanelStartNow": [],
+    "commandPanelBatchesPanelStartNowWords": [],
+    "commandPanelBatchesPanelStop": [],
+    "commandPanelBatchesPanelStopWords": [],
     "commandPanelKnowledgeOpen": [],
     "commandPanelKnowledgeOpenWords": [],
     "commandPanelNowBoard": [],
@@ -142762,6 +143381,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangePersonalResources": [],
     "panelChangePrivateSiteRemove": [],
     "panelChangeProjectBatchAnswer": [],
+    "panelChangeProjectBatchControl": [],
     "panelChangeProjectMove": [],
     "panelChangeProjectName": [],
     "panelChangeProjectRunsOn": [],
@@ -144228,6 +144848,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsBatchGapHours": ["count"],
     "settingsProjectsBatchGapMinutes": ["count"],
     "settingsProjectsBatchGapNow": [],
+    "settingsProjectsBatchGapPaused": ["time"],
     "settingsProjectsBatchHeld": [],
     "settingsProjectsBatchHeldChecks": ["checks", "count", "since"],
     "settingsProjectsBatchHeldChecksUnnamed": ["count", "since"],
@@ -152308,6 +152929,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     "projects-folder": true,
     "custom-connection-file": true,
     "project-batch-answer": true,
+    "project-batch-control": true,
     "cost-limit": true,
     "summary-point": true,
     notifications: true,
@@ -158917,6 +159539,11 @@ ${startersHtml()}`;
     formed: number(),
     ended: number(),
     outcome: _enum(["merged", "closed"]),
+    /**
+     * Closed by the captain's Stop (docs/forge.md, "Batch controls"). Optional, so an
+     * older app reads the batch as closed.
+     */
+    stopped: literal(true).optional(),
     members: array(object({ taskId: string(), title: string() })),
     /** How many times it was held while it was open. */
     holds: number().int().nonnegative()
@@ -159000,6 +159627,12 @@ ${startersHtml()}`;
      * batch combined again by its repair forms no new batch, so it moves nothing.
      */
     formed: number().optional(),
+    /**
+     * New batches are paused by the captain since `at` (epoch ms; docs/forge.md, "Batch
+     * controls"): no batch forms from the line, whatever the gap, until Resume or Start now.
+     * A held batch's repair never reads it. An older app ignores it and forms as before.
+     */
+    paused: object({ at: number() }).optional(),
     /** The batches that ended within `FINISHED_BATCH_KEPT_MS`, oldest first. */
     finished: array(finishedBatchSchema).optional(),
     /**
@@ -159030,6 +159663,12 @@ ${startersHtml()}`;
         })
       ).min(1)
     })
+  ]);
+  discriminatedUnion("control", [
+    object({ control: literal("start-now") }),
+    object({ control: literal("pause") }),
+    object({ control: literal("resume") }),
+    object({ control: literal("stop"), head: string().min(1) })
   ]);
   object({
     fix: boolean().optional(),
@@ -159072,6 +159711,11 @@ ${startersHtml()}`;
         gap: number().nullable(),
         /** When the next batch may form under the gap (epoch ms), or null for at once. */
         nextBatchAt: number().nullable(),
+        /**
+         * When the captain paused new batches (epoch ms), or null while they form. Optional,
+         * as `head` and `stopped` below: a home from before batch controls sends none.
+         */
+        paused: number().nullable().optional(),
         line: array(
           batchTaskSchema.extend({
             at: number(),
@@ -159084,6 +159728,8 @@ ${startersHtml()}`;
         open: object({
           number: number().int().positive().nullable(),
           url: string().nullable(),
+          /** Its version, which Stop names. */
+          head: string().optional(),
           since: number(),
           members: array(batchTaskSchema),
           hold: object({
@@ -159132,8 +159778,10 @@ ${startersHtml()}`;
           })
         ),
         finished: array(
-          finishedBatchSchema.omit({ members: true, url: true }).extend({
+          finishedBatchSchema.omit({ members: true, url: true, stopped: true }).extend({
             url: string().nullable(),
+            /** Closed by the captain's Stop. */
+            stopped: boolean().optional(),
             members: array(batchTaskSchema)
           })
         )

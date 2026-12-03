@@ -1034,6 +1034,7 @@
     "other": "Höchstens alle {count} Minuten"
   },
   "settingsProjectsBatchGapNow": "Sobald eine Änderung bestätigt ist",
+  "settingsProjectsBatchGapPaused": "Du hast neue Bündel um {time} pausiert. Im Bündel-Panel startest du sie oder setzt sie fort.",
   "settingsProjectsBatchHeld": "Bündel angehalten",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

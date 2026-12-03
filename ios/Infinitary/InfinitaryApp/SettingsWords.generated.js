@@ -15342,6 +15342,11 @@ ${events}` : prompt;
     formed: number(),
     ended: number(),
     outcome: _enum(["merged", "closed"]),
+    /**
+     * Closed by the captain's Stop (docs/forge.md, "Batch controls"). Optional, so an
+     * older app reads the batch as closed.
+     */
+    stopped: literal(true).optional(),
     members: array(object({ taskId: string(), title: string() })),
     /** How many times it was held while it was open. */
     holds: number().int().nonnegative()
@@ -15425,6 +15430,12 @@ ${events}` : prompt;
      * batch combined again by its repair forms no new batch, so it moves nothing.
      */
     formed: number().optional(),
+    /**
+     * New batches are paused by the captain since `at` (epoch ms; docs/forge.md, "Batch
+     * controls"): no batch forms from the line, whatever the gap, until Resume or Start now.
+     * A held batch's repair never reads it. An older app ignores it and forms as before.
+     */
+    paused: object({ at: number() }).optional(),
     /** The batches that ended within `FINISHED_BATCH_KEPT_MS`, oldest first. */
     finished: array(finishedBatchSchema).optional(),
     /**
@@ -15455,6 +15466,12 @@ ${events}` : prompt;
         })
       ).min(1)
     })
+  ]);
+  discriminatedUnion("control", [
+    object({ control: literal("start-now") }),
+    object({ control: literal("pause") }),
+    object({ control: literal("resume") }),
+    object({ control: literal("stop"), head: string().min(1) })
   ]);
   object({
     fix: boolean().optional(),
@@ -15497,6 +15514,11 @@ ${events}` : prompt;
         gap: number().nullable(),
         /** When the next batch may form under the gap (epoch ms), or null for at once. */
         nextBatchAt: number().nullable(),
+        /**
+         * When the captain paused new batches (epoch ms), or null while they form. Optional,
+         * as `head` and `stopped` below: a home from before batch controls sends none.
+         */
+        paused: number().nullable().optional(),
         line: array(
           batchTaskSchema.extend({
             at: number(),
@@ -15509,6 +15531,8 @@ ${events}` : prompt;
         open: object({
           number: number().int().positive().nullable(),
           url: string().nullable(),
+          /** Its version, which Stop names. */
+          head: string().optional(),
           since: number(),
           members: array(batchTaskSchema),
           hold: object({
@@ -15557,8 +15581,10 @@ ${events}` : prompt;
           })
         ),
         finished: array(
-          finishedBatchSchema.omit({ members: true, url: true }).extend({
+          finishedBatchSchema.omit({ members: true, url: true, stopped: true }).extend({
             url: string().nullable(),
+            /** Closed by the captain's Stop. */
+            stopped: boolean().optional(),
             members: array(batchTaskSchema)
           })
         )

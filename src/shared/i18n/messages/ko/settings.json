@@ -1008,6 +1008,7 @@
   "settingsProjectsBatchGapHours": "최소 {count}시간 간격",
   "settingsProjectsBatchGapMinutes": "최소 {count}분 간격",
   "settingsProjectsBatchGapNow": "변경이 승인되는 즉시",
+  "settingsProjectsBatchGapPaused": "{time}에 새 일괄 끌어오기 요청을 일시 정지했어요. 일괄 끌어오기 요청 패널에서 시작하거나 재개할 수 있어요.",
   "settingsProjectsBatchHeld": "일괄 끌어오기 요청 보류됨",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

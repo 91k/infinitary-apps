@@ -217,9 +217,10 @@ export function taskName(task: { key: string | null; title: string }): string {
   return task.key ?? task.title;
 }
 
-/** What a repository shows: anything in line, open, left out or ended in the last day. */
+/** What a repository shows: anything in line, open, left out or ended in the last day, or a pause. */
 export function showsAny(repo: PanelBatchRepo): boolean {
   return (
+    repo.paused != null ||
     repo.line.length > 0 ||
     repo.open !== null ||
     repo.leftOut.length > 0 ||
@@ -238,6 +239,7 @@ export function waitShort(repo: PanelBatchRepo): string | undefined {
 export function waitFull(repo: PanelBatchRepo, change: PanelBatchRepo["line"][number]): string {
   if (change.fix) return m.batchesPanelWaitsFix();
   if (change.afterKey) return m.batchesPanelWaitsAfter({ key: change.afterKey });
+  if (repo.paused != null) return m.batchesPanelWaitsPaused();
   if (repo.open?.number) return m.batchesPanelWaitsBatch({ number: String(repo.open.number) });
   if (repo.nextBatchAt !== null) return m.batchesPanelWaitsGap({ time: clock(repo.nextBatchAt) });
   return m.batchesPanelWaitsNow();
@@ -389,4 +391,30 @@ export function leftOutWhy(entry: LeftOut): string {
       ? m.batchesPanelLeftOutAhead({ reason: entry.reason, key: entry.aheadKey })
       : entry.reason,
   });
+}
+
+/** A batch control the panel offers (docs/forge.md, "Batch controls"), Try again on a hold among them. */
+export type Control = "start-now" | "pause" | "resume" | "stop" | "try-again";
+
+/**
+ * The controls a project's batches take now, as the app would answer them: Start now while
+ * no batch is open and a change waits; Pause while changes wait and none is paused; Resume
+ * while paused; Stop on a batch whose checks run, never a held one or one being merged; Try
+ * again on a held batch. A project from a home before batch controls takes none.
+ */
+export function controlsOf(repo: PanelBatchRepo): Control[] {
+  if (repo.paused === undefined) return [];
+  const open = repo.open;
+  const controls: Control[] = [];
+  if (!open && repo.line.length > 0) controls.push("start-now");
+  if (repo.paused === null && repo.line.length > 0) controls.push("pause");
+  if (repo.paused !== null) controls.push("resume");
+  if (open?.head && stateOf(open) === "checking") controls.push("stop");
+  if (open?.head && open.hold) controls.push("try-again");
+  return controls;
+}
+
+/** How long new batches have been paused: `paused 12m`. */
+export function pausedFor(repo: PanelBatchRepo, now: number): string {
+  return m.batchesPanelPausedFor({ duration: took(now - (repo.paused ?? now)) });
 }

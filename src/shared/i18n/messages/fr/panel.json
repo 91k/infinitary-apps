@@ -49,6 +49,7 @@
   "panelChangePersonalResources": "Vos ressources personnelles",
   "panelChangePrivateSiteRemove": "Retirer un site privé accessible au navigateur d’une tâche",
   "panelChangeProjectBatchAnswer": "Répondre à la question de lot d’un projet",
+  "panelChangeProjectBatchControl": "Démarrer, mettre en pause, reprendre ou arrêter les lots d’un projet",
   "panelChangeProjectMove": "Le projet d’un dépôt",
   "panelChangeProjectName": "Le nom d’un projet",
   "panelChangeProjectRunsOn": "L’ordinateur qui exécute les tâches d’un projet",

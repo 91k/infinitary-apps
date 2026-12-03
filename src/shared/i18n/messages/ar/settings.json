@@ -1114,6 +1114,7 @@
     "other": "كل {count} دقيقة على الأكثر"
   },
   "settingsProjectsBatchGapNow": "بمجرد الموافقة على تغيير",
+  "settingsProjectsBatchGapPaused": "أوقفت الدفعات الجديدة مؤقتًا عند {time}. تبدؤها لوحة الدفعات أو تستأنفها.",
   "settingsProjectsBatchHeld": "الدفعة معلّقة",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

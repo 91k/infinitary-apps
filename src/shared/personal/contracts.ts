@@ -544,11 +544,15 @@ export type PanelBatchRepo = {
   gap: number | null;
   /** When the next batch may form under the gap, or null for at once. */
   nextBatchAt: number | null;
+  /** When the captain paused new batches, or null while they form; absent from a home before batch controls. */
+  paused?: number | null;
   /** The approved changes waiting, in approval order. */
   line: (PanelBatchTask & { at: number; afterKey: string | null; fix: boolean })[];
   open: {
     number: number | null;
     url: string | null;
+    /** Its version, which `project-batch-control`'s stop names. */
+    head?: string;
     since: number;
     members: PanelBatchTask[];
     hold: {
@@ -593,6 +597,8 @@ export type PanelBatchRepo = {
     formed: number;
     ended: number;
     outcome: "merged" | "closed";
+    /** Closed by the captain's Stop. */
+    stopped?: boolean;
     /** How many times it was held. */
     holds: number;
     members: PanelBatchTask[];
@@ -1150,6 +1156,7 @@ export type PanelChangeSetting =
   | "personal-resources"
   | "private-site-remove"
   | "project-batch-answer"
+  | "project-batch-control"
   | "project-move"
   | "project-name"
   | "project-runs-on"

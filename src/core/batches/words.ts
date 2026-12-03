@@ -123,6 +123,18 @@ export const BATCH_WORDS = {
     `This change merged as part of ${label}${link ? ` (${link})` : ""}, so this pull request is closed.`,
   ended:
     "That batch is no longer held or waiting at that version, so nothing was done; Settings shows it as it is now.",
+  /** The captain's batch controls' refusals (docs/forge.md, "Batch controls"), shown where they asked. */
+  controlNotBatched: (project: string): Said => said("batchesControlNotBatched", { project }),
+  startOpen: (project: string, label: string, paused?: boolean): Said =>
+    said(paused ? "batchesControlStartOpenPaused" : "batchesControlStartOpen", { project, label }),
+  startEmpty: (project: string): Said => said("batchesControlStartEmpty", { project }),
+  stopEnded: said("batchesControlStopEnded"),
+  stopHeld: (label: string): Said => said("batchesControlStopHeld", { label }),
+  stopQueued: (label: string): Said => said("batchesControlStopQueued", { label }),
+  stopUnconfirmed: (label: string): Said => said("batchesControlStopUnconfirmed", { label }),
+  stopOpening: said("batchesControlStopOpening"),
+  stopStillOpen: (label: string): Said => said("batchesControlStopStillOpen", { label }),
+  stopUnread: (label: string): Said => said("batchesControlStopUnread", { label }),
   // i18n-exempt: a refusal served to the first mate's tool, never shown to a person
   noRepairHeld: "No batch of this project is held, so there is no repair to record.",
   notMember: (task: string) => `${task} is not in the held batch, so nothing was sent back.`,

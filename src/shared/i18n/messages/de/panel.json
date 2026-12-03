@@ -49,6 +49,7 @@
   "panelChangePersonalResources": "Deine persönlichen Ressourcen",
   "panelChangePrivateSiteRemove": "Privaten Ort zurücknehmen, den ein Aufgaben-Browser erreichen darf",
   "panelChangeProjectBatchAnswer": "Batch-Frage eines Projekts beantworten",
+  "panelChangeProjectBatchControl": "Bündel eines Projekts starten, pausieren, fortsetzen oder stoppen",
   "panelChangeProjectMove": "In welchem Projekt ein Repository liegt",
   "panelChangeProjectName": "Name eines Projekts",
   "panelChangeProjectRunsOn": "Welcher Computer die Aufgaben eines Projekts ausführt",

@@ -49,6 +49,7 @@
   "panelChangePersonalResources": "你的个人资源",
   "panelChangePrivateSiteRemove": "收回任务浏览器可访问的私有站点",
   "panelChangeProjectBatchAnswer": "回答项目的批次问题",
+  "panelChangeProjectBatchControl": "开始、暂停、恢复或停止项目的批次",
   "panelChangeProjectMove": "仓库所在的项目",
   "panelChangeProjectName": "项目的名称",
   "panelChangeProjectRunsOn": "运行项目任务的电脑",

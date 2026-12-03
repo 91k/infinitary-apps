@@ -1,5 +1,5 @@
 ---
-source: a84bde2d26174724
+source: de4bb31121604974
 title: Leitfäden
 description: Die geschriebene Anleitung, der dein erster Offizier und deine Crew bei bestimmten Arten von Arbeit folgen – und wie du sie ein- oder ausschaltest, liest und eigene erstellst oder hinzufügst.
 ---
@@ -54,6 +54,7 @@ Sechs sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, 
   Siehe [Worum du bitten kannst](/de/what-you-can-ask-for/#a-subject-learned-across-days).
 - **Gebündelte Pull Requests**: fasst deine genehmigten Änderungen in einem gebündelten Pull Request zusammen und führt sie gemeinsam zusammen, damit ihre Überprüfungen nur einmal laufen.
   Schalte ihn ein, um in Einstellungen → **Projekte** gebündelte Pull Requests für ein Projekt zu wählen.
+  Sein Panel **Bündel** kann die Bündel eines Projekts starten, pausieren, fortsetzen und stoppen.
   Siehe [Projekte](/de/projects/#how-changes-reach-your-project).
 - **Pull-Request-Kommentare**: Ein Crewmitglied beantwortet Kommentare zu seinem Pull Request, bis er zusammengeführt ist.
   Eindeutige Korrekturen macht es selbst, unklare bringt es dir als Entscheidung.

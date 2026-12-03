@@ -1054,6 +1054,7 @@
     "other": "Au plus toutes les {count} minutes"
   },
   "settingsProjectsBatchGapNow": "Dès qu’une modification est approuvée",
+  "settingsProjectsBatchGapPaused": "Vous avez mis les nouveaux lots en pause à {time}. Le panneau Lots les démarre ou les reprend.",
   "settingsProjectsBatchHeld": "Lot retenu",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

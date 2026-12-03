@@ -1054,6 +1054,7 @@
     "other": "No máximo a cada {count} minutos"
   },
   "settingsProjectsBatchGapNow": "Assim que uma alteração é aprovada",
+  "settingsProjectsBatchGapPaused": "Você pausou novos lotes às {time}. O painel Lotes começa ou retoma os lotes.",
   "settingsProjectsBatchHeld": "Lote retido",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

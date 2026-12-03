@@ -953,7 +953,9 @@ export class RepoRegistry {
       // Who was told to rebuild on an open batch stays until that task closes.
       !record.rebuilds?.length &&
       // The batches that ended in the last day stay for the Batches panel (docs/forge.md, "The Batches panel").
-      !record.finished?.length;
+      !record.finished?.length &&
+      // The captain's pause holds with nothing in line, so the next approval waits too.
+      !record.paused;
     const json = empty ? null : JSON.stringify(batchRecordSchema.parse(record));
     if (json === (repo.batch ? JSON.stringify(repo.batch) : null)) return repo;
     this.db.prepare("UPDATE repos SET batch_json = ? WHERE id = ?").run(json, id);

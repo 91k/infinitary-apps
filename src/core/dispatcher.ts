@@ -8,7 +8,7 @@ import { HERE } from "@shared/deviceNames";
 import { computerPresenceOf, deviceRunsWork } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import { isFeedbackRequest } from "@shared/feedback";
-import { forgeOf, forgePlace } from "@shared/forge";
+import { forgeOf } from "@shared/forge";
 import {
   type CoreInvokeChannel,
   HOME_CAPABILITIES,
@@ -31,8 +31,7 @@ import { resolveWorkComputer } from "@shared/workComputer";
 import { WORK_SETUP_ONLY } from "@shared/workSetup";
 import { asAView, askedFromAView } from "./askedFromAView";
 import { automationNotesOf, automationRuleOf, automationRulesOf } from "./automationViews";
-import { batchesView } from "./batches/view";
-import { batchTaskSources } from "./batches/viewSources";
+import { batchesViewOf } from "./batches/viewSources";
 import { type BrowserViewer, BrowserViews } from "./browser/browserViews";
 import { privateSiteChannels } from "./browser/privateSites";
 import { prepareComposerTurn } from "./composerTurn";
@@ -59,7 +58,12 @@ import { isAllowedOpenExternalUrl } from "./openExternal";
 import { CardChoiceUnavailableError } from "./orchestrator/cardActions";
 import { projectFilterOf } from "./orchestrator/projectFilter";
 import type { OwnWindow } from "./ownWindow";
-import { appPanelGatesOf, appPanelsFor, appPanelVersion } from "./personal/appPanelsServed";
+import {
+  appPanelChangeGrant,
+  appPanelGatesOf,
+  appPanelsFor,
+  appPanelVersion,
+} from "./personal/appPanelsServed";
 import { panelChange } from "./personal/panelChange";
 import { readPanelGraph } from "./personal/panelGraph";
 import {
@@ -416,15 +420,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:repos:move": (repoIds, target, expected) =>
       moveRepositories(services, repoIds, target, expected),
     "inf:repos:batch-answer": (repoId, answer) => services.batches.answerOrThrow(repoId, answer),
-    "inf:batches:list": () =>
-      batchesView({
-        repos: services.repos.list(),
-        projectOf: (repoId) => services.repos.projectOf(repoId)?.id,
-        place: (repo) => forgePlace(forgeOf(repo.origin)) ?? undefined,
-        reading: (repoId) => services.batches.checksReading(repoId),
-        ...batchTaskSources(services.tasks),
-        now: Date.now(),
-      }),
+    "inf:repos:batch-control": (repoId, control) =>
+      services.batches.controlOrThrow(repoId, control),
+    "inf:batches:list": () => batchesViewOf(services),
     "inf:repos:configure": async (repoId, changes) => {
       if (changes.contributionDestination !== undefined) {
         const { contributionDestination, ...rest } = changes;
@@ -1584,7 +1582,9 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:plugins:settings:change": (extensionId, action, value) =>
       panelChange(
         outer,
-        (id, name) => services.personal.changeGrant(id, name),
+        (id, name) =>
+          appPanelChangeGrant(appPanelGatesOf(services), id, name) ??
+          services.personal.changeGrant(id, name),
         extensionId,
         action,
         value,

@@ -327,6 +327,24 @@
       <string>Nouveau lot · %1$ld modifications</string>
     </dict>
   </dict>
+  <key>batchesPanelStopSays</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Sa demande de tirage est fermée, et sa %1$ld modification retourne en attente, en pause jusqu’à ce que vous la démarriez.</string>
+      <key>many</key>
+      <string>Sa demande de tirage est fermée, et ses %1$ld modifications retournent en attente, en pause jusqu’à ce que vous les démarriez.</string>
+      <key>other</key>
+      <string>Sa demande de tirage est fermée, et ses %1$ld modifications retournent en attente, en pause jusqu’à ce que vous les démarriez.</string>
+    </dict>
+  </dict>
   <key>batchesPanelWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -1014,6 +1014,7 @@
     "other": "最多每 {count} 分鐘一次"
   },
   "settingsProjectsBatchGapNow": "變更一經核准就開始",
+  "settingsProjectsBatchGapPaused": "你在 {time} 暫停了新批次。可在批次面板中開始或繼續。",
   "settingsProjectsBatchHeld": "批次已暫緩",
   "settingsProjectsBatchHeldChecks": {
     "plural": "count",

@@ -454,6 +454,24 @@ export function bandOf(rank: BandRank): SpendBand {
 }
 
 /**
+ * The order work that ran out moves in (docs/claude-client.md, "Moving work
+ * between Claude accounts"): the most measured room first, so the next
+ * run-out comes as late as it can; then an account with no reading; last,
+ * one serving on its credits. Spend priority, bands and the pin never weigh
+ * here. This Mac's accounts and each computer's that runs work share it.
+ */
+export function compareRunOutRoom(
+  a: { onCredits?: boolean; effectivePercentRemaining?: number },
+  b: { onCredits?: boolean; effectivePercentRemaining?: number },
+): number {
+  const rank = (row: typeof a) =>
+    row.onCredits ? -2 : row.effectivePercentRemaining === undefined ? -1 : 0;
+  return (
+    rank(b) - rank(a) || (b.effectivePercentRemaining ?? 0) - (a.effectivePercentRemaining ?? 0)
+  );
+}
+
+/**
  * Crew ranking (INF-1714): the band first, then the highest spend priority
  * inside it (adjusted for placed work where it was). Equal ranks compare 0,
  * so the caller's own tiebreak decides. The first mate and the decision

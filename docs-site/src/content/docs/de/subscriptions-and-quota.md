@@ -1,5 +1,5 @@
 ---
-source: 51850c808f265b20
+source: f70a38a190654dd7
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -33,8 +33,9 @@ Jedes muss dein eigenes Claude-Abo sein, und dasselbe Claude-Konto lässt sich n
 Ein Claude-Konto, das du vorher hinzugefügt hast, nutzt weiter die Claude-Anmeldung deines Terminals, bis es sich noch einmal anmeldet; eine Karte bittet darum, und die Anmeldung deines Terminals bleibt, wie sie ist.
 Deine eigene Claude-Code-Einrichtung, etwa deine Anweisungen, Skills und Plugins, kommt weiter aus deinem Claude-Code-Ordner.
 
-Ist das Kontingent eines Claude-Kontos mitten in einer Aufgabe aufgebraucht, wartet diese Aufgabe, bis es zurückgesetzt wird.
-Hat ein anderes Claude-Konto Kontingent, bietet dir dein erster Offizier auf einer Karte an, die wartende Arbeit dorthin zu verschieben, und die Unterhaltung geht weiter.
+Ist das Kontingent eines Claude-Kontos aufgebraucht, wechseln die Aufgaben darauf von selbst zwischen zwei Runden zu dem Claude-Konto derselben Art mit dem meisten Kontingent, und jede Unterhaltung geht dort weiter.
+Dein erster Offizier wechselt genauso, und Aktivität sagt es jedes Mal; nichts wechselt zurück, wenn das erste Konto zurückgesetzt wird.
+Hat nur ein Claude-Konto der anderen Art Kontingent, wartet die Arbeit auf das Zurücksetzen, und dein erster Offizier bietet dir auf einer Karte an, sie dorthin zu verschieben.
 Ein beruflicher Platz, etwa ein Claude-Team- oder Enterprise-Tarif, und ein privater Tarif werden getrennt gehalten: Deine Crew wechselt nie von selbst zwischen ihnen.
 
 ## Mehr als ein Claude-Abo {#more-than-one-claude-subscription}
@@ -47,7 +48,8 @@ Jedes Konto bewahrt seine Anmeldung dort in einem eigenen Ordner auf, sodass die
 Um dort ein weiteres Claude-Abo hinzuzufügen, drück **Weiteres Claude-Konto hinzufügen** und melde dich auf dieselbe Weise an.
 Arbeit, die auf diesem Computer läuft, nutzt dessen eigene Claude-Konten, zuerst das Konto, das auf **Für Crew-Arbeit bevorzugen** gesetzt ist, dann das mit dem meisten verbleibenden Kontingent.
 Ein beruflicher Platz und ein privater Tarif bleiben auch dort getrennt: Die Arbeit eines Projekts startet auf einem Konto derselben Seite wie die übrige Arbeit des Projekts.
-Wenn ein Konto dort mitten in einer Aufgabe sein Kontingent aufbraucht und ein anderes Konto dort Kontingent hat, bietet dir dein erster Offizier auf einer Karte an, die wartende Arbeit dorthin zu verschieben, und die Arbeit bleibt auf diesem Computer.
+Wenn ein Konto dort mitten in einer Aufgabe sein Kontingent aufbraucht, wechseln die Aufgaben darauf von selbst zwischen zwei Zügen zu einem anderen Claude-Konto derselben Art dort, das noch Kontingent hat, und die Arbeit bleibt auf diesem Computer.
+Hat dort nur ein Konto der anderen Art noch Kontingent, bietet dir dein erster Offizier auf einer Karte an, die wartende Arbeit dorthin zu verschieben.
 **Trennen** meldet den Ordner dieses Kontos dort ab.
 
 Ein Claude-Konto, das dort schon vorher verbunden war, behält die Anmeldung des Terminals, mit **Claude-Anmeldung auf** und dem Namen dieses Computers unter seinem Namen.

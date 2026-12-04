@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { emptyTranscript } from "@shared/crewTranscript";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
-import { saidLine } from "@shared/i18n/said";
+import { said, saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { desktopConventions } from "@shared/platform";
@@ -17,7 +17,7 @@ import {
 } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
 import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
-import { ClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
+import { startClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { buildProviderViews } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
@@ -94,7 +94,7 @@ import { computerChooser } from "./placed/computerChoice";
 import { attachComputerNotices } from "./placed/computerNotices";
 import { startHomeFseventsd } from "./placed/homeFseventsd";
 import { startHomePlacedSessions } from "./placed/homePlacedSessions";
-import { accountKey, parseAccountKey } from "./placed/placedAccounts";
+import { parseAccountKey } from "./placed/placedAccounts";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
 import { shellGroupsOf } from "./placed/shellGroups";
 import { startHomePlugins } from "./plugins/homePlugins";
@@ -1426,39 +1426,46 @@ export async function createServices(
       broadcastEvent,
     });
   // The Claude accounts' own cards (docs/claude-client.md): the one sign-in
-  // an account connected before the update is asked for, and the offer to
-  // move work waiting on a spent Claude account to one with allowance.
+  // an account connected before the update is asked for, the move by itself
+  // of work on a Claude account that ran out to a same-side one with room,
+  // and the offer to move work that would cross between work and personal.
+  const claudeMoveFailed = (taskId: string, from: string, error: unknown) =>
+    broadcastEvent({
+      type: "firstmate_note",
+      ...saidLine(
+        said("crewmateClaudeRunOutMoveFailed", {
+          from,
+          detail: error instanceof Error ? error.message : String(error),
+        }),
+      ),
+      taskId,
+    });
   const claudeCards = startClaudeAccountCards({
     vault,
     tasks,
     accounts,
+    servedModel: (taskId) => router.servedChoice(taskId)?.model,
+    switchAccount: (taskId, accountId, ranOut) =>
+      supervisor.moves.switchAccount(taskId, accountId, ranOut),
+    couldNotMove: claudeMoveFailed,
     cards: supervisor.cards.hostCards,
     ticker,
   });
-  // The same cards for each computer that runs work, from what it last said.
-  const claudeCardsThere = new ClaudeAccountCardsThere({
+  // The same moves and cards for each computer that runs work, from what it last said.
+  const claudeCardsThere = startClaudeAccountCardsThere({
     computers: () => deviceSignIns.view(),
-    waitingOn: (deviceId, accountId) => {
-      const key = accountKey(deviceId, accountId);
-      return tasks
-        .listActive()
-        .filter(
-          (record) => record.deviceId === deviceId && placed.accountOf(deviceId, record.id) === key,
-        )
-        .map((record) => record.title);
-    },
+    saidSignIns: (deviceId) => deviceSignIns.lastSaid(deviceId),
+    tasks,
+    accountOf: (deviceId, taskId) => placed.accountOf(deviceId, taskId),
+    servedModel: (taskId) => router.servedChoice(taskId)?.model,
+    switchAccount: (taskId, key, ranOut) => supervisor.moves.switchAccount(taskId, key, ranOut),
+    couldNotMove: claudeMoveFailed,
     cards: supervisor.cards.hostCards,
-    now: ticker.now,
+    ticker,
   });
-  const syncCardsThere = () => {
-    try {
-      claudeCardsThere.sync();
-    } catch (error) {
-      console.warn("[claude-cards] could not sync a computer's:", error);
-    }
-  };
-  ticker.register("claude-account-cards-there", TICK_PERIOD_MS, syncCardsThere);
+  tasks.onChange(claudeCardsThere.tasksChanged);
   const syncClaudeCards = claudeCards.sync;
+  tasks.onChange(claudeCards.tasksChanged);
   // A cut-off recorded or cleared is heard now, not at the next tick: a
   // held lane goes on the moment its account serves again, and so does a
   // paused seat.
@@ -1485,7 +1492,7 @@ export async function createServices(
     supervisor.reconcileCutOffs();
     deviceSetup.signInsChanged(deviceId);
     supervisor.placement.deviceSignInsChanged(deviceId);
-    syncCardsThere();
+    claudeCardsThere.sync();
   });
   firstmate.pokeInbox();
   // Models a read brought in or took away, seeded and said once each (modelNews.ts).

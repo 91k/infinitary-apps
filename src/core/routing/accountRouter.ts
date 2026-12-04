@@ -1,4 +1,5 @@
 import type { QuotaSnapshotView } from "@shared/quota";
+import { compareRunOutRoom } from "@shared/quotaSignals";
 import { quotaEntryForPiProvider } from "../quota/auth";
 import { effectiveFromProvider, spentScopes } from "../quota/catalog";
 import type { DecisionStore } from "../storage/decisionStore";
@@ -333,6 +334,37 @@ export class AccountSelector {
     if (!picked) return undefined;
     const side = this.options.pool.planSideSync?.(picked);
     return { accountId: picked, ...(side ? { side } : {}) };
+  }
+
+  /**
+   * The account work on `fromAccountId` moves to by itself once that one
+   * ran out (docs/claude-client.md, "Moving work between Claude accounts"):
+   * one that serves `model` now and sits on the same side, work or
+   * personal - an account whose side is unknown stays eligible - ranked by
+   * room alone (`compareRunOutRoom`). `spent` names an account a spent
+   * allowance still holds whatever its reading says, which the pool does
+   * not know (`AccountVault.cutOff`); moving onto it would only move again.
+   * Records nothing.
+   */
+  runOutTarget(
+    piProviderId: string,
+    fromAccountId: string,
+    model?: string,
+    spent: (accountId: string) => boolean = () => false,
+  ): string | undefined {
+    const side = this.options.pool.planSideSync?.(fromAccountId);
+    const candidates = this.candidatesFor(piProviderId, model, undefined).filter(
+      (row) =>
+        row.accountId !== fromAccountId &&
+        row.enabled &&
+        row.connected !== false &&
+        row.withheld === undefined &&
+        !isExhausted(row) &&
+        !spent(row.accountId) &&
+        (side === undefined || row.side === undefined || row.side === side),
+    );
+    const best = candidates.sort(compareRunOutRoom)[0];
+    return best?.accountId;
   }
 
   /**

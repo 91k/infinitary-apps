@@ -955,5 +955,6 @@ export function serveabilityOf(options: CrewSupervisorOptions): AccountServeabil
         : (here?.providerName(account) ?? "the provider");
     },
     known: (account) => machines?.knows(account) ?? true,
+    movesByItself: (taskId, account) => here?.movesByItself?.(taskId, account) ?? false,
   };
 }

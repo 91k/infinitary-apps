@@ -239,13 +239,14 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   The wakes below name it with where it is, "Claude on Mac mini", and a cut-off that computer has said nothing of since this Mac started is neither held nor called over (`known`).
 - **Every other reason an account serves nothing holds nothing.**
   No client, an outdated one, or a read that says not connected (Pi or Claude) records no typed cut-off, so the turn is attempted and fails the way it always has: the sign-in card and the failed-turn wake follow.
-- **A spent allowance waits for its reset.**
+- **A spent allowance waits for its reset, unless the task moves.**
   The turn that meets it also releases its rows with `releaseAfterProviderFailure(ids, {notBefore: resetsAt})`, so even without the hold the next attempt is the later of the backoff and the reset.
+  A task on a spent Claude account with a same-side account to go to moves there by itself when its turn ends, and its lane goes on there: a task of this Mac's among this Mac's accounts (`claudeRunOutTarget`), and a task on a computer that runs work among that computer's own (`claudeRunOutTargetThere`; `docs/claude-client.md`, "Moving work between Claude accounts" and "On a computer that runs work").
 - **What the hold cannot stop.**
   A Claude client may start a turn of its own when background work it runs finishes (`startAutonomousTurn`); the host observes it rather than delivering it, so one refused request can still go out.
   It spends no inbox attempt and folds into the standing fact.
 - **One wake when it starts, one when it ends** (`IdleLadder.checkCutOffs`).
-  `provider-cut-off {provider, class, since, resetsAt?, tasks}` goes out once per cut-off (`once: cut-off:<account>:<since>`) while a cut-off stands on an account with open tasks, naming every one; it replaces the failed turn's own wake (the sign-in card still goes up for a lost sign-in), and the lane's still-down wake does not fire while it stands.
+  `provider-cut-off {provider, class, since, resetsAt?, tasks, moving?}` goes out once per cut-off (`once: cut-off:<account>:<since>`) while a cut-off stands on an account with open tasks, naming every one: `tasks` wait, and `moving` move by themselves to another account (`AccountServeability.movesByItself`), so the first mate is told to spawn no follow-up for them; it replaces the failed turn's own wake (the sign-in card still goes up for a lost sign-in), and the lane's still-down wake does not fire while it stands.
   `provider-back {provider, since, tasks}` goes out once when that cut-off is gone - the same one predicate; a failure after it speaks for itself (`once: provider-back:<account>:<since>`): the lanes' kept rows are due at once (`endOutage`) and delivered, and the sign-in card a held task's turn raised comes down, since nothing is left to sign in to (`crewSignInCardId`).
   The cut-offs already told are read back from their once-names (`InboxStore.wokenNames`), so a restart neither repeats the first nor loses the second.
   Both go out under no task ref, so a task closing never purges them.
@@ -253,8 +254,9 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   A hold on one model goes out the same way, once per held model, with `model` in both wakes' facts and the model beside the account in their once-names (`<account>#<model>`), naming only the tasks on that model; its end - at its reset, or when a reading shows usage credits again - makes those lanes' kept rows due and delivers them.
 - **When it runs.**
   On every tick, when a turn records a cut-off, when the vault records or clears one (`AccountVault.onCutOffChange`), and when a computer that runs work says anything new of its sign-ins (`DeviceSignIns`), so a held lane goes on the moment a fact changes rather than at the next tick.
-- **Nothing moves a crewmate on its own.**
+- **Nothing moves a crewmate to another model on its own.**
   The first mate decides any re-routing with its existing tools (a follow-up on another model).
+  The one move the host makes by itself keeps the model: a task on a spent Claude account moves to another Claude account on the same side (`ClaudeRunoutMoves`).
 
 ## Requested crewmate responses
 

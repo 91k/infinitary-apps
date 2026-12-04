@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isPlayableBody } from "@shared/cards";
 import { acceptedValidation, VALIDATION_GAPS_FIELD } from "@shared/liveValidation";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { DomUtils, parseDocument } from "htmlparser2";
@@ -791,6 +792,9 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(
         DomUtils.findOne((node) => "data-inf-check-all" in node.attribs, body.children),
       ).toBeTruthy();
+      // INF-8755: the frame bridge runs Check all, so the checklist stays a
+      // card of questions that } and Cmd+J step through, not a playable preview.
+      expect(isPlayableBody(cards().find((card) => card.id === cardId)!.body)).toBe(false);
       expect(DomUtils.textContent(body)).toContain("Main runs only the newest merge");
       // INF-4497 finding 3: accepting with nothing ticked is refused and
       // records no decision; every gap still waits on the same card.

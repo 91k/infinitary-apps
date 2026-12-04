@@ -25,6 +25,12 @@
  * it and reads the words as the answer's `written`. A question marked
  * `data-inf-options-only` has no row; the mark is for the card lint, and the
  * bridge draws nothing for it.
+ *
+ * A `data-inf-check-all` checkbox is the bridge's too: it ticks or clears
+ * every named checkbox in its own fieldset, and shows ticked once all of
+ * them are. It carries no name, so it is no question. The bridge, not a
+ * body script, runs it, so the host's gap checklist (docs/delivery-rigor.md)
+ * stays a card of questions rather than a playable preview.
  */
 import { FRAME_QUESTION_SCRIPT } from "./frameQuestionScript";
 import { FRAME_TAG_SCRIPT } from "./frameTagScript";
@@ -542,9 +548,37 @@ ${FRAME_TAG_SCRIPT}
       if (!control.disabled) control.disabled = true;
     });
   }
+  function checkAllRows(all) {
+    var scope = all.closest("fieldset") || document;
+    return Array.prototype.filter.call(
+      scope.querySelectorAll('input[type="checkbox"][name]:not([data-inf-check-all]):not([data-inf-write-in])'),
+      function (row) { return !row.disabled; }
+    );
+  }
+  // Rows change one by one, by a pick or a draft's fill, so the box follows them.
+  function showCheckAll() {
+    document.querySelectorAll("input[data-inf-check-all]").forEach(function (all) {
+      var rows = checkAllRows(all);
+      var on = rows.length > 0 && rows.every(function (row) { return row.checked; });
+      if (all.checked !== on) all.checked = on;
+    });
+  }
+  // A checkbox's input comes before its change, and the watch that follows
+  // it shows the box from its rows: the rows follow the box first.
+  function checkAll(event) {
+    var all = event.target;
+    if (form.filling || form.locked || !all || !all.matches || !all.matches("input[data-inf-check-all]")) return;
+    var on = all.checked;
+    checkAllRows(all).forEach(function (row) {
+      if (row.checked === on) return;
+      row.checked = on;
+      row.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
   function dressForm() {
     tagRecommendations();
     offerWriteIns();
+    showCheckAll();
   }
   function startForm() {
     dressForm();
@@ -566,6 +600,7 @@ ${FRAME_TAG_SCRIPT}
         keepDefaults(target);
         form.touched[target.name] = true;
       };
+      document.addEventListener("input", checkAll, true);
       document.addEventListener("input", touch, true);
       // The captain's words in a preview's field outrank a setting waiting on them.
       document.addEventListener("input", function (event) {

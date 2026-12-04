@@ -1679,7 +1679,9 @@ export class CrewmateCards {
       // INF-1824: one checklist for a version's gaps. Rows start unticked;
       // the click accepts exactly the ticked rows and keeps the rest held.
       // Its rows are one required question (INF-4497 finding 3), so the
-      // card holds its main button until a row is ticked.
+      // card holds its main button until a row is ticked. The frame bridge
+      // runs Check all: a script here would make the card a playable
+      // preview, whose questions no key steps through.
       return [
         '<section class="inf-call inf-call-gap" data-inf-call="gap">',
         `<fieldset data-inf-options-only><legend>${escapeCardText(approvalLabel)} lets the ticked checks go ahead without live proof and keeps the rest held</legend>`,
@@ -1690,7 +1692,6 @@ export class CrewmateCards {
         ),
         "</fieldset>",
         `<p class="inf-muted">${lasting}</p>`,
-        `<script>(function(){var all=document.querySelector("[data-inf-check-all]");var rows=Array.prototype.slice.call(document.querySelectorAll('input[name="${VALIDATION_GAPS_FIELD}"]'));all.addEventListener("change",function(){var on=all.checked;rows.forEach(function(row){row.checked=on;});rows.forEach(function(row){row.dispatchEvent(new Event("change",{bubbles:true}));});});rows.forEach(function(row){row.addEventListener("change",function(){all.checked=rows.every(function(r){return r.checked;});});});})();</script>`,
         "</section>",
       ].join("");
     }

@@ -13,6 +13,7 @@ import { runJobNames } from "./helpers/ciJobNames";
 import {
   ciJobs,
   githubScript,
+  hookedClient,
   journeysRun,
   loadYamlFile,
   PUBLISHES,
@@ -822,7 +823,7 @@ describe("the signed channel workflow", () => {
           summary,
         },
         {},
-        {
+        hookedClient({
           rest: {
             actions: {
               listWorkflowRuns: listRuns,
@@ -884,7 +885,7 @@ describe("the signed channel workflow", () => {
             expect(parameters.run_id).toBe(123);
             return jobs;
           },
-        },
+        }),
         { repo: { owner: "example", repo: "project" } },
         {
           env: {

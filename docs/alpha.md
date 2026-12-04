@@ -534,6 +534,8 @@ A push that merged an outside contributor's pull request cuts no alpha of its ow
    It requires the full-check owners, the Linux checks (the `linux-checks` lane and every Linux test group) and `mac`, at exactly the source being released.
    A covered main run, whose files a passed swept batch already checked, names that batch run instead; the resolver then reads the batch run's two owners and requires the tree its batch checks name to be the source's tree, and accepts a batch that passed on its confirm, whose failed jobs the confirm ran again (`docs/testing.md`, "The swept batch").
    The batch run is a batch pull request's own (`docs/testing.md`, "A batch pull request"), or, for a source merged before then, a run of the team queue.
+   Each GitHub read in the resolve job's scripts (the gate's, this proof's and a stable's inherited verification) waits out a server error (HTTP 5xx, 408 or 429) or a lost connection, 30 seconds apart for up to 30 minutes, naming each wait in the job's log, as the phone job's reads do (`scripts/github-patience.mjs`), since GitHub answers server errors for many minutes during its own incidents.
+   Any other answer, such as a 404, fails the read at once.
 2. **Keep the same source.**
    The notes check validates committed declarations without a separate notes-review commit.
    Existing immutable tags supply published manifests through the same ledger reader when they have not been committed afterward.

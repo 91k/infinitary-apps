@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { compileFunction, constants } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   alphaVerification,
   linuxChecksPassed,
@@ -9,7 +9,13 @@ import {
   verifyBatchEvidence,
   verifyMainEvidence,
 } from "../scripts/main-alpha-proof.mjs";
-import { loadYamlFile, workflowString, workflowValue } from "./helpers/releaseWorkflows.ts";
+import {
+  githubScript,
+  hookedClient,
+  loadYamlFile,
+  workflowString,
+  workflowValue,
+} from "./helpers/releaseWorkflows.ts";
 
 // INF-2259 accepted override: a fully passing rolling-main source becomes an
 // alpha without repeating its broad checks. Source and identity follow main
@@ -719,7 +725,7 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
       { importModuleDynamically: constants.USE_MAIN_CONTEXT_DEFAULT_LOADER },
     );
     await execute(
-      {
+      hookedClient({
         rest: {
           actions: {
             getWorkflowRun: async (parameters: { run_id: number }) => {
@@ -740,7 +746,7 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
             { ...readings[0]!, name: "alpha / Main push · Start the alpha cut" },
           ];
         },
-      },
+      }),
       { repo: { owner: "infinitary-labs", repo: "infinitary" } },
       {
         setOutput: (name: string, value: unknown) => {
@@ -758,6 +764,82 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
     const resolver = job("resolve").steps!.find((step) => step.id === "resolve")!;
     expect(workflowString(resolver.env!.CANDIDATE!, contexts)).toBe(source);
     expect(workflowString(resolver.env!.CHANNEL!, contexts)).toBe("alpha");
+  });
+
+  /**
+   * Release run 47240127936, Alpha from main run 117: GitHub answered the
+   * step's read of main's jobs with 502 "Server Error" during its own Actions
+   * incident, and the cut failed on that one answer. The step now waits it
+   * out, naming each wait in its log, and inherits main's proof once GitHub
+   * answers.
+   */
+  it("waits out GitHub not answering its read of main's jobs, then inherits main's proof", async () => {
+    const { run, jobs: readings } = completedMain();
+    const proof = job("resolve").steps!.find((step) => step.id === "main-proof")!;
+    const jobsUrl = `https://api.github.com/repos/infinitary-labs/infinitary/actions/runs/${run.id}/jobs?filter=latest&per_page=100`;
+    const serverError = Object.assign(new Error("Server Error"), {
+      name: "HttpError",
+      status: 502,
+      request: { method: "GET", url: jobsUrl },
+    });
+    const answers: Array<Error | typeof readings> = [serverError, serverError, readings];
+    const asked: number[] = [];
+    const outputs: Record<string, unknown> = {};
+    const lines: string[] = [];
+    const summary = { addHeading: () => summary, addRaw: () => summary, write: async () => {} };
+    vi.useFakeTimers();
+    try {
+      const started = Date.now();
+      const step = githubScript(proof.with!.script!, [
+        "github",
+        "context",
+        "core",
+        "process",
+        "require",
+      ])(
+        hookedClient({
+          rest: {
+            actions: {
+              getWorkflowRun: async () => ({ data: run }),
+              listJobsForWorkflowRun: "latest-job-executions",
+            },
+          },
+          paginate: async () => {
+            asked.push(Date.now() - started);
+            const answer = answers.shift()!;
+            if (answer instanceof Error) throw answer;
+            return answer;
+          },
+        }),
+        { repo: { owner: "infinitary-labs", repo: "infinitary" } },
+        {
+          setOutput: (name: string, value: unknown) => {
+            outputs[name] = value;
+          },
+          info: (line: string) => lines.push(line),
+          summary,
+        },
+        {
+          env: {
+            MAIN_RUN: String(run.id),
+            SOURCE: source,
+            CHANNEL: "alpha",
+            GITHUB_WORKSPACE: fileURLToPath(new URL("../", import.meta.url)),
+          },
+        },
+        createRequire(import.meta.url),
+      );
+      await vi.advanceTimersByTimeAsync(60_000);
+      await step;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(asked).toEqual([0, 30_000, 60_000]);
+    expect(lines).toEqual([
+      `GitHub gave HTTP 502 for GET ${jobsUrl} after 0s; it is not answering, so the read is tried again in 30s.`,
+      `GitHub gave HTTP 502 for GET ${jobsUrl} after 30s; it is not answering, so the read is tried again in 30s.`,
+    ]);
+    expect(outputs).toEqual({ inherited: "true", source, url: run.html_url, journeys: "false" });
   });
 
   // INF-2492: main runs no phone check, so only a passed main check starts a
@@ -814,7 +896,7 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
     );
     const github = readings(main, batch);
     await execute(
-      {
+      hookedClient({
         ...github,
         rest: {
           ...github.rest,
@@ -826,7 +908,7 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
                 : github.rest.actions.getWorkflowRun({ run_id }),
           },
         },
-      },
+      }),
       { repo },
       {
         setOutput: (name: string, value: unknown) => {

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { compileFunction, constants } from "node:vm";
 import { data, Evaluator, Lexer, Parser } from "@actions/expressions";
 import { expect } from "vitest";
+import type { HookedClient } from "../../scripts/github-patience.mjs";
 import { SIGNING_TEAMS } from "../../scripts/release-signing-team.ts";
 import { laterParts, needsPart } from "../../scripts/unit-repeats.ts";
 import { hostEnv } from "../../src/core/hostEnv";
@@ -122,6 +123,58 @@ export function githubScript(
   return compileFunction(`return (async () => {\n${script}\n})()`, parameters, {
     importModuleDynamically: constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
   }) as (...args: unknown[]) => Promise<unknown>;
+}
+
+/**
+ * A github-script step's client with Octokit's request hooks: `hook.wrap` takes
+ * the wrapper a step installs (scripts/github-patience.mjs), and each read the
+ * stand-in answers, `paginate` and every `rest` method, is sent through the
+ * wrappers as Octokit sends a request, the one installed last outermost. A read
+ * sent before any wrapper is installed throws, so a step that reads GitHub
+ * before it waits out GitHub not answering fails its test.
+ */
+export function hookedClient<T extends { rest?: object; paginate?: unknown }>(
+  client: T,
+): T & HookedClient {
+  type Wrapper = Parameters<HookedClient["hook"]["wrap"]>[1];
+  type Send = (options: Record<string, unknown>) => Promise<unknown>;
+  const wrappers: Wrapper[] = [];
+  const through =
+    (url: string, answer: (...args: never[]) => unknown) =>
+    (...args: never[]) => {
+      if (wrappers.length === 0) throw new Error(`The step read ${url} before waiting out GitHub.`);
+      const send = wrappers.reduce<Send>(
+        (inner, wrapper) => (options) => wrapper(inner, options as { method: string; url: string }),
+        async () => answer(...args),
+      );
+      return send({ method: "GET", url });
+    };
+  const rest = Object.fromEntries(
+    Object.entries((client.rest ?? {}) as Record<string, Record<string, unknown>>).map(
+      ([scope, methods]) => [
+        scope,
+        Object.fromEntries(
+          Object.entries(methods).map(([name, method]) => [
+            name,
+            typeof method === "function" ? through(`${scope}.${name}`, method as never) : method,
+          ]),
+        ),
+      ],
+    ),
+  );
+  return {
+    ...client,
+    rest,
+    ...(typeof client.paginate === "function"
+      ? { paginate: through("paginate", client.paginate as never) }
+      : {}),
+    hook: {
+      wrap: (name: string, wrapper: Wrapper) => {
+        if (name !== "request") throw new Error(`Octokit wraps no hook named ${name}.`);
+        wrappers.push(wrapper);
+      },
+    },
+  };
 }
 
 /** INF-2259: execute the real dispatch shell, recording only its expensive command. */

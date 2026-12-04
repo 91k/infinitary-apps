@@ -288,6 +288,8 @@ jobs:
             }
             const {pathToFileURL} = require('node:url');
             const {legacyJobName, splitLevel} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/ci-job-names.mjs`).href);
+            const {waitOutGitHub} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/github-patience.mjs`).href);
+            waitOutGitHub(github, {log: core.info});
             // Every release starts by dispatch, so a rolling alpha is told
             // apart by the name main's check gives it, as alpha-wait.yml does.
             const {data} = await github.rest.actions.listWorkflowRuns({
@@ -341,6 +343,8 @@ jobs:
             if (process.env.CHANNEL !== 'alpha') throw new Error('Rolling-main reuse is alpha-only');
             const {pathToFileURL} = require('node:url');
             const {proveMain} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/main-alpha-proof.mjs`).href);
+            const {waitOutGitHub} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/github-patience.mjs`).href);
+            waitOutGitHub(github, {log: core.info});
             // main.yml's last job starts this run before its own run ends,
             // and the proof reads only a completed run: wait for it, which
             // takes as long as that job takes to finish after its dispatch.
@@ -451,6 +455,9 @@ jobs:
             if (process.env.CHANNEL !== 'stable' || !process.env.PROMOTED_FROM) return;
             const alpha = process.env.PROMOTED_FROM;
             const number = alpha.split('-alpha.')[1];
+            const {pathToFileURL} = require('node:url');
+            const {waitOutGitHub} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/github-patience.mjs`).href);
+            waitOutGitHub(github, {log: core.info});
             const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
               ...context.repo, workflow_id: 'release.yml',
               branch: 'main', per_page: 100
@@ -462,7 +469,6 @@ jobs:
             }
             // Read by the names jobs had before the trigger-first rename
             // (scripts/ci-job-names.mjs), so an alpha cut before it reads alike.
-            const {pathToFileURL} = require('node:url');
             const {legacyJobName} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/ci-job-names.mjs`).href);
             const jobs = (await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
               ...context.repo, run_id: run.id, filter: 'latest', per_page: 100

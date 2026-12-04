@@ -29,7 +29,7 @@ import {
 } from "@shared/composer";
 import { deviceArrival } from "@shared/deviceArrival";
 import * as m from "@shared/i18n/messages.generated";
-import { openedSection } from "@shared/integrations";
+import { integrationSignIn, openedSection } from "@shared/integrations";
 import { messagePicturesGo, picturesBytes } from "@shared/pictureSets";
 import type { FrameAnswers, FrameBox } from "@shared/plugins/bridge";
 import { isPreparing } from "../attachments/intake";
@@ -547,7 +547,7 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
               : {}),
             ...(effect.useSavedReset ? { pendingUseSavedReset: effect.useSavedReset } : {}),
             ...(effect.useSavedResets ? { pendingUseSavedResets: effect.useSavedResets } : {}),
-            ...(effect.signIn ? { pendingForgeSignIn: effect.signIn } : {}),
+            ...(effect.signIn ? { pendingForgeSignIn: integrationSignIn(effect.signIn) } : {}),
             ...(effect.target === "devices" ? deviceArrival(effect) : {}),
             ...(effect.target === "settings" && effect.privateSite
               ? { settingsSection: "integrations", pendingPrivateSite: effect.privateSite }

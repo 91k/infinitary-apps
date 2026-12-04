@@ -76,7 +76,7 @@ function world(rows: Row[], here: Record<string, "work" | "personal">) {
   const side = projectSideAnywhere(
     {
       get: (id) => rows.find((row) => row.id === id),
-      list: () => rows,
+      ranInProject: (projectId) => rows.filter((row) => row.projectId === projectId),
       onChange: () => () => {},
     },
     (task) =>

@@ -478,7 +478,7 @@ describe("AccountSelector keeps work and personal plans apart", () => {
     ];
     const tasks = {
       get: (id: string) => records.find((row) => row.id === id),
-      list: () => records,
+      ranInProject: (projectId: string) => records.filter((row) => row.projectId === projectId),
       onChange: () => () => {},
     };
     const accountPool = sided("pro");
@@ -537,7 +537,7 @@ describe("AccountSelector keeps work and personal plans apart", () => {
     const listeners: (() => void)[] = [];
     const tasks = {
       get: (id: string) => records.find((row) => row.id === id),
-      list: () => records,
+      ranInProject: (projectId: string) => records.filter((row) => row.projectId === projectId),
       onChange: (listener: () => void) => {
         listeners.push(listener);
         return () => {};

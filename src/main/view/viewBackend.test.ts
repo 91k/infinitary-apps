@@ -1152,6 +1152,41 @@ it("says to update an older home before a typed address goes there, and sends it
   expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:browser:input", [...typed]);
 });
 
+// The captain's approved Open over http (INF-8676, part 2; `browser-open-over-http`): a home
+// without the change refuses the input as malformed, so a window controlling it answers with an
+// update line and sends nothing, while a home that has the change gets it.
+it("says to update an older home before Open over http goes there, and sends it to a home that has the change", async () => {
+  let changes: HomeLinkState["homeChanges"] = ["browser-typed-address"];
+  const invoke = vi.fn(async () => ({ ok: true }));
+  const view = viewOf(
+    () => ({
+      contact: "in-reach",
+      access: "full",
+      homeVersion: PROTOCOL_VERSION,
+      homeChanges: changes,
+      name: null,
+      takesWork: null,
+      onHomeMac: null,
+      heardAt: null,
+      removed: false,
+    }),
+    invoke,
+  );
+  const overHttp = ["t-1", { kind: "http", url: "neverssl.com" }] as const;
+  for (const older of [null, [], ["browser-typed-address"]]) {
+    changes = older;
+    const answer = await view.dispatch("inf:browser:input", [...overHttp] as never);
+    expect(answer).toMatchObject({ ok: false });
+    expect((answer as { text: string }).text).toMatch(
+      /^Update Infinitary on .+ before opening a site over http here\.$/,
+    );
+  }
+  expect(invoke).not.toHaveBeenCalled();
+  changes = ["browser-typed-address", "browser-open-over-http"];
+  expect(await view.dispatch("inf:browser:input", [...overHttp] as never)).toEqual({ ok: true });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:browser:input", [...overHttp]);
+});
+
 // INF-6679: a project's Name and Tags box, changed on a computer that controls the first mate,
 // are answered there (docs/view.md, "Settings on a view"); a home without `paired-project-edits`
 // refuses both from a view, so the press says to update it instead of sending.

@@ -531,12 +531,14 @@
 "cardBrowserAddress" = "Adresse";
 "cardBrowserAddressFailed" = "Impossible d’ouvrir cette adresse. Veuillez réessayer.";
 "cardBrowserAddressListener" = "Infinitary n’a pas ouvert %1$@ : c’est là qu’un serveur écoute. Saisissez plutôt localhost et son port.";
+"cardBrowserAddressNoHttps" = "%1$@ n’a pas répondu en https. En http simple, n’importe qui sur le réseau entre les deux peut lire ou modifier la page.";
 "cardBrowserAddressPrivate" = "Infinitary n’a pas ouvert %1$@, une adresse sur un réseau privé. Un navigateur de tâche n’atteint un site privé que par son nom, une fois que vous autorisez ce nom dans les Réglages.";
 "cardBrowserAddressUpdate" = "Infinitary sur l'ordinateur où tourne ce navigateur doit être mis à jour avant que vous puissiez saisir une adresse ici.";
 "cardBrowserAddressWords" = "Saisissez une adresse web, comme example.com ou localhost:5173.";
 "cardBrowserBack" = "Précédent";
 "cardBrowserBackToCard" = "Revenir à la carte";
 "cardBrowserBlockedInsecure" = "Infinitary a bloqué %1$@ : les navigateurs de tâche n’ouvrent les sites web qu’en https.";
+"cardBrowserBlockedInsecureHeld" = "Infinitary a bloqué %1$@, un site web en http simple, que n’importe qui sur le réseau entre les deux peut lire ou modifier.";
 "cardBrowserBlockedLocal" = "Infinitary a bloqué %1$@, un programme sur l’ordinateur du navigateur que l’équipier n’a pas encore ouvert.";
 "cardBrowserBlockedLocalHeld" = "Infinitary a bloqué %1$@, un programme sur l’ordinateur du navigateur. Rendez le contrôle, et l’équipier pourra laisser la page l’atteindre.";
 "cardBrowserBlockedPrivate" = "Infinitary a bloqué %1$@, une adresse sur un réseau privé. Un navigateur de tâche n’atteint un site privé que par son nom, une fois que vous autorisez ce nom dans les Réglages.";
@@ -546,11 +548,14 @@
 "cardBrowserFit" = "Ajuster";
 "cardBrowserForward" = "Suivant";
 "cardBrowserHandFailed" = "%1$@ n’a pas pu céder le navigateur pour l’instant.";
+"cardBrowserHttpUpdate" = "Infinitary sur l’ordinateur où tourne ce navigateur doit être mis à jour avant de pouvoir ouvrir un site en http.";
 "cardBrowserManage" = "Gérer";
 "cardBrowserMore" = "Plus";
 "cardBrowserNone" = "Cette tâche n’a pas de navigateur sur %1$@.";
+"cardBrowserNotSecure" = "Non sécurisé";
 "cardBrowserOpenAgainCaption" = "Un nouveau navigateur, avec seulement les connexions que cette tâche peut utiliser";
 "cardBrowserOpenFailed" = "%1$@ n’a pas pu ouvrir de navigateur pour cette tâche pour l’instant.";
+"cardBrowserOpenOverHttp" = "Ouvrir en http";
 "cardBrowserPageWatching" = "La page sur %1$@, telle que la montre le navigateur de l’équipier";
 "cardBrowserPageYours" = "La page sur %1$@, sous votre contrôle";
 "cardBrowserPageYoursOff" = "La page sur %2$@, sous votre contrôle · %1$@";
@@ -5536,6 +5541,7 @@
 "updateWindowsNoCopy" = "Infinitary n’a pas pu se rouvrir après sa mise à jour. Téléchargez le programme d’installation depuis %1$@ et lancez-le ; vos tâches et réglages sont conservés.";
 "updateWindowsShutdownTimeout" = "Infinitary a mis plus de cinq minutes à se fermer ; la mise à jour s’est donc arrêtée et rien n’a été installé.";
 "viewBrowserAddressUpdateThere" = "Mettez Infinitary à jour sur %1$@ avant de saisir une adresse ici.";
+"viewBrowserHttpUpdateThere" = "Mettez Infinitary à jour sur %1$@ avant d’ouvrir un site en http ici.";
 "viewFromHomeOnly" = "Ceci ne se trouve que dans les Réglages de %1$@. Choisissez-le là-bas sur cette carte.";
 "viewFromHomeOnlyThere" = "Ceci ne se trouve que dans les Réglages de l’ordinateur de votre second. Choisissez-le là-bas sur cette carte.";
 "viewGoogleUpdateThere" = "Mettez Infinitary à jour sur %1$@ pour vous connecter à Google d’ici.";

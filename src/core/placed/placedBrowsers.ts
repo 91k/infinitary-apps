@@ -81,6 +81,8 @@ const CARD_NOTE_PLACES = contractChange("card-note-places");
 const PAGE_START = contractChange("page-start");
 /** An address the captain typed in the view's address field (`browser-typed-address.md`). */
 const TYPED_ADDRESS = contractChange("browser-typed-address");
+/** The captain's Open over http there (`browser-open-over-http.md`). */
+const OVER_HTTP = contractChange("browser-open-over-http");
 
 export type PlacedBrowsersOptions = {
   devices: Pick<WorkDevices, "ask" | "onWorkDevice" | "version">;
@@ -280,6 +282,15 @@ export class PlacedBrowsers implements PlacedBrowserSink {
       )
     ) {
       return { ok: false, text: m.cardBrowserAddressUpdate() };
+    }
+    if (
+      input.kind === "http" &&
+      !listsChange(
+        deviceId ? this.options.devices.version(deviceId)?.changes : undefined,
+        OVER_HTTP,
+      )
+    ) {
+      return { ok: false, text: m.cardBrowserHttpUpdate() };
     }
     const answer = (await this.order(taskId, "inf:task-browser:input", {
       input,

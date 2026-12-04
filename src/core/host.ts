@@ -555,7 +555,7 @@ export type HostPageStorage = {
 /** The captain's input as the host sends it to a page: the shared shape, less navigation and page picks. */
 export type HostBrowserInput = Exclude<
   TaskBrowserInput,
-  { kind: "go" } | { kind: "page" } | { kind: "open" }
+  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" }
 >;
 
 /** What the captain's input did that his view acts on (`HostBrowserPage.input`). */

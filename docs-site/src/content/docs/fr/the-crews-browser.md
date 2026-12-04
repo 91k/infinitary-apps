@@ -1,5 +1,5 @@
 ---
-source: f8bad10463af362b
+source: 7cf9b3d72c425e5a
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---
@@ -66,6 +66,7 @@ Pendant que vous avez le contrôle :
 
 - rien de ce que vous faites sur la page n’est enregistré, et l’équipier n’apprend jamais ce que la page a dit pendant votre temps ;
 - vous pouvez saisir ou coller une adresse web dans le champ d’adresse, où un clic ou ⌥⌘L (Ctrl+Alt+L sous Linux et Windows) vous place, puis appuyer sur Entrée pour l’ouvrir ; rien n’enregistre ce que vous y saisissez, si bien qu’un lien de connexion reçu par e-mail n’a jamais à passer par une carte ;
+- un site web qui ne répond pas en https, ou un lien qui mène à du http simple, propose **Ouvrir en http** dans la ligne sous le champ d’adresse ; votre clic ouvre ce site en http jusqu’à ce que vous rendiez le contrôle, le champ indique **Non sécurisé** tant que vous y êtes, et l’équipier n’ouvre toujours les sites web qu’en https ;
 - une page qui demande votre caméra, votre micro, votre presse-papiers ou vos notifications vous le demande sur une ligne au-dessus de la page, avec **Autoriser une fois** et **Pas maintenant**, et Rendre le contrôle reprend ce que vous avez autorisé ;
 - une page qui demande un fichier ouvre pour vous le sélecteur de fichiers d’Infinitary.
 

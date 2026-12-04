@@ -1,5 +1,5 @@
 ---
-source: f8bad10463af362b
+source: 7cf9b3d72c425e5a
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -66,6 +66,7 @@ Enquanto você tem o controle:
 
 - nada do que você faz na página é registrado, e o tripulante nunca fica sabendo o que a página mostrou durante o seu tempo;
 - você pode digitar ou colar um endereço da web no campo de endereço, aonde um clique ou ⌥⌘L (Ctrl+Alt+L no Linux e no Windows) leva você, e apertar Enter para abri-lo; nada registra o que você digita ali, então um link de login do seu e-mail nunca precisa passar por um cartão;
+- um site que não responde por https, ou um link que leva a http simples, oferece **Abrir por http** na linha abaixo do campo de endereço; seu clique abre esse site por http até você devolver o controle, o campo diz **Não seguro** enquanto você estiver lá, e o tripulante continua abrindo sites só por https;
 - uma página que pede sua câmera, seu microfone, sua área de transferência ou notificações pergunta a você em uma linha acima da página, com **Permitir uma vez** e **Agora não**, e Devolver o controle retira o que você permitiu;
 - uma página que pede um arquivo abre para você o seletor de arquivos do próprio Infinitary.
 

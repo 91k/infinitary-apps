@@ -11,7 +11,9 @@ import {
   CLOSE_PAGE_LABEL,
   canOpenAgain,
   NOT_NOW_LABEL,
+  notSecureAddress,
   OPEN_AGAIN_LABEL,
+  onTypedHttps,
   REPORT_PROBLEM_DRAFT,
   RETURN_CONTROL_LABEL,
   RETURN_CONTROL_NOTICE,
@@ -82,7 +84,8 @@ import { RecordPaneChrome } from "./RecordPaneChrome";
 import { recordPillToneOf } from "./recordFooter";
 import { returnWordsOf } from "./returnWords";
 import { useStageFocusable } from "./SurfaceReveal";
-import { TaskBrowserAddress } from "./TaskBrowserAddress";
+import { type AddressRefusal, TaskBrowserAddress } from "./TaskBrowserAddress";
+import { TaskBrowserHttpOffer } from "./TaskBrowserHttpOffer";
 import { TaskTabStrip } from "./TaskTabStrip";
 import { NO_TAB_FACTS, taskTabFactsOf } from "./taskTabs";
 import { usePlacesHome } from "./useAnnotationHome";
@@ -749,7 +752,7 @@ export function TaskBrowserView({
   /** The rule the captain picked for the shown site, by the site it was picked for. */
   const [ruleFor, setRuleFor] = useState<{ key: string; automatic: boolean } | null>(null);
   /** Why the address the captain typed did not open, for the line under the row. */
-  const [addressRefusal, setAddressRefusal] = useState<string | null>(null);
+  const [addressRefusal, setAddressRefusal] = useState<AddressRefusal | null>(null);
   /** The captain's Take control or Return control is on its way. */
   const [moving, setMoving] = useState<"take" | "return" | null>(null);
   /** The captain's answer to the page's ask is on its way. */
@@ -822,7 +825,11 @@ export function TaskBrowserView({
   const factUrl = fact?.state === "open" ? fact.url : undefined;
   useEffect(() => {
     if (factUrl !== undefined) setRefusal(null);
-    setAddressRefusal(null);
+    setAddressRefusal((now) =>
+      now?.typed !== undefined && factUrl !== undefined && onTypedHttps(now.typed, factUrl)
+        ? now
+        : null,
+    );
   }, [factUrl]);
   // An address refusal is the captain's own while they hold the page.
   useEffect(() => {
@@ -857,7 +864,7 @@ export function TaskBrowserView({
       ? blockedWords(fact.site, fact.blocked, driver)
       : undefined;
   const noticeWords =
-    addressRefusal ??
+    addressRefusal?.text ??
     unanswered ??
     blocked ??
     (standing === "same" ? undefined : STALE_ATTACHMENT_WORDS[standing]);
@@ -886,6 +893,16 @@ export function TaskBrowserView({
     if (!pointOffered) endPoint();
   }, [pointOffered, endPoint]);
   const noticeFit = useOverflowTitle(noticeWords);
+  // Open over http (docs/task-browser.md, "Open over http"): for a typed
+  // address whose https did not answer, or the plain-http address the page
+  // the captain holds rests on.
+  const httpUrl = !captain
+    ? undefined
+    : addressRefusal
+      ? addressRefusal.http
+      : unanswered === undefined && fact?.state === "open" && fact.blocked === "insecure"
+        ? fact.url
+        : undefined;
 
   const notice =
     noticeWords === undefined ? null : (
@@ -893,8 +910,8 @@ export function TaskBrowserView({
         data-browser-notice={
           addressRefusal ? "address" : unanswered ? "unanswered" : blocked ? "blocked" : standing
         }
-        ref={noticeFit.ref}
-        title={noticeFit.title}
+        ref={httpUrl === undefined ? noticeFit.ref : undefined}
+        title={httpUrl === undefined ? noticeFit.title : undefined}
         style={{
           ...LINE,
           height: NOTICE_HEIGHT,
@@ -904,9 +921,26 @@ export function TaskBrowserView({
           fontSize: "var(--text-sm)",
           color: "var(--fg-2)",
           flexShrink: 0,
+          ...(httpUrl === undefined
+            ? {}
+            : { display: "flex", alignItems: "center", gap: "var(--space-2)" }),
         }}
       >
-        {noticeWords}
+        {httpUrl === undefined ? (
+          noticeWords
+        ) : (
+          <>
+            <span ref={noticeFit.ref} title={noticeFit.title} style={{ ...LINE, flex: "1 1 auto" }}>
+              {noticeWords}
+            </span>
+            <TaskBrowserHttpOffer
+              taskId={taskId}
+              url={httpUrl}
+              off={offWords ?? undefined}
+              onRefusal={(text) => setAddressRefusal({ text })}
+            />
+          </>
+        )}
       </div>
     );
   const facts = detail ? taskFactsOf(detail, modelName) : null;
@@ -1310,6 +1344,7 @@ export function TaskBrowserView({
                 taskId={taskId}
                 url={fact.url}
                 site={fact.site}
+                notSecure={fact.blocked === undefined && notSecureAddress(fact.url)}
                 did={did}
                 typable={captain && offWords === null}
                 readOnlyWhy={captain ? (offWords ?? undefined) : who}

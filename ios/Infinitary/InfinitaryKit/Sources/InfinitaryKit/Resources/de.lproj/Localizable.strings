@@ -531,12 +531,14 @@
 "cardBrowserAddress" = "Adresse";
 "cardBrowserAddressFailed" = "Diese Adresse konnte nicht geöffnet werden. Bitte versuche es noch einmal.";
 "cardBrowserAddressListener" = "Infinitary hat %1$@ nicht geöffnet: Dort wartet ein Server auf Verbindungen. Gib stattdessen localhost und seinen Port ein.";
+"cardBrowserAddressNoHttps" = "%1$@ hat über https nicht geantwortet. Über einfaches http kann jeder im Netzwerk dazwischen die Seite lesen oder ändern.";
 "cardBrowserAddressPrivate" = "Infinitary hat %1$@ nicht geöffnet, eine Adresse in einem privaten Netzwerk. Ein Aufgabenbrowser erreicht eine private Seite nur über ihren Namen, wenn du diesen Namen in den Einstellungen erlaubst.";
 "cardBrowserAddressUpdate" = "Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor du hier eine Adresse eingeben kannst.";
 "cardBrowserAddressWords" = "Gib eine Webadresse ein, etwa example.com oder localhost:5173.";
 "cardBrowserBack" = "Zurück";
 "cardBrowserBackToCard" = "Zurück zur Karte";
 "cardBrowserBlockedInsecure" = "Infinitary hat %1$@ blockiert: Aufgabenbrowser öffnen Websites nur über https.";
+"cardBrowserBlockedInsecureHeld" = "Infinitary hat %1$@ blockiert, eine Website über einfaches http, die jeder im Netzwerk dazwischen lesen oder ändern kann.";
 "cardBrowserBlockedLocal" = "Infinitary hat %1$@ blockiert, ein Programm auf dem Computer des Browsers, das das Crewmitglied noch nicht geöffnet hat.";
 "cardBrowserBlockedLocalHeld" = "Infinitary hat %1$@ blockiert, ein Programm auf dem Computer des Browsers. Gib die Kontrolle zurück, dann kann das Crewmitglied die Seite dorthin lassen.";
 "cardBrowserBlockedPrivate" = "Infinitary hat %1$@ blockiert, eine Adresse in einem privaten Netzwerk. Ein Aufgabenbrowser erreicht eine private Seite nur über ihren Namen, wenn du diesen Namen in den Einstellungen erlaubst.";
@@ -546,11 +548,14 @@
 "cardBrowserFit" = "Einpassen";
 "cardBrowserForward" = "Vorwärts";
 "cardBrowserHandFailed" = "%1$@ konnte den Browser gerade nicht übergeben.";
+"cardBrowserHttpUpdate" = "Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor es eine Seite über http öffnen kann.";
 "cardBrowserManage" = "Verwalten";
 "cardBrowserMore" = "Mehr";
 "cardBrowserNone" = "Diese Aufgabe hat keinen Browser auf %1$@.";
+"cardBrowserNotSecure" = "Nicht sicher";
 "cardBrowserOpenAgainCaption" = "Ein neuer Browser, nur mit den Anmeldungen, die diese Aufgabe nutzen darf";
 "cardBrowserOpenFailed" = "%1$@ konnte gerade keinen Browser für diese Aufgabe öffnen.";
+"cardBrowserOpenOverHttp" = "Über http öffnen";
 "cardBrowserPageWatching" = "Die Seite auf %1$@, wie der Browser des Crewmitglieds sie zeigt";
 "cardBrowserPageYours" = "Die Seite auf %1$@, unter deiner Kontrolle";
 "cardBrowserPageYoursOff" = "Die Seite auf %2$@, unter deiner Kontrolle · %1$@";
@@ -5536,6 +5541,7 @@
 "updateWindowsNoCopy" = "Infinitary konnte nach dem Update nicht wieder öffnen. Lade das Installationsprogramm von %1$@ herunter und führe es aus; deine Aufgaben und Einstellungen bleiben erhalten.";
 "updateWindowsShutdownTimeout" = "Infinitary brauchte mehr als fünf Minuten zum Beenden, daher wurde das Update abgebrochen und nichts installiert.";
 "viewBrowserAddressUpdateThere" = "Aktualisiere Infinitary auf %1$@, bevor du hier eine Adresse eingibst.";
+"viewBrowserHttpUpdateThere" = "Aktualisiere Infinitary auf %1$@, bevor du hier eine Seite über http öffnest.";
 "viewFromHomeOnly" = "Das gibt es nur in den Einstellungen auf %1$@. Wähle es dort auf dieser Karte.";
 "viewFromHomeOnlyThere" = "Das gibt es nur in den Einstellungen auf dem Computer deines ersten Offiziers. Wähle es dort auf dieser Karte.";
 "viewGoogleUpdateThere" = "Aktualisiere Infinitary auf %1$@, um dich von hier aus bei Google anzumelden.";

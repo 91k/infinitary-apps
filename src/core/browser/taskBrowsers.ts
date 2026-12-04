@@ -32,12 +32,15 @@ import type {
 import { hideKeys } from "../keyFormats";
 import {
   addressOf,
+  allowsHttp,
   type Browser,
   type BrowsersCore,
   bareAddress,
   type HandBack,
+  heldRefusal,
   loadOwn,
   NUMBER_WORDS,
+  onAllowedHttp,
   type PageEntry,
   pageAddress,
   Queues,
@@ -420,6 +423,7 @@ export class TaskBrowsers {
       addressOf(browser, entry),
       new Set([...browser.origins, ...browser.reached]),
       (host) => listsPrivateSite(this.sites, host),
+      browser.insecure,
     );
   }
 
@@ -724,6 +728,8 @@ export class TaskBrowsers {
         : undefined;
       // Whatever a site was let use while the captain held it goes back at the return.
       await this.asks.endAsks(browser);
+      const heldHttp = onAllowedHttp(browser, addressOf(browser, browser.current));
+      this.endHttp(browser);
       if (this.browsers.get(taskId) !== browser) {
         return { ok: false, text: "This browser stopped before control went back." };
       }
@@ -735,7 +741,7 @@ export class TaskBrowsers {
       browser.request = undefined;
       browser.returns += 1;
       this.handBack(taskId, browser, {
-        notice: `${RETURNED_NOTICE}${block ? `\n${blockedPageWords(block)}` : ""}`,
+        notice: `${RETURNED_NOTICE}${block ? `\n${blockedPageWords(block, heldHttp)}` : ""}`,
         note: "you returned control of its browser",
         returned: {
           site: siteOf(addressOf(browser, browser.current)),
@@ -938,6 +944,19 @@ export class TaskBrowsers {
     );
   }
 
+  /**
+   * The captain's Open over http allowances go (docs/task-browser.md, "Open
+   * over http"), at Return control or a stop, and every connection its guard
+   * carried for one ends.
+   */
+  private endHttp(browser: Browser): void {
+    browser.heldPrivate.clear();
+    if (browser.insecure.size === 0) return;
+    browser.insecure.clear();
+    browser.guard?.recheck?.();
+    if (browser.kept) void this.keptGuard?.then((guard) => guard?.recheck?.());
+  }
+
   /** Nothing the page said, or where it moved, while the captain held it reaches the crewmate. */
   private forget(browser: Browser): void {
     browser.notices.forget();
@@ -1100,6 +1119,8 @@ export class TaskBrowsers {
       booksFrom: (this.books.get(taskId) ?? 0) + 1,
       origins: new Set(),
       reached: new Set(),
+      insecure: new Set(),
+      heldPrivate: new Set(),
       // While the captain holds the page, what it says is his and is kept for nobody.
       notices: new PageNotices(() => browser.control === "captain"),
       // His own from the start, before anything hears it opened.
@@ -1112,7 +1133,7 @@ export class TaskBrowsers {
     try {
       browser.guard = await (this.options.guard ?? startConnectionGuard)({
         onRefused: (refusal) => {
-          if (browser.control === "captain") return;
+          if (heldRefusal(browser, refusal)) return;
           notices.tunnels.set(refusal.host, refusal);
           notices.block(refusal.host, refusal.noRoute ? "no-route" : refusal.kind);
         },
@@ -1121,6 +1142,7 @@ export class TaskBrowsers {
         // An engine that sends loopback here reaches only the origins its
         // crewmate opened, a live-reload socket on the same port included.
         local: (host, port) => reachesOrigin(browser, host, port),
+        insecure: (host, port) => allowsHttp(browser, host, port),
       });
     } catch {
       return undefined;
@@ -1174,7 +1196,7 @@ export class TaskBrowsers {
     this.keptGuard ??= (this.options.guard ?? startConnectionGuard)({
       onRefused: (refusal) => {
         for (const browser of kept()) {
-          if (browser.control === "captain") continue;
+          if (heldRefusal(browser, refusal)) continue;
           browser.notices.tunnels.set(refusal.host, refusal);
           browser.notices.block(refusal.host, refusal.noRoute ? "no-route" : refusal.kind);
         }
@@ -1182,6 +1204,7 @@ export class TaskBrowsers {
       ...(this.options.lookup ? { lookup: this.options.lookup } : {}),
       listed: (host) => listsPrivateSite(this.sites, host),
       local: (host, port) => kept().some((browser) => reachesOrigin(browser, host, port)),
+      insecure: (host, port) => kept().some((browser) => allowsHttp(browser, host, port)),
     }).catch(() => {
       this.keptGuard = undefined;
       return undefined;
@@ -1214,8 +1237,12 @@ export class TaskBrowsers {
         },
         ...(kept ? { kept: true as const } : {}),
         allow: (request) => {
-          const decision = decidePageRequest(request, browser.origins, browser.reached, (host) =>
-            listsPrivateSite(this.sites, host),
+          const decision = decidePageRequest(
+            request,
+            browser.origins,
+            browser.reached,
+            (host) => listsPrivateSite(this.sites, host),
+            browser.insecure,
           );
           if (!decision.allowed) {
             if (browser.control !== "captain") notices.block(decision.host, decision.kind);
@@ -1539,6 +1566,8 @@ export class TaskBrowsers {
       }
     }
     browser.guard.close();
+    // The kept profile's guard outlives this browser: what it let through for it ends now.
+    this.endHttp(browser);
     if (why && fact) {
       const ended: Extract<TaskBrowserFact, { state: "stopped" }> = {
         state: "stopped",

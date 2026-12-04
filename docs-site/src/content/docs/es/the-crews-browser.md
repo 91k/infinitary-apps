@@ -1,5 +1,5 @@
 ---
-source: f8bad10463af362b
+source: 7cf9b3d72c425e5a
 title: El navegador de la tripulación
 description: Un tripulante puede abrir sitios web en un navegador propio para su tarea. Míralo trabajar, toma el control cuando una página te necesite y decide cuáles de tus inicios de sesión pueden usar las tareas posteriores.
 ---
@@ -66,6 +66,7 @@ Mientras tienes el control:
 
 - nada de lo que haces en la página se registra, y el tripulante nunca se entera de lo que dijo la página durante tu tiempo;
 - puedes escribir o pegar una dirección web en el campo de dirección, al que llegas con un clic o con ⌥⌘L (Ctrl+Alt+L en Linux y Windows), y presionar Enter para abrirla; nada registra lo que escribes ahí, así que un enlace de inicio de sesión de tu correo nunca tiene que pasar por una tarjeta;
+- un sitio web que no responde por https, o un enlace que lleva a http sin cifrar, ofrece **Abrir por http** en la línea bajo el campo de dirección; tu clic abre ese sitio por http hasta que devuelvas el control, el campo dice **No seguro** mientras estás ahí, y el tripulante sigue abriendo sitios web solo por https;
 - una página que pide tu cámara, tu micrófono, tu portapapeles o tus notificaciones te pregunta en una línea sobre la página, con **Permitir una vez** y **Ahora no**, y Devolver el control retira lo que permitiste;
 - una página que pide un archivo abre para ti el selector de archivos de Infinitary.
 

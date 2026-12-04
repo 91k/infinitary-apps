@@ -325,6 +325,32 @@ describe('an address typed for a page that computer runs (docs/task-browser.md, 
   });
 });
 
+/** Intent: the captain's approved Open over http (INF-8676, part 2) - the click for a page another computer runs. */
+describe('Open over http for a page that computer runs (docs/task-browser.md, "Open over http")', () => {
+  const overHttp = { kind: "http", url: "neverssl.com" } as const;
+
+  it("sends the click to that computer, which allows the site and opens it", async () => {
+    const { browsers, asked } = setup(async () => ({ ok: true }), {
+      changes: ["kept-sign-ins", "browser-typed-address", "browser-open-over-http"],
+    });
+    expect(await browsers.captainInput("task", overHttp)).toEqual({ ok: true });
+    expect(asked).toEqual([
+      ["work-computer", "inf:task-browser:input", [{ task: "task", input: overHttp, here: false }]],
+    ]);
+  });
+
+  it("sends nothing to a computer not yet updated, and says it needs an update", async () => {
+    const { browsers, asked } = setup(async () => ({ ok: true }), {
+      changes: ["kept-sign-ins", "browser-typed-address"],
+    });
+    expect(await browsers.captainInput("task", overHttp)).toEqual({
+      ok: false,
+      text: "Infinitary on the computer this browser runs on needs an update before it can open a site over http.",
+    });
+    expect(asked).toEqual([]);
+  });
+});
+
 /** Intent: the accepted Point at plan - a page on another computer is read by that computer, where its browser runs. */
 describe('Point at on a page that computer runs (docs/task-browser.md, "Pointing at a page")', () => {
   const read = {

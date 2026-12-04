@@ -19494,6 +19494,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Infinitary did not open ${site}: that is where a server listens. Type localhost and its port instead.`;
   }
+  function cardBrowserAddressNoHttps(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُجب ‏${site} عبر https. عبر http العادي، يمكن لأي أحد على الشبكة بينكما قراءة الصفحة أو تغييرها.`;
+      case "de":
+        return `${site} hat über https nicht geantwortet. Über einfaches http kann jeder im Netzwerk dazwischen die Seite lesen oder ändern.`;
+      case "es":
+        return `${site} no respondió por https. Por http simple, cualquiera en la red intermedia puede leer o cambiar la página.`;
+      case "fr":
+        return `${site} n’a pas répondu en https. En http simple, n’importe qui sur le réseau entre les deux peut lire ou modifier la page.`;
+      case "ja":
+        return `${site} は https で応答しませんでした。暗号化されていない http では、途中のネットワークにいる誰でもページを読んだり変えたりできます。`;
+      case "ko":
+        return `${site}이(가) https로 응답하지 않았어요. 일반 http에서는 중간 네트워크의 누구나 페이지를 읽거나 바꿀 수 있어요.`;
+      case "pt-BR":
+        return `${site} não respondeu por https. Por http simples, qualquer pessoa na rede no meio do caminho pode ler ou mudar a página.`;
+      case "zh-Hans":
+        return `${site} 没有通过 https 响应。通过普通 http，中间网络上的任何人都能读取或更改这个页面。`;
+      case "zh-Hant":
+        return `${site} 沒有透過 https 回應。透過一般 http，中間網路上的任何人都能讀取或變更這個頁面。`;
+      case "en-XA":
+        return `[${site} ðîð ñöţ áñšŵéŕ öṽéŕ ĥţţþš. Öṽéŕ þļáîñ ĥţţþ, áñýöñé öñ ţĥé ñéţŵöŕķ ƀéţŵééñ çáñ ŕéáð öŕ çĥáñĝé ţĥé þáĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${site}‮ did not answer over https. Over plain http, anyone on the network between can read or change the page.‬`;
+    }
+    return `${site} did not answer over https. Over plain http, anyone on the network between can read or change the page.`;
+  }
   function cardBrowserAddressPrivate(input2) {
     const site = input2.site;
     switch (currentLanguage()) {
@@ -19657,6 +19685,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Infinitary blocked ‬${site}‮: task browsers open websites over https only.‬`;
     }
     return `Infinitary blocked ${site}: task browsers open websites over https only.`;
+  }
+  function cardBrowserBlockedInsecureHeld(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حظر Infinitary ‏${site}، وهو موقع عبر http العادي، يمكن لأي أحد على الشبكة بينكما قراءته أو تغييره.`;
+      case "de":
+        return `Infinitary hat ${site} blockiert, eine Website über einfaches http, die jeder im Netzwerk dazwischen lesen oder ändern kann.`;
+      case "es":
+        return `Infinitary bloqueó ${site}, un sitio web por http simple, que cualquiera en la red intermedia puede leer o cambiar.`;
+      case "fr":
+        return `Infinitary a bloqué ${site}, un site web en http simple, que n’importe qui sur le réseau entre les deux peut lire ou modifier.`;
+      case "ja":
+        return `Infinitary が ${site} をブロックしました。暗号化されていない http のウェブサイトで、途中のネットワークにいる誰でも読んだり変えたりできます。`;
+      case "ko":
+        return `Infinitary가 ${site}을(를) 차단했어요. 일반 http 웹사이트라서 중간 네트워크의 누구나 읽거나 바꿀 수 있어요.`;
+      case "pt-BR":
+        return `O Infinitary bloqueou ${site}, um site por http simples, que qualquer pessoa na rede no meio do caminho pode ler ou mudar.`;
+      case "zh-Hans":
+        return `Infinitary 已阻止 ${site}，这是一个通过普通 http 访问的网站，中间网络上的任何人都能读取或更改它。`;
+      case "zh-Hant":
+        return `Infinitary 已封鎖 ${site}，這是透過一般 http 連線的網站，中間網路上的任何人都能讀取或變更它。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ƀļöçķéð ${site}, á ŵéƀšîţé öṽéŕ þļáîñ ĥţţþ, ŵĥîçĥ áñýöñé öñ ţĥé ñéţŵöŕķ ƀéţŵééñ çáñ ŕéáð öŕ çĥáñĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary blocked ‬${site}‮, a website over plain http, which anyone on the network between can read or change.‬`;
+    }
+    return `Infinitary blocked ${site}, a website over plain http, which anyone on the network between can read or change.`;
   }
   function cardBrowserBlockedLocal(input2) {
     const site = input2.site;
@@ -19907,6 +19963,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${place} could not hand the browser over right now.`;
   }
+  function cardBrowserHttpUpdate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن يتمكن من فتح موقع عبر http.`;
+      case "de":
+        return `Infinitary auf dem Computer, auf dem dieser Browser läuft, braucht ein Update, bevor es eine Seite über http öffnen kann.`;
+      case "es":
+        return `Infinitary en la computadora donde se ejecuta este navegador necesita una actualización antes de poder abrir un sitio por http.`;
+      case "fr":
+        return `Infinitary sur l’ordinateur où tourne ce navigateur doit être mis à jour avant de pouvoir ouvrir un site en http.`;
+      case "ja":
+        return `http でサイトを開くには、このブラウザが動いているコンピュータの Infinitary をアップデートする必要があります。`;
+      case "ko":
+        return `http로 사이트를 열려면 이 브라우저가 실행 중인 컴퓨터의 Infinitary를 업데이트해야 해요.`;
+      case "pt-BR":
+        return `O Infinitary no computador em que este navegador roda precisa de uma atualização antes de poder abrir um site por http.`;
+      case "zh-Hans":
+        return `运行这个浏览器的电脑上的 Infinitary 需要更新，才能通过 http 打开网站。`;
+      case "zh-Hant":
+        return `執行這個瀏覽器的電腦上的 Infinitary 需要更新，才能透過 http 開啟網站。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý öñ ţĥé çöɱþûţéŕ ţĥîš ƀŕöŵšéŕ ŕûñš öñ ñééðš áñ ûþðáţé ƀéƒöŕé îţ çáñ öþéñ á šîţé öṽéŕ ĥţţþ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary on the computer this browser runs on needs an update before it can open a site over http.‬`;
+    }
+    return `Infinitary on the computer this browser runs on needs an update before it can open a site over http.`;
+  }
   function cardBrowserManage() {
     switch (currentLanguage()) {
       case "ar":
@@ -19989,6 +20072,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This task has no browser on ${place}.`;
   }
+  function cardBrowserNotSecure() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير آمن`;
+      case "de":
+        return `Nicht sicher`;
+      case "es":
+        return `No seguro`;
+      case "fr":
+        return `Non sécurisé`;
+      case "ja":
+        return `保護されていない通信`;
+      case "ko":
+        return `안전하지 않음`;
+      case "pt-BR":
+        return `Não seguro`;
+      case "zh-Hans":
+        return `不安全`;
+      case "zh-Hant":
+        return `不安全`;
+      case "en-XA":
+        return `[Ñöţ šéçûŕé ~~~~]`;
+      case "ar-XB":
+        return `‮Not secure‬`;
+    }
+    return `Not secure`;
+  }
   function cardBrowserOpenAgainCaption() {
     switch (currentLanguage()) {
       case "ar":
@@ -20043,6 +20153,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${place}‮ could not open a browser for this task right now.‬`;
     }
     return `${place} could not open a browser for this task right now.`;
+  }
+  function cardBrowserOpenOverHttp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح عبر http`;
+      case "de":
+        return `Über http öffnen`;
+      case "es":
+        return `Abrir por http`;
+      case "fr":
+        return `Ouvrir en http`;
+      case "ja":
+        return `http で開く`;
+      case "ko":
+        return `http로 열기`;
+      case "pt-BR":
+        return `Abrir por http`;
+      case "zh-Hans":
+        return `通过 http 打开`;
+      case "zh-Hant":
+        return `透過 http 開啟`;
+      case "en-XA":
+        return `[Öþéñ öṽéŕ ĥţţþ ~~~~~]`;
+      case "ar-XB":
+        return `‮Open over http‬`;
+    }
+    return `Open over http`;
   }
   function cardBrowserPageWatching(input2) {
     const site = input2.site;
@@ -139931,6 +140068,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Update Infinitary on ${mac} before typing an address here.`;
   }
+  function viewBrowserHttpUpdateThere(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّث Infinitary على ${mac} قبل فتح موقع عبر http هنا.`;
+      case "de":
+        return `Aktualisiere Infinitary auf ${mac}, bevor du hier eine Seite über http öffnest.`;
+      case "es":
+        return `Actualiza Infinitary en ${mac} antes de abrir un sitio por http aquí.`;
+      case "fr":
+        return `Mettez Infinitary à jour sur ${mac} avant d’ouvrir un site en http ici.`;
+      case "ja":
+        return `ここで http のサイトを開くには、${mac} の Infinitary をアップデートしてください。`;
+      case "ko":
+        return `여기서 http로 사이트를 열려면 ${mac}의 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `Atualize o Infinitary em ${mac} antes de abrir um site por http aqui.`;
+      case "zh-Hans":
+        return `请先更新 ${mac} 上的 Infinitary，才能在这里通过 http 打开网站。`;
+      case "zh-Hant":
+        return `請先更新 ${mac} 上的 Infinitary，才能在這裡透過 http 開啟網站。`;
+      case "en-XA":
+        return `[Ûþðáţé Îñƒîñîţáŕý öñ ${mac} ƀéƒöŕé öþéñîñĝ á šîţé öṽéŕ ĥţţþ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update Infinitary on ‬${mac}‮ before opening a site over http here.‬`;
+    }
+    return `Update Infinitary on ${mac} before opening a site over http here.`;
+  }
   function viewFromHomeOnly(input2) {
     const mac = input2.mac;
     switch (currentLanguage()) {
@@ -142387,12 +142552,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserAddress,
     cardBrowserAddressFailed,
     cardBrowserAddressListener,
+    cardBrowserAddressNoHttps,
     cardBrowserAddressPrivate,
     cardBrowserAddressUpdate,
     cardBrowserAddressWords,
     cardBrowserBack,
     cardBrowserBackToCard,
     cardBrowserBlockedInsecure,
+    cardBrowserBlockedInsecureHeld,
     cardBrowserBlockedLocal,
     cardBrowserBlockedLocalHeld,
     cardBrowserBlockedPrivate,
@@ -142402,11 +142569,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardBrowserFit,
     cardBrowserForward,
     cardBrowserHandFailed,
+    cardBrowserHttpUpdate,
     cardBrowserManage,
     cardBrowserMore,
     cardBrowserNone,
+    cardBrowserNotSecure,
     cardBrowserOpenAgainCaption,
     cardBrowserOpenFailed,
+    cardBrowserOpenOverHttp,
     cardBrowserPageWatching,
     cardBrowserPageYours,
     cardBrowserPageYoursOff,
@@ -146473,6 +146643,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     updateWindowsNoCopy,
     updateWindowsShutdownTimeout,
     viewBrowserAddressUpdateThere,
+    viewBrowserHttpUpdateThere,
     viewFromHomeOnly,
     viewFromHomeOnlyThere,
     viewGoogleUpdateThere,
@@ -146988,12 +147159,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserAddress": [],
     "cardBrowserAddressFailed": [],
     "cardBrowserAddressListener": ["site"],
+    "cardBrowserAddressNoHttps": ["site"],
     "cardBrowserAddressPrivate": ["site"],
     "cardBrowserAddressUpdate": [],
     "cardBrowserAddressWords": [],
     "cardBrowserBack": [],
     "cardBrowserBackToCard": [],
     "cardBrowserBlockedInsecure": ["site"],
+    "cardBrowserBlockedInsecureHeld": ["site"],
     "cardBrowserBlockedLocal": ["site"],
     "cardBrowserBlockedLocalHeld": ["site"],
     "cardBrowserBlockedPrivate": ["site"],
@@ -147003,11 +147176,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardBrowserFit": [],
     "cardBrowserForward": [],
     "cardBrowserHandFailed": ["place"],
+    "cardBrowserHttpUpdate": [],
     "cardBrowserManage": [],
     "cardBrowserMore": [],
     "cardBrowserNone": ["place"],
+    "cardBrowserNotSecure": [],
     "cardBrowserOpenAgainCaption": [],
     "cardBrowserOpenFailed": ["place"],
+    "cardBrowserOpenOverHttp": [],
     "cardBrowserPageWatching": ["site"],
     "cardBrowserPageYours": ["site"],
     "cardBrowserPageYoursOff": ["off", "site"],
@@ -151074,6 +151250,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "updateWindowsNoCopy": ["page"],
     "updateWindowsShutdownTimeout": [],
     "viewBrowserAddressUpdateThere": ["mac"],
+    "viewBrowserHttpUpdateThere": ["mac"],
     "viewFromHomeOnly": ["mac"],
     "viewFromHomeOnlyThere": [],
     "viewGoogleUpdateThere": ["mac"],
@@ -169737,7 +169914,15 @@ ${startersHtml()}`;
      * What the captain typed or pasted in the address field, as typed: the
      * page's computer reads it. Like a paste, it fits one connection frame.
      */
-    object({ kind: literal("open"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) })
+    object({ kind: literal("open"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+    /**
+     * The captain's Open over http on the line under the row
+     * (docs/task-browser.md, "Open over http"): what they typed whose https did
+     * not answer, or the plain-http address the page rests on. The page's
+     * computer reads it again and allows its origin over http until Return
+     * control or a stop.
+     */
+    object({ kind: literal("http"), url: string().min(1).max(TASK_BROWSER_PASTE_MAX) })
   ]);
   const taskBrowserHandleSchema = object({
     session: string().min(1).max(64),
@@ -169753,7 +169938,11 @@ ${startersHtml()}`;
       copied: string().max(TASK_BROWSER_PASTE_MAX).optional(),
       menu: literal(true).optional()
     }),
-    object({ ok: literal(false), text: string() })
+    /**
+     * `http`: a typed address whose https did not answer, so the line may offer
+     * Open over http for it (docs/task-browser.md, "Open over http").
+     */
+    object({ ok: literal(false), text: string(), http: literal(true).optional() })
   ]);
   _enum(["copy", "paste", "select-all"]);
   const TASK_BROWSER_PLACES_MAX = 400;

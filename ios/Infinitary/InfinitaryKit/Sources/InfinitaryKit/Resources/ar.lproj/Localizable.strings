@@ -531,12 +531,14 @@
 "cardBrowserAddress" = "العنوان";
 "cardBrowserAddressFailed" = "تعذّر فتح هذا العنوان. حاول مرة أخرى.";
 "cardBrowserAddressListener" = "لم يفتح Infinitary ‏%1$@: فهو المكان الذي يستمع فيه الخادم. اكتب localhost ورقم المنفذ بدلًا منه.";
+"cardBrowserAddressNoHttps" = "لم يُجب ‏%1$@ عبر https. عبر http العادي، يمكن لأي أحد على الشبكة بينكما قراءة الصفحة أو تغييرها.";
 "cardBrowserAddressPrivate" = "لم يفتح Infinitary ‏%1$@، وهو عنوان على شبكة خاصة. لا يصل متصفح المهمة إلى موقع خاص إلا باسمه، بعد أن تسمح بهذا الاسم في الإعدادات.";
 "cardBrowserAddressUpdate" = "يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن تتمكن من كتابة عنوان هنا.";
 "cardBrowserAddressWords" = "اكتب عنوان ويب، مثل example.com أو localhost:5173.";
 "cardBrowserBack" = "رجوع";
 "cardBrowserBackToCard" = "العودة إلى البطاقة";
 "cardBrowserBlockedInsecure" = "حظر Infinitary ‏%1$@: متصفحات المهام تفتح المواقع عبر https فقط.";
+"cardBrowserBlockedInsecureHeld" = "حظر Infinitary ‏%1$@، وهو موقع عبر http العادي، يمكن لأي أحد على الشبكة بينكما قراءته أو تغييره.";
 "cardBrowserBlockedLocal" = "حظر Infinitary ‏%1$@، وهو برنامج على حاسوب المتصفح لم يفتحه فرد الطاقم بعد.";
 "cardBrowserBlockedLocalHeld" = "حظر Infinitary ‏%1$@، وهو برنامج على حاسوب المتصفح. أعد التحكم، وسيتمكن فرد الطاقم من السماح للصفحة بالوصول إليه.";
 "cardBrowserBlockedPrivate" = "حظر Infinitary ‏%1$@، وهو عنوان على شبكة خاصة. لا يصل متصفح المهمة إلى موقع خاص إلا باسمه، بعد أن تسمح بهذا الاسم في الإعدادات.";
@@ -546,11 +548,14 @@
 "cardBrowserFit" = "ملاءمة";
 "cardBrowserForward" = "تقدّم";
 "cardBrowserHandFailed" = "تعذّر على %1$@ تسليم المتصفح الآن.";
+"cardBrowserHttpUpdate" = "يحتاج Infinitary على الكمبيوتر الذي يعمل عليه هذا المتصفح إلى تحديث قبل أن يتمكن من فتح موقع عبر http.";
 "cardBrowserManage" = "إدارة";
 "cardBrowserMore" = "المزيد";
 "cardBrowserNone" = "ليس لهذه المهمة متصفح على %1$@.";
+"cardBrowserNotSecure" = "غير آمن";
 "cardBrowserOpenAgainCaption" = "متصفح جديد، فيه فقط تسجيلات الدخول التي يمكن لهذه المهمة استخدامها";
 "cardBrowserOpenFailed" = "تعذّر على %1$@ فتح متصفح لهذه المهمة الآن.";
+"cardBrowserOpenOverHttp" = "افتح عبر http";
 "cardBrowserPageWatching" = "الصفحة على %1$@، كما يعرضها متصفح فرد الطاقم";
 "cardBrowserPageYours" = "الصفحة على %1$@، تحت تحكمك";
 "cardBrowserPageYoursOff" = "الصفحة على %2$@، تحت تحكمك · %1$@";
@@ -5536,6 +5541,7 @@
 "updateWindowsNoCopy" = "تعذّر على Infinitary أن يفتح مجددًا بعد تحديثه. نزّل المثبّت من %1$@ وشغّله؛ مهامك وإعداداتك محفوظة.";
 "updateWindowsShutdownTimeout" = "استغرق Infinitary أكثر من خمس دقائق ليُغلق، لذا توقّف التحديث ولم يُثبَّت شيء.";
 "viewBrowserAddressUpdateThere" = "حدّث Infinitary على %1$@ قبل كتابة عنوان هنا.";
+"viewBrowserHttpUpdateThere" = "حدّث Infinitary على %1$@ قبل فتح موقع عبر http هنا.";
 "viewFromHomeOnly" = "هذا موجود في الإعدادات على %1$@ فقط. اختره من هذه البطاقة هناك.";
 "viewFromHomeOnlyThere" = "هذا موجود في الإعدادات على حاسوب نائب القبطان فقط. اختره من هذه البطاقة هناك.";
 "viewGoogleUpdateThere" = "حدّث Infinitary على %1$@ لتسجيل الدخول إلى Google من هنا.";

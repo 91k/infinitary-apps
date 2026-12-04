@@ -88,8 +88,15 @@ import { focusOn, pressWindowKey, runFromSearch, typeInto } from "./windowKeys";
 
 let launched: LaunchedApp;
 
+/** A public name whose only answer is this computer, as a rebinding name server would give (Open over http). */
+const PLAIN_NAME = "plain.example";
+
 test.beforeAll(async () => {
-  launched = await launchApp({ withMockProvider: true, scenarios: [taskBrowserJourneys] });
+  launched = await launchApp({
+    withMockProvider: true,
+    scenarios: [taskBrowserJourneys],
+    env: { INFINITARY_TASK_BROWSER_HOSTS: JSON.stringify({ [PLAIN_NAME]: ["127.0.0.1"] }) },
+  });
 });
 
 test.afterAll(async () => {
@@ -1044,5 +1051,147 @@ test("the captain types an address by keys while holding a task's browser, and i
     await stopTaskBrowsers(page);
     await closeSite(account);
     await closeSite(link);
+  }
+});
+
+// The captain's approved Open over http (INF-8676, part 2; docs/task-browser.md,
+// "Open over http"): a page the captain holds that stops on a plain-http address,
+// or a typed address whose https does not answer, offers Open over http, and the
+// click allows that site over http until Return control - but the guard still
+// reaches a public answer alone. Here the name leads only to this computer, so the
+// stand-in server at that address must hear nothing, and the line says the name
+// leads to a private network. Every press is by keys (docs/keyboard.md, "A new feature").
+test("Open over http lets a held page move to a plain-http site, never to a private answer, until Return control", async () => {
+  test.setTimeout(180_000);
+  const { page, app } = launched;
+  let heard = 0;
+  const behind = createServer((_request, response) => {
+    heard += 1;
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end("<!doctype html><title>Reached</title><p id='state'>reached</p>");
+  });
+  await new Promise<void>((resolve) => behind.listen(0, "127.0.0.1", resolve));
+  const plain = `${PLAIN_NAME}:${(behind.address() as AddressInfo).port}`;
+  const mail = createServer((request, response) => {
+    if (request.url === "/ready") {
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("no");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(
+      `<!doctype html><title>Mail</title><body><p><a id="go" href="http://${plain}/verify?code=over-http-code">Confirm</a></p></body>`,
+    );
+  });
+  await new Promise<void>((resolve) => mail.listen(0, "127.0.0.1", resolve));
+  const mailUrl = `http://127.0.0.1:${(mail.address() as AddressInfo).port}/`;
+  const title = `${TASK_BROWSER_TAKE_MARKER}${mailUrl} open`;
+  const detail = async (): Promise<TaskDetail> =>
+    page.evaluate(async (wanted) => {
+      const row = (await window.infinitary.tasks.board()).tasks.find(
+        (task) => task.title === wanted,
+      );
+      return (row ? await window.infinitary.tasks.detail(row.id) : null) as TaskDetail;
+    }, title);
+  try {
+    await stopTaskBrowsers(page);
+    await promptInput(page).fill(`${SPAWN_PROMPT_MARKER} ${title}`);
+    await promptInput(page).press("Enter");
+    await expect
+      .poll(async () => (await detail().catch(() => null))?.browser, { timeout: 60_000 })
+      .toMatchObject({ state: "open" });
+    const task = await detail();
+    await expandDock(page, "now");
+    await pressRow(page, task.key);
+    await expectRecordBody(page);
+    await taskFact(recordCard(page), "browser").locator("[data-browser-open]").click();
+    const chrome = view(page, task.id).locator("[data-browser-chrome]");
+    const field = chrome.getByRole("textbox", { name: m.cardBrowserAddress() });
+    const notice = view(page, task.id).locator("[data-browser-notice]");
+    const offer = notice.getByRole("button", { name: m.cardBrowserOpenOverHttp() });
+    const notSecure = chrome.locator("[data-browser-not-secure]");
+    await expect(view(page, task.id)).toHaveAttribute("data-browser-state", "watching", {
+      timeout: 30_000,
+    });
+    await chrome.getByRole("button", { name: TAKE_CONTROL_LABEL }).click();
+    await expect(view(page, task.id)).toHaveAttribute("data-browser-state", "captain", {
+      timeout: 30_000,
+    });
+    await expect
+      .poll(async () => (await detail()).outcome ?? "", { timeout: 60_000 })
+      .toContain(MOCK_TAKE_REFUSED_REPORT);
+
+    await test.step("a page the captain holds stops on a plain-http address, and the line offers Open over http", async () => {
+      await clickOnPage(app, page, task.id, mailUrl, "go");
+      await expect(notice).toHaveAttribute("data-browser-notice", "blocked", { timeout: 30_000 });
+      await expect(notice).toContainText(m.cardBrowserBlockedInsecureHeld({ site: plain }));
+      await expect(offer).toBeVisible();
+      await expect(notSecure).toHaveCount(0);
+    });
+
+    await test.step("Open over http, pressed by keys, lets the page through, and the guard never dials the name's private answer", async () => {
+      await pressWindowKey(app, "l", ["alt", "meta"]);
+      await expect(field).toBeFocused();
+      for (
+        let tabs = 0;
+        tabs < 6 && !(await offer.evaluate((node) => node === document.activeElement));
+        tabs++
+      )
+        await page.keyboard.press("Tab");
+      await expect(offer).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(notice).toHaveAttribute("data-browser-notice", "address", { timeout: 30_000 });
+      await expect(notice).toHaveText(m.cardBrowserAddressPrivate({ site: plain }));
+      await expect(offer).toHaveCount(0);
+      await expect(notSecure).toHaveText(m.cardBrowserNotSecure());
+      expect((await detail()).browser).not.toHaveProperty("blocked");
+      expect(heard).toBe(0);
+    });
+
+    await test.step("a typed name that leads only to a private network says so, with no http offer", async () => {
+      await pressWindowKey(app, "l", ["alt", "meta"]);
+      await typeInto(field, `${plain}/again`);
+      await page.keyboard.press("Enter");
+      // The words must outlast the failed https load's page address, which may land after them.
+      await expect
+        .poll(
+          async () => {
+            const browser = (await detail()).browser;
+            return browser?.state === "open" ? browser.url : "";
+          },
+          { timeout: 30_000 },
+        )
+        .toContain(`${plain}/again`);
+      await expect(notice).toHaveAttribute("data-browser-notice", "address", { timeout: 30_000 });
+      await expect(notice).toHaveText(m.cardBrowserAddressPrivate({ site: plain }));
+      await expect(offer).toHaveCount(0);
+      expect(heard).toBe(0);
+    });
+
+    await test.step("Return control takes the allowance back, recorded nowhere", async () => {
+      await pressWindowKey(app, "l", ["alt", "meta"]);
+      await typeInto(field, mailUrl);
+      await page.keyboard.press("Enter");
+      await expect(field).toHaveValue(mailUrl, { timeout: 30_000 });
+      await chrome.getByRole("button", { name: RETURN_CONTROL_LABEL }).press("Enter");
+      await expect(view(page, task.id)).not.toHaveAttribute("data-browser-state", "captain", {
+        timeout: 30_000,
+      });
+      // Held again, the same link stops on the same line: the click allowed nothing past Return control.
+      await chrome.getByRole("button", { name: TAKE_CONTROL_LABEL }).click();
+      await expect(view(page, task.id)).toHaveAttribute("data-browser-state", "captain", {
+        timeout: 30_000,
+      });
+      await clickOnPage(app, page, task.id, mailUrl, "go");
+      await expect(notice).toHaveAttribute("data-browser-notice", "blocked", { timeout: 30_000 });
+      await expect(offer).toBeVisible();
+      await expect(notSecure).toHaveCount(0);
+      expect(heard).toBe(0);
+      expect(JSON.stringify((await detail()).events)).not.toContain("over-http-code");
+    });
+  } finally {
+    await stopTaskBrowsers(page);
+    await closeSite(mail);
+    await closeSite(behind);
   }
 });

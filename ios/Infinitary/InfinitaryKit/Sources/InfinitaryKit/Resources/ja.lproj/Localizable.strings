@@ -531,12 +531,14 @@
 "cardBrowserAddress" = "アドレス";
 "cardBrowserAddressFailed" = "このアドレスを開けませんでした。もう一度お試しください。";
 "cardBrowserAddressListener" = "Infinitary は %1$@ を開きませんでした。ここはサーバーが待ち受けるアドレスです。代わりに localhost とポート番号を入力してください。";
+"cardBrowserAddressNoHttps" = "%1$@ は https で応答しませんでした。暗号化されていない http では、途中のネットワークにいる誰でもページを読んだり変えたりできます。";
 "cardBrowserAddressPrivate" = "Infinitary はプライベートネットワーク上のアドレス %1$@ を開きませんでした。タスクのブラウザーは、プライベートなサイトに名前でだけ届きます。その名前を設定で許可してください。";
 "cardBrowserAddressUpdate" = "ここにアドレスを入力するには、このブラウザが動いているコンピュータの Infinitary をアップデートする必要があります。";
 "cardBrowserAddressWords" = "example.com や localhost:5173 のようなウェブアドレスを入力してください。";
 "cardBrowserBack" = "戻る";
 "cardBrowserBackToCard" = "カードに戻る";
 "cardBrowserBlockedInsecure" = "Infinitary が %1$@ をブロックしました。タスクのブラウザーは https のウェブサイトだけを開きます。";
+"cardBrowserBlockedInsecureHeld" = "Infinitary が %1$@ をブロックしました。暗号化されていない http のウェブサイトで、途中のネットワークにいる誰でも読んだり変えたりできます。";
 "cardBrowserBlockedLocal" = "Infinitary が %1$@ をブロックしました。ブラウザーのコンピューター上の、乗組員がまだ開いていないプログラムです。";
 "cardBrowserBlockedLocalHeld" = "Infinitary が %1$@ をブロックしました。ブラウザーのコンピューター上のプログラムです。操作を返すと、乗組員がページからそこへ届くようにできます。";
 "cardBrowserBlockedPrivate" = "Infinitary がプライベートネットワーク上のアドレス %1$@ をブロックしました。タスクのブラウザーは、プライベートなサイトに名前でだけ届きます。その名前を設定で許可してください。";
@@ -546,11 +548,14 @@
 "cardBrowserFit" = "合わせる";
 "cardBrowserForward" = "進む";
 "cardBrowserHandFailed" = "%1$@ は今、ブラウザを引き渡せませんでした。";
+"cardBrowserHttpUpdate" = "http でサイトを開くには、このブラウザが動いているコンピュータの Infinitary をアップデートする必要があります。";
 "cardBrowserManage" = "管理";
 "cardBrowserMore" = "その他";
 "cardBrowserNone" = "このタスクには %1$@ 上のブラウザがありません。";
+"cardBrowserNotSecure" = "保護されていない通信";
 "cardBrowserOpenAgainCaption" = "新しいブラウザ。このタスクが使えるサインインだけが残ります";
 "cardBrowserOpenFailed" = "%1$@ は今、このタスク用のブラウザを開けませんでした。";
+"cardBrowserOpenOverHttp" = "http で開く";
 "cardBrowserPageWatching" = "%1$@ のページ（乗組員のブラウザの表示）";
 "cardBrowserPageYours" = "%1$@ のページ（あなたが操作中）";
 "cardBrowserPageYoursOff" = "%2$@ のページ（あなたが操作中） · %1$@";
@@ -5536,6 +5541,7 @@
 "updateWindowsNoCopy" = "Infinitary はアップデート後に再び開けませんでした。%1$@ からインストーラーをダウンロードして実行してください。タスクと設定はそのまま残ります。";
 "updateWindowsShutdownTimeout" = "Infinitary の終了に5分以上かかったため、アップデートを中止し、何もインストールしませんでした。";
 "viewBrowserAddressUpdateThere" = "ここにアドレスを入力するには、%1$@ の Infinitary をアップデートしてください。";
+"viewBrowserHttpUpdateThere" = "ここで http のサイトを開くには、%1$@ の Infinitary をアップデートしてください。";
 "viewFromHomeOnly" = "これは %1$@ の設定にしかありません。そちらでこのカードから選んでください。";
 "viewFromHomeOnlyThere" = "これは一等航海士のコンピューターの設定にしかありません。そちらでこのカードから選んでください。";
 "viewGoogleUpdateThere" = "ここから Google にサインインするには、%1$@ の Infinitary をアップデートしてください。";

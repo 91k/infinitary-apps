@@ -315,6 +315,8 @@ const WORK_SETUP = contractChange("work-setup");
 const WORK_SETUP_NEWER = contractChange("work-setup-newer-work");
 /** An address the captain typed in a task's browser (`browser-typed-address.md`). */
 const TYPED_ADDRESS = contractChange("browser-typed-address");
+/** The captain's Open over http in a task's browser (`browser-open-over-http.md`). */
+const OVER_HTTP = contractChange("browser-open-over-http");
 
 /** A work report as a home reads it: one from before hears neither newer saved work nor a copy that was gone. */
 function toldHome(
@@ -749,6 +751,15 @@ export class ViewBackend {
       return {
         ok: false,
         text: m.viewBrowserAddressUpdateThere({ mac: this.homeName() }),
+      } as InvokeResponse<C>;
+    if (
+      channel === "inf:browser:input" &&
+      (rawArgs[1] as { kind?: unknown } | undefined)?.kind === "http" &&
+      !listsChange(this.link.state().homeChanges, OVER_HTTP)
+    )
+      return {
+        ok: false,
+        text: m.viewBrowserHttpUpdateThere({ mac: this.homeName() }),
       } as InvokeResponse<C>;
     if (noteWordsUnheard(channel, rawArgs, this.link.state().homeChanges))
       throw new Error(

@@ -26,6 +26,7 @@ When the page is on an address the task's own build serves on its computer and n
 
 **When the page is blocked.**
 When the page rests on an address its browser refuses and shows the browser's own error page there, the same line under the row says why in Infinitary's words, in the same size and colour, after a line that nothing answers and before a stale card's words: `Infinitary blocked example.com: task browsers open websites over https only.` for a website over plain http, `Infinitary blocked 10.0.0.5, an address on a private network. A task browser reaches a private site only by its name, once you allow that name in Settings.` for a private network, and for a program on the browser's computer, while the captain holds the page, `Infinitary blocked localhost:1455, a program on the browser's computer. Return control, and the crewmate can let the page reach it.` It names the host and port alone, never the rest of the address, and goes once the page moves on.
+While the captain holds the page, a website over plain http reads `Infinitary blocked example.com, a website over plain http, which anyone on the network between can read or change.` and ends the line with a ghost small `Open over http` Button; the words give way with an ellipsis before the button does.
 
 **A page from the project.**
 A card's door may name a page from its task's project instead, such as a finished game's `Play` (the app's `docs/task-browser.md`, "A page from the project").
@@ -47,6 +48,7 @@ Hide sits in that corner on every tab of the task's card, in every state of the 
   - the control button at its start, a small Button carrying the status dot before its words: `Take control` (secondary) while the crewmate drives or nobody does, `Take control` (primary) while the browser is paused for the captain's help, `Return control` (primary) while the captain has control, `Close page` (primary) on a page the captain's own click opened.
     While the captain's Take control is finishing the crewmate's command, that place shows the `busy` dot and `finishing the crewmate's current action…` with no button.
     Its accessible name and label on rest say who holds the page (`You have control. Return control`); it is its own Tab stop, and pressing it never focuses the address;
+  - on a website over plain http off the page's own computer, `Not secure` in `--text-xs` `--warn` before the host, also leading the field's description.
   - the address: the host in mono `--fg-1` (`localhost:5173`), then the rest of the address in mono `--fg-3`;
   - what the crewmate just did in `--fg-3` after `·`, while it drives; while the browser is paused for the captain, the crewmate's reason takes that place.
     It is one line and never wraps: the action gives way first with an ellipsis, then the rest of the address; the host never does.
@@ -54,6 +56,7 @@ Hide sits in that corner on every tab of the task's card, in every state of the 
     While the captain holds the page, a click or ⌥⌘L focuses it with the whole address selected in mono `--fg-1`; Enter opens what it holds, Escape puts the page's address back and gives the keys back to the page.
     No suggestions or history.
     An address that does not open says why on the line under the row, in the same size and colour as a blocked page's line: `Type a web address, such as example.com or localhost:5173.` for words, or `Infinitary did not open 192.168.1.1, an address on a private network. …`, naming the host alone.
+    A public website the field read as https that did not answer there reads `example.com did not answer over https. Over plain http, anyone on the network between can read or change the page.` with the same `Open over http` Button.
 - Point at, an IconButton after the address field, the card's own control and key (`AnnotationControls`, the same arrow glyph, ⇧⌘A), offered where a note has somewhere to leave from: a card docked beside the page or the Crewmate column.
   While it is on, its two tools sit before it as in the picture viewer (`PictureViewer.prompt.md`): the box and the freehand line, the chosen one pressed.
 - More, a small ghost Button, last in the row.

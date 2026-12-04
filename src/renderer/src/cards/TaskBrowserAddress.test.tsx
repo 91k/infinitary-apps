@@ -2,6 +2,8 @@
 // address"), from the captain's approved address bar: the host in mono with
 // the rest quieter, what the crewmate did after it, read-only with its reason
 // while the crewmate drives, and open to typing while the captain holds the page.
+
+import { notSecureAddress, onTypedHttps } from "@shared/taskBrowser";
 import { ElementType, parseDocument } from "htmlparser2";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -32,7 +34,12 @@ function textOf(node: Node | undefined): string {
 
 const URL_SHOWN = "https://mail.example.com/inbox/42?view=all";
 
-function field(props: { typable: boolean; readOnlyWhy?: string; did?: string }) {
+function field(props: {
+  typable: boolean;
+  readOnlyWhy?: string;
+  did?: string;
+  notSecure?: boolean;
+}) {
   const html = renderToStaticMarkup(
     <TaskBrowserAddress
       taskId="t1"
@@ -90,5 +97,51 @@ describe("the task browser's address field", () => {
     expect(addressRest("https://example.com/a/b?c=d#e")).toBe("/a/b?c=d#e");
     expect(addressRest("about:blank")).toBe("");
     expect(addressRest("not an address")).toBe("");
+  });
+
+  // The captain's approved Open over http (INF-8676, part 2): the field shows Not secure on such a site.
+  it("says Not secure before the host on a website over plain http, and tells a screen reader", () => {
+    const { wrapper, input } = field({ typable: true, notSecure: true });
+    expect(textOf(wrapper)).toBe("Not securemail.example.com/inbox/42?view=all");
+    expect(input?.attribs?.["aria-description"]).toBe("Not secure");
+    expect(textOf(field({ typable: true }).wrapper)).not.toContain("Not secure");
+  });
+
+  it("calls plain http off the page's own computer not secure, and nothing else", () => {
+    for (const url of [
+      "http://neverssl.com/",
+      "http://93.184.215.14/",
+      "http://wiki.corp.example/",
+    ])
+      expect(notSecureAddress(url), url).toBe(true);
+    for (const url of [
+      "https://example.com/",
+      "http://localhost:5173/",
+      "http://app.localhost/",
+      "http://127.0.0.1:8080/",
+      "http://[::1]:3000/",
+      "about:blank",
+      "not an address",
+    ])
+      expect(notSecureAddress(url), url).toBe(false);
+  });
+
+  // Live proof of Open over http: a typed address's failed https load moved the page to that
+  // site after the answer offering http, and the offer must stay for the page it was about.
+  it("keeps a typed address's http offer while the page is on that site's https form, and no further", () => {
+    for (const [typed, url] of [
+      ["httpforever.com/?code=1", "https://httpforever.com/?code=1"],
+      ["http://httpforever.com/", "https://httpforever.com/"],
+      ["plain.example:54632/again", "https://plain.example:54632/again"],
+    ] as [string, string][])
+      expect(onTypedHttps(typed, url), `${typed} ${url}`).toBe(true);
+    for (const [typed, url] of [
+      ["httpforever.com", "http://127.0.0.1:5173/"],
+      ["httpforever.com", "https://www.httpforever.com/"],
+      ["not an address with spaces", "https://example.com/"],
+      // Once Open over http loads the site, the offer has done its work.
+      ["httpforever.com/?code=1", "http://httpforever.com/?code=1"],
+    ] as [string, string][])
+      expect(onTypedHttps(typed, url), `${typed} ${url}`).toBe(false);
   });
 });

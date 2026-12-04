@@ -531,12 +531,14 @@
 "cardBrowserAddress" = "地址";
 "cardBrowserAddressFailed" = "无法打开这个地址。请再试一次。";
 "cardBrowserAddressListener" = "Infinitary 没有打开 %1$@：这是服务器监听的地址。请改为输入 localhost 和端口。";
+"cardBrowserAddressNoHttps" = "%1$@ 没有通过 https 响应。通过普通 http，中间网络上的任何人都能读取或更改这个页面。";
 "cardBrowserAddressPrivate" = "Infinitary 没有打开私有网络上的地址 %1$@。任务浏览器只能通过名称访问私有站点，需在设置中允许该名称。";
 "cardBrowserAddressUpdate" = "运行这个浏览器的电脑上的 Infinitary 需要更新，你才能在这里输入地址。";
 "cardBrowserAddressWords" = "请输入网址，例如 example.com 或 localhost:5173。";
 "cardBrowserBack" = "后退";
 "cardBrowserBackToCard" = "返回卡片";
 "cardBrowserBlockedInsecure" = "Infinitary 已阻止 %1$@：任务浏览器只通过 https 打开网站。";
+"cardBrowserBlockedInsecureHeld" = "Infinitary 已阻止 %1$@，这是一个通过普通 http 访问的网站，中间网络上的任何人都能读取或更改它。";
 "cardBrowserBlockedLocal" = "Infinitary 已阻止 %1$@，它是浏览器所在电脑上船员还没有打开的程序。";
 "cardBrowserBlockedLocalHeld" = "Infinitary 已阻止 %1$@，它是浏览器所在电脑上的一个程序。交还控制后，船员可以让页面访问它。";
 "cardBrowserBlockedPrivate" = "Infinitary 已阻止私有网络上的地址 %1$@。任务浏览器只能通过名称访问私有站点，需在设置中允许该名称。";
@@ -546,11 +548,14 @@
 "cardBrowserFit" = "适应";
 "cardBrowserForward" = "前进";
 "cardBrowserHandFailed" = "%1$@ 暂时无法交出浏览器。";
+"cardBrowserHttpUpdate" = "运行这个浏览器的电脑上的 Infinitary 需要更新，才能通过 http 打开网站。";
 "cardBrowserManage" = "管理";
 "cardBrowserMore" = "更多";
 "cardBrowserNone" = "此任务在 %1$@ 上没有浏览器。";
+"cardBrowserNotSecure" = "不安全";
 "cardBrowserOpenAgainCaption" = "全新的浏览器，只带有此任务可以使用的登录";
 "cardBrowserOpenFailed" = "%1$@ 暂时无法为此任务打开浏览器。";
+"cardBrowserOpenOverHttp" = "通过 http 打开";
 "cardBrowserPageWatching" = "%1$@ 上的网页，与船员浏览器中显示的一致";
 "cardBrowserPageYours" = "%1$@ 上的网页，由你控制";
 "cardBrowserPageYoursOff" = "%2$@ 上的网页，由你控制 · %1$@";
@@ -5536,6 +5541,7 @@
 "updateWindowsNoCopy" = "Infinitary 更新后无法再次打开。请从 %1$@ 下载安装程序并运行；你的任务和设置都会保留。";
 "updateWindowsShutdownTimeout" = "Infinitary 关闭用了超过五分钟，因此更新已停止，未安装任何内容。";
 "viewBrowserAddressUpdateThere" = "请先更新 %1$@ 上的 Infinitary，才能在这里输入地址。";
+"viewBrowserHttpUpdateThere" = "请先更新 %1$@ 上的 Infinitary，才能在这里通过 http 打开网站。";
 "viewFromHomeOnly" = "这只在 %1$@ 的设置里。请在那里的这张卡片上选择。";
 "viewFromHomeOnlyThere" = "这只在大副的电脑的设置里。请在那里的这张卡片上选择。";
 "viewGoogleUpdateThere" = "请更新 %1$@ 上的 Infinitary，才能从这里登录 Google。";

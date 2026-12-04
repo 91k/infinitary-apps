@@ -72295,6 +72295,24 @@
                   "kind",
                   "url"
                 ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "http"
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8388608
+                  }
+                },
+                "required": [
+                  "kind",
+                  "url"
+                ]
               }
             ]
           }
@@ -72334,6 +72352,10 @@
               },
               "text": {
                 "type": "string"
+              },
+              "http": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [
@@ -145006,6 +145028,24 @@
                         "kind",
                         "url"
                       ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "http"
+                        },
+                        "url": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8388608
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "url"
+                      ]
                     }
                   ]
                 },
@@ -145054,6 +145094,10 @@
                 },
                 "text": {
                   "type": "string"
+                },
+                "http": {
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [

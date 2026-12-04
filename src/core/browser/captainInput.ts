@@ -1,3 +1,4 @@
+import * as m from "@shared/i18n/messages.generated";
 import {
   addressRefusalWords,
   type TaskBrowserInput,
@@ -5,7 +6,7 @@ import {
 } from "@shared/taskBrowser";
 import { FORM_RESEND } from "../host";
 import { type Browser, type BrowsersCore, loadOwn } from "./browserRecord";
-import { captainAddress } from "./destinations";
+import { captainAddress, captainHttp } from "./destinations";
 
 /**
  * The captain's Reload on a page that answers a form (docs/task-browser.md,
@@ -13,6 +14,9 @@ import { captainAddress } from "./destinations";
  */
 export const FORM_RESEND_CAPTAIN_WORDS =
   "This page is the answer to a form that was sent, so reloading it would send the form again. The browser never sends a form twice: use the site's own links to see what became of it.";
+
+/** Both engines' name for a load a newer move replaced before it finished. */
+const LOAD_ABORTED = "ERR_ABORTED";
 
 const NOT_YOURS: TaskBrowserInputResult = {
   ok: false,
@@ -39,6 +43,7 @@ export class CaptainInput {
         return { ok: true };
       }
       if (input.kind === "open") return await this.open(taskId, browser, input.url);
+      if (input.kind === "http") return await this.openHttp(taskId, browser, input.url);
       const page = browser.current.page;
       if (input.kind === "go") {
         const outcome = await (input.go === "reload" ? page.reload() : page.history(input.go));
@@ -73,7 +78,52 @@ export class CaptainInput {
     // Reading the list waited: the captain may have handed the page back meanwhile.
     if (browser.control !== "captain") return NOT_YOURS;
     if (read.origin) browser.reached.add(read.origin);
-    await loadOwn(browser.current, browser.current.page.load(read.url.href));
+    browser.heldPrivate.delete(read.url.hostname);
+    const outcome = await loadOwn(browser.current, browser.current.page.load(read.url.href));
+    if (browser.heldPrivate.has(read.url.hostname)) return privateName(read.url);
+    // A public site the reading sent to https that did not answer there may be
+    // offered over http; a load another move cut short (`ERR_ABORTED`), such as
+    // the page's own script sending it on, is no sign that https went unanswered.
+    if (
+      !outcome.ok &&
+      outcome.code !== LOAD_ABORTED &&
+      read.upgraded &&
+      browser.control === "captain"
+    ) {
+      return { ok: false, text: m.cardBrowserAddressNoHttps({ site: read.url.host }), http: true };
+    }
     return { ok: true };
   }
+
+  /**
+   * The captain's Open over http (docs/task-browser.md, "Open over http"):
+   * the address read again by `captainHttp`, its public website's http
+   * origin allowed in this browser until Return control or a stop, and
+   * opened in the current page. Recorded nowhere, as every input of theirs.
+   */
+  private async openHttp(
+    taskId: string,
+    browser: Browser,
+    typed: string,
+  ): Promise<TaskBrowserInputResult> {
+    await this.core.readSites(taskId);
+    const read = captainHttp(typed, (host) => this.core.listed(host));
+    if (!read.ok) return { ok: false, text: addressRefusalWords(read) };
+    if (browser.control !== "captain") return NOT_YOURS;
+    if (read.origin) browser.insecure.add(read.origin);
+    if (read.reach) browser.reached.add(read.reach);
+    browser.heldPrivate.delete(read.url.hostname);
+    await loadOwn(browser.current, browser.current.page.load(read.url.href));
+    // The guard answers plain http for such a name with a refusal the engine may show as a page.
+    if (browser.heldPrivate.has(read.url.hostname)) return privateName(read.url);
+    return { ok: true };
+  }
+}
+
+/**
+ * A name the guard refused while the captain loaded it leads only to a
+ * private network: the words point to Settings, never to https or http.
+ */
+function privateName(url: URL): TaskBrowserInputResult {
+  return { ok: false, text: addressRefusalWords({ kind: "private", host: url.host }) };
 }

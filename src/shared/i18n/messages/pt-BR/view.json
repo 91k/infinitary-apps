@@ -1,5 +1,6 @@
 {
   "viewBrowserAddressUpdateThere": "Atualize o Infinitary em {mac} antes de digitar um endereço aqui.",
+  "viewBrowserHttpUpdateThere": "Atualize o Infinitary em {mac} antes de abrir um site por http aqui.",
   "viewFromHomeOnly": "Isso só está nos Ajustes de {mac}. Escolha lá, neste cartão.",
   "viewFromHomeOnlyThere": "Isso só está nos Ajustes do computador do seu imediato. Escolha lá, neste cartão.",
   "viewGoogleUpdateThere": "Atualize o Infinitary em {mac} para fazer login no Google daqui.",

@@ -103368,75 +103368,6 @@
         ]
       }
     },
-    "inf:work:card-refused": {
-      "effect": "change",
-      "reach": "work",
-      "request": {
-        "type": "array",
-        "prefixItems": [
-          {
-            "type": "object",
-            "properties": {
-              "task": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,64}$"
-              },
-              "callId": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 128
-              },
-              "refusal": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "enum": [
-                      "checks",
-                      "ci-cap",
-                      "review",
-                      "shape",
-                      "other"
-                    ]
-                  },
-                  "why": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "title",
-                  "reason",
-                  "why"
-                ]
-              }
-            },
-            "required": [
-              "task",
-              "callId",
-              "refusal"
-            ]
-          }
-        ],
-        "items": false,
-        "minItems": 1,
-        "maxItems": 1
-      },
-      "response": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "const": true
-          }
-        },
-        "required": [
-          "ok"
-        ]
-      }
-    },
     "inf:work:close-card": {
       "effect": "change",
       "reach": "work",
@@ -103523,6 +103454,18 @@
                   },
                   "testPath": {
                     "type": "string"
+                  },
+                  "issue": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "startAs": {
+                    "type": "string",
+                    "enum": [
+                      "reproduce",
+                      "plan"
+                    ]
                   }
                 },
                 "required": [
@@ -104674,6 +104617,12 @@
                         "sha256"
                       ]
                     }
+                  },
+                  "waitsOn": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 }
               }
@@ -104955,154 +104904,6 @@
         ]
       }
     },
-    "inf:work:speed-note": {
-      "effect": "change",
-      "reach": "work",
-      "request": {
-        "type": "array",
-        "prefixItems": [
-          {
-            "type": "object",
-            "properties": {
-              "task": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,64}$"
-              },
-              "callId": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 128
-              },
-              "model": {
-                "type": "object",
-                "properties": {
-                  "provider": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "id": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "provider",
-                  "id"
-                ]
-              },
-              "selection": {
-                "type": "object",
-                "properties": {
-                  "requested": {
-                    "type": "string",
-                    "enum": [
-                      "standard",
-                      "fast",
-                      "ultrafast"
-                    ]
-                  },
-                  "sent": {
-                    "type": "string",
-                    "enum": [
-                      "standard",
-                      "fast",
-                      "ultrafast"
-                    ]
-                  },
-                  "confirmed": {
-                    "type": "string"
-                  },
-                  "reason": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "requested",
-                  "sent"
-                ]
-              }
-            },
-            "required": [
-              "task",
-              "callId",
-              "model",
-              "selection"
-            ]
-          }
-        ],
-        "items": false,
-        "minItems": 1,
-        "maxItems": 1
-      },
-      "response": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "const": true
-          }
-        },
-        "required": [
-          "ok"
-        ]
-      }
-    },
-    "inf:work:speed": {
-      "effect": "read",
-      "reach": "work",
-      "request": {
-        "type": "array",
-        "prefixItems": [
-          {
-            "type": "object",
-            "properties": {
-              "task": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_-]{1,64}$"
-              },
-              "callId": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 128
-              },
-              "model": {
-                "type": "object",
-                "properties": {
-                  "provider": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "id": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "provider",
-                  "id"
-                ]
-              }
-            },
-            "required": [
-              "task",
-              "callId",
-              "model"
-            ]
-          }
-        ],
-        "items": false,
-        "minItems": 1,
-        "maxItems": 1
-      },
-      "response": {
-        "type": "string",
-        "enum": [
-          "standard",
-          "fast",
-          "ultrafast"
-        ]
-      }
-    },
     "inf:work:tasks": {
       "effect": "read",
       "reach": "work",
@@ -105172,6 +104973,9 @@
                   },
                   "projects": {
                     "type": "boolean"
+                  },
+                  "tag": {
+                    "type": "string"
                   }
                 }
               }
@@ -108703,6 +108507,223 @@
         },
         "required": [
           "text"
+        ]
+      }
+    },
+    "inf:work:card-refused": {
+      "effect": "change",
+      "reach": "work",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "refusal": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "checks",
+                      "ci-cap",
+                      "review",
+                      "shape",
+                      "other"
+                    ]
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "reason",
+                  "why"
+                ]
+              }
+            },
+            "required": [
+              "task",
+              "callId",
+              "refusal"
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
+    "inf:work:speed-note": {
+      "effect": "change",
+      "reach": "work",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "model": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "provider",
+                  "id"
+                ]
+              },
+              "selection": {
+                "type": "object",
+                "properties": {
+                  "requested": {
+                    "type": "string",
+                    "enum": [
+                      "standard",
+                      "fast",
+                      "ultrafast"
+                    ]
+                  },
+                  "sent": {
+                    "type": "string",
+                    "enum": [
+                      "standard",
+                      "fast",
+                      "ultrafast"
+                    ]
+                  },
+                  "confirmed": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "requested",
+                  "sent"
+                ]
+              }
+            },
+            "required": [
+              "task",
+              "callId",
+              "model",
+              "selection"
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
+    "inf:work:speed": {
+      "effect": "read",
+      "reach": "work",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "model": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "provider",
+                  "id"
+                ]
+              }
+            },
+            "required": [
+              "task",
+              "callId",
+              "model"
+            ]
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "string",
+        "enum": [
+          "standard",
+          "fast",
+          "ultrafast"
         ]
       }
     },

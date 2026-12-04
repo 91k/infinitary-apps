@@ -301,15 +301,6 @@ export const LEDGER: Ledger = {
         { path: "src/core/helper/sessionHost.ts", name: "RETRIES" },
       ],
     },
-    "tool-crossing": {
-      merges: "tool-table",
-      sides: [
-        { path: "src/core/placed/placedCallbacks.ts", name: "answerCall" },
-        { path: "src/core/helper/toolCallbacks.ts", name: "toolCallbacks" },
-        { path: "src/core/session/openReads.ts", name: "APP_TOOL_REQUESTS" },
-        { path: "src/shared/work.ts", name: "workRequests" },
-      ],
-    },
     "session-spec": {
       stands: "link",
       why: "the spec crosses the connection as a wire shape the work computer rebuilds; no part of the plan merges it yet",

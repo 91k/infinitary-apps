@@ -29,7 +29,6 @@ import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
 import { forOlderComputer } from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
-import { APP_TOOL_REQUESTS } from "../session/openReads";
 import {
   type LimitedRequest,
   RequestLimit,
@@ -42,6 +41,7 @@ import {
   type ModelSession,
   type SessionEvent,
 } from "../session/session";
+import { wrapToolSlots } from "../session/toolCrossing";
 import type { SecretUsesElsewhere } from "../session/tools";
 import {
   queryTasksAsync,
@@ -127,27 +127,12 @@ export class CrewToolHooks {
     taskId: string,
     hooks: H,
   ): H {
-    const out: Record<string, unknown> = { ...hooks };
-    for (const [hook, tool] of Object.entries(LIMITED_HOOKS)) {
-      const call = out[hook];
-      if (typeof call !== "function") continue;
-      out[hook] = (...args: unknown[]) =>
-        this.requests.run(taskId, tool, APP_TOOL_REQUESTS[tool], () => call(...args));
-    }
-    const knowledge = hooks.knowledge;
-    if (knowledge)
-      out.knowledge = {
-        ...knowledge,
-        read: (...args: Parameters<typeof knowledge.read>) =>
-          this.requests.run(taskId, "knowledge", APP_TOOL_REQUESTS.knowledge, () =>
-            knowledge.read(...args),
-          ),
-        record: (...args: Parameters<typeof knowledge.record>) =>
-          this.requests.run(taskId, "record_knowledge", APP_TOOL_REQUESTS.record_knowledge, () =>
-            knowledge.record(...args),
-          ),
-      };
-    return out as H;
+    return wrapToolSlots(
+      hooks,
+      (tool, channel, call) =>
+        (...args) =>
+          this.requests.run(taskId, tool, channel, () => call(...args)),
+    );
   }
 
   /**
@@ -929,28 +914,6 @@ export class CrewToolHooks {
     };
   }
 }
-
-/** Each crewmate hook behind one of the app's own tools, by that tool. */
-const LIMITED_HOOKS = {
-  onCard: "emit_card",
-  onCloseCard: "close_card",
-  onFollowup: "file_followup",
-  onStartProgram: "start_program",
-  onProgress: "note_progress",
-  onReport: "report",
-  onReply: "reply",
-  onReviseRequiredAction: "revise_required_action",
-  onReadCard: "tasks",
-  onQueryTasks: "tasks",
-  onReadWorkflow: "read_workflow",
-  onGithubRead: "github_read",
-  onGithubWrite: "github_write",
-  onPrepareChange: "prepare_change",
-  onOpenChange: "open_change",
-  onShowMergeCard: "show_merge_card",
-  onCheckChange: "check_change",
-  onDownloadArtifact: "download_artifact",
-} as const satisfies Partial<Record<keyof CrewmateSpec, keyof typeof APP_TOOL_REQUESTS>>;
 
 /** The lane rows an order names; none for one this Mac did not mint from rows. */
 function laneRowsOf(order: string | undefined): number[] {

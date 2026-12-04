@@ -55,7 +55,7 @@ import { type SelfSourceReader, sourceContext } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
 import { SESSION_COMPACTION } from "../session/compaction";
 import { followCompletions } from "../session/followCompletions";
-import { APP_TOOL_REQUESTS, OpenReads } from "../session/openReads";
+import { OpenReads } from "../session/openReads";
 import type { PersonalVersion } from "../session/personalSet";
 import {
   type ClientBackgroundTask,
@@ -71,6 +71,7 @@ import {
   StoppedBeforeStartError,
   type TaskShell,
 } from "../session/session";
+import { APP_TOOL_REQUESTS } from "../session/toolCrossing";
 import { bindTools, type CrewmateTool, OutcomeUnknownError } from "../session/tools";
 import { changeRecoveryCheck, sameNames } from "../session/workRecovery";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
@@ -263,7 +264,7 @@ export type OwnAccounts = {
   noteCutOff(accountId: string, cutOff: CutOff): void;
 };
 
-/** The crewmate tools a conversation here serves by asking its home: the app's own (`APP_TOOL_REQUESTS`). */
+/** The crewmate tools a conversation here serves by asking its home: those declared in `WORK_TOOL_REQUESTS`. */
 const FORWARDED_TOOLS = new Set<string>(Object.keys(APP_TOOL_REQUESTS));
 const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** A home that draws an ask's how-to (`secret-ask-how.md`). */

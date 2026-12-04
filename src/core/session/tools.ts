@@ -4,7 +4,6 @@ import type { CardEffect, CardMutation, CardPicture, LiveAttachment } from "@sha
 import type { CheckChangeInput } from "@shared/checkRepair";
 import type { CrewResponse } from "@shared/crewResponses";
 import type { CrewSpeed, SpeedSelection } from "@shared/crewSpeed";
-import type { InvokeRequest } from "@shared/ipc";
 import type { SqlViewName } from "@shared/personal/contracts";
 import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
@@ -224,29 +223,6 @@ export type DeclaredAction = Omit<EmittedAction, "label" | "care"> & { label?: s
 
 /** A crewmate's card as its tool hands it to the host, before the host words its own buttons. */
 export type DeclaredCardInput = Omit<EmittedCardInput, "actions"> & { actions: DeclaredAction[] };
-
-/** Fail the build if a declared tool field has no place in its work request. */
-type CarriedFields<T extends never> = T;
-export type PlacedToolFieldCoverage = CarriedFields<
-  | Exclude<
-      keyof Omit<
-        DeclaredCardInput,
-        "taskId" | "reviewTaskId" | "attachment" | "risk" | "afterMerge" | "aboutTask"
-      >,
-      keyof InvokeRequest<"inf:work:card">[0]["card"]
-    >
-  | Exclude<
-      keyof DeclaredAction,
-      keyof InvokeRequest<"inf:work:card">[0]["card"]["actions"][number]
-    >
-  | Exclude<
-      keyof NonNullable<DeclaredCardInput["browserHandoff"]>,
-      keyof NonNullable<InvokeRequest<"inf:work:card">[0]["card"]["browserHandoff"]>
-    >
-  | Exclude<keyof CheckChangeInput, keyof InvokeRequest<"inf:work:check-change">[0]["input"]>
-  | Exclude<keyof KnowledgeReadInput, keyof InvokeRequest<"inf:work:knowledge">[0]["input"]>
-  | Exclude<keyof RecordInput, keyof InvokeRequest<"inf:work:record-knowledge">[0]["input"]>
->;
 
 /**
  * A card the host refused, typed: `message` is the tool text the author

@@ -15,6 +15,7 @@ import { isIntegrationAnswer } from "../integrations";
 import { cardMutationText } from "../orchestrator/cardMutationText";
 import { type AppPaths, crewmateCardPicturesDir, crewmateHandoverDir } from "../paths";
 import { keepContentFile } from "../pi/cardImages";
+import { answersInWords, argumentsOf, isToolChannel, slotOf } from "../session/toolCrossing";
 import { CardRefusedError, type DeclaredCardInput } from "../session/tools";
 import { sha256OfFile } from "../tasks/handoverFiles";
 import type { PlacedBrowserSink, PlacedHost } from "./crewMachines";
@@ -128,50 +129,6 @@ export async function answerCall(
       callbacks?.onCardRefused?.(refusal);
       return { ok: true };
     }
-    case "inf:work:close-card": {
-      const { cardId, reason } = request as InvokeRequest<"inf:work:close-card">[0];
-      const onCloseCard = callbacks?.onCloseCard ?? missing();
-      return { text: await onCloseCard({ cardId, ...(reason ? { reason } : {}) }) };
-    }
-    case "inf:work:followup": {
-      const { input } = request as InvokeRequest<"inf:work:followup">[0];
-      return { text: await (callbacks?.onFollowup ?? missing())(input) };
-    }
-    case "inf:work:start-program": {
-      const { input } = request as InvokeRequest<"inf:work:start-program">[0];
-      return { text: await (callbacks?.onStartProgram ?? missing())(input) };
-    }
-    case "inf:work:progress": {
-      const { text, plan } = request as InvokeRequest<"inf:work:progress">[0];
-      return { text: await (callbacks?.onProgress ?? missing())(text, plan) };
-    }
-    case "inf:work:report": {
-      const { text, summary, declared } = request as InvokeRequest<"inf:work:report">[0];
-      return { text: await (callbacks?.onReport ?? missing())(text, summary, declared) };
-    }
-    case "inf:work:reply": {
-      const { cardId, text, interim, answersMessage, signsOff, operationId, response } =
-        request as InvokeRequest<"inf:work:reply">[0];
-      return {
-        text: await (callbacks?.onReply ?? missing())({
-          cardId,
-          text,
-          ...(interim !== undefined ? { interim } : {}),
-          ...(answersMessage !== undefined ? { answersMessage } : {}),
-          ...(signsOff === true ? { signsOff } : {}),
-          ...(operationId ? { operationId } : {}),
-          ...(response ? { response } : {}),
-        }),
-      };
-    }
-    case "inf:work:revise-required-action": {
-      const { input } = request as InvokeRequest<"inf:work:revise-required-action">[0];
-      return { text: await (callbacks?.onReviseRequiredAction ?? missing())(input) };
-    }
-    case "inf:work:read-card": {
-      const { cardId } = request as InvokeRequest<"inf:work:read-card">[0];
-      return { text: await (callbacks?.onReadCard ?? missing())(cardId) };
-    }
     case "inf:work:speed-note": {
       const { model, selection } = request as InvokeRequest<"inf:work:speed-note">[0];
       callbacks?.onSpeed?.(model, selection);
@@ -181,53 +138,12 @@ export async function answerCall(
       const { model } = request as InvokeRequest<"inf:work:speed">[0];
       return (await callbacks?.requestedSpeed?.(model)) ?? "standard";
     }
-    case "inf:work:tasks": {
-      const { input } = request as InvokeRequest<"inf:work:tasks">[0];
-      return await (callbacks?.onQueryTasks ?? missing())(input);
-    }
-    case "inf:work:read-workflow": {
-      const { input } = request as InvokeRequest<"inf:work:read-workflow">[0];
-      return { text: await (callbacks?.onReadWorkflow ?? missing())(input) };
-    }
-    case "inf:work:github-read": {
-      const { input } = request as InvokeRequest<"inf:work:github-read">[0];
-      return { text: await (callbacks?.onGithubRead ?? missing())(input) };
-    }
-    case "inf:work:github-write": {
-      const { input } = request as InvokeRequest<"inf:work:github-write">[0];
-      return { text: await (callbacks?.onGithubWrite ?? missing())(input) };
-    }
-    case "inf:work:prepare-change": {
-      const { input } = request as InvokeRequest<"inf:work:prepare-change">[0];
-      return { text: await (callbacks?.onPrepareChange ?? missing())(input) };
-    }
-    case "inf:work:open-change": {
-      const { input } = request as InvokeRequest<"inf:work:open-change">[0];
-      return { text: await (callbacks?.onOpenChange ?? missing())(input) };
-    }
-    case "inf:work:show-merge-card": {
-      const { input } = request as InvokeRequest<"inf:work:show-merge-card">[0];
-      return { text: await (callbacks?.onShowMergeCard ?? missing())(input) };
-    }
     case "inf:work:check-change": {
       if (!reach.takesCheckDeclarations(placed.deviceId))
         return {
           text: "Update Infinitary on the work computer before it reads check facts and records check or repair declarations. No declaration was recorded.",
         };
-      const { input } = request as InvokeRequest<"inf:work:check-change">[0];
-      return { text: await (callbacks?.onCheckChange ?? missing())(input) };
-    }
-    case "inf:work:download-artifact": {
-      const { input } = request as InvokeRequest<"inf:work:download-artifact">[0];
-      return { text: await (callbacks?.onDownloadArtifact ?? missing())(input) };
-    }
-    case "inf:work:knowledge": {
-      const { input } = request as InvokeRequest<"inf:work:knowledge">[0];
-      return { text: await (callbacks?.knowledge ?? missing()).read(input) };
-    }
-    case "inf:work:record-knowledge": {
-      const { input } = request as InvokeRequest<"inf:work:record-knowledge">[0];
-      return { text: await (callbacks?.knowledge ?? missing()).record(input) };
+      break;
     }
     // The integrations command there, answered by this Mac's own integrations under the task's rules.
     case "inf:work:integrations": {
@@ -282,8 +198,12 @@ export async function answerCall(
       return await (callbacks?.files ?? missing()).copy(input.target);
     }
     default:
-      throw new Error(`${channel} is not a request ${HERE.this} answers.`);
+      break;
   }
+  // Every other tool's request, answered by the callback its declaration names.
+  if (!isToolChannel(channel)) throw new Error(`${channel} is not a request ${HERE.this} answers.`);
+  const answer = await (slotOf(callbacks, channel) ?? missing())(...argumentsOf(channel, request));
+  return answersInWords(channel) ? { text: answer } : answer;
 }
 
 /** A report a turn gave before this Mac restarted, given to the turn this Mac follows now. */

@@ -1588,6 +1588,37 @@ A working copy an earlier try began to remove is removed without being read agai
 Once nothing is left, the note keeps only which home removed it.
 A new join clears the note, and nothing tries again on its own; a join that finds the home removed it says what stays (above, "Finding the home again").
 
+## A new feature
+
+A rule about what every computer keeps is written once, for every computer (`docs/principles.md`; `docs/architecture.md` §14, rev-13).
+A feature that touches what a computer holds, its sign-ins, allowance, models, clones, working copies, task files, jobs, browsers or resources, is built in four places, each once:
+
+1. **The owner.**
+   The part that holds the data is one class, built on every computer by one function that the home's `createServices` (`src/core/services.ts`) and this mode's `startHelper` (`src/core/helper/run.ts`) both call, with every option that carries a rule required, so neither side can leave one out.
+2. **The report.**
+   The computer says what it holds in one typed shape per area, built by one function on every computer; the home builds the same shape of itself in process, as `SignInHost.list` (`src/core/helper/signIns.ts`) builds `ComputerSignIns` from the same vault calls the home uses.
+3. **The rule.**
+   The rule lives at the home and reads those facts and sends its orders through one computer port, where null names the home: one adapter answers the home by direct calls, the other another computer by its last report and orders over the connection.
+   `ComputerResources` (`src/core/placed/computerResources.ts`) and `SessionFactories` with `PlacedSessions.factories` already work this way, and one suite (`tests/helpers/sessionContract.ts`) runs on both adapters.
+4. **The differences.**
+   What differs between computers is a fact on the port, which the rule reads for every computer: the computer is out of reach, its report has an age, its contract is older and lacks a change, or nobody sits at it to answer a prompt or a browser, so the home draws the step.
+   The rule handles each fact the same way wherever the work runs and never asks whether it runs at the home.
+
+A difference between "this computer" and "a computer that runs work" stands only for one of the seven listed reasons (`docs/principles.md`): owns, one record, link, older, nobody there, platform or captain.
+A plan or a change that keeps two paths names its reason, and a channel, a card, a view or a catalog key does not come in a second copy for another computer: it takes the computer as a parameter, as `ProviderChips` and `CustomApiForm` take a place.
+
+`node scripts/second-copies.ts`, which `pnpm check` and `pnpm check:changed` run, holds the second copies the code has today and every branch on where a task or account lives outside the adapter folders `src/core/placed`, `src/core/helper`, `src/core/devices` and `src/core/computers`, in `scripts/second-copies-ledger.ts`.
+A branch counts when a line compares anything with the home's id, `LOCAL_MACHINE_ID` or `RUNS_ON_THIS_MAC`, as in `machineOf(task.id) === LOCAL_MACHINE_ID`.
+It also counts when a line tests `deviceId`, `machineId` or `outOfReach` for being set, makes one a boolean with `Boolean(...)`, keeps or finds list items by one in a `filter`, `some`, `every` or `find` arrow, or compares one with `null` or `undefined`.
+`machine` counts the same way only in a file that names `LOCAL_MACHINE_ID`, where it is a computer's id.
+Each file's count is split into slices: a slice that merges names the plan part that removes it, and a slice that stands names its listed reason and why.
+The count in the code must equal the ledger's, and a new branch needs a slice that stands with a reason.
+What each part merges, summed over the whole ledger, never grows against the branch's base, so a split may carry a part's slice to the new file.
+Each pair of second copies names its sides by file and by the declaration that carries the copy, or by its exact text where no declaration of its own does, such as a guard inside a larger function.
+A side counts as gone once its file is gone or the file no longer declares the name, so a part that leaves only an import or a call of the one shared version may delete the entry.
+The check refuses a pair whose entry is gone while every side remains, an entry whose file or declaration is gone, a new pair that does not stand with a reason, and an exported name that is a place-named copy of another export (with a prefix `device`, `placed` or `remote`, or a suffix `There`, `Here`, `Elsewhere`, `Anywhere` or `Remote`) unless a pair or the ledger's list of names that only share a word holds it.
+A part that merges a pair or a branch deletes its entry in the same change.
+
 ## The checks
 
 - `scripts/check-helper.sh <app>` starts a built app as `<app> work version` and `<app> work status` with an empty environment under a throwaway macOS home, and requires its version and that it has joined nothing.

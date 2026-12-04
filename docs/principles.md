@@ -121,6 +121,24 @@ A surface reaches a service outside your projects only through `IntegrationsServ
 A new kind is a binding the service serves, and every surface reaches it with no code of its own for that kind.
 No surface keeps a sign-in or a key of its own, declares a host it may reach, or asks for approval its own way: a panel's manifest names the integrations it uses and why, never a host or a key (`docs/integrations.md`, "How a panel reaches them").
 
+## A rule about what every computer keeps is written once, for every computer (captain, 2026-12-03)
+
+The captain asked for a holistic look at the logic the home and a computer that runs work each wrote for themselves, and approved INF-8661's plan to end it; this principle is part of that approval.
+A computer's own parts (its sign-ins, allowance reads, model lists, clones and working copies, task files, jobs, browsers, resources and background start) are built by one function on every computer.
+Each computer says what it holds in one typed shape per area, and the home builds the same shape of itself.
+A rule at the home reads those facts and sends its orders through one computer port, where the home is the computer named null, so the rule never asks whether it runs at home.
+A difference between the home and another computer stands only for one of seven reasons, and a plan or change that keeps one names it:
+
+1. **Owns**: sign-ins, secrets and clones live on their own computer and never leave it.
+2. **One record**: only the home holds the task record, the cards, the first mate and merges.
+3. **Link**: an order can be lost, late or repeated, a report has an age, and a computer can be out of reach.
+4. **Older**: a computer may lack a contract change.
+5. **Nobody there**: no person sits at that computer to answer a prompt or a browser, so the home draws the step.
+6. **Platform**: a service manager, an installer or a lock differs by operating system.
+7. **Captain**: the captain recorded a choice that keeps them apart.
+
+How a feature does this is `docs/helper.md`, "A new feature"; `node scripts/second-copies.ts`, run by `pnpm check`, keeps today's second copies from growing.
+
 ## The iOS app adds no feature the desktop app lacks (captain, 2026-10-25)
 
 The iOS app may adapt how things work and where they appear, but anything new needs a deliberate design decision the captain approves first (`docs/ios.md`).

@@ -22,6 +22,16 @@ Choose **Go to a card** in command search to list all open cards without typing 
 A task with a card waiting for you is listed under Waiting on you in Tasks.
 The keys on this page are the standard ones; [Keyboard](/keyboard/) lists every key, for each set of keys you can choose.
 
+## The list
+
+To see every waiting card at once, press **List** to the left of the card numbers, or ⇧⌘U (Ctrl+Shift+U on Linux and Windows).
+Each card becomes one row, in the same order as the stack, with its kind, its task key, its title and when it arrived; a dot marks a card you have not read.
+Press a row, or move to it with ↑ and ↓ and press Enter, to open its card.
+Once you answer or put the card aside, the list comes back with the next card selected; Esc or **Back to list** returns without answering.
+Under the pointer, a row offers **Put aside**, and a note also offers its own check, so you can handle it without opening it.
+Cards you put aside are folded at the foot of the list.
+Press **Stack** to go back to one card at a time; the app remembers your choice.
+
 ## Notes and decisions
 
 <img class="picture-dark" src="/pictures/window-dark.webp" alt="A decision card in the middle of the window, above the message box: a question with two options, the reply field, and the Decline, Save and defer, and Approve and build buttons." width="1280" height="720" />

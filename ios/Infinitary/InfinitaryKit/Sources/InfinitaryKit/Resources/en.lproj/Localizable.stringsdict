@@ -3155,6 +3155,38 @@
       <string>%1$ld things its crewmate left, %2$@</string>
     </dict>
   </dict>
+  <key>uiCardListAside</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld put aside</string>
+      <key>other</key>
+      <string>%1$ld put aside</string>
+    </dict>
+  </dict>
+  <key>uiCardListCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld card</string>
+      <key>other</key>
+      <string>%1$ld cards</string>
+    </dict>
+  </dict>
   <key>uiCardStackNew</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

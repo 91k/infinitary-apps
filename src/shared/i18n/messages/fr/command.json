@@ -72,6 +72,8 @@
   "commandCardsThreadNewWords": "sauter, bas, dernier, fin, non lus, réponses",
   "commandCardsThreadWords": "replier, déplier, discussion, réponses, messages",
   "commandCardsUnansweredQuestion": "Aller à la prochaine question sans réponse",
+  "commandCardsView": "Basculer entre la pile de cartes et la liste de cartes",
+  "commandCardsViewWords": "liste, boîte de réception, pile, vue, lignes",
   "commandCommandsSearch": "Rechercher des commandes",
   "commandComputersNext": "Ordinateurs de travail suivants",
   "commandComputersPrevious": "Ordinateurs de travail précédents",

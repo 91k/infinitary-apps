@@ -177,6 +177,7 @@ describe("the command catalog", () => {
       "cards.previous",
       "cards.next",
       "cards.next-new",
+      "cards.view",
       "cards.minimize",
       "cards.minimize-all",
       "cards.done",

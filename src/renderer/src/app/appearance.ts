@@ -4,6 +4,7 @@ import type { FontChoices, FontSlot } from "@shared/fonts";
 import type { SavedOwnTheme } from "@shared/ownColorThemes";
 import {
   type Appearance,
+  type CardView,
   type CrewGrouping,
   DEFAULT_AMBIENT_STYLE,
   DEFAULT_AMBIENT_VOLUME,
@@ -14,6 +15,7 @@ import {
 } from "@shared/preferences";
 import { DEFAULT_USAGE_UNIT, type UsageUnit } from "@shared/usage";
 import { SettingSave } from "../settings/settingSave";
+import { LIST_LEAST, stackOf } from "./stack";
 import type { ShellGet, ShellSet, ShellState } from "./store";
 
 /** One appearance choice, named as the control that writes it. */
@@ -52,6 +54,8 @@ export type AppearanceSlice = {
   showCrewModelNames: boolean;
   /** How the crew animation groups the crew (docs/crew-orbits.md, "Grouping by project"). */
   crewGrouping: CrewGrouping;
+  /** Whether the main stage shows the stack or the list of its cards (docs/renderer.md, "The list view"). */
+  cardView: CardView;
   /**
    * Whether the ambient music plays, and how loud, 0-100 (docs/ambient-music.md):
    * one on/off for the sound button, its key and Settings' switch.
@@ -94,6 +98,7 @@ export type AppearanceSlice = {
   setWashStrength: (strength: number) => void;
   setShowCrewModelNames: (shown: boolean) => void;
   setCrewGrouping: (grouping: CrewGrouping) => void;
+  setCardView: (view: CardView) => void;
   setAmbientMusic: (on: boolean) => void;
   setAmbientPlaysWhenAway: (plays: boolean) => void;
   setAmbientVolume: (volume: number) => void;
@@ -116,6 +121,7 @@ function lookOf(s: ShellState, appearance: Appearance): Partial<ShellState> {
     washStrength: appearance.washStrength ?? DEFAULT_APPEARANCE.washStrength ?? 0,
     showCrewModelNames: appearance.showCrewModelNames ?? true,
     crewGrouping: appearance.crewGrouping ?? "computer",
+    cardView: appearance.cardView ?? "stack",
     ambientMusic: appearance.ambientMusic ?? false,
     ambientPlaysWhenAway: appearance.ambientPlaysWhenAway ?? false,
     ambientVolume: appearance.ambientVolume ?? DEFAULT_AMBIENT_VOLUME,
@@ -192,6 +198,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
         washStrength: s.washStrength,
         showCrewModelNames: s.showCrewModelNames,
         crewGrouping: s.crewGrouping,
+        cardView: s.cardView,
         ambientMusic: s.ambientMusic,
         ambientPlaysWhenAway: s.ambientPlaysWhenAway,
         ambientVolume: s.ambientVolume,
@@ -218,6 +225,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     washStrength: DEFAULT_APPEARANCE.washStrength ?? 0,
     showCrewModelNames: DEFAULT_APPEARANCE.showCrewModelNames ?? true,
     crewGrouping: "computer",
+    cardView: "stack",
     ambientMusic: false,
     ambientPlaysWhenAway: false,
     ambientVolume: DEFAULT_AMBIENT_VOLUME,
@@ -281,6 +289,12 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     setCrewGrouping: (crewGrouping) => {
       set({ crewGrouping });
       saveAppearance("crewGrouping", { crewGrouping });
+    },
+    // A switch to the list shows it, whatever was open in front of it.
+    setCardView: (cardView) => {
+      // A lone entry stays open in front of the list (`LIST_LEAST`).
+      set((s) => ({ cardView, listOpen: stackOf(s).length < LIST_LEAST }));
+      saveAppearance("cardView", { cardView });
     },
     setAmbientMusic: (ambientMusic) => {
       set({ ambientMusic });

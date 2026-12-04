@@ -463,6 +463,12 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
       "Opens the server's sign-in in the captain's browser from Settings; the first mate's add never passes it, and integration-add hands the captain the form",
     ],
   },
+  "inf:settings:appearance:set": {
+    cardView: [
+      "window",
+      "Captain-only card presentation: the stack or the list, picked by the switch beside the pager or its key; it changes no card",
+    ],
+  },
   "inf:settings:layout:set": {
     moved: [
       "not-a-setting",

@@ -920,6 +920,8 @@
 "commandCardsThreadNewWords" = "跳转, 向下, 最新, 底部, 未读, 回复";
 "commandCardsThreadWords" = "折叠, 展开, 聊天, 回复, 消息";
 "commandCardsUnansweredQuestion" = "前往下一个未回答的问题";
+"commandCardsView" = "在卡片堆和卡片列表之间切换";
+"commandCardsViewWords" = "列表, 收件箱, 卡片堆, 视图, 行";
 "commandCommandsSearch" = "搜索命令";
 "commandComputersNext" = "下一组工作电脑";
 "commandComputersPrevious" = "上一组工作电脑";
@@ -5406,6 +5408,10 @@
 "uiCardKindDecision" = "决定";
 "uiCardKindNote" = "便笺";
 "uiCardKindTask" = "任务";
+"uiCardListBack" = "返回列表";
+"uiCardListLabel" = "等你处理的卡片";
+"uiCardListShow" = "列表";
+"uiCardListStack" = "卡片堆";
 "uiCardMaximize" = "最大化卡片";
 "uiCardNextQuestion" = "下一个问题";
 "uiCardPreviousQuestion" = "上一个问题";

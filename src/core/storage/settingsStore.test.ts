@@ -140,6 +140,25 @@ describe("SettingsStore preferences", () => {
     expect(new SettingsStore(db).getAppearance().crewGrouping).toBeUndefined();
   });
 
+  // INF-8704's plan: "the app reopens in List" once List is chosen; a saved
+  // look without the choice reads as the stack, and the choice lives in its
+  // own row, which an older build's stricter look never meets.
+  it("keeps the card list view in its own row across a relaunch, and only while chosen", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const readRow = (key: string) =>
+      db.prepare("SELECT value FROM settings WHERE key = ?").get(key);
+    expect(settings.getAppearance().cardView).toBeUndefined();
+    settings.setAppearance({ theme: "dark", cardView: "list" });
+    expect(readRow("card-view")).toBeDefined();
+    expect(String((readRow("appearance") as { value: string }).value)).not.toContain("cardView");
+    settings.setAppearance({ theme: "light", washStrength: 30 });
+    expect(new SettingsStore(db).getAppearance().cardView).toBe("list");
+    settings.setAppearance({ theme: "light", cardView: "stack" });
+    expect(readRow("card-view")).toBeUndefined();
+    expect(new SettingsStore(db).getAppearance().cardView).toBeUndefined();
+  });
+
   it("persists an OpenRouter decision pick and versioned consent without a credential", () => {
     const settings = store();
     const decisions = {

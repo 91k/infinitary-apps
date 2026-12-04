@@ -32700,6 +32700,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Go to the next unanswered question`;
   }
+  function commandCardsView() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التبديل بين كومة البطاقات وقائمة البطاقات`;
+      case "de":
+        return `Zwischen Kartenstapel und Kartenliste wechseln`;
+      case "es":
+        return `Cambiar entre la pila de tarjetas y la lista de tarjetas`;
+      case "fr":
+        return `Basculer entre la pile de cartes et la liste de cartes`;
+      case "ja":
+        return `カードのスタックとリストを切り替える`;
+      case "ko":
+        return `카드 스택과 카드 목록 사이 전환`;
+      case "pt-BR":
+        return `Alternar entre a pilha de cartões e a lista de cartões`;
+      case "zh-Hans":
+        return `在卡片堆和卡片列表之间切换`;
+      case "zh-Hant":
+        return `在卡片堆和卡片清單之間切換`;
+      case "en-XA":
+        return `[Šŵîţçĥ ƀéţŵééñ ţĥé çáŕð šţáçķ áñð ţĥé çáŕð ļîšţ ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Switch between the card stack and the card list‬`;
+    }
+    return `Switch between the card stack and the card list`;
+  }
+  function commandCardsViewWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قائمة, صندوق الوارد, كومة, عرض, صفوف`;
+      case "de":
+        return `Liste, Posteingang, Stapel, Ansicht, Zeilen`;
+      case "es":
+        return `lista, bandeja de entrada, pila, vista, filas`;
+      case "fr":
+        return `liste, boîte de réception, pile, vue, lignes`;
+      case "ja":
+        return `リスト, 受信トレイ, スタック, 表示, 行`;
+      case "ko":
+        return `목록, 받은편지함, 스택, 보기, 행`;
+      case "pt-BR":
+        return `lista, caixa de entrada, pilha, visualização, linhas`;
+      case "zh-Hans":
+        return `列表, 收件箱, 卡片堆, 视图, 行`;
+      case "zh-Hant":
+        return `清單, 收件匣, 卡片堆, 檢視, 列`;
+      case "en-XA":
+        return `[ļîšţ, îñƀöẋ, šţáçķ, ṽîéŵ, ŕöŵš ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮list, inbox, stack, view, rows‬`;
+    }
+    return `list, inbox, stack, view, rows`;
+  }
   function commandCommandsSearch() {
     switch (currentLanguage()) {
       case "ar":
@@ -135638,6 +135692,302 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Task`;
   }
+  function uiCardListAside(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} موضوعة جانبًا`;
+          case "one":
+            return `${count} موضوعة جانبًا`;
+          case "two":
+            return `${count} موضوعتان جانبًا`;
+          case "few":
+            return `${count} موضوعة جانبًا`;
+          case "many":
+            return `${count} موضوعة جانبًا`;
+          default:
+            return `${count} موضوعة جانبًا`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} beiseitegelegt`;
+          default:
+            return `${count} beiseitegelegt`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} apartada`;
+          case "many":
+            return `${count} apartadas`;
+          default:
+            return `${count} apartadas`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} mise de côté`;
+          case "many":
+            return `${count} mises de côté`;
+          default:
+            return `${count} mises de côté`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `脇に置いたカード ${count}枚`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `치워 둔 카드 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} deixado de lado`;
+          case "many":
+            return `${count} deixados de lado`;
+          default:
+            return `${count} deixados de lado`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已搁置 ${count} 张`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `已擱置 ${count} 張`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} þûţ ášîðé ~~~~]`;
+          default:
+            return `[${count} þûţ ášîðé ~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ put aside‬`;
+          default:
+            return `${count}‮ put aside‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} put aside`;
+      default:
+        return `${count} put aside`;
+    }
+  }
+  function uiCardListBack() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `العودة إلى القائمة`;
+      case "de":
+        return `Zurück zur Liste`;
+      case "es":
+        return `Volver a la lista`;
+      case "fr":
+        return `Revenir à la liste`;
+      case "ja":
+        return `リストに戻る`;
+      case "ko":
+        return `목록으로 돌아가기`;
+      case "pt-BR":
+        return `Voltar à lista`;
+      case "zh-Hans":
+        return `返回列表`;
+      case "zh-Hant":
+        return `返回清單`;
+      case "en-XA":
+        return `[Ɓáçķ ţö ļîšţ ~~~~]`;
+      case "ar-XB":
+        return `‮Back to list‬`;
+    }
+    return `Back to list`;
+  }
+  function uiCardListCount(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} بطاقة`;
+          case "one":
+            return `بطاقة واحدة`;
+          case "two":
+            return `بطاقتان`;
+          case "few":
+            return `${count} بطاقات`;
+          case "many":
+            return `${count} بطاقة`;
+          default:
+            return `${count} بطاقة`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Karte`;
+          default:
+            return `${count} Karten`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tarjeta`;
+          case "many":
+            return `${count} tarjetas`;
+          default:
+            return `${count} tarjetas`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} carte`;
+          case "many":
+            return `${count} cartes`;
+          default:
+            return `${count} cartes`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}枚のカード`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `카드 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} cartão`;
+          case "many":
+            return `${count} cartões`;
+          default:
+            return `${count} cartões`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 张卡片`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 張卡片`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} çáŕð ~~]`;
+          default:
+            return `[${count} çáŕðš ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ card‬`;
+          default:
+            return `${count}‮ cards‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} card`;
+      default:
+        return `${count} cards`;
+    }
+  }
+  function uiCardListLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بطاقات تنتظرك`;
+      case "de":
+        return `Karten, die auf dich warten`;
+      case "es":
+        return `Tarjetas que te esperan`;
+      case "fr":
+        return `Cartes qui vous attendent`;
+      case "ja":
+        return `対応を待つカード`;
+      case "ko":
+        return `기다리는 카드`;
+      case "pt-BR":
+        return `Cartões esperando por você`;
+      case "zh-Hans":
+        return `等你处理的卡片`;
+      case "zh-Hant":
+        return `等你處理的卡片`;
+      case "en-XA":
+        return `[Çáŕðš ŵáîţîñĝ öñ ýöû ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Cards waiting on you‬`;
+    }
+    return `Cards waiting on you`;
+  }
+  function uiCardListShow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القائمة`;
+      case "de":
+        return `Liste`;
+      case "es":
+        return `Lista`;
+      case "fr":
+        return `Liste`;
+      case "ja":
+        return `リスト`;
+      case "ko":
+        return `목록`;
+      case "pt-BR":
+        return `Lista`;
+      case "zh-Hans":
+        return `列表`;
+      case "zh-Hant":
+        return `清單`;
+      case "en-XA":
+        return `[Ļîšţ ~~]`;
+      case "ar-XB":
+        return `‮List‬`;
+    }
+    return `List`;
+  }
+  function uiCardListStack() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الكومة`;
+      case "de":
+        return `Stapel`;
+      case "es":
+        return `Pila`;
+      case "fr":
+        return `Pile`;
+      case "ja":
+        return `スタック`;
+      case "ko":
+        return `스택`;
+      case "pt-BR":
+        return `Pilha`;
+      case "zh-Hans":
+        return `卡片堆`;
+      case "zh-Hant":
+        return `卡片堆`;
+      case "en-XA":
+        return `[Šţáçķ ~~]`;
+      case "ar-XB":
+        return `‮Stack‬`;
+    }
+    return `Stack`;
+  }
   function uiCardMaximize() {
     switch (currentLanguage()) {
       case "ar":
@@ -142608,6 +142958,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandCardsThreadNewWords,
     commandCardsThreadWords,
     commandCardsUnansweredQuestion,
+    commandCardsView,
+    commandCardsViewWords,
     commandCommandsSearch,
     commandComputersNext,
     commandComputersPrevious,
@@ -146140,6 +146492,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uiCardKindDecision,
     uiCardKindNote,
     uiCardKindTask,
+    uiCardListAside,
+    uiCardListBack,
+    uiCardListCount,
+    uiCardListLabel,
+    uiCardListShow,
+    uiCardListStack,
     uiCardMaximize,
     uiCardNextQuestion,
     uiCardPreviousQuestion,
@@ -147199,6 +147557,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandCardsThreadNewWords": [],
     "commandCardsThreadWords": [],
     "commandCardsUnansweredQuestion": [],
+    "commandCardsView": [],
+    "commandCardsViewWords": [],
     "commandCommandsSearch": [],
     "commandComputersNext": [],
     "commandComputersPrevious": [],
@@ -150731,6 +151091,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "uiCardKindDecision": [],
     "uiCardKindNote": [],
     "uiCardKindTask": [],
+    "uiCardListAside": ["count"],
+    "uiCardListBack": [],
+    "uiCardListCount": ["count"],
+    "uiCardListLabel": [],
+    "uiCardListShow": [],
+    "uiCardListStack": [],
     "uiCardMaximize": [],
     "uiCardNextQuestion": [],
     "uiCardPreviousQuestion": [],
@@ -151350,6 +151716,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         { key: "]", meta: true, alt: true, shift: true },
         { key: "}", meta: true, alt: true, shift: true }
       ]
+    },
+    // The list view of the main stage (docs/renderer.md, "The list view"),
+    // shared by every window; the key is the switch beside the pager's.
+    "cards.view": {
+      get label() {
+        return commandCardsView();
+      },
+      get searchWords() {
+        return searchWords(commandCardsViewWords());
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [{ key: "u", meta: true, shift: true }]
     },
     "cards.minimize": {
       get label() {

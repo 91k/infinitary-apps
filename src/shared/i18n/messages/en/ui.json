@@ -11,6 +11,20 @@
   "uiCardKindDecision": "Decision",
   "uiCardKindNote": "Note",
   "uiCardKindTask": "Task",
+  "uiCardListAside": {
+    "plural": "count",
+    "one": "{count} put aside",
+    "other": "{count} put aside"
+  },
+  "uiCardListBack": "Back to list",
+  "uiCardListCount": {
+    "plural": "count",
+    "one": "{count} card",
+    "other": "{count} cards"
+  },
+  "uiCardListLabel": "Cards waiting on you",
+  "uiCardListShow": "List",
+  "uiCardListStack": "Stack",
   "uiCardMaximize": "Maximize card",
   "uiCardNextQuestion": "Next question",
   "uiCardPreviousQuestion": "Previous question",

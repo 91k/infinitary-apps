@@ -1,5 +1,5 @@
 ---
-source: bfbb15fbf3e50758
+source: bb4745a8e6b3b1a1
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -22,6 +22,16 @@ Wähle in der Befehlssuche **Zu einer Karte wechseln**, um alle offenen Karten o
 
 Eine Aufgabe mit einer Karte, die auf dich wartet, steht in „Aufgaben“ unter „Wartet auf dich“.
 Die Tasten auf dieser Seite sind die Standardtasten; [Tastatur](/de/keyboard/) listet jede Taste auf, für jeden Tastensatz, den du wählen kannst.
+
+## Die Liste {#the-list}
+
+Um alle wartenden Karten auf einmal zu sehen, drücke **Liste** links neben den Kartennummern oder ⇧⌘U (Ctrl+Shift+U unter Linux und Windows).
+Jede Karte wird zu einer Zeile, in derselben Reihenfolge wie der Stapel, mit ihrer Art, ihrem Aufgabenschlüssel, ihrem Titel und wann sie ankam; ein Punkt markiert eine Karte, die du noch nicht gelesen hast.
+Drücke eine Zeile oder geh mit ↑ und ↓ zu ihr und drücke Enter, um ihre Karte zu öffnen.
+Sobald du die Karte beantwortest oder beiseitelegst, kommt die Liste zurück, mit der nächsten Karte ausgewählt; Esc oder **Zurück zur Liste** kehrt zurück, ohne zu antworten.
+Unter dem Mauszeiger bietet eine Zeile **Beiseitelegen** an, und eine Notiz zusätzlich ihr eigenes Häkchen, sodass du sie erledigen kannst, ohne sie zu öffnen.
+Karten, die du beiseitegelegt hast, liegen zusammengeklappt am Ende der Liste.
+Drücke **Stapel**, um wieder eine Karte nach der anderen zu sehen; die App merkt sich deine Wahl.
 
 ## Notizen und Entscheidungen {#notes-and-decisions}
 

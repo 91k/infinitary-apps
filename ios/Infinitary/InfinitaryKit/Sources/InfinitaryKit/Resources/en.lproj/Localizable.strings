@@ -920,6 +920,8 @@
 "commandCardsThreadNewWords" = "jump, down, latest, bottom, unread, replies";
 "commandCardsThreadWords" = "collapse, expand, chat, replies, messages";
 "commandCardsUnansweredQuestion" = "Go to the next unanswered question";
+"commandCardsView" = "Switch between the card stack and the card list";
+"commandCardsViewWords" = "list, inbox, stack, view, rows";
 "commandCommandsSearch" = "Search commands";
 "commandComputersNext" = "Next work computers";
 "commandComputersPrevious" = "Previous work computers";
@@ -5406,6 +5408,10 @@
 "uiCardKindDecision" = "Decision";
 "uiCardKindNote" = "Note";
 "uiCardKindTask" = "Task";
+"uiCardListBack" = "Back to list";
+"uiCardListLabel" = "Cards waiting on you";
+"uiCardListShow" = "List";
+"uiCardListStack" = "Stack";
 "uiCardMaximize" = "Maximize card";
 "uiCardNextQuestion" = "Next question";
 "uiCardPreviousQuestion" = "Previous question";

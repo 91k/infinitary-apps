@@ -920,6 +920,8 @@
 "commandCardsThreadNewWords" = "pular, descer, recentes, fim, não lidas, respostas";
 "commandCardsThreadWords" = "recolher, expandir, conversa, respostas, mensagens";
 "commandCardsUnansweredQuestion" = "Ir para a próxima pergunta sem resposta";
+"commandCardsView" = "Alternar entre a pilha de cartões e a lista de cartões";
+"commandCardsViewWords" = "lista, caixa de entrada, pilha, visualização, linhas";
 "commandCommandsSearch" = "Buscar comandos";
 "commandComputersNext" = "Próximos computadores de trabalho";
 "commandComputersPrevious" = "Computadores de trabalho anteriores";
@@ -5406,6 +5408,10 @@
 "uiCardKindDecision" = "Decisão";
 "uiCardKindNote" = "Nota";
 "uiCardKindTask" = "Tarefa";
+"uiCardListBack" = "Voltar à lista";
+"uiCardListLabel" = "Cartões esperando por você";
+"uiCardListShow" = "Lista";
+"uiCardListStack" = "Pilha";
 "uiCardMaximize" = "Maximizar o cartão";
 "uiCardNextQuestion" = "Próxima pergunta";
 "uiCardPreviousQuestion" = "Pergunta anterior";

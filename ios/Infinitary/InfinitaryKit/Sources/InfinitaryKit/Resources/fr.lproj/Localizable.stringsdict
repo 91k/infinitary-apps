@@ -3549,6 +3549,42 @@
       <string>%1$ld éléments laissés par son équipier, %2$@</string>
     </dict>
   </dict>
+  <key>uiCardListAside</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld mise de côté</string>
+      <key>many</key>
+      <string>%1$ld mises de côté</string>
+      <key>other</key>
+      <string>%1$ld mises de côté</string>
+    </dict>
+  </dict>
+  <key>uiCardListCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld carte</string>
+      <key>many</key>
+      <string>%1$ld cartes</string>
+      <key>other</key>
+      <string>%1$ld cartes</string>
+    </dict>
+  </dict>
   <key>uiCardStackNew</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

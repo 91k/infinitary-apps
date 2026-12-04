@@ -1,5 +1,5 @@
 ---
-source: bfbb15fbf3e50758
+source: bb4745a8e6b3b1a1
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -22,6 +22,16 @@ Choisissez **Aller à une carte** dans la recherche de commandes pour afficher t
 
 Une tâche dont une carte vous attend est listée sous En attente de vous dans Tâches.
 Les touches de cette page sont les touches standard ; [Clavier](/fr/keyboard/) liste toutes les touches, pour chaque ensemble de touches que vous pouvez choisir.
+
+## La liste {#the-list}
+
+Pour voir toutes les cartes en attente d’un coup, appuie sur **Liste** à gauche des numéros de carte, ou sur ⇧⌘U (Ctrl+Shift+U sous Linux et Windows).
+Chaque carte devient une ligne, dans le même ordre que la pile, avec son type, la clé de sa tâche, son titre et son heure d’arrivée ; un point signale une carte que tu n’as pas lue.
+Appuie sur une ligne, ou va dessus avec ↑ et ↓ puis appuie sur Entrée, pour ouvrir sa carte.
+Une fois la carte répondue ou mise de côté, la liste revient avec la carte suivante sélectionnée ; Échap ou **Revenir à la liste** y retourne sans répondre.
+Sous le pointeur, une ligne propose **Mettre de côté**, et une note propose aussi sa propre coche, pour la traiter sans l’ouvrir.
+Les cartes mises de côté sont repliées en bas de la liste.
+Appuie sur **Pile** pour revenir à une carte à la fois ; l’app retient ton choix.
 
 ## Notes et décisions {#notes-and-decisions}
 

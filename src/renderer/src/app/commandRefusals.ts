@@ -370,6 +370,8 @@ const REFUSALS: Readonly<
       ? m.refuseEachNewCardWasAlreadyShown()
       : null;
   },
+  // A saved look, chosen from anywhere, as the crew grouping is.
+  "cards.view": () => null,
   "cards.minimize": cardRefusal,
   // Every entry aside, or on an empty stage every card put aside back
   // (INF-4002); each is a change on the first mate's computer.

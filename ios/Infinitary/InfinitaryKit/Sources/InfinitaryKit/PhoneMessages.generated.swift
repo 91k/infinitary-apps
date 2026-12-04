@@ -976,6 +976,8 @@ public enum PhoneMessages {
     public static func `commandCardsThreadNewWords`() -> String { PhoneWords.format("commandCardsThreadNewWords", []) }
     public static func `commandCardsThreadWords`() -> String { PhoneWords.format("commandCardsThreadWords", []) }
     public static func `commandCardsUnansweredQuestion`() -> String { PhoneWords.format("commandCardsUnansweredQuestion", []) }
+    public static func `commandCardsView`() -> String { PhoneWords.format("commandCardsView", []) }
+    public static func `commandCardsViewWords`() -> String { PhoneWords.format("commandCardsViewWords", []) }
     public static func `commandCommandsSearch`() -> String { PhoneWords.format("commandCommandsSearch", []) }
     public static func `commandComputersNext`() -> String { PhoneWords.format("commandComputersNext", []) }
     public static func `commandComputersPrevious`() -> String { PhoneWords.format("commandComputersPrevious", []) }
@@ -5608,6 +5610,12 @@ public enum PhoneMessages {
     public static func `uiCardKindDecision`() -> String { PhoneWords.format("uiCardKindDecision", []) }
     public static func `uiCardKindNote`() -> String { PhoneWords.format("uiCardKindNote", []) }
     public static func `uiCardKindTask`() -> String { PhoneWords.format("uiCardKindTask", []) }
+    public static func `uiCardListAside`(`count`: Int) -> String { PhoneWords.format("uiCardListAside", [`count`]) }
+    public static func `uiCardListBack`() -> String { PhoneWords.format("uiCardListBack", []) }
+    public static func `uiCardListCount`(`count`: Int) -> String { PhoneWords.format("uiCardListCount", [`count`]) }
+    public static func `uiCardListLabel`() -> String { PhoneWords.format("uiCardListLabel", []) }
+    public static func `uiCardListShow`() -> String { PhoneWords.format("uiCardListShow", []) }
+    public static func `uiCardListStack`() -> String { PhoneWords.format("uiCardListStack", []) }
     public static func `uiCardMaximize`() -> String { PhoneWords.format("uiCardMaximize", []) }
     public static func `uiCardNextQuestion`() -> String { PhoneWords.format("uiCardNextQuestion", []) }
     public static func `uiCardPreviousQuestion`() -> String { PhoneWords.format("uiCardPreviousQuestion", []) }
@@ -6788,6 +6796,8 @@ extension PhoneWords {
         "commandCardsThreadNewWords": [],
         "commandCardsThreadWords": [],
         "commandCardsUnansweredQuestion": [],
+        "commandCardsView": [],
+        "commandCardsViewWords": [],
         "commandCommandsSearch": [],
         "commandComputersNext": [],
         "commandComputersPrevious": [],
@@ -11420,6 +11430,12 @@ extension PhoneWords {
         "uiCardKindDecision": [],
         "uiCardKindNote": [],
         "uiCardKindTask": [],
+        "uiCardListAside": ["count"],
+        "uiCardListBack": [],
+        "uiCardListCount": ["count"],
+        "uiCardListLabel": [],
+        "uiCardListShow": [],
+        "uiCardListStack": [],
         "uiCardMaximize": [],
         "uiCardNextQuestion": [],
         "uiCardPreviousQuestion": [],
@@ -11824,6 +11840,8 @@ extension PhoneWords {
         "shellProjectMoreCount": "count",
         "taskLeftoversEvidenceAnd": "count",
         "taskLeftoversOthers": "count",
+        "uiCardListAside": "count",
+        "uiCardListCount": "count",
         "uiCardStackNew": "count",
         "uiTaskFactsFoldedDone": "count",
         "uiTaskFactsFoldedMore": "count",

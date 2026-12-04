@@ -108,3 +108,21 @@ The pill's tail is the one notice: it counts what waits on the captain in other 
 A card that arrives while held back stirs nothing; picking its project or All projects returns it to its place, unread if it arrived while held, seen if it had been seen.
 A pointed-at card returns at the front without moving the focus, and stays until the focus changes.
 Holding is this window's view, never saved; another Mac's view and the phone's Home hold by their own focus, the phone's from its Filter.
+
+## The list view
+
+The stage shows the waiting cards as a stack (the default) or as a list (`appearance.cardView`, `docs/renderer.md`, "The list view").
+The switch is a 28 px quiet icon button (`IconButton` tone `quiet`) hung left of the centred pager, outside its flow as the New badge is on the other side: `--fg-3` at rest with no track, fill, border or accent, brightening with its label under the pointer or keyboard focus.
+It reads List in the stack, Stack on the resting list, and Back to list on an entry opened from the list; its label carries ⇧⌘U, or Esc for Back to list.
+On the resting list the pager's arrows and number give way to the count of cards in mono `--text-xs` `--fg-3`, drawn in the same cell so the switch and the New badge never move, and the New badge is a plain count.
+With one entry waiting both views show it open, and the switch hides with the pager.
+The list is one acrylic surface, the card's own (`--acrylic-bg`, `--acrylic-border`, `--radius-l`, `--acrylic-shadow`), 800 px wide, 1,040 px when cards open full or maximized, giving way to the docks as a lone card does; it scrolls past 528 px or 60% of the window.
+A row is 44 px: a 6 px `--accent` new dot, the kind chip as the card head draws it (in a column as wide as the widest chip, so keys and titles line up), the task key in mono `--fg-3` or "first mate", the card's title (`--fg-1` and weight 500 when new, `--fg-2` once read), the task's title in `--fg-3`, and the time it arrived.
+The lit row - the stack's shown entry - takes `--accent-dim`, as command search lights its row; the pointer's row a 5% `--fg-1` fill.
+Under the pointer the time fades out over `--dur-fast` and the quick actions fade in in its place, a cell two buttons wide so nothing shifts: the entry's own minus on every row (its corner words, so Put aside on a waiting card, Close on an ended one, Hide on a held view), and a check named by the note's own word on a note whose only action is its acknowledgement.
+A held view's row shows its own heading as its title, with no chip, dot or time; its quick action is its own minus, named Hide.
+Cards put aside fold at the list's foot under one "N put aside" line; a press on one brings it back.
+A card opened from the list stands alone: no peeks, the arrows again.
+Moves are Depth: opening, the list steps back to `--scale-stack` and fades while the card comes forward from it, both over `--dur-page`; going back is the reverse, and a handled card leaves at once as the list comes forward.
+The card keeps its place under the list, so it comes forward where it was, and zero durations make each move a cut.
+

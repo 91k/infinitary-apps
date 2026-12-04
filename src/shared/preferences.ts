@@ -94,6 +94,10 @@ export function ambientStyleIn(
 export const crewGroupingSchema = z.enum(["computer", "project"]);
 export type CrewGrouping = z.infer<typeof crewGroupingSchema>;
 
+/** How the main stage shows the cards that wait: the stack, or the list of them (docs/renderer.md, "The list view"). */
+export const cardViewSchema = z.enum(["stack", "list"]);
+export type CardView = z.infer<typeof cardViewSchema>;
+
 /** How the app looks. The default handles records written before the wash control existed. */
 export const appearanceSchema = z.strictObject({
   /** Dark or Light; with a color theme chosen, that theme's base (docs/themes.md). */
@@ -134,6 +138,13 @@ export const appearanceSchema = z.strictObject({
    * row of its own, so an older build never meets it.
    */
   crewGrouping: crewGroupingSchema.optional(),
+  /**
+   * How the main stage shows the cards that wait (docs/renderer.md, "The
+   * list view"): the stack, or a list of one row per card. Missing means
+   * the stack, on a fresh install and an older one. The core keeps it in a
+   * row of its own, so an older build never meets it.
+   */
+  cardView: cardViewSchema.optional(),
   /**
    * Whether the ambient music plays in this window (docs/ambient-music.md);
    * missing means off, as on a fresh install. The core keeps it and

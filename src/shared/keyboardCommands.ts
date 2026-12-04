@@ -517,6 +517,21 @@ export const KEYBOARD_COMMANDS = {
       { key: "}", meta: true, alt: true, shift: true },
     ],
   },
+  // The list view of the main stage (docs/renderer.md, "The list view"),
+  // shared by every window; the key is the switch beside the pager's.
+  "cards.view": {
+    get label() {
+      return m.commandCardsView();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsViewWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [{ key: "u", meta: true, shift: true }],
+  },
   "cards.minimize": {
     get label() {
       return m.commandCardsMinimize();

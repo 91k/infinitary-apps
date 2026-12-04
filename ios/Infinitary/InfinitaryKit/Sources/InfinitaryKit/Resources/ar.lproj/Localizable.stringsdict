@@ -4731,6 +4731,54 @@
       <string>%1$ld شيء تركه فرد الطاقم، %2$@</string>
     </dict>
   </dict>
+  <key>uiCardListAside</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld موضوعة جانبًا</string>
+      <key>one</key>
+      <string>%1$ld موضوعة جانبًا</string>
+      <key>two</key>
+      <string>%1$ld موضوعتان جانبًا</string>
+      <key>few</key>
+      <string>%1$ld موضوعة جانبًا</string>
+      <key>many</key>
+      <string>%1$ld موضوعة جانبًا</string>
+      <key>other</key>
+      <string>%1$ld موضوعة جانبًا</string>
+    </dict>
+  </dict>
+  <key>uiCardListCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld بطاقة</string>
+      <key>one</key>
+      <string>بطاقة واحدة</string>
+      <key>two</key>
+      <string>بطاقتان</string>
+      <key>few</key>
+      <string>%1$ld بطاقات</string>
+      <key>many</key>
+      <string>%1$ld بطاقة</string>
+      <key>other</key>
+      <string>%1$ld بطاقة</string>
+    </dict>
+  </dict>
   <key>uiCardStackNew</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

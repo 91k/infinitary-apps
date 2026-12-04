@@ -175,8 +175,20 @@ const threadJumpButton = (entryId: string) => shownPart(entryId, "[data-thread-j
 const soundToggle = (entryId: string) =>
   shownPart(entryId, "[data-card-sound] button[data-sound-toggle]:not(:disabled)");
 
+/**
+ * The shown card's Done or Got it, or on the resting list the lit row's
+ * check (docs/renderer.md, "The list view"), which presses the same note.
+ */
 const answerDoneButton = (entryId: string) =>
-  shownPart(entryId, "button[data-answer-done-control]:not(:disabled)");
+  shownPart(entryId, "button[data-answer-done-control]:not(:disabled)") ??
+  litListRowPart(entryId, "button[data-answer-done-control]:not(:disabled)");
+
+function litListRowPart(entryId: string, selector: string): HTMLElement | null {
+  const part = document.querySelector<HTMLElement>(
+    `[data-card-list-resting] [data-list-row-lit][data-list-row-id="${CSS.escape(entryId)}"] ${selector}`,
+  );
+  return part && available(part) ? part : null;
+}
 
 /** The shown decision's way to say no (INF-3108): the app's Decline or the author's own. */
 const declineButton = (entryId: string) =>
@@ -410,6 +422,10 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "cards.previous": () => onShownCard((stage) => stage.page(-1), true),
   "cards.next": () => onShownCard((stage) => stage.page(1), true),
   "cards.next-new": () => onShownCard((stage) => stage.showNew(), true),
+  "cards.view": () => {
+    const s = useShellStore.getState();
+    s.setCardView(s.cardView === "list" ? "stack" : "list");
+  },
   "cards.minimize": () => onShownCard((stage) => stage.minimize?.()),
   // INF-4002: every entry aside, or on an empty stage every card put aside back.
   "cards.minimize-all": () => {

@@ -1,5 +1,5 @@
 ---
-source: bfbb15fbf3e50758
+source: bb4745a8e6b3b1a1
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -22,6 +22,16 @@ Escolha **Ir para um cartão** na busca de comandos para listar todos os cartõe
 
 Uma tarefa com um cartão esperando por você aparece em Aguardando você, em Tarefas.
 As teclas desta página são as padrão; [Teclado](/pt-br/keyboard/) lista todas as teclas, para cada conjunto de teclas que você pode escolher.
+
+## A lista {#the-list}
+
+Para ver todos os cartões em espera de uma vez, pressione **Lista** à esquerda dos números dos cartões, ou ⇧⌘U (Ctrl+Shift+U no Linux e no Windows).
+Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tarefa, o título e quando chegou; um ponto marca um cartão que você ainda não leu.
+Pressione uma linha, ou vá até ela com ↑ e ↓ e pressione Enter, para abrir o cartão.
+Depois que você responde ou deixa o cartão de lado, a lista volta com o próximo cartão selecionado; Esc ou **Voltar à lista** volta sem responder.
+Sob o ponteiro, uma linha oferece **Deixar de lado**, e uma nota oferece também a própria marca, para você resolvê-la sem abrir.
+Os cartões deixados de lado ficam recolhidos no fim da lista.
+Pressione **Pilha** para voltar a ver um cartão por vez; o app lembra a sua escolha.
 
 ## Notas e decisões {#notes-and-decisions}
 

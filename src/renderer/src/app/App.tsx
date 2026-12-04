@@ -23,11 +23,16 @@ import { HomeScreen } from "./HomeScreen";
 import { guardHeldPresses } from "./heldKeys";
 import { KeyReminder } from "./KeyReminder";
 import { NextKeysHint } from "./NextKeysHint";
-import { escapeToMaximizedCard, followNotTypingKeys, leaveMessageField } from "./notTypingKeys";
+import {
+  escapeToMaximizedCard,
+  followNotTypingKeys,
+  leaveMessageField,
+  typingTarget,
+} from "./notTypingKeys";
 import { applyTheme } from "./preferences";
 import { projectFocus } from "./projectFocus";
 import { followShellCommands } from "./shellCommands";
-import { isHeldEntry, shownEntry } from "./stack";
+import { isHeldEntry, LIST_LEAST, listRests, shownEntry, stackOf } from "./stack";
 import { useShellStore } from "./store";
 import { TopBar } from "./TopBar";
 
@@ -119,12 +124,28 @@ export function App() {
           stage.toggleSize();
           return;
         }
-        if (store.view === "home" && isHeldEntry(shown)) {
+        // A held view lit on the resting list is a row, not shown: Escape
+        // there means only going back from an entry open in front of the list.
+        if (store.view === "home" && isHeldEntry(shown) && !listRests(store)) {
           if (!cardReadyForCommands(store, shown?.id)) return;
           // A panel's card hides on an Escape nothing in it used
           // (docs/ui-plugins.md, "A panel's cards"); one its own field took stays.
           if (shown?.panelCard && event.defaultPrevented) return;
           store.closeRecord();
+        } else if (
+          // A card opened in front of the list goes back to it (docs/renderer.md,
+          // "The list view"); a field keeps its own Escape.
+          store.view === "home" &&
+          shown !== undefined &&
+          store.cardView === "list" &&
+          store.listOpen &&
+          stackOf(store).length >= LIST_LEAST &&
+          !event.defaultPrevented &&
+          !event.isComposing &&
+          !store.recording &&
+          !event.composedPath().some(typingTarget)
+        ) {
+          store.showList();
         } else if (store.recording) {
           store.abandonRecording();
         } else if (store.view === "settings") {

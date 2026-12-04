@@ -184,6 +184,12 @@ const cardKinds: Record<ResponseCardKind, { readonly label: string; tone: BadgeT
   ended: { label: ENDED_CHIP_LABEL, tone: "neutral" },
 };
 
+/** The chip a card's head draws for its kind; the card list's rows draw the same one. */
+export function cardKindChip(kind: ResponseCardKind): { label: string; tone: BadgeTone } {
+  const k = cardKinds[kind] || cardKinds.note;
+  return { label: k.label, tone: k.tone };
+}
+
 /**
  * The tallest a card on the stage may be. The stack is centred 60px above
  * the stage's middle and carries a pager under the card; at the shortest

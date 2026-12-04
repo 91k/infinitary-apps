@@ -920,6 +920,8 @@
 "commandCardsThreadNewWords" = "قفز, أسفل, الأحدث, النهاية, غير مقروءة, ردود";
 "commandCardsThreadWords" = "طي, توسيع, دردشة, ردود, رسائل";
 "commandCardsUnansweredQuestion" = "الانتقال إلى السؤال التالي دون إجابة";
+"commandCardsView" = "التبديل بين كومة البطاقات وقائمة البطاقات";
+"commandCardsViewWords" = "قائمة, صندوق الوارد, كومة, عرض, صفوف";
 "commandCommandsSearch" = "البحث في الأوامر";
 "commandComputersNext" = "حواسيب العمل التالية";
 "commandComputersPrevious" = "حواسيب العمل السابقة";
@@ -5406,6 +5408,10 @@
 "uiCardKindDecision" = "قرار";
 "uiCardKindNote" = "ملاحظة";
 "uiCardKindTask" = "مهمة";
+"uiCardListBack" = "العودة إلى القائمة";
+"uiCardListLabel" = "بطاقات تنتظرك";
+"uiCardListShow" = "القائمة";
+"uiCardListStack" = "الكومة";
 "uiCardMaximize" = "تكبير البطاقة";
 "uiCardNextQuestion" = "السؤال التالي";
 "uiCardPreviousQuestion" = "السؤال السابق";

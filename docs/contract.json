@@ -74123,6 +74123,13 @@
               "project"
             ]
           },
+          "cardView": {
+            "type": "string",
+            "enum": [
+              "stack",
+              "list"
+            ]
+          },
           "ambientMusic": {
             "type": "boolean"
           },
@@ -76086,6 +76093,13 @@
                   "project"
                 ]
               },
+              "cardView": {
+                "type": "string",
+                "enum": [
+                  "stack",
+                  "list"
+                ]
+              },
               "ambientMusic": {
                 "type": "boolean"
               },
@@ -78013,6 +78027,13 @@
             "enum": [
               "computer",
               "project"
+            ]
+          },
+          "cardView": {
+            "type": "string",
+            "enum": [
+              "stack",
+              "list"
             ]
           },
           "ambientMusic": {
@@ -80540,6 +80561,13 @@
                 "enum": [
                   "computer",
                   "project"
+                ]
+              },
+              "cardView": {
+                "type": "string",
+                "enum": [
+                  "stack",
+                  "list"
                 ]
               },
               "ambientMusic": {
@@ -128450,6 +128478,13 @@
                 "enum": [
                   "computer",
                   "project"
+                ]
+              },
+              "cardView": {
+                "type": "string",
+                "enum": [
+                  "stack",
+                  "list"
                 ]
               },
               "ambientMusic": {

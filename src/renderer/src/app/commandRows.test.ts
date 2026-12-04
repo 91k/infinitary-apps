@@ -147,6 +147,13 @@ describe("command search's list", () => {
       },
       { id: "cards.next", label: "Show the next card", keys: "⇧⌘]", refusal: null },
       { id: "cards.next-new", label: "Show the next new card", keys: "⌥⇧⌘]", refusal: null },
+      // INF-8704's approved plan: one command switches the card stack to its list and back.
+      {
+        id: "cards.view",
+        label: "Switch between the card stack and the card list",
+        keys: "⇧⌘U",
+        refusal: null,
+      },
       { id: "cards.minimize", label: "Put card aside", keys: "⇧⌘M", refusal: null },
       // INF-4002: put every card aside, or bring them back, with ⌥ beside ⇧⌘M.
       {
@@ -215,6 +222,7 @@ describe("command search's list", () => {
       ["cards.previous", "⇧⌘["],
       ["cards.next", "⌘J"],
       ["cards.next-new", "⌥⇧⌘]"],
+      ["cards.view", "⇧⌘U"],
       ["cards.minimize", "⇧⌘M"],
       ["cards.minimize-all", "⌥⇧⌘M"],
       ["cards.done", undefined],

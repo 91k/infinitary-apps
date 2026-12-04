@@ -263,7 +263,7 @@ Goal edits atomically update `tasks.goal`, the structured intent and the host-re
 The captain's verbatim words, constraints, delivery and escalation context are not rewritten.
 Queued intent tasks render from saved intent at dispatch (escalations retain their host-authored context).
 
-A by-key `tasks` read carries the latest `outcome` and `card`, complete chronological `reports` with event ids, saved timeline `decisions`, the explicit `basis`, and the most recent pinned `brief`.
+A by-key `tasks` read carries the latest `outcome`, `card` and its words `card_words`, complete chronological `reports` with event ids, saved timeline `decisions`, the explicit `basis`, and the most recent pinned `brief`.
 Each of `decisions` names who ended its card (`by`): the captain for their choice, its author for a withdrawal, which holds no action the captain chose (INF-2828, `docs/card-authoring.md` "A decision its author withdrew").
 It names `computer`, the computer the task's crewmate ran on, and `evidence_folder`, its evidence folder there, so a crewmate reports a file on another computer as a gap instead of searching for it (INF-1217, `docs/macos-privacy.md`).
 A crewmate's `tasks` also takes `projects`: true answers every project's key, name and folder instead of tasks; the first mate's has no such parameter, which keeps it out of the first mate's fixed context.
@@ -737,12 +737,15 @@ Both the first mate and crewmates read the same fields.
 The query view omits a closing card or offer body only when it is identical to the newest `card` body.
 Its action, submitted answers and other closing metadata remain in `resolution`; a differing historical body stays there too.
 The stored resolution is unchanged, and `taskResolutionBody` reads a closing body from its own field or the identical newest body.
-The tool-text renderer returns the original heading and indented JSON byte for byte when the complete response fits 50,000 characters, on every provider.
-A longer by-key read does not compress and does not cut unique content.
-It keeps every field that still fits and names each remaining field, whether that field is its own text or JSON, and that field's length.
+A by-key read is an overview (INF-8684 fix 3): it keeps every field of 1,000 characters or fewer (`TASK_OVERVIEW_FIELD_CHARACTERS`) and names each longer one, whether that field is its own text or JSON, and that field's length, under a note that each is one field read away.
+It keeps `resolution`, the captain's closing choice and answers, and `plan_parts` at any length while the read fits, so a non-default answer is never hidden behind a name (INF-439).
+When the closing offer's body is the newest card, so `resolution.offer` carries none, the overview keeps `card_words`, that offer's words, at any length while the read fits, and names `card` as the offer's markup, so a reader acting on the captain's choice has what they chose from.
+A record with no longer field keeps the original heading and indented JSON byte for byte.
+It does not compress and does not cut unique content.
+It also carries `card_words`, the newest card's words without its markup (`cardWords`), beside `card`, its markup; for an unsafe data reader the words are taken from the saved body before its marks go around them (`servedNewestWords`).
 Read one named field from a 1-based character offset.
 The answer's nextOffset continues that field, and none ends it.
-The page index asks the reader to finish the remaining fields before acting.
+Any other one-row read that does not fit one answer pages the same way, and its index asks the reader to finish the remaining fields before acting.
 Each page fits the same 50,000-character band, in characters and in UTF-8 bytes, so the client does not replace it with a saved file.
 The first mate's 100,000-token cap stays the outer limit and is not this band.
 Distinct historical reports and differing closing card and offer bodies remain whole, alongside every event id, answer, action and other metadata.

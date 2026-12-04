@@ -1187,7 +1187,9 @@ it("keeps the accepted plan off the index and serves the entire native read with
     const first = parseTasksQueryText(result.text);
     // INF-439 live failure: the small plan must expose its non-default answer in one read,
     // rather than hiding it in an omitted resolution full of repeated card bodies.
-    expect(first.omitted).toEqual([]);
+    // INF-8684 fix 3: the overview names the long report and card, never the resolution;
+    // INF-8711 keeps the closing offer's words, here the newest card's, beside it.
+    expect(first.omitted.map(({ field }) => field)).toEqual(["card", "outcome", "reports"]);
     expect(first.rows[0]?.resolution?.answers).toEqual(
       acceptedPlanCase.tasks.PLAN!.resolution!.answers,
     );
@@ -1229,7 +1231,8 @@ it("keeps the accepted plan off the index and serves the entire native read with
       expect(boundedToolText(text, acceptedPlanEvaluation.toolResultBytes)).toBe(text);
     }
     expect(JSON.stringify(row).length).toBeGreaterThan(LIMITS.toolResultBytes);
-    expect(result.text.length).toBeGreaterThan(LIMITS.toolResultBytes);
+    // INF-8684 fix 3: the overview is short, and its card page is what needs the reservation.
+    expect(Math.max(...reads.map((text) => text.length))).toBeGreaterThan(LIMITS.toolResultBytes);
     expect(boundedToolText(result.text, acceptedPlanEvaluation.toolResultBytes)).toBe(result.text);
     // An oversized response remains bounded, including multibyte characters.
     expect(Buffer.byteLength(boundedToolText(result.text, 20))).toBeLessThanOrEqual(20);
@@ -1632,7 +1635,7 @@ it("serves the large design through production task tools as lossless field page
     const result = await tool.run({ key: "PLAN" });
     const first = parseTasksQueryText(result.text);
     // The remaining page now contains unique design text, not copies hidden with the choices.
-    expect(first.omitted.map(({ field }) => field)).toEqual(["card"]);
+    expect(first.omitted.map(({ field }) => field)).toEqual(["brief", "card"]);
     expect(first.rows[0]?.resolution?.answers).toEqual(
       largeDesignCase.tasks.PLAN!.resolution!.answers,
     );
@@ -1642,7 +1645,7 @@ it("serves the large design through production task tools as lossless field page
     }
     const row = assembleTasksReads(reads)[0]!;
     expect(result.text).not.toContain("$text");
-    expect(result.text).toContain("does not fit one read");
+    expect(result.text).toContain("An overview: each field below is one read away");
     for (const text of reads) {
       expect(boundedToolText(text, acceptedPlanEvaluation.toolResultBytes)).toBe(text);
     }

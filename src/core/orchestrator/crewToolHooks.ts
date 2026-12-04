@@ -59,7 +59,7 @@ import type { TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { readerReport, readerReportRefusal } from "./readerData";
-import { servedNewestBody, servedResolutionForTask } from "./readerResolution";
+import { servedNewestBody, servedNewestWords, servedResolutionForTask } from "./readerResolution";
 import type { WakeBody } from "./wakes";
 import { deliverableOf } from "./workShape";
 
@@ -903,6 +903,7 @@ export class CrewToolHooks {
       select: this.core.options.taskSelection,
       timeline: this.core.options.taskTimeline,
       pendingResponses: (taskId) => this.core.options.inbox.pendingResponses(taskId),
+      cardWords: (taskId) => servedNewestWords(this.core.cards, taskId),
       projectFolder: (repoId) => this.core.options.repos.get(repoId)?.path,
       sessionFolderOf: (record) => ({
         dir: crewmateSessionsDir(this.core.options.paths, record.id),

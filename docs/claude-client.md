@@ -422,8 +422,8 @@ It adds no paging of its own: the crewmate reads the file in parts with its file
 A file that cannot be written leaves the answer whole, since the call has already done its work.
 The first mate’s tools never go through it: it has no file tools.
 Two of the client’s remote switches can still save a shorter result: a limit it sets for a tool by name, and a per-message budget that saves the largest results of one message’s parallel calls once together they pass 200,000 characters.
-The `tasks` tool pages a by-key read that does not fit one answer, by field and offset, instead of compressing it (`docs/task-record.md`, “By-key closing resolution”); it never drops distinct content.
-A read whose original heading and indented JSON fit 50,000 characters stays byte-for-byte unchanged on every provider.
+The `tasks` tool serves a by-key read as an overview that names each long field, read by field and offset, instead of compressing it (`docs/task-record.md`, “By-key closing resolution”); it never drops distinct content.
+A list, or a by-key record with no field over 1,000 characters, whose original heading and indented JSON fit 50,000 characters stays byte-for-byte unchanged on every provider.
 That page size remains independent of the first mate’s larger Claude cap.
 It is `ANSWER_WHOLE_MAX_CHARACTERS` itself, so a full page reaches a crewmate’s model whole and never goes to a file.
 Every page of the original accepted-plan fixture and the larger INF-91 design record must fit that unconditional band (`tests/account-eval.test.ts` and `taskTools.test.ts`, with the verified client limit in `tests/helpers/claudeMcpLimit.ts`).

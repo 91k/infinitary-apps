@@ -95,6 +95,8 @@ export type TaskQueryReach = {
   placeOf?: (record: TaskRecord) => TaskQueryPlace | undefined;
   /** This computer's retained files, including copies from another computer. */
   sessionFolderOf?: (record: TaskRecord) => { dir: string; computer: string };
+  /** The words of a task's newest card, served as its body is (`servedNewestWords`). */
+  cardWords?: (taskId: string) => string | undefined;
 };
 
 /** Closing metadata keeps distinct bodies; a body equal to the newest card is not repeated. */
@@ -259,6 +261,11 @@ export type TaskQueryRow = {
    * card IS its deliverable. By-key only, for the same reason.
    */
   card?: string;
+  /**
+   * That card's words without its markup (`cardWords`), so a reader that
+   * needs what the card says reads less than its whole body. By-key only.
+   */
+  card_words?: string;
   /** Persisted closing offer/action/answers, not the proposal defaults. By-key only. */
   resolution?: TaskQueryResolution;
   /**
@@ -493,6 +500,7 @@ export function queryTasks(
                   ...(reach.pendingResponses
                     ? { response_requests: reach.pendingResponses(record.id) }
                     : {}),
+                  ...cardWordsOf(row.card, reach.cardWords?.(record.id)),
                   sessions: tasks.archive.sessions(record.id, reach.sessionFolderOf?.(record)),
                   ...(record.shape?.escalate_from
                     ? {
@@ -733,6 +741,10 @@ function picturesOf(tasks: TaskService, taskId: string): { name: string; path: s
       return [];
     }
   });
+}
+
+function cardWordsOf(card?: string, words?: string): { card_words: string } | undefined {
+  return card && words ? { card_words: words } : undefined;
 }
 
 function body(

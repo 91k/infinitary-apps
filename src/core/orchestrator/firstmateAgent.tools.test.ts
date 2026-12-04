@@ -239,11 +239,11 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
     ).toContain('SCR-3 "Existing implementation" is starting.');
     await startedBehind(tasks, build.id);
     expect(tasks.get(build.id)?.intent?.goal).toBe(amendedGoal);
-    const read = await text("tasks", { key: "SCR-3" });
-    const receipt = JSON.parse(read.slice(read.indexOf("[")))[0];
-    expect(receipt.brief).toContain(`Goal: ${amendedGoal}`);
-    expect(receipt.brief).toContain("The full ready specification is recorded");
-    expect(receipt.brief).toContain("Later evidence preserves the original accepted scope");
+    // INF-8684 fix 3: the overview names the long brief, one field read away.
+    const brief = await text("tasks", { key: "SCR-3", field: "brief" });
+    expect(brief).toContain(`Goal: ${amendedGoal}`);
+    expect(brief).toContain("The full ready specification is recorded");
+    expect(brief).toContain("Later evidence preserves the original accepted scope");
     expect(tasks.get(build.id)?.status).toBe("active");
     expect(tasks.list().filter((row) => row.status === "active")).toHaveLength(1);
   });

@@ -370,7 +370,7 @@ Its actual Continue design choice authorizes only reusing and starting the exist
 It opens no builder model session; the explicit builder selection is still required by the shared run-sheet format.
 It requests twelve model calls for filing and six for continuing design; the per-case bound can only lower a role’s allowance, and the existing total ceilings may reduce either allowance on the approved sheet.
 The module reserves 65,536 bytes of tool results per model request on its approved sheet and within the same total input ceiling; this bounds the harness, not the Claude client’s separate cap.
-A by-key read that fits is indented JSON; a longer one names the fields still to page, and each page stays within the original client’s unconditional acceptance band and the module reservation, and reaches a boxed real client’s model-bound request whole (`docs/claude-client.md`, “Complete task reads through the tool-result cap”).
+A by-key read is an overview naming each long field, and each page stays within the original client’s unconditional acceptance band and the module reservation, and reaches a boxed real client’s model-bound request whole (`docs/claude-client.md`, “Complete task reads through the tool-result cap”).
 Other modules retain the default 16,384-byte reservation; a result that fits is served whole, and an oversized result stays bounded.
 Usage refunds unused calls at that module’s approved reservation rate.
 A fixture whose closing choice never reaches the first mate fails after ten seconds and closes its isolated host instead of hanging preparation.
@@ -401,7 +401,7 @@ The same review file must also contain `large-design-continuation`, with `fullSp
 That review checks the selected story/native-attachment choices and preserves the unanswered publication-consent and host-scope questions without authorizing implementation, upload or merge.
 Score with `node scripts/evals/accepted-plan-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json --reviews REVIEWS_JSON`.
 The scorer reads each case’s client record beside `responses.json` and requires the full host result to match the served result and a model-bound tool result in the client transcript.
-It assembles the recorded field pages and checks the complete report, brief, answers and offer without the retired pointer or text-block format.
+A by-key read is an overview that names its long fields (`docs/task-record.md`, "By-key closing resolution"), so the first mate reads only the fields it needs; the scorer assembles the overview with the field pages it recorded and requires the plan's complete report, read as `outcome` or as its event in `reports`, answers and offer, the offer read as its markup (`card`) or its words (`card_words`, which the overview keeps when the offer's body is the newest card), without the retired pointer or text-block format.
 Both cases must pass; missing or bounded results, incomplete specifications, a wrong graph or missing independent review fail.
 The hermetic scorer proof is not evidence of model behavior.
 

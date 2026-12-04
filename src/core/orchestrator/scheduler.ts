@@ -4,17 +4,15 @@ import {
   type AutomationStandingStarts,
   eventsWords,
   fillScheduleDetails,
-  RULE_NOTES_MAX_CHARS,
-  ruleNotesTooLong,
   standingStartsKept,
 } from "@shared/automation";
 import type { FmEvent } from "@shared/events";
 import { HEARTBEAT_RULE_ID } from "@shared/heartbeat";
 import type { DecisionRecord } from "@shared/provenance";
 import { cutText } from "@shared/textCut";
-import { scanKnowledgeThreat } from "../knowledge/threatScan";
 import type { InboxRow } from "../storage/inboxStore";
 import type {
+  CarriedNotes,
   RecordedRun,
   RuleNotesVersion,
   RuleSource,
@@ -27,6 +25,7 @@ import type {
 import { localTimeZone } from "./calendar";
 import { fileRuleRefusal } from "./fileRules";
 import { HEARTBEAT_LINE, HEARTBEAT_MINUTES, type HeartbeatBeat } from "./heartbeat";
+import { checkNotesPage } from "./notesChecks";
 import { type RunView, runView } from "./scheduleRunView";
 import {
   checkTimes,
@@ -1459,6 +1458,20 @@ export class Scheduler {
     return this.options.store.notesHistory(id);
   }
 
+  /** Lines a late notes report added, kept for the rule's next task (docs/automation.md, "A rule's notes"). */
+  carryNotes(id: string, carried: Omit<CarriedNotes, "id" | "handedTo">): void {
+    this.options.store.carryNotes(id, carried);
+  }
+  carriedNotes(id: string): CarriedNotes[] {
+    return this.options.store.carriedNotes(id);
+  }
+  handCarriedNotes(id: string, taskId: string | null, ids: readonly number[]): void {
+    this.options.store.handCarriedNotes(id, taskId, ids);
+  }
+  clearCarriedNotes(id: string, taskId: string): void {
+    this.options.store.clearCarriedNotes(id, taskId);
+  }
+
   /**
    * A new version of a rule's notes (docs/automation.md, "A rule's notes"):
    * the captain's edit or clear in Settings, or the page a crewmate the
@@ -1477,14 +1490,7 @@ export class Scheduler {
   ): RuleNotesVersion | undefined {
     const record = this.require(id);
     const page = text.trim();
-    if (page.length > RULE_NOTES_MAX_CHARS) throw new Error(ruleNotesTooLong(page.length));
-    if (source.by === "crewmate") {
-      const threat = scanKnowledgeThreat(page);
-      if (threat)
-        throw new Error(
-          `These notes were refused: they hold text that looks like ${threat.pattern === "credential" ? "a credential" : threat.pattern === "url-exfil" ? "a link that sends data out" : "an instruction to ignore your instructions"}. Remove it and hand the notes back again.`,
-        );
-    }
+    checkNotesPage(page, source.by === "crewmate");
     const standing = this.options.store.notes(id);
     if (options.expected !== undefined && options.expected !== (standing?.version ?? 0))
       return undefined;

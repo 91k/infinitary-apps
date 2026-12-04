@@ -106,6 +106,16 @@ export type RuleNotesVersion = {
   taskId?: string;
 };
 
+/** Lines a task added to a rule's notes that a newer page left out (`ScheduleStore.carryNotes`). */
+export type CarriedNotes = {
+  id: number;
+  taskId: string;
+  text: string;
+  at: number;
+  /** The task last handed them, while it is still the one to fold them in. */
+  handedTo?: string;
+};
+
 /**
  * Where a delivery stands, as recorded: `waiting` until a turn handles it
  * or it is recalled. Null on a run recorded before deliveries were
@@ -756,6 +766,8 @@ export class ScheduleStore {
     this.db.transaction(() => {
       this.db.prepare("DELETE FROM schedules WHERE id = ?").run(id);
       this.db.prepare("DELETE FROM schedule_notes WHERE schedule_id = ?").run(id);
+      // i18n-exempt: SQL, never shown to a person
+      this.db.prepare("DELETE FROM schedule_notes_carried WHERE schedule_id = ?").run(id);
     })();
   }
 
@@ -812,6 +824,58 @@ export class ScheduleStore {
     })();
   }
 
+  /** Keep lines a task added to a rule's notes that a newer page left out, for the next task to fold in. */
+  carryNotes(scheduleId: string, carried: Omit<CarriedNotes, "id" | "handedTo">): void {
+    this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "INSERT INTO schedule_notes_carried (schedule_id, task_id, text, at) VALUES (?, ?, ?, ?)",
+      )
+      .run(scheduleId, carried.taskId, carried.text, carried.at);
+  }
+
+  /** Every carried set of lines of a rule, oldest first. */
+  carriedNotes(scheduleId: string): CarriedNotes[] {
+    const rows = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT id, task_id, text, at, handed_to FROM schedule_notes_carried WHERE schedule_id = ? ORDER BY id",
+      )
+      .all(scheduleId) as {
+      id: number;
+      task_id: string;
+      text: string;
+      at: number;
+      handed_to: string | null;
+    }[];
+    return rows.map((row) => ({
+      id: row.id,
+      taskId: row.task_id,
+      text: row.text,
+      at: row.at,
+      ...(row.handed_to !== null ? { handedTo: row.handed_to } : {}),
+    }));
+  }
+
+  /** Mark carried lines handed to `taskId`, the one task that folds them in while it is open, or to none. */
+  handCarriedNotes(scheduleId: string, taskId: string | null, ids: readonly number[]): void {
+    const hand = this.db.prepare(
+      // i18n-exempt: SQL, never shown to a person
+      "UPDATE schedule_notes_carried SET handed_to = ? WHERE schedule_id = ? AND id = ?",
+    );
+    this.db.transaction(() => {
+      for (const id of ids) hand.run(taskId, scheduleId, id);
+    })();
+  }
+
+  /** Drop the carried lines handed to `taskId`, once it reported its page. */
+  clearCarriedNotes(scheduleId: string, taskId: string): void {
+    this.db
+      // i18n-exempt: SQL, never shown to a person
+      .prepare("DELETE FROM schedule_notes_carried WHERE schedule_id = ? AND handed_to = ?")
+      .run(scheduleId, taskId);
+  }
+
   /** One transaction over the schedules and whatever else shares their database (the inbox). */
   transaction<T>(fn: () => T): T {
     return this.db.transaction(fn)();
@@ -821,6 +885,8 @@ export class ScheduleStore {
     this.db.prepare("DELETE FROM schedules").run();
     this.db.prepare("DELETE FROM schedule_runs").run();
     this.db.prepare("DELETE FROM schedule_notes").run();
+    // i18n-exempt: SQL, never shown to a person
+    this.db.prepare("DELETE FROM schedule_notes_carried").run();
   }
 }
 

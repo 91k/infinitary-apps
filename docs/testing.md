@@ -1337,6 +1337,7 @@ When a chosen journey runs longer than six minutes, its time is the limit instea
 A request starts at most `HOSTED_PARTS`, 20 parts, so three wide requests run at once within the Team plan's 60 hosted Linux jobs; past it each lane takes parts by its share of the measured time.
 The summary names the batch run, and the placement's timing source reads `hosted`.
 With no such batch, a lost archive or no reading in a selected lane, the request keeps the PC's placement below, never losing a journey it named.
+So does a batch whose job list GitHub cannot serve past the retries, such as a server error at every read: the step leaves a warning naming the run and goes on, while an unreadable run or artifact list still fails it.
 On the PC's places it is at most five jobs, one per Linux place (`LINUX_PLACES`, INF-1720's plan).
 For modest selections the existing grouping and job count stay unchanged.
 For five-job candidate estimates, the chooser additionally reads compact observations from the newest successful default-branch run of each of `journeys.yml` and `verify.yml`.

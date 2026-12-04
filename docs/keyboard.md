@@ -950,7 +950,7 @@ All earlier Escape actions retain priority, and maps without a not-typing bindin
 The unfocused empty main message shows its Go to the main message key in its existing placeholder.
 The first single-letter shortcut that runs on this computer turns on **Show key hint when input is out of focus** in Settings → Keyboard unless the person already chose a setting.
 Dispatch alone does not count: the shell reports acceptance after checking refusals for its own and its panels’ commands, and the main process counts its own commands after running them.
-That switch controls the quiet **Continue writing** hint at the far end of the main message, or the shown card’s reply while maximized.
+That switch controls the quiet **Continue writing** hint at the far end of the main message, or the shown card’s reply while maximized, whenever that field holds a draft; an empty field shows its placeholder or reply key instead.
 It names the installed Go to the main message key, if any, and stays out of Settings, the card overlay’s message, the command search, the picture viewer, recordings and an unfocused window.
 A focused text control hides it; a frame that has not reported its typing state counts as typing.
 The first mate can change this computer’s switch through the `key-reminders` line with `typingMark` without changing the key reminder itself.

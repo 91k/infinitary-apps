@@ -406,7 +406,9 @@ export function VoiceInput({
   const inputId = useId();
   const hintId = useId();
   const markId = useId();
-  const showMark = typingMark !== undefined && !disabled && !recording && !focus;
+  // An empty field's placeholder already says how to start writing, so the
+  // mark covers only a draft to come back to.
+  const showMark = typingMark !== undefined && text !== "" && !disabled && !recording && !focus;
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
   const shellEl = useRef<HTMLDivElement | null>(null);
 

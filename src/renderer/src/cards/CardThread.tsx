@@ -340,7 +340,8 @@ export function ReplyRow({
   const maximized = useContext(CardSizeContext)?.maximized === true;
   const typingMark = useTypingMark(maximized && !focus);
   const markId = useId();
-  const showMark = typingMark !== undefined && !sending;
+  // An empty reply shows its own key instead, as the main message shows its placeholder.
+  const showMark = typingMark !== undefined && draft !== "" && !sending;
   const field = useRef<HTMLTextAreaElement | null>(null);
   // The dictation key writes here while the field has focus (docs/composer.md, "Voice").
   const dictation = useDictationField(

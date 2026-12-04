@@ -22,6 +22,7 @@ const DEVICES = "Settings, Devices acts on one named computer: its setup, update
 export const LEDGER: Ledger = {
   branches: {
     "src/core/accounts/claudeAccountCardsHost.ts": [merges("account-cards", 1)],
+    "src/core/accounts/claudeAccountCardsThere.ts": [merges("account-cards", 1)],
     "src/core/antigravity/session.ts": [stands("owns", OWN_SESSION, 1)],
     "src/core/claude/session.ts": [stands("owns", OWN_SESSION, 1)],
     "src/core/pi/session.ts": [stands("owns", OWN_SESSION, 1)],
@@ -97,10 +98,13 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/workShape.ts": [merges("working-copies", 3)],
     "src/core/quota/creditsCards.ts": [merges("computer-port", 2)],
     "src/core/quota/homeCredits.ts": [merges("computer-port", 3)],
-    "src/core/routing/projectSide.ts": [merges("account-choice", 2)],
+    "src/core/routing/projectSide.ts": [merges("account-choice", 1)],
     "src/core/routing/router.ts": [merges("account-choice", 4)],
     "src/core/services.ts": [merges("account-choice", 1), merges("restart-rules", 1)],
-    "src/core/tasks/closedTaskFiles.ts": [stands("link", OUT_OF_REACH, 2)],
+    "src/core/tasks/closedTaskFiles.ts": [
+      stands("link", OUT_OF_REACH, 2),
+      stands("owns", "the task's files live on the computer that runs it, so the home keeps them longer there by holding that computer's cleanup order", 1),
+    ],
     "src/core/tasks/leftoverPrograms.ts": [merges("working-copies", 1)],
     "src/core/tasks/seedTask.ts": [stands("one record", RECORD_FIELD, 1)],
     "src/core/tasks/taskService.ts": [merges("restart-rules", 1), stands("one record", RECORD_FIELD, 2)],
@@ -169,6 +173,20 @@ export const LEDGER: Ledger = {
       sides: [
         { path: "src/core/accounts/claudeAccountCards.ts", name: "ClaudeAccountCards" },
         { path: "src/core/accounts/claudeAccountCardsThere.ts", name: "ClaudeAccountCardsThere" },
+      ],
+    },
+    "claude-run-out-target": {
+      merges: "account-cards",
+      sides: [
+        { path: "src/core/accounts/claudeAccountCardsHost.ts", name: "claudeRunOutTarget" },
+        { path: "src/core/accounts/claudeAccountCardsThere.ts", name: "claudeRunOutTargetThere" },
+      ],
+    },
+    "start-claude-account-cards": {
+      merges: "account-cards",
+      sides: [
+        { path: "src/core/accounts/claudeAccountCardsHost.ts", name: "startClaudeAccountCards" },
+        { path: "src/core/accounts/claudeAccountCardsThere.ts", name: "startClaudeAccountCardsThere" },
       ],
     },
     "forge-sign-in-card": {

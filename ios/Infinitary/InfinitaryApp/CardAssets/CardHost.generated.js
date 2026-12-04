@@ -63215,6 +63215,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `part ${part} merges`;
   }
+  function planNeedPartMergedFor(input2) {
+    const part = input2.part;
+    const why = input2.why;
+    switch (currentLanguage()) {
+      case "ar":
+        return `دمج الجزء ${part} (من أجل ${why})`;
+      case "de":
+        return `Teil ${part} zusammengeführt ist (für ${why})`;
+      case "es":
+        return `la parte ${part} se fusione (para ${why})`;
+      case "fr":
+        return `la partie ${part} est fusionnée (pour ${why})`;
+      case "ja":
+        return `パート${part}がマージされる（${why}のため）`;
+      case "ko":
+        return `${part}번 부분이 병합되면 (${why}을(를) 위해)`;
+      case "pt-BR":
+        return `a parte ${part} for mesclada (para ${why})`;
+      case "zh-Hans":
+        return `第 ${part} 部分合并（为了${why}）`;
+      case "zh-Hant":
+        return `第 ${part} 部分合併（為了${why}）`;
+      case "en-XA":
+        return `[þáŕţ ${part} ɱéŕĝéš, ƒöŕ ${why} ~~~~~~]`;
+      case "ar-XB":
+        return `‮part ‬${part}‮ merges, for ‬${why}`;
+    }
+    return `part ${part} merges, for ${why}`;
+  }
   function planNeedStepDone(input2) {
     const title = input2.title;
     switch (currentLanguage()) {
@@ -63329,6 +63358,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${key}‮ “‬${title}‮” merges‬`;
     }
     return `${key} “${title}” merges`;
+  }
+  function planNeedTaskMergedFor(input2) {
+    const key = input2.key;
+    const title = input2.title;
+    const why = input2.why;
+    switch (currentLanguage()) {
+      case "ar":
+        return `دمج ${key} «${title}» (من أجل ${why})`;
+      case "de":
+        return `${key} „${title}“ zusammengeführt ist (für ${why})`;
+      case "es":
+        return `${key} «${title}» se fusione (para ${why})`;
+      case "fr":
+        return `${key} « ${title} » est fusionnée (pour ${why})`;
+      case "ja":
+        return `${key}「${title}」がマージされる（${why}のため）`;
+      case "ko":
+        return `${key} ‘${title}’이(가) 병합되면 (${why}을(를) 위해)`;
+      case "pt-BR":
+        return `${key} “${title}” for mesclada (para ${why})`;
+      case "zh-Hans":
+        return `${key}“${title}”合并（为了${why}）`;
+      case "zh-Hant":
+        return `${key}「${title}」合併（為了${why}）`;
+      case "en-XA":
+        return `[${key} “${title}” ɱéŕĝéš, ƒöŕ ${why} ~~~~~~]`;
+      case "ar-XB":
+        return `${key}‮ “‬${title}‮” merges, for ‬${why}`;
+    }
+    return `${key} “${title}” merges, for ${why}`;
   }
   function planPartCareful(input2) {
     const part = input2.part;
@@ -143811,10 +143870,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     planNeedPartApproved,
     planNeedPartDone,
     planNeedPartMerged,
+    planNeedPartMergedFor,
     planNeedStepDone,
     planNeedTaskApproved,
     planNeedTaskDone,
     planNeedTaskMerged,
+    planNeedTaskMergedFor,
     planPartCareful,
     planPartOnlyIf,
     planPartPlansFirst,
@@ -148410,10 +148471,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "planNeedPartApproved": ["part"],
     "planNeedPartDone": ["part"],
     "planNeedPartMerged": ["part"],
+    "planNeedPartMergedFor": ["part", "why"],
     "planNeedStepDone": ["title"],
     "planNeedTaskApproved": ["key", "title"],
     "planNeedTaskDone": ["key", "title"],
     "planNeedTaskMerged": ["key", "title"],
+    "planNeedTaskMergedFor": ["key", "title", "why"],
     "planPartCareful": ["part"],
     "planPartOnlyIf": ["choice"],
     "planPartPlansFirst": [],

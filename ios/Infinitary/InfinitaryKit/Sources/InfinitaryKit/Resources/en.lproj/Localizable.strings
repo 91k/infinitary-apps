@@ -3016,10 +3016,12 @@
 "planNeedPartApproved" = "part %1$@ is approved to merge";
 "planNeedPartDone" = "part %1$@ is done";
 "planNeedPartMerged" = "part %1$@ merges";
+"planNeedPartMergedFor" = "part %1$@ merges, for %2$@";
 "planNeedStepDone" = "you finish “%1$@”";
 "planNeedTaskApproved" = "%1$@ “%2$@” is approved to merge";
 "planNeedTaskDone" = "%1$@ “%2$@” is done";
 "planNeedTaskMerged" = "%1$@ “%2$@” merges";
+"planNeedTaskMergedFor" = "%1$@ “%2$@” merges, for %3$@";
 "planPartCareful" = "Build part %1$@ with a careful review";
 "planPartOnlyIf" = "Only if you choose “%1$@”";
 "planPartPlansFirst" = "Plans first, and asks you before it builds";

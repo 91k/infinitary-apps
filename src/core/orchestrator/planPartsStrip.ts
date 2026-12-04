@@ -177,7 +177,10 @@ export function planPartsStrip(
         const approval = batched ? approvalOf(need, part) : undefined;
         const wait = after(partKey(other.id), approval !== undefined);
         waitOn(wait);
-        if (!approval) return saidPart("planNeedPartMerged", named(other.id));
+        if (!approval)
+          return need.moment === "merged" && need.why
+            ? saidPart("planNeedPartMergedFor", { ...named(other.id), why: need.why })
+            : saidPart("planNeedPartMerged", named(other.id));
         approvals.push(approval);
         if (wait) atApproval.push({ wait, merged: wait.at - APPROVED_AT + 1 });
         return saidPart("planNeedPartApproved", named(other.id));
@@ -189,7 +192,13 @@ export function planPartsStrip(
       const words =
         change && approval
           ? saidPart("planNeedTaskApproved", { key: change.key || need.on, title: change.title })
-          : done;
+          : change && need.moment === "merged" && need.why
+            ? saidPart("planNeedTaskMergedFor", {
+                key: change.key || need.on,
+                title: change.title,
+                why: need.why,
+              })
+            : done;
       const wait = { from: "", at: cleared ? 0 : approval ? APPROVED_AT : 1 };
       waits.push(wait);
       tasksOutside.push({

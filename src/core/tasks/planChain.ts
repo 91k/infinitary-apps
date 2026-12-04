@@ -86,6 +86,24 @@ export function needWaitsForMerge(
 }
 
 /**
+ * Why a new declaration's merged need cannot stand, or undefined: each one
+ * says in `why` what outside the part's working copy must see the merge. The
+ * host judges no reason, only that one is given, and a chain saved before
+ * it was asked for files as it was, so emit_card and start_plan's changes
+ * check it, never the saved chain.
+ */
+export function mergedNeedRefusal(
+  parts: readonly { id: string; needs?: readonly PlanNeed[] | undefined }[],
+): string | undefined {
+  for (const part of parts)
+    for (const need of part.needs ?? [])
+      if (need.moment === "merged" && !need.why)
+        // i18n-exempt: served only to the model that declared or files the chain
+        return `part ${part.id} needs ${need.on} merged without a why. Approved, the default, covers a need on that work's code, files or generated output: its approved version holds them, and on batched pull requests the part starts on that version and merges behind it. Give merged only when something outside the part's working copy must see that work merged or released, such as a release, a deploy or a workflow that runs only from the default branch, and say what in why; otherwise give approved.`;
+  return undefined;
+}
+
+/**
  * Why a declaration cannot stand, or undefined: every id once, every need
  * on a part, a step or another existing task (never the plan or its
  * ancestors), every step's part prerequisite a part, every project known,
@@ -221,6 +239,9 @@ export function resolvePlan(
   changes: readonly PlanChange[],
   answers: readonly CardAnswer[],
 ): ResolvedPlan | { refused: string } {
+  // Needs a change gives are new words, so they say why as a new card's do.
+  const unsaid = mergedNeedRefusal(changes);
+  if (unsaid) return { refused: unsaid };
   const parts = new Map(chain.parts.map((part) => [part.id, { ...part }]));
   const steps = new Map(actions.map((action) => [action.id, action]));
   const dropped = new Map<string, string>();
@@ -281,7 +302,13 @@ export function resolvePlan(
         ? seen.has(need.on)
           ? []
           : carried(needsOf(need.on), new Set([...seen, need.on])).map((kept) =>
-              need.moment === "merged" ? { ...kept, moment: "merged" as const } : kept,
+              need.moment === "merged"
+                ? {
+                    ...kept,
+                    moment: "merged" as const,
+                    ...(kept.why || !need.why ? {} : { why: need.why }),
+                  }
+                : kept,
             )
         : [need];
       for (const kept of through) {
@@ -475,7 +502,7 @@ export function startPlan(
               // i18n-exempt: served only to the model that declared or files the chain
               stepIds.has(need.on)
                 ? `the captain's step ${need.on}`
-                : `${partIds.has(need.on) ? `part ${need.on}` : need.on} ${waitsForMerge(need) ? "merged" : "approved"}`,
+                : `${partIds.has(need.on) ? `part ${need.on}` : need.on} ${waitsForMerge(need) ? "merged" : "approved"}${need.moment === "merged" && need.why ? ` (${need.why})` : ""}`,
             ),
             // i18n-exempt: served only to the model that declared or files the chain
             ...(part.waits_for ? [`the outside event: ${part.waits_for.why}`] : []),

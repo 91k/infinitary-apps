@@ -3016,10 +3016,12 @@
 "planNeedPartApproved" = "第 %1$@ 部分獲准合併";
 "planNeedPartDone" = "第 %1$@ 部分完成";
 "planNeedPartMerged" = "第 %1$@ 部分合併";
+"planNeedPartMergedFor" = "第 %1$@ 部分合併（為了%2$@）";
 "planNeedStepDone" = "你完成「%1$@」";
 "planNeedTaskApproved" = "%1$@「%2$@」獲准合併";
 "planNeedTaskDone" = "%1$@「%2$@」完成";
 "planNeedTaskMerged" = "%1$@「%2$@」合併";
+"planNeedTaskMergedFor" = "%1$@「%2$@」合併（為了%3$@）";
 "planPartCareful" = "以謹慎審查建置第 %1$@ 部分";
 "planPartOnlyIf" = "只有在你選擇「%1$@」時";
 "planPartPlansFirst" = "先做計畫，開始建置前會問你";

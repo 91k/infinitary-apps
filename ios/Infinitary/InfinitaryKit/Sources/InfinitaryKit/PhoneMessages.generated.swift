@@ -3145,10 +3145,12 @@ public enum PhoneMessages {
     public static func `planNeedPartApproved`(`part`: String) -> String { PhoneWords.format("planNeedPartApproved", [`part`]) }
     public static func `planNeedPartDone`(`part`: String) -> String { PhoneWords.format("planNeedPartDone", [`part`]) }
     public static func `planNeedPartMerged`(`part`: String) -> String { PhoneWords.format("planNeedPartMerged", [`part`]) }
+    public static func `planNeedPartMergedFor`(`part`: String, `why`: String) -> String { PhoneWords.format("planNeedPartMergedFor", [`part`, `why`]) }
     public static func `planNeedStepDone`(`title`: String) -> String { PhoneWords.format("planNeedStepDone", [`title`]) }
     public static func `planNeedTaskApproved`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskApproved", [`key`, `title`]) }
     public static func `planNeedTaskDone`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskDone", [`key`, `title`]) }
     public static func `planNeedTaskMerged`(`key`: String, `title`: String) -> String { PhoneWords.format("planNeedTaskMerged", [`key`, `title`]) }
+    public static func `planNeedTaskMergedFor`(`key`: String, `title`: String, `why`: String) -> String { PhoneWords.format("planNeedTaskMergedFor", [`key`, `title`, `why`]) }
     public static func `planPartCareful`(`part`: String) -> String { PhoneWords.format("planPartCareful", [`part`]) }
     public static func `planPartOnlyIf`(`choice`: String) -> String { PhoneWords.format("planPartOnlyIf", [`choice`]) }
     public static func `planPartPlansFirst`() -> String { PhoneWords.format("planPartPlansFirst", []) }
@@ -8965,10 +8967,12 @@ extension PhoneWords {
         "planNeedPartApproved": ["part"],
         "planNeedPartDone": ["part"],
         "planNeedPartMerged": ["part"],
+        "planNeedPartMergedFor": ["part", "why"],
         "planNeedStepDone": ["title"],
         "planNeedTaskApproved": ["key", "title"],
         "planNeedTaskDone": ["key", "title"],
         "planNeedTaskMerged": ["key", "title"],
+        "planNeedTaskMergedFor": ["key", "title", "why"],
         "planPartCareful": ["part"],
         "planPartOnlyIf": ["choice"],
         "planPartPlansFirst": [],

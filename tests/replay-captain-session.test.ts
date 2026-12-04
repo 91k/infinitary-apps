@@ -27,6 +27,7 @@ import { CardService } from "../src/core/orchestrator/cardService.ts";
 import { FirstmateContext } from "../src/core/orchestrator/firstmateContext.ts";
 import { CrewStarts } from "../src/core/orchestrator/starts.ts";
 import { SessionRecordStore } from "../src/core/storage/sessionRecordStore.ts";
+import { TaskDeliveries } from "../src/core/tasks/taskDeliveries.ts";
 import { TaskTurns } from "../src/core/tasks/taskTurns.ts";
 import { frameServedInput, type ServedSegmentInput } from "../src/shared/servedFrame.ts";
 import { claudeCrewTwin, crewSessionsDir, crewTwinTime, piCrewTwin } from "./helpers/crewTwins.ts";
@@ -56,6 +57,7 @@ let handoffApproval: SessionReport;
 let handoffStart: SessionReport;
 let oct22Program: SessionReport;
 let answerFinding: SessionReport;
+let planNeeds: SessionReport;
 
 function fixture(name: string) {
   const found = discoverFixtures(FIXTURES).find((sources) => sources.name === name);
@@ -84,6 +86,7 @@ beforeAll(async () => {
   handoffStart = await replaySession(fixture("handoff-start"));
   oct22Program = await replaySession(fixture("oct22-program"));
   answerFinding = await replaySession(fixture("answer-finding"));
+  planNeeds = await replaySession(fixture("plan-needs"));
 }, 240_000);
 
 describe("the fixtures replay against the current code", () => {
@@ -215,6 +218,7 @@ describe("the fixtures replay against the current code", () => {
         "handoff-start": handoffStart.metrics,
         "oct22-program": oct22Program.metrics,
         "answer-finding": answerFinding.metrics,
+        "plan-needs": planNeeds.metrics,
       },
       readBaseline(BASELINE).sessions,
     );
@@ -318,6 +322,54 @@ describe("a finished answer that shows other work falling short", () => {
       expect(done.some((text) => text.includes(": dismissed"))).toBe(false);
     } finally {
       contexts.mockRestore();
+    }
+  }, 60_000);
+});
+
+/**
+ * INF-8804: planners marked a part's need merged when the part needed only
+ * the other part's code, which its approved version holds. The authored
+ * recording (`tests/fixtures/replay/README.md`, `plan-needs`) holds both
+ * sides of the served rule: a part that calls the first part's new channel
+ * declares approved, and a part that announces the first part's release
+ * declares merged with a why. Both cards go up and keep their chains.
+ */
+describe("a plan's part needs", () => {
+  it("keeps an approved need on another part's code and a merged need that says why", async () => {
+    const declared = vi.spyOn(TaskDeliveries.prototype, "declareRequiredActions");
+    try {
+      const report = await replaySession(fixture("plan-needs"));
+      expect(report.fidelity).toMatchObject({
+        recorded_captain_turns: 2,
+        replayed_captain_turns: 2,
+        missing_tools: [],
+        settle_timeouts: 0,
+      });
+      expect(report.details.unplayed_crewmate_turns).toEqual([]);
+      const needs = declared.mock.calls.map(([, offer]) =>
+        offer.chain?.parts.map((part) => [part.id, part.needs]),
+      );
+      expect(needs).toEqual([
+        [
+          ["channel", []],
+          ["button", [{ on: "channel", moment: "approved" }]],
+        ],
+        [
+          ["offline", []],
+          [
+            "announce",
+            [
+              {
+                on: "offline",
+                moment: "merged",
+                why: "the 2.4 release, cut from the default branch",
+              },
+            ],
+          ],
+        ],
+      ]);
+    } finally {
+      declared.mockRestore();
     }
   }, 60_000);
 });
@@ -751,6 +803,7 @@ describe("the CLI", () => {
       handoffStart,
       oct22Program,
       answerFinding,
+      planNeeds,
     ];
     const unchanged = structuredClone(replayed);
     const replay = vi.fn<Engine["replaySession"]>(async (sources) => {
@@ -772,6 +825,7 @@ describe("the CLI", () => {
       "handoff-approval",
       "handoff-start",
       "oct22-program",
+      "plan-needs",
       "sep04",
       "sep14",
       "sep26-claude",

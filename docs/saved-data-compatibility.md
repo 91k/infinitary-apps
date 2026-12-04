@@ -827,6 +827,13 @@ To undo before any later writes, restore each from that table, drop the table an
 An older build refuses the upgraded profile until that database migration is undone ("Before services start").
 `planChainTicks.test.ts` covers each kind of saved chain and the backfill rows, and `planCareful.test.ts` files a converted card's part at the Careful level through `start_plan`.
 
+## Plan needs saved without a why
+
+A plan part's merged need takes an optional `why` (`planNeedSchema`, `docs/task-graph.md`, "An approved plan's chain"), saved in the plan's kept chain on its `requiredActionOffer` JSON, so no migration marks it and no saved row changes.
+A chain saved before the `why` was asked for parses as it was, and `start_plan` files it unchanged: only a new card and `start_plan`'s own changes must give one (`mergedNeedRefusal`).
+Its card's strip words such a need as before, with no reason.
+An older build drops the `why` when it reads the chain and files the part as it did.
+
 ## A task assigned to the first mate
 
 `doer` on a task's shape (`WorkShape.doer`, `docs/task-graph.md`, "A task assigned to the first mate") rides the existing `task_contracts` JSON, so no migration marks it and no existing row changes.

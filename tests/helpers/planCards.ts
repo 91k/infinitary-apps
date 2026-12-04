@@ -39,7 +39,10 @@ export const SIGN_IN = {
   id: "sign-in",
   title: "Add the Gemini sign-in",
   goal: "Offer the Gemini sign-in once Google has verified the app.",
-  needs: [{ on: "google-request" }, { on: "guard", moment: "merged" }],
+  needs: [
+    { on: "google-request" },
+    { on: "guard", moment: "merged", why: "a release that holds the guard" },
+  ],
 };
 export const PRIVACY_REQUEST = { ...GOOGLE_REQUEST, prerequisites: ["privacy-page"] };
 export const CHAIN = { parts: [PRIVACY, GUARD, SIGN_IN], required_actions: [PRIVACY_REQUEST] };

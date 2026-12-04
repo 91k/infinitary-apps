@@ -19,10 +19,18 @@ const partIdSchema = z
   .max(64)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
-/** approved: the need's approved version suffices; merged: the part needs the merged code. */
+/**
+ * approved: the part needs the other work's code, files or output, which its
+ * approved version holds; merged: something outside the part's working copy
+ * must see that work merged or released, and `why` says what. A new card's
+ * merged need carries a why (`mergedNeedRefusal`); a chain saved before
+ * it was asked for has none and still files (docs/saved-data-compatibility.md,
+ * "Plan needs saved without a why").
+ */
 export const planNeedSchema = z.object({
   on: planRefSchema,
   moment: z.enum(["approved", "merged"]).default("approved"),
+  why: z.string().trim().min(1).max(120).optional(),
 });
 export type PlanNeed = z.infer<typeof planNeedSchema>;
 

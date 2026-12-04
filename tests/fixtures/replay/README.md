@@ -45,6 +45,15 @@ Last, the captain presses Done on the issue 12 note and asks for the line and th
 `tests/replay-captain-session.test.ts` checks that both report wakes reach the first mate, that the steer lands, that the issue 14 wake stays unacted, and that the Done reaches the next turn as "marked the answer Done".
 Its cards carry no plain-language labels, so it adds nothing to the copy rows.
 
+## The plan-needs recording: `plan-needs`
+
+`plan-needs/` is an independently authored recording about a fictional chat app, written by hand for INF-8804.
+Two plan tasks each put up a plan card with parts, and the replay plays each card's `parts` through today's check.
+The chat export plan's Export button calls the channel its first part adds, so it declares that need `approved`: the approved version holds the channel.
+The 2.4 release plan's announcement waits for the release that ships offline mode, cut from the default branch, so it declares that need `merged` with a `why` saying so.
+`tests/replay-captain-session.test.ts` checks that both cards keep their chains as declared; a merged need without a `why` would be refused and keep nothing.
+Its cards carry no plain-language labels, so it adds nothing to the copy rows.
+
 ## The Claude-served recording: `sep26-claude`
 
 `sep26-claude/` is a Firstmate session served by the Claude seat (a hermetic recording with authored inputs). It was recorded by `tests/replay-claude-session.test.ts`, which plays a scripted captain session through the REAL Firstmate agent on the Claude seat, over the SDK's own client boxed by the seat's hermetic harness (`tests/helpers/claudeSeatHarness.ts`: a throwaway config dir, a dummy token, a local stub of the Anthropic API). Only the model's answers are scripted:

@@ -86,13 +86,15 @@ Its approved merge waits in the batch line behind its prerequisite (docs/forge.m
 
 A plan, an answer task, can declare the tasks its approval files and what each needs, so one first mate call files the whole chain (`src/core/tasks/planChain.ts`, `src/shared/planParts.ts`).
 Its plan card's `parts` name each part's id, title, goal, optional project and `needs`, which is required and may be empty; each need names a part id, a step id from the same card's `required_actions`, or an existing task key, with the moment `approved` (the default) or `merged`.
+`approved` covers a need on the other work's code, files or generated output, which its approved version holds; on batched pull requests the part starts on that version and merges behind it.
+`merged` is for something outside the part's working copy that must see the work merged or released, such as a release, a deploy or a workflow that runs only from the default branch, and its `why`, 1 to 120 characters, says what (`planNeedSchema`).
 A part's `kind: plan` files it as a read-only plan of its own, its `when` files it only when the captain's answer to that question holds one of the listed values, and its `review` is the planner's reason to recommend a careful review, which ticks the part's careful box on the card's rows (`docs/card-authoring.md`, "Questions in the body").
 A new card declares no `when.careful`, which emit_card refuses, and nothing reads one a card saved before the ticks declared: a migration carried those cards into the ticks (`docs/saved-data-compatibility.md`, "Plan chains saved before the careful review ticks").
 A step's `prerequisites` may name part ids beside existing tasks.
 The planner judges each need; the host only checks and files them.
 The planner also judges how many parts a plan has, and the host counts none; a computer that runs work sends a plan card of more than 12 parts only to a home that lists `plan-parts-uncapped`, since an older home reads at most 12, and otherwise refuses it in words that say to declare the rest on a later plan card.
 
-When the card goes up the host checks the declaration and refuses the card with the reason when it finds a part or step declared twice, a need that resolves to nothing, a need on the plan or one of its ancestors, a project that is not one here, a step prerequisite that names neither a part nor a task, or a cycle through parts and steps; nothing is kept (`planChainRefusal`).
+When the card goes up the host checks the declaration and refuses the card with the reason when it finds a merged need without a `why`, in words that say what `approved` gives (`mergedNeedRefusal`), a part or step declared twice, a need that resolves to nothing, a need on the plan or one of its ancestors, a project that is not one here, a step prerequisite that names neither a part nor a task, or a cycle through parts and steps; nothing is kept (`planChainRefusal`).
 `parts` on a task that ships a change is refused too.
 The plan keeps what the card declared on its `requiredActionOffer`, the steps with their task prerequisites and the chain with each step's part prerequisites, and starts nothing (`keepPlanSteps`, `splitPlanDeclaration`); a revision replaces it, and one that declares nothing takes it back.
 
@@ -106,17 +108,19 @@ A line from an outside wait leaves its mark, and a part and a step waiting on on
 A part's careful review tick sits in its own row, under its words, and stepping to a tick from the keyboard highlights and scrolls to that row, never the whole strip (`frameQuestionScript`).
 Under the rows a key names only the marks the chart draws: the dashed wait line, a part approved to merge, a part only some answers file, and the diamond of an outside event or existing task.
 Every need reads as its work being done, which for change work is its merge and for a captain's step is the captain finishing it; only on batched pull requests does an approved need in the part's own project read as its approval, and when a part has several such needs and none of them carries the others, through the declared needs or an existing task's recorded `built_on` chain, the strip says all but one must merge first (`TaskGraph.approvedBase`, `carriedBy`), and its bar starts once the others merge and the one it keeps at approval is approved, keeping at approval the one that lets it start soonest.
+A merged need's words add its `why`, so the captain reads what must see the merge.
 A part's outside event (`waits_for`, "A part that waits for an outside event" below) is one more of its waits, read in the event's own words, so a part that waits for nothing else never reads as starting at approval.
 A step's card shows once every part and task it names is done (`captainActionReady`).
 Each line is a saved fact, so the Mac and the phone word it in the reader's language; a card that declares no parts gets no strip.
 
 Whether the captain's choice approved the plan, and what words sent with it change, are the first mate's reading.
 Its `update_task start_plan` on the plan's key files the chain in one write (`startPlan`), after applying its `changes`: drop a part or step, file a part its `when` left out (`include`), replace a part's needs, replace or clear its outside event (`waits_for`), or change a part's title, goal or project.
+A change's needs follow a new card's rule, so a merged need without a `why` refuses the call; a chain saved before the `why` was asked for files as it was (`docs/saved-data-compatibility.md`, "Plan needs saved without a why").
 A change naming nothing the card declared is refused with a list of the declared part and step ids, and a by-key `tasks` read of the plan shows its declared parts as `plan_parts`; any other change waits for the captain's word on a card.
 A dropped part or step hands its own needs on to whatever needed it, keeping a merged moment, so no wait on it is left behind, and the answer names each part left out and why; a dropped part's outside event is not handed on, and the answer says so.
 A change that leaves a cycle or an unresolved need refuses the call, and nothing is filed.
 
-In that write each part is filed in an order where its part needs come first, when-ready, with the plan as basis, the plan's user words, the plan's parent, and a constraint naming the part and what it needs.
+In that write each part is filed in an order where its part needs come first, when-ready, with the plan as basis, the plan's user words, the plan's parent, and a constraint naming the part and what it needs, with each merged need's `why`.
 Each part and task need is a `blocked_by` wait; a merged need is named in `needs_merge`, and so is an approved need on work in another project, since the part's working copy cannot build on that project's unmerged branch; an approved need in the same project starts the part at that approval ("A part that starts at approval" above).
 Each step becomes its own task as `docs/required-actions.md` ("A plan's steps") says, waiting on the parts its prerequisites name, and each part that needs a step is linked as blocked by that step's task.
 The parts the careful answer names, or the call's own `careful` list instead, are filed at the Careful level (`carefulFromAnswers`); a tick on a part the answers leave out files nothing.

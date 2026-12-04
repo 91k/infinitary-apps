@@ -383,7 +383,7 @@ describe("an approved plan's chain", () => {
           id: "part-3",
           title: "Teach the planner the chain",
           goal: "Served words.",
-          needs: [{ on: "part-2", moment: "merged" }],
+          needs: [{ on: "part-2", moment: "merged", why: "the release that ships the chain" }],
         },
       ],
       required_actions: [{ ...GOOGLE_REQUEST, prerequisites: ["part-2"] }],
@@ -1045,7 +1045,7 @@ describe("a part that waits for an outside event", () => {
     id: "sign-in",
     title: "Add the provider sign-in",
     goal: "Offer the sign-in once the library ships it.",
-    needs: [{ on: "guard", moment: "merged" }],
+    needs: [{ on: "guard", moment: "merged", why: "a release that holds the guard" }],
     waits_for: "outside",
   };
   const DOCS_PART = {
@@ -1106,7 +1106,7 @@ describe("a part that waits for an outside event", () => {
     expect(lines(strip(h.plan.body)).slice(1)).toEqual([
       "Starts when you approve this plan",
       "Starts after all of these:",
-      "part 1 merges",
+      "part 1 merges, for a release that holds the guard",
       "the runtime library's release arrives",
       "Starts after the runtime library's release arrives",
     ]);

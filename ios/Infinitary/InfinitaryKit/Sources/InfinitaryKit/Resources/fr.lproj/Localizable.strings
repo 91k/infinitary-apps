@@ -3016,10 +3016,12 @@
 "planNeedPartApproved" = "la partie %1$@ est approuvée pour la fusion";
 "planNeedPartDone" = "la partie %1$@ est terminée";
 "planNeedPartMerged" = "la partie %1$@ est fusionnée";
+"planNeedPartMergedFor" = "la partie %1$@ est fusionnée (pour %2$@)";
 "planNeedStepDone" = "vous terminez « %1$@ »";
 "planNeedTaskApproved" = "%1$@ « %2$@ » est approuvée pour la fusion";
 "planNeedTaskDone" = "%1$@ « %2$@ » est terminée";
 "planNeedTaskMerged" = "%1$@ « %2$@ » est fusionnée";
+"planNeedTaskMergedFor" = "%1$@ « %2$@ » est fusionnée (pour %3$@)";
 "planPartCareful" = "Construire la partie %1$@ avec une revue minutieuse";
 "planPartOnlyIf" = "Seulement si vous choisissez « %1$@ »";
 "planPartPlansFirst" = "Planifie d’abord, et vous demande avant de construire";

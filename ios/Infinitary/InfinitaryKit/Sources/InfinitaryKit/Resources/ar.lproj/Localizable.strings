@@ -3016,10 +3016,12 @@
 "planNeedPartApproved" = "الموافقة على دمج الجزء %1$@";
 "planNeedPartDone" = "اكتمال الجزء %1$@";
 "planNeedPartMerged" = "دمج الجزء %1$@";
+"planNeedPartMergedFor" = "دمج الجزء %1$@ (من أجل %2$@)";
 "planNeedStepDone" = "إنهائك «%1$@»";
 "planNeedTaskApproved" = "الموافقة على دمج %1$@ «%2$@»";
 "planNeedTaskDone" = "اكتمال %1$@ «%2$@»";
 "planNeedTaskMerged" = "دمج %1$@ «%2$@»";
+"planNeedTaskMergedFor" = "دمج %1$@ «%2$@» (من أجل %3$@)";
 "planPartCareful" = "بناء الجزء %1$@ مع مراجعة متأنية";
 "planPartOnlyIf" = "فقط إذا اخترت «%1$@»";
 "planPartPlansFirst" = "يضع خطة أولًا، ويسألك قبل أن يبني";

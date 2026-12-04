@@ -842,5 +842,6 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // and drops the first mate's filing for a part whose own question chose it.
   // The accepted plan-approval fix (INF-8032) treats notes as words in start_plan.
   // INF-8358's chosen fix narrows the closed-answer line from "then stop" to building nothing on its facts.
-  expect(hash(HANDOFF)).toBe("699f1d581f468cb22f3cf7c28935701024089e6758b4e06a192e1df3a8795556");
+  // INF-8804's approved plan has a planner give approved for a need on another part's code, and merged only with a why naming what outside must see the merge.
+  expect(hash(HANDOFF)).toBe("93dfd0f30b45499c28e624c42c3816d1fa4e3edb630579ded5519d6922a1e7dc");
 });

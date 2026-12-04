@@ -844,6 +844,42 @@ it("carries the first mate's folder flag on an open effect to projects, and refu
   expect(onCard).toHaveBeenCalledOnce();
 });
 
+// A user's report: a card's sign-in naming GitHub by its kind, "github", opened
+// GitHub Enterprise's key form for https://github/settings/tokens/new.
+it("sends a card's GitHub sign-in named by its kind as github.com, and refuses one that names no sign-in", async () => {
+  const onCard = vi.fn((_card: EmittedCard) => "card-fm-1");
+  const tool = piToolOf(
+    createEmitCardTool(onCard, undefined, { role: "firstmate" }),
+  ) as unknown as AnyTool;
+  const ask = (signIn: string) => ({
+    title: "Sign in to GitHub",
+    body: "<p>The crew needs your GitHub sign-in to open pull requests.</p>",
+    actions: [
+      { id: "not-now", label: "Not now" },
+      {
+        id: "sign-in",
+        label: "Sign in",
+        default: true,
+        effect: { kind: "open", target: "projects", sign_in: signIn },
+      },
+    ],
+  });
+  await tool.execute("t1", ask("GitHub"));
+  await tool.execute("t2", ask("github-enterprise:code.example.com"));
+  expect(onCard.mock.calls.map((call) => call[0]?.actions?.[1]?.effect)).toEqual([
+    { kind: "open", target: "projects", signIn: "github.com" },
+    {
+      kind: "open",
+      target: "projects",
+      signIn: "github-enterprise:code.example.com",
+    },
+  ]);
+  await expect(tool.execute("t3", ask("my GitHub account"))).rejects.toThrow(
+    'sign_in "my GitHub account" names no sign-in',
+  );
+  expect(onCard).toHaveBeenCalledTimes(2);
+});
+
 // INF-1849 piece 2: the crewmate's word that a saved sign-in did not sign its page in.
 it("carries saved_failed inside browser_handoff, and browser_sign_in beside it, to the declared handoff", async () => {
   const onCard = vi.fn((_card: DeclaredCardInput) => "card-1");

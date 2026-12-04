@@ -214,7 +214,11 @@ export function spentPlanRefusal(resetsAt: number) {
  */
 type ClaudeSeatCut =
   | { class: "signed_out" }
-  | { class: "no_headroom"; resetsAt: number }
+  /**
+   * `once`: only the next request meets the spent plan, the way one
+   * account runs out while the account the seat moves to serves.
+   */
+  | { class: "no_headroom"; resetsAt: number; once?: boolean }
   | { class: "refused" };
 
 /**
@@ -897,6 +901,7 @@ export async function startMockProvider(
             });
           } else if (seatCut.class === "no_headroom") {
             const { status, error, headers } = spentPlanRefusal(seatCut.resetsAt);
+            if (seatCut.once) seatCut = null;
             writeAnthropicError(res, status, error, headers);
           } else {
             writeAnthropicError(res, 403, {

@@ -710,6 +710,17 @@ export function integrationHostArrival(
 }
 
 /**
+ * The sign-in a card's `signIn` names, as Settings -> Integrations starts
+ * it. GitHub's kind name, "github", means github.com: GitHub signs in on its
+ * public host, and the kind name is no address, so taken as one it opened
+ * GitHub Enterprise's key form for https://github/. Every other kind that
+ * signs in by its name (gitlab, bitbucket, github-enterprise, google) keeps it.
+ */
+export function integrationSignIn(signIn: string): string {
+  return signIn.trim().toLowerCase() === "github" ? INTEGRATIONS_SIGN_IN_HOST : signIn;
+}
+
+/**
  * Whether a card's `signIn` names a sign-in Settings -> Integrations starts
  * on arrival: GitHub's by its host, or a kind that signs in in the browser
  * by its own name (`google`).

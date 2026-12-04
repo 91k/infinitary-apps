@@ -425,6 +425,8 @@ export type FirstmateApi = {
     move: (repoIds: string[], target: RepoMoveTarget) => Promise<RepoMoveResult>;
     list: () => Promise<RepoView[]>;
     configure: (repoId: string, changes: RepoPolicyPatch) => Promise<RepoView>;
+    /** Apply a waiting change to the repository's own settings file, at the commit shown. */
+    applyFileSettings: (repoId: string, commit: string) => Promise<RepoView>;
     /** Answer a held batch of the captain's own approved changes: try again, or send changes back. */
     batchAnswer: (repoId: string, answer: BatchAnswer) => Promise<{ ok: true }>;
     /** Where new projects go. */

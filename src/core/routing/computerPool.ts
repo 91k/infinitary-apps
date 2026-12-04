@@ -2,7 +2,7 @@ import { type AccountView, standingCutOff } from "@shared/accounts";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import { servedModelKey } from "@shared/quota";
-import { allowanceSpent, compareBandRank } from "@shared/quotaSignals";
+import { allowanceSpent, compareBandRank, compareRunOutRoom } from "@shared/quotaSignals";
 import { type ComputerSignIns, type DeviceSignIns, signInPlace } from "@shared/signIns";
 import { type QuotaCatalogModel, quotaEntryForPiProvider } from "../quota/auth";
 import { buildModelsCatalog, effectiveFromProvider } from "../quota/catalog";
@@ -129,7 +129,8 @@ function servesThere(account: AccountView, nowMs: number): boolean {
  * docs/helper.md, "Its own sign-ins"): as a resume here keeps a healthy
  * account, one still listed for the model's provider, enabled, signed in,
  * withheld by nothing but a cut-off and still listing the model is kept, so
- * a spent allowance waits for its reset rather than moving by itself. The
+ * a resume never changes account by itself; a spent allowance's tasks move
+ * only through the run-out move (`claudeRunOutTargetThere`). The
  * computer's own list is read, not the pool's, which leaves out an account
  * a cut-off withholds; an account that lists no models (a computer on
  * protocol 2.6.0 through 8.1.0) serves its provider's catalog
@@ -149,6 +150,43 @@ export function keepsThere(
     (listed.length === 0 ||
       listed.some((each) => each.provider === model.provider && each.id === model.id))
   );
+}
+
+/**
+ * The account there that work on `fromId` moves to by itself once that one
+ * ran out, as this Mac's `AccountSelector.runOutTarget` picks among its own
+ * (docs/claude-client.md, "On a computer that runs work"): another account
+ * of that computer's own that serves now, keeps `model` (`keepsThere`), has
+ * allowance left in that computer's reading and sits on the same plan side,
+ * an account whose side is unknown staying eligible; ranked by room alone
+ * (`compareRunOutRoom`), never by the pin or spend priority. The crossing
+ * card reads `roomThere` instead.
+ */
+export function runOutThere(
+  signIns: ComputerSignIns | null | undefined,
+  fromId: string,
+  model: { provider: string; id: string },
+  nowMs: number,
+): AccountView | undefined {
+  const from = signIns?.accounts.find((row) => row.id === fromId);
+  if (!signIns || !from) return undefined;
+  const quotaId = quotaEntryForPiProvider(from.providerId)?.quotaId;
+  const open = signIns.accounts.flatMap((account) => {
+    if (account.id === fromId || account.providerId !== from.providerId) return [];
+    if (!servesThere(account, nowMs) || !keepsThere(signIns, account.id, model)) return [];
+    if (
+      from.planSide !== undefined &&
+      account.planSide !== undefined &&
+      account.planSide !== from.planSide
+    )
+      return [];
+    const reading = signIns.quota?.providers.find(
+      (row) => row.accountId === account.id && row.provider === quotaId,
+    );
+    const effective = effectiveFromProvider(reading, nowMs, model.id);
+    return allowanceSpent(effective) ? [] : [{ account, ...effective }];
+  });
+  return open.sort(compareRunOutRoom)[0]?.account;
 }
 
 /**

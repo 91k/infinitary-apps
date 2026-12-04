@@ -1,5 +1,5 @@
 ---
-source: 679eb105b1514ee9
+source: 094c188eba624425
 title: 项目
 description: 如何把项目添加到 Infinitary、在一个项目中放入多个仓库、为它设置标签、让窗口聚焦于一个项目、选择它的改动如何合并，以及如何移除它。
 ---
@@ -182,6 +182,28 @@ Infinitary 重新启动后会记住你的聚焦。
 对改动通过拉取请求进入的项目，**说明 AI 协助** 默认开启。
 船员审查他人的拉取请求时，发布的评论以一行说明由 Infinitary 船员撰写的文字开头。
 修改这一行并按 **保存**，或关闭开关不加这一行。
+
+## 来自项目文件的设置 {#settings-from-a-projects-files}
+
+仓库可以在默认分支的 `.infinitary/settings.json` 中设置自己的**范围**、**把关**和**要求拉取请求检查**。
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The website and its blog.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+`rigor` 取 `quick`、`standard` 或 `reviewed`，分别对应**快速**、**默认**或**谨慎**。
+
+- 文件指定的设置会显示在**设置 → 项目**的项目页面上，附带它来自的文件和版本，并且只能在文件中更改。
+- 文件未指定的设置仍可在设置中更改；从文件中删除某项设置，会恢复设置中保存的值。
+- 在包含多个仓库的项目中，每个文件只设置它自己的仓库。
+- 你亲自合并的更改会立即生效。
+  其他更改会在仓库页面上等待，并显示**之前**、**之后**和**应用**。
+- 标签、**改动去向**、**合并前先询问**和费用上限仍留在设置中。
 
 ## 移除项目 {#remove-a-project}
 

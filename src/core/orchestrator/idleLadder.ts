@@ -160,6 +160,8 @@ export type AccountServeability = {
    * held nor called over.
    */
   known?(accountId: string): boolean;
+  /** Whether a task on the cut-off account moves by itself to another (`claudeRunOutTarget`, `claudeRunOutTargetThere`). */
+  movesByItself?(taskId: string, accountId: string): boolean;
 };
 
 /**
@@ -1073,11 +1075,12 @@ export class IdleLadder {
         { id: accountId, provider: serveability.providerName(accountId) },
         cutOff,
         tasks,
+        (task) => serveability.movesByItself?.(task.id, accountId) === true,
       );
       this.recordAccountWake(
         tasks,
         wake,
-        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept; the first mate heard it once for the account.`,
+        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept, or moves by itself between turns to a same-side account with room; the first mate heard it once for the account.`,
         "provider-cut-off",
       );
     }

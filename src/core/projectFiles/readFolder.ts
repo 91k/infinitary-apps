@@ -2,8 +2,12 @@ import {
   PROJECT_FILE_CHANGES_KEPT,
   PROJECT_FILE_MAX_BYTES,
   PROJECT_FOLDER,
+  PROJECT_SETTINGS_PATH,
   type ProjectFileBlob,
   type ProjectFileChange,
+  type ProjectSettingChange,
+  projectSettingChanges,
+  settingsOf,
 } from "@shared/projectFiles";
 import { git } from "../workspace/git";
 
@@ -104,4 +108,44 @@ export async function projectFileChanges(
     changes.push({ path, change: status === "A" ? "add" : status === "D" ? "remove" : "edit" });
   }
   return changes;
+}
+
+/**
+ * What a change does under `.infinitary/` between two versions, for its
+ * merge card's line (docs/project-files.md, "On a merge card"): each file it
+ * touches, and each setting it changes when it touches `settings.json`.
+ */
+export async function projectFolderChanges(
+  repoDir: string,
+  base: string,
+  head: string,
+): Promise<{ projectFiles?: ProjectFileChange[]; projectSettings?: ProjectSettingChange[] }> {
+  const projectFiles = await projectFileChanges(repoDir, base, head);
+  const projectSettings = projectFiles.some((one) => one.path === PROJECT_SETTINGS_PATH)
+    ? await projectSettingsChanges(repoDir, base, head)
+    : undefined;
+  return {
+    ...(projectFiles.length ? { projectFiles } : {}),
+    ...(projectSettings?.length ? { projectSettings } : {}),
+  };
+}
+
+/**
+ * What a change does to each setting `settings.json` sets between two
+ * versions; undefined when either version's file is faulty, so the line
+ * names only the file.
+ */
+export async function projectSettingsChanges(
+  repoDir: string,
+  base: string,
+  head: string,
+): Promise<ProjectSettingChange[] | undefined> {
+  const [before, after] = await Promise.all(
+    [base, head].map(async (commit) => {
+      const folder = await readProjectFolder(repoDir, commit);
+      return settingsOf(folder.get(PROJECT_SETTINGS_PATH));
+    }),
+  );
+  if (!before || !after || !("settings" in before) || !("settings" in after)) return undefined;
+  return projectSettingChanges(before.settings, after.settings);
 }

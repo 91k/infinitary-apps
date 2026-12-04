@@ -5,6 +5,7 @@ import type { SpawnIntent } from "../orchestrator/intentBrief";
 import type {
   PartCounts,
   PendingSettleIntent,
+  ProjectRun,
   TaskCoverageFields,
   TaskDelivery,
   TaskGate,
@@ -1468,6 +1469,37 @@ export class TaskStore {
       projectId,
     ) as Row[];
     return oldestFirst(this.read(rows));
+  }
+
+  /**
+   * Every task of a project that ran on an account or on a computer that
+   * runs work, oldest first, with only the fields its plan side is read
+   * from (`projectSide.ts`). It composes no record: a start on another
+   * computer reads this twice, after the start's own write, and composing
+   * every task of a long record each time held the main thread for
+   * hundreds of milliseconds.
+   */
+  ranInProject(projectId: string): ProjectRun[] {
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT id, project_id, account_id, device_id, created_at, started_at, seq
+       FROM ${this.readTable()}
+       WHERE project_id = ? AND (account_id IS NOT NULL OR device_id IS NOT NULL)`,
+    ).all(projectId) as Pick<
+      Row,
+      "id" | "project_id" | "account_id" | "device_id" | "created_at" | "started_at" | "seq"
+    >[];
+    return rows
+      .sort((a, b) => a.created_at - b.created_at || (a.seq ?? 0) - (b.seq ?? 0))
+      .map((row) => ({
+        id: row.id,
+        projectId: row.project_id ?? "",
+        accountId: row.account_id,
+        deviceId: row.device_id ?? null,
+        createdAt: row.created_at,
+        startedAt: row.started_at,
+      }));
   }
 
   listChildren(parentId: string): TaskRecord[] {

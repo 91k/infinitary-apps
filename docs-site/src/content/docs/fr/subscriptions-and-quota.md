@@ -1,5 +1,5 @@
 ---
-source: 51850c808f265b20
+source: f70a38a190654dd7
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -33,8 +33,9 @@ Chacun doit être votre propre abonnement Claude, et le même compte Claude ne p
 Un compte Claude ajouté avant cela continue d’utiliser la connexion Claude de votre Terminal jusqu’à ce qu’il se reconnecte ; une carte vous le demande, et la connexion de votre Terminal reste telle quelle.
 Votre propre configuration de Claude Code, comme vos instructions, vos skills et vos plugins, vient toujours de votre dossier Claude Code.
 
-Quand un compte Claude épuise son allocation au milieu d’une tâche, cette tâche attend sa réinitialisation.
-Si un autre compte Claude a de l’allocation, votre second vous propose sur une carte d’y déplacer le travail en attente, et la conversation continue.
+Quand un compte Claude épuise son allocation, les tâches qui l’utilisent passent d’elles-mêmes, entre deux tours, au compte Claude du même type qui a le plus d’allocation, et chaque conversation continue là-bas.
+Votre second fait de même, et Activité le signale à chaque fois ; rien ne revient en arrière quand le premier compte est réinitialisé.
+Si seul un compte Claude de l’autre type a de l’allocation, le travail attend la réinitialisation, et votre second vous propose sur une carte de l’y déplacer.
 Un poste professionnel, comme un forfait Claude Team ou Enterprise, et un forfait personnel restent séparés : votre équipage ne passe jamais de l’un à l’autre de lui-même.
 
 ## Plus d’un abonnement Claude {#more-than-one-claude-subscription}
@@ -47,7 +48,8 @@ Chaque compte garde sa connexion dans un dossier qui lui est propre sur cet ordi
 Pour y ajouter un autre abonnement Claude, appuyez sur **Ajouter un autre compte Claude** et connectez-vous de la même façon.
 Le travail qui s’exécute sur cet ordinateur utilise ses propres comptes Claude : d’abord le compte réglé sur **Privilégier pour le travail de l’équipage**, puis celui qui a le plus d’allocation à dépenser.
 Un poste professionnel et un forfait personnel restent aussi séparés sur cet ordinateur : le travail d’un projet démarre sur un compte du même côté que le reste du travail du projet.
-Quand un compte de cet ordinateur épuise son allocation au milieu d’une tâche et qu’un autre compte de cet ordinateur a de l’allocation, votre second vous propose sur une carte d’y déplacer le travail en attente, et le travail reste sur cet ordinateur.
+Quand un compte de cet ordinateur épuise son allocation au milieu d’une tâche, les tâches qui l’utilisent passent d’elles-mêmes, entre deux tours, à un autre compte Claude du même type sur cet ordinateur à qui il reste de l’allocation, et le travail reste sur cet ordinateur.
+Quand seul un compte de l’autre type sur cet ordinateur a de l’allocation, votre second vous propose sur une carte d’y déplacer le travail en attente.
 **Déconnecter** déconnecte le dossier de ce compte sur cet ordinateur.
 
 Un compte Claude connecté sur cet ordinateur avant cela garde la connexion du terminal, avec **connexion Claude de** et le nom de cet ordinateur sous son nom.

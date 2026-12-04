@@ -1,5 +1,5 @@
 ---
-source: 679eb105b1514ee9
+source: 094c188eba624425
 title: Projets
 description: Comment ajouter un projet à Infinitary, y réunir plusieurs dépôts, lui donner des étiquettes, concentrer la fenêtre sur un seul projet, choisir comment ses changements sont fusionnés et le retirer.
 ---
@@ -182,6 +182,28 @@ Sur GitHub, un changement **Minutieux** la termine par une fiche de revue seulem
 **Signaler l’aide de l’IA** est activé pour un projet dont les changements passent par des demandes de tirage.
 Quand un équipier relit la demande de tirage d’une autre personne, le commentaire qu’il publie commence par une ligne qui dit qu’un équipier d’Infinitary l’a écrit.
 Modifiez la ligne et appuyez sur **Enregistrer**, ou désactivez l’interrupteur pour ne pas l’ajouter.
+
+## Réglages depuis les fichiers d’un projet {#settings-from-a-projects-files}
+
+Un dépôt peut définir son propre **Périmètre**, son **Soin** et **Exiger les vérifications des demandes de tirage** dans `.infinitary/settings.json` sur sa branche par défaut.
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The website and its blog.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+`rigor` vaut `quick`, `standard` ou `reviewed`, pour **Rapide**, **Par défaut** ou **Minutieux**.
+
+- Un réglage que le fichier nomme apparaît sur la page du projet dans **Réglages → Projets** avec le fichier et la version dont il vient, et ne change que dans le fichier.
+- Un réglage que le fichier omet reste modifiable dans les Réglages, et retirer un réglage du fichier rend la valeur que les Réglages ont gardée.
+- Dans un projet de plusieurs dépôts, chaque fichier ne règle que son propre dépôt.
+- Une modification que tu as fusionnée toi-même s’applique tout de suite.
+  Toute autre modification attend sur la page du dépôt avec **Avant**, **Après** et **Appliquer**.
+- Les étiquettes, **Où vont les modifications**, **Demander avant de fusionner** et la limite de coût restent dans les Réglages.
 
 ## Retirer un projet {#remove-a-project}
 

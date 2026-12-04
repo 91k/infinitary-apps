@@ -2,7 +2,7 @@ import type { PresentationFile } from "@shared/changePresentation";
 import type { FmEvent } from "@shared/events";
 import { englishOf, saidLine } from "@shared/i18n/said";
 import { PULL_REQUEST_COMMENTS_WAKE } from "@shared/pullComments";
-import { noChecksSaid, repoConfiguredEvent } from "@shared/repos";
+import { fileSettingsSaid, noChecksSaid, repoConfiguredEvent } from "@shared/repos";
 import { pushBatch } from "../batches/combine";
 import type { StepRunner } from "../freeze/passSteps";
 import type { StandingDirections } from "../knowledge/directions";
@@ -160,6 +160,16 @@ export function startHomeChangeDelivery({
   // project with no checks"): one Activity line, and Settings reads it again.
   repos.onNoChecks((repo, change) => {
     const line = noChecksSaid(repo.name, change);
+    broadcastEvent({ ...repoConfiguredEvent(repo), description: englishOf(line), said: line });
+  });
+  // A repository's own settings file changed what applies, or a change to it
+  // waits for Apply (docs/project-files.md, "Settings"): one Activity line,
+  // and Settings reads it again.
+  repos.onFileSettings((repo, change) => {
+    const line = fileSettingsSaid(repo.name, change);
+    // A waiting change the default branch only moved past: Settings reads
+    // the commit Apply takes again, with no Activity line.
+    if (!line) return broadcastEvent({ type: "repo_batch", repoId: repo.id });
     broadcastEvent({ ...repoConfiguredEvent(repo), description: englishOf(line), said: line });
   });
   const githubGateway = new GithubGatewayService({

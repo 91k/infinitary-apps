@@ -248,6 +248,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         readableRequest("inf:repos:configure", () =>
           invoke("inf:repos:configure", repoId, changes),
         ),
+      applyFileSettings: (repoId, commit) =>
+        readableRequest("inf:repos:apply-file-settings", () =>
+          invoke("inf:repos:apply-file-settings", repoId, commit),
+        ),
       batchAnswer: (repoId, answer) =>
         readableRequest("inf:repos:batch-answer", () =>
           invoke("inf:repos:batch-answer", repoId, answer),

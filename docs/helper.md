@@ -1459,10 +1459,10 @@ Nothing of the home's sign-ins is sent here, and nothing of these goes to the ho
   The home's Disconnect of any other account says "Mac mini is signed out of Codex."
 - **Claude work, ranked within this computer's own accounts.**
   A task placed here binds the account the home ranks first among this computer's own (`actualComputerPool`, `src/core/routing/computerPool.ts`): the Prefer for crew work pin, then the allowance band and spend priority of the reading this computer took; equal ranks keep the order this computer lists, since it says nothing of when it last picked each.
-  A conversation reopened here keeps the account it last ran on while that account is enabled, signed in and still lists the task's model, so a spent allowance waits for its reset rather than moving by itself (`keepsThere`).
+  A conversation reopened here keeps the account it last ran on while that account is enabled, signed in and still lists the task's model, so a reopened conversation never changes account by itself (`keepsThere`); a spent allowance moves its tasks only through the home's run-out move below.
   That account outlives a restart on either side: the computer keeps it in the task's state and names it on the task's roster row while no conversation is open (`accountId`), and the home reads it there (`PlacedSessions.accountOf`).
   A task starting here first leaves out each account whose row names the other plan side from its project's (`keptToSide`; `docs/claude-client.md`, "On a computer that runs work"), and this computer names each Claude account's side on its row only for a home that lists `claude-plan-side-on-rows` (`rowsForHome`).
-  When an account here runs out, the home's switch card can move the tasks waiting on it to another account here with room (`roomThere`); only the captain's click moves them, and the reopened conversation binds that account (`TaskMoves.switchAccount`).
+  When a spent allowance cuts an account here off, the home moves each task on it by itself between turns to the account here on the same side with the most room that serves its model (`claudeRunOutTargetThere`, `runOutThere`); when only the other side has room (`roomThere`), the home's switch card moves them on the captain's click; either way the reopened conversation binds that account (`TaskMoves.switchAccount`).
   The task's record keeps no account of the home's: the account here stays the one this computer names.
   Each Claude account still on this computer's Terminal login gets one card at the home asking for the sign-in that moves it into a folder of its own (`ClaudeAccountCardsThere`); a sign-in that fails there does not raise the card again, and the row's own Sign in stays.
 - **GitHub** (`src/core/helper/forges.ts`; `docs/forge.md`, "A computer's own sign-in"): this computer's own sign-in for its clones and pushes, kept in `forges/` by its own `ForgeSignIns`.
@@ -1587,6 +1587,37 @@ The next run finishes it, whichever starts first: the agent at the next login (`
 A working copy an earlier try began to remove is removed without being read again, since a copy half removed no longer reads as one.
 Once nothing is left, the note keeps only which home removed it.
 A new join clears the note, and nothing tries again on its own; a join that finds the home removed it says what stays (above, "Finding the home again").
+
+## A new feature
+
+A rule about what every computer keeps is written once, for every computer (`docs/principles.md`; `docs/architecture.md` §14, rev-13).
+A feature that touches what a computer holds, its sign-ins, allowance, models, clones, working copies, task files, jobs, browsers or resources, is built in four places, each once:
+
+1. **The owner.**
+   The part that holds the data is one class, built on every computer by one function that the home's `createServices` (`src/core/services.ts`) and this mode's `startHelper` (`src/core/helper/run.ts`) both call, with every option that carries a rule required, so neither side can leave one out.
+2. **The report.**
+   The computer says what it holds in one typed shape per area, built by one function on every computer; the home builds the same shape of itself in process, as `SignInHost.list` (`src/core/helper/signIns.ts`) builds `ComputerSignIns` from the same vault calls the home uses.
+3. **The rule.**
+   The rule lives at the home and reads those facts and sends its orders through one computer port, where null names the home: one adapter answers the home by direct calls, the other another computer by its last report and orders over the connection.
+   `ComputerResources` (`src/core/placed/computerResources.ts`) and `SessionFactories` with `PlacedSessions.factories` already work this way, and one suite (`tests/helpers/sessionContract.ts`) runs on both adapters.
+4. **The differences.**
+   What differs between computers is a fact on the port, which the rule reads for every computer: the computer is out of reach, its report has an age, its contract is older and lacks a change, or nobody sits at it to answer a prompt or a browser, so the home draws the step.
+   The rule handles each fact the same way wherever the work runs and never asks whether it runs at the home.
+
+A difference between "this computer" and "a computer that runs work" stands only for one of the seven listed reasons (`docs/principles.md`): owns, one record, link, older, nobody there, platform or captain.
+A plan or a change that keeps two paths names its reason, and a channel, a card, a view or a catalog key does not come in a second copy for another computer: it takes the computer as a parameter, as `ProviderChips` and `CustomApiForm` take a place.
+
+`node scripts/second-copies.ts`, which `pnpm check` and `pnpm check:changed` run, holds the second copies the code has today and every branch on where a task or account lives outside the adapter folders `src/core/placed`, `src/core/helper`, `src/core/devices` and `src/core/computers`, in `scripts/second-copies-ledger.ts`.
+A branch counts when a line compares anything with the home's id, `LOCAL_MACHINE_ID` or `RUNS_ON_THIS_MAC`, as in `machineOf(task.id) === LOCAL_MACHINE_ID`.
+It also counts when a line tests `deviceId`, `machineId` or `outOfReach` for being set, makes one a boolean with `Boolean(...)`, keeps or finds list items by one in a `filter`, `some`, `every` or `find` arrow, or compares one with `null` or `undefined`.
+`machine` counts the same way only in a file that names `LOCAL_MACHINE_ID`, where it is a computer's id.
+Each file's count is split into slices: a slice that merges names the plan part that removes it, and a slice that stands names its listed reason and why.
+The count in the code must equal the ledger's, and a new branch needs a slice that stands with a reason.
+What each part merges, summed over the whole ledger, never grows against the branch's base, so a split may carry a part's slice to the new file.
+Each pair of second copies names its sides by file and by the declaration that carries the copy, or by its exact text where no declaration of its own does, such as a guard inside a larger function.
+A side counts as gone once its file is gone or the file no longer declares the name, so a part that leaves only an import or a call of the one shared version may delete the entry.
+The check refuses a pair whose entry is gone while every side remains, an entry whose file or declaration is gone, a new pair that does not stand with a reason, and an exported name that is a place-named copy of another export (with a prefix `device`, `placed` or `remote`, or a suffix `There`, `Here`, `Elsewhere`, `Anywhere` or `Remote`) unless a pair or the ledger's list of names that only share a word holds it.
+A part that merges a pair or a branch deletes its entry in the same change.
 
 ## The checks
 

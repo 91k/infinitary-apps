@@ -182,6 +182,28 @@ On GitHub, a **Careful** change ends it with a review record only when the proje
 When a crewmate reviews someone else's pull request, the comment it posts opens with a line saying an Infinitary crewmate wrote it.
 Change the line and press **Save**, or turn the switch off to leave it out.
 
+## Settings from a project's files
+
+A repository can set its own **Scope**, **Rigor** and **Require pull request checks** in `.infinitary/settings.json` on its default branch.
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The website and its blog.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+`rigor` is `quick`, `standard` or `reviewed`, for **Quick**, **Default** or **Careful**.
+
+- A setting the file names shows on the project's page in **Settings → Projects** with the file and the version it came from, and changes only in the file.
+- A setting the file leaves out stays yours to change in Settings, and removing a setting from the file brings back the value Settings kept.
+- In a project of several repositories, each file sets only its own repository.
+- A change you merged yourself takes effect at once.
+  Any other change waits on the repository's page with **Before**, **After** and **Apply**.
+- Tags, **Where changes go**, **Ask before merging** and the cost limit stay in Settings.
+
 ## Remove a project
 
 1. Open the project in **Settings → Projects**.

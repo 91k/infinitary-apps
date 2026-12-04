@@ -8,6 +8,7 @@ import { type ForgeKind, hasChangeRequests } from "./forge";
 import { changeRequestHost, serverFactsAt } from "./forgeKinds";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
 import { placementRequirementsSchema } from "./placement";
+import { repoFileSettingsSchema } from "./projectFiles";
 import { rigorSchema } from "./rigor";
 
 /**
@@ -382,6 +383,30 @@ export function noChecksSaid(name: string, change: NoChecksChange): Said {
     : said("feedNoChecksEnded", { name, check: change.check, change: change.change });
 }
 
+/**
+ * What a repository's own `.infinitary/settings.json` did to what applies:
+ * its settings at `commit` now apply, it now sets nothing so the app's saved
+ * values apply again, or a change at `commit` waits for the captain's Apply.
+ * `moved` is a waiting change whose settings stayed as they were while the
+ * default branch moved on to `commit`: Apply takes that commit, but nothing
+ * new happened to the file, so it has no Activity line.
+ * The commit travels with the change because a file that sets nothing leaves
+ * no file settings on the repository's view to read it from.
+ */
+export type FileSettingsChange = {
+  kind: "applied" | "cleared" | "waiting" | "moved";
+  commit: string;
+};
+
+/** The Activity line for a `FileSettingsChange`, as a saved fact; a `moved` one has none. */
+export function fileSettingsSaid(name: string, change: FileSettingsChange): Said | undefined {
+  if (change.kind === "moved") return undefined;
+  const commit = change.commit.slice(0, 7);
+  if (change.kind === "applied") return said("feedFileSettingsApplied", { name, commit });
+  if (change.kind === "cleared") return said("feedFileSettingsCleared", { name, commit });
+  return said("feedFileSettingsWaiting", { name, commit });
+}
+
 export const repoViewSchema = z.object({
   id: z.string(),
   /** The fleet name (unique; names the fleet-root entry), shown in surfaces. */
@@ -451,6 +476,13 @@ export const repoViewSchema = z.object({
    * older home, which offers them by host alone.
    */
   batchesOffered: z.boolean().optional(),
+  /**
+   * The settings its own `.infinitary/settings.json` sets, which `scope`,
+   * `rigor` and `noChecks` above already read, and a change to it waiting
+   * for the captain's Apply (docs/project-files.md, "Settings"); absent
+   * while the file sets nothing and nothing waits.
+   */
+  fileSettings: repoFileSettingsSchema.optional(),
 });
 export type RepoView = z.infer<typeof repoViewSchema>;
 

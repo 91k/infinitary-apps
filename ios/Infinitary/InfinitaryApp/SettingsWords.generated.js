@@ -6330,332 +6330,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (items.length <= 1) return items.join("");
     return `${items.slice(0, -1).join(", ")} ${join} ${items.at(-1)}`;
   }
-  const clock = string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-  const WEEKDAYS = [
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday"
-  ];
-  const projectRuleWhenSchema = discriminatedUnion("kind", [
-    strictObject({ kind: literal("every"), minutes: number().int().min(1) }),
-    strictObject({
-      kind: literal("daily"),
-      times: array(clock).min(1),
-      timeZone: string().min(1).max(64).optional()
-    }),
-    strictObject({
-      kind: literal("weekly"),
-      days: array(_enum(WEEKDAYS)).min(1).max(7),
-      times: array(clock).min(1),
-      timeZone: string().min(1).max(64).optional()
-    }),
-    strictObject({
-      kind: literal("once"),
-      at: datetime({ offset: true })
-    })
-  ]);
-  strictObject({
-    $schema: string().optional(),
-    name: string().trim().min(1).max(80),
-    when: projectRuleWhenSchema
-  });
-  strictObject({ $schema: string().optional() });
-  const projectFileFaultSchema = discriminatedUnion("kind", [
-    strictObject({ kind: literal("too-large"), path: string(), limit: number().int() }),
-    strictObject({ kind: literal("not-text"), path: string() }),
-    strictObject({ kind: literal("not-json"), path: string() }),
-    strictObject({ kind: literal("grant"), path: string(), key: string() }),
-    strictObject({ kind: literal("unknown-key"), path: string(), key: string() }),
-    strictObject({ kind: literal("invalid"), path: string(), field: string() }),
-    strictObject({ kind: literal("too-often"), path: string(), minutes: number().int() }),
-    strictObject({ kind: literal("times-apart"), path: string(), minutes: number().int() }),
-    strictObject({ kind: literal("time-zone"), path: string(), zone: string() }),
-    strictObject({ kind: literal("passed"), path: string() }),
-    strictObject({ kind: literal("empty-prompt"), path: string() }),
-    strictObject({ kind: literal("unpaired"), path: string(), missing: string() }),
-    strictObject({ kind: literal("bad-key"), path: string() }),
-    strictObject({ kind: literal("unknown-file"), path: string() })
-  ]);
-  strictObject({
-    path: string().min(1).max(512),
-    change: _enum(["add", "edit", "remove"])
-  });
-  const hourSchema = number().int().min(0).max(23);
-  const minuteSchema = number().int().min(0).max(59);
-  const timeZoneSchema = string().min(1).max(64);
-  const alsoAtSchema = array(strictObject({ hour: hourSchema, minute: minuteSchema })).min(1).optional();
-  const automationEventFilterSchema = record(string(), string());
-  const automationSpecSchema = discriminatedUnion("kind", [
-    strictObject({ kind: literal("every"), minutes: number().int().min(1) }),
-    strictObject({
-      kind: literal("daily"),
-      hour: hourSchema,
-      minute: minuteSchema,
-      alsoAt: alsoAtSchema,
-      /** Absent on a rule made before time zones: it follows this computer's clock. */
-      timeZone: timeZoneSchema.optional()
-    }),
-    strictObject({
-      kind: literal("weekly"),
-      /** The weekdays it runs on, 0 for Sunday through 6 for Saturday. */
-      days: array(number().int().min(0).max(6)).min(1).max(7),
-      hour: hourSchema,
-      minute: minuteSchema,
-      alsoAt: alsoAtSchema,
-      timeZone: timeZoneSchema
-    }),
-    strictObject({ kind: literal("once"), at: number().int() }),
-    /**
-     * When something happens (docs/automation.md, "Events"): each time one of
-     * the events an integration declares arrives. The app looks at that
-     * integration's declared cadence on its one tick.
-     */
-    strictObject({
-      kind: literal("event"),
-      /** The integration's id (src/shared/integrations.ts). */
-      integration: string().min(1).max(48),
-      /** One of the events its kind declares, by name. */
-      event: string().min(1).max(48),
-      /** Only fields the integration event declares; omitted means its defaults. */
-      filter: automationEventFilterSchema.optional(),
-      /**
-       * What the rule waits for, in words (docs/automation.md, "The event
-       * screen"): with the event screen on, an event the decision model reads
-       * as plainly not this skips the first mate. Absent, nothing is screened.
-       */
-      waitsFor: string().min(1).optional()
-    })
-  ]);
-  function automationTimes(spec) {
-    return [{ hour: spec.hour, minute: spec.minute }, ...spec.alsoAt ?? []];
-  }
-  const automationStateSchema = _enum(["draft", "enabled", "paused", "completed"]);
-  strictObject({
-    version: number().int(),
-    text: string(),
-    at: number(),
-    revision: number().int(),
-    by: _enum(["crewmate", "captain"]),
-    task: strictObject({ id: string(), key: string(), title: string() }).optional()
-  });
-  const STANDING_START_ANSWERS = ["start", "later"];
-  const automationStandingStartsSchema = strictObject({
-    reproduce: _enum(STANDING_START_ANSWERS).optional(),
-    plan: _enum(STANDING_START_ANSWERS).optional()
-  });
-  const automationRuleSchema = strictObject({
-    id: string(),
-    /** Absent when nobody named it. */
-    name: string().optional(),
-    state: automationStateSchema,
-    spec: automationSpecSchema,
-    prompt: string(),
-    /** The project its prompt is about, when it has one. */
-    projectId: string().optional(),
-    /** Its standing answers to offers to start work; absent when it has none. */
-    standingStarts: automationStandingStartsSchema.optional(),
-    revision: number().int(),
-    /** The next run; null unless the rule is enabled. */
-    nextFire: number().nullable(),
-    /** When it last ran, or null if it never has. */
-    lastFired: number().nullable(),
-    /** Whether a captain request or edit stands behind the rule (its saved authority). */
-    captainRequested: boolean(),
-    /**
-     * What an event rule listens for, in its integration's own words ("An
-     * item arrives in Stand-in"); absent on a schedule, or while its
-     * integration is not connected.
-     */
-    when: string().optional(),
-    /**
-     * Why an event rule waits though its integration's id is connected: that
-     * id stands for another connection now, or the rule was saved before the
-     * app could tell (docs/automation.md, "Events"). Saving it with
-     * `reconnect` picks what is connected now.
-     */
-    stopped: string().optional(),
-    /**
-     * A turned-on event rule whose every look failed for an hour
-     * (docs/automation.md, "When every look fails"): when the first failed look
-     * was, and what the newest answered, in the integration's own words. It
-     * keeps looking, and this goes once a look answers.
-     */
-    failing: strictObject({ since: number(), reason: string() }).optional(),
-    /**
-     * The runbook wake that brought the rule (docs/automation.md, "The
-     * heartbeat"): it comes and goes with that runbook's switch, and nobody
-     * edits or deletes it; Pause and Resume still work.
-     */
-    brought: literal("heartbeat").optional(),
-    /**
-     * The project file that declares the rule (docs/project-files.md): its
-     * repository by id and name, the rule's two files, and the default-branch
-     * commit whose text it runs. Its name, schedule, prompt and project change
-     * only in that file; absent on a rule saved in the app.
-     */
-    source: strictObject({
-      repoId: string(),
-      repository: string(),
-      json: string(),
-      md: string(),
-      commit: string()
-    }).optional(),
-    /**
-     * A change to that file the captain did not merge, which runs only after
-     * their Apply (`inf:automation:apply` with its commit): the file's new
-     * name, schedule and prompt, or `removed` when the change removed the files.
-     */
-    pending: union([
-      strictObject({
-        commit: string(),
-        name: string(),
-        spec: automationSpecSchema,
-        prompt: string()
-      }),
-      strictObject({ commit: string(), removed: literal(true) })
-    ]).optional()
-  });
-  const automationFileFaultsSchema = strictObject({
-    repoId: string(),
-    commit: string(),
-    faults: array(projectFileFaultSchema)
-  });
-  discriminatedUnion("state", [
-    strictObject({
-      state: literal("ready"),
-      rules: array(automationRuleSchema),
-      /** Faults in project files, by repository (`project-file-rules`); absent when none. */
-      files: array(automationFileFaultsSchema).optional()
-    }),
-    strictObject({
-      state: literal("unavailable"),
-      reason: string(),
-      /** The rules as they were last read, since this app started; empty before any read. */
-      rules: array(automationRuleSchema),
-      files: array(automationFileFaultsSchema).optional()
-    })
-  ]);
-  const AUTOMATION_UNREADABLE = "Your automations cannot be read right now.";
-  const automationDeliverySchema = _enum([
-    "waiting",
-    "retrying",
-    "handled",
-    "cancelled",
-    "sent"
-  ]);
-  const automationCancelReasonSchema = _enum(["edited", "paused", "cleared"]);
-  strictObject({
-    id: number().int(),
-    revision: number().int(),
-    plannedAt: number(),
-    firedAt: number(),
-    catchUp: boolean(),
-    /** Further occurrences folded into this run, by downtime or while it waited. */
-    missed: number().int(),
-    /** How many events an event rule's run carries; absent on a scheduled run. */
-    events: number().int().optional(),
-    /**
-     * How many of those events the event screen kept from the first mate, as
-     * plainly not what the rule waits for; the run is then `cancelled` with
-     * no reason (docs/automation.md, "The event screen").
-     */
-    screened: number().int().optional(),
-    prompt: string(),
-    delivery: automationDeliverySchema,
-    /** When it was handled or cancelled; null while it waits, or for a run recorded before. */
-    settledAt: number().nullable(),
-    cancelReason: automationCancelReasonSchema.optional(),
-    /** The tasks the turn that handled it touched, as they are now. */
-    tasks: array(strictObject({ id: string(), key: string(), title: string() })),
-    /** The cards that turn showed; `open` while the card is still up. */
-    cards: array(strictObject({ id: string(), title: string(), open: boolean() })),
-    /**
-     * What the run found: the closing words of the first mate's turn that
-     * handled it. Absent while it waits, when it was cancelled, when that turn
-     * ended without words, and on a run handled before runs kept them.
-     */
-    found: string().optional(),
-    /** The commit a project file rule's run took its text from; absent on an app rule's run. */
-    sourceCommit: string().optional()
-  });
-  strictObject({
-    id: string().min(1).optional(),
-    name: string().max(80),
-    spec: automationSpecSchema,
-    prompt: string().min(1),
-    /** The project its prompt is about; absent for none. */
-    projectId: string().min(1).optional(),
-    /**
-     * Its standing answers to offers to start work, replacing the ones it had;
-     * absent keeps them, so a view that never shows them never clears them.
-     */
-    standingStarts: automationStandingStartsSchema.optional(),
-    /**
-     * The review's Turn on: the rule runs once saved. Without it a new rule
-     * is saved as a draft, and an existing one keeps its state.
-     */
-    enable: boolean().optional(),
-    /**
-     * The person picked the event rule's integration again: it listens to
-     * what that id stands for now, even when the id stands for another
-     * connection than the one it was saved for.
-     */
-    reconnect: boolean().optional()
-  });
-  strictObject({ rule: string().min(1) });
-  strictObject({ dates: array(number()) });
-  const SCHEDULE_DETAILS = [
-    { id: "time", label: "Scheduled time", token: "{{scheduled time}}" },
-    { id: "zone", label: "Time zone", token: "{{time zone}}" },
-    { id: "missed", label: "Missed runs", token: "{{missed runs}}" },
-    { id: "events", label: "Events", token: "{{events}}" }
-  ];
-  function scheduledTimeWords(at, timeZone) {
-    return new Date(at).toLocaleString(SERVED_LOCALE, {
-      timeZone,
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short"
-    });
-  }
-  function fillScheduleDetails(prompt, run) {
-    const values = {
-      time: scheduledTimeWords(run.plannedAt, run.timeZone),
-      zone: run.timeZone,
-      missed: String(run.missed),
-      events: run.events ?? "none"
-    };
-    const events = SCHEDULE_DETAILS.find((detail) => detail.id === "events")?.token ?? "";
-    const placed = run.events !== void 0 && !prompt.includes(events) ? `${prompt}
-
-${events}` : prompt;
-    return SCHEDULE_DETAILS.reduce(
-      (text, detail) => text.split(detail.token).join(values[detail.id]),
-      placed
-    );
-  }
-  function isHigh(code) {
-    return code >= 55296 && code <= 56319;
-  }
-  function isLow(code) {
-    return code >= 56320 && code <= 57343;
-  }
-  function cutText(text, max) {
-    if (text.length <= max) return text;
-    const end = Math.max(0, max);
-    if (end > 0 && isHigh(text.charCodeAt(end - 1)) && isLow(text.charCodeAt(end))) {
-      return text.slice(0, end - 1);
-    }
-    return text.slice(0, end);
-  }
   function accountsAntigravityLinkFaq() {
     switch (currentLanguage()) {
       case "ar":
@@ -7322,6 +6996,87 @@ ${events}` : prompt;
     }
     return `updating`;
   }
+  function feedCareQuick() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سريع`;
+      case "de":
+        return `Schnell`;
+      case "es":
+        return `Rápido`;
+      case "fr":
+        return `Rapide`;
+      case "ja":
+        return `クイック`;
+      case "ko":
+        return `빠르게`;
+      case "pt-BR":
+        return `Rápido`;
+      case "zh-Hans":
+        return `快速`;
+      case "zh-Hant":
+        return `快速`;
+      case "en-XA":
+        return `[Ǫûîçķ ~~]`;
+      case "ar-XB":
+        return `‮Quick‬`;
+    }
+    return `Quick`;
+  }
+  function feedCareReviewed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متأنٍّ`;
+      case "de":
+        return `Sorgfältig`;
+      case "es":
+        return `Cuidadoso`;
+      case "fr":
+        return `Minutieux`;
+      case "ja":
+        return `慎重`;
+      case "ko":
+        return `신중하게`;
+      case "pt-BR":
+        return `Cuidadoso`;
+      case "zh-Hans":
+        return `谨慎`;
+      case "zh-Hant":
+        return `謹慎`;
+      case "en-XA":
+        return `[Çáŕéƒûļ ~~~]`;
+      case "ar-XB":
+        return `‮Careful‬`;
+    }
+    return `Careful`;
+  }
+  function feedCareStandard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتراضي`;
+      case "de":
+        return `Standard`;
+      case "es":
+        return `Predeterminado`;
+      case "fr":
+        return `Par défaut`;
+      case "ja":
+        return `標準`;
+      case "ko":
+        return `기본`;
+      case "pt-BR":
+        return `Padrão`;
+      case "zh-Hans":
+        return `默认`;
+      case "zh-Hant":
+        return `預設`;
+      case "en-XA":
+        return `[Ðéƒáûļţ ~~~]`;
+      case "ar-XB":
+        return `‮Default‬`;
+    }
+    return `Default`;
+  }
   function placeAs(input) {
     const user = input.user;
     switch (currentLanguage()) {
@@ -7569,6 +7324,35 @@ ${events}` : prompt;
         return `‮The files were removed at ‬${commit}‮ in a change you did not merge. Apply deletes the automation.‬`;
     }
     return `The files were removed at ${commit} in a change you did not merge. Apply deletes the automation.`;
+  }
+  function projectFilesSettingFrom(input) {
+    const commit = input.commit;
+    const path = input.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `من ${path} عند ${commit}. لتغيير هذا، غيّر ذلك الملف على الفرع الافتراضي.`;
+      case "de":
+        return `Aus ${path} bei ${commit}. Ändere diese Datei im Standard-Branch, um das zu ändern.`;
+      case "es":
+        return `De ${path} en ${commit}. Para cambiarlo, cambia ese archivo en la rama predeterminada.`;
+      case "fr":
+        return `Depuis ${path} à ${commit}. Pour le modifier, modifie ce fichier sur la branche par défaut.`;
+      case "ja":
+        return `${commit} 時点の ${path} から。変更するには、デフォルトブランチのそのファイルを変更してください。`;
+      case "ko":
+        return `${commit} 시점의 ${path}에서 가져옴. 바꾸려면 기본 브랜치에서 그 파일을 바꾸세요.`;
+      case "pt-BR":
+        return `De ${path} em ${commit}. Para mudar isto, mude esse arquivo no branch padrão.`;
+      case "zh-Hans":
+        return `来自 ${commit} 处的 ${path}。要更改它，请在默认分支上更改该文件。`;
+      case "zh-Hant":
+        return `來自 ${commit} 處的 ${path}。要變更它，請在預設分支上變更該檔案。`;
+      case "en-XA":
+        return `[Ƒŕöɱ ${path} áţ ${commit}. Çĥáñĝé ţĥáţ ƒîļé öñ ţĥé ðéƒáûļţ ƀŕáñçĥ ţö çĥáñĝé ţĥîš. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮From ‬${path}‮ at ‬${commit}‮. Change that file on the default branch to change this.‬`;
+    }
+    return `From ${path} at ${commit}. Change that file on the default branch to change this.`;
   }
   function projectFilesSetup(input) {
     const json = input.json;
@@ -14753,6 +14537,397 @@ ${events}` : prompt;
     }
     return `Each subtotal includes the model calls made for its tasks.`;
   }
+  const saidTimeSchema = strictObject({ time: number() });
+  const leafFillSchema = union([string(), number(), saidTimeSchema]);
+  const saidPartSchema = strictObject({
+    m: string(),
+    a: record(string(), leafFillSchema).optional()
+  });
+  const saidSchema = strictObject({
+    m: string(),
+    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
+  });
+  function saidPart(m, ...args) {
+    const [a] = args;
+    return a && Object.keys(a).length ? { m, a } : { m };
+  }
+  array(strictObject({ text: string(), said: saidSchema }));
+  const rigorSchema = _enum(["quick", "standard", "reviewed"]);
+  _enum(["pass", "findings", "blocked"]);
+  _enum(["low", "medium", "high"]);
+  const findingSeveritySchema = _enum(["error", "warning", "info"]);
+  const findingActionSchema = _enum(["auto-fix", "ask-user", "no-op"]);
+  object({
+    id: string().trim().min(1).max(64),
+    severity: findingSeveritySchema,
+    file: string().trim().min(1).optional(),
+    line: number().int().min(1).optional(),
+    text: string().trim().min(1).max(4e3),
+    action: findingActionSchema
+  });
+  const PROJECT_FOLDER = ".infinitary";
+  const PROJECT_SETTINGS_PATH = `${PROJECT_FOLDER}/settings.json`;
+  const clock = string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+  const WEEKDAYS = [
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday"
+  ];
+  const projectRuleWhenSchema = discriminatedUnion("kind", [
+    strictObject({ kind: literal("every"), minutes: number().int().min(1) }),
+    strictObject({
+      kind: literal("daily"),
+      times: array(clock).min(1),
+      timeZone: string().min(1).max(64).optional()
+    }),
+    strictObject({
+      kind: literal("weekly"),
+      days: array(_enum(WEEKDAYS)).min(1).max(7),
+      times: array(clock).min(1),
+      timeZone: string().min(1).max(64).optional()
+    }),
+    strictObject({
+      kind: literal("once"),
+      at: datetime({ offset: true })
+    })
+  ]);
+  strictObject({
+    $schema: string().optional(),
+    name: string().trim().min(1).max(80),
+    when: projectRuleWhenSchema
+  });
+  strictObject({
+    $schema: string().optional(),
+    scope: string().trim().min(1).max(4e3).optional(),
+    rigor: rigorSchema.optional(),
+    requireChecks: boolean().optional()
+  });
+  const PROJECT_FILE_SETTING_KEYS = ["scope", "rigor", "requireChecks"];
+  const projectFileSettingsSchema = strictObject({
+    scope: string().optional(),
+    rigor: rigorSchema.optional(),
+    requireChecks: boolean().optional()
+  });
+  strictObject({
+    commit: string().regex(/^[0-9a-f]{40}$/),
+    at: number(),
+    settings: projectFileSettingsSchema
+  });
+  discriminatedUnion("change", [
+    strictObject({
+      key: _enum(PROJECT_FILE_SETTING_KEYS),
+      change: literal("set"),
+      to: union([string(), boolean()])
+    }),
+    strictObject({ key: _enum(PROJECT_FILE_SETTING_KEYS), change: literal("remove") })
+  ]);
+  const repoFileSettingsSchema = object({
+    /** The commit the applied settings came from; absent while none applied yet. */
+    commit: string().optional(),
+    settings: projectFileSettingsSchema,
+    saved: object({
+      scope: string().nullable(),
+      rigor: rigorSchema.nullable(),
+      requireChecks: boolean()
+    }),
+    pending: object({ commit: string(), settings: projectFileSettingsSchema }).optional()
+  });
+  const projectFileFaultSchema = discriminatedUnion("kind", [
+    strictObject({ kind: literal("too-large"), path: string(), limit: number().int() }),
+    strictObject({ kind: literal("not-text"), path: string() }),
+    strictObject({ kind: literal("not-json"), path: string() }),
+    strictObject({ kind: literal("grant"), path: string(), key: string() }),
+    strictObject({ kind: literal("unknown-key"), path: string(), key: string() }),
+    strictObject({ kind: literal("invalid"), path: string(), field: string() }),
+    strictObject({ kind: literal("too-often"), path: string(), minutes: number().int() }),
+    strictObject({ kind: literal("times-apart"), path: string(), minutes: number().int() }),
+    strictObject({ kind: literal("time-zone"), path: string(), zone: string() }),
+    strictObject({ kind: literal("passed"), path: string() }),
+    strictObject({ kind: literal("empty-prompt"), path: string() }),
+    strictObject({ kind: literal("unpaired"), path: string(), missing: string() }),
+    strictObject({ kind: literal("bad-key"), path: string() }),
+    strictObject({ kind: literal("unknown-file"), path: string() })
+  ]);
+  strictObject({
+    path: string().min(1).max(512),
+    change: _enum(["add", "edit", "remove"])
+  });
+  const hourSchema = number().int().min(0).max(23);
+  const minuteSchema = number().int().min(0).max(59);
+  const timeZoneSchema = string().min(1).max(64);
+  const alsoAtSchema = array(strictObject({ hour: hourSchema, minute: minuteSchema })).min(1).optional();
+  const automationEventFilterSchema = record(string(), string());
+  const automationSpecSchema = discriminatedUnion("kind", [
+    strictObject({ kind: literal("every"), minutes: number().int().min(1) }),
+    strictObject({
+      kind: literal("daily"),
+      hour: hourSchema,
+      minute: minuteSchema,
+      alsoAt: alsoAtSchema,
+      /** Absent on a rule made before time zones: it follows this computer's clock. */
+      timeZone: timeZoneSchema.optional()
+    }),
+    strictObject({
+      kind: literal("weekly"),
+      /** The weekdays it runs on, 0 for Sunday through 6 for Saturday. */
+      days: array(number().int().min(0).max(6)).min(1).max(7),
+      hour: hourSchema,
+      minute: minuteSchema,
+      alsoAt: alsoAtSchema,
+      timeZone: timeZoneSchema
+    }),
+    strictObject({ kind: literal("once"), at: number().int() }),
+    /**
+     * When something happens (docs/automation.md, "Events"): each time one of
+     * the events an integration declares arrives. The app looks at that
+     * integration's declared cadence on its one tick.
+     */
+    strictObject({
+      kind: literal("event"),
+      /** The integration's id (src/shared/integrations.ts). */
+      integration: string().min(1).max(48),
+      /** One of the events its kind declares, by name. */
+      event: string().min(1).max(48),
+      /** Only fields the integration event declares; omitted means its defaults. */
+      filter: automationEventFilterSchema.optional(),
+      /**
+       * What the rule waits for, in words (docs/automation.md, "The event
+       * screen"): with the event screen on, an event the decision model reads
+       * as plainly not this skips the first mate. Absent, nothing is screened.
+       */
+      waitsFor: string().min(1).optional()
+    })
+  ]);
+  function automationTimes(spec) {
+    return [{ hour: spec.hour, minute: spec.minute }, ...spec.alsoAt ?? []];
+  }
+  const automationStateSchema = _enum(["draft", "enabled", "paused", "completed"]);
+  strictObject({
+    version: number().int(),
+    text: string(),
+    at: number(),
+    revision: number().int(),
+    by: _enum(["crewmate", "captain"]),
+    task: strictObject({ id: string(), key: string(), title: string() }).optional()
+  });
+  const STANDING_START_ANSWERS = ["start", "later"];
+  const automationStandingStartsSchema = strictObject({
+    reproduce: _enum(STANDING_START_ANSWERS).optional(),
+    plan: _enum(STANDING_START_ANSWERS).optional()
+  });
+  const automationRuleSchema = strictObject({
+    id: string(),
+    /** Absent when nobody named it. */
+    name: string().optional(),
+    state: automationStateSchema,
+    spec: automationSpecSchema,
+    prompt: string(),
+    /** The project its prompt is about, when it has one. */
+    projectId: string().optional(),
+    /** Its standing answers to offers to start work; absent when it has none. */
+    standingStarts: automationStandingStartsSchema.optional(),
+    revision: number().int(),
+    /** The next run; null unless the rule is enabled. */
+    nextFire: number().nullable(),
+    /** When it last ran, or null if it never has. */
+    lastFired: number().nullable(),
+    /** Whether a captain request or edit stands behind the rule (its saved authority). */
+    captainRequested: boolean(),
+    /**
+     * What an event rule listens for, in its integration's own words ("An
+     * item arrives in Stand-in"); absent on a schedule, or while its
+     * integration is not connected.
+     */
+    when: string().optional(),
+    /**
+     * Why an event rule waits though its integration's id is connected: that
+     * id stands for another connection now, or the rule was saved before the
+     * app could tell (docs/automation.md, "Events"). Saving it with
+     * `reconnect` picks what is connected now.
+     */
+    stopped: string().optional(),
+    /**
+     * A turned-on event rule whose every look failed for an hour
+     * (docs/automation.md, "When every look fails"): when the first failed look
+     * was, and what the newest answered, in the integration's own words. It
+     * keeps looking, and this goes once a look answers.
+     */
+    failing: strictObject({ since: number(), reason: string() }).optional(),
+    /**
+     * The runbook wake that brought the rule (docs/automation.md, "The
+     * heartbeat"): it comes and goes with that runbook's switch, and nobody
+     * edits or deletes it; Pause and Resume still work.
+     */
+    brought: literal("heartbeat").optional(),
+    /**
+     * The project file that declares the rule (docs/project-files.md): its
+     * repository by id and name, the rule's two files, and the default-branch
+     * commit whose text it runs. Its name, schedule, prompt and project change
+     * only in that file; absent on a rule saved in the app.
+     */
+    source: strictObject({
+      repoId: string(),
+      repository: string(),
+      json: string(),
+      md: string(),
+      commit: string()
+    }).optional(),
+    /**
+     * A change to that file the captain did not merge, which runs only after
+     * their Apply (`inf:automation:apply` with its commit): the file's new
+     * name, schedule and prompt, or `removed` when the change removed the files.
+     */
+    pending: union([
+      strictObject({
+        commit: string(),
+        name: string(),
+        spec: automationSpecSchema,
+        prompt: string()
+      }),
+      strictObject({ commit: string(), removed: literal(true) })
+    ]).optional()
+  });
+  const automationFileFaultsSchema = strictObject({
+    repoId: string(),
+    commit: string(),
+    faults: array(projectFileFaultSchema)
+  });
+  discriminatedUnion("state", [
+    strictObject({
+      state: literal("ready"),
+      rules: array(automationRuleSchema),
+      /** Faults in project files, by repository (`project-file-rules`); absent when none. */
+      files: array(automationFileFaultsSchema).optional()
+    }),
+    strictObject({
+      state: literal("unavailable"),
+      reason: string(),
+      /** The rules as they were last read, since this app started; empty before any read. */
+      rules: array(automationRuleSchema),
+      files: array(automationFileFaultsSchema).optional()
+    })
+  ]);
+  const AUTOMATION_UNREADABLE = "Your automations cannot be read right now.";
+  const automationDeliverySchema = _enum([
+    "waiting",
+    "retrying",
+    "handled",
+    "cancelled",
+    "sent"
+  ]);
+  const automationCancelReasonSchema = _enum(["edited", "paused", "cleared"]);
+  strictObject({
+    id: number().int(),
+    revision: number().int(),
+    plannedAt: number(),
+    firedAt: number(),
+    catchUp: boolean(),
+    /** Further occurrences folded into this run, by downtime or while it waited. */
+    missed: number().int(),
+    /** How many events an event rule's run carries; absent on a scheduled run. */
+    events: number().int().optional(),
+    /**
+     * How many of those events the event screen kept from the first mate, as
+     * plainly not what the rule waits for; the run is then `cancelled` with
+     * no reason (docs/automation.md, "The event screen").
+     */
+    screened: number().int().optional(),
+    prompt: string(),
+    delivery: automationDeliverySchema,
+    /** When it was handled or cancelled; null while it waits, or for a run recorded before. */
+    settledAt: number().nullable(),
+    cancelReason: automationCancelReasonSchema.optional(),
+    /** The tasks the turn that handled it touched, as they are now. */
+    tasks: array(strictObject({ id: string(), key: string(), title: string() })),
+    /** The cards that turn showed; `open` while the card is still up. */
+    cards: array(strictObject({ id: string(), title: string(), open: boolean() })),
+    /**
+     * What the run found: the closing words of the first mate's turn that
+     * handled it. Absent while it waits, when it was cancelled, when that turn
+     * ended without words, and on a run handled before runs kept them.
+     */
+    found: string().optional(),
+    /** The commit a project file rule's run took its text from; absent on an app rule's run. */
+    sourceCommit: string().optional()
+  });
+  strictObject({
+    id: string().min(1).optional(),
+    name: string().max(80),
+    spec: automationSpecSchema,
+    prompt: string().min(1),
+    /** The project its prompt is about; absent for none. */
+    projectId: string().min(1).optional(),
+    /**
+     * Its standing answers to offers to start work, replacing the ones it had;
+     * absent keeps them, so a view that never shows them never clears them.
+     */
+    standingStarts: automationStandingStartsSchema.optional(),
+    /**
+     * The review's Turn on: the rule runs once saved. Without it a new rule
+     * is saved as a draft, and an existing one keeps its state.
+     */
+    enable: boolean().optional(),
+    /**
+     * The person picked the event rule's integration again: it listens to
+     * what that id stands for now, even when the id stands for another
+     * connection than the one it was saved for.
+     */
+    reconnect: boolean().optional()
+  });
+  strictObject({ rule: string().min(1) });
+  strictObject({ dates: array(number()) });
+  const SCHEDULE_DETAILS = [
+    { id: "time", label: "Scheduled time", token: "{{scheduled time}}" },
+    { id: "zone", label: "Time zone", token: "{{time zone}}" },
+    { id: "missed", label: "Missed runs", token: "{{missed runs}}" },
+    { id: "events", label: "Events", token: "{{events}}" }
+  ];
+  function scheduledTimeWords(at, timeZone) {
+    return new Date(at).toLocaleString(SERVED_LOCALE, {
+      timeZone,
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short"
+    });
+  }
+  function fillScheduleDetails(prompt, run) {
+    const values = {
+      time: scheduledTimeWords(run.plannedAt, run.timeZone),
+      zone: run.timeZone,
+      missed: String(run.missed),
+      events: run.events ?? "none"
+    };
+    const events = SCHEDULE_DETAILS.find((detail) => detail.id === "events")?.token ?? "";
+    const placed = run.events !== void 0 && !prompt.includes(events) ? `${prompt}
+
+${events}` : prompt;
+    return SCHEDULE_DETAILS.reduce(
+      (text, detail) => text.split(detail.token).join(values[detail.id]),
+      placed
+    );
+  }
+  function isHigh(code) {
+    return code >= 55296 && code <= 56319;
+  }
+  function isLow(code) {
+    return code >= 56320 && code <= 57343;
+  }
+  function cutText(text, max) {
+    if (text.length <= max) return text;
+    const end = Math.max(0, max);
+    if (end > 0 && isHigh(text.charCodeAt(end - 1)) && isLow(text.charCodeAt(end))) {
+      return text.slice(0, end - 1);
+    }
+    return text.slice(0, end);
+  }
   const AUTOMATION_STATE_WORDS = {
     draft: "Draft",
     enabled: "Running",
@@ -14890,21 +15065,6 @@ ${events}` : prompt;
     limit: costLimitSchema,
     source: _enum(["task", "project", "app"])
   });
-  const saidTimeSchema = strictObject({ time: number() });
-  const leafFillSchema = union([string(), number(), saidTimeSchema]);
-  const saidPartSchema = strictObject({
-    m: string(),
-    a: record(string(), leafFillSchema).optional()
-  });
-  const saidSchema = strictObject({
-    m: string(),
-    a: record(string(), union([leafFillSchema, saidPartSchema])).optional()
-  });
-  function saidPart(m, ...args) {
-    const [a] = args;
-    return a && Object.keys(a).length ? { m, a } : { m };
-  }
-  array(strictObject({ text: string(), said: saidSchema }));
   const HERE = {
     this: "this computer",
     This: "This computer"
@@ -16048,6 +16208,9 @@ ${events}` : prompt;
     /** True for a run from source: absent for an installed release. */
     source: literal(true).optional()
   });
+  function shortCommit(commit) {
+    return commit.slice(0, 7);
+  }
   const commandEndingSchema = _enum([
     "quit",
     "signal",
@@ -18521,19 +18684,6 @@ ${events}` : prompt;
     }).optional(),
     told: literal(true).optional()
   });
-  const rigorSchema = _enum(["quick", "standard", "reviewed"]);
-  _enum(["pass", "findings", "blocked"]);
-  _enum(["low", "medium", "high"]);
-  const findingSeveritySchema = _enum(["error", "warning", "info"]);
-  const findingActionSchema = _enum(["auto-fix", "ask-user", "no-op"]);
-  object({
-    id: string().trim().min(1).max(64),
-    severity: findingSeveritySchema,
-    file: string().trim().min(1).optional(),
-    line: number().int().min(1).optional(),
-    text: string().trim().min(1).max(4e3),
-    action: findingActionSchema
-  });
   const repoSetupKindSchema = _enum(["clone", "init", "adopt"]);
   const projectKeyChoiceSchema = string().trim().min(1).max(16);
   const projectJoinSchema = string().trim().min(1).max(16);
@@ -18694,7 +18844,14 @@ ${events}` : prompt;
      * so the project may newly choose them (`deliveryChoices`); absent from an
      * older home, which offers them by host alone.
      */
-    batchesOffered: boolean().optional()
+    batchesOffered: boolean().optional(),
+    /**
+     * The settings its own `.infinitary/settings.json` sets, which `scope`,
+     * `rigor` and `noChecks` above already read, and a change to it waiting
+     * for the captain's Apply (docs/project-files.md, "Settings"); absent
+     * while the file sets nothing and nothing waits.
+     */
+    fileSettings: repoFileSettingsSchema.optional()
   });
   object({
     repo: repoViewSchema,
@@ -19341,7 +19498,9 @@ ${events}` : prompt;
     }),
     /**
      * A project's batch changed (docs/forge.md, "Batches of your own"): the
-     * changes in line, the open batch or its hold. Settings reads the project
+     * changes in line, the open batch or its hold; or the default branch moved
+     * past a settings change waiting for Apply (docs/project-files.md,
+     * "Settings"), so the commit Apply takes moved. Settings reads the project
      * again; no feed line.
      */
     object({
@@ -19938,6 +20097,17 @@ ${events}` : prompt;
     quick: "Quick",
     standard: "Default",
     reviewed: "Careful"
+  };
+  const RIGOR_LABELS = {
+    get quick() {
+      return feedCareQuick();
+    },
+    get standard() {
+      return feedCareStandard();
+    },
+    get reviewed() {
+      return feedCareReviewed();
+    }
   };
   const PACE_TONES = {
     ahead: "warn",
@@ -20799,6 +20969,9 @@ ${events}` : prompt;
       )
     ).where;
   }
+  function fileSettingWords(commit) {
+    return projectFilesSettingFrom({ path: PROJECT_SETTINGS_PATH, commit: shortCommit(commit) });
+  }
   const USAGE_WORDS = {
     get notAvailable() {
       return settingsUsageNotAvailable();
@@ -21432,6 +21605,7 @@ ${events}` : prompt;
       const computers = devices?.length || repo.kind === "project" && repo.origin ? devices ?? [] : null;
       const words = projectRowWords(repo, folder, computers ? runsOnWhere(repo, computers) : null);
       const cost = personal ? void 0 : costOf(repo.costLimit);
+      const rigorFromFile = repo.fileSettings?.settings.rigor !== void 0 ? repo.fileSettings.commit : void 0;
       return {
         id: repo.id,
         name: repo.name,
@@ -21460,10 +21634,10 @@ ${events}` : prompt;
         },
         rigor: {
           title: PROJECT_POLICY_WORDS.rigorTitle,
-          description: PROJECT_POLICY_WORDS.rigor(personal),
-          ...personal ? { fixed: PROJECT_POLICY_WORDS.rigorNone } : {},
+          description: rigorFromFile ? fileSettingWords(rigorFromFile) : PROJECT_POLICY_WORDS.rigor(personal),
+          ...personal ? { fixed: PROJECT_POLICY_WORDS.rigorNone } : rigorFromFile ? { fixed: RIGOR_LABELS[repo.rigor ?? "standard"] } : {},
           value: repo.rigor ?? "standard",
-          choices: personal ? [] : ["quick", "standard", "reviewed"].map((value) => ({
+          choices: personal || rigorFromFile ? [] : ["quick", "standard", "reviewed"].map((value) => ({
             value,
             label: RIGOR_WORDS[value]
           }))

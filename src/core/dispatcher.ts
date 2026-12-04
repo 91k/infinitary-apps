@@ -463,6 +463,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       }
     },
 
+    "inf:repos:apply-file-settings": async (repoId, commit) => {
+      await services.projectFiles.applySettings(repoId, commit);
+      const repo = services.repos.get(repoId);
+      if (!repo) throw new Error(`Unknown repo_id "${repoId}".`);
+      return repo;
+    },
+
     "inf:repos:offer-folder": (path) => services.projectSetups.offerFolder(path),
 
     // Where new projects go: refused folders throw their reason, which

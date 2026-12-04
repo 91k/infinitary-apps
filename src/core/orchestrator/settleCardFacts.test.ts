@@ -17,6 +17,7 @@ import {
 import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import { wordSaidBody } from "@shared/i18n/said";
+import type { ProjectSettingChange } from "@shared/projectFiles";
 import { BATCH_CHECK_WORDS, REVIEW_WORDS, RUN_WATCH_WORDS } from "@shared/vocabulary";
 import { describe, expect, it } from "vitest";
 import {
@@ -686,6 +687,7 @@ describe("a merge card's project files line", () => {
   const strip = (
     projectFiles: { path: string; change: "add" | "edit" | "remove" }[],
     head = HEAD,
+    projectSettings?: ProjectSettingChange[],
   ) => {
     const db = openInMemoryDatabase();
     const tasks = new TaskService({ db, strict: true, now: () => now });
@@ -698,7 +700,15 @@ describe("a merge card's project files line", () => {
     seedDelivery(tasks, "t1", {
       mode: "queue-pr",
       headSha: HEAD,
-      changeLines: { head, base: EARLIER, added: 4, deleted: 1, at: now, projectFiles },
+      changeLines: {
+        head,
+        base: EARLIER,
+        added: 4,
+        deleted: 1,
+        at: now,
+        projectFiles,
+        ...(projectSettings ? { projectSettings } : {}),
+      },
     });
     const facts = new SettleFacts(
       {
@@ -734,6 +744,22 @@ describe("a merge card's project files line", () => {
       "Merging adds the triage rule, turned off.",
       "Merging changes the project's settings file.",
       "Merging changes .infinitary/notes.txt, which the app does not read.",
+    ]);
+  });
+
+  // The plan's project-file-settings part: the merge card line names what
+  // merging does to each setting the repository's settings file sets.
+  it("names what merging does to each setting the settings file sets", () => {
+    expect(
+      strip([{ path: ".infinitary/settings.json", change: "edit" }], HEAD, [
+        { key: "rigor", change: "set", to: "reviewed" },
+        { key: "requireChecks", change: "set", to: false },
+        { key: "scope", change: "remove" },
+      ]),
+    ).toEqual([
+      "Merging sets this repository's rigor to Careful.",
+      "Merging stops requiring pull request checks for this repository.",
+      "Merging returns this repository's scope to the one saved in the app.",
     ]);
   });
 

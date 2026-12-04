@@ -4,6 +4,7 @@ import type { BatchPassedRefusal } from "../batches/batches";
 import { type Forge, type ForgeChange, isSignInForgeFailure } from "../forge";
 import type { TaskRecord } from "../storage/taskRecords";
 import { git } from "../workspace/git";
+import { fileManages } from "../workspace/repoFileSettings";
 import { readChangeReading } from "../workspace/workspaceService";
 import { approvedChangeBase, followBase, recordedBases } from "./baseFollow";
 import type { ChangeChecks } from "./changeChecks";
@@ -77,6 +78,9 @@ export const PROJECT_ABSENCE_WORDS = {
     "Absence declaration refused: project true goes with your own change's declaration only. Leave pull out, or leave project out to declare this pull request's version alone.",
   elsewhere:
     "Project not recorded: the app keeps no settings for the project this change is published to, so its checks stay its own.",
+  fileRequires:
+    // i18n-exempt: a tool answer served to the agent, not shown to a person
+    "Project not recorded: the repository's own .infinitary/settings.json sets requireChecks true, so its checks stay required. Only a change to that file turns them off.",
   ran: (names: readonly string[]) =>
     `Project not recorded: ${names.join(", ")} ran at this version, so the project runs checks.`,
 } as const;
@@ -373,6 +377,8 @@ export class CheckChangeTool {
       head: absent.headSha,
       evidence: absent.evidence.trim(),
     });
+    if (after && !after.noChecks && fileManages(after, "requireChecks"))
+      return [answer, PROJECT_ABSENCE_WORDS.fileRequires].join("\n");
     // The personal workspace takes no project settings.
     if (!after?.noChecks) return [answer, PROJECT_ABSENCE_WORDS.elsewhere].join("\n");
     return [answer, before ? PROJECT_ABSENCE_WORDS.already : PROJECT_ABSENCE_WORDS.recorded].join(

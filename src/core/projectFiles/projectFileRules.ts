@@ -1,8 +1,13 @@
 import {
+  type AppliedFileSettings,
+  PROJECT_SETTINGS_PATH,
   type ProjectFileFault,
+  type ProjectFileSettings,
   type ProjectRule,
   parseProjectFolder,
   rulePaths,
+  sameSettings,
+  settingKeysOf,
 } from "@shared/projectFiles";
 import type { Scheduler } from "../orchestrator/scheduler";
 import type { TypedWake } from "../orchestrator/wakes";
@@ -48,6 +53,12 @@ export type ProjectFileRulesOptions = {
   notify: (wake: TypedWake) => void;
   /** Told after a read changed what Automation or Projects shows. */
   changed?: () => void;
+  /**
+   * Each repository's settings from its own `settings.json`
+   * (docs/project-files.md, "Settings"); `RepoRegistry` is their one writer.
+   * Absent, the reader leaves settings alone.
+   */
+  settings?: FileSettingsStore;
   now: () => number;
   /** The zone a daily or weekly rule without one takes: this computer's. */
   zone: () => string;
@@ -57,6 +68,17 @@ export type ProjectFileRulesOptions = {
 export type PendingFileRule =
   | { commit: string; rule: ProjectRule }
   | { commit: string; removed: true };
+
+/** What the reader needs of the settings' one writer. */
+export type FileSettingsStore = {
+  applied: (repoId: string) => AppliedFileSettings | undefined;
+  apply: (repoId: string, commit: string, settings: ProjectFileSettings) => void;
+  /** Record, or clear with undefined, a change waiting for the captain's Apply. */
+  wait: (repoId: string, pending: PendingFileSettings | undefined) => void;
+};
+
+/** A change to a repository's `settings.json` waiting for the captain's Apply. */
+export type PendingFileSettings = { commit: string; settings: ProjectFileSettings };
 
 export type RepositoryFaults = {
   repoId: string;
@@ -72,6 +94,7 @@ type Reading = {
   /** The read after the running one, shared by its askers; it fetches when any asker wanted it. */
   again?: { fetch: boolean; done: Promise<void> };
   pending: Map<string, PendingFileRule>;
+  settingsPending?: PendingFileSettings;
   faults?: RepositoryFaults;
   told?: string;
 };
@@ -217,7 +240,7 @@ export class ProjectFileRules {
     const repo = this.options.repositories().find((each) => each.id === repoId);
     if (!repo) return;
     const head = await this.options.head(repo.path, fetch);
-    if (head === reading.head && reading.pending.size === 0) {
+    if (head === reading.head && reading.pending.size === 0 && !reading.settingsPending) {
       this.followProject(repoId);
       return;
     }
@@ -263,7 +286,9 @@ export class ProjectFileRules {
         } else if (record.state === "draft" || sameText(record, rule)) {
           if (record.source?.commit !== head || !sameText(record, rule))
             this.options.scheduler.applyFileRule(record.id, rule, head);
-        } else if (await this.approvedChange(repo.path, record, head, rule.paths, approved)) {
+        } else if (
+          await this.approvedChange(repo.path, record.source?.commit, head, rule.paths, approved)
+        ) {
           this.options.scheduler.applyFileRule(record.id, rule, head, { captain: true });
         } else {
           pending.set(key, { commit: head, rule });
@@ -276,10 +301,19 @@ export class ProjectFileRules {
       const record = current(key);
       if (!record || folder.rules.has(key)) continue;
       if (record.state === "draft") this.options.scheduler.retireFileRule(record.id);
-      else if (await this.approvedChange(repo.path, record, head, rulePaths(key), approved))
+      else if (
+        await this.approvedChange(repo.path, record.source?.commit, head, rulePaths(key), approved)
+      )
         this.options.scheduler.retireFileRule(record.id);
       else pending.set(key, { commit: head, removed: true });
     }
+    reading.settingsPending = await this.settingsAt(
+      repoId,
+      repo.path,
+      head,
+      folder.settings,
+      approved,
+    );
     reading.head = head;
     reading.pending = pending;
     reading.faults = { repoId, commit: head, faults };
@@ -300,6 +334,58 @@ export class ProjectFileRules {
     this.options.changed?.();
   }
 
+  /**
+   * The captain's Apply of a repository's waiting settings change, at the
+   * commit Settings showed; refused when the change moved since.
+   */
+  async applySettings(repoId: string, commit: string): Promise<void> {
+    const store = this.options.settings;
+    if (!store) throw new Error("This repository's settings are not read from its files.");
+    await this.read(repoId, { fetch: false });
+    const reading = this.readings.get(repoId);
+    const waiting = reading?.settingsPending;
+    if (!reading || !waiting || waiting.commit !== commit)
+      throw new Error("The file changed since Settings showed it. Look at the change again.");
+    reading.settingsPending = undefined;
+    store.apply(repoId, waiting.commit, waiting.settings);
+    this.options.changed?.();
+  }
+
+  /**
+   * Which settings a read at `head` applies (docs/project-files.md, "Which
+   * settings apply"), by the rules' own rule: a change every commit of which
+   * since the applied one landed through a merge the captain clicked applies
+   * now, and any other waits for Apply, returned here. A first read applies
+   * a file that sets nothing and holds one that sets something, since no
+   * merge of the captain's brought it. Settings a fault holds back keep what
+   * they last applied, and nothing waits.
+   */
+  private async settingsAt(
+    repoId: string,
+    repoDir: string,
+    head: string,
+    settings: ProjectFileSettings | undefined,
+    approved: () => Promise<Set<string>>,
+  ): Promise<PendingFileSettings | undefined> {
+    const store = this.options.settings;
+    if (!store) return undefined;
+    let pending: PendingFileSettings | undefined;
+    const applied = store.applied(repoId);
+    if (!settings) pending = undefined;
+    else if (!applied) {
+      if (settingKeysOf(settings).length === 0) store.apply(repoId, head, settings);
+      else pending = { commit: head, settings };
+    } else if (sameSettings(applied.settings, settings)) {
+      if (applied.commit !== head) store.apply(repoId, head, settings);
+    } else if (
+      await this.approvedChange(repoDir, applied.commit, head, [PROJECT_SETTINGS_PATH], approved)
+    )
+      store.apply(repoId, head, settings);
+    else pending = { commit: head, settings };
+    store.wait(repoId, pending);
+    return pending;
+  }
+
   /** A repository's rules join the project it is in now, as after a move. */
   private followProject(repoId: string): void {
     const projectId = this.options.projectOf(repoId)?.id;
@@ -307,18 +393,17 @@ export class ProjectFileRules {
   }
 
   /**
-   * Whether every commit that changed a rule's files since the text it
-   * runs landed through a merge the captain clicked. A default branch that
+   * Whether every commit that changed a rule's or the settings' files since
+   * the version applied, `from`, landed through a merge the captain clicked. A default branch that
    * no longer holds the applied commit approves nothing.
    */
   private async approvedChange(
     repoDir: string,
-    record: ScheduleRecord,
+    from: string | undefined,
     head: string,
     paths: readonly string[],
     approved: () => Promise<Set<string>>,
   ): Promise<boolean> {
-    const from = record.source?.commit;
     if (!from) return false;
     const touching = await commitsTouching(repoDir, from, head, paths);
     if (!touching) return false;

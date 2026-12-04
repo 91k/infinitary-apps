@@ -915,7 +915,12 @@ The switch is offered only where checks can run: a project that ships through pu
 A plain Git host, a project kept on this Mac or one that merges locally reads no pull request checks already, so it needs no record.
 `RepoRegistry.checkConfigure` refuses to turn the switch off for such a project, as the patch leaves it, whoever asks (`NO_CHECKS_REFUSAL`); turning it on is always accepted.
 
-Three ways start the record, and the same three end it by hand:
+A repository's own `.infinitary/settings.json` may set `requireChecks` instead (`docs/project-files.md`, "Settings").
+While its applied file sets it, the file alone decides: `false` stands as the record, `true` keeps checks required, and nothing below starts or ends the record.
+The switch and `app_change project-settings` are refused with the file named, and `check_change`'s `project: true` answers that the file keeps checks required (`PROJECT_ABSENCE_WORDS.fileRequires`).
+Once the file leaves the key out, the saved record beneath applies again as it was.
+
+Where the file does not set it, three ways start the record, and the same three end it by hand:
 
 - The crewmate's own absence declaration with `project: true` (`check_change`'s `absentChecks`, for its own change only, never beside `pull`).
   It is kept only once that version's own declaration is stored and no check ran at that version, and it names the task, the version and the evidence (`CheckChangeTool.declareProjectAbsence`).
@@ -930,7 +935,7 @@ A batch of the captain's own reads each of the project's changes as declared (`d
 An empty list alone never starts the record, and the app never infers it from missing workflow files.
 An empty, undeclared reading names this way to the crewmate, and its two-hour wake does too ("Check facts and crew judgment" above, `emptyWords` in `src/core/orchestrator/changeChecks.ts`).
 
-The first reading where a check ran on any of the project's changes ends the record: a check that is queued, running or finished counts, while a skipped check and the app's own batch check do not (`checksThatRan` in `src/shared/checkSnapshot.ts`).
+The first reading where a check ran on any of the project's changes ends the record, unless the project's own file sets it: a check that is queued, running or finished counts, while a skipped check and the app's own batch check do not (`checksThatRan` in `src/shared/checkSnapshot.ts`).
 Every reading of a change's checks ends it: a task's reading and the merge's own (`ChangeChecks.endNoChecks`), and the batch pull request's (`Batches.follow`), where a project whose workflows run only on pull requests runs them.
 Its checks then hold the merge again, and one Activity line names the check and the change it ran on (`noChecksSaid`, `RepoRegistry.onNoChecks`).
 A pull request that adds a recorded project's first check can merge before that check registers; the record ends at the first reading that sees it.

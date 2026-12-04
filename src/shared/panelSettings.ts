@@ -158,6 +158,7 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "automation-notes": { unreadable: "read" },
   "automation-delete": { unreadable: "read" },
   "automation-apply": { unreadable: "read" },
+  "project-file-apply": { unreadable: "read" },
   "kept-job-remove": { unreadable: "read" },
   "kept-job-forget": { unreadable: "read" },
   "ambient-away": { unreadable: "later" },

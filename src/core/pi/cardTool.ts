@@ -6,6 +6,7 @@ import {
   type CardPicture,
   LIVE_ATTACHMENT_LABEL_MAX,
 } from "@shared/cards";
+import { integrationSignIn, isIntegrationSignIn } from "@shared/integrations";
 import type { SqlViewName } from "@shared/personal/contracts";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
 import type { PlanPart } from "@shared/planParts";
@@ -123,6 +124,22 @@ export type EffectParam =
       folder?: boolean;
     };
 
+/**
+ * An open effect's `sign_in` as Integrations starts it: a host, a kind and
+ * host (`github-enterprise:code.example.com`) or a kind that signs in by its
+ * name, with GitHub's kind name sent as github.com (`integrationSignIn`).
+ * Anything else would reach Integrations as an address and open a key form
+ * for it, so the model hears why instead.
+ */
+function signInOf(signIn: string): string {
+  const named = integrationSignIn(signIn.trim().toLowerCase());
+  if (!isIntegrationSignIn(named))
+    throw new Error(
+      `sign_in "${signIn}" names no sign-in: give a host such as github.com or gitlab.example.com, a kind and host such as github-enterprise:code.example.com, or gitlab, bitbucket, github-enterprise or google.`,
+    );
+  return named;
+}
+
 export function agentEffect(effect: EffectParam): AgentEffect {
   if (effect.kind === "open") {
     if (effect.folder && effect.target !== "projects")
@@ -130,7 +147,7 @@ export function agentEffect(effect: EffectParam): AgentEffect {
     return {
       kind: "open",
       target: effect.target,
-      ...(effect.sign_in ? { signIn: effect.sign_in } : {}),
+      ...(effect.sign_in ? { signIn: signInOf(effect.sign_in) } : {}),
       ...(effect.folder ? { folder: true as const } : {}),
     };
   }

@@ -1,59 +1,54 @@
-import type { TaskRecord } from "../storage/taskRecordTypes";
+import type { ProjectRun, TaskRecord } from "../storage/taskRecordTypes";
 import type { PlanSide } from "./accountPolicy";
 import type { AccountPool } from "./accountRouter";
 
-type ProjectTask = Pick<TaskRecord, "id" | "projectId" | "accountId" | "createdAt" | "startedAt">;
-
 /** The slice of the task record a project's plan side is read from. */
 export type ProjectTasks = {
-  get(id: string): ProjectTask | undefined;
-  list(): ProjectTask[];
+  get(id: string): Pick<TaskRecord, "id" | "projectId"> | undefined;
+  /** The project's tasks that ran on an account or another computer (`TaskService.ranInProject`). */
+  ranInProject(projectId: string): ProjectRun[];
   onChange(listener: () => void): () => void;
 };
+
+/**
+ * Each project's runs newest first, read once per project and kept until a
+ * task changes. Only the asking task's project is read, never every task:
+ * a start on another computer asks twice, each after a task write, and
+ * listing every task of a long record held the main thread up to 1.4 s.
+ */
+function newestRuns(tasks: ProjectTasks): (projectId: string) => ProjectRun[] {
+  const kept = new Map<string, ProjectRun[]>();
+  tasks.onChange(() => kept.clear());
+  return (projectId) => {
+    const known = kept.get(projectId);
+    if (known) return known;
+    const at = (task: ProjectRun) => task.startedAt ?? task.createdAt;
+    const runs = tasks.ranInProject(projectId).sort((a, b) => at(b) - at(a));
+    kept.set(projectId, runs);
+    return runs;
+  };
+}
 
 /**
  * `AccountSelectorOptions.projectAccount` read from the task record
  * (docs/claude-client.md, "Work and personal plans"): the account the
  * project's most recent other task of this provider bound, among those whose
  * client said which side its plan is on. Routing asks once per model of every
- * evaluation, so each project's bound tasks are grouped once and kept until
+ * evaluation, so each project's bound tasks are read once and kept until
  * a task changes; the side itself is read live, since a sign-in can learn it.
  */
 export function projectAccounts(
   tasks: ProjectTasks,
   pool: Pick<AccountPool, "list" | "planSideSync">,
 ): (taskId: string, piProviderId: string) => string | undefined {
-  let byProject: Map<string, ProjectTask[]> | undefined;
-  let byId: Map<string, ProjectTask> | undefined;
-  tasks.onChange(() => {
-    byProject = undefined;
-    byId = undefined;
-  });
-  const grouped = () => {
-    if (byProject && byId) return { byProject, byId };
-    const projects = new Map<string, ProjectTask[]>();
-    const ids = new Map<string, ProjectTask>();
-    for (const task of tasks.list()) {
-      ids.set(task.id, task);
-      if (!task.accountId) continue;
-      const rows = projects.get(task.projectId) ?? [];
-      rows.push(task);
-      projects.set(task.projectId, rows);
-    }
-    const at = (task: ProjectTask) => task.startedAt ?? task.createdAt;
-    for (const rows of projects.values()) rows.sort((a, b) => at(b) - at(a));
-    byProject = projects;
-    byId = ids;
-    return { byProject, byId };
-  };
+  const runs = newestRuns(tasks);
   return (taskId, piProviderId) => {
     const planSide = pool.planSideSync?.bind(pool);
     if (!planSide) return undefined;
-    const { byProject, byId } = grouped();
-    const task = byId.get(taskId) ?? tasks.get(taskId);
+    const task = tasks.get(taskId);
     if (!task) return undefined;
     const accounts = new Set(pool.list(piProviderId).map((account) => account.id));
-    for (const other of byProject.get(task.projectId) ?? []) {
+    for (const other of runs(task.projectId)) {
       if (other.id === taskId || !other.accountId || !accounts.has(other.accountId)) continue;
       if (planSide(other.accountId)) return other.accountId;
     }
@@ -93,11 +88,6 @@ export function waitingApart<T extends Pick<TaskRecord, "id" | "startedAt" | "de
   );
 }
 
-type AnyTask = Pick<
-  TaskRecord,
-  "id" | "projectId" | "accountId" | "deviceId" | "createdAt" | "startedAt"
->;
-
 /**
  * The plan side a project's work keeps to wherever it runs
  * (docs/claude-client.md, "Work and personal plans"): the side of the
@@ -105,38 +95,17 @@ type AnyTask = Pick<
  * runs work, among those whose side `sideOf` knows. A task on a computer
  * reads the account it last ran on there. Undefined when none is known, so
  * a computer ranks its accounts as it would with no side. Each project's
- * tasks are grouped once and kept until a task changes; the side is read live.
+ * runs are read once and kept until a task changes; the side is read live.
  */
 export function projectSideAnywhere(
-  tasks: {
-    get(id: string): AnyTask | undefined;
-    list(): AnyTask[];
-    onChange(listener: () => void): () => void;
-  },
-  sideOf: (task: AnyTask) => PlanSide | undefined,
+  tasks: ProjectTasks,
+  sideOf: (task: ProjectRun) => PlanSide | undefined,
 ): (taskId: string) => PlanSide | undefined {
-  let byProject: Map<string, AnyTask[]> | undefined;
-  tasks.onChange(() => {
-    byProject = undefined;
-  });
-  const grouped = () => {
-    if (byProject) return byProject;
-    const projects = new Map<string, AnyTask[]>();
-    for (const task of tasks.list()) {
-      if (!task.accountId && !task.deviceId) continue;
-      const rows = projects.get(task.projectId) ?? [];
-      rows.push(task);
-      projects.set(task.projectId, rows);
-    }
-    const at = (task: AnyTask) => task.startedAt ?? task.createdAt;
-    for (const rows of projects.values()) rows.sort((a, b) => at(b) - at(a));
-    byProject = projects;
-    return projects;
-  };
+  const runs = newestRuns(tasks);
   return (taskId) => {
     const task = tasks.get(taskId);
     if (!task) return undefined;
-    for (const other of grouped().get(task.projectId) ?? []) {
+    for (const other of runs(task.projectId)) {
       if (other.id === taskId) continue;
       const side = sideOf(other);
       if (side) return side;

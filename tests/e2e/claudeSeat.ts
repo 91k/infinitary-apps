@@ -64,7 +64,14 @@ function fakeCodexToken(): string {
   ].join(".");
 }
 
-function seedAccounts(userDataDir: string, withCodex: boolean): void {
+/**
+ * A second Claude account beside the seat's, signed in inside its own
+ * folder, with `percentRemaining` of its session allowance left: the
+ * sibling a seat whose account runs out moves to by itself.
+ */
+export type OtherClaudeSeat = { id: string; email: string; percentRemaining: number };
+
+function seedAccounts(userDataDir: string, withCodex: boolean, other?: OtherClaudeSeat): void {
   // The vault directory holds the record naming the account's own folder,
   // written with the login in it (`claudeOwnFolderHome`).
   seedAccountStore(userDataDir, "anthropic-claude", CLAUDE_SEAT_ACCOUNT, {
@@ -81,6 +88,17 @@ function seedAccounts(userDataDir: string, withCodex: boolean): void {
       createdAt: Date.parse("2026-08-01T00:00:00Z"),
     },
   ];
+  if (other) {
+    seedAccountStore(userDataDir, "anthropic-claude", other.id, { recursive: true, mode: 0o700 });
+    accounts.push({
+      id: other.id,
+      providerId: "anthropic-claude",
+      kind: "subscription_oauth",
+      label: other.email,
+      enabled: true,
+      createdAt: Date.parse("2026-08-03T00:00:00Z"),
+    });
+  }
   if (withCodex) {
     seedAccountStore(userDataDir, "openai-codex", CODEX_SEAT_ACCOUNT, {
       recursive: true,
@@ -117,7 +135,7 @@ function seedAccounts(userDataDir: string, withCodex: boolean): void {
  * own login to ask Anthropic, and this run must not. Claude has room; Codex,
  * when it is there, has room too - so it is the move a paused seat offers.
  */
-function writeQuotaFixture(now: number, codexPercent: number): string {
+function writeQuotaFixture(now: number, codexPercent: number, other?: OtherClaudeSeat): string {
   const dir = scratchDir("infinitary-quota-fixture-");
   const HOUR = 3600 * 1000;
   const row = (provider: string, label: string, accountId: string, percent: number) => ({
@@ -147,6 +165,7 @@ function writeQuotaFixture(now: number, codexPercent: number): string {
       providers: [
         row("claude", "Claude", CLAUDE_SEAT_ACCOUNT, 80),
         row("codex", "Codex", CODEX_SEAT_ACCOUNT, codexPercent),
+        ...(other ? [row("claude", "Claude", other.id, other.percentRemaining)] : []),
       ],
     }),
   );
@@ -173,6 +192,11 @@ export type ClaudeSeatLaunch = Pick<
     codexPercent?: number;
     /** The Claude client the seat runs; the SDK's co-released one unless named. */
     client?: string;
+    /**
+     * A second Claude account. The seat starts on the account with the most
+     * room, so one with less than the seat's 80% leaves the seat where it is.
+     */
+    otherClaude?: OtherClaudeSeat;
   };
 
 /**
@@ -185,7 +209,7 @@ export type ClaudeSeatLaunch = Pick<
 export async function launchClaudeSeat(options: ClaudeSeatLaunch): Promise<LaunchedApp> {
   const relaunch = options.userDataDir !== undefined;
   const userDataDir = options.userDataDir ?? scratchDir("infinitary-e2e-");
-  if (!relaunch) seedAccounts(userDataDir, options.withCodex === true);
+  if (!relaunch) seedAccounts(userDataDir, options.withCodex === true, options.otherClaude);
   const launched = await launchSignedInClaude(
     CLAUDE_SEAT_ACCOUNT,
     {
@@ -211,12 +235,19 @@ export async function launchClaudeSeat(options: ClaudeSeatLaunch): Promise<Launc
           if (options.claudeLogin === "terminal")
             writeClaudeIdentity(homeDir, login.accountUuid, login.email);
           else claudeFolderIdentity(homeDir, CLAUDE_SEAT_ACCOUNT, login);
+          const other = options.otherClaude;
+          if (other)
+            claudeFolderIdentity(homeDir, other.id, { email: other.email, accountUuid: other.id });
         }
         options.prepareHome?.(homeDir);
       },
       env: {
         USER: NO_CLAUDE_LOGIN_USER,
-        INFINITARY_QUOTA_FIXTURE_DIR: writeQuotaFixture(Date.now(), options.codexPercent ?? 60),
+        INFINITARY_QUOTA_FIXTURE_DIR: writeQuotaFixture(
+          Date.now(),
+          options.codexPercent ?? 60,
+          options.otherClaude,
+        ),
         ...options.env,
       },
     },

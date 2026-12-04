@@ -1,9 +1,0 @@
-{
-  "$schema": "https://docs.getinfinitary.com/schemas/project-rule.schema.json",
-  "name": "Outside intake",
-  "when": {
-    "kind": "daily",
-    "times": ["08:00", "10:30", "13:00", "15:30", "18:00", "20:30"],
-    "timeZone": "America/Los_Angeles"
-  }
-}

@@ -42,6 +42,7 @@ import {
   AUTONOMY_SWITCH_NAME,
   AUTONOMY_WORDS,
   PROJECT_DELIVERY_WORDS,
+  RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
 import { quotaMicroMeterLook } from "../design/quota/quotaMeterLook";
@@ -64,6 +65,7 @@ import { PROJECT_COST_WORDS } from "./projectCostWords";
 import { projectEntries } from "./projectGroups";
 import {
   batchNoHostWords,
+  fileSettingWords,
   PROJECT_POLICY_WORDS,
   PROJECT_ROW_WORDS,
   projectRowWords,
@@ -884,6 +886,9 @@ export function projectsPage(input: {
       devices?.length || (repo.kind === "project" && repo.origin) ? (devices ?? []) : null;
     const words = projectRowWords(repo, folder, computers ? runsOnWhere(repo, computers) : null);
     const cost = personal ? undefined : costOf(repo.costLimit);
+    // A rigor the repository's own settings.json sets changes only in that file, as on the computer.
+    const rigorFromFile =
+      repo.fileSettings?.settings.rigor !== undefined ? repo.fileSettings.commit : undefined;
     return {
       id: repo.id,
       name: repo.name,
@@ -918,15 +923,22 @@ export function projectsPage(input: {
       },
       rigor: {
         title: PROJECT_POLICY_WORDS.rigorTitle,
-        description: PROJECT_POLICY_WORDS.rigor(personal),
-        ...(personal ? { fixed: PROJECT_POLICY_WORDS.rigorNone } : {}),
+        description: rigorFromFile
+          ? fileSettingWords(rigorFromFile)
+          : PROJECT_POLICY_WORDS.rigor(personal),
+        ...(personal
+          ? { fixed: PROJECT_POLICY_WORDS.rigorNone }
+          : rigorFromFile
+            ? { fixed: RIGOR_LABELS[repo.rigor ?? "standard"] }
+            : {}),
         value: repo.rigor ?? "standard",
-        choices: personal
-          ? []
-          : (["quick", "standard", "reviewed"] as const).map((value) => ({
-              value,
-              label: RIGOR_WORDS[value],
-            })),
+        choices:
+          personal || rigorFromFile
+            ? []
+            : (["quick", "standard", "reviewed"] as const).map((value) => ({
+                value,
+                label: RIGOR_WORDS[value],
+              })),
       },
       ...(cost ? { cost } : {}),
       notes: personal

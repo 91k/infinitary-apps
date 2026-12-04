@@ -21,6 +21,7 @@ const DEVICES = "Settings, Devices acts on one named computer: its setup, update
 
 export const LEDGER: Ledger = {
   branches: {
+    "src/shared/integrationActions.ts": [stands("link", "the optional computer argument is omitted from the home request and carried in a request for another computer", 1)],
     "src/core/accounts/claudeAccountCardsHost.ts": [merges("account-cards", 1)],
     "src/core/accounts/claudeAccountCardsThere.ts": [merges("account-cards", 1)],
     "src/core/antigravity/session.ts": [stands("owns", OWN_SESSION, 1)],
@@ -29,6 +30,7 @@ export const LEDGER: Ledger = {
     "src/core/codex/autoSavedResets.ts": [merges("computer-port", 2)],
     "src/core/codex/savedResets.ts": [merges("computer-port", 1)],
     "src/core/dispatcher.ts": [
+      stands("owns", "a connection's commit identity belongs to its computer's sign-in store; the channel sends the edit to that store", 1),
       merges("sign-in-channels", 3),
       stands("one record", "a project's Runs on names the computer its work runs on, null for the home", 1),
     ],

@@ -940,6 +940,7 @@ export class SessionHost {
         ),
         folders.temp,
       );
+      const commitName = await this.options.commitName?.(folders.work, held.task);
       const sessionSpec: SessionSpec = {
         machine: LOCAL_MACHINE_ID,
         owner: held.task,
@@ -979,13 +980,8 @@ export class SessionHost {
         ...(personal ? { personalRoot: personal.root } : {}),
         builtins: "coding",
         tools,
-        ...(this.options.commitName
-          ? {
-              shell: withCommitName(
-                granted?.shell,
-                await this.options.commitName(folders.work, held.task),
-              ),
-            }
+        ...(commitName
+          ? { shell: withCommitName(granted?.shell, commitName) }
           : granted
             ? { shell: granted.shell }
             : {}),

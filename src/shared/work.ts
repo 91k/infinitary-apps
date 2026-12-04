@@ -24,7 +24,11 @@ import {
   placementFactsRequestSchema,
 } from "./placement";
 import { privateSiteSchema } from "./privateSites";
-import { PROJECT_FILE_CHANGES_KEPT, projectFileChangeSchema } from "./projectFiles";
+import {
+  PROJECT_FILE_CHANGES_KEPT,
+  projectFileChangeSchema,
+  projectSettingChangeSchema,
+} from "./projectFiles";
 import { reasoningSchema } from "./reasoning";
 import { keptRecoveryWaySchema, workWaitSchema } from "./recovery";
 import { requiredActionRevisionInputSchema } from "./requiredActions";
@@ -1490,6 +1494,8 @@ export const workOrders = {
           deleted: z.number().int().nonnegative(),
           /** What the change does under `.infinitary/`; absent from an older computer. */
           projectFiles: z.array(projectFileChangeSchema).max(PROJECT_FILE_CHANGES_KEPT).optional(),
+          /** What it does to each setting `settings.json` sets; absent from an older computer. */
+          projectSettings: z.array(projectSettingChangeSchema).max(3).optional(),
         })
         .optional(),
       /**

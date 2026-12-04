@@ -1,15 +1,15 @@
 # Project files
 
-A repository can keep automation rules beside its code, in a `.infinitary` folder at its root.
-The app reads that folder as committed on the repository's default branch and turns each rule in it into an automation of the project the repository is in.
-The rule runs only text the captain approved: by merging the change that wrote it, or by an Apply in Settings.
+A repository can keep automation rules and some of its own settings beside its code, in a `.infinitary` folder at its root.
+The app reads that folder as committed on the repository's default branch, turns each rule in it into an automation of the project the repository is in, and lays the settings over the repository's own.
+A rule runs, and a setting applies, only as the captain approved it: by merging the change that wrote it, or by an Apply in Settings.
 Everything the app grants stays in the app; a file can declare a rule but never turn it on, approve it or widen what it may do.
 
 ## The folder
 
 ```
 .infinitary/
-  settings.json         the repository's settings (none yet beyond "$schema")
+  settings.json         the repository's scope, rigor and requireChecks
   rules/
     outside-intake.json  the rule's name and when it runs
     outside-intake.md    its prompt, as the first mate gets it
@@ -35,11 +35,42 @@ Each file holds at most 64 KB of UTF-8 text.
 The schema the app parses these files with lives in `src/shared/projectFiles.ts`.
 Its JSON Schemas for editors are rendered from it into `docs-site/public/schemas/` (`node scripts/generate-project-file-schemas.ts`, checked by `pnpm check`), so the docs site publishes them at `https://docs.getinfinitary.com/schemas/project-rule.schema.json` and `project-settings.schema.json`.
 
+## Settings
+
+`settings.json` may set three of its own repository's settings, each optional, and an optional `$schema`:
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The harbour tide tables and their website.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+- `scope`: what work belongs in the repository, as the first mate reads it; at most 4,000 characters.
+- `rigor`: its standing rigor, `quick`, `standard` or `reviewed` (Quick, Default or Careful), which new tasks in it take.
+- `requireChecks`: Require pull request checks; `false` reads as the record that the repository runs none, so its changes merge without waiting for checks.
+
+The settings stay with their repository, as in the app: in a project of two repositories, one file sets only its own.
+A key the file names wins over the app's own saved value, which stays beneath it unchanged: removing the key returns the app's value.
+A key the file leaves out keeps the app's value, which stays editable in Settings and through `project-settings`.
+The registry lays the applied file's values over the repository's saved row (`RepoRegistry.viewOf`, `src/core/workspace/repoFileSettings.ts`), so every reader of a repository, from a new task's rigor to the first mate's context, gets the value in effect.
+The applied settings are kept as `repos.file_settings_json` with their commit and are written only by `ProjectFileRules` through `RepoRegistry.applyFileSettings`.
+
+They take effect by the rule in "Which text runs": a read takes the file's settings only when every commit since the applied one that changed `settings.json` landed through a merge the captain clicked, and otherwise the change waits for Apply.
+A repository's first read applies a file that sets nothing at once, and a file that sets something waits for Apply, as a repository joining the app brings its file as a change the captain did not merge.
+While a recorded no-checks finding would change Require pull request checks, a file that sets it keeps its value: the record is neither written nor ended.
+A faulty `settings.json` keeps the settings last applied and clears a waiting change.
+Each applied or waiting change is an Activity line on the project.
+A push that leaves a waiting change's settings as they were moves the commit Apply takes to the new head, and Settings reads it again, with no further line.
+
 ## What stays in the app
 
 A file that names anything the app grants is refused by name, as is any key its schema does not take.
 The granted names include turning a rule on (`enabled`, `state`), the captain's authority, autonomy, asking before merging, a cost limit, standing answers, directions, secrets, permissions, the computer it runs on, folders and addresses, and the project (`PROJECT_FILE_GRANTS`).
 A rule belongs to the project of the repository whose file declares it, so a file names no project.
+Tags, delivery, Ask before merging, the cost limit, the folder, the computer, the address, the name and the key stay in the app; `settings.json` takes no `tags` key, and one makes the file faulty by name.
 
 ## Reading the files
 
@@ -71,6 +102,7 @@ No read turns a rule on, pauses it or stamps the captain's authority; only the c
 ## Apply
 
 Apply in Settings → Automation, or on the phone's rule page, sends `inf:automation:apply` with the rule and the commit of the change it showed (`automation-apply` in the catalog, the captain's alone).
+Apply in Settings → Projects, on the repository's page, sends `inf:repos:apply-file-settings` with the repository and the commit of the settings change it showed (`project-file-apply`, the captain's alone).
 The app reads the repository again and refuses when the waiting change is no longer at that commit, so Apply never takes text the captain did not see.
 
 ## Faults
@@ -94,6 +126,12 @@ A repository joining the app brings its rules turned off, each waiting for the c
 
 ## In Settings and on the phone
 
+Settings → Projects shows each setting a repository's file sets as from the file, with the commit it was applied at, reads it without a control to change it, and says to change the file on the default branch.
+A setting the file leaves out keeps its control.
+A waiting change to `settings.json` shows on the repository's page with each setting it changes, Before and After (a removed key's After is the app's own value), and Apply.
+`project-settings` refuses a change to a value the file sets, naming the file and the keys.
+The phone's project page reads a file-set rigor as fixed, with the same line.
+
 Settings → Automation lists file rules with the others.
 A file rule's Setup names its file and commit ("From `<repository>/.infinitary/rules/<key>.md` at `<commit>`"), reads its name, times and prompt without editing them, and says to change the files on the default branch.
 Its History names, under each run's details, the file and commit that run took its text from.
@@ -104,9 +142,11 @@ The phone's rule page shows the source line, the waiting change and Apply.
 ## On a merge card
 
 The merge card's host strip says what merging does to the repository's rules, one sentence each, from the paths the change touches under `.infinitary/`, such as "Merging changes the Outside intake rule's prompt."
-The paths are read with the change's lines (`WorkspaceService.changeLines`, `projectFileChanges`).
+A change to `settings.json` says what it does to each setting, such as "Merging sets this repository's rigor to Careful." or "Merging returns this repository's scope to the one saved in the app.", and names only the file when either version is faulty.
+The paths and settings are read with the change's lines (`WorkspaceService.changeLines`, `projectFolderChanges`).
 
 ## What the first mate hears
 
 The first mate's prompt for a file rule's run names the repository, the file and the commit it was declared at.
 `automation.list` gives each file rule its `source` and any waiting change (`pending`), and `files` lists each repository's faults.
+The scope and rigor the first mate reads for a repository are those in effect; `project-settings`'s current value adds `fileSettings`, what the file sets and any waiting change.

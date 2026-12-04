@@ -307,7 +307,9 @@ export const fmEventSchema = z.discriminatedUnion("type", [
   }),
   /**
    * A project's batch changed (docs/forge.md, "Batches of your own"): the
-   * changes in line, the open batch or its hold. Settings reads the project
+   * changes in line, the open batch or its hold; or the default branch moved
+   * past a settings change waiting for Apply (docs/project-files.md,
+   * "Settings"), so the commit Apply takes moved. Settings reads the project
    * again; no feed line.
    */
   z.object({

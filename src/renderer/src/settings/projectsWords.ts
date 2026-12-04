@@ -1,7 +1,9 @@
 import type { BatchHoldState } from "@shared/batches";
+import { shortCommit } from "@shared/buildIdentity";
 import { formatDate, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
+import { PROJECT_SETTINGS_PATH } from "@shared/projectFiles";
 import { type NoChecksRecord, type RepoView, readsPullRequestChecks } from "@shared/repos";
 import { type DeviceSignIns, devicePlace, wordedPlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
@@ -293,4 +295,13 @@ export function runsOnWhere(
       repo.runsOn,
     ),
   ).where;
+}
+
+/**
+ * Where a value a repository's own settings file sets comes from, and where
+ * to change it, for the file applied at `commit` (docs/project-files.md, "In
+ * Settings and on the phone").
+ */
+export function fileSettingWords(commit: string): string {
+  return m.projectFilesSettingFrom({ path: PROJECT_SETTINGS_PATH, commit: shortCommit(commit) });
 }

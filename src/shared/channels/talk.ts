@@ -342,6 +342,16 @@ export const talkChannels = {
     request: z.tuple([z.string().min(1), repoPolicyPatchSchema]),
     response: repoViewSchema,
   },
+  // The captain's Apply of a repository's waiting change to its own
+  // `.infinitary/settings.json`, at the commit Settings showed
+  // (docs/project-files.md, "Settings"); refused once the change moved.
+  "inf:repos:apply-file-settings": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1), z.string().regex(/^[0-9a-f]{40}$/)]),
+    response: repoViewSchema,
+  },
   // A by-hand answer to a held batch of the captain's own approved changes
   // (Settings -> Projects, docs/forge.md "A held batch"): try it again, or
   // send changes back, each with its reason.

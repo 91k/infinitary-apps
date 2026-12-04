@@ -831,3 +831,12 @@ Every rule saved before it keeps null and stays a rule of the app, and every run
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
 A view from before the change never sees a file rule, and its save of one is refused (`automationCompatibility.ts`).
 To undo before any later writes, delete the rules whose `source_repo` is set with their runs, drop the index and the columns, and remove the migration's history row.
+
+## Settings from a repository's own files
+
+A migration (`projectFileSettingsMigration.ts`) adds a nullable `repos.file_settings_json`: the scope, rigor and Require pull request checks a repository's `.infinitary/settings.json` last applied, with that commit and when it applied (`docs/project-files.md`, "Settings").
+Every repository saved before it keeps null and reads its settings from its own columns, as before.
+The file's values never write `repos.scope`, `rigor` or `no_checks_json`: the app's own values stay beneath, so removing a key from the file, or the column, returns them.
+`RepoRegistry.applyFileSettings`, called only by `ProjectFileRules`, is the column's only writer.
+An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
+The published `v_repos_v1` reads the file's rigor from the column, so undoing it before any later writes drops the published views first (`docs/ui-plugins.md`), then the column, and removes the migration's history row; the next open re-creates the views, and each repository reads the app's own values.

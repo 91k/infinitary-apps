@@ -1,5 +1,5 @@
 ---
-source: 679eb105b1514ee9
+source: 094c188eba624425
 title: Proyectos
 description: Cómo agregar un proyecto a Infinitary, reunir varios repositorios en uno, darle etiquetas, centrar la ventana en uno, elegir cómo se fusionan sus cambios y quitarlo.
 ---
@@ -182,6 +182,28 @@ En GitHub, un cambio **Cuidadoso** la termina con un registro de revisión solo 
 **Indicar la ayuda de IA** está activado en un proyecto cuyos cambios pasan por solicitudes de incorporación de cambios.
 Cuando un tripulante revisa la solicitud de incorporación de cambios de otra persona, el comentario que publica empieza con una línea que dice que lo escribió un tripulante de Infinitary.
 Cambia la línea y pulsa **Guardar**, o desactiva el interruptor para no incluirla.
+
+## Ajustes desde los archivos de un proyecto {#settings-from-a-projects-files}
+
+Un repositorio puede fijar su propio **Alcance**, **Cuidado** y **Exigir comprobaciones en las solicitudes de incorporación de cambios** en `.infinitary/settings.json` de su rama predeterminada.
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The website and its blog.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+`rigor` es `quick`, `standard` o `reviewed`, para **Rápido**, **Predeterminado** o **Cuidadoso**.
+
+- Un ajuste que el archivo nombra aparece en la página del proyecto en **Configuración → Proyectos** con el archivo y la versión de la que viene, y solo cambia en el archivo.
+- Un ajuste que el archivo omite sigue siendo tuyo para cambiarlo en Configuración, y quitar un ajuste del archivo devuelve el valor que guardó Configuración.
+- En un proyecto de varios repositorios, cada archivo fija solo su propio repositorio.
+- Un cambio que fusionaste tú surte efecto enseguida.
+  Cualquier otro cambio espera en la página del repositorio con **Antes**, **Después** y **Aplicar**.
+- Las etiquetas, **Adónde van los cambios**, **Preguntar antes de fusionar** y el límite de coste se quedan en Configuración.
 
 ## Quitar un proyecto {#remove-a-project}
 

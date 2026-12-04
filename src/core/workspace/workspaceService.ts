@@ -9,12 +9,12 @@ import { HERE } from "@shared/deviceNames";
 import type { FolderRefreshCause, FolderRefreshRefusal } from "@shared/folderRefresh";
 import type { KnownForgeHost } from "@shared/forge";
 import { forgeOf } from "@shared/forge";
-import type { ProjectFileChange } from "@shared/projectFiles";
+import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import { cutText } from "@shared/textCut";
 import type { NamingRule } from "../../shared/runbooks";
 import { hostEnv } from "../hostEnv";
 import type { AppPaths } from "../paths";
-import { projectFileChanges } from "../projectFiles/readFolder";
+import { projectFolderChanges } from "../projectFiles/readFolder";
 import { atUtilityQos } from "../utilityQos";
 import { forgeAuthRequired } from "./forgeAuth";
 import {
@@ -77,6 +77,8 @@ export type ChangeLineCount = {
   deleted: number;
   /** What the change does under `.infinitary/`, for the merge card's line (docs/project-files.md). */
   projectFiles?: ProjectFileChange[];
+  /** What it does to each setting `settings.json` sets, when it changes that file. */
+  projectSettings?: ProjectSettingChange[];
 };
 
 export type DispatchBase = {
@@ -490,8 +492,7 @@ export class WorkspaceService {
         if (plus && /^\d+$/.test(plus)) added += Number(plus);
         if (minus && /^\d+$/.test(minus)) deleted += Number(minus);
       }
-      const projectFiles = await projectFileChanges(repoDir, base, headSha);
-      return { base, added, deleted, ...(projectFiles.length ? { projectFiles } : {}) };
+      return { base, added, deleted, ...(await projectFolderChanges(repoDir, base, headSha)) };
     } catch {
       return null;
     }

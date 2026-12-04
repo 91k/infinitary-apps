@@ -1,5 +1,5 @@
 ---
-source: 679eb105b1514ee9
+source: 094c188eba624425
 title: 專案
 description: 如何把專案加入 Infinitary、在一個專案裡放進多個存放庫、為專案建立標籤、讓視窗聚焦在一個專案、選擇變更的合併方式，以及移除專案。
 ---
@@ -182,6 +182,28 @@ pull request 的描述包含變更說明，沒有隱藏的行。
 對變更透過 pull request 進入的專案，**說明 AI 協助** 預設開啟。
 船員審查他人的 pull request 時，發布的留言以一行說明由 Infinitary 船員撰寫的文字開頭。
 修改這一行並按 **儲存**，或關閉開關不加這一行。
+
+## 來自專案檔案的設定 {#settings-from-a-projects-files}
+
+存放庫可以在預設分支的 `.infinitary/settings.json` 中設定自己的**範圍**、**謹慎度**和**要求 pull request 檢查**。
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The website and its blog.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+`rigor` 取 `quick`、`standard` 或 `reviewed`，分別對應**快速**、**預設**或**謹慎**。
+
+- 檔案指定的設定會顯示在**設定 → 專案**的專案頁面上，附帶它來自的檔案和版本，並且只能在檔案中變更。
+- 檔案未指定的設定仍可在設定中變更；從檔案中移除某項設定，會恢復設定中儲存的值。
+- 在包含多個存放庫的專案中，每個檔案只設定它自己的存放庫。
+- 你親自合併的變更會立即生效。
+  其他變更會在存放庫頁面上等待，並顯示**之前**、**之後**和**套用**。
+- 標籤、**變更去向**、**合併前先問過你**和費用上限仍留在設定中。
 
 ## 移除專案 {#remove-a-project}
 

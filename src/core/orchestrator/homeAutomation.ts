@@ -62,7 +62,10 @@ export function startHomeAutomation({
   /** Whose wakes bring the heartbeat's rule (docs/automation.md, "The heartbeat"). */
   runbooks: Pick<Runbooks, "wakes" | "subscribe">;
   /** The repositories whose project files declare rules (docs/project-files.md). */
-  repos: Pick<RepoRegistry, "list" | "get" | "projectOf">;
+  repos: Pick<
+    RepoRegistry,
+    "list" | "get" | "projectOf" | "fileSettings" | "applyFileSettings" | "waitFileSettings"
+  >;
   /** A repository folder's default-branch commit, fetched first when asked. */
   defaultBranchHead: (repoDir: string, fetch: boolean) => Promise<string>;
 }) {
@@ -120,6 +123,14 @@ export function startHomeAutomation({
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
     now,
     zone: localTimeZone,
+    // A repository's own settings (docs/project-files.md, "Settings"); the registry writes them.
+    settings: {
+      applied: (repoId) => repos.fileSettings(repoId),
+      apply: (repoId, commit, settings) => {
+        repos.applyFileSettings(repoId, commit, settings);
+      },
+      wait: (repoId, pending) => repos.waitFileSettings(repoId, pending),
+    },
   });
   waitThroughAutomation(supervisor.cards.putOffs, scheduler, tasks);
   supervisor.holdRules.bindRules(scheduler);

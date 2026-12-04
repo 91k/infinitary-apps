@@ -992,7 +992,7 @@
   function time(args) {
     return new RegExp(`^${timeSource(args)}$`);
   }
-  function datetime(args) {
+  function datetime$1(args) {
     const opts = ["Z"];
     if (args.offset)
       opts.push(`([+-](?:[01]\\d|2[0-3]):[0-5]\\d)`);
@@ -1727,7 +1727,7 @@ ${content.join("\n")}
     $ZodStringFormat.init(inst, def);
   });
   const $ZodISODateTime = /* @__PURE__ */ $constructor("$ZodISODateTime", (inst, def) => {
-    def.pattern ?? (def.pattern = datetime(def));
+    def.pattern ?? (def.pattern = datetime$1(def));
     $ZodStringFormat.init(inst, def);
   });
   const $ZodISODate = /* @__PURE__ */ $constructor("$ZodISODate", (inst, def) => {
@@ -6402,6 +6402,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       }
     };
     return inst;
+  }
+  function datetime(params) {
+    return /* @__PURE__ */ _isoDateTime(ZodISODateTime, params);
   }
   const SOURCE_LANGUAGE = "en";
   const PSEUDO_LANGUAGES = ["en-XA", "ar-XB"];
@@ -48618,6 +48621,93 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Failed: ${problem}`;
   }
+  function feedFileSettingsApplied(input2) {
+    const commit = input2.commit;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشروع ${name} · يستخدم الآن الإعدادات في ملفه ‎.infinitary/settings.json‎ عند ${commit}.`;
+      case "de":
+        return `Projekt ${name} · verwendet jetzt die Einstellungen in seiner .infinitary/settings.json bei ${commit}.`;
+      case "es":
+        return `Proyecto ${name} · ahora usa los ajustes de su .infinitary/settings.json en ${commit}.`;
+      case "fr":
+        return `Projet ${name} · utilise désormais les réglages de son .infinitary/settings.json à ${commit}.`;
+      case "ja":
+        return `プロジェクト ${name} · ${commit} 時点の .infinitary/settings.json の設定を使うようになりました。`;
+      case "ko":
+        return `프로젝트 ${name} · 이제 ${commit} 시점의 .infinitary/settings.json 설정을 사용합니다.`;
+      case "pt-BR":
+        return `Projeto ${name} · agora usa as configurações do seu .infinitary/settings.json em ${commit}.`;
+      case "zh-Hans":
+        return `项目 ${name} · 现在使用 ${commit} 处其 .infinitary/settings.json 中的设置。`;
+      case "zh-Hant":
+        return `專案 ${name} · 現在使用 ${commit} 處其 .infinitary/settings.json 中的設定。`;
+      case "en-XA":
+        return `[Þŕöĵéçţ ${name} · ñöŵ ûšéš ţĥé šéţţîñĝš îñ îţš .îñƒîñîţáŕý/šéţţîñĝš.ĵšöñ áţ ${commit}. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Project ‬${name}‮ · now uses the settings in its .infinitary/settings.json at ‬${commit}‮.‬`;
+    }
+    return `Project ${name} · now uses the settings in its .infinitary/settings.json at ${commit}.`;
+  }
+  function feedFileSettingsCleared(input2) {
+    const commit = input2.commit;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشروع ${name} · لم يعد ملفه ‎.infinitary/settings.json‎ عند ${commit} يضبط شيئًا، لذا تعود إعدادات المشروع المحفوظة للتطبيق.`;
+      case "de":
+        return `Projekt ${name} · seine .infinitary/settings.json bei ${commit} legt nichts mehr fest, daher gelten wieder die gespeicherten Einstellungen des Projekts.`;
+      case "es":
+        return `Proyecto ${name} · su .infinitary/settings.json en ${commit} ya no establece nada, así que vuelven a aplicarse los ajustes guardados del proyecto.`;
+      case "fr":
+        return `Projet ${name} · son .infinitary/settings.json à ${commit} ne fixe plus rien, donc les réglages enregistrés du projet s’appliquent à nouveau.`;
+      case "ja":
+        return `プロジェクト ${name} · ${commit} 時点の .infinitary/settings.json は何も設定していないため、プロジェクトに保存された設定が再び適用されます。`;
+      case "ko":
+        return `프로젝트 ${name} · ${commit} 시점의 .infinitary/settings.json이 아무것도 설정하지 않으므로 프로젝트에 저장된 설정이 다시 적용됩니다.`;
+      case "pt-BR":
+        return `Projeto ${name} · seu .infinitary/settings.json em ${commit} não define mais nada, então as configurações salvas do projeto voltam a valer.`;
+      case "zh-Hans":
+        return `项目 ${name} · 其 ${commit} 处的 .infinitary/settings.json 不再设置任何内容，因此项目自己保存的设置重新生效。`;
+      case "zh-Hant":
+        return `專案 ${name} · 其 ${commit} 處的 .infinitary/settings.json 不再設定任何內容，因此專案自己儲存的設定重新生效。`;
+      case "en-XA":
+        return `[Þŕöĵéçţ ${name} · îţš .îñƒîñîţáŕý/šéţţîñĝš.ĵšöñ áţ ${commit} šéţš ñöţĥîñĝ ñöŵ, šö ţĥé þŕöĵéçţ'š öŵñ šáṽéð šéţţîñĝš áþþļý áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Project ‬${name}‮ · its .infinitary/settings.json at ‬${commit}‮ sets nothing now, so the project's own saved settings apply again.‬`;
+    }
+    return `Project ${name} · its .infinitary/settings.json at ${commit} sets nothing now, so the project's own saved settings apply again.`;
+  }
+  function feedFileSettingsWaiting(input2) {
+    const commit = input2.commit;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشروع ${name} · تغيّر ملفه ‎.infinitary/settings.json‎ عند ${commit} في تغيير لم تدمجه. طبّقه من الإعدادات ← المشاريع.`;
+      case "de":
+        return `Projekt ${name} · seine .infinitary/settings.json wurde bei ${commit} in einer Änderung geändert, die du nicht zusammengeführt hast. Übernimm sie unter Einstellungen → Projekte.`;
+      case "es":
+        return `Proyecto ${name} · su .infinitary/settings.json cambió en ${commit} en un cambio que no fusionaste. Aplícalo en Configuración → Proyectos.`;
+      case "fr":
+        return `Projet ${name} · son .infinitary/settings.json a changé à ${commit} dans une modification que tu n’as pas fusionnée. Applique-la dans Réglages → Projets.`;
+      case "ja":
+        return `プロジェクト ${name} · .infinitary/settings.json が、あなたがマージしていない変更の ${commit} で変わりました。設定 → プロジェクトで適用してください。`;
+      case "ko":
+        return `프로젝트 ${name} · .infinitary/settings.json이 병합하지 않은 변경의 ${commit}에서 바뀌었습니다. 설정 → 프로젝트에서 적용하세요.`;
+      case "pt-BR":
+        return `Projeto ${name} · seu .infinitary/settings.json mudou em ${commit} numa alteração que você não mesclou. Aplique-a em Ajustes → Projetos.`;
+      case "zh-Hans":
+        return `项目 ${name} · 其 .infinitary/settings.json 在你未合并的更改中于 ${commit} 处发生了变化。请在 设置 → 项目 中应用。`;
+      case "zh-Hant":
+        return `專案 ${name} · 其 .infinitary/settings.json 在你未合併的變更中於 ${commit} 處發生了變化。請在 設定 → 專案 中套用。`;
+      case "en-XA":
+        return `[Þŕöĵéçţ ${name} · îţš .îñƒîñîţáŕý/šéţţîñĝš.ĵšöñ çĥáñĝéð áţ ${commit} îñ á çĥáñĝé ýöû ðîð ñöţ ɱéŕĝé. Åþþļý îţ îñ Šéţţîñĝš → Þŕöĵéçţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Project ‬${name}‮ · its .infinitary/settings.json changed at ‬${commit}‮ in a change you did not merge. Apply it in Settings → Projects.‬`;
+    }
+    return `Project ${name} · its .infinitary/settings.json changed at ${commit} in a change you did not merge. Apply it in Settings → Projects.`;
+  }
   function feedFinished() {
     switch (currentLanguage()) {
       case "ar":
@@ -64484,6 +64574,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Merging changes the ${rule} rule's prompt and its name or times.`;
   }
+  function projectFilesMergeChecksOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج يوقف طلب فحوصات طلبات السحب لهذا المستودع.`;
+      case "de":
+        return `Das Zusammenführen hebt die Pflicht zu Überprüfungen für Pull Requests in diesem Repository auf.`;
+      case "es":
+        return `Al fusionar, este repositorio deja de exigir comprobaciones en las solicitudes de incorporación de cambios.`;
+      case "fr":
+        return `La fusion cesse d’exiger les vérifications des demandes de tirage pour ce dépôt.`;
+      case "ja":
+        return `マージすると、このリポジトリでプルリクエストのチェックを必須にしなくなります。`;
+      case "ko":
+        return `병합하면 이 저장소에서 끌어오기 요청 검사를 더 이상 요구하지 않습니다.`;
+      case "pt-BR":
+        return `A mesclagem deixa de exigir verificações nas solicitações de pull deste repositório.`;
+      case "zh-Hans":
+        return `合并后，此仓库不再要求拉取请求检查。`;
+      case "zh-Hant":
+        return `合併後，此存放庫不再要求 pull request 檢查。`;
+      case "en-XA":
+        return `[Ṁéŕĝîñĝ šţöþš ŕéǫûîŕîñĝ þûļļ ŕéǫûéšţ çĥéçķš ƒöŕ ţĥîš ŕéþöšîţöŕý. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merging stops requiring pull request checks for this repository.‬`;
+    }
+    return `Merging stops requiring pull request checks for this repository.`;
+  }
+  function projectFilesMergeChecksOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج يفعّل طلب فحوصات طلبات السحب لهذا المستودع.`;
+      case "de":
+        return `Das Zusammenführen macht Überprüfungen für Pull Requests in diesem Repository zur Pflicht.`;
+      case "es":
+        return `Al fusionar, este repositorio exige comprobaciones en las solicitudes de incorporación de cambios.`;
+      case "fr":
+        return `La fusion exige les vérifications des demandes de tirage pour ce dépôt.`;
+      case "ja":
+        return `マージすると、このリポジトリでプルリクエストのチェックが必須になります。`;
+      case "ko":
+        return `병합하면 이 저장소에서 끌어오기 요청 검사를 요구합니다.`;
+      case "pt-BR":
+        return `A mesclagem passa a exigir verificações nas solicitações de pull deste repositório.`;
+      case "zh-Hans":
+        return `合并后，此仓库要求拉取请求检查。`;
+      case "zh-Hant":
+        return `合併後，此存放庫要求 pull request 檢查。`;
+      case "en-XA":
+        return `[Ṁéŕĝîñĝ ŕéǫûîŕéš þûļļ ŕéǫûéšţ çĥéçķš ƒöŕ ţĥîš ŕéþöšîţöŕý. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merging requires pull request checks for this repository.‬`;
+    }
+    return `Merging requires pull request checks for this repository.`;
+  }
+  function projectFilesMergeChecksRemoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج يعيد «طلب فحوصات طلبات السحب» إلى القيمة المحفوظة في التطبيق.`;
+      case "de":
+        return `Das Zusammenführen setzt „Überprüfungen für Pull Requests verlangen“ auf den in der App gespeicherten Wert zurück.`;
+      case "es":
+        return `Al fusionar, Exigir comprobaciones en las solicitudes de incorporación de cambios vuelve al valor guardado en la app.`;
+      case "fr":
+        return `La fusion rend à « Exiger les vérifications des demandes de tirage » la valeur enregistrée dans l’app.`;
+      case "ja":
+        return `マージすると、「プルリクエストのチェックを必須にする」がアプリに保存された値に戻ります。`;
+      case "ko":
+        return `병합하면 '끌어오기 요청 검사 요구'가 앱에 저장된 값으로 돌아갑니다.`;
+      case "pt-BR":
+        return `A mesclagem devolve Exigir verificações nas solicitações de pull ao valor salvo no app.`;
+      case "zh-Hans":
+        return `合并后，“要求拉取请求检查”恢复为应用中保存的值。`;
+      case "zh-Hant":
+        return `合併後，「要求 pull request 檢查」恢復為應用程式中儲存的值。`;
+      case "en-XA":
+        return `[Ṁéŕĝîñĝ ŕéţûŕñš Ŕéǫûîŕé þûļļ ŕéǫûéšţ çĥéçķš ţö ţĥé ṽáļûé šáṽéð îñ ţĥé áþþ. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merging returns Require pull request checks to the value saved in the app.‬`;
+    }
+    return `Merging returns Require pull request checks to the value saved in the app.`;
+  }
   function projectFilesMergeOther(input2) {
     const path = input2.path;
     switch (currentLanguage()) {
@@ -64567,6 +64738,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Merging removes the ‬${rule}‮ rule.‬`;
     }
     return `Merging removes the ${rule} rule.`;
+  }
+  function projectFilesMergeRigor(input2) {
+    const rigor = input2.rigor;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج يضبط العناية لهذا المستودع على ${rigor}.`;
+      case "de":
+        return `Das Zusammenführen setzt die Sorgfalt dieses Repositorys auf ${rigor}.`;
+      case "es":
+        return `Al fusionar, el cuidado de este repositorio pasa a ${rigor}.`;
+      case "fr":
+        return `La fusion règle le soin de ce dépôt sur ${rigor}.`;
+      case "ja":
+        return `マージすると、このリポジトリの慎重さが${rigor}になります。`;
+      case "ko":
+        return `병합하면 이 저장소의 주의 수준이 ${rigor}(으)로 설정됩니다.`;
+      case "pt-BR":
+        return `A mesclagem define o cuidado deste repositório como ${rigor}.`;
+      case "zh-Hans":
+        return `合并后，此仓库的把关设为${rigor}。`;
+      case "zh-Hant":
+        return `合併後，此存放庫的謹慎度設為${rigor}。`;
+      case "en-XA":
+        return `[Ṁéŕĝîñĝ šéţš ţĥîš ŕéþöšîţöŕý'š ŕîĝöŕ ţö ${rigor}. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merging sets this repository's rigor to ‬${rigor}‮.‬`;
+    }
+    return `Merging sets this repository's rigor to ${rigor}.`;
+  }
+  function projectFilesMergeRigorRemoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج يعيد العناية لهذا المستودع إلى القيمة المحفوظة في التطبيق.`;
+      case "de":
+        return `Das Zusammenführen setzt die Sorgfalt dieses Repositorys auf den in der App gespeicherten Wert zurück.`;
+      case "es":
+        return `Al fusionar, el cuidado de este repositorio vuelve al valor guardado en la app.`;
+      case "fr":
+        return `La fusion rend au soin de ce dépôt la valeur enregistrée dans l’app.`;
+      case "ja":
+        return `マージすると、このリポジトリの慎重さがアプリに保存された値に戻ります。`;
+      case "ko":
+        return `병합하면 이 저장소의 주의 수준이 앱에 저장된 값으로 돌아갑니다.`;
+      case "pt-BR":
+        return `A mesclagem devolve o cuidado deste repositório ao valor salvo no app.`;
+      case "zh-Hans":
+        return `合并后，此仓库的把关恢复为应用中保存的值。`;
+      case "zh-Hant":
+        return `合併後，此存放庫的謹慎度恢復為應用程式中儲存的值。`;
+      case "en-XA":
+        return `[Ṁéŕĝîñĝ ŕéţûŕñš ţĥîš ŕéþöšîţöŕý'š ŕîĝöŕ ţö ţĥé ṽáļûé šáṽéð îñ ţĥé áþþ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merging returns this repository's rigor to the value saved in the app.‬`;
+    }
+    return `Merging returns this repository's rigor to the value saved in the app.`;
+  }
+  function projectFilesMergeScope() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج يغيّر نطاق هذا المستودع.`;
+      case "de":
+        return `Das Zusammenführen ändert den Umfang dieses Repositorys.`;
+      case "es":
+        return `Al fusionar, cambia el alcance de este repositorio.`;
+      case "fr":
+        return `La fusion modifie le périmètre de ce dépôt.`;
+      case "ja":
+        return `マージすると、このリポジトリの範囲が変わります。`;
+      case "ko":
+        return `병합하면 이 저장소의 범위가 바뀝니다.`;
+      case "pt-BR":
+        return `A mesclagem altera o escopo deste repositório.`;
+      case "zh-Hans":
+        return `合并后，此仓库的范围会改变。`;
+      case "zh-Hant":
+        return `合併後，此存放庫的範圍會改變。`;
+      case "en-XA":
+        return `[Ṁéŕĝîñĝ çĥáñĝéš ţĥîš ŕéþöšîţöŕý'š šçöþé. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merging changes this repository's scope.‬`;
+    }
+    return `Merging changes this repository's scope.`;
+  }
+  function projectFilesMergeScopeRemoved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج يعيد نطاق هذا المستودع إلى النطاق المحفوظ في التطبيق.`;
+      case "de":
+        return `Das Zusammenführen setzt den Umfang dieses Repositorys auf den in der App gespeicherten zurück.`;
+      case "es":
+        return `Al fusionar, el alcance de este repositorio vuelve al guardado en la app.`;
+      case "fr":
+        return `La fusion rend à ce dépôt le périmètre enregistré dans l’app.`;
+      case "ja":
+        return `マージすると、このリポジトリの範囲がアプリに保存されたものに戻ります。`;
+      case "ko":
+        return `병합하면 이 저장소의 범위가 앱에 저장된 범위로 돌아갑니다.`;
+      case "pt-BR":
+        return `A mesclagem devolve o escopo deste repositório ao salvo no app.`;
+      case "zh-Hans":
+        return `合并后，此仓库的范围恢复为应用中保存的范围。`;
+      case "zh-Hant":
+        return `合併後，此存放庫的範圍恢復為應用程式中儲存的範圍。`;
+      case "en-XA":
+        return `[Ṁéŕĝîñĝ ŕéţûŕñš ţĥîš ŕéþöšîţöŕý'š šçöþé ţö ţĥé öñé šáṽéð îñ ţĥé áþþ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merging returns this repository's scope to the one saved in the app.‬`;
+    }
+    return `Merging returns this repository's scope to the one saved in the app.`;
   }
   function projectFilesMergeSettings() {
     switch (currentLanguage()) {
@@ -64736,6 +65016,229 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮This automation comes from ‬${json}‮ and ‬${md}‮ in the project's repository. Change those files on its default branch to change it.‬`;
     }
     return `This automation comes from ${json} and ${md} in the project's repository. Change those files on its default branch to change it.`;
+  }
+  function projectFilesSettingAppValue() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `محفوظ في التطبيق`;
+      case "de":
+        return `In der App gespeichert`;
+      case "es":
+        return `Guardado en la app`;
+      case "fr":
+        return `Enregistré dans l’app`;
+      case "ja":
+        return `アプリに保存された値`;
+      case "ko":
+        return `앱에 저장된 값`;
+      case "pt-BR":
+        return `Salvo no app`;
+      case "zh-Hans":
+        return `应用中保存的值`;
+      case "zh-Hant":
+        return `應用程式中儲存的值`;
+      case "en-XA":
+        return `[Šáṽéð îñ ţĥé áþþ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Saved in the app‬`;
+    }
+    return `Saved in the app`;
+  }
+  function projectFilesSettingEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا شيء`;
+      case "de":
+        return `Keiner`;
+      case "es":
+        return `Ninguno`;
+      case "fr":
+        return `Aucun`;
+      case "ja":
+        return `なし`;
+      case "ko":
+        return `없음`;
+      case "pt-BR":
+        return `Nenhum`;
+      case "zh-Hans":
+        return `无`;
+      case "zh-Hant":
+        return `無`;
+      case "en-XA":
+        return `[Ñöñé ~~]`;
+      case "ar-XB":
+        return `‮None‬`;
+    }
+    return `None`;
+  }
+  function projectFilesSettingFrom(input2) {
+    const commit = input2.commit;
+    const path = input2.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `من ${path} عند ${commit}. لتغيير هذا، غيّر ذلك الملف على الفرع الافتراضي.`;
+      case "de":
+        return `Aus ${path} bei ${commit}. Ändere diese Datei im Standard-Branch, um das zu ändern.`;
+      case "es":
+        return `De ${path} en ${commit}. Para cambiarlo, cambia ese archivo en la rama predeterminada.`;
+      case "fr":
+        return `Depuis ${path} à ${commit}. Pour le modifier, modifie ce fichier sur la branche par défaut.`;
+      case "ja":
+        return `${commit} 時点の ${path} から。変更するには、デフォルトブランチのそのファイルを変更してください。`;
+      case "ko":
+        return `${commit} 시점의 ${path}에서 가져옴. 바꾸려면 기본 브랜치에서 그 파일을 바꾸세요.`;
+      case "pt-BR":
+        return `De ${path} em ${commit}. Para mudar isto, mude esse arquivo no branch padrão.`;
+      case "zh-Hans":
+        return `来自 ${commit} 处的 ${path}。要更改它，请在默认分支上更改该文件。`;
+      case "zh-Hant":
+        return `來自 ${commit} 處的 ${path}。要變更它，請在預設分支上變更該檔案。`;
+      case "en-XA":
+        return `[Ƒŕöɱ ${path} áţ ${commit}. Çĥáñĝé ţĥáţ ƒîļé öñ ţĥé ðéƒáûļţ ƀŕáñçĥ ţö çĥáñĝé ţĥîš. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮From ‬${path}‮ at ‬${commit}‮. Change that file on the default branch to change this.‬`;
+    }
+    return `From ${path} at ${commit}. Change that file on the default branch to change this.`;
+  }
+  function projectFilesSettingOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف`;
+      case "de":
+        return `Aus`;
+      case "es":
+        return `Desactivado`;
+      case "fr":
+        return `Désactivé`;
+      case "ja":
+        return `オフ`;
+      case "ko":
+        return `꺼짐`;
+      case "pt-BR":
+        return `Desativado`;
+      case "zh-Hans":
+        return `关`;
+      case "zh-Hant":
+        return `關`;
+      case "en-XA":
+        return `[Öƒƒ ~]`;
+      case "ar-XB":
+        return `‮Off‬`;
+    }
+    return `Off`;
+  }
+  function projectFilesSettingOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مفعّل`;
+      case "de":
+        return `An`;
+      case "es":
+        return `Activado`;
+      case "fr":
+        return `Activé`;
+      case "ja":
+        return `オン`;
+      case "ko":
+        return `켜짐`;
+      case "pt-BR":
+        return `Ativado`;
+      case "zh-Hans":
+        return `开`;
+      case "zh-Hant":
+        return `開`;
+      case "en-XA":
+        return `[Öñ ~]`;
+      case "ar-XB":
+        return `‮On‬`;
+    }
+    return `On`;
+  }
+  function projectFilesSettingsPending(input2) {
+    const commit = input2.commit;
+    const path = input2.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر ${path} عند ${commit} في تغيير لم تدمجه. يحتفظ المستودع بإعداداته الحالية حتى تطبّق هذا التغيير.`;
+      case "de":
+        return `${path} wurde bei ${commit} in einer Änderung geändert, die du nicht zusammengeführt hast. Das Repository behält seine aktuellen Einstellungen, bis du diese Änderung übernimmst.`;
+      case "es":
+        return `${path} cambió en ${commit} en un cambio que no fusionaste. El repositorio conserva sus ajustes actuales hasta que apliques este cambio.`;
+      case "fr":
+        return `${path} a changé à ${commit} dans une modification que tu n’as pas fusionnée. Le dépôt garde ses réglages actuels jusqu’à ce que tu appliques cette modification.`;
+      case "ja":
+        return `${path} が、あなたがマージしていない変更の ${commit} で変わりました。この変更を適用するまで、リポジトリは現在の設定を使い続けます。`;
+      case "ko":
+        return `${path}이(가) 병합하지 않은 변경의 ${commit}에서 바뀌었습니다. 이 변경을 적용할 때까지 저장소는 현재 설정을 유지합니다.`;
+      case "pt-BR":
+        return `${path} mudou em ${commit} numa alteração que você não mesclou. O repositório mantém as configurações atuais até você aplicar esta alteração.`;
+      case "zh-Hans":
+        return `${path} 在你未合并的更改中于 ${commit} 处发生了变化。在你应用此更改之前，仓库保留当前设置。`;
+      case "zh-Hant":
+        return `${path} 在你未合併的變更中於 ${commit} 處發生了變化。在你套用此變更之前，存放庫保留目前的設定。`;
+      case "en-XA":
+        return `[${path} çĥáñĝéð áţ ${commit} îñ á çĥáñĝé ýöû ðîð ñöţ ɱéŕĝé. Ţĥé ŕéþöšîţöŕý ķééþš îţš çûŕŕéñţ šéţţîñĝš ûñţîļ ýöû áþþļý ţĥîš çĥáñĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${path}‮ changed at ‬${commit}‮ in a change you did not merge. The repository keeps its current settings until you apply this change.‬`;
+    }
+    return `${path} changed at ${commit} in a change you did not merge. The repository keeps its current settings until you apply this change.`;
+  }
+  function projectFilesSettingsRefused(input2) {
+    const keys = input2.keys;
+    const path = input2.path;
+    const repository = input2.repository;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يضبط ${path} القيم ${keys} للمستودع ${repository}. لتغييرها، غيّر ذلك الملف على فرعه الافتراضي.`;
+      case "de":
+        return `${path} legt ${keys} für ${repository} fest. Ändere diese Datei im Standard-Branch, um sie zu ändern.`;
+      case "es":
+        return `${path} establece ${keys} para ${repository}. Para cambiarlos, cambia ese archivo en su rama predeterminada.`;
+      case "fr":
+        return `${path} définit ${keys} pour ${repository}. Pour les modifier, modifie ce fichier sur sa branche par défaut.`;
+      case "ja":
+        return `${path} が ${repository} の ${keys} を設定しています。変更するには、デフォルトブランチのそのファイルを変更してください。`;
+      case "ko":
+        return `${path}이(가) ${repository}의 ${keys}을(를) 설정합니다. 바꾸려면 기본 브랜치에서 그 파일을 바꾸세요.`;
+      case "pt-BR":
+        return `${path} define ${keys} para ${repository}. Para mudá-los, mude esse arquivo no branch padrão.`;
+      case "zh-Hans":
+        return `${path} 为 ${repository} 设置了 ${keys}。要更改它们，请在默认分支上更改该文件。`;
+      case "zh-Hant":
+        return `${path} 為 ${repository} 設定了 ${keys}。要變更它們，請在預設分支上變更該檔案。`;
+      case "en-XA":
+        return `[${path} šéţš ${keys} ƒöŕ ${repository}. Çĥáñĝé ţĥáţ ƒîļé öñ îţš ðéƒáûļţ ƀŕáñçĥ ţö çĥáñĝé ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${path}‮ sets ‬${keys}‮ for ‬${repository}‮. Change that file on its default branch to change them.‬`;
+    }
+    return `${path} sets ${keys} for ${repository}. Change that file on its default branch to change them.`;
+  }
+  function projectFilesSettingsWaitingLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيير في ملف الإعدادات بانتظار التطبيق`;
+      case "de":
+        return `Änderung der Einstellungsdatei wartet`;
+      case "es":
+        return `Cambio del archivo de ajustes pendiente`;
+      case "fr":
+        return `Modification du fichier de réglages en attente`;
+      case "ja":
+        return `設定ファイルの変更が保留中`;
+      case "ko":
+        return `설정 파일 변경 대기 중`;
+      case "pt-BR":
+        return `Alteração do arquivo de configurações aguardando`;
+      case "zh-Hans":
+        return `设置文件的更改待应用`;
+      case "zh-Hant":
+        return `設定檔案的變更待套用`;
+      case "en-XA":
+        return `[Šéţţîñĝš ƒîļé çĥáñĝé ŵáîţîñĝ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Settings file change waiting‬`;
+    }
+    return `Settings file change waiting`;
   }
   function projectFilesSetup(input2) {
     const json = input2.json;
@@ -142424,6 +142927,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedDiskWriterPaused,
     feedDropped,
     feedFailed,
+    feedFileSettingsApplied,
+    feedFileSettingsCleared,
+    feedFileSettingsWaiting,
     feedFinished,
     feedFirstMateProblem,
     feedFirstMateSaid,
@@ -142976,15 +143482,30 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectFilesHeldSettings,
     projectFilesMergeAdd,
     projectFilesMergeBoth,
+    projectFilesMergeChecksOff,
+    projectFilesMergeChecksOn,
+    projectFilesMergeChecksRemoved,
     projectFilesMergeOther,
     projectFilesMergePrompt,
     projectFilesMergeRemove,
+    projectFilesMergeRigor,
+    projectFilesMergeRigorRemoved,
+    projectFilesMergeScope,
+    projectFilesMergeScopeRemoved,
     projectFilesMergeSettings,
     projectFilesMergeTimes,
     projectFilesPending,
     projectFilesPendingRemoved,
     projectFilesRuleDelete,
     projectFilesRuleRefused,
+    projectFilesSettingAppValue,
+    projectFilesSettingEmpty,
+    projectFilesSettingFrom,
+    projectFilesSettingOff,
+    projectFilesSettingOn,
+    projectFilesSettingsPending,
+    projectFilesSettingsRefused,
+    projectFilesSettingsWaitingLabel,
     projectFilesSetup,
     projectFilesSource,
     projectFilesUpdateApp,
@@ -146996,6 +147517,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedDiskWriterPaused": ["program"],
     "feedDropped": ["sentence"],
     "feedFailed": ["problem"],
+    "feedFileSettingsApplied": ["commit", "name"],
+    "feedFileSettingsCleared": ["commit", "name"],
+    "feedFileSettingsWaiting": ["commit", "name"],
     "feedFinished": [],
     "feedFirstMateProblem": ["problem"],
     "feedFirstMateSaid": ["text"],
@@ -147548,15 +148072,30 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectFilesHeldSettings": [],
     "projectFilesMergeAdd": ["rule"],
     "projectFilesMergeBoth": ["rule"],
+    "projectFilesMergeChecksOff": [],
+    "projectFilesMergeChecksOn": [],
+    "projectFilesMergeChecksRemoved": [],
     "projectFilesMergeOther": ["path"],
     "projectFilesMergePrompt": ["rule"],
     "projectFilesMergeRemove": ["rule"],
+    "projectFilesMergeRigor": ["rigor"],
+    "projectFilesMergeRigorRemoved": [],
+    "projectFilesMergeScope": [],
+    "projectFilesMergeScopeRemoved": [],
     "projectFilesMergeSettings": [],
     "projectFilesMergeTimes": ["rule"],
     "projectFilesPending": ["commit"],
     "projectFilesPendingRemoved": ["commit"],
     "projectFilesRuleDelete": ["json", "md"],
     "projectFilesRuleRefused": ["json", "md"],
+    "projectFilesSettingAppValue": [],
+    "projectFilesSettingEmpty": [],
+    "projectFilesSettingFrom": ["commit", "path"],
+    "projectFilesSettingOff": [],
+    "projectFilesSettingOn": [],
+    "projectFilesSettingsPending": ["commit", "path"],
+    "projectFilesSettingsRefused": ["keys", "path", "repository"],
+    "projectFilesSettingsWaitingLabel": [],
     "projectFilesSetup": ["json", "md"],
     "projectFilesSource": ["commit", "file"],
     "projectFilesUpdateApp": [],
@@ -157132,6 +157671,10 @@ ${FRAME_KEYBOARD_SCRIPT}
     "automation-notes": ["crew-only", "An automation's notes are written by its run's crewmate"],
     "automation-delete": ["destructive", "Deletes an automation and its run history"],
     "automation-apply": ["consent", "Applies a project file's change the captain looked at"],
+    "project-file-apply": [
+      "consent",
+      "Applies a change to a repository's settings file the captain looked at"
+    ],
     "kept-job-remove": ["destructive", "Runs a kept job's remove"],
     "device-change-address": ["other-computer", "Changes how this computer reaches another"],
     "home-move": ["other-computer", "Moves the first mate's whole record to another computer"],
@@ -165772,6 +166315,95 @@ ${startersHtml()}`;
     }).optional(),
     told: literal(true).optional()
   });
+  const clock = string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+  const WEEKDAYS = [
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday"
+  ];
+  const projectRuleWhenSchema = discriminatedUnion("kind", [
+    strictObject({ kind: literal("every"), minutes: number().int().min(1) }),
+    strictObject({
+      kind: literal("daily"),
+      times: array(clock).min(1),
+      timeZone: string().min(1).max(64).optional()
+    }),
+    strictObject({
+      kind: literal("weekly"),
+      days: array(_enum(WEEKDAYS)).min(1).max(7),
+      times: array(clock).min(1),
+      timeZone: string().min(1).max(64).optional()
+    }),
+    strictObject({
+      kind: literal("once"),
+      at: datetime({ offset: true })
+    })
+  ]);
+  strictObject({
+    $schema: string().optional(),
+    name: string().trim().min(1).max(80),
+    when: projectRuleWhenSchema
+  });
+  strictObject({
+    $schema: string().optional(),
+    scope: string().trim().min(1).max(4e3).optional(),
+    rigor: rigorSchema.optional(),
+    requireChecks: boolean().optional()
+  });
+  const PROJECT_FILE_SETTING_KEYS = ["scope", "rigor", "requireChecks"];
+  const projectFileSettingsSchema = strictObject({
+    scope: string().optional(),
+    rigor: rigorSchema.optional(),
+    requireChecks: boolean().optional()
+  });
+  strictObject({
+    commit: string().regex(/^[0-9a-f]{40}$/),
+    at: number(),
+    settings: projectFileSettingsSchema
+  });
+  discriminatedUnion("change", [
+    strictObject({
+      key: _enum(PROJECT_FILE_SETTING_KEYS),
+      change: literal("set"),
+      to: union([string(), boolean()])
+    }),
+    strictObject({ key: _enum(PROJECT_FILE_SETTING_KEYS), change: literal("remove") })
+  ]);
+  const repoFileSettingsSchema = object({
+    /** The commit the applied settings came from; absent while none applied yet. */
+    commit: string().optional(),
+    settings: projectFileSettingsSchema,
+    saved: object({
+      scope: string().nullable(),
+      rigor: rigorSchema.nullable(),
+      requireChecks: boolean()
+    }),
+    pending: object({ commit: string(), settings: projectFileSettingsSchema }).optional()
+  });
+  discriminatedUnion("kind", [
+    strictObject({ kind: literal("too-large"), path: string(), limit: number().int() }),
+    strictObject({ kind: literal("not-text"), path: string() }),
+    strictObject({ kind: literal("not-json"), path: string() }),
+    strictObject({ kind: literal("grant"), path: string(), key: string() }),
+    strictObject({ kind: literal("unknown-key"), path: string(), key: string() }),
+    strictObject({ kind: literal("invalid"), path: string(), field: string() }),
+    strictObject({ kind: literal("too-often"), path: string(), minutes: number().int() }),
+    strictObject({ kind: literal("times-apart"), path: string(), minutes: number().int() }),
+    strictObject({ kind: literal("time-zone"), path: string(), zone: string() }),
+    strictObject({ kind: literal("passed"), path: string() }),
+    strictObject({ kind: literal("empty-prompt"), path: string() }),
+    strictObject({ kind: literal("unpaired"), path: string(), missing: string() }),
+    strictObject({ kind: literal("bad-key"), path: string() }),
+    strictObject({ kind: literal("unknown-file"), path: string() })
+  ]);
+  strictObject({
+    path: string().min(1).max(512),
+    change: _enum(["add", "edit", "remove"])
+  });
   const repoSetupKindSchema = _enum(["clone", "init", "adopt"]);
   const projectKeyChoiceSchema = string().trim().min(1).max(16);
   const projectJoinSchema = string().trim().min(1).max(16);
@@ -165911,7 +166543,14 @@ ${startersHtml()}`;
      * so the project may newly choose them (`deliveryChoices`); absent from an
      * older home, which offers them by host alone.
      */
-    batchesOffered: boolean().optional()
+    batchesOffered: boolean().optional(),
+    /**
+     * The settings its own `.infinitary/settings.json` sets, which `scope`,
+     * `rigor` and `noChecks` above already read, and a change to it waiting
+     * for the captain's Apply (docs/project-files.md, "Settings"); absent
+     * while the file sets nothing and nothing waits.
+     */
+    fileSettings: repoFileSettingsSchema.optional()
   });
   object({
     repo: repoViewSchema,
@@ -166248,7 +166887,9 @@ ${startersHtml()}`;
     }),
     /**
      * A project's batch changed (docs/forge.md, "Batches of your own"): the
-     * changes in line, the open batch or its hold. Settings reads the project
+     * changes in line, the open batch or its hold; or the default branch moved
+     * past a settings change waiting for Apply (docs/project-files.md,
+     * "Settings"), so the commit Apply takes moved. Settings reads the project
      * again; no feed line.
      */
     object({

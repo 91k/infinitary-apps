@@ -650,8 +650,9 @@ export class CrewBrief {
    * The rigor a dispatch ships at (delivery rigor phase 2; derivation
    * revised by the captain 2026-09-19), derived by the host from facts it
    * holds - the posture, the captain's words on care, and the repository's
-   * own standing rigor (`repos.rigor`, the column set by talking since
-   * phase 3; null = derive) - and stamped on the shape so the record and a
+   * own standing rigor (the rigor its applied `.infinitary/settings.json`
+   * sets, else `repos.rigor`, the column set by talking since phase 3;
+   * null = derive) - and stamped on the shape so the record and a
    * re-dispatch carry it. Neither the intelligence tier nor an escalation
    * moves it: rejecting a result routes a stronger model, never more
    * ceremony. A shape that already names one keeps it: a pre-phase-2 row

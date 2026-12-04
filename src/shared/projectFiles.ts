@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { AutomationSpec } from "./automation";
 import { dateTimeFormat } from "./i18n/format";
+import { type Said, said } from "./i18n/said";
+import { rigorSchema } from "./rigor";
 
 /**
  * A project repository's own files (docs/project-files.md): a `.infinitary`
@@ -100,8 +102,121 @@ export const projectRuleFileSchema = z.strictObject({
 });
 export type ProjectRuleFile = z.infer<typeof projectRuleFileSchema>;
 
-/** The settings file: it takes no setting yet, only an editor's schema link. */
-export const projectSettingsFileSchema = z.strictObject({ $schema: z.string().optional() });
+/**
+ * The settings file: the repository's own scope, standing rigor and Require
+ * pull request checks, each optional (docs/project-files.md, "Settings").
+ * Tags, delivery and every grant stay in the app, so a file naming one is
+ * refused by name.
+ */
+export const projectSettingsFileSchema = z.strictObject({
+  $schema: z.string().optional(),
+  scope: z.string().trim().min(1).max(4000).optional(),
+  rigor: rigorSchema.optional(),
+  requireChecks: z.boolean().optional(),
+});
+
+/** The settings a file may set, in the order every surface lists them. */
+export const PROJECT_FILE_SETTING_KEYS = ["scope", "rigor", "requireChecks"] as const;
+export type ProjectFileSettingKey = (typeof PROJECT_FILE_SETTING_KEYS)[number];
+
+/** What a settings file sets; a key it leaves out keeps the app's own saved value. */
+export const projectFileSettingsSchema = z.strictObject({
+  scope: z.string().optional(),
+  rigor: rigorSchema.optional(),
+  requireChecks: z.boolean().optional(),
+});
+export type ProjectFileSettings = z.infer<typeof projectFileSettingsSchema>;
+
+/** The keys a settings value names, in `PROJECT_FILE_SETTING_KEYS` order. */
+export function settingKeysOf(settings: ProjectFileSettings): ProjectFileSettingKey[] {
+  return PROJECT_FILE_SETTING_KEYS.filter((key) => settings[key] !== undefined);
+}
+
+/** Whether two settings values set the same keys to the same values. */
+export function sameSettings(a: ProjectFileSettings, b: ProjectFileSettings): boolean {
+  return PROJECT_FILE_SETTING_KEYS.every((key) => a[key] === b[key]);
+}
+
+/**
+ * The settings a repository's file applied (docs/project-files.md, "Which
+ * settings apply"): the commit whose `settings.json` they came from, when
+ * they were applied, and what it set. Saved on the repository's row.
+ */
+export const appliedFileSettingsSchema = z.strictObject({
+  commit: z.string().regex(/^[0-9a-f]{40}$/),
+  at: z.number(),
+  settings: projectFileSettingsSchema,
+});
+export type AppliedFileSettings = z.infer<typeof appliedFileSettingsSchema>;
+
+/**
+ * What one settings change does to each setting, for the merge card's line
+ * and Settings' Before and After: a key set or changed takes its new value,
+ * and a key removed returns to the app's own saved value.
+ */
+export const projectSettingChangeSchema = z.discriminatedUnion("change", [
+  z.strictObject({
+    key: z.enum(PROJECT_FILE_SETTING_KEYS),
+    change: z.literal("set"),
+    to: z.union([z.string(), z.boolean()]),
+  }),
+  z.strictObject({ key: z.enum(PROJECT_FILE_SETTING_KEYS), change: z.literal("remove") }),
+]);
+export type ProjectSettingChange = z.infer<typeof projectSettingChangeSchema>;
+
+const RIGOR_SAID = {
+  quick: { m: "feedCareQuick" },
+  standard: { m: "feedCareStandard" },
+  reviewed: { m: "feedCareReviewed" },
+} as const;
+
+const REMOVED_SAID = {
+  scope: "projectFilesMergeScopeRemoved",
+  rigor: "projectFilesMergeRigorRemoved",
+  requireChecks: "projectFilesMergeChecksRemoved",
+} as const;
+
+/** The merge card's sentence for one setting a change sets or returns to the app's value. */
+export function projectSettingSaid(change: ProjectSettingChange): Said {
+  if (change.change === "remove") return said(REMOVED_SAID[change.key]);
+  if (change.key === "scope") return said("projectFilesMergeScope");
+  if (change.key === "requireChecks")
+    return said(change.to === true ? "projectFilesMergeChecksOn" : "projectFilesMergeChecksOff");
+  const rigor = rigorSchema.safeParse(change.to);
+  return rigor.success
+    ? said("projectFilesMergeRigor", { rigor: RIGOR_SAID[rigor.data] })
+    : said("projectFilesMergeSettings");
+}
+
+/**
+ * A repository's settings from its own file, as Settings shows them
+ * (docs/project-files.md, "In Settings"): what the applied file sets and the
+ * commit it came from, the app's own saved values a key the file leaves out
+ * keeps, and a change to `settings.json` waiting for the captain's Apply.
+ */
+export const repoFileSettingsSchema = z.object({
+  /** The commit the applied settings came from; absent while none applied yet. */
+  commit: z.string().optional(),
+  settings: projectFileSettingsSchema,
+  saved: z.object({
+    scope: z.string().nullable(),
+    rigor: rigorSchema.nullable(),
+    requireChecks: z.boolean(),
+  }),
+  pending: z.object({ commit: z.string(), settings: projectFileSettingsSchema }).optional(),
+});
+export type RepoFileSettings = z.infer<typeof repoFileSettingsSchema>;
+
+export function projectSettingChanges(
+  before: ProjectFileSettings,
+  after: ProjectFileSettings,
+): ProjectSettingChange[] {
+  return PROJECT_FILE_SETTING_KEYS.flatMap((key): ProjectSettingChange[] => {
+    const to = after[key];
+    if (to === before[key]) return [];
+    return to === undefined ? [{ key, change: "remove" }] : [{ key, change: "set", to }];
+  });
+}
 
 /** Why one file is held back or named, as typed facts every surface words for itself. */
 export const projectFileFaultSchema = z.discriminatedUnion("kind", [
@@ -138,6 +253,11 @@ export type ProjectRule = {
 export type ProjectFolder = {
   /** Each rule's key with the rule, or the faults holding it back. */
   rules: Map<string, { rule: ProjectRule } | { faults: ProjectFileFault[] }>;
+  /**
+   * What `settings.json` sets, `{}` when the folder has none, or undefined
+   * while a fault in it holds the settings back.
+   */
+  settings: ProjectFileSettings | undefined;
   /** Faults that hold back the settings, or name a file the folder does not take. */
   faults: ProjectFileFault[];
 };
@@ -270,16 +390,24 @@ export function parseProjectFolder(
       faults.push({ kind: "bad-key", path });
     else faults.push({ kind: "unknown-file", path });
   }
-  const settings = files.get(PROJECT_SETTINGS_PATH);
-  if (settings) {
-    const fault = blobFault(PROJECT_SETTINGS_PATH, settings);
-    if (fault) faults.push(fault);
-    else if ("text" in settings)
-      faults.push(...jsonFaults(PROJECT_SETTINGS_PATH, settings.text, projectSettingsFileSchema));
-  }
   const rules: ProjectFolder["rules"] = new Map();
   for (const key of [...keys].sort()) rules.set(key, ruleOf(key, files, context));
-  return { rules, faults };
+  const read = settingsOf(files.get(PROJECT_SETTINGS_PATH));
+  if ("faults" in read) faults.push(...read.faults);
+  return { rules, settings: "settings" in read ? read.settings : undefined, faults };
+}
+
+/** What a settings file at one version sets, `{}` for no file, or its faults. */
+export function settingsOf(
+  blob: ProjectFileBlob | undefined,
+): { settings: ProjectFileSettings } | { faults: ProjectFileFault[] } {
+  if (!blob) return { settings: {} };
+  const fault = blobFault(PROJECT_SETTINGS_PATH, blob);
+  if (fault || !("text" in blob)) return { faults: fault ? [fault] : [] };
+  const faults = jsonFaults(PROJECT_SETTINGS_PATH, blob.text, projectSettingsFileSchema);
+  if (faults.length > 0) return { faults };
+  const { $schema: _link, ...settings } = projectSettingsFileSchema.parse(JSON.parse(blob.text));
+  return { settings };
 }
 
 function ruleOf(

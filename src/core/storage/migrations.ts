@@ -29,6 +29,7 @@ import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
 import { migrateOngoingWork } from "./migrateOngoingWork";
 import { stampPlanChainTicks } from "./planChainTicks";
 import { addProjectFileRuleColumns } from "./projectFileMigration";
+import { addProjectFileSettingsColumn } from "./projectFileSettingsMigration";
 import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import { retireKeepOpen } from "./retireKeepOpen";
 import {
@@ -1670,6 +1671,8 @@ export const MIGRATIONS: readonly Migration[] = [
   stampPlanChainTicks,
   // A rule from a project's own files (docs/project-files.md); its own comment says what and how to undo it.
   addProjectFileRuleColumns,
+  // A repository's settings from its own files (docs/project-files.md); its own comment says what and how to undo it.
+  addProjectFileSettingsColumn,
 ];
 
 /**

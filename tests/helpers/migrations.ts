@@ -190,9 +190,10 @@ export const REVERSE_MIGRATION_66 = `${REVERSE_USAGE_REQUEST_FACTS}
 `;
 /** Migration 65's live attachment, undone: the `cards` column. */
 export const REVERSE_MIGRATION_65 = "ALTER TABLE cards DROP COLUMN attachment_json;\n";
-/** A project's line saying a crewmate wrote it (docs/forge.md, "Disclosing AI assistance"), the newest project column, undone first. */
-export const REVERSE_PROJECT_CONTRIBUTOR_DISCLOSURE =
-  "ALTER TABLE repos DROP COLUMN contributor_disclosure;\n";
+/** The settings a repository's own file applied (docs/project-files.md, "Settings"), the newest project column, undone first. */
+export const REVERSE_PROJECT_FILE_SETTINGS = "ALTER TABLE repos DROP COLUMN file_settings_json;\n";
+/** A project's line saying a crewmate wrote it (docs/forge.md, "Disclosing AI assistance"), undone after the later file settings. */
+export const REVERSE_PROJECT_CONTRIBUTOR_DISCLOSURE = `${REVERSE_PROJECT_FILE_SETTINGS}ALTER TABLE repos DROP COLUMN contributor_disclosure;\n`;
 /** A batched project's batch gap (docs/forge.md, "The batch gap"), undone after the later disclosure line. */
 export const REVERSE_PROJECT_BATCH_GAP = `${REVERSE_PROJECT_CONTRIBUTOR_DISCLOSURE}ALTER TABLE repos DROP COLUMN batch_gap_minutes;\n`;
 /** The no-checks record, undone after the later batch gap. */

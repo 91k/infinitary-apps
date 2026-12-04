@@ -1,0 +1,40 @@
+/* The room the open side panels leave the crew scene, and how far the
+   scene reaches (./sceneFrame.ts, docs/crew-orbits.md, "The room the panels
+   leave"). Registered as lengths so a rail opening or folding, or a crewmate
+   going out or coming home, glides the scene's fit and slide with it over
+   the rails' own motion token; under reduced motion the token is zero and
+   the scene lands at once. */
+@property --crew-room-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --crew-room-right {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --crew-reach-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --crew-reach-right {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+[data-crew-scene] {
+  transition:
+    --crew-room-left var(--dur-med) var(--ease-out),
+    --crew-room-right var(--dur-med) var(--ease-out);
+}
+/* The reach glides only once the loop has written its first one, so the
+   scene opens at its fit instead of zooming out from nothing. */
+[data-crew-scene][data-crew-reach-glides] {
+  transition:
+    --crew-room-left var(--dur-med) var(--ease-out),
+    --crew-room-right var(--dur-med) var(--ease-out),
+    --crew-reach-left var(--dur-med) var(--ease-out),
+    --crew-reach-right var(--dur-med) var(--ease-out);
+}

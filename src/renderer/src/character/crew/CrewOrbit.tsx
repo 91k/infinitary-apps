@@ -26,6 +26,7 @@ import { prefersReducedMotion } from "../reducedMotion";
 import { stageClock, stageRateTarget } from "../stageClock";
 import { CLUSTER_LAYOUT, ComputerOrbits, HOME_COMPUTER } from "./computers";
 import "./computers.css";
+import "./scene.css";
 import { drawMeteorSky, type MeteorFrame } from "../meteors";
 import { drawSupernovaBlast, type SupernovaFrame } from "../supernova";
 import { drawWarpBackdrop, type WarpFrame } from "../warp";
@@ -54,6 +55,13 @@ import { CREW_MODEL_LABEL, crewModelLabelPlacement, crewModelLabelsVisible } fro
 import type { CrewOrbit as CrewOrbitModel, OrbitFrame } from "./orbit";
 import { CROWDED_PLANES } from "./orbitalPlanes";
 import { crewRush } from "./rush";
+import {
+  FRAME_SCENE_OFFSET_CSS,
+  frameScene,
+  frameSceneScaleCss,
+  type SceneReach,
+  sceneReach,
+} from "./sceneFrame";
 import {
   CREW_STATE_WORD,
   crewStateWordPlacement,
@@ -273,36 +281,61 @@ export function crewWindowFit(extent: number = CREW_FIT.extentPx): string {
 }
 
 /**
- * How far a multi-computer scene shrinks, from how far it reaches
- * (`OrbitFrame.scene`): the short-window fit as at home, and less when the
- * window is narrower or shorter than the wings, never under the floor.
- * `sceneFitCss` is the same rule for the stylesheet, so a still frame under
- * reduced motion keeps fitting as the window changes.
+ * How far the scene shrinks for the window's height (`OrbitFrame.scene`
+ * with several computers): the short-window fit as at home, and less when
+ * the window is shorter than the wings, never under the floor. With one
+ * computer the original small ring stays at scale 1 and the crowded
+ * formation takes the short-window fit as it blends in. The width is the
+ * room the open panels leave (./sceneFrame.ts).
  */
-export function sceneFit(
-  need: { halfWidth: number; halfHeight: number },
-  viewport: { width: number; height: number },
+export function sceneHeightFit(
+  frame: Pick<OrbitFrame, "scene" | "planeBlend">,
+  height: number,
   extent: number = CREW_FIT.extentPx,
 ): number {
-  const room = viewport.height - CREW_FIT.reservePx;
+  const room = height - CREW_FIT.reservePx;
+  const need = frame.scene;
+  if (!need) return 1 + frame.planeBlend * (Math.min(1, room / extent) - 1);
   return Math.max(
     CLUSTER_LAYOUT.minFit,
-    Math.min(
-      1,
-      room / extent,
-      viewport.width / (2 * Math.max(1, need.halfWidth)),
-      room / (2 * Math.max(1, need.halfHeight)),
-    ),
+    Math.min(1, room / extent, room / (2 * Math.max(1, need.halfHeight))),
   );
 }
-export function sceneFitCss(
-  need: { halfWidth: number; halfHeight: number },
+/** `sceneHeightFit` for the stylesheet, so a still frame keeps fitting as the window changes. */
+export function sceneHeightFitCss(
+  need: OrbitFrame["scene"],
   extent: number = CREW_FIT.extentPx,
 ): string {
+  if (!need) return `calc(1 + var(--crew-plane-blend, 0) * (${crewWindowFit(extent)} - 1))`;
   const room = `(100vh - ${CREW_FIT.reservePx}px)`;
-  const width = Math.round(2 * Math.max(1, need.halfWidth));
   const height = Math.round(2 * Math.max(1, need.halfHeight));
-  return `max(${CLUSTER_LAYOUT.minFit}, min(1, ${room} / ${extent}px, 100vw / ${width}px, ${room} / ${height}px))`;
+  return `max(${CLUSTER_LAYOUT.minFit}, min(1, ${room} / ${extent}px, ${room} / ${height}px))`;
+}
+
+/**
+ * The room and the reach as the scene's own glide has reached them
+ * (./scene.css): the px each rail holding an expanded panel takes, and how
+ * far the scene reaches each side. The stylesheet fits and slides the scene
+ * from the same values, so the hit tests read what is drawn.
+ */
+function sceneGlide(wrap: HTMLElement | null): { rails: SceneReach; reach: SceneReach } {
+  if (!wrap) return { rails: { left: 0, right: 0 }, reach: { left: 0, right: 0 } };
+  const styles = getComputedStyle(wrap);
+  const read = (name: string) => {
+    const value = Number.parseFloat(styles.getPropertyValue(name));
+    return Number.isFinite(value) ? value : 0;
+  };
+  return {
+    rails: { left: read("--crew-room-left"), right: read("--crew-room-right") },
+    reach: { left: read("--crew-reach-left"), right: read("--crew-reach-right") },
+  };
+}
+
+/** The rails' room as the stylesheet sets it, before the scene's glide. */
+function roomKeyOf(wrap: HTMLElement | null): string {
+  if (!wrap) return "";
+  const styles = getComputedStyle(wrap);
+  return `${styles.getPropertyValue("--occupied-rail-left")}:${styles.getPropertyValue("--occupied-rail-right")}`;
 }
 
 /**
@@ -503,6 +536,15 @@ export function CrewOrbit({
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
+  // A panel opening or folding moves the scene through the stylesheet; the
+  // loop starts again so a still frame under reduced motion re-reads the
+  // scale its hit tests, brackets and names use.
+  const [roomKey, setRoomKey] = useState("");
+  useEffect(() => {
+    const read = () => setRoomKey(roomKeyOf(wrapRef.current));
+    read();
+    return observeSummaryRoom?.(read);
+  }, [observeSummaryRoom]);
   const nameKey = JSON.stringify(names);
   // A reroute names another model on the same button. Its fade
   // (./modelLabels.css) replays there, so the keyboard focus stays on it.
@@ -704,9 +746,11 @@ export function CrewOrbit({
       );
     };
     // The formation's box is re-measured on layout changes and at most every
-    // quarter second of movement, so a sweep never forces a layout per event.
+    // quarter second of movement, so a sweep never forces a layout per event;
+    // while the scene glides it is measured on every move.
     let rect: DOMRect | null = null;
     let measuredAt = 0;
+    let gliding = false;
     const invalidate = () => {
       rect = null;
     };
@@ -722,7 +766,7 @@ export function CrewOrbit({
         return;
       }
       const real = performance.now();
-      if (!rect || real - measuredAt > 250) {
+      if (!rect || gliding || real - measuredAt > 250) {
         rect = wrap.getBoundingClientRect();
         measuredAt = real;
       }
@@ -777,7 +821,24 @@ export function CrewOrbit({
     window.addEventListener("blur", leave);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("resize", invalidate);
+    const scene = wrapRef.current;
+    const glideStarts = (e: TransitionEvent) => {
+      if (e.target !== scene) return;
+      gliding = true;
+      rect = null;
+    };
+    const glideEnds = (e: TransitionEvent) => {
+      if (e.target !== scene) return;
+      gliding = false;
+      rect = null;
+    };
+    scene?.addEventListener("transitionrun", glideStarts);
+    scene?.addEventListener("transitionend", glideEnds);
+    scene?.addEventListener("transitioncancel", glideEnds);
     return () => {
+      scene?.removeEventListener("transitionrun", glideStarts);
+      scene?.removeEventListener("transitionend", glideEnds);
+      scene?.removeEventListener("transitioncancel", glideEnds);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerover", onOver);
       window.removeEventListener("pointerdown", onDown, true);
@@ -893,11 +954,35 @@ export function CrewOrbit({
         namedRef.current = namedKey;
         setNamed(namedKey);
       }
-      const scale = frame.scene
-        ? sceneFit(frame.scene, viewport, extent)
-        : 1 + frame.planeBlend * (Math.min(1, (viewportHeight - CREW_FIT.reservePx) / extent) - 1);
-      if (frame.scene && rootRef.current)
-        writeStyle(rootRef.current, "--crew-fit-scale", sceneFitCss(frame.scene, extent));
+      // The scene fits the room the open panels leave and slides into it
+      // (./sceneFrame.ts). The stylesheet glides the room and the reach and
+      // holds the same rule over them, so the scale here is read from the
+      // glide as it stands. A warp draws the orbits in for a few seconds;
+      // the reach keeps its last value meanwhile, so the scene does not zoom.
+      // A scene that mounts mid-warp still takes a first reach to open at.
+      const wrapNow = wrapRef.current;
+      if (wrapNow) {
+        if (!warp || !wrapNow.hasAttribute("data-crew-reach-glides")) {
+          const reach = sceneReach(frame);
+          writeStyle(wrapNow, "--crew-reach-left", `${reach.left}px`);
+          writeStyle(wrapNow, "--crew-reach-right", `${reach.right}px`);
+        }
+        writeStyle(
+          wrapNow,
+          "--crew-fit-scale",
+          frameSceneScaleCss(sceneHeightFitCss(frame.scene, extent)),
+        );
+      }
+      const glide = sceneGlide(wrapNow);
+      // The first reach lands before the glide is switched on (./scene.css).
+      if (wrapNow && !wrapNow.hasAttribute("data-crew-reach-glides"))
+        wrapNow.setAttribute("data-crew-reach-glides", "");
+      const { scale } = frameScene({
+        width: viewportWidth,
+        rails: glide.rails,
+        reach: glide.reach,
+        heightFit: sceneHeightFit(frame, viewportHeight, extent),
+      });
       viewRef.current = { frame, now, scale, box };
       // A crewmate that is gone, or going, lets its summary and its pause go.
       const inspected = inspectingRef.current;
@@ -1051,8 +1136,8 @@ export function CrewOrbit({
         .sort()
         .join(" ");
       if (near.canvas.dataset.crewStars !== stars) near.canvas.dataset.crewStars = stars;
-      if (rootRef.current?.style.getPropertyValue("--crew-plane-blend") !== blend) {
-        rootRef.current?.style.setProperty("--crew-plane-blend", blend);
+      if (wrapRef.current?.style.getPropertyValue("--crew-plane-blend") !== blend) {
+        wrapRef.current?.style.setProperty("--crew-plane-blend", blend);
       }
       for (const cue of model.takeCues()) {
         if (cue.kind === "sendoff") requestCharacterSendoff(cue.dx, cue.dy, cue.strength);
@@ -1110,7 +1195,7 @@ export function CrewOrbit({
         meteors,
       );
     },
-    `${extent}:${version}:${viewportWidth}:${viewportHeight}:${nameKey}:${shownColors}:${lit.project ?? ""}`,
+    `${extent}:${version}:${viewportWidth}:${viewportHeight}:${roomKey}:${nameKey}:${shownColors}:${lit.project ?? ""}`,
   );
 
   // A move to another display, or the size control's zoom, changes the pixel
@@ -1187,7 +1272,24 @@ export function CrewOrbit({
   return (
     <div
       ref={wrapRef}
-      style={{ position: "relative", width: extent, height: extent, pointerEvents: "none" }}
+      data-crew-scene=""
+      style={
+        {
+          position: "relative",
+          width: extent,
+          height: extent,
+          pointerEvents: "none",
+          // The room the open panels leave, gliding as a rail opens or folds
+          // (./scene.css), and the fit and slide that read it; the loop
+          // writes the scene's reach and, with several computers, its fit.
+          "--crew-room-left": "var(--occupied-rail-left)",
+          "--crew-room-right": "var(--occupied-rail-right)",
+          "--crew-reach-left": "0px",
+          "--crew-reach-right": "0px",
+          "--crew-fit-scale": frameSceneScaleCss(sceneHeightFitCss(undefined, extent)),
+          translate: `${FRAME_SCENE_OFFSET_CSS} 0`,
+        } as React.CSSProperties
+      }
     >
       <div
         ref={rootRef}
@@ -1199,15 +1301,8 @@ export function CrewOrbit({
             width: extent,
             height: extent,
             pointerEvents: "none",
-            // Fit the taller crowded formation above the activity line/input at the minimum window
-            // height. CSS stays responsive even while reduced motion stops the loop.
-            // The original small ring remains exactly scale 1. With several
-            // computers the loop writes the whole scene's fit (sceneFitCss).
-            ...(computers
-              ? {}
-              : {
-                  "--crew-fit-scale": `calc(1 + var(--crew-plane-blend, 0) * (${crewWindowFit(extent)} - 1))`,
-                }),
+            // The scene's fit is declared on the wrap above, so the slide
+            // and every counter-scaled label read the same one.
             "--crew-name-gap": `${CREW_MODEL_LABEL.gapPx}px`,
             transform: "scale(var(--crew-fit-scale))",
           } as React.CSSProperties

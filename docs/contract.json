@@ -4476,6 +4476,42 @@
               "type": "string",
               "maxLength": 300
             },
+            "reviewGate": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "on",
+                    "off"
+                  ]
+                },
+                "at": {
+                  "type": "number"
+                },
+                "from": {
+                  "type": "string",
+                  "enum": [
+                    "rules",
+                    "pull",
+                    "person"
+                  ]
+                },
+                "task": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "state",
+                "at",
+                "from"
+              ]
+            },
             "batchesOffered": {
               "type": "boolean"
             },
@@ -5952,6 +5988,42 @@
                 "type": "string",
                 "maxLength": 300
               },
+              "reviewGate": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "on",
+                      "off"
+                    ]
+                  },
+                  "at": {
+                    "type": "number"
+                  },
+                  "from": {
+                    "type": "string",
+                    "enum": [
+                      "rules",
+                      "pull",
+                      "person"
+                    ]
+                  },
+                  "task": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "state",
+                  "at",
+                  "from"
+                ]
+              },
               "batchesOffered": {
                 "type": "boolean"
               },
@@ -6519,6 +6591,9 @@
                     "type": "null"
                   }
                 ]
+              },
+              "reviewGate": {
+                "type": "boolean"
               }
             },
             "additionalProperties": false
@@ -7775,6 +7850,42 @@
           "contributorDisclosure": {
             "type": "string",
             "maxLength": 300
+          },
+          "reviewGate": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off"
+                ]
+              },
+              "at": {
+                "type": "number"
+              },
+              "from": {
+                "type": "string",
+                "enum": [
+                  "rules",
+                  "pull",
+                  "person"
+                ]
+              },
+              "task": {
+                "type": "string"
+              },
+              "number": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "state",
+              "at",
+              "from"
+            ]
           },
           "batchesOffered": {
             "type": "boolean"
@@ -9161,6 +9272,42 @@
           "contributorDisclosure": {
             "type": "string",
             "maxLength": 300
+          },
+          "reviewGate": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off"
+                ]
+              },
+              "at": {
+                "type": "number"
+              },
+              "from": {
+                "type": "string",
+                "enum": [
+                  "rules",
+                  "pull",
+                  "person"
+                ]
+              },
+              "task": {
+                "type": "string"
+              },
+              "number": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "state",
+              "at",
+              "from"
+            ]
           },
           "batchesOffered": {
             "type": "boolean"
@@ -17910,6 +18057,42 @@
             "type": "string",
             "maxLength": 300
           },
+          "reviewGate": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off"
+                ]
+              },
+              "at": {
+                "type": "number"
+              },
+              "from": {
+                "type": "string",
+                "enum": [
+                  "rules",
+                  "pull",
+                  "person"
+                ]
+              },
+              "task": {
+                "type": "string"
+              },
+              "number": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "state",
+              "at",
+              "from"
+            ]
+          },
           "batchesOffered": {
             "type": "boolean"
           },
@@ -18290,6 +18473,28 @@
                               "class",
                               "since"
                             ]
+                          },
+                          "modelHolds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "model": {
+                                  "type": "string"
+                                },
+                                "since": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "model",
+                                "since",
+                                "resetsAt"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -38078,6 +38283,28 @@
                 "class",
                 "since"
               ]
+            },
+            "modelHolds": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "since": {
+                    "type": "number"
+                  },
+                  "resetsAt": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "model",
+                  "since",
+                  "resetsAt"
+                ]
+              }
             }
           },
           "required": [
@@ -38237,6 +38464,28 @@
               "class",
               "since"
             ]
+          },
+          "modelHolds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "since": {
+                  "type": "number"
+                },
+                "resetsAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "model",
+                "since",
+                "resetsAt"
+              ]
+            }
           }
         },
         "required": [
@@ -38387,6 +38636,28 @@
               "class",
               "since"
             ]
+          },
+          "modelHolds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "since": {
+                  "type": "number"
+                },
+                "resetsAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "model",
+                "since",
+                "resetsAt"
+              ]
+            }
           }
         },
         "required": [
@@ -41000,6 +41271,11 @@
                 "minLength": 1,
                 "maxLength": 64
               },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "page": {
                 "type": "string",
                 "minLength": 1,
@@ -41658,6 +41934,11 @@
                 "minLength": 1,
                 "maxLength": 64
               },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "page": {
                 "type": "string",
                 "minLength": 1,
@@ -42270,6 +42551,11 @@
             "type": "object",
             "properties": {
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "attempt": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
@@ -43225,6 +43511,11 @@
                 "minLength": 1,
                 "maxLength": 64
               },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "page": {
                 "type": "string",
                 "minLength": 1,
@@ -43825,6 +44116,11 @@
             "type": "object",
             "properties": {
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "attempt": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
@@ -44449,6 +44745,11 @@
                 "minLength": 1,
                 "maxLength": 64
               },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "page": {
                 "type": "string",
                 "minLength": 1,
@@ -45067,6 +45368,11 @@
                 "minLength": 1,
                 "maxLength": 64
               },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "page": {
                 "type": "string",
                 "minLength": 1,
@@ -45117,6 +45423,11 @@
               "signIn": {
                 "type": "boolean",
                 "const": true
+              },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
             "required": [
@@ -45703,6 +46014,11 @@
                 "type": "object",
                 "properties": {
                   "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "attempt": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64
@@ -46317,6 +46633,11 @@
                 "minLength": 1,
                 "maxLength": 64
               },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "page": {
                 "type": "string",
                 "minLength": 1,
@@ -46340,8 +46661,24 @@
       "reach": "views",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "attempt"
+            ],
+            "additionalProperties": false
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "type": "object",
@@ -46910,6 +47247,11 @@
             "type": "object",
             "properties": {
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "attempt": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
@@ -47547,6 +47889,11 @@
                     "minLength": 1,
                     "maxLength": 64
                   },
+                  "attempt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
                   "page": {
                     "type": "string",
                     "minLength": 1,
@@ -47626,8 +47973,24 @@
       "reach": "views",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "attempt"
+            ],
+            "additionalProperties": false
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "type": "object",
@@ -48196,6 +48559,11 @@
             "type": "object",
             "properties": {
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "attempt": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
@@ -48793,6 +49161,11 @@
             "type": "object",
             "properties": {
               "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "attempt": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
@@ -116873,6 +117246,28 @@
                         "class",
                         "since"
                       ]
+                    },
+                    "modelHolds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string"
+                          },
+                          "since": {
+                            "type": "number"
+                          },
+                          "resetsAt": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "model",
+                          "since",
+                          "resetsAt"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -132469,6 +132864,11 @@
                 "minLength": 1,
                 "maxLength": 64
               },
+              "attempt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "page": {
                 "type": "string",
                 "minLength": 1,
@@ -134364,6 +134764,28 @@
                               "class",
                               "since"
                             ]
+                          },
+                          "modelHolds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "model": {
+                                  "type": "string"
+                                },
+                                "since": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "model",
+                                "since",
+                                "resetsAt"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -136272,6 +136694,28 @@
                               "class",
                               "since"
                             ]
+                          },
+                          "modelHolds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "model": {
+                                  "type": "string"
+                                },
+                                "since": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "model",
+                                "since",
+                                "resetsAt"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -140824,6 +141268,28 @@
                       "class",
                       "since"
                     ]
+                  },
+                  "modelHolds": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "type": "number"
+                        },
+                        "resetsAt": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "model",
+                        "since",
+                        "resetsAt"
+                      ]
+                    }
                   }
                 },
                 "required": [

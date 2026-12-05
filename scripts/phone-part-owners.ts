@@ -215,6 +215,7 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   ] },
   { parts: family("rest"), files: [
     "ios/Infinitary/InfinitaryApp/CharacterCatalog.swift",
+    "ios/Infinitary/InfinitaryApp/CharacterCalm.swift",
     "ios/Infinitary/InfinitaryApp/CharacterCinch.swift",
     "ios/Infinitary/InfinitaryApp/CharacterDisplayClock.swift",
     "ios/Infinitary/InfinitaryApp/CharacterFlicker.swift",

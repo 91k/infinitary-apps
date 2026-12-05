@@ -51,6 +51,28 @@ const grokLine: AccountModels = {
   ],
 };
 
+/**
+ * The Gemini models a Google AI plan's Antigravity offered on a live sign-in
+ * check (INF-8670), in the order the program named them.
+ */
+const ANTIGRAVITY_OFFERED = [
+  "gemini-4-neon",
+  "gemini-4-carbon",
+  "gemini-4-hydrogen",
+  "gemini-pro-orchestrator-neon",
+  "gemini-pro-orchestrator",
+  "gemini-pro-orchestrator-argon",
+];
+
+function antigravity(ids: readonly string[]): AccountModels {
+  return {
+    accountId: "acct-agy",
+    accountLabel: "google",
+    providerId: "google-antigravity",
+    models: ids.map((id) => ({ provider: "google-antigravity", id })),
+  };
+}
+
 const claude: AccountModels = {
   accountId: "acct-claude",
   accountLabel: "max",
@@ -133,6 +155,34 @@ describe("ModelSlots.reconcile - first activation only", () => {
     expect(slots.slotsOf({ provider: "openai-codex", id: "gpt-6-luna" })).toEqual(["low"]);
     expect(slots.slotsOf({ provider: "openai-codex", id: "gemini-3.6-flash" })).toEqual([]);
     expect(slots.slotsOf({ provider: "xai", id: "grok-4.7" })).toEqual(["medium"]);
+  });
+
+  // The captain's words on INF-9032: "hydrogen on simple, neon on normal,
+  // carbon on hard".
+  it("seeds an Antigravity account with Hydrogen low, Neon medium and Carbon high", () => {
+    const { slots } = build([antigravity(ANTIGRAVITY_OFFERED)]);
+    expect(slots.reconcile()).toEqual([]);
+    const at = (id: string) => slots.slotsOf({ provider: "google-antigravity", id });
+    expect(at("gemini-4-hydrogen")).toEqual(["low"]);
+    expect(at("gemini-4-neon")).toEqual(["medium"]);
+    expect(at("gemini-4-carbon")).toEqual(["high"]);
+    expect(at("gemini-pro-orchestrator-neon")).toEqual([]);
+    expect(at("gemini-pro-orchestrator")).toEqual([]);
+    expect(at("gemini-pro-orchestrator-argon")).toEqual([]);
+  });
+
+  it("places Neon and Carbon when the offer check names them after the shipped Hydrogen", () => {
+    const { slots, setAccounts } = build([antigravity(["gemini-4-hydrogen"])]);
+    slots.reconcile();
+    const at = (id: string) => slots.slotsOf({ provider: "google-antigravity", id });
+    expect(at("gemini-4-hydrogen")).toEqual(["low"]);
+    slots.setSlotMembership("google-antigravity/gemini-4-hydrogen", "low", false);
+    setAccounts([antigravity(ANTIGRAVITY_OFFERED)]);
+    slots.reconcile();
+    expect(at("gemini-4-neon")).toEqual(["medium"]);
+    expect(at("gemini-4-carbon")).toEqual(["high"]);
+    // Hydrogen was already seen, so the person's choice to take it out stands.
+    expect(at("gemini-4-hydrogen")).toEqual([]);
   });
 
   it("seeds a Grok account with Grok 4.7 in medium and the older generation off", () => {

@@ -75,9 +75,9 @@ export const planPartSchema = z.object({
     .optional(),
   needs: z.array(planNeedSchema).max(20),
   /**
-   * The planner's reason to recommend a careful review of this part: on a
-   * card of two or more parts, its row's careful tick arrives ticked and
-   * marked recommended, with these words under it (`planPartsStrip`).
+   * The planner's reason to recommend a careful review of this part: its
+   * row's careful tick arrives ticked and marked recommended, with these
+   * words under it (`planPartsStrip`).
    */
   review: z.string().trim().min(1).max(300).optional(),
   /** The part starts only once this event came, and its needs are met. */

@@ -60,10 +60,12 @@ describe("an alpha cut's retry of a hosted Mac lane GitHub never placed", () => 
 
   // Every pair of endings of the desktop checks and the retry, on a cut whose
   // other jobs passed, with and without main's journeys reused.
+  // The update check starts once the zip job found the signed zip, and that
+  // job holds its wait for the checks (tests/release-workflows-verification.test.ts).
   it("checks, updates and publishes only once the desktop checks or their retry passed", () => {
     const results = ["success", "failure", "abandoned", "cancelled", "skipped"];
     const pass = { result: "success" };
-    for (const id of ["update", "upload", "publish"]) {
+    for (const id of ["zip", "upload", "publish"]) {
       expect(needs(id), id).toContain("mac-retry");
       for (const verify of results)
         for (const retried of results)
@@ -75,7 +77,7 @@ describe("an alpha cut's retry of a hosted Mac lane GitHub never placed", () => 
                   outputs: { verify_required: "true", main_journeys: reused, installer_source: "" },
                 },
                 ...Object.fromEntries(
-                  ["notes", "linux", "windows", "phone", "release", "update", "upload"].map(
+                  ["notes", "linux", "windows", "phone", "release", "zip", "update", "upload"].map(
                     (each) => [each, pass],
                   ),
                 ),

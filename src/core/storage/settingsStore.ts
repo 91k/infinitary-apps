@@ -3,7 +3,9 @@ import { colorThemeSchema } from "@shared/colorThemes";
 import { type CostLimit, costLimitSchema, DEFAULT_COST_LIMIT } from "@shared/costLimit";
 import {
   DEFAULT_DECISIONS,
+  type DecisionRefusals,
   type DecisionsSettings,
+  decisionRefusalsSchema,
   decisionsSettingsSchema,
 } from "@shared/decisions";
 import { type DecisionUseSwitches, decisionUseSwitchesSchema } from "@shared/decisionUses";
@@ -18,7 +20,9 @@ import { fontChoicesSchema } from "@shared/fonts";
 import {
   DEFAULT_KEPT_FILES_LENGTH,
   type KeptFilesLength,
+  type KeptFilesThere,
   keptFilesLengthSchema,
+  keptFilesThereSchema,
 } from "@shared/keptFiles";
 import { readSavedKeymap, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
 import {
@@ -356,6 +360,21 @@ export class SettingsStore {
 
   setDecisionUses(switches: DecisionUseSwitches): void {
     this.set("decision-uses", switches);
+    this.decisionsChanged();
+  }
+
+  /**
+   * The provider decision models whose test question was refused on this
+   * home (`src/shared/decisions.ts`), a row of its own for the same reason as
+   * the use switches. Absent or unreadable: none.
+   */
+  getDecisionRefusals(): DecisionRefusals {
+    const parsed = decisionRefusalsSchema.safeParse(this.get("decision-refusals"));
+    return parsed.success ? parsed.data : {};
+  }
+
+  setDecisionRefusals(refusals: DecisionRefusals): void {
+    this.set("decision-refusals", refusals);
     this.decisionsChanged();
   }
 
@@ -718,6 +737,36 @@ export class SettingsStore {
 
   setKeptFilesLength(length: KeptFilesLength): void {
     this.set("kept-files-length", keptFilesLengthSchema.parse(length));
+  }
+
+  /**
+   * When the person last removed every kept working file, by Remove or a
+   * purge, on this computer's clock: a computer that runs work deletes what
+   * it kept before then (`kept-files-there.md`); undefined before the first.
+   */
+  getKeptFilesRemovedAt(): number | undefined {
+    const parsed = z.number().safeParse(this.get("kept-files-removed-at"));
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  setKeptFilesRemovedAt(at: number): void {
+    this.set("kept-files-removed-at", at);
+  }
+
+  /**
+   * Each computer's last answer about the working files it keeps, by device
+   * id, so the row and a shorter choice's count still name them after a
+   * restart before that computer answers again (`kept-files-there.md`).
+   */
+  getKeptFilesThere(): Record<string, KeptFilesThere[]> {
+    const parsed = z
+      .record(z.string(), z.array(keptFilesThereSchema))
+      .safeParse(this.get("kept-files-there"));
+    return parsed.success ? parsed.data : {};
+  }
+
+  setKeptFilesThere(held: Record<string, readonly KeptFilesThere[]>): void {
+    this.set("kept-files-there", held);
   }
 
   /**

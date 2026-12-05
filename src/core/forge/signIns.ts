@@ -587,7 +587,7 @@ export class ForgeSignIns {
    * helpers, as it did before the app knew it.
    */
   gitHosts(): string[] {
-    return forgeGitHosts(this.options);
+    return forgeGitHosts(this.options, { servers: true });
   }
 
   /** Whether a host has a sign-in on file (whatever its health). */
@@ -1406,13 +1406,20 @@ export function forgeFiledHosts(sources: ForgeHostSources): string[] {
     });
 }
 
-/** The hosts git answers with this Mac's sign-in alone (`ForgeSignIns.gitHosts`). */
-function forgeGitHosts(sources: ForgeHostSources): string[] {
+/**
+ * The hosts git answers with a computer's own sign-in alone
+ * (`ForgeSignIns.gitHosts`), on every computer: each host that offers the
+ * code, each host with a sign-in on file, and with `servers` each host of a
+ * server the app offers a sign-in to. A computer that runs work leaves the
+ * last out: under a home too old to offer that server's sign-in, a project
+ * there still clones with the computer's own git login.
+ */
+export function forgeGitHosts(sources: ForgeHostSources, options: { servers: boolean }): string[] {
   const filed = forgeFiledHosts(sources);
   return [
     ...new Set([
       ...sources.providers.map((provider) => provider.host),
-      ...(sources.servers ?? []).flatMap((server) => server.hosts ?? []),
+      ...(options.servers ? (sources.servers ?? []).flatMap((server) => server.hosts ?? []) : []),
       ...filed,
     ]),
   ];

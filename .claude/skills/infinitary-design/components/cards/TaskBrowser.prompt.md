@@ -57,7 +57,7 @@ Hide sits in that corner on every tab of the task's card, in every state of the 
     No suggestions or history.
     An address that does not open says why on the line under the row, in the same size and colour as a blocked page's line: `Type a web address, such as example.com or localhost:5173.` for words, or `Infinitary did not open 192.168.1.1, an address on a private network. …`, naming the host alone.
     A public website the field read as https that did not answer there reads `example.com did not answer over https. Over plain http, anyone on the network between can read or change the page.` with the same `Open over http` Button.
-- Point at, an IconButton after the address field, the card's own control and key (`AnnotationControls`, the same arrow glyph, ⇧⌘A), offered where a note has somewhere to leave from: a card docked beside the page or the Crewmate column.
+- Point at, an IconButton after the address field, the card's own control and key (`PointAtButton`, the same arrow glyph, ⇧⌘A), offered where a note has somewhere to leave from: a card docked beside the page or the Crewmate column.
   While it is on, its two tools sit before it as in the picture viewer (`PictureViewer.prompt.md`): the box and the freehand line, the chosen one pressed.
 - More, a small ghost Button, last in the row.
 

@@ -1,5 +1,5 @@
 ---
-source: 5fbd8dd54ddf21ae
+source: 0faf54e44803c281
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -75,6 +75,7 @@ Una respuesta bajo una tarjeta que aparece mientras tu primer oficial está dete
 Una respuesta le llega a quien escribió la tarjeta.
 En una tarjeta que muestra el propio Infinitary, la respuesta le llega al tripulante que la pidió, o si no, a tu primer oficial.
 La primera respuesta abre un hilo junto a la tarjeta, y el autor responde ahí.
+El campo y los botones de la tarjeta pasan al pie del hilo, con **Conversar** todavía al final, después de la opción principal.
 Cuando el autor cambia la tarjeta como respuesta, la tarjeta se revisa en su lugar, y el hilo lo dice.
 Para volver a plegar el hilo en la tarjeta, presiona ⌘\ (Ctrl+\ en Linux y Windows).
 
@@ -85,7 +86,7 @@ Un tripulante vuelve a dibujar su tarjeta una vez, cuando ha terminado.
 
 Para decir de qué parte de una tarjeta hablan tus palabras, señálala.
 
-1. Presiona **Señalar**, el puntero que está junto al campo de respuesta, o ⇧⌘A (Ctrl+Shift+A en Linux y Windows).
+1. Presiona **Señalar**, el puntero arriba a la derecha de la tarjeta, antes de la lupa, o ⇧⌘A (Ctrl+Shift+A en Linux y Windows).
 2. Haz clic en una parte de la tarjeta, o ve hasta ella con las teclas de flecha y presiona Enter.
 3. Escribe un comentario, o déjalo vacío, y presiona **Poner en cola**.
 
@@ -134,6 +135,8 @@ Un contador como «2 de 7» dice en qué coincidencia estás.
 - **Siguiente coincidencia**: Enter o ⌘G (Ctrl+G en Linux y Windows).
 - **Coincidencia anterior**: Shift+Enter o ⇧⌘G (Ctrl+Shift+G en Linux y Windows).
 - **Cerrar la búsqueda**: Escape.
+
+Con las teclas de Vim o Tmux, / abre la búsqueda en la tarjeta en pantalla, Enter sale del campo hacia la tarjeta con las coincidencias aún resaltadas, y N y Shift+N van a la coincidencia siguiente y a la anterior.
 
 Busca en toda la tarjeta: su título, su cuerpo, sus secciones plegadas y su hilo.
 Una sección plegada se abre cuando la coincidencia está dentro.

@@ -759,7 +759,9 @@ describe("saved change publication", () => {
         { ...at.draft, views: [] },
         { taskId: TASK, worktree: at.worktree, dir: at.media },
       ),
-    ).rejects.toThrow(/no-picture reason/);
+    ).rejects.toThrow(
+      /needs Before and After pictures of each view a person sees change.*only a change no person sees gives a no-picture reason/,
+    );
     const noPicture = await stageChangePresentation(
       {
         ...at.draft,

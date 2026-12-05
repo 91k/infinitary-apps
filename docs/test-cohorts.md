@@ -33,6 +33,8 @@ Each Linux test group uploads `vitest-timing-*` with its files' times (`INFINITA
 `pure`, `unit` and `unit-isolated` each use `Math.max(2, cores - 1)` workers, where cores are the job's size when the placement service names one and the machine's otherwise (`scripts/job-cores.ts`): the two-CPU hosted runner uses both CPUs, and a larger machine still reserves one CPU.
 They also start no more workers than the computer's memory holds at 2 GiB each, with one more share for Vitest's own process (`inMemoryWorkers`), and never fewer than one.
 An in-memory worker keeps what each file it ran leaves behind, so cores alone are no bound: with ten workers on an 11-core, 9 GB Linux guest with no swap, one died in the middle of a file, and the same files with ten workers peaked at 11.2 GiB on a Mac (INF-5103).
+Vitest's mock registry holds each mock weakly, as Vitest 5 does (`patches/@vitest__spy@4.1.12.patch`), so a worker frees a file's mocks, and everything they reach, once no test reaches them (`tests/shared-worker-mocks.test.ts`).
+A spy (`vi.spyOn`) still keeps the object it replaced a method on until it is restored, so a file whose cases spy on objects that reach large data restores its spies after each case with `vi.restoreAllMocks()`, as `src/core/orchestrator/crewSteer.frameRefusal.test.ts` does for its frame-sized orders.
 `integration` and non-Linux `probe` runs hold to the same 2 GiB shares, each worker's share holding the programs its file starts as well as the worker: four integration workers on a 2-core, 8 GB Linux place with no swap ran the quick check's programs and the phone's generated-file checks beside Vitest's own 1.4 GiB process with as little as 278 MiB free, and a SIGKILL ended that process, most likely from the kernel's out-of-memory killer (INF-5632), so two run there.
 The guard checks environment names and clock/timer identities after each test and after file teardown; it fails rather than silently repairing a leak.
 Module mocks, stubbed globals/environment, and the Claude SDK's import-time `NoDefaultCurrentDirectoryInExePath` write belong in `unit-isolated`, never on an environment allowlist.
@@ -272,6 +274,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/orchestrator/settleOwners.keptMergeUnknown.test.ts` | real git in the kept merge fixture's project folder, at the run's own priority | 5 s default |
 | `src/core/orchestrator/settleOwners.keptMergeReview.test.ts` | real git in the kept merge fixture's project folder, at the run's own priority | 5 s default |
 | `src/core/orchestrator/settleOwners.reviewDraft.test.ts` | real git in the kept merge fixture's project folder, at the run's own priority | 5 s default (Mac slowest case 1.0 s) |
+| `src/core/orchestrator/settleOwners.keptMergeReviewedRepair.test.ts` | real git in the kept merge fixture's project folder, at the run's own priority | 5 s default (Mac whole file 1.5 s of tests) |
 | `src/core/orchestrator/starts.automatic.test.ts` | real git for a task Automatic places, at the run's own priority | 5 s default (Mac slowest case 0.6 s) |
 | `src/core/orchestrator/starts.lost.test.ts` | real git in a scratch project for a task placed on a stand-in computer that runs work, at the run's own priority | 5 s default (Mac slowest case 0.4 s) |
 | `src/core/orchestrator/taskMoves.computer.test.ts` | real git across two computers' working copies, at the run's own priority | 10 s on the moves to another computer, kept: its slowest case (Mac fastest 4.4 s) mostly waits out a quit's fixed 2 s settle, 1.4 s with that wait shortened; 5 s default elsewhere |
@@ -342,6 +345,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/batches/combine.credit.test.ts` | real git against a bare host, at the run's own priority | 10 s (Mac slowest 1.77 s) |
 | `src/core/batches/practice.test.ts` | real git against a bare host, at the run's own priority | 10 s (Mac slowest 1.55 s) |
 | `src/core/orchestrator/baseFollow.test.ts` | real git in a scratch repository, at the run's own priority | 12 s (Mac slowest 2.4 s) |
+| `src/core/orchestrator/repairLineage.bounded.test.ts` | real git in a scratch repository: every case of the rule that a repair declared none is accepted only when its paths and the approved version's own paths agree, at the run's own priority | 200 s for the whole sweep of five approved bases, one test (Mac fastest 40 s) |
 | `src/core/forge/providers/plainGit.test.ts` | real git, at the run's own priority | 5 s default (five times its slowest is 2.5 s) |
 | `tests/bench-patch-pool.test.ts` | real git, python3's tomllib (benchmark tooling, `scripts/bench/`) | 5 s default |
 | `src/core/personal/personalExtensions.test.ts` | real git, at the run's own priority | 5 s default |
@@ -376,6 +380,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/check-installed-packages.test.ts` | tar, and twice the project's own pnpm against a loopback stand-in for npm's registry, with the check as the project's `postinstall` | 20 s (Mac fastest 3.0 s) |
 | `tests/checkout-patience.test.ts` | bash and curl against a loopback stand-in for GitHub's git address | 5 s default |
 | `tests/docs-site-publish-workflow.test.ts` | bash and real git, with a scratch bare repository as origin | 5 s default |
+| `tests/release-checkouts.test.ts` | bash and real git, with a scratch bare repository as origin | 5 s default |
 | `tests/typecheck.test.ts` | the pinned checker through its real command, a scratch copy of the settings words and incremental imports, missing/failed native executables | 20 s for the eleven-check incremental journey; 5 s default elsewhere |
 | `tests/install-clones.test.ts` | `cp -c`, tar, the installed ONNX runtime files, APFS's private size through koffi | 5 s default |
 | `src/core/claude/claudeLoginProbe.test.ts` | the installed Claude client | 5 s default |

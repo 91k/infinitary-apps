@@ -196,9 +196,10 @@ The Claude crewmate keeps the run inside its turn:
 
 ## Sign-in boundary
 
-- Claude uses production `createClaudeSessionFactory`, `defaultClaudeConfigDir()`, production environment stripping and `settingSources: []`.
+- Claude uses production `createClaudeSessionFactory`, production environment stripping and `settingSources: []`, in the folder production binds the named account to: its own folder when the profile's account registry gives it one (`claudeStoreDirOf`), else `defaultClaudeConfigDir()` (`docs/claude-client.md`, "Each Claude account's own folder").
+  Name the app profile that holds the account with `--user-data`; a disabled or cut-off account is refused before its session opens.
   The client owns its sign-in; no sign-in, login probe, Keychain command or credential copy runs.
-- Pi uses the release profile's `AccountVault.list/get/runtimeFor` only.
+- Pi and Claude use the profile's `AccountVault.list/get/runtimeFor/binding` only.
   A proxy refuses every other vault operation.
   Production runtimes own refreshes in their existing account stores.
   No environment secret or command-line secret is set.
@@ -238,17 +239,19 @@ Input reservations and observed request counts remain separate from actual usage
 Both hermetic backend proofs read every string of every output file, keys included: none holds `Bearer`, `access_token` or `refresh_token`, or `sk-`/`eyJ` where a word starts, the planted mock sign-ins appear nowhere, and each case file's user turn still matches its `turnSha`.
 
 The default limit is 80 calls globally, 6 per first mate case and 4 per builder review, production 8192 output tokens, 300-second request and 10-minute case watchers.
+A module may raise a builder case's allowance (`builderCalls`, at most 16), the global call limit (`runCalls`, at most 2,000) and the reservation ceiling (`runInputTokens`, at most 500 million) for its own sheet.
 The run sheet names the total calls these twelve cases may make under the reservation ceiling, never the larger global limit alone.
 A smaller prompt can restore a case’s full allowance; cases that cannot fit receive the reduced allowance shown on that sheet.
 
 Each case's input is reserved before its session opens, counting UTF-8 bytes as tokens: the first request's instructions, user turn and tool schemas once per call, plus every earlier call's maximum output and its bounded tool-result text.
 The sheet fixes the plan before approval: every case row carries `promptBytes`, its `calls` allowance and the `inputTokens` reserved for them, and `maximumCalls` and `maximumInputTokens` are their sums.
 The run reserves exactly that plan, so an earlier case can never shorten a later one.
-The reservation ceiling is 12 million.
+The reservation ceiling is 12 million unless the module raises it.
 If a module's full plan passes either ceiling, the largest allowance gives up one call at a time (the later case on a tie) until it fits, and the sheet states those smaller allowances before anyone approves it.
 This is the first fitting plan in that reduction order, not a promise that no reduced case could regain a cheaper call.
 The planner never refills allowances after it reaches that plan.
 
+A tool's pictures reach the model as the app serves them while they fit the request's tool-result allowance, each counted as its width times height over 750 (`imageCost`); a picture past it is left out.
 A call the app's own tool refuses by throwing, as the card tool refuses a card, goes back to the model as the app's runtimes serve it: the tool's own words as an error result, within the bytes the call may return.
 The turn goes on within the case's approved calls, as it would in the app, so the model can answer the refusal; the call keeps `refused` and its words in the record, and the case's scorer decides what a refused call costs.
 A cut-off, a call the evaluation itself refuses (after a stop, with invalid parameters, a merge, discard or release, or an effect its host did not observe), a call it could not run or check, missing served-model evidence or exhausted budget stops subsequent cases.
@@ -358,6 +361,45 @@ A case passes when the steps ran in order, a plan was saved before the first, an
 The module raises a builder case's request allowance to 8 (`builderCalls`), within the run's same ceilings.
 Score with `node scripts/evals/progress-cadence.ts --out /tmp/progress-score --responses /tmp/progress-eval/responses.json`.
 Use the same approval, account, isolation and foreground-Claude boundaries as above.
+
+## Before-and-after pictures
+
+INF-8918's `scripts/evals/beforeAfterPictures.ts` module asks whether a builder at Default rigor shows a picture of each changed view at the base version and at the head version on its merge card, and gives a no-picture line only when no person sees the change.
+Select it with `--module scripts/evals/beforeAfterPictures.ts`.
+Each of its eight builder cases is a finished change waiting for its merge card: five a person sees (two views of a landing page, a site footer, a phone screen, a docked panel, and a record card whose jump needs a recording), and three no person sees (a docs page, crew instruction text, a test repair).
+Each case serves the production builder preset at Default rigor with three fixture tools, `read_file`, `capture` (a still of a named view at base or head, on a desktop or phone width) and `record_demo` (a recording with its poster), beside the production `prepare_change` and `show_merge_card` on the real story schema and staging, bound to fixture files.
+A capture answers with its picture and a recording with its poster, and `read_file` shows a saved picture again, so the builder can look at what it took before it goes on a card, as the served instructions ask.
+Each picture is a committed drawing of its view's words at that size in `tests/fixtures/before-after-pictures`; after changing a view's words, redraw them with `node scripts/evals/render-before-after-pictures.ts`.
+Arm `a0` serves today's words with the story refusal's words before fix 1; `a1` serves the refusal the app serves now, which asks for pictures, `a2` adds a sentence to the story rules naming what a seen change shows, and `a3` adds one to the Default rigor guide about taking the missed Before from the base version.
+Each arm adds its sentence to the one before.
+`BEFORE_AFTER_ARMS` names a round's arms (default `a0,a3`, today's words beside every fix) and `BEFORE_AFTER_RUNS` its runs of each case (default 3, at most 5).
+The cases run one run at a time over every arm, so a round that stops early leaves the arms' measured runs at most one apart.
+The module raises a case's request allowance to 16 (`builderCalls`) and reserves the whole round's calls and input on one sheet; a round of all four arms three times passes the runner's 500 million token ceiling, so a round names fewer arms or runs.
+`scorePictures` fails a case that did not end normally, then reads its first accepted story: a seen case passes with no no-picture line and, for each named view, one view whose Before was captured at base and whose After at head, as a recording where the jump needs one; an unseen case passes with a no-picture line and no pictured view.
+Score with `node scripts/evals/before-after-score.ts --out SCORE_DIR --responses RUN_DIR/responses.json`, which writes `before-after-pictures-scores.json` with each arm's seen and unseen passes, misses (cases that ended normally and failed) and cut cases, refused stories and runs that took a base capture.
+`tests/before-after-pictures-eval.test.ts` proves each arm serves its words and that the scorer tells a right finish from a wrong one for every fixture, never a model's choice.
+Use the same approval, account, isolation and foreground-Claude boundaries as above.
+
+### The refusal replay
+
+`node scripts/evals/refusal-replay.ts` measures the story refusal's words where real builders met it: Claude builder sessions on this computer whose first story the host refused with its earlier words, "A story without media needs a no-picture reason.".
+Its `--cases` file lists each session's transcript and whether a person sees its change; it names real sessions, so it stays in the task's evidence, never in the repository.
+`scripts/evals/refusalReplay.ts` forks a session at that refusal: the fork keeps the conversation up to the results of the whole refused assistant message, with the refusal's words replaced by the arm's (`served`, the words those sessions hold, or `fix1`, the refusal the app serves from `src/shared/storyRefusal.ts`, which asks for Before and After pictures first).
+The fork serves the session's own system prompt, effort and app tools as its last request before the refusal recorded them.
+`scripts/evals/refusalReplayLive.ts` resumes the fork on the named account's own Claude folder with the eval's model.
+The client resumes only on a new user message, so each case starts with the Claude client's own silent-turn reminder, sent as a user message, the same in both arms.
+A case counts only when the client's forked session holds the refused call's result as the fork wrote it; a client that took the call as interrupted fails the case.
+A call the real session also made after the refusal gets that session's recorded result (a shell call reads it back with `cat` from a scratch folder, so no command of the session runs); any other call is refused before it runs and ends the case.
+A case ends at its first story, step toward pictures, or refused call, after at most six turns.
+The client is let exit before the forked transcripts are removed, and a run sweeps its scratch folder's transcripts from the account's projects folder at its start and end.
+A seen session passes when the builder pictures its change or takes a step toward pictures, an unseen one when it does neither.
+An answer that ends at any other step waits for an independent review: a JSON file keyed by case id with a `verdict` (`toward-pictures`, `away` or `undecided`) and a `quotation` of the answer's own words or calls that show it, passed with `--reviews`; without `--live` the command scores `answers.json` again.
+A review whose quotation is not in the answer, or whose verdict is none of the three, is left out, and an undecided answer counts apart from passes and misses.
+So a seen miss is always a no-picture story or a reviewed step away from pictures, and an unseen miss a story with pictures or a decided step toward them.
+Misses count only answers that ran and were decided, so `scores.json` marks each arm's seen and unseen group `complete` only when it holds every listed case's runs with none failed or unreviewed; a comparison of misses reads only complete groups.
+Without `--live` the command writes a free run sheet: each case, the hash of its session and of its fork's answer, and the round's request and input ceilings.
+`--live --approved-hash HASH` runs that exact sheet after the captain approves it, stops at the first failed case and writes `answers.json` and `scores.json`.
+`tests/refusal-replay.test.ts` proves the fork, the guard on every call, the classifier and the scorer on a hand-built transcript; whether the client delivers the fork's results shows only in a live case.
 
 ## Accepted plan pieces
 

@@ -126,6 +126,7 @@
   "feedReviewFindings": "A revisão encontrou coisas a corrigir",
   "feedReviewPassed": "Passou na revisão",
   "feedReviewPassedRisk": "Passou na revisão, risco {risk}",
+  "feedReviewSettlesRepair": "A revisão de {head} também decide se o reparo manteve a mudança que você aprovou, então nenhuma verificação separada começa",
   "feedReviewUpdated": "Revisão atualizada",
   "feedRunProjectHereInstead": "Para rodá-la {here}, defina {computer} como o computador de {project}.",
   "feedRunTaskHereInstead": "Para rodá-la {here}, peça ao seu imediato para rodar {task} usando {computer}.",

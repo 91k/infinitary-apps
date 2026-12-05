@@ -22,12 +22,6 @@ import type { AccountVault } from "../pi/accountVault";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { diskPausesAt } from "../placed/diskPauses";
-import {
-  heldAgainst,
-  sensedLeftOf,
-  sensedRoomOf,
-  spentAllowanceHold,
-} from "../quota/spentAllowance";
 import { AccountSelector } from "../routing/accountRouter";
 import type { SessionBinding } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
@@ -38,6 +32,7 @@ import { claudeFoldersHere } from "./claudeFolders";
 import { computerForgesDir, computerKnownHosts } from "./forges";
 import { PersonalCopy } from "./personalCopy";
 import { PlacedTasks } from "./placedTasks";
+import { readOnRefusal } from "./readOnRefusal";
 import { type OwnAccounts, SessionHost } from "./sessionHost";
 import { PLACED_TOOL_WAIT_MS } from "./toolWait";
 import { WorkingCopies } from "./workingCopies";
@@ -151,9 +146,7 @@ async function pickHere(
  * and that account's own store, where a typed cut-off a turn met is recorded.
  */
 export function ownAccounts(
-  accounts: () => Promise<
-    (Pick<ComputerAccounts, "vault"> & Partial<Pick<ComputerAccounts, "allowance">>) | undefined
-  >,
+  accounts: () => Promise<Pick<ComputerAccounts, "noteCutOff"> | undefined>,
   log: (line: string) => void,
 ): OwnAccounts {
   return {
@@ -161,34 +154,25 @@ export function ownAccounts(
       binding.backend === "claude" && binding.accountId === CLAUDE_LOGIN_HERE
         ? undefined
         : binding.accountId,
-    noteCutOff: (accountId, cutOff) => {
-      void accounts()
-        .then((loaded) => {
-          if (!loaded) return;
-          // A spent allowance with no reset of its own (xAI's 402) takes the
-          // limiting window of this computer's latest reading of the account;
-          // either kind keeps what that reading showed, which lays no refusal
-          // over it here.
-          const reading = loaded.allowance?.();
-          const spent = heldAgainst(
-            cutOff,
-            loaded.vault.get(accountId)?.providerId,
-            reading,
-            accountId,
-            Date.now(),
-          );
-          const held = spentAllowanceHold(
-            cutOff,
-            spent,
-            sensedLeftOf(reading, accountId),
-            sensedRoomOf(reading, accountId),
-          );
-          loaded.vault.noteCutOff(accountId, held.cutOff, held.seen);
-        })
-        .catch((error: unknown) =>
-          log(`a cut-off on ${accountId} was not recorded: ${messageOf(error)}`),
-        );
-    },
+    noteCutOff: recordedWhenLoaded(accounts, log),
+  };
+}
+
+/**
+ * A typed cut-off a turn met, recorded on its account here once this
+ * computer's sign-ins have loaded, by the rule every computer records one by
+ * (`OwnAllowance.noteCutOff`).
+ */
+function recordedWhenLoaded(
+  accounts: () => Promise<Pick<ComputerAccounts, "noteCutOff"> | undefined>,
+  log: (line: string) => void,
+): OwnAccounts["noteCutOff"] {
+  return (accountId, cutOff) => {
+    void accounts()
+      .then((loaded) => loaded?.noteCutOff(accountId, cutOff))
+      .catch((error: unknown) =>
+        log(`a cut-off on ${accountId} was not recorded: ${messageOf(error)}`),
+      );
   };
 }
 
@@ -277,7 +261,7 @@ export async function startConversations(options: {
   const jobs = new JobManager({
     // Each job's row in its task's folder, so the next start can tell the
     // home of a job this run's end cuts off (`SessionHost`).
-    rows: tasks.jobRows,
+    rows: tasks.jobRowStore,
     onChange: () => host?.jobsChanged(),
     onExit: (exit) => host?.jobExit(exit),
     now: ticker.now,
@@ -354,6 +338,9 @@ export async function startConversations(options: {
               log(`a served login on ${accountId} was not recorded: ${messageOf(error)}`),
             );
         },
+        onRateLimit: readOnRefusal((reason) => {
+          void options.signedIn?.()?.then((accounts) => accounts.readAllowance(reason));
+        }),
         log: (line) => log(`claude: ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),
         ...(options.placedClaudePolicy

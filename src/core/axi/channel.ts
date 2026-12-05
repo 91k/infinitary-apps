@@ -716,8 +716,15 @@ export class AxiChannel {
           ...(run.id ? { hold: run.id } : {}),
           ahead: run.ahead,
           // Whole minutes, so the wrapper can tell a new minute from a new reading.
-          ...(run.state === "waiting" && "ageMs" in run && run.ageMs !== undefined
-            ? { waitedMinutes: Math.floor(run.ageMs / 60_000) }
+          // A started run's wait ends at its admission, so the wrapper can say how
+          // long it waited when it starts the program.
+          ...("ageMs" in run && run.ageMs !== undefined
+            ? {
+                waitedMinutes: Math.floor(
+                  Math.max(0, run.ageMs - (run.state === "running" ? (run.runningMs ?? 0) : 0)) /
+                    60_000,
+                ),
+              }
             : {}),
           ...(run.reason ? { reason: run.reason, note: loadWaitWords() } : {}),
           ...("free" in run && run.free

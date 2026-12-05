@@ -420,6 +420,8 @@ There is no one-card-per-topic cap - several open decisions on one task are legi
 Every emitter sees what is on screen: the first mate's context lists every open card, and a crewmate's report wake names its cards.
 On a task whose crewmate already has a card open, the first mate's new `emit_card` is refused with "write on that card instead of a second one beside it": it reads that card with `tasks card` and writes on it under its id, never beside it (`docs/card-threads.md`, "Shared cards").
 The refusal reads every task the card names, its `task_id` and each task in its `related` list, so a first mate note or decision that only names that task is turned away the same way.
+A card declared `answering` in a turn that read a message the captain typed in the main message box is let through, beside the crewmate's card: the captain asked the first mate, and an answer written only in the crewmate's thread went unseen.
+In such a turn the refusal says to send the card again with `answering` true when it answers that message; a message typed under a card is still answered in that card's thread.
 
 When the captain says a card repeats an earlier one, the first mate's `flag_duplicate` stamps `duplicate_of`, `duplicate_note`, and `duplicate_at` on the card, closes it, and writes one feed line.
 It has no user surface; the label feeds the duplicate metric.
@@ -467,6 +469,7 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   The host's own startup note names its hero pictures through the same checks (`keepPictureFile`), kept by content under the reserved owner `release-notes` (`docs/release-notes.md` "Its pictures").
   The frame scheme's `images` host serves exactly those names (`src/main/frames/frameProtocol.ts`), so no picture's bytes ride the body, SQLite or the `inf:cards` push, and the card row records each picture's id, alt, size and group (`cards.pictures`).
   A `data:` picture and any other URL are left as written; the frame loads the first and nothing else.
+  A scheme is two characters or more, so a Windows path such as `C:\...\evidence\shot.png` is a path the rules above judge, never a URL left as written, which the frame would show blank with no refusal (INF-9011).
   The first mate has no working copy, so a path in one of its cards is refused.
 - **Groups.**
   Several `<img>` inside `<figure class="inf-pictures">` are one group, laid out by the frame stylesheet alone (`FRAME_BASE_STYLE`): the first leads under the plain `img` rule (never past the body's width; over 360 px tall, shrunk to fit 360 px and letterboxed on `--bg-1`, whole), the rest are 88 x 60 thumbnails cropped to their top, five shown and a mono `+N` tile counting the rest, and the author's `<figcaption>` is the group's caption.
@@ -588,6 +591,7 @@ Its first row is an empty cell, then one cell per heading where the options diff
 The rules ask for the fewest headings that show the difference and give user experience, security, privacy, reliability, control, save cost, maintainability and ship fast as examples, never a closed set: the author chooses whatever headings the choice turns on.
 With a table, each option's label is a dozen words at most, with one line naming the headings on which the options are level and one naming the pick and what it gives up; the reasons sit in the table, folded under the chart.
 Each later row is one option, a `<tr data-inf-option="<value>">` naming the value of the question's own radio or checkbox it stands for, its option's words in a few words in the first cell, then one cell per heading with `data-inf-level` of `high`, `medium` or `low` and a few words for this change.
+Each row names a different option, and none names the write-in, so each mark on the chart stands for one option the question offers (INF-9058).
 High is always better: high is the most of what the heading names, so a heading is named positively for what the person wants more of: save cost, never cost; easy to undo, never hard to undo; ship fast, never work now.
 
 Every reader - the window, a view of another computer and the phone - draws the table when it builds the body's markup (`withTradeoffCharts`, `src/shared/tradeoffChart.ts`, from `cardBodyMarkup`), so a revision's refresh keeps the drawing and the core measures the drawn size.
@@ -601,7 +605,8 @@ The table as written stays where the author put it, folded as The tradeoff as a 
 The radar tiles wrap to one column and the plane's words wrap in a narrow card, so neither scrolls sideways.
 In a plane too narrow for a pill, the As built and Recommended tags become small words beside the option's, broken only between words.
 There the ring is left out and a picked option shows by its accent border.
-The app reads no heading's or option's words: at the `emit_card` boundary the card checks refuse only a table it could not draw (`tradeoffProblem`): fewer than two headings, a row naming no option of its question, a row without a level in every heading's cell, or no row for the option marked `data-inf-current`, or that mark on anything but an option's own input.
+The app reads no heading's or option's words: at the `emit_card` boundary the card checks refuse only a table it could not draw (`tradeoffProblem`): fewer than two headings, a row naming no option of its question (a bare or empty `data-inf-option` names none), a row naming the question's write-in, two rows naming one option, a row without a level in every heading's cell, or no row for the option marked `data-inf-current`, or that mark on anything but an option's own input.
+A saved card whose table the check now refuses, such as one whose rows name no option, shows its options and its table as written.
 A question need not offer what the project does now: a table in a question with no option marked `data-inf-current` is sound, whatever kind of card holds it.
 A view or phone too old to know the chart shows the table as written.
 
@@ -855,10 +860,11 @@ The form carries the two closed facts the host needs, and the bridge reads them 
   A text field's proposal is still its own `value` (a hidden field's, its first value), and a preview's controls keep their current settings, which its footer choices submit.
   A card with no mark - one written before 4.56 - falls back on `defaultChecked` and the `selected` option.
   One question is the exception: a plan card's careful review ticks, where the parts its planner recommends arrive both `checked` and marked (the captain's written-in answer on the smoother-delivery plan: "when there are pieces that are recommended to do careful review, their checkbox should be checked by default").
-  On a card that declares two or more parts the app draws them, one tick named `careful` on each part's row of "When each part and step starts", beside the answer that builds the part, and a part's `review` reason ticks and marks it (`planPartsStrip`).
+  On a card that declares parts, one included, the app draws them, one tick named `careful` on each part's row of "When each part and step starts", beside the answer that builds the part, and a part's `review` reason ticks and marks it (`planPartsStrip`).
   Careful review is never an option of another question, so the captain can pick any approach and still have its part reviewed carefully (the captain's words on INF-7994: "careful review vs not is an orthogonal choice that should not affect the technical decisions"); a tick on a part their answer leaves out files nothing.
   The `emit_card` tool refuses a part declaring `when.careful` and, on such a card, a part whose `when` names the ticks' answer or a careful question written in the body (`carefulAskRefusal`); a card saved with `when.careful` before the ticks was carried into them once (`docs/saved-data-compatibility.md`, "Plan chains saved before the careful review ticks").
-  A plan card naming several pieces without declaring parts still writes that list itself, as an optional checkbox question.
+  A plan card that builds work without declaring parts still writes that list itself, as an optional checkbox question, even for a lone piece.
+  A plan of one part or one piece offers careful review as a plan of more does (the captain on INF-9056: "one part still needs to offer that option, cuz otherwise how would i ask for a careful build?").
   The ticks are optional, so an untouched list reads `as proposed`; the first mate files each ticked part at Careful and each unticked one at the project's default (the handoff text in `src/core/prompts/cardContract.ts`).
   Review carefully stays on merge cards.
 - **`required` marks a question the captain must answer.**
@@ -965,7 +971,7 @@ INF-924 made that box and the reply row one field, on the captain's Approve and 
 - **The field.**
   It is host chrome (`ReplyRow`, `src/renderer/src/cards/CardThread.tsx`), in a row of its own under a hairline after the body and its attachment and above the buttons, so it stays in view however long the body is.
   It reads "anything to add?"
-  (`CARD_REPLY_HINT`) while empty, with ⇧⌘L at its far end, and the clip beside it takes files and pictures.
+  (`CARD_REPLY_HINT`) while empty, with ⇧⌘L at its far end, and the clip inside it at its left end takes files and pictures; nothing else shares its row, and Point at sits first in the card's head (`docs/card-threads.md`, "Pointing at a card").
   It grows to five lines, then scrolls; it holds a reply's 4,000 characters (`CARD_REPLY_MAX_CHARS`), and its count shows from 80 percent of that (`docs/composer.md`, "The card reply row").
   In a card too short for both, the field gives way before the body: the middle keeps one `--space-4` of room so the body stays in sight (a frame out of sight never draws), and the field's row shrinks and scrolls (`ResponseCard`).
 - **Chat.**
@@ -973,7 +979,7 @@ INF-924 made that box and the reply row one field, on the captain's Approve and 
   It shows ⏎ as its key, because Enter in the field does the same; it takes no number key, so ⌘1 stays on the default.
   It lights once the field holds something to send; with nothing typed it puts the caret in the field.
   It never closes the card.
-  With the thread open beside the card, the field sits at the thread's foot with its own Chat beside the clip (`docs/card-threads.md`).
+  With the thread open beside the card, the field sits at the thread's foot and the buttons under it, Chat still last after the default, the two sharing the last line when the buttons wrap; where no buttons come under the field, Chat sits alone at the right edge of a row under it (`docs/card-threads.md`).
 - **The two sends.**
   Enter or Chat sends the field's words, files and pictures to the author as a reply (`docs/card-threads.md`); a reply carries the body's picks among its settings, never the words as an answer beside them.
   Any other button carries the trimmed words as one more answer, `{ name: "anything_else", values: [], changed: true, written }` (`withAnythingElse`), on the path every answer takes: the author's wake, the card row, the task's `card_resolved` event, the first mate's resolutions line and a basis brief.

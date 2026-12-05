@@ -19197,6 +19197,21 @@
                                           }
                                         ]
                                       }
+                                    },
+                                    "refused": {
+                                      "maxItems": 6,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minimal",
+                                          "low",
+                                          "medium",
+                                          "high",
+                                          "xhigh",
+                                          "max"
+                                        ]
+                                      }
                                     }
                                   }
                                 },
@@ -20667,6 +20682,21 @@
                               }
                             ]
                           }
+                        },
+                        "refused": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          }
                         }
                       }
                     },
@@ -20867,6 +20897,21 @@
                                 "type": "string",
                                 "maxLength": 64
                               }
+                            ]
+                          }
+                        },
+                        "refused": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
                             ]
                           }
                         }
@@ -21235,6 +21280,21 @@
                               }
                             ]
                           }
+                        },
+                        "refused": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          }
                         }
                       }
                     },
@@ -21368,6 +21428,22 @@
                 "notChat": {
                   "type": "boolean",
                   "const": true
+                },
+                "reasoningLevels": {
+                  "minItems": 1,
+                  "maxItems": 6,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "minimal",
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ]
+                  }
                 }
               },
               "required": [
@@ -21760,6 +21836,21 @@
                           }
                         ]
                       }
+                    },
+                    "refused": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      }
                     }
                   }
                 },
@@ -21915,6 +22006,22 @@
             "notChat": {
               "type": "boolean",
               "const": true
+            },
+            "reasoningLevels": {
+              "minItems": 1,
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "minimal",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              }
             }
           },
           "required": [
@@ -22289,6 +22396,21 @@
                             "type": "string",
                             "maxLength": 64
                           }
+                        ]
+                      }
+                    },
+                    "refused": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
                         ]
                       }
                     }
@@ -22731,6 +22853,21 @@
                             "type": "string",
                             "maxLength": 64
                           }
+                        ]
+                      }
+                    },
+                    "refused": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
                         ]
                       }
                     }
@@ -34172,6 +34309,21 @@
                               }
                             ]
                           }
+                        },
+                        "refused": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          }
                         }
                       }
                     },
@@ -34372,6 +34524,21 @@
                                 "type": "string",
                                 "maxLength": 64
                               }
+                            ]
+                          }
+                        },
+                        "refused": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
                             ]
                           }
                         }
@@ -34740,6 +34907,21 @@
                               }
                             ]
                           }
+                        },
+                        "refused": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          }
                         }
                       }
                     },
@@ -34873,6 +35055,22 @@
                 "notChat": {
                   "type": "boolean",
                   "const": true
+                },
+                "reasoningLevels": {
+                  "minItems": 1,
+                  "maxItems": 6,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "minimal",
+                      "low",
+                      "medium",
+                      "high",
+                      "xhigh",
+                      "max"
+                    ]
+                  }
                 }
               },
               "required": [
@@ -35183,6 +35381,21 @@
                                 "type": "string",
                                 "maxLength": 64
                               }
+                            ]
+                          }
+                        },
+                        "refused": {
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
                             ]
                           }
                         }
@@ -35577,6 +35790,21 @@
                             "type": "string",
                             "maxLength": 64
                           }
+                        ]
+                      }
+                    },
+                    "refused": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
                         ]
                       }
                     }
@@ -36017,6 +36245,21 @@
                           }
                         ]
                       }
+                    },
+                    "refused": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      }
                     }
                   }
                 },
@@ -36165,6 +36408,22 @@
             "notChat": {
               "type": "boolean",
               "const": true
+            },
+            "reasoningLevels": {
+              "minItems": 1,
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "minimal",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              }
             }
           },
           "required": [
@@ -36525,6 +36784,21 @@
                             "type": "string",
                             "maxLength": 64
                           }
+                        ]
+                      }
+                    },
+                    "refused": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
                         ]
                       }
                     }
@@ -36962,6 +37236,21 @@
                           }
                         ]
                       }
+                    },
+                    "refused": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      }
                     }
                   }
                 },
@@ -37346,6 +37635,21 @@
                                     }
                                   ]
                                 }
+                              },
+                              "refused": {
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minimal",
+                                    "low",
+                                    "medium",
+                                    "high",
+                                    "xhigh",
+                                    "max"
+                                  ]
+                                }
                               }
                             }
                           },
@@ -37681,6 +37985,21 @@
                                       "type": "string",
                                       "maxLength": 64
                                     }
+                                  ]
+                                }
+                              },
+                              "refused": {
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minimal",
+                                    "low",
+                                    "medium",
+                                    "high",
+                                    "xhigh",
+                                    "max"
                                   ]
                                 }
                               }
@@ -38050,6 +38369,21 @@
                               "type": "string",
                               "maxLength": 64
                             }
+                          ]
+                        }
+                      },
+                      "refused": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
                           ]
                         }
                       }
@@ -52279,6 +52613,10 @@
                     },
                     "inputPrice": {
                       "type": "number"
+                    },
+                    "refused": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -52360,6 +52698,10 @@
                       },
                       "inputPrice": {
                         "type": "number"
+                      },
+                      "refused": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -52406,6 +52748,29 @@
                     {
                       "type": "null"
                     }
+                  ]
+                },
+                "check": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "answered",
+                        "refused",
+                        "unreachable"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "outcome"
                   ]
                 }
               },
@@ -52861,6 +53226,10 @@
                     },
                     "inputPrice": {
                       "type": "number"
+                    },
+                    "refused": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -52942,6 +53311,10 @@
                       },
                       "inputPrice": {
                         "type": "number"
+                      },
+                      "refused": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -52988,6 +53361,29 @@
                     {
                       "type": "null"
                     }
+                  ]
+                },
+                "check": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "answered",
+                        "refused",
+                        "unreachable"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "outcome"
                   ]
                 }
               },
@@ -53323,6 +53719,10 @@
                     },
                     "inputPrice": {
                       "type": "number"
+                    },
+                    "refused": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -53404,6 +53804,10 @@
                       },
                       "inputPrice": {
                         "type": "number"
+                      },
+                      "refused": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -53450,6 +53854,29 @@
                     {
                       "type": "null"
                     }
+                  ]
+                },
+                "check": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "answered",
+                        "refused",
+                        "unreachable"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "outcome"
                   ]
                 }
               },
@@ -53781,6 +54208,10 @@
                     },
                     "inputPrice": {
                       "type": "number"
+                    },
+                    "refused": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -53862,6 +54293,10 @@
                       },
                       "inputPrice": {
                         "type": "number"
+                      },
+                      "refused": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -53908,6 +54343,29 @@
                     {
                       "type": "null"
                     }
+                  ]
+                },
+                "check": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "answered",
+                        "refused",
+                        "unreachable"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "outcome"
                   ]
                 }
               },
@@ -54262,6 +54720,10 @@
                     },
                     "inputPrice": {
                       "type": "number"
+                    },
+                    "refused": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -54343,6 +54805,10 @@
                       },
                       "inputPrice": {
                         "type": "number"
+                      },
+                      "refused": {
+                        "type": "boolean",
+                        "const": true
                       }
                     },
                     "required": [
@@ -54389,6 +54855,29 @@
                     {
                       "type": "null"
                     }
+                  ]
+                },
+                "check": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "answered",
+                        "refused",
+                        "unreachable"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "outcome"
                   ]
                 }
               },
@@ -56156,6 +56645,47 @@
           "tasks",
           "goes"
         ]
+      }
+    },
+    "inf:retention:kept-files:computers": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "computer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "here": {
+              "type": "boolean"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "tasks": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "computer",
+            "here",
+            "bytes",
+            "tasks"
+          ]
+        }
       }
     },
     "inf:knowledge:enabled": {
@@ -91907,21 +92437,13 @@
                     },
                     "standingStarts": {
                       "type": "object",
-                      "properties": {
-                        "reproduce": {
-                          "type": "string",
-                          "enum": [
-                            "start",
-                            "later"
-                          ]
-                        },
-                        "plan": {
-                          "type": "string",
-                          "enum": [
-                            "start",
-                            "later"
-                          ]
-                        }
+                      "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                       }
                     },
                     "revision": {
@@ -92775,21 +93297,13 @@
                     },
                     "standingStarts": {
                       "type": "object",
-                      "properties": {
-                        "reproduce": {
-                          "type": "string",
-                          "enum": [
-                            "start",
-                            "later"
-                          ]
-                        },
-                        "plan": {
-                          "type": "string",
-                          "enum": [
-                            "start",
-                            "later"
-                          ]
-                        }
+                      "propertyNames": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                       }
                     },
                     "revision": {
@@ -94034,23 +94548,14 @@
               },
               "standingStarts": {
                 "type": "object",
-                "properties": {
-                  "reproduce": {
-                    "type": "string",
-                    "enum": [
-                      "start",
-                      "later"
-                    ]
-                  },
-                  "plan": {
-                    "type": "string",
-                    "enum": [
-                      "start",
-                      "later"
-                    ]
-                  }
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                 },
-                "additionalProperties": false
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                }
               },
               "enable": {
                 "type": "boolean"
@@ -94290,21 +94795,13 @@
           },
           "standingStarts": {
             "type": "object",
-            "properties": {
-              "reproduce": {
-                "type": "string",
-                "enum": [
-                  "start",
-                  "later"
-                ]
-              },
-              "plan": {
-                "type": "string",
-                "enum": [
-                  "start",
-                  "later"
-                ]
-              }
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             }
           },
           "revision": {
@@ -94873,21 +95370,13 @@
               },
               "standingStarts": {
                 "type": "object",
-                "properties": {
-                  "reproduce": {
-                    "type": "string",
-                    "enum": [
-                      "start",
-                      "later"
-                    ]
-                  },
-                  "plan": {
-                    "type": "string",
-                    "enum": [
-                      "start",
-                      "later"
-                    ]
-                  }
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                 }
               },
               "revision": {
@@ -95462,21 +95951,13 @@
           },
           "standingStarts": {
             "type": "object",
-            "properties": {
-              "reproduce": {
-                "type": "string",
-                "enum": [
-                  "start",
-                  "later"
-                ]
-              },
-              "plan": {
-                "type": "string",
-                "enum": [
-                  "start",
-                  "later"
-                ]
-              }
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             }
           },
           "revision": {
@@ -99097,6 +99578,210 @@
           "since",
           "at",
           "tasks"
+        ]
+      }
+    },
+    "inf:usage:wrapped": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "string",
+                "enum": [
+                  "year",
+                  "30d",
+                  "all"
+                ]
+              }
+            },
+            "required": [
+              "period"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "string",
+                "enum": [
+                  "year",
+                  "30d",
+                  "all"
+                ]
+              }
+            },
+            "required": [
+              "period"
+            ]
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "number"
+          },
+          "firstDay": {
+            "type": "string"
+          },
+          "lastDay": {
+            "type": "string"
+          },
+          "finished": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "merged": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "decisions": {
+            "type": "object",
+            "properties": {
+              "made": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "kept": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "changed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "made",
+              "kept",
+              "changed"
+            ]
+          },
+          "bestDay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "providerName": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "share": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "provider",
+                "providerName",
+                "model",
+                "name",
+                "share"
+              ]
+            }
+          },
+          "tokens": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "crewMs": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "peakCrew": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "longestRunDays": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "finished": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "date",
+                "finished"
+              ]
+            }
+          }
+        },
+        "required": [
+          "query",
+          "since",
+          "at",
+          "models",
+          "days"
         ]
       }
     },
@@ -104573,6 +105258,9 @@
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
+                  },
+                  "offer": {
+                    "type": "string"
                   },
                   "startAs": {
                     "type": "string",
@@ -113552,6 +114240,10 @@
                                   "type": "boolean",
                                   "const": true
                                 },
+                                "cut": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
                                 "paused": {
                                   "type": "boolean"
                                 },
@@ -115427,6 +116119,13 @@
                                 "type": {
                                   "type": "string",
                                   "const": "context_compacted"
+                                },
+                                "turn": {
+                                  "type": "string",
+                                  "enum": [
+                                    "goes-on",
+                                    "unknown"
+                                  ]
                                 }
                               },
                               "required": [
@@ -115690,6 +116389,10 @@
                                       }
                                     },
                                     "bypassWithheld": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
+                                    "cut": {
                                       "type": "boolean",
                                       "const": true
                                     },
@@ -117974,6 +118677,21 @@
                                     }
                                   ]
                                 }
+                              },
+                              "refused": {
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "minimal",
+                                    "low",
+                                    "medium",
+                                    "high",
+                                    "xhigh",
+                                    "max"
+                                  ]
+                                }
                               }
                             }
                           },
@@ -119403,6 +120121,10 @@
                 }
               },
               "bypassWithheld": {
+                "type": "boolean",
+                "const": true
+              },
+              "cut": {
                 "type": "boolean",
                 "const": true
               },
@@ -135488,6 +136210,21 @@
                                           }
                                         ]
                                       }
+                                    },
+                                    "refused": {
+                                      "maxItems": 6,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minimal",
+                                          "low",
+                                          "medium",
+                                          "high",
+                                          "xhigh",
+                                          "max"
+                                        ]
+                                      }
                                     }
                                   }
                                 },
@@ -136510,6 +137247,11 @@
                 "unknown"
               ]
             },
+            "projectSignIn": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
             "signIns": {
               "anyOf": [
                 {
@@ -137420,6 +138162,21 @@
                                             "type": "string",
                                             "maxLength": 64
                                           }
+                                        ]
+                                      }
+                                    },
+                                    "refused": {
+                                      "maxItems": 6,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "minimal",
+                                          "low",
+                                          "medium",
+                                          "high",
+                                          "xhigh",
+                                          "max"
                                         ]
                                       }
                                     }
@@ -139262,6 +140019,55 @@
                 "task": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                "keep": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "closedAt": {
+                      "type": "number"
+                    },
+                    "until": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "keptBy": {
+                      "type": "number"
+                    },
+                    "outside": {
+                      "maxItems": 10000,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "closedAt",
+                    "until",
+                    "at"
+                  ]
                 }
               },
               "required": [
@@ -139284,6 +140090,16 @@
               }
             },
             "bytes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "keptFiles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "keptBytes": {
               "type": "number",
               "minimum": 0
             }
@@ -139310,6 +140126,55 @@
                 "task": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                },
+                "keep": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "closedAt": {
+                      "type": "number"
+                    },
+                    "until": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "number"
+                    },
+                    "keptBy": {
+                      "type": "number"
+                    },
+                    "outside": {
+                      "maxItems": 10000,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "closedAt",
+                    "until",
+                    "at"
+                  ]
                 }
               },
               "required": [
@@ -139341,6 +140206,10 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 300
+            },
+            "kept": {
+              "type": "boolean",
+              "const": true
             }
           },
           "required": [
@@ -141996,6 +142865,21 @@
                                   }
                                 ]
                               }
+                            },
+                            "refused": {
+                              "maxItems": 6,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "minimal",
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "xhigh",
+                                  "max"
+                                ]
+                              }
                             }
                           }
                         },
@@ -143227,6 +144111,21 @@
                                 }
                               ]
                             }
+                          },
+                          "refused": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "minimal",
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh",
+                                "max"
+                              ]
+                            }
                           }
                         }
                       },
@@ -143427,6 +144326,21 @@
                                   "type": "string",
                                   "maxLength": 64
                                 }
+                              ]
+                            }
+                          },
+                          "refused": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "minimal",
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh",
+                                "max"
                               ]
                             }
                           }
@@ -143796,6 +144710,21 @@
                                 }
                               ]
                             }
+                          },
+                          "refused": {
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "minimal",
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh",
+                                "max"
+                              ]
+                            }
                           }
                         }
                       },
@@ -143928,6 +144857,22 @@
                   "notChat": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "reasoningLevels": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -144314,6 +145259,21 @@
                             }
                           ]
                         }
+                      },
+                      "refused": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ]
+                        }
                       }
                     }
                   },
@@ -144462,6 +145422,22 @@
               "notChat": {
                 "type": "boolean",
                 "const": true
+              },
+              "reasoningLevels": {
+                "minItems": 1,
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "minimal",
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ]
+                }
               }
             },
             "required": [
@@ -144824,6 +145800,21 @@
                               "type": "string",
                               "maxLength": 64
                             }
+                          ]
+                        }
+                      },
+                      "refused": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
                           ]
                         }
                       }
@@ -145261,6 +146252,21 @@
                             }
                           ]
                         }
+                      },
+                      "refused": {
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ]
+                        }
                       }
                     }
                   },
@@ -145579,6 +146585,21 @@
                                         "type": "string",
                                         "maxLength": 64
                                       }
+                                    ]
+                                  }
+                                },
+                                "refused": {
+                                  "maxItems": 6,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "minimal",
+                                      "low",
+                                      "medium",
+                                      "high",
+                                      "xhigh",
+                                      "max"
                                     ]
                                   }
                                 }
@@ -150193,6 +151214,109 @@
           },
           "required": [
             "outcome"
+          ]
+        }
+      },
+      "inf:computer:kept-files": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "closedBy": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "keptBy": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "closedBy"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "closedAt": {
+                    "type": "number"
+                  },
+                  "bytes": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "task",
+                  "key",
+                  "closedAt",
+                  "bytes"
+                ]
+              }
+            },
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "closedAt": {
+                    "type": "number"
+                  },
+                  "bytes": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "task",
+                  "key",
+                  "closedAt",
+                  "bytes"
+                ]
+              }
+            }
+          },
+          "required": [
+            "tasks",
+            "removed"
           ]
         }
       },

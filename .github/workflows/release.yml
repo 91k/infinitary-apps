@@ -535,12 +535,12 @@ jobs:
   # The two history walks, the coverage check and the catalog, run side by
   # side as the parts of one matrix job, so every dependent still reads one
   # `notes` result that holds only when both parts passed.
-  # Wait for the phone check before either part starts; a failed phone check
-  # cannot use a checked catalog. Declarations only: the workflow cannot
-  # judge whether the prose is true.
+  # Both parts run beside the phone check, which reads nothing of theirs:
+  # every job that builds or publishes waits for both. Declarations only:
+  # the workflow cannot judge whether the prose is true.
   notes:
     name: ${{ format('{0} · Check release notes{1}', needs.resolve.outputs.trigger, matrix.part == 'catalog' && ' · catalog' || '') }}
-    needs: [resolve, phone]
+    needs: resolve
     if: ${{ needs.resolve.outputs.skip != 'true' }}
     strategy:
       fail-fast: false
@@ -549,23 +549,54 @@ jobs:
     # A release's Linux jobs run on GitHub's hosted machines (docs/testing.md, "A release's hosted machines").
     runs-on: ubuntu-24.04
     steps:
+      # The notes read the source commit's history, main and the release tags,
+      # stable and alpha alike (an alpha's tag is where a stable was promoted
+      # from), and no other branch: the repository's other branches are about
+      # a thousand task branches. actions/checkout fetches every branch or a
+      # shallow history and takes no list of refs, so this step fetches once
+      # with plain git, as the branch check's own checkout does (ci.yml). It
+      # may fail, waits for GitHub to take the job's token, and runs once more,
+      # as every checkout here does. The phone job's checkout runs the same.
       - id: checkout
-        name: Checkout the source commit with its history
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        name: Check out the source commit with main and the release tags
         continue-on-error: true
-        with: &notes-checkout
-          ref: ${{ needs.resolve.outputs.source_commit }}
-          persist-credentials: false
-          fetch-depth: 0
+        env: &notes-checkout
+          TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.resolve.outputs.source_commit }}
+        run: &narrow-checkout |
+          # A self-hosted machine, or this step's first try, may leave files here.
+          shopt -s dotglob
+          rm -rf -- ./*
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          # The token rides this fetch alone, never the saved config, so no
+          # later step reads it from the checkout.
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          # ALSO names one more commit a job reads, such as the phone job's
+          # release source beside the workflow's own commit.
+          # Three tries, as actions/checkout makes, for a fetch the network drops.
+          for try in 1 2 3; do
+            if git -c protocol.version=2 fetch --no-tags --no-recurse-submodules origin "$COMMIT" ${ALSO:+"$ALSO"} \
+              '+refs/heads/main:refs/remotes/origin/main' \
+              '+refs/tags/v*:refs/tags/v*'; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            sleep $((try * 10))
+          done
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          git checkout -q --force --detach "$COMMIT"
       - name: Wait until GitHub takes the job's token
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
         env:
           TOKEN: ${{ github.token }}
         run: *wait-for-token
-      - name: Checkout the source commit with its history again
+      - name: Check out the source commit with main and the release tags again
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *notes-checkout
+        env: *notes-checkout
+        run: *narrow-checkout
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -784,9 +815,10 @@ jobs:
   # anything publishes, so a failed check holds the whole release. It
   # publishes nothing itself: the upload job publishes the installer this
   # check tested, unsigned until Windows signing joins the release, and the
-  # builds file names it under windows/x64.
+  # builds file names it under windows/x64. It waits for the phone check, as
+  # the Linux packages do, so a failed one spends no Windows place.
   windows:
-    needs: [resolve, notes]
+    needs: [resolve, notes, phone]
     name: ${{ format('{0} · Windows installer', needs.resolve.outputs.trigger) }}
     uses: ./.github/workflows/windows.yml
     with:
@@ -811,22 +843,26 @@ jobs:
     # release; the limit leaves room for one such wait.
     timeout-minutes: 45
     steps:
+      # The workflow's own commit, with main, whose history holds every phone
+      # build's commit (ios-release.yml runs only from main), and the release's
+      # source commit, whose contract it compares: no other branch.
       - id: checkout
-        name: Checkout every branch and tag
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        name: Check out this workflow's commit with main and the release source
         continue-on-error: true
-        with: &phone-checkout
-          persist-credentials: false
-          fetch-depth: 0
+        env: &phone-checkout
+          TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+          ALSO: ${{ needs.resolve.outputs.source_commit }}
+        run: *narrow-checkout
       - name: Wait until GitHub takes the job's token
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
         env:
           TOKEN: ${{ github.token }}
         run: *wait-for-token
-      - name: Checkout every branch and tag again
+      - name: Check out this workflow's commit with main and the release source again
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *phone-checkout
+        env: *phone-checkout
+        run: *narrow-checkout
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
@@ -1487,24 +1523,79 @@ jobs:
           KEYCHAIN_PATH: ${{ runner.temp }}/infinitary-signing.keychain-db
         run: node scripts/with-search-list-lock.mjs -- security delete-keychain "$KEYCHAIN_PATH" || true
 
+  # The signing job's checked zip, found by reading this run once every check
+  # passed (scripts/release-zip.mjs): the signing job uploads it minutes
+  # before it finishes the disk image, and its outputs reach later jobs only
+  # once it ends, so the update check, which reads only the zip, starts from
+  # it here while the disk image is built, notarized and checked. The upload
+  # still waits for both, and refuses a zip the update check did not test.
+  zip:
+    name: ${{ format('{0} · Find the signed zip', needs.resolve.outputs.trigger) }}
+    needs: [resolve, notes, verify, mac-retry, linux, phone]
+    if: ${{ always() && !cancelled() && needs.resolve.outputs.verify_required == 'true' && needs.resolve.result == 'success' && needs.notes.result == 'success' && (needs.verify.result == 'success' || needs.mac-retry.result == 'success' || (needs.resolve.outputs.main_journeys == 'true' && needs.verify.result == 'skipped')) && needs.linux.result == 'success' && needs.phone.result == 'success' }}
+    # A release's Linux jobs run on GitHub's hosted machines (docs/testing.md, "A release's hosted machines").
+    runs-on: ubuntu-24.04
+    # The signing job's own limit.
+    timeout-minutes: 90
+    # The cut's stop enters this job's own group with cancel-in-progress once
+    # one of the cut's jobs failed; nothing else enters it.
+    concurrency:
+      group: ${{ format('batch-stop-{0}-{1}-zip', github.run_id, github.run_attempt) }}
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      id: ${{ steps.find.outputs.id }}
+    steps:
+      - id: checkout
+        name: Check out the workflow's own zip reader
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        continue-on-error: true
+        with: &zip-checkout
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release-zip.mjs
+            scripts/ci-job-names.mjs
+            scripts/github-patience.mjs
+          sparse-checkout-cone-mode: false
+      - name: Wait until GitHub takes the job's token
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: *wait-for-token
+      - name: Check out the workflow's own zip reader again
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: *zip-checkout
+      - id: find
+        name: Wait for the signing job's checked zip
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const {pathToFileURL} = require('node:url');
+            const {findSignedZip} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/release-zip.mjs`).href);
+            const {waitOutGitHub} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/github-patience.mjs`).href);
+            waitOutGitHub(github, {log: core.info});
+            core.setOutput('id', String(await findSignedZip({github, repo: context.repo, runId: context.runId, log: core.info})));
+
   # The update check (INF-1900; docs/alpha.md, "The update check"): once
-  # every check passed and the signing job handed off, a disposable Apple
-  # silicon Mac installs what alpha subscribers have now, and this release's
-  # own signed zip must replace it through a local alpha feed, restart it as
-  # the new version and keep its saved work. Publication waits for it. It
-  # builds, signs and sends nothing; a stable inherits its alpha's.
+  # every check passed and the signing job uploaded its checked zip, a
+  # disposable Apple silicon Mac installs what alpha subscribers have now,
+  # and this release's own signed zip must replace it through a local alpha
+  # feed, restart it as the new version and keep its saved work. It names the
+  # zip it tested, and publication waits for it. It builds, signs and sends
+  # nothing; a stable inherits its alpha's.
   update:
     name: ${{ format('{0} · Published-alpha update check', needs.resolve.outputs.trigger) }}
-    needs: [resolve, notes, verify, mac-retry, linux, phone, release]
-    if: ${{ always() && !cancelled() && needs.resolve.outputs.verify_required == 'true' && needs.resolve.result == 'success' && needs.notes.result == 'success' && (needs.verify.result == 'success' || needs.mac-retry.result == 'success' || (needs.resolve.outputs.main_journeys == 'true' && needs.verify.result == 'skipped')) && needs.linux.result == 'success' && needs.phone.result == 'success' && needs.release.result == 'success' }}
+    needs: [resolve, zip]
+    if: ${{ always() && !cancelled() && needs.resolve.outputs.verify_required == 'true' && needs.resolve.result == 'success' && needs.zip.result == 'success' }}
     uses: ./.github/workflows/mac-update.yml
     with:
       trigger: ${{ needs.resolve.outputs.trigger }}
       ref: ${{ needs.resolve.outputs.source_commit }}
       version: ${{ needs.resolve.outputs.version }}
-      handoff_id: ${{ needs.release.outputs.handoff_zip_id }}
+      handoff_id: ${{ needs.zip.outputs.id }}
       zip_name: ${{ needs.resolve.outputs.zip_name }}
-      zip_sha256: ${{ needs.release.outputs.sha256 }}
       runner: ${{ needs.resolve.outputs.dry_run == 'false' && fromJSON(vars.MAC_QUEUES || '{}').release_light || '' }}
 
   signed-installer:
@@ -1653,6 +1744,7 @@ jobs:
           - windows-build
           - windows-check
           - mac-installer-build
+          - zip
           - mac-update
     concurrency:
       group: ${{ format('batch-stop-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.job) }}
@@ -1761,6 +1853,8 @@ jobs:
           MANIFEST_SHA256: ${{ needs.release.outputs.handoff_manifest }}
           HANDOFF_NAME: ${{ needs.release.outputs.handoff_name }}
           ZIP_SHA256: ${{ needs.release.outputs.sha256 }}
+          UPDATE_RESULT: ${{ needs.update.result }}
+          UPDATE_SHA256: ${{ needs.update.outputs.zip_sha256 }}
           DIRECT: ${{ needs.release.outputs.direct }}
           OLD_CASK: ${{ needs.resolve.outputs.old_cask }}
           RUN_ID: ${{ github.run_id }}
@@ -1813,6 +1907,11 @@ jobs:
           const [zip] = inFolder('zip');
           if (inFolder('zip').length !== 1 || zip !== env.ZIP_NAME) fail(`it holds ${JSON.stringify(inFolder('zip'))}, not ${env.ZIP_NAME}`);
           if (manifest.files.find((file) => file.path === `zip/${zip}`).sha256 !== env.ZIP_SHA256) fail('its zip is not the one the signing job checked');
+          // The update check starts from the zip while the signing job still
+          // builds the disk image, so it names the zip it tested. A signing
+          // job that failed after its zip and ran again in a later attempt
+          // built another zip, which that check never tested.
+          if (env.UPDATE_RESULT === 'success' && env.UPDATE_SHA256 !== env.ZIP_SHA256) fail(`its zip is not the one the update check tested (${env.UPDATE_SHA256 || 'none named'}); re-run all jobs so the update check tests this one`);
           const dmg = inFolder('dmg');
           const wantsDmg = expected.dryRun || expected.direct;
           if (JSON.stringify(dmg) !== JSON.stringify(wantsDmg ? [env.DMG_NAME] : [])) fail(`it holds disk images ${JSON.stringify(dmg)}`);

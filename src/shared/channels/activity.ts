@@ -24,6 +24,7 @@ import {
   usageTasksQuerySchema,
   usageTasksSchema,
 } from "../usage";
+import { usageWrappedQuerySchema, usageWrappedSchema } from "../usageWrapped";
 import type { ChannelDeclaration } from "./common";
 
 export const activityChannels = {
@@ -193,6 +194,15 @@ export const activityChannels = {
     reach: "views",
     request: z.tuple([usageTaskCostsQuerySchema]),
     response: usageTaskCostsSchema,
+  },
+  // Usage's Wrapped numbers: what the crew did over a period, counts and
+  // measures only, never a project name, a task title or a card's words.
+  "inf:usage:wrapped": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([usageWrappedQuerySchema]),
+    response: usageWrappedSchema,
   },
   // Usage's reporting line: the host the usage report sends every model's work to, or where only Claude's own records go.
   "inf:usage:reporting": {

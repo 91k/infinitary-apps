@@ -334,6 +334,10 @@ export function signedInTo(
     // What its accounts' allowance reads there; absent, nothing is read yet.
     allowance,
     readAllowance: async () => allowance(),
+    // Keep going is saved in a vault this stand-in does not keep.
+    setKeepGoingOnCredits: () => {},
+    // Its conversations record cut-offs through their own stand-in below.
+    noteCutOff: () => {},
     close: () => {},
   } satisfies ComputerAccounts;
   const forges = {
@@ -569,7 +573,7 @@ export async function world(
         let host: SessionHost | undefined;
         const jobs = options.jobs
           ? new JobManager({
-              rows: tasks.jobRows,
+              rows: tasks.jobRowStore,
               onChange: () => host?.jobsChanged(),
               onExit: (exit) => host?.jobExit(exit),
               belowUi: false,

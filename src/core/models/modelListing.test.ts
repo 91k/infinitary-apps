@@ -189,6 +189,22 @@ describe("what a live check fails on", () => {
     expect(Object.keys(HELD_BACK["github-copilot"] ?? {})).toEqual(["claude-fable-5.1"]);
   });
 
+  // The Gemini models a Google AI plan's Antigravity offered on a live sign-in
+  // check (INF-8670); the three Gemini 4 starters follow the captain's words
+  // on INF-9032.
+  it("passes Antigravity's offer with its three Gemini 4 starters, the Orchestrators listed off", () => {
+    const served = [
+      "gemini-4-neon",
+      "gemini-4-carbon",
+      "gemini-4-hydrogen",
+      "gemini-pro-orchestrator-neon",
+      "gemini-pro-orchestrator",
+      "gemini-pro-orchestrator-argon",
+    ];
+    expect(checkCatalog({ providerId: "google-antigravity", served }).failures).toEqual([]);
+    expect([...listedIds("google-antigravity", served)].sort()).toEqual([...served].sort());
+  });
+
   it("names a tracked id the catalog no longer serves", () => {
     const served = ["~anthropic/claude-opus-latest", "~x-ai/grok-latest"];
     expect(vanishedFamilies("openrouter", served)).toContain("~openai/gpt-sol-latest");

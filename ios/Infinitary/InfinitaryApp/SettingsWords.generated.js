@@ -14894,11 +14894,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     by: _enum(["crewmate", "captain"]),
     task: strictObject({ id: string(), key: string(), title: string() }).optional()
   });
-  const STANDING_START_ANSWERS = ["start", "later"];
-  const automationStandingStartsSchema = strictObject({
-    reproduce: _enum(STANDING_START_ANSWERS).optional(),
-    plan: _enum(STANDING_START_ANSWERS).optional()
-  });
+  const standingId = string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  const automationStandingStartsSchema = record(standingId, standingId).refine(
+    (answers) => Object.keys(answers).length <= 16,
+    // i18n-exempt: a refusal served to the first mate's model
+    "A rule keeps at most 16 standing answers."
+  );
   const automationRuleSchema = strictObject({
     id: string(),
     /** Absent when nobody named it. */
@@ -15329,10 +15330,17 @@ ${events}` : prompt;
     "responses",
     "messages"
   ]);
+  const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
+  const customListedLevelSchema = _enum(CUSTOM_LISTED_LEVELS);
   const customStatedReasoningSchema = object({
     discovered: customReasoningWaySchema.optional(),
     thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
-    compat: record(string().max(64), union([boolean(), string().max(64)])).optional()
+    compat: record(string().max(64), union([boolean(), string().max(64)])).optional(),
+    /**
+     * Levels the server's list named that its check refused, on a way Find
+     * found from that list: each maps to null, and the line names them.
+     */
+    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional()
   });
   const customModelInputSchema = object({
     id: string().min(1).max(256),
@@ -15429,7 +15437,12 @@ ${events}` : prompt;
     context: number().int().positive().optional(),
     output: number().int().positive().optional(),
     /** The server says this model takes no chat turn; the form shows it unpickable. */
-    notChat: literal(true).optional()
+    notChat: literal(true).optional(),
+    /**
+     * The reasoning levels the server's list names for it, in Pi's order: a
+     * suggestion Find tries and Save's check proves, never an offered level.
+     */
+    reasoningLevels: array(customListedLevelSchema).min(1).max(CUSTOM_LISTED_LEVELS.length).optional()
   });
   const customCertificateViewSchema = object({
     subject: string(),
@@ -17242,6 +17255,58 @@ ${events}` : prompt;
     sequence: number().int().positive(),
     disk: diskResourcesSchema
   });
+  const KEPT_FILES_LENGTHS = ["week", "30-days", "90-days", "year", "forever"];
+  const keptFilesLengthSchema = _enum(KEPT_FILES_LENGTHS);
+  strictObject({
+    length: keptFilesLengthSchema,
+    bytes: number().int().nonnegative(),
+    tasks: number().int().nonnegative(),
+    goes: strictObject({
+      week: number().int().nonnegative(),
+      "30-days": number().int().nonnegative(),
+      "90-days": number().int().nonnegative(),
+      year: number().int().nonnegative(),
+      forever: number().int().nonnegative()
+    })
+  });
+  object({
+    key: string().min(1).max(200),
+    title: string().max(1e3),
+    closedAt: number(),
+    until: number().nullable(),
+    at: number(),
+    keptBy: number().optional(),
+    outside: array(string().min(1).max(1024)).max(1e4).optional()
+  });
+  const keptFilesThereSchema = object({
+    task: string().min(1).max(128),
+    key: string().min(1).max(200),
+    closedAt: number(),
+    bytes: number().nonnegative()
+  });
+  const KEPT_FILES_ORDER = "inf:computer:kept-files";
+  ({
+    [KEPT_FILES_ORDER]: {
+      request: tuple([
+        object({
+          closedBy: number().nullable(),
+          keptBy: number().optional()
+        })
+      ]),
+      response: object({
+        tasks: array(keptFilesThereSchema),
+        removed: array(keptFilesThereSchema)
+      })
+    }
+  });
+  array(
+    strictObject({
+      computer: string().min(1).max(256),
+      here: boolean(),
+      bytes: number().int().nonnegative(),
+      tasks: number().int().nonnegative()
+    })
+  );
   const loadDemandSchema = object({
     cpu: number().finite().positive(),
     memoryBytes: number().int().positive().max(Number.MAX_SAFE_INTEGER)
@@ -18776,7 +18841,13 @@ ${events}` : prompt;
      */
     physicalComputerId: string().regex(/^[a-f0-9]{64}$/).nullable(),
     tools: record(string(), factSchema),
-    projectAccess: factSchema
+    projectAccess: factSchema,
+    /**
+     * The host whose own sign-in this computer lacks for the project, read from
+     * git's typed refusal (`forgeAuthRequired`), with `projectAccess`
+     * unavailable. A home that predates it drops it and reads unavailable alone.
+     */
+    projectSignIn: string().min(1).max(255).optional()
   });
   placementFactsSchema.extend({
     /** Actual identities served by this computer's own accounts, never the home's catalog. */
@@ -19626,6 +19697,13 @@ ${events}` : prompt;
      * policy that turns bypass off"). Absent on an older side.
      */
     bypassWithheld: literal(true).optional(),
+    /**
+     * The computer that ran the turn stopped or crashed before it ended, as
+     * the home's own quit cuts one: no provider failed it, so its messages go
+     * again with their attempt given back (`InboxStore.releaseCut`). Set by
+     * the home on a conversation held on another computer (`cut-turn.md`).
+     */
+    cut: literal(true).optional(),
     /**
      * The Firstmate's seat paused on this cut-off: its pause line and card
      * speak for the failure. Absent when the cut-off paused nothing (a

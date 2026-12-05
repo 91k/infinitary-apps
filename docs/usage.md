@@ -13,6 +13,7 @@ How it looks and reads is the design skill's `components/usage/UsageTab.prompt.m
 | The read the tab subscribes to | `usage.summary` in the read catalog (`src/shared/reads.ts`) |
 | Its recent tasks | `UsageStore.tasks`, served as `services.usage.tasks` on `inf:usage:tasks`, read as `usage.tasks` |
 | Its cost per task | `UsageStore.taskCosts`, served as `services.usage.taskCosts` on `inf:usage:task-costs`, read as `usage.taskCosts` |
+| Its Wrapped numbers | `usageWrapped` (`src/core/storage/usageWrapped.ts`), served as `services.usage.wrapped` on `inf:usage:wrapped`, read as `usage.wrapped`; shapes in `src/shared/usageWrapped.ts` |
 | Its shapes and pure math | `src/shared/usage.ts` |
 | What leaves the computer, and in which format | Infinitary's own usage report (`docs/usage-report.md`) |
 | The tab, its words and numbers | `src/renderer/src/settings/UsageTab.tsx`, `UsageCostPerTask.tsx`, `usageWords.ts`, `usage.css` |
@@ -171,11 +172,11 @@ Nothing deletes or rewrites ledger rows; a writer that did would have to count t
 
 ## Off the main thread
 
-The summary, the recent tasks and the cost per task run in the read-only record process (`src/core/recordReads/`), never on the main thread that handles clicks and keys and runs the core (`usageReads`, `src/core/storage/homeUsage.ts`).
+The summary, the recent tasks, the cost per task and the Wrapped numbers run in the read-only record process (`src/core/recordReads/`), never on the main thread that handles clicks and keys and runs the core (`usageReads`, `src/core/storage/homeUsage.ts`).
 While the tab is open each re-runs after every model response and task change, and on a long record each one took 15 to 200 ms (INF-6716).
 The core folds the daily totals first, as their one writer, and then hands the read to the process, which cannot write.
-The process answers the summary's models by their recorded ids, and the core names them as Settings does (`nameUsageSummary`).
-A host with no record process runs the three reads on the main thread.
+The process answers the summary's and Wrapped's models by their recorded ids, and the core names them as Settings does (`nameUsageSummary`, `nameUsageWrapped`).
+A host with no record process runs these reads on the main thread.
 
 ## The summary
 
@@ -250,6 +251,36 @@ It shows whether tasks in a project take more work than before, as complexity or
 - The medians are `costSeries` in `src/shared/usage.ts`, pure math over the read; Values gives each local day's window, today ending now.
 - It sends no alert and changes nothing on the phone's Usage page.
 
+## Wrapped
+
+`usageWrapped(usageStore, { period }, { now, names })` answers what the crew did over one period, `year` (from January 1), `30d` or `all`, for a picture a person may post (INF-8916's plan).
+It answers counts and measures only: no project name, task title or card text.
+A number nothing in the record feeds is absent, never 0, a count of none included.
+
+- **Tasks finished.**
+  The summary's rule (`FINISHED_TASK`), the same count the summary gives the period; all time is `finishedEver`.
+- **Days.**
+  Every local day of the period with how many tasks finished on it, so they add up to tasks finished; all time starts on the first day anything was recorded or a task finished.
+  `firstDay` and `lastDay` are the period's first and last local days with a ledger record or a finished task, absent when it has neither, so a short record can draw its own days instead of an empty year.
+  Best day is the weekday with the most finished tasks, the earlier weekday on a tie, and the longest run the most days in a row with a finished task.
+- **Changes merged.**
+  Changes whose receipt says they merged in the period, dated by the receipt, else by the change's last write.
+- **Decisions.**
+  Cards the captain answered with one of the choices they offered, read as the closing offer showed them (`CardStore.resolutionHeadsSince`), on a card that recommended one (`default`).
+  A choice the first mate or a crewmate made is recorded as `script:<id>`, and a card read, put away or withdrawn closes on no action, so neither counts.
+  A card the host authored reads as an attention, never a decision (`cardPresentation`), so a stalled task's Nudge, the inbox's Got it or an approval never counts.
+  Each is kept or changed (`keptRecommendation`): changed when the captain chose another action, wrote words of their own, or picked away from an option a question proposed; a staged preview's settings, a skipped question, a typed field and a pick on a question that proposed nothing never change it.
+  Which questions proposed an option is read, only for a card with a changed answer, from the body the closing offer showed (the offer `resolutionHeadsSince` names by `offerId`), else the card's own, by the card check's own question reader (`proposedQuestions`, `src/shared/cardQuestions.ts`): a question proposed one when it marked an option recommended or arrived with one picked, so past answers read the same as new ones.
+  A question a card's own script builds while it runs is not in the saved body, so a pick away from its recommended option reads as kept.
+- **Tokens and estimated cost.**
+  The ledger's total over all work in the period, added as the summary adds it, so the estimate is the one the tab shows, never repriced.
+- **Crew time.**
+  For each task, the time from one model response to its next, each gap counted up to `CREW_GAP_MS` (5 minutes), given to the model of the response that ended it; the ledger keeps when a response arrived, never how long the work took, so it is an estimate.
+  Each model's share is its whole percent of crew time, the largest remainders rounded up so the shares add up to 100 (`wholeShares`).
+- **Peak crew.**
+  The most tasks, the first mate aside, with a model response in one five-minute window (`PEAK_CREW_WINDOW_MS`).
+  Crew time and peak crew read each ledger record of the period once, since no daily total keeps response times, so the catalog reads Wrapped when it opens, when its period changes and every `WRAPPED_POLL_MS` (10 minutes), never after each response.
+
 ## The tab
 
 The captain's design (FI3-925, Overview): the header with the Tokens / Estimated $ switch, Period and Work, three readouts, the daily bars with their Daily values table, tokens per model beside Where it went, a model's details, and the milestone strip.
@@ -323,6 +354,7 @@ Tab reaches See more under the recent tasks, past their keys; Enter or Space add
 - `src/core/pi/piEvents.test.ts`: the listed-prices estimate and its split, and no cost for a model with no listed prices.
 - `src/core/storage/usageDays.test.ts`: one daily row per day, task and model; records written after a fold, by this writer or straight into the ledger, answer as a full recount does for every period; a changed time zone counts the days again.
 - `src/core/storage/usageStore.test.ts`: one row per served model; the summary reconciles days, models and where it went to one total, names models and places, groups by project and saved kind, counts finished work, filters, and answers an empty ledger; recent tasks in order, ties, limits, the period and each category's reporting; cost per task with its reviews and what sits under them, the week before the period, unpriced and silent tasks.
+- `src/core/storage/usageWrapped.test.ts`: across seeded generated homes, in every period, kept plus changed is every decision counted, tasks finished and the estimate are the summary's, the days add up to tasks finished, the models' shares add up to 100 and peak crew counts no more tasks than answered; and a known record's weekday, run, crew time, peak crew and merge, and an empty home with no numbers.
 - `src/shared/usage.test.ts`: the sliding median, its window, too few tasks, the change, tasks left out and the Values days.
 - `src/core/storage/settingsMigrations.test.ts` ("migration 66").
 - `src/renderer/src/settings/usageWords.test.ts`: every printed word and number.

@@ -23,8 +23,8 @@ name: Batch checks
 #
 # The batch stops at its first code-check failure (the captain's pick on
 # INF-3925), and once a confirm fails again on the test files it named (the
-# captain's pick on INF-5113): the watch job reads this run until every other
-# job ended, and on either failure a stop job per sweep job and per Windows
+# captain's pick on INF-5113): the watch job reads this run while a failure
+# can still cancel work, and on either failure a stop job per sweep job and per Windows
 # job enters that job's own concurrency group with cancel-in-progress and
 # cancels it, and the stopped job then fails naming what failed, so the batch
 # ends failed minutes after it did with one red line of its own that points
@@ -346,7 +346,7 @@ jobs:
       trigger: ${{ inputs.trigger }}
       ref: ${{ inputs.head }}
 
-  # Reads this run until every other job ended, and names a stop: the
+  # Reads this run while a failure can still cancel work, and names a stop: the
   # sweep's code checks failed, or a confirm failed again on the test files
   # it named. It never fails the batch itself: a watch that cannot read the
   # run leaves the batch to run on. Its output `attempt` is the run attempt
@@ -355,8 +355,7 @@ jobs:
   watch:
     needs: batch
     name: ${{ format('{0} · Watch for a stop', inputs.trigger) }}
-    # A reading every half minute for as long as the batch runs, about 40
-    # minutes, so it takes a kind of its own, which the project's home sends
+    # A reading every half minute on a kind of its own, which the project's home sends
     # to the PC's Linux places, leaving GitHub's Linux machines to the
     # batch's checks (docs/public-ci.md, "The project's own Linux jobs").
     # Only this project's own batch branches reach this file.
@@ -536,7 +535,9 @@ jobs:
         with:
           ref: ${{ inputs.head }}
           path: Application Support/firstmate
-      - uses: ./Application Support/firstmate/.github/actions/batch-confirm
+      # The watch needs the matrix size before releasing a still-running Windows check.
+      - name: "Confirm failed files (matrix size: ${{ strategy.job-total }})"
+        uses: ./Application Support/firstmate/.github/actions/batch-confirm
         with:
           files: ${{ needs.failures.outputs.files }}
           platform: ${{ matrix.platform }}

@@ -455,6 +455,67 @@ describe("FirstmateAgent answer delivery", () => {
     expect(states(f)).toEqual(["unresolved"]);
   });
 
+  // INF-8950 finding 5: twice on 2026-12-03 the captain asked the first mate
+  // about a task whose crewmate had a card up, the answer card was refused,
+  // and the answer went unseen in that card's thread. A card declared
+  // answering a message typed in the main input now shows as its own card.
+  it("shows an answering card beside a crewmate's card when it answers a message typed in the main input (INF-8950)", async () => {
+    const f = setup({
+      silent: true,
+      seedTasks: [{ id: "t58", title: "Check if PR 58 merged", status: "idle" }],
+      seedCards: [crewCard("card-t58-1", "t58", "PR 58 is ready to merge", "Merge it?")],
+    });
+    vi.advanceTimersByTime(1_000);
+    await f.agent.converse("what happened to the PR 58 work we started last night?");
+    const tools = toolsOf(f.specs);
+    const answer = {
+      title: "PR 58 waits for your merge",
+      body: "<p>The crewmate finished it; its merge card is up.</p>",
+      related: ["t58"],
+    };
+    // Without the declaration the refusal names the value that passes.
+    await expect(tools.get("emit_card")?.execute("c1", answer)).rejects.toThrow(
+      /emit_card with id card-t58-1.*send it again with answering true instead\./,
+    );
+    const shown = await tools.get("emit_card")?.execute("c2", { ...answer, answering: true });
+    expect(shown?.content[0]?.text).toContain("Card shown");
+    await finish(f);
+
+    expect(states(f)).toEqual(["covered"]);
+    expect(retries(f)).toEqual([]);
+    expect(f.supervisor.cards.snapshot().map((card) => card.title)).toEqual(
+      expect.arrayContaining(["PR 58 is ready to merge", "PR 58 waits for your merge"]),
+    );
+  });
+
+  it("still refuses an answering card beside a crewmate's card in a turn that read no captain message (INF-8950)", async () => {
+    const f = setup({
+      silent: true,
+      seedTasks: [{ id: "t58", title: "Check if PR 58 merged", status: "idle" }],
+      seedCards: [crewCard("card-t58-1", "t58", "PR 58 is ready to merge", "Merge it?")],
+    });
+    // A crewmate's report wakes the first mate, and no captain message is read.
+    notifyProse(
+      f.db,
+      f.agent,
+      '[fm-op] crewmate 2 reported on task t58 "Check if PR 58 merged": ready to merge.',
+      "crewmate-report",
+      "t58",
+    );
+    await tick();
+    const refused = toolsOf(f.specs)
+      .get("emit_card")
+      ?.execute("c1", {
+        title: "PR 58 is safe",
+        body: "<p>Yes.</p>",
+        related: ["t58"],
+        answering: true,
+      });
+    await expect(refused).rejects.toThrow(/emit_card with id card-t58-1/);
+    await expect(refused).rejects.not.toThrow(/answering true/);
+    expect(f.supervisor.cards.snapshot()).toHaveLength(1);
+  });
+
   // A question the captain typed in someone else's card's thread is read
   // there: the first mate's line in that thread answers it, named or not.
   it("ends a message typed under someone else's card with the first mate's line in that thread", async () => {
@@ -1134,6 +1195,46 @@ describe("FirstmateAgent answer delivery", () => {
     await toolsOf(f.specs).get("emote")?.execute("e1", { emote: "nod" });
     await finish(f);
     expect(states(f)).toEqual(["covered", "covered"]);
+  });
+
+  // INF-8950 finding 3: Antigravity's session tells a steer's read only when
+  // the turn ends, while the model already acts on its words; naming that
+  // message was refused, and the message was answered a second time.
+  it("lets the running turn name a message steered into it before its session tells the read, and answers it once", async () => {
+    const f = setup({ silent: true });
+    await f.agent.converse("first question");
+    f.session.holdSteers();
+    await f.agent.converse("promote my current running alpha build to stable");
+    const second = f.tasks.capture.listAsks()[1];
+    const shown = await toolsOf(f.specs)
+      .get("emit_card")
+      ?.execute("c1", { ...note("promote", "Promoting the alpha"), ask_id: second?.id });
+    expect(shown?.content[0]?.text).not.toContain("waits for its own step");
+    f.session.readSteers();
+    await toolsOf(f.specs).get("emote")?.execute("e1", { emote: "nod" });
+    await finish(f);
+    expect(states(f)).toEqual(["covered", "covered"]);
+    expect(f.session.prompts).toHaveLength(1);
+    expect(retries(f)).toEqual([]);
+  });
+
+  it("delivers a named steered message again when the session hands it back unread, with none of this turn's actions", async () => {
+    const f = setup({ silent: true });
+    await f.agent.converse("first question");
+    f.session.holdSteers();
+    await f.agent.converse("second question");
+    const second = f.tasks.capture.listAsks()[1];
+    await toolsOf(f.specs)
+      .get("emit_card")
+      ?.execute("c1", { ...note("second", "Second answer"), ask_id: second?.id });
+    await toolsOf(f.specs).get("emote")?.execute("e1", { emote: "nod" });
+    await finish(f);
+    expect(f.tasks.capture.getAsk(second?.id ?? "")).toMatchObject({
+      delivery: "pending",
+      deliveryFacts: { entries: [] },
+    });
+    await drained(f.session, 2);
+    expect(f.session.prompts[1]).toContain("[user]\nsecond question");
   });
 
   // Audit row 5: recovery is shared by resolved provider errors and throws.

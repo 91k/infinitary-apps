@@ -17,6 +17,7 @@ import {
   sendNotesLabel,
 } from "../../src/shared/cardNotes";
 import { carriedWithChoiceWords } from "../../src/shared/choiceCarried";
+import * as m from "../../src/shared/i18n/messages.generated";
 import {
   ANNOTATION_COMMENT,
   ANNOTATION_RANGE,
@@ -86,6 +87,17 @@ for (const author of ["crewmate", "firstmate"] as const) {
       const annotate = a.page.getByRole("button", { name: new RegExp(`^${ANNOTATE}`) });
       const pointAt = a.page.getByRole("button", { name: new RegExp(`^${POINT_AT}`) });
       const title = shownCard(a.page, ANNOTATION_TITLE).getByText(ANNOTATION_TITLE).first();
+      // Point at leads the card head's corner, before find (the captain's ask, INF-9039:
+      // "the annotation button should move to the top bar to the left of the search button").
+      const corner = shownCard(a.page, ANNOTATION_TITLE).locator(
+        "[data-card-head] [data-card-corner]",
+      );
+      await expect(corner.getByRole("button").first()).toHaveAccessibleName(
+        new RegExp(`^${POINT_AT}`),
+      );
+      await expect(corner.getByRole("button").nth(1)).toHaveAccessibleName(
+        new RegExp(`^${m.uiCardFind()}`),
+      );
       await runFromSearch(a.app, a.page, "cards.point-at");
       await pressKey(body, "ArrowDown");
       await pressKey(body, "Enter");

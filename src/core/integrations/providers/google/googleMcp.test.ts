@@ -228,23 +228,27 @@ describe("Google's MCP servers", () => {
   });
 
   // INF-8374, from the captain's words: "i just clicked "allow" for "send a message" multiple
-  // times but it kept asking me". A reply with no subject reads the mail it answers for its
-  // Re: subject, then sends, and Google asks before each; the retry after a click reuses the read.
-  it("sends a reply Google asks about twice after one Allow once each, and names the read as a step", async () => {
+  // times but it kept asking me". INF-9048, from the captain's words: "why each gmail send_message
+  // request had to ask me 3 times??": a reply names its subject, so the app reads no mail for it
+  // and Gmail asks only about the send.
+  it("sends a reply with its subject after one Allow once on Gmail's one question, reading no mail", async () => {
     const world = await signedIn();
     const { google, integrations } = world;
     const id = google.deliver(ARRIVING);
     google.knobs.confirm.add("get_message");
     google.knobs.confirm.add("send_message");
-    await integrations
-      .forTask("task-1")
-      .call(
-        "Google",
-        "send_message",
-        { to: ["Lena Ortiz <lena@ortiz-studio.com>"], body: "Paid today.", reply_to: id },
-        undefined,
-        "Tell Lena the invoice is paid.",
-      );
+    await integrations.forTask("task-1").call(
+      "Google",
+      "send_message",
+      {
+        to: ["Lena Ortiz <lena@ortiz-studio.com>"],
+        subject: `Re: ${ARRIVING.subject}`,
+        body: "Paid today.",
+        reply_to: id,
+      },
+      undefined,
+      "Tell Lena the invoice is paid.",
+    );
     const send = asksOf(world).find(
       (ask) => ask.kind === "integration" && ask.action === "send_message",
     );
@@ -262,10 +266,7 @@ describe("Google's MCP servers", () => {
     }
 
     expect(sent.outcome).toEqual({ kind: "ran" });
-    expect(questions).toEqual([
-      { tool: "get_message", step: "get_message" },
-      { tool: "send_message" },
-    ]);
+    expect(questions).toEqual([{ tool: "send_message" }]);
     expect(google.sent).toEqual([
       expect.objectContaining({
         to: ["lena@ortiz-studio.com"],
@@ -274,47 +275,7 @@ describe("Google's MCP servers", () => {
       }),
     ]);
     expect(google.answers.map((answer) => `${answer.tool} ${answer.choice}`)).toEqual([
-      "get_message ALLOW_ONCE",
       "send_message ALLOW_ONCE",
-    ]);
-  });
-
-  // The app quits or the sign-in goes before the click on Gmail's question about the send: the
-  // read's kept answer is gone and it changed nothing, so the retry reads again and still sends once.
-  it("still sends a reply once after the app let go of its read before the click on the send's question", async () => {
-    const world = await signedIn();
-    const { google, integrations } = world;
-    const id = google.deliver(ARRIVING);
-    google.knobs.confirm.add("get_message");
-    google.knobs.confirm.add("send_message");
-    await integrations
-      .forTask("task-1")
-      .call(
-        "Google",
-        "send_message",
-        { to: ["Lena Ortiz <lena@ortiz-studio.com>"], body: "Paid today.", reply_to: id },
-        undefined,
-        "Tell Lena the invoice is paid.",
-      );
-    const send = asksOf(world).find(
-      (ask) => ask.kind === "integration" && ask.action === "send_message",
-    );
-    let sent = await integrations.sendAsk("task-1", send?.id ?? "");
-    const questions: string[] = [];
-    while (sent.outcome.kind === "refused" && sent.outcome.confirming && questions.length < 6) {
-      const askId = sent.outcome.confirming;
-      const confirm = asksOf(world).find((ask) => ask.id === askId);
-      if (confirm?.kind !== "integration" || !confirm.confirm) throw new Error("no question kept");
-      const tool = JSON.parse(confirm.confirm.state).tool;
-      questions.push(tool);
-      if (questions.length === 2) await world.binding.close?.();
-      sent = await integrations.sendAsk("task-1", askId, "once", "ALLOW_ONCE");
-    }
-
-    expect(sent.outcome).toEqual({ kind: "ran" });
-    expect(questions).toEqual(["get_message", "send_message", "get_message", "send_message"]);
-    expect(google.sent).toEqual([
-      expect.objectContaining({ subject: `Re: ${ARRIVING.subject}`, replyToMessageId: id }),
     ]);
   });
 

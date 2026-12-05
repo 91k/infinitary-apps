@@ -9,6 +9,8 @@ Every Antigravity touchpoint stays behind `src/core/antigravity/`.
 Google's Antigravity terms (`https://antigravity.google/terms`) let another app run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.
 A use Google judges against its terms can cost the person their Antigravity access, which they can appeal, and leaves their Google account alone.
 Google's FAQ (`https://antigravity.google/docs/faq`) still says other apps may not use an Antigravity sign-in, so the sign-in names both and says the FAQ lags the terms.
+A new sign-in starts Gemini 4 Hydrogen, Neon and Carbon in the crewmate levels (`STARTER_SLOTS`, `docs/model-lists.md`), so automatic routing sends unattended crew work there.
+Unattended work is the added risk to a person's Antigravity access that INF-3776 named; a person who wants Antigravity to run only a model they name takes its models out of every level.
 
 ## What it may and may not do
 
@@ -80,6 +82,7 @@ A crewmate's steer waits for its next turn (`followup-queue`), since a steer int
 On the seat a steer is native: it is another `session/prompt` sent while the turn runs.
 The program answers the earlier prompt at once with `end_turn` and no usage, takes the steer into the running turn, and answers the steer's prompt when the turn ends, and the last prompt's answer ends the turn.
 The session reads each steer the program took (`input_read`) only when the turn ends well; a steer the program refused, one in a turn that failed or was cut, and one with no turn running go back to their owner unread (`takeUndeliveredSteers`), which delivers them again.
+The first mate's tools may still name a message steered into the running turn before that read (`docs/task-capture.md`), so a message sent mid-turn is answered once.
 A steer the program refuses after it already ended the turn with usage leaves that end standing: the turn keeps its work and only the steer goes back.
 The only typed failure is the `refusal` stop, read as a spent plan; every other failure is prose.
 Background work runs inside the program, out of the host's sight.

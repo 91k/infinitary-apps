@@ -55,7 +55,7 @@ import { installedBindings } from "../design/core/installedKeys";
 import { TypingMark } from "../design/core/TypingMark";
 import { DictationMark, PastedTextChip } from "../design/voice/VoiceInput";
 import { isCardOverlayPage } from "../overlay/overlayPage";
-import { AnnotationControls, NO_NOTES, NoteAnchor, QueuedNotes } from "./AnnotationControls";
+import { AnnotationPopovers, NO_NOTES, NoteAnchor, QueuedNotes } from "./AnnotationControls";
 import { FOLLOW_SLACK_PX } from "./CrewmateView";
 import { LinkedText } from "./LinkedText";
 import type { CollectAnswers } from "./PrototypeBody";
@@ -197,9 +197,10 @@ const fieldIn = (from: Element, cardId: string) =>
 
 /**
  * Chat (INF-924): the quiet button that sends the card's field as a reply,
- * at the right edge of the card's choices, or beside the field at the
- * thread's foot. It never closes the card and takes no number key; it shows
- * ⏎, which does the same from the field, and lights once there is something
+ * at the right edge of the card's choices, after the default, wherever they
+ * sit (INF-9039), or alone at the right edge of a row under a thread's field
+ * with no choices under it. It never closes the card and takes no number
+ * key; it shows ⏎, which does the same from the field, and lights once there is something
  * to send. With nothing to send it puts the caret in the field. While notes
  * wait it reads Send 2 notes as the primary button (INF-3786), so the send is
  * named; the notes and the field's words still leave as one reply.
@@ -332,17 +333,21 @@ export function ReplyRow({
   cardId,
   placeholder = m.cardReplyHint(),
   inThread,
+  chat,
   lead,
   collect,
   onScrollCard,
 }: {
   cardId: string;
   placeholder?: string;
-  /**
-   * Inside the thread column, with its own Chat beside the field; above the
-   * card's choices, Chat sits at the right edge of their row instead.
-   */
+  /** Inside the thread column, at its foot. */
   inThread?: boolean;
+  /**
+   * No choices come under the field, as in a thread beside masked fields or
+   * a request docked beside a page: Chat sits alone at the right edge of a
+   * row under it. Elsewhere Chat ends the card's choices (`StackedCard`).
+   */
+  chat?: boolean;
   /** What sits between the hairline and the field: a collapsed thread's latest line. */
   lead?: ReactNode;
   collect?: CollectAnswers;
@@ -437,26 +442,14 @@ export function ReplyRow({
         sending={sending}
         onRemove={(id) => removeReplyImage(cardId, id)}
       />
-      <div
-        style={
-          {
-            display: "flex",
-            gap: "var(--space-2)",
-            alignItems: "flex-end",
-            // The field's last line, where the controls at both ends centre:
-            // `--reply-height` plus the field's own 2px above and below it.
-            "--reply-line": "calc(var(--reply-height) + 4px)",
-          } as CSSProperties
-        }
-      >
-        <AnnotationControls cardId={cardId} collect={collect} />
+      <div style={{ display: "flex" }}>
         <div
           className="inf-reply-pill"
           style={{
             position: "relative",
             display: "flex",
             alignItems: "center",
-            gap: showMark ? "var(--space-2)" : undefined,
+            gap: "var(--space-2)",
             flex: 1,
             minWidth: 0,
             boxSizing: "border-box",
@@ -495,6 +488,19 @@ export function ReplyRow({
               >
                 {replyKeys.keys}
               </span>
+            </span>
+          )}
+          {files && (
+            // Inside the field at its left end, as the main message box holds it;
+            // held to the line's height, so the one-line pill never grows.
+            <span
+              style={{
+                display: "flex",
+                margin: "calc(-1 * var(--space-1)) 0",
+                marginInlineStart: "calc(-1 * var(--space-2))",
+              }}
+            >
+              <AddFilesButton intake={files} size={28} label={m.cardThreadAddFiles()} />
             </span>
           )}
           <ComposerField
@@ -548,24 +554,6 @@ export function ReplyRow({
           />
           {showMark && <TypingMark id={markId} keys={typingMark ?? null} />}
         </div>
-        {/* Centred on the field's last line, at every height. */}
-        <span
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "var(--space-1)",
-            height: "var(--reply-line)",
-          }}
-        >
-          {files && <AddFilesButton intake={files} size={28} label={m.cardThreadAddFiles()} />}
-          {inThread && (
-            <ChatButton
-              cardId={cardId}
-              collect={collect}
-              focusField={() => field.current?.focus()}
-            />
-          )}
-        </span>
       </div>
       <DictationMark
         recording={dictation.recording}
@@ -602,6 +590,12 @@ export function ReplyRow({
           {error}
         </p>
       )}
+      {chat && (
+        <div data-card-chat-row="" style={{ display: "flex", justifyContent: "flex-end" }}>
+          <ChatButton cardId={cardId} collect={collect} focusField={() => field.current?.focus()} />
+        </div>
+      )}
+      <AnnotationPopovers cardId={cardId} collect={collect} />
     </div>
   );
 }

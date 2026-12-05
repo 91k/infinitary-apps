@@ -93,6 +93,11 @@ jobs:
   # job the full check below runs outright, with no confirm or retry
   # standing in (INF-8458's fix, the captain's pick "Both: rerun less often,
   # and confirm what still reruns"). The sort writes why to the run's summary.
+  # Each of its GitHub reads waits out GitHub not answering for up to 10
+  # minutes (scripts/github-patience.mjs): one server error once sent a
+  # batch's push to the full check and its alpha to every journey, about 74
+  # minutes later and 550 machine-minutes more. A read still unanswered then
+  # falls back to the full check, as any sort that fails does.
   sort:
     name: ${{ format('{0} · Compare with checked batches', (github.event_name != 'workflow_dispatch' && 'Main push' || 'Manual request')) }}
     runs-on: ubuntu-24.04
@@ -122,6 +127,7 @@ jobs:
             scripts/batch-pull.mjs
             scripts/ci-job-names.mjs
             scripts/main-alpha-proof.mjs
+            scripts/github-patience.mjs
             .github/
           sparse-checkout-cone-mode: false
       - name: Wait until GitHub takes the job's token
@@ -164,6 +170,8 @@ jobs:
           script: |
             const {pathToFileURL} = require('node:url');
             const batch = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch.mjs`).href);
+            const {SORT_PATIENCE, waitOutGitHub} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/github-patience.mjs`).href);
+            waitOutGitHub(github, {patience: SORT_PATIENCE, log: core.info});
             let sorted = {kind: 'full', reason: 'A check started by hand runs the full check.'};
             if (context.eventName === 'push') {
               try {

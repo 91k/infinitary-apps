@@ -3,10 +3,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { runJobNames } from "./helpers/ciJobNames";
 import {
   githubScript,
+  hookedClient,
   loadYamlFile,
   read,
   root,
@@ -535,6 +536,7 @@ describe("main's sort saying why", () => {
       };
       const core = {
         summary,
+        info: () => undefined,
         notice: (text: string) => said.push(`notice: ${text}`),
         warning: (text: string) => said.push(`warning: ${text}`),
         setOutput: (name: string, value: string) => {
@@ -542,11 +544,11 @@ describe("main's sort saying why", () => {
         },
       };
       // A commit GitHub names no merged pull request for.
-      const github = {
+      const github = hookedClient({
         rest: {
           repos: { listPullRequestsAssociatedWithCommit: async () => ({ data: [] }) },
         },
-      };
+      });
       const context = {
         eventName,
         repo: { owner: "example", repo: "project" },
@@ -570,5 +572,108 @@ describe("main's sort saying why", () => {
     const requested = await run("workflow_dispatch");
     expect(requested.said).toContain("A check started by hand runs the full check.");
     expect(requested.outputs.kind).toBe("full");
+  });
+});
+
+// The velocity review's fix 3, the captain's pick "Let main's sort step
+// wait out GitHub errors for up to 10 minutes": main run 117's sort read
+// "Server Error" once and ran the full check, and its alpha every journey.
+describe("main's sort waiting out GitHub not answering", () => {
+  const main = loadYamlFile(".github/workflows/main.yml") as {
+    jobs: Record<string, { steps: Step[] }>;
+  };
+  const script = String(main.jobs.sort?.steps.find((step) => step.id === "sort")?.with?.script);
+  const serverError = () =>
+    Object.assign(new Error("Server Error"), {
+      status: 502,
+      request: {
+        method: "GET",
+        url: "https://api.github.com/repos/infinitary-labs/infinitary-apps/commits/d20501875f7fe1b4f3439e20e1453fae4cd3a74c/pulls",
+      },
+    });
+  // A task's own pull request merged straight to main: no batch, so the
+  // sort answers from this one read.
+  const pulls = [
+    {
+      number: 512,
+      merge_commit_sha: "d20501875f7fe1b4f3439e20e1453fae4cd3a74c",
+      head: { ref: "inf/fix-footer", repo: { full_name: "infinitary-labs/infinitary-apps" } },
+      base: { ref: "main", repo: { full_name: "infinitary-labs/infinitary-apps" } },
+    },
+  ];
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** The sort step as github-script runs it, its pull request read failing `failures` times; answers the sort's notices and outputs. */
+  async function sortWith(failures: number) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
+    let asked = 0;
+    const github = hookedClient({
+      rest: {
+        repos: {
+          listPullRequestsAssociatedWithCommit: async () => {
+            asked++;
+            if (asked <= failures) throw serverError();
+            return { status: 200, data: pulls };
+          },
+        },
+      },
+    });
+    const notices: string[] = [];
+    const outputs: Record<string, string> = {};
+    const summary = {
+      addHeading: () => summary,
+      addRaw: () => summary,
+      write: async () => summary,
+    };
+    const core = {
+      info: () => undefined,
+      warning: () => undefined,
+      notice: (line: string) => notices.push(line),
+      setOutput: (name: string, value: string) => (outputs[name] = value),
+      summary,
+    };
+    const context = {
+      eventName: "push",
+      sha: "d20501875f7fe1b4f3439e20e1453fae4cd3a74c",
+      repo: { owner: "infinitary-labs", repo: "infinitary-apps" },
+    };
+    const run = githubScript(script, ["require", "github", "context", "core", "process"])(
+      createRequire(import.meta.url),
+      github,
+      context,
+      core,
+      { env: { GITHUB_WORKSPACE: root, TREE: "7662c68ca88adf3b1b9ea674ac65e07d3e1ec9e0" } },
+    );
+    // The step imports its scripts from disk, so each 30-second pause is
+    // taken at once only after the real loader had its turn.
+    let done = false;
+    void run.finally(() => (done = true));
+    while (!done) {
+      await new Promise((next) => setImmediate(next));
+      await vi.advanceTimersByTimeAsync(30_000);
+    }
+    await run;
+    return { notices, outputs, asked };
+  }
+
+  it("asks again until GitHub answers, then sorts the push by that answer", async () => {
+    const sorted = await sortWith(19);
+    expect(sorted.asked).toBe(20);
+    expect(sorted.notices).toEqual([
+      "This push merged pull request #512, which is no batch pull request, so main's full check runs.",
+    ]);
+  });
+
+  it("runs the full check once GitHub has not answered for 10 minutes", async () => {
+    const sorted = await sortWith(Number.POSITIVE_INFINITY);
+    // Asked at 0s and every 30s through 600s.
+    expect(sorted.asked).toBe(21);
+    expect(sorted.notices).toEqual([
+      "The push could not be sorted, so the full check runs: GitHub still gave HTTP 502 for GET https://api.github.com/repos/infinitary-labs/infinitary-apps/commits/d20501875f7fe1b4f3439e20e1453fae4cd3a74c/pulls after 600s of waiting; it is not answering.",
+    ]);
+    expect(sorted.outputs.kind).toBe("full");
   });
 });

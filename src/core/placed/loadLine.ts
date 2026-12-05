@@ -67,6 +67,12 @@ const MIB = 1024 ** 2;
  * passing runs' lengths. In memory only: a restart never restarts a window.
  */
 export const PASSING_WINDOW_MS = 10 * 60_000;
+/**
+ * How long a waiting run whose wrapper or caller ended keeps its place, so the
+ * same task asking again with the same declaration rejoins where it was, such
+ * as after its shell's time limit stopped the wait. In memory only.
+ */
+export const KEPT_PLACE_MS = 2 * 60_000;
 
 /** One journal line: what the line did, to which run, and what it compared against. */
 export type LoadJournalEntry = {
@@ -163,6 +169,18 @@ export class LoadLine {
   private readonly journaledExits = new Set<string>();
   /** Waiting groups that left because their caller ended; a later claim from one is refused. */
   private readonly left = new Set<string>();
+  /**
+   * Places of waiting runs that left because their group or caller ended, until
+   * `until` on this host lifetime's clock: their join time, and their passing
+   * window's start when they were first in line.
+   */
+  private kept: {
+    taskId: string;
+    demand: LoadDemand;
+    joined?: number;
+    since?: number;
+    until: number;
+  }[] = [];
   /**
    * Holds whose wrapper may have been told to start: a claim answered running,
    * or a running hold restored after a restart, which may have been answered
@@ -475,10 +493,14 @@ export class LoadLine {
       const parent = this.held.find((held) => held.id === input.parent && held.taskId === taskId);
       if (parent?.state !== "running" || row.group !== parent.pid)
         throw new Error("The inherited hold does not belong to this running process group.");
-      if (demand.cpu > parent.demand.cpu || demand.memoryBytes > parent.demand.memoryBytes)
+      if (demand.cpu > parent.demand.cpu || demand.memoryBytes > parent.demand.memoryBytes) {
+        // i18n-exempt: a refusal the crewmate's command reads, served to a model in English
+        const declared = (cpu: number, bytes: number) =>
+          `${cpu} processors and ${Math.ceil(bytes / MIB)} MiB`;
         throw new Error(
-          "The outer run declared less than this run needs. Declare the whole run's needs on the outer command.",
+          `The outer run declared less than this run needs: it declared ${declared(parent.demand.cpu, parent.demand.memoryBytes)}, and this run declares ${declared(demand.cpu, demand.memoryBytes)}. Declare at least ${declared(Math.max(demand.cpu, parent.demand.cpu), Math.max(demand.memoryBytes, parent.demand.memoryBytes))} on the outer infinitary-load-axi run, the whole run's needs; nothing started.`,
         );
+      }
       return this.runOf(parent.id);
     }
     // Again with the group's birth stamp: the move may have been asked during the read.
@@ -528,6 +550,7 @@ export class LoadLine {
           this.held.map((held) => (held.id === existing.id ? { ...held, caller } : held)),
         );
     } else {
+      const place = this.keptPlace(taskId, demand);
       const held: Held = {
         id: randomUUID(),
         taskId,
@@ -536,16 +559,36 @@ export class LoadLine {
         started: row.started,
         state: "waiting",
         ...(caller ? { caller } : {}),
-        joined: this.wallNow(),
+        joined: place?.joined ?? this.wallNow(),
       };
-      this.commit([...this.held.filter((held) => held.pid !== row.pid), held]);
+      const others = this.held.filter((held) => held.pid !== row.pid);
+      // A kept place rejoins ahead of every run that joined after it.
+      const at =
+        place?.joined === undefined
+          ? -1
+          : others.findIndex(
+              (other) =>
+                other.state === "waiting" &&
+                other.joined !== undefined &&
+                other.joined > (place.joined ?? 0),
+            );
+      this.commit(at < 0 ? [...others, held] : others.toSpliced(at, 0, held));
+      // Its passing window goes on from where it stopped, never starting again.
+      if (
+        place?.since !== undefined &&
+        this.held.find((held) => held.state === "waiting")?.id === held.id
+      )
+        this.front = { id: held.id, since: place.since };
       this.journal({
         event: "wait",
         taskId,
         hold: held.id,
         demand,
-        ahead: this.held.filter((other) => other.id !== held.id && other.state === "waiting")
-          .length,
+        ahead: this.held
+          .slice(0, this.held.indexOf(held))
+          .filter((other) => other.state === "waiting").length,
+        // i18n-exempt: a journal line for reading later, never shown in the window
+        ...(place ? { why: "it took back the place its earlier wait kept" } : {}),
       });
     }
     this.admit();
@@ -580,7 +623,26 @@ export class LoadLine {
       this.commit(
         this.held.filter((held) => !leaving.includes(held)),
         MOVING_WHY,
+        false,
       );
+  }
+
+  /** Takes the oldest place kept for this task and declaration, if one is still kept. */
+  private keptPlace(
+    taskId: string,
+    demand: LoadDemand,
+  ): { joined?: number; since?: number } | undefined {
+    const now = this.now();
+    this.kept = this.kept.filter((place) => place.until > now);
+    const matching = this.kept.filter(
+      (place) =>
+        place.taskId === taskId &&
+        place.demand.cpu === demand.cpu &&
+        place.demand.memoryBytes === demand.memoryBytes,
+    );
+    const place = matching.sort((a, b) => (a.joined ?? Infinity) - (b.joined ?? Infinity))[0];
+    if (place) this.kept = this.kept.filter((each) => each !== place);
+    return place;
   }
 
   private moveRefusal(): Error {
@@ -716,6 +778,7 @@ export class LoadLine {
           this.held.filter((held) => !never.includes(held)),
           // i18n-exempt: a journal line for reading later, never shown in the window
           "it declares more memory than this computer can ever give one run",
+          false,
         );
     }
     this.leaveForMoves();
@@ -844,8 +907,14 @@ export class LoadLine {
     this.front = first ? { id: first.id, since: this.now() } : undefined;
   }
 
-  private commit(next: Held[], why = "its process group ended"): void {
+  /**
+   * `keep` holds a leaving waiter's place for `KEPT_PLACE_MS`: only a run whose
+   * group or caller ended keeps one, never one that leaves for a move or can never fit.
+   */
+  private commit(next: Held[], why = "its process group ended", keep = true): void {
     if (JSON.stringify(next) === JSON.stringify(this.held)) return;
+    const now = this.now();
+    this.kept = this.kept.filter((place) => place.until > now);
     // Persist before a caller can receive a grant. A failed write grants nothing.
     mkdirSync(dirname(this.options.stateFile), { recursive: true, mode: 0o700 });
     const temporary = `${this.options.stateFile}.new`;
@@ -861,6 +930,14 @@ export class LoadLine {
       this.exited.delete(held.id);
       this.journaledExits.delete(held.id);
       this.baselines.delete(held.id);
+      if (keep && held.state === "waiting")
+        this.kept.push({
+          taskId: held.taskId,
+          demand: held.demand,
+          ...(held.joined === undefined ? {} : { joined: held.joined }),
+          ...(this.front?.id === held.id ? { since: this.front.since } : {}),
+          until: this.now() + KEPT_PLACE_MS,
+        });
       this.journal({
         event: "release",
         taskId: held.taskId,

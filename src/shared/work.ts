@@ -8,6 +8,7 @@ import {
 import { crewSpeedSchema, speedSelectionSchema } from "./crewSpeed";
 import { cutOffSchema, fmEventSchema, turnFailedSchema } from "./events";
 import { filesAnswerSchema, filesReadInputSchema } from "./files";
+import { keptFilesKeepSchema } from "./keptFiles";
 import { closeOrder } from "./leftoverPrograms";
 import { personalVersionSchema } from "./personalSet";
 import {
@@ -332,9 +333,14 @@ export const placedEventSchema = z.union([
     z.object({ type: z.literal("turn_closed"), text: z.string().optional() }),
     /**
      * The conversation folded its context (major 15): sent
-     * only to a home on the current work major.
+     * only to a home on the current work major. `turn` says whether the
+     * turn goes on after it, as the home's own session says it
+     * (`fold-turn.md`); a computer without that change sends none.
      */
-    z.object({ type: z.literal("context_compacted") }),
+    z.object({
+      type: z.literal("context_compacted"),
+      turn: z.enum(["goes-on", "unknown"]).optional(),
+    }),
     z.object({ type: z.literal("request_started") }),
     inputReadEventSchema,
     z.object({ type: z.literal("continuation_started") }),
@@ -578,10 +584,12 @@ export const workRequests = {
    * Claude client ran there comes only so, by the id its model was given,
    * with its description as the command; from protocol 9.2
    * (`CLIENT_JOB_ENDS_SINCE`), `client` when the client ended with it while
-   * that computer ran on.
+   * that computer ran on. It repeats safely: the home keeps each job's end
+   * once by its id, so an end asked again after a cut-off wakes nobody twice.
    */
   "inf:work:job-exit": {
     effect: "change",
+    repeats: "safe",
     request: asked({
       exit: z.object({
         jobId: z.string().min(1).max(64),
@@ -956,27 +964,37 @@ export const workOrders = {
     request: ordered(closeOrder.request),
     response: closeOrder.response,
   },
-  /** Removes leftovers only, after the home checks age and live dependencies. */
+  /**
+   * Removes leftovers only, after the home checks age and live dependencies.
+   * With `keep` (`kept-files-there.md`) it moves them into that computer's
+   * kept-files folder instead, and `keptFiles` and `keptBytes` say what moved.
+   */
   "inf:session:clean-files": {
     effect: "change",
-    request: ordered({}),
+    request: ordered({ keep: keptFilesKeepSchema.optional() }),
     response: z.object({
       removedFiles: z.array(z.string()),
       bytes: z.number().nonnegative(),
+      keptFiles: z.array(z.string()).optional(),
+      keptBytes: z.number().nonnegative().optional(),
     }),
   },
   /**
    * Removes only the task's provisioned temporary folder, after the
    * conversation is closed. Separate from the week-long leftover pass.
-   * A pending answer is not final: the home asks again.
+   * A pending answer is not final: the home asks again. With `keep`
+   * (`kept-files-there.md`) the folder moves into that computer's
+   * kept-files folder instead, answered as removed from the task's folder
+   * with `kept`.
    */
   "inf:session:clean-temp": {
     effect: "change",
-    request: ordered({}),
+    request: ordered({ keep: keptFilesKeepSchema.optional() }),
     response: z.object({
       status: z.enum(["removed", "absent", "pending"]),
       bytes: z.number().nonnegative(),
       reason: z.string().min(1).max(300).optional(),
+      kept: z.literal(true).optional(),
     }),
   },
   /**

@@ -135,6 +135,7 @@
   "feedReviewFindings": "وجدت المراجعة أمورًا يجب إصلاحها",
   "feedReviewPassed": "اجتازت المراجعة",
   "feedReviewPassedRisk": "اجتازت المراجعة، والمخاطرة {risk}",
+  "feedReviewSettlesRepair": "تحسم مراجعة {head} أيضًا ما إذا كان إصلاحها قد أبقى التغيير الذي وافقت عليه، لذلك لا يبدأ فحص منفصل",
   "feedReviewUpdated": "تحديث المراجعة",
   "feedRunProjectHereInstead": "لتشغيلها {here} بدلًا من ذلك، اضبط {project} ليعمل على {computer}.",
   "feedRunTaskHereInstead": "لتشغيلها {here} بدلًا من ذلك، اطلب من نائب القبطان تشغيل {task} على {computer}.",

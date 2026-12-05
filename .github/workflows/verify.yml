@@ -1126,7 +1126,9 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: *confirm-checkout
-      - if: steps.read.outputs.found == 'confirm'
+      # The batch watch must distinguish a completed matrix from a partial job listing.
+      - name: "Confirm failed files (matrix size: ${{ strategy.job-total }})"
+        if: steps.read.outputs.found == 'confirm'
         uses: ./Application Support/firstmate/.github/actions/batch-confirm
         with:
           files: ${{ steps.read.outputs.files }}

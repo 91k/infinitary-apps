@@ -120,6 +120,7 @@
   "feedReviewFindings": "レビューで修正点が見つかりました",
   "feedReviewPassed": "レビューに合格",
   "feedReviewPassedRisk": "レビューに合格、リスク{risk}",
+  "feedReviewSettlesRepair": "{head} のレビューが、その修復で承認済みの変更が保たれたかも判断するため、別のチェックは始まりません",
   "feedReviewUpdated": "レビューを更新",
   "feedRunProjectHereInstead": "代わりに{here}実行するには、{project} の実行先を {computer} に設定してください。",
   "feedRunTaskHereInstead": "代わりに{here}実行するには、一等航海士に {task} を {computer} で実行するよう頼んでください。",

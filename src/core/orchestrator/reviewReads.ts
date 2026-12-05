@@ -18,6 +18,7 @@ import type { Reviews } from "./reviews";
 export interface ReviewReadsHost {
   readonly options: CrewSupervisorOptions;
   reviewFacts: Reviews["reviewFacts"];
+  claimRepair: Reviews["claimRepair"];
   taskDelivery: CrewFacts["taskDelivery"];
 }
 
@@ -136,6 +137,8 @@ export class ReviewReads {
       );
       storeFilesTree(this.host.options.tasks, builder.id, facts.headSha, facts.filesTree);
     }
+    // A review assigned at a repair's version its crewmate declared unknown settles that repair.
+    if (facts.repair) this.host.claimRepair(builder.id, review.id, facts.headSha);
     // The scope set at commission holds for every turn (INF-401).
     const passedHead = review.delivery?.passedHead;
     const brief = renderReviewBrief(

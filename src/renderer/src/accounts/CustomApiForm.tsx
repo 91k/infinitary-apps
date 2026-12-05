@@ -38,6 +38,7 @@ import { CustomCheckedOnHome } from "./CustomCheckedOnHome";
 import { CustomListedModels } from "./CustomModelPicker";
 import { CustomModelPrice, type PriceText, priceText, typedCost } from "./CustomModelPrice";
 import {
+  CustomListedLevels,
   CustomReasoningDetail,
   CustomReasoningPicker,
   canFindCustomReasoning,
@@ -1646,6 +1647,14 @@ export function CustomApiForm({
                             ? m.accountsCustomApiFindReasoningHint()
                             : m.accountsCustomApiCapabilityHint()}
                         </p>
+                        {!defined && (
+                          <CustomListedLevels
+                            model={model}
+                            listed={listed}
+                            profiles={profiles}
+                            protocol={protocol}
+                          />
+                        )}
                         {model.state === "ok" && (
                           <CustomReasoningDetail way={model.statedReasoning?.discovered} />
                         )}

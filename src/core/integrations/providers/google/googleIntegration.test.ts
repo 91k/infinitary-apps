@@ -450,6 +450,7 @@ describe("Google as an integration", () => {
       "draft_message",
       {
         to: [ARRIVING.from],
+        subject: `Re: ${ARRIVING.subject}`,
         body: "Thanks Lena, paying it this week.",
         reply_to: id,
       },

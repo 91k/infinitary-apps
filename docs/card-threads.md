@@ -51,7 +51,10 @@ Every choice still closes the card immediately; nothing keeps its page running w
 The card's body and scroll stay the same elements as the thread opens: only the surface's columns change.
 Its field moves from above the card's buttons to the thread's foot and keeps the focus through the send and the move, so a second reply is typed straight away (`docs/composer.md`, "The card reply row").
 The card's buttons move with it, under the field: `StackedCard` draws them into the thread column's reply slot (`choicesIn`), so a button plainly carries the field's words, and its keys and Go to the card's buttons still find them there.
+Chat comes with them and ends their row after the default, as on a card alone, and the field's row keeps only the field, with Add files inside it at its left end (the captain, INF-9039: "i wonder why the chat button is not on the right side of the close button?").
+The slot is narrower than the card, so its buttons wrap as one row, the default and Chat together on the last line at the trailing edge.
 A card with a secret's masked fields keeps its buttons under them instead (`EntryView.chatFirst`), so Save sits with the fields it sends and never under the thread's plain field; words left in the thread's field still go with a press.
+With no buttons under the thread's field, Chat sits alone at the right edge of a row under it, as on a card with no buttons, and so it does in a request docked beside a task's browser page.
 The field is the card's one place to write (`docs/card-authoring.md`, "The card's one field"): Enter or Chat sends its words as the reply, and words left in it when the captain clicks a button go with that choice instead.
 The author's answer redraws it at the close-out - see "When a card reaches the stage".
 A refused reply moves nothing and keeps the draft.
@@ -633,8 +636,9 @@ A desktop view below major 14 that does not name `shared-cards` gets thread line
 
 ### Pointing at a card
 
-On desktop cards that take replies, the cursor icon at the left of the input row or Point at in command search enters whole-part selection.
-The shared icon button sits outside the bordered field, centred on its last line as the reply grows, and shows Point at with its command key on rest, without a native tooltip.
+On desktop cards that take replies, Point at in the card's head, or in command search, enters whole-part selection.
+It is the head's first icon button, before find, maximize and minimize, with the outline pointer arrow, and shows Point at with its command key on rest, without a native tooltip; it stays while the find field is open (the captain's ask, INF-9039).
+It shows wherever the card's field does: on a card alone, with its thread open, in the in-place thread, where a press first shows the card, and on an ended card still taking a reply; a request docked beside a task's browser page has no corner, so Point at sits alone at its head's right end (`docs/task-browser.md`, "The request beside the page").
 The choices row keeps the queued-note count visible while notes wait.
 Its default key is ⇧⌘A (Ctrl+Shift+A on Linux).
 Arrow keys move through the body parts, Enter opens an annotation popover, and Escape leaves Point at.

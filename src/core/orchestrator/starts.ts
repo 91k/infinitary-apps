@@ -389,7 +389,6 @@ export class CrewStarts {
       turnStartedAt: this.core.now(),
       quietLevel: 0,
       wallClockEscalated: false,
-      clientTasks: new Map(),
       openCalls: new Map(),
       unreadSteers: [],
       queuedSteers: [],
@@ -1334,6 +1333,10 @@ export class CrewStarts {
           this.reasoning.holdForReasoning(taskId, record.title, gate, waiting.held);
           this.core.facts.broadcastCrewCounts();
         }
+        // Only a sign-in where its project lives ends it: held on it and asked for (INF-9012).
+        const { computerId, host, place } = waiting?.signIn ?? {};
+        if (host && place)
+          this.settle.holdForSignIn(taskId, computerId ?? LOCAL_MACHINE_ID, host, place);
         return;
       }
       if (selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
@@ -1696,8 +1699,8 @@ export class CrewStarts {
         : {}),
     });
     if (old.shape?.policies) shape.policies = { ...old.shape.policies, revision: 0 };
-    // A Build row's kind and typed result are the captain's pick on the row,
-    // which no ask restates.
+    // An offer row's kind and typed result are its offer's, which the
+    // captain's pick filed and no ask restates.
     if (isBuildRowShape(old.shape)) {
       shape.kind = old.shape.kind;
       shape.kind_source = old.shape.kind_source;

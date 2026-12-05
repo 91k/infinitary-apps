@@ -1,5 +1,5 @@
 ---
-source: 2ea8dc5a59c0d718
+source: 0faf54e44803c281
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -75,6 +75,7 @@ Une réponse sous une carte affichée pendant que votre second est arrêté atte
 Une réponse va à celui qui a écrit la carte.
 Sur une carte qu’Infinitary affiche lui-même, une réponse va à l’équipier qui l’a demandée, sinon à votre second.
 La première réponse ouvre un fil à côté de la carte, et l’auteur y répond.
+Le champ et les boutons de la carte passent au pied du fil, avec **Discuter** toujours en dernier, après le choix principal.
 Quand l’auteur modifie la carte en réponse, la carte est révisée sur place, et le fil le signale.
 Pour replier le fil dans la carte, appuyez sur ⌘\ (Ctrl+\ sous Linux et Windows).
 
@@ -85,7 +86,7 @@ Un équipier redessine sa carte une seule fois, quand il a terminé.
 
 Pour dire de quelle partie d’une carte parlent vos mots, désignez-la.
 
-1. Appuyez sur **Désigner**, le pointeur à côté du champ de réponse, ou sur ⇧⌘A (Ctrl+Shift+A sous Linux et Windows).
+1. Appuyez sur **Désigner**, le pointeur en haut à droite de la carte, avant la loupe, ou sur ⇧⌘A (Ctrl+Shift+A sous Linux et Windows).
 2. Cliquez sur une partie de la carte, ou allez-y avec les flèches et appuyez sur Entrée.
 3. Tapez un commentaire, ou laissez-le vide, et appuyez sur **Garder**.
 

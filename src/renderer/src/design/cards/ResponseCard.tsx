@@ -98,6 +98,12 @@ export type ResponseCardProps = {
    * its browser's page leaves with the page instead (docs/task-browser.md).
    */
   corner?: boolean;
+  /**
+   * The card's Point at, first in the head's corner before find (design
+   * skill `components/cards/ResponseCard.prompt.md`, "Point at"); alone at
+   * the head's top right where the head draws no corner.
+   */
+  pointAt?: React.ReactNode;
   children?: React.ReactNode;
   width?: number | string;
   minHeight?: number;
@@ -249,6 +255,7 @@ export function ResponseCard({
   aside,
   closeRef,
   corner = true,
+  pointAt,
   children,
   width = 560,
   minHeight = 340,
@@ -329,7 +336,7 @@ export function ResponseCard({
                   minWidth: 0,
                 }}
               >
-                {corner && (
+                {(corner || pointAt) && (
                   // As tall as the corner's buttons, so the chips stay level
                   // with them on the first line however many lines follow.
                   <span
@@ -446,7 +453,15 @@ export function ResponseCard({
                   )
                 )}
               </div>
-              {corner && <CardCorner buttonRef={closeRef} />}
+              {corner ? (
+                <CardCorner buttonRef={closeRef} lead={pointAt} />
+              ) : (
+                pointAt && (
+                  <span style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+                    {pointAt}
+                  </span>
+                )
+              )}
             </div>
           ))}
       <div

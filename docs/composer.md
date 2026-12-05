@@ -421,10 +421,11 @@ The finished words are an ordinary message.
 ## The card reply row
 
 `ReplyRow` is the card's one field (INF-924; `docs/card-authoring.md`, "The card's one field"): the same `ComposerField` at `--text-sm` inside a pill `--reply-height` tall with the constant `--reply-radius` (design skill `components/cards/CardThread.prompt.md`).
-Its send control is Chat (`ChatButton` in the same file): at the right edge of the card's button row while the field sits above the buttons, and beside the clip at the thread's foot.
+Its send control is Chat (`ChatButton` in the same file): at the right edge of the card's button row, after the default, whether the field sits above the buttons on a card alone or the buttons sit under it at the thread's foot, and alone at the right edge of a row under the field where no buttons come there.
+The field's row holds only the field, with the clip inside it at its left end as the prompt holds it (the captain: "i'd also like to move the attachment button INTO the input, placed towards the left end"); Point at sits in the card's head (`docs/card-threads.md`, "Pointing at a card").
 It differs from the prompt only where a card needs it to:
 
-- it grows to 5 lines, then scrolls; the clip, and Chat at the thread's foot, stay centred on the last line;
+- it grows to 5 lines, then scrolls; the clip stays centred in the pill;
 - the limit is `CARD_REPLY_MAX_CHARS` (4,000): the count shows from 80% under the field (`[data-card-reply-limit]`), and past it Chat is off (`aria-disabled`), Enter does nothing, and the too-long words sit beside the count; `sendReply` refuses the same way for any other path, and the draft stays;
 - the text sent is `composeTurnText(draft, [])` plus core-written file previews/pointers, so typed words trim as the prompt does;
 - a long paste becomes the same remove-only file chip (four, 5 MB each); the 4,000-character limit counts only typed words, and there is no hint row and no recall: every key but the dictation key stops at the field (`stopPropagation`), and the dictation key records into the reply ("Voice", "Where the words go"), whose Esc abandons the recording before the reply's own Escape;

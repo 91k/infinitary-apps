@@ -283,6 +283,15 @@ A card too short even for those scrolls as a whole rather than cutting them.
 Inside the body, prose (paragraphs, lists, headings, captions, summaries) keeps a 66-character measure in any width while tables, code, picture groups and figures take the room, and a `width="100%"` drawing is capped at its own viewBox units, so a 750-unit figure draws 1:1 in a wide card rather than growing with it.
 The body's document carries `data-width` (`regular`, `wide`, `full`) for the size it is shown at.
 
+**Point at.**
+A card that takes a reply carries Point at first in its head's corner, before the magnifying glass, Maximize and the minus: an `IconButton` with the outline pointer arrow, labelled `Point at` with its installed key hint (default ⇧⌘A) on rest, and no native tooltip (`docs/card-threads.md`, "Pointing at a card").
+It joins the head's other tools for the card's body, so the field's row keeps the room for words (the captain's ask, INF-9039).
+While it is on, its face fills `--accent-dim` and its arrow turns `--accent`; it is off, with the same look as any off icon button, while a reply sends.
+It stays while the find field is open, and keyboard focus comes back to it after Queue, Remove or a press outside a note's editor.
+It shows wherever the card's field does: on a card alone, with its thread open beside it, in the in-place thread, where a press first turns the control back to the card, and on an ended card still taking a reply.
+A request docked beside a task's browser page draws no corner, and Point at sits alone at its head's top right.
+A card with a secret's masked fields has no field under them until its thread opens, and Point at with it.
+
 **Find in this card.**
 A card, a past card, a task's record and its Crewmate tab carry a magnifying glass just before Maximize: an `IconButton` with the app's search icon (Lucide `search`), labelled `Find in this card`, with its installed key hint (default ⌘F); a panel's card and a task's Browser tab carry none; the conversation carries one, which finds words in the rounds it has read.
 Pressed, or on ⌘F, the head's meta line, the task's key and the model chip give their place to a find field: the search icon, the words, a count such as `2 of 7` or `No matches` in `--font-mono` at `--text-xs`, then Previous (Lucide `chevron-up`), Next (`chevron-down`) and Close (`x`) as 26 px icon buttons with their key hints.
@@ -359,7 +368,7 @@ The author writes the link - `<a class="inf-mono" href="its page">PR #N</a>` - w
 
 **The card's one field (INF-680, INF-924).**
 Every card whose author can read a reply - a crewmate's card about its task and the first mate's, merge cards, previews and notes included - carries the app's own field, pinned between the body (and any live attachment) and the action row, so it stays in view however long the body is.
-It is host chrome, never the author's: a `--line-1` hairline above it, `--space-3` above, 16 px at its sides like the action row; it is the reply pill (`CardThread.prompt.md`) reading `anything to add?`, with the clip beside it and no send arrow.
+It is host chrome, never the author's: a `--line-1` hairline above it, `--space-3` above, 16 px at its sides like the action row; it is the reply pill (`CardThread.prompt.md`) reading `anything to add?`, with the clip beside it, no send arrow and nothing else on its row: Point at sits in the head ("Point at").
 The action row ends with **Chat** at its right edge, after the default: the design rule is that the default is the right-most closing choice, and Chat, which closes nothing, sits after the choices.
 In a card too short for the body and the field, the field gives way first: the middle keeps `--space-4` of room, so the body stays in sight, and the field's row shrinks and scrolls.
 Enter or Chat sends its words as a reply; any other button carries them with the captain's choice, and the footer's picked count never counts them.

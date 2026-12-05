@@ -48,7 +48,7 @@ The card leaving the stage closes its viewer with it.
 
 **Pointing at a place.**
 Feedback on a picture is about a place in it, so the viewer is where a place is marked (`docs/card-threads.md`, "Pointing at a place").
-The header carries Point at, the card's own control and key (`AnnotationControls`, the same arrow glyph), on a picture of a card that takes a reply, when its frame named the picture's part; a demo, a held record and a card that takes no reply show none.
+The header carries Point at, the card's own control and key (`PointAtButton`, the same arrow glyph), on a picture of a card that takes a reply, when its frame named the picture's part; a demo, a held record and a card that takes no reply show none.
 On, it reads pressed in `--accent` on `--accent-dim`, the cursor over the picture is a crosshair, and two tools appear before it in the header, pressed the same way: "Box or spot" and "Freehand line".
 With the box tool a drag draws a box and a press with no drag marks a spot; with the line tool the pointer draws one freehand line, as wide as a pen presses where the pointer reports its pressure.
 With Point at on the pointer only marks: it does not zoom, drag or close, and the wheel still moves a picture at 1:1.

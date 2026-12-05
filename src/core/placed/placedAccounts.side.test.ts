@@ -1,10 +1,13 @@
 import type { AccountView } from "@shared/accounts";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { type ComputerSignIns, signInPlace } from "@shared/signIns";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { computerSelectors } from "../../../tests/helpers/accountSelectors";
+import { freshDatabase } from "../../../tests/helpers/database";
 import { AccountSelectors, SelectionMarks } from "../computers/accountChoice";
-import { projectSides, type RunAccount } from "../routing/projectSide";
+import { type ProjectTasks, projectSides, type RunAccount } from "../routing/projectSide";
+import { seedTask } from "../tasks/seedTask";
+import { TaskService } from "../tasks/taskService";
 import { accountKey, PlacedAccounts } from "./placedAccounts";
 
 /**
@@ -76,23 +79,24 @@ type Row = {
   startedAt: number | null;
 };
 
-function world(rows: Row[], here: Record<string, "work" | "personal">) {
-  const side = projectSides(
-    {
-      get: (id) => rows.find((row) => row.id === id),
-      ranInProject: (projectId) => rows.filter((row) => row.projectId === projectId),
-      onChange: () => () => {},
-    },
-    (run): RunAccount | undefined =>
-      run.deviceId
-        ? {
-            account: accountKey(run.deviceId, "seat"),
-            providerId: CLAUDE_PROVIDER_ID,
-            side: "work",
-          }
-        : run.accountId
-          ? { account: run.accountId, providerId: CLAUDE_PROVIDER_ID, side: here[run.accountId] }
-          : undefined,
+function world(record: Row[] | ProjectTasks, here: Record<string, "work" | "personal">) {
+  const tasks: ProjectTasks = Array.isArray(record)
+    ? {
+        get: (id) => record.find((row) => row.id === id),
+        ranInProject: (projectId) => record.filter((row) => row.projectId === projectId),
+        onChange: () => () => {},
+      }
+    : record;
+  const side = projectSides(tasks, (run): RunAccount | undefined =>
+    run.deviceId
+      ? {
+          account: accountKey(run.deviceId, "seat"),
+          providerId: CLAUDE_PROVIDER_ID,
+          side: "work",
+        }
+      : run.accountId
+        ? { account: run.accountId, providerId: CLAUDE_PROVIDER_ID, side: here[run.accountId] }
+        : undefined,
   );
   const home = computerSelectors(() => MINI, { now: () => NOW }).at(null);
   const marks = new SelectionMarks(() => NOW);
@@ -158,5 +162,47 @@ describe("a task starting on a computer keeps to its project's plan side", () =>
     marks.mark(accountKey("mac-mini", "max"));
     const pool = await accounts.served("mac-mini", false, "new");
     expect(pool.modelAccounts?.get("anthropic-claude/claude-opus-5-5")).toBe("max");
+  });
+
+  // A start there routes and binds through this read, each after a task
+  // write. An alpha's freeze record named that read listing every task; on a
+  // 7,847-task record each read took about 150 ms of the main thread's
+  // processor time.
+  it("reads the side from the starting task's project in the task record, listing no task", async () => {
+    const db = freshDatabase();
+    try {
+      let clock = 1_000;
+      const tasks = new TaskService({ db, strict: true, now: () => clock });
+      tasks.projects.ensureForRepo({ id: "repo-site", name: "site" });
+      tasks.projects.ensureForRepo({ id: "repo-docs", name: "docs" });
+      clock = 2_000;
+      seedTask(tasks, {
+        id: "before",
+        title: "Earlier site work",
+        repoId: "repo-site",
+        accountId: "acct_seat",
+        status: "running",
+      });
+      // Newer work in another project ran on the personal plan.
+      clock = 3_000;
+      seedTask(tasks, {
+        id: "elsewhere",
+        title: "Docs work",
+        repoId: "repo-docs",
+        accountId: "acct_max",
+        status: "running",
+      });
+      clock = 4_000;
+      seedTask(tasks, { id: "new", title: "New site work", repoId: "repo-site", status: "queued" });
+      const list = vi.spyOn(tasks, "list");
+      const { accounts, marks } = world(tasks, { acct_seat: "work", acct_max: "personal" });
+      marks.mark(accountKey("mac-mini", "max"));
+      tasks.refreshPresentation(["new"]);
+      const pool = await accounts.served("mac-mini", false, "new");
+      expect(pool.modelAccounts?.get("anthropic-claude/claude-opus-5-5")).toBe("seat");
+      expect(list).not.toHaveBeenCalled();
+    } finally {
+      db.close();
+    }
   });
 });

@@ -18,6 +18,7 @@ import {
   candidateHead,
   coveredNextStep,
   standInFront,
+  standingApprovals,
   standingAuthorization,
   taskPull,
 } from "./mergeAuthorization";
@@ -139,6 +140,32 @@ export function createOwnBatches(owners: {
       const kept = approval(taskId, head);
       return kept ? approvedWhere(kept, repo) : false;
     },
+    rebuildApproval: (change, repo) => {
+      const record = tasks.get(change.taskId);
+      if (
+        !record ||
+        TaskService.isClosed(record) ||
+        record.branch !== change.branch ||
+        change.fork !== undefined
+      )
+        return undefined;
+      const exact = standingApprovals(record.delivery).find(
+        (entry) =>
+          entry.target.branch === change.branch &&
+          entry.target.prNumber === change.number &&
+          approvedWhere(entry, repo) === true &&
+          candidateHead(entry) === change.head &&
+          reviewOf(record, entry)?.batch !== true &&
+          (!change.approval || entry.id === change.approval),
+      );
+      if (
+        !exact ||
+        exact.undecided ||
+        (exact.guidance && exact.guidance.latest > exact.guidance.declared)
+      )
+        return undefined;
+      return { id: exact.id, generation: exact.generation };
+    },
     runsNoChecks: (taskId, head) => owners.late().checks.declaredAbsent(taskId, head),
     comments: async (input) => owners.late().comments?.readBatch(input),
     live: (taskId) => {
@@ -208,8 +235,8 @@ export function createOwnBatches(owners: {
       });
     },
     practice: true,
-    rebuild: ({ change, reason, told, open, carries, merged }) => {
-      // The approval stays kept: the rebuilt version is declared as its repair.
+    rebuild: ({ change, reason, told, open, carries, merged, cancelled }) => {
+      // The approval stays kept when the instruction is issued, replaced or cancelled.
       const kept = approval(change.taskId, change.head);
       const front = kept ? standingAuthorization(tasks.get(change.taskId)?.delivery) : undefined;
       // No approval covers the version any more: its line and merge card say what follows,
@@ -231,6 +258,7 @@ export function createOwnBatches(owners: {
       owners.inbox.enqueue(change.taskId, {
         facts: {
           kind: "batch-rebuild",
+          ...(cancelled ? { cancelled: true as const } : {}),
           head: change.head,
           reason,
           ...(label ? { change: label } : {}),

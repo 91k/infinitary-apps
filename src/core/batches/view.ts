@@ -121,7 +121,7 @@ function repoView(
       ...record.leftOut.map((entry) => ({
         ...taskOf(entry.taskId),
         reason: entry.reason,
-        aheadKey: entry.ahead ? keyOf(entry.ahead) : null,
+        aheadKey: entry.ahead && !entry.recovery ? keyOf(entry.ahead) : null,
         ...nextFacts(entry.taskId, entry.head, sources, taskOf),
         alone: entry.alone === true,
       })),

@@ -1,3 +1,4 @@
+import type { BatchRecord } from "@shared/batches";
 import type { ChangeRecord } from "@shared/change";
 import {
   MERGE_GUIDANCE_IMPACTS,
@@ -751,6 +752,7 @@ export function declareMergeRepair(
   input: MergeRepairDeclaration,
   facts: LineageFacts,
   now: number,
+  batch?: BatchRecord,
 ): { text: string; read: boolean } {
   const task = tasks.get(taskId);
   if (!task) return { read: false, text: "Repair declaration refused: task not found." };
@@ -860,6 +862,19 @@ export function declareMergeRepair(
       text: `Repair declaration refused: a repair starts from ${tip}, the newest head the captain's approval covers. Declare the repair from that head, or changed-work if the work changed.`,
     };
   }
+  const told = batch?.rebuilds?.find((entry) => entry.taskId === taskId && entry.head === tip);
+  const retired =
+    told &&
+    [told, ...(told.earlier ?? [])].some(
+      (base) => base.on === step.newBase && base.restoredApproval === authorization.id,
+    );
+  // An already-undecided repair prevents reconciliation; a later unknown must not start an assessment here either.
+  if (retired)
+    return {
+      read: false,
+      // i18n-exempt: a declaration refusal served to the crewmate
+      text: `Repair declaration refused: the rebuild on ${step.newBase} is no longer needed. The approval still covers ${tip}, not the late push. Keep the approved version published; if the branch has moved, report it rather than replacing the approval.`,
+    };
   if (!facts.known) {
     return {
       read: false,

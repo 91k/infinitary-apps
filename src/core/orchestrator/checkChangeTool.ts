@@ -265,12 +265,14 @@ export class CheckChangeTool {
                 why: caught instanceof Error ? caught.message : String(caught),
               }),
             );
+      const target = this.options.tasks.get(record.id)?.delivery?.mergeAuthorization?.target;
       const declaration = declareMergeRepair(
         this.options.tasks,
         record.id,
         conflictRepair,
         facts,
         this.context.now(),
+        target ? this.options.repos.get(target.repoId)?.batch : undefined,
       );
       if (!declaration.read) return [declared, declaration.text].filter(Boolean).join("\n");
       declared = [declared, declaration.text].filter(Boolean).join("\n");

@@ -120,6 +120,8 @@ export type CombineInput = {
    * kind, so a practice combine never replaces the batch's own.
    */
   keep?: string;
+  /** Probe one excluded candidate without changing the published batch or its kept Git ref. */
+  probe?: { head: string; members: readonly BatchMember[] };
 };
 
 export type Combined = {
@@ -191,6 +193,9 @@ export const LEFT_OUT_WORDS = {
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   clashesBatch:
     "it no longer combines with the changes of the open batch ahead of it, which are not merged yet",
+  // i18n-exempt: a left-out reason belongs to the crewmate’s rebuild instruction
+  rebuildUnverified:
+    "the open batch changed and the earlier rebuild instruction no longer applies; read the current batch and verify the published branch and its base before requesting a new version",
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   aheadInLine: (title: string) =>
     `it clashes with "${title}", an approved change ahead of it in line for the next batch`,
@@ -228,8 +233,8 @@ export async function combine(input: CombineInput): Promise<Combined> {
     "--verify",
     `${input.onto ?? BASE_REF}^{commit}`,
   ]);
-  let head = base;
-  const members: BatchMember[] = [];
+  let head = input.probe?.head ?? base;
+  const members: BatchMember[] = [...(input.probe?.members ?? [])];
   const leftOut: Combined["leftOut"] = [];
   const waiting: BatchChange[] = [];
   for (let change of input.changes) {
@@ -239,7 +244,16 @@ export async function combine(input: CombineInput): Promise<Combined> {
       : undefined;
     const builtOn = ahead?.head ?? (change.after ? input.merged?.(change.after) : undefined);
     const unmerged = change.after && !builtOn ? input.unmergedBase?.(change) : undefined;
-    if (change.after && !builtOn && !unmerged?.length) {
+    const invalidCarrier =
+      input.probe &&
+      change.onBatch &&
+      !change.onBatch.members.every(
+        (carried) =>
+          members.some(
+            (member) => member.taskId === carried.taskId && member.head === carried.head,
+          ) || input.mergedWith?.(carried.taskId) === carried.head,
+      );
+    if (change.after && !builtOn && !unmerged?.length && !invalidCarrier) {
       waiting.push(change);
       continue;
     }
@@ -266,7 +280,7 @@ export async function combine(input: CombineInput): Promise<Combined> {
     // Its base closed without merging: it goes only once its branch no longer carries that work.
     let carriedBase: string | undefined;
     for (const version of unmerged ?? [])
-      if (await contains(input.repoDir, change.head, version)) {
+      if (await contains(input.repoDir, change.head, version, !!input.probe)) {
         carriedBase = version;
         break;
       }
@@ -297,7 +311,8 @@ export async function combine(input: CombineInput): Promise<Combined> {
         leftOut.push({ change, reason: LEFT_OUT_WORDS.batchChanged(onBatch.head), clash: true });
         continue;
       }
-      if (!(await contains(input.repoDir, change.head, onBatch.head))) {
+      if (input.probe) await git(input.repoDir, ["cat-file", "-e", `${onBatch.head}^{commit}`]);
+      if (!(await contains(input.repoDir, change.head, onBatch.head, !!input.probe))) {
         leftOut.push({ change, reason: LEFT_OUT_WORDS.batchLost(onBatch.head), clash: true });
         continue;
       }
@@ -400,18 +415,65 @@ export async function combine(input: CombineInput): Promise<Combined> {
     last.commit = head;
   }
   // Kept until the next combine, so the written commits outlive a cleanup before their push.
-  await git(input.repoDir, ["update-ref", input.keep ?? HEAD_REF, head]);
+  if (!input.probe) await git(input.repoDir, ["update-ref", input.keep ?? HEAD_REF, head]);
   return { base, head, members, leftOut, ...(waiting.length ? { waiting } : {}) };
 }
 
-/**
- * Whether a change waiting in line no longer combines with the open batch's
- * version `batch` (docs/forge.md, "A change rebuilt on an open batch"),
- * read with `merge-tree`, which writes no ref a person sees. Undefined when
- * it cannot be told here: the branch is not at `head` where the project
- * lives, or the batch's version is not in this clone; the next combine
- * decides then.
- */
+/** Read both published refs in one remote advertisement after a candidate probe. */
+export async function readBatchBranches(input: {
+  repoDir: string;
+  remote?: string;
+  branches: string[];
+}): Promise<Map<string, string>> {
+  const refs = input.branches.map((branch) => `refs/heads/${branch}`);
+  const lines = await git(
+    input.repoDir,
+    ["ls-remote", "--refs", input.remote ?? "origin", ...refs],
+    network(),
+  );
+  return new Map(
+    lines.split("\n").flatMap((line) => {
+      const [head, ref] = line.split("\t");
+      return head && ref && refs.includes(ref)
+        ? [[ref.slice("refs/heads/".length), head] as const]
+        : [];
+    }),
+  );
+}
+
+export async function readRebuildBatch(input: {
+  repoDir: string;
+  remote?: string;
+  branch: string;
+  head: string;
+  base: string;
+}): Promise<boolean> {
+  if ((await readable(input.repoDir, input.head)) && (await readable(input.repoDir, input.base)))
+    return true;
+  const ref = "refs/infinitary/batch/rebuild-probe";
+  await git(
+    input.repoDir,
+    [
+      "fetch",
+      "--quiet",
+      "--no-tags",
+      input.remote ?? "origin",
+      `+refs/heads/${input.branch}:${ref}`,
+    ],
+    network(),
+  );
+  return (
+    (await git(input.repoDir, ["rev-parse", `${ref}^{commit}`])) === input.head &&
+    (await readable(input.repoDir, input.base))
+  );
+}
+
+/** An old target can still be fetched through the branch when a rewrite kept it in history. */
+export async function rebuildTargetUsable(repoDir: string, target: string, head: string) {
+  return (await readable(repoDir, target)) && (await contains(repoDir, head, target, true));
+}
+
+/** Undefined when the branch is not at its approved head or the batch cannot be read. */
 export async function clashesWithBatch(input: {
   repoDir: string;
   branch: string;
@@ -543,15 +605,17 @@ async function baseOf(
   builtOn: string,
   merged: boolean,
 ): Promise<"own" | "whole" | "behind" | "unread"> {
-  if (await contains(input.repoDir, change.head, builtOn)) return "own";
+  if (await contains(input.repoDir, change.head, builtOn, !!input.probe)) return "own";
   const known = merged ? input.mergedBase?.(change) : undefined;
   if (!known) return "behind";
   for (const version of known.versions)
-    if (await contains(input.repoDir, change.head, version)) return "behind";
+    if (await contains(input.repoDir, change.head, version, !!input.probe)) return "behind";
   // Holding no version of that task proves nothing alone: a branch brought up to date holds the
   // commit that landed its work, so going whole needs that commit read and held.
   if (!known.landed || !(await readable(input.repoDir, known.landed))) return "unread";
-  return (await contains(input.repoDir, change.head, known.landed)) ? "whole" : "behind";
+  return (await contains(input.repoDir, change.head, known.landed, !!input.probe))
+    ? "whole"
+    : "behind";
 }
 
 function behindWords(based: "behind" | "unread", builtOn: string): string {
@@ -560,10 +624,18 @@ function behindWords(based: "behind" | "unread", builtOn: string): string {
     : LEFT_OUT_WORDS.behindBase(builtOn);
 }
 
-async function contains(repoDir: string, head: string, ancestor: string): Promise<boolean> {
+async function contains(
+  repoDir: string,
+  head: string,
+  ancestor: string,
+  strict = false,
+): Promise<boolean> {
   return git(repoDir, ["merge-base", "--is-ancestor", ancestor, head]).then(
     () => true,
-    () => false,
+    (error: unknown) => {
+      if (strict && (error as { code?: unknown }).code !== 1) throw error;
+      return false;
+    },
   );
 }
 

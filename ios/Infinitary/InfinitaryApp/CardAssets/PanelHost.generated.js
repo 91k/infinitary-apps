@@ -163885,6 +163885,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     branch: string(),
     /** The approved version of the branch. */
     head: string(),
+    /** The kept approval that put this version in line, not a later approval at the same head. */
+    approval: string().optional(),
     /** The change's checked title: its commit's subject in a batch. */
     title: string(),
     /** The commit's body: the story's What changed and any breaking footer. */
@@ -164104,6 +164106,10 @@ ${FRAME_KEYBOARD_SCRIPT}
      * since the rebuilt version goes in line behind it.
      */
     rebuild: object({ head: string(), branch: string() }).optional(),
+    /** The exact queued candidate, including any carrier, for an ordinary clash. */
+    candidate: batchChangeSchema.optional(),
+    /** The old instruction cannot be used; the kept merge must report recovery instead of waiting. */
+    recovery: literal(true).optional(),
     /**
      * An outside pull request left out because the project stopped allowing
      * merge commits: no batch carries it, so it has no batch check, and its
@@ -164160,6 +164166,10 @@ ${FRAME_KEYBOARD_SCRIPT}
      * told to bring the change up to date with the default branch at `on`.
      */
     practice: literal(true).optional(),
+    /** Only a historical base for a repair already in flight; no outstanding instruction. */
+    retired: literal(true).optional(),
+    /** Only this kept approval, not a later click at the same version, declined its old rebuild. */
+    restoredApproval: string().optional(),
     /**
      * Each version the crewmate was told before `on` for this task, with the
      * changes it carried, oldest first: a version the crewmate rebuilt on one
@@ -164169,6 +164179,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     earlier: array(
       object({
         on: string(),
+        restoredApproval: string().optional(),
         members: array(object({ taskId: string(), head: string() }))
       })
     ).optional(),

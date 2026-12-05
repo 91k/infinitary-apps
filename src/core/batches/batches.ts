@@ -152,6 +152,11 @@ export type BatchesOptions = {
   naming: () => NamingRule | null;
   /** Whether a task's approval still stands at this version: only approved work merges. */
   approved: (taskId: string, head: string, repo: RepoView) => boolean | "former-address";
+  /** The exact own approval for a queued candidate, including its current generation. */
+  rebuildApproval?: (
+    change: BatchChange,
+    repo: RepoView,
+  ) => { id: string; generation: number } | undefined;
   /** Whether the task's crew declared that this version runs no checks at all. */
   runsNoChecks: (taskId: string, head: string) => boolean;
   /** Whether a task is still open: a closed task's receipts and notes are dropped. */
@@ -235,6 +240,7 @@ export type BatchesOptions = {
      * with no approval covering that version, and then needs a new merge card.
      */
     merged?: true;
+    cancelled?: true;
   }) => void;
   /**
    * Whether passes practice the next batch's combine while changes wait in
@@ -312,7 +318,7 @@ export class Batches {
       options,
       record: (repoId) => this.record(repoId),
       save: (repoId, record) => this.save(repoId, record),
-      stillAt: (repo) => this.stillAt(repo),
+      stillAt: (repo) => this.stillAt(repo) && this.options.repos.get(repo.id)?.path === repo.path,
     });
     this.practice = new BatchPractice({
       options,
@@ -398,7 +404,20 @@ export class Batches {
     await this.write(repoId, (record) => {
       // Still a fix after its batch was closed and put back in line, until a batch merges or ends.
       const fix = declarationsOf(record, change).length > 0;
-      return enqueue(record, fix ? { ...change, fix: true } : change);
+      const repo = this.options.repos.get(repoId);
+      const approval = repo && this.options.rebuildApproval?.(change, repo);
+      // A delayed enqueue must not replace a newer candidate while the batch pass held the writer.
+      if (
+        repo &&
+        !fix &&
+        record.rebuilds?.some((told) => told.taskId === change.taskId) &&
+        this.options.rebuildApproval &&
+        change.fork === undefined &&
+        !approval
+      )
+        return record;
+      const candidate = approval ? { ...change, approval: approval.id } : change;
+      return enqueue(record, fix ? { ...candidate, fix: true } : candidate);
     });
     void this.pass(repoId);
   }
@@ -441,6 +460,25 @@ export class Batches {
   ): Promise<void> {
     let member = false;
     const changed = await this.write(repoId, (record) => {
+      const restored = [...record.line, ...(record.open?.members ?? [])].find(
+        (entry) =>
+          entry.taskId === change.taskId &&
+          entry.branch === change.branch &&
+          entry.head !== change.head &&
+          !entry.fix &&
+          !entry.heldBase &&
+          !!entry.approval &&
+          record.rebuilds?.some(
+            (told) =>
+              told.taskId === entry.taskId &&
+              told.head === entry.head &&
+              told.restoredApproval === entry.approval,
+          ),
+      );
+      const repo = this.options.repos.get(repoId);
+      // A story confirmed by a rebuild already in flight does not supersede the restored approval.
+      // The ordinary combine still checks what the branch publishes before carrying that approval.
+      if (restored && repo && this.options.rebuildApproval?.(restored, repo)) return record;
       const next = reworded(record, change);
       member = Boolean(next.open?.members.some((entry) => entry.taskId === change.taskId));
       // A story can read differently under the same title and words.
@@ -875,6 +913,7 @@ export class Batches {
       record = await this.rebuilds.wakeStanding(repo, this.options.forgeFor(repo));
     if (forms(record, repo.batchGap, this.options.now()))
       record = await this.recombine(repo, record, "none");
+    await this.rebuilds.reconcileExcluded(repo);
     await this.rebuilds.tryLine(repo);
     this.clashesEnded(repoId);
     if (this.options.practice) await this.practice.run(repo);
@@ -906,7 +945,13 @@ export class Batches {
    * in line. Its kept merge runs again and reads which.
    */
   private clashesEnded(repoId: string): void {
-    const { record, ended } = clashesEnded(this.record(repoId), LEFT_OUT_WORDS.conflict);
+    const before = this.record(repoId);
+    const repo = this.options.repos.get(repoId);
+    const { record, ended } = clashesEnded(
+      before,
+      LEFT_OUT_WORDS.conflict,
+      (entry) => !!repo && this.rebuilds.awaitingReconciliation(repo, before, entry),
+    );
     if (ended.length === 0) return;
     this.save(repoId, record);
     for (const entry of ended) {

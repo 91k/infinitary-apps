@@ -361,6 +361,7 @@
         "!src/core/batches/combine.outside.test.ts",
         "!src/core/batches/combine.credit.test.ts",
         "!src/core/batches/practice.test.ts",
+        "!src/core/batches/rebuild.excluded.test.ts",
         "!src/core/orchestrator/baseFollow.test.ts",
         "!src/core/orchestrator/repairLineage.bounded.test.ts",
         "!src/core/core.boot.test.ts",

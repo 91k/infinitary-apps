@@ -10,6 +10,7 @@ import { hostEnv } from "../../src/core/hostEnv.ts";
 import { INFINITARY_ENTRYPOINT } from "../../src/core/claude/claudeCli.ts";
 import { defaultClaudeConfigDir } from "../../src/core/claude/claudeQuota.ts";
 import { createClaudeSessionFactory } from "../../src/core/claude/session.ts";
+import { encodeClaudeProjectDir } from "../../src/core/claude/claudeTranscript.ts";
 import { appPathsFor } from "../../src/core/paths.ts";
 import { ClaudeAuthBackend } from "../../src/core/claude/claudeAuth.ts";
 import { AccountVault } from "../../src/core/pi/accountVault.ts";
@@ -25,6 +26,7 @@ import type {
   ModelSession,
   SessionBinding,
   SessionFactory,
+  SessionImage,
 } from "../../src/core/session/session.ts";
 import type { BoundTool, ToolOutput } from "../../src/core/session/tools.ts";
 import { readSession } from "../../src/core/storage/sessionReader.ts";
@@ -60,6 +62,20 @@ export type Limits = {
   outputTokens: number;
   retries: number;
   toolResultBytes: number;
+  /** A whole-task sheet's own per-case limits (`WorkspaceLimits`). */
+  workspace?: WorkspaceLimits;
+};
+/**
+ * A whole task run in a working copy of its own (docs/account-evaluation.md, "Whole tasks in a
+ * working copy"): each case may make up to `requests` requests and spend up to `inputTokens` input
+ * tokens, counted from what its client reports, within `caseMs`. A case past either cap, or at its
+ * first accepted story, ends and the sheet goes on.
+ */
+export type WorkspaceLimits = { requests: number; inputTokens: number; caseMs: number };
+export const WORKSPACE_MAX: WorkspaceLimits = {
+  requests: 50,
+  inputTokens: 6_000_000,
+  caseMs: 3 * 60 * 60_000,
 };
 export const LIMITS: Limits = {
   calls: 80,
@@ -99,6 +115,17 @@ export type Sheet = {
   maximumInputTokens: number;
 };
 export type EvalHost = Awaited<ReturnType<typeof approvalHost>>;
+/** What a whole-task module's host adds: its working copy, made only for a live run, and its end. */
+export type WorkspaceHost = EvalHost & {
+  /** Make the case's working copy and scratch home; the dry run that writes the sheet never does. */
+  prepare?: () => Promise<void>;
+  /** Whether the case reached the point it ends at (its first accepted story). */
+  finished?: () => boolean;
+  /** The captain's pictures that ride with the brief, as they rode with the real task's. */
+  promptImages?: SessionImage[];
+  /** Keep what the score reads in `keep`, then delete the working copy and scratch home. */
+  cleanup?: (keep: string) => Promise<void>;
+};
 export type EvaluationModule = {
   name: string;
   cases: ApprovalCase[];
@@ -115,6 +142,8 @@ export type EvaluationModule = {
    */
   runCalls?: number;
   runInputTokens?: number;
+  /** Whole-task cases: coding tools in a working copy, under these limits instead of byte reservations. */
+  workspace?: WorkspaceLimits;
 };
 export const approvalEvaluation: EvaluationModule = {
   name: "approval-handoff",
@@ -237,6 +266,13 @@ export function claudeRoleFolders(
   }
   return folders;
 }
+/** What ends only a whole-task case, never its sheet: its own limits and the calls it may not make. */
+const CASE_CUTS = new Set([
+  "tool refusal or failure",
+  "model call limit",
+  "case call limit",
+  "input token limit",
+]);
 /** Why a live Claude run stopped once it no longer ran under the crewmate's client. */
 export const CLIENT_ENDED = "Claude crewmate client ended";
 
@@ -414,9 +450,40 @@ export function planAllowances(
     inputTokens: reservation(test.bytes, calls[i]!, limits),
   }));
 }
+/**
+ * A whole-task sheet's plan: every case may make its full request allowance and spend its full input
+ * cap, counted from usage, never reserved from prompt bytes. A sheet past the run's ceilings is
+ * refused rather than shortened, so the limits the captain approves are each case's exactly.
+ */
+export function workspacePlan(cases: number, limits: Limits): { calls: number; inputTokens: number }[] {
+  const workspace = limits.workspace!;
+  if (cases * workspace.requests > limits.calls || cases * workspace.inputTokens > limits.inputTokens)
+    throw new Error("A whole-task sheet must fit the run's call and input-token ceilings");
+  return Array.from({ length: cases }, () => ({
+    calls: workspace.requests,
+    inputTokens: workspace.inputTokens,
+  }));
+}
+/** Every input-side token a reported request read: fresh, cache read and cache write. */
+export function inputSpent(rows: readonly TokenUsage[]): { spent: number; last: number } {
+  const totals = rows.map((row) => (row.input ?? 0) + (row.cacheRead ?? 0) + (row.cacheWrite ?? 0));
+  return { spent: totals.reduce((sum, n) => sum + n, 0), last: totals.at(-1) ?? 0 };
+}
+/**
+ * A whole-task client's environment: the host's, without the variables of the crewmate's own client
+ * that runs the evaluation (its task channel, shell prefix, session and sign-in folders), which
+ * would otherwise reach the evaluated builder's commands. Production sets the client's own.
+ */
+export function workspaceClaudeEnv(base: NodeJS.ProcessEnv = hostEnv()): NodeJS.ProcessEnv {
+  const env = Object.fromEntries(
+    Object.entries(base).filter(([key]) => !/^(CLAUDE|INFINITARY_)/.test(key)),
+  );
+  return { ...env, CLAUDE_CODE_MAX_RETRIES: String(LIMITS.retries) };
+}
 export function evaluationLimits(evaluation: EvaluationModule): Limits {
   return {
     ...LIMITS,
+    ...(evaluation.workspace ? { workspace: evaluation.workspace } : {}),
     calls: evaluation.runCalls ?? LIMITS.calls,
     inputTokens: evaluation.runInputTokens ?? LIMITS.inputTokens,
     toolResultBytes: evaluation.toolResultBytes ?? LIMITS.toolResultBytes,
@@ -453,6 +520,16 @@ export async function runEvaluation(
     throw new Error("Invalid builder call allowance");
   if (!Number.isSafeInteger(limits.calls) || limits.calls < 1 || limits.calls > 2_000)
     throw new Error("Invalid run call ceiling");
+  if (
+    limits.workspace &&
+    (["requests", "inputTokens", "caseMs"] as const).some(
+      (key) =>
+        !Number.isSafeInteger(limits.workspace![key]) ||
+        limits.workspace![key] < 1 ||
+        limits.workspace![key] > WORKSPACE_MAX[key],
+    )
+  )
+    throw new Error("Invalid whole-task case limits");
   if (
     !Number.isSafeInteger(limits.inputTokens) ||
     limits.inputTokens < 1 ||
@@ -514,14 +591,16 @@ export async function runEvaluation(
       rmSync(dir, { recursive: true, force: true });
     }
   }
-  const plan = planAllowances(
-    measured.map((row, index) => ({
-      role: row.role,
-      bytes: row.promptBytes,
-      maxCalls: evaluation.cases[index]!.maxCalls,
-    })),
-    limits,
-  );
+  const plan = limits.workspace
+    ? workspacePlan(measured.length, limits)
+    : planAllowances(
+        measured.map((row, index) => ({
+          role: row.role,
+          bytes: row.promptBytes,
+          maxCalls: evaluation.cases[index]!.maxCalls,
+        })),
+        limits,
+      );
   const prepared: Sheet["cases"] = measured.map((row, i) => ({ ...row, ...plan[i]! }));
   const sheet: Sheet = {
     runId: saved?.runId ?? randomUUID(),
@@ -603,6 +682,35 @@ export async function runEvaluation(
           ?.abort("Evaluation stopped: it no longer runs under the Claude crewmate's client")
           .catch(() => {});
       };
+      // A whole-task case ends at its first accepted story, normally; its own caps end only it.
+      const workspace = limits.workspace;
+      let endedAtStory = false;
+      let spentInput: number | undefined;
+      const cut = (reason: string) => {
+        bounded = reason;
+        if (!workspace || !CASE_CUTS.has(reason)) stop = reason;
+      };
+      /**
+       * Stop a whole-task case before a request would take it past its input cap: what its client
+       * reported so far, plus the last request's size, which the next one at least repeats.
+       */
+      const checkInput = async (open: ModelSession, cap: number) => {
+        try {
+          const path = await open.recordPath({ refresh: true });
+          if (!path || !existsSync(path)) return;
+          const rows = readSession(path)
+            .entries.filter((entry) => entry.type === "message")
+            .map((entry) => entry.message as Record<string, unknown>)
+            .filter((message) => message.role === "assistant")
+            .map((message) => tokenUsage(message.usage));
+          const { spent, last } = inputSpent(rows);
+          spentInput = spent;
+          if (spent + last > cap && !bounded && !endedAtStory) {
+            cut("input token limit");
+            void open.abort("Evaluation input token limit reached").catch(() => {});
+          }
+        } catch {}
+      };
       let requestCount = 0;
       // Every request the client began, the one the call limit refuses included: each spent usage.
       let requestsBegun = 0;
@@ -623,6 +731,7 @@ export async function runEvaluation(
           hash(normalizedTurn(host)) !== intended.turnSha
         )
           throw new Error("Host changed after run sheet approval");
+        if (!bounded) await (host as WorkspaceHost).prepare?.();
         // The approved plan already fits the ceilings: reserve this case's whole allowance
         // (including the growing output/tool context) BEFORE a provider can start.
         const maxTurns = intended.calls;
@@ -636,7 +745,14 @@ export async function runEvaluation(
           const folder = folders[test.role];
           const connect = deps.factory
             ? await deps.factory(role, dir, clock, folder)
-            : await productionFactory(role, userData, dir, clock, folder);
+            : await productionFactory(
+                role,
+                userData,
+                dir,
+                clock,
+                folder,
+                workspace ? workspaceClaudeEnv : evaluationClaudeEnv,
+              );
           const executeHost = host;
           const tools = host.spec.tools.map(
             (tool): BoundTool => ({
@@ -658,6 +774,14 @@ export async function runEvaluation(
                   } else if (!Value.Check(tool.parameters, args)) {
                     result = "invalid";
                     text = "Invalid tool parameters";
+                    // A whole task answers a malformed call as its client would, and goes on.
+                    if (workspace) {
+                      text = `Invalid tool parameters: ${[...Value.Errors(tool.parameters, args)]
+                        .slice(0, 5)
+                        .map((error) => `${error.instancePath || "/"} ${error.message}`)
+                        .join("; ")}`;
+                      refusedByApp = true;
+                    }
                   } else if (
                     tool.name === "settle_task" &&
                     !isFictionalAnswerClose(args)
@@ -705,11 +829,13 @@ export async function runEvaluation(
                 });
                 if (refusedByApp) throw new Error(text);
                 if (result !== "success") {
-                  bounded = "tool refusal or failure";
-                  stop = bounded;
+                  cut("tool refusal or failure");
                   void session
                     ?.abort("Evaluation stopped on a tool refusal or failure")
                     .catch(() => {});
+                } else if (!bounded && (executeHost as WorkspaceHost).finished?.()) {
+                  endedAtStory = true;
+                  void session?.abort("Evaluation case reached its first accepted story").catch(() => {});
                 }
                 return images?.length ? { text, images } : { text };
               },
@@ -724,7 +850,10 @@ export async function runEvaluation(
             },
             tools,
             bounds: {
-              watched: { requestTimeoutMs: LIMITS.requestMs, turnTimeoutMs: LIMITS.caseMs },
+              watched: {
+                requestTimeoutMs: LIMITS.requestMs,
+                turnTimeoutMs: workspace?.caseMs ?? LIMITS.caseMs,
+              },
               request: {
                 ...host.spec.bounds?.request,
                 maxOutputTokens: LIMITS.outputTokens,
@@ -738,8 +867,8 @@ export async function runEvaluation(
             if (event.type === "request_started") {
               requestsBegun++;
               if (callsUsed >= limits.calls || requestCount >= maxTurns) {
-                bounded = "model call limit";
-                stop = bounded;
+                if (callsUsed >= limits.calls) stop = "model call limit";
+                cut("model call limit");
                 void session?.abort("Evaluation model call limit reached").catch(() => {});
                 return;
               }
@@ -747,9 +876,10 @@ export async function runEvaluation(
               requestCount++;
               resultBytesLeft = limits.toolResultBytes;
               checkClient();
+              if (workspace && session) void checkInput(session, workspace.inputTokens);
             }
             // A turn the runner cut itself reports the cut as its failure; keep the runner's reason.
-            if (event.type === "turn_failed" && !bounded) {
+            if (event.type === "turn_failed" && !bounded && !endedAtStory) {
               bounded = event.cutOff?.class ?? "provider failure";
               stop = bounded;
             }
@@ -765,15 +895,17 @@ export async function runEvaluation(
                 "tool_end",
               ].includes(event.type)
             )
-              frames.push({ ...event, request: requestCount });
+              frames.push({ ...event, request: requestCount, ...(workspace ? { at: Date.now() } : {}) });
           });
-          if (!clientEnded) await session.prompt(host.prompt);
+          const images = (host as WorkspaceHost).promptImages;
+          if (!clientEnded) await session.prompt(host.prompt, images?.length ? images : undefined);
           if (requestCount === 0) bounded = "no observed model request";
           if (
+            !endedAtStory &&
             requestCount >= maxTurns &&
             !frames.some((frame) => (frame as { type: string }).type === "turn_closed")
           )
-            bounded = "case call limit";
+            cut("case call limit");
           // Whatever else the cut turn shows, the client's end is why it stopped.
           if (clientEnded) bounded = CLIENT_ENDED;
           tokensReserved -= Math.max(
@@ -784,7 +916,7 @@ export async function runEvaluation(
           session.dispose();
           await session.closed();
         }
-        if (bounded) stop = bounded;
+        if (bounded) cut(bounded);
         responses[test.id] = {
           endedNormally: !bounded,
           calls,
@@ -864,6 +996,7 @@ export async function runEvaluation(
           starts: host.starts,
           ending: bounded ? "bounded" : "normal",
           reason: bounded,
+          ...(workspace ? { endedAtStory, inputSpent: spentInput ?? null } : {}),
           requests: requestCount,
           wallMs: Date.now() - started,
         });
@@ -901,6 +1034,16 @@ export async function runEvaluation(
         unsubscribe?.();
         session?.dispose();
         await session?.closed();
+        if (workspace && host) {
+          // The client's own transcript of the evaluated session, already copied into the case file.
+          const folder = folders[test.role];
+          if (folder)
+            rmSync(join(folder, "projects", encodeClaudeProjectDir(host.spec.cwd)), {
+              recursive: true,
+              force: true,
+            });
+          await (host as WorkspaceHost).cleanup?.(join(out, test.id));
+        }
         await host?.close();
         rmSync(dir, { recursive: true, force: true });
       }
@@ -962,6 +1105,7 @@ async function productionFactory(
   dir: string,
   clock: Ticker,
   folder: string | undefined,
+  env: () => NodeJS.ProcessEnv,
 ): Promise<{ factory: SessionFactory; binding: SessionBinding }> {
   const vault = evaluationVault(userData);
   const account = vault.get(role.accountId);
@@ -969,7 +1113,7 @@ async function productionFactory(
     throw new Error("Account no longer matches the approved run sheet");
   if (role.backend === "claude") {
     if (folder === undefined) throw new Error("A Claude role opens only in its account's folder");
-    return claudeConnection(role, folder, clock);
+    return claudeConnection(role, folder, clock, env);
   }
   return {
     factory: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }),

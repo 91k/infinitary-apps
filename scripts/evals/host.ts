@@ -324,9 +324,11 @@ export async function approvalHost(
           paths,
           {
             ...spec,
-            evidenceDir: "/evaluation/evidence",
-            cardBodiesDir: "/evaluation/card-bodies",
-            tempDir: "/evaluation/temp",
+            ...(test.crewFolders ?? {
+              evidenceDir: "/evaluation/evidence",
+              cardBodiesDir: "/evaluation/card-bodies",
+              tempDir: "/evaluation/temp",
+            }),
           },
           presetBinding,
         );
@@ -672,11 +674,7 @@ export async function approvalHost(
       }
       return "success";
     },
-    spec: {
-      ...spec,
-      tools,
-      builtins: "none" as const,
-    },
+    spec: { ...spec, tools, builtins: "none" } satisfies SessionSpec as SessionSpec,
     prompt,
     ids: names,
     starts,

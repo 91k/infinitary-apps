@@ -584,6 +584,7 @@
         "!tests/eval-auth-turn-taking.test.ts",
         "!tests/account-eval.test.ts",
         "!tests/account-eval-claude-account.test.ts",
+        "!tests/task-restart-run.test.ts",
         "!tests/stall-recovery-eval.test.ts",
         "!tests/intake-round-brief-eval.test.ts",
         "!tests/careful-live-eval.test.ts",

@@ -414,6 +414,26 @@ Without `--live` the command writes a free run sheet: each case, the hash of its
 `--live --approved-hash HASH` runs that exact sheet after the captain approves it, stops at the first failed case and writes `answers.json` and `scores.json`.
 `tests/refusal-replay.test.ts` proves the fork, the guard on every call, the classifier and the scorer on a hand-built transcript; whether the client delivers the fork's results shows only in a live case.
 
+### Whole tasks in a working copy
+
+`scripts/evals/taskRestart.ts` runs a whole builder task again, from its real brief to its first accepted story, so a candidate wording is measured where a builder meets it: before the first edit, not at the merge card.
+Select it with `--module scripts/evals/taskRestart.ts`.
+`TASK_RESTART_CASES` names the case list, which names real tasks, so it stays in the task's evidence, never in the repository: each entry gives the task's local project copy and base commit, the project's own install command, its delivery, its intent, the captain's pictures and handed-over files, the brief's sections after its policies line, and for a seen case the views a person sees change.
+`TASK_RESTART_ROOT` names the folder each case's working copy, scratch home and task folders live in, at a fixed path per case so the sheet's hash holds; `TASK_RESTART_PLAN` names `arm:seen|unseen|all` pairs and `TASK_RESTART_RUNS` the runs of each case (default 3, at most 5).
+The brief is rendered as the app mints one: `renderIntentBrief`, the pictures and attached files, the rigor line and the policies line.
+A case serves the production builder preset with the Claude client's coding tools at Default rigor, in a working copy fetched from the project's local copy at its base alone, with no remote, no tags and no later commit.
+Its commands run through the client's shell prefix with a scratch home and no sign-in where the project lives: the app's own programs are off the path, `git push` and `gh` are refused before they run, and so are `open_change`, `check_change` and `github_write`.
+The production `prepare_change` and `show_merge_card` stage the story on a delegate that records each call, whether it was accepted, and the working copy's commit.
+A case ends at its first accepted story, or is cut at 50 requests or once its client's reported input, counted fresh plus cache read and write, would pass 6 million tokens (`WorkspaceLimits` in `scripts/evals/runner.ts`); a cut ends only that case, and every case may use its whole allowance, so the sheet's ceilings are each case's limits times its cases.
+A malformed app tool call is answered with its schema errors, as the client would, instead of cutting the case.
+At each case's end the runner removes the client's own transcript of the working copy and the module keeps the accepted story's media, the shell log and the change's diff in the case's output folder, then stops what is left running there and deletes the working copy.
+Arm `a0` serves today's words; `a1` adds a no-picture rule to the story tool's rules, `a2` adds taking a missed Before from the base commit to the Default rigor guide, and `a3` adds a line to the brief's rigor line asking for the brief, naming each view a person will see change, before the first edit.
+Each arm adds its sentence to the one before.
+`node scripts/evals/task-restart-score.ts --run RUN_DIR --cases CASES` scores a sheet: a seen case passes with no no-picture line, Before at base and After at the story's head on each pictured view, and a blind reviewer's word that every view a person sees change is among them; an unseen case passes with a no-picture line and no pictured view; a cut case never passes.
+Without `--reviews` it writes `review-packets.json`, each seen story's views beside the case's listed views and kept media, for reviewers who are not told the arm; `--reviews` takes their verdicts as `{ id, everyViewPaired, why }`.
+It also counts, per arm, briefs recorded before the first edit, Before pictures written before the first edit or taken from the base commit, refused stories, requests and input tokens.
+`tests/task-restart-eval.test.ts` proves each arm serves its words and that the scorer tells a right finish from a wrong one; `tests/task-restart-run.test.ts` proves a working copy cannot push, a story without media is refused and the first accepted one ends the case, and that a case cut at its input cap leaves the next to run, on the boxed Claude client.
+
 ## Accepted plan pieces
 
 INF-87's `scripts/evals/acceptedPlan.ts` module uses INF-86's original six-piece report, offer and non-default answer, with only the parent/successor identifiers mapped to disposable records (`tests/fixtures/accepted-plan/README.md`).

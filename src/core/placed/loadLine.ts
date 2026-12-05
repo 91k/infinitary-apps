@@ -62,11 +62,11 @@ const MOVING_WHY = "its task is moving to another computer";
 const MIB = 1024 ** 2;
 /**
  * How long a run that fits may start ahead of a bigger run first in line,
- * counted from when that run became first (INF-6381, the captain's 10 minutes).
+ * counted from when that run became first (INF-9271, the captain's 5 minutes).
  * After it nothing passes, so the bigger run waits at most this plus the
  * passing runs' lengths. In memory only: a restart never restarts a window.
  */
-export const PASSING_WINDOW_MS = 10 * 60_000;
+export const PASSING_WINDOW_MS = 5 * 60_000;
 /**
  * How long a waiting run whose wrapper or caller ended keeps its place, so the
  * same task asking again with the same declaration rejoins where it was, such
@@ -94,6 +94,8 @@ export type LoadJournalEntry = {
   capacity?: LoadDemand | null;
   /** installed: judged against installed memory with nothing running; override: a recorded override passed it. */
   basis?: "capacity" | "installed" | "override";
+  /** Blocked front's passing rule: window while smaller runs may pass (PASSING_WINDOW_MS), closed after it. */
+  passing?: "window" | "closed";
   pressure?: string;
   running?: number;
   ahead?: number;
@@ -924,8 +926,8 @@ export class LoadLine {
     // memory less the same margin, not today's free reading (INF-2165 direction A).
     // Pressure and a fresh reading still gate it through capacity().
     const installed = most ?? 0;
-    const passing = this.front !== undefined && this.now() - this.front.since < PASSING_WINDOW_MS;
     let front: string | undefined;
+    let frontPassing = false;
     let blocked: string | undefined;
     let room: { id: string; free: LoadDemand } | undefined;
     const entries: Omit<LoadJournalEntry, "at">[] = [];
@@ -948,7 +950,7 @@ export class LoadLine {
       const fits =
         remaining !== null &&
         (front !== undefined
-          ? passing && measured
+          ? frontPassing && measured
           : running === 0
             ? held.demand.memoryBytes <= installed
             : measured);
@@ -963,6 +965,9 @@ export class LoadLine {
       if (!overridden && !fits) {
         if (front === undefined) {
           front = held.id;
+          frontPassing =
+            this.front?.id === held.id ? this.now() - this.front.since < PASSING_WINDOW_MS : true;
+          const passingRule: "window" | "closed" = frontPassing ? "window" : "closed";
           // Uncovered startup charges can push the room below zero; none is free then.
           if (entry.capacity)
             room = {
@@ -972,9 +977,14 @@ export class LoadLine {
                 memoryBytes: Math.max(0, entry.capacity.memoryBytes),
               },
             };
-          // One line per new front or new reason, not one per two-second pass.
-          blocked = `${held.id}:${entry.capacity === null ? (pressure ?? "unread") : "capacity"}`;
-          if (blocked !== this.blocked) entries.push({ ...entry, event: "blocked" });
+          // One line per new front, reason or passing rule, not one per two-second pass.
+          blocked = `${held.id}:${entry.capacity === null ? (pressure ?? "unread") : `capacity:${passingRule}`}`;
+          if (blocked !== this.blocked)
+            entries.push({
+              ...entry,
+              event: "blocked",
+              ...(entry.capacity !== null ? { passing: passingRule } : {}),
+            });
         }
         return held;
       }

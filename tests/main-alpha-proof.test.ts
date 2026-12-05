@@ -950,11 +950,12 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
       windows: { result: "success" },
       phone: { result: "success" },
       release: { result: "success" },
+      zip: { result: "success" },
       update: { result: "success" },
       upload: { result: "success" },
     };
     expect(workflowValue(job("verify").if!, { needs })).toBe(false);
-    for (const name of ["release", "update", "upload", "publish"])
+    for (const name of ["release", "zip", "update", "upload", "publish"])
       expect(workflowValue(job(name).if!, { needs }), name).toBe(true);
     for (const name of ["upload", "publish"])
       for (const failed of ["notes", "linux", "windows", "phone", "release", "update"])
@@ -962,8 +963,10 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
           workflowValue(job(name).if!, { needs: { ...needs, [failed]: { result: "failure" } } }),
           `${name} after a failed ${failed}`,
         ).toBe(false);
+    // The zip job holds the update check's wait for every check, so the
+    // update check starts from the signed zip (tests/release-workflows-verification.test.ts).
     for (const unfinished of ["failure", "cancelled"])
-      for (const name of ["update", "upload", "publish"])
+      for (const name of ["zip", "upload", "publish"])
         expect(
           workflowValue(job(name).if!, { needs: { ...needs, verify: { result: unfinished } } }),
           `${name} with verify ${unfinished}`,
@@ -986,13 +989,14 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
       windows: { result: "success" },
       phone: { result: "success" },
       release: { result: "success" },
+      zip: { result: "success" },
       update: { result: "success" },
       upload: { result: "success" },
     };
     expect(workflowValue(job("verify").if!, { needs })).toBe(true);
     const part = (job("verify") as { with?: Record<string, string> }).with?.part ?? "";
     expect(workflowString(part, { needs })).toBe("journeys");
-    for (const name of ["release", "update", "upload", "publish"])
+    for (const name of ["release", "zip", "update", "upload", "publish"])
       expect(workflowValue(job(name).if!, { needs }), name).toBe(true);
     for (const name of ["upload", "publish"])
       for (const failed of ["notes", "verify", "linux", "windows", "phone", "release", "update"])
@@ -1000,8 +1004,10 @@ describe("automatic alpha workflow handoff (INF-2259)", () => {
           workflowValue(job(name).if!, { needs: { ...needs, [failed]: { result: "failure" } } }),
           `${name} after a failed ${failed}`,
         ).toBe(false);
+    // The zip job holds the update check's wait for every check, so the
+    // update check starts from the signed zip (tests/release-workflows-verification.test.ts).
     for (const unfinished of ["skipped", "cancelled"])
-      for (const name of ["update", "upload", "publish"])
+      for (const name of ["zip", "upload", "publish"])
         expect(
           workflowValue(job(name).if!, { needs: { ...needs, verify: { result: unfinished } } }),
           `${name} with verify ${unfinished}`,

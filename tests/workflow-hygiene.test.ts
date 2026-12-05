@@ -445,7 +445,11 @@ describe("every workflow", () => {
         const steps = job.steps ?? [];
         for (let at = 0; at < steps.length; at++) {
           const step = steps[at];
-          if (!step?.uses?.startsWith("actions/checkout@")) continue;
+          // A checkout is actions/checkout or a plain git step that makes the
+          // job's own folder a repository (release.yml's narrowed checkouts);
+          // one fetching a version into a folder of its own is no checkout.
+          const plain = /\bgit init (-q|--quiet) \.\n/.test(step?.run ?? "");
+          if (!step || !(step.uses?.startsWith("actions/checkout@") || plain)) continue;
           const where = `${file}:${id} step ${at + 1}`;
           expect(step.id, `${where} names its checkout`).toMatch(/^[a-z-]+$/);
           expect(step["continue-on-error"], `${where} may fail`).toBe(true);
@@ -463,9 +467,10 @@ describe("every workflow", () => {
             expect(waits?.["working-directory"], where).toBe("${{ runner.temp }}");
           expect(again, `${where} checks out once more after the wait`).toMatchObject({
             if: failed,
-            uses: step.uses,
+            ...(plain ? { run: step.run } : { uses: step.uses }),
           });
           expect(again?.with, `${where} checks out the same again`).toEqual(step.with);
+          expect(again?.env, `${where} checks out the same again`).toEqual(step.env);
           expect(again?.["continue-on-error"], `${where} fails the job the second time`).toBe(
             undefined,
           );
@@ -483,6 +488,8 @@ describe("every workflow", () => {
         "linux-startup.yml:runtime-facts",
         "release.yml:release",
         "release.yml:publish",
+        "release.yml:notes",
+        "release.yml:phone",
       ]),
     );
     // The wait and the second checkout run only once the first failed, also

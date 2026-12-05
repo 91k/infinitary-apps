@@ -99,9 +99,10 @@ describe("the signed channel workflow", () => {
       expect(workflowValue(upload.if ?? "", { needs })).toBe(result === "success");
       expect(workflowValue(publish.if ?? "", { needs })).toBe(result === "success");
     }
-    // The windows job, as the linux job, runs whenever the notes it needs ran.
+    // The windows job, as the linux job, runs whenever the notes and the
+    // phone check it needs passed.
     expect(jobOf(release, "windows").if).toBeUndefined();
-    expect(jobOf(release, "windows").needs).toEqual(["resolve", "notes"]);
+    expect(jobOf(release, "windows").needs).toEqual(["resolve", "notes", "phone"]);
     for (const dryRun of ["false", "true"]) {
       const contexts = { needs: { resolve: { outputs: { dry_run: dryRun } } }, vars: {} };
       expect(workflowString(upload["runs-on"] ?? "", contexts)).toBe("ubuntu-24.04");
@@ -150,37 +151,14 @@ describe("the signed channel workflow", () => {
         }
       }
     }
-    // The update check runs on the signing job's handoff once it and every
-    // check succeeded, only where verification is required.
-    const update = jobOf(release, "update");
-    expect(update.needs).toEqual([
-      "resolve",
-      "notes",
-      "verify",
-      "mac-retry",
-      "linux",
-      "phone",
-      "release",
-    ]);
-    for (const required of ["true", "false"]) {
-      for (const result of ["success", "failure", "skipped"]) {
-        const needs = {
-          resolve: {
-            result: "success",
-            outputs: { verify_required: required },
-          },
-          ...checks(required),
-          release: { result },
-        };
-        expect(
-          workflowValue(
-            update.if ?? "",
-            { needs },
-            { success: result === "success", failure: false, always: true, cancelled: false },
-          ),
-        ).toBe(required === "true" && result === "success");
-      }
-    }
+    // The velocity review's fix 3, the captain's pick "start the update check
+    // from the zip": the update check starts from the signing job's zip, as the
+    // zip job finds it, and never waits for the disk image the signing job
+    // still builds; the upload waits for both. When each runs is held in
+    // tests/release-workflows-verification.test.ts.
+    expect(jobOf(release, "update").needs).toEqual(["resolve", "zip"]);
+    expect(jobOf(release, "zip").needs).not.toContain("release");
+    expect(upload.needs).toEqual(expect.arrayContaining(["release", "update"]));
     // Their checkouts keep no credential, and each holds only the access its
     // moves need: the upload job writes the record, the virtual Mac only reads.
     for (const first of [uploadSteps[0], publishSteps[0]])
@@ -526,6 +504,7 @@ describe("the signed channel workflow", () => {
         resolve?: Record<string, string>;
         job?: Record<string, string>;
         github?: Record<string, string>;
+        update?: { result: string; outputs?: Record<string, string> };
       } = {},
     ) => {
       const temp = scratchDir("infinitary-handoff-publication-");
@@ -539,6 +518,7 @@ describe("the signed channel workflow", () => {
         needs: {
           resolve: { outputs: resolve },
           release: { outputs: { ...produced.job, ...options.job } },
+          update: options.update ?? { result: "skipped", outputs: {} },
         },
         github: { run_id: runId, run_attempt: "1", sha: workflowSha, ...options.github },
       };
@@ -758,6 +738,24 @@ describe("the signed channel workflow", () => {
       refused(consume(produced, { job: { direct: "false" } }), /its direct is true, not false/);
       refused(consume(produced, { job: { sha256: "0".repeat(64) } }), /its sha256 is/);
       refused(consume(produced, { job: { handoff_manifest: "" } }), /manifest is not the one/);
+    });
+
+    // The velocity review's fix 3, the captain's pick "start the update check
+    // from the zip": the update check tests the zip before the signing job
+    // ends, so the upload publishes only the zip it tested. A signing job run
+    // again in a later attempt builds another zip.
+    it("publishes only the zip the update check tested", () => {
+      const produced = produce({});
+      const tested = (sha256: string) => ({ result: "success", outputs: { zip_sha256: sha256 } });
+      accepted(consume(produced, { update: tested(produced.job.sha256 ?? "") }));
+      refused(
+        consume(produced, { update: tested("0".repeat(64)) }),
+        /its zip is not the one the update check tested \(0{64}\); re-run all jobs/,
+      );
+      refused(
+        consume(produced, { update: { result: "success", outputs: {} } }),
+        /not the one the update check tested \(none named\)/,
+      );
     });
 
     /**

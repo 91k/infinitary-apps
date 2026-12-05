@@ -163,6 +163,7 @@ describe("the signed channel workflow", () => {
       "windows",
       "phone",
       "release",
+      "zip",
       "update",
       "signed-installer",
       "watch",
@@ -488,10 +489,24 @@ describe("the signed channel workflow", () => {
   // INF-2074's sign-early, the captain's checked fix: "Build and sign an
   // alpha while its checks run, and publish only after they pass." The
   // signing job waits for the notes and the phone, never for a verify lane or the Linux packages; the update check, the
-  // record and publication wait for every check.
+  // record and publication wait for every check. The update check starts once
+  // the zip job found the signing job's zip, and that job waits for every check
+  // (the velocity review's fix 3, the captain's pick "start the update check
+  // from the zip").
   it("records and publishes only after full verification or explicitly inherited verification, never after a failed lane, and signs while the lanes run", () => {
     const signing = jobOf(release, "release");
+    const zip = jobOf(release, "zip");
     const update = jobOf(release, "update");
+    expect(update.needs).toEqual(["resolve", "zip"]);
+    for (const found of ["success", "failure", "cancelled", "skipped"])
+      expect(
+        workflowValue(update.if ?? "", {
+          needs: {
+            resolve: { result: "success", outputs: { verify_required: "true" } },
+            zip: { result: found },
+          },
+        }),
+      ).toBe(found === "success");
     const upload = jobOf(release, "upload");
     const publish = jobOf(release, "publish");
     expect(signing.needs).toEqual(["resolve", "notes", "phone"]);
@@ -521,7 +536,7 @@ describe("the signed channel workflow", () => {
         expect(workflowValue(signing.if ?? "", { needs })).toBe(
           required === "true" || required === "false",
         );
-        expect(workflowValue(update.if ?? "", { needs })).toBe(
+        expect(workflowValue(zip.if ?? "", { needs })).toBe(
           required === "true" && result === "success",
         );
         expect(workflowValue(upload.if ?? "", { needs })).toBe(verified);
@@ -537,13 +552,13 @@ describe("the signed channel workflow", () => {
           expect(workflowValue(signing.if ?? "", held)).toBe(
             required === "true" || required === "false",
           );
-          expect(workflowValue(update.if ?? "", held)).toBe(false);
+          expect(workflowValue(zip.if ?? "", held)).toBe(false);
           expect(workflowValue(upload.if ?? "", held)).toBe(false);
           expect(workflowValue(publish.if ?? "", held)).toBe(false);
         }
         // INF-1649: a release with no phone build that keeps changing things on it never signs.
         for (const phone of ["failure", "cancelled", "skipped"]) {
-          for (const job of [signing, update, upload, publish]) {
+          for (const job of [signing, zip, upload, publish]) {
             expect(
               workflowValue(job.if ?? "", {
                 needs: { ...needs, phone: { result: phone } },
@@ -553,7 +568,7 @@ describe("the signed channel workflow", () => {
         }
         // A release whose notes were not checked never signs, whatever else passed.
         for (const notes of ["failure", "cancelled", "skipped"]) {
-          for (const job of [signing, update, upload, publish]) {
+          for (const job of [signing, zip, upload, publish]) {
             expect(
               workflowValue(job.if ?? "", {
                 needs: { ...needs, notes: { result: notes } },
@@ -633,7 +648,10 @@ describe("the signed channel workflow", () => {
         needs: {
           resolve: { ...pass, outputs: { skip: "false", verify_required: "true", ...outputs } },
           ...Object.fromEntries(
-            ["notes", "verify", "linux", "phone", "release", "update"].map((id) => [id, pass]),
+            ["notes", "verify", "linux", "phone", "release", "zip", "update"].map((id) => [
+              id,
+              pass,
+            ]),
           ),
           // windows.yml's build, which lists the one round its check runs.
           build: { ...pass, outputs: { rounds: "[1]" } },

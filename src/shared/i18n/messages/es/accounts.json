@@ -277,6 +277,7 @@
   "accountsCustomApiReasoningFor": "Perfil de razonamiento de {name}",
   "accountsCustomApiReasoningOff": "El del modelo · no se envía nada",
   "accountsCustomApiReasoningSwitch": "Razonamiento activo en todos los niveles",
+  "accountsCustomApiReasoningUnseen": "Nivel enviado · el razonamiento no se muestra",
   "accountsCustomApiReasoningWayChatTemplate": "Interruptor de la plantilla de chat",
   "accountsCustomApiReasoningWayDeepSeek": "Interruptor de DeepSeek",
   "accountsCustomApiReasoningWayEffort": "Campo de esfuerzo de razonamiento",

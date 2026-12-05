@@ -205,6 +205,7 @@ export function RemoteCustomConnection({
             <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
             <CustomReasoningStatus
               way={model.checked ? model.statedReasoning?.discovered : undefined}
+              unseen={model.statedReasoning?.unseen}
               reasonsOnItsOwn={model.reasonsOnItsOwn}
               checkedFind={model.checked && model.reasoningChoice === "find"}
             />
@@ -474,6 +475,7 @@ export function CustomApiAccountsSection() {
                     <span className="fm-custom-mono fm-custom-model-id">{model.id}</span>
                     <CustomReasoningStatus
                       way={model.checked ? model.statedReasoning?.discovered : undefined}
+                      unseen={model.statedReasoning?.unseen}
                       reasonsOnItsOwn={model.reasonsOnItsOwn}
                       checkedFind={model.checked && model.reasoningChoice === "find"}
                     />

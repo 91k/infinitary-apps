@@ -16023,7 +16023,13 @@ ${events}` : prompt;
      * Levels the server's list named that its check refused, on a way Find
      * found from that list: each maps to null, and the line names them.
      */
-    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional()
+    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional(),
+    /**
+     * Find saw no way change the reply, so the listed levels were kept because
+     * the server accepted each one on the protocol's level field, not because a
+     * reply showed it reason more or less. The line says so.
+     */
+    unseen: literal(true).optional()
   });
   const customModelInputSchema = object({
     id: string().min(1).max(256),

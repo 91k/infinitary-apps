@@ -29,7 +29,7 @@ source:
   "#custom-api":
     "77daca82a3b2677b"
   "#reasoning-on-your-own-server":
-    "28f6c279b125e597"
+    "fda4c9a1d406c7f4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -251,9 +251,10 @@ Danach wählst du auf der **Modelltafel**, ob deine Crew diese Modelle nutzt.
 ### Denkaufwand auf deinem eigenen Server {#reasoning-on-your-own-server}
 
 Passt kein **Denkaufwand-Profil**, lass **Beim Prüfen ermitteln** ausgewählt, damit Speichern eine vom Server beachtete Einstellung sucht.
-Speichern übernimmt eine Einstellung erst, wenn es eine Änderung im Denken beobachtet und die angebotenen Stufen geprüft hat. Dabei kann es je Modell bis zu vier kurze Suchanfragen senden, die ein kostenpflichtiger Server berechnen kann.
+Speichern übernimmt eine Einstellung, wenn es eine Änderung im Denken beobachtet und die angebotenen Stufen geprüft hat, oder bei Stufen, die dein Server nennt, sobald der Server sie annimmt, wie unten beschrieben. Dabei kann es je Modell bis zu vier kurze Suchanfragen senden, die ein kostenpflichtiger Server berechnen kann.
 Bei einem Treffer steht in der Modellzeile **Folgt deiner Denkaufwand-Stufe** oder **Denkt auf jeder Stufe**, wenn der Server nur einen Schalter anbietet.
 Nennt die Modellliste deines Servers die Denkaufwand-Stufen eines Modells, zeigt seine Zeile **Server nennt** und diese Stufen, und Speichern probiert genau diese, **Sehr hoch** und **Max.** eingeschlossen, mit je zwei kurzen Anfragen. Das Modell bietet dann nur die genannten Stufen an, die der Server angenommen hat; eine abgelehnte Stufe nennt die Zeile nach **Nicht angeboten: Der Server hat … abgelehnt**.
+Zeigt keine Antwort, dass die Einstellung das Denken des Modells ändert, etwa weil der Server es verbirgt, bietet das Modell trotzdem die genannten Stufen an, die der Server angenommen hat, und seine Zeile zeigt **Stufe gesendet · Denken nicht sichtbar**.
 Mit **Modellstandard · nichts gesendet** überspringst du die Suche. Bei dieser Wahl oder ohne Treffer sendet Infinitary keine Einstellung.
 Die **Modelltafel** zeigt seinen Denkaufwand dann als **Modellstandard**: Ob und wie viel das Modell denkt, entscheidet sein Server.
 Sieht **Speichern** das Modell trotzdem denken, zeigt seine Zeile **Denkt von sich aus**.

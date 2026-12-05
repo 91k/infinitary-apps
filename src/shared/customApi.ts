@@ -171,6 +171,12 @@ export const customStatedReasoningSchema = z.object({
    * found from that list: each maps to null, and the line names them.
    */
   refused: z.array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional(),
+  /**
+   * Find saw no way change the reply, so the listed levels were kept because
+   * the server accepted each one on the protocol's level field, not because a
+   * reply showed it reason more or less. The line says so.
+   */
+  unseen: z.literal(true).optional(),
 });
 export type CustomStatedReasoning = z.infer<typeof customStatedReasoningSchema>;
 export const customModelInputSchema = z.object({

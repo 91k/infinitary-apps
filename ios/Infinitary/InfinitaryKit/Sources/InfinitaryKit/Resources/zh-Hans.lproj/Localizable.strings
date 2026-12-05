@@ -259,6 +259,7 @@
 "accountsCustomApiReasoningFor" = "%1$@ 的推理配置";
 "accountsCustomApiReasoningOff" = "模型默认 · 不发送任何设置";
 "accountsCustomApiReasoningSwitch" = "所有级别均开启推理";
+"accountsCustomApiReasoningUnseen" = "已发送级别 · 未显示推理";
 "accountsCustomApiReasoningWayChatTemplate" = "聊天模板开关";
 "accountsCustomApiReasoningWayDeepSeek" = "DeepSeek 开关";
 "accountsCustomApiReasoningWayEffort" = "推理强度字段";

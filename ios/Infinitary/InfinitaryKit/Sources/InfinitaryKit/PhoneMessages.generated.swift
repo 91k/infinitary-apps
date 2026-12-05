@@ -267,6 +267,7 @@ public enum PhoneMessages {
     public static func `accountsCustomApiReasoningFor`(`name`: String) -> String { PhoneWords.format("accountsCustomApiReasoningFor", [`name`]) }
     public static func `accountsCustomApiReasoningOff`() -> String { PhoneWords.format("accountsCustomApiReasoningOff", []) }
     public static func `accountsCustomApiReasoningSwitch`() -> String { PhoneWords.format("accountsCustomApiReasoningSwitch", []) }
+    public static func `accountsCustomApiReasoningUnseen`() -> String { PhoneWords.format("accountsCustomApiReasoningUnseen", []) }
     public static func `accountsCustomApiReasoningWayChatTemplate`() -> String { PhoneWords.format("accountsCustomApiReasoningWayChatTemplate", []) }
     public static func `accountsCustomApiReasoningWayDeepSeek`() -> String { PhoneWords.format("accountsCustomApiReasoningWayDeepSeek", []) }
     public static func `accountsCustomApiReasoningWayEffort`() -> String { PhoneWords.format("accountsCustomApiReasoningWayEffort", []) }
@@ -6222,6 +6223,7 @@ extension PhoneWords {
         "accountsCustomApiReasoningFor": ["name"],
         "accountsCustomApiReasoningOff": [],
         "accountsCustomApiReasoningSwitch": [],
+        "accountsCustomApiReasoningUnseen": [],
         "accountsCustomApiReasoningWayChatTemplate": [],
         "accountsCustomApiReasoningWayDeepSeek": [],
         "accountsCustomApiReasoningWayEffort": [],

@@ -271,6 +271,7 @@
   "accountsCustomApiReasoningFor": "{name} 的推理設定檔",
   "accountsCustomApiReasoningOff": "模型預設 · 不傳送任何設定",
   "accountsCustomApiReasoningSwitch": "所有等級均開啟推理",
+  "accountsCustomApiReasoningUnseen": "已傳送等級 · 未顯示推理",
   "accountsCustomApiReasoningWayChatTemplate": "聊天範本開關",
   "accountsCustomApiReasoningWayDeepSeek": "DeepSeek 開關",
   "accountsCustomApiReasoningWayEffort": "推理強度欄位",

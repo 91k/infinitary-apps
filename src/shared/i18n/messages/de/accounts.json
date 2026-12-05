@@ -274,6 +274,7 @@
   "accountsCustomApiReasoningFor": "Denkaufwand-Profil für {name}",
   "accountsCustomApiReasoningOff": "Modellstandard · nichts gesendet",
   "accountsCustomApiReasoningSwitch": "Denkt auf jeder Stufe",
+  "accountsCustomApiReasoningUnseen": "Stufe gesendet · Denken nicht sichtbar",
   "accountsCustomApiReasoningWayChatTemplate": "Schalter der Chatvorlage",
   "accountsCustomApiReasoningWayDeepSeek": "DeepSeek-Schalter",
   "accountsCustomApiReasoningWayEffort": "Feld für Denkaufwand",

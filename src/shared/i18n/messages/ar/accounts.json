@@ -286,6 +286,7 @@
   "accountsCustomApiReasoningFor": "ملف الاستدلال لـ {name}",
   "accountsCustomApiReasoningOff": "افتراضي النموذج · لا يُرسل شيء",
   "accountsCustomApiReasoningSwitch": "الاستدلال مفعّل في كل المستويات",
+  "accountsCustomApiReasoningUnseen": "المستوى مُرسَل · الاستدلال غير ظاهر",
   "accountsCustomApiReasoningWayChatTemplate": "مفتاح قالب المحادثة",
   "accountsCustomApiReasoningWayDeepSeek": "مفتاح DeepSeek",
   "accountsCustomApiReasoningWayEffort": "حقل جهد الاستدلال",

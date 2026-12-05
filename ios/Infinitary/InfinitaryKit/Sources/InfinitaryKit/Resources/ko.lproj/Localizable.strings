@@ -259,6 +259,7 @@
 "accountsCustomApiReasoningFor" = "%1$@의 추론 프로필";
 "accountsCustomApiReasoningOff" = "모델 기본값 · 아무것도 보내지 않음";
 "accountsCustomApiReasoningSwitch" = "모든 수준에서 추론 켜짐";
+"accountsCustomApiReasoningUnseen" = "수준 전송됨 · 추론이 보이지 않음";
 "accountsCustomApiReasoningWayChatTemplate" = "채팅 템플릿 스위치";
 "accountsCustomApiReasoningWayDeepSeek" = "DeepSeek 스위치";
 "accountsCustomApiReasoningWayEffort" = "추론 강도 필드";

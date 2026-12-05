@@ -13888,6 +13888,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Reasoning on at every level`;
   }
+  function accountsCustomApiReasoningUnseen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المستوى مُرسَل · الاستدلال غير ظاهر`;
+      case "de":
+        return `Stufe gesendet · Denken nicht sichtbar`;
+      case "es":
+        return `Nivel enviado · el razonamiento no se muestra`;
+      case "fr":
+        return `Niveau envoyé · raisonnement non visible`;
+      case "ja":
+        return `レベルを送信 · 推論は表示されない`;
+      case "ko":
+        return `수준 전송됨 · 추론이 보이지 않음`;
+      case "pt-BR":
+        return `Nível enviado · raciocínio não exibido`;
+      case "zh-Hans":
+        return `已发送级别 · 未显示推理`;
+      case "zh-Hant":
+        return `已傳送等級 · 未顯示推理`;
+      case "en-XA":
+        return `[Ļéṽéļ šéñţ · ŕéášöñîñĝ ñöţ šĥöŵñ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Level sent · reasoning not shown‬`;
+    }
+    return `Level sent · reasoning not shown`;
+  }
   function accountsCustomApiReasoningWayChatTemplate() {
     switch (currentLanguage()) {
       case "ar":
@@ -146014,6 +146041,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiReasoningFor,
     accountsCustomApiReasoningOff,
     accountsCustomApiReasoningSwitch,
+    accountsCustomApiReasoningUnseen,
     accountsCustomApiReasoningWayChatTemplate,
     accountsCustomApiReasoningWayDeepSeek,
     accountsCustomApiReasoningWayEffort,
@@ -150748,6 +150776,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiReasoningFor": ["name"],
     "accountsCustomApiReasoningOff": [],
     "accountsCustomApiReasoningSwitch": [],
+    "accountsCustomApiReasoningUnseen": [],
     "accountsCustomApiReasoningWayChatTemplate": [],
     "accountsCustomApiReasoningWayDeepSeek": [],
     "accountsCustomApiReasoningWayEffort": [],
@@ -170085,7 +170114,13 @@ ${startersHtml()}`;
      * Levels the server's list named that its check refused, on a way Find
      * found from that list: each maps to null, and the line names them.
      */
-    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional()
+    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional(),
+    /**
+     * Find saw no way change the reply, so the listed levels were kept because
+     * the server accepted each one on the protocol's level field, not because a
+     * reply showed it reason more or less. The line says so.
+     */
+    unseen: literal(true).optional()
   });
   const customModelInputSchema = object({
     id: string().min(1).max(256),

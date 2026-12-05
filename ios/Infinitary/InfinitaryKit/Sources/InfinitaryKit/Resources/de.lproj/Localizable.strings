@@ -259,6 +259,7 @@
 "accountsCustomApiReasoningFor" = "Denkaufwand-Profil für %1$@";
 "accountsCustomApiReasoningOff" = "Modellstandard · nichts gesendet";
 "accountsCustomApiReasoningSwitch" = "Denkt auf jeder Stufe";
+"accountsCustomApiReasoningUnseen" = "Stufe gesendet · Denken nicht sichtbar";
 "accountsCustomApiReasoningWayChatTemplate" = "Schalter der Chatvorlage";
 "accountsCustomApiReasoningWayDeepSeek" = "DeepSeek-Schalter";
 "accountsCustomApiReasoningWayEffort" = "Feld für Denkaufwand";

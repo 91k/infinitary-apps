@@ -271,6 +271,7 @@
   {"said":{"m":"accountsCustomApiReasoningFor","a":{"name":"‹name›"}},"words":"Reasoning profile for ‹name›"},
   {"said":{"m":"accountsCustomApiReasoningOff"},"words":"Model's own · nothing sent"},
   {"said":{"m":"accountsCustomApiReasoningSwitch"},"words":"Reasoning on at every level"},
+  {"said":{"m":"accountsCustomApiReasoningUnseen"},"words":"Level sent · reasoning not shown"},
   {"said":{"m":"accountsCustomApiReasoningWayChatTemplate"},"words":"Chat-template switch"},
   {"said":{"m":"accountsCustomApiReasoningWayDeepSeek"},"words":"DeepSeek switch"},
   {"said":{"m":"accountsCustomApiReasoningWayEffort"},"words":"Reasoning effort field"},

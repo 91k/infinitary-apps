@@ -271,6 +271,7 @@
   "accountsCustomApiReasoningFor": "{name} の推論プロファイル",
   "accountsCustomApiReasoningOff": "モデルの既定値 · 何も送信しない",
   "accountsCustomApiReasoningSwitch": "すべてのレベルで推論がオン",
+  "accountsCustomApiReasoningUnseen": "レベルを送信 · 推論は表示されない",
   "accountsCustomApiReasoningWayChatTemplate": "チャットテンプレートの切り替え",
   "accountsCustomApiReasoningWayDeepSeek": "DeepSeek の切り替え",
   "accountsCustomApiReasoningWayEffort": "推論の強度フィールド",

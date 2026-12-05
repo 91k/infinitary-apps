@@ -259,6 +259,7 @@
 "accountsCustomApiReasoningFor" = "Perfil de raciocínio de %1$@";
 "accountsCustomApiReasoningOff" = "Padrão do modelo · nada é enviado";
 "accountsCustomApiReasoningSwitch" = "Raciocínio ativo em todos os níveis";
+"accountsCustomApiReasoningUnseen" = "Nível enviado · raciocínio não exibido";
 "accountsCustomApiReasoningWayChatTemplate" = "Chave do modelo de conversa";
 "accountsCustomApiReasoningWayDeepSeek" = "Chave do DeepSeek";
 "accountsCustomApiReasoningWayEffort" = "Campo de esforço de raciocínio";

@@ -277,6 +277,7 @@
   "accountsCustomApiReasoningFor": "Profil de raisonnement pour {name}",
   "accountsCustomApiReasoningOff": "Celui du modèle · rien n'est envoyé",
   "accountsCustomApiReasoningSwitch": "Raisonnement actif à tous les niveaux",
+  "accountsCustomApiReasoningUnseen": "Niveau envoyé · raisonnement non visible",
   "accountsCustomApiReasoningWayChatTemplate": "Interrupteur du modèle de chat",
   "accountsCustomApiReasoningWayDeepSeek": "Interrupteur DeepSeek",
   "accountsCustomApiReasoningWayEffort": "Champ d’effort de raisonnement",

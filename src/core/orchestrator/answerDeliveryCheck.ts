@@ -225,7 +225,9 @@ export class AnswerDeliveryCheck {
    */
   endTurn(end: DeliveryTurnEnd): void {
     const unread = new Set(end.unread);
-    const scope = [...new Set([...end.asks, ...this.adopted])];
+    // A steer handed back unread leaves whatever this turn credited to it by
+    // name: the turn that reads it again judges it afresh.
+    const scope = [...new Set([...end.asks, ...this.adopted, ...unread])];
     try {
       if (this.host.observe) return;
       for (const id of scope) {

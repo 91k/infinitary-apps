@@ -75,6 +75,13 @@ import { creditedAsks, takenBackOf, takenBackRefusalText } from "./takeBack";
 export type FirstmateToolHost = FirstmateTaskToolsHost & {
   readonly decisions: DecisionCapture;
   readonly delivery: AnswerDeliveryCheck;
+  /**
+   * Whether the running turn holds this message's words: its session read
+   * them, or accepted them as a steer into this turn. A session that tells
+   * a steer's read only at the turn's end (Antigravity's) still delivered
+   * the words the model acts on now, so its tools may name the message.
+   */
+  holdsWords(askId: string): boolean;
   /** The app's catalog dispatch, once the window has bound it. */
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
@@ -531,7 +538,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
       const ending = supervisor.askEnding;
       const waiting = ending.openThreads(true).filter((thread) => {
         const { ask } = thread;
-        if (ask.turnState === "open" && !host.turn.read.has(ask.id)) return false;
+        if (ask.turnState === "open" && !host.holdsWords(ask.id)) return false;
         return ending.waitingCard(thread)?.id === input.cardId;
       });
       const closed = supervisor.closeCard(input.cardId, { kind: "firstmate" }, input.reason);
@@ -923,7 +930,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
     const attributed = withAskAttribution(
       tool,
       host.asks,
-      (id) => host.turn.read.has(id),
+      (id) => host.holdsWords(id),
       (id) => host.options.supervisor.askEnding.nameRefusal(id),
     );
     return {

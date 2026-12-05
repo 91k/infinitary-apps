@@ -359,11 +359,7 @@ export class FirstmateAgent {
       ...options,
       asks: this.asks,
       now: () => this.now(),
-      holds: (id) =>
-        this.running &&
-        (this.turn.read.has(id) ||
-          this.turn.liveCaptain?.askId === id ||
-          this.acceptedSteers.some((steer) => steer.askId === id)),
+      holds: (id) => this.holdsWords(id) || (this.running && this.turn.liveCaptain?.askId === id),
       steer: (input) => this.appSteer(input),
       forget: (id) => this.unreadAsks.delete(id),
       answerEnded: (id) => this.delivery.takenBack(id),
@@ -999,6 +995,12 @@ export class FirstmateAgent {
     return this.seat.preflightModel();
   }
 
+  /** Read, or accepted as a steer; delivery still waits on the read (docs/task-capture.md). */
+  private holdsWords(askId: string): boolean {
+    const steered = this.acceptedSteers.some((steer) => steer.askId === askId);
+    return this.running && (this.turn.read.has(askId) || steered);
+  }
+
   private toolHost(): FirstmateToolHost {
     return {
       options: this.options,
@@ -1008,6 +1010,7 @@ export class FirstmateAgent {
       delivery: this.delivery,
       appDispatch: () => this.appDispatch,
       noteDelivery: (entry, under) => this.noteDelivery(entry, under),
+      holdsWords: (askId) => this.holdsWords(askId),
       replyEmote: (emote) => this.replyEmote(emote),
       sessionFile: () => this.sessionFile(),
     };

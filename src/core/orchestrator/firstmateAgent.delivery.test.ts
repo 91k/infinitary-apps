@@ -1136,6 +1136,46 @@ describe("FirstmateAgent answer delivery", () => {
     expect(states(f)).toEqual(["covered", "covered"]);
   });
 
+  // INF-8950 finding 3: Antigravity's session tells a steer's read only when
+  // the turn ends, while the model already acts on its words; naming that
+  // message was refused, and the message was answered a second time.
+  it("lets the running turn name a message steered into it before its session tells the read, and answers it once", async () => {
+    const f = setup({ silent: true });
+    await f.agent.converse("first question");
+    f.session.holdSteers();
+    await f.agent.converse("promote my current running alpha build to stable");
+    const second = f.tasks.capture.listAsks()[1];
+    const shown = await toolsOf(f.specs)
+      .get("emit_card")
+      ?.execute("c1", { ...note("promote", "Promoting the alpha"), ask_id: second?.id });
+    expect(shown?.content[0]?.text).not.toContain("waits for its own step");
+    f.session.readSteers();
+    await toolsOf(f.specs).get("emote")?.execute("e1", { emote: "nod" });
+    await finish(f);
+    expect(states(f)).toEqual(["covered", "covered"]);
+    expect(f.session.prompts).toHaveLength(1);
+    expect(retries(f)).toEqual([]);
+  });
+
+  it("delivers a named steered message again when the session hands it back unread, with none of this turn's actions", async () => {
+    const f = setup({ silent: true });
+    await f.agent.converse("first question");
+    f.session.holdSteers();
+    await f.agent.converse("second question");
+    const second = f.tasks.capture.listAsks()[1];
+    await toolsOf(f.specs)
+      .get("emit_card")
+      ?.execute("c1", { ...note("second", "Second answer"), ask_id: second?.id });
+    await toolsOf(f.specs).get("emote")?.execute("e1", { emote: "nod" });
+    await finish(f);
+    expect(f.tasks.capture.getAsk(second?.id ?? "")).toMatchObject({
+      delivery: "pending",
+      deliveryFacts: { entries: [] },
+    });
+    await drained(f.session, 2);
+    expect(f.session.prompts[1]).toContain("[user]\nsecond question");
+  });
+
   // Audit row 5: recovery is shared by resolved provider errors and throws.
   // The durable lane must own the live input and read steers exactly once.
   it.each(["provider", "thrown"] as const)(

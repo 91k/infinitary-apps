@@ -413,7 +413,7 @@ First mate Claude sessions pin `MAX_MCP_OUTPUT_TOKENS=100000` through `CLAUDE_SE
 The first mate’s explicit cap gives that client a 200,000-character unconditional band; coding and classifier sessions receive no such host override.
 The client also has a second, separate limit: it saves a tool result longer than 50,000 characters to a file and serves the model a 2,000-character `<persisted-output>` preview, whatever the token cap.
 A tool raises that limit by declaring `_meta["anthropic/maxResultSizeChars"]`, which the client honors up to 500,000 characters (2.1.303, and the SDK’s own 2.1.234).
-Every first mate tool declares `CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS` (`claudeToolServer`), the same 200,000 characters derived from the seat’s cap, so a first mate result of up to 200,000 characters reaches the model whole and a longer one becomes the preview.
+Every first mate tool declares `CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS` (`claudeToolServer`), the same 200,000 characters derived from the seat’s cap, so a first mate result of up to 200,000 characters reaches the model whole, and the seat serves a longer one as its first page, read on with `read_more` ("Paged first mate answers" below).
 A coding session’s tools keep the client’s 50,000-character default, and no crewmate answer reaches the client past it.
 Every crewmate tool answer longer than `ANSWER_WHOLE_MAX_CHARACTERS` (50,000 characters, derived from that same band) is saved whole in the task’s temporary folder, under `answers/`, and the model reads the file’s path between backticks (a task’s folder on a Mac holds a space), the answer’s size and how to read it in its place (`serveAnswerFiles`, `src/core/session/answerFiles.ts`).
 The answer stays a success.
@@ -430,6 +430,17 @@ Every page of the original accepted-plan fixture and the larger INF-91 design re
 `claudeToolSurface.test.ts` sends both production-host evaluation reads and the captured INF-91 row through the installed client, boxed into a scratch HOME with a local provider stub, and requires the model-bound request to carry each byte for byte.
 It also sends a first mate result between the client’s default and the seat’s band, the captured INF-91 row read whole and that record filling the band to its last character, and requires each to arrive byte for byte.
 This transport check calls no live model and does not establish that a model acts correctly on the plan; the approved account evaluation supplies that evidence.
+
+### Paged first mate answers
+
+Each client's control profile says how long a first mate tool answer it takes whole (`toolAnswerWhole`, `src/core/session/session.ts`): `CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS` here, 9,000 bytes on Antigravity ([Antigravity client](antigravity-client.md#the-first-mates-seat)), and none on Pi, which hands the model any answer whole.
+The seat builds its tools with that size (`buildFirstmateTools`, `pageToolAnswers` in `src/core/session/answerPages.ts`), so a longer answer, in characters or UTF-8 bytes, arrives as its first page instead of a client's cut or saved file.
+The first page opens with a note to read the rest before acting, a `pageOffsets` line listing every later page's offset, and a page line naming the answer, its offset, `nextOffset` and its length; each page ends after a line break when one falls in its second half, and never splits a character.
+The list lets the first mate read every page in one round of calls, which the seat counts as one model request on every client ([Antigravity client](antigravity-client.md#the-first-mates-seat)); a turn stops at 40 (`FIRSTMATE_MAX_MODEL_TURNS`).
+An answer whose list would fill more than half a page leaves it out and is read page by page through `nextOffset`.
+`read_more` reads a page from the copy the seat's tools keep, the newest 16 long answers, so reading on never runs the tool again; an answer no longer kept is named, and the first mate calls its tool again.
+Every client serves `read_more`, so the tool list is the same whichever client holds the seat.
+Crewmates keep their own path above: they have file tools.
 
 ## A policy that turns bypass off
 

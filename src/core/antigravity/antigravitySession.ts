@@ -90,12 +90,23 @@ import { withoutKeptAnswers, withoutKeptWords } from "./seatOutsideWords";
  * the `refusal` stop, so every other failure is prose.
  */
 
+/**
+ * The longest tool answer the program hands its model whole, in bytes. The
+ * program cuts a longer one to its two ends, about 9,800 bytes in all, and
+ * saves the whole in its own folder, which the seat has no tool to open.
+ * Measured on the seat's sessions with program 1.5.23: the largest answer
+ * served whole was 9,280 bytes and the smallest cut one 10,709. The
+ * program's documented settings name no such limit for an MCP server.
+ */
+export const ANTIGRAVITY_TOOL_ANSWER_WHOLE = 9_000;
+
 export const ANTIGRAVITY_CONTROL_PROFILE: ControlProfile = {
   steer: "native",
   interruptGranularity: "turn",
   quotaEvents: false,
   backgroundWork: "client",
   failureSignals: "text",
+  toolAnswerWhole: ANTIGRAVITY_TOOL_ANSWER_WHOLE,
 };
 
 /**
@@ -277,7 +288,15 @@ class AntigravityRefusal extends Error {
   }
 }
 
-type Live = { acp: AcpConnection; sessionId: string };
+type Live = {
+  acp: AcpConnection;
+  sessionId: string;
+  /**
+   * The program reports its context use once in each model request, so that
+   * report, not a call, opens the request after a round of tool answers.
+   */
+  reportsContext?: boolean;
+};
 /** One `session/prompt` of a turn: its own (no steer) or a steer's. */
 type Sent = {
   steer?: { text: string; read: boolean };
@@ -1032,12 +1051,17 @@ export class AntigravitySession implements ModelSession {
       this.noteModel(update);
       return;
     }
+    if (update.sessionUpdate === "usage_update") this.live.reportsContext = true;
     if (turn.kind !== "running" || !this.record) return;
     const taskId = this.spec.owner;
+    // One request's calls can come one by one, each answered before the next
+    // is named, so a call opens a request only from a program that never
+    // reported its context use: counting each call over-counts, never under.
     if (
       update.sessionUpdate === "agent_message_chunk" ||
       update.sessionUpdate === "agent_thought_chunk" ||
-      update.sessionUpdate === "tool_call"
+      update.sessionUpdate === "usage_update" ||
+      (update.sessionUpdate === "tool_call" && !this.live.reportsContext)
     ) {
       if (!this.countRequest(turn)) return;
     }
@@ -1099,9 +1123,10 @@ export class AntigravitySession implements ModelSession {
   }
 
   /**
-   * Counts the model request the program's first words after a tool's answer
-   * open, and cuts the turn at the spec's `maxModelTurns`, which the program
-   * has no setting for: answers whether the turn goes on.
+   * Counts the model request the program's first words, thinking or context
+   * report after a tool's answer open, and cuts the turn at the spec's
+   * `maxModelTurns`, which the program has no setting for: answers whether
+   * the turn goes on.
    */
   private countRequest(turn: Running): boolean {
     if (turn.cancel) return false;

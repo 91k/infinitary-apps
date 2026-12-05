@@ -102,7 +102,8 @@ export function seatSiblingLine(to: string, why: string): string {
 type FirstmateSeatHost = {
   /** A turn is running: a change waits for its idle boundary. */
   running(): boolean;
-  tools(): ReturnType<typeof buildFirstmateTools>;
+  /** The tools, paging each answer inside what the seat's client takes whole. */
+  tools(answerWhole: number | undefined): ReturnType<typeof buildFirstmateTools>;
   sequences(): ServedSequences;
   /** A new session read no context of this app's: the next input is complete. */
   contextChanged(): void;
@@ -373,7 +374,7 @@ export class FirstmateSeat {
       fromBackend && fromBackend !== binding.backend
         ? undefined
         : this.recordedResume(binding.backend);
-    const tools = this.host.tools();
+    const tools = this.host.tools(factory.controlProfile.toolAnswerWhole);
     this.toolsSha = toolsFingerprint(tools);
     this.promptSha = firstmatePromptSha(binding.backend);
     const sequences = this.host.sequences();

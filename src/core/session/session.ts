@@ -65,6 +65,15 @@ export type ControlProfile = {
    * (`isAuthFailureMessage`) reads.
    */
   failureSignals: "typed" | "text";
+  /**
+   * The longest first mate tool answer this client hands its model whole,
+   * in characters and in UTF-8 bytes; absent when it hands over any answer
+   * whole. The first mate's tools page a longer answer inside it
+   * (`pageToolAnswers`, src/core/session/answerPages.ts), since a client
+   * that cuts or files one on its own leaves the first mate, which has no
+   * file tool, reading part of it.
+   */
+  toolAnswerWhole?: number;
 };
 
 /**

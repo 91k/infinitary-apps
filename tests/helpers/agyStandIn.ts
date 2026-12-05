@@ -51,6 +51,8 @@ export type AgyStep =
   | { signedOut: true }
   | { stop: string }
   | { usage: Record<string, number> }
+  /** The program reports its context use, as 1.5.23 does once in each model request. */
+  | { contextUsed: number }
   /** The program moves the conversation to another model on its own. */
   | { moveModel: string }
   /** The program sends its plan, an update the app does not show. */
@@ -445,6 +447,8 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
       process.exit(step.exit);
     } else if ("stop" in step) {
       stopReason = step.stop;
+    } else if ("contextUsed" in step) {
+      update(sessionId, { sessionUpdate: "usage_update", used: step.contextUsed, size: 1_048_576 });
     } else if ("usage" in step) {
       usage = step.usage;
     } else if ("plan" in step) {

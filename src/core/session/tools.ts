@@ -846,4 +846,5 @@ export const FIRSTMATE_TOOLS: readonly { name: string; module: string }[] = [
   { name: "app_change", module: "src/core/pi/appTools.ts" },
   { name: "personalize", module: "src/core/pi/personalizeTool.ts" },
   { name: "install_plugin", module: "src/core/pi/pluginTools.ts" },
+  { name: "read_more", module: "src/core/session/answerPages.ts" },
 ];

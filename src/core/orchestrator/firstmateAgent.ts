@@ -317,7 +317,7 @@ export class FirstmateAgent {
     this.context = new FirstmateContext(options, this.turn, this.now);
     this.seat = new FirstmateSeat(options, {
       running: () => this.running,
-      tools: () => buildFirstmateTools(this.toolHost()),
+      tools: (answerWhole) => buildFirstmateTools(this.toolHost(), answerWhole),
       sequences: () => this.context.servedSequences(),
       contextChanged: () => this.context.delivery.reset(),
       onSessionEvent: (event) => this.onSessionEvent(event),

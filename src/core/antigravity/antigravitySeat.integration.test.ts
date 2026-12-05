@@ -410,6 +410,57 @@ describe("the first mate's seat on Antigravity", () => {
     expect(run.log()).toContainEqual({ method: "session/cancel", params: expect.anything() });
   });
 
+  // INF-8950 finding 1: the paged first page asks for every later page in one
+  // round, and 1.5.23 names that round's calls one by one, each answered before
+  // the next; a live first mate turn showed four model requests in this order.
+  describe("counts a round of calls the program names one by one as one model request", () => {
+    const call = (text: string) => ({ tool: { name: "note_progress", args: { text } } });
+    const rounds = [
+      { think: "Two lookups." },
+      { contextUsed: 25_039 },
+      call("first"),
+      call("second"),
+      // A request with no thinking: only its context report opens it.
+      { contextUsed: 29_385 },
+      call("third"),
+      call("fourth"),
+      { think: "One answer." },
+      { contextUsed: 33_400 },
+      call("fifth"),
+      { say: "Done." },
+      { contextUsed: 33_530 },
+    ];
+
+    it("lets a four-request turn finish under a cap of four", async () => {
+      const run = setUp(
+        { turns: [[...rounds, { usage: USAGE }]] },
+        { request: { maxModelTurns: 4 } },
+      );
+      const session = await run.start();
+      await session.prompt("Look up.");
+      expect(run.events.filter((event) => event.type === "turn_failed")).toEqual([]);
+      expect(run.events).toContainEqual({
+        type: "assistant_delta",
+        taskId: "firstmate",
+        text: "Done.",
+      });
+    });
+
+    it("still stops it at a cap of three", async () => {
+      const run = setUp(
+        { turns: [[...rounds, { wait: "cancel" }]] },
+        { request: { maxModelTurns: 3 } },
+      );
+      const session = await run.start();
+      await session.prompt("Look up.");
+      expect(run.events).toContainEqual({
+        type: "turn_failed",
+        taskId: "firstmate",
+        error: modelTurnsErrorMessage(3),
+      });
+    });
+  });
+
   it("stops a turn whose answer runs past the seat's output cap", async () => {
     const run = setUp(
       { turns: [[{ say: "word ".repeat(30) }, { wait: "cancel" }]] },

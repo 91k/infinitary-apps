@@ -13,7 +13,7 @@ source:
   "#what-it-shows":
     "d188846b2dd4392d"
   "#open-a-cards-files":
-    "0659965dec331eba"
+    "4587eb2ada3869a4"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -104,6 +104,7 @@ iPhone 和 iPad 上的 Infinitary 会显示你电脑上的大副。
 “**打开**”从电脑取来文件并显示已收到多少，可用“**取消**”停止。
 随后文件在手机的查看器中打开，用“**共享**”可发送到其他 App、“文件”，图片或视频还可存到“照片”。
 手机只在查看器显示文件期间保留它。
+你已经回答过的以前的卡片也会保留最新版本中相同的行，方便以后再次打开其中的文件。
 
 ## 手机自己的主题 {#your-phones-own-theme}
 

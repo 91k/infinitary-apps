@@ -13,7 +13,7 @@ source:
   "#what-it-shows":
     "d188846b2dd4392d"
   "#open-a-cards-files":
-    "0659965dec331eba"
+    "4587eb2ada3869a4"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -104,6 +104,7 @@ Quand un équipier vous remet des fichiers sur une carte, chacun s’affiche sou
 **Ouvrir** fait venir le fichier depuis votre ordinateur et indique ce qui est déjà arrivé, avec **Annuler** pour arrêter.
 Le fichier s’ouvre ensuite dans le lecteur de votre téléphone, où **Partager** l’envoie vers une autre app, vers Fichiers ou, pour une image ou une vidéo, vers Photos.
 Votre téléphone ne garde le fichier que tant que le lecteur l’affiche.
+Une carte passée à laquelle vous avez déjà répondu garde les mêmes lignes de sa dernière version, pour que vous puissiez rouvrir ses fichiers plus tard.
 
 ## Le thème propre à votre téléphone {#your-phones-own-theme}
 

@@ -13,7 +13,7 @@ source:
   "#what-it-shows":
     "d188846b2dd4392d"
   "#open-a-cards-files":
-    "0659965dec331eba"
+    "4587eb2ada3869a4"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -104,6 +104,7 @@ Bei fünf Dateien oder mehr zeigt die Karte die ersten drei; **Alle anzeigen** l
 **Öffnen** holt die Datei von deinem Computer und zeigt, wie viel schon angekommen ist, mit **Abbrechen** zum Stoppen.
 Dann öffnet sich die Datei in der Vorschau deines Telefons, wo **Teilen** sie an eine andere App, an Dateien oder, bei einem Bild oder Video, an Fotos gibt.
 Dein Telefon behält die Datei nur, solange die Vorschau sie zeigt.
+Eine frühere Karte, die du schon beantwortet hast, behält dieselben Zeilen aus ihrer neuesten Version, damit du ihre Dateien später wieder öffnen kannst.
 
 ## Die eigene Darstellung deines Telefons {#your-phones-own-theme}
 

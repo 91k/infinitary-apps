@@ -423,7 +423,7 @@ The phone containment review is in `docs/live-prototype-security.md`, “Phone c
 
 ### Files on a card
 
-A card that can still be answered draws its files for the captain (`docs/card-authoring.md`, "Files for the captain") as the desktop's rows with Open in place of Save (`PhoneCardFileRows`; INF-7850 part 2): the micro label, the name in mono and its size, folding at five files into three rows and a counting row with Show all and Show fewer, and no Save all; a past card draws none.
+A card — open or past — draws its latest version's files for the captain (`docs/card-authoring.md`, "Files for the captain") as the desktop's rows with Open in place of Save (`PhoneCardFileRows`; INF-7850 part 2, past cards in INF-9315 part 1): the micro label, the name in mono and its size, folding at five files into three rows and a counting row with Show all and Show fewer, and no Save all.
 Open asks the computer for the file a piece of 1 MB at a time through the same `inf:cards:file` read the desktop's Save makes, and the row reads how much has arrived with a progress bar and Cancel; a folded list keeps the row of a file still opening, so its Cancel stays in reach.
 Cancel stops at once: a cancelled read stops waiting for its answer and drops it when it comes (`ReadOnlySession`), while a change keeps waiting for the computer's outcome.
 Each piece must answer the offset asked, the card's size and sha256, and at most 1 MB, and the whole file's sha256 must match before it takes its name (`PhoneCardFileFetch`); a mismatch, a refusal or Cancel removes everything it wrote, and the row keeps its name and size with why on a line under them, in the refusal's own words.

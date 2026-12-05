@@ -13,7 +13,7 @@ source:
   "#what-it-shows":
     "d188846b2dd4392d"
   "#open-a-cards-files":
-    "0659965dec331eba"
+    "4587eb2ada3869a4"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -104,6 +104,7 @@ Com cinco arquivos ou mais, o cartão mostra os três primeiros; **Mostrar tudo*
 **Abrir** traz o arquivo do seu computador e mostra quanto já chegou, com **Cancelar** para parar.
 Depois o arquivo abre no visualizador do celular, onde **Compartilhar** o envia para outro app, para Arquivos ou, se for uma imagem ou um vídeo, para Fotos.
 Seu celular guarda o arquivo só enquanto o visualizador o mostra.
+Um cartão anterior que você já respondeu mantém as mesmas linhas da versão mais recente, para você poder abrir os arquivos dele de novo depois.
 
 ## O tema próprio do seu celular {#your-phones-own-theme}
 

@@ -27,7 +27,7 @@ source:
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "b12b6f2d6a96a319"
+    "b775d81ff78d7033"
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -238,4 +238,5 @@ Si cela n’a pas marché, collez ce que vous avez vu dans son champ et choisiss
 
 Une carte à laquelle vous avez répondu est gardée.
 Ouvrez sa tâche et choisissez l’onglet **Cartes** pour la relire, avec ce que vous avez choisi.
+Si la carte contenait des fichiers, ils réapparaissent dessous avec **Enregistrer** (ou **Ouvrir** une fois enregistrés) et **Tout enregistrer** quand cinq fichiers ou plus se replient, depuis la dernière version de la carte ; rien n’est copié tant que vous n’appuyez pas dessus.
 [Toute la conversation](/fr/the-first-mate/#the-whole-conversation) liste aussi les cartes auxquelles vous avez répondu, dans sa vue **Cartes**.

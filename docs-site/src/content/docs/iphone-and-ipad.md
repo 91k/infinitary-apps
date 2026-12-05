@@ -73,6 +73,7 @@ With five files or more, the card shows the first three; **Show all** lists the 
 **Open** brings the file from your computer and shows how much has arrived, with **Cancel** to stop.
 The file then opens in your phone's viewer, where **Share** sends it to another app, to Files or, for a picture or video, to Photos.
 Your phone keeps the file only while the viewer shows it.
+A past card you already answered keeps the same rows from its latest version, so you can open its files again later.
 
 ## Your phone's own theme
 

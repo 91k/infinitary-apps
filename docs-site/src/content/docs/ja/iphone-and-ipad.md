@@ -13,7 +13,7 @@ source:
   "#what-it-shows":
     "d188846b2dd4392d"
   "#open-a-cards-files":
-    "0659965dec331eba"
+    "4587eb2ada3869a4"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -104,6 +104,7 @@ iPhone と iPad 版の Infinitary は [App Store](https://apps.apple.com/app/inf
 **開く** はコンピューターからファイルを取り寄せ、届いた量を表示します。止めるには **キャンセル** を使います。
 届いたファイルはスマートフォンのビューアで開き、**共有** から別のアプリやファイル、画像や動画なら写真に送れます。
 スマートフォンがファイルを保持するのは、ビューアに表示している間だけです。
+すでに答えた過去のカードにも最新版と同じ行が残るため、あとからファイルをもう一度開けます。
 
 ## スマートフォン独自のテーマ {#your-phones-own-theme}
 

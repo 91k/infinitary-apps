@@ -13,7 +13,7 @@ source:
   "#what-it-shows":
     "d188846b2dd4392d"
   "#open-a-cards-files":
-    "0659965dec331eba"
+    "4587eb2ada3869a4"
   "#your-phones-own-theme":
     "30937530742d2a87"
   "#read-a-card-on-an-open-foldable-iphone":
@@ -104,6 +104,7 @@ iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitar
 **열기**는 컴퓨터에서 파일을 가져오며 얼마나 도착했는지 보여 주고, **취소**로 멈출 수 있어요.
 그다음 파일이 휴대폰의 뷰어에서 열리고, **공유**로 다른 앱이나 파일, 사진이나 동영상이면 사진 앱으로 보낼 수 있어요.
 휴대폰은 뷰어가 파일을 보여 주는 동안에만 파일을 보관해요.
+이미 답한 지난 카드에도 최신 버전과 같은 줄이 남아서 나중에 파일을 다시 열 수 있어요.
 
 ## 휴대폰만의 테마 {#your-phones-own-theme}
 

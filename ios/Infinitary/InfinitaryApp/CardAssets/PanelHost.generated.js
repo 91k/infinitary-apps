@@ -161572,6 +161572,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     afterMerge: afterMergeShownListSchema.optional(),
     /** The risk assessment of the version shown, which a past card draws as its live one did. */
     risk: riskAssessmentSchema.optional(),
+    /** The card's latest version's files for the captain (`past-card-files`), matching `inf:cards:file`. */
+    files: array(cardFileSchema).min(1).optional(),
     ending: strictObject({
       how: _enum(PAST_ENDINGS),
       at: number(),

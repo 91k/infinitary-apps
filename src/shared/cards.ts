@@ -1251,6 +1251,8 @@ export const pastCardSchema = z.strictObject({
   afterMerge: afterMergeShownListSchema.optional(),
   /** The risk assessment of the version shown, which a past card draws as its live one did. */
   risk: riskAssessmentSchema.optional(),
+  /** The card's latest version's files for the captain (`past-card-files`), matching `inf:cards:file`. */
+  files: z.array(cardFileSchema).min(1).optional(),
   ending: z.strictObject({
     how: z.enum(PAST_ENDINGS),
     at: z.number(),

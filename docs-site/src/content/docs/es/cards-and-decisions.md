@@ -27,7 +27,7 @@ source:
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "b12b6f2d6a96a319"
+    "b775d81ff78d7033"
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -238,4 +238,5 @@ Si no funcionó, pega lo que viste en su campo y elige **Falló**, y tu primer o
 
 Una tarjeta que respondiste se guarda.
 Abre su tarea y elige la pestaña **Tarjetas** para volver a leerla, con lo que elegiste.
+Si la tarjeta traía archivos, vuelven a aparecer debajo con **Guardar** (o **Abrir** una vez guardados) y **Guardar todo** cuando se pliegan cinco o más, desde la última versión de la tarjeta; nada se copia hasta que los presionas.
 [Toda la conversación](/es/the-first-mate/#the-whole-conversation) también enumera las tarjetas que respondiste, en su vista **Tarjetas**.

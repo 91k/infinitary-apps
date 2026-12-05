@@ -1032,12 +1032,11 @@ export class CardStore {
       actionId = row.chosen_action;
       label = actions.find((action) => action.id === actionId)?.label;
     }
+    const reviewTaskId = offer ? offer.reviewTaskId : card.reviewTaskId;
     return {
       id: card.id,
       ...(card.taskId ? { taskId: card.taskId } : {}),
-      ...((offer ? offer.reviewTaskId : card.reviewTaskId)
-        ? { reviewTaskId: offer ? offer.reviewTaskId : card.reviewTaskId }
-        : {}),
+      ...(reviewTaskId ? { reviewTaskId } : {}),
       author: offer?.author ?? card.author,
       title: offer?.title ?? card.title,
       meta: offer?.meta ?? card.meta,
@@ -1048,6 +1047,7 @@ export class CardStore {
       ...(risk ? { risk } : {}),
       ...(requiredActions !== undefined ? { requiredActions } : {}),
       ...(afterMerge?.length ? { afterMerge } : {}),
+      ...(card.files?.length ? { files: card.files } : {}),
       ending: {
         how,
         at: closing?.recordedAt ?? row.resolved_at,

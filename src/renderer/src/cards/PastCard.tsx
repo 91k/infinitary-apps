@@ -16,8 +16,10 @@ import { RISK_CHART_GAP } from "../design/cards/riskRadar";
 import { useCutWords } from "../design/core/overflowTitle";
 import { NoteAnchor } from "./AnnotationControls";
 import { afterMergeParts } from "./afterMergeStrip";
+import { CardFiles } from "./CardFiles";
 import { MessageList } from "./CardThread";
 import { pastReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
+import { useCardTask } from "./cardTask";
 import { footerGroups } from "./footerGroups";
 import { HtmlCardBody } from "./PrototypeBody";
 import { SentFileRow, SentPictureRow } from "./SentRows";
@@ -76,12 +78,27 @@ export function pastTime(at: number): string {
 const noop = () => {};
 const noAction = () => Promise.resolve();
 
+/** Only holds the task board index when a past card actually carries files. */
+function PastCardFiles({ past }: { past: PastCard }) {
+  const found = useCardTask(past);
+  if (!past.files?.length) return null;
+  return (
+    <CardFiles
+      cardId={past.id}
+      files={past.files}
+      // Save all's new Downloads folder is named for the task, or the card when no task is read yet.
+      folderName={found?.title ?? past.title}
+    />
+  );
+}
+
 /**
  * The card column of a past card (design skill, "Past card"): the PAST strip,
  * the title, the version the captain last saw with its submitted answers
- * filled in and every control disabled, and the actions it offered, shown
- * but never clickable. Nothing here calls the card service, the effect
- * dispatcher or the task record: a past card has no way to write.
+ * filled in and every control disabled, its latest version's files for the
+ * captain (`CardFiles`), and the actions it offered, shown but never
+ * clickable. Nothing here calls the card service, the effect dispatcher or
+ * the task record: a past card has no way to write.
  */
 export function PastCardColumn({
   past,
@@ -200,6 +217,7 @@ export function PastCardColumn({
           </div>
         </>
       }
+      attachment={past.files?.length ? <PastCardFiles past={past} /> : undefined}
       // What the card's field sent with the choice under the buttons (INF-924): its words in one
       // quiet line, its notes as a sent reply draws them, its pictures small, or by name
       // when the home kept no link to them, and its text files as rows (`choice-attachments`);

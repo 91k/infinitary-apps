@@ -209,4 +209,5 @@ If it did not work, paste what you saw into its field and choose **It failed**, 
 
 A card you answered is kept.
 Open its task and choose the **Cards** tab to read it again, with what you chose.
+If the card carried files, they appear under it again with **Save** (or **Open** once saved) and **Save all** when five or more fold, from the card's latest version; nothing is copied until you press them.
 [The whole conversation](/the-first-mate/#the-whole-conversation) lists the cards you answered too, in its **Cards** view.

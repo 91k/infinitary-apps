@@ -102,6 +102,7 @@ try {
   }>(join(REPO_ROOT, "src/renderer/src/app/stack.ts"));
   const { satellitePhase } = await runner.import<typeof import("../src/renderer/src/character/crew/satellites.ts")>(join(character, "crew/satellites.ts"));
   const { heldFocus, holdsBack, pillShown, projectPillsOf, waitingElsewhere } = await runner.import<typeof import("../src/shared/projectFocus.ts")>(join(REPO_ROOT, "src/shared/projectFocus.ts"));
+  const { workingLightOf } = await runner.import<typeof import("../src/shared/nowPanel.ts")>(join(REPO_ROOT, "src/shared/nowPanel.ts"));
   const { focusedKeyOf, linesInFocus } = await runner.import<typeof import("../src/panels/activity/feedRows.ts")>(join(REPO_ROOT, "src/panels/activity/feedRows.ts"));
   const { arrangePanels, RAIL_SLOTS } = await runner.import<typeof import("../src/shared/panelArrangement.ts")>(join(REPO_ROOT, "src/shared/panelArrangement.ts"));
   const { splitCardBodyUrls } = await runner.import<typeof import("../src/shared/linkify.ts")>(join(REPO_ROOT, "src/shared/linkify.ts"));
@@ -553,6 +554,7 @@ try {
    * (`heldFocus`), the tail (`waitingElsewhere`) and the Activity lines a focus keeps (`linesInFocus`). Scratch and the
    * app's own workspace get a pill only while each lists a task, an archived project none.
    * INF-2820 piece 3: which cards each focus holds off Home (`holdsBack`), the board read and before it is.
+   * INF-9261: how each task that counts as working reads, working now or idle by its row's mark (`workingLightOf`).
    */
   function projectFocusReadings() {
     const { now, min, project, row, started, idle, running, done } = boardRows();
@@ -579,6 +581,20 @@ try {
         workPosture: { state: "idle", reason: "checks", maintainers: true } }),
       keyed(12, "HAR", "p-har", "Choose the logo later", { ...started(15), activity: "idle",
         workPosture: { state: "idle", reason: "captain", putOff: "word" } }),
+      // INF-9261: a checks or batch wait, a dependency and a timed wait count as idle; a background job works now.
+      keyed(13, "INF", "p-inf", "Wait for the pier checks", { ...started(12), activity: "idle",
+        workPosture: { state: "active", reason: "checks" } }),
+      keyed(14, "WEB", "p-web", "Wait for the batch check", { ...started(11), activity: "idle",
+        workPosture: { state: "active", reason: "checks", batch: "waiting" } }),
+      keyed(15, "HAR", "p-har", "Polish the lamp lens", { ...started(9), activity: "idle",
+        workPosture: { state: "active", reason: "job" } }),
+      keyed(16, "WEB", "p-web", "Swap the hero copy", { ...started(8), activity: "idle", blockedBy: ["INF-2"],
+        workPosture: { state: "idle", reason: "dependency" } }),
+      keyed(17, "INF", "p-inf", "Retry the tide table", { ...started(7), activity: "idle",
+        workPosture: { state: "idle", reason: "timed-wait" } }),
+      keyed(18, "HAR", "p-har", "Answer the guidance", { ...started(6), activity: "idle",
+        workPosture: { state: "active", reason: "guidance" } }),
+      keyed(19, "INF", "p-inf", "Plan the next pier", { status: "open", firstmate: "handed" }),
     ];
     const board = { seq: 1, tasks, projects, closedLeftOut: { done: { "p-scr": ["t-99"] } } };
     const pills = projectPillsOf(board);
@@ -600,7 +616,8 @@ try {
     ];
     return {
       board, one, lines,
-      pills, shown: pillShown(pills), oneShown: pillShown(projectPillsOf(one)),
+      pills, shown: pillShown(pills),
+      lights: tasks.map((task) => ({ id: task.id, light: workingLightOf(task) })), oneShown: pillShown(projectPillsOf(one)),
       held: ["p-inf", "p-old", "p-gone", null].map((saved) => ({ saved, held: heldFocus(saved, pills),
         oneHeld: heldFocus(saved, projectPillsOf(one)) })),
       elsewhere: [null, "p-inf", "p-har", "p-web"].map((focus) => ({ focus, waiting: waitingElsewhere(pills, focus) })),

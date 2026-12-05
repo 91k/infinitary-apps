@@ -98,7 +98,7 @@
     "other": "ほか{count}件のプロジェクト"
   },
   "shellProjectMoreMenu": "その他のプロジェクト",
-  "shellProjectPillWords": "{name} · {waiting}件があなた待ち · {working}件が作業中",
+  "shellProjectPillWords": "{name} · {waiting}件があなた待ち · {working}件が作業中 · {idle}件がアイドル",
   "shellProjectShowAll": "すべてのプロジェクトを表示",
   "shellPromptMessageFirstMate": "一等航海士にメッセージ",
   "shellPromptReturnToMessage": "{key} を押してメッセージを書く",

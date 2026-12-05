@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "905424f3ec9139a0"
+    "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
     "55f015262c96ec01"
   "#settings-from-a-projects-files":
@@ -150,7 +150,7 @@ Deine Dateien bleiben unverändert, bis du eine Änderung zusammenführst.
 
 Bei zwei oder mehr Projekten zeigt die obere Leiste eine Projektauswahl.
 Drück darauf oder drück ⇧⌘P (Ctrl+Shift+P unter Linux und Windows), um eine Reihe deiner Projekte zu öffnen.
-Jede Auswahl zählt die Aufgaben, die auf dich warten, und die Aufgaben, die gerade in Arbeit sind.
+Jede Auswahl zählt die Aufgaben, die auf dich warten, die Crew, die gerade arbeitet, und die Aufgaben, die unter „In Arbeit“ im Leerlauf sind, etwa eine, die auf ihre Prüfungen wartet.
 Wähl ein Projekt, um das Fenster darauf zu konzentrieren.
 
 Solange ein Projekt im Fokus ist:

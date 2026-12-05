@@ -102,7 +102,7 @@
     "other": "{count} projets de plus"
   },
   "shellProjectMoreMenu": "Plus de projets",
-  "shellProjectPillWords": "{name} · {waiting} en attente de vous · {working} en cours",
+  "shellProjectPillWords": "{name} · {waiting} en attente de vous · {working} en cours · {idle} au repos",
   "shellProjectShowAll": "Afficher tous les projets",
   "shellPromptMessageFirstMate": "écrivez à votre second",
   "shellPromptReturnToMessage": "appuyez sur {key} pour écrire un message",

@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "905424f3ec9139a0"
+    "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
     "55f015262c96ec01"
   "#settings-from-a-projects-files":
@@ -150,7 +150,7 @@ Seus arquivos ficam como estão até você mesclar uma mudança.
 
 Com dois projetos ou mais, a barra do topo mostra uma pílula de projeto.
 Pressione-a, ou pressione ⇧⌘P (Ctrl+Shift+P no Linux e no Windows), para abrir uma fileira com seus projetos.
-Cada pílula conta as tarefas que aguardam você e as tarefas que estão trabalhando.
+Cada pílula conta as tarefas que aguardam você, a tripulação trabalhando agora e as tarefas ociosas em Trabalhando, como uma que aguarda suas verificações.
 Escolha um projeto para focar a janela nele.
 
 Enquanto um projeto está em foco:

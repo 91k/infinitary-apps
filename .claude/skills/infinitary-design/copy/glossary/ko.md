@@ -86,6 +86,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | holds an override passes (named on a task's Activity) | asking first: 먼저 묻기; the open decisions: 열린 결정; the waits: 다른 작업 대기; the open parts: 열린 부분; the checks: 검사; the delivery proof: 전달 증명; the saved story: 저장된 스토리; the heavy-run line: 무거운 실행 대기열; the cost limit: 비용 한도; a retired hold: 더 이상 없는 보류 | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | 받는 방법 | The heading over the steps a crewmate lays out for making or finding a secret. |
 | hub (a company's own service Claude Code access goes through) | 허브 | |
+| idle (a count under Working) | 유휴 | The tasks under Working whose row mark is not the ember working mark, such as one waiting for its checks. |
 | Infinitary | Infinitary | Never translated |
 | inspector | 상세 보기 | Avoids 검사, which is the checks |
 | intake round (a docs site guide) | 접수 라운드 | A scheduled task that reads new issues and pull requests and drafts replies; 접수 as a desk takes in what arrives |

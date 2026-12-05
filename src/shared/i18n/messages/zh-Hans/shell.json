@@ -98,7 +98,7 @@
     "other": "还有 {count} 个项目"
   },
   "shellProjectMoreMenu": "更多项目",
-  "shellProjectPillWords": "{name} · {waiting} 个等你处理 · {working} 个进行中",
+  "shellProjectPillWords": "{name} · {waiting} 个等你处理 · {working} 个进行中 · {idle} 个空闲",
   "shellProjectShowAll": "显示所有项目",
   "shellPromptMessageFirstMate": "给你的大副发消息",
   "shellPromptReturnToMessage": "按 {key} 写消息",

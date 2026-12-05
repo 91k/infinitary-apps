@@ -166,6 +166,10 @@
     "plural": "count",
     "other": "{count} 个无法开始"
   },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count} 个空闲"
+  },
   "nowPanelSummaryWaiting": {
     "plural": "count",
     "other": "{count} 个等你处理"

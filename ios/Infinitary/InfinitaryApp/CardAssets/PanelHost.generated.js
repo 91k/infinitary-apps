@@ -136421,34 +136421,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return `More projects`;
   }
   function shellProjectPillWords(input2) {
+    const idle = input2.idle;
     const name = input2.name;
     const waiting = input2.waiting;
     const working = input2.working;
     switch (currentLanguage()) {
       case "ar":
-        return `${name} · ${waiting} بانتظارك · ${working} قيد العمل`;
+        return `${name} · ${waiting} بانتظارك · ${working} قيد العمل · ${idle} خامل`;
       case "de":
-        return `${name} · ${waiting} warten auf dich · ${working} in Arbeit`;
+        return `${name} · ${waiting} warten auf dich · ${working} in Arbeit · ${idle} im Leerlauf`;
       case "es":
-        return `${name} · ${waiting} esperándote · ${working} trabajando`;
+        return `${name} · ${waiting} esperándote · ${working} trabajando · ${idle} en reposo`;
       case "fr":
-        return `${name} · ${waiting} en attente de vous · ${working} en cours`;
+        return `${name} · ${waiting} en attente de vous · ${working} en cours · ${idle} au repos`;
       case "ja":
-        return `${name} · ${waiting}件があなた待ち · ${working}件が作業中`;
+        return `${name} · ${waiting}件があなた待ち · ${working}件が作業中 · ${idle}件がアイドル`;
       case "ko":
-        return `${name} · 내 응답 대기 ${waiting} · 작업 중 ${working}`;
+        return `${name} · 내 응답 대기 ${waiting} · 작업 중 ${working} · 유휴 ${idle}`;
       case "pt-BR":
-        return `${name} · ${waiting} esperando por você · ${working} trabalhando`;
+        return `${name} · ${waiting} esperando por você · ${working} trabalhando · ${idle} ociosas`;
       case "zh-Hans":
-        return `${name} · ${waiting} 个等你处理 · ${working} 个进行中`;
+        return `${name} · ${waiting} 个等你处理 · ${working} 个进行中 · ${idle} 个空闲`;
       case "zh-Hant":
-        return `${name} · ${waiting} 項等你處理 · ${working} 項進行中`;
+        return `${name} · ${waiting} 項等你處理 · ${working} 項進行中 · ${idle} 項閒置`;
       case "en-XA":
-        return `[${name} · ${waiting} ŵáîţîñĝ öñ ýöû · ${working} ŵöŕķîñĝ ~~~~~~~~~~]`;
+        return `[${name} · ${waiting} ŵáîţîñĝ öñ ýöû · ${working} ŵöŕķîñĝ · ${idle} îðļé ~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${name}‮ · ‬${waiting}‮ waiting on you · ‬${working}‮ working‬`;
+        return `${name}‮ · ‬${waiting}‮ waiting on you · ‬${working}‮ working · ‬${idle}‮ idle‬`;
     }
-    return `${name} · ${waiting} waiting on you · ${working} working`;
+    return `${name} · ${waiting} waiting on you · ${working} working · ${idle} idle`;
   }
   function shellProjectShowAll() {
     switch (currentLanguage()) {
@@ -157914,7 +157915,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "shellProjectFocusRow": [],
     "shellProjectMoreCount": ["count"],
     "shellProjectMoreMenu": [],
-    "shellProjectPillWords": ["name", "waiting", "working"],
+    "shellProjectPillWords": ["idle", "name", "waiting", "working"],
     "shellProjectShowAll": [],
     "shellPromptMessageFirstMate": [],
     "shellPromptReturnToMessage": ["key"],

@@ -2509,7 +2509,7 @@
 "phoneComputerShowHint" = "このコンピューターを表示します";
 "phoneComputerTitle" = "コンピューター";
 "phoneCrewSummaryOpenTask" = "タスクを開く";
-"phoneFilterCounts" = "%1$@件があなた待ち · %2$@件が作業中";
+"phoneFilterCounts" = "%2$@件があなた待ち · %3$@件が作業中 · %1$@件がアイドル";
 "phoneFilterProject" = "プロジェクト";
 "phoneFilterTitle" = "フィルタ";
 "phoneFormatDays" = "%1$@日";
@@ -5436,7 +5436,7 @@
 "shellProjectFocusPill" = "プロジェクトに絞り込む：%1$@";
 "shellProjectFocusRow" = "プロジェクトに絞り込む";
 "shellProjectMoreMenu" = "その他のプロジェクト";
-"shellProjectPillWords" = "%1$@ · %2$@件があなた待ち · %3$@件が作業中";
+"shellProjectPillWords" = "%2$@ · %3$@件があなた待ち · %4$@件が作業中 · %1$@件がアイドル";
 "shellProjectShowAll" = "すべてのプロジェクトを表示";
 "shellPromptMessageFirstMate" = "一等航海士にメッセージ";
 "shellPromptReturnToMessage" = "%1$@ を押してメッセージを書く";

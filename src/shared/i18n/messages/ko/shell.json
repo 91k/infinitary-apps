@@ -98,7 +98,7 @@
     "other": "프로젝트 {count}개 더"
   },
   "shellProjectMoreMenu": "프로젝트 더 보기",
-  "shellProjectPillWords": "{name} · 내 응답 대기 {waiting} · 작업 중 {working}",
+  "shellProjectPillWords": "{name} · 내 응답 대기 {waiting} · 작업 중 {working} · 유휴 {idle}",
   "shellProjectShowAll": "모든 프로젝트 보기",
   "shellPromptMessageFirstMate": "일등항해사에게 메시지 보내기",
   "shellPromptReturnToMessage": "{key} 키를 눌러 메시지 쓰기",

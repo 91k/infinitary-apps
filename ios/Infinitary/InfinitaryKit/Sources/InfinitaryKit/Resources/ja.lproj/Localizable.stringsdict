@@ -1347,6 +1347,20 @@
       <string>%1$ld件が開始できず</string>
     </dict>
   </dict>
+  <key>nowPanelSummaryIdle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld件がアイドル</string>
+    </dict>
+  </dict>
   <key>nowPanelSummaryWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

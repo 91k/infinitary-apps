@@ -1245,7 +1245,7 @@ export type PanelRail = {
   /** It is collapsed now: its page runs on, out of sight. */
   collapsed: boolean;
   /**
-   * What it holds, drawn by the app in its header while it is collapsed: at most three parts of at
+   * What it holds, drawn by the app in its header while it is collapsed: at most four parts of at
    * most 32 characters, such as `[{ text: "2 waiting", strong: true }, { text: "1 working" }]`. One
    * of them may be a line instead (`PanelSummaryLine`), such as `[{ line: "merged", lead: "FI3-12",
    * tone: "ok" }, { text: "now" }]`: it takes the title's place while it shows. Null clears it.

@@ -100,7 +100,7 @@
     "other": "{count} weitere Projekte"
   },
   "shellProjectMoreMenu": "Weitere Projekte",
-  "shellProjectPillWords": "{name} · {waiting} warten auf dich · {working} in Arbeit",
+  "shellProjectPillWords": "{name} · {waiting} warten auf dich · {working} in Arbeit · {idle} im Leerlauf",
   "shellProjectShowAll": "Alle Projekte anzeigen",
   "shellPromptMessageFirstMate": "an deinen ersten Offizier",
   "shellPromptReturnToMessage": "drück {key}, um eine Nachricht zu schreiben",

@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "905424f3ec9139a0"
+    "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
     "55f015262c96ec01"
   "#settings-from-a-projects-files":
@@ -150,7 +150,7 @@ Vos fichiers restent tels quels jusqu’à ce que vous fusionniez un changement.
 
 À partir de deux projets, la barre du haut affiche une pastille de projet.
 Appuyez dessus, ou appuyez sur ⇧⌘P (Ctrl+Shift+P sous Linux et Windows), pour ouvrir une rangée de vos projets.
-Chaque pastille compte les tâches qui vous attendent et les tâches en cours.
+Chaque pastille compte les tâches qui vous attendent, l'équipage qui travaille en ce moment et les tâches au repos sous En cours, comme une tâche qui attend ses vérifications.
 Choisissez un projet pour y concentrer la fenêtre.
 
 Tant qu’un projet a le focus :

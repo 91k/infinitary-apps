@@ -166,6 +166,10 @@
     "plural": "count",
     "other": "{count}件が開始できず"
   },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count}件がアイドル"
+  },
   "nowPanelSummaryWaiting": {
     "plural": "count",
     "other": "{count}件があなた待ち"

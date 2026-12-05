@@ -28,9 +28,11 @@ Scratch (the project with no repository) and the app's own workspace, personal, 
 The board's project view says which repository is the workspace (`repo.kind` is `personal`), so the rule reads a typed fact, never the name.
 An archived project gets none.
 The pill shows only while there are two projects or more; with one there is nothing to choose.
-A pill counts its project's tasks that wait on the captain and that work, each task once by its own state (`nowGroupOf`), so a pill and the Tasks panel's collapsed summary narrowed to its project always agree.
-A task resting at Working's end, waiting on others or put off by the captain, is not working there either (`countsAsWorking`), on the phone too.
-A project with nothing waiting and nothing working reads dimmer.
+A pill counts its project's tasks that wait on the captain, that work now and that sit idle under Working, each task once by its own state (`workingCountsOf`), so a pill and the Tasks panel's collapsed summary narrowed to its project always agree.
+Working splits by each row's own mark (INF-9261, the captain's "Split by color: ember counts crew working now, cyan the rest"): a task counts as working while its mark is the ember working mark - a turn, a background job, queued guidance or a settlement - and idle otherwise, a checks or batch wait included (`workingLightOf`).
+The stage's spoken count still counts a checks wait as working (INF-676); only the counts drawn beside the marks split this way.
+A task resting at Working's end, waiting on others or put off by the captain, counts in neither (`countsAsWorking`), on the phone too.
+A project with nothing waiting, nothing working and nothing idle reads dimmer.
 
 ## What the focus does
 

@@ -100,7 +100,7 @@
     "other": "{count} more projects"
   },
   "shellProjectMoreMenu": "More projects",
-  "shellProjectPillWords": "{name} · {waiting} waiting on you · {working} working",
+  "shellProjectPillWords": "{name} · {waiting} waiting on you · {working} working · {idle} idle",
   "shellProjectShowAll": "Show all projects",
   "shellPromptMessageFirstMate": "message your first mate",
   "shellPromptReturnToMessage": "press {key} to write a message",

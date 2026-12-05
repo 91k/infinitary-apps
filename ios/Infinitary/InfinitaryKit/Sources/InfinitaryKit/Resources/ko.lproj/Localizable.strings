@@ -2509,7 +2509,7 @@
 "phoneComputerShowHint" = "이 컴퓨터를 보여줘요";
 "phoneComputerTitle" = "내 컴퓨터";
 "phoneCrewSummaryOpenTask" = "작업 열기";
-"phoneFilterCounts" = "내 응답 대기 %1$@ · 작업 중 %2$@";
+"phoneFilterCounts" = "내 응답 대기 %2$@ · 작업 중 %3$@ · 유휴 %1$@";
 "phoneFilterProject" = "프로젝트";
 "phoneFilterTitle" = "필터";
 "phoneFormatDays" = "%1$@일";
@@ -5438,7 +5438,7 @@
 "shellProjectFocusPill" = "프로젝트에 집중: %1$@";
 "shellProjectFocusRow" = "프로젝트에 집중";
 "shellProjectMoreMenu" = "프로젝트 더 보기";
-"shellProjectPillWords" = "%1$@ · 내 응답 대기 %2$@ · 작업 중 %3$@";
+"shellProjectPillWords" = "%2$@ · 내 응답 대기 %3$@ · 작업 중 %4$@ · 유휴 %1$@";
 "shellProjectShowAll" = "모든 프로젝트 보기";
 "shellPromptMessageFirstMate" = "일등항해사에게 메시지 보내기";
 "shellPromptReturnToMessage" = "%1$@ 키를 눌러 메시지 쓰기";

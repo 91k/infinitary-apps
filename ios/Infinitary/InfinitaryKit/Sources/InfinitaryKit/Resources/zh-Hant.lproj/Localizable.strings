@@ -2509,7 +2509,7 @@
 "phoneComputerShowHint" = "顯示這台電腦";
 "phoneComputerTitle" = "你的電腦";
 "phoneCrewSummaryOpenTask" = "開啟任務";
-"phoneFilterCounts" = "%1$@ 項等你處理 · %2$@ 項進行中";
+"phoneFilterCounts" = "%2$@ 項等你處理 · %3$@ 項進行中 · %1$@ 項閒置";
 "phoneFilterProject" = "專案";
 "phoneFilterTitle" = "篩選";
 "phoneFormatDays" = "%1$@ 天";
@@ -5436,7 +5436,7 @@
 "shellProjectFocusPill" = "聚焦在一個專案：%1$@";
 "shellProjectFocusRow" = "聚焦在一個專案";
 "shellProjectMoreMenu" = "更多專案";
-"shellProjectPillWords" = "%1$@ · %2$@ 項等你處理 · %3$@ 項進行中";
+"shellProjectPillWords" = "%2$@ · %3$@ 項等你處理 · %4$@ 項進行中 · %1$@ 項閒置";
 "shellProjectShowAll" = "顯示所有專案";
 "shellPromptMessageFirstMate" = "給你的大副傳訊息";
 "shellPromptReturnToMessage" = "按 %1$@ 撰寫訊息";

@@ -639,7 +639,7 @@ describe("what the collapsed panel says it holds", () => {
           tasks: [
             task({ id: "a", waitingCardId: "card-a" }),
             task({ id: "b", status: "open", activity: null, waitingCardId: "card-b" }),
-            task({ id: "c" }),
+            task({ id: "c", activity: "running" }),
           ],
         }),
       ),
@@ -654,7 +654,7 @@ describe("what the collapsed panel says it holds", () => {
         ...task({ id, status: "open", activity: null, startPolicy: "on-request" }),
         startNotice: { reason: "its working copy could not be made" },
       }) as PanelTaskRow;
-    const working = task({ id: "w" });
+    const working = task({ id: "w", activity: "running" });
     expect(summaryOf(board({ tasks: [failed("f"), working] }))).toEqual([
       { text: "0 waiting", onRest: true },
       { text: "1 could not start" },
@@ -666,6 +666,15 @@ describe("what the collapsed panel says it holds", () => {
       { text: "1 waiting", strong: true },
       { text: "1 could not start" },
       { text: "1 working" },
+    ]);
+    // INF-9261: with idle Working it says all four, the most a rail takes.
+    expect(
+      summaryOf(board({ tasks: [failed("f"), working, task({ id: "i", activity: "idle" })] })),
+    ).toEqual([
+      { text: "0 waiting", onRest: true },
+      { text: "1 could not start" },
+      { text: "1 working" },
+      { text: "1 idle" },
     ]);
   });
 
@@ -689,7 +698,7 @@ describe("what the collapsed panel says it holds", () => {
     const tasks = [
       task({ id: "root", status: "open", activity: null, startPolicy: "on-request" }),
       task({ id: "middle", parentId: "root", status: "open", activity: null }),
-      task({ id: "leaf", parentId: "middle" }),
+      task({ id: "leaf", parentId: "middle", activity: "running" }),
       task({ id: "done", parentId: "middle", status: "done", activity: null }),
       task({ id: "waits", parentId: "root", waitingCardId: "card-w" }),
       task({ id: "dropped", parentId: "root", status: "dropped", activity: null }),
@@ -710,19 +719,50 @@ describe("what the collapsed panel says it holds", () => {
       projects: [project(), scratch],
       tasks: [
         task({ id: "a", waitingCardId: "card-a" }),
-        task({ id: "b" }),
+        task({ id: "b", activity: "running" }),
         task({ id: "c", projectId: "scratch", waitingCardId: "card-c" }),
-        task({ id: "d", projectId: "scratch" }),
+        task({ id: "d", projectId: "scratch", activity: "running" }),
         task({ id: "e", projectId: "scratch" }),
       ],
     });
     expect(summaryOf(current, "scratch")).toEqual([
       { text: "1 waiting", strong: true },
-      { text: "2 working" },
+      { text: "1 working" },
+      { text: "1 idle" },
     ]);
     expect(summaryOf(current, null)).toEqual([
       { text: "2 waiting", strong: true },
-      { text: "3 working" },
+      { text: "2 working" },
+      { text: "1 idle" },
+    ]);
+  });
+
+  // INF-9261's plan, the captain's "Split by color: ember counts crew working now, cyan the rest": the rest of Working
+  // splits by each row's mark, and the idle part is said only while any task is idle.
+  it("says how many work now and how many stand idle, by each row's mark", () => {
+    const posture = (id: string, workPosture: object) =>
+      task({ id, activity: "idle", ...({ workPosture } as object) });
+    const tasks = [
+      posture("turn", { state: "active", reason: "turn" }),
+      posture("job", { state: "active", reason: "job" }),
+      posture("guidance", { state: "active", reason: "guidance" }),
+      posture("settlement", { state: "active", reason: "settlement" }),
+      posture("checks", { state: "active", reason: "checks" }),
+      posture("batch", { state: "active", reason: "checks", batch: "waiting" }),
+      posture("dependency", { state: "idle", reason: "dependency" }),
+      posture("clock", { state: "idle", reason: "timed-wait" }),
+      posture("inactive", { state: "idle", reason: "inactive" }),
+      posture("paused", { state: "paused", reason: "access" }),
+      posture("unknown", { state: "unknown", reason: "unobserved" }),
+    ];
+    expect(summaryOf(board({ tasks }))).toEqual([
+      { text: "0 waiting" },
+      { text: "4 working" },
+      { text: "7 idle" },
+    ]);
+    expect(summaryOf(board({ tasks: tasks.slice(0, 2) }))).toEqual([
+      { text: "0 waiting" },
+      { text: "2 working" },
     ]);
   });
 });
@@ -1248,7 +1288,12 @@ describe("tasks resting at the end of Working (INF-7344)", () => {
       ["FI3-42", 1, "others"],
     ]);
   });
-  it("leaves resting tasks out of the collapsed list's working count, a clock wait counted", () => {
-    expect(summaryOf(board({ tasks }))).toEqual([{ text: "0 waiting" }, { text: "2 working" }]);
+  // INF-9261 keeps the clock wait counted, as idle beside a running check (the captain's "cyan the rest").
+  it("leaves resting tasks out of the collapsed list's counts, a clock wait counted as idle", () => {
+    expect(summaryOf(board({ tasks }))).toEqual([
+      { text: "0 waiting" },
+      { text: "0 working" },
+      { text: "2 idle" },
+    ]);
   });
 });

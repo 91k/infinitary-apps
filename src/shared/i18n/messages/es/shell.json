@@ -102,7 +102,7 @@
     "other": "{count} proyectos más"
   },
   "shellProjectMoreMenu": "Más proyectos",
-  "shellProjectPillWords": "{name} · {waiting} esperándote · {working} trabajando",
+  "shellProjectPillWords": "{name} · {waiting} esperándote · {working} trabajando · {idle} en reposo",
   "shellProjectShowAll": "Mostrar todos los proyectos",
   "shellPromptMessageFirstMate": "escribe a tu primer oficial",
   "shellPromptReturnToMessage": "presiona {key} para escribir un mensaje",

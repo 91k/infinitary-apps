@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "905424f3ec9139a0"
+    "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
     "55f015262c96ec01"
   "#settings-from-a-projects-files":
@@ -150,7 +150,7 @@ Bitbucket 项目也可以选择批量拉取请求，它的合并遵循它的主�
 
 有两个或更多项目时，顶栏会显示一个项目按钮。
 点击它，或按 ⇧⌘P（Linux 和 Windows 上为 Ctrl+Shift+P），即可打开一排你的项目。
-每个项目按钮都会计数等你处理的任务和正在进行的任务。
+每个项目按钮都会计数等你处理的任务、正在工作的船员，以及在“处理中”下空闲的任务，例如等待检查的任务。
 选择一个项目，窗口就会聚焦于它。
 
 当一个项目处于聚焦状态时：

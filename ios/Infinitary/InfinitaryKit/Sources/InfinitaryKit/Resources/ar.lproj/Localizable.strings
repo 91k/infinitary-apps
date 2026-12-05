@@ -2509,7 +2509,7 @@
 "phoneComputerShowHint" = "يعرض هذا الحاسوب";
 "phoneComputerTitle" = "حاسوبك";
 "phoneCrewSummaryOpenTask" = "فتح المهمة";
-"phoneFilterCounts" = "%1$@ بانتظارك · %2$@ قيد العمل";
+"phoneFilterCounts" = "%2$@ بانتظارك · %3$@ قيد العمل · %1$@ خامل";
 "phoneFilterProject" = "المشروع";
 "phoneFilterTitle" = "تصفية";
 "phoneFormatDays" = "%1$@ ي";
@@ -5436,7 +5436,7 @@
 "shellProjectFocusPill" = "التركيز على مشروع: %1$@";
 "shellProjectFocusRow" = "التركيز على مشروع";
 "shellProjectMoreMenu" = "مشاريع أخرى";
-"shellProjectPillWords" = "%1$@ · %2$@ بانتظارك · %3$@ قيد العمل";
+"shellProjectPillWords" = "%2$@ · %3$@ بانتظارك · %4$@ قيد العمل · %1$@ خامل";
 "shellProjectShowAll" = "عرض كل المشاريع";
 "shellPromptMessageFirstMate" = "راسل نائب القبطان";
 "shellPromptReturnToMessage" = "اضغط %1$@ لكتابة رسالة";

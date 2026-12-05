@@ -2509,7 +2509,7 @@
 "phoneComputerShowHint" = "Affiche cet ordinateur";
 "phoneComputerTitle" = "Votre ordinateur";
 "phoneCrewSummaryOpenTask" = "Ouvrir la tâche";
-"phoneFilterCounts" = "%1$@ en attente de vous · %2$@ en cours";
+"phoneFilterCounts" = "%2$@ en attente de vous · %3$@ en cours · %1$@ au repos";
 "phoneFilterProject" = "Projet";
 "phoneFilterTitle" = "Filtre";
 "phoneFormatDays" = "%1$@ j";
@@ -5436,7 +5436,7 @@
 "shellProjectFocusPill" = "Se concentrer sur un projet : %1$@";
 "shellProjectFocusRow" = "Se concentrer sur un projet";
 "shellProjectMoreMenu" = "Plus de projets";
-"shellProjectPillWords" = "%1$@ · %2$@ en attente de vous · %3$@ en cours";
+"shellProjectPillWords" = "%2$@ · %3$@ en attente de vous · %4$@ en cours · %1$@ au repos";
 "shellProjectShowAll" = "Afficher tous les projets";
 "shellPromptMessageFirstMate" = "écrivez à votre second";
 "shellPromptReturnToMessage" = "appuyez sur %1$@ pour écrire un message";

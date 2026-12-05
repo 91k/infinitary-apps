@@ -182,6 +182,12 @@
     "many": "{count} inícios falharam",
     "other": "{count} inícios falharam"
   },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "{count} ociosa",
+    "many": "{count} ociosas",
+    "other": "{count} ociosas"
+  },
   "nowPanelSummaryWaiting": {
     "plural": "count",
     "one": "{count} aguardando",

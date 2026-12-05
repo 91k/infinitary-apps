@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "905424f3ec9139a0"
+    "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
     "55f015262c96ec01"
   "#settings-from-a-projects-files":
@@ -150,7 +150,7 @@ Bitbucket 프로젝트에서도 GitHub, GitLab처럼 선원들이 프로젝트�
 
 프로젝트가 두 개 이상이면 위쪽 막대에 프로젝트 알약 버튼이 보여요.
 그것을 누르거나 ⇧⌘P(Linux와 Windows에서는 Ctrl+Shift+P)를 누르면 프로젝트 줄이 열려요.
-알약마다 선장님을 기다리는 작업과 작업 중인 작업 수를 세어 보여 줘요.
+알약마다 선장님을 기다리는 작업, 지금 일하는 크루, 그리고 작업 중 아래에서 유휴 상태인 작업(검사를 기다리는 작업 등) 수를 세어 보여 줘요.
 프로젝트를 고르면 창이 그 프로젝트에 집중해요.
 
 프로젝트에 집중하는 동안:

@@ -23,6 +23,7 @@ import {
   migrateInboxContentHash,
   migrateInboxOrigin,
 } from "./inboxMigrations";
+import { addJobEnds, addJobStoppedByQuit } from "./jobEndsMigration";
 import { migrateAlwaysRoute } from "./migrateAlwaysRoute";
 import { migrateChanges } from "./migrateChanges";
 import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
@@ -1001,14 +1002,8 @@ export const MIGRATIONS: readonly Migration[] = [
   // attempt it spent. Written only by `InboxStore`. No published view reads
   // the column. Additive and reversible: dropping the column undoes it.
   (db) => addColumn(db, "inbox", "cuts", "INTEGER NOT NULL DEFAULT 0"),
-  // 75: a background job the app's own quit stopped (docs/architecture.md,
-  // "Event-driven bash"). The quit marks each running job's row as it sends
-  // the kill and leaves the row for the next boot, which names the job as
-  // stopped; a row still 0 at boot was running when the app ended without
-  // its quit, and its command may have run on. Every row that exists starts
-  // at 0. Written only by `JobStore`. No published view reads the column.
-  // Additive and reversible: dropping the column undoes it.
-  (db) => addColumn(db, "jobs", "stopped_by_quit", "INTEGER NOT NULL DEFAULT 0"),
+  // 75: a background job the app's own quit stopped; its own comment says what and how to undo it.
+  addJobStoppedByQuit,
   // 76: a confirmed manual start that did not begin (FI3-1478). JSON
   // `{ reason }` on the open row, so reopening the board or the record
   // keeps the reason. Null once the attempt is retried or resolved, and
@@ -1677,6 +1672,7 @@ export const MIGRATIONS: readonly Migration[] = [
   addProjectFileSettingsColumn,
   addNotesCarried,
   addReviewGateColumn,
+  addJobEnds,
 ];
 
 /**

@@ -38,6 +38,7 @@ import { claudeFoldersHere } from "./claudeFolders";
 import { computerForgesDir, computerKnownHosts } from "./forges";
 import { PersonalCopy } from "./personalCopy";
 import { PlacedTasks } from "./placedTasks";
+import { readOnRefusal } from "./readOnRefusal";
 import { type OwnAccounts, SessionHost } from "./sessionHost";
 import { PLACED_TOOL_WAIT_MS } from "./toolWait";
 import { WorkingCopies } from "./workingCopies";
@@ -277,7 +278,7 @@ export async function startConversations(options: {
   const jobs = new JobManager({
     // Each job's row in its task's folder, so the next start can tell the
     // home of a job this run's end cuts off (`SessionHost`).
-    rows: tasks.jobRows,
+    rows: tasks.jobRowStore,
     onChange: () => host?.jobsChanged(),
     onExit: (exit) => host?.jobExit(exit),
     now: ticker.now,
@@ -352,6 +353,9 @@ export async function startConversations(options: {
               log(`a served login on ${accountId} was not recorded: ${messageOf(error)}`),
             );
         },
+        onRateLimit: readOnRefusal((reason) => {
+          void options.signedIn?.()?.then((accounts) => accounts.readAllowance(reason));
+        }),
         log: (line) => log(`claude: ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),
         ...(options.placedClaudePolicy

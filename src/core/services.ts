@@ -22,7 +22,7 @@ import { CredentialHealthService } from "./accounts/credentialHealthService";
 import { providerViewsOf } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
 import { initAttachmentsDir } from "./attachments";
-import { recoverAtBoot } from "./bootRecovery";
+import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
 import { openTaskChannel, startTaskBrowsers } from "./browser/homeTaskBrowsers";
 import { accessFlagSettings, readClaudeAccess } from "./claude/claudeAccess";
 import { ClaudeAuthBackend } from "./claude/claudeAuth";
@@ -58,7 +58,7 @@ import { captureLoginPath } from "./hostEnv";
 import type { IntegrationKeys } from "./integrations";
 import { startHomeIntegrations } from "./integrations/homeIntegrations";
 import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
-import { type JobExit, JobManager, jobExitWake } from "./jobs/jobManager";
+import { type JobExit, JobManager } from "./jobs/jobManager";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
 import {
   CATALOG_REFRESH_EVERY_MS,
@@ -122,6 +122,7 @@ import { hostSecretsInstall, startSecrets } from "./secrets/wiring";
 import { readSelfSource, readSelfSourceIdentity, resolveSelfSourceDir } from "./selfSource/resolve";
 import { SessionBinder } from "./session/binding";
 import { BoundsWatcher } from "./session/bounds";
+import { JobEnds, type Told } from "./session/conversationRules";
 import { homePersonalSetOver } from "./session/homePersonalSet";
 import type { SessionFactories } from "./session/session";
 import { SharingService } from "./sharing/sharingService";
@@ -134,6 +135,7 @@ import { assertSavedDataCompatible, openCheckedDatabase } from "./storage/db";
 import { DecisionStore } from "./storage/decisionStore";
 import { homeUsage, usageReads } from "./storage/homeUsage";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "./storage/inboxStore";
+import { JobStore } from "./storage/jobStore";
 import { SettingsStore } from "./storage/settingsStore";
 import type { TaskRecord } from "./storage/taskRecords";
 import { CrewActions } from "./tasks/crewActions";
@@ -506,13 +508,19 @@ export async function createServices(
       ? { deltaTrigger: { rows: standIns.taskDeltaRows, bytes: BOARD_DELTA_TRIGGER.bytes } }
       : {}),
   });
-  // Background jobs (R2): the exit is the wake. Routing is late-bound
-  // because the agent and supervisor are built below.
-  let routeJobExit: (exit: JobExit) => void = () => {};
+  // Background jobs (R2): each end is told once (`JobEnds`), late-bound to the agent below.
+  let tellJobEnd: (end: JobExit) => Told = () => "later";
+  const jobRows = new JobStore(db);
+  const jobEnds = new JobEnds({
+    store: jobRows,
+    tell: (end) => tellJobEnd(end),
+    now: ticker.now,
+    log: (line) => console.warn(`[jobs] ${line}`),
+  });
   const shellGroups = shellGroupsOf(tasks);
   const jobs = new JobManager({
-    db,
-    onExit: (exit) => routeJobExit(exit),
+    rows: jobRows,
+    onExit: (exit) => jobEnds.exited(exit),
     now: ticker.now,
     onChange: () => scheduleWorkPresentation(),
     shellGroups,
@@ -634,7 +642,6 @@ export async function createServices(
    * into it.
    */
   const bounds = new BoundsWatcher(ticker);
-  let bypassNoticed = false;
   const sessionFactories: SessionFactories = {
     pi: bounds.factory(
       createPiSessionFactory({
@@ -652,13 +659,7 @@ export async function createServices(
         clock: ticker,
         onRateLimit: (accountId, reading) => recordClaudeRateLimit(accountId, reading),
         onServed: (accountId) => vault.noteAccepted(accountId),
-        // Once a run: every Claude session meets the same policy, and the
-        // captain who put the notice away has read it.
-        onBypassWithheld: () => {
-          if (bypassNoticed) return;
-          bypassNoticed = true;
-          supervisor.cards.hostCards.addClaudeBypassCard();
-        },
+        onBypassWithheld: () => supervisor.cards.hostCards.addClaudeBypassCard(),
         log: (line) => console.warn(`[claude-session] ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),
         ...claudeReportingDeps(),
@@ -1045,6 +1046,7 @@ export async function createServices(
     credentialHealth,
     forgeSignIns,
     jobs,
+    jobEnds,
     computerLoads,
     ledger,
     changeDelivery,
@@ -1182,8 +1184,7 @@ export async function createServices(
   placed.serve({
     adopt: (taskId) => supervisor.adoptPlaced(taskId),
     caughtUp: (taskIds) => supervisor.placedCaughtUp(taskIds),
-    jobExit: (taskId, exit) =>
-      supervisor.watch.deliverJobResult(taskId, jobExitWake(exit, "crewmate")),
+    jobExit: (_taskId, exit) => void supervisor.watch.deliverJobEnd(exit),
     reopened: (taskId) => supervisor.placedReopened(taskId),
     toolsNow: (taskId) => supervisor.toolsNow(taskId),
     reopenModel: (taskId, machine, attach) => supervisor.reopenModel(taskId, machine, attach),
@@ -1403,28 +1404,21 @@ export async function createServices(
     ticker,
   });
   if (!options.paused) ticker.start();
-  // R2 wakes: a job exit reaches its owner - the agent through the durable
-  // inbox, a crewmate as its next turn. Jobs interrupted by the last quit
-  // are reported honestly, once.
-  routeJobExit = (exit) => {
-    if (exit.ownerId === "firstmate") {
-      // The `[fm-op]` label stays: it is the wording the Firstmate's prompt
-      // names for host operations and only the model is served it (Observe,
-      // a dev-only surface, is the one place a person can read it). Origin
-      // is the `agent` stamp, never the label.
-      firstmate.notifyOp(jobExitWake(exit, "firstmate"), "agent");
-    } else {
-      supervisor.watch.deliverJobResult(exit.ownerId, jobExitWake(exit, "crewmate"));
-    }
-  };
-  // Boot recovery (bootRecovery.ts): safe mode and the jobs the last quit
-  // stranded are said once each, then the cut-off, inbox and idle sweeps
-  // run, and wakes parked on the retired supervision lane go to the first mate.
+  // R2 wakes: the agent through its inbox (origin the `agent` stamp), a crewmate's next turn.
+  tellJobEnd = (end) =>
+    end.ownerId === "firstmate"
+      ? tellFirstmateJobEnd(end, {
+          note: broadcastEvent,
+          wake: (wake) => firstmate.notifyOp(wake, "agent"),
+          taskTitle: (id) => tasks.get(id)?.title,
+        })
+      : supervisor.watch.deliverJobEnd(end);
+  // Boot recovery (bootRecovery.ts): safe mode once, each job end the last run left, then the
+  // cut-off, inbox and idle sweeps, and supervision-lane wakes go to the first mate.
   if (!options.paused)
     recoverAtBoot({
       enteredSafeMode,
-      jobs,
-      tasks,
+      jobs: jobEnds,
       supervisor,
       inbox,
       now: ticker.now,

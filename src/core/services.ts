@@ -402,7 +402,7 @@ export async function createServices(
   inbox.retireTypedWakes(FIRSTMATE_RECIPIENT, ["welcome"]);
   // The Crewmate tab's transcripts: what each crewmate is writing now, fed from the seam below.
   const crewLive = new CrewLiveText();
-  let scheduleWorkPresentation = () => {};
+  let scheduleWorkPresentation: (trigger?: string) => void = () => {};
   // Every event broadcast passes one seam (eventSeam.ts).
   const eventSeam = createEventSeam({ tasks, activity, sharing, crewLive, emit });
   const broadcastEvent = eventSeam.broadcastEvent;
@@ -421,6 +421,7 @@ export async function createServices(
     searchClosed: host.recordProcess ? recordReader : undefined,
     modelLabel,
     step,
+    currentStep: () => passSteps.current(),
     standIns,
     broadcastEvent,
     emit,
@@ -439,7 +440,7 @@ export async function createServices(
     rows: jobRows,
     onExit: (exit) => jobEnds.exited(exit),
     now: ticker.now,
-    onChange: () => scheduleWorkPresentation(),
+    onChange: () => scheduleWorkPresentation("jobs"),
     shellGroups,
   });
   // A refresh can un-bench a quota-benched Firstmate; wired after creation.
@@ -539,7 +540,7 @@ export async function createServices(
     // A computer's Codex and Grok lists are judged by this Mac's rail.
     protectedIds: (providerId) => slots.protectedIds(providerId),
     // Late-bound: the board's presentation refresh is set up with the crew below.
-    scheduleWorkPresentation: () => scheduleWorkPresentation(),
+    scheduleWorkPresentation: () => scheduleWorkPresentation("devices"),
     // The build this Mac runs, which each computer is matched to (docs/devices.md, "Matching the home's build").
     ...(starter ? { homeBuild: starterBuild(starter) } : {}),
   });
@@ -589,7 +590,7 @@ export async function createServices(
     folderMissing: (repoId, taskId): string =>
       supervisor.inPlaceWork.folderMissing(repoId, "branch-home", tasks.get(taskId)),
     quotaCatalogModels,
-    scheduleWorkPresentation: () => scheduleWorkPresentation(),
+    scheduleWorkPresentation: () => scheduleWorkPresentation("device-reach"),
     broadcastEvent,
     now: ticker.now,
     homePersonalSet,
@@ -913,7 +914,7 @@ export async function createServices(
     availableModels,
     quota,
     broadcastEvent,
-    scheduleWorkPresentation: () => scheduleWorkPresentation(),
+    scheduleWorkPresentation: () => scheduleWorkPresentation("crew"),
     notifier,
     cardDrafts,
     emit,
@@ -961,6 +962,7 @@ export async function createServices(
     broadcastEvent: (event) => broadcastEvent(event),
     measured: (durationMs) => measurePass("presentation-refresh", durationMs),
     step,
+    currentStep: () => passSteps.current(),
   });
   holdUpdates = () => {
     const presentation = workPresentation.hold();
@@ -974,11 +976,11 @@ export async function createServices(
     };
   };
   eventSeam.attachPresentation((event) => workPresentation.heard(event));
-  scheduleWorkPresentation = () => workPresentation.schedule();
-  inbox.onChange(scheduleWorkPresentation);
+  scheduleWorkPresentation = (trigger) => workPresentation.schedule(trigger);
+  inbox.onChange(() => scheduleWorkPresentation("inbox"));
   // Holds may change without a task write. Reconcile on the existing host clock too.
-  ticker.register("work-presentation", TICK_PERIOD_MS, scheduleWorkPresentation);
-  scheduleWorkPresentation();
+  ticker.register("work-presentation", TICK_PERIOD_MS, () => scheduleWorkPresentation("tick"));
+  scheduleWorkPresentation("boot");
 
   // The microphone note an earlier version raised on the first hold to talk
   // is a line under the input now (docs/composer.md, "Voice"); one still on
@@ -1216,6 +1218,10 @@ export async function createServices(
     broadcast: broadcastEvent,
   });
   // The freeze recorder, in alpha builds only (docs/freeze-recorder.md).
+  let taskWriteCount = 0;
+  tasks.onChange((change) => {
+    if (!change.republish && !change.presentation) taskWriteCount += 1;
+  });
   const freezeRecorder = startHomeFreezeRecorder({
     host,
     paths,
@@ -1223,6 +1229,7 @@ export async function createServices(
     steps: passSteps,
     projects: () => repos.list(),
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
+    taskWrites: () => taskWriteCount,
   });
   holdSeat = (accountId) => firstmate.holdSeatFor(accountId);
   if (!options.paused) {
@@ -1309,7 +1316,7 @@ export async function createServices(
   // held lane goes on the moment its account serves again, and so does a
   // paused seat.
   vault.onCutOffChange(() => {
-    scheduleWorkPresentation();
+    scheduleWorkPresentation("cutoff");
     supervisor.reconcileCutOffs();
     firstmate.onCutOffChanged();
     syncClaudeCards();
@@ -1330,7 +1337,7 @@ export async function createServices(
       const reading = deviceSignIns.lastSaid(deviceId)?.quota;
       if (reading) placedWork.observe(deviceId, reading);
       onDeviceCredits(deviceId);
-      scheduleWorkPresentation();
+      scheduleWorkPresentation("device-sign-ins");
       supervisor.reconcileCutOffs();
       deviceSetup.signInsChanged(deviceId);
       supervisor.placement.deviceSignInsChanged(deviceId);

@@ -351,11 +351,17 @@ export class InboxStore {
   /** Invalidation is coalesced after the enclosing synchronous transaction. */
   private readonly changeListeners = new Set<() => void>();
   private changeQueued = false;
+  /** Monotonic counter bumped synchronously on every inbox write, for O(1) cache checks. */
+  private seq = 0;
+  changeSeq(): number {
+    return this.seq;
+  }
   onChange(listener: () => void): () => void {
     this.changeListeners.add(listener);
     return () => this.changeListeners.delete(listener);
   }
   private changed(): void {
+    this.seq += 1;
     if (this.changeQueued || this.changeListeners.size === 0) return;
     this.changeQueued = true;
     queueMicrotask(() => {
@@ -1110,9 +1116,10 @@ export class InboxStore {
 
   /** Every not-in-flight row for a recipient (pending + escalated), oldest first. */
   allFor(recipient: string): InboxRow[] {
-    const rows = this.db
-      .prepare("SELECT * FROM inbox WHERE recipient = ? AND delivered_at IS NULL ORDER BY id")
-      .all(recipient) as Row[];
+    const rows = prepared(
+      this.db,
+      "SELECT * FROM inbox WHERE recipient = ? AND delivered_at IS NULL ORDER BY id",
+    ).all(recipient) as Row[];
     return rows.map(fromRow);
   }
 
@@ -1126,9 +1133,10 @@ export class InboxStore {
 
   /** Recipients holding undelivered rows - what the tick sweep visits. */
   recipientsWithRows(): string[] {
-    const rows = this.db
-      .prepare("SELECT DISTINCT recipient FROM inbox WHERE delivered_at IS NULL")
-      .all() as { recipient: string }[];
+    const rows = prepared(
+      this.db,
+      "SELECT DISTINCT recipient FROM inbox WHERE delivered_at IS NULL",
+    ).all() as { recipient: string }[];
     return rows.map((row) => row.recipient);
   }
 

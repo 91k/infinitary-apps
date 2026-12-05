@@ -704,6 +704,11 @@ export class CrewUpdates {
     return this.resumingByComputer().get(LOCAL_MACHINE_ID) ?? [];
   }
 
+  /** Monotonic version of the inbox backing `resumingByComputer`, for cache invalidation. */
+  resumingVersion(): number {
+    return this.options.inbox.changeSeq();
+  }
+
   /**
    * The tasks whose turn an update stopped and which have not started
    * again, by title, under the computer that update was of - this

@@ -48,6 +48,7 @@ export function startHomeTaskProtocol({
   searchClosed,
   modelLabel,
   step,
+  currentStep,
   standIns,
   broadcastEvent,
   emit,
@@ -63,6 +64,7 @@ export function startHomeTaskProtocol({
   searchClosed: RecordReader | undefined;
   modelLabel: (model: string) => string | undefined;
   step: NonNullable<TaskProtocolOptions["step"]>;
+  currentStep?: TaskProtocolOptions["currentStep"];
   standIns: Pick<StandIns, "taskDeltaRows">;
   broadcastEvent: TaskProtocolOptions["broadcastEvent"];
   emit: TaskProtocolOptions["emit"];
@@ -84,6 +86,7 @@ export function startHomeTaskProtocol({
     },
     beforePush: () => late.cardStack?.cards.flushBroadcast(),
     step,
+    ...(currentStep ? { currentStep } : {}),
     workPosture: (record) =>
       late.workPosture?.(record) ?? { state: "unknown", reason: "unobserved" },
     waitFacts: (record) => late.waitFacts?.(record) ?? { job: false, timerOwned: false },

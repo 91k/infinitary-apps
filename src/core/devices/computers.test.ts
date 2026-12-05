@@ -1202,4 +1202,45 @@ describe("a feedback report's other computers", () => {
       ]),
     );
   });
+
+  // INF-9428's captain pick: computers.ts list() reads resumingTasks() only when the inbox
+  // changed, not on every task write.
+  it("skips re-reading resumingTasks on task writes while the inbox version is unchanged", () => {
+    let inboxVersion = 0;
+    let reads = 0;
+    let currentResuming = new Map<string, string[]>();
+    const { computers, tasks, deviceId } = homeAt("192.168.65.2", HOME, {
+      resumingTasks: () => {
+        reads += 1;
+        return currentResuming;
+      },
+      resumingVersion: () => inboxVersion,
+    });
+    const readsAfterJoin = reads;
+
+    // Repeated list() calls and task writes with no inbox change do not re-read resumingTasks.
+    computers.list();
+    computers.list();
+    seedTask(tasks, { id: "t-1", title: "Work", status: "idle" });
+    tasks.turns.setActivity("t-1", "running");
+    expect(reads).toBe(readsAfterJoin);
+
+    // An inbox write bumps resumingVersion synchronously, so the next list() re-reads once.
+    currentResuming = new Map([[deviceId, ["Work"]]]);
+    inboxVersion += 1;
+    const withResuming = computers.list().find((device) => device.id === deviceId);
+    expect(withResuming?.updateWork).toEqual({ state: "resuming", tasks: ["Work"] });
+    expect(reads).toBe(readsAfterJoin + 1);
+
+    // Another list() with no task or inbox change reuses the cached resuming map.
+    computers.list();
+    expect(reads).toBe(readsAfterJoin + 1);
+
+    // Clearing the resuming row bumps inboxVersion again and drops resuming on the next list().
+    currentResuming = new Map();
+    inboxVersion += 1;
+    const cleared = computers.list().find((device) => device.id === deviceId);
+    expect(cleared?.updateWork).toBeUndefined();
+    expect(reads).toBe(readsAfterJoin + 2);
+  });
 });

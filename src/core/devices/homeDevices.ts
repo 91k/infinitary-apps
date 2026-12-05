@@ -718,6 +718,7 @@ export async function startHomeDevices(options: {
         pauseTasks: pauseTasksFor(workDevices, supervisor.updates),
         resumeTasks: (deviceId) => supervisor.updates.resumeAfterUpdate(deviceId),
         resumingTasks: () => supervisor.updates.resumingByComputer(),
+        resumingVersion: () => supervisor.updates.resumingVersion(),
         removeThere: (device) => remoteLogin.removeThere(device),
         restartOverSsh: (device) => remoteLogin.restartThere(device),
         onNote: (line, tone) => broadcastEvent({ type: "firstmate_note", ...saidLine(line), tone }),

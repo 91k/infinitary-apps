@@ -669,11 +669,17 @@ describe("a phone's cards reach it sealed through the push relay", () => {
     const phone = await connectClient(grant, { system: { system: "ios" } });
     const pushes = registration();
     expect(await phone.invoke("inf:devices:push", [pushes])).toEqual({ kept: true });
+    // The widget counts only work its row marks working now (INF-9261). A
+    // crewmate seeded running has no live turn here, so its row reads idle;
+    // work the first mate holds reads working now without a live session.
     const working = seedTask(core.services.tasks, {
       id: "glance-working",
       title: "Compress the hero images",
-      status: "running",
+      shape: { kind: "unclear", doer: "firstmate" },
+      status: "queued",
+      startPolicy: "on-request",
     });
+    expect(core.services.tasks.starts.handToFirstmate(working.id, "captain")).toBe(true);
     const before = posted.length;
     await card("card-glance-venue", "Pick a venue");
     // A phone an earlier test left paired hears it too: read this phone's.

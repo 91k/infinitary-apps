@@ -652,10 +652,16 @@ describe("Router", () => {
         for (const next of offerings) if (!list.includes(next)) lists.push([...list, next]);
     expect(lists).toHaveLength(1 + 6 + 30 + 120);
     const placed = { placed: { work: [], samples: [], charges: {} } };
+    // `preview` records nothing, so every list's router reads one database.
+    // Two migrated databases for each of the 157 routers held about 9 GB in
+    // one test worker, enough to starve a hosted Linux runner of memory.
+    const db = openInMemoryDatabase();
+    const decisions = new DecisionStore(db);
+    const settings = new SettingsStore(db);
     for (const list of lists) {
       const router = new Router({
-        decisions: new DecisionStore(openInMemoryDatabase()),
-        settings: new SettingsStore(openInMemoryDatabase()),
+        decisions,
+        settings,
         quota: fakeQuota({ generatedAt: "now", models: [] }),
         availableModels: () => list,
       });

@@ -129,11 +129,8 @@ const MERGE_SINCE_SEEN_SUMMARY =
 // within about 8 seconds of the stall and a choice waits 4 seconds for its answer; a stall that outlasts both still
 // leaves the card failed and the choice unsent, and frees the page for the next read.
 const STALL_SCRIPT = "const stallEnds = Date.now() + 15000; while (Date.now() < stallEnds) {}";
-/**
- * The captain's message the asked card is about (INF-1610): long and in
- * paragraphs, as a real message can be, so the phone shows its start and
- * opens the rest on request.
- */
+// The captain's message the asked card is about (INF-1610): long and in paragraphs,
+// as a real message can be, so the phone shows its start and opens the rest on request.
 const PHONE_ASKED_MESSAGE = [
   "did something change about how we order the cards in the stack? this morning a card I had replied under jumped behind two newer notes, and then the merge card for the footer fix showed up first.",
   "could you check what changed in the last few days, and whether the order is still the one we agreed on?",
@@ -253,6 +250,8 @@ export async function startPhoneHome(
     presence: { getStartAtLogin: () => false, setStartAtLogin: () => {}, setShowInDock: () => {} },
     voice: { modelReady: async () => false, ensureModel: async () => {} },
     keychain: absentKeychain,
+    // INF-9469: keep the phone test home off the host disk so a filling CI disk never raises a warning.
+    diskDiscovery: async () => null,
     // INF-1109's phone approvals: the real Secrets controller over disposable custody. This computer's own
     // confirmation is a stand-in that counts each ask; the phone's Face ID is the simulator's own.
     secrets: {

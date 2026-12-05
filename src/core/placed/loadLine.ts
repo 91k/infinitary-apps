@@ -73,6 +73,15 @@ export const PASSING_WINDOW_MS = 10 * 60_000;
  * as after its shell's time limit stopped the wait. In memory only.
  */
 export const KEPT_PLACE_MS = 2 * 60_000;
+/**
+ * How long the line keeps a waiting run's repeated claim before answering it
+ * unchanged (INF-8835). Waiting runs asked every two seconds, and each answer
+ * cost a command process and a process listing: 34 waiting runs spent about
+ * four processors, which the measured room then lacked. A held claim answers
+ * as soon as its run starts, leaves, or moves in the line. It stays under the
+ * channel's one-minute bound and the launcher's two-minute transport bound.
+ */
+export const CLAIM_HOLD_MS = 30_000;
 
 /** One journal line: what the line did, to which run, and what it compared against. */
 export type LoadJournalEntry = {
@@ -109,9 +118,15 @@ export type LoadReceipt = { hold: string; pid: number; payload: number; started:
 export type LoadClaimAnswer =
   | LoadRun
   | { id?: undefined; state: "waiting"; ahead: number; reason: "unavailable" };
+/**
+ * What lets the line keep a repeated claim until its run changes: `signal`
+ * ends the wait early, answering what the claim first found, and
+ * `permitted` says whether the task still has its command once the wait ends.
+ */
+export type ClaimHold = { signal?: AbortSignal; permitted?: () => boolean };
 export type TaskLoad = {
   receipt: (input: LoadReceipt, permitted?: () => boolean) => Promise<void>;
-  claim: (input: LoadClaim) => Promise<LoadClaimAnswer>;
+  claim: (input: LoadClaim, hold?: ClaimHold) => Promise<LoadClaimAnswer>;
   read: () => LoadSnapshot;
 };
 
@@ -195,6 +210,13 @@ export class LoadLine {
   private room: { id: string; free: LoadDemand } | undefined;
   private failure: unknown;
   private stopped = false;
+  /**
+   * The sampler's newest process table and when its reading began, so a
+   * claim verifies a caller it already lists without another listing.
+   */
+  private table: { rows: ProcessReading[]; at: number } | undefined;
+  /** Held claims, each told when the line changes so it can see whether its run did. */
+  private readonly listeners = new Set<() => void>();
 
   constructor(
     private readonly options: {
@@ -219,6 +241,8 @@ export class LoadLine {
       /** Wall-clock time for journal lines and join times; admission keeps its monotonic clock. */
       wallClock?: () => number;
       journalFile?: string;
+      /** How long a repeated claim waits for its run to change (`CLAIM_HOLD_MS`). */
+      claimHoldMs?: number;
     },
   ) {
     try {
@@ -258,7 +282,7 @@ export class LoadLine {
 
   forTask(taskId: string): TaskLoad {
     return {
-      claim: (input) => this.claim(taskId, input),
+      claim: (input, hold) => this.claim(taskId, input, hold),
       receipt: (input, permitted) => this.receipt(taskId, input, permitted),
       read: () => ({ runs: this.snapshot().runs.filter((run) => run.taskId === taskId) }),
     };
@@ -301,6 +325,8 @@ export class LoadLine {
       this.cpuSequence = observation.sequence;
     }
     this.latest = { observation, at: cpuWindow ? Math.min(started, cpuWindow.end) : started };
+    // An unreadable table leaves no older one to verify callers by.
+    this.table = processes ? { rows: processes, at: this.latest.at } : undefined;
     try {
       if (processes) {
         const byPid = new Map(processes.map((row) => [row.pid, row]));
@@ -367,6 +393,8 @@ export class LoadLine {
       // A failed declaration store must not turn the independent Use reading unknown.
       this.failure = error;
     }
+    // A reading can change a waiting run's reason without changing the saved line.
+    this.notify();
   }
 
   /** The home may refresh recorded overrides without collecting another resource sample. */
@@ -377,6 +405,7 @@ export class LoadLine {
     } catch (error) {
       this.failure = error;
     }
+    this.notify();
   }
 
   /** Live declared command groups, including ones awaiting admission; no resource sampling. */
@@ -436,10 +465,28 @@ export class LoadLine {
     this.timer = undefined;
     for (const release of this.roots.values()) release();
     this.roots.clear();
+    this.notify();
   }
 
-  private async claim(taskId: string, input: LoadClaim): Promise<LoadClaimAnswer> {
+  private async claim(
+    taskId: string,
+    input: LoadClaim,
+    hold?: ClaimHold,
+  ): Promise<LoadClaimAnswer> {
     try {
+      // A run's first claim answers at once, so its wrapper shows where it waits.
+      const repeated = this.held.some(
+        (held) => held.taskId === taskId && held.pid === input?.pid && held.state === "waiting",
+      );
+      const answer = await this.claimOnce(taskId, input);
+      if (!hold || !repeated || !answer.id || answer.state !== "waiting") return answer;
+      // An unverified caller's wait asks again on the reading cadence (INF-3192).
+      if (answer.reason === "unavailable") return answer;
+      await this.changeOf(answer.id, shown(answer), hold.signal);
+      if (hold.signal?.aborted) return answer;
+      if (hold.permitted && !hold.permitted())
+        throw new Error("This task no longer has a load command.");
+      // A start is told only from a fresh identity check, never from the wait.
       return await this.claimOnce(taskId, input);
     } catch (error) {
       this.journal({
@@ -452,6 +499,59 @@ export class LoadLine {
     }
   }
 
+  /**
+   * Resolves once the run's state, place or reason differs from `seen`, the run
+   * leaves, the line closes, `signal` ends, or the hold time passes.
+   */
+  private changeOf(id: string, seen: string, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve) => {
+      const look = (): string => {
+        try {
+          const run = this.snapshot().runs.find((run) => run.id === id);
+          return run ? shown(run) : "gone";
+        } catch {
+          return "closed";
+        }
+      };
+      const done = (): void => {
+        clearTimeout(timer);
+        this.listeners.delete(listener);
+        signal?.removeEventListener("abort", done);
+        resolve();
+      };
+      const listener = (): void => {
+        if (look() !== seen) done();
+      };
+      const timer = setTimeout(done, this.options.claimHoldMs ?? CLAIM_HOLD_MS);
+      timer.unref?.();
+      this.listeners.add(listener);
+      signal?.addEventListener("abort", done);
+      if (signal?.aborted) done();
+      else listener();
+    });
+  }
+
+  private notify(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  /**
+   * The sampler's table when it is fresh and lists the caller; otherwise a
+   * new listing, as for a wrapper born after the sampler's last reading.
+   */
+  private async rowsFor(pid: number): Promise<ProcessReading[] | null> {
+    const table = this.table;
+    const age = table ? this.now() - table.at : Number.NaN;
+    if (
+      table &&
+      age >= 0 &&
+      age <= RESOURCE_MAX_AGE_MS &&
+      table.rows.some((row) => row.pid === pid)
+    )
+      return table.rows;
+    return (this.options.processes ?? readProcesses)();
+  }
+
   private async claimOnce(taskId: string, input: LoadClaim): Promise<LoadClaimAnswer> {
     this.check();
     const demand = loadDemandSchema.parse(input.demand);
@@ -459,8 +559,10 @@ export class LoadLine {
       throw new Error("The run has no process identity.");
     // Before the table read, so an unreadable table cannot keep the wrapper waiting.
     if (!input.parent && this.leavesForMove(taskId, input.pid)) throw this.moveRefusal();
-    const rows = await (this.options.processes ?? readProcesses)();
+    const rows = await this.rowsFor(input.pid);
     this.check();
+    // A Windows leader's group is set below in the sampler's shared table too,
+    // which is what the job it now leads makes true for later readings.
     const row = rows?.find((row) => row.pid === input.pid);
     if (!row) {
       // The move may have been asked during the read; a claim not yet told to start leaves.
@@ -949,6 +1051,7 @@ export class LoadLine {
     this.held = next;
     for (const held of next) if (!this.roots.has(held.id)) this.track(held);
     this.options.changed?.();
+    this.notify();
   }
 
   /**
@@ -1039,6 +1142,11 @@ export class LoadLine {
   private wallNow(): number {
     return Math.floor((this.options.wallClock ?? Date.now)());
   }
+}
+
+/** What a waiting wrapper shows of its run, less the room and minutes that change with every reading. */
+function shown(run: { state: string; ahead: number; reason?: string }): string {
+  return `${run.state}:${run.ahead}:${run.reason ?? ""}`;
 }
 
 function round(value: number): number {

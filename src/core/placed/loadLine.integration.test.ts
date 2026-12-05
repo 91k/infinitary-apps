@@ -245,133 +245,114 @@ describe("the declared heavy-run line through its native command", () => {
   // INF-2004: one timed-out claim must not end the waiting group or lose its place.
   // Use the real wrapper/channel/process table; delay only one OS-reading completion,
   // and advance the channel's own deadline rather than waiting a minute under load.
-  it.each(["deadline", "start", "exit"] as const)(
-    "keeps the same queued group after a claim %s interruption and starts only on a fresh answer",
-    async (failure) => {
-      const dir = scratchDir("infinitary-load-claim-timeout-");
-      const delayed = deferred<void>();
-      const entered = deferred<void>();
-      const again = deferred<void>();
-      let slow = false;
-      let interruptProcess = false;
-      let interrupted = false;
-      // A still wall clock: these answers are compared whole, and a run's age is not their subject.
-      const line = new LoadLine({
-        stateFile: join(dir, "load.json"),
-        now: stillClock,
-        wallClock: stillClock,
-        processes: async () => {
-          if (slow) {
-            slow = false;
-            interrupted = true;
-            entered.resolve();
-            await delayed.promise;
-          } else if (interrupted) again.resolve();
-          return readProcesses();
-        },
-      });
-      lines.push(line);
-      line.observe({ ...reading, memory: { ...reading.memory, memoryPressure: "warning" } }, null);
-      const native = forkChildProcess(entry);
-      const channel = await AxiChannel.open({
-        spawner: {
-          spawn: () => {
-            if (!interruptProcess) return native.spawn();
-            interruptProcess = false;
-            interrupted = true;
-            entered.resolve();
-            if (failure === "start") throw new Error("Command process unavailable");
-            const child = native.spawn();
-            // Exit with channel listeners installed, before it can answer.
-            return { ...child, postMessage: () => child.kill() };
+  // A claim starts no command process since INF-8835, so a process that cannot
+  // start or exits early no longer interrupts one; the deadline still can.
+  it("keeps the same queued group after a claim deadline interruption and starts only on a fresh answer", async () => {
+    const dir = scratchDir("infinitary-load-claim-timeout-");
+    const delayed = deferred<void>();
+    const entered = deferred<void>();
+    const again = deferred<void>();
+    let slow = false;
+    let interrupted = false;
+    // A still wall clock: these answers are compared whole, and a run's age is not their subject.
+    const line = new LoadLine({
+      stateFile: join(dir, "load.json"),
+      now: stillClock,
+      wallClock: stillClock,
+      processes: async () => {
+        if (slow) {
+          slow = false;
+          interrupted = true;
+          entered.resolve();
+          await delayed.promise;
+        } else if (interrupted) again.resolve();
+        return readProcesses();
+      },
+    });
+    lines.push(line);
+    line.observe({ ...reading, memory: { ...reading.memory, memoryPressure: "warning" } }, null);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const identities: number[] = [];
+    const load = line.forTask("timeout");
+    const claims: Promise<unknown>[] = [];
+    const waiting = run(
+      channel.grant("timeout", {
+        load: {
+          read: load.read,
+          receipt: load.receipt,
+          claim: (input) => {
+            identities.push(input.pid);
+            const work = load.claim(input);
+            claims.push(work);
+            return work;
           },
         },
-        binDir: bin,
-        version: "9.9.9-test",
-        keysDir: join(dir, "keys"),
-      });
-      channels.push(channel);
-      const identities: number[] = [];
-      const load = line.forTask("timeout");
-      const claims: Promise<unknown>[] = [];
-      const waiting = run(
-        channel.grant("timeout", {
-          load: {
-            read: load.read,
-            receipt: load.receipt,
-            claim: (input) => {
-              identities.push(input.pid);
-              const work = load.claim(input);
-              claims.push(work);
-              return work;
-            },
-          },
+      }),
+      dir,
+      [process.execPath, "-e", "console.log('requested check started')"],
+    );
+    try {
+      await expect.poll(waiting.errors).toContain("reason: pressure");
+      const before = line.snapshot();
+      slow = true;
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      await entered.promise;
+      // The sole pending timeout is the claim's one-minute bound. Native polling
+      // and the group's lifetime keep their real clocks and identity.
+      vi.advanceTimersToNextTimer();
+      vi.useRealTimers();
+      const outcome = await Promise.race([
+        again.promise.then(() => "claimed again"),
+        waiting.ended.then((code) => `wrapper exited ${code}`),
+      ]);
+      console.info(
+        "Interrupted claim before recovery",
+        JSON.stringify({
+          outcome,
+          identities,
+          waiting: waiting.errors(),
+          output: waiting.output(),
+          before,
+          after: line.snapshot(),
         }),
-        dir,
-        [process.execPath, "-e", "console.log('requested check started')"],
       );
-      try {
-        await expect.poll(waiting.errors).toContain("reason: pressure");
-        const before = line.snapshot();
-        if (failure === "deadline") {
-          slow = true;
-          vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-          await entered.promise;
-          // The sole pending timeout is the command process's bound. Native polling
-          // and the group's lifetime keep their real clocks and identity.
-          vi.advanceTimersToNextTimer();
-          vi.useRealTimers();
-        } else {
-          interruptProcess = true;
-          await entered.promise;
-        }
-        const outcome = await Promise.race([
-          again.promise.then(() => "claimed again"),
-          waiting.ended.then((code) => `wrapper exited ${code}`),
-        ]);
-        console.info(
-          "Interrupted claim before recovery",
-          JSON.stringify({
-            outcome,
-            identities,
-            waiting: waiting.errors(),
-            output: waiting.output(),
-            before,
-            after: line.snapshot(),
-          }),
-        );
-        expect(outcome).toBe("claimed again");
-        expect(waiting.output()).toBe("");
-        expect(line.snapshot()).toEqual(before);
-        expect(new Set(identities).size).toBe(1);
-        // Let the old request finish after its response was lost. It must not
-        // grant execution; the wrapper still needs its own fresh running reply.
-        delayed.resolve();
-        await Promise.all(claims);
-        expect(waiting.output()).toBe("");
-        line.observe(reading, null);
-        expect(await waiting.ended).toBe(0);
-        expect(waiting.output()).toBe("requested check started\n");
-        await expect.poll(() => line.snapshot().runs).toEqual([]);
-        console.info(
-          "Interrupted claim recovery proof",
-          JSON.stringify({
-            identities,
-            hold: before.runs[0]?.id,
-            waiting: waiting.errors(),
-            output: waiting.output(),
-            remaining: line.snapshot(),
-          }),
-        );
-      } finally {
-        vi.useRealTimers();
-        delayed.resolve();
-        await Promise.allSettled(claims);
-        channel.close();
-        await waiting.ended;
-      }
-    },
-  );
+      expect(outcome).toBe("claimed again");
+      expect(waiting.output()).toBe("");
+      expect(line.snapshot()).toEqual(before);
+      expect(new Set(identities).size).toBe(1);
+      // Let the old request finish after its response was lost. It must not
+      // grant execution; the wrapper still needs its own fresh running reply.
+      delayed.resolve();
+      await Promise.all(claims);
+      expect(waiting.output()).toBe("");
+      line.observe(reading, null);
+      expect(await waiting.ended).toBe(0);
+      expect(waiting.output()).toBe("requested check started\n");
+      await expect.poll(() => line.snapshot().runs).toEqual([]);
+      console.info(
+        "Interrupted claim recovery proof",
+        JSON.stringify({
+          identities,
+          hold: before.runs[0]?.id,
+          waiting: waiting.errors(),
+          output: waiting.output(),
+          remaining: line.snapshot(),
+        }),
+      );
+    } finally {
+      vi.useRealTimers();
+      delayed.resolve();
+      await Promise.allSettled(claims);
+      channel.close();
+      await waiting.ended;
+    }
+  });
 
   it("holds a surviving group after its leader exits and restores that hold after app restart", async () => {
     const dir = scratchDir("infinitary-load-descendant-");
@@ -946,17 +927,8 @@ describe("the declared heavy-run line through its native command", () => {
     const load = line.forTask("receipt");
     const receipts: LoadReceipt[] = [];
     let claims = 0;
-    let spawns = 0;
-    const native = forkChildProcess(entry);
     const channel = await AxiChannel.open({
-      spawner: {
-        spawn: () => {
-          // The second command is the first receipt. Only its own existing
-          // command deadline advances; native payload and cadence clocks stay real.
-          if (++spawns === 2) vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-          return native.spawn();
-        },
-      },
+      spawner: forkChildProcess(entry),
       binDir: bin,
       version: "9.9.9-test",
       keysDir: join(dir, "keys"),
@@ -966,9 +938,14 @@ describe("the declared heavy-run line through its native command", () => {
       channel.grant("receipt", {
         load: {
           read: load.read,
-          claim: (input) => {
+          claim: async (input) => {
             claims++;
-            return load.claim(input);
+            const answer = await load.claim(input);
+            // The next request is the first receipt. Only its own existing
+            // one-minute bound advances; native payload and cadence clocks stay real.
+            if (answer.state === "running")
+              vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            return answer;
           },
           receipt: async (input, permitted) => {
             receipts.push(input);

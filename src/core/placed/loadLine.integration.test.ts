@@ -820,6 +820,12 @@ describe("the declared heavy-run line through its native command", () => {
       a.child.stdin.end();
       expect(await a.ended).toBe(0);
       await expect.poll(b.output).toContain("started");
+      // INF-8949 fix 5: a run that waited says it started and how long it waited;
+      // a run that never waited prints nothing of the line's.
+      expect(b.errors().slice(told.length)).toBe(
+        "waitedMinutes: 76\nstate: running after 76 minutes in line; the program starts now\n",
+      );
+      expect(a.errors()).toBe("");
     } finally {
       for (const each of started) each.child.stdin.end();
       channel.close();
@@ -1213,7 +1219,10 @@ describe("the declared heavy-run line through its native command", () => {
       const result = JSON.parse(first.output().trim());
       expect(result.same).toEqual({ status: 0, stdout: "nested admitted\n" });
       expect(result.larger.status).not.toBe(0);
-      expect(result.larger.stderr).toContain("outer run declared less");
+      // INF-8949 fix 5: the refusal names both declarations and what the outer run must declare.
+      expect(result.larger.stderr).toContain(
+        "The outer run declared less than this run needs: it declared 4 processors and 4096 MiB, and this run declares 5 processors and 4096 MiB. Declare at least 5 processors and 4096 MiB on the outer infinitary-load-axi run",
+      );
       expect(line.snapshot().runs.map((run) => [run.taskId, run.state])).toEqual([
         ["nested", "running"],
       ]);

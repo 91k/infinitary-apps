@@ -856,10 +856,11 @@ The form carries the two closed facts the host needs, and the bridge reads them 
   A text field's proposal is still its own `value` (a hidden field's, its first value), and a preview's controls keep their current settings, which its footer choices submit.
   A card with no mark - one written before 4.56 - falls back on `defaultChecked` and the `selected` option.
   One question is the exception: a plan card's careful review ticks, where the parts its planner recommends arrive both `checked` and marked (the captain's written-in answer on the smoother-delivery plan: "when there are pieces that are recommended to do careful review, their checkbox should be checked by default").
-  On a card that declares two or more parts the app draws them, one tick named `careful` on each part's row of "When each part and step starts", beside the answer that builds the part, and a part's `review` reason ticks and marks it (`planPartsStrip`).
+  On a card that declares parts, one included, the app draws them, one tick named `careful` on each part's row of "When each part and step starts", beside the answer that builds the part, and a part's `review` reason ticks and marks it (`planPartsStrip`).
   Careful review is never an option of another question, so the captain can pick any approach and still have its part reviewed carefully (the captain's words on INF-7994: "careful review vs not is an orthogonal choice that should not affect the technical decisions"); a tick on a part their answer leaves out files nothing.
   The `emit_card` tool refuses a part declaring `when.careful` and, on such a card, a part whose `when` names the ticks' answer or a careful question written in the body (`carefulAskRefusal`); a card saved with `when.careful` before the ticks was carried into them once (`docs/saved-data-compatibility.md`, "Plan chains saved before the careful review ticks").
-  A plan card naming several pieces without declaring parts still writes that list itself, as an optional checkbox question.
+  A plan card that builds work without declaring parts still writes that list itself, as an optional checkbox question, even for a lone piece.
+  A plan of one part or one piece offers careful review as a plan of more does (the captain on INF-9056: "one part still needs to offer that option, cuz otherwise how would i ask for a careful build?").
   The ticks are optional, so an untouched list reads `as proposed`; the first mate files each ticked part at Careful and each unticked one at the project's default (the handoff text in `src/core/prompts/cardContract.ts`).
   Review carefully stays on merge cards.
 - **`required` marks a question the captain must answer.**

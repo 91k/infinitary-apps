@@ -245,7 +245,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["answer"],
-    "Careful review is never an option of another question. On a plan card that declares more than one part, the app draws a careful review tick on each part's row, beside the answer a part's when names, and the body asks no careful question: give each part you recommend a careful review of its reason in review, which ticks it and marks it recommended. A plan card naming more than one piece without declaring parts asks one optional checkbox question listing each piece for careful review, its fieldset data-inf-options-only: none ticked means none; write each piece you recommend, with a reason, checked and marked data-inf-recommended: the one exception to choices arriving unpicked.",
+    "Careful review is never an option of another question. On a plan card that declares parts, one included, the app draws a careful review tick on each part's row, beside the answer a part's when names, and the body asks no careful question: give each part you recommend a careful review of its reason in review, which ticks it and marks it recommended. A plan card that builds work without declaring parts asks one optional checkbox question listing each piece for careful review, a lone piece too, its fieldset data-inf-options-only: none ticked means none; write each piece you recommend, with a reason, checked and marked data-inf-recommended: the one exception to choices arriving unpicked.",
   ),
   readBy(
     ["answer"],

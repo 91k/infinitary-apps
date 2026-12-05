@@ -843,5 +843,7 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // The accepted plan-approval fix (INF-8032) treats notes as words in start_plan.
   // INF-8358's chosen fix narrows the closed-answer line from "then stop" to building nothing on its facts.
   // INF-8804's approved plan has a planner give approved for a need on another part's code, and merged only with a why naming what outside must see the merge.
-  expect(hash(HANDOFF)).toBe("93dfd0f30b45499c28e624c42c3816d1fa4e3edb630579ded5519d6922a1e7dc");
+  // INF-9056 (the captain: "one part still needs to offer that option") draws the careful review tick on a plan card of one part,
+  // and has a plan card that builds work without declaring parts ask careful review of a lone piece too.
+  expect(hash(HANDOFF)).toBe("7dbd22c4f99d7423002542f960841098417b22a222b414d9666dc20baf7ecd76");
 });

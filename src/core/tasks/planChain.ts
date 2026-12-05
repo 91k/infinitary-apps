@@ -206,9 +206,14 @@ export function splitPlanDeclaration(
   return { actions: kept, chain };
 }
 
-/** Whether a plan card's strip draws a careful review tick on each part's row: on two or more parts. */
+/**
+ * Whether a plan card's strip draws a careful review tick on each part's
+ * row: on every card that declares parts, one included, since a plan of one
+ * part is the captain's only place to ask for a careful build of it
+ * (INF-9056, the captain: "one part still needs to offer that option").
+ */
 export function drawsCarefulTicks(parts: readonly PlanPart[]): boolean {
-  return parts.length > 1;
+  return parts.length > 0;
 }
 
 /** The plan's parts a step waits on; the tasks it names stay on the action's prerequisites. */
@@ -369,9 +374,9 @@ export const CAREFUL_TICKS_NAME = "careful";
  * The careful-review answer: on a chain whose card drew the app's ticks on
  * its part rows (`rowTicks`) it is their answer alone, empty when the
  * captain cleared every tick, so no technical answer is ever read as careful
- * review (INF-7994). A chain without ticks, such as a plan of one part, has
- * none: chains saved before the ticks took the tick reading once
- * (`stampPlanChainTicks`).
+ * review (INF-7994). A chain without ticks, such as one of one part kept
+ * before such a card drew its tick (INF-9056), has none: chains saved before
+ * the ticks took the tick reading once (`stampPlanChainTicks`).
  */
 export function carefulFromAnswers(
   { rowTicks }: Pick<PlanChain, "rowTicks">,

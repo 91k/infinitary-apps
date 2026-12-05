@@ -836,6 +836,14 @@ To undo before any later writes, restore each from that table, drop the table an
 An older build refuses the upgraded profile until that database migration is undone ("Before services start").
 `planChainTicks.test.ts` covers each kind of saved chain and the backfill rows, and `planCareful.test.ts` files a converted card's part at the Careful level through `start_plan`.
 
+## Plan chains of one part saved without a tick
+
+A plan card of one part draws its careful review tick and keeps `rowTicks` like a card of more parts (`drawsCarefulTicks`, `docs/task-graph.md`, "An approved plan's chain").
+A chain of one part saved by a build that drew no tick on one part has no `rowTicks`, so no migration marks it and no saved row changes: `start_plan` reads no careful answer from it and files its part at the project's default, and its own answers, one named `careful` included, decide what it files as they did.
+A revision of such a card draws the tick and keeps `rowTicks`.
+An older build reads a new one-part chain's `rowTicks` as it reads any chain's, so it files a ticked part at the Careful level too.
+`planCareful.test.ts` files a part of a chain kept without ticks by its own answer named `careful`.
+
 ## Plan needs saved without a why
 
 A plan part's merged need takes an optional `why` (`planNeedSchema`, `docs/task-graph.md`, "An approved plan's chain"), saved in the plan's kept chain on its `requiredActionOffer` JSON, so no migration marks it and no saved row changes.

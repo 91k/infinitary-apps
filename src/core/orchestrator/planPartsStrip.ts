@@ -34,11 +34,12 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
  * rows as a plain list instead of the chart (`rowList`). A card that declares
  * no parts gets no strip: the empty string.
  *
- * On a card of two or more parts each part's row also carries its careful
- * review tick, one checkbox named `careful` whose value is the part's id, so
- * careful review is asked apart from every question's options and beside
- * the condition that builds the part (INF-7994, the captain's "careful
- * review vs not is an orthogonal choice"). A part whose planner gave a
+ * On every card that declares parts, one included, each part's row also
+ * carries its careful review tick, one checkbox named `careful` whose value
+ * is the part's id, so careful review is asked apart from every question's
+ * options and beside the condition that builds the part (INF-7994, the
+ * captain's "careful review vs not is an orthogonal choice"), and a plan of
+ * one part can still be built carefully (INF-9056). A part whose planner gave a
  * `review` reason arrives ticked and marked recommended, its reason under
  * it. The ticks form one question whose prompt is the hidden group label;
  * `carefulFromAnswers` reads its answer, and a tick on a part the answers
@@ -544,7 +545,7 @@ function carefulTick(part: PlanPart, number: string): string {
 /**
  * Why a plan card's own words ask careful review where the app now asks it
  * itself (INF-7994): a part declaring `when.careful`, which offers careful
- * review as one more option of its question, or on a card of two or more
+ * review as one more option of its question, or on a card that declares
  * parts, a part whose `when` names the ticks' answer, a body control named
  * as the app's ticks, or a checkbox question, not one a part's `when` names,
  * whose options are part ids. Undefined when none.
@@ -583,7 +584,7 @@ export function carefulAskRefusal(parts: readonly PlanPart[], body: string): str
   );
   return list
     ? // i18n-exempt: a refusal served to the model that declares the chain, never shown to a person
-      `the body asks careful review in its own question ${list[0]}. On a card of two or more parts the app draws a careful review tick on each part's row: drop that question, and give each part you recommend a careful review of a review reason.`
+      `the body asks careful review in its own question ${list[0]}. The app draws a careful review tick on each part's row, a lone part's too: drop that question, and give each part you recommend a careful review of a review reason.`
     : undefined;
 }
 

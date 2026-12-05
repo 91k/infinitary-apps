@@ -596,7 +596,7 @@ It also holds `SensoryFeedback.phone`, the one soft tap played when the computer
 Join, Leave and Forget ask in alerts, which keep the cancel choice in view; on iOS 26 a confirmation dialog becomes a popover that hides it, and the Join request has no button to anchor to.
 
 `PhoneCharacter` draws the Mac's character natively with the numbers of the Mac's own character code (`src/renderer/src/character`), so the two move alike.
-At rest the tesseract drifts slowly and the eyes blink every few seconds and wander; listening breathes as two counter-rotating hexagons; working speeds up with the Mac's ember, shimmer and halo, with white-hot cores.
+At rest the tesseract drifts slowly and the eyes blink every few seconds and wander; listening holds two hexagons still in the app icon's pose while their light breathes slowly (`CharacterCalm`, the desktop's `calm` numbers in the generated scene data; `docs/renderer.md`); working speeds up with the Mac's ember, shimmer and halo, with white-hot cores.
 It plays the desktop repertoire natively: greet, celebrate, ponder, confused and the five reply reactions, with the roll, yawn, orbit, constellation, Saturn, galaxy, Algol and black-hole fidgets.
 The first character a person sees after opening or joining greets once (`CharacterCues.greetOnNextSight`).
 A turn that starts mid-greeting lets the greeting play on as the ember eases in, then the character works, as on the Mac.

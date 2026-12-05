@@ -67,7 +67,7 @@ export type ComposerSlice = {
    * by Esc, a send or an emptied box. Its send takes that message back.
    */
   replacing: string | null;
-  /** Monotonic counter; keystrokes kick the listening spin. */
+  /** Monotonic counter of keystrokes, read by the character's drawing frame; the listening rings stand still, so it draws nothing today. */
   kick: number;
   /** Monotonic counter; each sent turn plays the character's intake. */
   submitted: number;

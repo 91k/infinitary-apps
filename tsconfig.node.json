@@ -121,6 +121,7 @@
     "src/renderer/src/character/crew/rush.ts",
     "src/renderer/src/character/blackhole.ts",
     "src/renderer/src/character/cinch.ts",
+    "src/renderer/src/character/calm.ts",
     "src/renderer/src/character/warp.ts",
     "src/renderer/src/character/crew/warp.ts",
     "src/renderer/src/character/supernova.ts",

@@ -951,6 +951,18 @@ export class FirstmateAgent {
     return this.running && (this.turn.read.has(askId) || steered);
   }
 
+  /** Accepted mid-turn steers carrying a captain message that the session has not yet marked read. */
+  private unreadSteers(): string[] {
+    if (!this.running) return [];
+    const ids: string[] = [];
+    for (const steer of this.acceptedSteers) {
+      if (steer.askId && !this.turn.read.has(steer.askId) && !ids.includes(steer.askId)) {
+        ids.push(steer.askId);
+      }
+    }
+    return ids;
+  }
+
   private toolHost(): FirstmateToolHost {
     return {
       options: this.options,
@@ -961,6 +973,7 @@ export class FirstmateAgent {
       appDispatch: () => this.appDispatch,
       noteDelivery: (entry, under) => this.noteDelivery(entry, under),
       holdsWords: (askId) => this.holdsWords(askId),
+      unreadSteers: () => this.unreadSteers(),
       replyEmote: (emote) => this.replyEmote(emote),
       sessionFile: () => this.sessionFile(),
     };

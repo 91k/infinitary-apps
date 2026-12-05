@@ -83,6 +83,8 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
    * the words the model acts on now, so its tools may name the message.
    */
   holdsWords(askId: string): boolean;
+  /** Captain messages accepted as mid-turn steers in the running turn that are not yet marked read. */
+  unreadSteers(): readonly string[];
   /** The app's catalog dispatch, once the window has bound it. */
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
@@ -939,6 +941,7 @@ export function buildFirstmateTools(host: FirstmateToolHost, answerWhole?: numbe
       host.asks,
       (id) => host.holdsWords(id),
       (id) => host.options.supervisor.askEnding.nameRefusal(id),
+      () => host.unreadSteers(),
     );
     return {
       ...attributed,

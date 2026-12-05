@@ -1372,6 +1372,7 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   It stops at the first origin:
   1. The captain's message that filed or started the task reads "You asked · time" with their words in the grey bubble.
      So do the captain's words a crewmate's report passed on, for work filed from that report: "You asked · the time they typed them", counting the tasks back to the task whose card or Crewmate tab held them (INF-3202).
+     A "started from your reply under a card" note (`recordStartedFromCard`) is read as a source ahead of a report with no words (which stays a route): it resolves to the captain message typed under that card at that reply line (`typed_card_id` and `typed_line`), or else to the reply's own text and time in the card's thread, without reopening a closed message's thread (INF-9278).
   2. An automation that filed it reads "Run by an automation · time" with the automation's name and no bubble, never its setup words.
   3. A card click it was filed from reads "You chose on “card title” · time", naming the card the click was on (INF-2744), with the button's words and anything the captain wrote with it in the bubble.
      With no origin anywhere, a message of the captain's aimed at that work alone reads "You said · time"; with nothing of theirs, the line reads "From INF-2081" with that task's title and no bubble.

@@ -403,6 +403,28 @@ export class AskStore {
     this.db.prepare("UPDATE captain_asks SET crewmate_asked_at = ? WHERE id = ?").run(at, id);
   }
 
+  /** The captain message typed under a card at a given thread line (`captain_asks_typed`). */
+  getTypedUnder(cardId: string, line: number): AskRecord | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT * FROM captain_asks WHERE typed_card_id = ? AND typed_line = ? ORDER BY at, rowid LIMIT 1",
+      )
+      .get(cardId, line) as Row | undefined;
+    return row ? fromRow(row) : undefined;
+  }
+
+  /** A captain reply's own text and time in a card's thread, when no ask row names it. */
+  cardReply(cardId: string, line: number): { text: string; at: number } | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT COALESCE(captain_text, text) AS text, at FROM card_messages WHERE card_id = ? AND id = ? AND who = 'captain'",
+      )
+      .get(cardId, line) as { text: string; at: number } | undefined;
+    return row ? { text: row.text, at: row.at } : undefined;
+  }
+
   /**
    * The followed messages that have not ended, oldest first, each its own
    * thread (INF-6115). `running` also selects messages whose reply has not

@@ -76,6 +76,17 @@ import { EVERY_STATUS, MISSING_INVARIANTS } from "./taskInvariants";
  * `migrate` (db.ts) creates them once a database reaches the newest migration.
  */
 export function createQueryIndexes(db: AppDatabase): void {
+  // Rebuild task_events_origin once when upgrading from an older filter that
+  // omitted startedFromCard notes; the new OR disjunct stays compatible with
+  // older builds' narrower WHERE predicate.
+  const originIndex = db
+    // i18n-exempt: SQL, never shown to a person
+    .prepare("SELECT sql FROM sqlite_schema WHERE type = 'index' AND name = 'task_events_origin'")
+    .get() as { sql: string | null } | undefined;
+  if (originIndex?.sql && !originIndex.sql.includes("startedFromCard")) {
+    // i18n-exempt: SQL, never shown to a person
+    db.exec("DROP INDEX task_events_origin");
+  }
   db.exec(`
     CREATE INDEX IF NOT EXISTS usage_events_account_at ON usage_events (account_id, at);
     CREATE INDEX IF NOT EXISTS tasks_status ON tasks (status);

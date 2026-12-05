@@ -96,6 +96,25 @@ function messageBesideRunRefusal(askId: string, runs: ReturnType<AskCapture["run
   return `This turn read the captain's message ${askId} and ${runs.length > 1 ? "automation runs" : "an automation's run"}: name the one this work answers, the message with ask_id or the run with origin, one of ${runList(runs)}.`;
 }
 
+/**
+ * A captain's mid-turn steer the session accepted but has not yet marked read
+ * sits beside another read source (report, click or run): omitting both ask_id
+ * and origin would silently save the other source and leave the steer unattached
+ * (INF-9278). An explicit empty ask_id still declares unrelated work.
+ */
+function steerBesideSourceRefusal(askIds: readonly string[], sources: readonly string[]): string {
+  const messages =
+    askIds.length > 1
+      ? // i18n-exempt: a refusal served to the first mate, never shown to a person
+        `the captain's messages ${askIds.join(", ")}`
+      : // i18n-exempt: a refusal served to the first mate, never shown to a person
+        `the captain's message ${askIds[0]}`;
+  // i18n-exempt: a refusal served to the first mate, never shown to a person
+  const sourceList = sources.length > 0 ? `, one of ${sources.join(", ")}` : "";
+  // i18n-exempt: a refusal served to the first mate, never shown to a person
+  return `This turn holds ${messages} mid-turn beside another source: name the one this work answers, the message with ask_id (or "" if unrelated) or the source with origin${sourceList}.`;
+}
+
 // Work keeps one source: a message makes it the captain's, a run its rule's,
 // and the host never keeps one and drops the other. A click or a report named
 // beside a message keeps the message, as the core's ask_id line asks.
@@ -141,6 +160,7 @@ export function withAskAttribution<Tool extends BoundTool>(
   capture: AskCapture,
   witnessed: (askId: string) => boolean,
   nameRefusal: (askId: string) => string | undefined = () => UNREAD,
+  unreadSteers: () => readonly string[] = () => [],
 ): AttributedTool<Tool> {
   const parameters = {
     ...tool.parameters,
@@ -189,6 +209,9 @@ export function withAskAttribution<Tool extends BoundTool>(
       const askId = given === undefined && !namesOrigin ? capture.current()?.id : first;
       const declares = declaredIds.length > 0;
       if (!namesOrigin) {
+        const steers = filing && given === undefined ? unreadSteers() : [];
+        if (steers.length > 0 && capture.hasReadOrigins())
+          throw new Error(steerBesideSourceRefusal(steers, capture.readSourceNames()));
         const runs = filing && !askId ? capture.severalRuns() : [];
         if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
         const sources = filing && !askId ? capture.unnamedRunSources() : [];

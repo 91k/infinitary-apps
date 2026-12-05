@@ -289,6 +289,27 @@ export class AskCapture {
     return [...names].map(([id, run]) => ({ id, run }));
   }
 
+  /** Whether this turn read any automation run, card choice or crewmate report. */
+  hasReadOrigins(): boolean {
+    return this.readOrigins().length > 0;
+  }
+
+  /**
+   * One name `origin` accepts per source this turn read (report, card choice
+   * or automation run, with the run's name beside its selector when present).
+   */
+  readSourceNames(): string[] {
+    const names = this.readOrigins().flatMap(({ origin, refs }) => {
+      if (origin.kind === "automation") {
+        const id = runSelector(origin);
+        return [origin.name ? `${id} ("${origin.name}")` : id];
+      }
+      const ref = refs[refs.length - 1];
+      return ref ? [ref] : [];
+    });
+    return [...new Set(names)];
+  }
+
   /**
    * One name `origin` accepts per source this turn read, when an
    * automation's run is among several and no one origin answers them all,

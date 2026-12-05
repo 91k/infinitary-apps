@@ -1175,4 +1175,75 @@ describe("FirstmateAgent capture", () => {
     session.resolveNextPrompt();
     await tick();
   });
+
+  // INF-9278: a turn woken by a crewmate's report accepts a mid-turn captain
+  // steer that the session has not yet marked read (as Antigravity reports
+  // steers only at turn end). Naming the steer attaches it; omitting both
+  // ask_id and origin is refused instead of silently saving the report;
+  // passing empty ask_id or origin saves the report.
+  it("refuses unnamed filing beside an unread mid-turn steer in a report turn, while allowing explicit ask_id or origin", async () => {
+    const { agent, db, session, specs, tasks } = setup({
+      seedTasks: [{ id: "reporter", title: "Make calm first mate the default", status: "idle" }],
+    });
+    const reporterKey = tasks.get("reporter")?.key ?? "";
+    const inbox = new InboxStore(db);
+    const report = {
+      facts: {
+        kind: "report",
+        task: { id: "reporter", title: "Make calm first mate the default" },
+        crewmate: "crewmate",
+        excerpt: "Ready to merge.",
+        filed: [],
+        cards: [],
+      },
+    } as unknown as TypedWake;
+    inbox.enqueueWake(FIRSTMATE_RECIPIENT, report, "crewmate-report", "reporter");
+    agent.pokeInbox();
+    await drained(session, 1);
+
+    session.holdSteers();
+    await agent.converse("actually i'd like to plan this one");
+    const [steered] = tasks.capture.listOpenAsks();
+    expect(steered?.text).toBe("actually i'd like to plan this one");
+
+    const tools = toolsOf(specs);
+    await expect(
+      tools.get("create_task")?.execute("unnamed", {
+        title: "Plan issue #287",
+        goal: "Plan the Decision cards setting.",
+        user_words: "actually i'd like to plan this one",
+      }),
+    ).rejects.toThrow(new RegExp(`${steered?.id}.*${reporterKey}`));
+    expect(tasks.list().some((task) => task.title === "Plan issue #287")).toBe(false);
+
+    await tools.get("create_task")?.execute("named-ask", {
+      ask_id: steered?.id,
+      title: "Plan issue #287",
+      goal: "Plan the Decision cards setting.",
+      user_words: "actually i'd like to plan this one",
+    });
+    const planned = tasks.list().find((task) => task.title === "Plan issue #287");
+    expect(planned).toBeDefined();
+    expect(tasks.capture.asksFor(planned?.id ?? "").map((ask) => ask.id)).toEqual([steered?.id]);
+    expect(tasks.capture.savedOrigin(planned?.id ?? "")).toBeUndefined();
+
+    await tools.get("create_task")?.execute("named-origin", {
+      origin: reporterKey,
+      title: "Follow up on calm default",
+      goal: "Check the default setting.",
+      user_words: "Ready to merge.",
+    });
+    const followUp = tasks.list().find((task) => task.title === "Follow up on calm default");
+    expect(followUp).toBeDefined();
+    expect(tasks.capture.asksFor(followUp?.id ?? "")).toEqual([]);
+    expect(tasks.capture.savedOrigin(followUp?.id ?? "")).toEqual({
+      kind: "report",
+      taskId: "reporter",
+    });
+
+    session.readSteers();
+    session.emitTurnEnd("Planned.");
+    session.resolveNextPrompt();
+    await tick();
+  });
 });

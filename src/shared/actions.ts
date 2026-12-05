@@ -78,6 +78,7 @@ import { summaryPointLines } from "./summaryPointActions";
 import { tagLines } from "./tagActions";
 import type { ProjectView } from "./tasks";
 import { themeLines } from "./themeActions";
+import { withOptional } from "./withOptional";
 import { signInsUnansweredInEnglish, workSetupWordsInEnglish } from "./workSetupWords";
 
 /**
@@ -263,9 +264,6 @@ export function integrationSignInValue(
 
 export function isMultiMachineLine(line: Pick<ActionLine, "handover" | "multiMachine">): boolean {
   return line.handover === "devices" || line.multiMachine === true;
-}
-function withOptional<T extends unknown[]>(args: T, last?: unknown): unknown[] {
-  return last === undefined ? args : [...args, last];
 }
 function cardSlug(id: string): string {
   return id

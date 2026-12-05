@@ -184,6 +184,9 @@ function makeServices(deviceSignIns: DeviceSignIns) {
     cancel: () => {
       homeCalls.push("home:forges:cancel");
     },
+    setCommitIdentity: () => {
+      homeCalls.push("home:forges:commit-identity");
+    },
     signOut: () => {
       homeCalls.push("home:forges:sign-out");
     },
@@ -256,6 +259,7 @@ describe("unified sign-in channels", () => {
     const { signIns, asked } = makeDeviceSignIns([
       "computer-forge-servers",
       "computer-sign-in-enterprise-host",
+      "forge-commit-identity",
     ]);
     await signIns.refresh("mini");
     asked.length = 0;
@@ -280,6 +284,7 @@ describe("unified sign-in channels", () => {
       await handlers["inf:accounts:custom:cancel"]("d1");
       await handlers["inf:forges:sign-in"]("github.com");
       await handlers["inf:forges:cancel"]();
+      await handlers["inf:forges:commit-identity"]("github.com", null, "a".repeat(64));
       expect(homeCalls).toEqual([
         "home:custom:profiles",
         "home:custom:address",
@@ -287,6 +292,7 @@ describe("unified sign-in channels", () => {
         "home:custom:cancel",
         "home:forges:sign-in",
         "home:forges:cancel",
+        "home:forges:commit-identity",
       ]);
       homeCalls.length = 0;
 
@@ -328,6 +334,12 @@ describe("unified sign-in channels", () => {
       );
       await handlers["inf:forges:sign-in-cli"]("github.com", "mini");
       await handlers["inf:forges:cancel"]("mini");
+      await handlers["inf:forges:commit-identity"](
+        "github.com",
+        { name: "Mini Example", email: "mini@example.invalid" },
+        "b".repeat(64),
+        "mini",
+      );
       await handlers["inf:forges:sign-out"]("github.com", "mini");
 
       const channels = asked.map((call) => call.channel);
@@ -345,6 +357,15 @@ describe("unified sign-in channels", () => {
       expect(channels).toContain("inf:sign-ins:forge-key");
       expect(channels).toContain("inf:sign-ins:forge-cli");
       expect(channels).toContain("inf:sign-ins:cancel");
+      expect(asked).toContainEqual({
+        deviceId: "mini",
+        channel: "inf:sign-ins:commit-identity",
+        args: [
+          "github.com",
+          { name: "Mini Example", email: "mini@example.invalid" },
+          "b".repeat(64),
+        ],
+      });
       expect(channels).toContain("inf:sign-ins:forge-out");
       expect(homeCalls).toEqual([]);
 

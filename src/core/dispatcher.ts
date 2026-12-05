@@ -1299,13 +1299,6 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
 
     "inf:forges:changes": () => services.forgeChanges(),
 
-    "inf:forges:commit-identity": async (host, identity, revision, deviceId) => {
-      if (deviceId)
-        await services.deviceSignIns.setCommitIdentity(deviceId, host, identity, revision);
-      else services.forges.setCommitIdentity(host, identity, revision);
-      return services.forges.view();
-    },
-
     ...secretsHandlers(services),
     ...homeMoveHandlers(options.homeMove),
     ...standbyHandlers(options.standbys),

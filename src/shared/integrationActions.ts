@@ -17,6 +17,7 @@ import {
   integrationKindSchema,
   integrationMcpAddSchema,
 } from "./integrations";
+import { withOptional } from "./withOptional";
 
 /**
  * Each server's offer goes up under its own card, so two offered in one
@@ -308,8 +309,7 @@ export const integrationLines = {
     }),
     // i18n-exempt: instructions served to the first mate.
     line: "Set a GitHub or GitLab connection's commit name and email for fresh task sessions on the named computer, or null to use Git's settings. For a work computer, use its deviceId and the revision for that host in device-sign-in's commitIdentityConnections. Never infer either field from a sign-in.",
-    toRequest: (v) =>
-      v.deviceId ? [v.host, v.identity, v.revision, v.deviceId] : [v.host, v.identity, v.revision],
+    toRequest: (v) => withOptional([v.host, v.identity, v.revision], v.deviceId),
     readValue: (c) => ({
       hosts: identityConnections((c as ForgesView)?.signIns ?? []),
     }),

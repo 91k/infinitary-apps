@@ -119,6 +119,25 @@ export class CheckChangeTool {
    * signs in itself.
    */
   async checkForCrew(taskId: string, input: CheckChangeInput = {}): Promise<string> {
+    // An answer to the project's held batch is the repair's own declaration:
+    // read it before change and pull so a declaration sent beside pull,
+    // skipRules, another declaration, absentChecks, or a non-current change is
+    // refused in words and records nothing, never dropped. Naming the current
+    // change is accepted because it changes nothing and is the id the
+    // reading's facts hand back.
+    if (input.batch) {
+      const beside: string[] = [];
+      if (input.change !== undefined) {
+        const current = this.currentChangeId(taskId);
+        if (!current || input.change.trim() !== current) beside.push("change");
+      }
+      for (const field of ["pull", "skipRules", ...DECLARATIONS, "absentChecks"] as const) {
+        if (input[field] !== undefined) beside.push(field);
+      }
+      if (beside.length)
+        return `Batch declaration refused: send batch on its own, not beside ${beside.join(", ")}.`;
+      return this.declareBatch(taskId, input.batch);
+    }
     // The reading names the change it is of (INF-1873): one of this task's
     // own changes (INF-2490). Naming another pull request's change makes it
     // the current one, as naming its number does.
@@ -193,16 +212,6 @@ export class CheckChangeTool {
     }
     if (input.skipRules) {
       return "Merge review refused: skipRules goes with pull, the pull request's number.";
-    }
-    // An answer to the project's held batch is the repair's own declaration:
-    // it reads no change and rides beside nothing.
-    if (input.batch) {
-      const beside = [...DECLARATIONS, "absentChecks" as const].filter(
-        (field) => input[field] !== undefined,
-      );
-      if (beside.length)
-        return `Batch declaration refused: send batch on its own, not beside ${beside.join(", ")}.`;
-      return this.declareBatch(taskId, input.batch);
     }
     // An absence declaration with no pull named is for this task's own pull
     // request (INF-1955): read against it, stored or refused in words,
@@ -302,6 +311,20 @@ export class CheckChangeTool {
       run.merged !== undefined && run.merged.pull.number === kept?.target.prNumber;
     const keptLine = kept && !mergedUnder ? keptApprovalLine(kept) : "";
     return [declared, reading, keptLine].filter(Boolean).join("\n");
+  }
+
+  /** The id of the change this task currently reads, or undefined when none is recorded. */
+  private currentChangeId(taskId: string): string | undefined {
+    const record = this.options.tasks.get(taskId.trim());
+    if (!record) return undefined;
+    const selected = record.delivery?.checkTarget;
+    if (!selected) return this.options.tasks.changeFor(record.id)?.id;
+    return this.context.changeRecordOf(record, {
+      branch: selected.branch,
+      number: selected.number,
+      headSha: selected.headSha,
+      url: null,
+    })?.id;
   }
 
   /**

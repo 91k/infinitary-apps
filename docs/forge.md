@@ -133,6 +133,7 @@ GitHub, each GitLab host and each GitHub Enterprise host are shown in Settings -
   Copying never changes the sign-in flow, and "Open GitHub" still hands the page to the system browser.
   `INFINITARY_GITHUB_OAUTH_URL` points the flow at a stub in dev and e2e only.
 - **The store** (`signIns.ts`, `ForgeSignInStore`): `userData/forges/<host>/sign-in.json`, a 0700 directory and a 0600 one-line file `{ token, scopes, login, createdAt }` - plus `refreshToken`, `expiresAt` and `refreshExpiresAt` for a short-lived sign-in (below) - one per host.
+  The file also keeps `generation`, new with each sign-in saved, and `attributionGeneration`, which a sign-in again to the same verified account carries over from the one before; a file without them reads as `legacy:<createdAt>`.
   An optional private `commit-identity.json` beside it binds the explicit name and email to the connection’s attribution generation.
   It is a sibling of the account vault, never a `PROVIDER_CATALOG` row and never visible to routing.
   Signing out deletes the directory; an OAuth App with no secret cannot revoke from the app, so the person revokes on GitHub's own page (github.com/settings/applications).

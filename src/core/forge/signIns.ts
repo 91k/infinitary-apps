@@ -47,7 +47,8 @@ import {
  *   userData/forges/<host>/            0700
  *       sign-in.json                   0600 { token, scopes, login, createdAt,
  *                                             refreshToken?, expiresAt?, refreshExpiresAt?,
- *                                             kind?, gitUser?, way?, program? }
+ *                                             kind?, gitUser?, way?, program?,
+ *                                             generation?, attributionGeneration? }
  *       commit-identity.json          0600 optional { generation, identity }
  *   userData/forges/health.log         0600 one dated line per change of health
  *

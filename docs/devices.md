@@ -332,7 +332,7 @@ It reads no known hosts, its known-hosts command only writes down the key it was
 A jump host is signed in to as their settings say, as any reach of that address does.
 The aside asks "Is this sam@mini.local?" and "Compare this line with the one that computer shows.", with the line, "This is the computer" and "Cancel".
 Cancel keeps the address and sends nothing.
-The yes is remembered in `devices/host-trust.json`, 0600, and in a known-hosts file beside it that only Infinitary's own SSH reads (`DevicePairing`, `src/core/devices/pairing.ts`).
+The yes is remembered in `devices/host-trust.json`, 0600, and in a known-hosts file beside it that only Infinitary's own SSH reads (`PairingHostTrust`, `src/core/devices/pairingHostTrust.ts`, which `DevicePairing` builds).
 The captain's SSH settings are not written, and a yes is never taken on first sight.
 A later add of that address does not ask again.
 A Mac that answers unlike the remembered key is refused as `host-changed` before a sign-in or a copy, and nothing is sent.
@@ -371,8 +371,8 @@ Once the key is in, the look runs again with it and the add goes on as above, wi
 A key placed that the Mac still does not let in is `key-not-taken`.
 
 Infinitary's own key is made with `/usr/bin/ssh-keygen` the first time it is needed: ed25519, no passphrase, named `infinitary`, in `devices/ssh-key/`, a 0700 folder that appears whole or not at all, with both halves 0600 (`makeOwnKey`, `src/core/devices/ownKey.ts`).
-The addresses where it is let in are kept in `devices/ssh-key-placed.json`, 0600 (`DevicePairing.ownKeyPlacedAt`).
-Every later `ssh` to such an address, the setup's, an update's, a removal's and this Mac's own connection, offers that key first with `-i`, only the keys named (`IdentitiesOnly=yes`) and none added to an agent (`DevicePairing.sshOptions`), so the captain's other keys and agent are not needed there.
+The addresses where it is let in are kept in `devices/ssh-key-placed.json`, 0600 (`PairingHostTrust.ownKeyPlacedAt`).
+Every later `ssh` to such an address, the setup's, an update's, a removal's and this Mac's own connection, offers that key first with `-i`, only the keys named (`IdentitiesOnly=yes`) and none added to an agent (`PairingHostTrust.sshOptions`), so the captain's other keys and agent are not needed there.
 The password is held only as the one request's argument in memory, and as bytes zeroed once written or once the run ends: it is in no feed line, log, saved file, task record or command's arguments.
 
 The same aside asks again when an Ubuntu package needs that account's password to install or update (below, "The Ubuntu package").
@@ -1673,7 +1673,7 @@ Nothing offers a chosen address.
 `inf:devices:address:set` still answers, and still refuses an address that is not this Mac's own, and changes nothing.
 A choice saved in `devices/address.json` is read no more.
 
-Pairing follows this Mac's network while the connection runs (`DevicePairing.followNetwork`), which the shell starts beside the connection.
+Pairing follows this Mac's network while the connection runs (`PairingAddresses.followNetwork`, `src/core/devices/pairingAddresses.ts`), which the shell starts beside the connection.
 Nothing tells the app when an address comes or goes, so pairing looks at this Mac's own private addresses every five seconds and tells its listeners once a change has held for two looks in a row.
 A moment off the network while this Mac changes Wi-Fi is no change.
 The connection then listens on the addresses this Mac has now, in a new listening run (`docs/connection.md`).
@@ -1697,7 +1697,7 @@ A Linux home looks at its own firewall (`firewallKeepsOut`, `src/core/devices/fi
   Its rules are an administrator's to read too.
 
 Anything else is no warning: a firewall it cannot tell of is never said to keep devices out.
-Pairing looks again at most once every ten seconds - each time Settings -> Devices reads where devices find this computer, and with each new link - and pushes what it found when it changed (`DevicePairing.checkFirewall`).
+Pairing looks again at most once every ten seconds - each time Settings -> Devices reads where devices find this computer, and with each new link - and pushes what it found when it changed (`PairingAddresses.checkFirewall`).
 Settings -> Devices then says, in `--warn`, "The firewall on this computer may keep your other computers out." and "To let them in, run this once in a terminal:" over `sudo ufw allow 47623/tcp`, or `sudo firewall-cmd --permanent --add-port=47623/tcp && sudo firewall-cmd --reload`; for NixOS, "To let them in, add this to your NixOS configuration and rebuild it:" over `networking.firewall.allowedTCPPorts = [ 47623 ];` (`firewallWords`, `src/shared/devices.ts`; design skill `components/devices/DevicesTab`, "A home's firewall").
 A Windows home reads Windows Defender Firewall's policy through `HNetCfg.FwPolicy2`, which any user may read, with Windows' own PowerShell (`windowsFirewallKeepsOut`): each network profile in use now, and each enabled incoming TCP rule that names this app's program or none (`windowsFirewallSchema`, with the port, the program, the profiles that keep devices out, and whether a rule blocks this app or the profile blocks every incoming connection).
 A profile keeps devices out while it is on and blocks every incoming connection, while a rule blocks this app or the port, or while no rule allows them and it blocks what no rule allows, as it does unless someone changed it.

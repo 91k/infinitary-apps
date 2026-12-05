@@ -53,8 +53,8 @@ So from the click on, the batch's checks run it on the project's own machines wi
 1. **It opens.**
    GitHub starts the contributor agreement check and the Careful review check at once, which need no run approval ("The contributor agreement check", "The Careful review check"); every other check waits for the captain's approval of the run.
    The check-file flag labels it `needs triage` ("Intake").
-2. **An intake round reads it.**
-   Six times each day an intake round reads what changed since the crew last answered and drafts a reply for each item (`docs/outside-intake.md`).
+2. **An intake round reads it and proposes.**
+   Six times each day an intake round runs in two steps (`docs/outside-intake.md`): first a fenced reader ("Outside intake read") lists and reads what changed since the crew last answered and returns a digest; when it lists anything, a read-only crewmate ("Outside intake round") reads that digest and the task record, drafts a reply for each item and owns the captain's card.
    While either required check fails the pull request waits on its author unread.
    Once both pass, the round judges it against five criteria, among them its size and how it fits `STRATEGY.md` ("Which pull requests reach the tick"), and drafts the reply that fits; one that passes all five also gets a run approval drafted for each run waiting for approval, for up to three pull requests a round, which the send task approves once any of the project's own batch or alpha checks finish.
 3. **A send task sends the plain ones, and the captain ticks the rest.**

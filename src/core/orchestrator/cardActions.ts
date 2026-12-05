@@ -41,6 +41,7 @@ import { askedFromAView, askingViewLists } from "../askedFromAView";
 import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import { keepImages } from "../attachments";
 import type { BrowserReturned, BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withPastedFiles } from "../overflow";
 import { SECRETS_FROM_A_VIEW } from "../secrets/fromAWindow";
@@ -281,6 +282,7 @@ export class CardActions {
         notes?.length || pasted
           ? [typed, ...noteTexts(notes ?? [])].filter(Boolean).join("\n")
           : undefined;
+      const place = this.core.options.captainPlaces?.place();
       this.core
         .hooks()
         .converseAboutCard?.(
@@ -292,6 +294,7 @@ export class CardActions {
           asked.id,
           projectFilter,
           kept,
+          ...(place ? [place] : []),
         );
       return this.core.cards.thread(id);
     }
@@ -1146,6 +1149,7 @@ export class CardActions {
             : {}),
           // A choice the captain's own command made says so (INF-3898 piece 2).
           ...(source === "chrome" && throughNow() ? { through: THROUGH_THE_COMMAND } : {}),
+          ...(source === "chrome" ? this.captainPlace() : {}),
         },
       };
       const hooks = this.core.hooks();
@@ -1193,6 +1197,7 @@ export class CardActions {
         choice,
         carriedOut: true,
         ...(throughNow() ? { through: THROUGH_THE_COMMAND } : {}),
+        ...this.captainPlace(),
       },
     };
     const hooks = this.core.hooks();
@@ -1228,6 +1233,7 @@ export class CardActions {
         carriedOut: true,
         standing: { covers, project: { id: repoId, name }, sent: sent.outcome },
         ...(throughNow() ? { through: THROUGH_THE_COMMAND } : {}),
+        ...this.captainPlace(),
       },
     };
     const hooks = this.core.hooks();
@@ -1243,6 +1249,12 @@ export class CardActions {
   private captainFrom(): { from?: string } {
     const from = this.core.options.captainPlaces?.inputFrom();
     return from ? { from } : {};
+  }
+
+  /** Where the captain input running now came from, for the first mate's `captain_at` line. */
+  private captainPlace(): { place?: CaptainInputPlace } {
+    const place = this.core.options.captainPlaces?.place();
+    return place ? { place } : {};
   }
 
   private steerChoice(

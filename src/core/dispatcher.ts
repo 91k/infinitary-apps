@@ -311,7 +311,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:converse": async (turn) => {
       // Acceptance (including thread replies) stamps first-run state inside Firstmate.
       const projectFilter = projectFilterOf(turn, services.captainPlaces.fromPhone());
-      await services.firstmate.converse({ ...prepareComposerTurn(turn), projectFilter });
+      const captainPlace = services.captainPlaces.place();
+      await services.firstmate.converse({
+        ...prepareComposerTurn(turn),
+        projectFilter,
+        ...(captainPlace ? { captainPlace } : {}),
+      });
       return { ok: true as const };
     },
     "inf:conversation:take-back": ({ askId }) => services.firstmate.takeBack(askId),
@@ -330,7 +335,11 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       if (!isFeedbackRequest(text))
         return services.supervisor.steer.steerFromCrewmateTab(taskId, text, more);
       const { images, files } = more ?? {};
-      await services.firstmate.converse(prepareComposerTurn({ text, taskId, images, files }));
+      const captainPlace = services.captainPlaces.place();
+      await services.firstmate.converse({
+        ...prepareComposerTurn({ text, taskId, images, files }),
+        ...(captainPlace ? { captainPlace } : {}),
+      });
       return { ok: true as const };
     },
     "inf:task:interrupt": (taskId) => services.supervisor.steer.interruptFromCrewmateTab(taskId),

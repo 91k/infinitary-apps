@@ -7,7 +7,7 @@ source:
   "#add-a-computer":
     "8957e4e89d89c750"
   "#control-your-first-mate-from-another-computer":
-    "89c460788a967e51"
+    "01e7d4d6b96b5643"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#a-computer-that-runs-work":
@@ -94,6 +94,7 @@ La parte superior de la ventana dice «Controlando tu primer oficial en» y el n
 Tus tarjetas, tareas y conversación se quedan en la computadora donde vive tu primer oficial.
 
 Cada computadora conserva su propia Apariencia, Teclado y Paneles.
+Cuando le pides a tu primer oficial que cambie uno de esos ajustes desde una computadora, lo lee y lo cambia en esa computadora a menos que nombres otra.
 Las demás secciones de Configuración se leen y se cambian en la computadora donde vive tu primer oficial.
 
 Para dejar de hacerlo, abre Configuración → **Dispositivos** en esa computadora y presiona **Salir**.

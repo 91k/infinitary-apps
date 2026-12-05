@@ -314,6 +314,7 @@ export function setup(
     selfSourceFacts?: ConstructorParameters<typeof FirstmateAgent>[0]["selfSourceFacts"];
     selfSourceFactsAsync?: ConstructorParameters<typeof FirstmateAgent>[0]["selfSourceFactsAsync"];
     crewSource?: ConstructorParameters<typeof CrewSupervisor>[0]["source"];
+    captainPlaces?: ConstructorParameters<typeof CrewSupervisor>[0]["captainPlaces"];
     failCreate?: string;
     onCaptainTurnAccepted?: () => void;
     onTurnSettled?: ConstructorParameters<typeof FirstmateAgent>[0]["onTurnSettled"];
@@ -401,6 +402,7 @@ export function setup(
   const supervisor = new CrewSupervisor({
     sessions: { pi: crew },
     ...(options.crewSource ? { source: options.crewSource } : {}),
+    ...(options.captainPlaces ? { captainPlaces: options.captainPlaces } : {}),
     bind: async (accountId) => fakeBinding(accountId),
     workspace: {
       createTaskWorktree: vi.fn(async (taskId: string, repoDir?: string) => ({

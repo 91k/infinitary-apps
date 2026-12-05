@@ -7,7 +7,7 @@ source:
   "#add-a-computer":
     "8957e4e89d89c750"
   "#control-your-first-mate-from-another-computer":
-    "89c460788a967e51"
+    "01e7d4d6b96b5643"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#a-computer-that-runs-work":
@@ -94,6 +94,7 @@ O topo da janela diz “Controlando seu imediato em” e o nome daquele computad
 Seus cartões, tarefas e conversa ficam no computador onde seu imediato mora.
 
 Cada computador mantém sua própria Aparência, seu Teclado e seus Painéis.
+Quando você pede ao seu imediato para mudar um desses ajustes a partir de um computador, ele lê e muda nesse computador, a menos que você cite outro.
 As outras seções dos Ajustes são lidas e alteradas no computador onde seu imediato mora.
 
 Para parar, abra Ajustes → **Dispositivos** nesse computador e pressione **Sair**.

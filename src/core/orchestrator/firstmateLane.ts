@@ -1,4 +1,5 @@
 import { frameServedInput, type ServedSegmentInput } from "@shared/servedFrame";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import { classifyInboxBatch, type KnowledgeOrigin } from "../knowledge/origin";
 import type { ModelSession } from "../session/session";
 import { FIRSTMATE_RECIPIENT, type InboxRow, WAKE_COALESCE_MS } from "../storage/inboxStore";
@@ -264,6 +265,16 @@ export class FirstmateLane {
       return;
     }
     this.directionsBlocked = false;
+    const captainPlace = [...batch]
+      .reverse()
+      .map((row) =>
+        row.facts?.kind === "captain-turn"
+          ? row.facts.place
+          : row.facts?.kind === "card-choice" && row.facts.to === "firstmate"
+            ? row.facts.place
+            : undefined,
+      )
+      .find((place): place is CaptainInputPlace => place !== undefined);
     const input = servedTurn(
       this.host.context.forTurn(
         undefined,
@@ -271,6 +282,7 @@ export class FirstmateLane {
         typedUnder ?? (aboutCardId ? { cardId: aboutCardId } : undefined),
         undefined,
         sourceFacts,
+        captainPlace,
       ),
       batch,
     );

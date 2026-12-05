@@ -7,7 +7,7 @@ source:
   "#add-a-computer":
     "8957e4e89d89c750"
   "#control-your-first-mate-from-another-computer":
-    "89c460788a967e51"
+    "01e7d4d6b96b5643"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#a-computer-that-runs-work":
@@ -94,6 +94,7 @@ Le haut de la fenêtre indique « Contrôle de votre second sur » suivi du no
 Vos cartes, vos tâches et votre conversation restent sur l’ordinateur où vit votre second.
 
 Chaque ordinateur garde ses propres Apparence, Clavier et Panneaux.
+Quand vous demandez à votre second de modifier un de ces réglages depuis un ordinateur, il le lit et le modifie sur cet ordinateur sauf si vous en nommez un autre.
 Les autres sections des Réglages se lisent et se changent sur l’ordinateur où vit votre second.
 
 Pour arrêter, ouvrez Réglages → **Appareils** sur cet ordinateur et appuyez sur **Quitter**.

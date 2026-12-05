@@ -98,7 +98,7 @@ It is INF-5541's approved plan: a person describes the music they want, and the 
 Asked "play lofi beats to code to", the first mate saves a new style and plays it in the same reply; asked "make it slower", it saves the same style again under its name, and the music starts again from its first bar.
 The first mate does it through its `ambient-own-style` setting (`src/shared/ambientActions.ts`), whose line teaches what the instruments can make: tones, the sea's waves, soft rain and wind, and never voices singing words, recorded instruments or sounds such as birds, so asked for those it says so and offers the nearest it can play.
 No code judges the person's words; the line is the whole of that teaching.
-The line's current value names the saved styles by id and name alone, so however many are saved they cost the first mate only their names; to change one, it reads that style whole through `app_state`'s read `ambient.own-style` (`src/core/pi/appReads.ts`) and saves it changed.
+The line's current value names the saved styles by id and name alone, so however many are saved they cost the first mate only their names; to change one, it reads that style whole through `app_state`'s read `ambient.own-style` (`src/core/pi/appReads.ts`) - passing `computer` when reading a style saved on another computer's window - and saves it changed.
 
 A style is settings, never code: `ownStyleSchema` in `src/shared/ambientOwn.ts` holds every value to a range, and `ownStyleFaults` checks what a range cannot, such as a part playing a voice the style never defines, a step past the bar, a preset its instrument lacks, or more than 96 notes a bar.
 A faulty style is refused with each fault in words the first mate can act on, and nothing is saved.

@@ -18,6 +18,7 @@ import {
 } from "@shared/servedFrame";
 import type { TakeBackResult } from "@shared/takeBack";
 import { AttachmentUnavailableError, keepImages, loadImages } from "../attachments";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { CoreDispatch } from "../dispatcher";
 import type { KnowledgeOrigin } from "../knowledge/origin";
 import type { MessageFile } from "../overflow";
@@ -121,6 +122,8 @@ type TurnPayload =
       projectFilter?: ProjectFilter | null;
       /** Set only by the home's Suggest tags press (docs/task-tags.md, "Suggesting tags"). */
       tagSuggestion?: TagSuggestionFacts;
+      /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+      captainPlace?: CaptainInputPlace;
     };
 
 export class FirstmateAgent {
@@ -371,6 +374,7 @@ export class FirstmateAgent {
         line,
         projectFilter,
         kept,
+        captainPlace,
       ) => {
         void this.converse(
           {
@@ -382,6 +386,7 @@ export class FirstmateAgent {
             aboutCardId: cardId,
             ...(line !== undefined ? { aboutLine: line } : {}),
             projectFilter,
+            ...(captainPlace ? { captainPlace } : {}),
           },
           kept,
         );
@@ -433,6 +438,7 @@ export class FirstmateAgent {
           ? keepImages(randomUUID(), images)
           : undefined;
     const tagSuggestion = typeof turn === "string" ? undefined : turn.tagSuggestion;
+    const captainPlace = typeof turn === "string" ? undefined : turn.captainPlace;
     // The ask row exists before anything runs (capture, P1): the open card
     // or the record card is the hint the fallback prefers.
     const hintTaskId = this.resolveHint(turn, visibleCardId, pastCardId);
@@ -461,6 +467,7 @@ export class FirstmateAgent {
       aboutCardId,
       askId: ask.id,
       ...(tagSuggestion ? { tagSuggestion } : {}),
+      ...(captainPlace ? { place: captainPlace } : {}),
     };
     try {
       this.options.onCaptainTurnAccepted?.();
@@ -506,7 +513,14 @@ export class FirstmateAgent {
     // session and renewed instructions may start it over, and either makes
     // the next context complete.
     const contextNow = () =>
-      this.context.forTurn(visibleCardId, hintTaskId, typedUnder, pastCardId, sourceFacts);
+      this.context.forTurn(
+        visibleCardId,
+        hintTaskId,
+        typedUnder,
+        pastCardId,
+        sourceFacts,
+        captainPlace,
+      );
     // Only the first pictures ride to the model; the words say how many more came.
     const riding = images ? ridingAndMore(images).riding : undefined;
     const userBody = renderWake(
@@ -674,11 +688,18 @@ export class FirstmateAgent {
    * the pictures their message keeps; the drain frames them under a fresh
    * context block. Answers the row's id.
    */
-  private park({ words, attachments, aboutCardId, askId, tagSuggestion }: AcceptedSteer): number {
+  private park({
+    words,
+    attachments,
+    aboutCardId,
+    askId,
+    tagSuggestion,
+    place,
+  }: AcceptedSteer): number {
     const through = askId ? this.options.tasks.capture.getAsk(askId)?.through : undefined;
     return this.options.inbox.enqueue(
       FIRSTMATE_RECIPIENT,
-      captainTurn(words, false, attachments, askId, through, tagSuggestion),
+      captainTurn(words, false, attachments, askId, through, tagSuggestion, place),
       captainTurnRef(aboutCardId),
       "captain",
     );

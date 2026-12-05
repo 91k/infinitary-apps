@@ -7,7 +7,7 @@ source:
   "#add-a-computer":
     "8957e4e89d89c750"
   "#control-your-first-mate-from-another-computer":
-    "89c460788a967e51"
+    "01e7d4d6b96b5643"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#a-computer-that-runs-work":
@@ -94,6 +94,7 @@ Infinitary 會問一次是否要從那裡控制大副；按 **從這裡控制它
 你的卡片、任務和對話都留在大副所在的電腦上。
 
 每台電腦都保有自己的外觀、鍵盤和面板設定。
+你在某台電腦上請大副更改其中一項設定時，除非你另外指定其他電腦，否則它會在那台電腦上讀取並更改。
 設定的其他部分，則是在大副所在的電腦上讀取和更改。
 
 想停止，就在那台電腦上打開設定 → **裝置**，按 **退出**。

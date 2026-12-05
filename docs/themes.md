@@ -42,7 +42,7 @@ The first mate's `own-theme` line (`src/shared/themeActions.ts`) saves it under 
 
 Settings → Appearance → Theme shows the saved themes under Yours, after the built-in ones, in the same group of tiles.
 Remove under them takes away the theme worn, and Describe your own puts the start of an ask in the message box.
-`app_state`'s `theme.own-theme` read answers one saved theme whole.
+`app_state`'s `theme.own-theme` read answers one saved theme whole, taking `computer` when reading a theme saved on another computer's window.
 
 ## Working out the tokens
 

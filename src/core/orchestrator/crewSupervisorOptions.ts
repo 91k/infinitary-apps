@@ -148,6 +148,8 @@ export type FirstmateHooks = {
     projectFilter?: ProjectFilter | null,
     /** The copies of `images` the reply kept, which the message names instead of copying again. */
     kept?: AttachmentRef[],
+    /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+    captainPlace?: import("../devices/captainPlaces").CaptainInputPlace,
   ) => void;
   /**
    * Rebind Firstmate to another provider (the rung-2 ladder move), or to

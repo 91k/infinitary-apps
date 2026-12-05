@@ -76,7 +76,11 @@ export async function readUsageReport(options: {
   if (!launch) return { status: "missing" };
   const now = options.now ?? Date.now;
   const output = await new Promise<{ code: number | null; stdout: string } | Error>((resolve) => {
-    const child = spawn(launch.command, launch.args, { env, stdio: ["ignore", "pipe", "ignore"] });
+    const child = spawn(launch.command, launch.args, {
+      env,
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    });
     let stdout = "";
     let bytes = 0;
     // A program that ignores SIGTERM is killed, and the read ends then even

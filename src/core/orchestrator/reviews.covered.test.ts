@@ -102,12 +102,17 @@ describe("a review asked for on a version a pass covers", () => {
       }
       return git(worktree, "rev-parse", "HEAD");
     };
-    const askReview = () =>
-      harness.supervisor.intake.commission({
+    // A review start still running when the file ends writes into the
+    // harness's folder while it is removed, and the run's leak check fails.
+    const askReview = async () => {
+      const review = await harness.supervisor.intake.commission({
         title: "Review",
         intent: intentOf("fix it"),
         shape: { review_of: taskId },
       });
+      await review.started;
+      return review;
+    };
     const reviews = () => harness.tasks.list().filter((record) => record.parentId === taskId);
     return { repo, taskId, passed, mainMoves, askReview, reviews, tasks: harness.tasks };
   }

@@ -67,6 +67,9 @@ describe("FirstmateAgent", () => {
       "move_task",
       "open_work",
       "personalize",
+      // Every client is served it, since it reads only an answer a tool
+      // already gave (src/core/session/answerPages.ts), never a file.
+      "read_more",
       "record_knowledge",
       "settle_task",
       "spawn_crewmate",

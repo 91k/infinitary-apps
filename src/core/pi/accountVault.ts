@@ -294,6 +294,7 @@ export class AccountVault {
           ...(account.lastConnectedAt ? { lastConnectedAt: account.lastConnectedAt } : {}),
           ...(status.identity?.label ? { identity: status.identity.label } : {}),
           ...(status.identity?.plan ? { plan: status.identity.plan } : {}),
+          ...(status.identity?.organization ? { organization: status.identity.organization } : {}),
           ...(status.claudeLogin ? { claudeLogin: status.claudeLogin } : {}),
           ...(status.identity?.side ? { planSide: status.identity.side } : {}),
           ...(status.access ? { access: status.access } : {}),
@@ -369,10 +370,9 @@ export class AccountVault {
       this.saveRegistry();
       return { ...record };
     } catch (caught) {
-      // Sweep now, and again once the backend's in-flight work settles: an
-      // aborted login rejects while its runtime creation is still running,
-      // and that work re-creates the store dir after a lone immediate
-      // sweep - the orphan-store leak (fm3000-devmode-auth-message-s1).
+      // Sweep now, and again once the backend's in-flight work settles: an aborted login rejects
+      // while its runtime creation is still running, and that work re-creates the store dir after a
+      // lone immediate sweep - the orphan-store leak (fm3000-devmode-auth-message-s1).
       if (backend && id) {
         const accountId = id;
         const owner = backend;

@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { HERE } from "@shared/deviceNames";
-import { deviceForgeGateRef, deviceForgeSignInCardId } from "@shared/deviceSetup";
+import { deviceForgeGateRef } from "@shared/deviceSetup";
 import type { DeviceView } from "@shared/devices";
 import { forgeSignInCardId } from "@shared/forges";
 import { PROTOCOL_VERSION } from "@shared/ipc";
@@ -331,7 +331,7 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
       );
       expect(tasks.get(taskId)?.status).toBe("open");
       await vi.waitFor(() =>
-        expect(cards().map((card) => card.id)).toContain(deviceForgeSignInCardId(HOST, macMini.id)),
+        expect(cards().map((card) => card.id)).toContain(forgeSignInCardId(HOST, macMini.id)),
       );
       // Never this computer's own card: the Mac mini signs in for itself.
       expect(cards().map((card) => card.id)).not.toContain(forgeSignInCardId(HOST));

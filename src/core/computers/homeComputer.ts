@@ -2,9 +2,10 @@ import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { ForgesView } from "@shared/forges";
 import type { ProviderView } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { QuotaSnapshotView, RoutingSettings } from "@shared/quota";
 import type { AccountVault } from "../pi/accountVault";
-import type { AccountChange, Computer } from "./computers";
+import type { AccountChange, Computer, SignInsNow } from "./computers";
 import type { ComputerCopiesSide } from "./copies";
 import { computerForgesOf, type ServedLists, servedLists, signInsReport } from "./signInsReport";
 
@@ -71,6 +72,7 @@ export function homeComputer(options: HomeComputerOptions): Computer {
     reach: () => "here",
     supports: () => true,
     signIns: {
+      now: () => nowHere(options),
       said,
       // Its own sign-ins are read in place, so asking now is reading them.
       fresh: said,
@@ -78,6 +80,30 @@ export function homeComputer(options: HomeComputerOptions): Computer {
       checkReader: (command) => options.homeQuota.checkReader(command),
     },
     copies: options.copies,
+  };
+}
+
+/** The home's own accounts as they stand now, from its store's last reads. */
+function nowHere(options: HomeComputerOptions): SignInsNow {
+  const { vault } = options;
+  return {
+    accounts: vault.list().map((account) => {
+      const claude = account.providerId === CLAUDE_PROVIDER_ID;
+      const organization = claude ? vault.organizationSync(account.id) : undefined;
+      const planSide = claude ? vault.planSideSync(account.id) : undefined;
+      return {
+        id: account.id,
+        providerId: account.providerId,
+        label: account.label,
+        enabled: account.enabled,
+        onTerminalLogin: claude && vault.binding(account.id).via === "default-login",
+        onAccess: claude && vault.accessSync(account.id) !== undefined,
+        spent: vault.heldSpent(account.id),
+        ...(organization ? { organization } : {}),
+        ...(planSide ? { planSide } : {}),
+      };
+    }),
+    allowance: options.homeQuota.quota.latest() ?? null,
   };
 }
 

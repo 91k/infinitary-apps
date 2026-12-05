@@ -4,80 +4,60 @@ import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import type { Router } from "../routing/router";
 import type { TaskService } from "../tasks/taskService";
 import { startClaudeAccountCards } from "./claudeAccountCardsHost";
-import { startClaudeAccountCardsThere } from "./claudeAccountCardsThere";
 
-type HereDeps = Parameters<typeof startClaudeAccountCards>[0];
-type ThereDeps = Parameters<typeof startClaudeAccountCardsThere>[0];
+type Deps = Parameters<typeof startClaudeAccountCards>[0];
 
 /**
- * The Claude accounts' own cards (docs/claude-client.md): the one sign-in
- * an account connected before the update is asked for, the move by itself
- * of work on a Claude account that ran out to a same-side one with room,
- * and the offer to move work that would cross between work and personal;
- * then the same moves and cards for each computer that runs work, from what
- * it last said.
+ * The Claude accounts' own cards (docs/claude-client.md), one per computer
+ * over the computer port: the one sign-in an account connected before the
+ * update is asked for, the move by itself of work on a Claude account that
+ * ran out to a same-side one with room, and the offer to move work that
+ * would cross between work and personal.
  */
 export function startHomeClaudeCards({
-  vault,
+  computerIds,
+  computers,
+  selectors,
   tasks,
-  accounts,
+  boundAccount,
   router,
   supervisor,
-  computers,
-  saidSignIns,
-  selectors,
-  accountOf,
   ticker,
   broadcastEvent,
 }: {
-  vault: HereDeps["vault"];
+  computerIds: Deps["computerIds"];
+  computers: Deps["computers"];
+  selectors: Deps["selectors"];
   tasks: TaskService;
-  accounts: HereDeps["accounts"];
+  boundAccount: Deps["boundAccount"];
   router: Pick<Router, "servedChoice">;
   supervisor: Pick<CrewSupervisor, "moves" | "cards">;
-  computers: ThereDeps["computers"];
-  saidSignIns: ThereDeps["saidSignIns"];
-  selectors: ThereDeps["selectors"];
-  accountOf: ThereDeps["accountOf"];
-  ticker: HereDeps["ticker"] & ThereDeps["ticker"];
+  ticker: Deps["ticker"];
   broadcastEvent: (event: FmEvent) => void;
 }) {
-  const couldNotMove = (taskId: string, from: string, error: unknown) =>
-    broadcastEvent({
-      type: "firstmate_note",
-      ...saidLine(
-        said("crewmateClaudeRunOutMoveFailed", {
-          from,
-          detail: error instanceof Error ? error.message : String(error),
-        }),
-      ),
-      taskId,
-    });
-  const servedModel = (taskId: string) => router.servedChoice(taskId)?.model;
-  const here = startClaudeAccountCards({
-    vault,
-    tasks,
-    accounts,
-    servedModel,
-    switchAccount: (taskId, accountId, ranOut) =>
-      supervisor.moves.switchAccount(taskId, accountId, ranOut),
-    couldNotMove,
-    cards: supervisor.cards.hostCards,
-    ticker,
-  });
-  const there = startClaudeAccountCardsThere({
+  const cards = startClaudeAccountCards({
+    computerIds,
     computers,
-    saidSignIns,
     selectors,
     tasks,
-    accountOf,
-    servedModel,
-    switchAccount: (taskId, key, ranOut) => supervisor.moves.switchAccount(taskId, key, ranOut),
-    couldNotMove,
+    boundAccount,
+    servedModel: (taskId) => router.servedChoice(taskId)?.model,
+    switchAccount: (taskId, accountId, ranOut) =>
+      supervisor.moves.switchAccount(taskId, accountId, ranOut),
+    couldNotMove: (taskId, from, error) =>
+      broadcastEvent({
+        type: "firstmate_note",
+        ...saidLine(
+          said("crewmateClaudeRunOutMoveFailed", {
+            from,
+            detail: error instanceof Error ? error.message : String(error),
+          }),
+        ),
+        taskId,
+      }),
     cards: supervisor.cards.hostCards,
     ticker,
   });
-  tasks.onChange(there.tasksChanged);
-  tasks.onChange(here.tasksChanged);
-  return { here, there };
+  tasks.onChange(cards.tasksChanged);
+  return cards;
 }

@@ -8,7 +8,6 @@ import {
   computerForgeName,
   deviceForgeGateReason,
   deviceForgeGateRef,
-  deviceForgeSignInCardId,
   deviceForgeWaitLine,
   deviceSetupCardId,
   noSignInsWaitLine,
@@ -16,6 +15,7 @@ import {
 } from "@shared/deviceSetup";
 import { noNewWorkDayLine, noNewWorkWaitLine } from "@shared/deviceUpdateNudge";
 import { GITHUB_COM } from "@shared/forge";
+import { forgeSignInCardId } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { type Said, said, saidLine } from "@shared/i18n/said";
 import { offeringKey } from "@shared/modelSlots";
@@ -1009,12 +1009,8 @@ export class TaskPlacement {
     // The setup card asks for github.com's sign-in alone, so only that
     // host's card waits behind it; every other host asks for its own.
     if (host === GITHUB_COM && this.host.cards.has(deviceSetupCardId(deviceId))) return;
-    this.host.cards.hostCards.addDeviceForgeSignInCard({
-      deviceId,
-      host,
-      name,
-      project: subject.project,
-      place,
+    this.host.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host, deviceId), host, name, 0, {
+      there: { deviceId, project: subject.project, place },
     });
     this.host.cards.scheduleBroadcast();
   }
@@ -1055,7 +1051,7 @@ export class TaskPlacement {
    */
   async resumeDeviceForgeSignInTasks(deviceId: string, host: string): Promise<void> {
     if (this.host.disposed()) return;
-    this.host.cards.hostCards.clearAuthDecisionCard(deviceForgeSignInCardId(host, deviceId));
+    this.host.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(host, deviceId));
     const ref = deviceForgeGateRef(host, deviceId);
     for (const said of [...this.deviceForgeSaid])
       if (said.startsWith(`${ref}\n`)) this.deviceForgeSaid.delete(said);

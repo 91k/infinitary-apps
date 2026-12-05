@@ -119,6 +119,46 @@ describe("SettingsStore preferences", () => {
     expect(new SettingsStore(db).getAppearance().ambientPlaysWhenAway).toBeUndefined();
   });
 
+  // INF-6955's plan: grouping the crew animation by project is off on a
+  // fresh or older install and kept in its own row, which an older build's
+  // stricter look never meets; a later write of the look keeps the choice.
+  it("keeps grouping the crew animation by project only in its own row, and only while chosen", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const readRow = (key: string) =>
+      db.prepare("SELECT value FROM settings WHERE key = ?").get(key);
+    expect(settings.getAppearance().crewGrouping).toBeUndefined();
+    settings.setAppearance({ theme: "dark", crewGrouping: "project" });
+    expect(readRow("crew-grouping")).toBeDefined();
+    expect(String((readRow("appearance") as { value: string }).value)).not.toContain(
+      "crewGrouping",
+    );
+    settings.setAppearance({ theme: "light", washStrength: 30 });
+    expect(new SettingsStore(db).getAppearance().crewGrouping).toBe("project");
+    settings.setAppearance({ theme: "light", crewGrouping: "computer" });
+    expect(readRow("crew-grouping")).toBeUndefined();
+    expect(new SettingsStore(db).getAppearance().crewGrouping).toBeUndefined();
+  });
+
+  // INF-8704's plan: "the app reopens in List" once List is chosen; a saved
+  // look without the choice reads as the stack, and the choice lives in its
+  // own row, which an older build's stricter look never meets.
+  it("keeps the card list view in its own row across a relaunch, and only while chosen", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const readRow = (key: string) =>
+      db.prepare("SELECT value FROM settings WHERE key = ?").get(key);
+    expect(settings.getAppearance().cardView).toBeUndefined();
+    settings.setAppearance({ theme: "dark", cardView: "list" });
+    expect(readRow("card-view")).toBeDefined();
+    expect(String((readRow("appearance") as { value: string }).value)).not.toContain("cardView");
+    settings.setAppearance({ theme: "light", washStrength: 30 });
+    expect(new SettingsStore(db).getAppearance().cardView).toBe("list");
+    settings.setAppearance({ theme: "light", cardView: "stack" });
+    expect(readRow("card-view")).toBeUndefined();
+    expect(new SettingsStore(db).getAppearance().cardView).toBeUndefined();
+  });
+
   it("persists an OpenRouter decision pick and versioned consent without a credential", () => {
     const settings = store();
     const decisions = {
@@ -133,43 +173,73 @@ describe("SettingsStore preferences", () => {
     expect(settings.getDecisions()).toEqual(decisions);
   });
 
-  it.each([0, 19, 20, 21, 35, 100])("migrates only saved 20%% once (saved %s)", (washStrength) => {
+  // Intent: a bug report that the window was unreadable over a bright
+  // desktop; the fix moves saved 0% to the 40% default once. Saved 20% went
+  // to 0% on an earlier move, so it lands at 40% too.
+  it.each([
+    { washStrength: 0, answered: 40 },
+    { washStrength: 19, answered: 19 },
+    { washStrength: 20, answered: 40 },
+    { washStrength: 21, answered: 21 },
+    { washStrength: 35, answered: 35 },
+    { washStrength: 100, answered: 100 },
+  ])(
+    "moves saved 0 to the 40 default once (saved $washStrength answers $answered)",
+    ({ washStrength, answered }) => {
+      const db = openInMemoryDatabase();
+      const settings = new SettingsStore(db);
+      const appearance = { theme: "light", washStrength, size: 150, showCrewModelNames: false };
+      const write = db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)");
+      write.run("appearance", JSON.stringify(appearance));
+      write.run("wash-opacity-v2", "true");
+      const expected = { ...appearance, washStrength: answered };
+      expect(settings.getAppearance()).toEqual(expected);
+      expect(
+        JSON.parse(
+          (
+            db.prepare("SELECT value FROM settings WHERE key = ?").get("appearance") as {
+              value: string;
+            }
+          ).value,
+        ),
+      ).toEqual(expected);
+      for (const flag of ["wash-default-zero-v1", "wash-default-forty-v1"])
+        expect(db.prepare("SELECT value FROM settings WHERE key = ?").get(flag)).toEqual({
+          value: "true",
+        });
+      settings.setAppearance({ theme: "light", washStrength: 0 });
+      expect(new SettingsStore(db).getAppearance().washStrength).toBe(0);
+      settings.setAppearance({ theme: "light", washStrength: 20 });
+      expect(new SettingsStore(db).getAppearance().washStrength).toBe(20);
+    },
+  );
+
+  it("keeps a 20% chosen after the earlier move to 0% when the move to 40% runs", () => {
     const db = openInMemoryDatabase();
-    const settings = new SettingsStore(db);
-    const appearance = { theme: "light", washStrength, size: 150, showCrewModelNames: false };
     const write = db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)");
-    write.run("appearance", JSON.stringify(appearance));
+    write.run("appearance", JSON.stringify({ theme: "dark", washStrength: 20 }));
     write.run("wash-opacity-v2", "true");
-    const expected = { ...appearance, washStrength: washStrength === 20 ? 0 : washStrength };
-    expect(settings.getAppearance()).toEqual(expected);
-    expect(
-      JSON.parse(
-        (
-          db.prepare("SELECT value FROM settings WHERE key = ?").get("appearance") as {
-            value: string;
-          }
-        ).value,
-      ),
-    ).toEqual(expected);
-    expect(
-      db.prepare("SELECT value FROM settings WHERE key = ?").get("wash-default-zero-v1"),
-    ).toEqual({ value: "true" });
-    settings.setAppearance({ theme: "light", washStrength: 20 });
+    write.run("wash-default-zero-v1", "true");
     expect(new SettingsStore(db).getAppearance().washStrength).toBe(20);
+    expect(
+      db.prepare("SELECT value FROM settings WHERE key = ?").get("wash-default-forty-v1"),
+    ).toEqual({ value: "true" });
   });
 
-  it("records the migration on a fresh install before a later 20% choice", () => {
+  it("records the move on a fresh install before a later 0% choice", () => {
     const db = openInMemoryDatabase();
     const settings = new SettingsStore(db);
-    expect(settings.getAppearance().washStrength).toBe(0);
+    expect(settings.getAppearance().washStrength).toBe(40);
     expect(
-      db.prepare("SELECT value FROM settings WHERE key = ?").get("wash-default-zero-v1"),
+      db.prepare("SELECT value FROM settings WHERE key = ?").get("wash-default-forty-v1"),
     ).toEqual({ value: "true" });
+    settings.setAppearance({ theme: "dark", washStrength: 0 });
+    expect(new SettingsStore(db).getAppearance().washStrength).toBe(0);
     settings.setAppearance({ theme: "dark", washStrength: 20 });
     expect(new SettingsStore(db).getAppearance().washStrength).toBe(20);
   });
 
-  it("answers 0% when a saved appearance never recorded a wash", () => {
+  it("answers the 40% default when a saved appearance never recorded a wash", () => {
     const db = openInMemoryDatabase();
     const settings = new SettingsStore(db);
     const write = db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)");
@@ -177,7 +247,7 @@ describe("SettingsStore preferences", () => {
     write.run("wash-opacity-v2", "true");
     expect(settings.getAppearance()).toEqual({
       theme: "light",
-      washStrength: 0,
+      washStrength: 40,
       size: 100,
       showCrewModelNames: true,
     });
@@ -195,7 +265,7 @@ describe("SettingsStore preferences", () => {
     });
   });
 
-  it("converts legacy wash values once, moving the former default through 20% to 0%", () => {
+  it("converts legacy wash values once, moving the former default through 20% and 0% to 40%", () => {
     const db = openInMemoryDatabase();
     const settings = new SettingsStore(db);
     db.prepare("INSERT INTO settings (key, value) VALUES (?, ?)").run(
@@ -204,7 +274,7 @@ describe("SettingsStore preferences", () => {
     );
     expect(settings.getAppearance()).toEqual({
       theme: "light",
-      washStrength: 0,
+      washStrength: 40,
       size: 100,
       showCrewModelNames: true,
     });
@@ -303,6 +373,38 @@ describe("SettingsStore preferences", () => {
     expect(new SettingsStore(db).getAppearance()).toMatchObject({
       keepCardsMaximized: true,
       cardsMaximized: false,
+    });
+  });
+
+  // The approved Wrapped plan (INF-8916): "The app remembers" Wrapped's
+  // options, in a row an older build never meets, and an older view's look,
+  // which lacks them, keeps them.
+  it("keeps Wrapped's options in their own row, through a look written without them", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const usageWrapped = {
+      look: "orbit",
+      colors: "ember",
+      period: "all",
+      name: "@ada",
+      order: ["peak", "tasks", "cost"],
+    };
+    settings.setAppearance({ theme: "dark", size: 125, usageWrapped });
+    settings.setAppearance({ theme: "light", size: 125 });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({ theme: "light", usageWrapped });
+    const row = JSON.parse(
+      (
+        db.prepare("SELECT value FROM settings WHERE key = ?").get("appearance") as {
+          value: string;
+        }
+      ).value,
+    );
+    // The store writes its own defaults with the look.
+    expect(appearanceSchema.omit({ usageWrapped: true }).strict().parse(row)).toEqual({
+      theme: "light",
+      size: 125,
+      washStrength: 40,
+      showCrewModelNames: true,
     });
   });
 
@@ -509,7 +611,7 @@ describe("SettingsStore preferences", () => {
     write.run("layout", "{not json");
     expect(settings.getAppearance()).toEqual({
       theme: "dark",
-      washStrength: 0,
+      washStrength: 40,
       size: 100,
       showCrewModelNames: true,
     });

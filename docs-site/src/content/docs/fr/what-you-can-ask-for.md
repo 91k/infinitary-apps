@@ -1,5 +1,29 @@
 ---
-source: afb4278372520891
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "cc3828ce37f8d3cb"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: Ce que vous pouvez demander
 description: Les types de demandes que prennent en charge votre second et votre équipage, avec un exemple de chacune et ce qui vous revient.
 ---
@@ -36,9 +60,11 @@ Voir [Cartes et décisions](/fr/cards-and-decisions/).
 
 Un équipier lit votre projet et apporte le plan sur une carte.
 Il ne pose que les questions qu’il vous revient de trancher, et dit ce qu’il a décidé lui-même.
+Avant que la carte n’apparaisse, il confronte le plan à ce que fait déjà votre projet, au travail terminé ou en cours et à vos choix précédents, et replie ce qu’il a trouvé dans une partie nommée « Comment cela s’intègre ».
 **Approuver et construire** lance le travail, et **Garder pour plus tard** conserve le plan pour la suite.
 
 Demandez un prototype ou une maquette, et la carte contient un aperçu que vous pouvez essayer et ajuster avant que rien ne soit construit.
+Pour comparer, demandez plusieurs prototypes côte à côte, et nommez le modèle de chacun si vous le souhaitez : « Montre-moi deux versions de la page d’inscription, une de Claude et une de Codex. »
 Votre second planifie aussi d’abord de lui-même quand une demande n’est pas claire ou touche plusieurs écrans.
 
 ## Une recherche {#research}
@@ -88,7 +114,8 @@ Il joue d’abord au jeu, puis apporte une note avec une image et un bouton **Ou
 
 « Mon ordinateur est lent. Peux-tu vérifier ce que les tâches terminées ont laissé en marche ? »
 
-Quand un ordinateur signale qu’il est surchargé, votre second propose cet examen sur une carte.
+Quand un ordinateur signale qu’il est surchargé, votre second propose cet examen sur une carte tant que la procédure **Nettoyage de l’ordinateur** est activée.
+Elle est désactivée au départ sur une nouvelle installation, et vous pouvez l’activer dans [Procédures](/fr/runbooks/).
 L’examen ne fait que lire.
 Il liste ce que chaque tâche terminée a laissé en marche, ainsi que les autres programmes avec ce que coûterait leur arrêt.
 Il n’arrête que ceux que vous choisissez, et il utilise l’allocation de votre forfait.

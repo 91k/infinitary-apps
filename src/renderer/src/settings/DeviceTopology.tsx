@@ -71,6 +71,7 @@ function deviceStatus(device: DeviceView, contact: ReturnType<typeof deviceConta
     if (device.controlling && !device.inReach) return m.settingsDevicesMapWorkNotReady();
   }
   if (contact === "trying") {
+    if (device.restarting) return m.settingsDevicesMapRestarting();
     if (device.updating) return m.settingsDevicesMapUpdating();
     if (reachFrom(device) === "reconnecting" && device.seenAt !== undefined)
       return m.settingsDevicesMapReconnectingSsh();

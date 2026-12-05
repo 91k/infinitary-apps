@@ -109,6 +109,14 @@ describe("a past card on the stage", () => {
     expect(hide).toHaveLength(1);
   });
 
+  // INF-7602: the key comes with the card, so the strip names it on the
+  // first drawing instead of after a read of the task's whole detail.
+  it("names the card's task key in the strip on its first drawing", () => {
+    const root = column({ ...past, taskKey: "SCR-7833" });
+    const strip = find(root, (n) => n.attribs?.["data-past-strip"] !== undefined)[0] as Node;
+    expect(textOf(strip)).toContain("SCR-7833 · You chose Approve and build");
+  });
+
   // INF-5005's move card saves the facts its words came from: the strip names
   // the chosen button as the button reads, not the English the card saved.
   it("names the chosen button in the strip in the words its saved fact gives", () => {
@@ -172,5 +180,36 @@ describe("a past card on the stage", () => {
     expect(
       find(root, (n) => n.name === "textarea" || n.name === "input" || n.name === "button"),
     ).toEqual([]);
+  });
+
+  // INF-9315 part 1: a past card draws its latest version's files with Save,
+  // folding at five files with Show all and Save all, as an open card does.
+  it("draws CardFiles rows for a past card's files and folds at five", () => {
+    const makeFile = (n: number) => ({
+      id: `t1-${String(n).padStart(32, "0")}`,
+      name: `paper-${n}.txt`,
+      bytes: 100 * n,
+      sha256: String(n).padStart(64, "0"),
+      path: `/cards/t1-${String(n).padStart(32, "0")}.file`,
+    });
+    expect(find(column(past), (n) => n.attribs?.["data-card-file"] !== undefined)).toEqual([]);
+
+    const one = column({ ...past, files: [makeFile(1)] });
+    const oneRows = find(one, (n) => n.attribs?.["data-card-file"] !== undefined);
+    expect(oneRows).toHaveLength(1);
+    expect(textOf(oneRows[0] as Node)).toContain("paper-1.txt");
+    expect(textOf(oneRows[0] as Node)).toContain("Save");
+    expect(find(one, (n) => n.attribs?.["data-card-files-count"] !== undefined)).toEqual([]);
+
+    const five = column({
+      ...past,
+      files: [1, 2, 3, 4, 5].map(makeFile),
+    });
+    expect(find(five, (n) => n.attribs?.["data-card-file"] !== undefined)).toHaveLength(3);
+    const count = find(five, (n) => n.attribs?.["data-card-files-count"] !== undefined);
+    expect(count).toHaveLength(1);
+    expect(textOf(count[0] as Node)).toContain("2 more files");
+    expect(textOf(count[0] as Node)).toContain("Show all");
+    expect(textOf(count[0] as Node)).toContain("Save all");
   });
 });

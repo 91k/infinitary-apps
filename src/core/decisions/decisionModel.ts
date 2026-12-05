@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 import type {
   DecisionAnswer,
   DecisionCaller,
+  DecisionCheck,
   DecisionModelCatalogRow,
   DecisionModelId,
   DecisionOffering,
   DecisionPinState,
   DecisionQuestion,
+  DecisionRefusals,
   DecisionState,
   DecisionsSettings,
   DecisionsView,
@@ -36,6 +38,12 @@ import {
   type QuestionTurnsOptions,
   type QuestionUsage,
 } from "../session/questionTurns";
+import {
+  DECISION_CHECK_PURPOSE,
+  DECISION_CHECK_QUESTIONS,
+  DECISION_CHECK_STATE,
+  decisionCheckOutcome,
+} from "./decisionCheck";
 
 /**
  * The decision-model class (S7a, captain-approved design
@@ -227,6 +235,11 @@ export function parseTogether(
   );
 }
 
+/** A question's accounting record, then the requests Observe alone keeps. */
+function burnedBy(turn: { usage?: DecisionUsage; observed?: DecisionUsage[] }): DecisionUsage[] {
+  return [...(turn.usage ? [turn.usage] : []), ...(turn.observed ?? [])];
+}
+
 /** The adapter's single user message: the consumer's pinned text, else the facts. */
 export function renderAdapterState(state: DecisionState): string {
   if (state.adapterText !== undefined) return state.adapterText;
@@ -290,7 +303,7 @@ export class AdaptedDecisionModel implements DecisionModel {
     for (const [id, question] of Object.entries(questions)) {
       const run = await this.ask(caller, state, question, signal);
       answers[id] = run.answer;
-      if (run.usage) usage.push(run.usage);
+      usage.push(...run.usage);
     }
     return { answers, usage };
   }
@@ -317,7 +330,7 @@ export class AdaptedDecisionModel implements DecisionModel {
       set: true,
       ...(named ? { named } : {}),
     });
-    const usage = turn.usage ? [turn.usage] : [];
+    const usage = burnedBy(turn);
     const parsed = "failed" in turn ? undefined : parseTogether(turn.text, questions);
     const answers: Record<string, DecisionAnswer> = {};
     for (const [id, question] of Object.entries(questions)) {
@@ -344,7 +357,7 @@ export class AdaptedDecisionModel implements DecisionModel {
     state: DecisionState,
     question: DecisionQuestion,
     signal: AbortSignal,
-  ): Promise<{ answer: DecisionAnswer; usage?: DecisionUsage }> {
+  ): Promise<{ answer: DecisionAnswer; usage: DecisionUsage[] }> {
     const instruction = renderAdapterInstruction(question);
     const version = questionVersion(question, instruction);
     const named = parseDecisionOffering(this.options.offering?.() ?? "auto");
@@ -355,12 +368,12 @@ export class AdaptedDecisionModel implements DecisionModel {
       signal,
       ...(named ? { named } : {}),
     });
-    const usage = turn.usage ? { usage: turn.usage } : {};
+    const usage = burnedBy(turn);
     if ("failed" in turn)
-      return { answer: failedAnswer(question, turn.failed, version, turn.source), ...usage };
+      return { answer: failedAnswer(question, turn.failed, version, turn.source), usage };
     const value = parseOption(turn.text, adapterOptions(question));
     if (!value) {
-      return { answer: failedAnswer(question, "unparsed", version, turn.source), ...usage };
+      return { answer: failedAnswer(question, "unparsed", version, turn.source), usage };
     }
     return {
       answer: {
@@ -369,7 +382,7 @@ export class AdaptedDecisionModel implements DecisionModel {
         source: turn.source,
         version,
       },
-      ...usage,
+      usage,
     };
   }
 
@@ -409,9 +422,14 @@ export type DecisionModelsOptions = {
   pinState?: (offering: string) => DecisionPinState;
   /** Classifiers reached through existing signed-in Pi accounts, not a key store. */
   providers?: {
-    /** Each enabled, signed-in provider whose catalog lists choice-capable models, and those models. */
+    /** Each enabled, signed-in provider whose catalog lists decision models, and those models. */
     signedIn: () => ReadonlyArray<{ provider: string; models: DecisionOffering[] }>;
     create: (provider: string, model: string) => DecisionModel;
+    /** The models whose test question was refused on this home (`decision-refusals`). */
+    refusals: {
+      get(): DecisionRefusals;
+      set(next: DecisionRefusals): void;
+    };
   };
   /**
    * Builds a native model around the user's key. Injectable so a test needs
@@ -441,10 +459,16 @@ export class DecisionModels {
   private readonly rejected = new Set<string>();
   /** Built once per key, so a stored key is not re-read on every decision. */
   private cachedNative: { id: string; key: string; model: DecisionModel } | undefined;
+  /** Counts every use switch set since launch (`switchMark`). */
+  private useSets = 0;
+  /** Counts every `setSettings` call, so a check's pass never lands over a later write. */
+  private writes = 0;
+  /** The newest pick's test question per provider, until the next write lands. */
+  private readonly checks = new Map<string, DecisionCheck>();
 
   constructor(private readonly options: DecisionModelsOptions) {}
 
-  /** A signed-in provider whose catalog lists choice-capable models, with those models. */
+  /** A signed-in provider whose catalog lists decision models, with those models. */
   private signedInProvider(provider: string) {
     return this.options.providers?.signedIn().find((entry) => entry.provider === provider);
   }
@@ -524,6 +548,14 @@ export class DecisionModels {
   }
 
   /**
+   * Changes whenever any use's switch is set, so a caller that read it before
+   * asking can tell a switch turned off and on again while the model thought.
+   */
+  switchMark(): number {
+    return this.useSets;
+  }
+
+  /**
    * One use switched from Settings. An always-on use refuses to turn off.
    * `approve` is the approval screen the person just agreed to in the
    * consent dialog: it raises the answering Jev or provider approval, never
@@ -549,12 +581,13 @@ export class DecisionModels {
       if (family && approval !== null) {
         const raised = Math.max(approval, Math.min(request.approve, DECISION_APPROVAL_VERSION));
         if (raised > approval)
-          this.setSettings({
+          this.save({
             ...settings,
             egress: { ...settings.egress, [family]: { enabled: true, consentedVersion: raised } },
           });
       }
     }
+    this.useSets += 1;
     this.options.settings.setDecisionUses({
       ...saved,
       [use.id]: { on: request.on, ...(use.kind === "needs-ok" && agreed >= 0 ? { agreed } : {}) },
@@ -583,6 +616,7 @@ export class DecisionModels {
   /** What the Decisions group renders. Never carries a key or part of one. */
   view(): DecisionsView {
     const settings = this.decisions();
+    const refusals = this.options.providers?.refusals.get() ?? {};
     const pinned =
       settings.answerer.kind === "adapted" && settings.answerer.offering !== "auto"
         ? (this.options.pinState?.(settings.answerer.offering) ?? "ready")
@@ -597,15 +631,20 @@ export class DecisionModels {
         const egress = settings.egress[provider];
         const consented = (egress?.consentedVersion ?? -1) >= DECISION_FIRST_APPROVAL_VERSION;
         const pick = decisionProviderPick(settings.answerer);
+        const refused = new Set(refusals[provider] ?? []);
+        const check = this.checks.get(provider);
         return {
           provider,
-          models,
+          models: models.map((model) =>
+            refused.has(model.id) ? { ...model, refused: true as const } : model,
+          ),
           state: egress?.enabled && consented ? "ready" : "off",
           consented,
           last:
             pick?.provider === provider
               ? (this.last.get(`${provider}/${pick.model}`) ?? null)
               : null,
+          ...(check ? { check } : {}),
         };
       }),
       natives: DECISION_MODEL_CATALOG.map((row) => {
@@ -636,13 +675,87 @@ export class DecisionModels {
    * Writes the row. The KEY never arrives here - it has its own call - so
    * this one can be logged, exported and pushed without carrying a secret.
    */
-  setSettings(next: DecisionsSettings): DecisionsView {
+  async setSettings(sent: DecisionsSettings): Promise<DecisionsView> {
     // A view before `decision-providers` still sends an OpenRouter pick in its older shape.
-    this.options.settings.setDecisions(currentDecisions(next));
+    const next = currentDecisions(sent);
+    const write = ++this.writes;
+    const pick = decisionProviderPick(next.answerer);
+    const saved = decisionProviderPick(this.decisions().answerer);
+    if (!pick || (saved?.provider === pick.provider && saved.model === pick.model)) {
+      this.save(next);
+      return this.view();
+    }
+    // A provider's decision model becomes the answerer only after its test
+    // question came back a choice (docs/decision-models.md, "The test
+    // question"). It is asked only once the provider is approved.
+    const egress = next.egress[pick.provider];
+    if (!egress?.enabled || (egress.consentedVersion ?? -1) < DECISION_FIRST_APPROVAL_VERSION)
+      return this.view();
+    const check = await this.check(pick.provider, pick.model);
+    // A later write the person made while the model was asked wins.
+    if (write !== this.writes) return this.view();
+    this.checks.set(pick.provider, check);
+    if (check.outcome !== "answered") return this.view();
+    // Only the pick and its provider's approval move: anything written to the
+    // row while the model was asked stays.
+    const fresh = this.decisions();
+    this.save({
+      ...fresh,
+      answerer: next.answerer,
+      egress: { ...fresh.egress, [pick.provider]: egress },
+    });
+    this.checks.set(pick.provider, check);
+    return this.view();
+  }
+
+  private save(next: DecisionsSettings): void {
+    this.options.settings.setDecisions(next);
+    this.checks.clear();
     // The client is rebuilt on the next decision: the pick, the egress or
     // the consent may all have moved.
     this.cachedNative = undefined;
-    return this.view();
+  }
+
+  /**
+   * One test question to `provider`'s `model` on the account work would use,
+   * bounded like any decision. A refusal marks the model on this home, and a
+   * later answer clears the mark; a model that could not be reached is never
+   * marked. Its burn lands under `decision-check`.
+   */
+  private async check(provider: string, model: string): Promise<DecisionCheck> {
+    const providers = this.options.providers;
+    if (!providers) return { model, outcome: "unreachable", reason: "no-model" };
+    let run: DecisionRun;
+    try {
+      run = await providers
+        .create(provider, model)
+        .decide(
+          { purpose: DECISION_CHECK_PURPOSE },
+          DECISION_CHECK_STATE,
+          DECISION_CHECK_QUESTIONS,
+          AbortSignal.timeout(DECIDE_TIMEOUT_MS),
+        );
+    } catch {
+      return { model, outcome: "unreachable", reason: "error" };
+    }
+    for (const burned of run.usage)
+      this.options.recordUsage?.({
+        taskId: DECISION_CHECK_PURPOSE,
+        ...(burned.accountId ? { accountId: burned.accountId } : {}),
+        ...(burned.model ? { model: burned.model } : {}),
+        usage: burned.usage,
+        ...(burned.observed ? { observed: true as const } : {}),
+      });
+    const outcome = decisionCheckOutcome(model, run);
+    if (outcome.outcome === "unreachable") return outcome;
+    const { [provider]: before = [], ...others } = providers.refusals.get();
+    const after =
+      outcome.outcome === "refused"
+        ? [...new Set([...before, model])]
+        : before.filter((id) => id !== model);
+    if (after.length !== before.length)
+      providers.refusals.set(after.length ? { ...others, [provider]: after } : others);
+    return outcome;
   }
 
   /**
@@ -757,6 +870,7 @@ export class DecisionModels {
         ...(burned.accountId ? { accountId: burned.accountId } : {}),
         ...(burned.model ? { model: burned.model } : {}),
         usage: burned.usage,
+        ...(burned.observed ? { observed: true as const } : {}),
       });
     }
     if (model.native) this.recordNative(model, run);

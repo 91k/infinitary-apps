@@ -1,5 +1,33 @@
 ---
-source: b49e11a26445efba
+source:
+  start:
+    "d3d868fc33767f98"
+  "#a-subscription-needs-you-to-sign-in-again":
+    "f42f9260cfecf48f"
+  "#your-plans-allowance-ran-out":
+    "a6055740cf71959b"
+  "#your-first-mate-is-not-answering":
+    "5387c94a2c8542df"
+  "#a-crewmate-is-waiting":
+    "cc82fce1890bbc60"
+  "#the-checks-failed-on-a-pull-request":
+    "da68e82a774f3378"
+  "#another-computer-is-out-of-reach":
+    "d9438a4e80f53599"
+  "#a-computer-is-listed-twice":
+    "289823aac24ea8ee"
+  "#the-window-stops-answering":
+    "a961dd55a956a04f"
+  "#infinitary-could-not-start":
+    "4fe5c8eebae5340b"
+  "#reset-from-a-terminal":
+    "86d79a4f756d1371"
+  "#macos-asks-about-other-apps-data":
+    "200e1559573a7d1b"
+  "#claude-code-is-missing":
+    "c6c5482eb9430d5e"
+  "#still-stuck":
+    "0226f3408ff7aff0"
 title: 문제 해결
 description: Infinitary에서 자주 생기는 문제와, 각 문제에서 앱이 보여 주는 말, 그리고 할 일이에요.
 ---
@@ -53,6 +81,7 @@ Claude와 Codex에서는 **크레딧으로 계속하기**를 쓰면 제공자에
 - "제공자에서 다시 시도하는 중": 제공자가 실패했고, 앱이 스스로 다시 시도해요.
 - "제공자에서 멈춤": 제공자가 같은 요청을 세 번 거절했고, 일등항해사가 어떻게 할지 고르고 있어요.
 - "다른 작업에 막혀 있음": 그 작업이 끝나면 시작해요.
+- 앱 밖의 일(다른 프로젝트의 릴리스 등) 뒤에 붙은 "대기 중": 승인한 계획의 한 부분이 그 일이 오면 시작해요.
 
 ## 끌어오기 요청의 검사가 실패했을 때 {#the-checks-failed-on-a-pull-request}
 

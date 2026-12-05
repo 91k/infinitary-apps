@@ -15,6 +15,7 @@ import { TaskBrowserView } from "../../cards/TaskBrowserView";
 import { CARD_MAX_HEIGHT, cardFloor } from "../../design/cards/ResponseCard";
 import { useCardKind } from "../../plugins/host";
 import { ConversationCard } from "../ConversationCard";
+import { scrollShownCard } from "../cardStage";
 import type { StackEntry } from "../stack";
 import { useShellStore } from "../store";
 import { BrowserRequestColumn, BrowserRequestLine } from "./BrowserRequestColumn";
@@ -278,8 +279,8 @@ export function EntrySurface({
   }
   const prepared = role === "warm";
   // The last rung: the card's body becomes the thread behind a segmented
-  // control. It needs a stage under 720px, which the app's own 960px window
-  // minimum puts out of reach.
+  // control. It needs a stage under 720px: never in the window, whose minimum
+  // is 960px, and always in the card overlay's narrow panel.
   const inPlace = view.home === "in-place";
   // The card's one field (INF-924): above its choices, under one hairline,
   // while no thread is open beside it, and the foot of the thread column
@@ -317,6 +318,7 @@ export function EntrySurface({
             ) : replyable && !beside ? (
               <ReplyRow
                 cardId={id}
+                onScrollCard={scrollShownCard}
                 lead={
                   view.collapsed && !inPlace ? (
                     <ThreadCue
@@ -344,6 +346,8 @@ export function EntrySurface({
           onBorn={born}
           onInteraction={onInteraction}
           inPlaceThread={inPlace}
+          // Wherever its field is drawn: under it, or at the thread's foot.
+          pointAt={replyable && (beside || !view.chatFirst)}
           threadWorking={working}
           // A card with masked fields keeps its choices under them, the
           // fields its Save sends.
@@ -369,7 +373,14 @@ export function EntrySurface({
               borderInlineStart: "1px solid var(--line-2)",
             }}
           >
-            <ReplyRow cardId={id} inThread collect={collect} />
+            <ReplyRow
+              cardId={id}
+              inThread
+              // Masked fields keep the card's choices: Chat alone under the field.
+              chat={view.chatFirst}
+              collect={collect}
+              onScrollCard={scrollShownCard}
+            />
             <div data-card-choices-slot="" ref={setChoicesSlot} />
           </div>
         )}

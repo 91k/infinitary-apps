@@ -31,7 +31,7 @@
  * aliases plain Node cannot resolve) and imported directly by vitest.
  */
 
-import { isolatedWorkspace, wireIsolatedHost } from "./isolatedHost.ts";
+import { isolatedWorkspace, unplayedProgram, wireIsolatedHost } from "./isolatedHost.ts";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -51,7 +51,6 @@ import {
 } from "../../src/core/pi/piResources.ts";
 import { PI_CONTROL_PROFILE } from "../../src/core/pi/session.ts";
 import type { BoundTool } from "../../src/core/session/tools.ts";
-import type { HostChildProcess, HostChildSpawner } from "../../src/core/host.ts";
 import type { ModelRuntime } from "../../src/core/pi/types.ts";
 import type {
   ModelSession,
@@ -270,33 +269,6 @@ export type SessionReport = {
     /** The host-stamped task shape, for replaying deliverable declarations. */
     task_shapes: { title: string; deliverable: string | null; kind: string | null }[];
   };
-};
-
-/**
- * A program's script, never run (INF-799 piece 3): the recording holds only
- * models, and a script's parts are crewmates the recording holds no turns
- * for, so playing it would only add turns nobody recorded. This process
- * takes the script and answers nothing, so a recorded `create_task program`
- * files and starts its program as the live host would, and no part is filed.
- */
-const unplayedProgram: HostChildSpawner = {
-  spawn: (): HostChildProcess => {
-    const exits: ((code: number | null) => void)[] = [];
-    let ended = false;
-    return {
-      pid: undefined,
-      postMessage: () => {},
-      onMessage: () => {},
-      onExit: (listener) => {
-        exits.push(listener);
-      },
-      kill: () => {
-        if (ended) return;
-        ended = true;
-        for (const listener of exits) listener(null);
-      },
-    };
-  },
 };
 
 /**

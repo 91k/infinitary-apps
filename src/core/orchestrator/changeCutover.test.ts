@@ -508,6 +508,16 @@ describe("saved stories at the approved cutover (INF-5135 and INF-5411)", () => 
         text: expect.stringMatching(/destination|approved/),
       });
       expect(putIn).not.toHaveBeenCalled();
+      // The merge result can arrive before the settle releases its lock (INF-7623).
+      await vi.waitFor(() =>
+        expect(tasks.timeline(id)).toContainEqual(
+          expect.objectContaining({
+            kind: "note",
+            text: blocked?.text,
+            data: expect.objectContaining({ refused: "merge-pr" }),
+          }),
+        ),
+      );
       checkoutOrigin = from;
       const valid = show("valid-plain-merge");
       supervisor.cardActions.act(valid, "merge");

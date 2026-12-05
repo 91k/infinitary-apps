@@ -11,7 +11,7 @@ import {
   askReceipt,
 } from "../storage/askStore";
 import type { TaskRecord } from "../storage/taskRecords";
-import type { SavedOrigin } from "../tasks/taskOrigin";
+import { type AutomationOrigin, runSelector, type SavedOrigin, sameRun } from "../tasks/taskOrigin";
 import type { TaskService } from "../tasks/taskService";
 
 /**
@@ -96,8 +96,6 @@ export function askTitle(text: string, images: AskImage[] = []): string {
  * reporting task's id and key.
  */
 export type TurnOrigin = { origin: SavedOrigin; refs: readonly string[] };
-
-type AutomationOrigin = Extract<SavedOrigin, { kind: "automation" }>;
 
 export class AskCapture {
   /** The latest read ask, used only when an action omits its own selection. */
@@ -198,6 +196,18 @@ export class AskCapture {
   }
 
   /**
+   * The messages the running action's delivery is saved for: those it named,
+   * none when it names an origin and no message, since that work answers the
+   * run, click or report instead (INF-8162), and otherwise every one `read`.
+   */
+  credited(read: Iterable<string>): readonly string[] {
+    const named = this.namedAsks();
+    if (named.length) return named;
+    const scope = this.actionAsk.getStore();
+    return scope?.origin && !scope.askId ? [] : [...read];
+  }
+
+  /**
    * Run a turn outside every action's pin. Work an action starts - a
    * crewmate's run, its report, the wake turn that report drains - goes on
    * in that action's async context, so without this a later turn's tools
@@ -208,23 +218,113 @@ export class AskCapture {
     return this.actionAsk.exit(turn);
   }
 
-  /** The read automation run, click or report an action names, or undefined when it names none this turn read. */
-  readOrigin(ref: string): TurnOrigin | undefined {
-    return this.readOrigins().find((entry) => entry.refs.includes(ref));
+  /**
+   * The automation run a read origin stands for: an automation run itself,
+   * or the run a word-less report's task keeps (INF-7712 part 1), whose
+   * work answers that run though its origin stays the report.
+   */
+  private runOf(origin: SavedOrigin): AutomationOrigin | undefined {
+    if (origin.kind === "automation") return origin;
+    return origin.kind === "report" && !origin.words
+      ? this.tasks.capture.automationRun(origin.taskId)
+      : undefined;
   }
 
   /**
-   * The automation runs this turn read, when it read more than one. A task
-   * filed or started without naming one of them saves no origin, so it
-   * would lose its automation, that run's history and the notes its rule
-   * hands the crewmate; the filing tools refuse it instead (INF-6250's
-   * finding 5).
+   * The read automation run, click or report an action names, or undefined
+   * when it names none this turn read, or a rule id that another read run of
+   * that rule, a report's included, also stands for: the host never picks
+   * one of them (INF-7712 part 1).
+   */
+  readOrigin(ref: string): TurnOrigin | undefined {
+    const read = this.readOrigins();
+    const named = read.filter((entry) => entry.refs.includes(ref));
+    const first = named[0];
+    if (first?.origin.kind !== "automation") return first;
+    const run = first.origin;
+    const rivals = ref === run.ruleId ? read : named;
+    return rivals.every(({ origin }) => {
+      const other = this.runOf(origin);
+      return !other || other.ruleId !== run.ruleId || sameRun(other, run);
+    })
+      ? first
+      : undefined;
+  }
+
+  /**
+   * The automation runs this turn read, word-less reports' runs included,
+   * when they are more than one. A task filed or started without naming one
+   * of them saves no origin, so it would lose its automation, that run's
+   * history and the notes its rule hands the crewmate; the filing tools
+   * refuse it instead (INF-6250's finding 5).
    */
   severalRuns(): AutomationOrigin[] {
-    const runs = this.readOrigins().flatMap(({ origin }) =>
-      origin.kind === "automation" ? [origin] : [],
+    const runs = this.readOrigins().flatMap(({ origin }) => {
+      const run = this.runOf(origin);
+      return run ? [run] : [];
+    });
+    // A run and a notice or report about work it led to name the same run.
+    const first = runs[0];
+    return first && runs.some((run) => !sameRun(run, first)) ? runs : [];
+  }
+
+  /**
+   * One name per read run that `origin` accepts for it: a run's own id when
+   * it has a number, else the first of its other names that stands for only
+   * that run, such as the key of the task a notice or report is about.
+   */
+  runNames(): { id: string; run: AutomationOrigin }[] {
+    const names = new Map<string, AutomationOrigin>();
+    for (const { origin, refs } of this.readOrigins()) {
+      const run = this.runOf(origin);
+      if (!run) continue;
+      const own = origin.kind === "automation" ? [runSelector(origin)] : [];
+      const id = [...own, ...[...refs].reverse()].find((ref) => {
+        const named = this.readOrigin(ref)?.origin;
+        const stands = named ? this.runOf(named) : undefined;
+        return stands !== undefined && sameRun(stands, run);
+      });
+      if (id) names.set(id, run);
+    }
+    return [...names].map(([id, run]) => ({ id, run }));
+  }
+
+  /** Whether this turn read any automation run, card choice or crewmate report. */
+  hasReadOrigins(): boolean {
+    return this.readOrigins().length > 0;
+  }
+
+  /**
+   * One name `origin` accepts per source this turn read (report, card choice
+   * or automation run, with the run's name beside its selector when present).
+   */
+  readSourceNames(): string[] {
+    const names = this.readOrigins().flatMap(({ origin, refs }) => {
+      if (origin.kind === "automation") {
+        const id = runSelector(origin);
+        return [origin.name ? `${id} ("${origin.name}")` : id];
+      }
+      const ref = refs[refs.length - 1];
+      return ref ? [ref] : [];
+    });
+    return [...new Set(names)];
+  }
+
+  /**
+   * One name `origin` accepts per source this turn read, when an
+   * automation's run is among several and no one origin answers them all,
+   * such as two reports of one run or a run's report beside an unrelated
+   * card choice: work filed without naming one would keep neither its
+   * source nor its run, and the host never guesses which it answers.
+   */
+  unnamedRunSources(): string[] {
+    const read = this.readOrigins();
+    if (read.length < 2 || this.actionOrigin()) return [];
+    if (!read.some(({ origin }) => this.runOf(origin))) return [];
+    const names = read.map(({ origin, refs }) =>
+      origin.kind === "automation" ? runSelector(origin) : (refs[refs.length - 1] ?? ""),
     );
-    return runs.length > 1 ? runs : [];
+    return [...new Set(names)];
   }
 
   /**
@@ -237,7 +337,17 @@ export class AskCapture {
     const named = this.actionAsk.getStore()?.origin;
     if (named) return named.origin;
     const read = this.readOrigins();
-    return read.length === 1 ? read[0]?.origin : undefined;
+    if (read.length === 1) return read[0]?.origin;
+    // Several reads that all stand for one run, such as the run, a notice
+    // about work it led to and a report of such work, answer that run; one
+    // report among them is kept as the origin, its run beside it (INF-7712
+    // part 1).
+    const runs = read.map(({ origin }) => this.runOf(origin));
+    const first = runs[0];
+    if (!first || runs.some((run) => !run || !sameRun(run, first))) return undefined;
+    const reports = read.filter(({ origin }) => origin.kind === "report");
+    if (reports.length > 1) return undefined;
+    return (reports[0] ?? read[0])?.origin;
   }
 
   /**
@@ -260,6 +370,35 @@ export class AskCapture {
     return this.current()?.attachments ?? [];
   }
 
+  /**
+   * The messages the running action acts on: its own, then the others its
+   * `ask_id` named, when it names several.
+   */
+  actionAsks(): AskRecord[] {
+    const current = this.current();
+    if (!current) return [];
+    const also = (this.actionAsk.getStore()?.also ?? []).flatMap(
+      (id) => this.tasks.capture.getAsk(id) ?? [],
+    );
+    return [current, ...also];
+  }
+
+  /**
+   * The copies of the pictures of every message the action acts on, in
+   * order, each picture once by its digest: what a tool acting on them
+   * carries along.
+   */
+  actionPictures(): AttachmentRef[] {
+    const seen = new Set<string>();
+    return this.actionAsks()
+      .flatMap((ask) => ask.attachments ?? [])
+      .filter((ref) => {
+        if (seen.has(ref.sha256)) return false;
+        seen.add(ref.sha256);
+        return true;
+      });
+  }
+
   /** The task the current ask's card or panel pointed at, if it still exists. */
   hintedTask(): TaskRecord | undefined {
     const ask = this.current();
@@ -273,7 +412,7 @@ export class AskCapture {
    * task its work: a question asked there, or a change before it takes
    * effect (attached again without `tie` once it does).
    */
-  attach(taskId: string, tool: string, starts?: boolean, tie?: "tie"): boolean {
+  attach(taskId: string, tool: string, starts?: boolean, tie?: "tie", refused?: true): boolean {
     this.onAttach?.(taskId, tool);
     const ask = this.current();
     if (!this.tasks.get(taskId)) return false;
@@ -290,6 +429,7 @@ export class AskCapture {
       `tool:${tool}` as AskAttachedVia,
       starts,
       tie === "tie",
+      refused,
     );
     for (const id of this.actionAsk.getStore()?.also ?? []) {
       if (this.tasks.capture.getAsk(id))
@@ -299,6 +439,7 @@ export class AskCapture {
           `tool:${tool}` as AskAttachedVia,
           starts,
           tie === "tie",
+          refused,
         );
     }
     return attached;

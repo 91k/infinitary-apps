@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "personal-set-keeps-open-version",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Editing your skills no longer breaks a crewmate's running scripts on another computer",
+      "body": "When you change your personal instructions or skills while a crewmate works on another computer, the crewmate keeps the version it started with until its conversation ends. Before, the new version replaced the old one at once, so a skill's script that was running could lose its files or read the new ones halfway through.",
+      "noPicture": "This changes which files a running conversation reads on a computer that runs work, not any view.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -7,7 +7,7 @@ import type { FolderRefreshRefusal } from "@shared/folderRefresh";
 import { fixedHoldWords, overridePasses, softHoldWords, withoutHoldWords } from "@shared/holds";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import type { MergeReview } from "@shared/mergeReview";
-import { plainProblem } from "@shared/plainProblem";
+import { plainProblemSaid } from "@shared/plainProblem";
 import { hostedPresentation } from "@shared/presentationDestination";
 import { opensPullRequest } from "@shared/repos";
 import type { ForgePull } from "../forge";
@@ -73,7 +73,7 @@ export function settleFeedSaid(
 ): string | Said {
   // A hold's sentence tells an agent how it passes; his line leaves it out.
   if (!result.problem && !result.plain) return withoutHoldWords(result.text);
-  const plain = result.problem ? plainProblem(result.problem) : (result.plain as string);
+  const plain = result.problem ? plainProblemSaid(result.problem) : (result.plain as string);
   if (mode === "discard") {
     if (!result.ok) return said("settleCouldNotDiscard", { problem: plain });
     return result.followup
@@ -335,7 +335,7 @@ export class SettleService {
           throw new Error("The current local story cannot be checked.");
         storyHead = await this.host.validateLocalStory(taskId);
       }
-      const { mode } = await this.host.workspace.landTaskWork(
+      const { mode, into } = await this.host.workspace.landTaskWork(
         {
           taskId,
           cwd: record.worktreeDir,
@@ -357,7 +357,7 @@ export class SettleService {
         });
         const continued = {
           ok: true,
-          text: `Merged "${record.title}" into main.`,
+          text: `Merged "${record.title}" into ${into}.`,
           continued: true,
           stillOpen,
         };
@@ -372,7 +372,7 @@ export class SettleService {
       });
       // Landing releases any queued row waiting on this task (R1).
       void this.host.sweepGates(this.host.now());
-      return { ok: true, text: `Merged "${record.title}" into main.` };
+      return { ok: true, text: `Merged "${record.title}" into ${into}.` };
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       return { ok: false, text: `Cannot merge: ${message}`, problem: message };
@@ -925,6 +925,7 @@ export class SettleService {
           taskId,
           actor === undefined ? undefined : closeActor(actor),
         );
+        this.host.tasks.delivery.activateFirstmateSteps(taskId);
         this.host.tasks.note(taskId, result.text, { news: true, feed: true, actor: "host" });
       },
       () => {},
@@ -1306,6 +1307,7 @@ export class SettleService {
           kept.wait,
           placeOf(this.host.repos, this.host.tasks.get(taskId), ""),
           currentCheckStatus(this.host.tasks.get(taskId)?.delivery),
+          this.host.tasks.get(taskId)?.delivery?.pullReview,
         ),
       );
     return result;
@@ -1393,7 +1395,7 @@ export class SettleService {
       const place = placeOf(this.host.repos, this.host.tasks.get(taskId));
       result = {
         ...result,
-        text: `${result.text}\n\n${keptNote(kept.wait, kept.head, place, currentCheckStatus(this.host.tasks.get(taskId)?.delivery), this.approvals.batchWarning(taskId, kept.wait), result.skip)}`,
+        text: `${result.text}\n\n${keptNote(kept.wait, kept.head, place, currentCheckStatus(this.host.tasks.get(taskId)?.delivery), this.approvals.batchWarning(taskId, kept.wait), result.skip, this.approvals.guidanceHoldOf(taskId, standingAuthorization(this.host.tasks.get(taskId)?.delivery)))}`,
       };
     }
     return { result, kept, authorization };
@@ -1451,6 +1453,7 @@ export class SettleService {
           kept,
           placeOf(this.host.repos, record, ""),
           currentCheckStatus(record?.delivery),
+          record?.delivery?.pullReview,
         ),
       );
     // Contention settled nothing: the attempt that owns the task says what became of it.
@@ -1465,7 +1468,7 @@ export class SettleService {
     // It also wakes once when the merge filed its story's after-merge steps
     // (INF-2796), so the first mate can drop one another task already covers.
     // A step its story left to the first mate, a change in the app, wakes it
-    // too: no task holds that step, so the wake is its one hand-over.
+    // too, naming the row the merge filed for it.
     const wentThrough = result.ok && mode !== "discard";
     const afterMerge = wentThrough ? this.host.tasks.delivery.filedAfterMergeSteps(taskId) : [];
     const firstmateSteps = wentThrough

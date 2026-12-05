@@ -15,7 +15,7 @@ import type { AddressInfo } from "node:net";
 import { dirname, join, relative } from "node:path";
 import type { Card } from "@shared/cards";
 import { FILES_COMMAND } from "@shared/files";
-import { GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
+import { AHEAD_CARD_WORDS, GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { outsideDataDeletedNote } from "@shared/savedOutsideData";
 import { secretBringRows } from "@shared/secretBring";
@@ -67,7 +67,7 @@ import { KEEP_AS_ANOTHER_USER } from "../tasks/taskStops";
 
 /**
  * A task that runs on a computer that runs work (`tests/helpers/placedWorld.ts`):
- * the integrations command there, Gmail and Calendar content kept there, and
+ * the integrations command there, Google content kept there, and
  * the files command between this Mac and that computer.
  */
 
@@ -214,7 +214,10 @@ describe("the integrations command on a computer that runs work", () => {
 
     if (!approval) throw new Error("The host approval card is missing");
     model([{ text: "The issue request was refused." }]);
-    home.supervisor.cardActions.act(approval.id, "once");
+    home.supervisor.cardActions.act(approval.id, "once", "chrome", undefined, {
+      id: "gesture-0001",
+      offerId: approval.offerId,
+    });
     await expect
       .poll(() => home.tasks.get("t-reach")?.outcome)
       .toBe("The issue request was refused.");
@@ -222,7 +225,10 @@ describe("the integrations command on a computer that runs work", () => {
     expect(home.tasks.get("t-reach")?.delivery?.writeAsks?.[0]?.outcome).toMatchObject({
       kind: "refused",
     });
-    home.supervisor.cardActions.act(approval.id, "once");
+    home.supervisor.cardActions.act(approval.id, "once", "chrome", undefined, {
+      id: "gesture-0001",
+      offerId: approval.offerId,
+    });
     expect(github.seen.filter((request) => request.method === "POST")).toHaveLength(1);
 
     // Nothing of the sign-in is on that computer, while the answer it read is in its record there.
@@ -230,6 +236,49 @@ describe("the integrations command on a computer that runs work", () => {
     expect(filesHolding(at.dataDir, "The Octocat")).toContainEqual(
       expect.stringMatching(/^tasks\/t-reach\/sessions\//),
     );
+  });
+
+  // INF-7339 piece 3: an ask ahead from there crosses to this Mac, which keeps
+  // its rows on its own card for the task and runs none of them.
+  it("asks ahead from the crewmate's shell there, with the rows kept on this Mac's card and nothing sent", async () => {
+    const github = await standInGitHub();
+    const at = await world(undefined, {
+      jobs: true,
+      taskChannel: entry,
+      github: { apiBaseUrl: github.base, token: GITHUB_TOKEN, login: "octo" },
+    });
+    const rows = [
+      {
+        name: "GitHub",
+        action: "write",
+        input: { method: "POST", path: "/repos/acme/site/issues", body: "{}" },
+        reason: "File the footer bug you asked me to report.",
+      },
+    ];
+    const answers = collectEach(
+      [`${INTEGRATIONS_COMMAND} ask-ahead '${JSON.stringify(rows)}'`],
+      INTEGRATIONS_KEPT,
+      "The job's calls wait for the captain.",
+    );
+    await at.start("t-ahead");
+    const home = at.home();
+    await expect
+      .poll(() => home.tasks.get("t-ahead")?.outcome)
+      .toBe("The job's calls wait for the captain.");
+    expect(answers[0]?.exit).toBe(0);
+    const kept = home.tasks.get("t-ahead")?.delivery?.writeAsks ?? [];
+    expect(kept).toEqual([
+      expect.objectContaining({
+        kind: "integration",
+        action: "write",
+        input: JSON.stringify(rows[0]?.input),
+        ahead: expect.objectContaining({ signature: expect.any(String) }),
+      }),
+    ]);
+    expect(answers[0]?.output).toContain(kept[0]?.id);
+    const card = home.supervisor.cards.snapshot().find((one) => one.taskId === "t-ahead");
+    expect(card?.title).toBe(AHEAD_CARD_WORDS.title("GitHub"));
+    expect(github.seen).toEqual([]);
   });
 
   it("starts no integrations work on an older major and supplies the command after updating", async () => {
@@ -938,14 +987,14 @@ describe("bringing secrets from a tool on a computer that runs work", () => {
   });
 });
 
-describe("Gmail and Calendar content on a computer that runs work", () => {
+describe("Google content on a computer that runs work", () => {
   // INF-1094: "Gmail and Calendar content a crewmate read on another
   // computer that runs work is replaced with the same note after 30 days
   // and when the captain uses Delete Gmail and Calendar content, and the
   // row's answer counts those conversations." The captain's INF-952
   // answers hold there too: the passage is replaced and the conversation
   // stays, 30 days after it was read.
-  const NOTE = outsideDataDeletedNote("Gmail and Calendar content");
+  const NOTE = outsideDataDeletedNote(GOOGLE_DATA_KEPT.what);
   const DAY = 24 * 60 * 60 * 1000;
   const LENA = {
     from: "Lena Ortiz <lena@ortiz-studio.com>",
@@ -1019,7 +1068,7 @@ describe("Gmail and Calendar content on a computer that runs work", () => {
 
   // INF-2466, the captain's approved plan: a crewmate saves a Gmail
   // attachment "into the task's hand-over folder, kept until day 30 or the
-  // task closes", and Delete Gmail and Calendar content removes it at once.
+  // task closes", and Delete Google content removes it at once.
   it("saves an attachment into the task's hand-over folder there byte for byte, and the captain's delete removes it there", async () => {
     const { google, at, home, outsideData } = await withGoogle();
     const pdf = randomBytes(48_211);

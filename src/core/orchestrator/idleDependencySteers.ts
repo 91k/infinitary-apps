@@ -1,3 +1,5 @@
+import type { BatchRecord } from "@shared/batches";
+import { rebuiltOnCarrier } from "../batches/line";
 import type { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { DependencyWait } from "../tasks/dependencyWaits";
@@ -25,6 +27,8 @@ export type TaskWait = DependencyWait & { kind: "baseline" | "blocks" };
 export type DependencySteersHost = {
   tasks: TaskService;
   inbox: InboxStore;
+  stackDisposition?: import("../batches/batches").Batches["stackDisposition"];
+  batchOf?: (repoId: string) => BatchRecord | undefined;
   steer(taskId: string, message: TypedWake): Promise<unknown>;
 };
 
@@ -87,7 +91,7 @@ export class DependencySteers {
    * and "Following the part under it"), hearing once for each fact: the
    * part's approval ended while it is live, so its own merge waits; the
    * part is approved at a newer version than the recorded base, so it
-   * replays its own commits onto that version; or the part closed without
+   * replays its own commits unless its approved batch handles the move; or the part closed without
    * merging, so it reports to the first mate. Each steer is named so the
    * inbox queues it once, even across a restart. Returns the earlier part
    * when its close was told here, so its wait's own close steer is not sent.
@@ -116,7 +120,21 @@ export class DependencySteers {
     }
     // The newest version the earlier part's approval covers: a kept approval's repair moves it.
     const newest = candidateHead(approval);
-    if (newest !== builtOn.head)
+    // A part told to rebuild on a batch carrying that version, or rebuilt on one, reaches it there.
+    const batch = record.repoId ? this.host.batchOf?.(record.repoId) : undefined;
+    const carrier = batch && rebuiltOnCarrier(batch, record.id, { taskId: base.id, head: newest });
+    if (newest !== builtOn.head && !carrier) {
+      const own = record.delivery?.mergeAuthorization;
+      if (own?.status === "standing" && record.repoId) {
+        const decision = this.host.stackDisposition?.(
+          record.repoId,
+          record.id,
+          candidateHead(own),
+          base.id,
+          newest,
+        );
+        if (decision && decision !== "recover") return undefined;
+      }
       this.steerOnce(
         record.id,
         baseMovedWake({
@@ -126,6 +144,7 @@ export class DependencySteers {
           to: newest,
         }),
       );
+    }
     return undefined;
   }
 

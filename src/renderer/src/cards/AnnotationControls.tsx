@@ -33,7 +33,56 @@ import "./annotations.css";
 
 export const NO_NOTES: CardNote[] = [];
 
-export function AnnotationControls({
+/**
+ * Point at (INF-3534), first in the card's head before find, maximize and minimize, on a card
+ * whose field shows (the captain's ask, INF-9039): it joins the head's other tools for the
+ * card's body and leaves the field's row its room. `onPoint` runs as it turns on, before the
+ * body takes the pointer: the in-place thread shows the card there.
+ */
+export function PointAtButton({ cardId, onPoint }: { cardId: string; onPoint?: () => void }) {
+  const supported = useAnnotationHome();
+  const mode = useShellStore((s) => s.pointAtCard === cardId);
+  const sending = useShellStore((s) => s.sendingReplies[cardId]);
+  const keys = useCommandKeys("cards.point-at");
+  if (!supported) return null;
+  return (
+    <IconButton
+      label={m.cardNotePointAt()}
+      disabled={sending}
+      keys={keys.keys}
+      data-card-point-at={cardId}
+      aria-pressed={mode}
+      aria-keyshortcuts={keys["aria-keyshortcuts"]}
+      data-key-command={keys["data-key-command"]}
+      style={mode ? { background: "var(--accent-dim)" } : undefined}
+      tone={mode ? "accent" : "neutral"}
+      onClick={() => {
+        if (!mode) onPoint?.();
+        useShellStore.setState({ pointAtCard: mode ? null : cardId, annotationOffer: null });
+      }}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m4 4 7.07 17 2.51-7.39L21 11.07 4 4z" />
+      </svg>
+    </IconButton>
+  );
+}
+
+/**
+ * The card's note editor and the Copy and Annotate offer under selected words, drawn over the
+ * window wherever the card's field is; Point at itself sits in the card's head (`PointAtButton`).
+ */
+export function AnnotationPopovers({
   cardId,
   collect,
 }: {
@@ -41,7 +90,6 @@ export function AnnotationControls({
   collect?: CollectAnswers;
 }) {
   const supported = useAnnotationHome();
-  const mode = useShellStore((s) => s.pointAtCard === cardId);
   const pick = useShellStore((s) =>
     s.annotationPick?.cardId === cardId ? s.annotationPick : null,
   );
@@ -49,42 +97,9 @@ export function AnnotationControls({
     s.annotationOffer?.cardId === cardId ? s.annotationOffer : null,
   );
   const sending = useShellStore((s) => s.sendingReplies[cardId]);
-  const keys = useCommandKeys("cards.point-at");
   if (!supported) return null;
   return (
     <>
-      {/* Centred on the reply field's last line (`--reply-line`), as the row's far end is. */}
-      <span style={{ display: "flex", alignItems: "center", height: "var(--reply-line)" }}>
-        <IconButton
-          label={m.cardNotePointAt()}
-          size={34}
-          disabled={sending}
-          keys={keys.keys}
-          data-card-point-at={cardId}
-          aria-pressed={mode}
-          aria-keyshortcuts={keys["aria-keyshortcuts"]}
-          data-key-command={keys["data-key-command"]}
-          style={{ flexShrink: 0, ...(mode ? { background: "var(--accent-dim)" } : {}) }}
-          tone={mode ? "accent" : "neutral"}
-          onClick={() =>
-            useShellStore.setState({ pointAtCard: mode ? null : cardId, annotationOffer: null })
-          }
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m4 4 7.07 17 2.51-7.39L21 11.07 4 4z" />
-          </svg>
-        </IconButton>
-      </span>
       {offer && !pick && !sending && <AnnotateOffer cardId={cardId} />}
       {pick && (
         <AnnotationPopover
@@ -240,12 +255,15 @@ export function NoteAnchor({
 }
 
 /**
- * Selected words with Point at off (INF-3786): one small Annotate under them, drawn by the window
- * so the frame's selection and Copy stay as they are. Enter or Tab in the card presses it too.
+ * Selected words with Point at off (INF-3786): Copy and Annotate under them, drawn by the window
+ * so the frame's selection stays as it is. Enter or Tab in the card presses Annotate.
  */
 function AnnotateOffer({ cardId }: { cardId: string }) {
   const offer = useShellStore((s) => s.annotationOffer);
   const own = useRef<HTMLDivElement>(null);
+  // The card's frame holds focus as the offer opens; Copy copies there (`copySelection`).
+  const frame = useRef(document.activeElement);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const press = (event: PointerEvent) => {
       if (own.current?.contains(event.target as Node)) return;
@@ -255,13 +273,38 @@ function AnnotateOffer({ cardId }: { cardId: string }) {
     document.addEventListener("pointerdown", press, true);
     return () => document.removeEventListener("pointerdown", press, true);
   }, [cardId]);
+  useEffect(() => {
+    if (!copied) return;
+    const settle = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(settle);
+  }, [copied]);
   if (!offer || offer.cardId !== cardId) return null;
-  const left = Math.max(8, Math.min(offer.box.left, innerWidth - 140));
+  const left = Math.max(8, Math.min(offer.box.left, innerWidth - 240));
   const below = offer.box.bottom + 6;
   const top = below + 36 > innerHeight ? Math.max(8, offer.box.top - 42) : below;
   // The solid holder keeps the card's next line from showing through the button's clear face.
+  // A press on it leaves focus in the card's frame, whose selection Copy copies.
   return createPortal(
-    <div ref={own} className="inf-annotate-offer" style={{ left, top }}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps focus where it is; its buttons take the keys
+    <div
+      ref={own}
+      className="inf-annotate-offer"
+      style={{ left, top }}
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      <Button
+        size="sm"
+        variant="secondary"
+        keys={thisDesktop().mac ? "⌘C" : "Ctrl+C"}
+        onClick={() =>
+          void copySelection(frame.current).then(
+            () => setCopied(true),
+            () => {},
+          )
+        }
+      >
+        {copied ? m.cardNoteCopied() : m.cardNoteCopy()}
+      </Button>
       <Button
         size="sm"
         variant="secondary"
@@ -277,6 +320,20 @@ function AnnotateOffer({ cardId }: { cardId: string }) {
     </div>,
     document.body,
   );
+}
+
+/** How long Copy reads Copied after its press. */
+const COPIED_MS = 1500;
+
+/**
+ * Copies the card's selected words whole, as its copy key does: the window's own copy command,
+ * which runs in the frame holding focus. Focus goes back to the card's frame first when a key
+ * press on Copy took it, so the frame's selection, never the note's shortened excerpt, is copied.
+ */
+async function copySelection(frame: Element | null): Promise<void> {
+  if (frame instanceof HTMLIFrameElement && frame.isConnected && document.activeElement !== frame)
+    frame.focus({ preventScroll: true });
+  await window.infinitary.app.copy();
 }
 
 /** The key Annotate shows: Enter (or Tab) in the card opens the editor on the selected words. */
@@ -337,14 +394,14 @@ export function AnnotationPopover({
   if (!pick || pick.cardId !== cardId) return null;
   const cancel = () => {
     useShellStore.setState({ annotationPick: null });
-    focusPointAt(cardId);
+    focusPointAt(cardId, pick.keys);
   };
   // Typing stops at the limit; dictated words past it stay whole, and nothing queues until trimmed.
   const over = limitBand(pick.note.comment.length, CARD_REPLY_MAX_CHARS) === "over";
   const queue = (now: boolean) => {
     if (useShellStore.getState().sendingReplies[cardId] || over) return;
     queueNote(cardId, pick.note);
-    if (!now) focusPointAt(cardId);
+    if (!now) focusPointAt(cardId, pick.keys);
     else if (send) send();
     else void useShellStore.getState().sendReply(cardId, collect);
   };
@@ -455,7 +512,7 @@ export function AnnotationPopover({
             style={{ marginInlineEnd: "auto" }}
             onClick={() => {
               removeNote(cardId, pick.note);
-              focusPointAt(cardId);
+              focusPointAt(cardId, pick.keys);
             }}
           >
             {m.cardNoteRemove()}

@@ -8,6 +8,7 @@ import {
   openOutcome,
   type ReopenProgress,
   reopenedSpec,
+  routedSpec,
 } from "./placedSpecs";
 
 const STARTER = { provider: "openai-codex", id: "gpt-6.1-starter" };
@@ -50,6 +51,50 @@ it("checks what an older computer holding the conversation answers as opened ane
     ),
   ).toBe(false);
   expect(kept).toHaveBeenCalledOnce();
+  expect(letGo).toHaveBeenCalledOnce();
+});
+
+// INF-7694: a part whose named model sits at premium without its program's
+// premium ask routes to "wait" (`CrewSupervisor.reopenModel`). A computer that
+// keeps only what it holds still reattaches to it; one that holds nothing is
+// asked for no new conversation, and the task's next turn holds it instead.
+it("reattaches to what a computer holds while its task waits for a model, and opens nothing new", async () => {
+  const ask = vi.fn(async (_spec: PlacedSpec) => ({ state: { model: STARTER } }));
+  const kept = await askReopen(
+    { asked, anew: false },
+    {
+      reattachOnly: true,
+      held: false,
+      refused: false,
+      ours: () => true,
+      ask,
+      route: async () => "wait" as const,
+      letGo: vi.fn(),
+      creating: vi.fn(),
+    },
+  );
+  expect(kept).toEqual({ state: { model: STARTER } });
+  expect(ask.mock.calls.map(([spec]) => spec.reattach)).toEqual([true]);
+
+  const letGo = vi.fn();
+  const none = vi.fn(async (spec: PlacedSpec) =>
+    spec.reattach ? ({ needsOpen: true } as const) : { state: { model: STARTER } },
+  );
+  const opened = await askReopen(
+    { asked, anew: false },
+    {
+      reattachOnly: true,
+      held: false,
+      refused: false,
+      ours: () => true,
+      ask: none,
+      route: async () => "wait" as const,
+      letGo,
+      creating: vi.fn(),
+    },
+  );
+  expect(opened).toBeUndefined();
+  expect(none.mock.calls.map(([spec]) => spec.reattach)).toEqual([true]);
   expect(letGo).toHaveBeenCalledOnce();
 });
 
@@ -98,7 +143,49 @@ it("asks a computer for Max only when it lists the change, and Extra high otherw
     speed: false,
     roster: { browsers: false },
     takes: takes(changes),
+    project: null,
   });
   expect(askedSpec("pi", held, there(["reasoning-max"])).thinking).toEqual({ level: "max" });
   expect(askedSpec("pi", held, there([])).thinking).toEqual({ level: "xhigh" });
+});
+
+// The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"): a computer that runs
+// work binds no account of its own whose Use on leaves out the task's project, so the spec the
+// home asks it to open names that project, and a spec routed again onto another model keeps it.
+it("names the task's project on the spec a computer opens, and keeps it when the spec is routed again", () => {
+  const held = {
+    binding: { backend: "pi", runtime: {} },
+    model: STARTER,
+    thinking: { level: "medium" },
+    instructions: { base: "Fix the footer." },
+    tools: [{ name: "report" }],
+    shape: { turns: "rolling", record: {} },
+  } as unknown as HeldSpec;
+  const takes: OpenTakes = {
+    takesStops: () => false,
+    takesKeeps: () => undefined,
+    takesIntegrations: () => false,
+    takesFiles: () => false,
+    takesSecrets: () => false,
+    takesSecretUses: () => false,
+    takesSecretAsks: () => false,
+    takesSecretBrings: () => false,
+    listsChange: () => false,
+  };
+  const there = (project: string | null) => ({
+    deviceId: "mac",
+    resume: undefined,
+    speed: false,
+    roster: { browsers: false },
+    takes,
+    project,
+  });
+  const opened = askedSpec("pi", held, there("proj-acme"));
+  expect(opened.binding.project).toBe("proj-acme");
+  expect(askedSpec("pi", held, there(null)).binding.project).toBeNull();
+  const routed = routedSpec(opened, {
+    model: { provider: "zai", id: "glm-5.3" },
+    thinking: { level: "medium" },
+  });
+  expect(routed.binding).toEqual({ backend: "pi", provider: "zai", project: "proj-acme" });
 });

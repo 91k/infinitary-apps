@@ -59,6 +59,8 @@ export type ForgeChange = {
   url: string | null;
   branch: string;
   headSha: string;
+  /** Source repository when the host reports it, including when the source is a fork. */
+  headRepo?: string;
   /** Request title; at a contributor merge, the verified story supplies the squash title. */
   title?: string;
   /** A prerequisite publication remains a draft until final proof is reviewed. */
@@ -70,35 +72,6 @@ export type ForgeChange = {
   /** The branch the change targets, where the host names one (INF-1873). */
   base?: string;
 };
-
-/**
- * The events a pull request's own runs carry on GitHub (INF-1891): the ones
- * the host starts for the pull request itself. A run a person or a tool
- * started on the branch by hand, or a schedule, is not the change's check.
- */
-const CHANGE_RUN_EVENTS = new Set(["pull_request", "pull_request_target"]);
-
-/**
- * The checks that are a proposed change's own (INF-1891, the captain: "for
- * merge we only care about the PR checks"): a check whose run the host named
- * an event for stays only when that event is the change's own, while one
- * with no event - a commit status, a check an app posted - stays as read.
- * A branch's own checks, such as the default branch's, are never read
- * through this: their runs carry the push that made them.
- *
- * `pushed` is a batch's pull request (docs/forge.md, "Batches of your own"):
- * its branch is one the app itself pushed, so the run the host started for
- * that push is the batch's check as much as one its pull request started.
- * A project that checks every pushed branch starts no other run for it.
- */
-export function ownChecksOf(items: ForgeCheck[], pushed = false): ForgeCheck[] {
-  return items.filter(
-    (check) =>
-      check.event === undefined ||
-      CHANGE_RUN_EVENTS.has(check.event) ||
-      (pushed && check.event === "push"),
-  );
-}
 
 /**
  * One check's state, normalised: `success`, `skipped` and a finished
@@ -233,6 +206,13 @@ export type ForgePull = {
    */
   maintainerCanModify?: true;
   readiness: ForgeReadiness;
+  /**
+   * Whether a person's review still holds it (docs/forge.md, "A review the
+   * host requires"), read only for an open pull request its host does not
+   * read clean; absent where the host has no reviews or it was not read. A
+   * failed read is `unknown`, never `none`.
+   */
+  review?: import("@shared/pullReview").PullReview;
   mergeable?: boolean | null;
   mergeableState?: string;
   /**
@@ -585,10 +565,34 @@ export interface Forge {
    * now: the answer is for the one offer to remove them.
    */
   teamQueueLeftovers?(): Promise<TeamQueueLeftovers>;
+  /**
+   * Whether the project's checks read the review record the app writes at
+   * the end of a story, from its default branch's check files (docs/forge.md,
+   * "No-mistakes' attestation"). A read the host refuses answers false. Absent on a
+   * host where the app writes no record.
+   */
+  checksReadRecord?(): Promise<boolean>;
   /** Delete a branch the app pushed; one already gone is not an error. */
   deleteBranch?(branch: string): Promise<void>;
+  /**
+   * Cancel the runs still queued or running at a closed change's version on its own
+   * branch or for its pull request (docs/forge.md, "Batch controls"); a run that
+   * finished meanwhile is left as it is. Every run is tried before
+   * a refusal throws, naming how many the host refused.
+   * Absent on a host whose checks the app cannot cancel, such as Bitbucket Data Center's
+   * build statuses, which another service posts.
+   */
+  cancelChecks?(change: ForgeChange): Promise<void>;
   /** Close a change with a note saying where its work went. */
   closeWithNote?(change: ForgeChange, note: string): Promise<void>;
+  /**
+   * Approve pull request `number` at version `head` with a review that says
+   * nothing more, under the person's own sign-in: what an outside pull
+   * request's author sees at the captain's click when it joins the next
+   * batch (docs/forge.md, "An outside pull request in a batch"). Sent once;
+   * the caller never repeats one whose outcome is unknown.
+   */
+  approveChange?(number: number, head: string): Promise<void>;
   /**
    * The pull request by its number, open or not, with whether it may merge
    * now: the pinned read a kept merge approval runs on. Absent on a kind
@@ -625,6 +629,14 @@ export interface Forge {
    * may skip it. GitHub only (FI3-1571 piece 2); absent elsewhere.
    */
   branchRules?(branch: string): Promise<ForgeRuleset[]>;
+  /**
+   * Whether the host's own rules ask for a person's approval before a change
+   * merges into `branch` (docs/forge.md, "A project whose merges need a
+   * review"): GitHub's rule sets with a required approval or code owner
+   * review, GitLab's approval rules. False when no rule the app can read
+   * asks for one; a failed read throws. Absent where the host has none.
+   */
+  reviewRequired?(branch: string): Promise<boolean>;
   /**
    * Merge the change with squash past the rules this sign-in may skip, only
    * while its head is still `headSha`, and read the result. Sent once and

@@ -8,6 +8,8 @@ import { openDatabase } from "../../src/core/storage/db";
 import { TaskStore } from "../../src/core/storage/taskRecords";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
+import { SETTLE_FACTS_OPEN } from "../../src/shared/cards";
+import * as m from "../../src/shared/i18n/messages.generated";
 import { type MergeReview, mergeRuleWords } from "../../src/shared/mergeReview";
 import { MERGE_WORDS, SKIP_RULES_MERGE_WORDS } from "../../src/shared/vocabulary";
 import { NEVER_SENT_AGAIN } from "../../src/shared/writeAsk";
@@ -22,15 +24,15 @@ import {
 } from "./apiWriteCases";
 import { startDemo } from "./demo";
 import { cardBody } from "./frames";
-import { seedGitHubSignIn, startGitHubStub } from "./githubStub";
+import { type StubReview, seedGitHubSignIn, startGitHubStub } from "./githubStub";
 import { GITLAB_STUB_PROJECT, seedGitLabSignIn, startGitLabStub } from "./gitlabStub";
-import { launchApp } from "./launch";
+import { launchApp, SHORT_TICK } from "./launch";
 import { resizeWindow } from "./layout";
 import { SPAWN_PROMPT_MARKER } from "./mockProvider";
 import { heroShot, regionShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { promptInput } from "./prompt";
-import { expandDock, taskKey, taskLine } from "./rails";
+import { expandDock, noteLines, nowRow, putInLine, taskKey, taskLine } from "./rails";
 import { readSavedData } from "./savedData";
 import { MOCK_GITHUB_STORY } from "./scenarios/changeStory";
 import {
@@ -38,6 +40,7 @@ import {
   CONTRIBUTOR_REVIEW_MARKER,
   CONTRIBUTOR_REVIEW_TITLE,
   contributorReview,
+  contributorReviewAfter,
 } from "./scenarios/contributorReview";
 import {
   CONTRIBUTOR_STORY_MARKER,
@@ -45,7 +48,7 @@ import {
   contributorStory,
 } from "./scenarios/contributorStory";
 import { SKIP_RULES_ASKING_AGAIN, skipRules } from "./scenarios/skipRules";
-import { expectNoCard, showCard, shownCard } from "./stack";
+import { expectNoCard, factsStrip, showCard, shownCard } from "./stack";
 import { pressKey } from "./windowKeys";
 
 /**
@@ -215,6 +218,347 @@ test("a merge card that continues the task merges its own pull request and the t
       .poll(() => page.evaluate((id) => window.infinitary.tasks.detail(id), taskId))
       .toMatchObject({ status: "active" });
     expect(existsSync(repo.worktreeDir)).toBe(true);
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+/**
+ * A crewmate's pull request GitHub holds for `review`, with the merge card
+ * and the offer the host published for it once the checks passed. The check
+ * watch reads the pull request again as the app starts, and GitHub's review
+ * with it.
+ */
+async function seedReviewedOffer(
+  dir: string,
+  review: StubReview,
+  /** The crew's review draft instead: `review` is what GitHub holds it for once it is ready. */
+  draft?: { files: string[]; codeOwners: string },
+) {
+  const userDataDir = scratchDir(`infinitary-request-${dir}-`);
+  const taskId = "reviewtask";
+  const repo = seedRepo(userDataDir, taskId);
+  const github = await startGitHubStub();
+  const change = {
+    number: 56,
+    title: "feat: the crewmate's work",
+    body: "The crewmate's work, waiting on a review.",
+  };
+  github.serveNumbered({
+    ...change,
+    branch: repo.branch,
+    headSha: repo.headSha,
+    ...(draft ? { draft: true, files: draft.files, readyReview: review } : {}),
+  });
+  if (draft) github.setCheckFiles({ ".github/CODEOWNERS": draft.codeOwners });
+  else github.setReview(change.number, review);
+  seedGitHubSignIn(userDataDir);
+  const db = openDatabase(userDataDir);
+  seedProject(db, {
+    id: "repo-pr",
+    path: repo.repoDir,
+    name: "r",
+    setupKind: "clone",
+    origin: "https://github.com/o/r.git",
+    runsOn: null,
+    delivery: "direct-pr",
+  });
+  seedHostedOrigins(db, userDataDir);
+  const tasks = new TaskService({ db, strict: true });
+  seedTask(tasks, {
+    id: taskId,
+    title: "Ship the reviewed pull request",
+    status: "idle",
+    repoId: "repo-pr",
+    repoDir: repo.repoDir,
+    worktreeDir: repo.worktreeDir,
+    branch: repo.branch,
+  });
+  const title = "The crewmate's work is ready";
+  const cardId = `card-${taskId}-ready`;
+  const offerId = "offer-review";
+  seedDelivery(tasks, taskId, {
+    mode: "direct-pr",
+    prNumber: change.number,
+    prUrl: `https://github.com/o/r/pull/${change.number}`,
+    changeLabel: `#${change.number}`,
+    headSha: repo.headSha,
+    ci: "green",
+    ciAt: Date.now(),
+    ciWatch: { head: repo.headSha, since: 0, nextAt: 0, tries: 0 },
+    ...(draft ? { reviewDraft: { number: change.number, draft: true } } : {}),
+    completionOffers: [
+      {
+        cardId,
+        offerId,
+        headSha: repo.headSha,
+        prNumber: change.number,
+        at: Date.now(),
+        destination: {
+          repoId: "repo-pr",
+          origin: "https://github.com/o/r.git",
+          branch: repo.branch,
+        },
+      },
+    ],
+  });
+  new CardStore(db).upsert({
+    id: cardId,
+    lifecycleId: `lifecycle-${taskId}`,
+    offerId,
+    taskId,
+    author: "crewmate",
+    priority: 30,
+    title,
+    meta: "crewmate 1",
+    body: `<p>The checks passed. GitHub still asks for a review.</p>${SETTLE_FACTS_OPEN}</div>`,
+    status: "ready",
+    createdAt: Date.now(),
+    actions: [
+      {
+        id: "merge",
+        label: MERGE,
+        variant: "primary",
+        default: true,
+        effect: { kind: "merge", after: "close" },
+      },
+    ],
+  });
+  db.close();
+  return { userDataDir, taskId, repo, github, change, title };
+}
+
+// INF-8759's approved plan, piece 1: a pull request GitHub still holds for a
+// review its rules require reads Merge once approved and names who it waits
+// on, code owners marked; the click keeps the approval, the task waits on
+// that review, and once GitHub reads the approved version clean the app
+// merges it on its own.
+test("a review the host requires names its reviewers, the click waits for it, and an approval merges (INF-8759)", async () => {
+  // GitHub asks Alice, and the web owners team as code owners.
+  const REVIEWERS = "@alice, @octo/web-owners";
+  const { userDataDir, taskId, repo, github, change, title } = await seedReviewedOffer("review", {
+    decision: "REVIEW_REQUIRED",
+    requested: [{ login: "alice" }, { team: "web-owners", codeOwner: true }],
+  });
+
+  let launched = await launchApp({ userDataDir, env: { ...github.env, ...SHORT_TICK } });
+  try {
+    const { page } = launched;
+    const card = shownCard(page, title);
+    await expect(card).toBeVisible();
+    const button = page.getByRole("button", { name: MERGE_WORDS.onceApproved, exact: true });
+    await expect(button).toBeVisible({ timeout: 30_000 });
+    await expect(factsStrip(cardBody(page, title)).approval).toContainText(
+      m.settleApprovalWaitsOnSomeOwners({ who: REVIEWERS, owners: "@octo/web-owners" }),
+    );
+    // INF-8759 piece 2: the project learns from this first pull request held
+    // for a review that its merges need one, naming the task and number.
+    await expect
+      .poll(() =>
+        readSavedData(userDataDir, (db) => {
+          const row = db
+            .prepare("SELECT review_gate_json FROM repos WHERE id = ?")
+            .get("repo-pr") as { review_gate_json: string | null } | undefined;
+          return row?.review_gate_json ? JSON.parse(row.review_gate_json) : undefined;
+        }),
+      )
+      .toMatchObject({ state: "on", from: "pull", number: change.number });
+    await regionShot(card, test.info().outputPath("evidence", "review-card.png"));
+    await heroShot(launched.app, page, {
+      region: card,
+      anchors: [button],
+      name: "merge-once-approved",
+      dir: test.info().outputPath("hero"),
+    });
+    await pressKey(button, "Enter");
+    await expectNoCard(page, title);
+    // GitHub refused the merge for the review: the approval waits on it.
+    await expect
+      .poll(
+        () =>
+          readSavedData(
+            userDataDir,
+            (db) => new TaskStore(db).get(taskId)?.delivery?.mergeAuthorization?.waiting?.on,
+          ),
+        { timeout: 20_000 },
+      )
+      .toBe("review");
+    expect(github.merges()).toEqual([]);
+    // The task rests on the reviewers it waits for, and Activity says why.
+    await expandDock(page, "now");
+    const key = await taskKey(page, "Ship the reviewed pull request");
+    await expect(nowRow(page, key).locator("[data-now-word]")).toContainText("@alice");
+    const board = await page.evaluate(() => window.infinitary.tasks.board());
+    expect(board.tasks.find((row) => row.id === taskId)?.workPosture).toMatchObject({
+      state: "idle",
+      review: { state: "required", who: REVIEWERS },
+    });
+    await expandDock(page, "activity");
+    await expect(
+      noteLines(page, key).filter({
+        hasText: m.keptReview({ who: REVIEWERS }),
+      }),
+    ).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: test.info().outputPath("evidence", "review-waits.png") });
+    // The reviewers approve on GitHub. The kept merge reads the review again
+    // every 5 minutes, which a journey cannot wait out, and on every start
+    // (unit tests own the 5-minute read); the start stands in for it.
+    github.setReview(change.number, undefined);
+    await launched.close();
+    launched = await launchApp({ userDataDir, env: { ...github.env, ...SHORT_TICK } });
+    await expect
+      .poll(() => github.merges(), { timeout: 60_000 })
+      .toEqual([
+        {
+          number: change.number,
+          sha: repo.headSha,
+          method: "squash",
+          title: change.title,
+          message: change.body,
+        },
+      ]);
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+// INF-8780 f1, the captain's answer, on the crew's draft (INF-8759 piece 2):
+// "Show Merge the pull request for such sign-ins; still merges at once". The
+// administrator's click marks the draft ready, once, and merges it at once
+// at the approved version. tests/e2e/review-draft.spec.ts carries the draft
+// from publication to a reviewer's approval.
+test("a sign-in GitHub lets skip the review sees Merge the pull request on the crew's draft, and its click marks it ready and merges at once (INF-8759)", async () => {
+  const review: StubReview = {
+    decision: "REVIEW_REQUIRED",
+    requested: [{ login: "alice" }],
+    adminMayMerge: true,
+  };
+  const { userDataDir, taskId, repo, github, change, title } = await seedReviewedOffer(
+    "review-draft-admin",
+    review,
+    { files: ["src/billing/meter.ts"], codeOwners: "/src/billing/ @alice\n" },
+  );
+  // GitHub says the sign-in may merge past the rules while it is still a draft.
+  github.setReview(change.number, review);
+  const launched = await launchApp({ userDataDir, env: { ...github.env, ...SHORT_TICK } });
+  try {
+    const { page } = launched;
+    const card = shownCard(page, title);
+    await expect(card).toBeVisible();
+    const button = page.getByRole("button", { name: MERGE_WORDS["merge-pr"], exact: true });
+    await expect(button).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: MERGE_WORDS.sendForReview })).toHaveCount(0);
+    await expect(factsStrip(cardBody(page, title)).approval).toContainText(
+      m.settleApprovalDraftSignInMaySkip(),
+    );
+    await regionShot(card, test.info().outputPath("evidence", "admin-draft-card.png"));
+    expect(github.readied()).toEqual([]);
+    await pressKey(button, "Enter");
+    await expect
+      .poll(() => github.merges().map((merge) => ({ number: merge.number, sha: merge.sha })), {
+        timeout: 30_000,
+      })
+      .toEqual([{ number: change.number, sha: repo.headSha }]);
+    expect(github.readied()).toEqual([change.number]);
+    expect(github.reviewRequests()).toEqual([]);
+    await expect
+      .poll(() => readSavedData(userDataDir, (db) => new TaskStore(db).get(taskId)?.status), {
+        timeout: 20_000,
+      })
+      .toBe("done");
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+// INF-8759's approved plan, the captain's answer to its question 2: "a, but
+// we should find a way to tell the user about the PR comments runbook". A
+// reviewer's changes request, read while that runbook is off as a new home
+// has it, names the reviewer on the card and tells the captain once that the
+// runbook lets the crew answer review comments (pullReviews.test.ts owns
+// that a second reading of the same request tells nothing more).
+test("a changes request names its reviewer and tells the captain once about the Pull request comments runbook (INF-8759)", async () => {
+  const { userDataDir, github, title } = await seedReviewedOffer("review-changes", {
+    decision: "CHANGES_REQUESTED",
+    changesBy: ["bob"],
+  });
+  const launched = await launchApp({ userDataDir, env: { ...github.env, ...SHORT_TICK } });
+  try {
+    const { page } = launched;
+    const card = shownCard(page, title);
+    await expect(card).toBeVisible();
+    await expect(factsStrip(cardBody(page, title)).approval).toContainText(
+      m.settleApprovalChangesBy({ who: "@bob" }),
+      { timeout: 30_000 },
+    );
+    await expect(
+      page.getByRole("button", { name: MERGE_WORDS.onceApproved, exact: true }),
+    ).toBeVisible();
+    const key = await taskKey(page, "Ship the reviewed pull request");
+    await expandDock(page, "activity");
+    await expect(
+      noteLines(page, key).filter({ hasText: m.mergeReviewChangesRunbook({ who: "@bob" }) }),
+    ).toHaveCount(1, { timeout: 20_000 });
+    await regionShot(card, test.info().outputPath("evidence", "changes-requested-card.png"));
+    await page.screenshot({ path: test.info().outputPath("evidence", "changes-runbook-told.png") });
+    expect(github.merges()).toEqual([]);
+  } finally {
+    await launched.close();
+    await github.close();
+  }
+});
+
+// INF-8780 f1, the captain's answer: "Show Merge the pull request for such
+// sign-ins; still merges at once". A sign-in GitHub lets merge past the
+// review is offered the plain merge, told it may merge without the review,
+// and its click merges at once; Activity says the review was skipped.
+test("a sign-in GitHub lets skip the review sees Merge the pull request, and its click merges at once (INF-8780)", async () => {
+  const { userDataDir, repo, github, change, title } = await seedReviewedOffer("review-admin", {
+    decision: "REVIEW_REQUIRED",
+    requested: [{ login: "alice" }],
+    adminMayMerge: true,
+  });
+  const launched = await launchApp({ userDataDir, env: { ...github.env, ...SHORT_TICK } });
+  try {
+    const { page } = launched;
+    const card = shownCard(page, title);
+    await expect(card).toBeVisible();
+    await expect(factsStrip(cardBody(page, title)).approval).toContainText(
+      m.settleApprovalSignInMaySkip({ state: m.settleApprovalWaitsOn({ who: "@alice" }) }),
+      { timeout: 30_000 },
+    );
+    const button = page.getByRole("button", { name: MERGE_WORDS["merge-pr"], exact: true });
+    await expect(button).toBeVisible();
+    await expect(page.getByRole("button", { name: MERGE_WORDS.onceApproved })).toHaveCount(0);
+    await regionShot(card, test.info().outputPath("evidence", "admin-review-card.png"));
+    // Read before the click: the merge closes the task.
+    const key = await taskKey(page, "Ship the reviewed pull request");
+    await pressKey(button, "Enter");
+    await expect
+      .poll(() => github.merges(), { timeout: 30_000 })
+      .toEqual([
+        {
+          number: change.number,
+          sha: repo.headSha,
+          method: "squash",
+          title: change.title,
+          message: change.body,
+        },
+      ]);
+    await expandDock(page, "activity");
+    await expect(
+      putInLine(page, key).filter({
+        hasText: m.mergedChangeSkippedReview({
+          change: `#${change.number}`,
+          place: "GitHub",
+          who: "@alice",
+        }),
+      }),
+    ).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: test.info().outputPath("evidence", "admin-merged.png") });
   } finally {
     await launched.close();
     await github.close();
@@ -670,10 +1014,11 @@ test("a merge that skips the branch rules is prepared by its crewmate, named on 
 // Accepted contributor plan A. Real git owns the contribution; a local host
 // serves the fork's source and successful checks. A scripted crewmate reads
 // its code before check_change and emits a merge card. Enter merges only
-// that head, as its own pull request: a batched project's batch holds the
-// person's own approved changes, never a pull request someone else opened
-// (docs/forge.md, "Batches of your own"). No real account, contributed
-// package scripts or shared host changes are involved.
+// that head, as its own pull request: the batched project's rules allow no
+// merge commit, so the outside pull request cannot join its batch
+// (INF-7279's approved plan; docs/forge.md, "An outside pull request in a
+// batch"). No real account, contributed package scripts or shared host
+// changes are involved.
 test("a crewmate reads a fork and the captain's keyboard merge merges its reviewed version", async () => {
   const userDataDir = scratchDir("infinitary-contributor-review-");
   const repo = seedRepo(userDataDir, "forkfixture");
@@ -689,6 +1034,7 @@ test("a crewmate reads a fork and the captain's keyboard merge merges its review
     headRepoId: 912,
   });
   github.setChecks([{ name: "build", status: "completed", conclusion: "success" }]);
+  github.setMergeButtons({ squash: true, merge: false, rebase: true });
   seedGitHubSignIn(userDataDir);
   const db = openDatabase(userDataDir);
   seedProject(db, {
@@ -762,6 +1108,163 @@ test("a crewmate reads a fork and the captain's keyboard merge merges its review
   }
 });
 
+// INF-7279's approved plan, for the captain's question "is there a way to
+// make outside prs join my batches, but we don't end up losing attribution
+// and crediting the contributor": on a batched GitHub project whose rules
+// allow a merge commit, the click on a reviewed outside pull request sends
+// one approving review at that version and puts it in line; the batch
+// carries the contributor's own commit unchanged as the second parent of
+// one merge commit, merges with a merge commit, and leaves the outside pull
+// request to GitHub to read merged, never closing it with a note. Real git
+// owns the contribution, its pull request ref and the app's combine; a local
+// host serves the project, the fork's pull request and the batch's checks.
+// Both merge cards a fork review may show put it in line: the card naming
+// its review and the saved-story card, whose approval names the review only
+// by its pull request.
+for (const card of ["review", "story"] as const) {
+  test(`a reviewed outside pull request joins the next batch from its ${card} card, approved once, with its author's commit unchanged, and its task closes merged`, async () => {
+    test.setTimeout(3 * 60_000);
+    const userDataDir = scratchDir(`infinitary-outside-batch-${card}-`);
+    const repo = seedRepo(userDataDir, "outsidebatch");
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", repo.repoDir, ...args], { stdio: "pipe" })
+        .toString()
+        .trim();
+    // e2e-fixture: input -- The contributor's own commit, which the batch must carry unchanged.
+    git("switch", "--quiet", "-c", "contribution", "main");
+    writeFileSync(join(repo.repoDir, "meter.txt"), "The meter reads on time.\n");
+    git("add", "meter.txt");
+    git(
+      "-c",
+      "user.name=Lin Contributor",
+      "-c",
+      "user.email=lin@example.org",
+      "commit",
+      "-m",
+      "fix: read the meter on time",
+    );
+    const contributed = git("rev-parse", "HEAD");
+    git("switch", "--quiet", "main");
+    // GitHub keeps a fork's pull request in the project as this ref.
+    git("update-ref", `refs/pull/${CONTRIBUTOR_PULL}/head`, contributed);
+    const github = await startGitHubStub();
+    github.headOf((branch) => git("rev-parse", `refs/heads/${branch}`));
+    github.onPutIn((sha) => {
+      git("merge", "--ff-only", sha);
+    });
+    github.serveNumbered({
+      number: CONTRIBUTOR_PULL,
+      branch: "contribution",
+      title: "fix: read the meter on time",
+      body: "The contributor's explanation stays here.",
+      headSha: contributed,
+      headRepo: "contributor/r",
+      headRepoId: 912,
+    });
+    const passed = [{ name: "build", status: "completed", conclusion: "success" }];
+    github.setChecks(passed);
+    github.setOpenedChecks(passed);
+    seedGitHubSignIn(userDataDir);
+    const db = openDatabase(userDataDir);
+    seedProject(db, {
+      id: "repo-forks",
+      path: repo.repoDir,
+      name: "r",
+      setupKind: "clone",
+      origin: "https://github.com/o/r.git",
+      runsOn: null,
+      delivery: "queue-pr",
+      rigor: "quick",
+    });
+    seedHostedOrigins(db, userDataDir);
+    db.close();
+    const launched = await launchApp({
+      withMockProvider: true,
+      scenarios: [
+        card === "review"
+          ? contributorReviewAfter("close")
+          : contributorStory(CONTRIBUTOR_PULL, "close"),
+      ],
+      userDataDir,
+      env: { ...github.env, ...SHORT_TICK },
+    });
+    try {
+      const { page } = launched;
+      const input = promptInput(page);
+      const marker = card === "review" ? CONTRIBUTOR_REVIEW_MARKER : CONTRIBUTOR_STORY_MARKER;
+      await input.fill(`${SPAWN_PROMPT_MARKER} r ${marker}`);
+      await input.press("Enter");
+      const shown = shownCard(
+        page,
+        card === "review" ? CONTRIBUTOR_REVIEW_TITLE : CONTRIBUTOR_STORY_TITLE,
+      );
+      await expect(shown).toBeVisible({ timeout: 45_000 });
+      expect(github.reviews()).toEqual([]);
+      const task = (await page.evaluate(() => window.infinitary.tasks.board())).tasks.find((row) =>
+        row.title.includes(marker),
+      );
+      if (!task) throw new Error("The review task was not recorded");
+      // The saved-story card's story is the crew's one comment; the batch adds none.
+      const comments = github.commentsOn(CONTRIBUTOR_PULL);
+      await regionShot(shown, test.info().outputPath("evidence", `outside-batch-${card}-card.png`));
+      await pressKey(page.getByRole("button", { name: MERGE_WORDS.batch, exact: true }), "Enter");
+      await expect
+        .poll(() => github.reviews(), { timeout: 30_000 })
+        .toEqual([
+          { number: CONTRIBUTOR_PULL, body: { commit_id: contributed, event: "APPROVE" } },
+        ]);
+      await expect
+        .poll(() => github.merges().map((merge) => merge.method), { timeout: 90_000 })
+        .toEqual(["merge"]);
+      const [batch] = github.merges();
+      if (!batch) throw new Error("The batch did not merge");
+      expect(batch.number).not.toBe(CONTRIBUTOR_PULL);
+      // The default branch holds one merge commit whose second parent is the contributor's own commit.
+      const tip = git("rev-parse", "main");
+      expect(git("rev-parse", `${tip}^2`)).toBe(contributed);
+      expect(git("log", "-1", "--format=%an|%s", contributed)).toBe(
+        "Lin Contributor|fix: read the meter on time",
+      );
+      expect(git("log", "-1", "--format=%B", tip)).toContain(
+        `Infinitary-Outside-Pull-Request: contributor/r#${CONTRIBUTOR_PULL}`,
+      );
+      // GitHub reads the outside pull request merged; the app neither closes nor comments on it.
+      const requests = github.requests();
+      expect(requests).not.toContain(`PATCH /repos/o/r/pulls/${CONTRIBUTOR_PULL}`);
+      expect(requests).not.toContain(`PUT /repos/o/r/pulls/${CONTRIBUTOR_PULL}/merge`);
+      expect(github.commentsOn(CONTRIBUTOR_PULL)).toEqual(comments);
+      expect(github.reviews()).toHaveLength(1);
+      // The review task's kept approval reads the batch's receipt and closes the task as merged.
+      await expect
+        .poll(
+          () =>
+            readSavedData(userDataDir, (db) => {
+              const record = new TaskStore(db).get(task.id);
+              return record && { status: record.status, closedReason: record.closedReason };
+            }),
+          { timeout: 60_000 },
+        )
+        .toEqual({ status: "done", closedReason: "merged" });
+      await test.info().attach(`outside-pull-request-batch-${card}`, {
+        body: JSON.stringify(
+          {
+            requests,
+            merges: github.merges(),
+            reviews: github.reviews(),
+            main: git("log", "--format=%H %P|%an|%s", "-3", "main"),
+          },
+          null,
+          2,
+        ),
+        contentType: "application/json",
+      });
+    } finally {
+      await launched.close();
+      await github.close();
+    }
+  });
+}
+
 // Careful proof for accepted piece A and the captain's title choice. Each
 // case runs the actual app, git, publisher, forge and saved approval against
 // one private HTTP stand-in. Real host permissions/events remain INF-3569's
@@ -816,6 +1319,8 @@ for (const kind of ["github", "gitlab"] as const) {
         headRepoId: 99,
       });
       github.setChecks([{ name: "build", status: "completed", conclusion: "success" }]);
+      // A project allowing no merge commit merges an outside pull request alone, as this proof's.
+      github.setMergeButtons({ squash: true, merge: false, rebase: true });
       seedGitHubSignIn(userDataDir);
     }
     if (gitlab) {

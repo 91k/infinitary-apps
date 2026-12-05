@@ -851,8 +851,40 @@ export function coveredCommits(
   return covered;
 }
 
-export function uncoveredCommits<T extends { sha: string }>(range: T[], covered: Set<string>): T[] {
-  return range.filter((commit) => !covered.has(commit.sha));
+/**
+ * The trailer the app writes on the merge commit that carries an outside
+ * contributor's pull request into a merge batch, naming it as
+ * `<owner>/<repo>#<number>`. The contributor's own commits arrive unchanged
+ * through that merge's second parent, so this trailer, not their subjects, is
+ * what marks them as one change (docs/release-notes.md "The release
+ * check"). The batch's combine writes it from here, since the notes step
+ * runs under plain Node before any install and reads no app module;
+ * scripts/resolve-release.sh repeats it in its own pattern.
+ */
+export const OUTSIDE_PULL_REQUEST_TRAILER = "Infinitary-Outside-Pull-Request";
+
+const OUTSIDE_PULL_REQUEST_LINE = new RegExp(
+  `^${OUTSIDE_PULL_REQUEST_TRAILER}: [^\\s/]+/[^\\s#]+#[1-9][0-9]*$`,
+);
+
+/** Whether a commit's words carry the outside pull request trailer on a line of its own. */
+export function isOutsidePullRequestMerge(message: string): boolean {
+  return message.split("\n").some((line) => OUTSIDE_PULL_REQUEST_LINE.test(line.trim()));
+}
+
+/**
+ * The changes in a range that no note or exclusion covers. A change that
+ * carries an outside pull request lists the contributor's commits as
+ * `brought`: it is one change, covered when its merge commit or any one of
+ * them is, so a contributor never writes a note per commit.
+ */
+export function uncoveredCommits<T extends { sha: string; brought?: readonly string[] }>(
+  range: T[],
+  covered: Set<string>,
+): T[] {
+  return range.filter(
+    (commit) => !covered.has(commit.sha) && !(commit.brought ?? []).some((sha) => covered.has(sha)),
+  );
 }
 
 /** The cumulative entry ids inside one release's source. */

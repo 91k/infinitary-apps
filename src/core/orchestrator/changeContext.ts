@@ -6,7 +6,9 @@ import { changeRequestKind } from "@shared/forgeKinds";
 import { notSignedInText } from "@shared/forges";
 import { acceptedValidation } from "@shared/liveValidation";
 import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
+import type { PullReview } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import type { CheckedOut, Unpushed } from "@shared/workCopies";
 import type { NamingRule } from "../../shared/runbooks";
 import type { Batches } from "../batches/batches";
 import { fixBase } from "../batches/combine";
@@ -19,15 +21,17 @@ import {
   type ForgeRepo,
   isForkReview,
 } from "../forge";
+import type { StepRunner } from "../freeze/passSteps";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git } from "../workspace/git";
 import { requireNamedRange } from "../workspace/naming";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { WorkspaceService } from "../workspace/workspaceService";
 import type { ChangePresentations } from "./changePresentations";
 import type { LineageFacts, LineageQuestion } from "./mergeAuthorization";
 import { publicationRepo, requestAtRepo, savedRequestAtRepo } from "./publicationRepo";
-import { reviewCoversHead } from "./reviewCarry";
+import { reviewCoversHead, sameFilesOf } from "./reviewCarry";
 import type { TypedWake } from "./wakes";
 import { mergesInOwnBatch } from "./workShape";
 
@@ -39,11 +43,22 @@ import { mergesInOwnBatch } from "./workShape";
  * send-once effects remain host-owned.
  */
 export type ChangeDeliveryOptions = {
+  /**
+   * Runs a check reading's record writes as a named step for the freeze
+   * recorder (docs/freeze-recorder.md, "Work outside the pass"); absent, they only run.
+   */
+  step?: StepRunner;
   /** The active naming runbook's rule, read at each use; absent or null, no naming runbook is on. */
   namingRule?: () => NamingRule | null;
   prepareContribution?: (taskId: string) => Promise<string | undefined>;
   tasks: TaskService;
   repos: RepoRegistry;
+  /**
+   * Reads a version's change reading in a folder, bringing the default
+   * branch up to date first when it may be stale (`taskChangeReader`);
+   * absent in tests, which read as last fetched.
+   */
+  workspace?: Pick<WorkspaceService, "reviewChangeReading">;
   presentations?: ChangePresentations;
   /**
    * The line and open batch of projects whose approved changes combine in
@@ -98,9 +113,12 @@ export type ChangeDeliveryOptions = {
    * when detached, its commit (INF-2490), and whether it holds work left to
    * commit; null when that computer is out of reach or cannot say.
    */
-  checkedOut?: (
-    taskId: string,
-  ) => Promise<{ branch: string | null; head: string; dirty?: boolean } | null>;
+  checkedOut?: (taskId: string) => Promise<CheckedOut | null>;
+  /**
+   * The commits the task's working copy on another computer holds past
+   * `pushed` (`CrewMachines.unpushed`); absent, none are read there.
+   */
+  unpushed?: (taskId: string, pushed: string) => Promise<Unpushed | undefined | null>;
 };
 
 /** Where a sign-in was missing, and the project it was for. */
@@ -113,7 +131,13 @@ export type SignInFact = { host: string; name: string; repoId?: string };
  * checks"); absent where the change lives in a project the app does not
  * manage, such as an upstream contribution's.
  */
-export type CheckedChange = { change: ForgeChange; forge: Forge; project?: string };
+export type CheckedChange = {
+  change: ForgeChange;
+  forge: Forge;
+  project?: string;
+  /** The review the pull request read with these checks carried, when it carried one. */
+  review?: PullReview;
+};
 
 /** The managed project a located change is in, as `CheckedChange.project` names it. */
 export function projectOf(located: Located): { project?: string } {
@@ -202,7 +226,8 @@ export class ChangeContext {
       if (!current) return false;
       return (
         reviewCoversHead(current.delivery, head) &&
-        acceptedValidation(current.delivery?.liveValidation, head).ready
+        acceptedValidation(current.delivery?.liveValidation, head, sameFilesOf(current.delivery))
+          .ready
       );
     };
   }
@@ -412,7 +437,7 @@ export class ChangeContext {
     forge: Forge,
     head = branch,
     fixOf?: string,
-  ): Promise<{ dir: string; heldBase?: string }> {
+  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string }> {
     const repoId = task?.repoId;
     const dir = this.projectDir(repoId, task?.repoDir);
     if (this.options.validateRange) {
@@ -452,7 +477,7 @@ export class ChangeContext {
       );
     const base = found?.held ?? (await this.defaultRangeBase(dir, task, forge, head));
     await requireNamedRange(dir, base, head, this.options.namingRule?.() ?? null);
-    return { dir, ...(found?.held ? { heldBase: found.held } : {}) };
+    return { dir, rangeBase: base, ...(found?.held ? { heldBase: found.held } : {}) };
   }
 
   /**
@@ -570,7 +595,7 @@ export function reviewOf(
     headRepoId?: number;
   },
   at: number,
-  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips">> = {},
+  more: Partial<Pick<MergeReview, "repoId" | "absentChecks" | "skips" | "batch">> = {},
 ): MergeReview {
   const { repoId, ...added } = more;
   return {

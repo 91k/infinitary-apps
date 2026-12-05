@@ -5,6 +5,7 @@ import {
   scheduleDetailsFor,
 } from "@shared/automation";
 import {
+  automationClockWords,
   automationDateWords,
   automationZoneOf,
   automationZoneWords,
@@ -13,8 +14,9 @@ import * as m from "@shared/i18n/messages.generated";
 import type { ProjectView } from "@shared/tasks";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, GroupedChecks, Input } from "../design";
+import { Button, GroupedChecks, IconButton, Input } from "../design";
 import { focusWithRing } from "../design/focus";
+import { FileRulePending, FileRuleSource } from "./AutomationFileRule";
 import {
   Facts,
   FIELD_STYLE,
@@ -43,8 +45,67 @@ import {
 } from "./automationWords";
 import { ROW_GAP, SettingError } from "./settingRows";
 
+/** The fields as one group a rule from a project file reads but never edits. */
+const FIELDS_STYLE: React.CSSProperties = {
+  border: 0,
+  padding: 0,
+  margin: 0,
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: ROW_GAP,
+};
+/** A file rule's fields: dimmed so they read as not editable, less than a disabled control's 0.4 so the text stays readable. */
+const READ_ONLY_FIELDS_STYLE: React.CSSProperties = { ...FIELDS_STYLE, opacity: 0.6 };
+
 /** The next dates the schedule makes, read for the spec they were read for. */
-type Dates = { key: string; dates: number[] };
+export type Dates = { key: string; dates: number[]; refused?: string };
+
+/**
+ * Preview's body: what is in the way of a run, or what a run would send.
+ * A refused schedule says why, as the When caption does, never that its
+ * time passed.
+ */
+export function PreviewBody({
+  spec,
+  prompt,
+  shown,
+  projectId,
+  listened,
+  projects,
+  where,
+}: {
+  spec: AutomationSpec | string;
+  prompt: string;
+  shown: Dates | null;
+  projectId: string | undefined;
+  listened: Listenable | undefined;
+  projects: readonly ProjectView[];
+  where: string | null;
+}) {
+  if (typeof spec === "string") return <span style={NOTE_STYLE}>{spec}</span>;
+  if (shown?.refused) return <span style={NOTE_STYLE}>{shown.refused}</span>;
+  if (!prompt.trim()) return <span style={NOTE_STYLE}>{m.settingsAutomationWritePrompt()}</span>;
+  const dates = shown?.dates ?? null;
+  if (spec.kind !== "event" && dates === null) return null;
+  return (
+    <Facts
+      preview
+      facts={reviewFacts(
+        {
+          spec,
+          dates: dates ?? [],
+          prompt: previewPrompt(spec, prompt, dates ?? [], Date.now()),
+          projectId,
+          listened,
+        },
+        projects,
+        where,
+        { zoneNote: true },
+      )}
+    />
+  );
+}
 
 /** The Turn on step: the save it turns on, and what the rule will do. */
 type Review = { save: AutomationSave; spec: AutomationSpec; dates: number[]; prompt: string };
@@ -91,6 +152,8 @@ export function AutomationSetup({
   // A stopped rule saves unchanged to listen to what is picked under When.
   const changed = JSON.stringify(form) !== JSON.stringify(initial);
   const saveable = drafting || changed || rule?.stopped !== undefined;
+  // A rule from a repository's files changes only in that file (docs/project-files.md).
+  const fromFile = rule?.source !== undefined;
   const set = <K extends keyof RuleForm>(key: K, value: RuleForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setReview(null);
@@ -100,18 +163,26 @@ export function AutomationSetup({
   // The schedule as text, so an edit elsewhere in the form reads no dates again.
   const schedule = typeof spec === "string" || spec.kind === "event" ? null : JSON.stringify(spec);
   const [dates, setDates] = useState<Dates | null>(null);
+  // An unchanged interval runs from the saved rule's own next run, so the
+  // dates are read again whenever that run moves: a run, a pause or a resume
+  // with the same schedule.
+  const saved = rule ? JSON.stringify([rule.id, rule.state, rule.nextFire]) : null;
   useEffect(() => {
     if (schedule === null) return;
     let live = true;
+    const [ruleId] = saved === null ? [] : (JSON.parse(saved) as [string]);
     window.infinitary.automation
-      .preview(JSON.parse(schedule) as AutomationSpec)
+      .preview(JSON.parse(schedule) as AutomationSpec, ruleId ? { rule: ruleId } : undefined)
       .then(({ dates: next }) => live && setDates({ key: schedule, dates: next }))
-      .catch(() => {});
+      .catch(
+        (caught) => live && setDates({ key: schedule, dates: [], refused: messageOf(caught) }),
+      );
     return () => {
       live = false;
     };
-  }, [schedule]);
-  const shownDates = dates !== null && dates.key === schedule ? dates.dates : null;
+  }, [schedule, saved]);
+  const shown = dates !== null && dates.key === schedule ? dates : null;
+  const shownDates = shown ? shown.dates : null;
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -141,7 +212,10 @@ export function AutomationSetup({
     run(async () => {
       const request = saveOf(form, true);
       if (typeof request === "string") throw new Error(request);
-      const { dates: next } = await window.infinitary.automation.preview(request.spec);
+      const { dates: next } = await window.infinitary.automation.preview(
+        request.spec,
+        rule ? { rule: rule.id } : undefined,
+      );
       setReview({
         save: request,
         spec: request.spec,
@@ -194,13 +268,15 @@ export function AutomationSetup({
         ? eventRunsWords(listened?.every)
         : shownDates === null
           ? ""
-          : shownDates.length === 0
-            ? m.settingsAutomationPassed()
-            : m.settingsAutomationPreviewNext({
-                dates: shownDates
-                  .map((at) => automationDateWords(at, automationZoneOf(spec)))
-                  .join(" · "),
-              });
+          : shown?.refused
+            ? shown.refused
+            : shownDates.length === 0
+              ? m.settingsAutomationPassed()
+              : m.settingsAutomationPreviewNext({
+                  dates: shownDates
+                    .map((at) => automationDateWords(at, automationZoneOf(spec)))
+                    .join(" · "),
+                });
   const calendar = form.kind === "daily" || form.kind === "weekly";
   return (
     <form
@@ -211,107 +287,106 @@ export function AutomationSetup({
       }}
       style={{ display: "flex", flexDirection: "column", gap: ROW_GAP }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-          gap: "var(--space-3)",
-        }}
-      >
+      {rule && fromFile && (
+        <>
+          <FileRuleSource rule={rule} />
+          <FileRulePending
+            rule={rule}
+            onApplied={(applied) => (applied ? onSaved(applied) : onDeleted())}
+          />
+        </>
+      )}
+      <fieldset disabled={fromFile} style={fromFile ? READ_ONLY_FIELDS_STYLE : FIELDS_STYLE}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+            gap: "var(--space-3)",
+          }}
+        >
+          <div style={FIELD_STYLE}>
+            <label htmlFor="automation-name" style={LABEL_STYLE}>
+              {m.settingsAutomationName()}
+            </label>
+            <Input
+              ref={nameRef}
+              id="automation-name"
+              value={form.name}
+              maxLength={80}
+              placeholder={m.settingsAutomationNamePlaceholder()}
+              onChange={(event) => set("name", event.target.value)}
+            />
+          </div>
+          <div style={FIELD_STYLE}>
+            <label htmlFor="automation-project" style={LABEL_STYLE}>
+              {m.settingsAutomationProject()}
+            </label>
+            <select
+              id="automation-project"
+              value={form.projectId}
+              onChange={(event) => set("projectId", event.target.value)}
+              style={SELECT_STYLE}
+            >
+              <option value="">{m.settingsAutomationNoProject()}</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+              {form.projectId && !projects.some((project) => project.id === form.projectId) && (
+                <option value={form.projectId}>{m.settingsAutomationRemovedProject()}</option>
+              )}
+            </select>
+          </div>
+        </div>
+        <When
+          form={form}
+          setForm={(next) => {
+            setForm(next);
+            setReview(null);
+          }}
+          set={set}
+          listenable={listenable}
+          listened={listened}
+          where={where}
+          calendar={calendar}
+          caption={caption}
+        />
         <div style={FIELD_STYLE}>
-          <label htmlFor="automation-name" style={LABEL_STYLE}>
-            {m.settingsAutomationName()}
+          <label htmlFor="automation-prompt" style={LABEL_STYLE}>
+            {m.settingsAutomationPrompt()}
           </label>
-          <Input
-            ref={nameRef}
-            id="automation-name"
-            value={form.name}
-            maxLength={80}
-            placeholder={m.settingsAutomationNamePlaceholder()}
-            onChange={(event) => set("name", event.target.value)}
+          <textarea
+            id="automation-prompt"
+            ref={promptRef}
+            value={form.prompt}
+            rows={4}
+            placeholder={m.settingsAutomationPromptPlaceholder()}
+            onChange={(event) => set("prompt", event.target.value)}
+            style={TEXTAREA_STYLE}
+          />
+          <DetailButtons
+            details={scheduleDetailsFor(form.kind)}
+            onInsert={(token) => insertDetail(token)}
           />
         </div>
-        <div style={FIELD_STYLE}>
-          <label htmlFor="automation-project" style={LABEL_STYLE}>
-            {m.settingsAutomationProject()}
-          </label>
-          <select
-            id="automation-project"
-            value={form.projectId}
-            onChange={(event) => set("projectId", event.target.value)}
-            style={SELECT_STYLE}
-          >
-            <option value="">{m.settingsAutomationNoProject()}</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-            {form.projectId && !projects.some((project) => project.id === form.projectId) && (
-              <option value={form.projectId}>{m.settingsAutomationRemovedProject()}</option>
-            )}
-          </select>
-        </div>
-      </div>
-      <When
-        form={form}
-        setForm={(next) => {
-          setForm(next);
-          setReview(null);
-        }}
-        set={set}
-        listenable={listenable}
-        listened={listened}
-        where={where}
-        calendar={calendar}
-        caption={caption}
-      />
-      <div style={FIELD_STYLE}>
-        <label htmlFor="automation-prompt" style={LABEL_STYLE}>
-          {m.settingsAutomationPrompt()}
-        </label>
-        <textarea
-          id="automation-prompt"
-          ref={promptRef}
-          value={form.prompt}
-          rows={4}
-          placeholder={m.settingsAutomationPromptPlaceholder()}
-          onChange={(event) => set("prompt", event.target.value)}
-          style={TEXTAREA_STYLE}
-        />
-        <DetailButtons
-          details={scheduleDetailsFor(form.kind)}
-          onInsert={(token) => insertDetail(token)}
-        />
-      </div>
-      <details data-automation-preview style={{ fontSize: "var(--text-sm)" }}>
-        <summary style={{ cursor: "pointer", width: "fit-content", color: "var(--fg-2)" }}>
-          {m.settingsAutomationPreview()}
-        </summary>
-        <div style={{ marginTop: "var(--space-2)" }}>
-          {typeof spec === "string" ? (
-            <span style={NOTE_STYLE}>{spec}</span>
-          ) : !form.prompt.trim() ? (
-            <span style={NOTE_STYLE}>{m.settingsAutomationWritePrompt()}</span>
-          ) : spec.kind !== "event" && shownDates === null ? null : (
-            <Facts
-              preview
-              facts={reviewFacts(
-                {
-                  spec,
-                  dates: shownDates ?? [],
-                  prompt: previewPrompt(spec, form.prompt, shownDates ?? [], Date.now()),
-                  projectId: form.projectId || undefined,
-                  listened,
-                },
-                projects,
-                where,
-                { zoneNote: true },
-              )}
+        <details data-automation-preview style={{ fontSize: "var(--text-sm)" }}>
+          <summary style={{ cursor: "pointer", width: "fit-content", color: "var(--fg-2)" }}>
+            {m.settingsAutomationPreview()}
+          </summary>
+          <div style={{ marginTop: "var(--space-2)" }}>
+            <PreviewBody
+              spec={spec}
+              prompt={form.prompt}
+              shown={shown}
+              projectId={form.projectId || undefined}
+              listened={listened}
+              projects={projects}
+              where={where}
             />
-          )}
-        </div>
-      </details>
+          </div>
+        </details>
+      </fieldset>
       <SettingError error={error} />
       <div
         style={{
@@ -335,11 +410,13 @@ export function AutomationSetup({
             >
               {m.settingsAutomationEnable()}
             </Button>
-            <Button type="submit" variant="secondary" disabled={busy} data-automation-save>
-              {m.settingsAutomationSaveDraft()}
-            </Button>
+            {!fromFile && (
+              <Button type="submit" variant="secondary" disabled={busy} data-automation-save>
+                {m.settingsAutomationSaveDraft()}
+              </Button>
+            )}
           </>
-        ) : (
+        ) : fromFile ? null : (
           <>
             <Button
               type="submit"
@@ -368,6 +445,7 @@ export function AutomationSetup({
         )}
         <span style={{ flex: 1 }} />
         {rule &&
+          !fromFile &&
           (confirmDelete ? (
             <DeleteForGood
               busy={busy}
@@ -559,6 +637,11 @@ function When({
           />
         )}
       </div>
+      {calendar && (
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <AlsoTimes times={form.alsoTimes} onChange={(times) => set("alsoTimes", times)} />
+        </div>
+      )}
       {form.kind === "weekly" && (
         <Weekdays days={form.days} onChange={(days) => set("days", days)} />
       )}
@@ -608,6 +691,77 @@ function When({
       </span>
     </fieldset>
   );
+}
+
+/**
+ * A calendar rule's further times of day, each with its Remove, then Add a
+ * time (INF-7712 part 4: one rule runs a job several times a day). The
+ * keyboard lands on what a press made: a new time's field, or after a
+ * removal the field before it, else Add a time.
+ */
+function AlsoTimes({ times, onChange }: { times: string[]; onChange: (times: string[]) => void }) {
+  const fields = useRef<(HTMLInputElement | null)[]>([]);
+  const add = useRef<HTMLButtonElement | null>(null);
+  const [focus, setFocus] = useState<number | "add" | null>(null);
+  useEffect(() => {
+    if (focus === null) return;
+    const target = focus === "add" ? add.current : fields.current[focus];
+    if (target) focusWithRing(target);
+    setFocus(null);
+  }, [focus]);
+  return (
+    <>
+      {times.map((time, index) => (
+        // A field's place is its identity: two fields may briefly hold the same time.
+        // biome-ignore lint/suspicious/noArrayIndexKey: see above
+        <span key={index} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          <Input
+            ref={(field) => {
+              fields.current[index] = field;
+            }}
+            aria-label={m.settingsAutomationTimeOfDay()}
+            data-automation-also-time={index}
+            type="time"
+            value={time}
+            onChange={(event) =>
+              onChange(times.map((one, at) => (at === index ? event.target.value : one)))
+            }
+            style={{ width: 140 }}
+          />
+          <IconButton
+            label={m.settingsAutomationRemoveTime({ time: clockOf(time) })}
+            data-automation-remove-time={index}
+            size={24}
+            onClick={() => {
+              onChange(times.filter((_, at) => at !== index));
+              setFocus(index > 0 ? index - 1 : "add");
+            }}
+          >
+            ×
+          </IconButton>
+        </span>
+      ))}
+      <Button
+        ref={add}
+        type="button"
+        variant="ghost"
+        size="sm"
+        data-automation-add-time
+        onClick={() => {
+          onChange([...times, ""]);
+          setFocus(times.length);
+        }}
+      >
+        {m.settingsAutomationAddTime()}
+      </Button>
+    </>
+  );
+}
+
+/** A `time` field's value as the person's clock reads it, or the value itself when it is no time yet. */
+function clockOf(value: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value);
+  return match ? automationClockWords(Number(match[1]), Number(match[2])) : value;
 }
 
 /**

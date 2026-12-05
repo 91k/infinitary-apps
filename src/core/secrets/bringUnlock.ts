@@ -39,7 +39,7 @@ export async function prepareBringUnlock(
       },
     },
   );
-  if (!use) return undefined;
+  if (!use || "refused" in use) return undefined;
   const described = owner.describe(request);
   if (
     use.rule === "never" ||

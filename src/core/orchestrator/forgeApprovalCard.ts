@@ -1,15 +1,18 @@
 import type { Card } from "@shared/cards";
+import { currentLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import {
+  ALLOW_VALUE,
   ASK_ROW_WORDS,
   allowFieldOf,
   INTEGRATION_APPROVAL_WORDS,
   integrationApprovalsButtonLines,
 } from "@shared/integrations";
+import { offerWords, pickedChoice, type ReaderOfferRow } from "@shared/readerOffers";
 import {
-  BUILD_ROW_CHOICES,
+  BUILD_ROW_ALWAYS_VALUE,
   type BuildRowAsk,
-  type BuildRowChoice,
+  buildRowAlwaysFieldOf,
   buildRowFieldOf,
   type ForgeWriteAsk,
   type IntegrationAsk,
@@ -18,7 +21,30 @@ import {
 } from "@shared/writeAsk";
 import { escapeCardText } from "./cardText";
 import { HOST_CARD_PRIORITY } from "./hostCards";
-import { APPROVAL_CARD_META, inputLines } from "./integrationApprovalCard";
+import { APPROVAL_CARD_META, inputLines, moreWaitingFold } from "./integrationApprovalCard";
+
+/**
+ * The asks an approval card drew, by the row marks it carries, each with
+ * the revision of its words (`askKey`); undefined on a card of one ask,
+ * whose action names it.
+ */
+export function offeredAsks(body: string): string[] | undefined {
+  const keys = [...body.matchAll(/data-inf-(?:ask|build)-row="([^"]*)"/g)].map((match) =>
+    (match[1] ?? "")
+      .replace(/&quot;/g, '"')
+      .replace(/&gt;/g, ">")
+      .replace(/&lt;/g, "<")
+      .replace(/&amp;/g, "&"),
+  );
+  return keys.length > 0 ? keys : undefined;
+}
+
+/** An ask as a card's row mark names it: its id, and a reword's revision after a `#`. */
+export function askKey(ask: WriteAsk): string {
+  return ask.kind !== "integration" && ask.kind !== "web" && ask.kind !== "build" && ask.revision
+    ? `${ask.id}#${ask.revision}`
+    : ask.id;
+}
 
 /**
  * The host's one approval card for an unsafe data reader's held calls
@@ -31,15 +57,28 @@ import { APPROVAL_CARD_META, inputLines } from "./integrationApprovalCard";
  * beyond the one click. The click answers every row it showed
  * (`CardActions.answerIntegrationCard`).
  *
- * A Build row (docs/agents-reach.md, "A reader's Build rows") shows the task
+ * An offer row (docs/agents-reach.md, "A reader's offer rows") shows the task
  * the reader proposes from an open issue: its title, the issue as a link,
- * how it starts, its goal and why whole, and one choice that arrives on Keep
- * for later. It has no tick, so it is drawn outside the tally's rows.
+ * its offer's label, its goal and why whole, and the offer's choices in the
+ * runbook's words, the one it comes picked with arriving on the yes. It has
+ * no tick, so it is drawn outside the tally's rows. The choices' help lines
+ * are said once for the card, under its rows.
  */
 export function readerApprovalCard(
   listed: readonly WriteAsk[],
   task: { id: string; title: string },
-  options: { id?: string; joined?: ReadonlySet<string> } = {},
+  options: {
+    id?: string;
+    joined?: ReadonlySet<string>;
+    more?: number;
+    /**
+     * An offer row's id to its offer as the click would act on it
+     * (`rowOffer`); a row with none draws no choice, and its click files nothing.
+     */
+    offers?: ReadonlyMap<string, ReaderOfferRow>;
+    /** The name of the turned-on rule whose run started the reader, which an offer row's From now on tick answers for. */
+    rule?: string;
+  } = {},
 ): Card {
   const first = listed[0];
   if (!first) throw new Error("An approval card lists at least one ask.");
@@ -51,7 +90,7 @@ export function readerApprovalCard(
   const builds = listed.filter((ask): ask is BuildRowAsk => ask.kind === "build");
   const rows = writes.map((ask, index) =>
     [
-      `<li class="inf-ask" data-inf-ask-row="${text(ask.id)}">`,
+      `<li class="inf-ask" data-inf-ask-row="${text(askKey(ask))}">`,
       '<div class="inf-ask-head">',
       `<span class="inf-ask-n">${index + 1}</span>`,
       ask.kind !== "integration"
@@ -60,7 +99,7 @@ export function readerApprovalCard(
       options.joined?.has(ask.id)
         ? `<span class="inf-ask-joined">${ASK_ROW_WORDS.joined}</span>`
         : "",
-      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="allow" checked> ${ASK_ROW_WORDS.allow}</label>`,
+      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="${ALLOW_VALUE}" checked> ${ASK_ROW_WORDS.allow}</label>`,
       "</div>",
       ask.kind === "integration" ? `<p class="inf-ask-why">${text(callEffect(ask))}</p>` : "",
       ask.kind === "integration"
@@ -75,10 +114,19 @@ export function readerApprovalCard(
       "</li>",
     ].join(""),
   );
+  const language = currentLanguage();
+  const offers = builds.map((ask) => options.offers?.get(ask.id) ?? ask.offer);
   const buildRows = builds.map((ask, index) =>
-    buildRowLines(ask, writes.length + index + 1, options.joined?.has(ask.id) === true),
+    buildRowLines(
+      ask,
+      offers[index],
+      language,
+      writes.length + index + 1,
+      options.joined?.has(ask.id) === true,
+      options.rule,
+    ),
   );
-  // Only this time's line speaks of ticked rows; a card of Build rows alone
+  // Only this time's line speaks of ticked rows; a card of offer rows alone
   // has none, and its own lines already say what each row's choice files.
   const legend = integrationApprovalsButtonLines(undefined).filter(
     ({ choice }) =>
@@ -115,7 +163,7 @@ export function readerApprovalCard(
     answeredBy: "crewmate",
     title:
       words?.title ??
-      (pages ? m.cardReaderPagesTitle() : m.cardBuildRowsTitle({ place: first.place })),
+      (pages ? m.cardReaderPagesTitle() : m.cardReaderOffersTitle({ place: first.place })),
     meta: APPROVAL_CARD_META,
     body: [
       ...(words ? [`<p>${text(words.lead)}</p>`, `<p>${text(words.how)}</p>`] : []),
@@ -132,12 +180,14 @@ export function readerApprovalCard(
         : []),
       ...(builds.length > 0
         ? [
-            `<p>${text(m.cardBuildRowsLead({ task: task.title }))}</p>`,
-            `<p>${text(m.cardBuildRowsHow())}</p>`,
+            `<p>${text(m.cardReaderOffersLead({ task: task.title }))}</p>`,
             `<ol class="inf-asks inf-builds" start="${writes.length + 1}">${buildRows.join("")}</ol>`,
           ]
         : []),
+      moreWaitingFold(options.more),
       '<dl class="inf-asks-buttons">',
+      // The choices' help shares the buttons' list, so both read in one column.
+      builds.length > 0 ? choiceHelp(offers, language) : "",
       ...legend.map(
         ({ choice, words }) => `<dt>${INTEGRATION_APPROVAL_WORDS[choice]}</dt><dd>${words}</dd>`,
       ),
@@ -145,7 +195,12 @@ export function readerApprovalCard(
     ].join(""),
     actions: choices.map((choice) => ({
       id: choice,
-      label: INTEGRATION_APPROVAL_WORDS[choice],
+      // A card that only proposes steps names its yes by what it does, so a
+      // ticked From now on never sits above a button saying Only this time.
+      label:
+        choice === "once" && writes.length === 0 && builds.length > 0
+          ? m.cardReaderOffersFile()
+          : INTEGRATION_APPROVAL_WORDS[choice],
       variant: choice === "once" ? "primary" : "secondary",
       default: choice === "once",
       effect: { kind: "request_write", ask: first.id, integration: choice },
@@ -171,16 +226,44 @@ export function readerAskCall(ask: ForgeWriteAsk | WebReadAsk): string {
   return ask.kind === "web" ? `GET ${ask.url}` : `${ask.method} ${ask.path}`;
 }
 
-const BUILD_ROW_CHOICE_WORDS: Record<BuildRowChoice, () => string> = {
-  start: m.cardBuildRowStart,
-  later: m.cardBuildRowLater,
-  skip: m.cardBuildRowSkip,
-};
+/**
+ * What each choice on the card's offer rows does, in the runbook's words,
+ * once for the card: a choice two offers word and explain alike is said once.
+ */
+function choiceHelp(offers: readonly (ReaderOfferRow | undefined)[], language: string): string {
+  const text = escapeCardText;
+  const lines = new Map<string, string>();
+  for (const offer of offers) {
+    if (!offer) continue;
+    const words = offerWords(offer, language);
+    for (const choice of offer.choices) {
+      const said = words.choices[choice.id];
+      if (!said) continue;
+      const line = `<dt>${text(said.label)}</dt><dd>${text(said.help)}</dd>`;
+      lines.set(line, line);
+    }
+  }
+  return lines.size ? `<div data-inf-offer-help>${[...lines.values()].join("")}</div>` : "";
+}
 
-/** One Build row: what its task would be told, and its one choice, Keep for later picked. */
-function buildRowLines(ask: BuildRowAsk, n: number, joined: boolean): string {
+/**
+ * One offer row: what its task would be told, and its offer's choices, the
+ * one it comes picked with checked; on a reader a turned-on rule's run
+ * started, when a choice may stand, an unticked From now on that keeps the
+ * pick as the rule's answer for the row's offer.
+ */
+function buildRowLines(
+  ask: BuildRowAsk,
+  offer: ReaderOfferRow | undefined,
+  language: string,
+  n: number,
+  joined: boolean,
+  rule?: string,
+): string {
   const text = escapeCardText;
   const field = text(buildRowFieldOf(ask.id));
+  const words = offer && offerWords(offer, language);
+  const picked = offer && pickedChoice(offer);
   return [
     `<li class="inf-build" data-inf-build-row="${text(ask.id)}">`,
     '<div class="inf-ask-head">',
@@ -189,19 +272,28 @@ function buildRowLines(ask: BuildRowAsk, n: number, joined: boolean): string {
     joined ? `<span class="inf-ask-joined">${ASK_ROW_WORDS.joined}</span>` : "",
     "</div>",
     '<p class="inf-build-facts">',
-    `<a class="inf-mono" href="${text(ask.issueUrl)}">${text(m.cardBuildRowIssue({ number: String(ask.issue) }))}</a>`,
-    ` · ${text(ask.start === "reproduce" ? m.cardBuildRowReproduce() : m.cardBuildRowPlan())}`,
+    `<a class="inf-mono" href="${text(ask.issueUrl)}">${text(m.cardReaderOfferIssue({ number: String(ask.issue) }))}</a>`,
+    words ? ` · ${text(words.label)}` : "",
     "</p>",
     '<dl class="inf-ask-input">',
-    `<dt>${text(m.cardBuildRowGoal())}</dt><dd>${text(ask.goal)}</dd>`,
-    `<dt>${text(m.cardBuildRowWhy())}</dt><dd>${text(ask.why)}</dd>`,
+    `<dt>${text(m.cardReaderOfferGoal())}</dt><dd>${text(ask.goal)}</dd>`,
+    `<dt>${text(m.cardReaderOfferWhy())}</dt><dd>${text(ask.why)}</dd>`,
     "</dl>",
-    `<fieldset class="inf-build-choice" data-inf-options-only><legend>${text(m.cardBuildRowChoice())}</legend>`,
-    ...BUILD_ROW_CHOICES.map(
-      (choice) =>
-        `<label><input type="radio" name="${field}" value="${choice}"${choice === "later" ? " checked" : ""}> ${text(BUILD_ROW_CHOICE_WORDS[choice]())}</label>`,
-    ),
-    "</fieldset>",
+    offer && words
+      ? [
+          `<fieldset class="inf-build-choice" data-inf-options-only><legend>${text(words.legend)}</legend>`,
+          ...offer.choices.map(
+            (choice) =>
+              `<label><input type="radio" name="${field}" value="${text(choice.id)}"${choice.id === picked?.id ? " checked" : ""}> ${text(words.choices[choice.id]?.label ?? choice.id)}</label>`,
+          ),
+          "</fieldset>",
+        ].join("")
+      : "",
+    rule === undefined || !words?.always || !offer?.choices.some((choice) => choice.stands)
+      ? ""
+      : `<label class="inf-build-always"><input type="checkbox" name="${text(buildRowAlwaysFieldOf(ask.id))}" value="${BUILD_ROW_ALWAYS_VALUE}"> ${text(
+          words.always.replaceAll("{rule}", rule),
+        )}</label>`,
     "</li>",
   ].join("");
 }

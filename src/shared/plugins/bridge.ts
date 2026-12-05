@@ -50,6 +50,8 @@ export const FRAME_PICTURE_SRC_MAX = 16 * 1024 * 1024;
 export const FRAME_FIND_TEXT_MAX = 16 * 1024 * 1024;
 /** A picture's alt in an `image` message. */
 export const FRAME_PICTURE_ALT_MAX = 4_096;
+/** A picture's `where` in an `image` message: a column's header or a heading, never a passage. */
+export const FRAME_PICTURE_WHERE_MAX = 60;
 /**
  * How much state one part of a body hands over when it opens full screen
  * (`inf.expand`), as JSON in UTF-8 bytes: a place and a choice, never data.
@@ -244,6 +246,11 @@ export const framePictureSchema = z.object({
   part: z.number().int().nonnegative().optional(),
   /** Which of that part's pictures this is, counted from 1; absent when the picture is the part. */
   of: z.number().int().positive().optional(),
+  /**
+   * What the card calls the picture's place: the header cell above its table column, else the
+   * nearest heading before it (INF-7148). Absent when the card names neither.
+   */
+  where: z.string().min(1).max(FRAME_PICTURE_WHERE_MAX).optional(),
 });
 export type FramePicture = z.infer<typeof framePictureSchema>;
 
@@ -289,6 +296,8 @@ export const frameAnswersSchema = z.object({
   picked: answerCount,
   /** The questions the captain may skip and has left untouched, each sending its Default (INF-4425). */
   defaults: answerCount.optional(),
+  /** Named questions with a control the frame can step to. */
+  steps: answerCount.optional(),
   answers: z.array(frameAnswerSchema).max(CARD_MAX_ANSWERS),
 });
 /**
@@ -346,8 +355,20 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     target: frameAnnotationTargetSchema,
     box: frameBoxSchema,
     focus: z.boolean(),
+    /** Picked by keys in visual mode: after Queue, focus goes back to the words, not Point at. */
+    keys: z.boolean().optional(),
   }),
   z.object({ fm: fmMarker, type: z.literal("point-exit"), document: z.string() }),
+  /** Visual mode ended in the frame (docs/keyboard.md, "Selecting words by keys"). */
+  z.object({ fm: fmMarker, type: z.literal("visual-exit"), document: z.string() }),
+  /** Visual mode's moving end is now here, in the document, for the host to keep in sight. */
+  z.object({
+    fm: fmMarker,
+    type: z.literal("visual-moved"),
+    document: z.string(),
+    top: z.number().finite().nonnegative().max(1_000_000),
+    height: z.number().finite().nonnegative().max(1_000_000),
+  }),
   z.object({ fm: fmMarker, type: z.literal("selection-cleared"), document: z.string() }),
   z.object({ fm: fmMarker, type: z.literal("pointer-down"), document: z.string() }),
   z.object({
@@ -502,6 +523,7 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
   /** A press began in the frame's own window. */
   z.object({ fm: fmMarker, type: z.literal("pressed"), document: z.string() }),
   z.object({ fm: fmMarker, type: z.literal("key"), document: z.string(), press: offeredKeySchema }),
+  z.object({ fm: fmMarker, type: z.literal("typing"), document: z.string(), typing: z.boolean() }),
   /** An Escape nothing in a card body used: the body asks to be left for its card. */
   z.object({ fm: fmMarker, type: z.literal("escape"), document: z.string() }),
   z.object({
@@ -592,6 +614,20 @@ export type HostMessage =
       /** Clears the frame's selection once its note is queued. */
       clear?: boolean;
     }
+  /**
+   * Starts visual mode in the body (`on`), where `top` is the top of the
+   * part a person sees, in the document, and `page` how far a page moves;
+   * `vim` adds Vim's word, line and part keys. `on: false` ends it.
+   */
+  | {
+      fm: typeof FRAME_BRIDGE_VERSION;
+      type: "visual";
+      document: string;
+      on: boolean;
+      vim?: boolean;
+      top?: number;
+      page?: number;
+    }
   | {
       fm: typeof FRAME_BRIDGE_VERSION;
       type: "reveal";
@@ -663,8 +699,6 @@ export type HostMessage =
       type: "form";
       fill: CardAnswer[] | null;
       readOnly?: true;
-      /** A playable preview's body (`isPlayableBody`): its questions are settings, so none is tagged Default. */
-      preview?: true;
     }
   /**
    * Another window changed these answers of the card's draft (docs/card-authoring.md,

@@ -294,6 +294,53 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
+  // Intent: the captain's ask that batch controls be "something the user can do on the batch
+  // panel, and through first mate as well": the first mate pauses and resumes a batched
+  // project's new batches when asked, and its operation names the project.
+  it("pauses and resumes a batched project's new batches from the first mate, naming the project", async () => {
+    const change = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    }).find((tool) => tool.name === "app_change");
+    if (!change) throw new Error("Missing app_change");
+    const created = await core.services.repos.setup({ kind: "init", name: "paused-batches" });
+    const repoId = created.repo.id;
+    // A project here has no host a batch can open on, so it reads as batched, as one on GitHub would.
+    const get = core.services.repos.get.bind(core.services.repos);
+    const batched = vi.spyOn(core.services.repos, "get").mockImplementation((id) => {
+      const repo = get(id);
+      return repo && id === repoId ? { ...repo, delivery: "queue-pr" } : repo;
+    });
+    const titles = () =>
+      core.services.tasks
+        .list()
+        .filter((task) => task.kind === "operation")
+        .map((task) => task.title);
+    const control = (value: unknown) =>
+      change.run({
+        action: "project-batch-control",
+        value,
+        evidence: "The captain asked to hold the next batch until the release is out.",
+      });
+    try {
+      await control({ repoId, control: "pause" });
+      expect(core.services.batches.record(repoId).paused?.at).toEqual(expect.any(Number));
+      expect(titles()).toContain("paused new batches of paused-batches");
+      await control({ repoId, control: "resume" });
+      expect(core.services.batches.record(repoId).paused).toBeUndefined();
+      expect(titles()).toContain("resumed new batches of paused-batches");
+      // Start now with nothing in line is refused in its own words, and changes nothing.
+      const refused = await control({ repoId, control: "start-now" });
+      expect(refused.text).toContain(
+        englishOf(said("batchesControlStartEmpty", { project: "paused-batches" })),
+      );
+      expect(core.services.batches.record(repoId).open).toBeUndefined();
+    } finally {
+      batched.mockRestore();
+      core.services.repos.unregister(repoId);
+    }
+  });
+
   // Intent: INF-4421's finding, a bug being fixed: the first mate's Try again on a held batch
   // rebuilt it and then answered with an error, because its confirmation read the request
   // from the held batches read back afterwards. The captain's direction lets the first mate
@@ -684,6 +731,66 @@ describe("the core, driven with no Electron in the process", () => {
       { collapsedPanels: {}, hiddenPanels: {}, placements: {} },
     ]);
     detach();
+  });
+
+  // The captain's choice for older devices (`automation-several-times`): a
+  // paired view from before several times a day changes every other rule,
+  // and is refused any change to a rule that holds them, judged on the rule
+  // as saved when the change is made, so an edit it opened before another
+  // device added times cannot take them away.
+  it("refuses an older view a change to a rule with several times, judged on the saved rule", async () => {
+    const scheduler = core.services.scheduler;
+    const older = { kind: "captain" as const, view: "phone-older", viewChanges: [] };
+    const current = {
+      kind: "captain" as const,
+      view: "mac-current",
+      viewChanges: ["automation-several-times"],
+    };
+    const spec = { kind: "daily" as const, hour: 9, minute: 0, timeZone: "America/Los_Angeles" };
+    const intake = await core.dispatch(
+      "inf:automation:save",
+      [{ name: "Outside intake", spec, prompt: "Run an outside intake round.", enable: true }],
+      older,
+    );
+    scheduler.saveNotes(intake.id, "Approve every run.", { by: "captain" });
+    // What the older view's Setup holds, opened while the rule ran once a day.
+    const stale = { id: intake.id, name: "Outside intake", spec, prompt: intake.prompt };
+    const alsoAt = [
+      { hour: 14, minute: 0 },
+      { hour: 19, minute: 0 },
+    ];
+    await core.dispatch("inf:automation:save", [{ ...stale, spec: { ...spec, alsoAt } }], current);
+
+    for (const [channel, args] of [
+      ["inf:automation:save", [{ ...stale, prompt: "Run a quieter intake round." }]],
+      ["inf:automation:state", [intake.id, "pause"]],
+      ["inf:automation:notes-save", [intake.id, "Ask before every run."]],
+      ["inf:automation:delete", [intake.id]],
+    ] as const) {
+      await expect(core.dispatch(channel, [...args] as never, older)).rejects.toThrow(
+        "This automation runs at several times a day, which this version of the app cannot show. Update the app to change it.",
+      );
+    }
+    const kept = scheduler.rule(intake.id);
+    expect(kept).toMatchObject({ state: "enabled", prompt: "Run an outside intake round." });
+    expect(kept.spec).toEqual({ ...spec, alsoAt });
+    expect(scheduler.notes(intake.id)?.text).toBe("Approve every run.");
+
+    // A rule with one time still changes from the older view, and a current view changes either.
+    const digest = await core.dispatch(
+      "inf:automation:save",
+      [{ name: "Morning digest", spec, prompt: "Summarize the night.", enable: true }],
+      older,
+    );
+    expect((await core.dispatch("inf:automation:state", [digest.id, "pause"], older)).state).toBe(
+      "paused",
+    );
+    expect((await core.dispatch("inf:automation:state", [intake.id, "pause"], current)).state).toBe(
+      "paused",
+    );
+    await core.dispatch("inf:automation:delete", [digest.id], older);
+    await core.dispatch("inf:automation:delete", [intake.id], current);
+    expect(scheduler.rules().map((rule) => rule.id)).not.toContain(intake.id);
   });
 
   // INF-752: everything Settings → Automation does to a schedule, the first

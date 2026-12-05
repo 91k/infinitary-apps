@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createReadStream, lstatSync } from "node:fs";
-import { Readable } from "node:stream";
+import { PassThrough, pipeline, Readable } from "node:stream";
 import { type ForgeKind, forgeOf } from "@shared/forge";
 import { CHANGE_REQUEST_HOSTS, changeHostOf, changeRequestKind } from "@shared/forgeKinds";
 import { softHoldWords } from "@shared/holds";
@@ -14,6 +14,7 @@ import type {
   WriteAsk,
   WriteAskOutcome,
 } from "@shared/writeAsk";
+import { replaceableAsk, replacesRefusal } from "@shared/writeAsk";
 import {
   API_CALLS_PER_TASK,
   API_RESPONSE_MAX_BYTES,
@@ -33,14 +34,17 @@ import {
   releaseFileIn,
   smallerPage,
 } from "../forge";
+import { fieldsRefusal } from "../forge/answerFields";
 import { type ApiDialect, apiDialectAt, rawApiKind } from "../forge/api";
 import { guardApiWrite } from "../forge/apiWriteGuard";
 import { IntegrationOutcomeUnknown } from "../integrations";
 import type { StandingDirections } from "../knowledge/directions";
 import { ANSWER_WHOLE_MAX_CHARACTERS } from "../session/answerFiles";
+import { progressCounter } from "../session/requestLimit";
 import { storyLedgers } from "../storage/changeProjection";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import { render, rendered } from "./gatewayAnswer";
 import {
   type KeepReason,
   notStandingWords,
@@ -116,6 +120,9 @@ const READER_NO_PROJECT_REFUSAL =
 const BUILD_ROW_GITHUB_ONLY =
   // i18n-exempt: served to the crewmate as a tool answer
   "A Build row names an issue of an unsafe data reader's own project on GitHub, read through its own sign-in.";
+const REPLACES_KEPT_REFUSAL =
+  // i18n-exempt: served to the crewmate as a tool answer
+  "Refused: replaces rewords an unsafe data reader's write waiting on its approval card, a JSON request with no allowance or file, so nothing was kept or sent.";
 const READER_VALIDATION_REFUSAL =
   // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
   "Refused: an unsafe data reader's writes carry no validation effect. Nothing was kept or sent.";
@@ -170,6 +177,12 @@ export type WriteAskSent = {
   answer?: string;
   /** The captain's Allow for the rest of this task the click kept (INF-2993). */
   allowance?: IntegrationAllowance;
+  /**
+   * A reader's offer row: the offer it proposed and the choice the captain
+   * picked, or none when Not now declined the card (docs/agents-reach.md,
+   * "A reader's offer rows").
+   */
+  pick?: { offer: string; choice?: string };
 };
 
 export class GithubGatewayService {
@@ -198,18 +211,22 @@ export class GithubGatewayService {
     },
   ) {}
 
-  private presentReaderAsk?: (taskId: string, ask: ForgeWriteAsk, dropped: WriteAsk[]) => void;
+  private presentReaderAsk?: (taskId: string, ask: ForgeWriteAsk) => void;
 
   /**
    * Who puts an unsafe data reader's kept write on its task's approval card
-   * (`IntegrationAsks.askForge`), with the waiting asks the cap dropped: the
-   * crew, which is built after this gateway.
+   * (`IntegrationAsks.askForge`): the crew, which is built after this gateway.
    */
   presentReaderAsksWith(
-    present: (taskId: string, ask: ForgeWriteAsk, dropped: WriteAsk[]) => void,
+    present: (taskId: string, ask: ForgeWriteAsk) => void,
+    waitsOnCard?: (taskId: string, askId: string) => boolean,
   ): void {
     this.presentReaderAsk = present;
+    this.waitsOnCard = waitsOnCard;
   }
+
+  /** Whether a reader's waiting write is on a card not withdrawn (`IntegrationAsks.waitsOnCard`). */
+  private waitsOnCard?: (taskId: string, askId: string) => boolean;
 
   /** The task is an unsafe data reader (docs/agents-reach.md, "An unsafe data reader"). */
   private isReader(taskId: string): boolean {
@@ -350,8 +367,9 @@ export class GithubGatewayService {
 
   /**
    * The first mate's change through the same sign-ins (INF-1108): the
-   * integration's approval rule let it run - Always allowed, or the
-   * captain's click on its held call - so nothing here asks again. It has no
+   * integration let it run - its action Always allowed, a place Always
+   * allow here kept, or the captain's click on its held call - so nothing
+   * here asks again. It has no
    * task, so its calls count against the seat's own allowance; merges and
    * default-branch moves keep the merge card, and an outcome lost after the
    * request left is unknown, never sent again.
@@ -368,7 +386,7 @@ export class GithubGatewayService {
     );
   }
 
-  /** A panel's change, once its action's rule let it run, under the seat's own guards. */
+  /** A panel's change, once its action's rule, a kept place or a click let it run, under the seat's own guards. */
   writeAsPanel(panel: string, input: GithubWriteInput, host?: string): Promise<string> {
     return this.writeAs(`${PANEL_CALLS}${panel}`, input, host);
   }
@@ -434,6 +452,9 @@ export class GithubGatewayService {
   ): Promise<string> {
     const route = api.route(input.method ?? "GET", input.path);
     if (route.write) throw new ForgeError("refused", "github_read sends GET or HEAD only.");
+    const fields = input.fields;
+    const unreadable = fields && fieldsRefusal(fields);
+    if (unreadable) throw new ForgeError("refused", unreadable);
     let path = route.path;
     let served: number | undefined;
     const pageParam = api.pageParam ?? "per_page";
@@ -444,30 +465,47 @@ export class GithubGatewayService {
         ? `${API_RESPONSE_MAX_BYTES / 1024} KiB read limit`
         : `${most} characters an unsafe data reader's answer carries whole`;
     for (;;) {
-      let held: OversizedAnswer;
+      const asked = new URLSearchParams(route.path.split("?")[1]).get(pageParam);
+      const paged =
+        served === undefined
+          ? []
+          : [
+              `The answer ${asked === null ? "at the default page size" : `at ${pageParam}=${asked}`} exceeds the ${limit}, so this is ${api.place}'s page at ${pageParam}=${served}; nextPath continues at that size.`,
+            ];
+      // The served answer, or what held it past its bound. The fields a read
+      // names are kept before it is measured, so the bound holds what reaches
+      // the task, not the words it left out.
+      const serve = (response: ForgeApiResponse, pastCap = false) => {
+        const answer = rendered(response, api, paged, fields);
+        if (!pastCap && most === undefined) return answer.text;
+        // The JSON cap counts bytes; a reader's bound counts characters.
+        const size = most === undefined ? Buffer.byteLength(answer.text) : answer.text.length;
+        if (size <= bound) return answer.text;
+        return new OversizedAnswer(
+          size,
+          fields ? JSON.stringify(answer.body) : response.body || null,
+        );
+      };
+      let outcome: string | OversizedAnswer;
       try {
-        const response = await this.send(caller, api, route.method, path);
-        const asked = new URLSearchParams(route.path.split("?")[1]).get(pageParam);
-        const paged =
-          served === undefined
-            ? []
-            : [
-                `The answer ${asked === null ? "at the default page size" : `at ${pageParam}=${asked}`} exceeds the ${limit}, so this is ${api.place}'s page at ${pageParam}=${served}; nextPath continues at that size.`,
-              ];
-        const answer = render(response, api, paged);
-        if (most === undefined || answer.length <= most) return answer;
-        held = new OversizedAnswer(answer.length, response.body || null);
+        outcome = serve(await this.send(caller, api, route.method, path));
       } catch (caught) {
         if (!(caught instanceof OversizedAnswer)) throw caught;
-        held = caught;
+        outcome =
+          fields && caught.answer && caught.answer.status < 300
+            ? serve(caught.answer, true)
+            : caught;
       }
+      if (typeof outcome === "string") return outcome;
+      const held = outcome;
       // i18n-exempt: served to the crewmate as a tool answer
       const over = most === undefined ? held.message : `The answer exceeds the ${limit}.`;
       if (route.method !== "GET")
         throw new ForgeError("refused", `${over}${most === undefined ? "" : READER_NARROW}`);
       const smaller = smallerPage(path, held, api.defaultPerPage, pageParam, bound);
-      // A reader's answer is measured as rendered, so a page can still miss
-      // by its estimate; each try must ask for fewer items, so the tries end.
+      // A reader's answer, or one that keeps fields, is measured as rendered,
+      // so a page can still miss by its estimate; each try must ask for fewer
+      // items, so the tries end.
       if ("refused" in smaller || (served !== undefined && smaller.perPage >= served))
         throw new ForgeError(
           "refused",
@@ -498,6 +536,7 @@ export class GithubGatewayService {
           throw new ForgeError("refused", READER_WRITE_REFUSAL);
         if (reader && input.validationEffect !== undefined)
           throw new ForgeError("refused", READER_VALIDATION_REFUSAL);
+        if (input.replaces !== undefined) this.guardReplaces(taskId, input);
         if (input.file !== undefined) {
           if (input.validationEffect !== undefined)
             throw new ForgeError(
@@ -537,6 +576,7 @@ export class GithubGatewayService {
           return this.keepOrPass(taskId, target, route, keep, input.allowance, {
             body,
             validationEffect: input.validationEffect,
+            replaces: input.replaces,
           });
         const dispatched = await this.dispatchBaseline(taskId, target, route, parsed);
         const response = await this.send(
@@ -596,7 +636,7 @@ export class GithubGatewayService {
   /**
    * Whether a number is an open issue of an unsafe data reader's own project
    * on GitHub, read through the project's own sign-in as one call of the
-   * task's allowance (docs/agents-reach.md, "A reader's Build rows"). A
+   * task's allowance (docs/agents-reach.md, "A reader's offer rows"). A
    * pull request shares the numbering and is never one; only GitHub's
    * issues are offered, since only they read the closing line a change
    * names its issue with.
@@ -686,13 +726,13 @@ export class GithubGatewayService {
     ) {
       // An integration's ask runs through its binding (`IntegrationsService.sendAsk`),
       // a reader's web page through its page reader (`ReaderWebService.sendTaken`),
-      // and a Build row is answered by the host (`BuildRows.answer`).
+      // and an offer row is answered by the host (`BuildRows.answer`).
       // i18n-exempt: the why the crewmate's model hears in its write-answered wake
       const why =
         taken.ask.kind === "web"
           ? "a web page is not a write where a project lives, so it was not sent"
           : taken.ask.kind === "build"
-            ? "a Build row is not a write where a project lives, so nothing was sent"
+            ? "a reader's offer row is not a write where a project lives, so nothing was sent"
             : "an integration's action is not a write where a project lives, so it was not sent";
       this.options.tasks.delivery.recordWriteAskOutcome(taskId, taken.ask.id, {
         kind: "refused",
@@ -913,6 +953,16 @@ export class GithubGatewayService {
   }
 
   /**
+   * A reword (`GithubWriteInput.replaces`) is an unsafe data reader's JSON
+   * write kept for the captain's click; which waiting write it may replace
+   * `keepAsk` checks once the call is built (`replaceableAsk`).
+   */
+  private guardReplaces(taskId: string, input: GithubWriteInput): void {
+    if (input.file !== undefined || input.allowance !== undefined || !this.isReader(taskId))
+      throw new ForgeError("refused", REPLACES_KEPT_REFUSAL);
+  }
+
+  /**
    * A write the task keeps for the captain: kept for their click, or, when
    * the crewmate names a yes for a soft keep, sent once on that yes while it
    * still stands. The ask is kept first and taken before anything is sent,
@@ -926,7 +976,7 @@ export class GithubGatewayService {
     route: ApiRoute,
     keep: KeepReason,
     allowance: string | undefined,
-    call: { body?: string; file?: string; validationEffect?: string },
+    call: { body?: string; file?: string; validationEffect?: string; replaces?: string },
   ): Promise<string> | string {
     if (allowance !== undefined && keep.soft)
       return this.passOnYes(taskId, target, route, allowance, call);
@@ -1002,6 +1052,7 @@ export class GithubGatewayService {
       host: target.forge.host ?? GITHUB_HOST,
       place: target.api.place,
       via: target.via,
+      ...(route.own && target.via === "project" ? { own: true as const } : {}),
       method: route.method as ForgeWriteAsk["method"],
       path: route.path,
       ...(call.body !== undefined ? { body: call.body } : {}),
@@ -1018,16 +1069,34 @@ export class GithubGatewayService {
     target: Target,
     route: ApiRoute,
     keep: KeepReason,
-    call: { body?: string; file?: string; validationEffect?: string },
+    call: { body?: string; file?: string; validationEffect?: string; replaces?: string },
   ): string {
     const { why } = keep;
     const ask = this.askOf(target, route, call);
-    const dropped = this.options.tasks.delivery.keepWriteAsk(taskId, ask);
+    if (call.replaces !== undefined) {
+      const old = this.options.tasks
+        .get(taskId)
+        ?.delivery?.writeAsks?.find((one) => one.id === call.replaces);
+      if (
+        !old ||
+        !replaceableAsk(old, ask) ||
+        (this.waitsOnCard && !this.waitsOnCard(taskId, old.id))
+      )
+        throw new ForgeError("refused", `Refused: ${replacesRefusal(call.replaces)}`);
+    }
+    this.options.tasks.delivery.keepWriteAsk(taskId, ask, call.replaces);
+    // A reword keeps the id of the ask it replaced (`withWriteAsk`).
+    const kept: ForgeWriteAsk = call.replaces === undefined ? ask : { ...ask, id: call.replaces };
+    const replaced =
+      call.replaces === undefined
+        ? ""
+        : // i18n-exempt: served to the crewmate as a tool answer
+          ` These words replace its earlier ones in its row, which are never sent.`;
     if (this.isReader(taskId) && this.presentReaderAsk) {
-      this.presentReaderAsk(taskId, ask, dropped);
+      this.presentReaderAsk(taskId, kept);
       return [
         // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
-        `Not sent: ${why}. Kept as ask ${ask.id}: ${ask.method} ${ask.path} on ${ask.place}.`,
+        `Not sent: ${why}. Kept as ask ${kept.id}: ${ask.method} ${ask.path} on ${ask.place}.${replaced}`,
         // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
         "The app put it on its own approval card for the captain, joined with this task's other waiting writes. Do not emit a card for it.",
         // i18n-exempt: served to the crewmate as a tool answer or write-answered outcome
@@ -1117,11 +1186,25 @@ export class GithubGatewayService {
     if (!api.upload) throw new ForgeError("refused", "This host does not take a release file.");
     this.fileUnchanged(located);
     if (!options.spent) this.spend(taskId, api);
+    const source =
+      located.size === 0
+        ? Readable.from([])
+        : createReadStream(located.path, { start: 0, end: located.size - 1 });
+    // Bytes read for the upload are a crewmate request's progress at the
+    // home's limit, whichever host takes them.
+    const counted = progressCounter();
     const file: ReleaseUpload = {
-      stream:
-        located.size === 0
-          ? Readable.from([])
-          : createReadStream(located.path, { start: 0, end: located.size - 1 }),
+      // pipeline carries a read error on to the upload.
+      stream: pipeline(
+        source,
+        new PassThrough({
+          transform(chunk, _encoding, done) {
+            counted();
+            done(null, chunk);
+          },
+        }),
+        () => undefined,
+      ),
       size: located.size,
       contentType: located.contentType,
       filename: located.filename,
@@ -1129,7 +1212,8 @@ export class GithubGatewayService {
     try {
       return await api.upload(route, file);
     } finally {
-      await closed(file.stream);
+      // The answer waits for the file itself to close, not only the stream it feeds.
+      await Promise.all([closed(file.stream), closed(source)]);
     }
   }
 
@@ -1471,24 +1555,6 @@ export class GithubGatewayService {
 }
 
 /**
- * Query names GitHub (and the same shape on GitLab) uses for a temporary
- * credential on a link. A private file's `download_url` carries `token`.
- * Anything else in the answer, including the file's content, stays.
- */
-const CREDENTIAL_QUERY = new Set(["token", "access_token"]);
-
-/**
- * Field names GitHub uses for a credential in an answer's body. A private
- * repository's answer carries `temp_clone_token`, which clones it (INF-652).
- * An empty one, as a public repository's answer has, holds nothing and stays.
- */
-const CREDENTIAL_FIELDS = new Set(["temp_clone_token"]);
-
-export const DOWNLOAD_TOKEN_NOTE = "Download tokens were removed from links.";
-
-export const CLONE_TOKEN_NOTE = "Temporary clone tokens were removed.";
-
-/**
  * Destroy a release file's stream and wait until it has closed. A stream the
  * host refused before reading (a missing release, a refused sign-in) may still
  * have its open queued; the upload's answer is already decided, so a late open
@@ -1501,91 +1567,6 @@ function closed(stream: Readable): Promise<void> {
     stream.once("close", () => resolve());
     stream.destroy();
   });
-}
-
-/** Status, ids and the bounded answer; a next page only as a path a read may reach. */
-function render(response: ForgeApiResponse, api: ForgeApi, said: string[] = []): string {
-  let body: unknown = response.body;
-  if (response.body) {
-    try {
-      body = JSON.parse(response.body);
-    } catch {
-      body = response.body;
-    }
-  } else body = null;
-  const removed = { links: false, fields: false };
-  const cleaned = stripCredentials(body, removed);
-  const notes = [
-    ...said,
-    response.status === 404 ? "404 can also mean the sign-in cannot see the route." : undefined,
-    response.status === 403 && response.rateLimit?.remaining === 0
-      ? "The hourly allowance is spent; retry after the reset time."
-      : undefined,
-    // Bitbucket answers a spent hourly allowance with a 429.
-    // i18n-exempt: a note in the gateway answer served to the crewmate
-    response.status === 429 ? "The hourly allowance is spent; retry later." : undefined,
-    removed.links ? DOWNLOAD_TOKEN_NOTE : undefined,
-    removed.fields ? CLONE_TOKEN_NOTE : undefined,
-  ].filter((note) => note !== undefined);
-  return JSON.stringify(
-    {
-      status: response.status,
-      ok: response.status < 300,
-      requestId: response.requestId,
-      ...(response.rateLimit ? { rateLimit: response.rateLimit } : {}),
-      ...(response.retryAfterSeconds ? { retryAfterSeconds: response.retryAfterSeconds } : {}),
-      nextPath: api.nextPath(response.link),
-      ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
-      body: cleaned,
-    },
-    null,
-    2,
-  );
-}
-
-/**
- * Remove credentials from a parsed answer: credential query parameters from
- * every link, and every nonempty credential field at any depth. A value is a
- * link only when the whole string is one, so file content that mentions a
- * token is left as GitHub returned it.
- */
-function stripCredentials(value: unknown, removed: { links: boolean; fields: boolean }): unknown {
-  if (typeof value === "string") {
-    const stripped = stripCredentialQuery(value);
-    if (stripped === null) return value;
-    removed.links = true;
-    return stripped;
-  }
-  if (Array.isArray(value)) return value.map((item) => stripCredentials(item, removed));
-  if (value !== null && typeof value === "object") {
-    // fromEntries defines each key as its own field, so an answer's "__proto__" stays a field.
-    return Object.fromEntries(
-      Object.entries(value).flatMap(([key, item]) => {
-        if (CREDENTIAL_FIELDS.has(key) && typeof item === "string" && item !== "") {
-          removed.fields = true;
-          return [];
-        }
-        return [[key, stripCredentials(item, removed)]];
-      }),
-    );
-  }
-  return value;
-}
-
-function stripCredentialQuery(text: string): string | null {
-  if (!/^https?:\/\//i.test(text)) return null;
-  let url: URL;
-  try {
-    url = new URL(text);
-  } catch {
-    return null;
-  }
-  const drop = [...url.searchParams.keys()].filter((key) =>
-    CREDENTIAL_QUERY.has(key.toLowerCase()),
-  );
-  if (drop.length === 0) return null;
-  for (const key of drop) url.searchParams.delete(key);
-  return url.toString();
 }
 
 function isDispatch(forge: Forge, rest: string): boolean {

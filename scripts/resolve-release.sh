@@ -99,18 +99,44 @@ archived_core() {
   printf '%s\n%s\n' "${ARCHIVED_STABLE%%-*}" "${ARCHIVED_ALPHA%%-*}" | grep . | sort -V | tail -n 1
 }
 
-# Commit messages in (since, until], read whole first: grep -q closing a pipe
-# early would fail it under pipefail. With no since, every commit up to until:
-# a fresh history's own.
+# The commits in (since, until] that an outside pull request's merge brought
+# in: a merge with the trailer the app writes when an outside contributor's
+# pull request joins a merge batch, and the commits reachable only through its
+# second parent. Those are the contributor's own, unchanged, whose subjects
+# follow no rule of ours; the merge commit's subject is the crew's verified
+# one, so it alone speaks for the change.
+brought_in() {
+  local merge message
+  for merge in $(git rev-list --min-parents=2 "${1:+$1..}$2"); do
+    message="$(git log -1 --format=%B "$merge")"
+    grep -Eq '^Infinitary-Outside-Pull-Request: [^[:space:]/]+/[^[:space:]#]+#[1-9][0-9]*$' <<<"$message" || continue
+    git rev-list "$merge^2" "^$merge^1" ${1:+"^$1"}
+  done
+}
+
+# Commit messages in (since, until] as format $3 renders them, but for the
+# commits an outside pull request brought in. With no since, every commit up
+# to until: a fresh history's own.
+release_words() {
+  local skip
+  skip="$(brought_in "$1" "$2")"
+  git log "${1:+$1..}$2" --format="%x1e%H%n$3" | SKIP="$skip" awk '
+    BEGIN { n = split(ENVIRON["SKIP"], ids, "\n"); for (i = 1; i <= n; i++) skip[ids[i]] = 1 }
+    /^\036/ { keep = !(substr($0, 2) in skip); next }
+    keep'
+}
+
+# The messages are read whole first: grep -q closing a pipe early would fail
+# it under pipefail.
 breaking_between() {
-  local subjects bodies range="${1:+$1..}$2"
-  subjects="$(git log "$range" --format='%s')"
-  bodies="$(git log "$range" --format='%b')"
+  local subjects bodies
+  subjects="$(release_words "$1" "$2" '%s')"
+  bodies="$(release_words "$1" "$2" '%b')"
   grep -Eq '^[a-z]+(\([^)]*\))?!:' <<<"$subjects" || grep -q '^BREAKING[ -]CHANGE' <<<"$bodies"
 }
 
 releasable_between() {
-  breaking_between "$1" "$2" || grep -Eq '^(feat|fix)(\([^)]*\))?:' <<<"$(git log "${1:+$1..}$2" --format='%s')"
+  breaking_between "$1" "$2" || grep -Eq '^(feat|fix)(\([^)]*\))?:' <<<"$(release_words "$1" "$2" '%s')"
 }
 
 # The stable after the newest one that the source's changes call for: the

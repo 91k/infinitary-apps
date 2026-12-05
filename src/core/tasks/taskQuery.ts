@@ -1,4 +1,7 @@
+import { inLanguage } from "@shared/i18n/current";
+import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import type { LiveValidation } from "@shared/liveValidation";
+import type { PlanPart } from "@shared/planParts";
 import type { CaptainAction } from "@shared/requiredActions";
 import { foldForSearch } from "@shared/searchText";
 import { taskChangeOf } from "@shared/taskFacts";
@@ -10,7 +13,9 @@ import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskDelivery, TaskRecord, TaskStatus } from "../storage/taskRecords";
 import type { TaskSelection, TaskSelectionInput } from "../storage/taskSelection";
 import { alreadyAllowed } from "./alreadyAllowed";
+import { firstTag } from "./firstTag";
 import { queueWaitOf } from "./queueWait";
+import type { ReportEntry } from "./reportEntry";
 import { TaskService } from "./taskService";
 import type { TaskTimeline } from "./taskTimeline";
 
@@ -37,6 +42,12 @@ export type TaskQueryInput = {
   text?: string;
   /** Children of this task (key or id). */
   parent?: string;
+  /**
+   * true: only side-effect tasks, such as the ones waiting to send an
+   * outside action when work ends; false: none of them. Typed, so a reader
+   * finds every waiting task without a text search over long goals (INF-9156).
+   */
+  side_effect?: boolean;
   limit?: number;
   /** Row pagination for a crewmate collecting a complete task list. */
   skip?: number;
@@ -54,6 +65,11 @@ export type TaskQueryInput = {
    * project's folder instead of searching the disk for it.
    */
   projects?: boolean;
+  /**
+   * With `key`: a regular expression `first_tag` counts only matching tag
+   * names under, such as one product's tags in a project tagging several.
+   */
+  tag?: string;
 };
 
 /** One repository of a project of several, with its folder where it has one. */
@@ -85,6 +101,8 @@ export type TaskQueryReach = {
   placeOf?: (record: TaskRecord) => TaskQueryPlace | undefined;
   /** This computer's retained files, including copies from another computer. */
   sessionFolderOf?: (record: TaskRecord) => { dir: string; computer: string };
+  /** The words of a task's newest card, served as its body is (`servedNewestWords`). */
+  cardWords?: (taskId: string) => string | undefined;
 };
 
 /** Closing metadata keeps distinct bodies; a body equal to the newest card is not repeated. */
@@ -122,6 +140,11 @@ export type TaskQueryRow = {
   policies?: EffectiveTaskPolicies;
   required_action?: CaptainAction;
   /**
+   * On a by-key read of a plan whose card declared parts, those parts as the
+   * card kept them: start_plan's changes name them by these ids.
+   */
+  plan_parts?: PlanPart[];
+  /**
    * On a by-key read, each yes the captain gave that this task's turns are
    * served as already allowed (INF-3170 piece 2): its card, their click's
    * words, what it covers, and the task it was given on when that is another.
@@ -129,8 +152,13 @@ export type TaskQueryRow = {
   allowed?: { card: string; words: string; covers: string; at: string; from?: string }[];
   key: string;
   task_id: string;
-  first_release?: TaskDelivery["firstRelease"] | null;
   merge_commit?: string;
+  /**
+   * A merged or landed task's earliest tag holding its merge commit, read
+   * from the project folder's git when the record is read, never stored;
+   * null when no tag holds it or the folder cannot say.
+   */
+  first_tag?: string | null;
   kind: string;
   status: string;
   title: string;
@@ -141,6 +169,12 @@ export type TaskQueryRow = {
   start_policy?: string;
   parent?: string;
   blocked_by?: string[];
+  /**
+   * A side-effect task's every wait, closed ones too: `blocked_by` names only
+   * what still holds it, so once its waits closed and a tag held their work,
+   * this is how a reader finds the work it waited on.
+   */
+  waits?: string[];
   blocks?: string[];
   children?: string;
   discovered_from?: string[];
@@ -170,7 +204,16 @@ export type TaskQueryRow = {
   outcome?: string;
   outcome_summary?: string;
   /** Complete report history, chronological, never treated as inferred approval. By-key only. */
-  reports?: { event_id: number; text: string }[];
+  reports?: {
+    event_id: number;
+    text: string;
+    /** What the report asked the first mate to do, whole even where its delivered copy was cut. */
+    needs_firstmate?: string;
+    /** What it said the captain still had to read or decide, whole. */
+    waiting_on_captain?: string;
+    /** What its check-back waited for, whole. */
+    check_back?: string;
+  }[];
   /** Durable expectations; ordinary reports do not clear them. By-key only. */
   response_requests?: import("@shared/crewResponses").ResponseRequest[];
   /** The exact pinned dispatch content, independent of later reports. By-key only. */
@@ -209,6 +252,10 @@ export type TaskQueryRow = {
   needs_merge?: string[];
   /** A side-effect task: every wait needs the merge (docs/task-graph.md, "A side-effect task"). */
   side_effect?: true;
+  /** A side-effect task's moment, when the first mate set one; merge when absent. */
+  moment?: "tag" | "merge";
+  /** A tag-moment task's tag name expression, when the first mate set one; any tag when absent. */
+  moment_tag?: string;
   /** The branch name the first mate wrote, which the app adds a code to when it starts. */
   branch?: string;
   /** The JSON Schema its report's result must fit (INF-799). By-key only. */
@@ -220,6 +267,11 @@ export type TaskQueryRow = {
    * card IS its deliverable. By-key only, for the same reason.
    */
   card?: string;
+  /**
+   * That card's words without its markup (`cardWords`), so a reader that
+   * needs what the card says reads less than its whole body. By-key only.
+   */
+  card_words?: string;
   /** Persisted closing offer/action/answers, not the proposal defaults. By-key only. */
   resolution?: TaskQueryResolution;
   /**
@@ -270,6 +322,28 @@ export function builtOnRows(tasks: TaskService, id: string): TaskQueryBuiltOn[] 
   });
 }
 
+/**
+ * A row of the `tasks` tool's list answer: who it is, where it stands and
+ * why it closed. A full row with its goal and policies runs to kilobytes,
+ * and a runtime that cuts long tool answers kept the start and end of a
+ * 15-row list and dropped the middle rows, so a search for every waiting
+ * task missed most of them (INF-9156). Everything else is one by-key read away.
+ */
+export type TaskListRow = Pick<
+  TaskQueryRow,
+  "key" | "status" | "title" | "waiting" | "closed_reason"
+>;
+
+export function taskListRow(row: TaskQueryRow): TaskListRow {
+  return {
+    key: row.key,
+    status: row.status,
+    title: row.title,
+    ...(row.waiting ? { waiting: row.waiting } : {}),
+    ...(row.closed_reason ? { closed_reason: row.closed_reason } : {}),
+  };
+}
+
 export const TASK_QUERY_DEFAULT_LIMIT = 30;
 export const TASK_QUERY_MAX_LIMIT = 100;
 
@@ -290,6 +364,38 @@ export async function queryTasksAsync(
   ...args: Parameters<typeof queryTasks>
 ): Promise<ReturnType<typeof queryTasks>> {
   const [tasks, input, , , , reach] = args;
+  const result = await selectAndQuery(...args);
+  // Only a key read shows first_tag: a list row is compact, so a list's git reads would be thrown away.
+  const row = input.key ? result.rows[0] : undefined;
+  if (!row || !reach?.projectFolder) return result;
+  return { ...result, rows: [await withFirstTag(tasks, row, reach.projectFolder, input.tag)] };
+}
+
+async function withFirstTag(
+  tasks: TaskService,
+  row: TaskQueryRow,
+  projectFolder: (repoId: string) => string | undefined,
+  tag: string | undefined,
+): Promise<TaskQueryRow> {
+  const record = tasks.get(row.task_id);
+  if (!record || !isMergedOrLanded(record)) return row;
+  const folder = record.repoId ? projectFolder(record.repoId) : undefined;
+  const pattern = tag ? new RegExp(tag) : undefined;
+  return {
+    ...row,
+    first_tag:
+      folder && row.merge_commit ? await firstTag(folder, row.merge_commit, pattern) : null,
+  };
+}
+
+function isMergedOrLanded(record: TaskRecord): boolean {
+  return record.closedReason === "merged" || record.closedReason === "landed";
+}
+
+async function selectAndQuery(
+  ...args: Parameters<typeof queryTasks>
+): Promise<ReturnType<typeof queryTasks>> {
+  const [tasks, input, , , , reach] = args;
   if (!reach?.select || input.key || input.ids || input.projects) return queryTasks(...args);
   const project = input.project?.trim()
     ? (tasks.projects.byKey(input.project) ?? tasks.projects.get(input.project))
@@ -302,6 +408,7 @@ export async function queryTasksAsync(
     ...(parent ? { parentId: parent.id } : {}),
     status: input.status,
     text: input.text,
+    ...(input.side_effect !== undefined ? { side_effect: input.side_effect } : {}),
     snapshot: input.snapshot,
     limit: Math.max(1, Math.min(input.limit ?? TASK_QUERY_DEFAULT_LIMIT, TASK_QUERY_MAX_LIMIT)),
     skip: Math.max(0, Math.floor(input.skip ?? 0)),
@@ -356,6 +463,7 @@ export function queryTasks(
         ...(parent ? { parentId: parent.id } : {}),
         status: input.status,
         text: input.text,
+        ...(input.side_effect !== undefined ? { side_effect: input.side_effect } : {}),
         snapshot: input.snapshot,
         limit,
         skip: Math.max(0, Math.floor(input.skip ?? 0)),
@@ -364,6 +472,11 @@ export function queryTasks(
     ? [one]
         .filter((record) => !project || record.projectId === project.id)
         .filter((record) => matchesStatus(record, input.status))
+        .filter(
+          (record) =>
+            input.side_effect === undefined ||
+            (record.shape?.side_effect === true) === input.side_effect,
+        )
         .filter(
           (record) =>
             !needle ||
@@ -404,6 +517,7 @@ export function queryTasks(
                   ...(reach.pendingResponses
                     ? { response_requests: reach.pendingResponses(record.id) }
                     : {}),
+                  ...cardWordsOf(row.card, reach.cardWords?.(record.id)),
                   sessions: tasks.archive.sessions(record.id, reach.sessionFolderOf?.(record)),
                   ...(record.shape?.escalate_from
                     ? {
@@ -441,6 +555,19 @@ export function queryTasks(
   };
 }
 
+function reportRead(entry: ReportEntry): NonNullable<TaskQueryRow["reports"]>[number] {
+  const ask = entry.whole.needsFirstmate ?? entry.declared.needsFirstmate;
+  const reason = entry.whole.waitReason ?? entry.declared.waitingOnCaptain?.reason;
+  const waitingFor = entry.whole.waitingFor ?? entry.declared.checkBack?.waitingFor;
+  return {
+    event_id: entry.eventId,
+    text: entry.text,
+    ...(ask ? { needs_firstmate: ask } : {}),
+    ...(reason ? { waiting_on_captain: reason } : {}),
+    ...(waitingFor ? { check_back: waitingFor } : {}),
+  };
+}
+
 function toRow(
   tasks: TaskService,
   record: TaskRecord,
@@ -449,9 +576,7 @@ function toRow(
   cardBody?: (taskId: string) => string | undefined,
 ): TaskQueryRow {
   const history = cardBody ? tasks.timeline(record.id) : [];
-  const reports = cardBody
-    ? tasks.reportEntries(record.id).map((entry) => ({ event_id: entry.eventId, text: entry.text }))
-    : [];
+  const reports = cardBody ? tasks.reportEntries(record.id).map(reportRead) : [];
   const result = cardBody ? tasks.latestResult(record.id) : undefined;
   const briefed = history.filter((event) => event.kind === "briefed").at(-1);
   const brief = briefed ? tasks.servedBrief(briefed) : undefined;
@@ -475,6 +600,9 @@ function toRow(
       ? tasks.graph.waitsHolding(record.id)
       : tasks.graph.waitingOn(record.id)
   ).map((blocker) => blocker.key || blocker.id);
+  const waits = record.shape?.side_effect
+    ? tasks.graph.blockers(record.id).map((wait) => wait.key || wait.id)
+    : [];
   const blocks = tasks.graph.blocking(record.id).map((blocked) => blocked.key || blocked.id);
   const children = tasks.graph.children(record.id);
   const openChildren = children.filter((child) => !TaskService.isClosed(child));
@@ -485,11 +613,15 @@ function toRow(
   const change = record.delivery ? taskChangeOf(record.delivery) : null;
   const waiting =
     (record.status === "open" && record.kind === "work" && !tasks.starts.startAttemptOf(record.id)
-      ? queueWaitOf(
-          record,
-          tasks.graph.blockers(record.id),
-          tasks.graph.linksTo(record.id),
-          children,
+      ? inLanguage(SOURCE_LANGUAGE, () =>
+          queueWaitOf(
+            record,
+            tasks.graph.blockers(record.id),
+            tasks.graph.linksTo(record.id),
+            children,
+            tasks.graph.awaitsFirstmateGo(record),
+            tasks.graph.awaitingTag(record),
+          ),
         )?.line
       : undefined) ??
     (record.gate
@@ -509,13 +641,13 @@ function toRow(
   return {
     key: record.key || record.id,
     task_id: record.id,
-    ...(record.closedReason === "merged" || record.closedReason === "landed"
-      ? {
-          first_release: record.delivery?.firstRelease ?? null,
-          ...(record.delivery?.mergedSha ? { merge_commit: record.delivery.mergedSha } : {}),
-        }
+    ...(isMergedOrLanded(record) && record.delivery?.mergedSha
+      ? { merge_commit: record.delivery.mergedSha }
       : {}),
     ...(record.delivery?.captainAction ? { required_action: record.delivery.captainAction } : {}),
+    ...(cardBody && record.delivery?.requiredActionOffer?.chain
+      ? { plan_parts: record.delivery.requiredActionOffer.chain.parts }
+      : {}),
     ...(allowed.length > 0
       ? {
           allowed: allowed.map((entry) => ({
@@ -530,7 +662,7 @@ function toRow(
     ...(policies ? { policies } : {}),
     kind: record.kind,
     status: statusText(record),
-    title: servedTaskTitle(record, origins, "answer"),
+    title: servedTaskTitle(record, tasks.graph, "answer"),
     project: projectKeys.get(record.projectId) ?? record.projectId,
     ...(tags.length > 0 ? { tags } : {}),
     priority: record.priority,
@@ -539,6 +671,7 @@ function toRow(
       : {}),
     ...(parent ? { parent: parent.key || parent.id } : {}),
     ...(blockedBy.length > 0 ? { blocked_by: blockedBy } : {}),
+    ...(waits.length > 0 ? { waits } : {}),
     ...(blocks.length > 0 ? { blocks } : {}),
     ...(children.length > 0
       ? { children: `${openChildren.length} open of ${children.length}` }
@@ -573,6 +706,12 @@ function toRow(
       : {}),
     ...(record.shape?.needs_merge?.length ? { needs_merge: record.shape.needs_merge } : {}),
     ...(record.shape?.side_effect ? { side_effect: true as const } : {}),
+    ...(record.shape?.side_effect && record.shape.side_effect_moment
+      ? { moment: record.shape.side_effect_moment }
+      : {}),
+    ...(record.shape?.side_effect && record.shape.side_effect_tag
+      ? { moment_tag: record.shape.side_effect_tag }
+      : {}),
     ...(record.shape?.branch ? { branch: record.shape.branch } : {}),
     ...(cardBody && record.shape?.result_schema
       ? { result_schema: record.shape.result_schema }
@@ -619,6 +758,10 @@ function picturesOf(tasks: TaskService, taskId: string): { name: string; path: s
       return [];
     }
   });
+}
+
+function cardWordsOf(card?: string, words?: string): { card_words: string } | undefined {
+  return card && words ? { card_words: words } : undefined;
 }
 
 function body(

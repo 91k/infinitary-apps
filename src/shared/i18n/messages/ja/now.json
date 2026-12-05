@@ -146,13 +146,17 @@
     "plural": "count",
     "other": "{count}件が開始できません"
   },
+  "nowPanelRowFirstmate": "一等航海士",
   "nowPanelRowFoundOn": "{key} で発見",
   "nowPanelRowHeld": "保留中",
+  "nowPanelRowMaintainers": "メンテナー",
   "nowPanelRowNewCount": {
     "plural": "count",
     "other": "新規{count}件"
   },
   "nowPanelRowNoNewWork": "新しい作業は受けません",
+  "nowPanelRowPutOff": "後回し",
+  "nowPanelRowRestarting": "再起動中",
   "nowPanelRowStart": "開始",
   "nowPanelRowStarting": "開始中",
   "nowPanelRowTryAgain": "もう一度試す",
@@ -160,7 +164,11 @@
   "nowPanelRowWaiting": "待機中",
   "nowPanelSummaryFailed": {
     "plural": "count",
-    "other": "{count}件が開始できませんでした"
+    "other": "{count}件が開始できず"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count}件がアイドル"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

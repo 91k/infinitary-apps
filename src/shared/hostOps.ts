@@ -17,6 +17,9 @@
  * crewmate to carry on or stop its task, or park it in the backlog with its
  * work kept (`arg` = task id; idle crew recovery, INF-3143), move a started task off the provider that failed it to the
  * app's pick (`arg` = task id and that provider, joined by a colon; INF-849),
+ * move the idle work waiting on a spent Claude account to another Claude
+ * account (`arg` = the two account ids, joined by a colon;
+ * docs/claude-client.md, "Moving work between Claude accounts"),
  * start a charted task now (`arg` = task id), answer a task's cost limit
  * card - Allow more, No limit for this task or Stop here (`arg` = task id;
  * docs/usage.md, "The cost limit") - and send a message
@@ -29,7 +32,9 @@
  * same way with the ticked rows on `inf:secrets:bring`. The offer of
  * the event screen turns Screen automation events on with
  * `turn-on-event-screen` (`arg` = the disclosure version the card showed;
- * docs/automation.md, "Offering the screen"). `plan-queue`
+ * docs/automation.md, "Offering the screen"). A rule's run card answers
+ * its rows with `answer-run-card` (`arg` = `send` or `decline` and the
+ * rule's id, joined by a colon; docs/automation.md, "A run's card"). `plan-queue`
  * and `keep-delivery` are retired: a card saved by an earlier version may
  * still carry one, and it does nothing. An effect is
  * never declared to a body's frame, so only the captain's click on the
@@ -40,7 +45,16 @@
  * and the task board adds queue and unqueue. Drop task, queue and unqueue
  * are not card effects. Merge, discard and keep stay on cards.
  */
+export const FSEVENTSD_RESTART_OP = "restart-fseventsd" as const;
+/** The same restart, turning the Mac's automatic restart on in its one prompt. */
+export const FSEVENTSD_AUTO_RESTART_OP = "restart-fseventsd-automatic" as const;
+/** Removes a Mac's automatic restart job once Computer cleanup is off. */
+export const FSEVENTSD_AUTO_OFF_OP = "turn-off-fseventsd-automatic" as const;
+
 export const HOST_OPS = [
+  FSEVENTSD_RESTART_OP,
+  FSEVENTSD_AUTO_RESTART_OP,
+  FSEVENTSD_AUTO_OFF_OP,
   "restore-account",
   "move-flagship",
   "retry-firstmate",
@@ -59,6 +73,7 @@ export const HOST_OPS = [
   "continue-task",
   "backlog-task",
   "move-task",
+  "switch-claude-account",
   "stop-task",
   "start-task",
   "ask-again",
@@ -71,4 +86,5 @@ export const HOST_OPS = [
   "secrets-keep",
   "turn-on-event-screen",
   "secrets-bring",
+  "answer-run-card",
 ] as const;

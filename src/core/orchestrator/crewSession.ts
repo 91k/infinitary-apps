@@ -18,8 +18,10 @@ import type { SelfSourceFacts } from "../selfSource/resolve";
 import { sourceContext, sourceIdentity } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
 import { SESSION_COMPACTION } from "../session/compaction";
+import { CREWMATE_RETRIES } from "../session/conversationRules";
 import type { OpenReads } from "../session/openReads";
 import {
+  ANTIGRAVITY_TOKEN,
   type ContractStamp,
   LOCAL_MACHINE_ID,
   type SessionBackend,
@@ -113,15 +115,13 @@ export type CrewmateSpec = CrewmateToolDelegate & {
 /** The effort a crewmate asks for when routing named none. */
 const CREWMATE_THINKING: ThinkingLevel = "medium";
 
-/** The retries a crewmate's provider gets before a turn fails. */
-const CREWMATE_RETRIES = 2;
-
 /** A Claude session id, as the app mints it and the client reports it. */
 const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The recorded resume token, read by the backend that will reopen it: a Pi
- * session file is an absolute `.jsonl` path, a Claude session a uuid. A
+ * session file is an absolute `.jsonl` path, a Claude session a uuid, an
+ * Antigravity conversation its id after `antigravity:`. A
  * token of the wrong shape (a record another backend wrote) reopens
  * nothing, so the crewmate starts a fresh conversation rather than failing
  * its resume.
@@ -136,12 +136,19 @@ export function crewmateResume(
       ? { backend: "pi", sessionFile: token }
       : undefined;
   }
+  if (backend === "antigravity") {
+    const sessionId = token.startsWith(ANTIGRAVITY_TOKEN)
+      ? token.slice(ANTIGRAVITY_TOKEN.length)
+      : "";
+    return sessionId ? { backend: "antigravity", sessionId } : undefined;
+  }
   return CLAUDE_SESSION_ID.test(token) ? { backend: "claude", sessionId: token } : undefined;
 }
 
 /** What the task record keeps to reopen a crewmate's conversation. */
 export function crewmateResumeToken(resume: SessionResume | undefined): string | undefined {
   if (!resume) return undefined;
+  if (resume.backend === "antigravity") return `${ANTIGRAVITY_TOKEN}${resume.sessionId}`;
   return resume.backend === "pi" ? resume.sessionFile : resume.sessionId;
 }
 

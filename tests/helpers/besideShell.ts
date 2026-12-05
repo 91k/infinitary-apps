@@ -4,7 +4,7 @@ import { claimLink } from "@core/devices/dial";
 import { HomeLink } from "@core/devices/homeLink";
 import { JoinedHome } from "@core/devices/joinedHome";
 import { DevicePairing } from "@core/devices/pairing";
-import type { AgentRunEnd, RestartOutcome } from "@core/helper/runAgent";
+import type { AgentRunEnd, KickOutcome, RestartOutcome } from "@core/helper/runAgent";
 import type { Core } from "@core/index";
 import type { Card } from "@shared/cards";
 import { DEFAULT_SAVED_KEYMAP, type SavedKeymap } from "@shared/keymap";
@@ -177,6 +177,8 @@ export function besideShell(
     ownedRun?: (status: Records) => OwnedRun | null;
     /** This computer's presence and idle time, as the main process watches them; it cannot tell by default. */
     presence?: PresenceWatch;
+    /** A Mac starter's direct start of an ended run (`kickRunAgent`); none by default. */
+    kick?: () => Promise<KickOutcome>;
   } = {},
 ) {
   const startCore: Mock<() => Promise<Core>> = vi.fn(async () => ownCore().core);
@@ -215,6 +217,7 @@ export function besideShell(
     restart: vi.fn(async (_run?: { pid?: number }): Promise<RestartOutcome> => "restarted") as Mock<
       (run?: { pid?: number }) => Promise<RestartOutcome>
     >,
+    ...(options.kick ? { kick: options.kick } : {}),
     login: false,
     stops: 0,
     /** Which run each stop asked to stop, when it named one. */

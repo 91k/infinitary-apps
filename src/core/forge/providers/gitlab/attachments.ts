@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { notSignedInText } from "@shared/forges";
 import { z } from "zod";
+import { fetchWithin } from "../../api";
 import {
   type AttachmentDestination,
   type AttachmentMediaType,
@@ -177,12 +178,14 @@ export class GitLabAttachments implements ForgeAttachments {
     let response: Response;
     try {
       // The numeric identity the read confirmed, never a path a rename could hand to another project.
-      response = await (this.options.fetch ?? fetch)(
+      response = await fetchWithin(
+        this.options.fetch ?? fetch,
+        TIMEOUT_MS,
+        "GitLab",
         `${this.options.apiBaseUrl}/projects/${current.projectId}/uploads`,
         {
           method: "POST",
           redirect: "manual",
-          signal: AbortSignal.timeout(TIMEOUT_MS),
           headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
           body: form,
         },

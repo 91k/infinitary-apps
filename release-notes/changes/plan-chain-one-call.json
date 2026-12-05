@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "plan-chain-one-call",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "Approving a plan files all its parts at once, each waiting on what it needs",
+      "body": "When you approve a plan, its parts and the steps only you can do are now filed together, each waiting only on what it needs. Words you send with the approval, such as dropping a part, change what is filed, and a dropped part leaves nothing waiting on it. A part offered only for some answers is filed only when you choose them, and one that needs work in another project waits for that work to merge. Pressing Start on a plan you saved for later files it the same way. Before, your first mate filed and linked each part by hand and could miss one.",
+      "noPicture": "Nothing on screen changes: the plan's tasks appear on the board as before, now filed together with their waits.",
+      "noDocsSite": "The cards and decisions page already says an approved plan's parts wait for what they need; how they are filed is not described there.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

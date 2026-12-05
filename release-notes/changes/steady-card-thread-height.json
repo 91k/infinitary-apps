@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "steady-card-thread-height",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Cards stay still while their author works",
+      "body": "A card with its thread open no longer jumps up and down each time working shows and hides at the thread's foot. The thread keeps one line for working and the waiting line, so the card only grows when a new message arrives.",
+      "noPicture": "The fix is that the card stops moving, which a still picture cannot show.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

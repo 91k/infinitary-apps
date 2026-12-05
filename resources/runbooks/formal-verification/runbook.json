@@ -1,0 +1,58 @@
+{
+  "id": "formal-verification",
+  "name": "Formal verification",
+  "description": "Check by machine, across many cases, each rule a change makes that must hold in every case. Experimental.",
+  "firstmate": "guide.md",
+  "crew": [
+    {
+      "file": "crew.md",
+      "when": {
+        "kind": ["plan", "implement", "fix", "chore"],
+        "place": ["project"]
+      },
+      "asks": [["formal-verification", "formal-verification-none"]]
+    },
+    {
+      "file": "review.md",
+      "when": {
+        "kind": ["review"],
+        "place": ["project"]
+      }
+    }
+  ],
+  "skills": "skills",
+  "startsOff": true,
+  "cardSections": [
+    {
+      "id": "formal-verification",
+      "title": "Formal verification",
+      "place": "checked",
+      "order": 10,
+      "schema": "sections/rules.schema.json",
+      "card": "sections/rules.card.html",
+      "pullRequest": "sections/rules.pull-request.md",
+      "partials": {
+        "strength": "sections/strength.txt",
+        "count": "sections/count.txt",
+        "label": "sections/label.txt",
+        "covered": "sections/covered.txt",
+        "found": "sections/found.txt"
+      },
+      "foot": {
+        "label": "footLabel",
+        "value": "footRules",
+        "count": "rules",
+        "rest": "sections/rules.foot.txt"
+      }
+    },
+    {
+      "id": "formal-verification-none",
+      "title": "Formal verification: no rule",
+      "place": "how-it-was-checked",
+      "order": 0,
+      "schema": "sections/none.schema.json",
+      "card": "sections/none.card.html",
+      "pullRequest": "sections/none.pull-request.md"
+    }
+  ]
+}

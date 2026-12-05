@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "app-store-preflight",
+      "reason": "Internal: a read-only release workflow that proves, from main, the App Store step's tool checkout with a deploy key and its read of TestFlight's review contact; nothing a person using the app sees changes."
+    }
+  ]
+}

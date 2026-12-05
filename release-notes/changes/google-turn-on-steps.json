@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "google-turn-on-steps",
+      "kind": "improvement",
+      "title": "Google's row says what to turn on and checks again when you come back",
+      "body": "When Google has a service switched off, the Google row in Settings → Integrations now names it, says what still works and which buttons to press, and Turn on in Google Cloud opens one page that turns on everything you need, in your signed-in account. When you come back, Infinitary checks again by itself and keeps checking while Google switches the service on. Setting up your own Google connection now lists just the three things to do on Google's page.",
+      "area": "settings",
+      "picture": {
+        "dark": "google-turn-on-steps-dark.webp",
+        "light": "google-turn-on-steps-light.webp",
+        "alt": "Settings, Integrations, with the Google row reading Turn on Drive, Docs and Sheets, a line saying what works and what to press, and a Turn on in Google Cloud button"
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

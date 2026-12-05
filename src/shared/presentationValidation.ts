@@ -1,5 +1,5 @@
 import type { ChangePresentation } from "./changePresentation";
-import { LIVE_VALIDATION_WORDS, type LiveValidation } from "./liveValidation";
+import { LIVE_VALIDATION_WORDS, type LiveValidation, type SameFiles } from "./liveValidation";
 import { type LiveValidationSummary, liveValidationSummary } from "./liveValidationSummary";
 
 /** Public words belong to the author; result, order, evidence and counts belong to the record. */
@@ -7,8 +7,9 @@ export function presentationValidation(
   state: LiveValidation | undefined,
   head: string,
   rows: ChangePresentation["validationRows"],
+  sameFiles?: SameFiles,
 ): LiveValidationSummary | undefined {
-  const summary = liveValidationSummary(state, head, false);
+  const summary = liveValidationSummary(state, head, false, sameFiles);
   if (!summary) {
     if (rows?.length) throw new Error("Public validation rows need a live validation record.");
     return undefined;

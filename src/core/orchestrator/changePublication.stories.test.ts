@@ -26,12 +26,11 @@ import {
   type ForgeChange,
   ForgeError,
   type ForgePull,
-  NO_MISTAKES_ATTESTATION_PREFIX,
-  NO_MISTAKES_SIGNATURE,
   parseApiRequest,
   presentationCommitMessage,
   presentationContentHash,
   presentationMarkdown,
+  presentationRegionMarkers,
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
 import type { MergeAuthorization } from "../storage/taskRecords";
@@ -406,43 +405,6 @@ describe("shared story delivery boundaries", () => {
         mode === "story" ? 2 : 1,
       );
       expect(at.tasks.get("ab12cd34")?.delivery?.liveValidation?.reviews).toEqual([]);
-    },
-  );
-
-  // INF-1793, the captain: "it's my intended design to have infinitary's careful rigor be counted
-  // as no-mistakes in those PR enforcements". Since INF-1876 the records decide, not the care's
-  // name: a passed review and accepted live proof at the version write the lines at any care.
-  it.each(["reviewed", "standard"] as const)(
-    "INF-1793: a %s story carries no-mistakes' attestation from the review and live proof at its version",
-    async (rigor) => {
-      const at = await saved();
-      at.tasks.placement.setDevice("ab12cd34", null);
-      at.repos.configure(at.tasks.get("ab12cd34")!.repoId!, { rigor });
-      seedDelivery(at.tasks, "ab12cd34", {
-        reviewVerdict: "pass",
-        reviewSha: original,
-        liveValidation: noSurfaceProof(original),
-      });
-      const title = "fix: explain the publication recovery";
-      at.tasks.delivery.updateChangePresentation("ab12cd34", (current) => ({
-        ...current!,
-        revisions: [...current!.revisions, { ...at.story, revision: 2, title }],
-      }));
-      await at.service.publication.open("ab12cd34", { title, presentation: 2 });
-      const body = at.forge.change?.body ?? "";
-      expect(at.tasks.delivery.changePresentation("ab12cd34")?.published?.revision).toBe(2);
-      expect(body).toContain(NO_MISTAKES_SIGNATURE);
-      const start =
-        body.indexOf(NO_MISTAKES_ATTESTATION_PREFIX) + NO_MISTAKES_ATTESTATION_PREFIX.length;
-      expect(JSON.parse(body.slice(start, body.indexOf(" -->", start)))).toEqual({
-        head_sha: original,
-        steps: [
-          { step: "review", status: "completed" },
-          { step: "test", status: "completed" },
-          { step: "document", status: "completed" },
-        ],
-        producer: "infinitary",
-      });
     },
   );
 
@@ -879,7 +841,8 @@ describe("shared story delivery boundaries", () => {
     expect(opened).toContain("Opened");
     expect(at.forge.calls).toContain("openChange fm/task-ab12cd34 feat: share the story");
     const delivery = at.tasks.get("ab12cd34")?.delivery;
-    expect(body).toContain("infinitary-story:ab12cd34:start");
+    expect(body).toContain("Keep the approved explanation");
+    expect(body).not.toContain("infinitary-story");
     expect(delivery?.prNumber).toBe(at.forge.opened.number);
     expect(delivery?.prNumber).not.toBe(23);
     expect(delivery?.changeLabel).not.toContain("23");
@@ -1158,7 +1121,7 @@ describe("shared story delivery boundaries", () => {
       expect(at.forge.calls.filter((call) => call.startsWith("openChange"))).toEqual([
         `openChange ${named} ${title}`,
       ]);
-      expect(at.forge.change?.body).toContain("<!-- infinitary-story:ab12cd34:start -->");
+      expect(at.forge.change?.body).not.toContain("infinitary-story");
       expect(at.forge.change?.body).toContain("Keep the approved explanation");
       expect(at.tasks.delivery.changePresentation("ab12cd34", named)).toMatchObject({
         branch: named,
@@ -1190,15 +1153,15 @@ describe("shared story delivery boundaries", () => {
       run("commit", "-m", "test: record a fixture");
       bringBranchHome.mockResolvedValue(home.path);
       const waiting = await at.service.mergeCard.walk("ab12cd34");
-      expect(waiting.stop).toMatchObject({ step: "story", by: "crewmate" });
-      expect(waiting.stop?.missing).toContain(`${own} has no prepared story. ${howTo}`);
+      expect(waiting.stop).toMatchObject({ step: "pull", by: "crewmate" });
+      expect(waiting.stop?.missing).toContain(`uses ${named}, not the checked-out ${own}`);
 
       // Detached at the named branch's commit (another working copy may hold
       // the branch by name), the card calls follow the current change.
       checkout.now = { branch: null, head: original };
       expect(await at.service.mergeCard.walk("ab12cd34")).toEqual({
         did: [],
-        ready: { revision: 1, title, head: original },
+        ready: { revision: 1, title, head: original, selectedRequest: at.forge.change?.number },
       });
       expect(await at.service.publication.completionPresentation("ab12cd34", 1)).toMatchObject({
         revision: 1,
@@ -1290,7 +1253,12 @@ describe("shared story delivery boundaries", () => {
         revision: 1,
       });
       const again = await at.service.mergeCard.walk("ab12cd34", story);
-      expect(again.ready).toEqual({ revision: 1, title: story.title, head: original });
+      expect(again.ready).toEqual({
+        revision: 1,
+        title: story.title,
+        head: original,
+        selectedRequest: 1413,
+      });
       expect(again.did).toEqual([
         "Story revision 1 already says these words at this version, so no revision was added.",
       ]);
@@ -1298,7 +1266,7 @@ describe("shared story delivery boundaries", () => {
       expect(opens(at)).toBe(1);
       expect(await at.service.mergeCard.walk("ab12cd34")).toEqual({
         did: [],
-        ready: { revision: 1, title: story.title, head: original },
+        ready: { revision: 1, title: story.title, head: original, selectedRequest: 1413 },
       });
     });
 
@@ -1418,18 +1386,6 @@ describe("shared story delivery boundaries", () => {
       expect(opens(at)).toBe(0);
     });
 
-    it("stops at the pull request when the one that carried the story closed, sending nothing again", async () => {
-      const { at, story: saved } = await deliveringFromAnotherBranch();
-      // One title for the story, the pull request and the card.
-      const story = { ...saved, title: "feat: share the story" };
-      expect((await at.service.mergeCard.walk("ab12cd34", story)).ready).toBeDefined();
-      at.forge.change = null;
-      const walk = await at.service.mergeCard.walk("ab12cd34", story);
-      expect(walk.stop).toMatchObject({ step: "pull", by: "captain" });
-      expect(walk.stop?.missing).toContain("is no longer open. Publication stops");
-      expect(opens(at)).toBe(1);
-    });
-
     it("prepares the same words again once the live proof is accepted since the story, then stops repeating it", async () => {
       const { at, story: saved } = await deliveringFromAnotherBranch();
       const story = {
@@ -1493,7 +1449,7 @@ describe("shared story delivery boundaries", () => {
       expect(ledger?.published?.revision).toBe(2);
       expect(await at.service.mergeCard.walk("ab12cd34")).toEqual({
         did: [],
-        ready: { revision: 2, title: story.title, head: original },
+        ready: { revision: 2, title: story.title, head: original, selectedRequest: 1413 },
       });
       expect(opens(at)).toBe(0);
       expect(at.update).toHaveBeenCalledTimes(1);
@@ -1709,7 +1665,9 @@ describe("shared story delivery boundaries", () => {
         title: "fix: retain the reviewed contributor story",
         whatChanged: ["The reviewed contribution keeps its own story."],
       };
-      const region = presentationMarkdown(story, new Map(), "passed");
+      // A review story comment keeps its hidden first line, by which the app finds it.
+      const { start, end } = presentationRegionMarkers(task.id);
+      const region = [start, presentationMarkdown(story, new Map(), "passed"), end].join("\n\n");
       const publication = {
         ...own.published,
         number: 151,

@@ -729,7 +729,8 @@ describe("the window beside a command's first mate", () => {
         ? here.then(() => answer?.(channel as never, args as never))
         : answer?.(channel as never, args as never)) as never);
     await command.open().settled();
-    const at = besideShell(command.doorDir, { readyMs: 2_000, answerWaitMs: 1_500 });
+    const answerWaitMs = 1_500;
+    const at = besideShell(command.doorDir, { readyMs: 2_000, answerWaitMs });
     const ending = () => {
       const mac = at.shell.thisMac();
       return "command" in mac ? mac.command?.ending : undefined;
@@ -739,11 +740,16 @@ describe("the window beside a command's first mate", () => {
     answerHere();
     await expect.poll(ending).toBeUndefined();
     // The same command's link drops while it still runs.
+    const dropped = Date.now();
     await command.stop();
+    // Read until a wait counted anew from the drop could be over. Each reading is stamped after it
+    // is taken, so one stamped inside that wait shows the notice only if the window did not wait
+    // anew, however slowly the readings come.
     const seen = new Set<string | undefined>();
-    const until = Date.now() + 1_000;
-    while (Date.now() < until) {
-      seen.add(ending());
+    for (;;) {
+      const reading = ending();
+      if (Date.now() - dropped >= answerWaitMs) break;
+      seen.add(reading);
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     expect(seen.has("not-answering")).toBe(false);
@@ -798,27 +804,51 @@ describe("the window beside a command's first mate", () => {
     const command = silentRun();
     await command.open().settled();
     let stuck = false;
+    const answerWaitMs = 1_500;
     const at = besideShell(command.doorDir, {
       starts: true,
       readyMs: 2_000,
-      answerWaitMs: 1_500,
+      answerWaitMs,
       dialHangs: () => stuck,
     });
     const ending = () => {
       const mac = at.shell.thisMac();
       return "command" in mac ? mac.command?.ending : undefined;
     };
+    // Half the window's wait after the welcome's first ask, the command ends with the welcome's
+    // asks unanswered, and another one runs in its place. The window's wait started no later than
+    // that ask, and Node runs timers in the order they are due, so this runs while the first
+    // welcome still waits, however late both run.
+    const silent = command.run.dispatch.getMockImplementation();
+    let asked = false;
+    const replaced = new Promise<{ before: string | undefined; replacedAt: number }>((resolve) => {
+      command.run.dispatch.mockImplementation(((channel: string, args: unknown[]) => {
+        if (channel === "inf:own-window:here" && !asked) {
+          asked = true;
+          setTimeout(() => {
+            const before = ending();
+            const replacedAt = Date.now();
+            stuck = true;
+            at.command.records = { running: true, run: { ...JOINED, pid: 42 }, lastStop: null };
+            resolve({ before, replacedAt });
+          }, answerWaitMs / 2);
+        }
+        return silent?.(channel as never, args as never);
+      }) as never);
+    });
     const starting = at.shell.start();
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    expect(ending()).toBeUndefined();
-    // The command ends with the welcome's asks unanswered, and another one runs in its place.
-    stuck = true;
-    at.command.records = { running: true, run: { ...JOINED, pid: 42 }, lastStop: null };
+    const { before, replacedAt } = await replaced;
+    expect(before).toBeUndefined();
     await command.stop();
+    // Read past the first welcome's wait, until a wait of the new run's own, counted from no
+    // earlier than it took the old one's place, could be over. Each reading is stamped after it
+    // is taken, so one stamped inside that wait shows the notice only if the first welcome's wait
+    // called the new run silent.
     const seen = new Set<string | undefined>();
-    const until = Date.now() + 1_200;
-    while (Date.now() < until) {
-      seen.add(ending());
+    for (;;) {
+      const reading = ending();
+      if (Date.now() - replacedAt >= answerWaitMs) break;
+      seen.add(reading);
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     expect(seen.has("not-answering")).toBe(false);

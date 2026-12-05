@@ -48,10 +48,10 @@ An integration keeps a key it signs in with, and each key an MCP server's Runs l
 
 - Every connection's actions start at Asks you (`ask`), including existing connections, until the captain chooses Always allow (`allow`); Off is `never` (INF-950).
 - The service keeps a reasoned call and raises its own card with caller, action, effect, description, exact checked input and the attributed agent reason.
-- Always allow runs and saves the grant, Only this time runs once without a grant, and Not now refuses without running the call; outward actions highlight Only this time.
+- Always allow runs and saves the grant its card offered: the whole action, or as Always allow here one place, which then covers every caller's later call there (`IntegrationAsk.always`); Only this time runs once without a grant, and Not now refuses without running the call; outward actions highlight Only this time.
 - The minus leaves the ask and host operation row pending without granting, refusing or notifying an outcome.
 - The click consumes the ask before the call and delivers its outcome once through `write-answered`.
-- Grants live per connection reference and action in `action-approvals.json`, beside the older strict settings file, and end on Settings changes, connection replacement, another account or a changed MCP description/read-only mark.
+- Grants live per connection reference and action in `action-approvals.json`, beside the older strict settings file, and Always allow here's places in `place-approvals.json`; both end on Settings changes, connection replacement, another account or a changed MCP description/read-only mark, and a place also on its Remove in Settings.
 - The captain-only `integration-action-rule` catalog line changes Asks you or Always allowed; the existing switch remains Off.
 - The first mate's held call waits on the row the host files for its approval card, and its outcome wakes it once.
 - A panel's held call waits the same way, marked `by: "panel"`, with its manifest's why as its reason; one stands per panel and action at a time (`PanelAsks`), and its outcome wakes nobody: the panel's line offers Ask again.
@@ -71,7 +71,8 @@ An integration keeps a key it signs in with, and each key an MCP server's Runs l
 - With [Tasks](tasks.md): a crewmate's kept ask lives on its task, and its answer reaches the crewmate once through its durable lane.
 - With [Panels](panels.md): a panel is one more caller; it hears the events it names through its own store keys, and words of a kept kind leave its store with that kind's days.
 - With [App actions](app-actions.md): the first mate changes integrations through `app_change` (`integration-add`, `integration-add-mcp`, `integration-remove`, `integration-settings`, `integration-check`), the same channels the Settings tab writes.
-- On another computer: a crewmate on a computer that runs work runs the same command there, and each list, show and call is asked of the home (`inf:work:integrations`, `inf:work:use-integration`), answered through `IntegrationsService.forTask` under the same rules; sign-ins and keys never leave the home.
+- Asking ahead: a crewmate names the calls its job needs before making them; nothing runs, each row is kept as an ask marked `ahead` on one card per task and connection, and the captain's Allow for this task keeps a task yes per ticked row ([`../docs/integrations.md`](../docs/integrations.md), "Asking ahead").
+- On another computer: a crewmate on a computer that runs work runs the same command there, and each list, show, call and ask ahead is asked of the home (`inf:work:integrations`, `inf:work:use-integration`, and `inf:work:ask-integrations-ahead` only to a home that lists the `integrations-ask-ahead` contract change), answered through `IntegrationsService.forTask` under the same rules; sign-ins and keys never leave the home.
 - The home grants that command only to a computer with a task channel that lists the `integrations-there` contract change (`PlacedSessions.takesIntegrations`; [`../docs/contract.md`](../docs/contract.md), "Changes by name").
 
 ## Failure and recovery

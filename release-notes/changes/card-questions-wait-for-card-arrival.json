@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "card-questions-wait-for-card-arrival",
+      "reason": "Test-only: two card question journeys (the card's one field, and a note's Done and Got it) wait for a card they just paged to finish its incoming move before Go to the card's reply or the recommended choice key, since card commands wait for that move; nothing in the app changes."
+    }
+  ]
+}

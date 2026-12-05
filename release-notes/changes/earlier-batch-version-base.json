@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "earlier-batch-version-base",
+      "reason": "Internal CI: a pushed branch built on an earlier version of a batch now starts its branch check at that version and skips like one built on the current version, instead of failing on its batch-mates' changes. Nothing in the app changes."
+    }
+  ]
+}

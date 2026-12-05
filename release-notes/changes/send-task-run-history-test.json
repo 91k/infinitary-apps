@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "send-task-run-history-test",
+      "reason": "Narrows the outside intake method's run approval check to the author's runs that waited for approval, so a first-time contributor's runs wait for the maintainer; it changes the project's maintainer docs, not the app."
+    }
+  ]
+}

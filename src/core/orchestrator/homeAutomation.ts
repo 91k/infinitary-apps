@@ -7,12 +7,17 @@ import { eventScreen } from "../decisions/homeDecisions";
 import { INBOX_EVENT, INBOX_ID } from "../integrations";
 import type { Inbox } from "../integrations/providers/inbox";
 import type { IntegrationsService } from "../integrations/service";
+import { captainMergeCommits } from "../projectFiles/captainMerges";
+import { ProjectFileRules } from "../projectFiles/projectFileRules";
 import type { Runbooks } from "../runbooks/runbooks";
+import { ChangeStore } from "../storage/changeStore";
 import type { AppDatabase } from "../storage/db";
 import type { InboxStore } from "../storage/inboxStore";
 import { ScheduleStore } from "../storage/scheduleStore";
 import { UsageStore } from "../storage/usageStore";
 import type { TaskService } from "../tasks/taskService";
+import type { RepoRegistry } from "../workspace/repoRegistry";
+import { localTimeZone } from "./calendar";
 import type { CrewSupervisor } from "./crewSupervisor";
 import { heartbeatBeat } from "./heartbeat";
 import { waitThroughAutomation } from "./putOffs";
@@ -37,10 +42,15 @@ export function startHomeAutomation({
   integrations,
   integrationInbox,
   runbooks,
+  repos,
+  defaultBranchHead,
 }: {
   db: AppDatabase;
   decisions: DecisionModels;
-  supervisor: Pick<CrewSupervisor, "cards" | "hostOps" | "bindRuleNotes" | "holdRules" | "waits">;
+  supervisor: Pick<
+    CrewSupervisor,
+    "cards" | "hostOps" | "bindRuleNotes" | "holdRules" | "waits" | "inPlaceWork"
+  >;
   broadcastEvent: (event: FmEvent) => void;
   /** Late-bound: the first mate is built after Automation. */
   notifyFirstmate: SchedulerOptions["notify"];
@@ -51,6 +61,13 @@ export function startHomeAutomation({
   integrationInbox: Inbox;
   /** Whose wakes bring the heartbeat's rule (docs/automation.md, "The heartbeat"). */
   runbooks: Pick<Runbooks, "wakes" | "subscribe">;
+  /** The repositories whose project files declare rules (docs/project-files.md). */
+  repos: Pick<
+    RepoRegistry,
+    "list" | "get" | "projectOf" | "fileSettings" | "applyFileSettings" | "waitFileSettings"
+  >;
+  /** A repository folder's default-branch commit, fetched first when asked. */
+  defaultBranchHead: (repoDir: string, fetch: boolean) => Promise<string>;
 }) {
   const scheduleStore = new ScheduleStore(db);
   // A reader over the usage ledger, whose one writer is `homeUsage`'s store.
@@ -62,16 +79,19 @@ export function startHomeAutomation({
     note: (text) => broadcastEvent({ type: "firstmate_note", text }),
   });
   supervisor.hostOps.setEventScreen((arg) => eventScreenOffer.turnOn(arg));
+  // Bound once the scheduler it writes through exists, below.
+  let projectFiles: ProjectFileRules | undefined;
   const scheduler = new Scheduler({
     store: scheduleStore,
     notify: (wake, origin) => notifyFirstmate(wake, origin),
     inbox,
     broadcastEvent,
     now,
-    events: withTaskEvents(tasks, integrationEvents(integrations)),
+    events: withTaskEvents(tasks, integrationEvents(integrations), supervisor.inPlaceWork.tagWaits),
     raise: (cardId) => void supervisor.cards.putOffs.raiseCard(cardId),
     // A hold's event rule ends its task's hold (docs/automation.md, "A rule that ends a hold").
     endHold: (taskId, ruleId, events) => supervisor.holdRules.ran(taskId, ruleId, events),
+    removed: (rule) => supervisor.holdRules.ruleGone(rule),
     screen: eventScreen(decisions),
     heartbeat: (at) =>
       heartbeatBeat({ schedules: scheduleStore, usage, tasks, inbox, waits: supervisor.waits }, at),
@@ -89,11 +109,34 @@ export function startHomeAutomation({
         ? { key: project.key, name: project.name }
         : undefined;
     },
+    repositoryOf: (repoId) => repos.get(repoId),
+    fileRuleReady: (record) => projectFiles?.ready(record) ?? true,
+  });
+  // A reader over the change records, whose one writer is the task records.
+  const changes = new ChangeStore(db);
+  projectFiles = new ProjectFileRules({
+    scheduler,
+    repositories: () => repos.list().filter((repo) => repo.kind !== "personal"),
+    projectOf: (repoId) => repos.projectOf(repoId),
+    head: defaultBranchHead,
+    captainMerges: (repoId) => captainMergeCommits(changes.list(), repoId),
+    notify: (wake) => notifyFirstmate(wake, "scheduled"),
+    now,
+    zone: localTimeZone,
+    // A repository's own settings (docs/project-files.md, "Settings"); the registry writes them.
+    settings: {
+      applied: (repoId) => repos.fileSettings(repoId),
+      apply: (repoId, commit, settings) => {
+        repos.applyFileSettings(repoId, commit, settings);
+      },
+      wait: (repoId, pending) => repos.waitFileSettings(repoId, pending),
+    },
   });
   waitThroughAutomation(supervisor.cards.putOffs, scheduler, tasks);
   supervisor.holdRules.bindRules(scheduler);
   // A crewmate a rule's run started is handed the rule's notes as a file (docs/automation.md, "A rule's notes").
   supervisor.bindRuleNotes(scheduler);
+  supervisor.cards.runs.bindFiredAt((runId) => scheduleStore.runFiredAt(runId));
   // A drop is looked at once, not at the next minute (docs/integrations.md, "The inbox").
   integrationInbox.wakeThrough({
     dropped: () => scheduler.lookNow(INBOX_ID),
@@ -119,5 +162,5 @@ export function startHomeAutomation({
   const keepHeartbeat = () => scheduler.keepBrought(runbooks.wakes().has(HEARTBEAT_WAKE));
   keepHeartbeat();
   runbooks.subscribe(keepHeartbeat);
-  return { scheduleStore, eventScreenOffer, scheduler };
+  return { scheduleStore, eventScreenOffer, scheduler, projectFiles };
 }

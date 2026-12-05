@@ -46,7 +46,10 @@ A button that names one of the panel's cards puts it up at the front of the stac
 
 **The collapsed summary.**
 A collapsed panel keeps running and says what it holds, from its own code; the host draws it as its own chrome in the header, after the title, its status mark and the maker's name and before the buttons, exactly where the Tasks panel's counts sit.
-Mono `--text-xs` `--fg-3`, right-aligned, one line that gives way with an ellipsis, at most three short parts joined by ` · `, and the part that needs the captain in `--fg-1` - "2 waiting · 1 working", with the waiting count lit only while it is not zero.
+Mono `--text-xs` `--fg-3`, right-aligned, one line of at most three short parts joined by a `·` with 4 px each side, and the part that needs the captain in `--fg-1` - "2 waiting · 1 working", with the waiting count lit only while it is not zero.
+The header draws whole parts only, in the panel's order: a part that does not fit is left out whole with every part after it, and only a lone first part too long for the room ends in an ellipsis (`SaidParts.tsx`).
+A part the panel marks `onRest` is never drawn, such as a zero that would push the news off a narrow rail.
+While any part is left out, resting on the summary, or Tab to it, shows every part whole in the app's own label, and Esc lets it go; with every part in view no label shows and the summary is no Tab stop; assistive technology always reads every part.
 A count or two, never a sentence; nothing at all rather than "0 items".
 A panel whose news is a stream (Activity) may instead say its newest line, which takes the title's place: a `FeedLine` row - a 5 px dot in its tone, the task key in mono `--fg-3`, the words in `--text-sm` `--fg-2` cut with an ellipsis - and the short parts after it at the right.
 The header stays one row tall; the line is a chromeless button that opens the panel, and resting the pointer reads it whole.
@@ -95,6 +98,24 @@ The drop is a cut, and the rails settle to their new shares on the next frame; n
 From the keyboard, on a panel's chevron, ⌥↑ and ⌥↓ move it one place along its rail, crossing between the top and bottom groups, and ⌥← and ⌥→ move it to the other rail's same group at the end nearest the middle.
 Focus stays on its chevron, which names the keys to assistive technology; Settings → Panels shows them in its key line.
 A move never changes the panel's collapse choice.
+
+**Removing a panel.**
+A panel the captain's crew built, or one they added from elsewhere, can be removed by dropping it in the middle of the main window; the app's own panels and a runbook's panels cannot, and holding one of them shows no zone.
+While such a panel is held on the rails, a remove zone shows above the message box, `--space-3` over its top edge: as wide as the message box and 40 px high, a 1 px dashed `--line-2` outline at `--radius-l` with no fill, and centered in it a 14 px Lucide trash-2 and "Drop here to remove", both `--text-sm` / `--fg-3`.
+It shows only while a panel is held, as an empty rail's outlines do, and draws over what is beneath it for that time; its box is read from the message box, so it follows the window's size, and with no message box drawn there is no zone.
+The zone is a landing of its own kind, chosen whenever the pointer is inside its box: its outline turns solid `--danger` on `--danger-dim`, its icon and words turn `--danger` and read "Remove {title}", the ghost is not drawn, so it never covers those words, and no rail line shows, so one lit color shows at a time.
+Letting go on the zone puts the panel back in its place, and the zone's place shows the question as a quiet bar of the same width: `--bg-2`, a 1 px `--line-1` border, `--radius-l`, `--shadow-2`, its sentence at `--text-sm` / `--fg-1` and, at its end, a `secondary` `sm` Cancel and a `danger` `sm` Remove.
+The sentence is "Remove {title}?
+Its saved data goes too."; for a panel added from elsewhere, "Remove {title} by {maker}?
+Its saved data goes, and adding it again asks you again."
+Cancel has focus, so Enter never removes; Cancel, Escape or a press outside the bar closes it with focus back on the panel's chevron.
+Remove reads "Removing..." while it runs; the panel then leaves its rail, the feed says what was removed, and focus goes to the next panel's chevron on that rail, else the message box.
+A panel a crewmate is building right now is not removed: the bar says "{title} is being built by {task}.
+Remove it once that task's turn ends.", the task's key a link to it, with one `secondary` `sm` OK.
+Letting go anywhere else, Escape while it is held, or the window losing focus puts the panel back and asks nothing, as a move does.
+From the keyboard, ⌫ or Delete on the chevron of a panel that can be removed asks the same question in the zone's place; on one of the app's own or a runbook's panels it does nothing.
+The chevron names the key to assistive technology beside ⌥ and the arrows.
+A drag of a row in Settings → Panels shows no zone: that row has its own Remove (`components/core/PanelsSettings.prompt.md`, "Removing a row").
 
 **When a rail runs out of room.**
 Expanded bodies keep four list rows (`--rail-body-min-height`, 124 px, owned by `tokens/rails.css`); a body whose complete content is shorter needs only its content height.

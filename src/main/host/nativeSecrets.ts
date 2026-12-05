@@ -1,4 +1,5 @@
 import type { HostCapabilities } from "@core/host";
+import { hostPlatform } from "@core/platform";
 import type { BuildFlavor } from "@shared/userDataFolders";
 import type { FreshAuthentication } from "../../core/secrets/approvals";
 import type { SecretCustody } from "../../core/secrets/custody";
@@ -94,7 +95,11 @@ export function nativeStandbyLock(input: {
 }
 
 /** What a Mac approves with: its own custody for its key and its own fresh confirmation. */
-export type NativeApprover = { custody: SecretCustody; authentication: FreshAuthentication };
+export type NativeApprover = {
+  custody: SecretCustody;
+  authentication: FreshAuthentication;
+  touchId?: FreshAuthentication;
+};
 
 /**
  * This Mac's approver, made when its window becomes a view of another
@@ -109,12 +114,26 @@ export function nativeApprover(input: {
   const api = loadDarwinCustodyApi(accountKeychainPath());
   const authentication = createDarwinFreshAuthentication();
   if (!api || !authentication) return undefined;
+  const touchId = createDarwinFreshAuthentication({ touchIdOnly: true });
   return {
+    ...(touchId ? { touchId } : {}),
     custody: createDarwinSecretCustody(api, {
       service: SECRET_APPROVER_NAMES[input.choice.flavor],
     }),
     authentication,
   };
+}
+
+/** A disposable app brings its own custody and confirmation, including for its paired Mac. */
+export function nativeApproverForView(override: HostSecrets | undefined, choice: UserDataChoice) {
+  const authentication = override?.authentication;
+  if (authentication)
+    return {
+      custody: override.approver ?? override.custody,
+      authentication,
+      touchId: authentication,
+    };
+  return nativeApprover({ platform: hostPlatform(), choice });
 }
 
 export type DarwinSecretsHost = {
@@ -163,18 +182,25 @@ export function nativeSecrets(
  * The re-trust read of the macOS Unlock gesture: one read of each slot in the
  * app's own process with the Keychain's dialog allowed, so the person can
  * trust this app with an item again (that dialog is not latched). It waits
- * until they answer. Unlocked means every slot answered, present or not.
+ * until they answer. Only Always Allow re-trusts the app: the dialog's default
+ * Allow hands the value once and changes nothing, and Secrets opens with silent
+ * reads. So it is unlocked only when every slot then reads silently too,
+ * present or not.
  */
-export function interactiveUnlock(custody: SecretCustody): () => Promise<boolean> {
-  return async () => {
-    let unlocked = true;
+export function interactiveUnlock(
+  interactive: SecretCustody,
+  silent: SecretCustody,
+): () => Promise<boolean> {
+  const answers = async (custody: SecretCustody) => {
+    let answered = true;
     for (const slot of ["root", "authority-head"] as const) {
       const read = await custody.read(slot);
       if (read.kind === "value") read.bytes.fill(0);
-      else if (read.kind !== "absent") unlocked = false;
+      else if (read.kind !== "absent") answered = false;
     }
-    return unlocked;
+    return answered;
   };
+  return async () => (await answers(interactive)) && answers(silent);
 }
 
 /**
@@ -210,13 +236,17 @@ export const NATIVE_SECRETS: NativeSecretsPlatforms = {
     const api = loadDarwinCustodyApi(keychainPath);
     if (!api) return undefined;
     const authentication = createDarwinFreshAuthentication();
+    const custody = createDarwinSecretCustody(api, { service: name });
     return {
-      custody: createDarwinSecretCustody(api, { service: name }),
+      custody,
       ...(authentication ? { authentication } : {}),
       unlock: darwinUnlock(
         keychainPath,
         host.keychainFile,
-        interactiveUnlock(createDarwinSecretCustody(api, { service: name, interactive: true })),
+        interactiveUnlock(
+          createDarwinSecretCustody(api, { service: name, interactive: true }),
+          custody,
+        ),
       ),
     };
   },

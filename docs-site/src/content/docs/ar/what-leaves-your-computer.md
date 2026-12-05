@@ -1,5 +1,29 @@
 ---
-source: b36cddf31c037a39
+source:
+  start:
+    "9562339faafa13f8"
+  "#your-work-goes-to-the-provider-you-chose":
+    "d55dc74bf411fb34"
+  "#your-projects-go-where-they-live":
+    "47d8b40919f72ac5"
+  "#your-other-computers-and-your-phone":
+    "e58b76ef31690fec"
+  "#integrations-you-connect":
+    "dd7b886dec3befd4"
+  "#your-companys-usage-reporting":
+    "7e3bbdd67c387beb"
+  "#your-own-usage-reporting":
+    "713d7c8295a794cf"
+  "#update-checks":
+    "dc02838934dd39d1"
+  "#dictation":
+    "50cb335e9e7c664b"
+  "#diagnostics-the-one-switch-that-sends-to-us":
+    "dc4c93e934515f49"
+  "#feedback-you-send":
+    "76ea584a5bb6d80a"
+  "#secrets":
+    "26a4b6c8e6cbe564"
 title: ما الذي يخرج من حاسوبك
 description: ما يرسله Infinitary، وإلى أين يذهب، والمفتاح الوحيد الذي يرسل إلينا أي شيء.
 ---
@@ -118,6 +142,7 @@ description: ما يرسله Infinitary، وإلى أين يذهب، والمف�
 
 ## الأسرار {#secrets}
 
-القيم التي تحفظها في الإعدادات ← **الأسرار** تبقى على حاسوبك.
+القيم التي تحفظها في الإعدادات ← **الأسرار** تبقى على الحاسوب الذي يعمل عليه نائب القبطان.
+القيمة التي تكتبها في **الأسرار** على حاسوب آخر من حواسيبك تذهب إلى ذلك الحاسوب مرة واحدة، مشفّرة عبر اتصالك الخاص به، ولا يحتفظ الحاسوب الذي كتبتها عليه بأي نسخة منها.
 تذهب كل قيمة مباشرة إلى الأسرار: لا يعرضها Infinitary مرة أخرى أبدًا، ولا يحصل عليها نائب القبطان ولا الطاقم.
 راجع [الأسرار](/ar/secrets/).

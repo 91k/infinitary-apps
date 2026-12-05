@@ -1,5 +1,27 @@
 ---
-source: ef5bb091529f56f5
+source:
+  start:
+    "78e6646d23bafc62"
+  "#when-a-new-version-is-out":
+    "d311cf916f598c83"
+  "#a-mac-copy-from-the-downloads-page":
+    "048dfa5f7ca32722"
+  "#a-mac-copy-from-homebrew":
+    "c6ad36d0920072a7"
+  "#linux":
+    "584a86dc05deeb51"
+  "#windows":
+    "87eab9a58ad7fddf"
+  "#stable-or-alpha":
+    "0f0cd436ad84740e"
+  "#your-other-computers-and-your-phone":
+    "f2fb39e7bda5cea6"
+  "#remove-infinitary":
+    "6e29f8f528dc984c"
+  "#what-deletes-your-saved-work":
+    "349e8a9a01aed78c"
+  "#reset-infinitary":
+    "a7ac295a17a2ec48"
 title: Infinitary 업데이트와 제거
 description: 설치 방식마다 새 안정 버전을 받는 방법과, 저장된 작업을 남겨 둔 채 Infinitary를 제거하는 방법이에요.
 ---
@@ -32,6 +54,9 @@ Infinitary는 몇 시간마다 새 안정 버전이 있는지 확인해요.
 
 실행 중인 작업을 기다리는 동안 **나중에 업데이트**를 누르면, 다시 고를 때까지 업데이트를 미뤄요.
 작업은 계속 진행돼요.
+
+30분이 지나도 작업이 실행 중이면, Infinitary가 업데이트를 알아서 미루고 어떤 작업이 실행 중이었는지 알려 줘요.
+그다음 **지금 업데이트**를 누르면 기다리지 않고 업데이트해요. 실행 중인 작업은 그 자리에서 멈추고, 다시 시작한 뒤에 이어져요.
 
 Infinitary가 다시 시작을 마치지 못했다면 버튼에 **다시 시작**이라고 적혀 있어요.
 실행 중인 작업이 멈추면 다시 누르세요.
@@ -71,6 +96,13 @@ Homebrew는 앱을 바꾸는 동안 Infinitary를 종료하므로, 끝나면 Inf
 3. Infinitary가 닫히고 설치 프로그램이 교체한 뒤, 새 버전의 Infinitary가 다시 열려요.
 
 설치를 끝낼 수 없으면 아무것도 바뀌지 않고 선원들의 작업은 계속돼요.
+
+## 안정 버전 또는 알파 {#stable-or-alpha}
+
+다운로드 페이지에서 받은 Mac 사본, Windows, .deb나 .rpm 패키지 또는 AppImage로 설치한 Linux에서는 설정 → **일반**의 **버전** 아래에 **업데이트 채널** 행이 있어요.
+**안정**은 공개된 릴리스를 따르고, **알파**는 이른 릴리스도 받아요.
+채널을 바꿔도 더 오래된 버전이 설치되지는 않아요. 최신 안정 버전보다 새로운 알파를 쓰고 있다면 **안정**은 다음 안정 버전을 기다려요.
+Homebrew, Arch, Omarchy, NixOS 사본은 패키지가 설치한 채널을 따라요.
 
 ## 다른 컴퓨터와 휴대폰 {#your-other-computers-and-your-phone}
 

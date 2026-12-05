@@ -1,5 +1,5 @@
-import { writeFileSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { STANDARD_PLACEHOLDER } from "@shared/firstRun";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
@@ -31,7 +31,7 @@ import {
   resizeWindow,
   within,
 } from "./layout";
-import { signedInClaudeHome, writeMockClaudeClient } from "./mockClaudeClient";
+import { claudeAccountFolder, signedInClaudeHome, writeMockClaudeClient } from "./mockClaudeClient";
 import { MOCK_KEY_PROVIDER_ID, mockProviderOverrideModelsJson } from "./mockModels";
 import { ANSWER_PROMPT_MARKER, MOCK_ANSWER_TITLE, startMockProvider } from "./mockProvider";
 import { movePanelTo } from "./panelLayout";
@@ -588,10 +588,12 @@ test("a fresh profile takes no words before it has read the gate, and still gets
 
 test("a Mac with only Claude: connecting it on the stage closes the gate, and the Firstmate answers on Claude", async () => {
   // A person who already uses Claude Code on this Mac, and nothing else.
-  // The Firstmate runs on the machine's login (W1 S12), through the SDK's
-  // own client against the mock provider; the app runs as a user the
-  // Keychain holds no Claude login for, so the sign-in never reaches the
-  // person's own (tests/e2e/claudeSeat.ts).
+  // Connect never takes the Terminal's login: it signs in afresh into the
+  // new account's own folder, and the Firstmate runs there (W1 S12;
+  // docs/claude-client.md, "Each Claude account's own folder"), through the
+  // SDK's own client against the mock provider. The app runs as a user the
+  // Keychain holds no Claude login for, so no read reaches the person's own
+  // (tests/e2e/claudeSeat.ts).
   const mockProvider = await startMockProvider();
   mockProvider.failFirstmate(true);
   const quotaDir = seedQuotaFixture(scratchDir("infinitary-quota-fixture-"), {
@@ -613,7 +615,8 @@ test("a Mac with only Claude: connecting it on the stage closes the gate, and th
     await page.screenshot({ path: test.info().outputPath("first-launch-claude-caption.png") });
     await observeWelcomeReadiness(page);
 
-    // Claude signs in one way: the chip goes straight to the Mac's login.
+    // Claude signs in one way: the chip runs Claude Code's own sign-in into
+    // a folder of the account's own.
     await chooseWhereFirstMateLives(page, "here");
     await gate.locator(`[data-connect-provider="${CLAUDE_PROVIDER_ID}"]`).click();
     // An immediately arriving card can replace the null-state layer before
@@ -624,8 +627,11 @@ test("a Mac with only Claude: connecting it on the stage closes the gate, and th
         (account) => account.providerId === "anthropic-claude",
       ),
     );
-    if (!connected) throw new Error("The stage did not register the machine's Claude login");
+    if (!connected) throw new Error("The stage did not register the Claude account");
     await expectClaudeConnected(page, connected.id);
+    expect(
+      existsSync(join(claudeAccountFolder(app.homeDir, connected.id), "stub-credential")),
+    ).toBe(true);
     const input = page.getByPlaceholder(firstRunHintOnThisComputer());
     await expect(input).toBeEnabled({ timeout: 10_000 });
 

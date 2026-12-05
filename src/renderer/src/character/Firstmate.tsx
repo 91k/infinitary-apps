@@ -4,6 +4,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { useThemeColorsDrawn } from "../app/colorTheme";
 import { readLiveVoiceLevel } from "../voice/liveVoiceLevel";
+import { crewMeteors } from "./crew/meteors";
 import { crewRush } from "./crew/rush";
 import { crewSupernova } from "./crew/supernova";
 import { crewWarp } from "./crew/warp";
@@ -17,6 +18,7 @@ import {
 import {
   createSim,
   drawFrame,
+  FM_WINDING_RANK,
   fitBacking,
   type PointerGazeConfig,
   resolvePointerSetup,
@@ -29,6 +31,7 @@ import {
   type FirstmateState,
   type MachineSnapshot,
 } from "./machine";
+import { isMeteor } from "./meteors";
 import { useAnimationLoop } from "./motion";
 import { skipHiddenPaint } from "./paintHidden";
 import { onPixelRatioChange } from "./pixelRatio";
@@ -56,12 +59,13 @@ export type FirstmateProps = {
   hidden?: boolean;
   /** Canvas size in px. Null state is 280-320; docked is 56-72. */
   size?: number;
-  /** 0-1 live voice level; scales the structure and spin while listening. */
+  /** 0-1 live voice level; the listening rings stand still, so it draws nothing today. */
   level?: number;
   /**
-   * Monotonic counter; each increment kicks the listening spin. A reader is
-   * called on each drawing frame instead, so a keystroke reaches the spin
-   * without rendering the character again (INF-1073).
+   * Monotonic counter of keystrokes. A reader is called on each drawing frame
+   * instead, so a keystroke reaches the painter without rendering the
+   * character again (INF-1073); the listening rings stand still, so it draws
+   * nothing today.
    */
   kick?: number | (() => number);
   /** Monotonic counter; each increment is a submitted turn (plays intake). */
@@ -135,13 +139,9 @@ export function Firstmate({
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    // A tap on the character: fidget when idle, a spin kick otherwise.
+    // A tap on the character fidgets when idle; the listening rings stand still, so any other tap draws nothing new.
     const onPointerDown = () => {
-      const machine = machineRef.current;
-      if (!machine) return;
-      if (machine.tap(stageNow()) === "kick" && simRef.current) {
-        simRef.current.vel = Math.min(simRef.current.vel + 1.4, 30);
-      }
+      machineRef.current?.tap(stageNow());
     };
     canvas.addEventListener("pointerdown", onPointerDown);
     return () => canvas.removeEventListener("pointerdown", onPointerDown);
@@ -259,6 +259,18 @@ export function Firstmate({
     if (snap.state === "fidget" && snap.variant === "supernova" && !prefersReducedMotion()) {
       crewSupernova.playing(now - snap.phase, size * 0.27, simRef.current.heat);
     } else crewSupernova.stopped(now);
+    // A meteor fidget's sky reaches the crew too (./crew/meteors.ts).
+    if (snap.state === "fidget" && isMeteor(snap.variant) && !prefersReducedMotion()) {
+      const sim = simRef.current;
+      crewMeteors.playing(
+        snap.variant,
+        now - snap.phase,
+        size * 0.27,
+        sim.heat,
+        sim.stormHome,
+        FM_WINDING_RANK,
+      );
+    } else crewMeteors.stopped(now);
     if (snap.state !== ariaState.current) ariaState.current = snap.state;
     const drawn = {
       now,

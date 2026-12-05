@@ -12,8 +12,10 @@ import {
   requestJobs,
   requestPasses,
   requestStopsEarly,
+  smallPhoneCheck,
 } from "../scripts/affected-phone";
 import { legacyJobName } from "../scripts/ci-job-names.mjs";
+import { AFFECTED_REQUEST_TITLE } from "../scripts/phone-last-pass";
 import { PHONE_DEVICES, PHONE_PART_TIMES, PHONE_PARTS } from "../scripts/phone-test-plan";
 import { workflowString, workflowValue } from "./helpers/releaseWorkflows";
 
@@ -185,6 +187,8 @@ const BUILD_ONCE = "Build the app once for this check's jobs";
 const SHARE_BUILD = "Share the build with this check's other jobs";
 const FETCH_BUILD = "Fetch the build this check's first job shared";
 const SHARED_BUILD_STEPS = [BUILD_ONCE, SHARE_BUILD, FETCH_BUILD];
+// INF-7175: only a dealt job keeps its passes' times for the joined part times; a call's job keeps its own record.
+const PASS_TIMES = "Keep the passes' times for the joined part times";
 // The steps a plain branch request skips: none since INF-2582, whose edited-part passes ride the
 // ordinary gate and its evidence.
 const SKIPPED_STEPS: string[] = [];
@@ -252,6 +256,8 @@ describe("the native gate on an affected request", () => {
     // INF-3563: the script the phone's Settings pages are built by, and the test home's accounts, rules and usage.
     "scripts/generate-phone-settings.ts",
     "tests/helpers/phoneSettings.ts",
+    // The task-list fixture owner must select its native consumers even when it changes alone.
+    "tests/helpers/phoneTaskFixtures.ts",
   ])("runs the actual workflow condition when %s changes", (path) => {
     expect(eligible(phoneDecision([path]).run)).toBe("true");
   });
@@ -381,8 +387,8 @@ describe("the native gate on an affected request", () => {
   });
   // INF-4241 piece 6: PHONE_PARTS is the one list of devices; the device the phone check accepts, the devices its
   // job of every device runs and the phone release's call follow it, so a device the table adds or drops is checked
-  // or refused everywhere. INF-4241 piece 8 (the brief's "a phone release runs all three passes from one build"): a
-  // call naming no device is one job whose one gate runs every device the table names.
+  // or refused everywhere. INF-4241 piece 8: a job dealt nothing is one job whose one gate runs every device the table
+  // names; the phone release's call names no device and is dealt (INF-7079's fix 5, "the phone release's call" below).
   it("checks the devices PHONE_PARTS names, in the request, its matrix and the phone release", () => {
     const devices = [...PHONE_DEVICES].sort();
     const native = workflow.jobs[NATIVE_JOB];
@@ -412,6 +418,35 @@ describe("the native gate on an affected request", () => {
     expect(testflight.queue).toBe("max");
     expect(testflight["cancel-in-progress"]).toBe(false);
   });
+  // INF-7079's fix 4 (the captain's "Give TestFlight's phone check a release queue that your machines start before
+  // branch phone checks"): the phone release's call waits in the release phone queue, every other phone check in the
+  // phone queue, and until MAC_QUEUES names the release phone queue the release's call waits in the phone queue too.
+  it("sends the phone release's call to the release phone queue and every other phone check to the phone queue", () => {
+    const release = yaml.load(readFileSync(".github/workflows/ios-release.yml", "utf8"));
+    const native = workflow.jobs[NATIVE_JOB];
+    const queues = {
+      phone: "mini-mac-phone",
+      phone_small: "mini-mac-phone-small",
+      release_phone: "mini-mac-release-phone",
+    };
+    const placed = (inputs: Plain, named: Record<string, string> = queues, small = "") =>
+      workflowValue(native["runs-on"], {
+        inputs,
+        needs: { request: { outputs: { small } } },
+        vars: { MAC_QUEUES: JSON.stringify(named) },
+      });
+    const call = {
+      ...release.jobs.phone.with,
+      source_commit: "0123456789abcdef0123456789abcdef01234567",
+    };
+    expect(placed(call)).toBe("mini-mac-release-phone");
+    expect(placed(call, { phone: "mini-mac-phone" })).toBe("mini-mac-phone");
+    // A release dealt into one or two jobs still goes ahead of small branch checks (INF-7079's fix 1 and fix 4).
+    expect(placed(call, queues, "true")).toBe("mini-mac-release-phone");
+    expect(placed({})).toBe("mini-mac-phone");
+    expect(placed({ waits: true })).toBe("mini-mac-phone");
+    expect(placed({ affected: true, base: "origin/main" })).toBe("mini-mac-phone");
+  });
   it("runs its device in one gate step", () => {
     const gates = workflow.jobs[NATIVE_JOB].steps
       .filter((step: { run?: string }) =>
@@ -430,7 +465,7 @@ describe("the native gate on an affected request", () => {
   // INF-6234's approved plan raised them with the job size from 14 recorded minutes to 20); a call, which runs no further pass, keeps its gate's 90 and its job's limit.
   // INF-6039's plan, part 1, and the captain's answer on its review ("Give the first job 12 more minutes, the build
   // step's own limit"): job 1 of a check of several jobs builds and uploads before its gate, so its job keeps 46.
-  it("caps a call's gate at ninety minutes and a dealt job's gate at 30, each within its job's limit", () => {
+  it("caps an undealt job's gate at ninety minutes and a dealt job's gate at 30, each within its job's limit", () => {
     const limits = (matrix: Plain, strategy: Plain = { "job-total": 1 }) => {
       const contexts = { matrix, strategy };
       return [
@@ -523,6 +558,7 @@ describe("the native gate on an affected request", () => {
             name !== KEEP_PASSES &&
             name !== "Restore the passes of this run's earlier attempts" &&
             !SHARED_BUILD_STEPS.includes(name) &&
+            name !== PASS_TIMES &&
             !SKIPPED_STEPS.includes(name),
         ),
       );
@@ -534,37 +570,43 @@ describe("the native gate on an affected request", () => {
     }
     // The shell execution and both-device arguments belong to release-workflows-journey-suites.test.ts.
   });
+  // These mappings name no small phone queue, so a small request (INF-7079's fix 1) lands where any other does.
+  const REQUESTS = ["true", "false"].map((small) => ({ request: { outputs: { small } } }));
   it("ignores former runner overrides for every device job (INF-2202)", () => {
     for (const id of [NATIVE_JOB])
       for (const mode of [OFF, IN_TURN, TOGETHER])
-        expect(
-          workflowValue(workflow.jobs[id]["runs-on"], {
-            vars: {
-              MAC_QUEUES: JSON.stringify({ phone: "mini-mac-phone" }),
-              PHONE_VIRTUAL_MAC: mode,
-              VIRTUAL_MAC_RUNNER: "mini-mac-virtual",
-              MAC_RUNNER: "mini-mac-any",
-              REAL_MAC_RUNNER: "mini-mac-real",
-            },
-            inputs: { mac_runner: "mini-mac-real" },
-          }),
-        ).toBe("mini-mac-phone");
+        for (const needs of REQUESTS)
+          expect(
+            workflowValue(workflow.jobs[id]["runs-on"], {
+              needs,
+              vars: {
+                MAC_QUEUES: JSON.stringify({ phone: "mini-mac-phone" }),
+                PHONE_VIRTUAL_MAC: mode,
+                VIRTUAL_MAC_RUNNER: "mini-mac-virtual",
+                MAC_RUNNER: "mini-mac-any",
+                REAL_MAC_RUNNER: "mini-mac-real",
+              },
+              inputs: { mac_runner: "mini-mac-real" },
+            }),
+          ).toBe("mini-mac-phone");
   });
   it("supplies no runnable destination when the phone queue is absent (INF-2202)", () => {
-    for (const id of [NATIVE_JOB]) {
-      const resolve = (mapping: string) =>
-        workflowValue(workflow.jobs[id]["runs-on"], {
-          vars: {
-            MAC_QUEUES: mapping,
-            PHONE_VIRTUAL_MAC: TOGETHER,
-            MAC_RUNNER: "mini-mac-any",
-            VIRTUAL_MAC_RUNNER: "mini-mac-virtual",
-          },
-          inputs: { mac_runner: "mini-mac-real" },
-        });
-      for (const mapping of ["{}", '{"phone":""}']) expect(resolve(mapping)).toBeFalsy();
-      for (const mapping of ["", "not json"]) expect(() => resolve(mapping)).toThrow();
-    }
+    for (const id of [NATIVE_JOB])
+      for (const needs of REQUESTS) {
+        const resolve = (mapping: string) =>
+          workflowValue(workflow.jobs[id]["runs-on"], {
+            needs,
+            vars: {
+              MAC_QUEUES: mapping,
+              PHONE_VIRTUAL_MAC: TOGETHER,
+              MAC_RUNNER: "mini-mac-any",
+              VIRTUAL_MAC_RUNNER: "mini-mac-virtual",
+            },
+            inputs: { mac_runner: "mini-mac-real" },
+          });
+        for (const mapping of ["{}", '{"phone":""}']) expect(resolve(mapping)).toBeFalsy();
+        for (const mapping of ["", "not json"]) expect(() => resolve(mapping)).toThrow();
+      }
   });
   it("never starts or deletes a fixed clone, failed checks included (INF-2202)", () => {
     for (const mode of [OFF, IN_TURN, TOGETHER])
@@ -714,7 +756,7 @@ describe("a failing phone check", () => {
       );
       expect(workflowValue(String(native.strategy["fail-fast"]), contexts)).toBe(stops);
     }
-    // A call chooses nothing, so it never stops early.
+    // A check that hands on no stop_early, as the phone release's call and a job dealt nothing do, never stops early.
     expect(workflowString(gate.env!.INFINITARY_PHONE_STOP_EARLY!, { needs: {} })).toBe("0");
     expect(workflowValue(String(native.strategy["fail-fast"]), { needs: {} })).toBe(false);
   });
@@ -825,7 +867,7 @@ describe("the phone check on request", () => {
         expect(
           names(stepsThatRun(virtualMac, false, {}, BRANCH_REQUEST, {}, matrix).filter(isGate)),
         ).toEqual([BOTH]);
-    // A call, or a wait-clock or tool request, runs the job of the device it names, or of every device.
+    // A call naming a device, or a wait-clock or tool request, runs the job of the device it names, or of every device.
     expect(
       ["", "ipad", "duo", "iphone"].map((device) =>
         workflowValue(workflow.jobs[NATIVE_JOB].strategy.matrix.include, {
@@ -835,9 +877,8 @@ describe("the phone check on request", () => {
       ),
     ).toEqual(["every", "ipad", "duo", "iphone"].map((device) => [{ device, key: device }]));
   });
-  // INF-6039's plan, part 1: only a dealt request's jobs share a build, the first job's, within their own run attempt; the
-  // gate then decides whether it may use it (tests/phone-build.test.ts). A call, the phone release's among them, builds
-  // in its gate as before.
+  // INF-6039's plan, part 1: only a dealt check's jobs share a build, the first job's, within their own run attempt; the
+  // gate then decides whether it may use it (tests/phone-build.test.ts). A job dealt nothing builds in its gate.
   it("shares the first job's build with the other jobs of its own run attempt, and only in a dealt request", () => {
     const steps = workflow.jobs[NATIVE_JOB].steps as (Step & { with?: Plain })[];
     const ran = (matrix: Plain, jobs: number) =>
@@ -905,7 +946,7 @@ describe("a request that names one device", () => {
       expect(chosen(device).devices).toEqual([device]);
       expect(devicesOf(requestJobs(chosen(device), TIMES))).toEqual([device]);
     }
-    // A call, and a wait-clock or tool request, run the job of the device it names, or of every device.
+    // A call naming a device, and a wait-clock or tool request, run the job of the device it names, or of every device.
     for (const device of ["", ...PHONE_DEVICES])
       expect(
         workflowValue(native.strategy.matrix.include, { inputs: { device }, needs: {} }),
@@ -1039,6 +1080,53 @@ describe("affected request routing", () => {
   });
 });
 
+// Fix 4 of the daily velocity review, the captain's "After a pass, let a phone request find its last pass itself":
+// only an affected request of the whole change on every device carries the title the finder looks for, and a branch
+// request that names no last pass hands the found one to the chooser.
+describe("a phone request's last pass", () => {
+  const title = (inputs: Plain) => {
+    const bare = String(workflow["run-name"]).replace(/^\$\{\{\s*|\s*\}\}$/g, "");
+    const ast = new Parser(new Lexer(bare).lex().tokens, ["github", "inputs"], []).parse();
+    const contexts = {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { parts: "", device: "", evidence_run: "", waits: false, tools: false, ...inputs },
+    };
+    return new Evaluator(ast, toData(contexts), new Map()).evaluate().coerceString();
+  };
+  const steps = workflow.jobs.request.steps as Step[];
+  const find = steps.find((step) => step.id === "last-pass")!;
+  const chooser = steps.find((step) => step.id === "request-select")!;
+
+  it("titles only an affected request of the whole change on every device as one a later request takes", () => {
+    expect(title({ affected: true })).toBe(AFFECTED_REQUEST_TITLE);
+    expect(title({ affected: true, last_pass: "9f74931a814210031e75483074bfb30113b22f1d" })).toBe(
+      AFFECTED_REQUEST_TITLE,
+    );
+    for (const inputs of [
+      { affected: false },
+      { affected: true, parts: "join-read" },
+      { affected: true, device: "ipad" },
+      { affected: true, waits: true },
+      { affected: true, tools: true },
+    ] as Plain[])
+      expect(title(inputs), JSON.stringify(inputs)).toBe("phone");
+  });
+
+  it("looks for the last pass on a branch, never on main, before the chooser reads it", () => {
+    const branch = {
+      github: { event_name: "workflow_dispatch", ref: "refs/heads/inf/a-change" },
+      inputs: { affected: true, evidence_run: "" },
+    };
+    expect(holds(condition(find), branch)).toBe(true);
+    expect(
+      holds(condition(find), { ...branch, github: { ...branch.github, ref: "refs/heads/main" } }),
+    ).toBe(false);
+    expect(steps.indexOf(find)).toBeLessThan(steps.indexOf(chooser));
+    expect(chooser.env?.LAST_PASS).toBe("${{ steps.last-pass.outputs.commit }}");
+    expect(find.env?.LAST_PASS).toBe("${{ inputs.last_pass }}");
+  });
+});
+
 // INF-2259: full ordinary coverage and exactly two further edited-test passes, at one workflow
 // version, never retries after a failure. INF-2582 direction A (the captain's "A: wait once and
 // trim the soak"): both further passes run on the iPhone; scripts/phone-test-plan.ts orders the passes, and since
@@ -1080,18 +1168,86 @@ it("uses the dealt jobs and skips native work when Linux selects none", () => {
   expect(holds(native.if, { inputs: {}, needs: { request: { outputs: { jobs: "[]" } } } })).toBe(
     false,
   );
-  // A release call has no manual selection and runs every device in one job (INF-4241 piece 8).
+  // A wait-clock or tool request deals nothing and runs every device in one job (INF-4241 piece 8).
   expect(workflowValue(native.strategy.matrix.include, { inputs: {}, needs: {} })).toEqual([
     { device: "every", key: "every" },
   ]);
 });
 
-// Release calls inherit their caller's dispatch event, but must never run manual preselection.
-it("leaves the release's resolved-source call out of manual selection and its artifact upload", () => {
-  const contexts = {
+// INF-7079's fix 1 (the captain's "When the phone places are full, start phone checks of one or two jobs before bigger
+// ones"): the request job marks a check dealt into one or two jobs, whose jobs ask for the small phone queue.
+it("sends a check dealt into one or two jobs to the small phone queue and every other phone check to the phone queue", () => {
+  const native = workflow.jobs[NATIVE_JOB];
+  const queues = { phone: "mini-mac-phone", phone_small: "mini-mac-phone-small" };
+  // A branch request's inputs name no release (INF-7079's fix 4 owns the release call's queue).
+  const placed = (needs: Plain, named: Record<string, string> = queues) =>
+    workflowValue(native["runs-on"], {
+      inputs: { release: false },
+      needs,
+      vars: { MAC_QUEUES: JSON.stringify(named) },
+    });
+  // What the request job hands on when its chooser printed `small` for these dealt jobs.
+  const request = (jobs: ReturnType<typeof requestJobs>) => ({
+    request: {
+      outputs: {
+        small: workflowString(workflow.jobs.request.outputs.small, {
+          steps: { "request-select": { outputs: { small: String(smallPhoneCheck(jobs)) } } },
+        }),
+      },
+    },
+  });
+  const one = requestJobs(selection(), TIMES);
+  expect(one).toHaveLength(1);
+  expect(FULL_JOBS.length).toBeGreaterThan(3);
+  for (const [jobs, label] of [
+    [one, "mini-mac-phone-small"],
+    [FULL_JOBS.slice(0, 2), "mini-mac-phone-small"],
+    [FULL_JOBS.slice(0, 3), "mini-mac-phone"],
+    [FULL_JOBS, "mini-mac-phone"],
+  ] as const) {
+    expect(placed(request(jobs))).toBe(label);
+    // Until MAC_QUEUES names the small queue, every check waits in the phone queue.
+    expect(placed(request(jobs), { phone: "mini-mac-phone" })).toBe("mini-mac-phone");
+  }
+  // The phone release's call waits in the phone queue however few jobs its own step dealt, even were that step to hand
+  // on all the chooser prints; a wait-clock or tool request chooses no parts, so it marks nothing either.
+  const release = workflowString(workflow.jobs.request.outputs.small, {
+    steps: {
+      "release-select": {
+        outputs: { jobs: JSON.stringify(one), small: String(smallPhoneCheck(one)) },
+      },
+    },
+  });
+  expect(placed({ request: { outputs: { small: release } } })).toBe("mini-mac-phone");
+  expect(placed({})).toBe("mini-mac-phone");
+});
+
+// Release calls inherit their caller's dispatch event, but must never run manual preselection. INF-7079's fix 5 (the
+// captain's "Split TestFlight's every-device phone check into jobs of about 20 minutes that run side by side, as branch
+// phone checks already are"): the call's own steps deal every part on every device into jobs instead
+// (tests/phone-release-dealing.test.ts runs them).
+describe("the phone release's call", () => {
+  const release = {
     github: BRANCH_REQUEST,
-    inputs: { source_commit: "6073f484509752eb55ee1b1c85c38b82b4909cc3" },
+    inputs: { source_commit: "6073f484509752eb55ee1b1c85c38b82b4909cc3", device: "" },
   };
-  for (const step of (workflow.jobs.request.steps as Step[]).slice(1))
-    expect(holds(condition(step), contexts), step.name ?? step.uses).toBe(false);
+  const steps = workflow.jobs.request.steps as Step[];
+  const RELEASE_SELECT = "release-select";
+  const label = (step: Step) => step.id ?? step.uses?.split("@")[0] ?? step.name;
+  it("runs its own dealing steps and no manual selection or placement upload", () => {
+    expect(
+      steps
+        .slice(1)
+        .filter((step) => holds(condition(step), release))
+        .map(label),
+    ).toEqual(["actions/checkout", "actions/setup-node", RELEASE_SELECT]);
+    const deal = steps.find((step) => step.id === RELEASE_SELECT)!;
+    // A manual request, and a call naming one device, deal nothing here.
+    expect(holds(condition(deal), { github: BRANCH_REQUEST, inputs: { evidence_run: "" } })).toBe(
+      false,
+    );
+    expect(
+      holds(condition(deal), { ...release, inputs: { ...release.inputs, device: "ipad" } }),
+    ).toBe(false);
+  });
 });

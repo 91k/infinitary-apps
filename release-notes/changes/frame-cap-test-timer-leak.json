@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "frame-cap-test-timer-leak",
+      "reason": "Test-only: the frame subscription-cap test now disposes its controller, so its polling intervals no longer leak into the shared unit worker and land timers on a later file's fake clock."
+    }
+  ]
+}

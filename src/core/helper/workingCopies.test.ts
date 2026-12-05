@@ -400,6 +400,51 @@ describe("the working copies a computer that runs work keeps", () => {
     expect(readdirSync(join(dataDir, "bundles"))).toEqual([]);
   });
 
+  // Intent: INF-7081's goal, a bug being fixed: a crewmate on this computer renamed its task's
+  // branch and pushed the new name, and the home, which reads only the checked-out branch's
+  // name, took it for another branch and opened a pull request that merged outside its batch.
+  it("names the branch the checkout was renamed from, oldest first, as its own log records it", async () => {
+    const { origin } = await project();
+    const { copies } = computer();
+    const { dir } = await copies.prepare("t-renamed", { origin });
+    writeFileSync(join(dir, "footer.html"), "<footer></footer>\n");
+    const tip = await commitAll(dir, "feat: add the footer");
+    await git(dir, ["branch", "-m", "inf/add-footer"]);
+    await git(dir, ["branch", "-m", "inf/footer"]);
+    expect((await copies.status("t-renamed")).checkedOut).toEqual({
+      branch: "inf/footer",
+      head: tip,
+      dirty: false,
+      renamedFrom: ["fm/task-t-renamed", "inf/add-footer"],
+    });
+  });
+
+  // Intent: INF-8206's goal, a bug being fixed: a crewmate on another computer committed the
+  // captain's revision and pushed nothing, and the home, which could not read that working
+  // copy's unpushed commits, kept Merge on at the version the card showed.
+  it("names the commits its checkout holds past the pushed version the home asks about", async () => {
+    const { origin } = await project();
+    const { copies } = computer();
+    const { dir } = await copies.prepare("t-unpushed", { origin });
+    writeFileSync(join(dir, "footer.html"), "<footer></footer>\n");
+    const pushed = await commitAll(dir, "feat: add the footer");
+    writeFileSync(join(dir, "menu.html"), "<menu></menu>\n");
+    const first = await commitAll(dir, "fix: move Edit command into the menu");
+    writeFileSync(join(dir, "menu.html"), "<menu><li>Edit command</li></menu>\n");
+    const tip = await commitAll(dir, "fix: name Edit command in the menu");
+    expect((await copies.status("t-unpushed", pushed)).unpushed).toEqual({
+      head: tip,
+      commits: [tip, first],
+    });
+    // At the pushed version, nothing is ahead; nor when the home asks nothing.
+    expect((await copies.status("t-unpushed", tip)).unpushed).toBeUndefined();
+    expect((await copies.status("t-unpushed")).unpushed).toBeUndefined();
+    // A pushed version this working copy lacks says nothing about its tip.
+    expect(
+      (await copies.status("t-unpushed", "0123456789abcdef0123456789abcdef01234567")).unpushed,
+    ).toBeUndefined();
+  });
+
   // DOP-121: a reviewer checks out the version it reads, so its checkout
   // leaves its task's branch. On Kun's Mac mini 34 closed tasks' working
   // copies stayed for good, every one with its checkout off its branch.
@@ -413,10 +458,12 @@ describe("the working copies a computer that runs work keeps", () => {
     await git(dir, ["checkout", "--quiet", "--detach", main]);
     writeFileSync(join(dir, "notes.txt"), "what the review found\n");
     const checkedOut = await commitAll(dir, "docs: note what the review found");
+    // Both commits count, the branch's and the checkout's: the one reading
+    // of unmerged work (docs/helper.md, "Its working copies").
     expect(await copies.status(task)).toEqual({
       present: true,
       dirty: false,
-      unlandedCommits: 1,
+      unlandedCommits: 2,
       origin,
       checkedOut: { branch: null, head: checkedOut, dirty: false },
     });
@@ -589,6 +636,32 @@ describe("the working copies a computer that runs work keeps", () => {
     expect(readFileSync(join(copies.dir("t-plain"), "only-copy.txt"), "utf8")).toBe("work");
     expect(await copies.keep("t-absent")).toEqual({ kept: null });
     await copies.retire("t-absent", null);
+  });
+
+  // An empty folder a task left goes on every computer, as the home's own
+  // leftover rule removes one (docs/helper.md, "One rule on every computer").
+  it("removes an empty folder a task left, and reads it as no working copy", async () => {
+    const { copies } = computer();
+    mkdirSync(copies.dir("t-empty"), { recursive: true });
+    expect(await copies.status("t-empty")).toEqual({
+      present: false,
+      dirty: false,
+      unlandedCommits: 0,
+    });
+    expect(existsSync(copies.dir("t-empty"))).toBe(false);
+  });
+
+  // An empty remote gets one stated answer, which on a computer that runs
+  // work is a refusal in words (docs/helper.md, "One rule on every computer").
+  it("refuses a working copy of a project whose origin holds no commits yet, and keeps no clone", async () => {
+    const root = scratchDir("infinitary-copies-empty-");
+    const origin = join(root, "origin.git");
+    await git(root, ["init", "--quiet", "--bare", "--initial-branch=main", origin]);
+    const { dataDir, copies } = computer();
+    await expect(copies.prepare("t-unborn", { origin })).rejects.toThrow(
+      "The project's origin holds no commits yet.",
+    );
+    expect(readdirSync(join(dataDir, "repos"))).toEqual([]);
   });
 
   it("retires a working copy that holds nothing unmerged with nothing kept, and parks it warm for the next task", async () => {

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "freeze-recorder-test-heartbeat-stamps",
+      "reason": "Test only: compare recorded stall durations with the recorder's posted heartbeat timestamps, keeping the 2 ms limit."
+    }
+  ]
+}

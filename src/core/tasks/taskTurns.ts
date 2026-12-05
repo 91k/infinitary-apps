@@ -6,7 +6,6 @@ import { providerOutageFold, type TypedFailure } from "@shared/plainProblem";
 import type { DecisionRecord, InterruptEventData, SteerEventData } from "@shared/provenance";
 import type { IntelligenceBucket } from "@shared/quota";
 import { type KeptRecoveryWay, recoveryWay, type WorkWait } from "@shared/recovery";
-import type { FirstReleaseReport } from "@shared/taskRelease";
 import type { HandoverFile } from "@shared/work";
 import { redactObserveText } from "../observe/redact";
 import { capWithOverflow, MESSAGE_EXCERPT_LIMIT } from "../overflow";
@@ -14,6 +13,9 @@ import { withoutOutsideWords } from "../storage/outsideDataScrub";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { AppUpdateWait, TaskActivity, TaskRecord } from "../storage/taskRecords";
 import { conversationOf, type TaskSession } from "../storage/taskSessionStore";
+import { promptDigest } from "./crewTranscript";
+import { eventStartWait } from "./queueWait";
+import type { WholeAsks } from "./reportEntry";
 import type { RelayedWords } from "./taskOrigin";
 import type { TaskService } from "./taskService";
 import type { TaskWriter } from "./taskWriter";
@@ -45,13 +47,14 @@ export type RelayedCaptainWords = { from: string } & RelayedWords;
 export type ReportDeclaration = {
   /** Explicit individually correlated answers, saved immediately by the inbox owner. */
   responses?: CrewResponse[];
-  firstRelease?: FirstReleaseReport;
   workWait?: WorkWait;
   recoveryWays?: KeptRecoveryWay[];
   validation?: KeptValidationInput;
   wait?: { reason: string; cardId?: string };
   finished?: boolean;
   needsFirstmate?: string;
+  /** The whole words of each ask whose delivered copy here was cut, kept on the report's event. */
+  whole?: WholeAsks;
   /**
    * Where the captain typed the words this report passes on (INF-3202,
    * `captain_words_from`): a card of its own task by id, or `crewmate-tab`.
@@ -114,6 +117,7 @@ export function boundedRecoveryOf(declared: ReportDeclaration | undefined): {
         ...(wait.end ? { end: short(wait.end) } : {}),
         observation: short(wait.observation),
         cheapestWay: short(wait.cheapestWay),
+        ...(wait.outside ? { outside: true } : {}),
       }
     : undefined;
   const ways: KeptRecoveryWay[] = [];
@@ -259,6 +263,18 @@ export class TaskTurns {
     return inboxIds.every((row) => nudged.has(row));
   }
 
+  /** Who sent the steer that rode this inbox row, if a steer did (`wakeKindOf`). */
+  steerSender(id: string, inboxId: number): string | undefined {
+    return this.writer.events.steerSender(id, inboxId);
+  }
+
+  /** Which of these inbox rows carry steers the lane kept for the task's next turn, not yet named delivered. */
+  queuedSteersAmong(id: string, inboxIds: readonly number[]): number[] {
+    if (inboxIds.length === 0) return [];
+    const queued = new Set(this.writer.events.queuedSteerRows(id));
+    return inboxIds.filter((row) => queued.has(row));
+  }
+
   /** The resume pointer and its conversation association commit together. */
   setSessionFile(
     id: string,
@@ -370,9 +386,9 @@ export class TaskTurns {
           ...(checkBack
             ? { checkBack: { until: checkBack.until, waitingFor: checkBack.waitingFor } }
             : {}),
+          ...(input.declared?.whole ? { whole: input.declared.whole } : {}),
           ...(input.declared?.captainWords ? { captainWords: input.declared.captainWords } : {}),
           ...(result ? { result } : {}),
-          ...(input.declared?.firstRelease ? { firstRelease: input.declared.firstRelease } : {}),
           ...(input.declared?.responses?.length ? { responses: input.declared.responses } : {}),
           ...(recovery.workWait ? { workWait: recovery.workWait } : {}),
           ...(recovery.recoveryWays ? { recoveryWays: recovery.recoveryWays } : {}),
@@ -435,6 +451,26 @@ export class TaskTurns {
       const name = record.key || record.id;
       const at = this.writer.now();
       if (hold === null) {
+        // An unstarted part's wait for its outside event lifts the same way; its rule goes with it.
+        const event = eventStartWait(record);
+        if (event) {
+          this.writer.patch(id, { gate: null, updatedAt: at });
+          this.writer.addEvent({
+            taskId: id,
+            at,
+            actor: "firstmate",
+            kind: "status",
+            // i18n-exempt: an English timeline note, as a hold's own lines are
+            text: `Its start no longer waits for ${event}`,
+            data: { gate: null },
+            feed: false,
+          });
+          return {
+            ok: true as const,
+            // i18n-exempt: a tool answer served to the first mate, not shown to a person
+            text: `Lifted ${name}'s wait for ${event}; it starts once its other waits clear.`,
+          };
+        }
         if (record.status !== "active" || record.gate?.kind !== "at-time")
           return { ok: false as const, text: `${name} is not held; nothing changed.` };
         this.writer.patch(id, { gate: null, updatedAt: at });
@@ -463,7 +499,7 @@ export class TaskTurns {
         gate,
         // The hold owns the task's next move, as a park does: an earlier
         // check-back no longer stands (its time would read as this gate's,
-        // an unowned timer), and the ladder's rungs start over.
+        // the crewmate's own check-back), and the ladder's rungs start over.
         ...(record.delivery?.checkBack
           ? { delivery: this.writer.mergeDelivery(record, { checkBack: undefined }) }
           : {}),
@@ -544,6 +580,8 @@ export class TaskTurns {
           ...(typed ? { failureSignals: "typed" } : {}),
           ...(typed?.cutOff ? { cutOff: typed.cutOff } : {}),
           ...(typed?.access ? { access: typed.access } : {}),
+          ...(typed?.refused ? { refused: typed.refused } : {}),
+          ...(typed?.bypassWithheld ? { bypassWithheld: true } : {}),
           ...(retry ? { retry, feedOnce: providerOutageFold(retry.since) } : {}),
         },
       });
@@ -601,6 +639,82 @@ export class TaskTurns {
   }
 
   /**
+   * A prompt that serves the brief - one whose rows include the brief's own lane row: how long what
+   * its turn added after the lane's messages is - directions, pending requests, a review
+   * assignment - and the lane rows it carried, kept on the receipt under that prompt's digest, so
+   * the Crewmate transcript reads that context with the brief, never as a message, matches only
+   * those rows' steers in it, and an attempt the session refused before it
+   * held it never speaks for the prompt it does hold. A receipt that names no row, kept before
+   * receipts named it, takes no length: its transcript reads the first prompt file-safe instead.
+   */
+  notePromptContext(id: string, rows: readonly number[], prompt: string, length: number): void {
+    const run = this.writer.write(() => {
+      const receipt = this.writer.events.latestOfKind(id, "briefed");
+      const row = receipt?.data?.row;
+      if (receipt && typeof row === "number" && rows.includes(row))
+        this.writer.events.setBriefContext(receipt.id, promptDigest(prompt), length, rows);
+    });
+    run();
+  }
+
+  /**
+   * A fold of the crewmate's conversation that no input has told it yet
+   * (docs/orchestrator-contract.md, "A crewmate's fold sends it back to its
+   * record"), kept on the record so a conversation reopened after a quit,
+   * an update or a move still tells it. `conversation` is the resume token
+   * the record names, which a renewal replaces. A `note` with no feed line;
+   * `untoldFold` reads it back.
+   */
+  holdFold(id: string, conversation: string): void {
+    // i18n-exempt: an English timeline note, as a hold's own lines are
+    this.foldNote(id, "its conversation was folded into a summary", { fold: { conversation } });
+  }
+
+  /** The crewmate read an input telling it that fold: nothing is left to tell. */
+  foldTold(id: string, conversation: string): void {
+    // i18n-exempt: an English timeline note, as a hold's own lines are
+    this.foldNote(id, "it read that its conversation was folded, with the reread of its record", {
+      foldTold: { conversation },
+    });
+  }
+
+  /** The conversation whose newest fold no input has told yet, by its resume token. */
+  untoldFold(id: string): string | undefined {
+    const held = this.writer.events.latestWithObject(id, "note", "fold");
+    if (!held) return undefined;
+    const told = this.writer.events.latestWithObject(id, "note", "foldTold");
+    if (told && told.id > held.id) return undefined;
+    const conversation = (held.data?.fold as { conversation?: unknown } | undefined)?.conversation;
+    return typeof conversation === "string" ? conversation : undefined;
+  }
+
+  private foldNote(id: string, text: string, data: Record<string, unknown>): void {
+    const at = this.writer.now();
+    const run = this.writer.write(() => {
+      if (!this.writer.store.get(id)) return;
+      this.writer.addEvent({
+        taskId: id,
+        at,
+        actor: "host",
+        kind: "note",
+        text,
+        data: { ...data, news: false },
+        feed: false,
+      });
+    });
+    run();
+  }
+
+  /**
+   * The steers of lane rows `rows` were carried by an input their session read, noted as `note`
+   * (`TaskEventStore.notePromptRows`): how many steered events took the note.
+   */
+  notePromptRows(id: string, rows: readonly number[], note: string): number {
+    const run = this.writer.write(() => this.writer.events.notePromptRows(id, rows, note));
+    return run();
+  }
+
+  /**
    * A steer the crew control plane accepted - delivered into the turn,
    * queued for the next one, recorded for retry, or queued behind a
    * supervision claim (R2 forward capture: this is how a direct steer
@@ -619,7 +733,13 @@ export class TaskTurns {
     const run = this.writer.write((): number | undefined => {
       if (!this.writer.store.get(id)) return undefined;
       this.writer.patch(id, { updatedAt: at });
-      const text = redactObserveText(withoutOutsideWords(input.text, at));
+      const redact = (part: string) => redactObserveText(withoutOutsideWords(part, at));
+      // Each side of the left-out files block is redacted alone, so where it stood holds in the
+      // text kept, which the transcript matches against the prompt around it.
+      const head =
+        input.filesAt === undefined ? undefined : redact(input.text.slice(0, input.filesAt));
+      const text =
+        head === undefined ? redact(input.text) : head + redact(input.text.slice(input.filesAt));
       const data: SteerEventData = {
         outcome: input.outcome,
         via: input.via,
@@ -627,8 +747,24 @@ export class TaskTurns {
         cardId: input.cardId,
         inboxId: input.inboxId,
         ...(input.panel ? { panel: input.panel } : {}),
-        // The span stands only on the text it was measured on.
-        ...(input.words && text === input.text ? { words: input.words } : {}),
+        ...(input.words ? spanIn(text, input.text, input.words) : {}),
+        ...(input.actor === "captain" && input.pictures?.length
+          ? { pictures: input.pictures }
+          : {}),
+        ...(head !== undefined ? { filesAt: head.length } : {}),
+        ...(typeof input.inboxId === "number" ? { prompts: [] } : {}),
+        ...(input.actor === "captain" && input.files?.length
+          ? {
+              files: input.files,
+              // Scrubbed and redacted as the steer's text is, so it keeps nothing that text drops.
+              typed: redactObserveText(
+                withoutOutsideWords(
+                  input.words ? input.text.slice(input.words.from, input.words.to).trim() : "",
+                  at,
+                ),
+              ),
+            }
+          : {}),
       };
       return this.writer.addEvent({
         taskId: id,
@@ -819,4 +955,25 @@ function holdRefusal(
             : !hold.reason.trim()
               ? "Give the hold's reason: what the task waits for."
               : undefined;
+}
+
+/**
+ * The captain's words' span in the text the timeline keeps. It stands on
+ * the text it was measured on; when redaction changed that text, such as a
+ * secret in a pasted log, it is measured again on the redacted words, so
+ * their line still shows their words and the file's row, never the
+ * preview. Without a place that fits, the steer keeps no span.
+ */
+function spanIn(
+  kept: string,
+  original: string,
+  span: { from: number; to: number },
+): { words?: { from: number; to: number } } {
+  if (kept === original) return { words: span };
+  const before = redactObserveText(original.slice(0, span.from));
+  const words = redactObserveText(original.slice(span.from, span.to));
+  const to = before.length + words.length;
+  return kept.startsWith(before) && kept.slice(before.length, to) === words
+    ? { words: { from: before.length, to } }
+    : {};
 }

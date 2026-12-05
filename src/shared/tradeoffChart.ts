@@ -26,8 +26,11 @@ import * as m from "./i18n/messages.generated.ts";
  *
  * The first row names the headings; each later row names, by its value, the
  * option of the same question it stands for, then gives a level - high,
- * medium or low - in every heading's cell, with the author's few words. The
- * app draws each heading and option as written and reads no word of it.
+ * medium or low - in every heading's cell, with the author's few words. Each
+ * row names its own option, never the write-in and never one another row
+ * names, so each mark on the chart stands for one option the question offers
+ * (INF-9058). The app draws each heading and option as written and reads no
+ * word of it.
  */
 
 /** A cell's level, from least to most of what its heading names. */
@@ -168,25 +171,44 @@ function readTable(table: Node, root: Node, html: string): Read {
   const choices = choicesIn(question);
   const rows: TradeoffRow[] = [];
   const labels: Node[] = [];
+  /** The row that named each option first, by its words. */
+  const named = new Map<string, string>();
   for (const row of body) {
     const cells = cellsOf(row);
     const option = hookValue(row.attribs, "option");
     const shown = words(cells[0] ?? row);
     // i18n-exempt: names a row in a card check refusal served to the author model, never shown
     const name = shown || "a row";
-    if (option === undefined) {
+    // A bare data-inf-option reads as the empty value, which only a write-in
+    // valued "" offers: INF-8942's card drew every row as Something else.
+    if (!option) {
       return {
         // i18n-exempt: a card check refusal served to the author model, never shown
-        problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's option it stands for.`,
+        problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.`,
       };
     }
-    const choice = choices.find((each) => (each.attribs?.value ?? "on") === option);
+    const offering = choices.filter((each) => (each.attribs?.value ?? "on") === option);
+    const choice = offering[0];
     if (!choice) {
       return {
         // i18n-exempt: a card check refusal served to the author model, never shown
         problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.`,
       };
     }
+    if (offering.some((each) => hasHook(each.attribs, "write-in"))) {
+      return {
+        // i18n-exempt: a card check refusal served to the author model, never shown
+        problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.`,
+      };
+    }
+    const earlier = named.get(option);
+    if (earlier !== undefined) {
+      return {
+        // i18n-exempt: a card check refusal served to the author model, never shown
+        problem: `the tradeoff rows "${earlier}" and "${name}" both name the option "${option}"; give each option one row, its data-inf-option the value of that option's own input.`,
+      };
+    }
+    named.set(option, name);
     const levelCells = cells.slice(1);
     if (levelCells.length !== headings.length) {
       return {
@@ -292,9 +314,10 @@ export function tradeoffTables(html: string): TradeoffTable[] {
 /**
  * What is wrong with a body's tradeoff tables, for the card checks to refuse
  * (a product fact: the app draws only what it can place). It reads structure
- * alone - two headings or more, a row per option naming it, a level in every
- * cell, and a row for the option marked as what the code does now when the
- * question marks one - and never a heading's or option's words, nor which
+ * alone - two headings or more, each row naming by a value one option its
+ * question offers, not the write-in and not one another row names, a level in
+ * every cell, and a row for the option marked as what the code does now when
+ * the question marks one - and never a heading's or option's words, nor which
  * kind of card holds it. Undefined when every table is sound.
  */
 export function tradeoffProblem(body: string): string | undefined {

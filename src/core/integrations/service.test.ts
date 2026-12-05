@@ -8,7 +8,7 @@ import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { integrationNameSchema } from "../../shared/integrations";
 import { githubIntegration, IntegrationSettingsStore, IntegrationsService, PanelAsks } from ".";
-import { APP_EVENTS, TASK_CLOSED_EVENT, TASK_EVENTS_ID, TASK_RELEASED_EVENT } from "./appEvents";
+import { APP_EVENTS, TASK_CLOSED_EVENT, TASK_EVENTS_ID, TASK_TAGGED_EVENT } from "./appEvents";
 import type { IntegrationActionSpec, IntegrationBinding } from "./binding";
 import { IntegrationOutcomeUnknown } from "./binding";
 import { OLDER_BUILD_OFF_MAX } from "./store";
@@ -279,8 +279,8 @@ describe("IntegrationsService", () => {
   it("lists the app's own task events beside the integrations, and keeps their name", () => {
     // The captain's answer on the put-off review: declare "A task closes" in
     // the integrations listing, so Settings → Automation and the agents'
-    // integrations tool read and name it, its Task field with it. The approved
-    // side-effect-task plan adds "Work ships in a release" beside it.
+    // integrations tool read and name it, its Task field with it, and
+    // INF-7716's plan, Part 1, "Work reaches a tag" with its tasks and tag fields.
     const dir = join(scratchDir("fm-integrations-"), "integrations");
     const service = new IntegrationsService({
       bindings: [mcpNames([{ id: "mcp-notes", name: "Notes" }])],
@@ -298,10 +298,13 @@ describe("IntegrationsService", () => {
             filters: [{ name: "task", label: "Task" }],
           },
           {
-            name: TASK_RELEASED_EVENT.name,
-            label: "Work ships in a release",
-            every: 1,
-            filters: [{ name: "task", label: "Task" }],
+            name: TASK_TAGGED_EVENT.name,
+            label: "Work reaches a tag",
+            every: 5,
+            filters: [
+              { name: "tasks", label: "Tasks" },
+              { name: "tag", label: "Tag" },
+            ],
           },
         ],
       },
@@ -310,7 +313,7 @@ describe("IntegrationsService", () => {
       name: "Tasks",
       id: TASK_EVENTS_ID,
       kind: "app",
-      events: [TASK_CLOSED_EVENT.name, TASK_RELEASED_EVENT.name],
+      events: [TASK_CLOSED_EVENT.name, TASK_TAGGED_EVENT.name],
     });
     expect(service.show("tasks")).toMatchObject({
       integration: "Tasks",
@@ -321,8 +324,8 @@ describe("IntegrationsService", () => {
           listen: expect.stringContaining(`"${TASK_EVENTS_ID}/${TASK_CLOSED_EVENT.name}"`),
         }),
         expect.objectContaining({
-          label: "Work ships in a release",
-          listen: expect.stringContaining(`"${TASK_EVENTS_ID}/${TASK_RELEASED_EVENT.name}"`),
+          label: "Work reaches a tag",
+          listen: expect.stringContaining(`"${TASK_EVENTS_ID}/${TASK_TAGGED_EVENT.name}"`),
         }),
       ],
     });
@@ -427,6 +430,83 @@ describe("One owner for integration names (INF-946)", () => {
     expect(() =>
       integrations.configure("mcp-studio-notes", { name: "MCP-studio-notes-2" }),
     ).toThrow("An integration is already named Studio-notes. Choose another name.");
+  });
+
+  // INF-8837 problem 2: a page that shows an error and never comes back held
+  // the wait, and the MCP form's Connect, until the person pressed Cancel.
+  it("ends a sign-in whose page never comes back, and says it timed out", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { service } = open([browserKind().binding]);
+      const integrations = service();
+      const refusal = integrations.signIn("stand-in").then(
+        () => "signed in",
+        (error: Error) => error.message,
+      );
+      let settled = false;
+      void refusal.then(() => (settled = true));
+      // The 15 minutes `integrationsSignInTimedOut` promises in every language.
+      await vi.advanceTimersByTimeAsync(15 * 60_000 - 1_000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(settled).toBe(true);
+      expect(await refusal).toBe(
+        "The sign-in to Stand-in timed out: nothing came back from its page in 15 minutes. Try again.",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  /** MCP servers whose additions open a sign-in page and wait until it ends. */
+  function signInServers() {
+    const reopened: string[] = [];
+    const binding: IntegrationBinding = {
+      kind: "mcp",
+      many: true,
+      connections: () => [],
+      add: (input, _claim, handle) =>
+        new Promise<string>((_resolve, reject) => {
+          const { name } = input as { name: string };
+          handle?.signal.addEventListener("abort", () => reject(new Error("ended")));
+          const page = `https://sign-in.example/${encodeURIComponent(name)}`;
+          handle?.opened({ page, again: async () => void reopened.push(page) });
+        }),
+      check: async () => {},
+      remove: () => {},
+      call: async () => ({ text: "answered" }),
+    };
+    return { binding, reopened };
+  }
+
+  // INF-8837 problem 1's review: a refilled MCP form ends its own server's
+  // sign-in, never one another window or a retry started since, even under
+  // the same name once the first let it go.
+  it("ends and reopens a sign-in only by the attempt it was for", async () => {
+    const mcp = signInServers();
+    const { service } = open([mcp.binding]);
+    const integrations = service();
+    const first = integrations.add("mcp", { name: "Notes" }, true, "first-form");
+    expect(integrations.view().signingIn).toMatchObject({ name: "Notes", attempt: "first-form" });
+    integrations.cancelSignIn("first-form");
+    await expect(first).rejects.toThrow("The sign-in was cancelled.");
+
+    const second = integrations.add("mcp", { name: "Notes" }, true, "second-form");
+    let settled = false;
+    void second.catch(() => {}).finally(() => (settled = true));
+    await expect(integrations.openSignInPage("first-form")).rejects.toThrow(
+      "No sign-in is waiting.",
+    );
+    integrations.cancelSignIn("first-form");
+    // A cancelled sign-in has settled by the next turn of the event loop.
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(settled).toBe(false);
+    expect(mcp.reopened).toEqual([]);
+
+    await integrations.openSignInPage("second-form");
+    expect(mcp.reopened).toEqual(["https://sign-in.example/Notes"]);
+    integrations.cancelSignIn("second-form");
+    await expect(second).rejects.toThrow("The sign-in was cancelled.");
   });
 
   it("holds the name a sign-in will take until it comes back or is cancelled", async () => {
@@ -624,7 +704,6 @@ describe("per-action approval (INF-950)", () => {
     expect(f.present).toHaveBeenCalledWith(
       "task-1",
       expect.objectContaining({ reason, input: "{}", effect: "reads" }),
-      [],
     );
     expect((await service.sendAsk("task-1", f.latest().id, "once")).answer).toContain("dentist");
     expect(service.view().integrations[0]?.actions[0]?.rule).toBe("ask");
@@ -669,6 +748,67 @@ describe("per-action approval (INF-950)", () => {
       ],
     });
     expect((await crew.call("Notes", "add_note", { text: "Not allowed" })).refused).toBe("refused");
+  });
+
+  // INF-9048: a place's question up on a card is drawn again when the
+  // action's rule changes, so its default follows the setting; the redraw
+  // reads the rule, so it must find the change already saved.
+  it("tells a rule change only once the new rule and switch are saved", () => {
+    const f = fixture();
+    const seen: (string | undefined)[] = [];
+    const service: IntegrationsService = new IntegrationsService({
+      ...f.options,
+      ruleChanged: () => {
+        const ref = f.store.connections()["mcp-notes"]?.ref;
+        seen.push(service.actionRule("mcp-notes", ref, "add_note"));
+      },
+    });
+    service.view();
+    service.setRule("mcp-notes", "add_note", true);
+    service.configure("mcp-notes", { actions: { add_note: false } });
+    service.configure("mcp-notes", { actions: { add_note: true } });
+    service.configure("mcp-notes", { name: "Home notes" });
+    expect(seen).toEqual(["allow", "never", "ask"]);
+  });
+
+  // The captain's answer on INF-9048's review: "Keep Allow once when Infinitary did not ask
+  // about that send". The place's question says whether the app's own card came before it.
+  it("marks a place's question about a call that ran with no card of the app's own, and no other", async () => {
+    const f = fixture();
+    const service = f.open();
+    const confirm = {
+      message: "Add a note to the list?",
+      options: [
+        { value: "ALLOW_ONCE", label: "Allow once" },
+        { value: "ALLOW_TOOL_ALWAYS", label: "Always allow this tool" },
+      ],
+      state: "approval-add_note-1",
+      tool: "add_note",
+    };
+    vi.mocked(f.binding.call).mockResolvedValue({ text: "", confirm });
+    const tasks = service.forTask("task-1");
+
+    await tasks.call(
+      "Notes",
+      "add_note",
+      { text: "Water the ferns" },
+      undefined,
+      "The captain asked",
+    );
+    await service.sendAsk("task-1", f.latest().id, "once");
+    expect(f.latest().confirm).toEqual(confirm);
+
+    service.setRule("mcp-notes", "add_note", true);
+    await tasks.call(
+      "Notes",
+      "add_note",
+      { text: "Water the ferns" },
+      undefined,
+      "The captain asked",
+    );
+    expect(f.latest().confirm).toEqual({ ...confirm, unasked: true });
+    await service.sendAsk("task-1", f.latest().id, "once", "ALLOW_ONCE");
+    expect(f.latest().confirm).toEqual({ ...confirm, unasked: true });
   });
 
   it("reports an unknown outward outcome honestly even when Always allow skips the card", async () => {
@@ -867,25 +1007,31 @@ describe("Allow for the rest of this task (INF-2993)", () => {
     return { service, signIns, writes, kept, allowances, write, allow, reason };
   }
 
-  it("runs the task's later calls of the same kind to the same repository without a card, and asks for any other", async () => {
+  // INF-7339 piece 1, the captain's pick "Adds and changes inside the same
+  // place; removals ask separately".
+  it("runs the task's later adds and changes in the same repository without a card, and asks for any other", async () => {
     const f = fixture();
-    const sent = await f.allow("task-1", "POST", "/repos/Octo/Queue-Proof-4ca5/pulls");
+    const sent = await f.allow("task-1", "PUT", "/repos/Octo/Queue-Proof-4ca5/contents/a");
     expect(sent).toMatchObject({ ok: true, outcome: { kind: "ran" } });
     expect(sent.allowance).toMatchObject({
       action: "write",
-      scope: "POST /repos/octo/queue-proof-4ca5",
-      words: "POST requests to octo/queue-proof-4ca5",
+      scope: "changes /repos/octo/queue-proof-4ca5",
+      words: "adds and changes in octo/queue-proof-4ca5",
     });
     const asksBefore = f.kept.size;
-    expect(
-      await f.write("task-1", "POST", "/repos/octo/queue-proof-4ca5/statuses/0be4f05"),
-    ).not.toHaveProperty("refused");
+    for (const [method, path] of [
+      ["POST", "/repos/octo/queue-proof-4ca5/git/refs"],
+      ["PATCH", "/repos/octo/queue-proof-4ca5/issues/1"],
+    ] as const)
+      expect(await f.write("task-1", method, path)).not.toHaveProperty("refused");
     expect(f.kept.size).toBe(asksBefore);
     for (const [taskId, method, path] of [
+      ["task-1", "DELETE", "/repos/octo/queue-proof-4ca5/contents/a"],
+      ["task-1", "PATCH", "/repos/octo/queue-proof-4ca5"],
       ["task-1", "DELETE", "/repos/octo/queue-proof-4ca5"],
-      ["task-1", "POST", "/repos/octo/meter/pulls"],
+      ["task-1", "PUT", "/repos/octo/meter/contents/a"],
       ["task-1", "POST", "/repos/octo/queue-proof-4ca5/../../meter/pulls"],
-      ["task-2", "POST", "/repos/octo/queue-proof-4ca5/pulls"],
+      ["task-2", "PUT", "/repos/octo/queue-proof-4ca5/contents/a"],
     ] as const)
       expect((await f.write(taskId, method, path)).refused).toBe("refused");
     const firstmate = await f.service.call(
@@ -896,13 +1042,33 @@ describe("Allow for the rest of this task (INF-2993)", () => {
       f.reason,
     );
     expect(firstmate.refused).toBe("refused");
-    expect(f.kept.size).toBe(asksBefore + 5);
+    expect(f.kept.size).toBe(asksBefore + 7);
     expect(f.writes.map((w) => `${w.by} ${w.method} ${w.path}`)).toEqual([
-      "task-1 POST /repos/Octo/Queue-Proof-4ca5/pulls",
-      "task-1 POST /repos/octo/queue-proof-4ca5/statuses/0be4f05",
+      "task-1 PUT /repos/Octo/Queue-Proof-4ca5/contents/a",
+      "task-1 POST /repos/octo/queue-proof-4ca5/git/refs",
+      "task-1 PATCH /repos/octo/queue-proof-4ca5/issues/1",
     ]);
     // The rule in Settings stays Ask: the choice kept nothing there.
     expect(f.service.view().integrations[0]?.actions.map((a) => a.rule)).toEqual(["ask", "ask"]);
+  });
+
+  it("gives a yes kept before INF-7339 no new reach: its older key matches no change now", async () => {
+    const f = fixture();
+    await f.allow("task-1", "POST", "/repos/octo/queue-proof-4ca5/pulls");
+    const [allowance] = f.allowances.get("task-1")!;
+    // The key INF-2993 kept for this yes: one method in one repository.
+    f.allowances.set("task-1", [
+      {
+        ...allowance!,
+        scope: "POST /repos/octo/queue-proof-4ca5",
+        words: "POST requests to octo/queue-proof-4ca5",
+      },
+    ]);
+    for (const [method, path] of [
+      ["POST", "/repos/octo/queue-proof-4ca5/pulls"],
+      ["PUT", "/repos/octo/queue-proof-4ca5/contents/a"],
+    ] as const)
+      expect((await f.write("task-1", method, path)).refused).toBe("refused");
   });
 
   it("ends when the action is turned off and on, its rule changes, or the account changes", async () => {

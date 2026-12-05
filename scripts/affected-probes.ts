@@ -49,6 +49,8 @@ export const PROBES = [
     why: "work on another Mac: SSH, Remote Login and dns-sd stand-ins, the relay and the connection listener",
     files: [
       "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/packageWorkerUpdate.test.ts",
+      "src/core/devices/computerUpdateLimit.test.ts",
       "src/core/devices/dnsSd.test.ts",
       "src/core/devices/hostKey.test.ts",
       "src/core/devices/joinCommand.test.ts",
@@ -151,7 +153,12 @@ export const PROBES = [
   },
   {
     why: "whole-core sessions on the mock provider: the account evaluation and the benchmark's attempt",
-    files: ["tests/account-eval.test.ts", "tests/bench-attempt.test.ts"],
+    files: [
+      "tests/account-eval.test.ts",
+      "tests/account-eval-claude-account.test.ts",
+      "tests/task-restart-run.test.ts",
+      "tests/bench-attempt.test.ts",
+    ],
     paths: [
       "scripts/bench/",
       "scripts/evals/",
@@ -160,6 +167,7 @@ export const PROBES = [
       "tests/e2e/crewScripts.ts",
       "tests/e2e/mockModels.ts",
       "tests/e2e/providerRequest.ts",
+      "tests/helpers/accountEvalRun.ts",
     ],
   },
   {

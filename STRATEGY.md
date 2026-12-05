@@ -16,7 +16,8 @@ The captain talks to one first mate, by typing or by speaking; a crewmate asks f
 One first mate serves one captain, also when that captain works within a team: what the team shares reaches each person through their own first mate.
 Crewmates are never a focal point: how they work is one click deeper, never in the way.
 Harnesses, transports, routing and sessions are machinery; the app speaks of providers, accounts and allowances and nothing below them.
-The app speaks plainly, so that someone who has never opened a terminal can follow it and a technical person never feels talked down to; a technical name appears where the captain chose it, where it is the thing itself, or one click deeper.
+The app's own words speak plainly, so that someone who has never opened a terminal can follow them; there a technical name appears where the captain chose it, where it is the thing itself, or one click deeper.
+The first mate and crew write in the words they judge clearest for this captain, technical terms included, so a technical person never feels talked down to.
 Nothing the captain may need is deliberately kept from them: what is not on the surface - how a crewmate worked, the changed code, what a task cost - can be one click deeper, never deliberately kept absent.
 The fewer concepts the captain must learn, the better: a capability is first something to ask the first mate for, and a control only where the captain's standing choice is the point.
 The app does not teach itself with a tour: each feature is discoverable at the right moment and in the right place, and anything can also be found by asking.
@@ -37,9 +38,9 @@ A conversation view may exist for looking back, but it is never the default way 
 Whatever reaches the captain leaves them only what the fleet cannot do: choose what they want, give a consent, sign in, or reach a device.
 The state it aims for is high velocity: the captain says what they want and decides what comes back, and the first mate arranges the work, so tending tasks by hand is never their part.
 Their part is one click wherever one click can carry it, and every option offered is one they would seriously consider.
-A choice arrives unpicked: the app marks what it recommends and never picks for them.
+A choice arrives unpicked: the app marks what it recommends and never picks for them, unless they turned that on for a project; a consent always waits for them.
 Nothing merges, spends past a limit, uses a secret, moves the first mate or submits the final step on a web page without the captain's yes.
-A standing yes - autonomy for a project, an action always allowed - is a grant the captain makes; it is never a default and never widens by itself.
+A standing yes - autonomy for a project, choosing for a project, an action always allowed - is a grant the captain makes; it is never a default and never widens by itself.
 A grant names the action it allows: nothing grants a project or a crew trust in general, because that would be trust in whichever model runs there.
 The first mate starts no work the captain did not ask for unless they turned that on: unasked work spends their allowance, and that trade is theirs alone.
 A yes is kept and served to the same work, so the captain is asked once.

@@ -5,6 +5,7 @@ import type { Forge, ForgeChange, ForgePull } from "../forge";
 import type { BatchesOptions } from "./batches";
 import { combine as combineChanges, pushBatch } from "./combine";
 import {
+  asChange,
   declarationOf,
   declarationsOf,
   heldVersions,
@@ -12,6 +13,7 @@ import {
   trialStands,
   withoutTrial,
 } from "./line";
+import { stackReady } from "./stackPractice";
 import { BATCH_WORDS } from "./words";
 
 /**
@@ -25,7 +27,7 @@ export type TrialOwner = {
   options: BatchesOptions;
   record: (repoId: string) => BatchRecord;
   save: (repoId: string, record: BatchRecord) => BatchRecord;
-  recombine: (repo: RepoView, record: BatchRecord, join: "none" | "line") => Promise<BatchRecord>;
+  recombine: (repo: RepoView, record: BatchRecord, join: "none" | "fixes") => Promise<BatchRecord>;
   follow: (repo: RepoView, record: BatchRecord) => Promise<BatchRecord>;
   pushedHead: (forge: Forge, branch: string) => Promise<string | undefined>;
   read: (repoId: string, head: string, items: readonly CheckItem[]) => void;
@@ -67,7 +69,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
   const repair = declarationOf(record, fix);
   if (!repair || !options.live(fix.taskId)) return;
   if (open.awaits && !declarationsOf(record, fix).includes(open.awaits)) return;
-  // Approved already at this version: it joins with the line as without a run.
+  // Approved already at this version: it joins the held changes as without a run.
   if (record.line.some((entry) => entry.taskId === fix.taskId && entry.head === fix.head)) return;
   const earlier = open.trial?.members.at(-1);
   if (
@@ -81,7 +83,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
   const at = options.now();
   const heldBase = record.fixBases?.[repair];
   const changes: BatchChange[] = [
-    ...open.members.map(({ commit: _commit, ...member }) => member),
+    ...open.members.map(asChange),
     { ...fix, at, fix: true, ...(heldBase ? { heldBase } : {}) },
   ];
   const { merged, unmergedBase } = options;
@@ -90,6 +92,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
     defaultBranch: await forge.defaultBranch(),
     ...(repo.origin ? { remote: repo.origin } : {}),
     changes,
+    stackReplay: (child, parent) => options.stackReplay?.(repo, child, parent),
     at,
     ...(merged ? { merged } : {}),
     ...(unmergedBase ? { unmergedBase } : {}),
@@ -110,7 +113,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
   )
     return;
   const expected = (await owner.pushedHead(forge, open.branch)) ?? open.trial?.head ?? open.head;
-  if (!owner.stillAt(repo)) return;
+  if (!(await stackReady(options, repo, result.members)) || !owner.stillAt(repo)) return;
   await (options.push ?? pushBatch)({
     repoDir: repo.path,
     branch: open.branch,
@@ -141,8 +144,10 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
  *
  * - The fix approved at the run's version with the run passed: the run's commit becomes the
  *   batch's version and merges as it is, after the same last look as any batch.
- * - Approved while the run still runs, at another version, with the pull request behind or
- *   conflicting, or another fix approved: the batch combines with the line, as without a run.
+ * - Approved at the run's version and words while the run still runs: the batch waits for it.
+ * - Approved at another version or in other words, with the pull request behind or
+ *   conflicting, or another fix approved: the run is dropped and the held changes combine
+ *   with the approved fixes alone, as without a run; the line forms the next batch.
  * - Failed: the hold stays at its version, approved or not, and the fix's crewmate and the
  *   batch's repair hear it once; an approval meanwhile goes in line, so Try again takes it.
  *   Checks that then read otherwise end the failure, as they end a held version's hold.
@@ -199,7 +204,7 @@ export async function followTrial(
   const otherFix = record.line.some(
     (entry) => entry !== approved && (entry.fix || declarationsOf(record, entry).length > 0),
   );
-  if (otherFix) return owner.recombine(repo, owner.save(repo.id, withoutTrial(record)), "line");
+  if (otherFix) return owner.recombine(repo, owner.save(repo.id, withoutTrial(record)), "fixes");
   if (!options.live(trial.task)) return record;
   if (!declarationsOf(record, { taskId: trial.task, head: trial.version }).length) return drop();
   const fix = trial.members.at(-1);
@@ -250,23 +255,26 @@ export async function followTrial(
   }
   if (!approved) return record;
   // The approved words are the commit's: a story revised since the run combines again, as
-  // does a run the host reads behind or conflicting with the default branch.
+  // does a run the host reads behind or conflicting with the default branch. Approved as it
+  // runs, the batch waits for the run, since combining again would check the same content.
   if (
-    summary.overall === "green" &&
     approved.title === fix?.title &&
     approved.body === fix.body &&
     pull.readiness !== "behind" &&
     pull.readiness !== "conflict"
-  )
-    return owner.follow(repo, owner.save(repo.id, promoted(record, approved)));
-  return owner.recombine(repo, owner.save(repo.id, withoutTrial(record)), "line");
+  ) {
+    if (summary.overall === "green")
+      return owner.follow(repo, owner.save(repo.id, promoted(record, approved)));
+    if (summary.overall === "pending") return record;
+  }
+  return owner.recombine(repo, owner.save(repo.id, withoutTrial(record)), "fixes");
 }
 
 /**
  * The record with the early run's fix in line once its approval stands at the run's version.
  * Approved at a failed run's version, the fix reads failed, so its merge never puts it in line
  * (`standing`): the run's follow and a by-hand answer put it there, so Try again or a send-back
- * takes it with the line, as an approved fix without a run.
+ * takes it with the held changes, as an approved fix without a run.
  */
 export function approvedFixInLine(
   options: Pick<BatchesOptions, "approved" | "now">,

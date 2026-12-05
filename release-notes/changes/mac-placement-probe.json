@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "mac-placement-probe",
+      "reason": "Internal: a disposable workflow asks GitHub for a hosted Mac outside any batch and records what the run's later jobs see when GitHub never places one, the verdict a follow-on job would give after a retry in the same attempt, and the checks the app would still hold on. Only this project's own checks change; nothing a person uses changes."
+    }
+  ]
+}

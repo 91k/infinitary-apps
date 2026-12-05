@@ -15,6 +15,7 @@ import type { StandIns } from "../standIns";
 import type { TaskService } from "../tasks/taskService";
 import { atUtilityQos } from "../utilityQos";
 import { INFINITARY_COMMAND } from "./commandWords";
+import type { InsideJobModels } from "./insideJob";
 import { OutsideReads } from "./outsideReads";
 import { PanelAsks } from "./panelAsks";
 import { forgeHostIntegration } from "./providers/forgeHosts";
@@ -62,11 +63,15 @@ export function startHomeIntegrations(options: {
   /** Secrets, where a sign-in keeps its key (docs/integrations.md, "Keys"). */
   keys: IntegrationKeys;
   gateway: GithubGatewayService;
-  tasks: Pick<TaskService, "delivery" | "get">;
+  tasks: Pick<TaskService, "delivery" | "get" | "listLive" | "note">;
+  /** The decision models, built after the integrations and read only once a call would ask (INF-7339 piece 6). */
+  decisions: () => InsideJobModels;
   /** A panel holds words from outside no longer than their kind does. */
   panelOutside: Pick<PanelOutsideData, "noted">;
   /** The crew, built after the integrations and read only once an ask comes. */
   crew: () => IntegrationsCrew;
+  /** The delete of words from outside, built after the integrations (`IntegrationsServiceOptions.deleteOutside`). */
+  deleteOutside: () => Promise<unknown>;
   now: () => number;
   emit: CoreEventSink;
 }): HomeIntegrations {
@@ -107,6 +112,7 @@ export function startHomeIntegrations(options: {
         },
         now,
         changed: () => integrationsChanged(),
+        version: host.app.version,
       })
     : undefined;
   const mcpBinding = mcpIntegration({
@@ -165,8 +171,7 @@ export function startHomeIntegrations(options: {
     store: integrationSettings,
     asks: {
       keep: (taskId, ask) => tasks.delivery.keepWriteAsk(taskId, ask),
-      present: (taskId, ask, dropped) =>
-        options.crew().integrationAsks.askIntegration(taskId, ask, dropped),
+      present: (taskId, ask) => options.crew().integrationAsks.askIntegration(taskId, ask),
       keepForFirstmate: (ask) => options.crew().integrationAsks.askIntegrationForFirstmate(ask),
       // One ask per panel and action at a time (docs/integrations.md, "Panels").
       keepForPanel: (ask) => {
@@ -184,6 +189,8 @@ export function startHomeIntegrations(options: {
       // Allow for the rest of this task lives on the task's record (INF-2993).
       allow: (taskId, allowance) => tasks.delivery.allowIntegration(taskId, allowance),
       allowances: (taskId) => tasks.delivery.integrationAllowances(taskId),
+      // A close drops them, as it drops the task's yeses.
+      declines: (taskId) => tasks.get(taskId)?.delivery?.integrationDeclines ?? [],
     },
     reads: outsideReads,
     // A panel holds words from outside no longer than their kind does.
@@ -198,8 +205,30 @@ export function startHomeIntegrations(options: {
       is: (taskId) => tasks.get(taskId)?.shape?.unsafe_data_reader === true,
       holds: (taskId, what) => tasks.delivery.markReaderHolds(taskId, what),
     },
+    deleteOutside: () => options.deleteOutside(),
+    // A decision model may place a call inside a job the captain allowed (INF-7339 piece 6).
+    jobs: {
+      models: () => options.decisions(),
+      note: (taskId, text) => tasks.note(taskId, text, { news: false, feed: true, actor: "host" }),
+    },
+    // Settings lists each open task's yeses by task (INF-7339 piece 2).
+    openAllowances: () =>
+      tasks.listLive().flatMap((record) => {
+        const allowances = record.delivery?.integrationAllowances ?? [];
+        return allowances.length
+          ? [
+              {
+                task: record.id,
+                ...(record.key ? { key: record.key } : {}),
+                title: record.title,
+                allowances,
+              },
+            ]
+          : [];
+      }),
     now,
     push: (view) => options.emit("inf:integrations", view),
+    ruleChanged: () => options.crew().integrationAsks.redrawQuestions(),
   });
   integrationsChanged = () => integrations.changed();
   return {

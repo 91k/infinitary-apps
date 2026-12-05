@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "split-connection-state",
+      "reason": "Internal only: connection state types move to a separate module without changing behavior."
+    }
+  ]
+}

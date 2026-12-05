@@ -1,3 +1,4 @@
+import type { HandoverOffer } from "./actions";
 import { type AppFollowReport, appFollowWhy } from "./appFollow";
 import { shortCommit } from "./buildIdentity";
 import type { CardAction } from "./cards";
@@ -5,13 +6,17 @@ import { HERE } from "./deviceNames";
 import {
   type DeviceOtherVersion,
   type DeviceSystem,
+  type DeviceView,
   deviceLabel,
   installedThere,
   installItThereWords,
   userDisplayName,
 } from "./devices";
+import { formatList } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { englishOf, type Said, said, saidMark } from "./i18n/said";
 import { remoteLoginWords } from "./remoteLogin";
+import { UPDATE_SAVE_LIMIT_MS } from "./workUpdate.ts";
 
 /**
  * The card that nudges the captain to update a computer on an older Firstmate
@@ -31,12 +36,39 @@ export type DeviceUpdateNudgeFacts = {
   onThisMac?: boolean | undefined;
   remoteLogin?: string | undefined;
   system?: DeviceSystem | undefined;
+  /** The update order may meet its Linux system package (`DeviceView.systemPackage`). */
+  systemPackage?: DeviceView["systemPackage"] | undefined;
+  /** It takes the package install order over its connection (`DeviceView.packageOrder`). */
+  packageOrder?: DeviceView["packageOrder"] | undefined;
+  /** The line that updates its package there by hand (`DeviceView.packageLine`). */
+  packageLine?: DeviceView["packageLine"] | undefined;
+  /** That line is a guess at Infinitary's Ubuntu package (`DeviceView.packageLineUbuntu`). */
+  packageLineUbuntu?: DeviceView["packageLineUbuntu"] | undefined;
   other: DeviceOtherVersion;
   /** This computer's Firstmate version. */
   homeApp?: string | undefined;
-  /** What a refused update said, once one was. */
-  refusal?: readonly string[] | undefined;
+  /** What a refused update said, once one was: each line, as a saved fact where the app's catalog words it. */
+  refusal?: readonly DeviceUpdateRefusalLine[] | undefined;
+  /**
+   * The update by itself was let go when its save passed its limit, naming
+   * the tasks still running there then (`DeviceView.updateLetGo`): the card
+   * offers Update now, which waits for none of them.
+   */
+  letGo?: readonly string[] | undefined;
 };
+
+export type DeviceUpdateRefusalLine = { text: string; said?: Said | undefined };
+
+/** A refusal's lines, each in English and, where the catalog words it, as its saved fact. */
+export function refusalLines(
+  lines: readonly string[],
+  facts?: readonly Said[],
+): DeviceUpdateRefusalLine[] {
+  return lines.map((text, at) => {
+    const fact = facts?.[at];
+    return fact ? { text: englishOf(fact), said: fact } : { text };
+  });
+}
 
 function slug(id: string): string {
   return id
@@ -84,13 +116,15 @@ export function deviceUpdateActionId(action: string, gap: string): string {
  * older version, with no card to click (docs/devices.md, "Updating by
  * itself"): every computer but a Windows PC, which a newer Infinitary
  * installed there updates, and one too old to take the update order, which
- * a new command run there updates. A password asked there, or an update that
- * did not go through, puts the card up instead.
+ * a new command run there updates, and one whose connection may meet its
+ * system package, which waits for a click before its crew's work is saved.
+ * A password asked there, or an update that did not go through, puts the
+ * card up instead.
  */
 export function deviceUpdatesItself(
-  facts: Pick<DeviceUpdateNudgeFacts, "system" | "other">,
+  facts: Pick<DeviceUpdateNudgeFacts, "system" | "systemPackage" | "other">,
 ): boolean {
-  return !installedThere(facts) && facts.other.updateBy !== "command";
+  return !installedThere(facts) && facts.other.updateBy !== "command" && !facts.systemPackage;
 }
 
 function versionWords(app: string): string {
@@ -119,22 +153,79 @@ function cost(facts: DeviceUpdateNudgeFacts): string {
     : "It takes no new work until it is updated. Tasks for projects set to run there wait, and Automatic skips it. Work already running there goes on.";
 }
 
-/** What Update it does, by how this computer reaches that one. */
-function how(facts: DeviceUpdateNudgeFacts): string {
+/** Words in a card body: legacy English prose, or a saved fact each reader words in its own language. */
+type BodyWords = string | Said;
+
+function bodyHtml(words: readonly BodyWords[]): string {
+  return words
+    .map((part) => (typeof part === "string" ? escapeHtml(part) : saidMark(part)))
+    .join(" ");
+}
+
+/**
+ * The package route a Linux computer's update may take, as a saved fact the
+ * card and the Firstmate's offer for it both keep (docs/devices.md,
+ * "Updating"): the password an Ubuntu install by its address may ask, or
+ * for one joined, its account's password asked here for the package install
+ * order, or the Remote Login route in place of the network copy.
+ */
+export function packageRouteSaid(facts: {
+  system?: DeviceSystem | undefined;
+  systemPackage?: DeviceView["systemPackage"] | undefined;
+  packageOrder?: DeviceView["packageOrder"] | undefined;
+  remoteLogin?: string | undefined;
+  updateBy?: DeviceOtherVersion["updateBy"] | undefined;
+}): Said | undefined {
+  if (facts.remoteLogin)
+    return facts.system === "linux" ? said("devicesPackageByAddress") : undefined;
+  if (facts.updateBy !== "connection") return undefined;
+  if (facts.packageOrder) return said("devicesPackageOrderCard");
+  if (facts.systemPackage === true) return said("devicesPackageOnlyCard");
+  return facts.systemPackage === "maybe" ? said("devicesPackageMaybeCard") : undefined;
+}
+
+/** An offer's paragraphs from words that may keep catalog facts (`HandoverOffer.parts`). */
+export function offerParts(
+  parts: readonly (readonly (string | Said)[])[],
+): Pick<HandoverOffer, "paragraphs" | "parts"> {
+  const english = (word: string | Said) => (typeof word === "string" ? word : englishOf(word));
+  return { paragraphs: parts.map((words) => words.map(english).join(" ")), parts };
+}
+
+/**
+ * What Update it does, by how this computer reaches that one. The offer the
+ * Firstmate makes for the same computer says the same (`actions.ts`,
+ * "device-update").
+ */
+export function deviceUpdateHow(facts: DeviceUpdateNudgeFacts): readonly BodyWords[] {
   const stops = "Its running work stops for a moment and goes on after.";
-  if (installedThere(facts)) return installItThereWords(deviceLabel(facts));
+  if (installedThere(facts)) return [installItThereWords(deviceLabel(facts))];
   if (facts.other.updateBy === "command")
-    return "Its version of Infinitary is too old to update from here, so it needs a new command. Make the command here, then run it once in Terminal there.";
+    return [
+      "Its version of Infinitary is too old to update from here, so it needs a new command. Make the command here, then run it once in Terminal there.",
+    ];
   if (facts.onThisMac === true && facts.remoteLogin)
-    return `${remoteLoginWords.updateLocalCopyOffer()} ${stops}`;
+    return [remoteLoginWords.updateLocalCopyOffer(), stops];
   if (facts.onThisMac === true)
-    return `Update it starts it again on ${HERE.this}'s own Infinitary${facts.user !== undefined ? `, as ${userDisplayName(facts.user)}` : ""}. ${stops}`;
+    return [
+      `Update it starts it again on ${HERE.this}'s own Infinitary${facts.user !== undefined ? `, as ${userDisplayName(facts.user)}` : ""}.`,
+      stops,
+    ];
+  const route = packageRouteSaid({ ...facts, updateBy: facts.other.updateBy });
   if (facts.other.updateBy === "remote-login")
-    return facts.system === "linux"
-      ? `Update it gets ${HERE.this}'s version of Infinitary there over Remote Login, with your own SSH key, and starts it again. ${stops}`
-      : `${remoteLoginWords.updateDownloadOffer()} ${stops}`;
-  if (facts.other.downloads) return `${remoteLoginWords.updateConnectionDownloadOffer()} ${stops}`;
-  return `Update it sends ${HERE.this}'s Infinitary to it over your network, and it starts again. ${stops}`;
+    return facts.system === "linux" && route
+      ? [
+          `Update it gets ${HERE.this}'s version of Infinitary there over Remote Login, with your own SSH key, and starts it again.`,
+          route,
+          stops,
+        ]
+      : [remoteLoginWords.updateDownloadOffer(), stops];
+  if (route) return [route, stops];
+  if (facts.other.downloads) return [remoteLoginWords.updateConnectionDownloadOffer(), stops];
+  return [
+    `Update it sends ${HERE.this}'s Infinitary to it over your network, and it starts again.`,
+    stops,
+  ];
 }
 
 export function deviceUpdateBody(facts: DeviceUpdateNudgeFacts): string {
@@ -143,9 +234,30 @@ export function deviceUpdateBody(facts: DeviceUpdateNudgeFacts): string {
     ? `${label} has ${escapeHtml(versionWords(facts.other.app))}.`
     : `${label} has an older Infinitary.`;
   const here = facts.homeApp ? ` ${HERE.This} has ${escapeHtml(versionWords(facts.homeApp))}.` : "";
-  const paragraphs = [`${has}${here} ${escapeHtml(cost(facts))}`, escapeHtml(how(facts))];
+  const paragraphs = [`${has}${here} ${escapeHtml(cost(facts))}`, bodyHtml(deviceUpdateHow(facts))];
+  // The card carries no Copy: Devices does, beside the same line.
+  if (facts.packageLine && !facts.packageOrder)
+    paragraphs.push(
+      // i18n-exempt: markup around catalog words and the command itself
+      `${bodyHtml([said(facts.packageLineUbuntu ? "devicesPackageLineUbuntu" : "devicesPackageLineByHand")])} <code class="inf-mono">${escapeHtml(facts.packageLine)}</code>`,
+    );
   if (facts.refusal && facts.refusal.length > 0)
-    paragraphs.push(escapeHtml(`The last update was refused. ${facts.refusal.join(" ")}`));
+    paragraphs.push(
+      bodyHtml([
+        "The last update was refused.",
+        ...facts.refusal.map((line) => line.said ?? line.text),
+      ]),
+    );
+  if (facts.letGo) {
+    const minutes = String(UPDATE_SAVE_LIMIT_MS / 60_000);
+    paragraphs.push(
+      bodyHtml([
+        facts.letGo.length > 0
+          ? said("devicesUpdateLetGoRow", { tasks: formatList(facts.letGo), minutes })
+          : said("devicesUpdateLetGoRowUnnamed", { minutes }),
+      ]),
+    );
+  }
   return paragraphs.map((text) => `<p>${text}</p>`).join("\n");
 }
 
@@ -165,14 +277,17 @@ export function deviceUpdateActions(facts: DeviceUpdateNudgeFacts): CardAction[]
   return [
     {
       id: deviceUpdateActionId(DEVICE_UPDATE_ACTIONS.update, gap),
-      label: command ? "Make the command" : "Update it",
+      label: command ? "Make the command" : facts.letGo ? m.devicesUpdateNow() : "Update it",
       default: true,
       effect: {
         kind: "open",
         target: "devices",
         ...(command
           ? { make: hereAsUser ? ("user-command" as const) : ("command" as const) }
-          : { update: facts.deviceId }),
+          : // An update by itself its save let go: Update now cuts the work it waited for.
+            facts.letGo
+            ? { updateNow: facts.deviceId }
+            : { update: facts.deviceId }),
       },
     },
     {
@@ -300,6 +415,11 @@ export type SourceMatchCardFacts = {
    * it again without asking for the yes it already has.
    */
   allowed?: boolean | undefined;
+  /**
+   * Its match by itself was let go at the save's limit, naming the tasks
+   * still running then: the card says so and offers Update now.
+   */
+  letGo?: readonly string[] | undefined;
 };
 
 /** What names a source card's gap: the commit this computer runs. */
@@ -326,6 +446,14 @@ export function sourceMatchCard(facts: SourceMatchCardFacts): {
   ];
   if (facts.refusal && facts.refusal.length > 0)
     paragraphs.push(m.devicesSourceCardRefused({ why: facts.refusal.join(" ") }));
+  if (facts.letGo) {
+    const minutes = String(UPDATE_SAVE_LIMIT_MS / 60_000);
+    paragraphs.push(
+      facts.letGo.length > 0
+        ? m.devicesUpdateLetGoRow({ tasks: formatList(facts.letGo), minutes })
+        : m.devicesUpdateLetGoRowUnnamed({ minutes }),
+    );
+  }
   return {
     title: again
       ? m.devicesSourceCardAgainTitle({ device: facts.device })
@@ -335,9 +463,17 @@ export function sourceMatchCard(facts: SourceMatchCardFacts): {
     actions: [
       {
         id: deviceUpdateActionId(DEVICE_UPDATE_ACTIONS.update, gap),
-        label: again ? m.devicesSourceCardMatchAgain() : m.devicesSourceCardMatch(),
+        label: facts.letGo
+          ? m.devicesUpdateNow()
+          : again
+            ? m.devicesSourceCardMatchAgain()
+            : m.devicesSourceCardMatch(),
         default: true,
-        effect: { kind: "open", target: "devices", update: facts.deviceId },
+        effect: {
+          kind: "open",
+          target: "devices",
+          ...(facts.letGo ? { updateNow: facts.deviceId } : { update: facts.deviceId }),
+        },
       },
       {
         id: deviceUpdateActionId(DEVICE_UPDATE_ACTIONS.notNow, gap),

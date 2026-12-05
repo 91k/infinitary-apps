@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { speaksSince } from "@shared/contractFeatures";
 import { chipWords, HERE, SYSTEM_WORDS } from "@shared/deviceNames";
 import { type ComputerReach, type DeviceView, deviceLabel, deviceRunsWork } from "@shared/devices";
-import { forgeOf, type KnownForgeHost } from "@shared/forge";
+import { forgeOf, forgePlace, type KnownForgeHost } from "@shared/forge";
+import { namesOffering, offeringKey } from "@shared/modelSlots";
 import {
   PLACEMENT_FACT_MAX_AGE_MS,
   PLACEMENT_FACTS_ORDER,
@@ -21,6 +22,7 @@ import type { RepoView } from "@shared/repos";
 import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { ComputerForges, ComputerSignIns } from "@shared/signIns";
+import { type AccountSelectors, choiceThere } from "../computers/accountChoice";
 import { narrowServedThere } from "../models/piAccountLists";
 import { thisDeviceSystem } from "../platform";
 import type { QuotaCatalogModel } from "../quota/auth";
@@ -34,6 +36,7 @@ import {
   pickable,
   resolvePlacementRequirements,
   type SystemUnserved,
+  signInHold,
   unservedSystems,
 } from "../routing/placementEngine";
 import type { RouteResult, Router } from "../routing/router";
@@ -43,6 +46,7 @@ import type { ComputerChoiceComputer, ComputerPick } from "./computerChoice";
 import type { ComputerResourceFeed } from "./computerResourceFeed";
 import { withoutSignIn } from "./placedCopies";
 import { readPlacementFacts } from "./placementFacts";
+import { resourceCapacity } from "./resourceCapacity";
 import type { WorkDevices } from "./workDevices";
 
 type Facts = {
@@ -54,6 +58,15 @@ type Facts = {
   generation: number;
 };
 type Read = { result: Promise<Facts | null>; started: number };
+
+/** The shortest processor window that may leave a computer short of processors for a start. */
+const DECIDING_SAMPLE_MS = 1_000;
+
+/**
+ * Why a started task cannot move to a computer: the words, and whether that
+ * computer did not answer while it was asked, which says nothing of the task.
+ */
+export type MoveRefusal = { text: string; unanswered?: true };
 
 export type AutomaticChoice = {
   computerId: string | null;
@@ -82,6 +95,12 @@ export type AutomaticWait = {
    * serves now: the first mate asks the captain instead of a silent swap.
    */
   namedUnserved?: string;
+  /**
+   * The computer that would take it once signed in where the project lives
+   * (`signInHold`): the supervisor holds it on that sign-in and asks for it,
+   * as a start refused for it is held. `place` is the host in a person's words.
+   */
+  signIn?: { computerId: string | null; host: string; place: string };
   leftOut?: NamedLeftOut[];
 };
 
@@ -112,11 +131,15 @@ export class AutomaticPlacement {
       reachOf?: (deviceId: string) => ComputerReach;
       /** Whether the home follows that computer's update now (`Computers.updatingOf`). */
       updatingOf?: (deviceId: string) => boolean;
+      /** Whether that followed update is a restart (`Computers.restartingOf`). */
+      restartingOf?: (deviceId: string) => boolean;
       router: Router;
       repo: (id: string) => RepoView | undefined;
       catalog: () => readonly QuotaCatalogModel[];
       /** This Mac's rail, which narrows a computer's Codex and Grok lists (`narrowServedThere`). */
       protectedIds?: (providerId: string) => readonly string[];
+      /** Every computer's account selector: a computer's pool binds by the one rule over the facts it answered (`choiceThere`). */
+      selectors: () => Pick<AccountSelectors, "over">;
       /** The resource receiver's clock: a witness is compared with when its samples began. */
       now?: () => number;
       /** Evidence that the conversation is running, including one reconciled after restart. */
@@ -169,6 +192,11 @@ export class AutomaticPlacement {
   /** A compared computer the home follows the update of now: its words say updating. */
   private updating(computerId: string | null): boolean {
     return computerId !== null && this.options.updatingOf?.(computerId) === true;
+  }
+
+  /** That update is a restart (`DeviceView.restarting`): its words say restarting. */
+  private restarting(computerId: string | null): boolean {
+    return this.updating(computerId) && this.options.restartingOf?.(computerId ?? "") === true;
   }
 
   dispose(): void {
@@ -228,10 +256,25 @@ export class AutomaticPlacement {
               facts.generation !== (this.generations.get(id) ?? 0)))
         )
           return undefined;
-        const preview = this.options.router.preview(prompt, shape, prepared);
+        const preview = this.options.router.preview(prompt, shape, {
+          ...prepared,
+          taskId: record.id,
+        });
         // The computer it chose no longer serves the model the captain named:
-        // it waits there for it, as a new start waits, and never swaps.
-        if (preview?.named && !preview.named.served)
+        // it waits there for it, as a new start waits, and never swaps. That
+        // includes a computer that lost the named whole key and now serves
+        // only another model whose own id is that text. Only such an own-id
+        // match can be a swap: the name's exact whole key is the model named,
+        // whatever was committed, and a committed model the name no longer
+        // reaches was renamed (`update_task`); either starts there. The
+        // snapshot keeps the model, not the name it was committed under.
+        const committed = existing.snapshot.model;
+        const swapped =
+          preview?.result.choice !== undefined &&
+          !preview.named?.exact &&
+          offeringKey(preview.result.choice) !== offeringKey(committed) &&
+          namesOffering(preview.named?.model ?? "", committed);
+        if (preview?.named && (!preview.named.served || swapped))
           return {
             wait: { kind: "model", words: placementNamedModelWait(preview.named.model) },
             namedUnserved: preview.named.model,
@@ -260,7 +303,25 @@ export class AutomaticPlacement {
       home,
       workingCopy: true,
     });
-    const resourceRound = this.options.resources.readCurrent(); // The same round that views use.
+    // The same round that views use, finished before the probes below start: a
+    // quiet feed's first window is a quarter second, which the processes those
+    // probes start can fill.
+    await this.options.resources.readCurrent();
+    // A quarter second can also fall wholly inside a short burst of other
+    // work: a Windows 11 PC read nearly no idle processor in one as a task was
+    // created, then a third or more idle over the next two seconds. So a
+    // computer such a window leaves short of processors is read again over the
+    // feed's next round before it can be refused.
+    const brief = this.options.resources.snapshot().computers.flatMap(({ computerId, reading }) => {
+      const room = resourceCapacity(reading);
+      return reading.status === "fresh" &&
+        reading.observation.sampleMs < DECIDING_SAMPLE_MS &&
+        room &&
+        room.cpu < requirements.demand.cpu
+        ? [computerId]
+        : [];
+    });
+    if (brief.length > 0) await this.options.resources.readNext(brief);
     const computers = [
       {
         computerId: null as string | null,
@@ -287,7 +348,6 @@ export class AutomaticPlacement {
           : null,
       ),
     );
-    await resourceRound;
     if (existing) {
       const bound =
         facts[
@@ -329,7 +389,8 @@ export class AutomaticPlacement {
         const prepared = routingOptions[index];
         const model =
           valid && prepared && (computer.computerId === null || read.pool)
-            ? (this.options.router.preview(prompt, shape, prepared) ?? null)
+            ? (this.options.router.preview(prompt, shape, { ...prepared, taskId: record.id }) ??
+              null)
             : null;
         // An explicit start_now already owns acceptance of the existing fallback.
         if (model && options.ignoreAsk) model.requiresReasoningWait = false;
@@ -348,6 +409,7 @@ export class AutomaticPlacement {
           physicalComputerId: valid ? read.facts.physicalComputerId : null,
           tools: valid ? read.facts.tools : {},
           projectAccess: valid ? read.facts.projectAccess : "unknown",
+          ...(valid && read.facts.projectSignIn ? { projectSignIn: read.facts.projectSignIn } : {}),
           resources: live.computers.find((row) => row.computerId === computer.computerId)
             ?.reading ?? { status: "unknown", reason: "missing" },
           model,
@@ -381,6 +443,7 @@ export class AutomaticPlacement {
           if (!read || now < read.started || now - read.started > PLACEMENT_FACT_MAX_AGE_MS) {
             candidate.physicalComputerId = null;
             candidate.projectAccess = "unknown";
+            delete candidate.projectSignIn;
             candidate.model = null;
           }
         }
@@ -459,14 +522,20 @@ export class AutomaticPlacement {
               rejections: row.rejections,
               ...(row.reach ? { reach: row.reach } : {}),
               ...(this.updating(row.computerId) ? { updating: true as const } : {}),
+              ...(this.restarting(row.computerId) ? { restarting: true as const } : {}),
               capacity: row.capacity,
             })),
             requirements.demand,
             namedUnserved,
           );
+          // A wait for the level is held on that level's reset alone.
+          const signIn = held ? undefined : signInHold(candidates, decision.candidates);
           wait = {
             wait: shown,
             ...(held ? { held } : {}),
+            ...(signIn
+              ? { signIn: { ...signIn, place: this.forgeWord(origin, signIn.host) } }
+              : {}),
             ...(unserved ? { unserved } : {}),
             ...(namedUnserved && shown.kind === "model" ? { namedUnserved } : {}),
             ...(leftOut.length ? { leftOut } : {}),
@@ -534,6 +603,7 @@ export class AutomaticPlacement {
               rejections: row.rejections,
               ...(row.reach ? { reach: row.reach } : {}),
               ...(this.updating(row.computerId) ? { updating: true as const } : {}),
+              ...(this.restarting(row.computerId) ? { restarting: true as const } : {}),
               missingTools: row.missingTools,
               ...(said?.system ? { system: said.system } : {}),
               ...(said?.chip ? { chip: said.chip } : {}),
@@ -743,13 +813,18 @@ export class AutomaticPlacement {
     const reading = id
       ? this.options.work.ask(id, PLACEMENT_FACTS_ORDER, [request]).then((raw) => {
           const answer = placementFactsAnswerSchema.parse(raw);
+          const signIns = this.options.protectedIds
+            ? narrowServedThere(answer.signIns, this.options.protectedIds)
+            : answer.signIns;
           const pool = actualComputerPool(
             id,
-            this.options.protectedIds
-              ? narrowServedThere(answer.signIns, this.options.protectedIds)
-              : answer.signIns,
+            signIns,
             this.options.catalog(),
             Date.now(),
+            choiceThere(
+              this.options.selectors().over(id, () => signIns),
+              signIns,
+            ),
           );
           return {
             facts: answer,
@@ -761,6 +836,7 @@ export class AutomaticPlacement {
         })
       : (this.options.localFacts ?? readPlacementFacts)(request, cwd, {
           signal: ending.signal,
+          knownForgeHosts: this.options.knownForgeHosts?.() ?? [],
         }).then((facts) => ({
           facts,
           started,
@@ -774,12 +850,17 @@ export class AutomaticPlacement {
     // At the limit this computer's read answers with what it has, a check
     // still waiting reading unknown on its own (`readPlacementFacts`); a
     // reader that does not answer then, and another computer's ask, read
-    // nothing.
-    const timer = setTimeout(() => {
+    // nothing. The limit comes from `AbortSignal.timeout`, so a unit test
+    // that reads a stand-in project host counts it on its load clock
+    // (`requestDeadlinesOnLoadClock`). Node keeps a timeout signal only
+    // while a listener holds it, so the listener stays until the read ends;
+    // its timer never holds the process open.
+    const limit = AbortSignal.timeout(RESOURCE_READ_TIMEOUT_MS);
+    const atLimit = () => {
       ending.abort();
       setTimeout(() => done(null), 0).unref();
-    }, RESOURCE_READ_TIMEOUT_MS);
-    timer.unref();
+    };
+    limit.addEventListener("abort", atLimit, { once: true });
     const held = { result, started: Infinity };
     this.reads.set(key, held);
     void reading
@@ -788,7 +869,7 @@ export class AutomaticPlacement {
         () => done(null),
       )
       .finally(() => {
-        clearTimeout(timer);
+        limit.removeEventListener("abort", atLimit);
         if (this.reads.get(key) === held) held.started = started;
       });
     return result;
@@ -807,7 +888,7 @@ export class AutomaticPlacement {
     repo: RepoView | undefined,
     computerId: string | null,
     name: string,
-  ): Promise<string | undefined> {
+  ): Promise<MoveRefusal | undefined> {
     const requirements = resolvePlacementRequirements({
       ...(repo?.placementRequirements ? { project: repo.placementRequirements } : {}),
       ...(record.shape?.placement_requirements
@@ -818,15 +899,29 @@ export class AutomaticPlacement {
     });
     const origin = repo?.origin ? withoutSignIn(repo.origin) : undefined;
     const read = await this.facts(computerId, repo?.path ?? tmpdir(), requirements.tools, origin);
-    if (!read) return `Infinitary could not read what ${name} runs.`;
+    if (!read) {
+      // Only a computer connected on a version that never answers these
+      // facts answered at all; one that dropped its connection has no version.
+      const version = computerId === null ? undefined : this.options.work.version(computerId);
+      const silent =
+        computerId !== null && (!version || speaksSince(version.contract, PLACEMENT_FACTS_SINCE));
+      return {
+        text: `Infinitary could not read what ${name} runs.`,
+        ...(silent ? { unanswered: true as const } : {}),
+      };
+    }
     const { system, chip, tools } = read.facts;
     if (!system || !requirements.systems.includes(system))
-      return `${name} runs ${system ? SYSTEM_WORDS[system] : "a system Infinitary cannot read"}, and this task runs on ${requirements.systems.map((each) => SYSTEM_WORDS[each]).join(" or ")}.`;
+      return {
+        text: `${name} runs ${system ? SYSTEM_WORDS[system] : "a system Infinitary cannot read"}, and this task runs on ${requirements.systems.map((each) => SYSTEM_WORDS[each]).join(" or ")}.`,
+      };
     if (!chip || !requirements.chips.includes(chip))
-      return `${name} has ${chip ? chipWords(chip, system) : "a chip Infinitary cannot read"}, and this task runs on ${requirements.chips.map((each) => chipWords(each, system)).join(" or ")}.`;
+      return {
+        text: `${name} has ${chip ? chipWords(chip, system) : "a chip Infinitary cannot read"}, and this task runs on ${requirements.chips.map((each) => chipWords(each, system)).join(" or ")}.`,
+      };
     const missing = requirements.tools.filter((tool) => tools[tool] !== "available");
     if (missing.length)
-      return `${name} does not have ${missing.join(", ")}, which this task needs.`;
+      return { text: `${name} does not have ${missing.join(", ")}, which this task needs.` };
     // Only a forge's sign-in refuses (INF-1772 R8, the captain: "except for when the project
     // is on a forge that isn't signed in on the destination machine"), read from that
     // computer's own sign-ins, never from whether the project answered; a project in a
@@ -841,10 +936,18 @@ export class AutomaticPlacement {
       computerId === null ? this.options.forgeSignIns?.() : read.signIns?.forges?.signIns;
     const signIn = signIns?.find((each) => each.host === host);
     if (!signIns || signIn?.state === "unknown")
-      return `Infinitary could not read whether ${name} is signed in to ${host}.`;
+      return { text: `Infinitary could not read whether ${name} is signed in to ${host}.` };
     if (!signIn || signIn.state === "needs_reauth")
-      return `${name} is not signed in to ${host}, where ${repo?.name ?? "its project"} lives.`;
+      return {
+        text: `${name} is not signed in to ${host}, where ${repo?.name ?? "its project"} lives.`,
+      };
     return undefined;
+  }
+
+  /** "GitHub" for github.com, else the host's own address (`forgePlace`). */
+  private forgeWord(origin: string | undefined, host: string): string {
+    const where = origin ? forgeOf(origin, this.options.knownForgeHosts?.() ?? []) : undefined;
+    return (where?.host === host ? forgePlace(where) : undefined) ?? host;
   }
 
   private now(): number {

@@ -1,7 +1,21 @@
 ---
-source: a8386567e2fc7990
+source:
+  start:
+    "c66c3127740a6480"
+  "#on-a-mac":
+    "41e34bebe6aafab9"
+  "#on-linux":
+    "67db898d794e6a05"
+  "#on-windows":
+    "58efc96df0345ded"
+  "#on-iphone-and-ipad":
+    "37bf114272f9b390"
+  "#what-you-need":
+    "1312599f340cffbd"
+  "#your-first-launch":
+    "fb31037e15ecc404"
 title: 설치
-description: Mac, Linux 또는 Windows용 Infinitary 안정 버전을 내려받거나, iPhone과 iPad용 비공개 TestFlight 초대를 요청하세요.
+description: Mac, Linux 또는 Windows용 Infinitary 안정 버전을 내려받거나, iPhone과 iPad용을 App Store에서 받으세요.
 ---
 
 [Mac](https://getinfinitary.com/downloads/#macos), [Linux](https://getinfinitary.com/downloads/#linux) 또는 [Windows](https://getinfinitary.com/downloads/#windows)용 Infinitary 안정 릴리스를 내려받으세요.
@@ -18,6 +32,7 @@ Apple 실리콘 Mac이나 Intel Mac에 맞는 **디스크 이미지(.dmg)** 파�
 Ubuntu나 Debian이라면 **.deb** 패키지를, Fedora라면 **.rpm** 패키지를 고르고, 시스템의 소프트웨어 설치 프로그램으로 여세요.
 Arch나 Omarchy에서는 Arch 패키지 레시피를, NixOS에서는 Nix 레시피를 쓰세요.
 다른 x64 Linux 시스템에서는 **AppImage**를 내려받고, 파일 속성에서 프로그램으로 실행하도록 허용한 다음 여세요.
+AppImage에서는 컴퓨터가 선장님 본인인지 확인할 수 없어서, 그곳에서는 선원들의 비밀 정보 사용을 승인하는 휴대폰이나 Mac에서만 허용할 수 있어요. .deb, .rpm, Arch 패키지는 컴퓨터 자체에서 본인을 확인해요.
 
 ## Windows에서 {#on-windows}
 
@@ -37,8 +52,8 @@ PC에 Git for Windows가 없으면 선원들에게 필요하기 때문에 Infini
 
 ## iPhone과 iPad에서 {#on-iphone-and-ipad}
 
-iPhone과 iPad용 Infinitary는 비공개 TestFlight로 제공돼요.
-[help@getinfinitary.com으로 메일을 보내 초대를 요청하세요](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitary/id6838484382)에서 받을 수 있어요.
+새 버전을 먼저 써 보려면 [help@getinfinitary.com으로 메일을 보내 TestFlight에 참여하세요](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 컴퓨터에 연결하는 방법은 [iPhone과 iPad](/ko/iphone-and-ipad/)를 보세요.
 
 ## 필요한 것 {#what-you-need}

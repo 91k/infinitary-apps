@@ -1,5 +1,23 @@
 ---
-source: f2e3bc29a54d982b
+source:
+  start:
+    "0dc910d2444e7f37"
+  "#start-a-round-on-a-schedule":
+    "007c29018e1e6e12"
+  "#the-crewmate-that-reads":
+    "9e770d9d9cdd5198"
+  "#let-plain-replies-go-without-your-click":
+    "9e666e907a14bfe9"
+  "#answer-offers-to-start-work-once":
+    "6d6e59e7a39a33ac"
+  "#what-still-waits-for-you":
+    "4bb662c9b91303be"
+  "#see-what-went-out":
+    "8c6b4bffce165db3"
+  "#stop-it":
+    "07deda20b6680a49"
+  "#next":
+    "889af31b9411279d"
 title: Uma rodada de recepção
 description: Faça sua tripulação ler as novas issues e solicitações de pull de um projeto em um horário, rascunhar as respostas e publicar as simples sob uma diretriz nas suas próprias palavras.
 ---
@@ -38,7 +56,18 @@ Uma resposta pode sair sem cartão quando você disse, nas suas próprias palavr
 O Infinitary só verifica se a sua diretriz ainda vale: as palavras atuais dela foram ouvidas de você, e ela não foi desativada.
 Se uma resposta é uma que as suas palavras permitem, quem julga é o seu tripulante.
 Um sim que você já deu em um cartão para o mesmo trabalho deixa uma resposta sair do mesmo jeito.
+Se você já aprovou o mesmo tipo de resposta antes, o cartão dela também pode oferecer **Sim, e tornar permanente**.
+Esse botão envia a resposta e pede ao seu imediato que guarde as palavras abaixo dele como uma diretriz do projeto, para que respostas futuras que elas cobrem sigam sem cartão.
 Veja [Quem segue uma diretriz](/pt-br/knowledge/#who-follows-a-direction).
+
+## Responda uma vez às ofertas para começar trabalho {#answer-offers-to-start-work-once}
+
+Quando o tripulante que lê propõe trabalho em uma issue, como reproduzir um bug ou planejar uma ideia, o cartão dele pergunta se você quer começar.
+Para responder uma vez por todas as rodadas, escolha **Começar agora** ou **Guardar para depois** nessa linha e marque **De agora em diante**, que nomeia a automação.
+A linha de uma ideia também oferece **Receber uma solicitação de pull**: nada é registrado, e o tripulante pede, em um cartão próprio, para responder agradecendo a quem a escreveu e dizendo como o projeto recebe uma solicitação de pull.
+Quando a linha do leitor no cartão da automação tem só ofertas para começar trabalho, deixe a resposta dela em **Registrar como escolhido** e escolha **Enviar minhas escolhas**.
+Enquanto a automação estiver ligada, o Infinitary registra esse trabalho sem cartão, até 8 por rodada.
+Para mudar ou apagar essa resposta, peça ao seu imediato.
 
 ## O que ainda espera por você {#what-still-waits-for-you}
 

@@ -1,5 +1,15 @@
 ---
-source: 044b0e78f614d1f2
+source:
+  start:
+    "b6bc5f5a6c9284e0"
+  "#ask-a-question-or-report-a-problem":
+    "92b38c460f7a2f93"
+  "#send-feedback-from-the-app":
+    "58ebcfa3f4b193ef"
+  "#follow-the-news":
+    "2ce12bfdc0be7500"
+  "#report-a-security-issue":
+    "6adb789ec362dad8"
 title: ヘルプ
 description: Infinitary について質問したり、問題やセキュリティ上の問題を報告したりする方法です。
 ---
@@ -29,6 +39,10 @@ Infinitary に GitHub のサインインがない場合、カードには代わ�
 
 報告には、あなたの名前、フォルダ、プロジェクト、サインインは含まれません。
 [コンピューターから送られるもの](/ja/what-leaves-your-computer/#feedback-you-send)を参照してください。
+
+## 最新情報をフォローする {#follow-the-news}
+
+ニュースや新しいリリースは、[X の @getinfinitary](https://x.com/getinfinitary) をフォローしてください。
 
 ## セキュリティ上の問題を報告する {#report-a-security-issue}
 

@@ -33,15 +33,23 @@ export type FirstmateWakeKind =
   | "requested-response"
   | "response-missing"
   | "possible-repetition"
+  | "fseventsd-high-footprint"
   | "resource-pressure"
   | "memory-warning-ended"
+  | "disk-filling"
+  | "disk-writer-confirmed"
+  | "disk-floor-paused"
+  | "disk-warning-ended"
   | "line-blocked"
+  | "line-wait"
   | "freeze-recorded"
   | "panel-update-asked"
+  | "move-space-asked"
   | "panel-reads-failing"
   | "panel-reads-asked"
   | "team-queue-left"
   | "automation-looks-failing"
+  | "project-files-faulty"
   | "validation-question-stale"
   | "idle-stall"
   | "backlog-news"
@@ -55,6 +63,7 @@ export type FirstmateWakeKind =
   | "provider-cut-off"
   | "provider-back"
   | "job-bound"
+  | "check-back-bound"
   | "turn-failed"
   | "commit-failed"
   | "program-bound"
@@ -71,12 +80,19 @@ export type FirstmateWakeKind =
   | "quiet"
   | "long-turn"
   | "steer-unread"
+  | "steer-queued"
+  | "request-limit"
   | "handover-failed"
   | "queued-started"
   | "queued-start-failed"
   | "asked-start-waits"
   | "captain-start"
+  | "firstmate-task-handed"
+  | "event-watch-gone"
   | "dead-gate"
+  | "nothing-merged"
+  | "plan-unfiled"
+  | "plan-parts-wait"
   | "reasoning-wait"
   | "system-wait"
   | "named-model-wait"
@@ -136,14 +152,17 @@ export type CorrectionWakeKind =
 
 /**
  * Batches of your own have their own byte-exact cases: the hold the first
- * mate hears, a crewmate's send-back, and the steer that its approved change
- * waits in a line (the batch line or the host's merge queue).
+ * mate hears, a crewmate's send-back, the steer that its approved change
+ * waits in a line (the batch line or the host's merge queue), and the notices
+ * that an ended approval took a change out of that line.
  */
 export type OwnBatchWakeKind =
   | "batch-held"
   | "batch-sent-back"
   | "batch-rebuild"
   | "batch-trial-failed"
+  | "approval-left-line"
+  | "batch-clash-merged"
   | "merge-line";
 
 /** A card button the app could not carry out has its own byte-exact cases (INF-4072). */

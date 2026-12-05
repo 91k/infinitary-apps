@@ -5,16 +5,17 @@ Wraps the one visible ResponseCard; ghost edges peek above when more cards wait,
 The default stack width is 800px; each card keeps its own width while paging.
 The arrows' labels carry the keys that page the same way from anywhere in the window (`prevKeys`, `nextKeys`: `⇧⌘[` and `⇧⌘]`).
 The arrows go round past either end (INF-4541): while two or more entries are on the pager, neither is ever greyed out, › on the last entry shows the first and ‹ on the first shows the last.
-Going round is an arrow page: the card slides in from the arrow's side, and the page number slides the arrow's way (`turn`), so 20 → 1 by › slides as a step forward.
+Going round is an arrow page: the card slides in from the arrow's side, and the page number slides the arrow's way (`turn`) at the press, so 20 → 1 by › slides as a step forward.
 An arrow that holds keyboard focus keeps it at either end.
 Cards are prioritized by importance; only one is ever shown.
 The stack is as wide as the shown card (`ResponseCard.prompt.md`, widths): its peeks follow that card, while the stage pager occupies a stable lane below the maximum-height envelope, with separate room for the last turn above the input.
 A maximized card stands without peeks, and the pager keeps a 40 px lane of its own under it (`ResponseCard.prompt.md`, "Maximize").
 Its optional `envelopeHeight` supplies that stage-only envelope.
+In the card overlay (`docs/card-overlay.md`) the pager instead hangs 10px under the card and moves with it, on the overlay's pill surface (`--bg-1`, `--line-1`, `--radius-pill`, `--shadow-2`) with its dots ringed in `--bg-1` and the badge on an opaque ground beside it; the envelope stays, as the card's cap.
 A replacement uses its final width immediately, with no width easing.
 
 A new card never steals the shown one - it lands on the stack unseen, and the pager says so: an `--accent` dot (6px, `--radius-pill`, ringed in `--bg-0`) on the arrow that leads to it, and one accent mono Badge "1 new" beside the pager, positioned outside the centred arrow group so the arrows never move under the pointer.
-While a new card other than the shown one is on the pager, the badge is a button (`onNew`, `newKeys`: `⌥⇧⌘]`): a press shows the first of them in the pager's order, most important first, and each later press the next, passing over the cards earlier presses left or showed while one they have not shown waits, whether or not those sightings came back, and going round to them only after the last; it is a jump, one crossfade, and the page number changes at once.
+While a new card other than the shown one is on the pager, the badge is a button (`onNew`, `newKeys`: `⌥⇧⌘]`): a press shows the first of them in the pager's order, most important first, and each later press the next, passing over the cards earlier presses left or showed, whether or not those sightings came back, and never going round to them again; once it has shown each, it comes back once to a card it passed before that card's body drew, and then the badge goes away (`newLeft` false), leaving the arrows' dots; it is a jump, one crossfade, and the page number changes at once.
 A card the window reported seen reads as read at once, before the owner's mark comes back (the intent table's `seen`, `src/shared/intents.ts`), so quick presses walk on rather than back to a card already shown; a sighting the owner refuses makes the card new again.
 When the only new card is the shown one, its sighting not yet confirmed, the badge is a plain count.
 A dot sits on an arrow while a new card lies that way before the pager's end; going round lights no dot.
@@ -41,9 +42,11 @@ A revision, resize or unread push never restarts it, and the shared reduced-moti
 Replacing one shown entry with another is one move, never an empty card (FI3-596; the moves are FI3-747's).
 While the captain reads, the stage prepares the card a close would bring up - invisibly, at its final width, its body only - and a close promotes that same drawn body in place.
 Any other destination is drawn first while the previous card stays in sight, inert, in exactly the rectangle it had; a click on that leaving drawing does nothing.
+During that hold, the numerator previews the selected position at 40% opacity, while the total stays full strength and the dots and New badge describe the visible card.
+At reveal the numerator returns to full opacity and the unread cues use the incoming card's position.
 Once the incoming card has drawn, it appears by the move that took the previous card away, and the shell height eases to the incoming card's natural height over `--dur-med` / `--ease-out`, centre fixed:
 
-- An arrow: the incoming card slides in from the arrow's side as the leaving drawing slides out the other way, both `--move-page` (32px) over `--dur-page` (300ms), and the page number slides the same way.
+- An arrow: the incoming card slides in from the arrow's side as the leaving drawing slides out the other way, both `--move-page` (32px) over `--dur-page` (300ms).
 - A card that left the stack (a close, a closing action, a withdrawal): the leaving drawing drops `--move-drop` (10px) to `--scale-stack` (97%) and fades over `--dur-quick` (200ms), drawn over the incoming card, which comes forward from `--move-stack` (8px) up and `--scale-stack` at half opacity over `--dur-page`, while the peeks move up one place.
   The last card drops away the same way before the stage is empty.
 - Anything else (a jump to a record): one crossfade over `--dur-fast`.
@@ -104,4 +107,22 @@ Cards about no task stay, and so does anything the captain opened: a task record
 The pill's tail is the one notice: it counts what waits on the captain in other projects, held cards among them.
 A card that arrives while held back stirs nothing; picking its project or All projects returns it to its place, unread if it arrived while held, seen if it had been seen.
 A pointed-at card returns at the front without moving the focus, and stays until the focus changes.
-Holding is this window's view, never saved; another Mac's view holds by its own focus, and the phone list stays unchanged.
+Holding is this window's view, never saved; another Mac's view and the phone's Home hold by their own focus, the phone's from its Filter.
+
+## The list view
+
+The stage shows the waiting cards as a stack (the default) or as a list (`appearance.cardView`, `docs/renderer.md`, "The list view").
+The switch is a 28 px quiet icon button (`IconButton` tone `quiet`) hung left of the centred pager, outside its flow as the New badge is on the other side: `--fg-3` at rest with no track, fill, border or accent, brightening with its label under the pointer or keyboard focus.
+It reads List in the stack, Stack on the resting list, and Back to list on an entry opened from the list; its label carries ⇧⌘U, or Esc for Back to list.
+On the resting list the pager's arrows and number give way to the count of cards in mono `--text-xs` `--fg-3`, drawn in the same cell so the switch and the New badge never move, and the New badge is a plain count.
+With one entry waiting both views show it open, and the switch hides with the pager.
+The list is one acrylic surface, the card's own (`--acrylic-bg`, `--acrylic-border`, `--radius-l`, `--acrylic-shadow`), 800 px wide, 1,040 px when cards open full or maximized, giving way to the docks as a lone card does; it scrolls past 528 px or 60% of the window.
+A row is 44 px: a 6 px `--accent` new dot, the kind chip as the card head draws it (in a column as wide as the widest chip, so keys and titles line up), the task key in mono `--fg-3` or "first mate", the card's title (`--fg-1` and weight 500 when new, `--fg-2` once read), the task's title in `--fg-3`, and the time it arrived.
+The lit row - the stack's shown entry - takes `--accent-dim`, as command search lights its row; the pointer's row a 5% `--fg-1` fill.
+Under the pointer the time fades out over `--dur-fast` and the quick actions fade in in its place, a cell two buttons wide so nothing shifts: the entry's own minus on every row (its corner words, so Put aside on a waiting card, Close on an ended one, Hide on a held view), and a check named by the note's own word on a note whose only action is its acknowledgement.
+A held view's row shows its own heading as its title, with no chip, dot or time; its quick action is its own minus, named Hide.
+Cards put aside fold at the list's foot under one "N put aside" line; a press on one brings it back.
+A card opened from the list stands alone: no peeks, the arrows again.
+Moves are Depth: opening, the list steps back to `--scale-stack` and fades while the card comes forward from it, both over `--dur-page`; going back is the reverse, and a handled card leaves at once as the list comes forward.
+The card keeps its place under the list, so it comes forward where it was, and zero durations make each move a cut.
+

@@ -11,6 +11,18 @@
   "uiCardKindDecision": "决定",
   "uiCardKindNote": "便笺",
   "uiCardKindTask": "任务",
+  "uiCardListAside": {
+    "plural": "count",
+    "other": "已搁置 {count} 张"
+  },
+  "uiCardListBack": "返回列表",
+  "uiCardListCount": {
+    "plural": "count",
+    "other": "{count} 张卡片"
+  },
+  "uiCardListLabel": "等你处理的卡片",
+  "uiCardListShow": "列表",
+  "uiCardListStack": "卡片堆",
   "uiCardMaximize": "最大化卡片",
   "uiCardNextQuestion": "下一个问题",
   "uiCardPreviousQuestion": "上一个问题",
@@ -59,6 +71,7 @@
   "uiPictureViewerShownAtOwnSize": "以原始大小显示",
   "uiPictureViewerStop": "停止",
   "uiPictureViewerThumb": "图片 {number}：{alt}",
+  "uiPictureViewerThumbWhere": "图片 {number}，{where}：{alt}",
   "uiPictureViewerUnplayable": "无法播放这段录制内容。",
   "uiQuotaLow": "偏低",
   "uiQuotaMeterNameLeft": "{label} 剩余 {percent}%",
@@ -113,6 +126,11 @@
     "other": "排在最前 · 空闲 {processors} 个处理器和 {memory} GB"
   },
   "uiTaskResourceRunUnavailable": "无法获取 {computer} 上的运行状态",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "other": "已等待 {minutes} 分钟"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "已等待不到 1 分钟",
   "uiTaskResourceUse": "占用",
   "uiVoiceAbandon": "放弃",
   "uiVoiceAccept": "接受",

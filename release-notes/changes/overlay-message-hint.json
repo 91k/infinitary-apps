@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "overlay-message-hint",
+      "kind": "fix",
+      "area": "cards",
+      "title": "The message box over other apps shows the window's key hint",
+      "body": "When cards show over another app and your keys use a layout where letters run commands, such as Vim's, the message box under the cards now says which key takes you to it, such as \"press i to write a message\", as the window's message box does. The box's hint without dictation now reads \"message your first mate\" in the window too, since the message goes to the first mate, not a crewmate.",
+      "picture": {
+        "dark": "overlay-message-hint-dark.webp",
+        "light": "overlay-message-hint-light.webp",
+        "alt": "The bottom of a card over another app, its arrows under it, and below them a message box reading press i to write a message"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

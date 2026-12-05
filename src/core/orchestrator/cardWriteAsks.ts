@@ -1,8 +1,7 @@
 import { type IntegrationApprovalChoice, NOT_ALLOWED_WHY } from "@shared/integrations";
-import { allowanceCovers, buildRowChoiceOf, type IntegrationAllowance } from "@shared/writeAsk";
-import type { IntegrationAskTaken } from "../integrations";
+import { allowanceCovers, type IntegrationAllowance } from "@shared/writeAsk";
+import { type IntegrationAskTaken, NOT_NOW_WHY, withRan } from "../integrations";
 import { TaskService } from "../tasks/taskService";
-import { addressesRowIssue, heldForDontFileWhy } from "./buildRows";
 import type { CrewCore } from "./crewCore";
 import type { WriteAskSent } from "./githubGateway";
 import {
@@ -21,9 +20,18 @@ import {
 export class CardWriteAsks {
   constructor(private readonly core: CrewCore) {}
 
-  /** The captain's click on a kept write where a project lives: sent once, its crewmate told once. */
-  answerWriteAsk(cardId: string, taskId: string, askId: string): void {
+  /**
+   * The captain's click on a kept write where a project lives: sent once, its
+   * crewmate told once; `settled` hears the send's outcome, whatever it was.
+   */
+  answerWriteAsk(
+    cardId: string,
+    taskId: string,
+    askId: string,
+    settled?: (sent: WriteAskSent) => void,
+  ): void {
     void this.core.options.sendWriteAsk?.(taskId, askId).then((sent) => {
+      settled?.(sent);
       const still = this.core.options.tasks.get(taskId);
       if (!still || TaskService.isClosed(still)) return;
       if (sent.ask)
@@ -37,81 +45,95 @@ export class CardWriteAsks {
   }
 
   /**
-   * The captain's click on a crewmate's integration approval card answers
-   * every ask it listed (INF-2993 piece 2), oldest first: one the captain
-   * unticked is refused in the app's words, the others run once each with the choice.
-   * An Allow for the rest of this task also runs the task's other waiting
-   * asks inside it. Every ask is taken before the first runs, so none can
-   * drop or run twice, and the crewmate hears every outcome in one steer.
-   * A reader's Build row is never sent: the click files it as the captain
-   * picked on its row (`BuildRows.answer`). A write to an issue whose row
-   * the captain marked Don't file on this click is held back, never sent.
+   * What the captain's click on a crewmate's integration approval card takes,
+   * in the same write that resolves the card (`CardActions.act`), so a stop
+   * after the click never leaves its rows sendable again: every ask the card
+   * listed, oldest first, one the captain unticked refused in the app's
+   * words. A reader's offer row on the card is taken like any other row: its
+   * pick never holds back or sends a write, so each ticked write goes as
+   * ticked (docs/agents-reach.md, "A reader's offer rows").
+   * `CardActions` has already refused a click on a card whose rows differ
+   * from the asks now naming it (`IntegrationAsks.drewAsks`).
+   */
+  takeIntegrationCard(
+    cardId: string,
+    taskId: string,
+    choice: IntegrationApprovalChoice,
+    notAllowed: readonly string[],
+  ): TakenCard | undefined {
+    const delivery = this.core.options.tasks.delivery;
+    if (!this.core.options.sendTakenIntegrationAsk) return undefined;
+    const listed = listedOn(this.core.options.tasks.get(taskId)?.delivery?.writeAsks, cardId);
+    const ids = listed.map((ask) => ask.id);
+    const outcomes: { id: string; sent: WriteAskSent }[] = [];
+    const taken: { id: string; taken: IntegrationAskTaken }[] = [];
+    for (const id of ids) {
+      const took = delivery.takeWriteAsk(taskId, id);
+      // Not now's turn-down is kept in this same write, not only once an
+      // answer runs: a stop before then, or the capped list dropping the
+      // taken row first, would lose it, and a decision model could then
+      // screen what the captain declined (docs/integrations.md).
+      const why = notAllowed.includes(id)
+        ? NOT_ALLOWED_WHY
+        : choice === "deny" && "ask" in took && took.ask.kind === "integration"
+          ? NOT_NOW_WHY
+          : undefined;
+      if (why && "ask" in took) {
+        const ask = took.ask;
+        const outcome = withRan(ask, { kind: "refused", why, declined: true });
+        delivery.recordWriteAskOutcome(taskId, id, outcome);
+        outcomes.push({
+          id,
+          sent: { ok: false, ask, call: askCall(ask), place: ask.place, outcome },
+        });
+        continue;
+      }
+      taken.push({ id, taken: took });
+    }
+    return { ids, outcomes, taken };
+  }
+
+  /**
+   * Run what a click took (`takeIntegrationCard`) once the card resolved
+   * (INF-2993 piece 2): the next card of its task comes up first, then the
+   * taken asks run once each with the choice, and the crewmate hears every
+   * outcome in one steer. An Allow for the rest of this task also runs the
+   * task's other waiting asks inside it. A reader's offer row is never sent:
+   * the click runs the choice the captain picked on its row (`BuildRows.answer`).
+   * `pick` is the place's own choice the clicked button carries, for the
+   * question `askId` names (Google's confirmation).
    */
   async answerIntegrationCard(
     cardId: string,
     taskId: string,
     askId: string,
     choice: IntegrationApprovalChoice,
-    notAllowed: readonly string[],
+    takenCard: TakenCard,
     answers?: readonly { name: string; values: readonly string[] }[],
+    pick?: string,
   ): Promise<void> {
     const delivery = this.core.options.tasks.delivery;
     const send = this.core.options.sendTakenIntegrationAsk;
     if (!send) return;
-    const listed = listedOn(this.core.options.tasks.get(taskId)?.delivery?.writeAsks, cardId);
-    const ids = listed.length > 0 ? listed.map((ask) => ask.id) : [askId];
-    const outcomes: { id: string; sent: WriteAskSent }[] = [];
-    const taken: { id: string; taken: IntegrationAskTaken }[] = [];
-    for (const id of ids) {
-      const took = delivery.takeWriteAsk(taskId, id);
-      if (notAllowed.includes(id) && "ask" in took) {
-        const outcome = { kind: "refused" as const, why: NOT_ALLOWED_WHY };
-        delivery.recordWriteAskOutcome(taskId, id, outcome);
-        const ask = took.ask;
-        outcomes.push({
-          id,
-          sent: { ok: false, ask, call: askCall(ask), place: ask.place, outcome },
-        });
-      } else taken.push({ id, taken: took });
-    }
-    // Every row's pick is read before the first write runs, so a reply that
-    // comes before its issue's row on the card is held back all the same.
-    const skipped = taken.flatMap(({ id, taken: took }) =>
-      choice === "once" &&
-      "ask" in took &&
-      took.ask.kind === "build" &&
-      buildRowChoiceOf(answers, id) === "skip"
-        ? [took.ask]
-        : [],
-    );
+    const { ids, outcomes, taken } = takenCard;
+    this.core.integrationAsks.showWaiting(taskId);
     const allowances: IntegrationAllowance[] = [];
     const run = async (id: string, took: IntegrationAskTaken, as: IntegrationApprovalChoice) => {
       const build = "ask" in took && took.ask.kind === "build" ? took.ask : undefined;
-      const heldFor =
-        "ask" in took ? skipped.find((row) => addressesRowIssue(row, took.ask)) : undefined;
-      if (heldFor && "ask" in took) {
-        const outcome = { kind: "refused" as const, why: heldForDontFileWhy(heldFor.issue) };
-        delivery.recordWriteAskOutcome(taskId, id, outcome);
-        const ask = took.ask;
-        outcomes.push({
-          id,
-          sent: { ok: false, ask, call: askCall(ask), place: ask.place, outcome },
-        });
-        return;
-      }
       const sending = build
-        ? this.core.buildRows.answer(taskId, build, as, buildRowChoiceOf(answers, id))
-        : send(taskId, took, as);
+        ? this.core.buildRows.answer(taskId, build, as, answers)
+        : send(taskId, took, as, id === askId ? pick : undefined);
       const sent: WriteAskSent = await sending.catch((caught: unknown) => {
         const why = caught instanceof Error ? caught.message : String(caught);
         const ask = "ask" in took ? took.ask : undefined;
-        if (ask) delivery.recordWriteAskOutcome(taskId, id, { kind: "unknown", why });
+        const unknown = ask ? withRan(ask, { kind: "unknown", why }) : undefined;
+        if (ask && unknown) delivery.recordWriteAskOutcome(taskId, id, unknown);
         return {
           ok: false,
           ...(ask ? { ask } : {}),
           call: ask ? askCall(ask) : "",
           place: ask?.place ?? "",
-          outcome: ask ? { kind: "unknown" as const, why } : { kind: "refused" as const, why },
+          outcome: unknown ?? { kind: "refused" as const, why },
         };
       });
       if (sent.allowance) allowances.push(sent.allowance);
@@ -148,7 +170,14 @@ export class CardWriteAsks {
         actor: "host",
       });
       const allowed = sent.allowance && `${sent.allowance.action}\n${sent.allowance.scope}`;
-      if (allowed && !named.has(allowed) && sent.allowance && sent.ask.kind === "integration") {
+      // A row asked ahead already said its yes on its own line.
+      if (allowed && sent.outcome.kind === "allowed") named.add(allowed);
+      else if (
+        allowed &&
+        !named.has(allowed) &&
+        sent.allowance &&
+        sent.ask.kind === "integration"
+      ) {
         named.add(allowed);
         this.core.options.tasks.note(
           taskId,
@@ -160,7 +189,7 @@ export class CardWriteAsks {
     const order = new Map(
       [...ids, ...covered.map((ask) => ask.id)].map((id, index) => [id, index]),
     );
-    outcomes.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    outcomes.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
     this.tellWriteAnswered(taskId, cardId, outcomes);
   }
 
@@ -197,3 +226,10 @@ export class CardWriteAsks {
       });
   }
 }
+
+/** What a click on an integration approval card took, before any of it runs. */
+export type TakenCard = {
+  ids: string[];
+  outcomes: { id: string; sent: WriteAskSent }[];
+  taken: { id: string; taken: IntegrationAskTaken }[];
+};

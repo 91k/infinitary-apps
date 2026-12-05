@@ -6,6 +6,7 @@ import type { NamingRule } from "../../../../shared/runbooks";
 import {
   API_RESPONSE_MAX_BYTES,
   type ForgeApiResponse,
+  fetchWithin,
   gatewayAnswerBytes,
   type ReleaseUpload,
 } from "../../api";
@@ -297,7 +298,7 @@ export class GitLabClient {
     }
     let response: Response;
     try {
-      response = await this.fetcher(url, {
+      response = await fetchWithin(this.fetcher, RELEASE_UPLOAD_TIMEOUT_MS, this.place, url, {
         method,
         redirect: "manual",
         headers: {
@@ -309,7 +310,6 @@ export class GitLabClient {
         // Node's fetch reads a stream and requires duplex; the DOM types name neither.
         body: file.stream,
         duplex: "half",
-        signal: AbortSignal.timeout(RELEASE_UPLOAD_TIMEOUT_MS),
       } as unknown as RequestInit);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
@@ -327,20 +327,10 @@ export class GitLabClient {
         `${this.place} answered with a redirect, which the gateway does not follow.`,
       );
     }
-    let bytes: Uint8Array;
-    try {
-      bytes = await gatewayAnswerBytes(response);
-    } catch (caught) {
-      if (caught instanceof ForgeError) throw caught;
-      throw new ForgeError("transient", `${this.place}'s answer could not be read.`);
-    }
-    if (response.status === 401 && (await this.whoAmI(token)) === "sign-in") {
-      this.options.onSignInRejected?.();
-    }
     const remaining = response.headers.get("ratelimit-remaining");
     const reset = Number(response.headers.get("ratelimit-reset"));
     const retryAfter = Number(response.headers.get("retry-after"));
-    return {
+    const answerOf = (body: string): ForgeApiResponse => ({
       status: response.status,
       requestId: response.headers.get("x-request-id"),
       rateLimit:
@@ -353,8 +343,19 @@ export class GitLabClient {
             },
       retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
       link: response.headers.get("link"),
-      body: new TextDecoder().decode(bytes),
-    };
+      body,
+    });
+    let bytes: Uint8Array;
+    try {
+      bytes = await gatewayAnswerBytes(response, answerOf);
+    } catch (caught) {
+      if (caught instanceof ForgeError) throw caught;
+      throw new ForgeError("transient", `${this.place}'s answer could not be read.`);
+    }
+    if (response.status === 401 && (await this.whoAmI(token)) === "sign-in") {
+      this.options.onSignInRejected?.();
+    }
+    return answerOf(new TextDecoder().decode(bytes));
   }
 
   /**
@@ -373,7 +374,7 @@ export class GitLabClient {
     let signed = true;
     try {
       for (let hops = 0; hops <= MAX_DOWNLOAD_REDIRECTS; hops++) {
-        const response = await this.fetcher(url, {
+        const response = await fetchWithin(this.fetcher, REQUEST_TIMEOUT_MS, this.place, url, {
           method: "GET",
           redirect: "manual",
           signal,
@@ -433,19 +434,24 @@ export class GitLabClient {
     body?: unknown,
     options: { raw?: boolean; redirect?: RequestRedirect } = {},
   ): Promise<Response> {
-    return this.fetcher(`${this.options.apiBaseUrl}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    return fetchWithin(
+      this.fetcher,
+      REQUEST_TIMEOUT_MS,
+      this.place,
+      `${this.options.apiBaseUrl}${path}`,
+      {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(body === undefined
+          ? {}
+          : { body: options.raw ? (body as string) : JSON.stringify(body) }),
+        redirect: options.redirect ?? "error",
       },
-      ...(body === undefined
-        ? {}
-        : { body: options.raw ? (body as string) : JSON.stringify(body) }),
-      redirect: options.redirect ?? "error",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    );
   }
 
   /**

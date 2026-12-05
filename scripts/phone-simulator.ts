@@ -38,9 +38,15 @@ export function phoneXcode(reading: string) {
   }
 }
 
-/** The device's own pinned runtime and its type; never a newer or older runtime in its place (INF-1552, INF-1645). */
-export function phoneSimulator(catalog: SimulatorCatalog, device: PhoneDevice) {
-  const pin = PHONE_PIN.devices[device];
+/** The App Store's picture sizes: the device types whose screens are the 6.9-inch iPhone's 1320 x 2868 and the 13-inch
+ * iPad's 2064 x 2752, on the device's own pinned iOS simulator, so store pictures come from the runtime the check uses. */
+export const PHONE_STORE_SIZES: Readonly<Record<"iphone" | "ipad", string>> = { iphone: "iPhone 17 Pro Max", ipad: "iPad Pro 13-inch (M4)" };
+
+/** The device's own pinned runtime and its type; never a newer or older runtime in its place (INF-1552, INF-1645).
+ * `store` swaps the device type for its App Store picture size (`PHONE_STORE_SIZES`) and keeps the runtime. */
+export function phoneSimulator(catalog: SimulatorCatalog, device: PhoneDevice, { store = false } = {}) {
+  if (store && device === "duo") throw new Error("The App Store takes pictures of the iPhone and the iPad, not the iPhone Duo");
+  const pin = store ? { ...PHONE_PIN.devices[device], name: PHONE_STORE_SIZES[device as "iphone" | "ipad"] } : PHONE_PIN.devices[device];
   const kind = catalog.devicetypes.find((item) => item.name === pin.name);
   if (!kind) throw new Error(`Install the ${pin.name} simulator device type in Xcode`);
   const runtime = catalog.runtimes.find((item) => item.isAvailable && item.identifier.includes(".iOS-")

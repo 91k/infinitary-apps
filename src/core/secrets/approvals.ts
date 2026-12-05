@@ -63,6 +63,10 @@ export class LocalApprovals {
   ): Promise<LocalProof[] | undefined> {
     const live = () => subjects.every(({ expires }) => this.now() < expires);
     if (!this.authentication || subjects.length === 0 || !live()) return undefined;
+    // A computer that cannot confirm the person (polkit with no registered
+    // action, as under an AppImage) may still show a dialog-less refusal that
+    // reads as a declined confirmation; asking it would only repeat that.
+    if (!(await this.available())) return undefined;
     let confirmed = false;
     try {
       confirmed = (await this.authentication.confirm(reason)) === true;
@@ -102,6 +106,9 @@ export type RemoteDecision = {
   /** ECDSA P-256 over SHA-256 of `decisionMessage`, DER, base64. */
   signature: string;
 };
+
+/** The nonce a remote decision over this request signs, or null where no device may sign one. */
+export type ChallengeNonce = (request: string, digest: string, expires: number) => string | null;
 
 export type DecisionFields = {
   home: string;
@@ -209,13 +216,24 @@ export class RemoteApprovals {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  challenge(request: string, digest: string, expires: number): { nonce: string } | undefined {
+  /**
+   * The nonce a device signs, with the expiry it signs beside it. A live
+   * challenge is answered again unchanged, so a device that read it can still
+   * sign it; once its own expiry passed, a use still waiting gets a new one
+   * with the expiry asked for now.
+   */
+  challenge(
+    request: string,
+    digest: string,
+    expires: number,
+  ): { nonce: string; expires: number } | undefined {
     if (this.now() >= expires) return undefined;
     const kept = this.challenges.get(request);
-    if (kept && !kept.used && kept.digest === digest) return { nonce: kept.nonce };
+    if (kept && !kept.used && kept.digest === digest && this.now() < kept.expires)
+      return { nonce: kept.nonce, expires: kept.expires };
     const nonce = randomBytes(32).toString("base64url");
     this.challenges.set(request, { nonce, digest, expires, used: false });
-    return { nonce };
+    return { nonce, expires };
   }
 
   /** The device that decided, or nothing when the decision does not pass. */

@@ -3,9 +3,9 @@ import type { HomeConnection } from "@core/connection/connection";
 import { thisDeviceUser } from "@core/devices/deviceUser";
 import { claimLink, dialHome, HomeKeyMismatchError, PairRefusedError } from "@core/devices/dial";
 import { type Joined, JoinedHome } from "@core/devices/joinedHome";
-import type { Launcher } from "@core/helper/background";
 import { foldProof, windowFromWork, workFromWindow } from "@core/helper/fromWindow";
 import { homeDialOptions } from "@core/helper/route";
+import type { Launcher } from "@core/helper/serviceLifecycle";
 import type { InBackground } from "@core/helper/words";
 import { setUpWork } from "@core/helper/workSetup";
 import type { HomeHandOver } from "@core/homeMove/outgoing";
@@ -29,7 +29,7 @@ import { replayedPointing } from "@shared/events";
 import type { CoreInvokeChannel, InvokeResponse, PushChannel } from "@shared/ipc";
 import type { JoinAtAnswer, JoinAtOptions } from "@shared/joinByAddress";
 import { DEFAULT_SAVED_KEYMAP, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
-import type { PanelFiles, PanelFilesRequest } from "@shared/personal/panelFiles";
+import type { PanelFiles, PanelFilesRequest, PanelLibrary } from "@shared/personal/panelFiles";
 import type { KeySystem } from "@shared/platform";
 import { DEFAULT_SHELL_PREFERENCES, type ShellPreferences } from "@shared/preferences";
 import type { WindowKeyReminders } from "@shared/windowAnswer";
@@ -174,6 +174,7 @@ export type ShellOptions = {
   returnHost?: string;
   /** This Mac's approver of Secrets uses, made when it becomes a view (`ViewBackendOptions.approver`). */
   approver?: ViewBackendOptions["approver"];
+  secretClipboard?: ViewBackendOptions["secretClipboard"];
   /** What this computer confirms Take over with where the approver is not it (`ViewBackendOptions.takeOverAuthentication`). */
   takeOverAuthentication?: ViewBackendOptions["takeOverAuthentication"];
   /** How a view hears its home's announcement (`ViewBackendOptions.find`). */
@@ -769,6 +770,16 @@ export class Shell {
     return this.dispatch("inf:plugins:files", [request]);
   }
 
+  /**
+   * The first mate's panel library at the version a panel's files were
+   * built for, asked as a phone asks it, for a window on another version
+   * (docs/view.md, "Panels in every window"). Null when the first mate is
+   * not on that version.
+   */
+  panelLibrary(version: string): Promise<PanelLibrary> {
+    return this.dispatch("inf:plugins:library", [{ version }]);
+  }
+
   /** Stops whatever this app is running, for a quit. */
   async dispose(): Promise<void> {
     // A start still going on finishes first, so its first mate is stopped too.
@@ -1041,6 +1052,7 @@ export class Shell {
       ...(this.options.openPage ? { openPage: this.options.openPage } : {}),
       ...(this.options.returnHost ? { returnHost: this.options.returnHost } : {}),
       ...(this.options.approver ? { approver: this.options.approver } : {}),
+      ...(this.options.secretClipboard ? { secretClipboard: this.options.secretClipboard } : {}),
       ...(this.options.takeOverAuthentication
         ? { takeOverAuthentication: this.options.takeOverAuthentication }
         : {}),

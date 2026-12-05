@@ -1,4 +1,5 @@
 import { FEEDBACK_LINK_MAX, type FeedbackKind, feedbackMark } from "@shared/feedback";
+import type { MacStartFacts } from "../helper/serviceLifecycle";
 
 /**
  * The diagnostics a feedback report carries (docs/feedback.md, "What a
@@ -14,6 +15,8 @@ export type FeedbackDiagnostics = {
   /** Model connections by provider kind, project hosts by kind. */
   models: string[];
   projectHosts: string[];
+  /** On a Mac, the latest start of this computer's background first mate, a normal one included. */
+  macStart?: MacStartFacts;
   task?: FeedbackTaskFacts;
 };
 
@@ -54,13 +57,19 @@ export function diagnosticsLines(
 ): string[] {
   // i18n-exempt: the diagnostics block goes in a public issue for Infinitary's maker, in English
   const lines = [
-    `- App: Infinitary ${fact(facts.app.version)} · ${fact(facts.app.channel)} · ${fact(facts.app.install)} · ${fact(facts.app.language)}`,
-    `- System: ${fact(facts.system.name)} ${fact(facts.system.release)} · ${fact(facts.system.chip)}`,
+    `- App (this computer): Infinitary ${fact(facts.app.version)} · ${fact(facts.app.channel)} · ${fact(facts.app.install)} · ${fact(facts.app.language)}`,
+    `- System (this computer): ${fact(facts.system.name)} ${fact(facts.system.release)} · ${fact(facts.system.chip)}`,
     `- Other computers: ${counted(facts.computers.map((computer) => `${computer.system} ${computer.version}`))}`,
     `- Phones: ${counted(facts.phones.map((phone) => phone.version))}`,
     `- Model connections: ${counted([...new Set(facts.models)])}`,
     `- Project hosts: ${counted(facts.projectHosts)}`,
   ];
+  const start = facts.macStart;
+  if (start)
+    // i18n-exempt: the diagnostics block goes in a public issue for Infinitary's maker, in English
+    lines.push(
+      `- Background first mate's latest start (this computer): ${start.outcome === "never-ran" ? "never ran" : "started"} · runs ${Math.max(0, Math.round(start.runs))} · ${start.directStart ? "direct start asked" : "no direct start asked"}`,
+    );
   const task = facts.task;
   if (task) {
     const states = [task.kind, task.status, task.closed, task.care, task.delivery]

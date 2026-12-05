@@ -1,5 +1,31 @@
 ---
-source: e0dc8618b3364025
+source:
+  start:
+    "09458f6a717028f5"
+  "#where-automations-live":
+    "4d752cdec814c83c"
+  "#make-an-automation":
+    "84dbb4621596ed55"
+  "#when-it-runs":
+    "b5d239e3eb4521b1"
+  "#turn-it-on":
+    "daad71929ed133a3"
+  "#pause-change-or-delete":
+    "efd7220e4a5e77e2"
+  "#automations-from-a-projects-files":
+    "6d32cdeb12e0cfbb"
+  "#when-infinitary-is-closed":
+    "75c517d6a88b9a2d"
+  "#history":
+    "2bf386bd4c89b88d"
+  "#what-its-tasks-bring-you":
+    "d3bb156750640d67"
+  "#notes":
+    "5f18c1eb44373f41"
+  "#kept-running":
+    "09b619aef95c8a72"
+  "#the-automation-panel":
+    "1b9072414d50d0fb"
 title: Automatisation
 description: Donnez à votre second une consigne qui s’exécute selon un horaire ou quand quelque chose se produit, et mettez en pause, modifiez ou relisez chacune dans les Réglages.
 ---
@@ -42,11 +68,11 @@ Rien n’est envoyé.
 - **Se répète** s’exécute toutes les tant de minutes, au plus toutes les 15 minutes.
 - **Tous les jours** s’exécute à une heure de la journée.
 - **Les jours choisis** s’exécute les jours de la semaine que vous choisissez, à une heure de la journée.
+- **Ajouter une heure** donne à **Tous les jours** ou **Les jours choisis** une autre heure de la journée, à au moins 15 minutes des autres, pour qu’une seule automatisation et ses notes couvrent plusieurs exécutions par jour.
 - **Une fois** s’exécute à une date et une heure.
-- **Quand quelque chose se produit** s’exécute chaque fois que quelque chose de nouveau se produit, comme **Une tâche se termine**, **Le travail paraît dans une version publiée**, ou un événement venant de quelque chose que vous avez connecté dans les Réglages.
+- **Quand quelque chose se produit** s’exécute chaque fois que quelque chose de nouveau se produit, comme **Une tâche se termine**, **Le travail atteint un tag**, ou un événement venant de quelque chose que vous avez connecté dans les Réglages.
 
-**Le travail paraît dans une version publiée** se produit quand votre équipage enregistre pour la première fois le travail d’une tâche dans une version de votre projet, ce qu’il fait quand il en publie ou en vérifie une.
-Un projet qui n’enregistre jamais de versions ne l’a jamais.
+**Le travail atteint un tag** se produit dès qu’un des tags de votre projet contient tout le travail fusionné des tâches que vous nommez, et il indique quel tag. Vous pouvez donner un motif de nom de tag, comme `^v[0-9]`, pour que seuls comptent les tags dont le nom correspond. Infinitary regarde toutes les 5 minutes, et un tag créé pendant que l’app était fermée compte au passage suivant.
 
 Une automatisation quotidienne ou hebdomadaire garde le **Fuseau horaire** que vous choisissez, pour s’exécuter à la même heure où que se trouve votre ordinateur.
 
@@ -83,6 +109,19 @@ Une automatisation récurrente que votre second crée de lui-même attend comme 
 - **Supprimer**, puis **Supprimer définitivement**, la retire avec son historique.
   Les tâches et les cartes auxquelles elle a mené restent.
 
+## Automatisations issues des fichiers d'un projet {#automations-from-a-projects-files}
+
+Un projet peut garder des automatisations à côté de son code, dans un dossier `.infinitary` à la racine de son dépôt.
+Chaque automatisation tient en deux fichiers dans `.infinitary/rules` : un fichier `.json` avec son nom et le moment où elle s'exécute, et un fichier `.md` avec son message.
+Infinitary les lit sur la branche par défaut du projet et les affiche dans **Réglages → Automatisation**, avec le fichier et la version dont elles viennent.
+
+- Une nouvelle automatisation issue des fichiers d'un projet commence comme brouillon et ne s'exécute qu'une fois que vous l'activez.
+- Pour changer son nom, ses horaires ou son message, modifiez ses fichiers sur la branche par défaut.
+  **Configuration** les affiche sans les modifier.
+- Une modification que vous avez fusionnée vous-même s'applique tout de suite.
+  Toute autre modification attend : l'automatisation affiche **Avant**, **Après** et **Appliquer**, et continue d'exécuter ce que vous avez approuvé jusqu'à ce que vous choisissiez **Appliquer**.
+- Un fichier qu'Infinitary ne peut pas utiliser est nommé sur la page du projet dans **Réglages → Projets**, et l'automatisation qu'il déclare garde sa dernière version appliquée.
+
 ## Quand Infinitary est fermé {#when-infinitary-is-closed}
 
 Les automatisations ne s’exécutent que lorsqu’Infinitary est ouvert et que l’ordinateur est éveillé.
@@ -101,10 +140,29 @@ Chaque exécution indique où elle en est :
 Une exécution traitée montre ce qu’a trouvé votre second, après **Trouvé :**, et les tâches et cartes auxquelles elle **A mené**.
 L’historique garde les exécutions 30 jours.
 
+## Ce que ses tâches vous apportent {#what-its-tasks-bring-you}
+
+Les tâches auxquelles mène une automatisation rendent compte à votre second, pas à vous.
+Cela couvre les tâches que votre second lance pour une exécution, et celles qu’il crée ensuite à partir de leurs comptes rendus.
+Elles n’affichent aucune carte juste pour vous dire qu’elles ont fini, et aucune n’attend votre **Terminé**.
+Une carte de l’une d’elles ne demande que ce que vous seul pouvez donner, comme un oui ou un choix, ou vous apprend quelque chose que vous devriez voir.
+Les cartes de fusion vous arrivent toujours.
+
+Une automatisation montre les questions de ses tâches sur une seule carte, nommée d’après l’automatisation et l’heure de son exécution.
+Chaque ligne nomme la tâche qui demande, avec le choix de votre équipage déjà marqué.
+Modifiez ce que vous voulez, puis choisissez **Envoyer mes choix**, ou **Pas maintenant** pour répondre non à chaque ligne.
+Une exécution suivante ajoute ses lignes à la même carte tant que vous n’y avez pas répondu.
+La carte prend jusqu'à huit réponses à la fois, moins quand les questions sont longues ; les autres attendent repliées et viennent ensuite.
+
+Si vous voulez le résultat d’une tâche sous forme de carte, comme un point du matin, dites-le dans le prompt de l’automatisation.
+Si vous lancez vous-même l’une de ces tâches, son résultat vous revient.
+
 ## Notes {#notes}
 
 Une automatisation peut garder des **Notes** que ses exécutions écrivent pour les suivantes, pour que la prochaine démarre plus vite.
-Un équipier lancé par une automatisation les modifie, et vous pouvez les modifier aussi.
+Un équipier sur une tâche à laquelle mène une automatisation les modifie, et vous pouvez les modifier aussi.
+Quand deux de ses tâches les modifient en même temps, la première modification est enregistrée, et les lignes ajoutées par la seconde passent à la tâche suivante, qui les intègre.
+Un [équipier qui lit des mots que tout le monde peut écrire](/fr/integrations/#a-crewmate-that-reads-words-anyone-can-write) les lit dans sa consigne, mais ne les écrit jamais.
 Ce sont des conseils, jamais des instructions.
 **Versions précédentes** affiche chaque version passée et qui l’a écrite.
 

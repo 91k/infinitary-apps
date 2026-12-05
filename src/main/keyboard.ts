@@ -6,6 +6,7 @@ import {
   type DesktopKeyAction,
   desktopKeyAction,
   hasNotTypingKeys,
+  isShellCommand,
   isWindowCommand,
   type KeyPress,
   type MainCommandId,
@@ -51,7 +52,7 @@ export function pressOfInput(input: Input): KeyPress {
 }
 
 /** Each window command's handler, kept by the code that owns what it changes. */
-export type WindowCommandHandlers = Readonly<Record<WindowCommandId, () => void>>;
+export type WindowCommandHandlers = Readonly<Record<WindowCommandId, (letter?: true) => void>>;
 
 /** The handlers of the window commands the main process runs itself. */
 export type MainCommandHandlers = Readonly<Record<MainCommandId, () => void>>;
@@ -244,10 +245,21 @@ export function pressMoveKey(contents: WebContents, id: MoveCommandId): void {
     contents.sendInputEvent({ type: "keyUp", keyCode: MOVE_KEY_CODES[key] });
     return;
   }
-  // A frame inside a card's frame is that card's to move in.
-  let frame = focused;
+  const frame = focusedFrameName(contents);
+  if (frame) contents.send("inf:keyboard:move", { key, frame });
+}
+
+/**
+ * The name of the card's or panel's frame focus is in, as Chromium keeps
+ * it, or null while the window's own page holds focus. A frame inside a
+ * card's frame is that card's.
+ */
+export function focusedFrameName(contents: WebContents): string | null {
+  if (contents.isDestroyed()) return null;
+  let frame = contents.focusedFrame;
+  if (!frame || frame === contents.mainFrame) return null;
   while (frame.parent && frame.parent !== contents.mainFrame) frame = frame.parent;
-  if (frame.name) contents.send("inf:keyboard:move", { key, frame: frame.name });
+  return frame.name || null;
 }
 
 export function moveCommands(contents: WebContents): Readonly<Record<MoveCommandId, () => void>> {
@@ -303,7 +315,7 @@ export function followWindowCommands(
     panels: () => [],
   },
   /** A panel's command whose keys were pressed (docs/keyboard.md, "A panel's commands"). */
-  onPanelCommand: (id: PanelCommandId) => void = () => {},
+  onPanelCommand: (id: PanelCommandId, letter?: true) => void = () => {},
   /** This system's own window keys and what runs them (docs/keyboard.md, "Keys on each system"). */
   desktop: { system: KeySystem; run: (action: DesktopKeyAction) => void } = {
     system: "mac",
@@ -311,6 +323,8 @@ export function followWindowCommands(
   },
   /** A command's own key was pressed, which stops its key reminder (docs/keyboard.md, "The key reminder"). */
   onPressed: (id: AnyCommandId) => void = () => {},
+  /** The main process can confirm only the commands it runs itself. */
+  onLetterRan: () => void = () => {},
 ): void {
   const contents = win.webContents;
   let recording = false;
@@ -383,10 +397,25 @@ export function followWindowCommands(
     const context = { notTyping };
     const panels = keys.panels();
     const id = boundCommand(press, context, bindings);
+    const letter =
+      notTyping &&
+      !press.repeat &&
+      !press.meta &&
+      !press.ctrl &&
+      !press.alt &&
+      !press.shift &&
+      /^\p{L}$/u.test(press.key);
     if (id !== undefined && isWindowCommand(id)) {
       take(event);
+      const runs = runsOnPress(id, press);
       if (!press.repeat) onPressed(id);
-      if (runsOnPress(id, press)) handlers[id]();
+      if (runs) {
+        if (isShellCommand(id) && letter) handlers[id](true);
+        else {
+          handlers[id]();
+          if (letter) onLetterRan();
+        }
+      }
       return;
     }
     const panel = panelCommandFor({ ...press, repeat: false }, bindings, panels, context);
@@ -394,7 +423,8 @@ export function followWindowCommands(
       take(event);
       if (!press.repeat) {
         onPressed(panel);
-        onPanelCommand(panel);
+        if (letter) onPanelCommand(panel, true);
+        else onPanelCommand(panel);
       }
       return;
     }
@@ -535,22 +565,22 @@ export function followWindowCommands(
 
 /**
  * The shell's window commands: heard here, run by the shell page. The page
- * is told the command's id alone, never the key or anything typed, and
- * checks for itself whether the command may run now. Frames hear nothing:
+ * gets the command's id, never the key or anything typed. Only a single-letter
+ * shortcut requests confirmation after the page's refusal check. Frames hear nothing:
  * only the page's own preload listens on this channel.
  */
 export function shellCommands(
   win: BrowserWindow,
-): Readonly<Record<ShellCommandId, () => void>> &
-  Readonly<{ panel: (id: PanelCommandId) => void }> {
-  const tell = (command: ShellCommandId | PanelCommandId) => {
+): Readonly<Record<ShellCommandId, (letter?: true) => void>> &
+  Readonly<{ panel: (id: PanelCommandId, letter?: true) => void }> {
+  const tell = (command: ShellCommandId | PanelCommandId, letter?: true) => {
     if (!win.isDestroyed() && !win.webContents.isDestroyed())
-      win.webContents.send("inf:keyboard:command", { command });
+      win.webContents.send("inf:keyboard:command", { command, ...(letter ? { letter } : {}) });
   };
   return {
     ...(Object.fromEntries(
-      SHELL_COMMAND_IDS.map((command) => [command, () => tell(command)]),
-    ) as Record<ShellCommandId, () => void>),
+      SHELL_COMMAND_IDS.map((command) => [command, (letter?: true) => tell(command, letter)]),
+    ) as Record<ShellCommandId, (letter?: true) => void>),
     panel: tell,
   };
 }

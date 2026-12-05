@@ -26,11 +26,13 @@ import type { CrewMachines } from "@core/placed/crewMachines";
 import type { QuotaService } from "@core/quota/quotaService";
 import { Router } from "@core/routing/router";
 import { Runbooks } from "@core/runbooks/runbooks";
+import { JobEnds } from "@core/session/conversationRules";
 import type { ModelSession, SessionSpec } from "@core/session/session";
 import { CardStore } from "@core/storage/cardStore";
 import type { AppDatabase } from "@core/storage/db";
 import { DecisionStore } from "@core/storage/decisionStore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "@core/storage/inboxStore";
+import { JobStore } from "@core/storage/jobStore";
 import { SettingsStore } from "@core/storage/settingsStore";
 import { SETTLE_FOLD } from "@core/tasks/taskFeed";
 import { TaskService } from "@core/tasks/taskService";
@@ -49,7 +51,7 @@ import {
 import type { CheckChangeInput } from "@shared/checkRepair";
 import type { FmEvent } from "@shared/events";
 import type { KeptValidationInput } from "@shared/liveValidation";
-import type { Slot } from "@shared/modelSlots";
+import { namesOffering, offeringKey, type Slot } from "@shared/modelSlots";
 import type { RequiredAction } from "@shared/requiredActions";
 import type { RiskDeclaration } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
@@ -83,6 +85,8 @@ export function answersPastBound(): { name: string; values: string[]; changed: b
 export type FakeCrewmate = FakeSession & {
   promptCalls: string[];
   promptImageCalls: (Parameters<ModelSession["prompt"]>[1] | undefined)[];
+  /** The order each prompt was handed with, which a read the case plays names. */
+  promptOrders: (string | undefined)[];
   finishPrompt: () => void;
   failPrompt: (message: string) => void;
   steer: Mock<ModelSession["steer"]>;
@@ -122,13 +126,16 @@ export function fakeCrewmate(options: FakeSessionOptions = {}): FakeCrewmate {
   });
   const promptCalls: string[] = [];
   const promptImageCalls: (Parameters<ModelSession["prompt"]>[1] | undefined)[] = [];
+  const promptOrders: (string | undefined)[] = [];
   const { prompt, steer, dispose } = session;
   return Object.assign(session, {
     promptCalls,
     promptImageCalls,
-    prompt: (text: string, images?: Parameters<ModelSession["prompt"]>[1]) => {
+    promptOrders,
+    prompt: (text: string, images?: Parameters<ModelSession["prompt"]>[1], order?: string) => {
       promptCalls.push(text);
       promptImageCalls.push(images);
+      promptOrders.push(order);
       return prompt(text, images);
     },
     abort: async (failure?: string) => {
@@ -152,7 +159,7 @@ export function crewSessions(
   paths: AppPaths,
   open: (spec: SessionSpec) => Promise<ModelSession>,
   specs: CrewmateSpec[] = [],
-  alsoServes: readonly "claude"[] = [],
+  alsoServes: readonly ("claude" | "antigravity")[] = [],
 ): Pick<CrewSupervisorOptions, "sessions" | "bind" | "sessionSpec"> {
   const others = Object.fromEntries(
     alsoServes.map((backend) => [backend, { backend, controlProfile: PI_CONTROL_PROFILE, open }]),
@@ -188,6 +195,22 @@ export type RebootOver = {
  * `open` and `specs` are the new launch's crewmate sessions
  * (`crewSessions`); every other option passes through as given.
  */
+/**
+ * The crew's job ends over the database's job rows, as the app wires them
+ * (`services.ts`), so a crew a test boots again finds what the last one left.
+ */
+function crewJobEnds(
+  db: AppDatabase,
+  now: (() => number) | undefined,
+  supervisor: () => CrewSupervisor,
+): JobEnds {
+  return new JobEnds({
+    store: new JobStore(db),
+    tell: (end) => supervisor().watch.deliverJobEnd(end),
+    now: now ?? Date.now,
+  });
+}
+
 export function reboot(
   over: RebootOver,
   open: (spec: SessionSpec) => Promise<ModelSession>,
@@ -195,7 +218,8 @@ export function reboot(
 ): CrewSupervisor {
   const { specs, ...given } = options;
   const now = given.now;
-  return new CrewSupervisor({
+  const supervisor: CrewSupervisor = new CrewSupervisor({
+    jobEnds: crewJobEnds(over.db, now, () => supervisor),
     ...crewSessions(over.paths, open, specs),
     workspace: over.workspace,
     repos: given.repos ?? over.repos ?? new RepoRegistry(over.db, over.paths.fleetDir),
@@ -210,6 +234,7 @@ export function reboot(
     broadcastCards: () => {},
     ...given,
   });
+  return supervisor;
 }
 
 type RecordUsageInput = {
@@ -275,9 +300,15 @@ export type SetupExtras = {
   /** A model's Settings name (`ModelSlots.nameOf`). */
   modelName?: (model: { provider: string; id: string }) => string;
   serveability?: AccountServeability;
-  quotaGateCleared?: (ref: string) => boolean;
+  quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   quotaGateRefValid?: (ref: string) => boolean;
   hasRunningJobs?: (taskId: string) => boolean;
+  /** The task's run waiting in its computer's heavy-run line; absent, none. */
+  lineRun?: CrewSupervisorOptions["lineRun"];
+  moveChangedLine?: CrewSupervisorOptions["moveChangedLine"];
+  /** The computers whose followed update is a restart (`Computers.restartingOf`); absent, none. */
+  restartingOf?: CrewSupervisorOptions["restartingOf"];
+  oldestLineJob?: CrewSupervisorOptions["oldestLineJob"];
   oldestRunningJob?: (
     taskId: string,
   ) => { jobId: string; command: string; startedAt: number } | undefined;
@@ -350,7 +381,9 @@ export type SetupExtras = {
   /** An account's binding; absent, every account binds to a Pi runtime. */
   bind?: CrewSupervisorOptions["bind"];
   /** The backends besides Pi the fake crewmate opens for (`crewSessions`). */
-  alsoServes?: readonly "claude"[];
+  alsoServes?: readonly ("claude" | "antigravity")[];
+  /** Opens each crewmate session in place of the fake, as a live probe opens a real client. */
+  open?: (spec: SessionSpec) => Promise<ModelSession>;
   /** Open cards a previous build saved, there before the supervisor starts. */
   savedCards?: Card[];
   /** The computers that run work for this one, as the crew reads them. */
@@ -374,6 +407,14 @@ export type SetupExtras = {
  * placed at instead; `spent` lists subscription models whose allowance the
  * catalog reads as used up.
  */
+function namedAmong<T extends { provider: string; id: string }>(
+  models: readonly T[],
+  named: string,
+): T[] {
+  const whole = models.filter((model) => offeringKey(model) === named);
+  return whole.length > 0 ? whole : models.filter((model) => model.id === named);
+}
+
 export function catalogLessRouter(
   db: ReturnType<typeof openInMemoryDatabase>,
   models: { provider: string; id: string }[],
@@ -401,7 +442,10 @@ export function catalogLessRouter(
         models: available.flatMap((model) => slotsFor(model).map((slot) => ({ ...model, slot }))),
         note: "no slotted or starter-map model is available; using every listed model",
       }),
-      slotsOf: () => [],
+      slotsOf: (model: { provider: string; id: string }) => slotsFor(model),
+      // As `ModelSlots.namedOfferings` resolves a name: the whole key, else every own id.
+      namedOfferings: (named: string) => namedAmong(models, named).map(offeringKey),
+      namedSlots: (named: string) => namedAmong(models, named).flatMap((model) => slotsFor(model)),
       reasoningChoice: () => undefined,
       nameOf: () => undefined,
     } as unknown as import("@core/routing/modelSlots").ModelSlots,
@@ -440,7 +484,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     listWorktreeDirs: vi.fn(() => [] as string[]),
     workspaceAt: vi.fn(async () => null),
     removeEmptyWorktreeDir: vi.fn(async () => false),
-    landTaskWork: vi.fn(async () => ({ mode: "fast-forward" as const })),
+    landTaskWork: vi.fn(async () => ({ mode: "fast-forward" as const, into: "main" })),
     taskWorkStatus: vi.fn(async () => ({ dirty: false, unlandedCommits: 0 })),
     ensureDefaultRepo: vi.fn(async () => paths.defaultWorkspaceDir),
     installDependencies: vi.fn(async () => ({ outcome: "skipped" as const })),
@@ -449,6 +493,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     branchHead: vi.fn(async () => null as string | null),
     reviewChangedFiles: vi.fn(async () => ["src/meter.ts", "tests/meter.test.ts"]),
     reviewChangeReading: vi.fn(async () => "a".repeat(64)),
+    filesTree: vi.fn(async () => null as string | null),
     changeLines: vi.fn(
       async () => null as import("@core/workspace/workspaceService").ChangeLineCount | null,
     ),
@@ -458,6 +503,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   const sessionSpecs: SessionSpec[] = [];
   const open = vi.fn(async (spec: SessionSpec): Promise<ModelSession> => {
     sessionSpecs.push(spec);
+    if (extras.open) return extras.open(spec);
     if (sessionSpecs.length > 1 && extras.crewmates) {
       return extras.crewmates[sessionSpecs.length - 2] ?? crewmate;
     }
@@ -473,13 +519,19 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   /** Each task's newest routing choice, as the real router reads it off routing_decisions. */
   const routedChoices = new Map<
     string,
-    { model: { provider: string; id: string }; slot: import("@shared/modelSlots").Slot }
+    {
+      model: { provider: string; id: string };
+      slot: import("@shared/modelSlots").Slot;
+      named: boolean;
+    }
   >();
   const routed = (taskId: string, result: import("@core/routing/router").RouteResult) => {
     if (result.choice)
       routedChoices.set(taskId, {
         model: result.choice,
         slot: result.servedBucket ?? result.bucket,
+        // As `Router.servedChoice` reads it: the recorded named fact, else the rule.
+        named: result.named ?? result.rule === "R0",
       });
     return result;
   };
@@ -497,18 +549,26 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
             options?: { avoidProvider?: string },
           ) => {
             extras.onRouteDecide?.({ taskId, prompt, shape, ...options });
+            const result = extras.routeResult ?? {
+              choice: extras.routedModel,
+              bucket: "high" as const,
+              rule: "R8" as const,
+            };
+            // A real router says whether its choice is the model the task
+            // named; this one routes a single model, so the name decides.
+            const named = shape.override_model_id?.trim();
             return routed(
               taskId,
-              extras.routeResult ?? {
-                choice: extras.routedModel,
-                bucket: "high" as const,
-                rule: "R8" as const,
-              },
+              named && result.named === undefined && result.choice
+                ? { ...result, named: namesOffering(named, result.choice) }
+                : result,
             );
           },
           servedChoice: (taskId: string) => routedChoices.get(taskId),
           // A stand-in router has no levels: every model it routed stays held.
           holdsAtALevel: () => true,
+          // It keeps no routing record, so an account-less start records nothing.
+          recordNamedAccountless: () => {},
           // A move's evaluation, never recorded until it is committed.
           preview: (
             _prompt: string,
@@ -554,8 +614,9 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           modelLabel: (ref: { provider: string; id: string }) => ref.id,
         }
       : undefined);
-  const supervisor = new CrewSupervisor({
+  const supervisor: CrewSupervisor = new CrewSupervisor({
     ...clock,
+    jobEnds: crewJobEnds(db, extras.now, () => supervisor),
     ...crewSessions(paths, open, specs, extras.alsoServes),
     ...(extras.bind ? { bind: extras.bind } : {}),
     workspace: realWorkspace ?? workspace,
@@ -572,10 +633,6 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           automaticPlacement: extras.automatic as AutomaticPlacement,
           // Automatic compares no computers of its own here; a crewmate's brief reads the list.
           machines: { computers: () => [] } as unknown as CrewMachines,
-          // This Mac's routing, for a task that starts here once it no longer runs on Automatic.
-          router: {
-            ...router,
-          } as unknown as import("@core/routing/router").Router,
         }
       : {}),
     ...(extras.accounts ? { accounts: extras.accounts } : {}),
@@ -607,7 +664,11 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.quotaGateCleared ? { quotaGateCleared: extras.quotaGateCleared } : {}),
     ...(extras.quotaGateRefValid ? { quotaGateRefValid: extras.quotaGateRefValid } : {}),
     ...(extras.hasRunningJobs ? { hasRunningJobs: extras.hasRunningJobs } : {}),
+    ...(extras.moveChangedLine ? { moveChangedLine: extras.moveChangedLine } : {}),
+    ...(extras.restartingOf ? { restartingOf: extras.restartingOf } : {}),
     ...(extras.oldestRunningJob ? { oldestRunningJob: extras.oldestRunningJob } : {}),
+    ...(extras.oldestLineJob ? { oldestLineJob: extras.oldestLineJob } : {}),
+    ...(extras.lineRun ? { lineRun: extras.lineRun } : {}),
     ...(extras.killJobs ? { killJobs: extras.killJobs } : {}),
     ...(extras.leftovers ? { leftovers: extras.leftovers } : {}),
     ...(extras.step ? { step: extras.step } : {}),
@@ -911,8 +972,8 @@ export const bundledRunbooks = () =>
 
 /**
  * One computer that runs work, as the crew reads it: named, in reach unless
- * `ready` says otherwise, serving no account of its own, and answering
- * whatever else a case names in `fields`.
+ * `ready` says otherwise, serving no account of its own and saying none,
+ * and answering whatever else a case names in `fields`.
  */
 export function workComputer(
   id: string,
@@ -925,6 +986,7 @@ export function workComputer(
     nameOf: () => name,
     placeOf: () => signInPlace({ name, onThisMac: false }),
     accountOf: () => undefined,
+    signInsOf: async () => null,
     ...fields,
   } as unknown as CrewMachines;
 }

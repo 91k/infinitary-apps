@@ -1,5 +1,35 @@
 ---
-source: 91a924b8c4a1a2d6
+source:
+  start:
+    "db66a3082a8aaf6b"
+  "#where-your-secrets-live":
+    "a552c09e0a418aab"
+  "#keep-a-secret":
+    "b7dcb4bb45ef7e5d"
+  "#when-a-crewmate-needs-one-you-have-not-kept":
+    "2d0a0e30b49fc07e"
+  "#copy-a-value":
+    "1cc54d3483dc7550"
+  "#allow-a-use":
+    "fa2b398d3cc45f71"
+  "#saved-decisions":
+    "764dcaf5f8b2a097"
+  "#approve-from-your-phone":
+    "71b70beb032bd45f"
+  "#move-secrets-from-another-tool":
+    "f14128723a3f230e"
+  "#keys-for-your-integrations":
+    "c72fde7454e5ffb9"
+  "#use-history-and-backups":
+    "b44ee82ee559b556"
+  "#when-your-computer-cannot-confirm-you":
+    "ee654e7301e13374"
+  "#when-secrets-cannot-open":
+    "60edd3e493c98b74"
+  "#signed-in-sites":
+    "3555cb855578838e"
+  "#when-your-first-mate-moves":
+    "eb30b42b53a84d06"
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -22,7 +52,12 @@ Sur un Mac, la ligne sous la liste indique « Conservés sur cet ordinateur. Vo
 Sous Linux et Windows, elle indique que votre équipage ne les utilise qu’avec votre approbation, mais que tout programme que vous exécutez peut y accéder tant que le stockage de secrets de votre système est déverrouillé.
 
 Les secrets restent sur l’ordinateur où vit votre second.
-Un ordinateur qui contrôle votre second depuis ailleurs n’a pas de section Secrets à lui.
+Sur un ordinateur qui contrôle votre second depuis ailleurs, **Réglages**, puis **Secrets** affiche les mêmes secrets.
+Vous pouvez y ajouter, remplacer et oublier un secret, mettre fin à un accès, examiner ou annuler une demande en attente, et exporter ou supprimer l’**Historique d’utilisation**.
+**Déverrouiller ou revérifier**, **Sauvegarde et restauration**, **Tout recommencer** et configurer les appareils qui approuvent restent sur l’ordinateur où vit votre second.
+**Copier la valeur** fonctionne aussi dans une fenêtre Mac liée et configurée pour approuver, après confirmation avec Touch ID sur ce Mac.
+Dans une fenêtre liée d’un Mac déjà configuré pour approuver, vous pouvez retirer une décision enregistrée ou arrêter les approbations d’un appareil avec Touch ID ou le mot de passe de ce Mac.
+Les changements de secrets, d’accès ou d’historique apparaissent dans **Activité**, avec le nom de l’ordinateur.
 
 ## Garder un secret {#keep-a-secret}
 
@@ -35,7 +70,7 @@ Un ordinateur qui contrôle votre second depuis ailleurs n’a pas de section Se
 La valeur reste masquée après l’enregistrement.
 Seule une utilisation que vous autorisez la reçoit, sauf si vous la copiez vous-même.
 Ouvrez la ligne d’un secret pour [copier sa valeur](#copy-a-value), la **Remplacer** ou l’**Oublier**.
-Oublier le retire de cet ordinateur, mais ne désactive pas la clé là où elle a été créée.
+Oublier le retire de l’ordinateur où vit votre second, mais ne désactive pas la clé là où elle a été créée.
 
 ### Quand un équipier en a besoin d’un que vous n’avez pas gardé {#when-a-crewmate-needs-one-you-have-not-kept}
 
@@ -53,9 +88,10 @@ Ne tapez un secret que dans un champ dessiné par Infinitary, jamais dans le cha
 ## Copier une valeur {#copy-a-value}
 
 Quand vous avez vous-même besoin d’une valeur, par exemple pour coller une clé dans un site web, ouvrez la ligne du secret et choisissez **Copier la valeur**.
-Chaque fois, votre ordinateur vous demande de confirmer que c’est vous : sur un Mac avec Touch ID ou votre mot de passe, sous Linux avec votre mot de passe, et sous Windows avec Windows Hello ou votre mot de passe Windows.
+Sur l’ordinateur du second, macOS accepte Touch ID ou votre mot de passe, Linux demande votre mot de passe et Windows accepte Windows Hello ou votre mot de passe Windows.
+Dans une fenêtre Mac liée et configurée pour approuver, Touch ID est requis sur ce Mac ; un mot de passe ne confirme pas cette copie.
 
-La valeur va dans le presse-papiers de cet ordinateur, et d’aucun autre.
+La valeur va uniquement dans le presse-papiers de l’ordinateur où vous avez confirmé la copie.
 Sur un Mac et sous Windows, elle ne part pas vers vos autres appareils.
 Sous Linux, un outil d’historique du presse-papiers peut tout de même la garder, et la ligne le dit.
 
@@ -63,7 +99,7 @@ La ligne indique alors « Copiée. Elle quitte le presse-papiers à » suivi d
 Infinitary l’efface du presse-papiers à ce moment-là, ou quand vous choisissez **Effacer maintenant**, ou quand vous quittez Infinitary.
 Si vous avez copié autre chose entre-temps, il ne touche pas à votre presse-papiers.
 
-La ligne du secret indique ensuite **Copiée par vous** et quand, et [Historique d’utilisation](#use-history-and-backups) liste la copie de la même façon.
+Sur l’ordinateur du second, la ligne du secret et l’[historique d’utilisation](#use-history-and-backups) indiquent **Copiée par vous**. Sur un Mac lié, la ligne indique quand vous avez autorisé la copie et l’historique nomme le Mac qui l’a autorisée, sans confirmer que la valeur est arrivée dans son presse-papiers.
 Quand votre ordinateur ne peut pas confirmer que c’est vous, le bouton est désactivé et la ligne dit pourquoi.
 
 Votre second ne copie jamais de valeur.
@@ -71,26 +107,35 @@ Demandez-lui-en une, et il vous apporte une carte, comme « Ouvrir Déploiement
 
 ## Autoriser une utilisation {#allow-a-use}
 
-Quand un équipier veut utiliser un secret, Infinitary affiche une carte, comme « Donner le secret Déploiement du site web à « Publier le site » ? ».
+Quand un équipier veut utiliser un secret, Infinitary affiche une carte, comme « Donner la clé App Store Connect à python3 ? », avec la tâche qui l’a demandé au-dessus du titre.
 La carte indique exactement ce qui le recevrait :
 
 - **Secret** : chaque secret, et le nom sous lequel le programme le reçoit.
 - **Exécute** : la commande exacte.
-- **Dans le dossier** : où elle s’exécute.
-- **Sa raison** : la raison de l’équipier, dans ses propres mots.
+- **Raison de l’équipier** : la raison de l’équipier, dans ses propres mots.
 
 **Tout ce qui a été vérifié** liste ce qu’Infinitary a vérifié sur le programme, et ce qu’il n’a pas pu vérifier.
 Choisissez ensuite :
 
-- **Autoriser une fois** donne le secret à cette exécution seulement.
-- **Toujours autoriser** le donne à cette exécution et enregistre cette exécution exacte : le même programme, les mêmes fichiers, arguments et dossier.
+- **Seulement cette fois** donne le secret à cette exécution seulement.
+- **Autoriser pour cette tâche** le donne à cette exécution, et permet au même programme, comme python3, d’utiliser de nouveau le même secret pour cette tâche, avec n’importe quels arguments ou script.
+  Cela dure jusqu’à ce que la tâche se ferme, qu’Infinitary redémarre, que vous remplaciez le secret ou que vous appuyiez sur **Mettre fin à l’accès** sur la ligne du secret dans Réglages → Secrets.
+  Ce choix n’est proposé que sur votre ordinateur, et jamais pour un secret réglé pour demander à chaque fois.
+- **Toujours autoriser** le donne à cette exécution et enregistre cette exécution exacte, pour n’importe quelle tâche : le même programme, les mêmes fichiers, arguments et dossier.
+  Une exécution dans la copie de travail d’une tâche est enregistrée par sa place dans le projet, donc une autre tâche du même projet peut la lancer sans changement.
   Tout ce qui diffère demande de nouveau.
-- **Ne pas autoriser** refuse, et la prochaine exécution demande de nouveau.
+- **Pas maintenant** refuse, et la prochaine exécution demande de nouveau.
+
+Une ligne au-dessus des boutons indique jusqu’où va chacun.
 
 Chaque autorisation vous demande d’abord de confirmer : sur un Mac avec Touch ID ou votre mot de passe, sous Linux avec votre mot de passe, et sous Windows avec Windows Hello ou votre mot de passe Windows.
 Ce qui reçoit un secret peut le garder.
 Autoriser n’approuve jamais une action distincte, comme déployer ou envoyer quelque chose.
-L’équipier apprend seulement si l’exécution s’est terminée, pas ce qu’elle a affiché.
+L’équipier apprend quand son programme démarre, pour continuer son travail, puis si l’exécution s’est terminée, jamais ce qu’elle a affiché.
+Une demande vous attend tant que sa tâche est ouverte, vous pouvez donc y répondre des heures plus tard.
+Si quelque chose qu’elle utiliserait a changé entre-temps, comme le programme ou le secret, Infinitary n’exécute rien et l’équipier demande de nouveau.
+Un équipier qui redemande le même secret met à jour la carte en attente au lieu d’en ajouter une.
+Si Infinitary se ferme pendant qu’une demande attend ou que son programme tourne, l’équipier apprend comment elle s’est terminée à la prochaine ouverture d’Infinitary.
 
 Pendant qu’une demande attend, Réglages → Secrets l’affiche en haut, avec **Examiner la demande** pour ouvrir sa carte.
 
@@ -111,9 +156,9 @@ Vous pouvez autoriser une utilisation depuis votre iPhone ou votre iPad quand vo
 3. Choisissez **Comparer les codes**, et vérifiez que le code de la carte sur votre ordinateur correspond à celui des Réglages du téléphone.
 4. Choisissez **Confirmer et autoriser** sur votre ordinateur, qui vous demande de confirmer.
 
-Dès lors, la carte d’une demande sur le téléphone propose **Autoriser une fois** et **Ne pas autoriser**.
+Dès lors, la carte d’une demande sur le téléphone propose **Seulement cette fois** et **Pas maintenant**.
 Chaque autorisation demande Face ID, Touch ID ou le code du téléphone.
-Une décision qui autorise toujours une exécution n’est enregistrée que sur votre ordinateur.
+Une décision qui autorise toujours une exécution, ou l’autorise pour une tâche, ne se prend que sur votre ordinateur.
 Un Mac qui contrôle votre second depuis ailleurs peut aussi approuver des utilisations, configuré de la même façon depuis sa ligne.
 
 Pour arrêter, désactivez l’interrupteur, ou choisissez **Arrêter les approbations** sous **Appareils qui approuvent** dans **Accès, historique et récupération**.
@@ -130,7 +175,8 @@ Si vous gardez des secrets dans un autre outil, comme Automic Vault, un fichier 
 Infinitary exécute la commande ou lit le fichier lui-même, et ne garde que ce que vous cochez.
 Pour un fichier comme un fichier .env, **Le lire** liste d’abord les noms qu’il contient.
 L’équipier reçoit des noms, jamais une valeur, et la copie dans l’autre outil reste telle quelle.
-Vous choisissez les secrets dans la fenêtre d’Infinitary sur l’ordinateur où vit votre second, pas sur votre téléphone.
+Vous pouvez les choisir dans la fenêtre d’Infinitary sur l’ordinateur où vit votre second, ou sur la carte de votre iPhone ou iPad.
+Quand la commande a besoin d’une clé que Secrets conserve, comme la clé de déverrouillage de votre coffre, **Importer dans Secrets** vous demande de confirmer là où vous le choisissez, comme une autorisation : un téléphone ou un Mac doit d’abord avoir **Approuve l’utilisation des secrets** activé.
 
 Si l’outil se trouve sur un autre de vos ordinateurs qui exécutent du travail, nommez cet ordinateur dans votre demande, et un équipier qui y travaille importe les secrets depuis celui-ci.
 La carte s’affiche toujours sur l’ordinateur où vit votre second, avec une ligne **Sur l’ordinateur** qui nomme l’ordinateur où la commande s’exécute.
@@ -157,10 +203,25 @@ Il reste jusqu’à ce que vous le supprimiez, avec **Exporter l’historique** 
 Conservez-les à l’écart l’une de l’autre : quiconque a les deux peut lire les valeurs enregistrées, et il n’existe aucune réinitialisation de la clé.
 **Restaurer depuis une sauvegarde** remplace vos valeurs stockées, et efface les décisions enregistrées, les approbations par téléphone et les accès temporaires.
 
+## Quand votre ordinateur ne peut pas confirmer que c’est vous {#when-your-computer-cannot-confirm-you}
+
+Certains ordinateurs n’ont aucun moyen de confirmer que c’est vous, comme un ordinateur Linux qui exécute l’AppImage.
+Là, Secrets garde toujours les connexions d’**Intégrations**, mais aucune nouvelle utilisation par votre équipage ne peut être autorisée.
+Un avis en haut de la section Secrets le dit, et comment changer cela, par exemple en installant le paquet .deb, .rpm ou Arch.
+**Ajouter un secret** et **Importer d’un autre outil** sont désactivés, tout comme **Approuve l’utilisation des secrets** dans Réglages → **Appareils**, **Retirer** dans **Décisions enregistrées** et **Arrêter les approbations**.
+Une utilisation que vous avez enregistrée avec **Toujours autoriser** s’exécute toujours.
+Si un téléphone ou un Mac approuve déjà l’utilisation des secrets, la section le nomme : autorisez chaque utilisation une fois depuis celui-ci, et **Ajouter un secret** et **Importer d’un autre outil** restent activés.
+Si une fenêtre liée d’un Mac peut déjà approuver, Retirer et Arrêter les approbations sont de nouveau disponibles dans les réglages Secrets du second.
+Répondez à la question, puis ouvrez Secrets sur le Mac nommé et confirmez avec son Touch ID ou son mot de passe.
+
 ## Quand Secrets ne peut pas s’ouvrir {#when-secrets-cannot-open}
 
 Si le stockage de secrets de votre ordinateur est verrouillé, Secrets affiche **Stockage verrouillé**, avec **Déverrouiller ou revérifier**.
 Les demandes attendent jusqu’à son ouverture.
+
+Sous Linux, si le stockage des secrets n'a pas encore de trousseau, Secrets affiche **Aucun trousseau**, avec **Configurer le trousseau** : votre système demande, sur l'ordinateur Linux lui-même, le mot de passe du nouveau trousseau ; choisissez votre mot de passe de session pour que le trousseau s'ouvre à chaque connexion.
+Si aucun stockage des secrets n'est lancé, Secrets affiche **Aucun stockage des secrets** : installez GNOME Keyring, ou activez le stockage des secrets dans KWallet ou KeePassXC, puis appuyez sur **Vérifier à nouveau**.
+Une carte qui vous demande d'ajouter un secret affiche la même étape à la place de **Enregistrer le secret**.
 
 Si Infinitary ne peut plus lire ce qu’il a gardé, Secrets affiche **Récupération nécessaire** et n’autorise aucune utilisation.
 **Options de récupération** ouvre **Sauvegarde et restauration**, pour restaurer depuis une sauvegarde.
@@ -174,7 +235,14 @@ Voir [Le navigateur de l’équipage](/fr/the-crews-browser/#signed-in-sites).
 
 ## Quand votre second déménage {#when-your-first-mate-moves}
 
-Quand votre second déménage sur un autre ordinateur, vos secrets restent sur l’ordinateur qu’il quitte, et vous les ajoutez de nouveau sur le nouveau.
+Quand votre second déménage sur un autre ordinateur, vos secrets partent avec lui.
+Appuyez sur **Déplacer maintenant** et confirmez une fois sur l’ordinateur qu’il quitte : sur un Mac avec Touch ID ou votre mot de passe, sous Linux avec votre mot de passe, et sous Windows avec Windows Hello ou votre mot de passe Windows.
+Ils passent scellés pour que seul le nouvel ordinateur puisse les ouvrir, et rien n’est demandé là-bas.
+Si le trousseau de cet ordinateur est verrouillé quand votre second y démarre, une carte là-bas vous demande de le déverrouiller et d’appuyer sur **Réessayer**.
+Vos appareils qui approuvent suivent aussi, et un Mac que votre second quitte en devient un.
+Les décisions enregistrées repartent de zéro sur le nouvel ordinateur.
+Si vous ne confirmez pas, votre second reste où il est.
+Un ordinateur plus ancien, ou qui ne peut pas les garder, n’en reçoit aucun : vos secrets restent alors sur l’ordinateur que votre second quitte, et vous les ajoutez de nouveau sur le nouveau.
 
 Un ordinateur qui [garde une copie de votre second](/fr/your-other-computers/#keep-a-copy-on-another-computer) peut aussi garder vos secrets.
 Choisissez **Y garder les Secrets** dans sa liste **Prêt à prendre le relais** dans Réglages → **Appareils**, puis confirmez sur cet ordinateur lui-même.

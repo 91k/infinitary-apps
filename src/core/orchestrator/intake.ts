@@ -1,25 +1,31 @@
 import { randomUUID } from "node:crypto";
 import type { AttachmentRef } from "@shared/attachments";
 import { formatDateTime } from "@shared/i18n/format";
-import { validationAssignment } from "@shared/liveValidation";
+import { latestValidationRun, validationAssignment } from "@shared/liveValidation";
 import type { InterruptEventData } from "@shared/provenance";
 import { deliveryFor, type RepoDelivery, type RepoView } from "@shared/repos";
 import {
+  assignedToFirstmate,
   isFolderWork,
   planSkippedText,
   type WorkShape,
   type WorkShapeAsk,
 } from "@shared/routingPolicy";
+import { tagExpressionRefusal } from "@shared/tagExpression";
 import { shortTaskTitle, taskTitleRefusal } from "@shared/taskTitle";
 import type { MessageFile } from "../overflow";
 import { NOTHING_SPAWNED, type ReviewAssigned } from "../pi/crewTools";
 import { programShape } from "../program/programRunner";
 import { tierFor } from "../routing/policy";
 import type { RouteResult } from "../routing/router";
+import { expectTaskProject, forgetTaskProject } from "../routing/taskProjects";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskGate, TaskRecord, TaskStartPolicy } from "../storage/taskRecords";
+import { eventStartWait } from "../tasks/queueWait";
 import {
+  MOMENT_TAG_WITHOUT_TAG,
+  MOMENT_WITHOUT_SIDE_EFFECT,
   needsMergeKeys,
   SIDE_EFFECT_START_AT_APPROVAL,
   startAtApprovalNotABlocker,
@@ -40,12 +46,19 @@ import {
   renderReviewBrief,
   type SpawnIntent,
 } from "./intentBrief";
+import {
+  acceptedValidationOf,
+  carryPassedReview,
+  storeFilesTree,
+  taskChangeReader,
+} from "./reviewCarry";
 import { reviewPick, reviewPickLine } from "./reviewPick";
 import type { Reviews } from "./reviews";
 import type { SettleOwners } from "./settleOwners";
 import { describeStatus } from "./settleService";
 import { workspaceOf } from "./taskClose";
 import type { TaskPlacement } from "./taskPlacement";
+import { limitWaitFor } from "./useOnHold";
 import {
   type EscalationPlan,
   handOffShape,
@@ -71,8 +84,8 @@ export type TaskIntakeHost = {
   readonly reviews: Reviews;
   /** The crewmate running a task here now, if one is. */
   runtime(taskId: string): TaskRuntime | undefined;
-  /** Let go of a crewmate's session (`CrewSessions.releaseSession`). */
-  releaseSession(runtime: TaskRuntime): void;
+  /** Let go of a crewmate's session (`CrewSessions.releaseSession`); `ended` when its task stops here. */
+  releaseSession(runtime: TaskRuntime, ended?: boolean): void;
   forgetRuntime(taskId: string): void;
   /** The interrupt request or outcome's timeline event. */
   recordInterrupt(
@@ -265,6 +278,7 @@ export class TaskIntake {
         {
           ...input,
           behind: true,
+          passAnswers: true,
           ...(input.shape.override_model_id?.trim()
             ? { named: input.shape.override_model_id.trim() }
             : {}),
@@ -380,9 +394,11 @@ export class TaskIntake {
     // another project, or with none in an empty folder of its own.
     if (input.shape?.unsafe_data_reader && placement.personal)
       throw new Error(`${NOTHING_SPAWNED} ${UNSAFE_DATA_READER_PROJECT}`);
+    const crewStarted = this.crewStarted(input.shape, input.origin);
     const shape = withDeliverable(
       {
         ...workShape(this.options.tasks, input.shape, escalation),
+        ...crewStarted,
         ...handOff,
         ...(runsOnAsk ? { runs_on_ask: runsOnAsk } : {}),
       },
@@ -403,7 +419,8 @@ export class TaskIntake {
         ...wait,
         ...graph,
       });
-      if (input.origin) this.options.tasks.capture.saveOrigin(taskId, input.origin);
+      if (input.origin)
+        this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
       this.announcePlanSkip(shape);
       const blockers = this.options.tasks.graph.blockers(taskId);
       if (escalation) await this.applyEscalation(escalation, taskId);
@@ -421,7 +438,8 @@ export class TaskIntake {
     // on them. The row starts through the queue's own path with the
     // message's pictures and files; `started` settles when that start has.
     this.insertQueuedWork(taskId, title, renderBrief(shape), intent, boundRepoId, shape, graph);
-    if (input.origin) this.options.tasks.capture.saveOrigin(taskId, input.origin);
+    if (input.origin)
+      this.options.tasks.capture.saveOrigin(taskId, input.origin, crewStarted.internal_step);
     if (escalation) await this.applyEscalation(escalation, taskId);
     this.announcePlanSkip(shape);
     const started = this.host.startBehind(taskId, {
@@ -432,6 +450,23 @@ export class TaskIntake {
     return { taskId, crewmate: "starting", started };
   }
 
+  /**
+   * The crew's own mark for work filed while answering an automation run,
+   * or a report or notice of a task one leads to, with no words of the
+   * captain's (INF-7712 part 1): its result goes to the first mate and it
+   * closes as an internal step, so an automation's tasks put up no outcome
+   * card and wait on no Done. The automation origin is a typed fact the host
+   * holds; the first mate's own `internal_step: false` keeps a run's one
+   * answer for the captain, such as a briefing.
+   */
+  private crewStarted(
+    ask: WorkShapeAsk | undefined,
+    origin: SavedOrigin | undefined,
+  ): { internal_step?: true } {
+    if (ask?.internal_step !== undefined || !origin) return {};
+    return this.options.tasks.capture.automationLeadOf(origin) ? { internal_step: true } : {};
+  }
+
   /** Presentation of the agent's declaration, never a host gate or inference. */
   private announcePlanSkip(shape: WorkShape): void {
     if (!shape.skipped_plan_because?.trim()) return;
@@ -439,6 +474,41 @@ export class TaskIntake {
       type: "firstmate_note",
       text: planSkippedText(shape.skipped_plan_because),
     });
+  }
+
+  /**
+   * The answer to a review ask on a version a passed review already covers
+   * (INF-8988): the same version, the same files, or the same change reading
+   * measured from its own base (`carryPassedReview`), which is recorded.
+   * Undefined when no pass covers it, or when a live proof run is recorded
+   * and not accepted at this version: only a review at this version can
+   * judge that the earlier run still reaches it.
+   */
+  private async passCovering(
+    builder: TaskRecord,
+    head: string,
+    reading: string | undefined,
+  ): Promise<string | undefined> {
+    const reviewed =
+      builder.delivery?.reviewVerdict === "pass" ? builder.delivery.reviewSha : undefined;
+    if (!reviewed) return undefined;
+    const read = taskChangeReader(this.options, builder);
+    const covered = await carryPassedReview({
+      tasks: this.options.tasks,
+      taskId: builder.id,
+      record: builder,
+      repoDir: builder.repoDir,
+      head,
+      // The version was just read where it lives, from its own base.
+      read: (dir, sha) => (sha === head && reading ? Promise.resolve(reading) : read(dir, sha)),
+    });
+    const delivery = this.options.tasks.get(builder.id)?.delivery;
+    const proofOwed =
+      latestValidationRun(delivery?.liveValidation) !== undefined &&
+      !acceptedValidationOf(delivery, head).ready;
+    if (!covered || proofOwed) return undefined;
+    const handle = builder.key || builder.id;
+    return `The passed review at ${reviewed.slice(0, 7)} already covers ${handle}'s version ${head.slice(0, 7)}: the same change, measured from the version it was built on. No review started; carry on with its delivery as a reviewed change.`;
   }
 
   /**
@@ -469,6 +539,11 @@ export class TaskIntake {
       behind?: boolean;
       /** The model the first mate's words named, told beside the one that took it (FI3-444). */
       named?: string;
+      /**
+       * The first mate's ask: a version a passed review already covers is
+       * answered with that pass and no review starts (INF-8988).
+       */
+      passAnswers?: boolean;
     },
     reviewOf: string,
   ): Promise<{
@@ -497,6 +572,10 @@ export class TaskIntake {
     // out and its evidence, including unpublished repairs to an existing PR.
     const facts = await this.host.reviews.reviewFacts(builder);
     const { headSha, prUrl } = facts;
+    if (input.passAnswers) {
+      const pass = await this.passCovering(builder, headSha, facts.changeReading);
+      if (pass) throw new Error(`${NOTHING_SPAWNED} ${pass}`);
+    }
     const open = this.host.openReviewOf(builder.id);
     if (open) {
       throw new Error(
@@ -563,13 +642,10 @@ export class TaskIntake {
       );
     }
     const shape = pick ? { ...asked, review_model: pick.key } : asked;
-    const routed = await this.host.placement.routeTask(
-      taskId,
-      brief,
-      shape,
-      builder.deviceId ?? null,
-      route,
-      (routed) => {
+    // Use on reads the review as a task of its builder's project before its row is filed.
+    expectTaskProject(this.options.tasks, taskId, builder.projectId ?? null);
+    const routed = await this.host.placement
+      .routeTask(taskId, brief, shape, builder.deviceId ?? null, route, (routed) => {
         // A review never runs on another model than the one the captain
         // named: it has no queue to wait in, so nothing starts and the
         // first mate asks, as a start's named-model wait does.
@@ -578,6 +654,11 @@ export class TaskIntake {
           input.named &&
           !this.host.placement.servesNamed(input.named, builder.deviceId ?? null, routed)
         ) {
+          const useOn = limitWaitFor({ options: this.options }, builder, routed);
+          if (useOn)
+            throw new Error(
+              `${NOTHING_SPAWNED} The account that serves ${input.named} on ${handle}'s computer leaves its project out of its Use on. ${useOn.words} Ask the captain whether to allow it, or to review on another model: the same call without override_model_id starts it now.`,
+            );
           throw new Error(
             `${NOTHING_SPAWNED} No sign-in on ${handle}'s computer serves ${input.named}, the model named for this review, so it would run on another model. Ask the captain whether to wait for ${input.named}, such as until they sign in to it there, or to review on another model: the same call without override_model_id starts it now.`,
           );
@@ -614,8 +695,11 @@ export class TaskIntake {
           ...(passedHead ? { passedHead } : {}),
           validationAssignment: validationAssignment(builder.delivery?.liveValidation, headSha),
         });
-      },
-    );
+        storeFilesTree(this.options.tasks, builder.id, headSha, facts.filesTree);
+        // A review assigned at a repair's version its crewmate declared unknown settles that repair.
+        if (facts.repair) this.host.reviews.claimRepair(builder.id, taskId, headSha);
+      })
+      .finally(() => forgetTaskProject(this.options.tasks, taskId));
     if (pick)
       this.options.tasks.note(taskId, reviewPickLine(pick, routed, this.options.router), {
         news: true,
@@ -698,11 +782,21 @@ export class TaskIntake {
       repoId?: string;
       parent?: string;
       blockedBy?: string[];
+      /** A start wait of its own, as start_plan files a part that waits for an outside event. */
+      gate?: TaskGate;
       startPolicy?: TaskStartPolicy;
       priority?: number;
       shape?: WorkShapeAsk;
+      /** The automation run or report the first mate files this answering, as `commission`'s. */
+      origin?: SavedOrigin;
     },
     alongside?: (record: TaskRecord) => void,
+    /**
+     * Filed inside a caller's own write, as start_plan files a plan's
+     * parts: no feed line or sweep here, since the caller links the rest of
+     * the chain first and announces and sweeps once after its commit.
+     */
+    quiet?: boolean,
   ): TaskRecord {
     // The title is its author's words - the first mate's create_task, a
     // crewmate's start_program: past its room it is refused, never cut.
@@ -720,7 +814,7 @@ export class TaskIntake {
     const handOff = handOffShape(this.options.tasks, input.shape, placement.repoId);
     if ("refused" in handOff) throw new TaskGraphRefusal(`Nothing was filed. ${handOff.refused}`);
     const program = input.shape?.program
-      ? programShape(input.shape, placement.repoId, placement.personal, this.options.programProcess)
+      ? programShape(input.shape, placement.personal, this.options.programProcess)
       : undefined;
     if (typeof program === "string") throw new TaskGraphRefusal(`Nothing was filed. ${program}`);
     const startAt = this.startAtApproval(input.shape?.start_at_approval, placement.blockedBy);
@@ -728,17 +822,32 @@ export class TaskIntake {
     if (sideEffect && startAt)
       // i18n-exempt: served to the first mate's tool, never shown to a person
       throw new TaskGraphRefusal(`Nothing was filed. ${SIDE_EFFECT_START_AT_APPROVAL}`);
+    const moment = input.shape?.side_effect_moment;
+    if (moment && !sideEffect)
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal(`Nothing was filed. ${MOMENT_WITHOUT_SIDE_EFFECT}`);
+    const momentTag = input.shape?.side_effect_tag?.trim();
+    if (momentTag && moment !== "tag")
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal(`Nothing was filed. ${MOMENT_TAG_WITHOUT_TAG}`);
+    const badTag = tagExpressionRefusal(momentTag);
+    // i18n-exempt: served to the first mate's tool, never shown to a person
+    if (badTag) throw new TaskGraphRefusal(`Nothing was filed. ${badTag}`);
     const needsMerge = this.needsMerge(input.shape?.needs_merge, placement.blockedBy, startAt);
     // The same two reader refusals a spawn answers, in create_task's words.
     if (input.shape?.unsafe_data_reader && placement.personal)
       // i18n-exempt: served to the first mate's tool, never shown to a person
       throw new TaskGraphRefusal(`Nothing was filed. ${UNSAFE_DATA_READER_PROJECT}`);
+    const crewStarted = this.crewStarted(input.shape, input.origin);
     const planned = {
       ...workShape(this.options.tasks, input.shape),
+      ...crewStarted,
       ...handOff,
       ...(startAt ? { start_at_approval: startAt } : {}),
       ...(needsMerge.length ? { needs_merge: needsMerge } : {}),
       ...(sideEffect ? { side_effect: true } : {}),
+      ...(moment ? { side_effect_moment: moment } : {}),
+      ...(momentTag ? { side_effect_tag: momentTag } : {}),
       ...(program ? { program } : {}),
     };
     let shape: WorkShape;
@@ -762,23 +871,49 @@ export class TaskIntake {
         shape,
         ...(placement.parentId ? { parentId: placement.parentId } : {}),
         ...(placement.blockedBy.length > 0 ? { blockedBy: placement.blockedBy } : {}),
+        ...(input.gate ? { gate: input.gate } : {}),
         startPolicy: input.startPolicy ?? "on-request",
         ...(input.priority !== undefined ? { priority: input.priority } : {}),
         status: "open",
       });
+      // The host's own mark is kept with the origin that set it, so a
+      // captain's later Start can tell it from the first mate's declaration;
+      // the filing's own attach saves the same origin otherwise.
+      if (input.origin && crewStarted.internal_step)
+        this.options.tasks.capture.saveOrigin(taskId, input.origin, true);
       alongside?.(filed);
       return filed;
     };
     // The feed line and the sweep below follow the one commit.
-    const record = alongside ? this.options.tasks.atomic(file, () => {}) : file();
-    this.options.broadcastEvent({
-      type: "firstmate_note",
-      text: `Planned "${title}" (${record.key}) - ${this.plannedWaiting(record)}.`,
-    });
-    this.host.broadcastCrewCounts();
+    const filed = alongside ? this.options.tasks.atomic(file, () => {}) : file();
+    if (quiet) return filed;
+    // A task assigned to the first mate, filed by it to start with nothing in
+    // its way, is its own at once: the ready sweep's hand-off wake would only
+    // repeat this filing's answer (docs/task-graph.md, "A task assigned to
+    // the first mate").
+    if (
+      assignedToFirstmate(filed) &&
+      filed.startPolicy === "when-ready" &&
+      !filed.gate &&
+      !eventStartWait(filed) &&
+      this.options.tasks.graph.waitingOn(filed.id).length === 0
+    )
+      this.options.tasks.starts.handToFirstmate(filed.id, "firstmate");
+    const record = this.options.tasks.get(filed.id) ?? filed;
+    this.announcePlanned([record]);
     // A when-ready plan with nothing in its way starts on this very sweep.
     void this.host.sweepGates(this.host.now());
     return record;
+  }
+
+  /** The feed line for each row plan() filed, and the crew counts once. */
+  announcePlanned(records: readonly TaskRecord[]): void {
+    for (const record of records)
+      this.options.broadcastEvent({
+        type: "firstmate_note",
+        text: `Planned "${record.title}" (${record.key}) - ${this.plannedWaiting(record)}.`,
+      });
+    this.host.broadcastCrewCounts();
   }
 
   /**
@@ -788,8 +923,15 @@ export class TaskIntake {
    * starts with its moment (INF-2715: file means the backlog).
    */
   plannedWaiting(record: TaskRecord): string {
+    if (this.options.tasks.starts.handedToFirstmate(record.id))
+      // i18n-exempt: a tool answer served to the first mate, as the other waiting words are
+      return "is handed to the first mate, since nothing it waits for is open";
     if (record.startPolicy === "on-request") return "waits in the backlog";
     const waiting = this.options.tasks.graph.waitingOn(record.id);
+    const event = eventStartWait(record);
+    // i18n-exempt: a tool answer served to the first mate, as the other waiting words are
+    if (event)
+      return `${waiting.length > 0 ? `${blockedText(waiting)} and ` : ""}waits for ${event}`;
     return waiting.length > 0 ? blockedText(waiting) : "starts now";
   }
 
@@ -990,7 +1132,7 @@ export class TaskIntake {
     if (runtime) {
       runtime.turn.request("cancel");
       await runtime.session?.abort().catch(() => {});
-      this.host.releaseSession(runtime);
+      this.host.releaseSession(runtime, true);
       this.host.forgetRuntime(taskId);
       this.host.settling.locks.turnEnded(taskId);
     }
@@ -1113,6 +1255,18 @@ export class TaskIntake {
    * news cannot end that wait, as it ended the news one (INF-3846).
    */
   private turnClosed: { ids: Set<string>; stop: () => void } | null = null;
+
+  /**
+   * Whether the first mate has not finished a turn on this task's close:
+   * a row about it is still on its lane, or it closed in the turn still
+   * running (as `completeContainers` reads a part's close).
+   */
+  closeUnhandled(taskId: string): boolean {
+    return (
+      this.turnClosed?.ids.has(taskId) === true ||
+      this.options.inbox.holdsUnhandled(FIRSTMATE_RECIPIENT, taskId)
+    );
+  }
 
   /** The first mate's turn begins: closes from now on hold their containers. */
   firstmateTurnBegan(): void {
@@ -1371,7 +1525,7 @@ export class TaskIntake {
     );
     this.host.cards.retireTaskCards(record.id, replacement ? "superseded" : "dropped");
     for (const child of dropped) this.host.cards.retireTaskCards(child.id, "superseded");
-    // Work another task carries on closed done through it (INF-1825).
+    const droppedStep = replacement && this.options.tasks.get(record.id)?.status === "dropped";
     const other = replacement ? replacement.key || replacement.id : "";
     const parts =
       dropped.length > 0
@@ -1379,13 +1533,17 @@ export class TaskIntake {
         : "";
     this.options.broadcastEvent({
       type: "firstmate_note",
-      text: replacement
-        ? `"${record.title}" (${record.key}) is carried on by ${other}${parts ? `; dropped ${parts}` : ""}.`
-        : `Dropped "${record.title}" (${record.key})${parts ? ` and ${parts}` : ""} - ${input.reason}.`,
+      text:
+        replacement && !droppedStep
+          ? `"${record.title}" (${record.key}) is carried on by ${other}${parts ? `; dropped ${parts}` : ""}.`
+          : `Dropped "${record.title}" (${record.key})${parts ? ` and ${parts}` : ""} - ${input.reason}.`,
     });
     this.host.cards.scheduleBroadcast();
     this.graphChanged();
     const named = dropped.map((child) => child.key || child.id).join(", ");
+    if (droppedStep)
+      // i18n-exempt: update_task result served to the first mate
+      return `Dropped ${handle} as superseded. Any tasks waiting on it now wait on ${other}.${named ? ` Dropped ${named} as superseded.` : ""}`;
     if (replacement)
       return `Closed ${handle} as done: ${other} carries on its work.${named ? ` Dropped ${named} as superseded.` : ""}`;
     return dropped.length > 0

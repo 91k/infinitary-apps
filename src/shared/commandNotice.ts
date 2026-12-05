@@ -52,6 +52,18 @@ export const commandNoticeSchema = z.strictObject({
    * to whichever run is there; the line says so.
    */
   retries: z.literal(true).optional(),
+  /**
+   * Why a start this window asked of macOS ran nothing: launchd's own reason from its log, a log
+   * this account cannot read, or `never-ran`, where launchd took the job, was asked to start it
+   * directly too and never ran it, which writes no reason (`kickRunAgent`).
+   */
+  macStartDiagnostic: z
+    .discriminatedUnion("kind", [
+      z.strictObject({ kind: z.literal("reason"), text: z.string() }),
+      z.strictObject({ kind: z.literal("unreadable") }),
+      z.strictObject({ kind: z.literal("never-ran") }),
+    ])
+    .optional(),
 });
 export type CommandNotice = z.infer<typeof commandNoticeSchema>;
 
@@ -66,10 +78,15 @@ function byWindowLine(notice: CommandNotice): string {
     return notice.ending === "updated"
       ? m.commandNoticeWindowUpdating()
       : m.commandNoticeWindowRestarting();
+  if (notice.macStartDiagnostic?.kind === "never-ran") return m.commandNoticeMacNeverRan();
   switch (notice.ending) {
     case "updated":
       return m.commandNoticeWindowUpdated();
     case "crashed":
+      if (notice.macStartDiagnostic?.kind === "reason")
+        return m.commandNoticeMacReason({ reason: notice.macStartDiagnostic.text });
+      if (notice.macStartDiagnostic?.kind === "unreadable")
+        return m.commandNoticeMacLogUnreadable();
       return m.commandNoticeWindowCrashed();
     case "not-answering":
       return m.commandNoticeWindowNotAnswering();

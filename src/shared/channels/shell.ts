@@ -1,11 +1,19 @@
 import { z } from "zod";
 import { CHOSEN_FILES_MAX, chosenFileSchema, droppedPathSchema } from "../attachments";
+import {
+  cardOverlaySchema,
+  cardOverlaySetSchema,
+  overlayBoxSchema,
+  savedCardOverlaySchema,
+} from "../cardOverlay";
 import { crewWordSchema, firstRunViewSchema } from "../firstRun";
 import { MAIN_COMMAND_IDS, type MainCommandId } from "../keyboard";
 import { offeredKeySchema } from "../keyboardOffer";
 import { keymapSnapshotSchema, panelCommandsSchema, savedKeymapSchema } from "../keymap";
-import { keyRemindersSchema } from "../keyReminders";
+import { keyReminderChangeSchema, keyRemindersSchema } from "../keyReminders";
+import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
+import { browserMenuPickSchema } from "../taskBrowser";
 import {
   micAccessSchema,
   recognizerPlaceSchema,
@@ -75,6 +83,14 @@ export const shellChannels = {
     effect: "change",
     surface: "host",
     request: z.tuple([runbookFolderRequestSchema]),
+    response: okSchema,
+  },
+  // The Kept working files folder (docs/task-retention.md), shown only by a
+  // window on the first mate's own computer, where the folder is.
+  "inf:app:open-kept-files": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
     response: okSchema,
   },
   // The notice over the window opened beside Infinitary started by a command
@@ -156,8 +172,91 @@ export const shellChannels = {
   "inf:keyboard:reminders:set": {
     effect: "change",
     surface: "host",
-    request: z.tuple([z.boolean()]),
+    request: z.tuple([keyReminderChangeSchema]),
     response: keyRemindersSchema,
+  },
+  // The card overlay's switch and key, this computer's own (docs/card-overlay.md).
+  "inf:overlay:settings": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: cardOverlaySchema,
+  },
+  // A key another program holds, or one that may not summon, is refused whole.
+  "inf:overlay:settings:set": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([savedCardOverlaySchema]),
+    response: cardOverlaySetSchema,
+  },
+  // The overlay's page starts: the card the newest notification was about, never taken from the
+  // click, and this opening's message - the window's unsent one, words kept from an earlier overlay,
+  // or an empty one (docs/card-overlay.md, "The message box").
+  "inf:overlay:start": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: z.object({
+      cardId: z.string().min(1).max(256).nullable(),
+      lent: lentDraftSchema.nullable().optional(),
+    }),
+  },
+  // The overlay's page goes: its message box hands its message back to the window that lent it, or,
+  // when none did, to be kept for the next opening or an empty window box.
+  "inf:overlay:hand-back": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([lentDraftSchema]),
+    response: okSchema,
+  },
+  // A window whose box is empty takes the words the overlay handed back with no window to take them.
+  "inf:composer:take-kept": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: keptDraftSchema,
+  },
+  // The window answers the overlay's ask for its unsent message (`inf:composer:lend-ask`).
+  "inf:composer:lent": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([lentDraftSchema]),
+    response: okSchema,
+  },
+  // The overlay's page drew its card, or found none waiting: the panel shows.
+  "inf:overlay:ready": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.strictObject({ cards: z.boolean() })]),
+    response: okSchema,
+  },
+  // The overlay's page let go (an answer, Escape, the hide corner, its words settled): the panel goes.
+  "inf:overlay:hide": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
+  },
+  // A card made large in the overlay: the panel takes the display's whole width while it is, and its own width after.
+  "inf:overlay:wide": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.boolean()]),
+    response: okSchema,
+  },
+  // Whether the pointer is over the card: elsewhere the panel's clicks go through to the app behind it.
+  "inf:overlay:pointer": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.boolean()]),
+    response: okSchema,
+  },
+  // On Windows, the boxes the overlay's page draws, in its own pixels: the panel takes clicks only there (docs/card-overlay.md, "On Windows").
+  "inf:overlay:shape": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.array(overlayBoxSchema)]),
+    response: okSchema,
   },
   // The panels' commands the window has now (docs/keyboard.md, "A panel's
   // commands"): installed with the catalog's, each suggested key given only
@@ -175,6 +274,13 @@ export const shellChannels = {
     request: z.tuple([offeredKeySchema, z.uuid().optional()]),
     response: okSchema,
   },
+  // The trusted window accepted a command dispatched from a single-letter shortcut.
+  "inf:keyboard:letter-ran": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
+  },
   // While recording, keys go only to Keyboard settings, never to a command.
   "inf:keyboard:record": {
     effect: "change",
@@ -190,6 +296,25 @@ export const shellChannels = {
     surface: "host",
     request: z.tuple([windowControlSchema]),
     response: windowStateSchema,
+  },
+  // A right click a task's page left to the browser (docs/task-browser.md,
+  // "Copy"): the asking window's own menu of Copy, Paste and Select all. Only
+  // the person's pick in it acts; Paste pastes into the window, which hears
+  // it as its own paste. Answers the pick, or null when the menu closed with none.
+  "inf:window:browser-menu": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: browserMenuPickSchema.nullable(),
+  },
+  // The card's Copy beside Annotate (docs/card-threads.md, "Pointing at a
+  // card"): the asking window's own copy command, the one its copy key runs,
+  // in the frame holding focus.
+  "inf:window:copy": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
   },
   "inf:window:state": {
     effect: "read",
@@ -240,6 +365,16 @@ export const shellChannels = {
     surface: "host",
     request: z.tuple([z.string().min(1).max(4096).optional()]),
     response: z.string().nullable(),
+  },
+  // Wrapped's Save picture (docs/usage.md, "Wrapped"): the system's save sheet
+  // on the asking window, opened in Downloads with the suggested name, then the
+  // PNG the window drew written where the person chose. Answers the saved
+  // file's name, or null when the person cancels.
+  "inf:app:save-picture": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(256), z.string().min(1)]),
+    response: z.strictObject({ savedAs: z.string() }).nullable(),
   },
   // A File the captain dropped on an input: where it lives on disk, read by
   // the shell's own `webUtils.getPathForFile` in the preload (never a path

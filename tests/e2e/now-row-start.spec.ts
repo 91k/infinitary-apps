@@ -86,8 +86,12 @@ test("a backlog row's Start starts its task by keys and by the pointer, and a bl
       await promptInput(page).click();
       let region = await focusedRegion(page);
       while (region !== "panel:now") region = await regionAfter(app, page, region, "F6");
-      // The backlog's header is the list's first stop; ↓ rests on its first row.
+      // The backlog's header is the list's first stop; ↓ rests on its first
+      // row, the task that could not start, which leads Backlog
+      // (docs/task-board.md), and ↓ again on the next.
       await expect(focused('[data-now-group-header="backlog"]')).toHaveCount(1);
+      await page.keyboard.press("ArrowDown");
+      await expect(focused(`[data-now-row="rs-again"]`)).toHaveCount(1);
       await page.keyboard.press("ArrowDown");
       await expect(focused(`[data-now-row="rs-keys"]`)).toHaveCount(1);
       await expect(start("rs-keys")).toHaveCSS("opacity", "1");
@@ -115,10 +119,12 @@ test("a backlog row's Start starts its task by keys and by the pointer, and a bl
       const blocked = board.tasks.find((task) => task.id === "rs-blocked");
       const reason = blocked?.moves?.["start-task"];
       expect(reason?.ok).toBe(false);
-      // From the started row in Working: the backlog's header, the task it
-      // waits on, then the blocked row.
+      // From the started row in Working: the backlog's header, the task that
+      // could not start, the task it waits on, then the blocked row.
       await page.keyboard.press("ArrowDown");
       await expect(focused('[data-now-group-header="backlog"]')).toHaveCount(1);
+      await page.keyboard.press("ArrowDown");
+      await expect(focused(`[data-now-row="rs-again"]`)).toHaveCount(1);
       await page.keyboard.press("ArrowDown");
       await expect(focused(`[data-now-row="rs-first"]`)).toHaveCount(1);
       await page.keyboard.press("ArrowDown");

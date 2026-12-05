@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "custom-model-finds-reasoning",
+      "kind": "feature",
+      "area": "subscriptions",
+      "title": "Save finds how a custom model reads reasoning",
+      "body": "When no catalog profile fits a custom model, Save can find a reasoning setting the server follows. The checked model says whether it follows the reasoning level you pick or only takes an on switch. Choose Model's own to send no reasoning setting.",
+      "picture": {
+        "dark": "custom-model-finds-reasoning-dark.webp",
+        "light": "custom-model-finds-reasoning-light.webp",
+        "alt": "A custom connection in Settings lists qwen3:4b with the checked status Follows your reasoning level"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

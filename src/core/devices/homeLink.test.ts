@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { cpSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cardSchema } from "@shared/cards";
@@ -10,6 +11,8 @@ import type { WebSocket } from "ws";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import { connectClient } from "../../../tests/helpers/connectionClient";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { seededRandom } from "../../../tests/helpers/seededRandom";
+import { CHANGES_LISTED_FIRST } from "../connection/changesListedFirst";
 import {
   type HomeConnection,
   startConnection,
@@ -22,6 +25,7 @@ import {
   readContractChanges,
 } from "../connection/contractChanges";
 import { FramePartsReader } from "../connection/frameParts";
+import { STAGED_MISSING } from "../connection/stagedText";
 import type { CoreDispatch } from "../dispatcher";
 import { CoreEventBus } from "../events";
 import { PLACED_REQUEST_WAIT_MS, PLACED_TOOL_WAIT_MS } from "../helper/toolWait";
@@ -66,6 +70,16 @@ function standInCore() {
     if (channel === "inf:accounts:add" || channel === "inf:task:run")
       return { added: parseInvokeRequest(channel, args) };
     if (channel === "inf:work:progress") return held.then(() => ({ text: "Noted." }));
+    // A message the home reads against its real contract, answered by what it read.
+    if (channel === "inf:converse") {
+      const [said] = parseInvokeRequest(channel, args) as [
+        { files?: { text: string }[]; images?: { data: string }[] },
+      ];
+      return {
+        files: (said.files ?? []).map((file) => digest(file.text)),
+        images: (said.images ?? []).map((image) => digest(image.data)),
+      };
+    }
     throw new Error(`Rejected ${channel}: malformed request`);
   }) as CoreDispatch;
   let answer: () => void = () => {};
@@ -85,6 +99,8 @@ function standInCore() {
   };
 }
 
+const digest = (text: string) => createHash("sha256").update(text).digest("hex");
+
 const stops: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
   for (const stop of stops.splice(0).reverse()) await stop();
@@ -103,7 +119,14 @@ afterEach(async () => {
  * its dial past every wait for the home to read out of reach.
  */
 async function home(
-  options: { speaks?: Spelling; changes?: readonly string[]; startedByCommand?: boolean } = {},
+  options: {
+    speaks?: Spelling;
+    changes?: readonly string[];
+    startedByCommand?: boolean;
+    removalGraceMs?: number;
+    /** The contract version its welcome says, as a home on an older major says its own. */
+    protocolVersion?: string;
+  } = {},
 ) {
   const core = standInCore();
   const left: DeviceView[] = [];
@@ -128,6 +151,8 @@ async function home(
       ...(options.speaks ? { speaks: options.speaks } : {}),
       ...(options.changes ? { changes: options.changes } : {}),
       ...(options.startedByCommand ? { startedByCommand: true } : {}),
+      ...(options.removalGraceMs ? { removalGraceMs: options.removalGraceMs } : {}),
+      ...(options.protocolVersion ? { protocolVersion: options.protocolVersion } : {}),
     });
     await connection.settled();
   };
@@ -171,6 +196,30 @@ async function home(
   };
 }
 
+const channelsOf = (frames: Record<string, unknown>[], t: string) =>
+  frames.filter((frame) => frame.t === t).map((frame) => frame.channel);
+
+/** A card the first mate shows, its body long enough to go in parts when `long`. */
+function harbourCard(n: number, title: string, long = false) {
+  const line = "<p>High water at the outer mark, and the pilot boat waiting.</p>";
+  return cardSchema.parse({
+    id: `card-harbour-${n}`,
+    title,
+    author: "firstmate",
+    priority: 15,
+    meta: "First mate",
+    body: long ? line.repeat(1_000) : line,
+    actions: [],
+    status: "ready",
+    createdAt: 1000 + n,
+    seen: true,
+  });
+}
+
+/** The push-order loop's fixed seed and length; a wider local run raises the rounds. */
+const PUSH_ORDER_SEED = 0x5ec2e75;
+const PUSH_ORDER_ROUNDS = 40;
+
 /** A link from a grant that keeps every state it reports and every push it hears. */
 function follow(
   grant: DeviceGrant,
@@ -191,6 +240,11 @@ function follow(
     /** The takeover it heard with that number, and what it hears of one. */
     heardTakeOver?: HeardTakeOver;
     onTakeOver?: (heard: HeardTakeOver) => void;
+    /**
+     * Stands in for a frame lost between the socket and the link: a frame it
+     * answers true for never reaches the link, every part of a long one included.
+     */
+    lose?: (frame: Record<string, unknown>) => boolean;
   } = {},
 ) {
   const states: HomeLinkState[] = [];
@@ -206,11 +260,16 @@ function follow(
   const welcomes: { missed: number; contact: string }[] = [];
   /** How many pushes had been handled each time a replay ended. */
   const replayed: number[] = [];
+  /** Each push handed on and each welcome, in order, under the number of the frame that carried it. */
+  const numbered: { seq: number; welcome?: "replay" | "reload" }[] = [];
+  /** The number of the frame the link is reading now. */
+  let reading = -1;
   const sockets: WebSocket[] = [];
-  const wire: { sent: Record<string, unknown>[]; heard: Record<string, unknown>[] } = {
-    sent: [],
-    heard: [],
-  };
+  const wire: {
+    sent: Record<string, unknown>[];
+    heard: Record<string, unknown>[];
+    heardInParts: Record<string, unknown>[];
+  } = { sent: [], heard: [], heardInParts: [] };
   /** The frames it heard, a long one joined from its parts (`frame-parts`). */
   const heardParts = new FramePartsReader();
   const link = new HomeLink({
@@ -224,9 +283,33 @@ function follow(
         wire.sent.push(JSON.parse(String(data)));
         return send(data, ...rest);
       }) as typeof socket.send;
+      // Each frame reaches the link whole, all its parts together, or not at all.
+      const emit = socket.emit.bind(socket) as (
+        event: string | symbol,
+        ...args: unknown[]
+      ) => boolean;
+      const reaching = new FramePartsReader();
+      let parts: unknown[] = [];
+      socket.emit = ((event: string | symbol, ...args: unknown[]) => {
+        if (event !== "message" || args[1] === true) return emit(event, ...args);
+        parts.push(args[0]);
+        const text = reaching.read(args[0] as Buffer);
+        if (text === undefined) return true;
+        const whole = parts;
+        parts = [];
+        const frame = JSON.parse(text);
+        if (options.lose?.(frame)) return true;
+        reading = typeof frame.seq === "number" ? frame.seq : -1;
+        for (const part of whole) emit("message", part, false);
+        return true;
+      }) as typeof socket.emit;
       socket.on("message", (raw) => {
+        const before = heardParts.joined;
         const text = heardParts.read(raw as Buffer);
-        if (text !== undefined) wire.heard.push(JSON.parse(text));
+        if (text === undefined) return;
+        const frame = JSON.parse(text);
+        wire.heard.push(frame);
+        if (heardParts.joined > before) wire.heardInParts.push(frame);
       });
       return socket;
     },
@@ -235,10 +318,14 @@ function follow(
     onPush: (channel, payload, replayed) => {
       pushes.push({ channel, payload });
       replays.push(replayed);
+      numbered.push({ seq: reading });
     },
     onLive: (channel, payload) => lives.push({ channel, payload }),
     onWelcoming: (_catchUp, missed) => welcomes.push({ missed, contact: link.state().contact }),
-    onCaughtUp: (catchUp) => catchUps.push(catchUp),
+    onCaughtUp: (catchUp) => {
+      catchUps.push(catchUp);
+      numbered.push({ seq: reading, welcome: catchUp });
+    },
     onDropped: () => drops.push(catchUps.length),
     onReplayed: () => replayed.push(pushes.length),
     onState: (state) => states.push(state),
@@ -265,11 +352,10 @@ function follow(
     drops,
     welcomes,
     replayed,
+    numbered,
     sockets,
     wire,
     until,
-    /** How many frames came in parts. */
-    joined: () => heardParts.joined,
   };
 }
 
@@ -406,6 +492,7 @@ describe("the device's side of the connection", () => {
 
   // docs/connection.md: current peers read frame parts without a named addition;
   // a view from before major 15 that never listed the addition still receives one whole frame.
+  // A growing contract list can split the welcome without changing either push.
   it("reads a long push the home sends in parts as one push, and one sent whole as before", async () => {
     const at = await home();
     const grant = await at.join();
@@ -428,7 +515,7 @@ describe("the device's side of the connection", () => {
     at.events.emit("inf:cards", [card]);
     await air.until(() => air.pushes.length === 1);
     expect(air.pushes[0]).toEqual({ channel: "inf:cards", payload: [card] });
-    expect(air.joined()).toBe(1);
+    expect(channelsOf(air.wire.heardInParts, "push")).toEqual(["inf:cards"]);
     air.link.close();
 
     // Empty names alone do not make a current-major peer older.
@@ -438,7 +525,114 @@ describe("the device's side of the connection", () => {
     at.events.emit("inf:cards", [card]);
     await older.until(() => older.pushes.length === 1);
     expect(older.pushes[0]).toEqual({ channel: "inf:cards", payload: [card] });
-    expect(older.joined()).toBe(0);
+    expect(channelsOf(older.wire.heardInParts, "push")).toEqual([]);
+  });
+
+  // A message's whole set of pictures and four pasted files behind one Send
+  // (docs/connection.md, "A request longer than a frame"; the captain's pick on
+  // the review of the change that takes whole sets of pictures): 25 MB of
+  // pictures are about 33 MB as base64, and four 5 MB files of quotes and
+  // backslashes about 40 MB as JSON, together past the 64 MB a frame takes.
+  it("sends a message longer than a frame in several to a home that reads them, and refuses it whole to one that does not", async () => {
+    const pictures = Array.from({ length: 5 }, () => ({
+      mimeType: "image/png" as const,
+      data: Buffer.concat([
+        Buffer.from("89504e470d0a1a0a", "hex"),
+        randomBytes(5 * 1024 * 1024 - 8),
+      ]).toString("base64"),
+    }));
+    // A Windows build's log whose lines quote the JSON a tool printed, which
+    // quoted its own: every path and quote in it escaped twice over.
+    const entry = { path: "C:\\agent\\_work\\out\\app.log", said: '"done"' };
+    const line = `${JSON.stringify(JSON.stringify(JSON.stringify(entry)))}\n`;
+    const files = Array.from({ length: 4 }, (_, i) => ({
+      name: `build-${i + 1}.log`,
+      text: line.repeat(Math.floor((5 * 1024 * 1024) / line.length)),
+    }));
+    const message = { text: "Every screen and log from the failed build", images: pictures, files };
+    expect(Buffer.byteLength(JSON.stringify(message))).toBeGreaterThan(64 * 1024 * 1024);
+
+    const at = await home();
+    const air = follow(await at.join());
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    await expect(air.link.invoke("inf:converse", [message])).resolves.toEqual({
+      files: files.map((file) => digest(file.text)),
+      images: pictures.map((picture) => digest(picture.data)),
+    });
+    expect(air.wire.sent.filter((frame) => frame.t === "stage")).toHaveLength(9);
+    expect(air.link.state().contact).toBe("in-reach");
+
+    // A home from before the change takes one frame: the view refuses the
+    // message before sending it, and the connection and the home stay as they were.
+    const older = await home({ changes: [] });
+    const view = follow(await older.join());
+    view.link.start();
+    await view.until(() => view.link.state().contact === "in-reach");
+    await expect(view.link.invoke("inf:converse", [message])).rejects.toThrow(
+      "This message is too long to send to the other computer at once, so nothing was sent.",
+    );
+    expect(older.asked.map((asked) => asked.channel)).not.toContain("inf:converse");
+    await expect(view.link.invoke("inf:app:healthcheck", [])).resolves.toMatchObject({ ok: true });
+    expect(view.sockets).toHaveLength(1);
+  }, 60_000);
+
+  // INF-8051's review: a string sent ahead is read only into the one request marked as sent in
+  // parts that names it, on a request that carries a message, and only from a view.
+  it("reads strings sent ahead only into the one marked request that names them", async () => {
+    const at = await home();
+    const air = follow(await at.join());
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    const socket = air.sockets[0] as WebSocket;
+    const ask = async (frame: Record<string, unknown>) => {
+      const from = air.wire.heard.length;
+      const answer = () => air.wire.heard.slice(from).find((heard) => heard.id === frame.id);
+      socket.send(JSON.stringify(frame));
+      await air.until(() => answer() !== undefined);
+      return answer();
+    };
+    const said = (id: number) => ({ t: "invoke", id, channel: "inf:converse" });
+    const placeholder = [{ text: { $staged: "0" } }];
+    const argsOf = () => at.asked.filter((asked) => asked.channel === "inf:converse").at(-1)?.args;
+    socket.send(JSON.stringify({ t: "stage", id: 9001, key: "0", text: "Every screen" }));
+    // An unmarked request is read as it came, even under the id the string named, and the
+    // string is gone with it.
+    await ask({ ...said(9001), args: placeholder });
+    expect(argsOf()).toEqual(placeholder);
+    socket.send(JSON.stringify({ t: "stage", id: 9002, key: "0", text: "Every screen" }));
+    await expect(ask({ ...said(9001), args: placeholder, staged: true })).resolves.toMatchObject({
+      ok: false,
+      error: STAGED_MISSING,
+    });
+    // The marked request it names reads it back, once.
+    await expect(ask({ ...said(9002), args: placeholder, staged: true })).resolves.toMatchObject({
+      ok: true,
+    });
+    expect(argsOf()).toEqual([{ text: "Every screen" }]);
+    await expect(ask({ ...said(9003), args: placeholder, staged: true })).resolves.toMatchObject({
+      ok: false,
+      error: STAGED_MISSING,
+    });
+    // A request that carries no message is never read in parts.
+    socket.send(JSON.stringify({ t: "stage", id: 9004, key: "0", text: "card-1" }));
+    await expect(
+      ask({ t: "invoke", id: 9004, channel: "inf:cards:close", args: placeholder, staged: true }),
+    ).resolves.toMatchObject({ ok: false, error: STAGED_MISSING });
+    expect(at.asked.map((asked) => asked.channel)).not.toContain("inf:cards:close");
+
+    // A computer that runs work sends nothing in parts: its strings are never kept.
+    const work = follow(await at.joinWork());
+    work.link.start();
+    await work.until(() => work.link.state().contact === "in-reach");
+    const worker = work.sockets[0] as WebSocket;
+    worker.send(JSON.stringify({ t: "stage", id: 7, key: "0", text: "Every screen" }));
+    worker.send(JSON.stringify({ ...said(7), args: placeholder, staged: true }));
+    await work.until(() => work.wire.heard.some((heard) => heard.id === 7));
+    expect(work.wire.heard.find((heard) => heard.id === 7)).toMatchObject({
+      ok: false,
+      error: STAGED_MISSING,
+    });
   });
 
   // A home on major 15 that does not name `every-view-asks` still says a command started it, and a view reads on.
@@ -555,6 +749,203 @@ describe("the device's side of the connection", () => {
     expect(older.link.state().contact).toBe("in-reach");
   });
 
+  // A push lost between the socket and the link is caught up before the next
+  // is handed on: the window counts the numbers, as the phone does
+  // (docs/connection.md, "Catching up").
+  it("catches up a push lost on the way before it hands on the next one", async () => {
+    const at = await home();
+    let lost = 0;
+    const air = follow(await at.join(), {
+      lose: (frame) => frame.t === "push" && frame.channel === "inf:cards" && lost++ === 0,
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stops.push(() => warn.mockRestore());
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    at.events.emit("inf:models:changed", { ok: true });
+    await air.until(() => air.pushes.length === 1);
+    const cards = [harbourCard(1, "Secrets: keep the harbour key")];
+    at.events.emit("inf:cards", cards);
+    at.events.emit("inf:secrets:changed", {});
+    await air.until(() => air.pushes.length === 3);
+    expect(air.pushes).toEqual([
+      { channel: "inf:models:changed", payload: { ok: true } },
+      { channel: "inf:cards", payload: cards },
+      { channel: "inf:secrets:changed", payload: {} },
+    ]);
+    // The push after the hole came again with the one the hole lost, and was not handed on before it.
+    expect(air.numbered.filter((heard) => !heard.welcome).map((heard) => heard.seq)).toEqual([
+      1, 2, 3,
+    ]);
+    expect(air.catchUps).toEqual(["reload", "replay"]);
+    expect(air.states.some((state) => state.contact === "lost")).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("push 3 came after 1"));
+  });
+
+  it("reads everything again when a replay keeps skipping a number, rather than dialing for it forever", async () => {
+    const at = await home();
+    const air = follow(await at.join(), {
+      lose: (frame) => frame.t === "push" && frame.seq === 2,
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stops.push(() => warn.mockRestore());
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    at.events.emit("inf:models:changed", { ok: true });
+    await air.until(() => air.pushes.length === 1);
+    air.sockets.at(-1)?.terminate();
+    at.events.emit("inf:cards", [harbourCard(1, "Pilot boat at the outer mark")]);
+    at.events.emit("inf:secrets:changed", {});
+    await air.until(() => air.catchUps.length === 3);
+    expect(air.catchUps).toEqual(["reload", "replay", "reload"]);
+    // After the reload the window follows the numbers again from the welcome's.
+    at.events.emit("inf:models:changed", { ok: true });
+    await air.until(() => air.pushes.length === 2);
+    expect(air.numbered).toEqual([
+      { seq: 0, welcome: "reload" },
+      { seq: 1 },
+      { seq: 3, welcome: "replay" },
+      { seq: 3, welcome: "reload" },
+      { seq: 4 },
+    ]);
+  });
+
+  // VIEW_FLOOR: a window still follows a home on major 15, which left a
+  // replaced card list out of a replay instead of numbering it on `inf:replaced`.
+  it("follows a home from before major 16 whose replay leaves a replaced card list out", async () => {
+    const at = await home({ protocolVersion: "15.0.0" });
+    const air = follow(await at.join(), {
+      lose: (frame) => frame.t === "push" && frame.channel === "inf:replaced",
+    });
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    at.events.emit("inf:models:changed", { ok: true });
+    await air.until(() => air.pushes.length === 1);
+    air.sockets.at(-1)?.terminate();
+    const newer = [harbourCard(1, "Tide turns at six"), harbourCard(2, "Moor at the north quay")];
+    at.events.emit("inf:cards", newer.slice(0, 1));
+    at.events.emit("inf:cards", newer);
+    await air.until(() => air.pushes.length === 2);
+    at.events.emit("inf:secrets:changed", {});
+    await air.until(() => air.pushes.length === 3);
+    expect(air.pushes.map((push) => push.payload)).toEqual([{ ok: true }, newer, {}]);
+    expect(air.catchUps).toEqual(["reload", "replay"]);
+    expect(air.sockets).toHaveLength(2);
+  });
+
+  it("replays the rest of a major-15 home's replay when the connection drops partway through it", async () => {
+    const at = await home({ protocolVersion: "15.0.0" });
+    // A drop after the first replayed push: nothing after it reaches the link, as on a real drop.
+    let cut = false;
+    let dropped = false;
+    const air = follow(await at.join(), {
+      lose: (frame) => {
+        if (frame.t === "welcome") cut = false;
+        if (frame.t === "push" && frame.seq === 3 && !dropped) {
+          dropped = true;
+          cut = true;
+          air.sockets.at(-1)?.terminate();
+        }
+        return cut;
+      },
+    });
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    at.events.emit("inf:models:changed", { ok: true });
+    await air.until(() => air.pushes.length === 1);
+    air.sockets.at(-1)?.terminate();
+    const cards = [harbourCard(1, "Moor at the north quay")];
+    at.events.emit("inf:secrets:changed", {});
+    at.events.emit("inf:models:changed", { ok: true });
+    at.events.emit("inf:cards", cards);
+    await air.until(() => air.pushes.length === 4);
+    expect(air.pushes.map((push) => push.payload)).toEqual([{ ok: true }, {}, { ok: true }, cards]);
+    expect(air.catchUps).toEqual(["reload", "replay", "replay"]);
+  });
+
+  // The rule, one sentence (docs/connection.md, "Catching up"): whichever
+  // numbered pushes are lost on the way, live or replayed, and whenever the
+  // connection drops, a window hands on each push at most once and in the
+  // home's order, and ends holding the newest of each, as a reload reads it.
+  // A hand-written seeded loop: the project adds no property-test package.
+  it("hands on each push once and in order, whichever are lost on the way or when the connection drops", async () => {
+    const random = seededRandom(PUSH_ORDER_SEED);
+    const at = await home();
+    // How many more times each push's frame is lost when it comes.
+    const losses = new Map<number, number>();
+    const air = follow(await at.join(), {
+      lose: (frame) => {
+        if (frame.t !== "push" || typeof frame.seq !== "number") return false;
+        const left = losses.get(frame.seq) ?? 0;
+        if (left > 0) losses.set(frame.seq, left - 1);
+        return left > 0;
+      },
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stops.push(() => warn.mockRestore());
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    // Every push the home numbers, in its order: a view connection's close
+    // while the same Mac's next one is welcomed pushes a Secrets change too.
+    const sent: { channel: string; payload: unknown }[] = [];
+    at.events.subscribe((channel, payload) => sent.push({ channel, payload }));
+    let cards: ReturnType<typeof harbourCard>[] = [];
+    // The window's place: the newest push handed on or welcome reloaded from.
+    const placeOf = () => {
+      let place = 0;
+      for (const heard of air.numbered)
+        if (!heard.welcome || heard.welcome === "reload") place = Math.max(place, heard.seq);
+      return place;
+    };
+    for (let round = 0; round < PUSH_ORDER_ROUNDS; round += 1) {
+      const count = 1 + Math.floor(random() * 6);
+      for (let index = 0; index <= count; index += 1) {
+        const last = index === count;
+        if (!last && random() < 0.1) air.sockets.at(-1)?.terminate();
+        const seq = sent.length + 1;
+        // The last of each round always arrives, so a hole before it shows.
+        if (!last && random() < 0.3) losses.set(seq, random() < 0.25 ? 2 : 1);
+        const pick = random();
+        if (pick < 0.4) {
+          cards = [...cards, harbourCard(seq, `Harbour notice ${seq}`, random() < 0.3)].slice(-4);
+          at.events.emit("inf:cards", cards);
+        } else if (pick < 0.7) at.events.emit("inf:models:changed", { ok: true });
+        else at.events.emit("inf:secrets:changed", {});
+      }
+      const roundEnd = sent.length;
+      await air.until(() => placeOf() >= roundEnd);
+    }
+    // Walk what the window heard: each push past the place, a reload reading the newest of each.
+    const held = new Map<string, unknown>();
+    const outOfOrder: number[] = [];
+    const missed: number[] = [];
+    let place = 0;
+    let pushAt = 0;
+    for (const heard of air.numbered) {
+      if (heard.welcome === "reload") {
+        for (let seq = place + 1; seq <= heard.seq; seq += 1) {
+          const push = sent[seq - 1];
+          if (push) held.set(push.channel, push.payload);
+        }
+        place = Math.max(place, heard.seq);
+      } else if (!heard.welcome) {
+        const push = air.pushes[pushAt++];
+        if (heard.seq <= place) outOfOrder.push(heard.seq);
+        // Only a card list a later one replaced may be passed over.
+        for (let seq = place + 1; seq < heard.seq; seq += 1)
+          if (sent[seq - 1]?.channel !== "inf:cards") missed.push(seq);
+        place = Math.max(place, heard.seq);
+        if (push) held.set(push.channel, push.payload);
+      }
+    }
+    expect(outOfOrder).toEqual([]);
+    expect(missed).toEqual([]);
+    const newest = new Map(sent.map((push) => [push.channel, push.payload]));
+    expect(held).toEqual(newest);
+    // The losses happened, so the rule was tried on them.
+    expect(warn.mock.calls.length).toBeGreaterThan(0);
+  }, 60_000);
+
   it("refuses a request in flight when the connection goes, and does not ask it again", async () => {
     const at = await home();
     const air = follow(await at.join());
@@ -581,6 +972,20 @@ describe("the device's side of the connection", () => {
     );
   });
 
+  // docs/connection.md, "Closing": this device lists every change its build knows, `removal-notice` too, so
+  // it reads its removal from the home's frame and never waits for the close the home sends a grace later.
+  it("hears its removal from the home's word, without the close that follows it", async () => {
+    const at = await home({ removalGraceMs: 60_000 });
+    // Another Mac keeps the home listening once this one is gone.
+    await at.join("Mac mini");
+    const grant = await at.join();
+    const air = follow(grant);
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    at.pairing.remove(grant.deviceId);
+    await air.until(() => air.link.state().removed);
+  });
+
   it("learns it was removed while it was away from the home refusing it twice", async () => {
     const at = await home();
     // Another Mac keeps the home listening once this one is gone.
@@ -605,6 +1010,19 @@ describe("the device's side of the connection", () => {
     await expect(air.link.leave()).resolves.toBe(true);
     expect(at.pairing.list()).toEqual([]);
     expect(at.left.map((device) => device.name)).toEqual(["MacBook Air"]);
+    expect(air.link.state().removed).toBe(false);
+  });
+
+  // docs/connection.md, "Closing": a Leave the home heard reads the same way.
+  it("hears the home take it off its list from the home's word, without the close that follows it", async () => {
+    const at = await home({ removalGraceMs: 60_000 });
+    await at.join("Mac mini");
+    const grant = await at.join();
+    const air = follow(grant);
+    air.link.start();
+    await air.until(() => air.link.state().contact === "in-reach");
+    await expect(air.link.leave(4_000)).resolves.toBe(true);
+    expect(at.pairing.list().map((device) => device.name)).toEqual(["Mac mini"]);
     expect(air.link.state().removed).toBe(false);
   });
 
@@ -996,9 +1414,6 @@ describe("a computer that runs work, on its side of the connection", () => {
  * device stand in Infinitary's side with `speaks`.
  */
 describe("a home and a device on two sides of the Infinitary rename", () => {
-  const channelsOf = (frames: Record<string, unknown>[], t: string) =>
-    frames.filter((frame) => frame.t === t).map((frame) => frame.channel);
-
   it("reads a Firstmate 3000 home's pushes and orders as its own, and the update order keeps its one name", async () => {
     // A home that writes Firstmate 3000's names and reads both, as the bridge does.
     const at = await home({ speaks: "fm" });
@@ -1091,8 +1506,13 @@ describe("a home and a computer that list their contract changes", () => {
     await mini.until(() => mini.link.state().contact === "in-reach");
     const [hello] = mini.wire.sent;
     const [welcome] = mini.wire.heard;
-    expect(hello?.changes ?? []).toEqual(CONTRACT_CHANGES.names);
-    expect(welcome?.changes ?? []).toEqual(CONTRACT_CHANGES.names);
+    // The names every older build reads stay within its 256; the rest ride the second list.
+    const first = CONTRACT_CHANGES.names.filter((name) => CHANGES_LISTED_FIRST.includes(name));
+    const later = CONTRACT_CHANGES.names.filter((name) => !CHANGES_LISTED_FIRST.includes(name));
+    expect(later).toContain("later-changes");
+    expect(first.length).toBeLessThanOrEqual(256);
+    for (const frame of [hello, welcome])
+      expect(frame).toMatchObject({ changes: first, laterChanges: later });
     expect(mini.link.state().homeChanges).toEqual(CONTRACT_CHANGES.names);
     await expect.poll(() => heard.at(-1)?.changes ?? []).toEqual(CONTRACT_CHANGES.names);
   });
@@ -1105,6 +1525,11 @@ describe("a home and a computer that list their contract changes", () => {
     const mini = follow(grant, { changes: ["plan-label-limits"] });
     mini.link.start();
     await mini.until(() => mini.link.state().contact === "in-reach");
+    // A name added after the 256 every older build reads rides the second list both ways.
+    for (const frame of [mini.wire.sent[0], mini.wire.heard[0]]) {
+      expect(frame).toMatchObject({ laterChanges: ["plan-label-limits"] });
+      expect(frame).not.toHaveProperty("changes");
+    }
     expect(listsChange(mini.link.state().homeChanges, limits)).toBe(true);
     await expect.poll(() => listsChange(heard.at(-1)?.changes, limits)).toBe(true);
     mini.link.close();

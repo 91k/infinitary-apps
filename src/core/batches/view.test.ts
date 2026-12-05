@@ -31,8 +31,15 @@ const TASKS: Record<string, { key: string; title: string }> = {
 };
 const HEAD = "1111111111111111111111111111111111111111";
 
-function sources(repos: RepoView[]): BatchesViewSources {
+function sources(
+  repos: RepoView[],
+  next: Pick<BatchesViewSources, "approval" | "review"> = {
+    approval: () => undefined,
+    review: () => undefined,
+  },
+): BatchesViewSources {
   return {
+    ...next,
     repos,
     projectOf: () => "project-acme",
     place: () => "GitHub",
@@ -138,6 +145,32 @@ describe("batches.list", () => {
     ]);
   });
 
+  // Intent: INF-9159's captain ask to update the Batches panel: expose per-change waiting-line
+  // practice state and held-snapshot practice status cleanly on `batches.list`.
+  it("reports waiting-line practice results and held-snapshot status", () => {
+    const [repo] = batchesView({
+      ...sources([{ ...METER, batch: RECORD }]),
+      practice: () => ({
+        onto: HEAD,
+        held: true,
+        entries: [
+          {
+            taskId: "t-legend",
+            head: RECORD.line[0]?.head ?? "",
+            state: "rebuilding",
+            ahead: "t-export",
+          },
+        ],
+      }),
+    }).repos;
+    expect(repo?.practiceOnHeld).toBe(true);
+    expect(repo?.line[0]).toMatchObject({
+      taskId: "t-legend",
+      practice: "rebuilding",
+      practiceAheadKey: "MTR-14",
+    });
+  });
+
   // Intent: INF-6147's accepted plan, piece 1, with the captain's answer to its review (let the
   // first rebuild stand): a version told to rebuild while in line, whose batch merged first,
   // waits in no batch, so the panel lists it as left out with why and what it waits for.
@@ -168,8 +201,72 @@ describe("batches.list", () => {
         title: "fix(chart): keep the legend inside the chart",
         reason: LEFT_OUT_WORDS.batchMerged(on),
         aheadKey: null,
+        review: null,
+        rejoins: false,
+        alone: false,
       },
     ]);
+  });
+
+  // Intent: INF-7728's approved plan, the captain's ask that each left-out row say "what are we
+  // doing about each of these rows": a left-out change carries the open review of its task,
+  // whether its kept approval carries to a newer version whose checks run, and whether it
+  // merges alone, read from the app's own records.
+  it("gives each left-out change its open review, a kept approval carried to a newer version, and alone", () => {
+    const rebuilt = "7777777777777777777777777777777777777777";
+    const record: BatchRecord = {
+      ...RECORD,
+      open: undefined,
+      leftOut: [
+        { taskId: "t-export", head: "6666", reason: LEFT_OUT_WORDS.conflict, at: NOW },
+        { taskId: "t-legend", head: "3333", reason: LEFT_OUT_WORDS.moved, at: NOW },
+        {
+          taskId: "t-parser",
+          head: "4444",
+          reason: LEFT_OUT_WORDS.outsideNoMergeCommit,
+          at: NOW,
+          alone: true,
+        },
+      ],
+    };
+    const approvals: Record<string, { head: string; waits: string | null }> = {
+      // Its crewmate rebuilt it; the approval carries over and the new version's checks run.
+      "t-legend": { head: rebuilt, waits: "checks" },
+      // The approval still covers the version left out: nothing carries it anywhere.
+      "t-parser": { head: "4444", waits: "checks" },
+    };
+    const [repo] = batchesView(
+      sources([{ ...METER, batch: record }], {
+        approval: (taskId) => approvals[taskId],
+        review: (taskId) => (taskId === "t-export" ? "t-repair" : undefined),
+      }),
+    ).repos;
+    expect(
+      repo?.leftOut.map(({ taskId, review, rejoins, alone }) => ({
+        taskId,
+        review,
+        rejoins,
+        alone,
+      })),
+    ).toEqual([
+      {
+        taskId: "t-export",
+        review: { taskId: "t-repair", key: "MTR-19", title: "Repair the held batch" },
+        rejoins: false,
+        alone: false,
+      },
+      { taskId: "t-legend", review: null, rejoins: true, alone: false },
+      { taskId: "t-parser", review: null, rejoins: false, alone: true },
+    ]);
+    // A carried approval whose newest run stopped on something other than its checks does not rejoin.
+    const [conflicted] = batchesView(
+      sources([{ ...METER, batch: record }], {
+        approval: (taskId) =>
+          taskId === "t-legend" ? { head: rebuilt, waits: "conflict" } : undefined,
+        review: () => undefined,
+      }),
+    ).repos;
+    expect(conflicted?.leftOut.find((entry) => entry.taskId === "t-legend")?.rejoins).toBe(false);
   });
 
   // Intent: the captain's ask that a held batch's actual state be clear: `batches.list` names

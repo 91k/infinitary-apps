@@ -1,7 +1,37 @@
 ---
-source: 4689a21f9d4af463
+source:
+  start:
+    "af6a28a5aeffad70"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "713dc2a4a62d330a"
+  "#more-than-one-computer":
+    "9d8c6a349f2d62d9"
+  "#what-it-shows":
+    "d188846b2dd4392d"
+  "#open-a-cards-files":
+    "4587eb2ada3869a4"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "06967864c42e18e7"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "7ff5290fa5aced0a"
+  "#when-your-computer-is-out-of-reach":
+    "a7f9c33d0dd52724"
+  "#leave-or-remove":
+    "059e1311ef9c76b1"
 title: iPhone und iPad
-description: Fordere eine private TestFlight-Einladung für Infinitary auf iPhone und iPad an und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
+description: Hol dir Infinitary für iPhone und iPad im App Store und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
 
 Infinitary auf iPhone und iPad zeigt den ersten Offizier auf deinem Computer.
@@ -12,17 +42,22 @@ Es braucht iOS 18 oder neuer.
 
 ## So bekommst du es {#getting-it}
 
-Infinitary für iPhone und iPad ist in einem privaten TestFlight.
-[Schreib eine E-Mail an help@getinfinitary.com, um eine Einladung anzufordern](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+Hol dir Infinitary für iPhone und iPad im [App Store](https://apps.apple.com/app/infinitary/id6838484382).
+Um neue Versionen früher auszuprobieren, [schreib eine E-Mail an help@getinfinitary.com, um bei TestFlight mitzumachen](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## Mit deinem Computer verbinden {#join-your-computer}
 
 1. Öffne auf deinem Computer Einstellungen → **Geräte** und drück auf **+ Ein Telefon**.
-   Es erscheint ein Code zum Scannen, mit seinem Link daneben.
+   Ist noch kein Telefon verbunden, zeigt er zuerst einen Code, der den App Store öffnet: Scanne ihn mit der Kamera deines Telefons, um Infinitary zu holen.
+   Drück dann auf **Ich habe die App**, und es erscheint ein Code zum Scannen, mit seinem Link daneben.
 2. Öffne Infinitary auf deinem Telefon.
    Es begrüßt dich mit drei Wegen hinein: **Code scannen**, **Link einfügen** und **Über die Adresse verbinden**.
 3. Wähl **Code scannen** und richte deine Kamera auf den Code auf deinem Computer.
 4. Prüf den Namen des Computers und drück dann auf **Mit {Name} verbinden**, mit dem Namen deines Computers.
+
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Eine Demo: Unter Einstellungen, Geräte zeigt der Computer zuerst den App-Store-Code und dann den Code zum Verbinden. Das Telefon fügt den Link zum Verbinden ein und beantwortet eine Karte, die auch vom Computer verschwindet."></video>
+
+Die Demo zeigt ein Telefon, das sich mit **Link einfügen** verbindet und dann eine Karte vom Computer beantwortet.
 
 Der Code funktioniert einmal, zehn Minuten lang.
 Wenn die Kamera nicht erlaubt ist, füg stattdessen den Link ein.
@@ -31,20 +66,28 @@ Wenn die Kamera nicht erlaubt ist, füg stattdessen den Link ein.
 Dein Telefon und dein Computer müssen im selben Netzwerk sein: im selben WLAN oder, wenn du unterwegs bist, im selben privaten Netzwerk.
 Verbinde dich nur mit deinem eigenen Computer.
 
+## Ein Beispiel ansehen {#look-around-a-sample}
+
+Wenn du noch keinen Computer zum Verbinden hast, tipp unter den drei Wegen auf **Ein Beispiel ansehen**.
+Es öffnet einen erfundenen Computer mit ein paar Karten, Aufgaben und Aktivität, damit du eine Karte beantworten und eine Nachricht senden kannst.
+Alles bleibt auf deinem Telefon, und eine Nachricht bekommt eine Antwort, die das sagt.
+Zurück geht es mit **Beispiel verlassen** unter der oberen Leiste oder unter Einstellungen → **Dein Computer**.
+Der erste Bildschirm verlinkt außerdem **Infinitary für deinen Computer laden**, denn die App arbeitet mit Infinitary auf deinem Computer.
+
 ## Mehr als ein Computer {#more-than-one-computer}
 
 Dein Telefon kann mehr als einen Computer behalten, etwa einen zu Hause und einen bei der Arbeit, und zeigt jeweils einen.
 Um einen weiteren hinzuzufügen, öffne die Einstellungen des Telefons, tipp auf **Dein Computer** und wähl **Weiteren Computer hinzufügen**, dann scann seinen Code, füg seinen Link ein oder verbinde dich über seine Adresse.
 Der Computer, den du gerade angezeigt hast, bleibt behalten.
 
-Wenn du mehr als einen behältst, nennt die Computer-Taste rechts in der oberen Leiste des Telefons den angezeigten Computer.
-**Dein Computer**, die erste Zeile in den Einstellungen des Telefons, nennt ihn ebenfalls, listet deine anderen Computer auf und markiert jeden, der von deinem jetzigen Ort aus antwortet, etwa wenn dein Telefon im Netzwerk oder im privaten Netzwerk dieses Computers ist.
+**Dein Computer**, die erste Zeile in den Einstellungen des Telefons, nennt den angezeigten Computer, listet deine anderen Computer auf und markiert jeden, der von deinem jetzigen Ort aus antwortet, etwa wenn dein Telefon im Netzwerk oder im privaten Netzwerk dieses Computers ist.
 Tipp auf einen oder drück mit einer Tastatur Return darauf, um ihn anzuzeigen.
 Das Telefon wechselt nie von selbst: Es bleibt bei deiner Wahl, bis du einen anderen wählst.
 
 ## Was es zeigt {#what-it-shows}
 
 Die obere Leiste hat **Übersicht**, **Aufgaben** und **Aktivität**.
+Ab zwei Projekten konzentriert **Filter** rechts in der oberen Leiste das Telefon auf ein Projekt; siehe [Auf ein Projekt konzentrieren](/de/projects/#focus-on-one-project).
 
 - **Übersicht** zeigt deine Karten, eine nach der anderen; wisch zur nächsten.
   Beantworte eine Karte auf dem Telefon, wie du es auf deinem Computer tun würdest.
@@ -54,12 +97,23 @@ Die obere Leiste hat **Übersicht**, **Aufgaben** und **Aktivität**.
 
 Wenn deine Panels eingeschaltet sind, zeigt ein vierter Tab, **Panels**, sie untereinander.
 
+## Dateien einer Karte öffnen {#open-a-cards-files}
+
+Wenn dir ein Crewmitglied Dateien auf einer Karte gibt, steht jede unter der Karte mit Namen, Größe und **Öffnen**.
+Bei fünf Dateien oder mehr zeigt die Karte die ersten drei; **Alle anzeigen** listet den Rest.
+**Öffnen** holt die Datei von deinem Computer und zeigt, wie viel schon angekommen ist, mit **Abbrechen** zum Stoppen.
+Dann öffnet sich die Datei in der Vorschau deines Telefons, wo **Teilen** sie an eine andere App, an Dateien oder, bei einem Bild oder Video, an Fotos gibt.
+Dein Telefon behält die Datei nur, solange die Vorschau sie zeigt.
+Eine frühere Karte, die du schon beantwortet hast, behält dieselben Zeilen aus ihrer neuesten Version, damit du ihre Dateien später wieder öffnen kannst.
+
 ## Die eigene Darstellung deines Telefons {#your-phones-own-theme}
 
 Einstellungen → Erscheinungsbild → **Darstellung** gilt nur für dein iPhone oder iPad.
 Wähle **Gerät**, **Dunkel**, **Hell** oder eines der dreizehn Designs deines Computers unter den Namen ihrer Macher, etwa **Dracula** oder **Catppuccin Latte**.
 Eine Wahl färbt sofort die ganze App um, Karten eingeschlossen, und bleibt auch, nachdem Infinitary geschlossen wurde.
 Dein Computer und deine anderen Geräte behalten ihr eigenes Design.
+Designs, die du auf deinem Computer mit deinem ersten Offizier gemacht hast, stehen unter **Deine** und ändern sich dort, wenn du sie auf deinem Computer änderst.
+Mit mehreren Computern zeigt **Deine** die Designs von jedem davon, und das gewählte Design bleibt gewählt, wenn du zwischen den Computern wechselst.
 
 ## Eine Karte auf einem aufgeklappten faltbaren iPhone lesen {#read-a-card-on-an-open-foldable-iphone}
 
@@ -79,7 +133,39 @@ Sie kehrt auch zurück, wenn das Fenster breit genug wird.
 
 Das Nachrichtenfeld sitzt am Fuß von **Übersicht**.
 Tipp, oder nutz das Diktieren deiner Tastatur, und hänge Fotos aus deiner Mediathek an.
+Eine Nachricht nimmt Fotos bis zu 25 MB zusammen; von einem Computer mit einer älteren Version von Infinitary nimmt sie vier.
+Im Protokoll einer Aufgabe nimmt auch das Feld am Fuß ihres Tabs **Crewmitglied** Fotos und sendet sie auch ohne Text.
 Deine letzten Nachrichten und die Antworten deines ersten Offiziers erscheinen über dem Feld.
+
+## Infinitary auf deinem Home-Bildschirm {#infinitary-on-your-home-screen}
+
+Füge das Widget von Infinitary hinzu, um zu sehen, was auf dich wartet, ohne die App zu öffnen.
+Halte eine freie Stelle auf deinem Home-Bildschirm gedrückt, tippe auf **Bearbeiten** und dann auf **Widget hinzufügen**, und wähle **Infinitary** in der kleinen, mittleren oder großen Größe.
+
+- Das Widget zählt die Aufgaben, die auf dich warten, und die Aufgaben, die laufen, auf dem Computer, den dein Telefon zeigt, über alle seine Projekte, und nennt die neuesten wartenden Karten und laufenden Aufgaben.
+- Tippe auf eine Karte, um sie auf **Übersicht** zu öffnen, oder auf eine laufende Aufgabe, um ihren Verlauf in **Aufgaben** zu öffnen.
+  Das kleine Widget öffnet seine erste Karte.
+- Das große Widget hat das Nachrichtenfeld: Tippe darauf, um **Übersicht** bereit zum Schreiben zu öffnen.
+- Wartet keine Karte, zeigt das Widget deinen ersten Offizier.
+
+Das Widget zeigt, was Infinitary zuletzt gesehen hat, mit der Uhrzeit, im eigenen Design deines Telefons.
+Es wird aktualisiert, solange Infinitary auf deinem Telefon geöffnet ist; ist Infinitary geschlossen, wird es jedes Mal aktualisiert, wenn dein Computer die Mitteilung einer Karte sendet oder eine entfernt.
+Namen von Karten und Aufgaben erscheinen, solange dein Telefon entsperrt ist.
+Wenn du den gezeigten Computer verlässt oder vergisst, leert sich das Widget und bittet dich, Infinitary zu öffnen.
+
+## Kurzbefehle und Siri {#shortcuts-and-siri}
+
+Infinitary fügt der App Kurzbefehle drei Aktionen hinzu, die du auch über Siri oder Spotlight ausführen kannst.
+
+- **Deinem ersten Offizier schreiben** sendet eine Nachricht an den ersten Offizier auf dem Computer, den dein Telefon zeigt, ohne Infinitary zu öffnen.
+  Erst wenn dein Computer die Nachricht hat, meldet die Aktion, dass sie gesendet wurde; bleibt dein Computer 15 Sekunden außer Reichweite, meldet sie, dass nichts gesendet wurde, und versucht es nicht erneut.
+- **Nachsehen, was wartet** sagt, wie viele Aufgaben auf dich warten und wie viele laufen, nennt die wartenden Karten und zeigt das mittlere Widget.
+  Ist dein Computer außer Reichweite, antwortet die Aktion mit dem, was Infinitary zuletzt gesehen hat, und wann.
+  In einem Kurzbefehl gibt sie die Anzahlen und die wartenden Karten an die nächste Aktion weiter.
+- **Wartende Karte öffnen** öffnet Infinitary mit der ersten wartenden Karte oder einer, die du auswählst.
+
+Ist dein Telefon gesperrt, fragt jede Aktion zuerst nach Face ID oder deinem Code.
+Keine Aktion beantwortet eine Karte oder ändert deine Arbeit.
 
 ## Einstellungen auf dem Telefon {#settings-on-the-phone}
 

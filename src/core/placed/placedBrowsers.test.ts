@@ -278,6 +278,79 @@ describe("a page's asks on that computer (docs/task-browser.md, \"A site's asks\
   });
 });
 
+/** Intent: the captain's "i can't copy some text from within a task browser to my desktop" (docs/task-browser.md, "Copy"). */
+describe('a copy from a page that computer runs (docs/task-browser.md, "Copy")', () => {
+  it("brings back what the page copied there and a right click left to the browser", async () => {
+    const { browsers } = setup(
+      async () => ({ ok: true, copied: "words copied there", menu: true }),
+      {
+        changes: ["kept-sign-ins", "browser-asks"],
+      },
+    );
+    expect(
+      await browsers.captainInput("task", {
+        kind: "pointer",
+        type: "up",
+        x: 10,
+        y: 10,
+        button: "right",
+        clickCount: 1,
+        modifiers: 0,
+      }),
+    ).toEqual({ ok: true, copied: "words copied there", menu: true });
+  });
+});
+
+/** Intent: the captain's approved address bar - an address typed for a page another computer runs. */
+describe('an address typed for a page that computer runs (docs/task-browser.md, "Typing an address")', () => {
+  const open = { kind: "open", url: "example.com/verify" } as const;
+
+  it("sends the address to that computer, which reads and opens it", async () => {
+    const { browsers, asked } = setup(async () => ({ ok: true }), {
+      changes: ["kept-sign-ins", "browser-typed-address"],
+    });
+    expect(await browsers.captainInput("task", open)).toEqual({ ok: true });
+    expect(asked).toEqual([
+      ["work-computer", "inf:task-browser:input", [{ task: "task", input: open, here: false }]],
+    ]);
+  });
+
+  it("sends nothing to a computer not yet updated, and says it needs an update", async () => {
+    const { browsers, asked } = setup(async () => ({ ok: true }));
+    expect(await browsers.captainInput("task", open)).toEqual({
+      ok: false,
+      text: "Infinitary on the computer this browser runs on needs an update before you can type an address here.",
+    });
+    expect(asked).toEqual([]);
+  });
+});
+
+/** Intent: the captain's approved Open over http (INF-8676, part 2) - the click for a page another computer runs. */
+describe('Open over http for a page that computer runs (docs/task-browser.md, "Open over http")', () => {
+  const overHttp = { kind: "http", url: "neverssl.com" } as const;
+
+  it("sends the click to that computer, which allows the site and opens it", async () => {
+    const { browsers, asked } = setup(async () => ({ ok: true }), {
+      changes: ["kept-sign-ins", "browser-typed-address", "browser-open-over-http"],
+    });
+    expect(await browsers.captainInput("task", overHttp)).toEqual({ ok: true });
+    expect(asked).toEqual([
+      ["work-computer", "inf:task-browser:input", [{ task: "task", input: overHttp, here: false }]],
+    ]);
+  });
+
+  it("sends nothing to a computer not yet updated, and says it needs an update", async () => {
+    const { browsers, asked } = setup(async () => ({ ok: true }), {
+      changes: ["kept-sign-ins", "browser-typed-address"],
+    });
+    expect(await browsers.captainInput("task", overHttp)).toEqual({
+      ok: false,
+      text: "Infinitary on the computer this browser runs on needs an update before it can open a site over http.",
+    });
+    expect(asked).toEqual([]);
+  });
+});
+
 /** Intent: the accepted Point at plan - a page on another computer is read by that computer, where its browser runs. */
 describe('Point at on a page that computer runs (docs/task-browser.md, "Pointing at a page")', () => {
   const read = {

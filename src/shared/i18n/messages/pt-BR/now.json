@@ -158,8 +158,10 @@
     "many": "{count} não iniciaram",
     "other": "{count} não iniciaram"
   },
+  "nowPanelRowFirstmate": "imediato",
   "nowPanelRowFoundOn": "encontrada em {key}",
   "nowPanelRowHeld": "retida",
+  "nowPanelRowMaintainers": "mantenedores",
   "nowPanelRowNewCount": {
     "plural": "count",
     "one": "{count} nova",
@@ -167,6 +169,8 @@
     "other": "{count} novas"
   },
   "nowPanelRowNoNewWork": "não recebe trabalho novo",
+  "nowPanelRowPutOff": "adiado",
+  "nowPanelRowRestarting": "reiniciando",
   "nowPanelRowStart": "Iniciar",
   "nowPanelRowStarting": "iniciando",
   "nowPanelRowTryAgain": "Tentar de novo",
@@ -174,9 +178,15 @@
   "nowPanelRowWaiting": "aguardando",
   "nowPanelSummaryFailed": {
     "plural": "count",
-    "one": "{count} não conseguiu iniciar",
-    "many": "{count} não conseguiram iniciar",
-    "other": "{count} não conseguiram iniciar"
+    "one": "{count} início falhou",
+    "many": "{count} inícios falharam",
+    "other": "{count} inícios falharam"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "{count} ociosa",
+    "many": "{count} ociosas",
+    "other": "{count} ociosas"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

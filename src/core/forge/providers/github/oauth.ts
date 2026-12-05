@@ -1,5 +1,6 @@
 import { settingFrom } from "@shared/envSettings";
 import { GITHUB_ENTERPRISE, serverHostName } from "@shared/forges";
+import { fetchWithin } from "../../api";
 
 /**
  * The app's own GitHub sign-in (git integration PR 1.2, `docs/forge.md`):
@@ -105,21 +106,21 @@ async function postForm(
   const fetcher = options.fetch ?? fetch;
   const base = (options.baseUrl ?? GITHUB_OAUTH_URL).replace(/\/+$/, "");
   let response: Response;
+  let text: string;
   try {
-    response = await fetcher(`${base}${path}`, {
+    response = await fetchWithin(fetcher, REQUEST_TIMEOUT_MS, "GitHub", `${base}${path}`, {
       method: "POST",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: new URLSearchParams(form).toString(),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+    text = await response.text();
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : String(caught);
     throw new DeviceFlowError(`could not reach GitHub: ${message}`);
   }
-  const text = await response.text();
   let body: Record<string, unknown>;
   try {
     body = JSON.parse(text) as Record<string, unknown>;
@@ -298,14 +299,19 @@ export async function readGitHubUser(
   const fetcher = options.fetch ?? fetch;
   let response: Response;
   try {
-    response = await fetcher(`${options.apiBaseUrl.replace(/\/+$/, "")}/user`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
+    response = await fetchWithin(
+      fetcher,
+      REQUEST_TIMEOUT_MS,
+      "GitHub",
+      `${options.apiBaseUrl.replace(/\/+$/, "")}/user`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
       },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    );
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : String(caught);
     return { state: "unavailable", reason: `unreachable: ${message}` };

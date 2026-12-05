@@ -1,10 +1,16 @@
 import { COMPUTER, HERE } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import { ZodError } from "zod";
 
 const SIGN_IN_FALLBACK = "Could not sign in to this account. Please try again.";
 // The binding's own words already say why the sign-in did not finish.
 const INTEGRATION_SIGN_IN = {
   fallback: "Could not sign in. Please try again.",
+  prefix: "",
+} as const;
+
+const PROJECT_CHANGE = {
+  fallback: "Could not save this project change. Please try again.",
   prefix: "",
 } as const;
 
@@ -28,21 +34,22 @@ export const REQUEST_COPY = {
     fallback: "Could not save these notes. Please try again.",
     prefix: "",
   },
+  "inf:automation:apply": { fallback: m.projectFilesApplyFailed(), prefix: "" },
   "inf:automation:state": {
     fallback: "Could not change this automation. Please try again.",
     prefix: "",
   },
   "inf:repos:remove": { fallback: "Could not remove this project. Please try again.", prefix: "" },
   "inf:repos:move": { fallback: "Could not move this repository. Please try again.", prefix: "" },
-  "inf:repos:configure": {
-    fallback: "Could not save this project change. Please try again.",
-    prefix: "",
-  },
+  "inf:repos:configure": PROJECT_CHANGE,
+  "inf:repos:apply-file-settings": { fallback: m.projectFilesApplyFailed(), prefix: "" },
   "inf:repos:batch-answer": {
     fallback: "Could not answer this held batch. Please try again.",
     prefix: "Could not answer this held batch: ",
   },
   "inf:repos:setup": { fallback: "Could not add this project. Please try again.", prefix: "" },
+  "inf:projects:rename": PROJECT_CHANGE,
+  "inf:projects:tags": PROJECT_CHANGE,
   "inf:forges:projects-listed": {
     fallback: "Could not read your repos. Please try again.",
     prefix: "",
@@ -75,32 +82,14 @@ export const REQUEST_COPY = {
     fallback: "Could not check this connection. Please try again.",
     prefix: "Could not check this connection: ",
   },
-  "inf:devices:custom:review": {
-    fallback: "Could not review this server address. Please try again.",
-    prefix: "Could not review this server address: ",
-  },
-  "inf:devices:custom:connect": {
-    fallback: "Could not reach this server. Please try again.",
-    prefix: "Could not reach this server: ",
-  },
-  "inf:devices:custom:check": {
-    fallback: "Could not check this model.",
-    prefix: "Could not check this model: ",
-  },
-  "inf:devices:custom:discover": {
-    fallback: "Could not read this server's model list. You can enter models manually.",
-    prefix: "Could not read this server's model list: ",
-  },
-  "inf:devices:custom:save": {
-    fallback: "Could not save this connection.",
-    prefix: "Could not save this connection: ",
-  },
-  "inf:devices:custom:recheck": {
-    fallback: "Could not check this connection. Please try again.",
-    prefix: "Could not check this connection: ",
-  },
   "inf:cards:act": { fallback: "Could not use this choice. Please try again.", prefix: "" },
   "inf:cards:reply": { fallback: "Could not send this reply. Please try again.", prefix: "" },
+  // The Crewmate tab words a failure with no reason itself, in the window's language.
+  "inf:task:steer": { fallback: "", prefix: "" },
+  // The task browser's address field words a failure with no reason itself.
+  "inf:browser:input": { fallback: "", prefix: "" },
+  // Check for new models words a failure with no reason itself, under its row.
+  "inf:models:check": { fallback: "", prefix: "" },
   "inf:cards:save-file": { fallback: "Could not save this file. Please try again.", prefix: "" },
   "inf:cards:save-files": { fallback: "Could not save these files. Please try again.", prefix: "" },
   "inf:quota:refresh": {
@@ -133,6 +122,7 @@ export const REQUEST_COPY = {
   },
   "inf:devices:invite": { fallback: "Could not make a link. Please try again.", prefix: "" },
   "inf:devices:remove": { fallback: "Could not remove this device. Please try again.", prefix: "" },
+  "inf:devices:rename": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:devices:add": {
     fallback: `Could not add this ${COMPUTER.one}. Please try again.`,
     prefix: "",
@@ -198,6 +188,9 @@ export const REQUEST_COPY = {
     fallback: "Could not change whether this account keeps going on credits. Please try again.",
     prefix: "Could not change whether this account keeps going on credits: ",
   },
+  "inf:accounts:allowance-reader": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:accounts:allowance-reader-check": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:accounts:use-on": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:accounts:set-enabled": {
     fallback: "Could not pause or resume this account. Please try again.",
     prefix: "Could not pause or resume this account: ",
@@ -262,12 +255,16 @@ export const REQUEST_COPY = {
     fallback: "Could not delete it. Please try again.",
     prefix: "Could not delete it: ",
   },
+  "inf:retention:kept-files:set": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:retention:kept-files:remove": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:app:open-kept-files": { fallback: m.settingsRunbooksOpenFailed(), prefix: "" },
   "inf:keyboard:save": {
     fallback: "Could not save these keys. Please try again.",
     prefix: "Could not save these keys: ",
   },
   // The binding's own words already say why the server could not connect.
   "inf:integrations:add": { fallback: "Could not add this server. Please try again.", prefix: "" },
+  "inf:integrations:configure": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:integrations:sign-in": INTEGRATION_SIGN_IN,
   "inf:integrations:sign-in-again": INTEGRATION_SIGN_IN,
 } as const;

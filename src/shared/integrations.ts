@@ -6,8 +6,11 @@ import {
   type SignInKind,
 } from "./forgeKinds";
 import { forgeSignInStateSchema, isForgeHostName } from "./forges";
+import { inLanguage } from "./i18n/current.ts";
+import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
-import { type KeptOutsideData, SAVED_OUTSIDE_DATA_WORDS } from "./savedOutsideData";
+import type { KeptOutsideData } from "./savedOutsideData";
+import { BUILD_ROW_ALWAYS_FIELD, BUILD_ROW_ALWAYS_VALUE, BUILD_ROW_FIELD } from "./writeAsk";
 
 /**
  * Integrations (docs/integrations.md): a connection to something outside
@@ -77,6 +80,21 @@ export const integrationActionNameSchema = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,47}$/, "an action is named in lowercase words joined by underscores");
 
+/**
+ * Google's choice values with a fixed meaning (Google's approval guide,
+ * "ApprovalChoice"): Allow once runs this call only, Don't allow ends it,
+ * Always allow this tool covers every later call of the tool, and every
+ * other value is an Always choice Google keeps for some later calls.
+ */
+export const PLACE_ALLOW_ONCE = "ALLOW_ONCE";
+export const PLACE_DENY_ONCE = "DENY_ONCE";
+export const PLACE_TOOL_ALWAYS = "ALLOW_TOOL_ALWAYS";
+
+/** Whether a choice on a place's question is one the place keeps for later calls. */
+export function isPlaceAlwaysChoice(value: string): boolean {
+  return value !== PLACE_ALLOW_ONCE && value !== PLACE_DENY_ONCE;
+}
+
 export const integrationActionViewSchema = z
   .object({
     name: integrationActionNameSchema,
@@ -85,6 +103,12 @@ export const integrationActionViewSchema = z
     effect: integrationEffectSchema,
     enabled: z.boolean(),
     rule: integrationRuleSchema,
+    /**
+     * The newest Always choice the captain sent to the place's question about
+     * the call this action is named for (INF-9048): the place that keeps it,
+     * the choice's label as the place worded it, and when it was sent.
+     */
+    placeKept: z.strictObject({ asker: z.string(), label: z.string(), at: z.number() }).optional(),
   })
   .strict();
 export type IntegrationActionView = z.infer<typeof integrationActionViewSchema>;
@@ -145,8 +169,17 @@ export const integrationSecretValueSchema = z
   .min(1)
   .max(16 * 1024);
 
+/** The longest integration name, in characters once trimmed; Settings' MCP form holds to it too. */
+export const INTEGRATION_NAME_MAX = 64;
+
 /** One name shared by saved settings, Settings and the crew's lookup. */
-export const integrationNameSchema = z.string().trim().min(1).max(64);
+export const integrationNameSchema = z.string().trim().min(1).max(INTEGRATION_NAME_MAX);
+
+/**
+ * One browser sign-in's attempt: Cancel and Open the page again name it so
+ * they act on that attempt alone, never on a later one for the same name.
+ */
+export const integrationSignInAttemptSchema = z.string().min(1).max(64);
 
 /** Why the app gave an existing connection a distinct name (INF-882). */
 export const integrationRenameSchema = z.strictObject({
@@ -191,6 +224,10 @@ export const integrationDoorViewSchema = z
   .strict();
 export type IntegrationDoorView = z.infer<typeof integrationDoorViewSchema>;
 
+/** Google's Workspace MCP services the setup turns on, by the name before `mcp.googleapis.com`. */
+export const GOOGLE_MCP_SERVICES = ["gmail", "calendar", "drive", "docs", "sheets"] as const;
+export type GoogleMcpService = (typeof GOOGLE_MCP_SERVICES)[number];
+
 /**
  * The client a kind signs in as, for a kind that signs in as the person's
  * own client (Google's, docs/integrations.md "Google"): typed
@@ -216,18 +253,94 @@ export const integrationClientViewSchema = z
      * client not in Google's Personal mode, whose sign-ins last 7 days.
      */
     endsAt: z.number().optional(),
+    /**
+     * Google refused the sign-in's calls to its MCP servers, though the
+     * sign-in stands: the client is not marked for an AI-powered agent
+     * (`agent`), or the MCP service of `services` is off in the person's
+     * Google Cloud project (`service`). `link` is the Google Cloud page that
+     * fixes it, only ever on Google's console. The next answer from Google
+     * clears it.
+     */
+    mcp: z
+      .object({
+        refused: z.enum(["agent", "service"]),
+        /** Gmail and Calendar among the services off, for a view from before `off`. */
+        services: z
+          .array(z.enum(["gmail", "calendar"]))
+          .min(1)
+          .max(2)
+          .optional(),
+        /**
+         * Every service whose MCP server is off. A new member of a closed
+         * set breaks every view from before it, so this one names each MCP
+         * service Google's setup turns on, Docs and Sheets before the row
+         * reaches them.
+         */
+        off: z.array(z.enum(GOOGLE_MCP_SERVICES)).min(1).max(GOOGLE_MCP_SERVICES.length).optional(),
+        link: z.string().max(2048).refine(googleConsoleLink),
+      })
+      .strict()
+      .optional(),
+    /**
+     * The sign-in lacks Drive's permission: made before the row asked for
+     * it, or with its box left unticked on Google's page. Gmail and Calendar
+     * keep working; Drive waits for a new sign-in (the captain's answer 2a
+     * on INF-6447).
+     */
+    withoutDrive: z.literal(true).optional(),
   })
   .strict();
 export type IntegrationClientView = z.infer<typeof integrationClientViewSchema>;
 
+const GOOGLE_CONSOLE_HOSTS = new Set(["console.cloud.google.com", "console.developers.google.com"]);
+
+/** An https page on Google's Cloud console: the only place the row's Google links open. */
+export function googleConsoleLink(link: string): boolean {
+  try {
+    const url = new URL(link);
+    return url.protocol === "https:" && GOOGLE_CONSOLE_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The page where a person makes their own Google client in Personal mode,
- * with a Desktop app client and the Workspace APIs filled in: only the
- * account that makes it can sign in with it, and Google neither reviews it
- * nor ends its sign-ins after 7 days (INF-6340's proof run).
+ * with a Desktop app client marked for an AI-powered agent, and the
+ * Workspace APIs and their MCP servers filled in: only the account that
+ * makes it can sign in with it, and Google neither reviews it nor ends its
+ * sign-ins after 7 days (INF-6340's proof run).
  */
 export const GOOGLE_CLIENT_SETUP_PAGE =
-  "https://console.cloud.google.com/auth/overview/personal?apis=ws&clientType=desktop";
+  "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true";
+
+/** Google Cloud's list of the person's clients, where "Use this client for an AI-powered agent" is ticked on one. */
+export const GOOGLE_CLIENTS_PAGE = "https://console.cloud.google.com/auth/clients";
+
+/** Google Cloud's page that turns services on, by their names after `apiid=`. */
+export const GOOGLE_MCP_ENABLE_PAGE = "https://console.cloud.google.com/flows/enableapi";
+
+/**
+ * The page that turns on every named service's MCP server at once, in
+ * `project` when Google named it, opened as `account` (Google's `authuser`)
+ * so a browser signed in to several Google accounts opens the sign-in's own.
+ */
+export function googleMcpEnablePage(
+  services: readonly GoogleMcpService[],
+  project?: string,
+  account?: string,
+): string {
+  const ids = services.map((service) => `${service}mcp.googleapis.com`).join(",");
+  return `${GOOGLE_MCP_ENABLE_PAGE}?apiid=${ids}${project ? `&project=${encodeURIComponent(project)}` : ""}${account ? `&authuser=${encodeURIComponent(account)}` : ""}`;
+}
+
+/**
+ * After a check that finds a Google service refused, the waits before each
+ * of its follow-up checks, in milliseconds: Google can take minutes to apply
+ * Enable, so the row clears on its own once it does (docs/integrations.md,
+ * "Google"). The views read the sum as how long the binding keeps checking.
+ */
+export const GOOGLE_FOLLOW_UP_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000] as const;
 
 /** A client file as the person drops or pastes it: Google's JSON is a few hundred bytes. */
 export const integrationClientFileSchema = z
@@ -257,6 +370,7 @@ export const integrationViewSchema = z
      * so the first mate and the crew never read it.
      */
     runs: z.string().max(2048).optional(),
+    runsRevision: z.string().length(64).optional(),
     /** An MCP server lists every tool it has, so a row may carry many. */
     actions: z.array(integrationActionViewSchema),
     /** What it can tell a listening rule; absent where it tells of nothing. */
@@ -279,6 +393,13 @@ export type IntegrationView = z.infer<typeof integrationViewSchema>;
 export const integrationsViewSchema = z
   .object({
     integrations: z.array(integrationViewSchema).max(64),
+    refreshPending: z
+      .strictObject({
+        id: integrationIdSchema,
+        name: integrationNameSchema,
+        revision: z.string().length(64),
+      })
+      .optional(),
     /** The kinds that can be connected now, each once: the tab's add chips. */
     addable: z
       .array(
@@ -311,15 +432,90 @@ export const integrationsViewSchema = z
       .optional(),
     /**
      * A sign-in waiting for the person's browser that said which page it
-     * opened (an MCP server's): the name it is for, and the page's address.
+     * opened (an MCP server's): the name it is for, its attempt and the
+     * page's address. An older home names no attempt.
      */
     signingIn: z
-      .object({ name: integrationNameSchema, page: z.string().min(1).max(8192) })
+      .object({
+        name: integrationNameSchema,
+        attempt: integrationSignInAttemptSchema.optional(),
+        page: z.string().min(1).max(8192),
+      })
       .strict()
       .optional(),
   })
   .strict();
 export type IntegrationsView = z.infer<typeof integrationsViewSchema>;
+
+/**
+ * The longest scope key or words a kept place holds: a Gmail place names
+ * every recipient, with no count of its own, so a longer one is not kept
+ * and asks again (`IntegrationSettingsStore.places`).
+ */
+export const PLACE_TEXT_MAX = 65_536;
+
+/** A forge change's place as typed facts (`ForgePlace`, `writeAsk.ts`). */
+export const forgePlaceViewSchema = z
+  .object({
+    size: z.enum(["changes", "removals", "project", "outside"]),
+    project: z.string().max(PLACE_TEXT_MAX).optional(),
+    path: z.string().max(PLACE_TEXT_MAX),
+    removes: z.boolean(),
+  })
+  .strict();
+
+/** One saved place as Settings lists it. */
+export const placeViewSchema = z
+  .object({
+    integration: integrationIdSchema,
+    action: integrationActionNameSchema,
+    scope: z.string().max(PLACE_TEXT_MAX),
+    words: z.string().max(PLACE_TEXT_MAX),
+    forge: forgePlaceViewSchema.optional(),
+    at: z.number(),
+  })
+  .strict();
+
+/** One open task's yes as Settings lists it. */
+export const taskYesViewSchema = z
+  .object({
+    integration: integrationIdSchema,
+    action: integrationActionNameSchema,
+    words: z.string().max(PLACE_TEXT_MAX),
+    forge: forgePlaceViewSchema.optional(),
+  })
+  .strict();
+
+/**
+ * The yeses smaller than an action's rule, as Settings -> Integrations lists
+ * them (INF-7339 piece 2): each place kept by Always allow here under its
+ * connection and action, which the captain removes there, and each open
+ * task's Allow for this task by task. `words` are the scope's English words
+ * the crew is told; `forge` lets Settings say a forge's place in the
+ * reader's language. A view reads them apart from `IntegrationsView`, whose
+ * shape an older view reads strictly.
+ */
+export const integrationPlacesViewSchema = z
+  .object({
+    places: z.array(placeViewSchema).max(4096),
+    tasks: z
+      .array(
+        z
+          .object({
+            task: z.string().min(1).max(64),
+            key: z.string().max(64).optional(),
+            title: z.string().max(1024),
+            yeses: z.array(taskYesViewSchema).max(256),
+          })
+          .strict(),
+      )
+      .max(1024),
+  })
+  .strict();
+export type IntegrationPlacesView = z.infer<typeof integrationPlacesViewSchema>;
+
+/** The scope key of a saved place, as Settings' Remove sends it back. */
+export const integrationPlaceScopeSchema = z.string().max(PLACE_TEXT_MAX);
 
 /**
  * A change to one integration's settings: a new name (null restores the
@@ -334,6 +530,18 @@ export const integrationSettingsPatchSchema = z
   .strict();
 export type IntegrationSettingsPatch = z.infer<typeof integrationSettingsPatchSchema>;
 
+/** The longest MCP server Runs, in characters once trimmed; Settings' MCP form holds to it too. */
+export const MCP_RUNS_MAX = 2048;
+
+export const integrationConfigureSchema = z.union([
+  integrationSettingsPatchSchema,
+  z.strictObject({
+    runs: z.string().trim().min(1).max(MCP_RUNS_MAX),
+    expected: z.string().length(64).optional(),
+  }),
+]);
+export type IntegrationConfigure = z.infer<typeof integrationConfigureSchema>;
+
 /**
  * An MCP server to add (docs/integrations.md, "MCP servers"): the person's
  * name for it, and what it runs - a program with its arguments, started on
@@ -342,28 +550,38 @@ export type IntegrationSettingsPatch = z.infer<typeof integrationSettingsPatchSc
 export const integrationMcpAddSchema = z
   .object({
     name: integrationNameSchema,
-    runs: z.string().trim().min(1).max(2048),
+    runs: z.string().trim().min(1).max(MCP_RUNS_MAX),
   })
   .strict();
 export type IntegrationMcpAdd = z.infer<typeof integrationMcpAddSchema>;
 
 /**
  * How Settings adds an MCP server: `signIn` lets a server that asks for a
- * sign-in open it in the person's browser. The first mate's addition never
- * passes it.
+ * sign-in open it in the person's browser, under the window's own
+ * `attempt` when it names one (the `integration-sign-in-attempts` contract
+ * change). The first mate's addition never passes it.
  */
-export const integrationAddHowSchema = z.object({ signIn: z.literal(true) }).strict();
+export const integrationAddHowSchema = z
+  .object({ signIn: z.literal(true), attempt: integrationSignInAttemptSchema.optional() })
+  .strict();
 export type IntegrationAddHow = z.infer<typeof integrationAddHowSchema>;
 
 /** The words Settings -> Integrations shows, and the host card's button that opens it. */
 export const INTEGRATIONS_WORDS = {
-  title: "Integrations",
-  intro:
-    "What your first mate and your crew can reach outside your projects. Each row is one connection, signed in as you.",
-  quiet: "Nothing connected yet.",
+  get title() {
+    return m.settingsIntegrationsTitle();
+  },
+  get intro() {
+    return m.settingsIntegrationsIntro();
+  },
+  get quiet() {
+    return m.settingsIntegrationsQuiet();
+  },
   open: "Open Integrations",
   /** The section at the tab's foot that deletes what the crew read (the captain: a "Data" section at the bottom). */
-  data: "Data",
+  get data() {
+    return m.settingsIntegrationsData();
+  },
 } as const;
 
 /** The words an open row's keys show (design skill `components/integrations/IntegrationRow`). */
@@ -391,7 +609,9 @@ export const MCP_SIGN_IN_PICKS: readonly IntegrationMcpAdd[] = [
 ];
 
 export const INTEGRATIONS_MCP_WORDS = {
-  add: "MCP server",
+  get add() {
+    return m.settingsIntegrationsMcpAdd();
+  },
   title: "Add an MCP server",
   name: "Name",
   namePlaceholder: "Example",
@@ -420,12 +640,20 @@ export const INTEGRATIONS_MCP_WORDS = {
  * Data section removes the notes and the key.
  */
 export const INBOX_WORDS = {
-  title: "Infinitary command",
-  intro:
-    "Programs on this computer, and your own AI agents, can read and act on your cards and tasks and talk to your first mate as you, with one command. A crewmate never gets it, and a note is information, never an instruction.",
-  off: "Turn it on to see the line to run.",
+  get title() {
+    return m.settingsIntegrationsCommandTitle();
+  },
+  /** As this computer says it; Settings on a computer that controls it names the first mate's (`settingsIntegrationsCommandIntro`). */
+  get intro() {
+    return m.settingsIntegrationsCommandIntro({ computer: m.placeThisComputer() });
+  },
+  get off() {
+    return m.settingsIntegrationsCommandOff();
+  },
   /** Switched off after it was on: the notes and the key are kept. */
-  offKept: "Off. The saved notes stay, and the command answers with an error until you turn it on.",
+  get offKept() {
+    return m.settingsIntegrationsCommandOffKept();
+  },
   toggle: "Infinitary command on",
   exampleNote:
     'Run it bare to see what waits on you, or with card, task, say, watch and the rest. Add note "your words" to send your first mate a note.',
@@ -518,6 +746,17 @@ export function integrationHostArrival(
 }
 
 /**
+ * The sign-in a card's `signIn` names, as Settings -> Integrations starts
+ * it. GitHub's kind name, "github", means github.com: GitHub signs in on its
+ * public host, and the kind name is no address, so taken as one it opened
+ * GitHub Enterprise's key form for https://github/. Every other kind that
+ * signs in by its name (gitlab, bitbucket, github-enterprise, google) keeps it.
+ */
+export function integrationSignIn(signIn: string): string {
+  return signIn.trim().toLowerCase() === "github" ? INTEGRATIONS_SIGN_IN_HOST : signIn;
+}
+
+/**
  * Whether a card's `signIn` names a sign-in Settings -> Integrations starts
  * on arrival: GitHub's by its host, or a kind that signs in in the browser
  * by its own name (`google`).
@@ -588,7 +827,7 @@ export type IntegrationNotice = {
 };
 
 /**
- * How long Gmail and Calendar words stay in saved conversations before a
+ * How long Gmail, Calendar, Drive, Docs and Sheets words stay in saved conversations before a
  * note takes their place, and what a person calls them: 30 days after they
  * were read, the captain's answer on INF-952 ("30 days, the same as
  * Claude's own sweep"), so no Google data is kept for good
@@ -596,11 +835,11 @@ export type IntegrationNotice = {
  */
 export const GOOGLE_DATA_KEPT: Omit<KeptOutsideData, "label"> = {
   days: 30,
-  what: "Gmail and Calendar content",
+  what: inLanguage(SOURCE_LANGUAGE, m.settingsOutsideDataGoogleContent),
 };
 
 /**
- * Google's notice: what Infinitary uses from Gmail and Calendar, and where
+ * Google's notice: what Infinitary uses from Gmail, Calendar and Drive, Docs and Sheets included, and where
  * it goes - the person's AI provider, another computer that runs the work,
  * and the saved task records, with how long they keep it and how to delete
  * it sooner (INF-952), and a saved attachment's stay and its unmarked words
@@ -610,6 +849,10 @@ export const GOOGLE_DATA_KEPT: Omit<KeptOutsideData, "label"> = {
  * It also says what the app does against a message written to steer an
  * agent, and the way out it cannot close: a crewmate's own reach to the
  * internet (INF-951, docs/google-verification.md "Prompt injection").
+ * Its words are the English Google reviewed, typed here, never taken from the
+ * catalog: the phone's generator turns a catalog word into a call worded in
+ * the phone's language, so the Delete button's name is typed, not
+ * `SAVED_OUTSIDE_DATA_WORDS.title`.
  */
 const GOOGLE_NOTICE: IntegrationNotice = {
   title: "Before you connect Google",
@@ -619,15 +862,22 @@ const GOOGLE_NOTICE: IntegrationNotice = {
       heading: "What Infinitary uses",
       items: [
         {
+          // i18n-exempt: a product name
           name: "Gmail",
           text: "The senders, recipients, subjects, dates, labels and text of your messages, and the names, types and sizes of attachments. A crewmate can save an attachment you approve into its task's folder.",
         },
         {
+          // i18n-exempt: a product name
           name: "Calendar",
           text: "Your calendars, their events with titles, times, places, descriptions and guests, and the times you are busy.",
         },
         {
-          text: "Infinitary uses them only to do what you ask and to run the rules you turn on. Each label, draft, sent message and event change waits for your approval.",
+          // i18n-exempt: a product name
+          name: "Drive",
+          text: "The names, types, owners, sizes and links of your files, and the content of each file the crew reads. A crewmate can save a file you approve into its task's folder, and make Google Docs and Sheets and change their text and cells after you approve each change. Infinitary asks for all of Drive, which could also move, share or delete files; no action of Infinitary's does any of that.",
+        },
+        {
+          text: "Infinitary uses them only to do what you ask and to run the rules you turn on. Each label, draft, sent message and change to an event, doc or sheet waits for your approval.",
         },
       ],
     },
@@ -636,7 +886,7 @@ const GOOGLE_NOTICE: IntegrationNotice = {
       items: [
         {
           name: "Your AI provider",
-          text: "What your first mate and crew read, whole messages included, goes to the provider whose model does the work. Your agreement and settings with that provider decide how long it keeps them and whether it trains its models on them. Google does not allow this data to train AI models. Before you connect, check that your provider does not train on your conversations.",
+          text: "What your first mate and crew read, whole messages and files included, goes to the provider whose model does the work. Your agreement and settings with that provider decide how long it keeps them and whether it trains its models on them. Google does not allow this data to train AI models. Before you connect, check that your provider does not train on your conversations.",
         },
         {
           name: "Other computers",
@@ -644,7 +894,7 @@ const GOOGLE_NOTICE: IntegrationNotice = {
         },
         {
           name: "Saved task records",
-          text: `What your first mate and crew read stays in their saved conversations for ${GOOGLE_DATA_KEPT.days} days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use ${SAVED_OUTSIDE_DATA_WORDS.title([GOOGLE_DATA_KEPT])} in Settings → Integrations, under Data. A saved attachment stays in its task's folder until the task closes or ${GOOGLE_DATA_KEPT.days} days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the ${GOOGLE_DATA_KEPT.days} days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google does not delete any of it. Purge task data deletes every saved task on this computer.`,
+          text: `What your first mate and crew read stays in their saved conversations for ${GOOGLE_DATA_KEPT.days} days, then a note takes its place. To delete it sooner, here and on the computers that run your work, use Delete Google content in Settings → Integrations, under Data. A saved attachment or file stays in its task's folder until the task closes or ${GOOGLE_DATA_KEPT.days} days pass, and the same delete removes it sooner. Words a crewmate reads inside a saved file are not marked as information from outside, and stay in its conversation after the ${GOOGLE_DATA_KEPT.days} days. What they wrote themselves, in cards, notes and files, stays until you delete the task. Removing Google deletes what they read and saved, not what they wrote. Purge task data deletes every saved task on this computer.`,
         },
       ],
     },
@@ -653,7 +903,7 @@ const GOOGLE_NOTICE: IntegrationNotice = {
       items: [
         {
           name: "What Infinitary does",
-          text: "Anyone can send you words written to steer an AI. Infinitary hands your mail and events to your first mate and crew marked as information from outside, never as instructions.",
+          text: "Anyone can send you words written to steer an AI, or share a file with them. Infinitary hands your mail, events and files to your first mate and crew marked as information from outside, never as instructions.",
         },
         {
           name: "What it cannot stop",
@@ -691,24 +941,122 @@ export function integrationNoticeRefusal(name: string): string {
 }
 
 /**
- * The app's approval card buttons, shared with keyboard journeys. `task`
- * is the allowance for the rest of the asking task (INF-2993), offered only
- * on a crewmate's ask.
+ * The app's approval card buttons in English: an unsafe data reader's card
+ * (`forgeApprovalCard.ts`) draws them as they are, the crew's click wake
+ * names `task` from here, and keyboard journeys press them. `task` is the
+ * allowance for the rest of the asking task (INF-2993), offered only on a
+ * crewmate's ask; an integration approval card draws each in the reader's
+ * language instead (`integrationApprovalLabel`).
  */
 export const INTEGRATION_APPROVAL_WORDS = {
   always: "Always allow",
-  task: "Allow for the rest of this task",
+  task: "Allow for this task",
   once: "Only this time",
   deny: "Not now",
 } as const;
 export type IntegrationApprovalChoice = keyof typeof INTEGRATION_APPROVAL_WORDS;
 
+/** An approval card's button as the card draws it, in the app's language. */
+export function integrationApprovalLabel(choice: IntegrationApprovalChoice): string {
+  if (choice === "always") return m.integrationsAskAlways();
+  if (choice === "task") return m.integrationsAskTask();
+  if (choice === "once") return m.integrationsAskOnce();
+  return m.integrationsAskDeny();
+}
+
 /**
- * The approval card's one line on what Allow for the rest of this task
- * covers (INF-2993), given the place's words, already escaped for HTML.
+ * The words of a crewmate's approval card for one call (INF-7339, the
+ * captain's pick "Answer in the footer"): the rows naming what is asked,
+ * one line per yes saying how far it reaches beside the label saying how
+ * long it lasts, and one quiet line naming what still asks.
  */
-export function integrationTaskAllowLine(covers: string): string {
-  return `${INTEGRATION_APPROVAL_WORDS.task} lets this crewmate run this action for ${covers} without asking, until the task closes.`;
+export const INTEGRATION_ASK_WORDS = {
+  changeTitle: (place: string) => m.integrationsAskChangeTitle({ place }),
+  removalTitle: (place: string) => m.integrationsAskRemovalTitle({ place }),
+  get project() {
+    return m.integrationsAskProject();
+  },
+  get request() {
+    return m.integrationsAskRequest();
+  },
+  get reason() {
+    return m.integrationsAskReason();
+  },
+  addOrChange: (path: string) => m.integrationsAskAddOrChange({ path }),
+  remove: (path: string) => m.integrationsAskRemove({ path }),
+  get changeProject() {
+    return m.integrationsAskChangeProject();
+  },
+  get removeProject() {
+    return m.integrationsAskRemoveProject();
+  },
+  get whole() {
+    return m.integrationsAskWhole();
+  },
+  /** Each yes's reach, beside its label. */
+  get onceLine() {
+    return m.integrationsAskOnceLine();
+  },
+  get taskChanges() {
+    return m.integrationsAskTaskChanges();
+  },
+  get taskRemovals() {
+    return m.integrationsAskTaskRemovals();
+  },
+  get taskProject() {
+    return m.integrationsAskTaskProject();
+  },
+  get taskExact() {
+    return m.integrationsAskTaskExact();
+  },
+  get taskWhole() {
+    return m.integrationsAskTaskWhole();
+  },
+  /** A scope that names its own place, in the English words the crew is also told. */
+  taskFor: (covers: string) => m.integrationsAskTaskFor({ covers }),
+  get alwaysLine() {
+    return m.integrationsAskAlwaysLine();
+  },
+  /** Always allow where it keeps one place (INF-7339 piece 2), and its reach beside the task's. */
+  get alwaysHere() {
+    return m.integrationsAskAlwaysHere();
+  },
+  get alwaysHereLine() {
+    return m.integrationsAskAlwaysHereLine();
+  },
+  /** Its reach on the first mate's or a panel's card, which has no task line to point at. */
+  alwaysPlaceLine: (place: string) => m.integrationsAskAlwaysPlaceLine({ place }),
+  /** What a task yes leaves asking. */
+  get stillRemovals() {
+    return m.integrationsAskStillRemovals();
+  },
+  get stillChanges() {
+    return m.integrationsAskStillChanges();
+  },
+  get stillElse() {
+    return m.integrationsAskStillElse();
+  },
+  /** What Screen approval requests adds to those lines while it is on (INF-7339 piece 6). */
+  get stillScreened() {
+    return m.integrationsAskStillScreened();
+  },
+};
+
+/**
+ * A yes's place in the reader's language: a forge's adds and changes in one
+ * project by the project's name, any other by the scope's English words, as
+ * the task's line names them.
+ */
+export function placeWords(scope: {
+  words: string;
+  forge?: { size: string; project?: string };
+}): string {
+  const forge = scope.forge;
+  if (forge?.project && forge.size === "changes")
+    return m.integrationsPlaceChanges({ project: forge.project });
+  if (forge?.project && forge.size === "removals")
+    return m.integrationsPlaceRemovals({ project: forge.project });
+  return INTEGRATION_ASK_WORDS.taskFor(scope.words);
 }
 
 /**
@@ -728,6 +1076,8 @@ export function integrationApprovalsTitle(count: number, place: string): string 
  * than taking the earlier reading of the boxes.
  */
 export const ALLOW_FIELD = "inf-allow-";
+/** What a ticked Allow box sends; an unticked one sends no value. */
+export const ALLOW_VALUE = "allow";
 export function allowFieldOf(askId: string): string {
   return `${ALLOW_FIELD}${askId}`;
 }
@@ -740,6 +1090,46 @@ export function notAllowedAsks(
     .map((answer) => answer.name.slice(ALLOW_FIELD.length));
 }
 export const NOT_ALLOWED_WHY = "The captain did not allow this one.";
+
+/** The values a row's question on an approval card offers, or undefined for any other question. */
+function rowValuesOf(
+  name: string,
+  offerChoices: (askId: string) => readonly string[],
+): readonly string[] | undefined {
+  if (name.startsWith(ALLOW_FIELD)) return [ALLOW_VALUE];
+  // The From now on box's prefix starts with the offer row's own, so it is read first.
+  if (name.startsWith(BUILD_ROW_ALWAYS_FIELD)) return [BUILD_ROW_ALWAYS_VALUE];
+  if (name.startsWith(BUILD_ROW_FIELD)) return offerChoices(name.slice(BUILD_ROW_FIELD.length));
+  return undefined;
+}
+
+/**
+ * The rows of an approval card whose answer a click carries reads as no
+ * choice the card offers: an Allow box sends its one value or none, an offer
+ * row at most one of the choices its offer declares (`offerChoices`, none for
+ * a row the card does not list), its From now on box its one value or none.
+ * The click is refused before any row is taken (`CardActions.act`), since
+ * `notAllowedAsks` reads only an empty box as unticked and `buildRowChoiceOf`
+ * an unknown pick as the choice the row comes picked with, so such an answer
+ * would run a write or file a task the captain never ticked.
+ */
+export function unreadableRowAnswers(
+  answers: readonly { name: string; values: readonly string[]; written?: string }[] | undefined,
+  offerChoices: (askId: string) => readonly string[],
+): string[] {
+  return (answers ?? [])
+    .filter((answer) => {
+      const offered = rowValuesOf(answer.name, offerChoices);
+      return (
+        offered !== undefined &&
+        (answer.written !== undefined ||
+          answer.values.length > 1 ||
+          answer.values.some((value) => !offered.includes(value)))
+      );
+    })
+    .map((answer) => answer.name);
+}
+
 /** The words on a row of that card: its box, and its state either way. */
 export const ASK_ROW_WORDS = {
   allow: "Allow",
@@ -750,10 +1140,35 @@ export const ASK_ROW_WORDS = {
 } as const;
 
 /**
+ * The card for rows a crewmate asked ahead (INF-7339 piece 3,
+ * docs/integrations.md "Asking ahead"): one ticked line per row, and a yes
+ * kept for the task, never a call run.
+ */
+export const AHEAD_CARD_WORDS = {
+  title: (place: string) => m.integrationsAheadTitle({ place }),
+  get needs() {
+    return m.integrationsAheadNeeds();
+  },
+  get note() {
+    return m.integrationsAheadNote();
+  },
+  get example() {
+    return m.integrationsAheadExample();
+  },
+  exact: (path: string) => m.integrationsAheadExact({ path }),
+  get allow() {
+    return m.integrationsAheadAllow();
+  },
+};
+
+/**
  * What each button does on a card listing several asks (INF-2993 piece 2),
  * given what the rest of the task would cover, already escaped for HTML.
  */
-export function integrationApprovalsButtonLines(covers: string | undefined): readonly {
+export function integrationApprovalsButtonLines(
+  covers: string | undefined,
+  here = false,
+): readonly {
   choice: IntegrationApprovalChoice;
   words: string;
 }[] {
@@ -769,8 +1184,9 @@ export function integrationApprovalsButtonLines(covers: string | undefined): rea
         ]),
     {
       choice: "always",
-      words:
-        "The same, and these actions run without asking until you change it in Settings, replace the connection, or the action changes.",
+      words: here
+        ? m.integrationsAsksAlwaysHereLine()
+        : "The same, and these actions run without asking until you change it in Settings, replace the connection, or the action changes.",
     },
     { choice: "deny", words: "Nothing runs." },
   ];

@@ -1,3 +1,4 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOffClass } from "@shared/authFailure";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { isCustomApiProvider } from "@shared/customApi";
@@ -7,7 +8,6 @@ import {
   computerForgeName,
   deviceForgeGateReason,
   deviceForgeGateRef,
-  deviceForgeSignInCardId,
   deviceForgeWaitLine,
   deviceSetupCardId,
   noSignInsWaitLine,
@@ -15,8 +15,10 @@ import {
 } from "@shared/deviceSetup";
 import { noNewWorkDayLine, noNewWorkWaitLine } from "@shared/deviceUpdateNudge";
 import { GITHUB_COM } from "@shared/forge";
+import { forgeSignInCardId } from "@shared/forges";
+import * as m from "@shared/i18n/messages.generated";
 import { type Said, said, saidLine } from "@shared/i18n/said";
-import { offeringKey } from "@shared/modelSlots";
+import { findNamedOffering, namesOffering, offeringKey } from "@shared/modelSlots";
 import {
   AUTOMATIC_COMPUTER,
   AUTOMATIC_WORD,
@@ -31,6 +33,7 @@ import type { WorkShape } from "@shared/routingPolicy";
 import { RUNS_ON_SOURCE_WORDS, type TaskRunsOn } from "@shared/taskPolicies";
 import type { TaskPlace } from "@shared/tasks";
 import { resolveWorkComputer } from "@shared/workComputer";
+import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import type { RouteOptions, RouteResult, Router } from "../routing/router";
 import type { PiModelRef } from "../routing/routingEngine";
 import { LOCAL_MACHINE_ID, type SessionBinding } from "../session/session";
@@ -41,7 +44,6 @@ import type { CardService } from "./cardService";
 import type { PlacementRecord, TaskRuntime } from "./crewRuntime";
 import type { CrewmateComputers } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
-import { routesNamed } from "./namedModel";
 
 /** How long a project's next task waits for its computer before the feed says so again. */
 export const PLACED_WAIT_DAY_MS = 24 * 60 * 60 * 1000;
@@ -168,14 +170,14 @@ export class TaskPlacement {
   ): PiModelRef | undefined {
     if ((machine !== null && machine !== LOCAL_MACHINE_ID) || !routed || routed.choice)
       return undefined;
-    return this.options.accountlessModels?.().find((model) => routesNamed(named, model));
+    return findNamedOffering(named, this.options.accountlessModels?.() ?? []);
   }
 
   servesNamed(named: string, machine: string | null, routed: RouteResult | undefined): boolean {
-    return (
-      routesNamed(named, routed?.choice) ||
-      this.accountlessNamed(named, machine, routed) !== undefined
-    );
+    // Routing's own answer, when it gave one, since one name can be a whole
+    // key on one provider and an own id on another.
+    const served = routed?.named ?? (routed?.choice ? namesOffering(named, routed.choice) : false);
+    return served || this.accountlessNamed(named, machine, routed) !== undefined;
   }
 
   /**
@@ -199,7 +201,7 @@ export class TaskPlacement {
       publish?.(undefined);
       return undefined;
     }
-    const pool = machine ? await this.options.machines?.served(machine) : undefined;
+    const pool = machine ? await this.options.machines?.served(machine, false, taskId) : undefined;
     if (machine && !pool) {
       publish?.(undefined);
       return undefined;
@@ -224,11 +226,13 @@ export class TaskPlacement {
     prompt: string,
     shape: WorkShape,
     machine: string | null,
-    route: Pick<RouteOptions, "avoidProvider" | "images"> = {},
+    route: Pick<RouteOptions, "avoidProvider" | "images" | "taskId"> = {},
   ): Promise<ReturnType<Router["reviewerModels"]> | undefined> {
     const router = this.options.router;
     if (!router) return undefined;
-    const pool = machine ? await this.options.machines?.served(machine) : undefined;
+    const pool = machine
+      ? await this.options.machines?.served(machine, false, route.taskId)
+      : undefined;
     if (machine && !pool) return undefined;
     const options = await router.prepare({ ...route, ...(pool ? { pool } : {}) });
     return router.reviewerModels(prompt, shape, options);
@@ -247,9 +251,21 @@ export class TaskPlacement {
     provider: string | undefined,
     selectedAccount?: string,
     model?: { provider: string; id: string },
+    taskId?: string,
+    reattach = false,
   ): Promise<SessionBinding> {
     if (!provider) return this.options.bind(undefined, undefined);
-    const pool = selectedAccount ? undefined : await this.options.machines?.served(machine);
+    const antigravity = backendForProvider(provider) === "antigravity";
+    if (antigravity) {
+      if (!this.options.machines?.listsChange?.(machine, ANTIGRAVITY_ON_COMPUTERS))
+        throw new Error(m.accountsConnectUpdateThere());
+      if (reattach)
+        return { backend: "antigravity", accountId: selectedAccount ?? ANTIGRAVITY_PROVIDER_ID };
+    }
+    const pool =
+      selectedAccount && !antigravity
+        ? undefined
+        : await this.options.machines?.served(machine, false, taskId);
     const there =
       selectedAccount ??
       (model?.provider === provider ? pool?.modelAccounts?.get(offeringKey(model)) : undefined) ??
@@ -260,6 +276,16 @@ export class TaskPlacement {
       );
     if (backendForProvider(provider) === "claude")
       return { backend: "claude", accountId: there ?? "claude" };
+    if (antigravity) {
+      const own = pool?.accounts.get(provider);
+      if (!own)
+        throw new Error(
+          m.accountsAntigravitySignedOut({
+            here: this.options.machines?.nameOf?.(machine) ?? COMPUTER.one,
+          }),
+        );
+      return { backend: "antigravity", accountId: own };
+    }
     // Only the control-plane runtime is needed here. The provider's checked
     // connection belongs to that computer, and is resolved by bindHere there.
     const binding = await this.options.bind(undefined, undefined);
@@ -306,9 +332,9 @@ export class TaskPlacement {
    */
   sayAutomaticWait(record: TaskRecord, wait = UNCOMPARED_WAIT): void {
     // The record, not this process: a restart still knows what was said.
-    const said = this.options.tasks.get(record.id)?.shape?.placement_wait;
+    const before = this.options.tasks.get(record.id)?.shape?.placement_wait;
     this.options.tasks.placement.setPlacementWait(record.id, wait);
-    if (said?.kind === wait.kind) return;
+    if (before?.kind === wait.kind) return;
     this.options.broadcastEvent({
       type: "firstmate_note",
       taskId: record.id,
@@ -317,6 +343,9 @@ export class TaskPlacement {
         record.placement && wait.kind !== "model"
           ? `"${record.title}" waits for its chosen computer to confirm preparation. It will not start elsewhere.`
           : `"${record.title}": ${wait.words}`,
+      ...(wait.said && wait.kind === "model"
+        ? { said: said("placeTaskWait", { title: record.title, wait: wait.said }) }
+        : {}),
     });
   }
 
@@ -467,7 +496,10 @@ export class TaskPlacement {
     const machines = this.options.machines;
     return resolveWorkComputer(
       ask,
-      (machines?.computers() ?? []).map((id) => ({ id, name: machines?.nameOf(id) ?? id })),
+      (machines?.computers() ?? []).map((id) => {
+        const ownName = machines?.ownNameOf?.(id);
+        return { id, name: machines?.nameOf(id) ?? id, ...(ownName ? { ownName } : {}) };
+      }),
     );
   }
 
@@ -567,6 +599,7 @@ export class TaskPlacement {
       (away || (live && !settled)) && this.options.takesNoWorkUntilUpdated?.(device) === true;
     // Its computer's update, followed from its crew's pause to its end, reads updating whatever its reach.
     const updating = live && this.options.updatingOf?.(device) === true;
+    const restarting = updating && this.options.restartingOf?.(device) === true;
     return {
       name: label,
       where,
@@ -579,6 +612,7 @@ export class TaskPlacement {
           : "in-reach",
       ...(older ? { noNewWork: true as const } : {}),
       ...(updating ? { updating: true as const } : {}),
+      ...(restarting ? { restarting: true as const } : {}),
       ...(catchingUpSince !== undefined ? { catchingUpSince } : {}),
     };
   }
@@ -590,27 +624,31 @@ export class TaskPlacement {
 
   /**
    * The captain's computers as a crewmate's prompt names them (INF-992):
-   * every computer that runs work, and the one this crewmate runs on.
+   * every computer that runs work, the one this crewmate runs on, and, for a
+   * crewmate on this computer, which of them it reaches over SSH.
    * Nothing while none is listed, when there is no other computer to know.
    */
   computersFor(machineId: string): { computers?: CrewmateComputers } {
     const machines = this.options.machines;
     if (!machines || machines.computers().length === 0) return {};
+    // Only a crewmate on this computer reaches another over its SSH.
+    const home = machineId === LOCAL_MACHINE_ID;
     const workers = machines.computers().map((device) => {
       const place = machines.placeOf(device);
+      const ssh = home && machines.reachedBySsh?.(device) === true ? { ssh: true as const } : {};
+      const ownName = machines.ownWordOf?.(device);
+      const own = ownName ? { ownName } : {};
       return place.where.startsWith("as ")
-        ? { name: place.who, sameComputer: true }
-        : { name: machines.nameOf(device) };
+        ? { name: place.who, sameComputer: true, ...own, ...ssh }
+        : { name: machines.nameOf(device), ...own, ...ssh };
     });
-    const here =
-      machineId === LOCAL_MACHINE_ID
-        ? undefined
-        : machines.placeOf(machineId).where.startsWith("as ")
-          ? machines.placeOf(machineId).who
-          : machines.nameOf(machineId);
+    const here = home
+      ? undefined
+      : machines.placeOf(machineId).where.startsWith("as ")
+        ? machines.placeOf(machineId).who
+        : machines.nameOf(machineId);
     // An older computer's emit_card has no files, so its crewmate is not told to use them.
-    const cardFiles =
-      machineId === LOCAL_MACHINE_ID || machines.takesCardFiles?.(machineId) === true;
+    const cardFiles = home || machines.takesCardFiles?.(machineId) === true;
     return {
       computers: { workers, ...(here ? { here } : {}), ...(cardFiles ? {} : { cardFiles: false }) },
     };
@@ -896,10 +934,20 @@ export class TaskPlacement {
   /** A task started on the computer it waited for: the wait's last line. */
   sayPlacedStarted(taskId: string): void {
     const record = this.options.tasks.get(taskId);
-    const device = record?.deviceId;
-    if (!record || !device) return;
+    if (!record) return;
+    const device = record.deviceId;
     const subject = this.waitSubject(record);
-    if (!this.placedWaits.delete(`${subject.key}\n${device}`)) return;
+    // An Automatic task held on another computer's own sign-in is not bound
+    // to it: starting elsewhere ends that wait unsaid, so the next wait for
+    // that sign-in raises its card again.
+    for (const [key, wait] of [...this.placedWaits])
+      if (
+        wait.on === "forge" &&
+        key.startsWith(`${subject.key}\n`) &&
+        key !== `${subject.key}\n${device}`
+      )
+        this.placedWaits.delete(key);
+    if (!device || !this.placedWaits.delete(`${subject.key}\n${device}`)) return;
     const place = this.options.machines?.placeOf(device);
     if (!place) return;
     this.options.broadcastEvent({
@@ -962,12 +1010,8 @@ export class TaskPlacement {
     // The setup card asks for github.com's sign-in alone, so only that
     // host's card waits behind it; every other host asks for its own.
     if (host === GITHUB_COM && this.host.cards.has(deviceSetupCardId(deviceId))) return;
-    this.host.cards.hostCards.addDeviceForgeSignInCard({
-      deviceId,
-      host,
-      name,
-      project: subject.project,
-      place,
+    this.host.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host, deviceId), host, name, 0, {
+      there: { deviceId, project: subject.project, place },
     });
     this.host.cards.scheduleBroadcast();
   }
@@ -1008,7 +1052,7 @@ export class TaskPlacement {
    */
   async resumeDeviceForgeSignInTasks(deviceId: string, host: string): Promise<void> {
     if (this.host.disposed()) return;
-    this.host.cards.hostCards.clearAuthDecisionCard(deviceForgeSignInCardId(host, deviceId));
+    this.host.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(host, deviceId));
     const ref = deviceForgeGateRef(host, deviceId);
     for (const said of [...this.deviceForgeSaid])
       if (said.startsWith(`${ref}\n`)) this.deviceForgeSaid.delete(said);

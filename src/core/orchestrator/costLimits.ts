@@ -317,7 +317,10 @@ export class CostLimits {
    * One crewmate's turn stops where nothing is lost, as for an update: the
    * calls it runs finish and keep their results, and a lane row carries it
    * on once the captain lets it go on (`turn-resumed`, stopped at the cost
-   * limit). Its end is a pause, never a failure (`turnComplete`).
+   * limit). Its end is a pause, never a failure (`turnComplete`). This Mac
+   * cannot ask a session on another computer for its safe stop: its abort
+   * ends a call still waiting on this Mac, as Interrupt does (docs/helper.md,
+   * "Lost contact").
    */
   private stopSafely(task: TaskRuntime): void {
     const session = task.session;

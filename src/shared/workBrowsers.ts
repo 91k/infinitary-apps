@@ -7,6 +7,7 @@ import {
   taskBrowserCommandResultSchema,
   taskBrowserFactSchema,
   taskBrowserHandleSchema,
+  taskBrowserInputResultSchema,
   taskBrowserInputSchema,
   taskBrowserPlacesSchema,
   taskBrowserRequestSchema,
@@ -63,12 +64,14 @@ export const browserOrders = {
   /**
    * The captain's input and Take control. With `here` (`browser-asks`), whether
    * the window the captain used is on that computer, where only Chrome can show
-   * a passkey's prompt (docs/task-browser.md, "A site's asks").
+   * a passkey's prompt (docs/task-browser.md, "A site's asks"). The input's
+   * answer carries what the page copied there and a right click left to the
+   * browser (`browser-copy-carried`).
    */
   "inf:task-browser:input": {
     effect: "change",
     request: aboutBrowser({ input: taskBrowserInputSchema, here: z.boolean().optional() }),
-    response: taskBrowserCommandResultSchema,
+    response: taskBrowserInputResultSchema,
   },
   /**
    * What the outline of the task's page names on screen now (`card-note-places`), for the

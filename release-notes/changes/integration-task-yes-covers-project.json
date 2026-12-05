@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "integration-task-yes-covers-project",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "Allow for this task covers every add or change in one project",
+      "body": "When a crewmate asks to change something on GitHub, GitLab or Bitbucket, Allow for this task now lets it add or change anything in that one project until the task closes, whatever kind of request it sends. Deleting anything still asks on its own card, and so does a change to the project itself or to any other project. The approval card names the project and the request in plain words, says beside each button how far it reaches, and folds the exact request until you open it.",
+      "picture": {
+        "dark": "integration-task-yes-covers-project-dark.webp",
+        "light": "integration-task-yes-covers-project-light.webp",
+        "alt": "The approval card for a change on GitHub names the project and the request, with one line beside each button saying how far it reaches"
+      },
+      "docsSite": ["integrations"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

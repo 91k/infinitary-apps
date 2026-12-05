@@ -55,6 +55,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "consent",
     "A phone's signed decision on one exact use, or its refusal; never a first mate operation",
   ],
+  "inf:secrets:paired-copy": [
+    "credential",
+    "The enrolled Mac requests and signs one exact clipboard copy after its own Touch ID; no agent or renderer receives the value",
+  ],
   "inf:secrets:keep": [
     "credential",
     "The captain's typed values on an ask card the app drew, sent with its one-time pass; never a first mate operation or an agent-authored form",
@@ -63,9 +67,21 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "credential",
     "The captain's ticks on a bring card the app drew, sent with its one-time pass; it carries no value and is never a first mate operation",
   ],
+  "inf:accounts:allowance-reader": [
+    "consent",
+    "Sets the command Infinitary runs every five minutes; only the person's own Save after seeing the whole command sets it, and the first mate may only open the sheet",
+  ],
+  "inf:accounts:allowance-reader-check": [
+    "consent",
+    "Runs a command the person typed, once, on their Check now; the first mate never runs one",
+  ],
   "inf:quota:opened": [
     "not-a-setting",
-    "An older window opening Subscriptions, answered with the snapshot the home holds; the asked refresh-usage reads every allowance",
+    "The person opening Subscriptions, which reads an allowance read only on a press; the asked refresh-usage reads it all",
+  ],
+  "inf:retention:kept-files:remove": [
+    "destructive",
+    "Deletes every kept working file for good, on the captain's Remove in Settings → General",
   ],
   "inf:automation:kept-forget": [
     "destructive",
@@ -132,6 +148,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "Sign-in interaction: an MCP server's sign-in made again in the captain's browser from its row",
   ],
   "inf:integrations:sign-in-cancel": ["credential", "Sign-in cancellation"],
+  "inf:integrations:forget-place": [
+    "consent",
+    "The captain's Remove on a place their Always allow here kept, in Settings; it takes back their own yes",
+  ],
   "inf:integrations:sign-in-page": [
     "credential",
     "Sign-in interaction: the waiting sign-in's page opened once more in the captain's browser",
@@ -223,6 +243,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:standby:keep-secrets": [
     "credential",
     `Asks a ${COMPUTER.one} that keeps a copy to keep the Secrets sealed with its own lock, on the captain's click in Settings; nothing is kept until the captain confirms there`,
+  ],
+  "inf:home-move:look-for-space": [
+    "consent",
+    `The captain's Look for space to free under the move's space line, their yes to a read-only look on that ${COMPUTER.one} on their plan's allowance; it tells the first mate, and a model cannot grant it`,
   ],
   "inf:home-move:start-here": [
     "destructive",
@@ -339,6 +363,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "crew-only",
     "The captain's Update panel on a panel whose background work the app refused; it tells the first mate, which starts the update, and nothing is set",
   ],
+  "inf:plugins:remove": [
+    "destructive",
+    "The captain's own Remove of a panel after its question deletes its files and saved data; the first mate removes one through personalize",
+  ],
   "inf:plugins:ask-firstmate": [
     "crew-only",
     "The captain's Ask the first mate on a panel whose reads keep failing; it tells the first mate, which looks into them, and nothing is set",
@@ -411,6 +439,7 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:work:download-artifact": WORK_REQUEST,
   "inf:work:record-knowledge": WORK_REQUEST,
   "inf:work:use-integration": WORK_REQUEST,
+  "inf:work:ask-integrations-ahead": WORK_REQUEST,
   "inf:work:copy-file": WORK_REQUEST,
   "inf:work:picture": WORK_REQUEST,
   "inf:work:media": WORK_REQUEST,
@@ -444,6 +473,20 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     signIn: [
       "credential",
       "Opens the server's sign-in in the captain's browser from Settings; the first mate's add never passes it, and integration-add hands the captain the form",
+    ],
+    attempt: [
+      "not-a-setting",
+      "The window's own name for its sign-in wait, so a refilled form ends only that wait; the first mate's add starts no sign-in",
+    ],
+  },
+  "inf:settings:appearance:set": {
+    cardView: [
+      "window",
+      "Captain-only card presentation: the stack or the list, picked by the switch beside the pager or its key; it changes no card",
+    ],
+    usageWrapped: [
+      "window",
+      "The Wrapped picture's look, colors, name and order of numbers, picked in Usage's Wrapped view; it changes nothing but that picture",
     ],
   },
   "inf:settings:layout:set": {
@@ -482,6 +525,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     ],
     "kind=save-rules": ["consent", "Which tasks may use which secret is the captain's consent"],
     "kind=forget": ["destructive", "Forgetting a secret deletes it"],
+    "kind=end-allowance": [
+      "consent",
+      "Which task's program may use a secret is the captain's consent",
+    ],
     "kind=delete-history": ["destructive", "Deleting the record of secret uses"],
     "kind=backup-recovery": ["credential", "A recovery backup holds the key to every secret"],
     "kind=restore-recovery": ["credential", "Restoring takes the captain's recovery key"],
@@ -506,6 +553,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     device: ["destructive", "The computer a forget ends"],
     paired: ["credential", "The phone the captain approves on"],
     pass: ["credential", "The pass code the captain types"],
+    proof: [
+      "consent",
+      "The approving Mac’s signature binds the captain’s confirmation to one removal",
+    ],
   },
   "inf:devices:invite": {
     phone: [
@@ -585,6 +636,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     "Opens a page in the browser of the computer whose window asked; the first mate puts a link on a card",
   ],
+  "inf:app:open-kept-files": [
+    "window",
+    "Shows the Kept working files folder on the first mate's computer whose window asked",
+  ],
   "inf:app:open-runbook-folder": [
     "window",
     "Shows a runbook's folder on the computer whose window asked",
@@ -622,11 +677,54 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     "A key a panel's page offers, resolved only against a native press in that focused frame",
   ],
+  "inf:keyboard:letter-ran": ["window", "The window confirms it ran a single-letter shortcut"],
   "inf:keyboard:record": ["window", "Keyboard settings recording the person's own presses"],
   "inf:window:control": ["window", "The window's own minimize, maximize and close buttons"],
+  "inf:window:browser-menu": [
+    "window",
+    "The window's own Copy, Paste and Select all for a right click on a task's page; only the person's pick acts",
+  ],
+  "inf:window:copy": [
+    "window",
+    "The card's Copy beside Annotate: the window's own copy command on the words the person selected",
+  ],
+  "inf:overlay:settings:set": [
+    "window",
+    "This computer's system-wide key for the card overlay, held by this computer's keyboard and set where the person presses it",
+  ],
+  "inf:overlay:ready": ["window", "The card overlay's page drew its card, so its panel shows"],
+  "inf:overlay:hide": ["window", "The card overlay's page let go, so its panel goes"],
+  "inf:overlay:hand-back": [
+    "window",
+    "The card overlay's message box handing the window's unsent message back as it goes",
+  ],
+  "inf:composer:take-kept": [
+    "window",
+    "The window taking into its empty box the words the card overlay kept when no window lent its message",
+  ],
+  "inf:composer:lent": [
+    "window",
+    "The window lending its unsent message to the card overlay as it opens",
+  ],
+  "inf:overlay:wide": [
+    "window",
+    "The card overlay's panel widening to the display while its card is made large, and back",
+  ],
+  "inf:overlay:pointer": [
+    "window",
+    "Whether the pointer is over the overlay's card, so clicks elsewhere reach the app behind it",
+  ],
+  "inf:overlay:shape": [
+    "window",
+    "On Windows, the boxes the overlay's page draws, so clicks beside them reach the app behind it",
+  ],
   "inf:app:choose-folder": [
     "window",
     "The system's folder picker on the computer the person is at",
+  ],
+  "inf:app:save-picture": [
+    "window",
+    "Wrapped's save sheet on the computer the person is at, and the picture written where they chose",
   ],
   "inf:app:choose-file": [
     "window",

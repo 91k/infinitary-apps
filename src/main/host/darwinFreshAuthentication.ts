@@ -12,13 +12,17 @@ import type { FreshAuthentication } from "../../core/secrets/approvals";
 
 /** LAPolicyDeviceOwnerAuthentication */
 const DEVICE_OWNER = 2;
+/** LAPolicyDeviceOwnerAuthenticationWithBiometrics */
+const BIOMETRICS = 1;
 
 type LocalAuthentication = {
-  canEvaluate(): boolean;
-  evaluate(reason: string, interactionNotAllowed: boolean): Promise<boolean>;
+  canEvaluate(policy: number): boolean;
+  evaluate(policy: number, reason: string, interactionNotAllowed: boolean): Promise<boolean>;
 };
 
 export type DarwinAuthenticationOptions = {
+  /** Copy to a paired Mac requires Touch ID without password or watch fallback. */
+  touchIdOnly?: boolean;
   /**
    * Never show the system's prompt: the confirmation then always fails. For a
    * check that the binding answers without a person, never for the app.
@@ -36,17 +40,18 @@ export function createDarwinFreshAuthentication(
     return undefined;
   }
   const bound = binding;
+  const policy = options.touchIdOnly ? BIOMETRICS : DEVICE_OWNER;
   return {
     available: async () => {
       try {
-        return bound.canEvaluate();
+        return bound.canEvaluate(policy);
       } catch {
         return false;
       }
     },
     confirm: async (reason) => {
       try {
-        return await bound.evaluate(reason, options.interactionNotAllowed === true);
+        return await bound.evaluate(policy, reason, options.interactionNotAllowed === true);
       } catch {
         return false;
       }
@@ -120,7 +125,7 @@ function bindLocalAuthentication(): LocalAuthentication {
     return made;
   };
   const release = (object: unknown) => send(object, selector("release"));
-  const evaluateOnce = (reason: string, interactionNotAllowed: boolean) =>
+  const evaluateOnce = (policy: number, reason: string, interactionNotAllowed: boolean) =>
     new Promise<boolean>((resolve) => {
       const made = context();
       const text = sendString(
@@ -138,13 +143,7 @@ function bindLocalAuthentication(): LocalAuthentication {
       };
       try {
         if (interactionNotAllowed) sendBool(made, selector("setInteractionNotAllowed:"), 1);
-        evaluate(
-          made,
-          selector("evaluatePolicy:localizedReason:reply:"),
-          DEVICE_OWNER,
-          text,
-          block,
-        );
+        evaluate(made, selector("evaluatePolicy:localizedReason:reply:"), policy, text, block);
       } catch {
         replied = undefined;
         release(text);
@@ -155,16 +154,16 @@ function bindLocalAuthentication(): LocalAuthentication {
 
   let queue: Promise<unknown> = Promise.resolve();
   return {
-    canEvaluate: () => {
+    canEvaluate: (policy) => {
       const made = context();
       try {
-        return canEvaluate(made, selector("canEvaluatePolicy:error:"), DEVICE_OWNER, [null]) === 1;
+        return canEvaluate(made, selector("canEvaluatePolicy:error:"), policy, [null]) === 1;
       } finally {
         release(made);
       }
     },
-    evaluate: (reason, interactionNotAllowed) => {
-      const turn = queue.then(() => evaluateOnce(reason, interactionNotAllowed));
+    evaluate: (policy, reason, interactionNotAllowed) => {
+      const turn = queue.then(() => evaluateOnce(policy, reason, interactionNotAllowed));
       // A turn that failed answers its own caller; the next one still asks.
       queue = turn.catch(() => undefined);
       return turn;

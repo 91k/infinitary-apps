@@ -1,5 +1,15 @@
 ---
-source: 044b0e78f614d1f2
+source:
+  start:
+    "b6bc5f5a6c9284e0"
+  "#ask-a-question-or-report-a-problem":
+    "92b38c460f7a2f93"
+  "#send-feedback-from-the-app":
+    "58ebcfa3f4b193ef"
+  "#follow-the-news":
+    "2ce12bfdc0be7500"
+  "#report-a-security-issue":
+    "6adb789ec362dad8"
 title: Hilfe bekommen
 description: Wo du eine Frage zu Infinitary stellst, ein Problem meldest oder eine Sicherheitslücke meldest.
 ---
@@ -29,6 +39,10 @@ Er öffnet das Issue-Formular von GitHub mit dem ausgefüllten Bericht, damit du
 
 Der Bericht lässt deine Namen, Ordner, Projekte und Anmeldungen weg.
 Siehe [Was deinen Computer verlässt](/de/what-leaves-your-computer/#feedback-you-send).
+
+## Neuigkeiten verfolgen {#follow-the-news}
+
+Folge [@getinfinitary auf X](https://x.com/getinfinitary) für Neuigkeiten und neue Releases.
 
 ## Eine Sicherheitslücke melden {#report-a-security-issue}
 

@@ -9,11 +9,11 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fakeBinding } from "../../../tests/helpers/fakeSession";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { type RunbookFacts, runbookMatches } from "../../shared/runbooks";
+import { CLEANUP_LOOK_OFFER, type RunbookFacts, runbookMatches } from "../../shared/runbooks";
 import { crewmateSessionSpec } from "../orchestrator/crewSession";
 import { appPathsFor } from "../paths";
 import { compilePersonalModule } from "../personal/compiler";
@@ -23,7 +23,9 @@ import { ASK_SECRET_TOOL_DESCRIPTION } from "../pi/secretTools";
 import { validSecretBring } from "../secrets/bring";
 import { CREWMATE_SECRETS_CATALOG_LINE, CREWMATE_SECRETS_LINE } from "../secrets/commandWords";
 import { LOCAL_MACHINE_ID } from "../session/session";
-import { openInMemoryDatabase } from "../storage/db";
+import { computerCleanupStaysOn } from "../storage/computerCleanupMigration";
+import { openDatabase, openInMemoryDatabase } from "../storage/db";
+import { MIGRATIONS } from "../storage/migrations";
 import { SettingsStore } from "../storage/settingsStore";
 import { requireNamed } from "../workspace/naming";
 import { BUILTIN_RUNBOOK_ORDER, Runbooks, stageRunbookSkills } from "./runbooks";
@@ -41,6 +43,22 @@ function fixture() {
   const db = openInMemoryDatabase();
   const settings = new SettingsStore(db);
   return { db, settings, books: new Runbooks(root, settings) };
+}
+function switches(books: Runbooks): Record<string, boolean> {
+  return Object.fromEntries(books.list().map((book) => [book.id, book.enabled]));
+}
+function cleanupOn(books: Runbooks): boolean | undefined {
+  return switches(books)["computer-cleanup"];
+}
+/** Mulberry32: the same numbers from the same seed, so a generated case that fails fails again. */
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
 }
 // Intent: the captain's accepted INF-1177 settings; the fixtures are the actual bundled procedures.
 describe("runbooks over existing prompt and skill doors", () => {
@@ -174,7 +192,14 @@ describe("runbooks over existing prompt and skill doors", () => {
         .builtins()
         .filter((book) => book.startsOff)
         .map((book) => book.id),
-    ).toEqual(["batches", "pull-comments", "heartbeat", "architecture"]);
+    ).toEqual([
+      "batches",
+      "pull-comments",
+      "heartbeat",
+      "computer-cleanup",
+      "architecture",
+      "formal-verification",
+    ]);
     const switches = () => Object.fromEntries(books.list().map((book) => [book.id, book.enabled]));
     const allOn = Object.fromEntries(BUILTIN_RUNBOOK_ORDER.map((id) => [id, true]));
     expect(switches()).toEqual({
@@ -182,7 +207,9 @@ describe("runbooks over existing prompt and skill doors", () => {
       batches: false,
       "pull-comments": false,
       heartbeat: false,
+      "computer-cleanup": false,
       architecture: false,
+      "formal-verification": false,
     });
     const off = { text: books.firstmate().text, crew: books.crew(code) };
     expect(off.text).not.toContain("# Advanced architecture");
@@ -198,7 +225,9 @@ describe("runbooks over existing prompt and skill doors", () => {
       batches: false,
       "pull-comments": false,
       heartbeat: false,
+      "computer-cleanup": false,
       architecture: false,
+      "formal-verification": false,
     });
     const beforeOn = updated.firstmate().text;
     updated.set("architecture", true);
@@ -227,6 +256,62 @@ describe("runbooks over existing prompt and skill doors", () => {
     expect(reopened.crew(code).skills.map((each) => each.name)).not.toContain(
       "advanced-architecture",
     );
+  });
+  // Intent: INF-7751's approved plan with the captain's answers - Formal verification starts off, and
+  // once on it reaches every code change on a project, every review on a project and the first mate,
+  // never an answer task or a personal workspace, and stages its skill with one file per method.
+  it("serves Formal verification to code changes, reviews and the first mate only while it is on", async () => {
+    const { db, books } = fixture();
+    const read = (file: string) =>
+      readFileSync(join(root, "formal-verification", file), "utf8").trim();
+    const crew = read("crew.md");
+    const review = read("review.md");
+    const guide = read("guide.md");
+    const served = (on: Runbooks, facts: RunbookFacts) => on.crew(facts).text;
+    const asks: RunbookFacts[] = ["plan", "implement", "fix", "chore"].map((kind) => ({
+      ...code,
+      kind,
+    }));
+    const elsewhere: RunbookFacts[] = [
+      { ...code, kind: "research" },
+      { ...code, kind: "retrieval" },
+      { ...code, place: "personal" },
+    ];
+    for (const facts of [...asks, ...elsewhere, { ...code, kind: "review" }]) {
+      expect(served(books, facts)).not.toContain(crew);
+      expect(served(books, facts)).not.toContain(review);
+      expect(books.crew(facts).skills.map((skill) => skill.name)).not.toContain(
+        "formal-verification",
+      );
+    }
+    expect(books.firstmate().text).not.toContain(guide);
+    books.set("formal-verification", true);
+    const on = new Runbooks(root, new SettingsStore(db));
+    for (const facts of asks) {
+      expect(served(on, facts)).toContain(crew);
+      expect(served(on, facts)).not.toContain(review);
+    }
+    expect(served(on, { ...code, kind: "review" })).toContain(review);
+    expect(served(on, { ...code, kind: "review" })).not.toContain(crew);
+    for (const facts of elsewhere) {
+      expect(served(on, facts)).not.toContain(crew);
+      expect(served(on, facts)).not.toContain(review);
+    }
+    expect(on.firstmate().text.endsWith(guide)).toBe(true);
+    const cwd = scratchDir("inf-formal-verification-");
+    const runbookSkills = await stageRunbookSkills(on.crew(code).skills, join(cwd, "skills"));
+    const loader = createCrewmateResourceLoader("base", undefined, { cwd, runbookSkills });
+    await loader.reload();
+    const opened = loader.getSkills().skills.find((each) => each.name === "formal-verification");
+    expect(readFileSync(opened?.filePath ?? "", "utf8")).toBe(
+      readFileSync(join(root, "formal-verification/skills/formal-verification/SKILL.md"), "utf8"),
+    );
+    expect(readdirSync(dirname(opened?.filePath ?? "")).sort()).toEqual([
+      "SKILL.md",
+      "models.md",
+      "proofs.md",
+      "property-tests.md",
+    ]);
   });
   // Intent: INF-4445's approved plan with the captain's answers - Pull request comments starts
   // off, one switch for every project; while on it serves its guidance to pull request crew and
@@ -585,14 +670,80 @@ describe("runbooks over existing prompt and skill doors", () => {
       readFileSync(join(root, "lessons/skills/lessons/parts/quiz.html"), "utf8"),
     );
     books.set("lessons", false);
-    // A skill rides its runbook, not a care: the care runbook's, the programs', the cleanup's and the feedback report's stay.
+    // A skill rides its runbook, not a care: the care runbook's, the programs', the secrets move's and the feedback report's stay.
     expect(books.crew(code).skills.map((skill) => skill.name)).toEqual([
       "careful-change",
       "programs",
-      "computer-cleanup",
       "bring-secrets",
       "feedback-report",
     ]);
+  });
+  // Intent: the captain's "for new installs, let's turn off the computer cleanup runbook. some new users
+  // got confused by it during initial setup", leaving existing installs as they are. Rule: a new profile
+  // starts Computer cleanup off, and the update keeps every switch an earlier profile read, Computer
+  // cleanup's included. Fixtures: the real bundle, the bundle as it stood before (Computer cleanup with no
+  // `startsOff`), and real profile folders saved just before the update's migration, then updated by the
+  // real database open.
+  it("starts Computer cleanup off on a new profile and keeps every switch an earlier profile read", () => {
+    const fresh = fixture();
+    expect(cleanupOn(fresh.books)).toBe(false);
+    expect(fresh.settings.getRunbookStates()).toEqual({});
+    fresh.books.set("computer-cleanup", true);
+    expect(cleanupOn(new Runbooks(root, new SettingsStore(fresh.db)))).toBe(true);
+
+    const earlierRoot = scratchDir("inf-earlier-runbooks-");
+    cpSync(root, earlierRoot, { recursive: true });
+    const manifest = join(earlierRoot, "computer-cleanup/runbook.json");
+    const { startsOff, ...startedOn } = JSON.parse(readFileSync(manifest, "utf8"));
+    expect(startsOff).toBe(true);
+    writeFileSync(manifest, JSON.stringify(startedOn));
+    const beforeUpdate = MIGRATIONS.indexOf(computerCleanupStaysOn);
+    const earlierProfile = scratchDir("inf-earlier-profile-");
+    openDatabase(earlierProfile, beforeUpdate).close();
+    const update = (saved: Record<string, boolean> | undefined) => {
+      const dir = scratchDir("inf-updated-profile-");
+      cpSync(earlierProfile, dir, { recursive: true });
+      const earlier = openDatabase(dir, beforeUpdate);
+      if (saved) new SettingsStore(earlier).setRunbookStates(saved);
+      const before = switches(new Runbooks(earlierRoot, new SettingsStore(earlier)));
+      earlier.close();
+      const settings = new SettingsStore(openDatabase(dir));
+      return { before, after: switches(new Runbooks(root, settings)), settings };
+    };
+
+    const untouched = update(undefined);
+    expect(untouched.after["computer-cleanup"]).toBe(true);
+    expect(untouched.settings.getRunbookStates()).toEqual({ "computer-cleanup": true });
+    const otherSwitch = update({ lessons: false });
+    expect(otherSwitch.after["computer-cleanup"]).toBe(true);
+    expect(otherSwitch.settings.getRunbookStates()).toEqual({
+      lessons: false,
+      "computer-cleanup": true,
+    });
+    const turnedOff = update({ "computer-cleanup": false, heartbeat: true });
+    expect(turnedOff.after["computer-cleanup"]).toBe(false);
+    expect(turnedOff.settings.getRunbookStates()).toEqual({
+      "computer-cleanup": false,
+      heartbeat: true,
+    });
+
+    // Saved maps of the shapes an earlier build writes: any built-in, or `queue`, the id Batched pull
+    // requests was saved under, absent, on or off, and sometimes no saved switch at all.
+    const random = seeded(20261201);
+    const ids = [...BUILTIN_RUNBOOK_ORDER, "queue"];
+    for (let round = 0; round < 40; round++) {
+      const saved =
+        random() < 0.1
+          ? undefined
+          : Object.fromEntries(
+              ids.flatMap((id) => {
+                const pick = random();
+                return pick < 1 / 3 ? [] : [[id, pick < 2 / 3]];
+              }),
+            );
+      const { before, after } = update(saved);
+      expect(after, JSON.stringify(saved)).toEqual(before);
+    }
   });
   // Intent: the accepted ask-first cleanup plan bundles its guide on the computer running the look.
   // Real manifest and guides through the first-mate and work-computer owners; off withdraws both.
@@ -607,6 +758,7 @@ describe("runbooks over existing prompt and skill doors", () => {
       care: "standard",
     };
     const firstmateGuide = readFileSync(join(root, "computer-cleanup/guide.md"), "utf8").trim();
+    books.set("computer-cleanup", true);
     const enabled = books.firstmate();
     expect(enabled.text).toContain(firstmateGuide);
     const staged = await stageRunbookSkills(
@@ -618,13 +770,25 @@ describe("runbooks over existing prompt and skill doors", () => {
     expect(readFileSync(join(cleanup?.dir ?? "", "SKILL.md"))).toEqual(
       readFileSync(join(root, "computer-cleanup/skills/computer-cleanup/SKILL.md")),
     );
+    // INF-7293's plan, change 2: the disk look's skill rides the same runbook, and the
+    // move's space line offers the look only while it is on.
+    const disk = staged.find((skill) => skill.name === "disk-cleanup");
+    expect(readFileSync(join(disk?.dir ?? "", "SKILL.md"))).toEqual(
+      readFileSync(join(root, "computer-cleanup/skills/disk-cleanup/SKILL.md")),
+    );
+    expect(books.offers()).toContain(CLEANUP_LOOK_OFFER);
     books.set("computer-cleanup", false);
     expect(books.firstmate().text).not.toContain(firstmateGuide);
     expect(books.firstmate().sha).not.toBe(enabled.sha);
-    expect(books.crew(look).skills.map((skill) => skill.name)).not.toContain("computer-cleanup");
+    const off = books.crew(look).skills.map((skill) => skill.name);
+    expect(off).not.toContain("computer-cleanup");
+    expect(off).not.toContain("disk-cleanup");
+    expect(books.offers()).not.toContain(CLEANUP_LOOK_OFFER);
     books.set("computer-cleanup", true);
     expect(books.firstmate()).toEqual(enabled);
-    expect(books.crew(look).skills.map((skill) => skill.name)).toContain("computer-cleanup");
+    expect(books.crew(look).skills.map((skill) => skill.name)).toEqual(
+      expect.arrayContaining(["computer-cleanup", "disk-cleanup"]),
+    );
   });
   // Intent: INF-4718's approved plan, piece 2, and the captain's words "make sure the guidance
   // is not read on every session. it should be loaded only when the user actually wants to move
@@ -710,6 +874,40 @@ describe("runbooks over existing prompt and skill doors", () => {
     );
     books.set("batches", false);
     expect(books.crew(repairing).skills.map((skill) => skill.name)).not.toContain("batch-repair");
+  });
+  // Intent: INF-8414's approved plan with the captain's words, "the fix should only apply to
+  // users who also do careful review on their batch repairs": the batch's run as a fix's
+  // delivery check reaches only a Careful task on batched pull requests, after the Careful
+  // section it overrides, and its review words reach only reviews, while the runbook is on.
+  it("serves the held batch's Careful fix section only to Careful batched crew, and its review section only to reviews", () => {
+    const { books, db } = fixture();
+    const careful = readFileSync(join(root, "batches/careful.md"), "utf8").trim();
+    const review = readFileSync(join(root, "batches/review.md"), "utf8").trim();
+    const repairing = { ...code, kind: "fix" as const, delivery: "queue-pr" as const };
+    const reviewing = { ...code, kind: "review" as const, care: "none" as const };
+    expect(books.crew({ ...repairing, care: "reviewed" }).text).not.toContain(careful);
+    expect(books.crew(reviewing).text).not.toContain(review);
+    books.set("batches", true);
+    for (const backend of ["pi", "claude"]) {
+      const sections = books.crewSections({ ...repairing, backend, care: "reviewed" });
+      expect(sections).toContain(careful);
+      const carefulCare = (
+        JSON.parse(readFileSync(join(root, "care/careful.json"), "utf8")) as string
+      ).trim();
+      expect(sections.indexOf(carefulCare)).toBeLessThan(sections.indexOf(careful));
+      expect(sections).not.toContain(review);
+      for (const care of ["quick", "standard"] as const)
+        expect(books.crewSections({ ...repairing, backend, care })).not.toContain(careful);
+      expect(
+        books.crewSections({ ...repairing, backend, care: "reviewed", delivery: "direct-pr" }),
+      ).not.toContain(careful);
+      expect(books.crewSections({ ...reviewing, backend })).toContain(review);
+      expect(books.crewSections({ ...reviewing, backend })).not.toContain(careful);
+    }
+    books.set("batches", false);
+    const off = new Runbooks(root, new SettingsStore(db));
+    expect(off.crew({ ...repairing, care: "reviewed" }).text).not.toContain(careful);
+    expect(off.crew(reviewing).text).not.toContain(review);
   });
   // Intent: the team queue's removal renamed this runbook from `queue` to `batches`; a person
   // who turned Batched pull requests off keeps it off. The fixture is the setting an earlier

@@ -1,4 +1,5 @@
 import { PHONE_PUSH_RELAY } from "@shared/phonePush";
+import type { TaskBoard } from "@shared/tasks";
 import type { HostCapabilities } from "./host";
 import { authorAnswer } from "./notifications";
 import { cardNotifiers } from "./phonePush";
@@ -23,6 +24,7 @@ export function startHomeNotifier({
   tasks,
   repos,
   cardStore,
+  board,
 }: {
   host: Pick<HostCapabilities, "notifications">;
   settings: Pick<SettingsStore, "getNotificationsEnabled">;
@@ -32,6 +34,8 @@ export function startHomeNotifier({
   tasks: Pick<TaskService, "get">;
   repos: Pick<RepoRegistry, "get">;
   cardStore: Pick<CardStore, "messages">;
+  /** The task board as a phone reads it, for the widget's facts each push carries. */
+  board: () => TaskBoard;
 }) {
   const someoneHere = new SomeoneHere();
   const notifier = cardNotifiers({
@@ -40,6 +44,7 @@ export function startHomeNotifier({
     switchedOn: () => settings.getNotificationsEnabled(),
     phones: devices,
     relay: relayUrl ?? PHONE_PUSH_RELAY,
+    board,
     // The words' typed facts (INF-5030's plan): the task's project, its title
     // when the card shows its saved change story, and an author's answer.
     facts: (card, kind) => {

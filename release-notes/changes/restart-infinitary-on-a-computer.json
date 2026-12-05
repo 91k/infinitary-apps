@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "restart-infinitary-on-a-computer",
+      "kind": "feature",
+      "area": "devices",
+      "title": "Restart Infinitary on another computer from Devices",
+      "body": "Each computer that runs work has Restart Infinitary on its row in Settings, Devices, and your first mate can restart one when you ask. Its crew's work is saved first, for at most a minute, and Restart later lets the restart go while it saves. A computer you added by its address restarts over your SSH, which works even when Infinitary there is stuck.",
+      "picture": {
+        "dark": "restart-infinitary-on-a-computer-dark.webp",
+        "light": "restart-infinitary-on-a-computer-light.webp",
+        "alt": "A computer that runs work in Settings, Devices, with a Restart Infinitary button under its facts"
+      },
+      "docsSite": ["your-other-computers"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

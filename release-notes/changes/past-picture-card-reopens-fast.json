@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "past-picture-card-reopens-fast",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A past card's pictures show quickly in a window joined to another computer",
+      "body": "When you reopen a closed card with pictures in a window joined to another computer's first mate, its pictures now show about as fast as the card itself, with the task key already in its top line. Before, a card from a long-running task could show an empty space for a second or more, then grow when its pictures arrived.",
+      "noPicture": "The card looks as it did once loaded; what changes is how soon its pictures and task key show.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

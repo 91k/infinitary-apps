@@ -12,12 +12,15 @@ import {
   devicePhotos,
   endPhoneGate,
   firstPhoneLanes,
+  joinPhonePassTimes,
   keepPhonePasses,
   macTestFilter,
   PHONE_APP,
   PHONE_DEVICES,
   PHONE_PART_TIMES,
   PHONE_PARTS,
+  PHONE_PASS_TIMES,
+  PHONE_STORE_TEST,
   PHONE_TOOL_TESTS,
   type PhoneDevice,
   type PhoneJob,
@@ -90,9 +93,9 @@ describe("the phone check's built test plan", () => {
 
 // INF-662 piece 2 (the captain's "Both at once, journey in parts"): the journey's four parts run
 // side by side, each from its own simulator, and every check the single journey made stays.
-// Every test the build has: Xcode 27.1's -enumerate-tests of the phone check's own build of the
-// scheme (INF-2625, which retired testCards, testJoinAndRecover and testTalkAndTasks from it), less the weak link
-// checks, which INF-4326 moved out of the app's build into a test target of the phone's package.
+// The scheme's compiled test names, recorded with test-without-building -enumerate-tests; this inventory names tests,
+// not a toolchain pin. INF-2625 retired testCards, testJoinAndRecover and testTalkAndTasks; INF-4326 moved the weak-link
+// checks out of the app's build into a test target of the phone's package.
 const everyTest: string[] = JSON.parse(
   readFileSync("tests/fixtures/phone-test-plan/xcode-27.1-tests.json", "utf8"),
 );
@@ -742,10 +745,13 @@ describe("the native clock proof selection", () => {
     expect(partSelection("rest", "waits")).toEqual([
       "-only-testing:InfinitaryUITests/PhoneWaitsTests",
     ]);
-    // INF-4326: a part on the Mac is no target of the app's build, so the rest part skips only the device parts.
-    expect(partSelection("rest")).toHaveLength(
-      PHONE_PARTS.filter((part) => !partOnMac(part.name)).length - 1 + PHONE_TOOL_TESTS.length,
+    // INF-4326: a part on the Mac is no target of the app's build, so the rest part skips only the device parts. It
+    // skips the App Store pictures' store test too, which only the sample part's pass at the store's sizes runs.
+    const rest = partSelection("rest");
+    expect(rest).toHaveLength(
+      PHONE_PARTS.filter((part) => !partOnMac(part.name)).length - 1 + PHONE_TOOL_TESTS.length + 1,
     );
+    expect(rest).toContain(`-skip-testing:${PHONE_STORE_TEST}`);
     expect(() => partSelection("cards-form", "waits")).toThrow(
       "Native wait-clock and tool tests belong to the rest part",
     );
@@ -1113,6 +1119,72 @@ describe("a gate's end", () => {
       `The phone gate failed: ${first}; it never started ${rest.join(", ")}; see its results in ${evidence}`,
     );
     expect(existsSync(kept(evidence))).toBe(false);
+  });
+
+  // INF-7175: the phone release's check of every part is dealt into jobs that each run only some parts (INF-7079's
+  // fix 5), so no job's gate writes part-times.json; each gate keeps its passes' own minutes, and the join gives back
+  // the record its one job wrote. The minutes are the recorded part times the chooser deals by.
+  const recorded = JSON.parse(readFileSync(PHONE_PART_TIMES, "utf8")) as PhonePassTimes;
+  const keptTimes = (evidence: string) =>
+    JSON.parse(readFileSync(join(evidence, PHONE_PASS_TIMES), "utf8")) as PhonePassTimes;
+
+  it("keeps the minutes of each ordinary pass that ran to its end, in a gate that ran only some parts", () => {
+    const [passed, failed, stopped, unstarted] = [
+      "join-read",
+      "join-activity",
+      "join-away",
+      "talk-tasks",
+    ] as const;
+    const jobs = phonePasses(["iphone"], {
+      parts: [passed, failed, stopped, unstarted],
+      repeats: [passed],
+    });
+    const ms = (part: string) => recorded[part]!.iphone!;
+    const ends = jobs.map((job): PhonePassEnd | undefined =>
+      job.part === unstarted
+        ? undefined
+        : {
+            outcome: job.part === failed ? "failed" : job.part === stopped ? "stopped" : "passed",
+            // A later round of the passed part takes longer, so its ordinary pass's minutes show.
+            ms: ms(job.part) + (job.round - 1) * 60_000,
+          },
+    );
+    const evidence = scratchDir("infinitary-phone-gate-end-");
+    expect(() => endPhoneGate(jobs, ends, evidence)).toThrow(
+      "The phone gate failed: iphone join-activity;",
+    );
+    expect(keptTimes(evidence)).toEqual({
+      "join-read": { iphone: ms("join-read") },
+      "join-activity": { iphone: ms("join-activity") },
+    });
+    expect(existsSync(kept(evidence))).toBe(false);
+  });
+
+  it("joins the times a check's dealt jobs kept into the record one gate of every part writes", () => {
+    const every = phonePasses([...PHONE_DEVICES], { parts: everyPart });
+    const end = (pass: PhoneJob): PhonePassEnd => ({
+      outcome: "passed",
+      ms: phonePassMs(pass, recorded),
+    });
+    const one = scratchDir("infinitary-phone-gate-end-");
+    endPhoneGate(every, every.map(end), one);
+    const jobs = dealPhonePasses(every, recorded);
+    expect(jobs.length).toBeGreaterThan(1);
+    const byJob = jobs.map(({ passes }) => {
+      const evidence = scratchDir("infinitary-phone-gate-end-");
+      endPhoneGate(passes, passes.map(end), evidence);
+      return keptTimes(evidence);
+    });
+    const joined = joinPhonePassTimes(PHONE_DEVICES, byJob);
+    expect(joined.missing).toEqual([]);
+    // The same file, each part and device in the one gate's order.
+    expect(`${JSON.stringify(joined.times, null, 2)}\n`).toBe(
+      readFileSync(join(one, "part-times.json"), "utf8"),
+    );
+    // A job whose times never arrived leaves the record out, naming each of its passes.
+    const lost = jobs.at(-1)!.passes;
+    const partial = joinPhonePassTimes(PHONE_DEVICES, byJob.slice(0, -1));
+    expect(partial.missing.toSorted()).toEqual(lost.map(phonePassName).toSorted());
   });
 
   // INF-4496's fix 2 (the captain's "Let a passing phone retry clear the failed run it retried, so nobody

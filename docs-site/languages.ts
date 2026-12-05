@@ -14,8 +14,8 @@ export const WORDS = new URL("./words/", import.meta.url);
 
 export { SOURCE_LANGUAGE, textDirection };
 
-/** Where the site is published; every page's canonical address and alternates name it. */
-export const SITE_ORIGIN = "https://docs.getinfinitary.com";
+/** Where the site is published; every page's canonical address and alternates name it, as do the app's links. */
+export { DOCS_SITE as SITE_ORIGIN } from "../src/shared/sitePages.ts";
 
 export function catalogLanguages(): string[] {
   const tags = readdirSync(CATALOG, { withFileTypes: true })
@@ -57,6 +57,9 @@ export const KEYBOARD_WORDS = [
   "keyboard.presets",
   "keyboard.change.heading",
   "keyboard.change",
+  "keyboard.typingMark",
+  "keyboard.overlay.heading",
+  "keyboard.overlay",
   "keyboard.every.heading",
   "keyboard.every",
   "keyboard.column.command",
@@ -76,13 +79,16 @@ export const SCOPE_WORD_KEYS = {
   "main-message": "keyboard.scope.main-message",
 } as const;
 
-export type SiteWord = (typeof SIDEBAR_WORDS)[number] | (typeof KEYBOARD_WORDS)[number] | (typeof SCOPE_WORD_KEYS)[keyof typeof SCOPE_WORD_KEYS];
+export const SHARE_IMAGE_ALT = "share.imageAlt";
 
-/** The words a language's words file must have: the sidebar's always, and once it ships the Keyboard page's. */
+export type SiteWord = (typeof SIDEBAR_WORDS)[number] | (typeof KEYBOARD_WORDS)[number] | (typeof SCOPE_WORD_KEYS)[keyof typeof SCOPE_WORD_KEYS] | typeof SHARE_IMAGE_ALT;
+
+/** The sidebar's words always, and once a language ships, its share image and Keyboard words. */
 export function siteWords(tag: string, shipped: boolean): SiteWord[] {
   if (!shipped) return [...SIDEBAR_WORDS];
   return [
     ...SIDEBAR_WORDS,
+    SHARE_IMAGE_ALT,
     ...KEYBOARD_WORDS,
     ...(tag === SOURCE_LANGUAGE ? [] : Object.values(SCOPE_WORD_KEYS)),
   ];

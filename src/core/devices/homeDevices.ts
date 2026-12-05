@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import type { BuildIdentity } from "@shared/buildIdentity";
@@ -22,6 +23,7 @@ import type { FmEvent } from "@shared/events";
 import { overridePasses } from "@shared/holds";
 import { saidLine } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { ComputerResourcesView } from "@shared/resources";
 import { interfacesFromAddresses } from "../connection/addresses";
 import type { CoreEventSink } from "../events";
@@ -35,6 +37,14 @@ import type { AppPaths } from "../paths";
 import { ComputerLoads } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
+import { diskPausesAt } from "../placed/diskPauses";
+import type { DiskComputerSample } from "../placed/diskWarning";
+import {
+  fseventsdHelperPath,
+  readAutoRestart,
+  withAutomatic,
+} from "../placed/fseventsdAutoRestart";
+import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
 import { LoadLine } from "../placed/loadLine";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { readProcesses } from "../placed/processResources";
@@ -74,7 +84,7 @@ import { PhoneDoor } from "./phoneDoor";
 import { PublishedBuilds, standInTapFetch } from "./publishedBuilds";
 import { RemoteLogin } from "./remoteLogin";
 import { ResetFarewells, removeThereOverSsh } from "./resetFarewells";
-import { saveThereFor } from "./saveThere";
+import { pauseTasksFor } from "./saveThere";
 import { systemSsh } from "./ssh";
 import { SshConnections } from "./sshConnections";
 import { runWindowsAnnouncement, windowsAnnounceArgs } from "./windowsAnnounce";
@@ -133,12 +143,23 @@ export type HomeDevices = {
   takesNoWorkUntilUpdated: (deviceId: string) => boolean;
   /** The home follows that computer's update now (`Computers.updatingOf`): it reads updating. */
   updatingOf: (deviceId: string) => boolean;
+  /** That followed update is a restart (`Computers.restartingOf`): it reads restarting. */
+  restartingOf: (deviceId: string) => boolean;
   /** A task began waiting for an update: its card comes back, even after Not now. */
   recallUpdateCard: (deviceId: string) => void;
   /** Each computer's resources reach the pressure watch from here on. */
-  attachPressure: (observe: (view: ComputerResourcesView) => void) => void;
-  /** A computer's word on its sign-ins reaches the crew from here on. */
-  attachSignIns: (changed: (deviceId: string) => void) => void;
+  attachPressure: (
+    observe: (view: ComputerResourcesView) => void,
+    disk: (sample: DiskComputerSample) => void,
+  ) => void;
+  /**
+   * A computer's word on its sign-ins, and each sign-in of one of its
+   * accounts that ended, reach the crew from here on.
+   */
+  attachSignIns: (
+    changed: (deviceId: string) => void,
+    accountSignInEnded?: (deviceId: string, accountId: string) => void,
+  ) => void;
   /** Your devices and each computer's setup and update cards, once the supervisor holds the stack. */
   attachCrew: (crew: DevicesCrew) => { computers: Computers; setup: DeviceSetup };
 };
@@ -161,9 +182,14 @@ export type DevicesCrew = {
 };
 
 export async function startHomeDevices(options: {
-  host: Pick<HostCapabilities, "app" | "resourceMemory">;
-  paths: Pick<AppPaths, "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir">;
+  host: Pick<HostCapabilities, "app" | "resourceMemory" | "diskDiscovery">;
+  paths: Pick<
+    AppPaths,
+    "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir" | "worktreesDir"
+  >;
   standIns: StandIns;
+  /** Whether an enabled runbook offers the file change service watch (`FSEVENTSD_WATCH_OFFER`). */
+  fseventsdWatched?: () => boolean;
   tasks: TaskService;
   emit: CoreEventSink;
   broadcastEvent: (event: FmEvent) => void;
@@ -181,39 +207,62 @@ export async function startHomeDevices(options: {
     const delivery = tasks.get(taskId)?.delivery;
     return overridePasses(delivery, "load-line", delivery?.headSha);
   };
+  // A move waiting for its safe pause takes the task's waiting runs out of
+  // the line it leaves (docs/heavy-runs.md, "A task that moves").
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),
     overridden: loadOverridden,
+    moving: (taskId) => tasks.movingOffComputer(RUNS_ON_THIS_MAC).includes(taskId),
     changed: () => tasks.invalidatePresentation(),
   });
   const computerResources = new ComputerResources({
     work: workDevices,
     local: new ResourceSampler({
       memory: host.resourceMemory,
+      fseventsd: standIns.fseventsdFixture
+        ? fseventsdFixture(standIns.fseventsdFixture)
+        : standIns.isolatedResources
+          ? undefined
+          : fseventsdSampler(
+              withAutomatic(readFseventsd, () => readAutoRestart(fseventsdHelperPath(host.app))),
+            ),
       processes: readProcesses,
-      // A program a task's shell left behind still counts as that task's.
-      taskFolders: () =>
-        tasks
-          .listActive()
-          .filter((record) => !record.deviceId)
-          .map((record) => ({
-            taskId: record.id,
-            folders: [
-              ...(record.worktreeDir && record.workspaceState === "present"
-                ? [record.worktreeDir]
-                : []),
-              join(paths.crewmatesDir, record.id, TEMP_DIR_NAME),
-            ],
-          })),
+      disk: {
+        pauses: diskPausesAt(paths.userData),
+        discovery: host.diskDiscovery,
+        roots: [
+          { path: paths.userData, location: { kind: "app-data" } },
+          { path: paths.crewmatesDir, location: { kind: "task-area" } },
+          { path: paths.worktreesDir, location: { kind: "work-area" } },
+        ],
+        tasks: () =>
+          tasks
+            .listActive()
+            .filter((record) => !record.deviceId)
+            .map((record) => {
+              const root = join(paths.crewmatesDir, record.id);
+              return {
+                taskId: record.id,
+                root,
+                temp: join(root, TEMP_DIR_NAME),
+                evidence: join(root, "evidence"),
+                ...(record.worktreeDir && record.workspaceState === "present"
+                  ? { work: record.worktreeDir }
+                  : {}),
+              };
+            }),
+      },
       observed: (observation, processes, started, window, cpuWindow) =>
         loadLine.observe(observation, processes, started, window, cpuWindow),
     }),
+    fseventsd: options.fseventsdWatched,
   });
   const computerLoads = new ComputerLoads({
     local: loadLine,
     work: workDevices,
     changed: () => tasks.invalidatePresentation(),
     overrides: (computerId) => tasks.passingOverridesForComputer(computerId, "load-line"),
+    moving: (computerId) => tasks.movingOffComputer(computerId),
   });
   // Made once the supervisor holds the stack (`attachCrew`).
   let computers: Computers | undefined;
@@ -224,10 +273,12 @@ export async function startHomeDevices(options: {
   let leaveWithWork: (device: DeviceView) => boolean = () => false;
   // Devices reads each connection's state; the list is made further on.
   let devicesChanged = () => {};
+  let observeDisk: (sample: DiskComputerSample) => void = () => {};
   let observePressure: (view: ComputerResourcesView) => void = () => {};
   // A computer's word on its sign-ins reaches the crew once it exists: a
   // cut-off it names holds its tasks there, and its end lets them go on.
   let onDeviceSignIns: (deviceId: string) => void = () => {};
+  let onAccountSignInEnded: (deviceId: string, accountId: string) => void = () => {};
   // A development picture's addresses.
   const standInAddresses = standIns.addresses;
   const interfaces = () => (standInAddresses ? interfacesFromAddresses(standInAddresses) : {});
@@ -295,6 +346,10 @@ export async function startHomeDevices(options: {
   });
   const computerResourceFeed = new ComputerResourceFeed({
     resources: computerResources,
+    idleDisk: {
+      poll: (id, accept) => computerResources.pollDisk(id, accept),
+      observe: (sample) => observeDisk(sample),
+    },
     computers: () => [
       { computerId: null, label: HERE.This },
       ...devices
@@ -377,6 +432,7 @@ export async function startHomeDevices(options: {
     appDir: host.app.appDir,
     resourcesDir: host.app.resourcesDir,
     env: process.env,
+    program: true,
   });
   const inviteDevice = async (request: DeviceInviteRequest): Promise<DeviceInvite> => {
     // Every Mac added now can both control and run work, so no new link
@@ -412,7 +468,7 @@ export async function startHomeDevices(options: {
       request.command === "another-mac" && mac
         ? await Promise.all([
             farBuilds.downloadFor(mac, Object.values(mac.chips)[0] ?? "arm64"),
-            farBuilds.ubuntuPackageDownload(),
+            farBuilds.linuxPackageDownload(),
           ])
         : [null, null];
     const invite = devices.invite(
@@ -606,10 +662,12 @@ export async function startHomeDevices(options: {
     emit,
     broadcastEvent,
     changed: (deviceId) => onDeviceSignIns(deviceId),
+    accountSignInEnded: (deviceId, accountId) => onAccountSignInEnded(deviceId, accountId),
     unanswered: (deviceId) => deviceSetup?.refresh(deviceId),
     protectedIds: options.protectedIds,
     reachOf,
     updatingOf: (deviceId) => computers?.updatingOf(deviceId) === true,
+    restartingOf: (deviceId) => computers?.restartingOf(deviceId) === true,
   });
   return {
     work: workDevices,
@@ -633,12 +691,15 @@ export async function startHomeDevices(options: {
     signIns: deviceSignIns,
     takesNoWorkUntilUpdated: (deviceId) => computers?.takesNoWorkUntilUpdated(deviceId) === true,
     updatingOf: (deviceId) => computers?.updatingOf(deviceId) === true,
+    restartingOf: (deviceId) => computers?.restartingOf(deviceId) === true,
     recallUpdateCard: (deviceId) => updateNudge?.refresh(deviceId, true),
-    attachPressure: (observe) => {
+    attachPressure: (observe, disk) => {
       observePressure = observe;
+      observeDisk = disk;
     },
-    attachSignIns: (changed) => {
+    attachSignIns: (changed, accountSignInEnded) => {
       onDeviceSignIns = changed;
+      if (accountSignInEnded) onAccountSignInEnded = accountSignInEnded;
     },
     attachCrew: ({ supervisor, placed, repos, ticker }) => {
       // Your devices, and Remove for a computer that runs work (docs/devices.md).
@@ -654,19 +715,12 @@ export async function startHomeDevices(options: {
         // move off a computer out of reach, leaving behind what only it holds.
         carryTask: (taskId, to) =>
           supervisor.moves.requestComputerMove(taskId, to, "captain", [], true),
-        // Its crew pauses for its update and carries on after (docs/helper.md,
-        // "Updated by its home"); one that saves its own work stops each turn
-        // there where nothing is lost ("Saving its work before an update").
-        pauseTasks: (deviceId, pause) => {
-          const there = saveThereFor(workDevices, deviceId);
-          return supervisor.updates.pauseForUpdate(deviceId, {
-            ...pause,
-            ...(there ? { there } : {}),
-          });
-        },
+        pauseTasks: pauseTasksFor(workDevices, supervisor.updates),
         resumeTasks: (deviceId) => supervisor.updates.resumeAfterUpdate(deviceId),
         resumingTasks: () => supervisor.updates.resumingByComputer(),
         removeThere: (device) => remoteLogin.removeThere(device),
+        restartOverSsh: (device) => remoteLogin.restartThere(device),
+        onNote: (line, tone) => broadcastEvent({ type: "firstmate_note", ...saidLine(line), tone }),
         // Update: a computer's version against this Mac's, over Remote Login or
         // the connection (docs/devices.md, "Updating"). A run from source on
         // the person's own data names no release, so only contracts compare.
@@ -691,6 +745,26 @@ export async function startHomeDevices(options: {
           const build = await farBuilds.for(far, chip);
           return "refusal" in build ? build.refusal : null;
         },
+        // The Ubuntu package a computer on it installs over its connection
+        // (docs/devices.md, "Updating a package over the connection"): got and
+        // checked here, its size and SHA-256 named in the order it is sent.
+        packageDeb: async (chip) => {
+          const far = farSystemNamed("linux");
+          if (!far) return { refusal: "other-system" };
+          const build = await farBuilds.for(far, chip, "deb");
+          if ("refusal" in build) return { refusal: build.refusal };
+          if (build.form === "bundle") return { refusal: "cannot-send" };
+          const size = await stat(build.path).then(
+            (found) => found.size,
+            () => 0,
+          );
+          return size > 0 ? { size, sha256: build.sha256 } : { refusal: "no-build" };
+        },
+        // The line that updates a system package there by hand.
+        packageLine: async (chip, kind) => {
+          const published = await farBuilds.linuxPackageDownload(chip, kind);
+          return published ? linuxUpdateCommand({ chip, package: kind }, published) : null;
+        },
         // Where a Mac updated over the connection downloads this computer's
         // version itself, looked up without downloading it here
         // (docs/devices.md, "Downloading over the connection").
@@ -703,6 +777,7 @@ export async function startHomeDevices(options: {
           broadcastEvent(event);
           updateNudge?.updateSaid(event);
         },
+        refused: (deviceId, lines) => updateNudge?.refusedWith(deviceId, lines),
         ssh: (deviceId) => sshConnections.state(deviceId),
         reachOf,
         // Task rows say updating by the same fact: they follow it at once.
@@ -710,6 +785,7 @@ export async function startHomeDevices(options: {
         emit: (view) => {
           emit("inf:devices", view);
           updateNudge?.appsChanged(view);
+          updateNudge?.listChanged(view);
           emit("inf:computers:presence", computerPresenceOf(view));
           deviceSignIns.reachChanged(view);
           deviceSetup?.reachChanged(view);
@@ -730,6 +806,21 @@ export async function startHomeDevices(options: {
       };
       // The connecting limit is read when reach is read. The host clock asks
       // whether that read moved, and pushes only then.
+      if (!standIns.isolatedResources) {
+        ticker.register("mac-file-events", TICK_PERIOD_MS, () => {
+          const macs = list
+            .list()
+            .filter(
+              (device) =>
+                device.inReach && device.system === "macos" && deviceRunsWork(device.kind),
+            );
+          const ids: (string | null)[] = macs.map((mac) => mac.id);
+          if (hostPlatform() === "darwin") ids.push(null);
+          void Promise.all(ids.map((id) => computerResources.refresh(id))).then(() =>
+            observePressure(computerResourceFeed.snapshot()),
+          );
+        });
+      }
       ticker.register("device-reach", TICK_PERIOD_MS, () => {
         // The first minute's connecting ends once, and every reader reads it again.
         const started = startingUp && Date.now() - startedAt >= STARTUP_CONNECTING_MS;

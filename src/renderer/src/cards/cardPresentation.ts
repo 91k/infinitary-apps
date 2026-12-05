@@ -331,7 +331,7 @@ export function useCardPresentation(
           for (const content of body.children) observer.observe(content);
       }
       for (const message of shown.querySelectorAll(
-        "[data-thread-message], [data-thread-working], [data-card-reply]",
+        "[data-thread-message], [data-thread-working], [data-thread-status], [data-card-reply]",
       ))
         observer.observe(message);
     };

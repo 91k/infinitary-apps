@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "eval-answers-app-refusals",
+      "reason": "Developer-only evaluation tooling: a call the app's own tool refuses, such as a refused card, now goes back to the evaluated model to answer, as the app does, instead of ending the case and the run. Nothing in the shipped app changed."
+    }
+  ]
+}

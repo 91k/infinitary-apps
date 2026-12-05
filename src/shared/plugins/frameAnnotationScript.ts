@@ -42,7 +42,8 @@ export const FRAME_ANNOTATION_SCRIPT = `
       CSS.highlights.set('inf-point-queued', new Highlight(...queued));
     }
   }
-  function pickAnnotation(el, span, focusComment) {
+  // keys: picked by keys in visual mode, so the host gives focus back to the words after Queue.
+  function pickAnnotation(el, span, focusComment, keys) {
     if (!el) return;
     var range = span ? annotationRange(el, span) : null;
     if (span && !range) return;
@@ -51,7 +52,7 @@ export const FRAME_ANNOTATION_SCRIPT = `
     var note = { start: Number(el.getAttribute('data-inf-target')), kind: span ? 'text' : ({P:'paragraph',PRE:'code',BLOCKQUOTE:'quote',LI:'list item',DT:'list item',DD:'list item',TR:'table row',FIGURE:'figure',IMG:'picture',PICTURE:'picture',SVG:'drawing',CANVAS:'drawing',FIELDSET:'question',LABEL:'question',H1:'heading',H2:'heading',H3:'heading',H4:'heading',H5:'heading',H6:'heading'})[el.tagName] || 'question', excerpt: text.slice(0,240) };
     if (span) note.span = span;
     annotation.current = note; paintAnnotations();
-    post({ type: 'annotate', document: documentId, target: note, focus: focusComment !== false, box: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } });
+    post({ type: 'annotate', document: documentId, target: note, focus: focusComment !== false, keys: keys === true, box: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } });
   }
   document.addEventListener('pointermove', function(event) {
     // A picked part stays lit while its note editor is open; a click on another part still picks it.
@@ -83,7 +84,7 @@ export const FRAME_ANNOTATION_SCRIPT = `
     if (!el) return;
     event.preventDefault(); event.stopImmediatePropagation(); pickAnnotation(el);
   }, true);
-  function selectedAnnotation(focusComment) {
+  function selectedAnnotation(focusComment, keys) {
     if (!annotation.enabled) return false;
     var selection = window.getSelection();
     if (!selection || selection.isCollapsed || !selection.rangeCount) return false;
@@ -96,14 +97,14 @@ export const FRAME_ANNOTATION_SCRIPT = `
     var span = {start:start,end:prefix.toString().length};
     if (last !== el) span.endPart = Number(last.getAttribute('data-inf-target'));
     annotation.offered = focusComment !== true;
-    pickAnnotation(el, span, focusComment === true);
+    pickAnnotation(el, span, focusComment === true, keys);
     return true;
   }
   document.addEventListener('pointerup', function() { selectedAnnotation(); });
   document.addEventListener('keyup', function(event) { if (event.shiftKey) selectedAnnotation(); });
-  // A press in the card closes the host's note editor and Annotate offer, keeping the note's words.
+  // A press in the card closes the host's note editor and its Copy and Annotate offer, keeping the note's words.
   document.addEventListener('pointerdown', function(event) { if (event.isTrusted && annotation.enabled) post({ type: 'pointer-down', document: documentId }); }, true);
-  // The host's Annotate offer leaves with the selection it was offered for.
+  // The host's Copy and Annotate offer leaves with the selection it was offered for.
   document.addEventListener('selectionchange', function() {
     if (annotation.offered && window.getSelection()?.isCollapsed !== false) { annotation.offered = false; post({ type: 'selection-cleared', document: documentId }); }
   });

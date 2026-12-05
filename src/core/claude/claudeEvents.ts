@@ -1,5 +1,6 @@
 import { type ClaudeSignal, type CutOff, classifyClaudeSignal } from "@shared/authFailure";
 import type { FmEvent, FmModelUsage, FmUsage } from "@shared/events";
+import { boundsNothing } from "@shared/quotaSignals";
 import type { ClientBackgroundTask } from "../session/session";
 
 /**
@@ -46,8 +47,12 @@ export type ClaudeNormalizerState = {
    */
   turnSignal: Pick<
     ClaudeSignal,
-    "assistantError" | "rateLimitStatus" | "resetsAt" | "overageStatus"
+    "assistantError" | "rateLimitStatus" | "resetsAt" | "overageStatus" | "creditsRequired"
   >;
+  /** The model the session asks for, set by the session before each message. */
+  model?: string;
+  /** The turn's own assistant message stopped on a model refusal since the last result. */
+  turnRefusal?: ModelRefusal;
 };
 
 export function createNormalizerState(): ClaudeNormalizerState {
@@ -66,6 +71,8 @@ export type ClaudeRateLimit = {
   overageDisabledReason?: string;
   /** The session says it is answering on extra usage right now. */
   usingOverage?: boolean;
+  /** The client's `errorCode`: `credits_required` when the model asked for needs usage credits. */
+  errorCode?: string;
 };
 
 /**
@@ -81,7 +88,30 @@ export type ClaudeTurnFailure = {
   cutOff?: CutOff;
   outputCapped?: true;
   contextOverflow?: true;
+  /**
+   * The model's safety filter refused the conversation: the turn's own
+   * assistant message stopped with `stop_reason` `refusal`. Its words carry
+   * a fresh message id each time, so only this typed fact says two such
+   * failures are the same refusal.
+   */
+  refused?: ModelRefusal;
+  /**
+   * The API refused the turn with a 429 and no typed field named a cut-off:
+   * on Claude Code access a hub may send it for a spent allowance it does
+   * not report (docs/quota.md, "An allowance reader"). An ordinary failure
+   * all the same; the account's allowance reader is asked whether it is.
+   */
+  limitRefused?: true;
+  /**
+   * The client found no login before it asked the API
+   * (`ClaudeOutcome.loginMissing`): an ordinary failure, and the account's
+   * store is read again to say whether the login is really gone.
+   */
+  loginMissing?: true;
 };
+
+/** A model's refusal of a conversation, with the provider's category when it named one. */
+export type ModelRefusal = { category?: string };
 
 /**
  * Claude Code's refusal fallback (`model_refusal_fallback`): the model the
@@ -190,6 +220,8 @@ export function fmEventsFromClaudeMessage(
       if (mainThread && typeof message.error === "string") {
         state.turnSignal.assistantError = message.error;
       }
+      const refusal = mainThread ? modelRefusalOf(message.message) : undefined;
+      if (refusal) state.turnRefusal = refusal;
       return { events: toolStartEvents(message.message, taskId, state) };
     }
     case "user":
@@ -203,6 +235,8 @@ export function fmEventsFromClaudeMessage(
       if (rateLimit.overageStatus !== undefined)
         state.turnSignal.overageStatus = rateLimit.overageStatus;
       else delete state.turnSignal.overageStatus;
+      if (needsCredits(rateLimit)) state.turnSignal.creditsRequired = true;
+      else delete state.turnSignal.creditsRequired;
       return { events: [], rateLimit };
     }
     case "result": {
@@ -235,6 +269,7 @@ function turnFailure(
   const outputCapped = state.turnSignal.assistantError === "max_output_tokens";
   const outcome = classifyClaudeSignal({
     ...state.turnSignal,
+    ...(state.model ? { model: state.model } : {}),
     ...(typeof message.subtype === "string" ? { resultSubtype: message.subtype } : {}),
     isError: message.is_error === true,
     ...(typeof message.api_error_status === "number"
@@ -244,7 +279,9 @@ function turnFailure(
       ? { terminalReason: message.terminal_reason }
       : {}),
   });
+  const refused = state.turnRefusal;
   state.turnSignal = {};
+  state.turnRefusal = undefined;
   if (outcome.kind === "ok") return undefined;
   const errors = Array.isArray(message.errors)
     ? message.errors.filter(
@@ -260,8 +297,22 @@ function turnFailure(
       ? `The turn stopped before it finished (${subtype}).`
       : STOPPED_EARLY_TEXT);
   if (outcome.kind === "cut-off") return { error, cutOff: outcome.cutOff };
+  if (outcome.loginMissing) return { error, loginMissing: true };
+  if (message.api_error_status === 429) return { error, limitRefused: true };
   if (message.terminal_reason === "prompt_too_long") return { error, contextOverflow: true };
-  return outputCapped ? { error, outputCapped: true } : { error };
+  if (outputCapped) return { error, outputCapped: true };
+  return refused ? { error, refused } : { error };
+}
+
+/**
+ * The refusal an assistant message stopped on: the API's `stop_reason`
+ * `refusal`, with `stop_details.category` when the provider named one.
+ */
+function modelRefusalOf(body: unknown): ModelRefusal | undefined {
+  if (!isRecord(body) || body.stop_reason !== "refusal") return undefined;
+  const details = body.stop_details;
+  const category = isRecord(details) ? details.category : undefined;
+  return typeof category === "string" && category ? { category } : {};
 }
 
 function deltaEvents(event: unknown, taskId: string): FmEvent[] {
@@ -274,6 +325,8 @@ function deltaEvents(event: unknown, taskId: string): FmEvent[] {
   if (delta.type === "thinking_delta" && typeof delta.thinking === "string") {
     return [{ type: "thinking_delta", taskId, text: delta.thinking }];
   }
+  // A tool call's input streaming in is the model at work (as `piEvents.ts` reads it).
+  if (delta.type === "input_json_delta") return [{ type: "thinking_delta", taskId, text: "" }];
   return [];
 }
 
@@ -475,8 +528,11 @@ function readRateLimit(info: unknown): ClaudeRateLimit | undefined {
       : typeof info.overageInUse === "boolean"
         ? info.overageInUse
         : undefined;
+  const errorCode =
+    typeof info.errorCode === "string" && info.errorCode !== "" ? info.errorCode : undefined;
   return {
     status,
+    ...(errorCode ? { errorCode } : {}),
     ...(utilization !== undefined ? { utilization } : {}),
     ...(resetsAt !== undefined ? { resetsAt } : {}),
     ...(windowId ? { windowId } : {}),
@@ -484,6 +540,19 @@ function readRateLimit(info: unknown): ClaudeRateLimit | undefined {
     ...(overageDisabledReason ? { overageDisabledReason } : {}),
     ...(using !== undefined ? { usingOverage: using } : {}),
   };
+}
+
+/**
+ * A refused reading that names usage credits rather than the plan: the
+ * client's `credits_required` (it then reports `rejected` against a plan
+ * window that still has room), or a refused overage window.
+ */
+function needsCredits(reading: ClaudeRateLimit): boolean {
+  if (reading.status !== "rejected") return false;
+  return (
+    reading.errorCode === "credits_required" ||
+    (reading.windowId !== undefined && boundsNothing(reading.windowId))
+  );
 }
 
 function num(value: unknown): number | undefined {

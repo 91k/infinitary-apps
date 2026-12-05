@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
+import type { CutOff } from "@shared/authFailure";
 import { CLAUDE_CLIENT_MISSING_TEXT } from "@shared/claudeClient";
 import { HERE } from "@shared/deviceNames";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
@@ -7,7 +9,12 @@ import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { standInCodex } from "../../../tests/helpers/codexAppServer";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { type AccountBackend, type AccountRef, statusFromHealth } from "../accounts/accountBackend";
+import {
+  type AccountBackend,
+  type AccountLoginRequest,
+  type AccountRef,
+  statusFromHealth,
+} from "../accounts/accountBackend";
 import type {
   CredentialHealth,
   CredentialStamp,
@@ -15,6 +22,7 @@ import type {
   RenewReason,
 } from "../accounts/credentialHealth";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
+import { checkMissingLogin } from "../accounts/loginMissing";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
 import { createNormalizerState, fmEventsFromClaudeMessage } from "../claude/claudeEvents";
 import { claudeAvailableModels } from "../claude/claudeModels";
@@ -45,6 +53,7 @@ type FakeRuntime = {
   getModel: () => undefined;
   getModels: () => [];
   getProvider: () => undefined;
+  registerNativeProvider: () => void;
 };
 
 const fakes = vi.hoisted(() => ({
@@ -83,6 +92,7 @@ vi.mock("@earendil-works/pi-coding-agent", async (importOriginal) => ({
         getModel: () => undefined,
         getModels: () => [],
         getProvider: () => undefined,
+        registerNativeProvider: () => {},
       };
       // Keep the upstream mock before the app wraps getAuth with its routing guard.
       fakes.runtimes.push({ authPath: options.authPath, runtime, getAuth: runtime.getAuth });
@@ -118,6 +128,17 @@ beforeEach(() => {
   fakes.runtimes.length = 0;
   fakes.failNextCreate.value = false;
 });
+
+/**
+ * The terminal's Claude folder, nested so each Claude account's own folder,
+ * which goes beside it, lands inside the scratch directory and is removed
+ * with it.
+ */
+function claudeTerminalFolder(): string {
+  const dir = join(scratchDir("infinitary-claude-default-"), ".claude");
+  mkdirSync(dir, { mode: 0o700 });
+  return dir;
+}
 
 describe("AccountVault", () => {
   it("adds accounts into isolated 0700 stores with positional default labels", async () => {
@@ -429,7 +450,7 @@ describe("AccountVault", () => {
    * keeps its models in the routing pool.
    */
   it("signs a Claude account in again with Claude's own login, one sign-in at a time (INF-2319)", async () => {
-    const store = scratchDir("infinitary-claude-default-");
+    const store = claudeTerminalFolder();
     const credential = join(store, "credential");
     let logins = 0;
     let releaseSecond: () => void = () => {};
@@ -480,7 +501,7 @@ describe("AccountVault", () => {
   });
 
   it("keeps a Claude account connected and routable when only its client probe is broken", async () => {
-    const store = scratchDir("infinitary-claude-default-");
+    const store = claudeTerminalFolder();
     const vault = AccountVault.create(freshPaths(), {
       backends: [
         new ClaudeAuthBackend({
@@ -525,9 +546,10 @@ describe("AccountVault", () => {
 
     // The premise: this account's usage credential IS readable. That is what
     // put live quota bars on a card badged "sign in again".
-    expect(vault.binding(account.id)).toEqual({ via: "default-login" });
+    const folder = join(dirname(store), `.claude-infinitary-${account.id.slice("acct_".length)}`);
+    expect(vault.binding(account.id)).toEqual({ via: "own-folder", configDir: folder });
     expect(
-      await readClaudeStore(store, {
+      await readClaudeStore(folder, {
         keychain: {
           findGenericPassword: async () => ({ kind: "absent" }),
           readGenericPassword: async () => ({ kind: "absent" }),
@@ -547,7 +569,7 @@ describe("AccountVault", () => {
   });
 
   it("still refuses a Claude account whose store holds no credential at all", async () => {
-    const store = scratchDir("infinitary-claude-default-");
+    const store = claudeTerminalFolder();
     const vault = AccountVault.create(freshPaths(), {
       backends: [
         new ClaudeAuthBackend({
@@ -570,10 +592,12 @@ describe("AccountVault", () => {
    * and it serves no model - a spawn could only fail.
    */
   it("withholds every model from a Claude account whose machine has no client, and says why", async () => {
-    const store = scratchDir("infinitary-claude-noclient-");
+    const store = claudeTerminalFolder();
     // The account was added while the client was there; then the machine
     // lost it (an uninstall, a moved binary) - the credential is untouched.
     let installed = true;
+    // The account's own folder is new: it holds a login once Claude signed in.
+    let signedIn = false;
     const vault = AccountVault.create(freshPaths(), {
       backends: [
         new ClaudeAuthBackend({
@@ -581,12 +605,18 @@ describe("AccountVault", () => {
           client: async () =>
             installed ? { state: "ready", executable: "/x/claude" } : { state: "missing" },
           configDir: () => store,
-          readStore: async () => ({
-            state: "present",
-            auth: { accessToken: "fixture-token" },
-            identity: { label: "kun@example.com" },
-          }),
-          run: async () => ({ code: 0, stdout: JSON.stringify({ loggedIn: true }), stderr: "" }),
+          readStore: async () =>
+            signedIn
+              ? {
+                  state: "present",
+                  auth: { accessToken: "fixture-token" },
+                  identity: { label: "kun@example.com" },
+                }
+              : { state: "absent" },
+          run: async (args) => {
+            if (args[1] === "login") signedIn = true;
+            return { code: 0, stdout: JSON.stringify({ loggedIn: true }), stderr: "" };
+          },
         }),
       ],
       modelsForAccount: ({ providerId }) =>
@@ -781,49 +811,6 @@ describe("AccountVault", () => {
     };
     expect(stored.accounts.map((account) => account.id)).toEqual(["acct_cursor"]);
   });
-
-  it("skips an Antigravity account an earlier version connected, keeping its row and folder", async () => {
-    // The captain removed Antigravity support on 2026-11-12, and an account
-    // someone already connected must not break the app. This is the row and
-    // empty store folder the alpha's Antigravity sign-in wrote.
-    const paths = freshPaths();
-    const store = join(paths.accountsDir, "google-antigravity", "acct_5e1f09ab");
-    mkdirSync(store, { recursive: true, mode: 0o700 });
-    writeFileSync(
-      join(paths.accountsDir, "registry.json"),
-      JSON.stringify({
-        version: 1,
-        accounts: [
-          {
-            id: "acct_5e1f09ab",
-            providerId: "google-antigravity",
-            kind: "subscription_oauth",
-            label: "Antigravity",
-            enabled: true,
-            createdAt: 1794470000000,
-            lastConnectedAt: 1794470000000,
-          },
-        ],
-        pins: { "google-antigravity": "acct_5e1f09ab" },
-      }),
-    );
-    const vault = AccountVault.create(paths);
-    await vault.warm();
-    expect(vault.list()).toEqual([]);
-    expect(await vault.views()).toEqual([]);
-    expect(vault.availableModels()).toEqual([]);
-    expect(await vault.sweepLiveness()).toEqual([]);
-    expect(vault.backendIdOf("acct_5e1f09ab")).toBeUndefined();
-    expect(() => vault.binding("acct_5e1f09ab")).toThrow(/Unknown account/);
-    await expect(vault.add("google-antigravity", "oauth", bridge())).rejects.toThrow(
-      /not available to connect/,
-    );
-    expect(existsSync(store)).toBe(true);
-    const stored = JSON.parse(readFileSync(join(paths.accountsDir, "registry.json"), "utf8")) as {
-      accounts: { id: string }[];
-    };
-    expect(stored.accounts.map((account) => account.id)).toEqual(["acct_5e1f09ab"]);
-  });
 });
 
 /**
@@ -851,10 +838,11 @@ describe("a typed cut-off on the account", () => {
         outcome: "renewed",
       }),
     );
+    const login = vi.fn(async (_request: AccountLoginRequest) => {});
     const backend: AccountBackend = {
       id: "claude",
       authTypes: () => ["oauth"],
-      login: async () => {},
+      login,
       logout: async () => undefined,
       health: async () => ({ ...facts.health, stamp: { ...facts.stamp } }),
       renew,
@@ -869,7 +857,7 @@ describe("a typed cut-off on the account", () => {
           providerId === CLAUDE_PROVIDER_ID ? claudeAvailableModels() : [],
         now: () => facts.now,
       });
-    return { facts, renew, paths, open };
+    return { facts, renew, login, paths, open };
   }
 
   async function signedInClaude(world: ReturnType<typeof claudeWorld>) {
@@ -1193,6 +1181,21 @@ describe("a typed cut-off on the account", () => {
     expect(reopened.availableModels()).toEqual([]);
   });
 
+  // INF-8330: the Settings row names a credits refusal only if the vault
+  // keeps that it was one, across a restart, on the view it sends.
+  it("keeps that a refusal asked for credits, across a restart and on the account view", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    vault.noteCutOff(id, { class: "refused", credits: true });
+    await vault.health(id, { refresh: true });
+
+    const reopened = world.open();
+    expect(reopened.withheldReason(id)).toBe("refused");
+    expect(reopened.cutOff(id)).toMatchObject({ class: "refused", credits: true });
+    const [view] = await reopened.views();
+    expect(view?.cutOff).toEqual({ class: "refused", since: world.facts.now, credits: true });
+  });
+
   it("reads a registry an older build wrote as no cut-off, and drops a shape it cannot read", () => {
     const world = claudeWorld();
     mkdirSync(world.paths.accountsDir, { recursive: true });
@@ -1352,6 +1355,54 @@ describe("a typed cut-off on the account", () => {
     expect(vault.servesSync(id)).toBe(true);
   });
 
+  it("reads the store again when the client finds no login, and records a sign-out only where the store holds none", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const record = (accountId: string, cutOff: CutOff) => vault.noteCutOff(accountId, cutOff);
+    const heard: string[] = [];
+    vault.onCutOffChange((accountId) => heard.push(accountId));
+
+    // The client could not reach its store: macOS refused its Keychain lookup.
+    world.facts.health = { state: "degraded", reason: "keychain_unavailable" };
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.connectedSync(id)).toBe(true);
+    expect(await vault.health(id)).toMatchObject({
+      state: "degraded",
+      reason: "keychain_unavailable",
+    });
+    const [degraded] = await vault.views();
+    expect(degraded).toMatchObject({ connected: true });
+    expect(degraded?.needsReauth).toBeUndefined();
+    expect(degraded?.cutOff).toBeUndefined();
+
+    // The store still holds the login: nothing to record.
+    world.facts.health = { state: "healthy", authType: "oauth" };
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.servesSync(id)).toBe(true);
+    expect(heard).toEqual([]);
+
+    // The store holds no login at all: that is the lost sign-in.
+    world.facts.health = { state: "unsigned" };
+    world.facts.stamp = {};
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)?.class).toBe("signed_out");
+    expect(vault.connectedSync(id)).toBe(false);
+    expect(heard).toEqual([id]);
+  });
+
+  it("asks nothing of an account it does not hold when a client finds no login", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const record = vi.fn();
+    await checkMissingLogin(vault, "acct_gone", record);
+    expect(record).not.toHaveBeenCalled();
+    expect(vault.cutOff("acct_gone")).toBeUndefined();
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.servesSync(id)).toBe(true);
+  });
+
   it("clears a sign-out when the same login is accepted again, without a rewrite", async () => {
     const world = claudeWorld();
     const { vault, id } = await signedInClaude(world);
@@ -1378,6 +1429,19 @@ describe("a typed cut-off on the account", () => {
     await vault.signIn(id, bridge());
     expect(vault.cutOff(id)).toBeUndefined();
     expect(vault.servesSync(id)).toBe(true);
+  });
+
+  // The captain's answer to review finding F5: a Claude account's sign-in
+  // holds its new login against the login the row last read.
+  it("gives a Claude sign-in the login the account last read", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    expect(world.login.mock.calls[0]?.[0]).not.toHaveProperty("formerLogin");
+    await vault.health(id, { refresh: true });
+
+    await vault.signIn(id, bridge());
+
+    expect(world.login.mock.calls[1]?.[0]).toMatchObject({ again: true, formerLogin: "login-a" });
   });
 
   it("adopts the stamp from the first read that can see it, never counting that as a change", async () => {
@@ -1569,6 +1633,44 @@ describe("a typed cut-off on the account", () => {
     await vi.waitFor(() => expect(afterRestart).toEqual([id]));
   });
 
+  // INF-8652 part 1: Claude's 429 wait is kept on the account's own row on
+  // this computer, survives a restart, ends with a login change and never
+  // touches a sibling account.
+  it("keeps Claude's saved wait on the account's row across a restart until the login changes", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const sibling = (await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).id;
+    await vault.health(id, { refresh: true });
+    const until = world.facts.now + 3_600_000;
+    vault.setQuotaWait(id, { until, login: "login-a" });
+
+    const reopened = world.open();
+    expect(reopened.quotaWait(id)).toEqual({ until, login: "login-a" });
+    expect(reopened.quotaWait(sibling)).toBeUndefined();
+    const row = (
+      JSON.parse(readFileSync(join(world.paths.accountsDir, "registry.json"), "utf8")) as {
+        accounts: { id: string; quotaWait?: unknown }[];
+      }
+    ).accounts.find((account) => account.id === id);
+    expect(row?.quotaWait).toEqual({ until, login: "login-a" });
+
+    world.facts.stamp = { login: "login-b", written: "file:2", client: "2.1.234" };
+    await reopened.health(id, { refresh: true });
+    expect(reopened.quotaWait(id)).toBeUndefined();
+    expect(world.open().quotaWait(id)).toBeUndefined();
+  });
+
+  it("moves an account's accepted mark on each accepted turn, and only that account's", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const sibling = (await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).id;
+    expect(vault.acceptedMark(id)).toBe(0);
+    vault.noteAccepted(id);
+    vault.noteAccepted(id);
+    expect(vault.acceptedMark(id)).toBe(2);
+    expect(vault.acceptedMark(sibling)).toBe(0);
+  });
+
   it("holds a spent allowance until its reset without withholding the account", async () => {
     const world = claudeWorld();
     const { vault, id } = await signedInClaude(world);
@@ -1590,5 +1692,102 @@ describe("a typed cut-off on the account", () => {
     world.facts.now = resetsAt;
     expect(vault.cutOff(id)).toBeUndefined();
     expect(world.open().cutOff(id)).toBeUndefined();
+  });
+});
+
+describe("an Antigravity account on the program's one login", () => {
+  /**
+   * Intent: INF-3776's approved plan - a Google AI plan signs in through the
+   * installed Antigravity, which keeps one sign-in for the whole user, and a
+   * session that meets that sign-in signed out withholds the account until
+   * the row's Sign in runs the program's own login again. The backend here
+   * stands in for the program's login, which the backend's own tests run.
+   */
+  function antigravityVault(paths = freshPaths()) {
+    let logins = 0;
+    let holdLogin: Promise<void> | undefined;
+    const backend: AccountBackend = {
+      id: "antigravity",
+      authTypes: () => ["oauth"],
+      login: async () => {
+        logins += 1;
+        await holdLogin;
+      },
+      logout: async () => ({ login: "kept" }),
+      health: async () => ({ state: "healthy", authType: "oauth" }),
+      renew: async () => ({ outcome: "unsupported" }),
+      status: async () => statusFromHealth({ state: "healthy", authType: "oauth" }),
+      binding: () => ({ via: "antigravity-login" }),
+    };
+    const vault = AccountVault.create(paths, { backends: [backend] });
+    return {
+      vault,
+      logins: () => logins,
+      hold: (until: Promise<void>) => {
+        holdLogin = until;
+      },
+    };
+  }
+
+  it("loads an account saved before Antigravity was removed, as it was saved", async () => {
+    // INF-7957's approved plan: take google-antigravity out of the retired
+    // providers "so saved accounts come back", with no migration.
+    const paths = freshPaths();
+    mkdirSync(paths.accountsDir, { recursive: true });
+    const saved = {
+      id: "acct_agy_saved",
+      providerId: ANTIGRAVITY_PROVIDER_ID,
+      kind: "subscription_oauth",
+      label: "Personal",
+      enabled: true,
+      createdAt: 3,
+    };
+    writeFileSync(
+      join(paths.accountsDir, "registry.json"),
+      JSON.stringify({ version: 1, accounts: [saved], pins: {} }),
+    );
+    const world = antigravityVault(paths);
+    expect(world.vault.list(ANTIGRAVITY_PROVIDER_ID)).toEqual([
+      expect.objectContaining({ id: "acct_agy_saved", label: "Personal", enabled: true }),
+    ]);
+    expect((await world.vault.views()).map((view) => [view.id, view.providerId])).toEqual([
+      ["acct_agy_saved", ANTIGRAVITY_PROVIDER_ID],
+    ]);
+  });
+
+  it("keeps one account, and one sign-in at a time", async () => {
+    const world = antigravityVault();
+    let release: () => void = () => {};
+    world.hold(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    const adding = world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge());
+    await vi.waitFor(() => expect(world.logins()).toBe(1));
+    await expect(world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
+      `An Antigravity sign-in is already in progress on ${HERE.this}.`,
+    );
+    release();
+    const account = await adding;
+    expect(account.providerId).toBe(ANTIGRAVITY_PROVIDER_ID);
+    await expect(world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge())).rejects.toThrow(
+      `Antigravity uses the login already on ${HERE.this}.`,
+    );
+    expect(world.logins()).toBe(1);
+    expect(world.vault.list(ANTIGRAVITY_PROVIDER_ID)).toHaveLength(1);
+  });
+
+  it("withholds a signed-out account until its Sign in runs the program's login again", async () => {
+    const world = antigravityVault();
+    const account = await world.vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge());
+
+    world.vault.noteCutOff(account.id, { class: "signed_out" });
+    expect(world.vault.servesSync(account.id)).toBe(false);
+
+    await world.vault.signIn(account.id, bridge());
+    expect(world.logins()).toBe(2);
+    expect(world.vault.cutOff(account.id)).toBeUndefined();
+    expect(world.vault.servesSync(account.id)).toBe(true);
   });
 });

@@ -1,7 +1,37 @@
 ---
-source: 4689a21f9d4af463
+source:
+  start:
+    "af6a28a5aeffad70"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "713dc2a4a62d330a"
+  "#more-than-one-computer":
+    "9d8c6a349f2d62d9"
+  "#what-it-shows":
+    "d188846b2dd4392d"
+  "#open-a-cards-files":
+    "4587eb2ada3869a4"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "06967864c42e18e7"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "7ff5290fa5aced0a"
+  "#when-your-computer-is-out-of-reach":
+    "a7f9c33d0dd52724"
+  "#leave-or-remove":
+    "059e1311ef9c76b1"
 title: iPhone et iPad
-description: Demandez une invitation TestFlight privée pour Infinitary sur iPhone et iPad, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
+description: Téléchargez Infinitary pour iPhone et iPad dans l’App Store, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
 
 Infinitary sur iPhone et iPad affiche le second de votre ordinateur.
@@ -12,17 +42,22 @@ Il nécessite iOS 18 ou une version ultérieure.
 
 ## L’obtenir {#getting-it}
 
-Infinitary pour iPhone et iPad est disponible en TestFlight privé.
-[Écrivez à help@getinfinitary.com pour demander une invitation](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+Téléchargez Infinitary pour iPhone et iPad dans l’[App Store](https://apps.apple.com/app/infinitary/id6838484382).
+Pour essayer les nouvelles versions en avance, [écrivez à help@getinfinitary.com pour rejoindre TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## Rejoindre votre ordinateur {#join-your-computer}
 
 1. Sur votre ordinateur, ouvrez Réglages → **Appareils** et appuyez sur **+ Un téléphone**.
-   Un code à scanner apparaît, avec son lien à côté.
+   Si aucun téléphone ne l’a encore rejoint, il affiche d’abord un code qui ouvre l’App Store : scannez-le avec l’appareil photo de votre téléphone pour obtenir Infinitary.
+   Appuyez ensuite sur **J’ai l’app**, et un code à scanner apparaît, avec son lien à côté.
 2. Ouvrez Infinitary sur votre téléphone.
    Il vous accueille avec trois façons d’entrer : **Scanner le code**, **Coller son lien** et **Rejoindre par son adresse**.
 3. Choisissez **Scanner le code** et pointez votre appareil photo vers le code sur votre ordinateur.
 4. Vérifiez le nom de l’ordinateur, puis appuyez sur **Rejoindre** suivi de ce nom.
+
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Une démo : dans Réglages, Appareils, l’ordinateur affiche d’abord le code de l’App Store, puis le code pour le rejoindre. Le téléphone colle le lien pour rejoindre l’ordinateur et répond à une carte, qui disparaît aussi de l’ordinateur."></video>
+
+La démo montre un téléphone qui rejoint l’ordinateur avec **Coller son lien**, puis répond à une carte venue de l’ordinateur.
 
 Le code fonctionne une fois, pendant dix minutes.
 Si l’appareil photo n’est pas autorisé, collez plutôt le lien.
@@ -31,20 +66,28 @@ Si l’appareil photo n’est pas autorisé, collez plutôt le lien.
 Votre téléphone et votre ordinateur doivent partager un réseau : le même Wi-Fi, ou le même réseau privé quand vous êtes ailleurs.
 Ne rejoignez que votre propre ordinateur.
 
+## Découvrir un exemple {#look-around-a-sample}
+
+Si vous n’avez pas encore d’ordinateur à rejoindre, touchez **Découvrir un exemple** sous les trois façons d’entrer.
+Il ouvre un ordinateur inventé avec quelques cartes, tâches et Activité, pour répondre à une carte et envoyer un message.
+Tout reste sur votre téléphone, et un message reçoit une réponse qui le dit.
+Pour revenir, touchez **Quitter l’exemple** sous la barre du haut, ou dans Réglages → **Votre ordinateur**.
+Le premier écran donne aussi le lien **Obtenir Infinitary pour votre ordinateur**, car l’app fonctionne avec Infinitary sur votre ordinateur.
+
 ## Plus d’un ordinateur {#more-than-one-computer}
 
 Votre téléphone peut garder plus d’un ordinateur, comme un à la maison et un au travail, et en affiche un à la fois.
 Pour en ajouter un autre, ouvrez Réglages sur le téléphone, touchez **Votre ordinateur** et choisissez **Ajouter un autre ordinateur**, puis scannez son code, collez son lien ou rejoignez-le par son adresse.
 L’ordinateur que vous affichiez reste gardé.
 
-Avec plus d’un ordinateur gardé, le bouton de l’ordinateur à droite de la barre du haut du téléphone nomme l’ordinateur affiché.
-**Votre ordinateur**, la première ligne de Réglages sur le téléphone, le nomme aussi, liste vos autres ordinateurs et marque chacun de ceux qui répondent depuis l’endroit où vous êtes, comme quand votre téléphone est sur le réseau ou le réseau privé de cet ordinateur.
+**Votre ordinateur**, la première ligne de Réglages sur le téléphone, nomme l’ordinateur affiché, liste vos autres ordinateurs et marque chacun de ceux qui répondent depuis l’endroit où vous êtes, comme quand votre téléphone est sur le réseau ou le réseau privé de cet ordinateur.
 Touchez-en un, ou appuyez sur Return dessus avec un clavier, pour l’afficher.
 Le téléphone ne change jamais de lui-même : il reste sur votre choix jusqu’à ce que vous en choisissiez un autre.
 
 ## Ce qu’il affiche {#what-it-shows}
 
 La barre du haut comporte **Accueil**, **Tâches** et **Activité**.
+À partir de deux projets, **Filtre** à droite de la barre du haut concentre le téléphone sur un projet ; voir [Se concentrer sur un projet](/fr/projects/#focus-on-one-project).
 
 - **Accueil** affiche vos cartes, une à la fois ; balayez pour passer à la suivante.
   Répondez à une carte sur le téléphone comme sur votre ordinateur.
@@ -54,12 +97,23 @@ La barre du haut comporte **Accueil**, **Tâches** et **Activité**.
 
 Quand vos panneaux sont activés, un quatrième onglet, **Panneaux**, les affiche les uns sous les autres.
 
+## Ouvrir les fichiers d’une carte {#open-a-cards-files}
+
+Quand un équipier vous remet des fichiers sur une carte, chacun s’affiche sous la carte avec son nom, sa taille et **Ouvrir**.
+À partir de cinq fichiers, la carte affiche les trois premiers ; **Tout afficher** liste les autres.
+**Ouvrir** fait venir le fichier depuis votre ordinateur et indique ce qui est déjà arrivé, avec **Annuler** pour arrêter.
+Le fichier s’ouvre ensuite dans le lecteur de votre téléphone, où **Partager** l’envoie vers une autre app, vers Fichiers ou, pour une image ou une vidéo, vers Photos.
+Votre téléphone ne garde le fichier que tant que le lecteur l’affiche.
+Une carte passée à laquelle vous avez déjà répondu garde les mêmes lignes de sa dernière version, pour que vous puissiez rouvrir ses fichiers plus tard.
+
 ## Le thème propre à votre téléphone {#your-phones-own-theme}
 
 Réglages → Apparence → **Thème** sur votre iPhone ou iPad lui est propre.
 Choisissez **Appareil**, **Sombre**, **Clair** ou l’un des treize thèmes de votre ordinateur sous le nom que leur a donné leur auteur, comme **Dracula** ou **Catppuccin Latte**.
 Un choix recolore toute l’app aussitôt, cartes comprises, et reste après la fermeture d’Infinitary.
 Votre ordinateur et vos autres appareils gardent leur propre thème.
+Les thèmes que vous avez faits avec votre second sur votre ordinateur apparaissent sous **Les vôtres**, et changent là quand vous les changez sur votre ordinateur.
+Avec plusieurs ordinateurs, **Les vôtres** montre les thèmes de chacun, et celui que vous avez choisi reste choisi quand vous changez d'ordinateur.
 
 ## Lire une carte sur un iPhone pliable ouvert {#read-a-card-on-an-open-foldable-iphone}
 
@@ -79,7 +133,39 @@ Elle revient aussi quand la fenêtre s’élargit suffisamment.
 
 La zone de message se trouve au bas de **Accueil**.
 Tapez, ou utilisez la dictée de votre clavier, et joignez des photos de votre photothèque.
+Un message prend des photos jusqu’à 25 Mo au total ; depuis un ordinateur doté d’une version plus ancienne d’Infinitary, il en prend quatre.
+Dans la fiche d’une tâche, la zone au pied de son onglet **Équipier** prend aussi des photos, et les envoie même sans rien taper.
 Vos derniers messages et les réponses de votre second s’affichent au-dessus de la zone.
+
+## Infinitary sur votre écran d’accueil {#infinitary-on-your-home-screen}
+
+Ajoutez le widget d’Infinitary pour voir ce qui vous attend sans ouvrir l’app.
+Maintenez le doigt sur un espace libre de votre écran d’accueil, touchez **Modifier** puis **Ajouter un widget**, et choisissez **Infinitary** en petite, moyenne ou grande taille.
+
+- Le widget compte les tâches qui vous attendent et les tâches en cours sur l’ordinateur que montre votre téléphone, dans tous ses projets, et nomme les cartes en attente les plus récentes et les tâches en cours.
+- Touchez une carte pour l’ouvrir dans **Accueil**, ou une tâche en cours pour ouvrir son historique dans **Tâches**.
+  Le petit widget ouvre sa première carte.
+- Le grand widget a la zone de message : touchez-la pour ouvrir **Accueil** prêt à écrire.
+- Quand aucune carte ne vous attend, le widget montre votre second.
+
+Le widget montre ce qu’Infinitary a vu en dernier, avec l’heure, dans le thème propre à votre téléphone.
+Il se met à jour tant qu’Infinitary est ouvert sur votre téléphone ; quand Infinitary est fermé, il se met à jour chaque fois que votre ordinateur envoie la notification d’une carte ou en retire une.
+Les noms des cartes et des tâches s’affichent tant que votre téléphone est déverrouillé.
+Quand vous quittez ou oubliez l’ordinateur affiché, le widget se vide et vous invite à ouvrir Infinitary.
+
+## Raccourcis et Siri {#shortcuts-and-siri}
+
+Infinitary ajoute trois actions à l’app Raccourcis, que vous pouvez aussi lancer depuis Siri ou Spotlight.
+
+- **Écrire à votre second** envoie un message au second de l’ordinateur que montre votre téléphone, sans ouvrir Infinitary.
+  Elle ne dit l’avoir envoyé qu’une fois le message reçu par votre ordinateur ; si votre ordinateur reste hors de portée pendant 15 secondes, elle dit que rien n’a été envoyé et ne réessaie pas.
+- **Voir ce qui attend** dit combien de tâches vous attendent et combien sont en cours, nomme les cartes en attente et montre le widget moyen.
+  Si votre ordinateur est hors de portée, elle répond avec ce qu’Infinitary a vu en dernier, et quand.
+  Dans un raccourci, elle transmet les nombres et les cartes en attente à l’action suivante.
+- **Ouvrir une carte en attente** ouvre Infinitary sur la première carte en attente, ou sur celle que vous choisissez.
+
+Quand votre téléphone est verrouillé, chaque action demande d’abord Face ID ou votre code.
+Aucune action ne répond à une carte ni ne change votre travail.
 
 ## Les réglages sur le téléphone {#settings-on-the-phone}
 

@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { importChosenFile, inspectPath } from "@core/attachments";
 import type { BrowserViewer } from "@core/browser/browserViews";
 import { setUpHere, setUpStandIns } from "@core/devices/setUpHere";
@@ -33,10 +34,12 @@ import {
   shell as systemShell,
   type WebContents,
 } from "electron";
+import { copyInWindow, showBrowserMenu } from "../browserMenu";
+import type { CardOverlayHost } from "../cardOverlayWindow";
 import type { FrameMountRegistry } from "../frames/frameMounts";
-import { offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
+import { focusedFrameName, offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
 import type { KeyReminderStore } from "../keyReminders";
-import { takeNotifiedCard } from "../notifiedCard";
+import { noticedCard, takeNotifiedCard } from "../notifiedCard";
 import { presenceWatch } from "../presence";
 import type { ResetAsk } from "../reset/inApp";
 import type { RendererSourceOptions } from "../security/rendererSource";
@@ -83,6 +86,8 @@ export type IpcOptions = {
   shell: Shell;
   /** The key reminder's switch and the keys pressed (docs/keyboard.md, "The key reminder"). */
   keyReminders: KeyReminderStore;
+  /** The card overlay's switch, key and panel (docs/card-overlay.md). */
+  cardOverlay: CardOverlayHost;
   host: HostCapabilities;
   frameMounts: FrameMountRegistry;
   /** Where this computer transcribes, asked once per run, and the voice helper that does it there. */
@@ -92,7 +97,17 @@ export type IpcOptions = {
 };
 
 export function registerIpc(options: IpcOptions): void {
-  const { rendererSource, dataDir, shell, keyReminders, host, frameMounts, voice, reset } = options;
+  const {
+    rendererSource,
+    dataDir,
+    shell,
+    keyReminders,
+    cardOverlay,
+    host,
+    frameMounts,
+    voice,
+    reset,
+  } = options;
 
   // The protocol proper: one adapter over the dispatcher, with no
   // per-channel knowledge beyond the program-only skip below. A channel
@@ -187,15 +202,65 @@ export function registerIpc(options: IpcOptions): void {
   handleInvoke("inf:keyboard:keymap", rendererSource, () => shell.keymap.current());
   handleInvoke("inf:keyboard:save", rendererSource, (_event, keymap) => shell.keymap.save(keymap));
   handleInvoke("inf:keyboard:reminders", rendererSource, () => keyReminders.current());
-  handleInvoke("inf:keyboard:reminders:set", rendererSource, (_event, on) =>
-    keyReminders.setOn(on),
+  handleInvoke("inf:keyboard:reminders:set", rendererSource, (_event, next) =>
+    keyReminders.change(next),
   );
+  handleInvoke("inf:overlay:settings", rendererSource, () => cardOverlay.controller.current());
+  handleInvoke("inf:overlay:settings:set", rendererSource, (_event, next) => cardOverlay.set(next));
+  // The rest are the overlay page's alone: any other page asking changes nothing.
+  // A page loaded on a notification hears this only once the key is pressed, so it shows the newest one's card.
+  handleInvoke("inf:overlay:start", rendererSource, async (event) => {
+    const panel = cardOverlay.panelOf(event.sender);
+    if (!panel) return { cardId: null, lent: null };
+    await cardOverlay.controller.pressed(panel);
+    // Lent at the key, so the box opens with the words the window holds as it is pressed, or those kept.
+    return { cardId: noticedCard(), lent: await cardOverlay.drafts.lend() };
+  });
+  handleInvoke("inf:overlay:hand-back", rendererSource, (event, lent) => {
+    if (cardOverlay.panelOf(event.sender)) cardOverlay.drafts.handBack(lent);
+    return { ok: true as const };
+  });
+  // Kept words go to one window, once (`DraftRelay.takeKept`); the overlay's own page takes none.
+  handleInvoke("inf:composer:take-kept", rendererSource, (event) =>
+    cardOverlay.panelOf(event.sender) ? null : cardOverlay.drafts.takeKept(),
+  );
+  // Taken only from the window the overlay asked (`DraftRelay.lent`).
+  handleInvoke("inf:composer:lent", rendererSource, (event, lent) => {
+    cardOverlay.drafts.lent(event.sender, lent);
+    return { ok: true as const };
+  });
+  handleInvoke("inf:overlay:ready", rendererSource, (event, { cards }) => {
+    const panel = cardOverlay.panelOf(event.sender);
+    if (panel) cardOverlay.controller.ready(panel, cards);
+    return { ok: true as const };
+  });
+  handleInvoke("inf:overlay:hide", rendererSource, (event) => {
+    const panel = cardOverlay.panelOf(event.sender);
+    if (panel) cardOverlay.controller.hideAsked(panel);
+    return { ok: true as const };
+  });
+  handleInvoke("inf:overlay:wide", rendererSource, (event, wide) => {
+    cardOverlay.wide(event.sender, wide);
+    return { ok: true as const };
+  });
+  handleInvoke("inf:overlay:pointer", rendererSource, (event, over) => {
+    cardOverlay.pointer(event.sender, over);
+    return { ok: true as const };
+  });
+  handleInvoke("inf:overlay:shape", rendererSource, (event, boxes) => {
+    cardOverlay.shape(event.sender, boxes);
+    return { ok: true as const };
+  });
   // The panels' commands the page has now (docs/keyboard.md, "A panel's commands").
   handleInvoke("inf:keyboard:panels", rendererSource, (_event, panels) =>
     shell.keymap.setPanels(panels),
   );
   handleInvoke("inf:keyboard:offer", rendererSource, (event, press, frame) => {
     offerWindowKey(event.sender, press, frame);
+    return { ok: true as const };
+  });
+  handleInvoke("inf:keyboard:letter-ran", rendererSource, () => {
+    keyReminders.letterCommandRan();
     return { ok: true as const };
   });
   handleInvoke("inf:keyboard:record", rendererSource, (event, recording) => {
@@ -238,6 +303,16 @@ export function registerIpc(options: IpcOptions): void {
     return { ok: true as const };
   });
 
+  handleInvoke("inf:app:open-kept-files", rendererSource, async () => {
+    // The Kept working files folder is on the first mate's computer, so only a window there opens it.
+    const services = shell.core()?.services;
+    if (shell.thisMac().role === "view" || !services)
+      throw new Error("Open this folder on the computer where your first mate lives.");
+    const error = await systemShell.openPath(services.keptFiles.folder());
+    if (error) throw new Error("The system could not open this folder. Try again.");
+    return { ok: true as const };
+  });
+
   // The notice over a window whose command stopped (docs/run.md, "When the command stops").
   handleInvoke("inf:app:start-here", rendererSource, () => shell.startHere());
   handleInvoke("inf:app:restart-command", rendererSource, () => shell.restartCommand());
@@ -264,6 +339,10 @@ export function registerIpc(options: IpcOptions): void {
     const win = BrowserWindow.fromWebContents(event.sender);
     return win ? controlWindow(win, control) : { maximized: false };
   });
+  // A right click a task's page left to the browser: the asking window's own menu.
+  handleInvoke("inf:window:browser-menu", rendererSource, (event) => showBrowserMenu(event.sender));
+  // The card's Copy beside Annotate: the asking window's own copy command.
+  handleInvoke("inf:window:copy", rendererSource, (event) => copyInWindow(event.sender));
   handleInvoke("inf:window:state", rendererSource, (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     return win ? windowState(win) : { maximized: false };
@@ -355,6 +434,27 @@ export function registerIpc(options: IpcOptions): void {
     return { saved: true };
   });
 
+  // Wrapped's Save picture: the save sheet on the asking window, opened in
+  // Downloads with the suggested name; the window's PNG is checked before it
+  // is written where the person chose.
+  handleInvoke("inf:app:save-picture", rendererSource, async (event, name, png) => {
+    const file = await pictureFile({ png }, () =>
+      Promise.reject(new Error("Only a PNG saves here.")),
+    );
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const options = {
+      defaultPath: join(app.getPath("downloads"), `${name.replace(/[\\/:]/g, "-")}.png`),
+      filters: [{ name: "PNG", extensions: ["png"] }],
+    };
+    const picked = owner
+      ? await dialog.showSaveDialog(owner, options)
+      : await dialog.showSaveDialog(options);
+    if (picked.canceled || !picked.filePath) return null;
+    await writeFile(picked.filePath, file.data);
+    await markDownload(picked.filePath);
+    return { savedAs: basename(picked.filePath) };
+  });
+
   // The system's folder picker (where new projects go, Settings -> Projects):
   // a sheet on the asking window that only answers the chosen path. Saving
   // the pick is the core's, through its own channel.
@@ -414,16 +514,37 @@ export function registerIpc(options: IpcOptions): void {
 
   // The frame vehicle (docs/ui-plugins.md, phase 1): the shell serves a
   // template document over its own scheme; the registry is the shell's.
-  handleInvoke("inf:frames:mount", rendererSource, (_event, request) =>
-    request.kind === "panel" ? frameMounts.mountPanel(request) : frameMounts.mount(request),
-  );
+  // A page that goes leaves no mount behind: the card overlay's goes after
+  // every summon, and the mounts it held would count against the window's cap.
+  const mountsOf = new WeakMap<WebContents, Set<string>>();
+  const heldBy = (sender: WebContents, mountId: string) => {
+    let held = mountsOf.get(sender);
+    if (!held) {
+      const mine = new Set<string>();
+      held = mine;
+      mountsOf.set(sender, mine);
+      sender.once("destroyed", () => {
+        for (const id of mine) frameMounts.unmount(id);
+      });
+    }
+    held.add(mountId);
+  };
+  handleInvoke("inf:frames:mount", rendererSource, async (event, request) => {
+    const mount =
+      request.kind === "panel" ? await frameMounts.mountPanel(request) : frameMounts.mount(request);
+    if ("mountId" in mount) heldBy(event.sender, mount.mountId);
+    return mount;
+  });
 
-  handleInvoke("inf:frames:unmount", rendererSource, (_event, mountId) => {
+  handleInvoke("inf:frames:unmount", rendererSource, (event, mountId) => {
     frameMounts.unmount(mountId);
+    mountsOf.get(event.sender)?.delete(mountId);
     return { ok: true as const };
   });
 
   handleInvoke("inf:frames:alive", rendererSource, () => ({ ok: true as const }));
+
+  handleInvoke("inf:frames:focused", rendererSource, (event) => focusedFrameName(event.sender));
 
   // Whether macOS lets this app use the microphone, for the line under the
   // input (docs/composer.md, "Voice"); reading it never asks. Voice stays

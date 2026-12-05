@@ -1,0 +1,6 @@
+{
+  "entries": [],
+  "exclusions": [
+    { "id": "docs-site-cloudflare-robots-note", "reason": "Corrects one sentence in an internal docs page about when Cloudflare adds its content-signal block; no behavior changes." }
+  ]
+}

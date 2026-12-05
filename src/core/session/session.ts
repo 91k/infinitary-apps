@@ -13,9 +13,10 @@ import type { BoundTool, CrewmateToolDelegate } from "./tools";
  * One model session for three roles: the backend-neutral contract the
  * crewmate, the Firstmate seat and the classifier each open a session
  * through, the role being nothing but the options it passes (its preset:
- * `crewmateSessionSpec`, `seatSessionSpec`, `questionSessionSpec`). Pi and
- * Claude are its two implementations, each behind its own seam
- * (`src/core/pi/`, `src/core/claude/`); nothing here imports a backend's
+ * `crewmateSessionSpec`, `seatSessionSpec`, `questionSessionSpec`). Pi,
+ * Claude and Antigravity are its implementations, each behind its own seam
+ * (`src/core/pi/`, `src/core/claude/`, `src/core/antigravity/`, which so far
+ * serves crewmates only); nothing here imports a backend's
  * runtime. An account becomes a binding in one place (`binding.ts`).
  *
  * Every session is opened on a machine (decision D-11): `machine` rides
@@ -27,7 +28,7 @@ import type { BoundTool, CrewmateToolDelegate } from "./tools";
 /** This Mac, where every session runs unless its task names another computer. */
 export const LOCAL_MACHINE_ID = "local";
 
-export type SessionBackend = "pi" | "claude";
+export type SessionBackend = "pi" | "claude" | "antigravity";
 
 /**
  * What a backend can honestly deliver on the control plane. Steer is the
@@ -64,6 +65,15 @@ export type ControlProfile = {
    * (`isAuthFailureMessage`) reads.
    */
   failureSignals: "typed" | "text";
+  /**
+   * The longest first mate tool answer this client hands its model whole,
+   * in characters and in UTF-8 bytes; absent when it hands over any answer
+   * whole. The first mate's tools page a longer answer inside it
+   * (`pageToolAnswers`, src/core/session/answerPages.ts), since a client
+   * that cuts or files one on its own leaves the first mate, which has no
+   * file tool, reading part of it.
+   */
+  toolAnswerWhole?: number;
 };
 
 /**
@@ -75,7 +85,9 @@ export type ControlProfile = {
  */
 export type SessionBinding =
   | { backend: "pi"; accountId?: string; runtime: ModelRuntime; local?: boolean }
-  | { backend: "claude"; accountId: string };
+  | { backend: "claude"; accountId: string }
+  /** Antigravity holds its own Google sign-in, as Claude's client holds its own (`src/core/antigravity/`). */
+  | { backend: "antigravity"; accountId: string };
 
 /** An image riding a prompt or steer (base64, no data: prefix). */
 export type SessionImage = { mimeType: string; data: string };
@@ -115,7 +127,25 @@ export function openingReasoning<T extends string>(
  */
 export type SessionResume =
   | { backend: "pi"; sessionFile: string }
-  | { backend: "claude"; sessionId: string };
+  | { backend: "claude"; sessionId: string }
+  | { backend: "antigravity"; sessionId: string };
+
+/**
+ * How an Antigravity conversation's resume token starts: the program names
+ * its own conversations, so the prefix keeps one from reading as a Claude
+ * session (`crewmateResume`, src/core/orchestrator/crewSession.ts).
+ */
+export const ANTIGRAVITY_TOKEN = "antigravity:";
+
+/**
+ * The name a resume token's record takes in a task's sessions folder
+ * (`<name>.jsonl`): a Claude session's id, or an Antigravity conversation's
+ * id without its prefix, the name `AntigravityRecord` writes. A Pi token is
+ * its own file's path and keeps it.
+ */
+export function recordNameOf(token: string): string {
+  return token.startsWith(ANTIGRAVITY_TOKEN) ? token.slice(ANTIGRAVITY_TOKEN.length) : token;
+}
 
 /**
  * A rolling session that started over under a new id at an attachment
@@ -307,8 +337,14 @@ export type SessionEvent =
   | { type: "turn_closed"; text?: string }
   /** A model request began: the watched request clock starts over. */
   | { type: "request_started" }
-  /** A prompt or steer entered the model context, not merely the send queue. Owner-only. */
-  | { type: "input_read"; textSha256: string }
+  /**
+   * A prompt or steer entered the model context, not merely the send queue. Owner-only. `entry`
+   * names the session record's entry that holds it, where the backend knows it: `id:<uuid>` for
+   * an id unique to every record, `id:<session id>/<entry id>` for one unique within its session's
+   * record. `order` is the order the owner gave that very prompt or steer, where it gave one, so
+   * of two inputs with the same words the read names the one it took.
+   */
+  | { type: "input_read"; textSha256: string; entry?: string; order?: string }
   /**
    * The backend resumed work on its own (a Claude background continuation),
    * or a conversation on another computer runs a turn this owner did not
@@ -321,7 +357,15 @@ export type SessionEvent =
    * that ran it says it no longer works, so its owner ends it as interrupted
    * (INF-2332).
    */
-  | { type: "continuation_ended"; error?: string; cutOff?: CutOff; unheard?: true }
+  | {
+      type: "continuation_ended";
+      error?: string;
+      cutOff?: CutOff;
+      unheard?: true;
+      promptUnread?: true;
+      /** Its account there leaves the task's project out of its Use on (`UseOnRefusal`). */
+      leftOut?: true;
+    }
   /**
    * The model answering for the conversation, as the backend reports it:
    * its first report and every change after it. `fallback` says the backend
@@ -354,6 +398,25 @@ export type ModelSession = {
    * however often it is asked (src/core/placed/); a session here ignores it.
    */
   prompt(text: string, images?: SessionImage[], order?: string): Promise<void>;
+  /**
+   * A session on another computer: a prompt is taken only once its read (`input_read`) names the
+   * prompt's order, since that computer answers a prompt an update stopped before its model too. A
+   * session here takes a prompt as it is called.
+   */
+  readonly answersPrompts?: true;
+  /**
+   * How many bytes past what one order to its computer carries this `prompt` would be, zero or
+   * less when it fits; absent on a session here, where nothing bounds a prompt's size.
+   */
+  promptOverflow?(text: string, images?: SessionImage[], order?: string): number;
+  /** Cancellation can finish before the prompt promise settles. */
+  hasUnreadPrompt?(): boolean;
+  /** A crewmate prompt that may join a client-started turn; returns unread when it did not read the prompt. */
+  promptOrJoin?(
+    text: string,
+    images?: SessionImage[],
+    order?: string,
+  ): Promise<undefined | "unread">;
   /** Into the running turn at its next step; a one-shot rejects. `order` as for `prompt`. */
   steer(text: string, images?: SessionImage[], order?: string): Promise<void>;
   /**
@@ -397,6 +460,14 @@ export type ModelSession = {
   stopSafely?(options?: SafeStopOptions): Promise<SafeStopOutcome>;
   /** Lets go of the live client at an idle boundary; the next prompt reattaches. */
   detach(): Promise<void>;
+  /**
+   * Lets go of the live client only while nothing of the conversation runs,
+   * its client's own background work included, deciding that where the
+   * client runs; answers whether it let go. A session whose client runs
+   * here leaves this out, and its owner checks that work itself before it
+   * detaches (`CrewSessions.letGoIdleClients`).
+   */
+  letGoIdle?(): Promise<boolean>;
   dispose(): void;
   /** Resolves once the backend's client is gone and its store is free. */
   closed(): Promise<void>;
@@ -436,7 +507,11 @@ export type SessionFactory = {
   open(spec: SessionSpec): Promise<ModelSession>;
 };
 
-export type SessionFactories = { pi: SessionFactory; claude?: SessionFactory };
+export type SessionFactories = {
+  pi: SessionFactory;
+  claude?: SessionFactory;
+  antigravity?: SessionFactory;
+};
 
 /** Generic admission: a role's needs against a backend's profile, with no role names. */
 export function admits(profile: ControlProfile, needs: SessionSpec["needs"]): boolean {

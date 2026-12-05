@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Security
 import Testing
@@ -17,6 +18,8 @@ import Testing
         var waiting: [[String: Any]] = []
         /// The person turned this phone's switch on in Settings → Devices, as SecretsSettings.approvals says.
         var asked: Bool?
+        /// The waiting brings that give kept keys to their program, as SecretsSettings.approvals lists them.
+        var brings: [[String: Any]]?
         private(set) var offered: [String] = []
         /// Runs when a key is offered, before the answer arrives: the home's card raises a Secrets change then.
         var onEnroll: () -> Void = {}
@@ -43,7 +46,7 @@ import Testing
                 "availability": "available", "home": "c41a5779-70bc-400b-929d-19f4c4ed06ea",
                 "device": holds.map { ["label": "iPhone", "generation": 1, "key": $0.key] as [String: Any] } ?? NSNull(),
                 "offered": !offered.isEmpty, "waiting": waiting,
-            ].merging(asked.map { ["asked": $0] } ?? [:]) { $1 }
+            ].merging(asked.map { ["asked": $0] } ?? [:]) { $1 }.merging(brings.map { ["brings": $0] } ?? [:]) { $1 }
             if holdsReads, channel == .secretApprovals { await withCheckedContinuation { held.append($0) } }
             // As ReadOnlySession.request: an answer that arrives after its caller was cancelled is not taken.
             try Task.checkCancellation()
@@ -428,5 +431,58 @@ import Testing
         await enrolledPhone.read()
         let enrolledUse = try #require(enrolledPhone.use(card: card))
         #expect((passes + [always]).map { enrolledPhone.choice($0, for: enrolledUse) } == [.allow, .deny, .onComputer])
+    }
+
+    /// INF-7282's approved plan, part 2 (the captain's choice: "Also on the phone, with Face ID, as its Allow once
+    /// works"): a bring that gives a kept key to its program is approved on the phone. An enrolled phone signs its
+    /// Bring over the bring's challenge as it signs an Allow once, with the confirmation naming the program and the
+    /// key; a phone the home gives no challenge is not set up and signs nothing. The bring is as SecretBrings lists a
+    /// `json` read run with `uses` (src/core/secrets/bring.ts, `keyBrings`).
+    @Test func anEnrolledPhoneSignsABringThatGivesAKeptKey() async throws {
+        func bring(nonce: String?) -> [String: Any] { [
+            "card": "card-secrets-bring-6f1d2c0a9b3e4d58", "pass": "0d9b6e1c-4a2f-4c7e-9b1d-5e3a7f2c8d40",
+            "request": "a5c1e9d7-3b2f-4e60-8d14-7f9b2c6e0a31",
+            "digest": "3e7a91c0d5f24b68a0e1c7d93f5b2a4e6c8d0f1a3b5c7e9d2f4a6b8c0e1d3f5a", "expires": 1792900300000,
+            "nonce": nonce ?? NSNull(), "recipient": "/usr/local/bin/av", "secrets": ["Vault unlock"],
+        ] }
+        let card = "card-secrets-bring-6f1d2c0a9b3e4d58"
+
+        let fresh = Home()
+        fresh.brings = [bring(nonce: nil)]
+        let freshPhone = Self.secrets(fresh, ApprovalStorageTests.Keychain())
+        await freshPhone.read()
+        let unset = try #require(freshPhone.keyBring(card: card))
+        #expect(!freshPhone.allows(unset))
+        await #expect(throws: PhoneError.self) { _ = try await freshPhone.bringDecision(unset) }
+        #expect(freshPhone.keyBring(card: "card-secrets-bring-other") == nil)
+
+        let keychain = ApprovalStorageTests.Keychain()
+        let kept = try ApprovalKey.create(on: .simulator, in: keychain)
+        let enrolled = Home()
+        enrolled.enrolled = (kept.device, kept.publicKey)
+        enrolled.brings = [bring(nonce: "QnJpbmdDaGFsbGVuZ2VGb3JUZXN0")]
+        let phone = Self.secrets(enrolled, keychain)
+        await phone.read()
+        let keyed = try #require(phone.keyBring(card: card))
+        #expect(phone.allows(keyed))
+        #expect(keyed.giving == "Give Vault unlock to /usr/local/bin/av once")
+        let decision = try await phone.bringDecision(keyed)
+        #expect(decision["device"] as? String == kept.device)
+        #expect(decision["generation"] as? Int == 1)
+        #expect(decision["nonce"] as? String == "QnJpbmdDaGFsbGVuZ2VGb3JUZXN0")
+        let signature = try #require(decision["signature"] as? String)
+        let signed = try P256.Signing.ECDSASignature(derRepresentation: try #require(Data(base64Encoded: signature)))
+        let offered = try P256.Signing.PublicKey(derRepresentation: try #require(Data(base64Encoded: kept.publicKey)))
+        let message = [
+            "infinitary-secrets-decision/1", "home:c41a5779-70bc-400b-929d-19f4c4ed06ea", "device:\(kept.device)", "generation:1",
+            "request:a5c1e9d7-3b2f-4e60-8d14-7f9b2c6e0a31", "digest:3e7a91c0d5f24b68a0e1c7d93f5b2a4e6c8d0f1a3b5c7e9d2f4a6b8c0e1d3f5a",
+            "nonce:QnJpbmdDaGFsbGVuZ2VGb3JUZXN0", "expires:1792900300000", "decision:allow",
+        ].joined(separator: "\n")
+        #expect(offered.isValidSignature(signed, for: Data(message.utf8)))
+
+        // A computer from before signed brings lists none, and the phone reads its answer as before.
+        enrolled.brings = nil
+        await phone.read()
+        #expect(phone.approvals != nil && phone.keyBring(card: card) == nil)
     }
 }

@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "work-keeps-one-source",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "An automation's work stays tied to it when you send a message at the same moment",
+      "body": "When an automation runs while a message of yours is waiting, the first mate now names which one each task it starts answers. A task started for the automation keeps the automation's notes, the From now on answers you gave it and its one card per run. Before, such a task could be counted as an answer to your unrelated message and ask you about things the automation already covers.",
+      "noPicture": "This changes which automation or message a task belongs to, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

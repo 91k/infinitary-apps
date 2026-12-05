@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "phone-home-screen-widget",
+      "kind": "feature",
+      "area": "devices",
+      "title": "See waiting cards and working tasks from your iPhone or iPad Home Screen",
+      "body": "Add Infinitary's widget to your Home Screen in the small, medium or large size. It counts the tasks waiting on you and the tasks working on the computer your phone shows, names the newest waiting cards and working tasks, and opens a card or a task's record when you tap it. The large widget has the message box, which opens Home ready to type. It shows what Infinitary last saw, in your phone's theme, and clears when you leave that computer.",
+      "picture": {
+        "dark": "phone-home-screen-widget-dark.webp",
+        "light": "phone-home-screen-widget-light.webp",
+        "alt": "Infinitary's medium widget on an iPhone Home Screen, counting one task waiting on you, naming its two newest decisions with two more cards beyond them, and counting two tasks working"
+      },
+      "docsSite": [
+        "iphone-and-ipad"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -176,6 +176,10 @@ describe("plainProblem", () => {
         "Merging fm/task-1 into main hit a conflict; resolve it manually. CONFLICT (content)",
         "could not bring it up to date - the work and your project changed the same place",
       ],
+      [
+        "main is checked out at /work/video-script; switch that folder to another branch first.",
+        "the branch it merges into is open in another folder - switch that folder to another branch first",
+      ],
     ];
     for (const [raw, line] of cases) expect(plainProblem(raw), raw).toBe(line);
   });
@@ -255,6 +259,23 @@ describe("plainProblem for a typed failure", () => {
       typedFailureOf({ error: "x", failureSignals: "typed", cutOff: { class: "gone" } }),
     ).toEqual({});
   });
+
+  // A refusal for usage credits while the plan has room holds only the
+  // refused model, so its line never says the plan ran out (docs/quota.md,
+  // "A hold on one model").
+  it("says a model held for usage credits needs extra usage, never that the plan ran out", () => {
+    // The event the real Claude client's credits refusal records.
+    const typed = typedFailureOf({
+      error: "You're out of usage credits. Switch to another model to continue.",
+      failureSignals: "typed",
+      cutOff: { class: "no_headroom", resetsAt: 1795939447000, model: "claude-fable-5-2" },
+    });
+    expect(
+      plainProblem("You're out of usage credits. Switch to another model to continue.", typed),
+    ).toBe(
+      "this model needs extra usage, and it is used up - it goes on once extra usage has room again or the plan resets",
+    );
+  });
 });
 
 // INF-3714: a crewmate's request the provider refused (its 400) reads as that,
@@ -286,6 +307,18 @@ describe("a crewmate's refused request", () => {
     expect(plainProblem("400 Bad request - Merge request is not mergeable")).toBe(
       PLAIN_PROBLEM_FALLBACK,
     );
+  });
+
+  it("says a crewmate's full conversation goes on in a new one, and leaves the first mate's own line as it was", () => {
+    // A user report: a crewmate's fresh conversation overflowed too, and the
+    // stall card told the captain to try again in the full one. The first
+    // mate keeps its full conversation after a second overflow
+    // (docs/firstmate-runaway-hardening.md, "Conversation length").
+    const overflow = "This request exceeds the context window. Shorten it before trying again.";
+    expect(crewProblem(overflow)).toBe(
+      "the conversation grew too long for the model - it goes on in a new conversation",
+    );
+    expect(plainProblem(overflow)).toBe("the conversation grew too long for the model - try again");
   });
 
   it("compares the same refusal's words without its per-response request id", () => {

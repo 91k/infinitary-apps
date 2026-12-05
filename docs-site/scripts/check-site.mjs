@@ -7,10 +7,12 @@
 //   x-default as alternates (docs/docs-site.md, "Languages"),
 // - a shipped language's home page whose language menu cuts its name short,
 //   or whose theme menu cuts any of its choices short,
+// - a missing localized share image or crawler sitemap directive,
 // - a request to any other host,
 // - a cookie,
 // - a link between pages, or to a heading, that leads nowhere,
-// - a picture that does not draw,
+// - a picture that does not draw, or a video whose file does not answer as a
+//   video or whose poster does not draw,
 // - a space after a full-width full stop (。), which Chinese and Japanese
 //   never put there, though their pages break a line after each sentence,
 // - search that draws no search box, or finds nothing, with the network limited to the site itself,
@@ -57,8 +59,11 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".wasm": "application/wasm",
   ".xml": "application/xml",
+  ".txt": "text/plain",
+  ".jpg": "image/jpeg",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".mp4": "video/mp4",
 };
 
 /** How many pages the check opens at once. */
@@ -312,10 +317,54 @@ try {
     );
   };
   const links = [];
+  const shareImages = new Set();
+
+  // The approved SEO plan: a crawler can discover the sitemap even when the edge adds comments.
+  const robots = await context.request.get(`${origin}/robots.txt`, { maxRedirects: 0 });
+  const sitemapDirective = `Sitemap: ${SITE_ORIGIN}/sitemap-index.xml`;
+  if (robots.status() !== 200 || !(await robots.text()).split(/\r?\n/).includes(sitemapDirective)) {
+    fail(`robots.txt answered ${robots.status()}; expected a 200 with ${sitemapDirective}`);
+  } else {
+    const sitemap = await context.request.get(`${origin}/sitemap-index.xml`, { maxRedirects: 0 });
+    if (sitemap.status() !== 200 || !/<sitemapindex\b/.test(await sitemap.text())) {
+      fail(`The robots.txt sitemap index answered ${sitemap.status()} or was not a sitemap index`);
+    } else {
+      console.log(`robots.txt → ${sitemapDirective} → HTTP 200 sitemap index`);
+    }
+  }
 
   await sideBySide(pages, async (tab, path) => {
     const response = await tab.goto(origin + path, { waitUntil: "load" });
     if (response?.status() !== 200) fail(`${path} answered ${response?.status()}`);
+    // The approved SEO plan: a share client gets a localized picture, size and alt text from every page.
+    const share = await tab.evaluate(() => ({
+      og: Object.fromEntries([...document.querySelectorAll('head meta[property^="og:image"]')].map((tag) => [tag.getAttribute("property"), tag.content])),
+      imageCount: document.querySelectorAll('head meta[property="og:image"]').length,
+      twitter: Object.fromEntries([...document.querySelectorAll('head meta[name^="twitter:"]')].map((tag) => [tag.name, tag.content])),
+    }));
+    const image = new URL(`/share/${segmentOf(languageOf(path).tag)}.jpg`, SITE_ORIGIN);
+    const alt = share.og["og:image:alt"];
+    if (
+      share.imageCount !== 1 || share.og["og:image"] !== image.href || !alt?.trim() ||
+      share.og["og:image:type"] !== "image/jpeg" || share.og["og:image:width"] !== "1200" ||
+      share.og["og:image:height"] !== "630" || share.twitter["twitter:card"] !== "summary_large_image" ||
+      share.twitter["twitter:image"] !== image.href || share.twitter["twitter:image:alt"] !== alt
+    ) {
+      fail(`${path} has incomplete share metadata for ${image.pathname}`);
+    } else if (!shareImages.has(image.pathname)) {
+      shareImages.add(image.pathname);
+      const asset = await context.request.get(`${origin}${image.pathname}`, { maxRedirects: 0 });
+      const size = await tab.evaluate(async (src) => {
+        const picture = new Image();
+        picture.src = src;
+        return picture.decode().then(() => `${picture.naturalWidth} × ${picture.naturalHeight}`, () => "does not draw");
+      }, image.pathname);
+      if (asset.status() !== 200 || !asset.headers()["content-type"]?.startsWith("image/jpeg") || size !== "1200 × 630") {
+        fail(`${image.pathname} answered ${asset.status()} ${asset.headers()["content-type"]}; ${size}`);
+      } else {
+        console.log(`${image.pathname} → HTTP 200 JPEG, ${size}`);
+      }
+    }
     const title = (await tab.locator("main h1").first().textContent())?.trim();
     if (!title) fail(`${path} drew no title`);
     if (await tab.evaluate(() => document.cookie)) fail(`${path} set a cookie`);
@@ -328,6 +377,24 @@ try {
       images.filter((image) => !image.complete || image.naturalWidth === 0).map((image) => image.getAttribute("src")),
     );
     for (const src of broken) fail(`${path} shows a picture that does not draw: ${src}`);
+    // A video waits for its visitor's press (preload="none"), so its file and poster are asked for here.
+    const videos = await tab.$$eval("main video", (all) =>
+      all.map((video) => ({ src: video.getAttribute("src"), poster: video.getAttribute("poster") })),
+    );
+    for (const video of videos) {
+      const problem = await tab.evaluate(async ({ src, poster }) => {
+        if (!src || !poster) return `it names no file or no poster (${src}, ${poster})`;
+        const answer = await fetch(src, { method: "HEAD" }).catch((error) => String(error));
+        if (typeof answer === "string") return `its file ${src} could not be asked for: ${answer}`;
+        const type = answer.headers.get("content-type") ?? "";
+        if (answer.status !== 200 || !type.startsWith("video/mp4")) return `its file ${src} answered ${answer.status} ${type}`;
+        const picture = new Image();
+        picture.src = poster;
+        const drawn = await picture.decode().then(() => picture.naturalWidth > 0, () => false);
+        return drawn ? undefined : `its poster ${poster} does not draw`;
+      }, video);
+      if (problem) fail(`${path} shows a video that cannot play: ${problem}`);
+    }
     for (const href of await tab.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")))) {
       links.push({ from: path, href });
     }

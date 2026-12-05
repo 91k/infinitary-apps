@@ -104,6 +104,21 @@ public struct PhoneAsked: Equatable, Sendable {
     }
 }
 
+/// What a card's head and thread read of the task the card is about: the key that opens its record, and what its crewmate
+/// is doing (`PhoneCard.working`). A push that changes anything else of the task leaves it as it was.
+public struct PhoneCardTask: Equatable, Sendable {
+    public let key: String
+    public let activity: String?
+
+    public init(_ task: PhoneTask) { key = task.key; activity = task.activity }
+
+    /// The task a card is about: its own, or the task a review finding is about. A first mate card is its own (INF-2714).
+    public static func taskID(_ card: PhoneCard) -> String? {
+        guard !card.isFirstmateOwn else { return nil }
+        return card.value["taskId"].text ?? card.reviewTaskId
+    }
+}
+
 public struct PhoneCard: Decodable, Identifiable, Sendable {
     public let value: PhoneJSON
     public var id: String { value["id"].text! }
@@ -135,6 +150,14 @@ public struct PhoneCard: Decodable, Identifiable, Sendable {
     public var currentUpdateID: String? { value["currentUpdateId"].text }
     public var currentUpdateSeen: Bool { value["currentUpdateSeen"].flag }
     public var actions: [PhoneJSON] { value["actions"].list }
+    /// The captain's own steps the lead above the body draws, as the Mac's afterMergeStrip: none on a card that merges
+    /// nothing whose body the host drew them in, beside when each part of its plan starts (the Mac's `planStepsInBody`).
+    /// A card shown before the host drew them there keeps them above the body.
+    public func captainSteps(merges: Bool) -> [PhoneJSON] {
+        let steps = value["requiredActions"].list
+        let inBody = body.range(of: #"<section\b[^>]*\sdata-inf-plan-steps[\s=>]"#, options: .regularExpression) != nil
+        return !merges && inBody ? [] : steps
+    }
     /// INF-1610: the captain's message the card is about, which the Mac read from the saved message, never the body.
     /// INF-2326: or the click, automation or task it came from instead.
     public var asked: PhoneAsked? {
@@ -153,6 +176,14 @@ public struct PhoneCard: Decodable, Identifiable, Sendable {
             && (author == "firstmate" || value["answeredBy"] == .string("firstmate")
                 || ((author == "crewmate" || value["answeredBy"] == .string("crewmate"))
                     && value["taskId"].text != nil))
+    }
+    /// Its answerer is at work on it, as the Mac's `entryWorking`: the first mate's turn on a card it wrote or answers,
+    /// the Mac's own cards it answers included, otherwise its task's crewmate running.
+    public func working(firstmateBusy: Bool, taskActivity: String?) -> Bool {
+        if isPast { return false }
+        let firstmateAnswers = value["replies"] != .bool(false) && value["answeredBy"] == .string("firstmate")
+        if author == "firstmate" || firstmateAnswers { return firstmateBusy }
+        return ["running", "starting"].contains(taskActivity ?? "")
     }
     public var isPast: Bool { value["ending"] != .null }
     /// Minimized on the Mac: still open, but off its stack.

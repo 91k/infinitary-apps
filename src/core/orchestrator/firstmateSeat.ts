@@ -24,6 +24,7 @@ import { QUIT_SETTLE_MS } from "./crewRuntime";
 import type { FirstmateAgentOptions } from "./firstmateAgent";
 import {
   deriveModelForProvider,
+  otherModelFor,
   pictureReaderFor,
   preflightModel,
   resolveModel,
@@ -51,7 +52,7 @@ import {
   seatPausedLine,
   seatSessionSpec,
 } from "./seat";
-import { digestFor, seatIdentity } from "./seatDigest";
+import { digestFor, seatBackendOf, seatIdentity } from "./seatDigest";
 
 /**
  * Consecutive flagship runaways (max_time_limit / token-generation /
@@ -81,6 +82,15 @@ export function formatFlagshipError(
 }
 
 /**
+ * The feed line once the seat moves by itself to another account of the
+ * same provider (ladder rung 1, or off credits): the account it moved to,
+ * and why.
+ */
+export function seatSiblingLine(to: string, why: string): string {
+  return `Your first mate moved to ${to} - ${why}`;
+}
+
+/**
  * The first mate's seat (docs/architecture.md §16): which account and
  * model answer, the attachment that opens the rolling session over them,
  * and the admission ladder at each idle boundary - a sibling account, a
@@ -92,7 +102,8 @@ export function formatFlagshipError(
 type FirstmateSeatHost = {
   /** A turn is running: a change waits for its idle boundary. */
   running(): boolean;
-  tools(): ReturnType<typeof buildFirstmateTools>;
+  /** The tools, paging each answer inside what the seat's client takes whole. */
+  tools(answerWhole: number | undefined): ReturnType<typeof buildFirstmateTools>;
   sequences(): ServedSequences;
   /** A new session read no context of this app's: the next input is complete. */
   contextChanged(): void;
@@ -201,6 +212,16 @@ export class FirstmateSeat {
   }
 
   /**
+   * Retry on the first mate's failure card: an idle seat lets go of its
+   * session, so the retried turn opens it again from its saved id, as a
+   * restart does, and nothing a stale open session holds can fail it again.
+   */
+  reopenForRetry(): void {
+    if (this.host.running() || this.session?.isStreaming()) return;
+    this.detach();
+  }
+
+  /**
    * The quit: let go of the session, and let no attach still in flight make
    * a folder, open a session or write the record after it. An attach waiting
    * on its model or account stops at its next step; one already opening is
@@ -241,6 +262,7 @@ export class FirstmateSeat {
     // Every backend keeps its own rolling session; the purge forgets them all.
     this.options.settings.setFirstmateSessionFile(null);
     this.options.settings.setFirstmateClaudeSession(null);
+    this.options.settings.setFirstmateAntigravitySession(null);
     // The turns the digest carries across belong to the sessions just forgotten.
     this.options.settings.setFirstmateSeatDigest([]);
     // The Claude seat copies its transcript as the client exits. Wait for that
@@ -251,6 +273,7 @@ export class FirstmateSeat {
     await Promise.all([
       rm(this.options.paths.firstmateSessionsDir, { recursive: true, force: true }),
       rm(this.options.paths.firstmateClaudeDir, { recursive: true, force: true }),
+      rm(this.options.paths.firstmateAntigravityDir, { recursive: true, force: true }),
       rm(this.options.paths.supervisionSessionsDir, { recursive: true, force: true }),
     ]);
   }
@@ -341,8 +364,17 @@ export class FirstmateSeat {
     this.boundLocal = Boolean(local);
     await mkdir(this.options.paths.firstmateHomeDir, { recursive: true });
     await mkdir(this.options.paths.firstmateSessionsDir, { recursive: true });
-    const resume = this.recordedResume(binding.backend);
-    const tools = this.host.tools();
+    // A move from another backend starts a new conversation from the
+    // digest: that backend's own last session may be weeks old and would
+    // read as the current one. Its file stays where it is.
+    const fromBackend = this.pendingMove?.fromIdentity
+      ? seatBackendOf(this.pendingMove.fromIdentity)
+      : undefined;
+    const resume =
+      fromBackend && fromBackend !== binding.backend
+        ? undefined
+        : this.recordedResume(binding.backend);
+    const tools = this.host.tools(factory.controlProfile.toolAnswerWhole);
     this.toolsSha = toolsFingerprint(tools);
     this.promptSha = firstmatePromptSha(binding.backend);
     const sequences = this.host.sequences();
@@ -449,6 +481,10 @@ export class FirstmateSeat {
     this.pendingMove = undefined;
     const carried = move.fromIdentity === seat.identity;
     const to: WakeSeat = { provider: this.providerNameOf(seat.provider), model: seat.model };
+    // Read once the seat names its new model, which decides what is withheld
+    // from it; a renewal keeps the model, so it has nothing new to name.
+    const unserved =
+      move.reason === "instructions" ? [] : (this.options.scheduler?.unservedByFirstmate() ?? []);
     this.options.inbox.enqueueWake(
       FIRSTMATE_RECIPIENT,
       {
@@ -461,6 +497,7 @@ export class FirstmateSeat {
           recent: carried
             ? []
             : digestFor(this.options.settings.getFirstmateSeatDigest(), seat.identity),
+          ...(unserved.length > 0 ? { unserved } : {}),
         },
       },
       "agent",
@@ -484,6 +521,10 @@ export class FirstmateSeat {
    */
   private recordedResume(backend: SeatBackend): SessionResume | undefined {
     const settings = this.options.settings;
+    if (backend === "antigravity") {
+      const sessionId = settings.getFirstmateAntigravitySession();
+      return sessionId ? { backend, sessionId } : undefined;
+    }
     if (backend === "claude") {
       const sessionId = settings.getFirstmateClaudeSession();
       return sessionId ? { backend, sessionId } : undefined;
@@ -497,6 +538,8 @@ export class FirstmateSeat {
     const resume = session.resume();
     if (resume?.backend === "claude") {
       settings.setFirstmateClaudeSession(resume.sessionId);
+    } else if (resume?.backend === "antigravity") {
+      settings.setFirstmateAntigravitySession(resume.sessionId);
     } else if (resume?.backend === "pi") {
       settings.setFirstmateSessionFile(resume.sessionFile);
     }
@@ -650,7 +693,10 @@ export class FirstmateSeat {
         ]);
         return this.rebind(
           sibling.id,
-          `Your first mate moved to ${sibling.label} - ${label} has used up its allowance, and ${sibling.label} still has some.`,
+          seatSiblingLine(
+            sibling.label,
+            `${label} has used up its allowance, and ${sibling.label} still has some.`,
+          ),
         );
       }
       // A saved reset is weighed now, when its switch is on; credits serve this turn until it lands.
@@ -692,7 +738,10 @@ export class FirstmateSeat {
         label && pause.class !== "unavailable"
           ? flagship.pauseSentence(accountId, pause)
           : "its previous account is no longer available.";
-      return this.rebind(sibling.id, `Your first mate moved to ${sibling.label} - ${why}`);
+      // What the cut-off turn read was held for this account's reset or
+      // sign-in; the sibling serves it now (INF-8296).
+      this.options.inbox.endOutage(FIRSTMATE_RECIPIENT);
+      return this.rebind(sibling.id, seatSiblingLine(sibling.label, why));
     }
     // No sibling has room: a saved reset may end the pause, when the account's
     // switch is on and it beats waiting; a higher reading then resumes the seat.
@@ -713,7 +762,7 @@ export class FirstmateSeat {
     const providerId =
       flagship.providerOf(accountId) ?? this.options.settings.getFirstmateModel()?.provider;
     const providerName = providerId ? flagship.providerNameOf(providerId) : "its provider";
-    const other = providerId ? flagship.otherProviderOption(providerId) : undefined;
+    const other = this.moveOption(accountId, providerId, pause);
     const previous = this.paused;
     const fresh =
       previous?.accountId !== accountId ||
@@ -759,7 +808,7 @@ export class FirstmateSeat {
       flagship?.providerOf(accountId) ?? this.options.settings.getFirstmateModel()?.provider;
     const providerName =
       providerId && flagship ? flagship.providerNameOf(providerId) : "its provider";
-    const other = providerId ? flagship?.otherProviderOption(providerId) : undefined;
+    const other = this.moveOption(accountId, providerId, pause);
     const access = flagship?.accessOf(accountId);
     const credits = pause.class === "no_headroom" ? flagship?.creditsOffer(accountId) : undefined;
     return {
@@ -769,6 +818,7 @@ export class FirstmateSeat {
       ...(flagship?.labelOf(accountId) ? { accountId } : {}),
       providerName,
       ...(other ? { move: other } : {}),
+      ...(pause.model ? { modelHeld: true } : {}),
       ...(this.rechecking ? { checking: true } : {}),
       ...(this.offersAttempt(accountId, pause) ? { attempt: true } : {}),
       ...(credits ? { credits } : {}),
@@ -776,6 +826,34 @@ export class FirstmateSeat {
         ? { savedResets: true }
         : {}),
     };
+  }
+
+  /**
+   * Where a paused seat could move, asked on its card: for a credits-only
+   * model held alone, another model of the same account (a model change,
+   * so it asks); otherwise another provider with headroom (rung 2).
+   * `providerId` names one model as `provider/model` for the move.
+   */
+  private moveOption(
+    accountId: string,
+    providerId: string | undefined,
+    pause: SeatPause,
+  ): { providerId: string; providerName: string } | undefined {
+    const flagship = this.options.flagship;
+    if (!flagship) return undefined;
+    const current = this.options.settings.getFirstmateModel();
+    if (pause.model && current) {
+      const to = otherModelFor(this.options, current, (model) =>
+        flagship.modelHeld(accountId, model.id),
+      );
+      return to
+        ? {
+            providerId: `${to.provider}/${to.id}`,
+            providerName: this.options.modelName?.(to) ?? to.id,
+          }
+        : undefined;
+    }
+    return providerId ? flagship.otherProviderOption(providerId) : undefined;
   }
 
   /** What a pause card says: what stopped the seat, what is kept, and what it asks. */
@@ -792,7 +870,7 @@ export class FirstmateSeat {
       const summary = providerId ? flagship.exhaustionSummary(providerId) : undefined;
       // One account (Claude has one login ever) is named, never counted.
       const spent =
-        providerId && flagship.accountCount(providerId) > 1
+        providerId && !pause.model && flagship.accountCount(providerId) > 1
           ? `Your first mate's ${providerName} accounts have used up their allowance (${summary}).`
           : flagship.pauseSentence(accountId, pause);
       const checked = `${this.allowanceCheckWords(accountId)}${
@@ -804,6 +882,10 @@ export class FirstmateSeat {
       const offer = flagship.creditsOffer(accountId);
       if (offer)
         return `${spent} ${creditsOfferSentence(offer)} Your messages are kept, and your first mate and crew wait until then unless you keep going on credits.${checked}${resets}`;
+      if (pause.model)
+        return moveTo
+          ? `${spent} ${m.cardModelCreditsOthers()}${checked} ${m.cardModelCreditsMove({ model: moveTo })}`
+          : `${spent} ${m.cardModelCreditsWaits()}${checked}`;
       return moveTo
         ? `${spent} Your messages are kept.${checked}${resets} Move your first mate to ${moveTo} until then?`
         : `No connected account has allowance left for your first mate right now${
@@ -1184,7 +1266,7 @@ export class FirstmateSeat {
         FIRSTMATE_SIGN_IN_CARD_ID,
         "firstmate",
         this.signInCardBody(),
-        access ? { access } : undefined,
+        { ...(account ? { account } : {}), ...(access ? { access } : {}) },
       );
       return;
     }

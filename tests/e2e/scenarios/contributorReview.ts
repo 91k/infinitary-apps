@@ -5,8 +5,13 @@ export const CONTRIBUTOR_REVIEW_MARKER = "review-the-contributor";
 export const CONTRIBUTOR_REVIEW_TITLE = "Merge the reviewed contribution";
 export const CONTRIBUTOR_PULL = 151;
 
-/** Accepted contributor plan A: read code, prepare a version-bound review, then ask. */
-export const contributorReview: Scenario =
+/**
+ * Accepted contributor plan A: read code, prepare a version-bound review, then
+ * ask, with the merge card's `after` (`continue` unless a journey closes the
+ * task at the merge).
+ */
+export const contributorReviewAfter =
+  (after: "close" | "continue"): Scenario =>
   () =>
   ({ body, isFirstmate, wantsStream, latestUserTail }) => {
     if (isFirstmate || !wantsStream || !latestUserTail.includes(CONTRIBUTOR_REVIEW_MARKER))
@@ -36,7 +41,7 @@ export const contributorReview: Scenario =
                   effect: {
                     kind: "merge",
                     review,
-                    after: "continue",
+                    after,
                     asks_first: "The captain decides whether reviewed contributor code merges.",
                   },
                 },
@@ -47,3 +52,5 @@ export const contributorReview: Scenario =
       };
     return { text: "The contribution waits for the captain's merge click." };
   };
+
+export const contributorReview: Scenario = contributorReviewAfter("continue");

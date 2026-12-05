@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TaskRecord } from "../storage/taskRecordTypes";
+import { diagnosticsLines } from "./diagnostics";
 import { type FeedbackHostDeps, homeFeedbackHost, systemVersion } from "./feedbackHost";
 import { guardMatches } from "./guard";
 
@@ -22,6 +23,7 @@ function deps(): FeedbackHostDeps {
     forgeLogins: none,
     secretLabels: async () => [],
     integrations: none,
+    macStart: () => null,
     task: () => undefined,
     policies: () => null,
     timeline: none,
@@ -79,6 +81,20 @@ describe("the facts the home reads for a report", () => {
       task: { delivery: "queue-pr", care: "careful", ci: "red", checks: ["failure", "success"] },
     });
     expect(JSON.stringify(facts)).not.toContain("harbor-ledger");
+  });
+
+  // The captain's choice on INF-7426's review: a report says how this computer's background first
+  // mate last started on a Mac, as typed facts with no job name, path or launchd answer.
+  it("carries the latest Mac start of the background first mate as typed facts", () => {
+    const lines = (read: FeedbackHostDeps["macStart"]) => {
+      const facts = homeFeedbackHost({ ...deps(), macStart: read }).diagnostics();
+      if ("unknownTask" in facts) throw new Error("a report about no task names none");
+      return diagnosticsLines(facts);
+    };
+    expect(lines(() => ({ outcome: "never-ran", runs: 0, directStart: true }))).toContain(
+      "- Background first mate's latest start (this computer): never ran · runs 0 · direct start asked",
+    );
+    expect(lines(() => null).join("\n")).not.toContain("latest start");
   });
 
   it("names a kernel's version as the kernel's where the system's own is unknown", () => {

@@ -1,4 +1,3 @@
-import { fileSizeWords } from "@shared/attachments";
 import { markNumbers, placeKey, queuedNotesWords, sendNotesLabel } from "@shared/cardNotes";
 import {
   CARD_CHAT_LABEL,
@@ -24,6 +23,7 @@ import {
   type MouseEvent,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -36,11 +36,13 @@ import { useDictationField } from "../app/dictationField";
 import { useCommandKeys } from "../app/keyHints";
 import { pressInputOf } from "../app/pressInput";
 import { useShellStore } from "../app/store";
+import { useTypingMark } from "../app/typingMarkState";
 import { VoiceNotice } from "../app/VoiceNotice";
 import { replyDestination } from "../attachments/destinations";
 import { useFileIntake } from "../attachments/useFileIntake";
 import { prefersReducedMotion } from "../character/reducedMotion";
 import { Button, focusWithRing, IconButton, type ImageAttachment, MicroLabel } from "../design";
+import { CardSizeContext } from "../design/cards/CardSize";
 import { ComposerCount, ComposerCountAnnouncer, ComposerField } from "../design/core/ComposerField";
 import { isComposing } from "../design/core/composing";
 import {
@@ -50,13 +52,16 @@ import {
   useFileDrop,
 } from "../design/core/FileControls";
 import { installedBindings } from "../design/core/installedKeys";
+import { TypingMark } from "../design/core/TypingMark";
 import { DictationMark, PastedTextChip } from "../design/voice/VoiceInput";
-import { AnnotationControls, NO_NOTES, NoteAnchor, QueuedNotes } from "./AnnotationControls";
+import { isCardOverlayPage } from "../overlay/overlayPage";
+import { AnnotationPopovers, NO_NOTES, NoteAnchor, QueuedNotes } from "./AnnotationControls";
 import { FOLLOW_SLACK_PX } from "./CrewmateView";
+import { LinkedText } from "./LinkedText";
 import type { CollectAnswers } from "./PrototypeBody";
+import { ReplyPictureChips } from "./ReplyPictureChips";
 import { RevisionLinks } from "./RevisionNavigation";
 import { useMessageEntrance, useWorkingEntrance } from "./SurfaceReveal";
-import { KeyedText } from "./TaskKey";
 import {
   contributorWords,
   messageCountWords,
@@ -70,6 +75,7 @@ import {
 import { useReplyDoing } from "./useReplyDoing";
 import { type ThreadWaitLine, useThreadWait } from "./useThreadWait";
 import "./cardThread.css";
+import { SentRows } from "./SentRows";
 
 /** Shared empty list so the reply-image selector is referentially stable. */
 const NO_REPLY_PASTES: PastedText[] = [];
@@ -116,6 +122,33 @@ const WHO: Record<CardMessageWho, { label: string; color: string }> = {
     color: "var(--fg-3)",
   },
 };
+
+/**
+ * A thread row's two columns. The who column is as wide as the longest who
+ * in the window's language, at least 34px, and the same on every row so the
+ * words line up: "tripulante" in Spanish is ten mono characters, twice the
+ * 34px English fits.
+ */
+const ROW_COLUMNS = "minmax(34px, max-content) minmax(0,1fr)";
+
+/**
+ * A row's who, carrying every who of the language in a hidden `::after`
+ * (`cardThread.css`) that sizes its column. Generated content stays out of
+ * the row's text, so a find, a copy or a read of the row sees one who.
+ */
+function WhoCell({ who, color }: { who: CardMessageWho; color: string }) {
+  return (
+    <span
+      data-thread-who=""
+      data-thread-who-sizes={Object.values(WHO)
+        .map((each) => each.label)
+        .join("\n")}
+      style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", color, paddingTop: 1 }}
+    >
+      {WHO[who].label}
+    </span>
+  );
+}
 
 function timeOf(at: number): string {
   return formatTime(at, { hour: "2-digit", minute: "2-digit" });
@@ -164,9 +197,10 @@ const fieldIn = (from: Element, cardId: string) =>
 
 /**
  * Chat (INF-924): the quiet button that sends the card's field as a reply,
- * at the right edge of the card's choices, or beside the field at the
- * thread's foot. It never closes the card and takes no number key; it shows
- * ⏎, which does the same from the field, and lights once there is something
+ * at the right edge of the card's choices, after the default, wherever they
+ * sit (INF-9039), or alone at the right edge of a row under a thread's field
+ * with no choices under it. It never closes the card and takes no number
+ * key; it shows ⏎, which does the same from the field, and lights once there is something
  * to send. With nothing to send it puts the caret in the field. While notes
  * wait it reads Send 2 notes as the primary button (INF-3786), so the send is
  * named; the notes and the field's words still leave as one reply.
@@ -299,19 +333,25 @@ export function ReplyRow({
   cardId,
   placeholder = m.cardReplyHint(),
   inThread,
+  chat,
   lead,
   collect,
+  onScrollCard,
 }: {
   cardId: string;
   placeholder?: string;
-  /**
-   * Inside the thread column, with its own Chat beside the field; above the
-   * card's choices, Chat sits at the right edge of their row instead.
-   */
+  /** Inside the thread column, at its foot. */
   inThread?: boolean;
+  /**
+   * No choices come under the field, as in a thread beside masked fields or
+   * a request docked beside a page: Chat sits alone at the right edge of a
+   * row under it. Elsewhere Chat ends the card's choices (`StackedCard`).
+   */
+  chat?: boolean;
   /** What sits between the hairline and the field: a collapsed thread's latest line. */
   lead?: ReactNode;
   collect?: CollectAnswers;
+  onScrollCard?: (dir: 1 | -1) => boolean;
 }) {
   const pastes = useShellStore((s) => s.replyPastes[cardId] ?? NO_REPLY_PASTES);
   const attachPaste = useShellStore((s) => s.attachReplyPaste);
@@ -329,6 +369,11 @@ export function ReplyRow({
   const sendReply = useShellStore((s) => s.sendReply);
   const [focus, setFocus] = useState(false);
   const replyKeys = useCommandKeys("focus.card-reply");
+  const maximized = useContext(CardSizeContext)?.maximized === true;
+  const typingMark = useTypingMark(maximized && !focus);
+  const markId = useId();
+  // An empty reply shows its own key instead, as the main message shows its placeholder.
+  const showMark = typingMark !== undefined && draft !== "" && !sending;
   const field = useRef<HTMLTextAreaElement | null>(null);
   // The dictation key writes here while the field has focus (docs/composer.md, "Voice").
   const dictation = useDictationField(
@@ -392,84 +437,19 @@ export function ReplyRow({
           {files && <PendingFileChips intake={files} />}
         </div>
       )}
-      {images.length > 0 && (
-        <div style={{ display: "flex", gap: "var(--space-2)", overflowX: "auto" }}>
-          {images.map((image) => (
-            <div
-              key={image.id}
-              data-card-reply-picture=""
-              style={{
-                display: "flex",
-                flex: "0 0 auto",
-                alignItems: "center",
-                gap: "var(--space-1)",
-                padding: "var(--space-1)",
-                borderRadius: "var(--radius-s)",
-                background: "var(--bg-2)",
-                border: "1px solid var(--line-1)",
-              }}
-            >
-              <img
-                src={image.preview}
-                alt=""
-                style={{
-                  width: "var(--space-6)",
-                  height: "var(--space-6)",
-                  objectFit: "cover",
-                  borderRadius: "var(--radius-xs)",
-                }}
-              />
-              {image.name && (
-                <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                  <span
-                    style={{
-                      maxWidth: "calc(2 * var(--space-9))",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      color: "var(--fg-1)",
-                    }}
-                  >
-                    {image.name}
-                  </span>
-                  <span style={{ color: "var(--fg-3)", whiteSpace: "nowrap" }}>
-                    {fileSizeWords(Math.floor((image.data.length * 3) / 4))}
-                  </span>
-                </span>
-              )}
-              <IconButton
-                label={
-                  image.name
-                    ? m.cardThreadRemoveNamed({ name: image.name })
-                    : m.cardThreadRemovePicture()
-                }
-                size={20}
-                disabled={sending}
-                onClick={() => removeReplyImage(cardId, image.id)}
-              >
-                ×
-              </IconButton>
-            </div>
-          ))}
-        </div>
-      )}
-      <div
-        style={
-          {
-            display: "flex",
-            gap: "var(--space-2)",
-            alignItems: "flex-end",
-            // The field's last line, where the controls at both ends centre:
-            // `--reply-height` plus the field's own 2px above and below it.
-            "--reply-line": "calc(var(--reply-height) + 4px)",
-          } as CSSProperties
-        }
-      >
-        <AnnotationControls cardId={cardId} collect={collect} />
+      <ReplyPictureChips
+        images={images}
+        sending={sending}
+        onRemove={(id) => removeReplyImage(cardId, id)}
+      />
+      <div style={{ display: "flex" }}>
         <div
           className="inf-reply-pill"
           style={{
             position: "relative",
+            display: "flex",
+            alignItems: "center",
+            gap: "var(--space-2)",
             flex: 1,
             minWidth: 0,
             boxSizing: "border-box",
@@ -483,7 +463,7 @@ export function ReplyRow({
               "border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)",
           }}
         >
-          {replyKeys.keys && draft === "" && !focus && (
+          {replyKeys.keys && draft === "" && !focus && !showMark && (
             // The key that brings focus here, at the empty field's far end
             // as a placeholder is; gone once the field has focus or words.
             <span
@@ -510,11 +490,26 @@ export function ReplyRow({
               </span>
             </span>
           )}
+          {files && (
+            // Inside the field at its left end, as the main message box holds it;
+            // held to the line's height, so the one-line pill never grows.
+            <span
+              style={{
+                display: "flex",
+                margin: "calc(-1 * var(--space-1)) 0",
+                marginInlineStart: "calc(-1 * var(--space-2))",
+              }}
+            >
+              <AddFilesButton intake={files} size={28} label={m.cardThreadAddFiles()} />
+            </span>
+          )}
           <ComposerField
             fieldRef={field}
             aria-label={m.cardThreadReplyField()}
+            aria-describedby={showMark ? markId : undefined}
             aria-keyshortcuts={replyKeys["aria-keyshortcuts"]}
             messageField="reply"
+            onScrollCard={onScrollCard}
             placeholder={placeholder}
             value={draft}
             // Held, not disabled, while the reply sends: a disabled field
@@ -532,13 +527,15 @@ export function ReplyRow({
               // The dictation key goes on to record here, and Escape while
               // this field records abandons it (docs/composer.md, "Voice").
               if (dictation.keyDown(event)) return;
-              // Only the opted-in layer lends an unused Escape to the window's
-              // existing chain. Every other key stays the field's own.
+              // Only the opted-in layer, and the card overlay's page, lend an
+              // unused Escape to the page's existing chain: the overlay's
+              // leaves the field for the card, then sends the overlay away
+              // (docs/card-overlay.md). Every other key stays the field's own.
               if (
                 event.key === "Escape" &&
                 !event.defaultPrevented &&
                 !isComposing(event) &&
-                hasNotTypingKeys(installedBindings())
+                (hasNotTypingKeys(installedBindings()) || isCardOverlayPage())
               )
                 return;
               event.stopPropagation();
@@ -546,7 +543,8 @@ export function ReplyRow({
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
             style={{
-              width: "100%",
+              flex: 1,
+              minInlineSize: 0,
               fontSize: "var(--text-sm)",
               lineHeight: "var(--leading-body)",
               // Its draft stays on screen while it records, dimmed as the main input's is.
@@ -554,25 +552,8 @@ export function ReplyRow({
               transition: "opacity var(--dur-med) var(--ease-out)",
             }}
           />
+          {showMark && <TypingMark id={markId} keys={typingMark ?? null} />}
         </div>
-        {/* Centred on the field's last line, at every height. */}
-        <span
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "var(--space-1)",
-            height: "var(--reply-line)",
-          }}
-        >
-          {files && <AddFilesButton intake={files} size={28} label={m.cardThreadAddFiles()} />}
-          {inThread && (
-            <ChatButton
-              cardId={cardId}
-              collect={collect}
-              focusField={() => field.current?.focus()}
-            />
-          )}
-        </span>
       </div>
       <DictationMark
         recording={dictation.recording}
@@ -609,6 +590,12 @@ export function ReplyRow({
           {error}
         </p>
       )}
+      {chat && (
+        <div data-card-chat-row="" style={{ display: "flex", justifyContent: "flex-end" }}>
+          <ChatButton cardId={cardId} collect={collect} focusField={() => field.current?.focus()} />
+        </div>
+      )}
+      <AnnotationPopovers cardId={cardId} collect={collect} />
     </div>
   );
 }
@@ -778,7 +765,7 @@ export function LatestLine({
         data-thread-cue-said=""
         data-quiet={waitingText !== undefined || last.who === "host" ? "" : undefined}
       >
-        {waitingText ?? last.text}
+        {waitingText ?? (shownText(last) || pictureOnly(last))}
       </span>
       <span data-thread-cue-state="">{working ? m.cardThreadWorking() : count}</span>
       {openIcon}
@@ -812,6 +799,7 @@ export function LiveMessageList({
       waiting={waiting}
       ended={card.ended && card.id ? <EndedLine card={{ ...card, id: card.id }} /> : undefined}
       endedAt={card.ended?.at}
+      status={card.offerId ?? card.id ?? ""}
     />
   );
 }
@@ -835,16 +823,14 @@ function EndedLine({ card }: { card: Pick<Card, "id" | "ended" | "lifecycleId" |
       data-thread-ended=""
       style={{
         display: "grid",
-        gridTemplateColumns: "34px minmax(0,1fr)",
+        gridTemplateColumns: ROW_COLUMNS,
         gap: 8,
         fontSize: "var(--text-xs)",
         lineHeight: "var(--leading-body)",
         color: "var(--fg-3)",
       }}
     >
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", paddingTop: 1 }}>
-        {WHO.host.label}
-      </span>
+      <WhoCell who="host" color="var(--fg-3)" />
       <div
         style={{
           minWidth: 0,
@@ -907,6 +893,7 @@ export function MessageList({
   waiting,
   ended,
   endedAt,
+  status,
 }: {
   messages: readonly CardMessage[];
   pending?: ReactNode;
@@ -924,10 +911,21 @@ export function MessageList({
    * reply started, reads below it.
    */
   endedAt?: number | undefined;
+  /**
+   * A live thread's kept status line, named by the card version it holds
+   * its height for (`StatusLine`); a past card's thread keeps none.
+   */
+  status?: string | undefined;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const count = messages.length;
   const workingEntrance = useWorkingEntrance();
+  const tailRow = working ? (
+    <WorkingRow entrance={workingEntrance} doing={doing} />
+  ) : (
+    !ended &&
+    waiting && <WaitingRow key={waiting.text} waiting={waiting} entrance={workingEntrance} />
+  );
   const waitingText = working ? undefined : waiting?.text;
   const tail = working ? `working ${doing ?? ""}` : ended ? "ended" : waitingText; // i18n-exempt: not shown (a scroll trigger key)
   const split =
@@ -1063,12 +1061,7 @@ export function MessageList({
           <Message key={message.id} message={message} />
         ))}
         {pending}
-        {working ? (
-          <WorkingRow entrance={workingEntrance} doing={doing} />
-        ) : (
-          !ended &&
-          waiting && <WaitingRow key={waiting.text} waiting={waiting} entrance={workingEntrance} />
-        )}
+        {status !== undefined ? <StatusLine version={status}>{tailRow}</StatusLine> : tailRow}
       </div>
       {above && (
         <button
@@ -1096,6 +1089,57 @@ function topOf(list: HTMLElement, id: number): number | undefined {
   const line = list.querySelector<HTMLElement>(`[data-thread-message-id="${id}"]`);
   if (!line) return undefined;
   return Math.max(0, line.offsetTop - LIST_PAD_TOP);
+}
+
+/** One line of the thread's small type: the working row's own height. */
+const STATUS_LINE = "calc(var(--text-xs) * var(--leading-body))";
+
+/**
+ * The live thread's last line, where `working` and the waiting line take
+ * turns (docs/card-threads.md, "The waiting line"). It is drawn with nothing
+ * in it too, and never gives back height it reached while the same card
+ * version shows at the same width: the card's height follows the thread's,
+ * and the stage keeps the card centred, so a row coming and going would move
+ * both of its edges on every turn (INF-7551). A new version, a new width or
+ * a window resize starts the hold again.
+ */
+function StatusLine({ version, children }: { version: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(0);
+  const width = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version is the trigger.
+  useLayoutEffect(() => setHeld(0), [version]);
+  // The row's layout height, never its drawn box, which its entrance moves.
+  useLayoutEffect(() => {
+    const row = ref.current?.firstElementChild;
+    const tall = row instanceof HTMLElement ? row.offsetHeight : 0;
+    setHeld((was) => Math.max(was, tall));
+  });
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const now = entry?.contentRect.width ?? 0;
+      if (width.current > 0 && Math.abs(now - width.current) > 0.5) setHeld(0);
+      width.current = now;
+    });
+    observer.observe(node);
+    const resized = () => setHeld(0);
+    window.addEventListener("resize", resized);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", resized);
+    };
+  }, []);
+  return (
+    <div
+      ref={ref}
+      data-thread-status=""
+      style={{ flex: "none", minHeight: held > 0 ? `max(${STATUS_LINE}, ${held}px)` : STATUS_LINE }}
+    >
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -1167,9 +1211,25 @@ function WorkingRow({ entrance, doing }: { entrance: boolean; doing?: string | u
 }
 
 /**
+ * A line's words as the thread shows them: a captain's line that sent
+ * pictures or files shows their own words, its pictures and files drawn
+ * apart, never the line naming them or a file's preview.
+ */
+function shownText(message: CardMessage): string {
+  return message.who === "captain" && message.words !== undefined ? message.words : message.text;
+}
+
+/** A collapsed thread's cue for a line that sent only pictures or files. */
+function pictureOnly(message: CardMessage): string {
+  if (message.sent) return m.shellLastTurnPictureOnly();
+  const file = message.files?.[0];
+  return !file ? "" : file.pasted ? m.sentFilePasted() : file.name;
+}
+
+/**
  * One line of the thread, from any author: its words, with every recorded
  * task's key in them a link to that task, the card's own task's included
- * (FI3-1271).
+ * (FI3-1271), and every address the opener takes a link to that address.
  */
 function Message({ message }: { message: CardMessage }) {
   const reveal = useMessageEntrance(message.id, message.at);
@@ -1182,23 +1242,14 @@ function Message({ message }: { message: CardMessage }) {
       data-stage-reveal={reveal ? "entrance" : "static"}
       style={{
         display: "grid",
-        gridTemplateColumns: "34px minmax(0,1fr)",
+        gridTemplateColumns: ROW_COLUMNS,
         gap: 8,
         fontSize: host ? "var(--text-xs)" : "var(--text-sm)",
         lineHeight: "var(--leading-body)",
         color: host ? "var(--fg-3)" : "var(--fg-1)",
       }}
     >
-      <span
-        style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: "var(--text-xs)",
-          color: host ? "var(--fg-3)" : who.color,
-          paddingTop: 1,
-        }}
-      >
-        {who.label}
-      </span>
+      <WhoCell who={message.who} color={host ? "var(--fg-3)" : who.color} />
       <div
         style={{
           minWidth: 0,
@@ -1210,7 +1261,7 @@ function Message({ message }: { message: CardMessage }) {
       >
         {/* Line breaks kept: a multi-line reply reads the way it was typed. */}
         <span style={{ alignSelf: "stretch", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
-          <KeyedText text={message.text} />
+          <LinkedText text={shownText(message)} />
           <span
             style={{
               fontFamily: "var(--font-mono)",
@@ -1253,6 +1304,7 @@ function Message({ message }: { message: CardMessage }) {
             <span>{note.comment || m.cardThreadNoComment()}</span>
           </div>
         ))}
+        {message.who === "captain" && <SentRows sent={message.sent} files={message.files} />}
         {message.who === "host" && <RevisionLinks message={message} />}
         {message.who === "captain" && message.answers?.length ? (
           <ReplySettings answers={message.answers} at={message.at} />
@@ -1393,9 +1445,9 @@ function SettingsRowView({ row }: { row: SettingsRow }) {
 }
 
 /**
- * The in-place rung's head control (`card` · `thread · N`). It exists
- * because the ladder must end somewhere: it needs a stage under 720px,
- * which the app's own 960px window minimum puts out of reach.
+ * The in-place rung's head control (`card` · `thread · N`): it needs a stage
+ * under 720px, which the window's 960px minimum never gives and the card
+ * overlay's narrow panel always does (docs/card-overlay.md).
  */
 export function ThreadSegments({
   showing,

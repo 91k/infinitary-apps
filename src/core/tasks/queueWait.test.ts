@@ -43,6 +43,50 @@ function fixture() {
 }
 
 describe("queued task wait facts (nightly audit finding 4)", () => {
+  // INF-7341's plan, part 2, and its review: a wait on an answered plan's parts is dated from
+  // the answer, or from the wait's own link when it came later ("relationships date their own waits").
+  it("dates a wait on an answered plan's parts from the later of the answer and its own link", () => {
+    const f = fixture();
+    try {
+      const plan = f.tasks.create({
+        id: "plan",
+        title: "Plan the sign-in",
+        prompt: "",
+        repoId: null,
+        startPolicy: "on-request",
+        shape: { kind: "research", deliverable: "answer" },
+      });
+      f.tasks.delivery.declareRequiredActions(plan.id, {
+        cardId: "card-plan",
+        offerId: "offer-plan",
+        actions: [],
+        chain: {
+          parts: [{ id: "guard", title: "Add the guard", goal: "Guard the sign-in.", needs: [] }],
+          stepNeeds: {},
+        },
+      });
+      const early = f.create("early", "when-ready");
+      f.tasks.graph.link(plan.id, early.id, "blocks", "firstmate");
+      f.tick();
+      f.tasks.close(plan.id, { status: "done", reason: "answered", actor: "host" });
+      const answeredAt = f.now();
+      f.tick();
+      const late = f.create("late", "when-ready");
+      f.tick();
+      f.tasks.graph.link(plan.id, late.id, "blocks", "firstmate");
+      const linkedAt = f.now();
+
+      expect(f.line(early.id)).toMatchObject({
+        line: expect.stringMatching(/^Waiting for the plan's parts to be filed · since /),
+        since: answeredAt,
+      });
+      expect(f.line(late.id)?.since).toBe(linkedAt);
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
   // INF-2255: the captain's queueWaitOf/viewOf board freeze. A task waiting
   // on many real prerequisites must not search all their edges for each date.
   it("reads prerequisite dates once while preserving the queue wait and its oldest holding edge", () => {
@@ -160,6 +204,31 @@ describe("queued task wait facts (nightly audit finding 4)", () => {
       expect(f.line("build")?.line).toContain(design.key);
       f.tasks.close("plan", { status: "dropped", reason: "cancelled", actor: "host" });
       expect(f.line("build")?.line).toContain(`${plan.key} (dropped)`);
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
+  // INF-8950 finding 7: a "tell me when" wait sat ten hours on two tasks
+  // nobody had started, and its line wrote them like running work.
+  it("marks a prerequisite nobody started, and drops the mark once it starts", () => {
+    const f = fixture();
+    try {
+      const fix = f.create("fix");
+      f.create("tell", "when-ready");
+      f.tasks.graph.link("fix", "tell", "blocks", "firstmate");
+      expect(f.line("tell")?.line).toMatch(
+        new RegExp(`^Waiting for ${fix.key} \\(not started\\) · `),
+      );
+      expect(f.view("tell").waits?.map((wait) => wait.label)).toContain(`${fix.key} (not started)`);
+      f.tasks.starts.dispatch("fix", {
+        workspace: { repoDir: "", worktreeDir: "", branch: "" },
+        accountId: null,
+        assignee: "crewmate",
+      });
+      expect(f.line("tell")?.line).toMatch(new RegExp(`^Waiting for ${fix.key} · `));
+      expect(f.view("tell").waits?.map((wait) => wait.label)).toContain(fix.key);
     } finally {
       f.protocol.dispose();
       f.db.close();

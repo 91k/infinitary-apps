@@ -15,8 +15,8 @@ import { LEFT_OUT_WORDS } from "./combine";
 // Intent: the captain's approved plan for batches of their own, piece 1. Its done-when list
 // asks for the formation rule, a change left out, the merge-way choice from host facts,
 // two changes sent back, a fix ending a hold, an approval withdrawn, restart reconcile and
-// receipts; its rules say a batch of one reads and merges as that change's pull request
-// does, a failed batch holds while later approvals wait, and the host's own reading
+// receipts; its rules say a batch of one reads as that change's pull request does (INF-7343
+// has it merge keeping the commit the batch wrote), a failed batch holds while later approvals wait, and the host's own reading
 // decides what happens next. The project and its host are `batchesHarness.ts`.
 
 const PARSER: BatchChange = {
@@ -183,7 +183,7 @@ describe("a held batch", () => {
     expect(home.batches.sentBack(REPO, "t-parser")[0]?.failed).toEqual(["unit-tests"]);
   });
 
-  it("sends two changes back, each with its reason, and combines the rest again with the line", async () => {
+  it("sends two changes back, each with its reason, and combines the rest again without the line", async () => {
     const home = setup();
     home.approve(PARSER);
     home.approve(EXPORT);
@@ -243,8 +243,9 @@ describe("a held batch", () => {
     expect(home.heard.notes).toContainEqual(
       BATCH_WORDS.sentBack("meter", PARSER.title, "its date test fails on the batch's version"),
     );
-    expect(home.members()).toEqual(["t-legend", "t-axis"]);
-    expect(home.record().line).toEqual([]);
+    // The change approved during the hold waits for the next batch (the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next").
+    expect(home.members()).toEqual(["t-legend"]);
+    expect(home.record().line.map((entry) => entry.taskId)).toEqual(["t-axis"]);
     expect(home.open().hold).toBeUndefined();
     expect(home.open().head).not.toBe(held.head);
     // Intent (INF-5097 piece 1, the captain's answer Keep): the version sent back stands
@@ -274,14 +275,18 @@ describe("a held batch", () => {
     ]);
     expect(home.heard.settled).toContainEqual(["t-parser", "t-export"]);
     const pull = home.host.pulls.get(31) as StandInPull;
-    expect(pull.title).toBe("chore: merge 2 approved changes");
-    expect(pull.body).toContain(`- ${LEGEND.title}\n- ${AXIS.title}`);
+    expect(pull.title).toBe(LEGEND.title);
+    expect(pull.body).not.toContain(AXIS.title);
     expect(pull.body).not.toContain(PARSER.title);
 
     home.host.report([passed("unit-tests")]);
     home.host.ready("clean");
     await home.pass();
-    expect(home.host.main.map((commit) => commit.title)).toEqual([LEGEND.title, AXIS.title]);
+    expect(home.host.main.map((commit) => commit.title)).toEqual([LEGEND.title]);
+    // The change approved during the hold forms the next batch, on a new pull request.
+    await home.pass();
+    expect(home.members()).toEqual(["t-axis"]);
+    expect(home.open().number).not.toBe(31);
   });
 
   it("gives the pull request the batch's own words at what it just read, and sends a rewrite the host refused again", async () => {
@@ -368,8 +373,8 @@ describe("a held batch", () => {
   });
 
   // Intent: the captain's direction that a held batch's fix goes through that batch's own
-  // repair and "the next batch takes everything waiting plus the fix, without asking".
-  it("lets a change declared the batch's fix join it once approved and end the hold, with the line behind it", async () => {
+  // repair, and the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next".
+  it("lets a change declared the batch's fix join it once approved and end the hold, leaving the line for the next batch", async () => {
     const home = await heldBatch();
     home.approve(LEGEND);
     await home.pass();
@@ -383,15 +388,15 @@ describe("a held batch", () => {
 
     home.approve(FIX);
     await home.pass();
-    // The fix sits right behind the members, then the changes that waited in line.
-    expect(home.members()).toEqual(["t-parser", "t-export", "t-fix", "t-legend"]);
+    // The fix sits right behind the members; the change that waited in line stays there.
+    expect(home.members()).toEqual(["t-parser", "t-export", "t-fix"]);
     expect(home.open().hold).toBeUndefined();
     expect(home.open().head).not.toBe(held.head);
-    expect(home.record().line).toEqual([]);
+    expect(home.record().line.map((entry) => entry.taskId)).toEqual(["t-legend"]);
     // Joined, the fix stays declared until a batch merges with it.
     expect(home.record().fixes).toEqual([FIX.taskId]);
     expect([...home.host.pulls.keys()]).toEqual([31]);
-    expect((home.host.pulls.get(31) as StandInPull).title).toBe("chore: merge 4 approved changes");
+    expect((home.host.pulls.get(31) as StandInPull).title).toBe("chore: merge 3 approved changes");
   });
 
   // Intent: the captain's approved plan to stop changes bouncing between batches, piece 3:
@@ -436,7 +441,9 @@ describe("a held batch", () => {
     // The fix approved: one combine without the change sent back, given the version that held.
     home.approve(FIX);
     await home.pass();
-    expect(home.members()).toEqual(["t-parser", "t-fix", "t-legend"]);
+    // The remaining change and the fix alone (the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next").
+    expect(home.members()).toEqual(["t-parser", "t-fix"]);
+    expect(home.record().line.map((entry) => entry.taskId)).toEqual(["t-legend"]);
     expect(home.open().hold).toBeUndefined();
     expect(home.heard.combinedOn.slice(combines)).toEqual([[held.head]]);
     expect(home.record().held).toEqual([held.head]);
@@ -444,7 +451,7 @@ describe("a held batch", () => {
 
   // Intent: the same piece, the independent review's finding, a bug being fixed: a batch
   // whose every member was sent back beside a fix released the line before the fix came.
-  it("keeps waiting for the declared fix when every member has left, and takes the fix with the line", async () => {
+  it("keeps waiting for the declared fix when every member has left, and takes the fix alone", async () => {
     const home = await heldBatch();
     home.approve(LEGEND);
     await home.pass();
@@ -470,7 +477,9 @@ describe("a held batch", () => {
 
     home.approve(FIX);
     await home.pass();
-    expect(home.members()).toEqual(["t-fix", "t-legend"]);
+    // The fix alone; the change that waited in line goes next (the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next").
+    expect(home.members()).toEqual(["t-fix"]);
+    expect(home.place(LEGEND)).toEqual({ state: "waiting", place: "line" });
     expect(home.open().hold).toBeUndefined();
   });
 
@@ -523,10 +532,10 @@ describe("a held batch", () => {
 
     expect(await home.batches.declareFix(REPO, FIX.taskId)).toBeUndefined();
     await home.pass();
-    expect(home.members()).toEqual(["t-parser", "t-export", "t-fix", "t-legend"]);
+    expect(home.members()).toEqual(["t-parser", "t-export", "t-fix"]);
     expect(home.open().hold).toBeUndefined();
     expect(home.open().head).not.toBe(held.head);
-    expect(home.record().line).toEqual([]);
+    expect(home.record().line.map((entry) => entry.taskId)).toEqual(["t-legend"]);
 
     // The kept approval runs again at the same version: it keeps its place in the batch.
     const joined = home.open();
@@ -710,7 +719,7 @@ describe("a held batch", () => {
 
     home.approve({ ...FIX, taskId: "t-takeover", branch: "fm/task-takeover", at: 8_000 });
     await home.pass();
-    expect(home.members()).toEqual(["t-parser", "t-axis", "t-takeover", "t-legend"]);
+    expect(home.members()).toEqual(["t-parser", "t-axis", "t-takeover"]);
     expect(home.open().hold).toBeUndefined();
     expect(home.heard.combinedOn.slice(combines)).toEqual([[held.head]]);
   });
@@ -1081,9 +1090,8 @@ describe("a held batch", () => {
     expect(home.heard.pushes).toHaveLength(1);
   });
 
-  // Intent: the captain's direction that a held batch's repair takes everything waiting,
-  // without asking.
-  it("tries again by combining the batch at a new version with the changes waiting in line, so its checks run again", async () => {
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting changes go next".
+  it("tries again by combining the held changes at a new version, leaving the line for the next batch, so its checks run again", async () => {
     const home = await heldBatch();
     home.approve(LEGEND);
     await home.pass();
@@ -1091,11 +1099,37 @@ describe("a held batch", () => {
     expect(
       await home.batches.answer(REPO, { action: "try-again", head: held.head }),
     ).toBeUndefined();
-    expect(home.members()).toEqual(["t-parser", "t-export", "t-legend"]);
-    expect(home.record().line).toEqual([]);
+    expect(home.members()).toEqual(["t-parser", "t-export"]);
+    expect(home.record().line.map((entry) => entry.taskId)).toEqual(["t-legend"]);
     expect(home.open().hold).toBeUndefined();
     expect(home.open().head).not.toBe(held.head);
     expect(home.heard.pushes.at(-1)).toMatchObject({ expected: held.head });
     expect(home.heard.notes.at(-1)).toEqual(BATCH_WORDS.retried("meter", "#31"));
+  });
+
+  // Intent: the captain's pick on INF-7598's card, "Only the held changes and its fix; waiting
+  // changes go next": a send-back that leaves nothing held and awaits no fix ends the batch.
+  it("ends the held batch when a send-back leaves no change and awaits no fix, and the line forms the next batch on a new pull request", async () => {
+    const home = await heldBatch();
+    home.approve(LEGEND);
+    await home.pass();
+    const held = home.open();
+    expect(
+      await home.batches.answer(REPO, {
+        action: "send-back",
+        head: held.head,
+        changes: [
+          { taskId: "t-parser", reason: "its date test fails on the batch's version" },
+          { taskId: "t-export", reason: "its export test fails on the batch's version" },
+        ],
+      }),
+    ).toBeUndefined();
+    expect(home.record().open).toBeUndefined();
+    expect((home.host.pulls.get(31) as StandInPull).state).toBe("closed");
+    expect(home.record().line.map((entry) => entry.taskId)).toEqual(["t-legend"]);
+
+    await home.pass();
+    expect(home.members()).toEqual(["t-legend"]);
+    expect(home.open().number).not.toBe(31);
   });
 });

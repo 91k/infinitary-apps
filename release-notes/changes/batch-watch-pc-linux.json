@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-watch-pc-linux",
+      "reason": "Check-workflow routing only: the merge batch's watch job takes a Linux kind of its own, sent to the project's own PC Linux places; nothing a person using the app notices."
+    }
+  ]
+}

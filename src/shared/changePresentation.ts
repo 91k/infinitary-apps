@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { afterMergeStepsSchema } from "./afterMerge";
+import { type CardFile, type CardFileOrigin, cardFileSchema } from "./cardFiles";
+import {
+  CARD_SECTIONS_MAX,
+  cardSectionDraftSchema,
+  savedCardSectionSchema,
+  stagedCardSectionSchema,
+} from "./cardSections";
 import { cardPictureSchema, riskDeclarationSchema } from "./cards";
 import { liveValidationSummarySchema } from "./liveValidationSummary";
 import {
@@ -7,7 +14,8 @@ import {
   hostedPresentation,
   presentationDestinationSchema,
 } from "./presentationDestination";
-import { requiredActionsSchema } from "./requiredActions";
+import { newRequiredActionsSchema, requiredActionsSchema } from "./requiredActions";
+import { NO_MEDIA_REFUSAL } from "./storyRefusal";
 
 /** INF-132: one explicit story, not a scraper for arbitrary card HTML. */
 const words = z.string().trim().min(1).max(4000);
@@ -75,6 +83,47 @@ export const presentationViewSchema = z.strictObject({
   after: z.array(afterMediaSchema).min(1).max(20),
 });
 
+/**
+ * A file the merge card carries for the captain to save (docs/forge.md,
+ * "Files on a merge card"), as the crewmate names it: a file the change
+ * touches by its project path, whose bytes are taken from the story's
+ * version; or, with `madeFrom`, a file made from a version, such as a
+ * render, by its absolute or working-copy-relative path.
+ */
+export const presentationFileDraftSchema = z.strictObject({
+  path: z.string().trim().min(1).max(4096),
+  madeFrom: head.optional(),
+});
+export type PresentationFileDraft = z.infer<typeof presentationFileDraftSchema>;
+
+/**
+ * A story's file as it is saved: the card file's reference, and the version
+ * its bytes come from. `project` names a file in the change, taken from
+ * that version again at each republish; a made file has none.
+ */
+export const presentationFileSchema = cardFileSchema.omit({ origin: true }).extend({
+  project: z.string().min(1).max(4096).optional(),
+  from: head,
+});
+export type PresentationFile = z.infer<typeof presentationFileSchema>;
+
+/** What a story file's row says beside the version the card offers. */
+export function presentationFileOrigin(file: PresentationFile, shown: string): CardFileOrigin {
+  if (file.from !== shown) return "earlier";
+  return file.project === undefined ? "made" : "change";
+}
+
+/** A story's files as its merge card carries them, each with its row's origin. */
+export function presentationCardFiles(story: {
+  head: string;
+  files?: readonly PresentationFile[];
+}): CardFile[] {
+  return (story.files ?? []).map(({ project: _project, from: _from, ...file }, index) => ({
+    ...file,
+    origin: presentationFileOrigin(story.files?.[index] as PresentationFile, story.head),
+  }));
+}
+
 /** INF-467: a checked fact is a short subject and its observed result, not a command transcript. */
 export const presentationCheckSchema = z.strictObject({
   check: words,
@@ -113,12 +162,15 @@ export const changePresentationDraftSchema = z
     after: z.array(words).length(1),
     views: z.array(presentationViewSchema).max(30),
     noPicture: words.optional(),
+    files: z.array(presentationFileDraftSchema).max(50).optional(),
     checked,
+    /** Merge card sections, declared by a runbook or the crewmate's own (`cardSectionDraftSchema`). */
+    sections: z.array(cardSectionDraftSchema).max(CARD_SECTIONS_MAX).optional(),
     /** Public words only; the host fills results from the validation record. */
     validationRows: validationRows.optional(),
     verification: z.array(words).max(20),
     risk: riskDeclarationSchema,
-    requiredActions: requiredActionsSchema,
+    requiredActions: newRequiredActionsSchema,
     /** Work the crew starts once the merge goes through (INF-2796); optional, never published. */
     afterMerge: afterMergeStepsSchema.optional(),
     unfinished: z.array(words).max(20),
@@ -182,7 +234,15 @@ const savedPresentationShape = z.strictObject({
     }),
   ),
   noPicture: words.optional(),
+  /** Kept on the merge card only, never uploaded where the project lives. */
+  files: z.array(presentationFileSchema).max(50).optional(),
   checked: checked.optional(),
+  /**
+   * Each section filled once, when the home saved the story
+   * (`savedCardSectionSchema`). It is named apart from the draft's
+   * `sections`, which the home reads to fill it.
+   */
+  cardSections: z.array(savedCardSectionSchema).max(CARD_SECTIONS_MAX).optional(),
   validationRows: validationRows.optional(),
   liveValidation: liveValidationSummarySchema.optional(),
   verification: z.array(words).max(20),
@@ -199,11 +259,16 @@ export const changePresentationSchema = savedPresentationShape
   .superRefine(storyTiers);
 export type ChangePresentation = z.infer<typeof changePresentationSchema>;
 
+/** A declared section travels home as its id and data, and the home fills it. */
 export const stagedChangePresentationSchema = savedPresentationShape
   .omit({
     taskId: true,
     destination: true,
     revision: true,
+    cardSections: true,
+  })
+  .extend({
+    sections: z.array(stagedCardSectionSchema).max(CARD_SECTIONS_MAX).optional(),
   })
   .superRefine(evidenceRelations)
   .superRefine(storyTiers);
@@ -247,6 +312,12 @@ export const openChangeInputSchema = z.object({
   presentation: z.number().int().positive().optional(),
   recovery: presentationRecoverySchema.optional(),
   around: storyAroundSchema.optional(),
+  /**
+   * Write the review record at the end of the story where a failed check
+   * the project's own check files do not name reads it (docs/forge.md,
+   * "No-mistakes' attestation"); the records must still cover the version.
+   */
+  record: z.literal(true).optional(),
 });
 export type OpenChangeInput = z.infer<typeof openChangeInputSchema>;
 
@@ -336,7 +407,17 @@ export type ChangePresentationRecord = {
   /** Keep the last complete story during a replacement's uploads or an uncertain write. */
   published?: PresentationPublication;
   /** A person reviewed this exact edit; it is an owned PR, not a confirmed generated story. */
-  reconciled?: { number: number; region: string };
+  reconciled?: {
+    number: number;
+    region: string;
+    /** The reviewed region is the story alone, found among a person's words, not the whole description. */
+    story?: true;
+  };
+  /**
+   * A crewmate asked for the review record at the end of the story (`OpenChangeInput.record`),
+   * for a check its project's files do not name; it holds for every later publication.
+   */
+  pipelineRecord?: true;
 };
 
 /** The complete story's binding, whether its destination keeps a description or only this app does. */
@@ -377,8 +458,7 @@ function evidenceRelations(
   // A map's change view draws the project's parts, not a screen people use,
   // so a change with nothing to see still says why beside it.
   const screens = draft.views.filter((view) => view.map === undefined);
-  if (screens.length === 0 && !draft.noPicture)
-    issue("A story without media needs a no-picture reason.");
+  if (screens.length === 0 && !draft.noPicture) issue(NO_MEDIA_REFUSAL);
   if (screens.length > 0 && draft.noPicture) issue("Use views or a no-picture account, not both.");
   // The map part draws into fixed element ids, so one card holds one map.
   if (draft.views.length - screens.length > 1) issue("A story holds at most one map view.");

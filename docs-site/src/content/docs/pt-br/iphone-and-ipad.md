@@ -1,7 +1,37 @@
 ---
-source: 4689a21f9d4af463
+source:
+  start:
+    "af6a28a5aeffad70"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "713dc2a4a62d330a"
+  "#more-than-one-computer":
+    "9d8c6a349f2d62d9"
+  "#what-it-shows":
+    "d188846b2dd4392d"
+  "#open-a-cards-files":
+    "4587eb2ada3869a4"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "06967864c42e18e7"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "7ff5290fa5aced0a"
+  "#when-your-computer-is-out-of-reach":
+    "a7f9c33d0dd52724"
+  "#leave-or-remove":
+    "059e1311ef9c76b1"
 title: iPhone e iPad
-description: Peça um convite privado do TestFlight para o Infinitary no iPhone e no iPad e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
+description: Baixe o Infinitary para iPhone e iPad na App Store e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
 
 O Infinitary no iPhone e no iPad mostra o imediato que está no seu computador.
@@ -12,17 +42,22 @@ Ele precisa do iOS 18 ou posterior.
 
 ## Como obter {#getting-it}
 
-O Infinitary para iPhone e iPad está no TestFlight privado.
-[Envie um e-mail para help@getinfinitary.com para pedir um convite](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+Baixe o Infinitary para iPhone e iPad na [App Store](https://apps.apple.com/app/infinitary/id6838484382).
+Para experimentar as versões novas antes, [envie um e-mail para help@getinfinitary.com para entrar no TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## Conectar-se ao seu computador {#join-your-computer}
 
 1. No seu computador, abra Ajustes → **Dispositivos** e aperte **+ Um celular**.
-   Aparece um código para ler, com o link dele ao lado.
+   Se nenhum celular se conectou ainda, primeiro aparece um código que abre a App Store: leia-o com a câmera do celular para baixar o Infinitary.
+   Depois aperte **Já tenho o app**, e aparece um código para ler, com o link dele ao lado.
 2. Abra o Infinitary no seu celular.
    Ele dá as boas-vindas com três formas de entrar: **Ler o código**, **Colar o link** e **Conectar pelo endereço**.
 3. Escolha **Ler o código** e aponte a câmera para o código no seu computador.
 4. Confira o nome do computador e depois aperte **Conectar a** seguido desse nome.
+
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="Uma demonstração: em Ajustes, Dispositivos, o computador mostra primeiro o código da App Store e depois o código para conectar. O celular cola o link para conectar e responde a um cartão, que desaparece também do computador."></video>
+
+A demonstração mostra um celular se conectando com **Colar o link** e depois respondendo a um cartão do computador.
 
 O código funciona uma vez, por dez minutos.
 Se a câmera não tiver permissão, cole o link no lugar.
@@ -31,20 +66,28 @@ Se a câmera não tiver permissão, cole o link no lugar.
 Seu celular e seu computador precisam estar na mesma rede: o mesmo Wi-Fi, ou a mesma rede privada quando você está fora.
 Conecte-se só ao seu próprio computador.
 
+## Conhecer um exemplo {#look-around-a-sample}
+
+Se você ainda não tem um computador para se conectar, toque em **Conhecer um exemplo** abaixo das três formas de entrar.
+Ele abre um computador inventado com alguns cartões, tarefas e Atividade, para você responder a um cartão e enviar uma mensagem.
+Tudo fica no seu celular, e uma mensagem recebe uma resposta dizendo isso.
+Para voltar, toque em **Sair do exemplo** abaixo da barra superior, ou em Ajustes → **Seu computador**.
+A primeira tela também tem o link **Baixe o Infinitary para o seu computador**, porque o app funciona com o Infinitary no seu computador.
+
 ## Mais de um computador {#more-than-one-computer}
 
 Seu celular pode manter mais de um computador, como um em casa e outro no trabalho, e mostra um de cada vez.
 Para adicionar outro, abra Ajustes no celular, toque em **Seu computador** e escolha **Adicionar outro computador**, depois leia o código dele, cole o link dele ou conecte-se pelo endereço dele.
 O computador que você estava mostrando continua mantido.
 
-Com mais de um mantido, o botão do computador à direita da barra superior do celular diz o nome do computador mostrado.
-**Seu computador**, a primeira linha de Ajustes no celular, também diz o nome dele, lista seus outros computadores e marca cada um que responde de onde você está agora, como quando seu celular está na rede ou na rede privada daquele computador.
+**Seu computador**, a primeira linha de Ajustes no celular, diz o nome do computador mostrado, lista seus outros computadores e marca cada um que responde de onde você está agora, como quando seu celular está na rede ou na rede privada daquele computador.
 Toque em um, ou pressione Return nele com um teclado, para mostrá-lo.
 O celular nunca troca sozinho: ele fica na sua escolha até você escolher outro.
 
 ## O que ele mostra {#what-it-shows}
 
 A barra superior tem **Início**, **Tarefas** e **Atividade**.
+Com dois projetos ou mais, **Filtro** à direita da barra superior foca o celular em um projeto; veja [Focar em um projeto](/pt-br/projects/#focus-on-one-project).
 
 - **Início** mostra seus cartões, um de cada vez; deslize para ir ao próximo.
   Responda a um cartão no celular como faria no computador.
@@ -54,12 +97,23 @@ A barra superior tem **Início**, **Tarefas** e **Atividade**.
 
 Quando seus painéis estão ativados, uma quarta aba, **Painéis**, mostra todos eles, um embaixo do outro.
 
+## Abrir os arquivos de um cartão {#open-a-cards-files}
+
+Quando um tripulante entrega arquivos para você em um cartão, cada um aparece abaixo do cartão com o nome, o tamanho e **Abrir**.
+Com cinco arquivos ou mais, o cartão mostra os três primeiros; **Mostrar tudo** lista o resto.
+**Abrir** traz o arquivo do seu computador e mostra quanto já chegou, com **Cancelar** para parar.
+Depois o arquivo abre no visualizador do celular, onde **Compartilhar** o envia para outro app, para Arquivos ou, se for uma imagem ou um vídeo, para Fotos.
+Seu celular guarda o arquivo só enquanto o visualizador o mostra.
+Um cartão anterior que você já respondeu mantém as mesmas linhas da versão mais recente, para você poder abrir os arquivos dele de novo depois.
+
 ## O tema próprio do seu celular {#your-phones-own-theme}
 
 Ajustes → Aparência → **Tema** no seu iPhone ou iPad é só dele.
 Escolha **Dispositivo**, **Escuro**, **Claro** ou um dos treze temas do seu computador com o nome que o autor deu, como **Dracula** ou **Catppuccin Latte**.
 A escolha muda as cores do app inteiro na hora, cartões incluídos, e continua depois que o Infinitary fecha.
 Seu computador e seus outros dispositivos mantêm o próprio tema.
+Os temas que você fez com seu imediato no computador aparecem em **Seus**, e mudam ali quando você os muda no computador.
+Com vários computadores, **Seus** mostra os temas de cada um, e o que você escolheu continua escolhido quando você troca de computador.
 
 ## Ler um cartão em um iPhone dobrável aberto {#read-a-card-on-an-open-foldable-iphone}
 
@@ -79,7 +133,39 @@ Ela também volta quando a janela fica larga o suficiente.
 
 A caixa de mensagem fica no pé de **Início**.
 Digite, ou use o ditado do próprio teclado, e anexe fotos da sua biblioteca.
+Uma mensagem leva fotos de até 25 MB no total; de um computador com uma versão mais antiga do Infinitary, leva quatro.
+No registro de uma tarefa, a caixa no pé da aba **Tripulante** também leva fotos e as envia mesmo sem nada digitado.
 Suas últimas mensagens e as respostas do seu imediato aparecem acima da caixa.
+
+## Infinitary na sua tela de início {#infinitary-on-your-home-screen}
+
+Adicione o widget do Infinitary para ver o que aguarda você sem abrir o app.
+Toque e segure um espaço vazio da tela de início, toque em **Editar** e depois em **Adicionar widget**, e escolha **Infinitary** no tamanho pequeno, médio ou grande.
+
+- O widget conta as tarefas que aguardam você e as tarefas em andamento no computador que seu celular mostra, em todos os projetos dele, e nomeia os cartões em espera mais recentes e as tarefas em andamento.
+- Toque em um cartão para abri-lo em **Início**, ou em uma tarefa em andamento para abrir o registro dela em **Tarefas**.
+  O widget pequeno abre o primeiro cartão.
+- O widget grande tem a caixa de mensagem: toque nela para abrir **Início** pronto para digitar.
+- Sem nenhum cartão aguardando, o widget mostra seu imediato.
+
+O widget mostra o que o Infinitary viu por último, com o horário em que viu, no tema próprio do seu celular.
+Ele se atualiza enquanto o Infinitary está aberto no seu celular; enquanto o Infinitary está fechado, ele se atualiza sempre que o seu computador envia a notificação de um cartão ou remove uma.
+Os nomes de cartões e tarefas aparecem enquanto seu celular está desbloqueado.
+Quando você sai do computador mostrado ou o esquece, o widget se esvazia e pede que você abra o Infinitary.
+
+## Atalhos e Siri {#shortcuts-and-siri}
+
+O Infinitary adiciona três ações ao app Atalhos, que você também pode executar pela Siri ou pelo Spotlight.
+
+- **Escrever ao seu imediato** envia uma mensagem ao imediato do computador que seu celular mostra, sem abrir o Infinitary.
+  Ela só diz que enviou quando seu computador já tem a mensagem; se seu computador continuar fora de alcance por 15 segundos, ela diz que nada foi enviado e não tenta de novo.
+- **Ver o que está aguardando** diz quantas tarefas aguardam você e quantas estão em andamento, nomeia os cartões em espera e mostra o widget médio.
+  Se seu computador estiver fora de alcance, ela responde com o que o Infinitary viu por último, e quando.
+  Em um atalho, ela passa as contagens e os cartões em espera para a próxima ação.
+- **Abrir um cartão aguardando** abre o Infinitary no primeiro cartão em espera, ou em um que você escolher.
+
+Quando seu celular está bloqueado, cada ação pede primeiro o Face ID ou seu código.
+Nenhuma ação responde a um cartão ou muda seu trabalho.
 
 ## Ajustes no celular {#settings-on-the-phone}
 

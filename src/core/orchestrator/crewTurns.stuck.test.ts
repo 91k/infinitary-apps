@@ -17,6 +17,7 @@ import {
   minutes,
   settle,
 } from "../../../tests/helpers/idleLadderHarness";
+import { CLAUDE_BYPASS_WITHHELD_TEXT } from "../claude/claudeAccess";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
 import type { CrewMachines } from "../placed/crewMachines";
 import type { SessionSpec } from "../session/session";
@@ -24,6 +25,7 @@ import { ActivityStore } from "../storage/activityStore";
 import { STUCK_REFUSAL_LIMIT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { recentFeed } from "../tasks/taskFeed";
+import { CLAUDE_BYPASS_CARD_ID, claudeBypassThereCardId } from "./hostCards";
 
 fakeCrewTimersEachTest();
 
@@ -158,6 +160,148 @@ describe("a crewmate stuck at its provider", () => {
     expect(inbox.stuck(taskId)).toMatchObject({ refusals: STUCK_REFUSAL_LIMIT });
     expect(stuckWakes(ops)).toHaveLength(1);
     expect(statusOf(harness)).toBe(AT_PROVIDER_WORDS.stuck);
+  });
+
+  // INF-7250's finding 1, started by the captain: a refusal by the model's
+  // safety filter is a refusal, read from the typed fact the Claude client
+  // attaches. Its words, as INF-6971's session recorded them, name a fresh
+  // request and message id each time.
+  const safetyRefusal = (n: number) =>
+    `API Error: Opus 5.5's safeguards flagged this message (https://www.anthropic.com/legal/aup). This sometimes happens with safe, normal conversations. Claude Code can't respond to this message with Opus 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nRequest ID: req_011ChUxbPbKQy3Pva5Rv2${n}\n\nMessage ID: msg_011ChUxbQKivYZGMiX4Fk${n}`;
+  const refused = { refused: { category: "reasoning_extraction" } };
+
+  it("stops at the third safety-filter refusal by its typed fact, whatever message each names, and restarts on the answer", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId, tasks, inbox, ops, specs } = harness;
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    for (let refusal = 1; refusal <= STUCK_REFUSAL_LIMIT; refusal++) {
+      if (refusal > 1) await sweepWhenDue(harness, taskId);
+      expect(inbox.stuck(taskId)).toBeUndefined();
+      await failTurn(crewmate, taskId, safetyRefusal(refusal), refused);
+    }
+    expect(inbox.stuck(taskId)).toMatchObject({ refusals: STUCK_REFUSAL_LIMIT });
+    expect(statusOf(harness)).toBe(AT_PROVIDER_WORDS.stuck);
+    // The feed names the refusal as a stuck 400 refusal's line does.
+    expect(feedOf(harness).filter((line) => line.startsWith("Stuck at its provider"))).toEqual([
+      expect.stringMatching(
+        /^Stuck at its provider: the provider refused the crewmate's request, 3 tries in a row since .+ - the app stopped retrying, and your first mate is choosing what to do$/,
+      ),
+    ]);
+    // The first mate hears once, with the refusal's own words, which name
+    // the two ways out, and both answers that take them.
+    expect(stuckWakes(ops)).toHaveLength(1);
+    expect(stuckWakes(ops)[0]).toContain("in a new session or change your model");
+    expect(stuckWakes(ops)[0]).toContain(
+      `update_task task ${tasks.get(taskId)?.key} unstick restart`,
+    );
+
+    const sessions = specs.length;
+    expect(await supervisor.turns.unstick(taskId, "restart")).toMatchObject({ ok: true });
+    await settle();
+    expect(specs.length).toBe(sessions + 1);
+    expect(specs.at(-1)?.resumeToken).toBeUndefined();
+    expect(crewmate.promptCalls.at(-1)).toContain("carry on with the handoff");
+  });
+
+  // INF-7967, started by the captain from INF-7962's answer: "Stop a Claude
+  // crewmate's task with that reason". A Claude Code policy that turns
+  // permission bypass off refuses every turn alike until someone changes it.
+  it("stops at the first turn a policy without permission bypass refused, and tells the first mate its words", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId, tasks, inbox, ops } = harness;
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    const prompts = crewmate.promptCalls.length;
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    expect(inbox.stuck(taskId)).toMatchObject({ refusals: 1 });
+    expect(statusOf(harness)).toBe(AT_PROVIDER_WORDS.stuck);
+    expect(feedOf(harness).at(-1)).toMatch(
+      /^Stuck at its provider: a Claude Code policy turns off permission bypass, so this crewmate cannot run commands or edit files, 1 try in a row since .+ - the app stopped retrying, and your first mate is choosing what to do$/,
+    );
+    expect(stuckWakes(ops)).toHaveLength(1);
+    expect(stuckWakes(ops)[0]).toContain("turns permission bypass off");
+    expect(stuckWakes(ops)[0]).toContain(
+      `update_task task ${tasks.get(taskId)?.key} unstick restart`,
+    );
+    // No second try however long it waits; the guidance is kept.
+    clock.now += minutes(60);
+    await supervisor.watch.sweepInbox(clock.now);
+    await settle();
+    expect(crewmate.promptCalls).toHaveLength(prompts);
+    expect(inbox.allFor(taskId)).toHaveLength(1);
+  });
+
+  // INF-8661's disagreement 18, settled by INF-8738: a computer that runs
+  // work reports the policy only on its crewmate's failed turn, so the
+  // notice the home's own sessions raise goes up from that turn too.
+  it("puts up the notice that a policy turned permission bypass off from a crewmate's refused turn, once", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId } = harness;
+    const notices = () =>
+      supervisor.cards.snapshot().filter((card) => card.id === CLAUDE_BYPASS_CARD_ID);
+    expect(notices()).toEqual([]);
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    expect(notices()).toHaveLength(1);
+  });
+
+  // The same settlement: the policy met there is on that computer, so the
+  // notice names it rather than saying "this computer" of the home.
+  it("names the computer that runs work in the notice its crewmate's refused turn puts up", async () => {
+    const MINI = "mini-device";
+    const machines = {
+      computers: () => [MINI],
+      ready: () => true,
+      nameOf: () => "Studio Mac mini",
+      placeOf: () => ({ label: "Studio Mac mini", where: "on Studio Mac mini" }),
+      signInWait: () => undefined,
+      folders: () => ({ work: "/work/there", sessions: "/sessions/there" }),
+      servingAccount: () => undefined,
+      accountOf: () => undefined,
+      cutOffOf: () => undefined,
+      knows: () => false,
+    } as unknown as CrewMachines;
+    const harness = await stopped({ machines });
+    const { supervisor, crewmate, taskId, tasks } = harness;
+    tasks.placement.setDevice(taskId, MINI);
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    const cards = supervisor.cards.snapshot();
+    expect(cards.filter((card) => card.id === CLAUDE_BYPASS_CARD_ID)).toEqual([]);
+    const there = cards.filter((card) => card.id === claudeBypassThereCardId(MINI));
+    expect(there).toHaveLength(1);
+    expect(there[0]?.body).toContain(
+      "A Claude Code policy on Studio Mac mini, or from your Claude organization, turns off permission bypass for the Claude crewmates there.",
+    );
+    expect(there[0]?.body).not.toContain("this computer");
+  });
+
+  it("keeps the honest retry for the same words without the typed fact, and for one refusal a turn answers after", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId, inbox, ops } = harness;
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    // The words alone never make a refusal: a prose backend's failure in
+    // them stays an outage, however often it repeats.
+    for (let outage = 1; outage <= STUCK_REFUSAL_LIMIT + 1; outage++) {
+      if (outage > 1) await sweepWhenDue(harness, taskId);
+      await failTurn(crewmate, taskId, safetyRefusal(1));
+    }
+    expect(inbox.stuck(taskId)).toBeUndefined();
+    expect(statusOf(harness)).toBe(AT_PROVIDER_WORDS.retrying);
+
+    // One refusal, then a turn that goes through: nothing stays stuck or held.
+    await sweepWhenDue(harness, taskId);
+    await failTurn(crewmate, taskId, safetyRefusal(2), refused);
+    await sweepWhenDue(harness, taskId);
+    await endTurn(crewmate, taskId, "Finished the handoff.");
+    expect(inbox.stuck(taskId)).toBeUndefined();
+    expect(inbox.allFor(taskId)).toEqual([]);
+    expect(stuckWakes(ops)).toEqual([]);
+    expect(statusOf(harness)).not.toMatch(/at its provider/);
   });
 
   it("takes a steer as the answer, and tells the first mate at once when it meets the same refusal", async () => {

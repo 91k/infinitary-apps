@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "pr-lines-only-where-read",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "Pull request descriptions carry no hidden lines",
+      "body": "Your crew's pull request descriptions no longer carry hidden lines around the change's story, and your own words above or below it still stay where you put them. On GitHub, a Careful change ends the description with its review record only when your project's checks read one.",
+      "noPicture": "The hidden lines never showed in a pull request's page, so its view looks the same.",
+      "docsSite": ["projects"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -381,6 +381,50 @@ describe("createQuotaFetcher (per-account sensor)", () => {
     expect(http).toHaveBeenCalledTimes(1);
   });
 
+  // INF-8664's approved plan, part 2: a reading naming another plan reads the account's model list.
+  it("hands on the plan each fresh reading names: Codex's own answer, Claude's saved login", async () => {
+    const accepted: [string, string | undefined][] = [];
+    const claudeLogin = managedFromClaudeStore({
+      state: "present",
+      auth: { accessToken: "claude-access", subscriptionType: "max" },
+      identity: { label: "person@example.com" },
+    }).managed;
+    const fetchQuota = createQuotaFetcher({
+      auth: {
+        accounts: () => [account("acct_codex", "codex"), account("acct_claude", "claude")],
+        resolve: async (accountId) =>
+          accountId === "acct_claude" ? claudeLogin : { apiKey: "codex-access", usingOAuth: true },
+      },
+      http: async (url) =>
+        url.includes("chatgpt.com")
+          ? {
+              status: 200,
+              json: {
+                plan_type: "pro",
+                rate_limit: {
+                  primary_window: {
+                    used_percent: 26,
+                    reset_after_seconds: 3600,
+                    limit_window_seconds: 18_000,
+                  },
+                },
+              },
+            }
+          : {
+              status: 200,
+              json: { five_hour: { utilization: 8, resets_at: "2026-08-14T15:00:00Z" } },
+            },
+      models: () => [],
+      now: () => NOW,
+      onAccepted: (accountId, _windows, plan) => accepted.push([accountId, plan]),
+    });
+    await fetchQuota();
+    expect(accepted.sort()).toEqual([
+      ["acct_claude", "max"],
+      ["acct_codex", "pro"],
+    ]);
+  });
+
   it("never throws when a provider HTTP call throws", async () => {
     const fetchQuota = createQuotaFetcher({
       auth: {
@@ -423,6 +467,7 @@ describe("buildModelsCatalog across accounts", () => {
       { provider: "kimi-coding", id: "k3", name: "Kimi K3" },
       { provider: "github-copilot", id: "claude-opus-5.5", name: "Claude Opus 5.5" },
       { provider: "opencode-go", id: "kimi-k3", name: "Kimi K3" },
+      { provider: "google-antigravity", id: "gemini-3.8-flash", name: "Gemini 3.8 Flash" },
     ];
     const catalog = buildModelsCatalog(served, [], "2026-10-15T12:00:00Z");
     expect(catalog.models.map((row) => row.provider).sort()).toEqual(

@@ -1,6 +1,8 @@
 import type { PlacedRosterTask, PlacedSpec } from "@shared/work";
 import { type AppPaths, crewmatePlacedDir, crewmateSessionsDir } from "../paths";
 import { errorText } from "../personal/errorText";
+import type { TaskRetentionFields } from "../storage/taskRecords";
+import type { TaskService } from "../tasks/taskService";
 import { type CallLine, PlacedLedger } from "./placedLedger";
 import type { PlacedSession } from "./placedSession";
 import { RecordCopy, type RecordCopyOptions } from "./recordCopy";
@@ -11,6 +13,15 @@ import { RecordCopy, type RecordCopyOptions } from "./recordCopy";
  * a task's place in its events, its conversation here, its ledger
  * (`PlacedLedger`) and this Mac's copy of its record (`RecordCopy`).
  */
+
+/** Each roster entry's record, by task, read for its computer and close alone. */
+export function recordedOn(
+  tasks: Pick<TaskService, "retentionFields">,
+  entries: readonly { task: string }[],
+): Map<string, TaskRetentionFields> {
+  const ids = entries.map((entry) => entry.task);
+  return new Map(tasks.retentionFields(ids).map((record) => [record.id, record]));
+}
 
 export type Roster = {
   tasksDir: string;
@@ -33,6 +44,12 @@ export type Device = {
   reachedAt: number | undefined;
   /** The feed said it went, so it says when its work caught up. */
   saidGone: boolean;
+  /**
+   * Since when, in this contact, its roster read has been refused - a
+   * computer stuck stopping answers every order with a refusal while its
+   * link stays up - until a read is answered.
+   */
+  refusedAt: number | undefined;
   /** Resolves once this contact's roster is read: what it asks first waits for it. */
   rostered: Promise<void>;
   rosterRead: () => void;
@@ -103,6 +120,7 @@ export function newDevice(deviceId: string, startedAt: number): Device {
     goneSince: startedAt,
     reachedAt: undefined,
     saidGone: false,
+    refusedAt: undefined,
     rostered: Promise.resolve(),
     rosterRead: () => {},
   };

@@ -1,5 +1,15 @@
 ---
-source: 044b0e78f614d1f2
+source:
+  start:
+    "b6bc5f5a6c9284e0"
+  "#ask-a-question-or-report-a-problem":
+    "92b38c460f7a2f93"
+  "#send-feedback-from-the-app":
+    "58ebcfa3f4b193ef"
+  "#follow-the-news":
+    "2ce12bfdc0be7500"
+  "#report-a-security-issue":
+    "6adb789ec362dad8"
 title: الحصول على المساعدة
 description: أين تطرح سؤالًا عن Infinitary، أو تبلّغ عن مشكلة، أو تبلّغ عن مشكلة أمنية.
 ---
@@ -29,6 +39,10 @@ description: أين تطرح سؤالًا عن Infinitary، أو تبلّغ عن
 
 لا يتضمن التقرير أسماءك ولا مجلداتك ولا مشاريعك ولا تسجيلات دخولك.
 راجع [ما الذي يخرج من حاسوبك](/ar/what-leaves-your-computer/#feedback-you-send).
+
+## تابع الأخبار {#follow-the-news}
+
+تابع [@getinfinitary على X](https://x.com/getinfinitary) لمعرفة الأخبار والإصدارات الجديدة.
 
 ## الإبلاغ عن مشكلة أمنية {#report-a-security-issue}
 

@@ -1,5 +1,6 @@
 import type React from "react";
 import { useState } from "react";
+import { useRestLabelWith } from "../core/restLabel";
 import { StatusDot, type StatusDotTone } from "../core/StatusDot";
 
 export type RowProps = {
@@ -9,6 +10,13 @@ export type RowProps = {
   tone?: StatusDotTone;
   /** The dot's accessible name; the dot carries no other text. */
   toneLabel?: string;
+  /**
+   * Drawn in the dot's place, for a row that is one task: its
+   * `TaskStatusMark`, as the Tasks panel draws it. The mark is wider than
+   * the dot and centers on the dot's column, so its title lines up with the
+   * dotted rows beside it.
+   */
+  mark?: React.ReactNode;
   /** Exactly one dim word after the title ("blocked", "held"). */
   word?: string;
   /** The trailing datum - a key, a count, a time - rendered in dim mono. */
@@ -24,6 +32,12 @@ export type RowProps = {
   onFocus?: React.FocusEventHandler<HTMLButtonElement>;
   /** What a screen reader says for the whole row, when the title alone is not enough. */
   ariaLabel?: string;
+  /**
+   * A fact the row only hints at, shown in the app's label while the pointer
+   * or the keyboard rests on it (docs/keyboard.md, "Facts shown on rest");
+   * `ariaLabel` carries the same words for assistive technology.
+   */
+  rest?: string;
   style?: React.CSSProperties;
 };
 
@@ -40,6 +54,7 @@ export function Row({
   title,
   tone = "ring",
   toneLabel,
+  mark,
   word,
   trailing,
   depth = 0,
@@ -49,9 +64,11 @@ export function Row({
   onKeyDown,
   onFocus,
   ariaLabel,
+  rest,
   style,
 }: RowProps) {
   const [hover, setHover] = useState(false);
+  const label = useRestLabelWith<HTMLButtonElement>(rest, { fact: true }, { onKeyDown, onFocus });
   const interactive = onClick !== undefined;
   const background = selected
     ? "var(--accent-dim)"
@@ -81,7 +98,13 @@ export function Row({
   };
   const body = (
     <>
-      <StatusDot tone={tone} label={toneLabel ?? tone} />
+      {mark === undefined ? (
+        <StatusDot tone={tone} label={toneLabel ?? tone} />
+      ) : (
+        <span style={{ display: "flex", justifyContent: "center", width: 6 }}>
+          <span style={{ display: "flex", marginInline: -3 }}>{mark}</span>
+        </span>
+      )}
       <span
         style={{
           fontSize: "var(--text-sm)",
@@ -115,8 +138,7 @@ export function Row({
       type="button"
       onClick={onClick}
       tabIndex={tabIndex}
-      onKeyDown={onKeyDown}
-      onFocus={onFocus}
+      {...label}
       aria-label={ariaLabel}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}

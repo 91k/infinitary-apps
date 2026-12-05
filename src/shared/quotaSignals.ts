@@ -266,6 +266,11 @@ export function scopeSignals(input: {
   };
 }
 
+/** Overage and extra-usage windows: credits past the plan, which bound none of its allowance. */
+export function boundsNothing(windowId: string): boolean {
+  return windowId.includes("overage") || windowId.includes("extra_usage");
+}
+
 /**
  * How one provider's windows bound its scopes, following each vendor's
  * semantics: account-wide windows jointly bound
@@ -297,7 +302,7 @@ export function classifyProviderWindows(
   };
   for (const window of windows) {
     const id = window.id;
-    if (id.includes("overage") || id.includes("extra_usage") || id === "overage") {
+    if (boundsNothing(id)) {
       excluded.push(window);
       continue;
     }
@@ -337,6 +342,10 @@ export type ProviderScopeView = {
  * All scope signals for one account row. A stale row deliberately reports
  * nothing derived: a stale raw percentage must never read as current
  * headroom (the raw windows stay visible for diagnostics, marked stale).
+ * The one exception is routing's read of a held Claude row, which
+ * `routingRow` in src/core/quota/catalog.ts hands over through only the
+ * windows whose reset is still ahead (docs/quota.md, "A rejected sign-in is
+ * held"); the Subscriptions row still reads it here, stale.
  */
 export function providerScopes(row: QuotaProviderView, nowMs: number): ProviderScopeView {
   if (row.status !== "ok" || row.stale) return { combined: false, scopes: [] };
@@ -446,6 +455,24 @@ export type BandRank = BandFacts & { band?: SpendBand };
 
 export function bandOf(rank: BandRank): SpendBand {
   return rank.band ?? spendBand(rank);
+}
+
+/**
+ * The order work that ran out moves in (docs/claude-client.md, "Moving work
+ * between Claude accounts"): the most measured room first, so the next
+ * run-out comes as late as it can; then an account with no reading; last,
+ * one serving on its credits. Spend priority, bands and the pin never weigh
+ * here. This Mac's accounts and each computer's that runs work share it.
+ */
+export function compareRunOutRoom(
+  a: { onCredits?: boolean; effectivePercentRemaining?: number },
+  b: { onCredits?: boolean; effectivePercentRemaining?: number },
+): number {
+  const rank = (row: typeof a) =>
+    row.onCredits ? -2 : row.effectivePercentRemaining === undefined ? -1 : 0;
+  return (
+    rank(b) - rank(a) || (b.effectivePercentRemaining ?? 0) - (a.effectivePercentRemaining ?? 0)
+  );
 }
 
 /**

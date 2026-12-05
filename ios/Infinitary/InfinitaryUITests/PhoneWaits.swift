@@ -227,14 +227,16 @@ func phoneTargetCrop(frame: CGRect, screen: CGRect, scale: CGFloat, orientation:
     guard scale.isFinite, scale > 0, !screen.isEmpty, !screen.isInfinite, !frame.isEmpty, !frame.isInfinite,
           screen.contains(frame) else { return nil }
     let x = frame.minX - screen.minX, y = frame.minY - screen.minY, w = frame.width, h = frame.height
-    let raw: CGRect
+    // The display's own orientation, in points: each turn moves a point (x, y) to (a·x + c·y + tx, b·x + d·y + ty).
+    let native: CGAffineTransform
     switch orientation {
-    case .up: raw = CGRect(x: x, y: y, width: w, height: h)
-    case .down: raw = CGRect(x: screen.width - (x + w), y: screen.height - (y + h), width: w, height: h)
-    case .left: raw = CGRect(x: screen.height - (y + h), y: x, width: h, height: w)
-    case .right: raw = CGRect(x: y, y: screen.width - (x + w), width: h, height: w)
+    case .up: native = .identity
+    case .down: native = CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: screen.width, ty: screen.height)
+    case .left: native = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: screen.height, ty: 0)
+    case .right: native = CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: screen.width)
     default: return nil
     }
+    let raw = CGRect(x: x, y: y, width: w, height: h).applying(native)
     let pixelX = raw.minX * scale, pixelY = raw.minY * scale
     // Permit only floating-point representation error around the pixel grid, not a visual tolerance.
     // Sum one ULP for the input coordinates and each intermediate add/subtract, then the scaling operations.
@@ -242,8 +244,15 @@ func phoneTargetCrop(frame: CGRect, screen: CGRect, scale: CGFloat, orientation:
                       x, y, x + w, y + h, raw.minX, raw.minY].reduce(CGFloat.zero) { $0 + $1.ulp }
     let pixelError = pointError * scale + pixelX.ulp + pixelY.ulp
     guard abs(pixelX - pixelX.rounded()) <= pixelError, abs(pixelY - pixelY.rounded()) <= pixelError else { return nil }
+    // INF-8009: XCTest's extent is that of the target turned into the display's orientation and then scaled, each step
+    // as CoreGraphics applies a transform to a rectangle, moving its corners and measuring between them. Any other
+    // order or measure can part from it by a floating-point step across the parity. The welcome page's paste-link,
+    // 78.67 tall, at y 630.67 upright: its height times 3 is 235.9999999999999 (allocated 234), its corners scale 236
+    // apart, and XCTest drew 236. At y 216.67 on its left side: its corners scale 236 apart in the screen's orientation
+    // but 235.99999999999994 apart turned first, and XCTest drew 234.
+    let pixels = raw.applying(CGAffineTransform(scaleX: scale, y: scale))
     let crop = CGRect(x: pixelX.rounded(), y: pixelY.rounded(),
-                      width: phoneCaptureExtent(raw.width * scale), height: phoneCaptureExtent(raw.height * scale))
+                      width: phoneCaptureExtent(pixels.width), height: phoneCaptureExtent(pixels.height))
     guard !crop.isEmpty, !crop.isInfinite, CGRect(origin: .zero, size: backing).contains(crop) else { return nil }
     return crop
 }
@@ -307,10 +316,18 @@ func phoneTargetCrop(frame: CGRect, screen: CGRect, scale: CGFloat, orientation:
 
 /// The native count includes every named answer, not only required questions.
 /// Match equal, nonzero observed counts rather than inventing a fixture-specific total.
-/// INF-1524: a card counts in the Mac's words, "picked" (a preview says "answered"), with "· N changed" once a pick moved.
-let phoneAnsweredFormPattern = #"([1-9][0-9]*) of \1 (picked|answered)( · [1-9][0-9]* changed)?"#
+/// INF-1524: a card counts in the Mac's words, "picked", with "· N changed" once a pick moved; a preview counts the same (INF-8777).
+let phoneAnsweredFormPattern = #"([1-9][0-9]*) of \1 picked( · [1-9][0-9]* changed)?"#
+
+@MainActor func phoneFormCount(in app: XCUIApplication, matching pattern: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: "card-answers")
+        .matching(NSPredicate(format: "label MATCHES %@", pattern)).firstMatch
+}
+
+@MainActor func answeredPhoneForm(in app: XCUIApplication) -> XCUIElement {
+    phoneFormCount(in: app, matching: phoneAnsweredFormPattern)
+}
 
 @MainActor func waitForAnsweredPhoneForm(in app: XCUIApplication) {
-    let complete = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", phoneAnsweredFormPattern)).firstMatch
-    XCTAssertTrue(complete.waitForPresence(timeout: 10), app.debugDescription)
+    XCTAssertTrue(answeredPhoneForm(in: app).waitForPresence(timeout: 10), app.debugDescription)
 }

@@ -149,8 +149,9 @@ describe("FirstmateAgent capture", () => {
     session.resolveNextPrompt();
     await tick();
 
-    // Two wakes in one turn: a filing that names neither saves none, an
-    // unread name is refused, and a named report leads on to its task.
+    // Two wakes in one turn, one of them a run: a filing that names neither
+    // is refused, naming both, since it would lose the run (INF-7712 part 1);
+    // an unread name is refused, and a named report leads on to its task.
     const inbox = new InboxStore(db);
     const report = {
       facts: {
@@ -177,13 +178,14 @@ describe("FirstmateAgent capture", () => {
     );
     agent.pokeInbox();
     await tick();
-    await tools.get("create_task")?.execute("unnamed", {
-      title: "Speed up the slow journeys",
-      goal: "Both journeys run in their usual time.",
-      user_words: "Two journeys are slow.",
-    });
-    const unnamed = tasks.list().find((task) => task.title === "Speed up the slow journeys");
-    expect(tasks.timeline(unnamed?.id ?? "").some((event) => event.data?.origin)).toBe(false);
+    await expect(
+      tools.get("create_task")?.execute("unnamed", {
+        title: "Speed up the slow journeys",
+        goal: "Both journeys run in their usual time.",
+        user_words: "Two journeys are slow.",
+      }),
+    ).rejects.toThrow(`one of ${tasks.get("audit")?.key}, r-queue`);
+    expect(tasks.list().some((task) => task.title === "Speed up the slow journeys")).toBe(false);
     await expect(
       tools.get("create_task")?.execute("unread", {
         title: "Something else",
@@ -247,6 +249,95 @@ describe("FirstmateAgent capture", () => {
     const audit = tasks.list().find((task) => task.title === "Audit the last day's sessions");
     expect(tasks.capture.automationStart(audit?.id ?? "")).toMatchObject({ ruleId: "r-audit" });
     session.emitTurnEnd("Filed the audit.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // INF-8162's turn: the captain's words parked while the first mate was
+  // busy, served in one drain with rule 91e2cfe0's run 1277. The round it
+  // started named neither, so the host took the message as its source and
+  // the round lost its automation.
+  const parkedWords = "where are we on supporting antigravity as first mate seat?";
+  const besideRun = () =>
+    setup({
+      beforeBoot: ({ db, tasks }) => {
+        const ask = tasks.capture.openAsk({ id: "b23eddbc", text: parkedWords });
+        const inbox = new InboxStore(db);
+        inbox.enqueue(
+          FIRSTMATE_RECIPIENT,
+          captainTurn(parkedWords, false, undefined, ask.id),
+          CAPTAIN_TURN_REF,
+          "captain",
+        );
+        inbox.enqueueWake(
+          FIRSTMATE_RECIPIENT,
+          {
+            facts: {
+              kind: "scheduled",
+              prompt: "Read docs/outside-intake.md and run one round by its method.",
+              catchUp: false,
+              rule: { id: "91e2cfe0", name: "Outside intake" },
+              run: 1277,
+            },
+          },
+          "scheduled",
+        );
+      },
+    });
+  const round = {
+    title: "Outside intake round",
+    goal: "Read docs/outside-intake.md in your working copy and run one round by its method.",
+  };
+
+  // A start that names neither is refused; one naming the run keeps it and leaves the message open.
+  it("keeps the run a start names when the turn also read the captain's parked words", async () => {
+    const { agent, session, specs, tasks } = besideRun();
+    agent.pokeInbox();
+    await drained(session, 1);
+    expect(session.prompts[0]).toContain(`[user]\n${parkedWords}`);
+    const spawn = toolsOf(specs).get("spawn_crewmate");
+    const later = { ...round, at_time: new Date(Date.now() + 60_000).toISOString() };
+    await expect(spawn?.execute("unnamed", later)).rejects.toThrow(
+      /message b23eddbc and an automation's run: name the one this work answers, the message with ask_id or the run with origin, one of 91e2cfe0#1277 \("Outside intake"\)/,
+    );
+    expect(tasks.list().some((task) => task.title === round.title)).toBe(false);
+    await spawn?.execute("named", { ...later, origin: "91e2cfe0#1277" });
+    const filed = tasks.list().find((task) => task.title === round.title);
+    expect(tasks.capture.automationStart(filed?.id ?? "")).toMatchObject({
+      ruleId: "91e2cfe0",
+      run: 1277,
+    });
+    expect(tasks.capture.asksFor(filed?.id ?? "")).toEqual([]);
+    expect(tasks.capture.getAsk("b23eddbc")).toMatchObject({ turnState: "open", taskId: null });
+    session.emitTurnEnd("Started the intake round.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // A start that names the run answers no message, so neither the parked
+  // message's delivery record nor its take back reaches the round: the round
+  // would otherwise be listed for undoing and its start refused.
+  it("credits a start that names the run to no message, so taking the parked words back leaves it", async () => {
+    const { agent, session, specs, tasks } = besideRun();
+    agent.pokeInbox();
+    await drained(session, 1);
+    await toolsOf(specs)
+      .get("create_task")
+      ?.execute("named", { ...round, origin: "91e2cfe0#1277" });
+    const filed = tasks.list().find((task) => task.title === round.title);
+    expect(filed).toBeDefined();
+    const caused = () =>
+      tasks.capture.getAsk("b23eddbc")?.deliveryFacts.entries.map((entry) => entry.ref) ?? [];
+    expect(caused()).not.toContain(filed?.id);
+    expect(agent.takeBack("b23eddbc")).toEqual({ outcome: "stopping" });
+    const started = await toolsOf(specs)
+      .get("spawn_crewmate")
+      ?.execute("started", { ...round, title: "Second intake round", origin: "91e2cfe0" });
+    expect(started?.content[0]?.text).not.toContain("took back");
+    const second = tasks.list().find((task) => task.title === "Second intake round");
+    expect(second).toBeDefined();
+    expect(caused()).not.toContain(second?.id);
+    session.emitTurnEnd("Started the intake round.");
     session.resolveNextPrompt();
     await tick();
   });
@@ -636,7 +727,8 @@ describe("FirstmateAgent capture", () => {
       ],
     });
     const commission = vi.spyOn(supervisor.intake, "commission");
-    const steer = vi.spyOn(supervisor.steer, "steerCrewmate").mockResolvedValue("mid-turn");
+    // The real steer runs: its message joins the task only as the steer's row is written.
+    const steer = vi.spyOn(supervisor.steer, "steerCrewmate");
     // INF-1389 friction 3 also carries complete text files before ask capture attaches the spawn.
     initOverflowDir(scratchDir("infinitary-firstmate-files-"));
     const messageFiles: MessageFile[] = [];
@@ -714,6 +806,39 @@ describe("FirstmateAgent capture", () => {
     session.resolveNextPrompt();
     await tick();
     expect(tasks.list().filter((record) => record.kind === "question")).toHaveLength(0);
+  });
+
+  // INF-8592 finding 5: the first mate named tasks by key eight times in a
+  // day and steer and interrupt refused each one.
+  it("a steer and an interrupt that name a task by its key reach that task", async () => {
+    const { agent, session, specs, supervisor, tasks } = setup({
+      seedTasks: [
+        { id: "t1", title: "Add pagination", status: "idle" },
+        { id: "t2", title: "Fix the flaky test", status: "idle" },
+      ],
+    });
+    // This harness runs no crewmate session to deliver into.
+    const steer = vi.spyOn(supervisor.steer, "steerCrewmate").mockResolvedValue("mid-turn");
+    const pagination = tasks.get("t1")?.key ?? "";
+    const flaky = tasks.get("t2")?.key ?? "";
+    expect(pagination).not.toBe("");
+    await agent.converse("tell pagination to use cursors, and stop the flaky-test work");
+    const tools = toolsOf(specs);
+    const steered = await tools
+      .get("steer_crewmate")
+      ?.execute("s1", { task_id: pagination.toLowerCase(), message: "use cursors" });
+    expect(steered?.content[0]?.text).toBe(`Steered task ${pagination.toLowerCase()}.`);
+    expect(steer.mock.calls[0]?.[0]).toBe("t1");
+    const interrupted = await tools.get("interrupt_crewmate")?.execute("i1", {
+      task_id: flaky,
+      mode: "cancel",
+      closing_sentence: "The captain stopped the flaky-test work.",
+    });
+    expect(interrupted?.content[0]?.text).toBe(`Cancelled task ${flaky}.`);
+    expect(tasks.get("t2")?.status).toBe("dropped");
+    session.emitTurnEnd("Done.");
+    session.resolveNextPrompt();
+    await tick();
   });
 
   // A merge batch failed tests/e2e/dev-observe.spec.ts once: the captain's
@@ -1032,7 +1157,7 @@ describe("FirstmateAgent capture", () => {
     expect(nextOf(second)).toBeUndefined();
     // Each page still parses as a task read, as a crewmate's paging reads it.
     const read = new Set(
-      [first, second].flatMap((text) => readTaskQueryText(text ?? "").map((row) => row.task_id)),
+      [first, second].flatMap((text) => readTaskQueryText(text ?? "").map((row) => row.key)),
     );
     expect(read.size).toBe(15);
     expect(second).not.toContain("Late work");
@@ -1047,6 +1172,77 @@ describe("FirstmateAgent capture", () => {
       (await query?.execute("q5", { status: "open", next: nextOf(again) }))?.content[0]?.text,
     ).toContain("6 of 16 matching tasks");
     session.emitTurnEnd("Listed.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // INF-9278: a turn woken by a crewmate's report accepts a mid-turn captain
+  // steer that the session has not yet marked read (as Antigravity reports
+  // steers only at turn end). Naming the steer attaches it; omitting both
+  // ask_id and origin is refused instead of silently saving the report;
+  // passing empty ask_id or origin saves the report.
+  it("refuses unnamed filing beside an unread mid-turn steer in a report turn, while allowing explicit ask_id or origin", async () => {
+    const { agent, db, session, specs, tasks } = setup({
+      seedTasks: [{ id: "reporter", title: "Make calm first mate the default", status: "idle" }],
+    });
+    const reporterKey = tasks.get("reporter")?.key ?? "";
+    const inbox = new InboxStore(db);
+    const report = {
+      facts: {
+        kind: "report",
+        task: { id: "reporter", title: "Make calm first mate the default" },
+        crewmate: "crewmate",
+        excerpt: "Ready to merge.",
+        filed: [],
+        cards: [],
+      },
+    } as unknown as TypedWake;
+    inbox.enqueueWake(FIRSTMATE_RECIPIENT, report, "crewmate-report", "reporter");
+    agent.pokeInbox();
+    await drained(session, 1);
+
+    session.holdSteers();
+    await agent.converse("actually i'd like to plan this one");
+    const [steered] = tasks.capture.listOpenAsks();
+    expect(steered?.text).toBe("actually i'd like to plan this one");
+
+    const tools = toolsOf(specs);
+    await expect(
+      tools.get("create_task")?.execute("unnamed", {
+        title: "Plan issue #287",
+        goal: "Plan the Decision cards setting.",
+        user_words: "actually i'd like to plan this one",
+      }),
+    ).rejects.toThrow(new RegExp(`${steered?.id}.*${reporterKey}`));
+    expect(tasks.list().some((task) => task.title === "Plan issue #287")).toBe(false);
+
+    await tools.get("create_task")?.execute("named-ask", {
+      ask_id: steered?.id,
+      title: "Plan issue #287",
+      goal: "Plan the Decision cards setting.",
+      user_words: "actually i'd like to plan this one",
+    });
+    const planned = tasks.list().find((task) => task.title === "Plan issue #287");
+    expect(planned).toBeDefined();
+    expect(tasks.capture.asksFor(planned?.id ?? "").map((ask) => ask.id)).toEqual([steered?.id]);
+    expect(tasks.capture.savedOrigin(planned?.id ?? "")).toBeUndefined();
+
+    await tools.get("create_task")?.execute("named-origin", {
+      origin: reporterKey,
+      title: "Follow up on calm default",
+      goal: "Check the default setting.",
+      user_words: "Ready to merge.",
+    });
+    const followUp = tasks.list().find((task) => task.title === "Follow up on calm default");
+    expect(followUp).toBeDefined();
+    expect(tasks.capture.asksFor(followUp?.id ?? "")).toEqual([]);
+    expect(tasks.capture.savedOrigin(followUp?.id ?? "")).toEqual({
+      kind: "report",
+      taskId: "reporter",
+    });
+
+    session.readSteers();
+    session.emitTurnEnd("Planned.");
     session.resolveNextPrompt();
     await tick();
   });

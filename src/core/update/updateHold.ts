@@ -1,6 +1,9 @@
 import type { UpdateHold, UpdateHoldStep } from "@shared/channels/ownWindow";
+import type { FmEvent } from "@shared/events";
+import { saidLine } from "@shared/i18n/said";
+import type { UpdateInstallOptions } from "@shared/update";
 import type { BrowserViewer } from "../browser/browserViews";
-import { type CrewWorkForUpdate, createUpdateSaving } from "./updateWork";
+import { type CrewWorkForUpdate, createUpdateSaving, sayingLetGo } from "./updateWork";
 
 /** What `replaced` answers when no work was saved for the window's update. */
 export const HOLD_NOT_SAVED =
@@ -21,8 +24,16 @@ export function createUpdateHold(
   work: CrewWorkForUpdate,
   /** Ends this first mate with its work saved, for its starter to start the new copy. */
   replaced: () => void,
-): (step: UpdateHoldStep, window: BrowserViewer) => Promise<UpdateHold> {
-  const saving = createUpdateSaving(work);
+  /** The feed, which says when the save's limit let the update go. */
+  feed: (event: FmEvent) => void,
+): (
+  window: BrowserViewer,
+  step: UpdateHoldStep,
+  options?: UpdateInstallOptions,
+) => Promise<UpdateHold> {
+  const saving = createUpdateSaving(
+    sayingLetGo(work, (fact) => feed({ type: "firstmate_note", ...saidLine(fact) })),
+  );
   let holder: BrowserViewer | null = null;
   let saved = false;
   const letGo = () => {
@@ -32,9 +43,11 @@ export function createUpdateHold(
   };
   const now = (): UpdateHold => {
     const status = saving.status();
-    return { saved, ...(status ? { work: status } : {}) };
+    // The window names the version, and asks Update now only for the one its save let go.
+    const letGo = saving.letGo(undefined);
+    return { saved, ...(status ? { work: status } : {}), ...(letGo ? { letGo } : {}) };
   };
-  return async (step, window) => {
+  return async (window, step, options) => {
     switch (step) {
       case "save": {
         if (holder !== window) {
@@ -45,7 +58,7 @@ export function createUpdateHold(
             letGo();
           });
         }
-        const done = await saving.save();
+        const done = await saving.save(options);
         // The window left, or let it go, while the work was being saved: nothing holds it.
         if (done && holder !== window) saving.release();
         else saved = done;
@@ -81,24 +94,27 @@ const HOLD_READ_MS = 1_000;
  * chosen is released, so the first mate never holds work nobody waits on.
  */
 export function crewWorkHeldThere(
-  ask: (step: UpdateHoldStep) => Promise<UpdateHold>,
+  ask: (step: UpdateHoldStep, options?: UpdateInstallOptions) => Promise<UpdateHold>,
   every = HOLD_READ_MS,
 ): CrewWorkForUpdate {
   const quietly = (step: UpdateHoldStep) => void ask(step).catch(() => {});
   return {
-    save: async ({ signal, waiting }) => {
+    save: async ({ signal, waiting, now }) => {
       const later = () => quietly("later");
       signal.addEventListener("abort", later, { once: true });
       const reading = setInterval(() => {
         void ask("status")
           .then((hold) => {
-            if (hold.work?.state === "saving") waiting(hold.work.tasks);
+            if (hold.work?.state !== "saving") return;
+            if (hold.work.until === undefined) waiting(hold.work.tasks);
+            else waiting(hold.work.tasks, hold.work.until);
           })
           .catch(() => {});
       }, every);
       try {
-        const hold = await ask("save");
-        if (!hold.saved) return "withdrawn";
+        // Options go only with Update now: a first mate from before them refuses a second argument.
+        const hold = await (now ? ask("save", { now: true }) : ask("save"));
+        if (!hold.saved) return hold.letGo ? "let-go" : "withdrawn";
         if (!signal.aborted) return "saved";
         await ask("release");
         return "withdrawn";
@@ -108,6 +124,8 @@ export function crewWorkHeldThere(
       }
     },
     release: () => quietly("release"),
+    // The first mate counts the limit and names it with each status.
+    limitThere: true,
     // What resumes is read from the first mate with each status (`BesideWindow.dispatch`).
     resuming: () => [],
   };

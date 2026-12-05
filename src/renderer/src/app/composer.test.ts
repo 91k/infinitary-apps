@@ -1,4 +1,5 @@
 import { CONVERSE_TEXT_MAX_CHARS, TURN_IMAGES_MAX } from "@shared/cards";
+import { FRAME_REFUSAL } from "@shared/connection";
 import type { LastTurn } from "@shared/lastTurn";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { MAIN_FILES_KEY, useIntakeStore } from "../attachments/intake";
@@ -8,7 +9,7 @@ import { mainInputHeld } from "./composer";
 import { projectFocus } from "./projectFocus";
 import { project, showBoard } from "./projectFocusTestKit";
 import { useShellStore } from "./store";
-import { card, picture, resetShell } from "./storeTestKit";
+import { card, picture, resetShell, viewOfOlderHome } from "./storeTestKit";
 
 vi.mock("../plugins/reads/appExecutor", () =>
   import("./projectFocusTestKit").then((kit) => kit.appExecutorStandIn()),
@@ -173,6 +174,27 @@ describe("never lose a draft", () => {
     expect(state.attachments.map((a) => a.id)).toEqual(["a"]);
   });
 
+  // INF-8051's review: the window's measure leaves out the request's envelope, so the link
+  // can still refuse a message as too long for one frame; the box then says why.
+  it("puts back a turn the link refused as too long for one frame, saying why", async () => {
+    const send = vi.fn(async () =>
+      Promise.reject(
+        new Error(`Error invoking remote method 'inf:converse': Error: ${FRAME_REFUSAL}`),
+      ),
+    );
+    vi.stubGlobal("window", { infinitary: { conversation: { send } } });
+    useShellStore.setState({ inputText: "every screen", attachments: [picture("a")] });
+
+    useShellStore.getState().submit();
+    await vi.waitFor(() =>
+      expect(useShellStore.getState().composerNotice).toBe("too-large-for-home"),
+    );
+
+    const state = useShellStore.getState();
+    expect(state.inputText).toBe("every screen");
+    expect(state.attachments.map((a) => a.id)).toEqual(["a"]);
+  });
+
   it("never overwrites a newer draft; the unsent turn waits in the recall slot", async () => {
     let reject: (reason: Error) => void = () => {};
     const send = vi.fn(
@@ -224,7 +246,86 @@ describe("never lose a draft", () => {
     expect(useShellStore.getState().composerNotice).toBeNull();
   });
 
-  it("refuses a fifth picture and keeps the four", () => {
+  // A whole set of pictures in one message (docs/composer.md, "Paste and limits"): a picture is 5 MB at
+  // most, and a message takes 25 MB of them together.
+  const weighing = (id: string, megabytes: number) => ({
+    ...picture(id),
+    data: "A".repeat((megabytes * 1024 * 1024 * 4) / 3),
+  });
+
+  it("takes nine pictures where the first mate lives, and refuses one past 25 MB together", () => {
+    const nine = Array.from({ length: 9 }, (_, i) => weighing(`p${i}`, 2.5));
+    useShellStore.getState().attachImages(nine);
+    expect(useShellStore.getState().attachments).toHaveLength(9);
+    expect(useShellStore.getState().composerNotice).toBeNull();
+
+    // 22.5 MB held: a 3 MB picture goes past 25 MB and is refused, a 2.25 MB one still fits.
+    useShellStore.getState().attachImages([weighing("big", 3), weighing("small", 2.25)]);
+
+    const state = useShellStore.getState();
+    expect(state.attachments.map((a) => a.id)).toEqual([...nine.map((a) => a.id), "small"]);
+    expect(state.composerNotice).toBe("pictures-budget");
+  });
+
+  it("takes a whole set from a view whose home's welcome lists it", () => {
+    useShellStore.setState({ thisMac: { ...viewOfOlderHome.thisMac, pictureSets: true } });
+    useShellStore.getState().attachImages(Array.from({ length: 9 }, (_, i) => picture(`p${i}`)));
+    expect(useShellStore.getState().attachments).toHaveLength(9);
+    expect(useShellStore.getState().composerNotice).toBeNull();
+  });
+
+  it("keeps a message whose home stopped taking a whole set, with its pictures and words", () => {
+    const send = vi.fn(async () => ({ ok: true as const }));
+    vi.stubGlobal("window", { infinitary: { conversation: { send } } });
+    useShellStore.setState({ thisMac: { ...viewOfOlderHome.thisMac, pictureSets: true } });
+    useShellStore.getState().attachImages(Array.from({ length: 5 }, (_, i) => picture(`p${i}`)));
+    // The link came back to an older home before the send.
+    useShellStore.setState(viewOfOlderHome);
+    useShellStore.setState({ inputText: "all five" });
+    useShellStore.getState().submit();
+    expect(send).not.toHaveBeenCalled();
+    expect(useShellStore.getState().attachments).toHaveLength(5);
+    expect(useShellStore.getState().inputText).toBe("all five");
+    expect(useShellStore.getState().composerNotice).toBe("pictures-max");
+    vi.unstubAllGlobals();
+  });
+
+  // INF-8051's review: a home that takes no message in parts takes one frame, so four
+  // pictures and four long pasted files past it are kept in the box with the reason, not sent.
+  it("keeps a message past one frame to an older home whole, saying why", () => {
+    const send = vi.fn(async () => ({ ok: true as const }));
+    vi.stubGlobal("window", { infinitary: { conversation: { send } } });
+    useShellStore.setState(viewOfOlderHome);
+    const four = Array.from({ length: 4 }, (_, i) => weighing(`p${i}`, 5));
+    useShellStore.getState().attachImages(four);
+    // A Windows build's log whose lines quote the JSON its tools printed, each quoting the one
+    // before: every path and quote in it escaped over and over, so JSON nearly doubles it.
+    const entry = { path: "C:\\agent\\_work\\out\\app.log", said: '"done"' };
+    let line = JSON.stringify(entry);
+    for (let quoted = 0; quoted < 5; quoted += 1) line = JSON.stringify(line);
+    line += "\n";
+    const pastes = Array.from({ length: 4 }, (_, i) => ({
+      id: `log-${i}`,
+      name: `build-${i + 1}.log`,
+      text: line.repeat(Math.floor((5 * 1024 * 1024) / line.length)),
+    }));
+    useShellStore.setState({ pastes, inputText: "Every screen and log from the failed build" });
+    useShellStore.getState().submit();
+    expect(send).not.toHaveBeenCalled();
+    const state = useShellStore.getState();
+    expect(state.composerNotice).toBe("too-large-for-home");
+    expect(state.inputText).toBe("Every screen and log from the failed build");
+    expect(state.attachments.map((a) => a.id)).toEqual(four.map((a) => a.id));
+    expect(state.pastes).toEqual(pastes);
+    // The same message with one log goes in one frame.
+    useShellStore.setState({ pastes: pastes.slice(0, 1) });
+    useShellStore.getState().submit();
+    expect(send).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses a fifth picture from a view whose home is older, and keeps the four", () => {
+    useShellStore.setState(viewOfOlderHome);
     useShellStore.getState().attachImages([picture("a"), picture("b"), picture("c")]);
     expect(useShellStore.getState().composerNotice).toBeNull();
 

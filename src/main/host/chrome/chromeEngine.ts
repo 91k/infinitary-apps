@@ -14,7 +14,7 @@ import type {
   HostPageEvents,
   InstalledBrowser,
 } from "@core/host";
-import { AskGrants, cookieUrl } from "../pageProtocol";
+import { AskGrants, cookieUrl, type PageClipboard } from "../pageProtocol";
 import { CdpPipe } from "./cdpPipe";
 import { type ChromePage, driveChromePage } from "./chromePage";
 import { browserNames } from "./findChrome";
@@ -151,7 +151,7 @@ export type ChromeEngineOptions = {
   downloadsDir: string;
   /** The environment every child the app starts runs with. */
   env: () => NodeJS.ProcessEnv;
-  clipboardText: () => string;
+  clipboard: PageClipboard;
   log: (line: string) => void;
   /**
    * The kept profile's Chrome (docs/task-browser.md, "Signed-in sites"): its
@@ -557,7 +557,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
         open: context.open,
         viewport: context.open.viewport,
         cookies: context.cookies,
-        clipboardText: options.clipboardText,
+        clipboard: options.clipboard,
         grants: context.grants,
         restoreForCapture: options.platform === "linux",
         showWindow: (shown) => showWindow(state, info.targetId, sessionId, shown),
@@ -593,7 +593,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
       open: context.open,
       viewport: popup.viewport,
       cookies: context.cookies,
-      clipboardText: options.clipboardText,
+      clipboard: options.clipboard,
       grants: context.grants,
       restoreForCapture: options.platform === "linux",
       showWindow: (shown) => showWindow(state, info.targetId, sessionId, shown),

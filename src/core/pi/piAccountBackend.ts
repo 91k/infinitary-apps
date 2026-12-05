@@ -25,7 +25,7 @@ import {
 import { COPILOT_PROVIDER_ID, copilotEnterpriseHost, copilotGitHubLogin } from "./copilotMeter";
 import { CustomApiAccountOwner } from "./customApiAccounts";
 import { CustomApiCatalog, customCatalog } from "./customApiModels";
-import { createModelRuntime } from "./modelRuntime";
+import { createModelRuntime, refreshCatalogInBackground } from "./modelRuntime";
 import { buildAuthInteraction } from "./piAuthInteraction";
 
 /**
@@ -308,6 +308,9 @@ export class PiAccountBackend implements AccountBackend {
         if (login) this.signedInAs.set(request.accountId, login);
         else this.signedInAs.delete(request.accountId);
       }
+      // The runtime was created, and ran its one pi.dev refresh, before this
+      // credential existed, so that refresh skipped the provider.
+      if (!bedrock) void refreshCatalogInBackground(runtime, this.onCatalogRefreshed);
     })();
     const swallowed = work.then(
       () => undefined,
@@ -439,6 +442,35 @@ export class PiAccountBackend implements AccountBackend {
       );
     }
     return pending;
+  }
+
+  /**
+   * Asks pi.dev again for an account's catalog, through the same refresh its
+   * runtime ran when it was created, and resolves once it settles, landed or
+   * not. Pi skips the request while the overlay it holds is inside its own
+   * 4-hour window, except OpenRouter's: Pi narrows that catalog to the
+   * account's key and has no window for it, so every call asks pi.dev and
+   * OpenRouter's own model list again. A runtime still being created is
+   * skipped: creating it runs this refresh. Bedrock and custom connections
+   * take no pi.dev catalog.
+   *
+   * `force` is a person's own press (Check for new models): it asks pi.dev
+   * inside Pi's window too, waits for a runtime still being created rather
+   * than skip it, and answers whether the refresh landed, so a press never
+   * says checked for a catalog nobody asked for.
+   */
+  async refreshCatalog(
+    account: Pick<AccountRef, "accountId" | "providerId">,
+    options: { force?: boolean } = {},
+  ): Promise<boolean> {
+    if (account.providerId === BEDROCK_PROVIDER_ID || isCustomApiProvider(account.providerId))
+      return false;
+    const runtime =
+      this.ready.get(account.accountId) ??
+      (options.force
+        ? await this.runtimes.get(account.accountId)?.catch(() => undefined)
+        : undefined);
+    return runtime ? refreshCatalogInBackground(runtime, this.onCatalogRefreshed, options) : false;
   }
 
   /**

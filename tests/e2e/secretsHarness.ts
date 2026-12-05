@@ -42,13 +42,18 @@ export type SecretsJourney = {
   custody: DisposableCustody;
   core: Core;
   confirmation: boolean;
+  /**
+   * Whether the system can confirm the person at all (`FreshAuthentication.available`):
+   * false stands in for a Linux AppImage install, which has no polkit action.
+   */
+  canConfirm: boolean;
   confirmations: number;
   /**
    * Copy value's stand-in clipboard writer (docs/secrets.md, "Copying a
    * value"): what it holds now, never the person's clipboard. `writes` counts
    * every write and `clears` every clear the controller asked for.
    */
-  clipboard: { held: string | null; writes: number; clears: number };
+  clipboard: { held: string | null; writes: number; clears: number; refuseWrite?: boolean };
   recovery: { archive: string; key: string; cancel: boolean };
   httpBroker: typeof httpSecretBroker;
   readProbe?: { deliveries: number; credentialMatched: boolean };
@@ -70,17 +75,30 @@ export type SecretsJourneyGlobal = typeof globalThis & { secretsJourney: Secrets
 export async function launchSecrets({
   leftCustody,
   standbyLock,
+  approver,
   ...options
 }: Omit<LaunchOptions, "entry" | "packaged"> & {
   leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
   /**
-   * This computer's own lock for the secrets kept with a copy, as its
-   * custody holds it (docs/devices.md, "Secrets on a computer that keeps a
-   * copy"): the item a work mode here made when the captain confirmed.
+   * This computer's own lock for the secrets kept with a copy, every item as
+   * its custody holds it (docs/devices.md, "Secrets on a computer that keeps
+   * a copy" and "The post-quantum half"): the X25519 lock a work mode here
+   * made when the captain confirmed, and the ML-KEM half beside it where it
+   * made one, without which a hybrid entry never opens.
    */
-  standbyLock?: Buffer;
+  standbyLock?: ReadonlyMap<CustodySlot, Buffer>;
+  /**
+   * This computer's own approval key, as its custody holds it (`ApproverKey`,
+   * docs/secrets.md, "Remote decisions"): the key it approves with as a
+   * window of another computer.
+   */
+  approver?: Buffer;
 } = {}) {
-  const entry = await secretsEntry({ leftCustody, ...(standbyLock ? { standbyLock } : {}) });
+  const entry = await secretsEntry({
+    leftCustody,
+    ...(standbyLock ? { standbyLock } : {}),
+    ...(approver ? { approver } : {}),
+  });
   return launchApp({ ...options, entry, withMockProvider: options.withMockProvider ?? true });
 }
 
@@ -96,10 +114,15 @@ export async function secretsEntry(
   options: {
     run?: boolean;
     leftCustody?: ReadonlyMap<CustodySlot, Buffer>;
-    standbyLock?: Buffer;
+    standbyLock?: ReadonlyMap<CustodySlot, Buffer>;
+    approver?: Buffer;
   } = {},
 ): Promise<string> {
   const left = [...(options.leftCustody ?? [])].map(([slot, bytes]) => [
+    slot,
+    bytes.toString("base64"),
+  ]);
+  const lock = [...(options.standbyLock ?? [])].map(([slot, bytes]) => [
     slot,
     bytes.toString("base64"),
   ]);
@@ -122,14 +145,17 @@ export async function secretsEntry(
         import { readSecretRecoveryFiles, saveSecretRecoveryFiles } from './src/main/host/secretRecoveryFiles';
         installMainProcessErrorHandlers();
         app.setAppPath(${JSON.stringify(root)});
-        const fixture = { custody: disposableCustody(), confirmation: true, confirmations: 0, core: null, httpBroker: httpSecretBroker,
+        const fixture = { custody: disposableCustody(), confirmation: true, canConfirm: true, confirmations: 0, core: null, httpBroker: httpSecretBroker,
           clipboard: { held: null, writes: 0, clears: 0 },
           recovery: { archive: ${JSON.stringify(join(dir, "fixture-archive"))}, key: ${JSON.stringify(join(dir, "fixture-key"))}, cancel: false }
         };
         for (const [slot, bytes] of ${JSON.stringify(left)}) fixture.custody.slots.set(slot, Buffer.from(bytes, 'base64'));
-        const lock = ${JSON.stringify(options.standbyLock?.toString("base64") ?? null)};
-        const standbyLock = lock ? disposableCustody() : undefined;
-        if (standbyLock) standbyLock.slots.set('root', Buffer.from(lock, 'base64'));
+        const lock = ${JSON.stringify(lock)};
+        const standbyLock = lock.length > 0 ? disposableCustody() : undefined;
+        for (const [slot, bytes] of lock) standbyLock.slots.set(slot, Buffer.from(bytes, 'base64'));
+        const approverKey = ${JSON.stringify(options.approver?.toString("base64") ?? null)};
+        const approver = approverKey ? disposableCustody() : undefined;
+        if (approver) approver.slots.set('root', Buffer.from(approverKey, 'base64'));
         globalThis.secretsJourney = fixture;
         await startApp(${JSON.stringify(resolve(root, "out/main"))}, ${options.run ? "{ args: [] }" : "null"}, {
           secrets: {
@@ -139,15 +165,21 @@ export async function secretsEntry(
               chooseRestore: async () => fixture.recovery.cancel ? undefined : readSecretRecoveryFiles(fixture.recovery)
             },
             authentication: {
-              available: async () => true,
+              available: async () => fixture.canConfirm,
               confirm: async () => { fixture.confirmations += 1; return fixture.confirmation; }
             },
             clipboard: {
               concealed: true,
-              write: async value => { fixture.clipboard.writes += 1; fixture.clipboard.held = value.toString('utf8'); return true; },
+              write: async value => {
+                fixture.clipboard.writes += 1;
+                if (fixture.clipboard.refuseWrite) return false;
+                fixture.clipboard.held = value.toString('utf8');
+                return true;
+              },
               clear: async () => { fixture.clipboard.clears += 1; fixture.clipboard.held = null; }
             },
-            ...(standbyLock ? { standbyLock } : {})
+            ...(standbyLock ? { standbyLock } : {}),
+            ...(approver ? { approver } : {})
           },
           started: core => { fixture.core = core; }
         });

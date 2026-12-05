@@ -34,6 +34,7 @@ import { groupNavKey, nowNavItems, nowNavMove, rovingKey, rowNavKey } from "./na
 import styles from "./panel.css";
 import { barSegments, barWords, PartsBar, useBarRest } from "./partsBar";
 import { reconcileBoard, reconcileRows } from "./reconcile";
+import { RestSubline, restStartsOf } from "./restSubline";
 import {
   byTagGroupsOf,
   COLLAPSED_KEY,
@@ -41,7 +42,7 @@ import {
   earlierRowsOf,
   type FoldedRows,
   failedStartCount,
-  foldedTagRowsOf,
+  foldedRowsOf,
   foldRows,
   GROUPING_KEY,
   type Grouping,
@@ -717,6 +718,7 @@ export default function TasksPanel({ reads, point, view, asks, rail, tasks, stor
       open: narrowed || OPEN_BY_DEFAULT.has(group) || expanded.has(group),
       collapsible: !OPEN_BY_DEFAULT.has(group),
       taskIds: (folded.get(group)?.shown ?? []).map((row) => row.task.id),
+      foldedTaskIds: foldedRowsOf(group, rows.get(group) ?? []).map((row) => row.task.id),
       byTag: false,
     }));
     if (!byTag) return byStatus;
@@ -1239,11 +1241,13 @@ export function Group({
   // A crew write in another group leaves this group's actual elements
   // untouched, not just the Row components' memoized paints (INF-2221).
   const body = useMemo(() => {
-    // A folded tag group still lists its rows waiting on you under its bar.
-    const listed = open ? (fold?.shown ?? rows) : tagGroup ? foldedTagRowsOf(rows) : [];
+    // A folded group still lists the rows `foldedRowsOf` names, under its bar or head.
+    const listed = open ? (fold?.shown ?? rows) : foldedRowsOf(group, rows);
     if (listed.length === 0) return null;
     const names = { projects };
-    return listed.map(({ task, depth, home, group: rowGroup }) => {
+    const starts = tagGroup ? new Map() : restStartsOf(listed);
+    return listed.flatMap(({ task, depth, home, group: rowGroup }) => {
+      const rest = starts.get(task.id);
       // A row in a tag group reads as it does in the group it lists in by status.
       const controls = rowControlsOf(task, rowGroup, home);
       const navKey = rowNavKey(task.id, tagGroup);
@@ -1253,7 +1257,7 @@ export function Group({
       const count = partsCountOf(task);
       const folds = onFold !== undefined && fold?.parents.has(task.id) === true;
       const shut = folds && collapsed.has(task.id);
-      return (
+      const row = (
         <Row
           key={task.id}
           group={rowGroup}
@@ -1285,6 +1289,7 @@ export function Group({
           onFold={onFold}
         />
       );
+      return rest ? [<RestSubline key={`rest:${rest}`} rest={rest} />, row] : [row];
     });
   }, [
     open,
@@ -1309,6 +1314,7 @@ export function Group({
     onFocusStart,
     onPin,
     tagGroup,
+    group,
   ]);
   // A folded tag group's bar rests and presses as a collapsed task's does.
   const segments = bar ? barSegments(bar) : [];

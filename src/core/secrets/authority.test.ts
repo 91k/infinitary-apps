@@ -44,6 +44,25 @@ describe("rule evaluation", () => {
       matched: ["ask-db-migrate"],
     });
   });
+
+  // INF-7339's plan, piece 5: a run inside a task's working copy answers to
+  // its project key and the folder-bound key a decision saved before named,
+  // so an Ask saved on either one still outranks an Allow on the other.
+  it("meets a rule naming any of a run's keys, Ask before Allow across them", () => {
+    const PROJECT = sha256("operation: /bin/sh deploy-staging.sh in repo-website");
+    const across: Rule[] = [
+      { id: "allow-project", effect: "allow", secret: "staging-deploy", operation: PROJECT },
+      { id: "ask-folder", effect: "ask", secret: "staging-deploy", operation: DEPLOY },
+    ];
+    expect(evaluateRules(across, ["staging-deploy"], [PROJECT, DEPLOY])).toEqual({
+      effect: "ask",
+      matched: ["ask-folder"],
+    });
+    expect(evaluateRules(across, ["staging-deploy"], [PROJECT])).toEqual({
+      effect: "allow",
+      matched: ["allow-project"],
+    });
+  });
 });
 
 async function owner(dir: string, custody = disposableCustody()) {

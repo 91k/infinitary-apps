@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "browser-limit-wakes-waiting-task",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A task turned away because four browsers were open is told when it can try again",
+      "body": "When four task browsers are already open on a computer, the next task that asks for one is told it has to wait. Its crewmate is now woken as soon as any of those browsers stops, so it can try again; when several tasks are waiting, the first to try gets the browser and the others are told again at the next close. Before, nothing told it a browser had closed, so it could sit without one until it happened to try again.",
+      "noPicture": "This changes when a crewmate is woken, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

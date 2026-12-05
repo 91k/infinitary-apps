@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "interrupt-ends-waiting-request",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Interrupt frees a crewmate on another computer at once",
+      "body": "When you interrupt a crewmate working on another of your computers, it stops at once, even while it waits on an answer that never comes. Before, it kept waiting for that answer, sometimes for hours. If it was making a change, it checks what happened before trying again.",
+      "noPicture": "This changes when an interrupted turn ends, not how any view looks.",
+      "noDocsSite": "No docs site page describes how an interrupt waits on another computer; the page already says an interrupt stops the turn.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

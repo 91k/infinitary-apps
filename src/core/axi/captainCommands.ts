@@ -1,8 +1,18 @@
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { ANYTHING_ELSE_ANSWER, type CardAnswer, type TaskLifecycleOp } from "@shared/cards";
-import { NOW_GROUP_LABELS, type NowGroup, nowGroupOf } from "@shared/nowPanel";
+import { inLanguage } from "@shared/i18n/current";
+import {
+  NOW_GROUP_LABELS,
+  type NowGroup,
+  nowGroupOf,
+  WORKING_REST_TITLES,
+  WORKING_RESTS,
+  workingLightOf,
+  workingRestOf,
+} from "@shared/nowPanel";
 import { dropReviewKeys } from "@shared/recordDrop";
 import { foldForSearch } from "@shared/searchText";
 import type { DropEffects } from "@shared/tasks";
@@ -108,8 +118,11 @@ export function plainWords(html: string): string {
     .trim();
 }
 
-export function questionsOf(html: string): { name: string; kind: string; options: string }[] {
-  const found = new Map<string, { kind: string; options: string[] }>();
+/** One question a card body asks: its control's kind, its options, and whether it has a Something else row. */
+type Question = { name: string; kind: string; options: string[]; writeIn: boolean };
+
+function questionFormsOf(html: string): Question[] {
+  const found = new Map<string, Question>();
   for (const match of html.matchAll(/<(input|select|textarea)\b([^>]*)>/gi)) {
     const [, tag = "", attributes = ""] = match;
     const name = /\bname="([^"]*)"/i.exec(attributes)?.[1];
@@ -117,9 +130,10 @@ export function questionsOf(html: string): { name: string; kind: string; options
     const type = /\btype="([^"]*)"/i.exec(attributes)?.[1]?.toLowerCase();
     if (type === "hidden" || type === "submit" || type === "button") continue;
     const kind = tag.toLowerCase() === "input" ? (type ?? "text") : tag.toLowerCase();
-    const entry = found.get(name) ?? { kind, options: [] };
+    const entry = found.get(name) ?? { name, kind, options: [], writeIn: false };
     const value = /\bvalue="([^"]*)"/i.exec(attributes)?.[1];
     if ((kind === "radio" || kind === "checkbox") && value !== undefined) entry.options.push(value);
+    if (/\bdata-inf-write-in\b/i.test(attributes)) entry.writeIn = true;
     found.set(name, entry);
   }
   for (const match of html.matchAll(/<select\b[^>]*\bname="([^"]*)"[^>]*>([\s\S]*?)<\/select>/gi)) {
@@ -128,7 +142,11 @@ export function questionsOf(html: string): { name: string; kind: string; options
     for (const option of (match[2] ?? "").matchAll(/<option\b[^>]*\bvalue="([^"]+)"/gi))
       entry.options.push(option[1] ?? "");
   }
-  return [...found].map(([name, { kind, options }]) => ({
+  return [...found.values()];
+}
+
+export function questionsOf(html: string): { name: string; kind: string; options: string }[] {
+  return questionFormsOf(html).map(({ name, kind, options }) => ({
     name,
     kind,
     options: options.join("|"),
@@ -184,7 +202,30 @@ type CardRow = {
   actions?: { id: string; label: string; default?: boolean }[];
   replies?: number;
   offerId?: string;
+  lifecycleId?: string;
 };
+
+/**
+ * The version of a card `card show` printed, which `card act --version` sends
+ * back as the press's offer and lifecycle, for the host's offer checks
+ * (docs/card-evidence.md) to judge the card as it was read.
+ */
+function versionOf(card: CardRow): string | undefined {
+  if (!card.offerId && !card.lifecycleId) return undefined;
+  return `${card.offerId ?? ""}/${card.lifecycleId ?? ""}`;
+}
+
+function readVersion(raw: string): { offerId?: string; lifecycleId?: string } {
+  const at = raw.indexOf("/");
+  if (at < 0 || raw.indexOf("/", at + 1) >= 0)
+    // i18n-exempt: the command answers in English, as its usage line does
+    invalid(`--version takes the version card show printed, not ${raw}`, [
+      `Usage: ${C} ${CARD_USAGE}`,
+    ]);
+  const offerId = raw.slice(0, at);
+  const lifecycleId = raw.slice(at + 1);
+  return { ...(offerId ? { offerId } : {}), ...(lifecycleId ? { lifecycleId } : {}) };
+}
 
 type TaskRow = Parameters<typeof nowGroupOf>[0] & {
   id: string;
@@ -282,12 +323,12 @@ function one(args: AxiArguments, what: string, usage: string): string {
 }
 
 const CARD_USAGE =
-  "card [list | show <id> | thread <id> | act <id> <action> [--answer name=value]... | reply <id> <words> [--answer name=value]... | close <id>] [--limit <n>] [--fields a,b] [--full] [--json]";
+  "card [list | show <id> | thread <id> | act <id> <action> [--version <v>] [--answer name=value]... | reply <id> <words> [--answer name=value]... | close <id>] [--limit <n>] [--fields a,b] [--full] [--json]";
 
 function answersOf(args: AxiArguments, open: CardRow): CardAnswer[] {
   const raw = args.flags["--answer"];
   const given = Array.isArray(raw) ? raw : [];
-  const questions = questionsOf(open.body);
+  const questions = questionFormsOf(open.body);
   const names = new Set([...questions.map((question) => question.name), ANYTHING_ELSE_ANSWER]);
   const answers = new Map<string, string[]>();
   for (const pair of given) {
@@ -302,11 +343,37 @@ function answersOf(args: AxiArguments, open: CardRow): CardAnswer[] {
       ]);
     answers.set(name, [...(answers.get(name) ?? []), pair.slice(at + 1)]);
   }
-  return [...answers].map(([name, values]) =>
-    name === ANYTHING_ELSE_ANSWER
-      ? { name, values: [], changed: true, written: values.join("\n") }
-      : { name, values, changed: true },
-  );
+  return [...answers].map(([name, values]) => {
+    if (name === ANYTHING_ELSE_ANSWER)
+      return { name, values: [], changed: true, written: values.join("\n") };
+    const question = questions.find((one) => one.name === name);
+    return question?.kind === "checkbox"
+      ? checkboxAnswer(open.id, question, values)
+      : { name, values, changed: true };
+  });
+}
+
+/**
+ * A checkbox question's answer from its `--answer` values: each value ticks
+ * the box it names, and an empty one leaves every box unticked, as the
+ * window sends a question emptied by hand. An approval card reads a row as
+ * unticked only when its box sends nothing (`notAllowedAsks`), so a value
+ * the question does not offer, or an empty one beside a tick, is refused
+ * before anything is sent; a question with a Something else row still takes
+ * words of the captain's own.
+ */
+function checkboxAnswer(card: string, question: Question, values: string[]): CardAnswer {
+  const { name, options } = question;
+  const ticks = [...new Set(values.filter((value) => value !== ""))];
+  const help = [`Boxes: ${options.join(", ")}; ${name}= leaves them unticked`];
+  if (ticks.length > 0 && values.includes(""))
+    // i18n-exempt: the command answers in English, as its usage line does
+    invalid(`${name}= leaves every box of ${name} unticked, so it cannot go with a tick`, help);
+  const unknown = question.writeIn ? undefined : ticks.find((value) => !options.includes(value));
+  if (unknown !== undefined)
+    // i18n-exempt: the command answers in English, as its usage line does
+    invalid(`Card ${card} has no box ${unknown} for ${name}`, help);
+  return { name, values: ticks, changed: true };
 }
 
 /** What a card's button did that only Infinitary's window shows, in words. */
@@ -391,6 +458,7 @@ async function card(args: AxiArguments, connection: CaptainConnection): Promise<
       actions,
       questions,
       thread: `${thread.messages.length} replies`,
+      ...(open && versionOf(open) ? { version: versionOf(open) } : {}),
     },
     [
       ...(cut.chars ? [`${C} card show ${id} --full`] : []),
@@ -577,6 +645,7 @@ async function cardChange(
     if (!action || args.positional.length > 3)
       invalid("card act takes a card id and one of its buttons", [`Usage: ${C} ${CARD_USAGE}`]);
     const button = open.actions?.find((one) => one.id === action);
+    const version = args.flags["--version"];
     if (!button)
       invalid(`Card ${id} has no button ${action}`, [
         open.actions?.length
@@ -587,7 +656,19 @@ async function cardChange(
       connection,
       "card",
       "inf:cards:act",
-      [id, action, "chrome", ...(answers.length > 0 ? [{ answers }] : [])],
+      // The version card show printed is the press's offer and lifecycle, so
+      // the host's offer checks (docs/card-evidence.md) judge the card as it
+      // was read. A press naming no version sends none, which a yes on held
+      // calls is refused for (docs/integrations.md, "The rules").
+      [
+        id,
+        action,
+        "chrome",
+        answers.length > 0 ? { answers } : null,
+        ...(typeof version === "string"
+          ? [{ id: `cli-${randomUUID()}`, ...readVersion(version) }]
+          : []),
+      ],
     );
     if (result.refusal) throw new AxiError(result.refusal, "REFUSED", [`${C} card show ${id}`]);
     return printed(
@@ -1242,7 +1323,18 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
     if (lane) lanes.get(lane)?.push(one);
   }
   const count = (lane: Lane) => lanes.get(lane)?.length ?? 0;
-  const working = (lanes.get("working") ?? []).slice(0, 10);
+  // A task resting at Working's end lists there, but is not working: the
+  // line names each rest apart, in the panel's sub-line words. The rest of
+  // Working splits as the pill counts it, working now and idle (INF-9261).
+  const moving = (lanes.get("working") ?? []).filter((one) => workingLightOf(one) === "now");
+  const idle = (lanes.get("working") ?? []).filter((one) => workingLightOf(one) === "idle");
+  const rests = WORKING_RESTS.flatMap((rest) => {
+    const resting = (lanes.get("working") ?? []).filter((one) => workingRestOf(one) === rest);
+    return resting.length > 0
+      ? [` · ${resting.length} ${inLanguage("en", () => WORKING_REST_TITLES[rest])}`]
+      : [];
+  }).join("");
+  const working = moving.slice(0, 10);
   return {
     cards:
       cards.length === 0
@@ -1253,7 +1345,7 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
             title: one.title,
             from: cardFrom(one, keys),
           })),
-    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${count("working")} working · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
+    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${moving.length} working · ${idle.length} idle${rests} · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
     working:
       working.length === 0
         ? "0 tasks working"
@@ -1275,8 +1367,8 @@ function commands(cwd: string): Record<string, AxiCommand<CaptainConnection>> {
     card: {
       usage: CARD_USAGE,
       description:
-        "Your open cards: list them, show one as plain words with its buttons and questions, or read its thread; press a button with act, answering its questions with --answer name=value, reply in its thread, or close it. A change is recorded as yours from this command.",
-      flags: { ...LIST_FLAGS, ...SHOW_FLAGS, "--answer": "values" },
+        "Your open cards: list them, show one as plain words with its buttons and questions, or read its thread; press a button with act, naming the version card show printed with --version and answering its questions with --answer name=value (repeat it to tick several boxes, and give name= to leave a checkbox question unticked), reply in its thread, or close it. A change is recorded as yours from this command.",
+      flags: { ...LIST_FLAGS, ...SHOW_FLAGS, "--answer": "values", "--version": "value" },
       run: card,
     },
     task: {

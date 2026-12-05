@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "phone-card-row-edges",
+      "kind": "fix",
+      "area": "cards",
+      "title": "The cards beside the shown one on your iPhone match its height",
+      "body": "On your iPhone and iPad, the edges of the cards beside the shown card now end where it ends. Before, after you moved to another card with the arrows, a swipe or the count's menu, they could keep an earlier card's height and stop partway down or run past its foot.",
+      "picture": {
+        "dark": "phone-card-row-edges-dark.webp",
+        "light": "phone-card-row-edges-light.webp",
+        "alt": "A short card on an iPhone with the edges of the cards beside it ending at its foot"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

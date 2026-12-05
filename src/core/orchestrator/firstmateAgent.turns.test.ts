@@ -1,6 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { onStage } from "@shared/cards";
 import * as checkReadings from "@shared/checkSnapshot";
 import { HERE } from "@shared/deviceNames";
@@ -22,7 +20,6 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { sourceInstall } from "../../../tests/helpers/sourceInstall";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { ForgeSignInStore, ForgeSignIns, type ForgeWhoAmI } from "../forge/signIns";
-import { parseTasksQueryText } from "../pi/taskTools";
 import type { ModelRuntime } from "../pi/types";
 import type { CrewMachines } from "../placed/crewMachines";
 import { localTimeZoneName, timeZoneFact } from "../prompts/timeZone";
@@ -33,6 +30,7 @@ import { queueWaitOf } from "../tasks/queueWait";
 import { seedTask } from "../tasks/seedTask";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { DECLINE_WORDS } from "./captainWakes";
+import type { RunningComputerVersion } from "./computerFacts";
 import type { FirstmateAgent } from "./firstmateAgent";
 import * as settleWords from "./settleService";
 
@@ -106,7 +104,7 @@ describe("FirstmateAgent", () => {
     await closeFixture(f);
   });
 
-  it("reads running computer versions and a crewmate’s persisted first-release report without another worker (INF-1607)", async () => {
+  it("reads running computer versions without another worker (INF-1607)", async () => {
     const versions = [
       { id: "this-mac", name: "Home", role: "home", connected: true, version: "0.1.30" },
       {
@@ -121,60 +119,7 @@ describe("FirstmateAgent", () => {
     expect(decodeContext(f.agent.buildContextBlock()).computer_versions).toEqual(versions);
     versions[1] = { ...versions[1]!, connected: false, version: null };
     expect(decodeContext(f.agent.buildContextBlock()).computer_versions).toEqual(versions);
-    const { repo } = await f.repos.setup({ kind: "adopt", path: process.cwd() });
-    const merged = seedTask(f.tasks, {
-      repoId: repo.id,
-      id: "version-fix",
-      title: "Show running version",
-      status: "idle",
-    });
-    f.tasks.close(merged.id, { status: "done", reason: "merged", actor: "captain" });
-    await f.agent.converse("which release carries the version fix?");
-    const spawn = f.specs[0]?.tools.find((tool) => tool.name === "spawn_crewmate");
-    if (!spawn) throw new Error("Missing spawn_crewmate");
-    await spawn.run({
-      title: "Verify released changes",
-      goal: "Record the first release containing the version fix",
-      user_words: "which release carries the version fix?",
-      repo_id: repo.id,
-    });
-    await vi.waitFor(() => expect(f.crewSpecs).toHaveLength(1));
-    const report = f.crewSpecs[0]?.tools?.find((tool) => tool.name === "report");
-    if (!report) throw new Error("Missing report");
-    const release = {
-      version: "0.1.30",
-      url: "https://github.com/infinitary-labs/infinitary/releases/tag/v0.1.30",
-      evidence: "The published source contains this task's merge; the preceding release does not.",
-    };
-    const answer = await report.run({
-      text: "Verified the published source contains the merged version fix.",
-      summary: "The version fix has its first verified release.",
-      first_release: { ...release, tasks: [merged.key] },
-    });
-    expect(answer.text).toContain("Recorded 1 first-release");
-    expect(f.tasks.get(merged.id)?.delivery?.firstRelease).toEqual(release);
-    const query = f.specs[0]?.tools.find((tool) => tool.name === "tasks");
-    if (!query) throw new Error("Missing tasks");
-    const read = await query.run({ key: merged.key });
-    expect(parseTasksQueryText(read.text ?? "").rows[0]?.first_release).toEqual(release);
-    expect(f.crewSpecs).toHaveLength(1);
-    const evidenceDir = process.env.INFINITARY_VERSION_EVIDENCE_DIR;
-    if (evidenceDir)
-      writeFileSync(
-        join(evidenceDir, "firstmate-version-facts.json"),
-        JSON.stringify(
-          {
-            context: decodeContext(f.agent.buildContextBlock()).computer_versions,
-            mutation: answer.text,
-            saved: f.tasks.get(merged.id)?.delivery?.firstRelease,
-            history: f.tasks.timeline(merged.id).map(({ text, data }) => ({ text, data })),
-          },
-          null,
-          2,
-        ),
-      );
-    f.session.resolveNextPrompt();
-    await vi.waitFor(() => expect(f.agent.isBusy()).toBe(false));
+    expect(f.crewSpecs).toHaveLength(0);
     await closeFixture(f);
   });
 
@@ -394,6 +339,63 @@ describe("FirstmateAgent", () => {
     }
   });
 
+  // Intent: INF-7554, piece 1 of the approved plan. Asked to restart
+  // Infinitary on a computer its own computer reached over SSH, the first
+  // mate said it could not; while a computer carries the SSH fact, the
+  // context's computers rule tells it to plan such a step as a task instead.
+  it("serves the SSH reach rule only while a computer carries its SSH address (INF-7554)", async () => {
+    const machines = {
+      computers: () => ["dev-mini"],
+      nameOf: () => "Kun's Mac mini",
+      placeOf: () => ({
+        label: "Kun's Mac mini",
+        where: "on Kun's Mac mini",
+        who: "Kun's Mac mini",
+      }),
+      ready: () => true,
+      accountOf: () => undefined,
+      signInWait: () => undefined,
+      factories: () => undefined,
+      folders: () => undefined,
+    } as unknown as CrewMachines;
+    const mini = {
+      id: "dev-mini",
+      name: "Kun's Mac mini",
+      role: "work",
+      connected: true,
+      version: "0.8.14" as string | null,
+    };
+    const versions: RunningComputerVersion[] = [
+      {
+        id: "this-mac",
+        name: "Kun's MacBook Pro",
+        role: "home",
+        connected: true,
+        version: "0.8.14",
+      },
+      mini,
+    ];
+    const f = setup({ machines, computerVersions: () => versions });
+    try {
+      const rule =
+        "Never tell the captain you cannot reach a computer whose ssh.state is connected and that has no ssh.key.";
+      const without = decodeContext(f.agent.buildContextBlock());
+      expect(String(without.computers)).toContain(
+        "Each crew line's runs_on is its task's computer.",
+      );
+      expect(String(without.computers)).not.toContain(rule);
+      versions[1] = { ...mini, ssh: { address: "kun@mini.local", state: "connected" } };
+      const withSsh = decodeContext(f.agent.buildContextBlock());
+      expect(String(withSsh.computers)).toContain(
+        "goes to a task on your own computer (runs_on_ask this-mac) whose brief names that computer, its SSH address, the one effect and what stays untouched.",
+      );
+      expect(String(withSsh.computers)).toContain(rule);
+      expect(withSsh.computer_versions).toEqual(versions);
+    } finally {
+      await closeFixture(f);
+    }
+  });
+
   // INF-2186, captain's 715 ms taskPlace/taskComputer sample: backlog counts
   // do not need a queued task's place; only rostered work does.
   it("computes each rostered task's place once without computing the backlog's places", async () => {
@@ -553,6 +555,25 @@ describe("FirstmateAgent", () => {
     session.resolveNextPrompt();
     await tick();
     expect(usages).toHaveLength(2);
+  });
+
+  // The captain's ask: long crewmate sessions pay again to re-read their conversation, so a
+  // run's first turn request that went through records what woke it.
+  it("leaves the wake of a captain's turn to the retry after an attempt the provider failed", async () => {
+    const { agent, session, usages } = setup();
+    await agent.converse("check usage");
+    session.emit({
+      type: "turn_end",
+      taskId: "firstmate",
+      usage: { input: 9_000, output: 0, request: { kind: "turn", dropped: true } },
+    });
+    session.emitTurnEnd("checked", { input: 9_000, output: 40, request: { kind: "turn" } });
+    session.resolveNextPrompt();
+    await tick();
+    expect(usages.map((usage) => (usage as { wokenBy?: string }).wokenBy)).toEqual([
+      undefined,
+      "captain-turn",
+    ]);
   });
 
   /** INF-3011, captain's pick: the character's cinch lasts as long as the shortening does. */

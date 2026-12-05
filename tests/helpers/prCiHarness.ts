@@ -29,6 +29,7 @@ import { RepoRegistry } from "../../src/core/workspace/repoRegistry";
 import type { MergeWay } from "../../src/shared/batches";
 import type { KnownForgeHost } from "../../src/shared/forge";
 import type { NamingRule } from "../../src/shared/runbooks";
+import type { CheckedOut as CheckedOutReading } from "../../src/shared/workCopies";
 import { freshDatabase } from "./database";
 import { BUNDLED_NAMING } from "./namingRunbook";
 import { scratchDir } from "./scratchDirs";
@@ -48,6 +49,8 @@ export class FakeForge implements Forge {
     title: "fix: ship it",
   };
   states: ForgeCheckState[] = ["success"];
+  /** Whether the project's checks read the review record; absent, as on a host with none. */
+  checksReadRecord?: () => Promise<boolean>;
   names?: string[];
   /** Each check's start and finish as the host gives them, by position. */
   times?: { startedAt?: number; finishedAt?: number }[];
@@ -181,9 +184,7 @@ export class FakeForge implements Forge {
 }
 
 /** What a placed task's computer says its working copy has checked out (`ChangeDeliveryOptions`' `checkedOut`). */
-export type CheckedOut = (
-  taskId: string,
-) => Promise<{ branch: string | null; head: string; dirty?: boolean } | null>;
+export type CheckedOut = (taskId: string) => Promise<CheckedOutReading | null>;
 
 export type PrCiHarness = {
   db: AppDatabase;

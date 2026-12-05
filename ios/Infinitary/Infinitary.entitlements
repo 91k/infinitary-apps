@@ -3,6 +3,7 @@
 <plist version="1.0"><dict>
 <!-- INF-4794: card pushes; the app's own keychain group stays first, so its other keys stay where they are, and the push group second is the only one it shares with its notification part (docs/ios.md, "Card pushes"). -->
 <!-- Signing sets the push service from the profile: development for local builds, production for TestFlight. -->
+<!-- INF-7417: the glance group third is the only one it shares with its widget part, which reads the record drawn on the Home Screen (docs/ios.md, "The Home Screen widget"). -->
 <key>aps-environment</key><string>development</string>
-<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)com.getinfinitary.app</string><string>$(AppIdentifierPrefix)com.getinfinitary.app.push</string></array>
+<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)com.getinfinitary.app</string><string>$(AppIdentifierPrefix)com.getinfinitary.app.push</string><string>$(AppIdentifierPrefix)com.getinfinitary.app.glance</string></array>
 </dict></plist>

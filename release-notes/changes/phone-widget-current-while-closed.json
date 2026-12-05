@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "phone-widget-current-while-closed",
+      "kind": "improvement",
+      "area": "devices",
+      "title": "Your Home Screen widget stays current while Infinitary is closed",
+      "body": "With notifications on, the widget on your iPhone or iPad Home Screen now updates each time your computer sends a card's notification or clears one, even while Infinitary is closed on your phone. Its counts, newest cards and working tasks match what your computer shows at that moment.",
+      "noPicture": "The widget looks the same; it now changes while the app is closed, which a still picture cannot show.",
+      "docsSite": [
+        "iphone-and-ipad"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

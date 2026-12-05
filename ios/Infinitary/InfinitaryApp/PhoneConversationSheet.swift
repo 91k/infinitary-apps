@@ -196,7 +196,7 @@ struct PhoneConversationSheet: View {
                         ForEach(answered, id: \.card.id) { answered in
                             PhoneConversationTile(id: answered.card.id, title: answered.card.title,
                                                   presentation: answered.card.presentation, taskKey: answered.card.taskKey, open: openCard)
-                            Text("\(answered.round.kind == .choice ? PhoneMessages.shellConversationYouChose(label: answered.round.you) : PhoneMessages.shellConversationYouReplied(words: answered.round.you)) · \(PhoneConversationTime.when(answered.at))")
+                            Text("\(answered.round.kind == .choice ? PhoneMessages.shellConversationYouChose(label: answered.round.you) : PhoneMessages.shellConversationYouReplied(words: answered.round.cue)) · \(PhoneConversationTime.when(answered.at))")
                                 .font(PhoneFont.caption).foregroundStyle(PhoneTheme.muted).lineLimit(2)
                         }
                     }
@@ -280,8 +280,11 @@ private struct PhoneConversationRoundView: View {
     }
 
     private var you: some View {
+        // A message that sent only pictures or files shows its rows alone, as on the Mac; the strip keeps its cue.
+        let rowsOnly = round.kind != .choice && round.shown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && (round.sent != nil || !round.files.isEmpty)
         let words = round.kind == .choice ? PhoneMessages.shellConversationChose(label: round.you)
-            : round.you.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? PhoneMessages.phoneComposerPictureOnly() : round.you
+            : round.cue
         return BubbleColumn {
             VStack(alignment: .trailing, spacing: 4) {
                 if round.through {
@@ -293,12 +296,15 @@ private struct PhoneConversationRoundView: View {
                         Text(PhoneMessages.shellLastTurnReverted()).font(PhoneFont.caption).foregroundStyle(PhoneTheme.muted)
                             .fixedSize().accessibilityIdentifier("conversation-reverted")
                     }
-                    Text(words).font(PhoneFont.callout).strikethrough(round.takenBack)
-                        .foregroundStyle(round.takenBack ? PhoneTheme.muted : PhoneTheme.text).textSelection(.enabled)
-                        .padding(.vertical, 6).padding(.horizontal, 12)
-                        .background(PhoneTheme.text.opacity(round.takenBack ? 0.04 : 0.1), in: PhoneConversationBubble())
-                        .accessibilityIdentifier("conversation-you")
+                    if !rowsOnly {
+                        Text(words).font(PhoneFont.callout).strikethrough(round.takenBack)
+                            .foregroundStyle(round.takenBack ? PhoneTheme.muted : PhoneTheme.text).textSelection(.enabled)
+                            .padding(.vertical, 6).padding(.horizontal, 12)
+                            .background(PhoneTheme.text.opacity(round.takenBack ? 0.04 : 0.1), in: PhoneConversationBubble())
+                            .accessibilityIdentifier("conversation-you")
+                    }
                 }
+                PhoneSentRows(sent: round.sent, files: round.files)
                 // A replacement folds the words it replaced under Edited. A DisclosureGroup is not used: it
                 // starts unfolded in this list and lends its identifier to the words it folds.
                 if let replaced = round.replaces {

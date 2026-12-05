@@ -15,9 +15,17 @@ import type { TaskRecord } from "../storage/taskRecords";
  * (INF-3202).
  */
 export type SavedOrigin =
-  | { kind: "automation"; ruleId: string; name?: string }
+  | {
+      kind: "automation";
+      ruleId: string;
+      name?: string;
+      /** The run it answered (`schedule_runs.id`); absent on an origin saved before runs were kept with it. */
+      run?: number;
+    }
   | { kind: "chose"; cardId: string; card: string; choice: string; written?: string }
   | { kind: "report"; taskId: string; words?: RelayedWords };
+
+export type AutomationOrigin = Extract<SavedOrigin, { kind: "automation" }>;
 
 /**
  * The captain's words a report passed on, when they were typed, and the
@@ -27,6 +35,46 @@ export type SavedOrigin =
 export type RelayedWords = { text: string; at: number; line?: number };
 
 export const ORIGIN_NOTE_KEY = "origin";
+
+/**
+ * The automation run a task's work came from, kept beside its origin
+ * (INF-7712 part 1): on a report origin's note, and on the note that files
+ * work whose origin says nothing of it, such as a Build row the captain
+ * chose or a program a crewmate started. It names provenance only - rule
+ * notes and the run's history read it - never who the answer is for.
+ */
+export const RUN_NOTE_KEY = "run";
+
+/**
+ * Set on the origin note when the host marked the task an internal step
+ * from that origin (INF-7712 part 1), never when the first mate declared it:
+ * a captain's accepted Start clears the host's mark alone.
+ */
+export const HOST_MARK_KEY = "crewStarted";
+
+/** The name the first mate gives one run with `origin`: its rule's id and its number. */
+export function runSelector(run: AutomationOrigin): string {
+  return run.run === undefined ? run.ruleId : `${run.ruleId}#${run.run}`;
+}
+
+/** Whether two automation origins name one run of one rule. */
+export function sameRun(a: AutomationOrigin, b: AutomationOrigin): boolean {
+  return a.ruleId === b.ruleId && a.run === b.run;
+}
+
+/** The automation run one event names: its saved automation origin, or the run kept beside another. */
+export function savedRunOf(event: TaskEvent): AutomationOrigin | undefined {
+  const saved = savedOriginOf(event);
+  if (saved?.kind === "automation") return saved;
+  if (event.kind !== "note") return undefined;
+  const run = event.data?.[RUN_NOTE_KEY] as Partial<AutomationOrigin> | undefined;
+  return run &&
+    typeof run === "object" &&
+    run.kind === "automation" &&
+    typeof run.ruleId === "string"
+    ? (run as AutomationOrigin)
+    : undefined;
+}
 
 /** The saved origin's timeline line. */
 export function originNoteText(origin: SavedOrigin, reporter?: string): string {
@@ -68,6 +116,16 @@ export function savedOriginOf(event: TaskEvent): SavedOrigin | undefined {
   return undefined;
 }
 
+/** The card and captain reply line recorded by `recordStartedFromCard`. */
+export function startedFromCardOf(event: TaskEvent): { cardId: string; reply: number } | undefined {
+  if (event.kind !== "note") return undefined;
+  const start = event.data?.startedFromCard as { cardId?: unknown; reply?: unknown } | undefined;
+  if (!start || typeof start !== "object") return undefined;
+  return typeof start.cardId === "string" && start.cardId && typeof start.reply === "number"
+    ? { cardId: start.cardId, reply: start.reply }
+    : undefined;
+}
+
 /**
  * What a card's line says about where its work came from, nearest first
  * (INF-2326): the captain's message that filed or started the work (`asked`),
@@ -102,6 +160,10 @@ export type OriginReader = {
   /** Its `ask` events and the `note` events that save an origin, oldest first. */
   events(id: string): TaskEvent[];
   ask(id: string): AskRecord | undefined;
+  /** The captain message typed under a card at a given thread line (`captain_asks.typed_card_id`/`typed_line`). */
+  typedAsk?: (cardId: string, line: number) => AskRecord | undefined;
+  /** The captain reply's own text and time in a card's thread, when no typed message names it. */
+  cardReply?: (cardId: string, line: number) => { text: string; at: number } | undefined;
   /** How many tasks this message attached to. */
   askReach(askId: string): number;
 };
@@ -129,11 +191,15 @@ function startedBy(event: TaskEvent): boolean {
 
 type Found =
   | { kind: "asked"; at: number; ask: AskRecord }
+  | { kind: "cardReply"; cardId: string; text: string; at: number }
   | { kind: "relayed"; text: string; at: number; taskId: string }
   | { kind: "saved"; at: number; origin: SavedOrigin };
 
 /** What a task's own origin needs read: whether the host raised it, its origin events and the messages they name. */
-export type OwnOriginReader = Pick<OriginReader, "hostRaised" | "events" | "ask">;
+export type OwnOriginReader = Pick<
+  OriginReader,
+  "hostRaised" | "events" | "ask" | "typedAsk" | "cardReply"
+>;
 
 /**
  * A task's own origin: the oldest message that filed or started it, or the
@@ -152,6 +218,36 @@ function ownOrigin(reader: OwnOriginReader, id: string): Found | undefined {
   return found;
 }
 
+/**
+ * The automation a task's work leads back to with none of the captain's
+ * words on the way (INF-7712 part 1): its own saved automation origin, or,
+ * through a report that passed on none of the captain's words, the automation the
+ * reporting task leads back to. A message of the captain's that started the task
+ * ends the walk, since they then asked for it themselves. A task with no
+ * origin of its own, such as a Build row the captain chose, leads back to
+ * the run it keeps (`keptRun`): who its own answer is for does not change
+ * where the work it leads to came from.
+ */
+export function automationLead(
+  reader: Pick<OwnOriginReader, "events">,
+  id: string,
+  keptRun: (taskId: string) => AutomationOrigin | undefined = () => undefined,
+): AutomationOrigin | undefined {
+  const seen = new Set<string>();
+  let at: string | undefined = id;
+  while (at && !seen.has(at)) {
+    seen.add(at);
+    const events = reader.events(at);
+    if (events.some((event) => event.kind === "ask" && event.ref && startedBy(event)))
+      return undefined;
+    const saved = events.map(savedOriginOf).find((origin) => origin !== undefined);
+    if (!saved) return keptRun(at);
+    if (saved.kind === "automation") return saved;
+    at = saved.kind === "report" && !saved.words ? saved.taskId : undefined;
+  }
+  return undefined;
+}
+
 /** The oldest message that started a task or origin saved on it. */
 function savedOrAsked(reader: OwnOriginReader, id: string): Found | undefined {
   for (const event of reader.events(id)) {
@@ -168,6 +264,14 @@ function savedOrAsked(reader: OwnOriginReader, id: string): Found | undefined {
         taskId: saved.taskId,
       };
     if (saved && saved.kind !== "report") return { kind: "saved", at: event.at, origin: saved };
+    const fromCard = startedFromCardOf(event);
+    if (fromCard) {
+      const typed = reader.typedAsk?.(fromCard.cardId, fromCard.reply);
+      if (typed) return { kind: "asked", at: typed.at, ask: typed };
+      const reply = reader.cardReply?.(fromCard.cardId, fromCard.reply);
+      if (reply)
+        return { kind: "cardReply", cardId: fromCard.cardId, text: reply.text, at: reply.at };
+    }
   }
   return undefined;
 }
@@ -193,6 +297,7 @@ export function threadOrigin(reader: OwnOriginReader, id: string): ThreadOrigin 
   const found = ownOrigin(reader, id);
   if (!found) return undefined;
   if (found.kind === "asked") return { kind: "asked", askId: found.ask.id };
+  if (found.kind === "cardReply") return { kind: "card", cardId: found.cardId };
   if (found.kind === "relayed") return { kind: "report", taskId: found.taskId };
   const origin = found.origin;
   if (origin.kind === "automation") return { kind: "automation" };
@@ -309,6 +414,7 @@ export function originAbout(reader: OriginReader, id: string): TaskOriginLine | 
 function originLine(found: Found, through: number): TaskOriginLine | undefined {
   if (found.kind === "asked")
     return { kind: "asked", at: found.ask.at, text: askReceipt(found.ask), through };
+  if (found.kind === "cardReply") return { kind: "asked", at: found.at, text: found.text, through };
   // The words sit on the reporting task, one further back.
   if (found.kind === "relayed")
     return { kind: "asked", at: found.at, text: found.text, through: through + 1 };

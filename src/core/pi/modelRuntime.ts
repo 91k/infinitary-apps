@@ -6,6 +6,7 @@ import { BEDROCK_PROVIDER_ID, OPENCODE_GO_PROVIDER_ID, PROVIDER_CATALOG } from "
 import type { BedrockClaudeSetup } from "../claude/claudeAccess";
 import { bedrockAccountProvider } from "./bedrock";
 import type { BedrockResolver } from "./bedrockConnection";
+import { googleAiPlanGuard } from "./googleAiPlanGuard";
 import { withOpenCodeGoDecisions } from "./openCodeGoDecisions";
 import { storedKeyOnly } from "./storedKeyOnly";
 
@@ -17,8 +18,10 @@ import { storedKeyOnly } from "./storedKeyOnly";
  * a pi.dev overlay merged over it. The overlay is fetched only when network
  * is allowed, so without it Infinitary's model lists are frozen to whatever
  * pi-ai shipped (that is how grok-4.6 went missing). It adds one
- * unauthenticated, ETag-revalidated GET per signed-in provider per 4h
- * (docs/architecture.md §1 egress list).
+ * unauthenticated, ETag-revalidated GET per signed-in provider per 4h, and
+ * one more per press of an account's Check for new models, which forces it
+ * inside that window (captain-approved 2026-12-03; docs/architecture.md §1
+ * egress list).
  *
  * Captain's hard requirements: a failing pi.dev must never be visible, and
  * nothing the person does may wait on a catalog read (lean model lists,
@@ -34,8 +37,7 @@ import { storedKeyOnly } from "./storedKeyOnly";
  * collected, not thrown, and the overlay stays as it was. What it does not
  * carry: its fetch is unbounded, so the background refresh is bounded
  * here, and a bound that aborts the refresh cuts the availability pass
- * riding the same signal short - an empty model list - so that pass is
- * rebuilt offline below.
+ * riding the same signal short, so that pass runs again offline below.
  *
  * A create that still rejects is an account-store fault (an unreadable auth
  * file, a broken models.json), not a catalog one: it propagates, because
@@ -56,6 +58,13 @@ import { storedKeyOnly } from "./storedKeyOnly";
  * app start nothing.
  */
 export const MODEL_REFRESH_TIMEOUT_MS = 30_000;
+
+/**
+ * Pi's own freshness window for a pi.dev overlay: a refresh inside it sends
+ * no request. It is Pi's `REMOTE_CATALOG_REFRESH_INTERVAL_MS`, which its
+ * package does not export; review the two together on a Pi upgrade.
+ */
+export const PI_CATALOG_WINDOW_MS = 4 * 60 * 60 * 1000;
 
 export type ModelRuntimeOptions = {
   authPath: string;
@@ -106,7 +115,25 @@ export function withHonestReasoning<
   return usable ? model : { ...model, reasoning: false };
 }
 
+/**
+ * The stand-in pi.dev every runtime's catalog asks when its own options name
+ * none: an unpackaged run's `INFINITARY_PI_CATALOG_URL` (`standIns.ts`), so a check of
+ * a live catalog request reaches a local server from every runtime the app
+ * makes, never the real pi.dev. Unset, Pi asks pi.dev itself.
+ */
+let catalogStandIn: string | undefined;
+
+/** Points every runtime made from now on at `url`; the answer puts back the one before. */
+export function standInCatalog(url: string | undefined): () => void {
+  const before = catalogStandIn;
+  catalogStandIn = url;
+  return () => {
+    catalogStandIn = before;
+  };
+}
+
 export async function createModelRuntime(options: ModelRuntimeOptions): Promise<ModelRuntime> {
+  const catalogBaseUrl = options.catalogBaseUrl ?? catalogStandIn;
   const base = {
     authPath: options.authPath,
     modelsPath: options.connectionProvider || options.bedrockAccount ? null : options.modelsPath,
@@ -114,7 +141,7 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
       ? { credentials: new InMemoryCredentialStore(), refreshOnCreate: false }
       : {}),
     ...(options.modelsStorePath ? { modelsStorePath: options.modelsStorePath } : {}),
-    ...(options.catalogBaseUrl ? { catalogBaseUrl: options.catalogBaseUrl } : {}),
+    ...(catalogBaseUrl ? { catalogBaseUrl } : {}),
   };
   // Offline: the bundled catalog and this store's last overlay, no network.
   const runtime = await ModelRuntime.create({ ...base, allowModelNetwork: false });
@@ -143,33 +170,41 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
       : model.provider !== BEDROCK_PROVIDER_ID && model.api !== "bedrock-converse-stream";
   runtime.getAvailableSnapshot = () =>
     options.bedrockRecheckPending?.() ? [] : snapshot().filter(allows);
-  if (options.bedrockAccount) {
-    const stock = runtime.getProvider(BEDROCK_PROVIDER_ID);
-    if (!stock) throw new Error("Amazon Bedrock models could not be loaded.");
-    runtime.registerNativeProvider(
-      bedrockAccountProvider(stock, {
-        test: options.bedrockUrl,
-        profileUnavailable: options.bedrockProfileUnavailable,
-        ...(options.bedrockResolve ? { resolve: options.bedrockResolve } : {}),
-        ...(options.bedrockClaudeSetup ? { claudeSetup: options.bedrockClaudeSetup } : {}),
-      }),
-    );
-    await runtime.refresh({ allowNetwork: false, providers: [BEDROCK_PROVIDER_ID] });
-  }
-  // Registering a provider and refreshing one provider both reset Pi's
-  // available list to every model of each signed-in provider; only an
-  // unscoped refresh's availability pass narrows them again (Copilot to the
-  // ids stored at its sign-in, a key provider to a stored key). Registering
-  // fires exactly that refresh, so only the refreshes the registrations fire
-  // are awaited: another refresh racing them can leave the reset list
-  // standing. A Bedrock account's runtime, which serves no other provider and
-  // keeps only its checked list above, registers none of them.
-  if (!options.connectionProvider && !options.bedrockAccount) {
+  // Until an availability pass runs, a provider just registered is listed
+  // without its own narrowing (a Bedrock account's checked list, a key only
+  // from the store): as the provider it replaces last passed its check, or
+  // whole when none did. Registering fires an unscoped refresh whose pass
+  // applies that narrowing, and from then on Pi's rebuilds keep a provider
+  // that narrows its own list to its last pass
+  // (patches/@earendil-works__pi-coding-agent@1.8.0.patch). So exactly the
+  // refreshes the registrations fire are awaited and no other starts beside
+  // them: a pass started later supersedes theirs and can land only after this
+  // returns. Every runtime kind registers the Google AI plan guard first; a
+  // Bedrock account's runtime serves no other provider, so beside the guard
+  // it registers only its own.
+  const settleRegistrations = async (register: () => void) => {
     registering = [];
-    keepKeysInTheStore(runtime);
+    register();
     const fired = registering;
     registering = undefined;
     await Promise.all(fired);
+  };
+  await settleRegistrations(() => runtime.registerNativeProvider(googleAiPlanGuard()));
+  if (options.bedrockAccount) {
+    const stock = runtime.getProvider(BEDROCK_PROVIDER_ID);
+    if (!stock) throw new Error("Amazon Bedrock models could not be loaded.");
+    await settleRegistrations(() =>
+      runtime.registerNativeProvider(
+        bedrockAccountProvider(stock, {
+          test: options.bedrockUrl,
+          profileUnavailable: options.bedrockProfileUnavailable,
+          ...(options.bedrockResolve ? { resolve: options.bedrockResolve } : {}),
+          ...(options.bedrockClaudeSetup ? { claudeSetup: options.bedrockClaudeSetup } : {}),
+        }),
+      ),
+    );
+  } else if (!options.connectionProvider) {
+    await settleRegistrations(() => keepKeysInTheStore(runtime));
   }
   const getAuth = runtime.getAuth.bind(runtime);
   runtime.getAuth = ((model, overrides) => {
@@ -199,7 +234,7 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
       : undefined;
   };
   if (!options.connectionProvider && !options.bedrockAccount)
-    void tracked(refreshInBackground(runtime, options.onCatalogRefreshed));
+    void refreshCatalogInBackground(runtime, options.onCatalogRefreshed);
   return runtime;
 }
 
@@ -240,17 +275,30 @@ export async function createCatalogRuntime(options: {
   fetch: (providers: readonly string[], stop?: AbortSignal) => Promise<void>;
 }> {
   const credentials = new InMemoryCredentialStore();
+  const catalogBaseUrl = options.catalogBaseUrl ?? catalogStandIn;
   const runtime = await ModelRuntime.create({
     // No models.json: the catalog stays Pi's own, never a person's config.
     modelsPath: options.modelsStorePath
       ? join(dirname(options.modelsStorePath), "catalog-only-models.json")
       : null,
     ...(options.modelsStorePath ? { modelsStorePath: options.modelsStorePath } : {}),
-    ...(options.catalogBaseUrl ? { catalogBaseUrl: options.catalogBaseUrl } : {}),
+    ...(catalogBaseUrl ? { catalogBaseUrl } : {}),
     credentials,
     refreshOnCreate: true,
     allowModelNetwork: false,
   });
+  // The guard's registration fires a refresh of Pi's own; awaiting it keeps
+  // it from landing after this runtime is handed out.
+  const refresh = runtime.refresh.bind(runtime);
+  const fired: Promise<unknown>[] = [];
+  runtime.refresh = (refreshOptions) => {
+    const work = tracked(refresh(refreshOptions));
+    fired.push(work);
+    return work;
+  };
+  runtime.registerNativeProvider(googleAiPlanGuard());
+  runtime.refresh = refresh;
+  await Promise.all(fired);
   runtime.getModel = () => undefined;
   runtime.getAuth = (async () => undefined) as ModelRuntime["getAuth"];
   const fetch = (providers: readonly string[], stop?: AbortSignal) =>
@@ -330,25 +378,55 @@ export async function catalogRefreshesSettled(): Promise<void> {
 }
 
 /**
- * The pi.dev refresh, off every path that waits. Network is Pi's own call
- * (`PI_OFFLINE` switches it off, as e2e does). A bound that cut the refresh
- * short can leave the availability pass empty, so an emptied list is
- * rebuilt offline - the list may grow when the overlay lands, never shrink
- * because it did not.
+ * Starts an account runtime's unscoped pi.dev refresh, tracked for
+ * `catalogRefreshesSettled`. Pi fetches a provider's catalog only while it
+ * holds a credential for it, and its own post-sign-in refresh is offline, so
+ * a sign-in that lands after the runtime was created runs this again or the
+ * provider's pi.dev-only models never load until a restart. Unscoped, so
+ * Pi's availability pass narrows Copilot and key providers again. `force`
+ * asks pi.dev even inside Pi's own 4-hour window, for a person's Check for
+ * new models (docs/model-lists.md, "Checking one account now"). It answers
+ * whether the network refresh landed, uncut and with no provider failing.
  */
-async function refreshInBackground(runtime: ModelRuntime, onRefreshed?: () => void): Promise<void> {
-  const before = runtime.getAvailableSnapshot().length;
+export function refreshCatalogInBackground(
+  runtime: ModelRuntime,
+  onRefreshed?: () => void,
+  options: { force?: boolean } = {},
+): Promise<boolean> {
+  return tracked(refreshInBackground(runtime, onRefreshed, options.force === true));
+}
+
+/**
+ * The pi.dev refresh, off every path that waits. Network is Pi's own call
+ * (`PI_OFFLINE` switches it off, as e2e does). While it runs, a provider
+ * that narrows its own list keeps what its last availability pass allowed. A
+ * bound that cuts the refresh short cuts its own pass too, which rides the
+ * same signal, so such a provider's models the overlay landed before the cut
+ * would wait for the next pass: that pass runs offline here - the list may
+ * grow when the overlay lands, never shrink because it did not.
+ */
+async function refreshInBackground(
+  runtime: ModelRuntime,
+  onRefreshed: (() => void) | undefined,
+  force: boolean,
+): Promise<boolean> {
+  let cut = true;
+  let landed = false;
   try {
-    await runtime.refresh({ signal: AbortSignal.timeout(MODEL_REFRESH_TIMEOUT_MS) });
+    const result = await runtime.refresh({
+      signal: AbortSignal.timeout(MODEL_REFRESH_TIMEOUT_MS),
+      ...(force ? { force } : {}),
+    });
+    cut = result.aborted;
+    landed = !result.aborted && result.errors.size === 0;
   } catch {
-    // A failed refresh leaves the offline catalog; the next one retries.
+    // A failed refresh leaves the offline catalog, and its pass runs again below.
   }
-  if (before > 0 && runtime.getAvailableSnapshot().length === 0) {
-    await runtime.refresh({ allowNetwork: false }).catch(() => undefined);
-  }
+  if (cut) await runtime.refresh({ allowNetwork: false }).catch(() => undefined);
   try {
     onRefreshed?.();
   } catch {
     // A listener's failure is its own; the catalog is already in place.
   }
+  return landed;
 }

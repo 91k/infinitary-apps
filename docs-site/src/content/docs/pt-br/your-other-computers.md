@@ -1,5 +1,33 @@
 ---
-source: 74efc9cd832fcc88
+source:
+  start:
+    "f7e8a7ed6ca46fe3"
+  "#the-computer-where-your-first-mate-lives":
+    "4b2f3b5445024d6a"
+  "#add-a-computer":
+    "8957e4e89d89c750"
+  "#control-your-first-mate-from-another-computer":
+    "01e7d4d6b96b5643"
+  "#rename-a-computer":
+    "b1feef273d5da84f"
+  "#a-computer-that-runs-work":
+    "356750b387362295"
+  "#disk-space-on-a-computer-that-runs-work":
+    "3f75e051c41b4c21"
+  "#move-a-task-to-another-computer":
+    "459a5044ad06307a"
+  "#files-on-another-computer":
+    "d6e1536f63b7c2d1"
+  "#move-your-first-mate":
+    "5f6f7c66559a76f4"
+  "#keep-a-copy-on-another-computer":
+    "f1c10ea3e6bea4e4"
+  "#take-over":
+    "61da125faf22be56"
+  "#if-the-lost-computer-comes-back":
+    "1e3636cfd5fa6a15"
+  "#how-computers-find-each-other":
+    "f5243383ae11e415"
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -66,11 +94,20 @@ O topo da janela diz “Controlando seu imediato em” e o nome daquele computad
 Seus cartões, tarefas e conversa ficam no computador onde seu imediato mora.
 
 Cada computador mantém sua própria Aparência, seu Teclado e seus Painéis.
+Quando você pede ao seu imediato para mudar um desses ajustes a partir de um computador, ele lê e muda nesse computador, a menos que você cite outro.
 As outras seções dos Ajustes são lidas e alteradas no computador onde seu imediato mora.
 
 Para parar, abra Ajustes → **Dispositivos** nesse computador e pressione **Sair**.
 Para desligar um computador do computador onde seu imediato mora, abra o menu dele, os três pontos na linha dele, e escolha **Remover**.
 Um computador que só controla seu imediato precisa de um novo link para voltar.
+
+## Renomear um computador {#rename-a-computer}
+
+Cada computador que você adiciona, seu celular e o computador onde seu imediato mora podem ter um nome escolhido por você.
+Abra o menu da linha dele, os três pontos, e escolha **Renomear**, ou peça ao seu imediato para renomeá-lo.
+Digite o nome e pressione Enter: todos os lugares do Infinitary passam a mostrá-lo, e o nome próprio dele continua selecionando-o quando você pede por ele.
+Deixe o nome vazio para voltar ao nome próprio dele.
+Um nome que outro dos seus dispositivos já mostra é recusado.
 
 ## Um computador que roda trabalho {#a-computer-that-runs-work}
 
@@ -86,6 +123,30 @@ Um computador também pode rodar trabalho como outro usuário no computador onde
 Pressione **+ Rodando como outro usuário** para criar o comando dele.
 
 Remover um computador que roda trabalho traz de volta primeiro o trabalho não mesclado dele.
+
+**Reiniciar o Infinitary** na linha de um computador inicia o Infinitary lá de novo, como fechar e abrir, sem mudar nada lá.
+O trabalho da tripulação dele é salvo primeiro, por no máximo um minuto, e **Reiniciar mais tarde** desiste do reinício enquanto salva.
+Um computador que você adicionou pelo endereço reinicia pelo seu SSH, o que funciona mesmo quando o Infinitary lá está travado.
+Seu imediato também pode reiniciar um quando você pede.
+
+Seu imediato sabe quais dos seus computadores ele alcança com sua chave SSH: os que você adicionou pelo endereço.
+Um computador em que o Infinitary precisou colocar a própria chave com uma senha não está entre eles.
+Em um deles, ele usa primeiro ações dos Ajustes, como atualizar ou reiniciar.
+Para um passo que nenhuma ação cobre, como ler um registro lá, ele inicia uma tarefa no computador onde mora, que faz só esse passo pelo seu SSH e deixa todo o resto lá como está.
+
+Um computador Linux vinculado que executa o Infinitary a partir de um pacote pode se atualizar sozinho se conseguir executar uma cópia sem desativar a sandbox.
+Em Dispositivos, ele aparece como executando sua própria cópia do Infinitary.
+O pacote e o comando `infinitary` permanecem na versão instalada. Remover o computador apaga a cópia e mantém o pacote.
+Se o computador não puder manter sua própria cópia, atualizar o pacote do Ubuntu ainda exige um clique e a senha da conta.
+
+## Espaço em disco em um computador que executa tarefas {#disk-space-on-a-computer-that-runs-work}
+
+A Atividade avisa uma vez quando o disco pode ficar cheio em até duas horas ou tem menos de 20 GiB livres, mesmo quando a tripulação não está trabalhando.
+Seu imediato avisa o tripulante cuja tarefa está gravando o arquivo ou consulta você se a tripulação não puder agir.
+Um aviso não impede que novas tarefas sejam iniciadas.
+Se o espaço livre em um Mac cair abaixo de 10 GiB, o Infinitary pode pausar um programa de uma tarefa cujo arquivo continua crescendo e ocuparia todo o disco em 30 minutos.
+A atividade e o registro da tarefa mostram qual programa foi pausado. As outras tarefas continuam, e nada é pausado quando o pouco espaço livre permanece estável.
+O tripulante pode encerrar ou retomar o programa. O Infinitary nunca o retoma automaticamente.
 
 ## Mover uma tarefa para outro computador {#move-a-task-to-another-computer}
 
@@ -104,7 +165,8 @@ Cada cópia acrescenta uma linha à Atividade da tarefa, com o nome do arquivo e
 
 No menu de um computador que roda trabalho, os três pontos na linha dele, **Mudar seu imediato para cá** leva seu imediato para lá.
 Uma lista mostra antes qualquer coisa que esteja no caminho.
-Os [Segredos](/pt-br/secrets/) ficam no computador que ele deixa, e você faz login de novo nas suas assinaturas lá.
+Seus [Segredos](/pt-br/secrets/#when-your-first-mate-moves) vão junto quando você confirma no computador que ele deixa, e você faz login de novo nas suas assinaturas lá.
+Quando falta a um computador o espaço em disco de que a mudança precisa, **Procurar espaço para liberar** abaixo dessa linha pede ao seu imediato que verifique lá; o cartão dele lista o que pode sair, e nada é apagado sem a sua escolha.
 
 ## Manter uma cópia em outro computador {#keep-a-copy-on-another-computer}
 

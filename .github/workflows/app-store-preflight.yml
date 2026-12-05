@@ -1,0 +1,92 @@
+name: App Store preflight
+
+# A read-only proof of what the App Store step (app-store.yml) reads, dispatched from main before a submission needs it
+# (docs/ios.md, "The preflight"). One job checks out the shared review-submission tool at app-store.yml's pin with the
+# release environment's deploy key and no token; the other reads TestFlight's review contact from App Store Connect
+# with one GET into a settings copy that stays on the runner, and prints only which fields are present. It writes
+# nothing to Apple, opens no journal and holds no token that may write.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-preflight
+  cancel-in-progress: false
+
+env:
+  # The same tool commit app-store.yml pins.
+  APP_REVIEW_SUBMIT_COMMIT: 0444ea63b9f3918798e55ea8c548e885f0282ee4
+
+jobs:
+  tool:
+    name: Manual request · Check out the review tool with its deploy key
+    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main'
+    # The deploy key is the release environment's alone, which only main reaches.
+    environment: ios-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # An empty ssh-key makes the checkout fall back to the built-in token over HTTPS, so a missing key stops here by name.
+      - name: Check the release environment holds the deploy key
+        env:
+          DEPLOY_KEY_SET: ${{ secrets.APP_REVIEW_SUBMIT_DEPLOY_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$DEPLOY_KEY_SET" != true ]; then
+            echo "::error::Add APP_REVIEW_SUBMIT_DEPLOY_KEY, a read-only deploy key of kunchenguid/app-review-submit, to the ios-release environment's secrets"
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: kunchenguid/app-review-submit
+          ref: ${{ env.APP_REVIEW_SUBMIT_COMMIT }}
+          path: .app-review-submit
+          ssh-key: ${{ secrets.APP_REVIEW_SUBMIT_DEPLOY_KEY }}
+          persist-credentials: false
+      - name: Check the tool is at the pin, fetched over SSH, with no credential kept
+        run: |
+          set -euo pipefail
+          head="$(git -C .app-review-submit rev-parse HEAD)"
+          origin="$(git -C .app-review-submit remote get-url origin)"
+          if [ "$head" != "$APP_REVIEW_SUBMIT_COMMIT" ]; then
+            echo "::error::The tool checked out at $head, not the pinned $APP_REVIEW_SUBMIT_COMMIT"
+            exit 1
+          fi
+          case "$origin" in
+            git@github.com:*) ;;
+            *) echo "::error::The tool was fetched from $origin, not over SSH with the deploy key"; exit 1 ;;
+          esac
+          if git -C .app-review-submit config --local --get-regexp '^(core\.sshcommand|http\..*\.extraheader)$' >/dev/null; then
+            echo "::error::The tool's checkout kept a credential in its git settings"
+            exit 1
+          fi
+          echo "Checked out kunchenguid/app-review-submit at $head over SSH with the deploy key, which the checkout did not keep"
+
+  contact:
+    name: Manual request · Read the review contact from TestFlight
+    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main'
+    # The team key is the release environment's alone, which only main reaches.
+    environment: ios-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      # The settings copy holds the contact's values, so it stays in the runner's temporary folder and nothing uploads it.
+      - name: Write a settings copy with TestFlight's review contact
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.COMPANY_APP_STORE_CONNECT_API_KEY }}
+        run: node scripts/app-store.ts contact --out "$RUNNER_TEMP/app-review.config.json"

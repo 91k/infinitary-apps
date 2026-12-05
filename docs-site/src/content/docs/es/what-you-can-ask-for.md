@@ -1,5 +1,29 @@
 ---
-source: afb4278372520891
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "cc3828ce37f8d3cb"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: Lo que puedes pedir
 description: Los tipos de pedidos que asumen tu primer oficial y tu tripulación, con un ejemplo de cada uno y lo que vuelve.
 ---
@@ -36,9 +60,11 @@ Consulta [Tarjetas y decisiones](/es/cards-and-decisions/).
 
 Un tripulante lee tu proyecto y trae el plan como una tarjeta.
 Solo pregunta las decisiones que te corresponde tomar, y dice lo que decidió por sí mismo.
+Antes de que aparezca la tarjeta, compara el plan con lo que tu proyecto ya hace, con el trabajo terminado o en curso y con tus decisiones anteriores, y pliega lo que encontró en una parte llamada «Cómo encaja».
 **Aprobar y construir** empieza el trabajo, y **Guardar y aplazar** guarda el plan para más adelante.
 
 Pide un prototipo o una maqueta, y la tarjeta contiene una vista previa que puedes probar y ajustar antes de que se construya nada.
+Para comparar, pide varios prototipos uno al lado del otro y, si quieres, nombra el modelo de cada uno: «Muéstrame dos versiones de la página de registro, una de Claude y otra de Codex».
 Tu primer oficial también planea primero por su cuenta cuando un pedido no está claro o toca varias pantallas.
 
 ## Investigación {#research}
@@ -88,7 +114,8 @@ Primero juega al juego, y luego trae una nota con una imagen y un botón **Abrir
 
 «Mi computadora va lenta. ¿Puedes revisar qué dejaron en marcha las tareas terminadas?»
 
-Cuando una computadora avisa que está sobrecargada, tu primer oficial ofrece esta revisión en una tarjeta.
+Cuando una computadora avisa que está sobrecargada, tu primer oficial ofrece esta revisión en una tarjeta mientras el manual **Computer cleanup** esté activado.
+Empieza desactivado en una instalación nueva, y puedes activarlo en [Manuales](/es/runbooks/).
 La revisión solo lee.
 Enumera lo que cada tarea terminada dejó en marcha, y otros programas con lo que costaría detenerlos.
 Solo detiene los que eliges, y usa la asignación de tu plan.

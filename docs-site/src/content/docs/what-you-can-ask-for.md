@@ -35,9 +35,11 @@ See [Cards and decisions](/cards-and-decisions/).
 
 A crewmate reads your project and brings the plan as a card.
 It asks only the decisions that are yours to make, and says what it decided itself.
+Before the card goes up, it checks the plan against what your project already does, work finished or under way, and your earlier choices, and folds what it found in a part named How this fits.
 **Approve and build** starts the work, and **Save and defer** keeps the plan for later.
 
 Ask for a prototype or a mock-up, and the card holds a preview you can try and adjust before anything is built.
+To compare, ask for several prototypes side by side, and name the model for each one if you like: "Show me two takes on the sign-up page, one from Claude and one from Codex."
 Your first mate also plans first on its own when an ask is unclear or touches several screens.
 
 ## Research
@@ -87,7 +89,8 @@ It plays the game first, then brings a note with a picture and an **Open** butto
 
 "My computer is running slow. Can you check what finished tasks left running?"
 
-When a computer warns that it is under strain, your first mate offers this look on a card.
+When a computer warns that it is under strain, your first mate offers this look on a card while the **Computer cleanup** runbook is on.
+It starts off on a new install, and you can turn it on in [Runbooks](/runbooks/).
 The look only reads.
 It lists what each finished task left running, and other programs with what stopping them would cost.
 It stops only the ones you pick, and it uses your plan's allowance.

@@ -7,8 +7,10 @@ import { dirname } from "node:path";
  * (docs/secrets.md, "Native custody"): the root key that seals every value and
  * keys every integrity check, and the head of the protected authority record,
  * which stops an older valid record from being put back. Values never live here.
+ * `post-quantum` is the standby lock's alone: its ML-KEM half, kept beside
+ * the lock in `root` (docs/devices.md, "The post-quantum half").
  */
-export type CustodySlot = "root" | "authority-head";
+export type CustodySlot = "root" | "authority-head" | "post-quantum";
 
 export type CustodyRead =
   | { kind: "value"; bytes: Buffer }
@@ -19,6 +21,14 @@ export type CustodyRead =
   | { kind: "unavailable" };
 
 export type CustodyWrite = "stored" | "locked" | "unavailable";
+
+/**
+ * What keeps this computer's store from holding a first key, read without a
+ * prompt (docs/secrets.md, "Native custody"): the store runs but has no
+ * default keyring yet, or nothing serves a store at all. Only a Linux Secret
+ * Service answers one; the person's Unlock gesture makes a missing keyring.
+ */
+export type CustodySetup = "no-keyring" | "no-store";
 
 /** What removing a slot's item answers: gone now, never there, or a refusal the person must act on. */
 export type CustodyRemove = "removed" | "absent" | "locked" | "unavailable";
@@ -39,6 +49,11 @@ export interface SecretCustody {
    * removes custody, since a missing root beside sealed records is `lost`.
    */
   remove?(slot: CustodySlot): Promise<CustodyRemove>;
+  /**
+   * What the store lacks before it can keep a first key, read silently;
+   * undefined when nothing is missing or the store cannot tell.
+   */
+  setup?(): Promise<CustodySetup | undefined>;
 }
 
 /** Why the owner cannot open: the person must act, or this computer has no custody. */

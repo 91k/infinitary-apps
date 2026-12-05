@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { presentationCommitMessage, presentationRegionMarkers } from "../../src/core/forge";
+import { presentationCommitMessage } from "../../src/core/forge";
 import { presentationMarkdownText } from "../../src/core/forge/presentation";
 import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
@@ -213,10 +213,9 @@ test("a crewmate opens a pull request on bitbucket.org, its build statuses read 
     // The description is the story's generated region, in Markdown Bitbucket shows:
     // its folds are plain sections, since Bitbucket shows no HTML.
     const description = bitbucket.descriptions().get(1) ?? "";
-    const { start, end } = presentationRegionMarkers(task.id);
-    expect(description.startsWith(start)).toBe(true);
-    expect(description.endsWith(end)).toBe(true);
-    expect(description).toContain("## Why");
+    // INF-7476: with no hidden lines, the description is the story alone.
+    expect(description.startsWith("## Why")).toBe(true);
+    expect(description).not.toContain("<!--");
     expect(description).toContain(presentationMarkdownText(MOCK_GITHUB_STORY.noPicture ?? ""));
     expect(description).not.toContain("<details>");
     if (pictures)
@@ -417,14 +416,17 @@ const REFUSALS: {
     stoppedBy: (stop, readiness) => stop.notes.includes(` as ${readiness}`),
   },
   {
+    // An approval the rule wants stops the merge for a review, named by the
+    // review's state rather than a readiness (docs/forge.md, "A review the
+    // host requires"); the stand-in lists no reviewer, so no name follows it.
     change: "a rule on main that wants an approval it lacks",
     arrange: (bitbucket) => {
       bitbucket.requireApproval(true);
-      return "blocked";
+      return "required";
     },
     asksBitbucket: false,
     crewVerdict: "ready",
-    stoppedBy: (stop, readiness) => stop.notes.includes(` as ${readiness}`),
+    stoppedBy: (stop, review) => stop.notes.includes(` for a review (${review})`),
   },
   {
     change: "a pull request turned back into a draft",

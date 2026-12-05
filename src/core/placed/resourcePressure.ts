@@ -1,7 +1,9 @@
+import { formatNumber } from "@shared/i18n/format";
+import * as m from "@shared/i18n/messages.generated";
 import type { LeftoversReport } from "@shared/leftoverPrograms";
 import { leftoversKept } from "@shared/leftoverPrograms";
-import type { ComputerResourcesView, ProcessResources } from "@shared/resources";
-import { taskResourceWords } from "@shared/resources";
+import type { ComputerResourcesView, FseventsdReading, ProcessResources } from "@shared/resources";
+import { FSEVENTSD_NOTICE_BYTES, taskResourceWords } from "@shared/resources";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { LeftBehindFacts } from "./leftBehindNotices";
 
@@ -24,6 +26,20 @@ const CRITICAL_SUFFIX = ":critical";
  */
 export const MEMORY_WARNING_CLEAR_MS = 30 * 60_000;
 
+/**
+ * How long warning or critical readings hold, with no normal reading
+ * between, before a memory warning opens: the captain's numbers (INF-8213's
+ * plan, "2 minutes" and "After 1 minute of critical"), never settings.
+ */
+export const MEMORY_WARNING_HOLD_MS = 2 * 60_000;
+export const MEMORY_CRITICAL_HOLD_MS = 60_000;
+
+/**
+ * Warning or critical readings since the last fresh normal one, kept in
+ * memory only, so a restart starts every stretch over.
+ */
+type Stretch = { since: number; criticalSince?: number };
+
 /** One stretch of one computer short on memory, told once (docs/heavy-runs.md, "Capacity and pressure"). */
 type Warning = {
   id: string;
@@ -39,14 +55,18 @@ export function memoryWarningId(computerId: string | null, since: number): strin
 }
 
 /**
+ * INF-8213: a warning opens only once its stretch has held for the hold
+ * time, or its critical readings for the critical hold; its ID and since
+ * are the stretch's first high reading.
  * INF-4182: each memory warning has one ID and is told once, when it
- * begins. While it is open, only a first turn to critical is told again;
+ * opens. While it is open, only a first turn to critical is told again;
  * it ends, told once, when the computer reads normal after the clear time
  * without warning or critical. Open warnings are read back from the
  * names their wakes went out under, so a restart tells nothing again.
  */
 export class ResourcePressure {
   private readonly warnings = new Map<string | null, Warning>();
+  private readonly stretches = new Map<string | null, Stretch>();
   private readonly now: () => number;
 
   constructor(
@@ -111,23 +131,34 @@ export class ResourcePressure {
       if (!pressure) continue;
       const open = this.warnings.get(computerId);
       if (pressure === "normal") {
+        this.stretches.delete(computerId);
         if (open && now - open.lastPressureAt >= MEMORY_WARNING_CLEAR_MS) {
           this.warnings.delete(computerId);
           this.end(computerId, label, open, now);
         }
         continue;
       }
+      const stretch = this.stretches.get(computerId) ?? { since: now };
+      if (pressure === "critical") stretch.criticalSince ??= now;
+      this.stretches.set(computerId, stretch);
+      // Critical counts only on a critical reading: a warning reading inside
+      // a held critical stretch tells nothing about critical.
+      const criticalHeld =
+        pressure === "critical" &&
+        stretch.criticalSince !== undefined &&
+        now - stretch.criticalSince >= MEMORY_CRITICAL_HOLD_MS;
       if (open) {
         open.lastPressureAt = now;
-        if (pressure !== "critical" || open.critical) continue;
+        if (!criticalHeld || open.critical) continue;
         open.critical = true;
         this.tell(computerId, label, reading.observation, open, `${open.id}${CRITICAL_SUFFIX}`);
         continue;
       }
+      if (!criticalHeld && now - stretch.since < MEMORY_WARNING_HOLD_MS) continue;
       const warning: Warning = {
-        id: memoryWarningId(computerId, now),
-        since: now,
-        critical: pressure === "critical",
+        id: memoryWarningId(computerId, stretch.since),
+        since: stretch.since,
+        critical: criticalHeld,
         lastPressureAt: now,
       };
       this.warnings.set(computerId, warning);
@@ -167,7 +198,8 @@ export class ResourcePressure {
     warning: Warning,
     once: string,
   ): void {
-    const pressure = observation.memory.memoryPressure as "warning" | "critical";
+    // A critical reading before its hold opens a warning, never a critical one.
+    const pressure = warning.critical ? "critical" : "warning";
     const processes = observation.processes;
     const tasks =
       processes?.status === "sampled"
@@ -186,6 +218,7 @@ export class ResourcePressure {
           pressure,
           warning: { id: warning.id, since: new Date(warning.since).toISOString() },
           tasks,
+          ...(observation.fseventsd ? { fseventsd: observation.fseventsd } : {}),
           ...(recorded.length
             ? { recordedLeftovers: recorded, leftoverUse: "unknown" as const }
             : {}),
@@ -208,7 +241,7 @@ export class ResourcePressure {
         computerId,
         label,
         pressure,
-        text: pressureLine(label, pressure, tasks, other, recorded),
+        text: pressureLine(label, pressure, tasks, other, recorded, observation.fseventsd),
       });
     };
     const listing = this.options.leftBehind?.(computerId);
@@ -239,8 +272,16 @@ export function pressureLine(
   tasks: PressureTaskShare[],
   other: ProcessShare | undefined,
   recordedLeftovers: PressureLeftover[] = [],
+  daemon?: FseventsdReading,
 ): string {
-  const heading = `${label} · Memory pressure ${pressure}`;
+  const pressureHeading = `${label} · Memory pressure ${pressure}`;
+  const runaway = daemon && daemon.footprintBytes > FSEVENTSD_NOTICE_BYTES;
+  const heading = runaway
+    ? m.fseventsdPressureLine({
+        heading: pressureHeading,
+        size: formatNumber(daemon.footprintBytes / 1024 ** 3, { maximumFractionDigits: 2 }),
+      })
+    : pressureHeading;
   if (recordedLeftovers.length) {
     const names = recordedLeftovers.map((leftover) => {
       const kept = leftoversKept(leftover.report);
@@ -255,12 +296,12 @@ export function pressureLine(
     });
     return `${heading} · Leftovers recorded at close: ${names.join("; ")} · Current use unknown`;
   }
-  if (!other) return `${heading} · Task use unavailable`;
   const top = tasks.reduce<PressureTaskShare | undefined>(
     (most, task) => (most && most.residentBytes >= task.residentBytes ? most : task),
     undefined,
   );
-  if (other.residentBytes > (top?.residentBytes ?? 0))
+  if (!other) return `${heading} · Task use unavailable`;
+  if (!runaway && other.residentBytes > (top?.residentBytes ?? 0))
     return `${heading} · Programs not linked to open tasks use the most: ${taskResourceWords(other)}`;
   if (!top) return heading;
   const who = tasks.length === 1 ? top.key : `${top.key} uses the most of ${tasks.length} tasks`;

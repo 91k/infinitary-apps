@@ -1,9 +1,13 @@
 import type { TurnImage } from "@shared/cards";
 import { isRepairAssessment } from "@shared/checkRepair";
+import { CONNECTION_MAX_FRAME_BYTES } from "@shared/connection";
+import type { ResponseRequest } from "@shared/crewResponses";
 import { HERE } from "@shared/deviceNames";
 import type { CrewCounts } from "@shared/events";
 import { forgePlace } from "@shared/forge";
 import { holdNames, overrideSpan, standingOverride } from "@shared/holds";
+import { inLanguage } from "@shared/i18n/current";
+import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import { formatDurationShort } from "@shared/quotaSignals";
 import {
   autonomyForRecord,
@@ -11,18 +15,20 @@ import {
   opensPullRequest,
   type RepoDelivery,
 } from "@shared/repos";
+import { SESSION_ORDER_ROOM } from "@shared/sessionOrders";
 import { cutText } from "@shared/textCut";
 import { AttachmentUnavailableError, loadImages } from "../attachments";
 import { capWithOverflow } from "../overflow";
 import type { CrewStatusEntry } from "../pi/crewTools";
 import { LOCAL_MACHINE_ID } from "../session/session";
-import { INBOX_ATTEMPT_MAX, type InboxRow } from "../storage/inboxStore";
+import { INBOX_ATTEMPT_MAX, INBOX_PENDING_LIMIT, type InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
 import { hasStartQueueWait, queueWaitOf } from "../tasks/queueWait";
 import { TaskService } from "../tasks/taskService";
 import { crewTally } from "../tasks/workPresentation";
 import { ciFactOf } from "./ciFact";
+import { moveHoldsLane } from "./computerMoveEligibility";
 import { costCardId } from "./costLimits";
 import type { CrewCore } from "./crewCore";
 import type { LaneHold } from "./crewRuntime";
@@ -31,9 +37,104 @@ import { premiumRetryPossible } from "./holds";
 import type { AccountServeability } from "./idleLadder";
 import { blockedText, gateText } from "./intake";
 import type { PersonalBriefFacts } from "./intentBrief";
-import { reviewCoversHead } from "./reviewCarry";
-import { rowAttachments } from "./wakes";
+import { candidateFrameBytes, overFrame, type Remark } from "./promptContext";
+import { reviewCoversHead, reviewPassesUnpushed } from "./reviewCarry";
+import {
+  type GuidanceUnfit,
+  guidanceMarkOf,
+  guidanceOf,
+  laneTurnText,
+  oneRequestOfRows,
+  rowAttachments,
+} from "./wakes";
 import { deliverableOf } from "./workShape";
+
+/**
+ * A policy, override, allowance, kept-copy or Review carefully notice: guidance a turn
+ * carries, never a reason to start or resume one, nor the task moving.
+ */
+export function isStandingNotice(row: InboxRow): boolean {
+  return (
+    row.facts?.kind === "task-policies-changed" ||
+    row.facts?.kind === "away-copy-kept" ||
+    row.facts?.kind === "task-override-changed" ||
+    row.facts?.kind === "task-allowed-changed" ||
+    row.facts?.kind === "review-from-card"
+  );
+}
+
+/** Whether a lane row is due as `InboxStore.pending` selects one, its limit aside. */
+function dueNow(row: InboxRow, now: number): boolean {
+  return (
+    row.deliveredAt === null &&
+    row.escalatedAt === null &&
+    row.stuckAt === null &&
+    (row.nextAttemptAt === null || row.nextAttemptAt <= now) &&
+    row.attempts < INBOX_ATTEMPT_MAX
+  );
+}
+
+function markOf(row: InboxRow): number {
+  return guidanceMarkOf(row.facts) ?? 0;
+}
+
+/** The first mate's message rows that wait behind `rows`, the ones they put back (`resendStranded`). */
+function ledBy(rows: readonly InboxRow[]): Set<number> {
+  return new Set(rows.flatMap((row) => guidanceOf(row.facts)?.leads ?? []));
+}
+
+/**
+ * `rows` with each one a row there `leads` moved to just after its last such leader, the rest in
+ * their order: the first mate's message never goes ahead of a row it put back, in a delivery or in
+ * any prefix one takes.
+ */
+function afterLeaders(rows: readonly InboxRow[]): InboxRow[] {
+  const leaders = new Map<number, Set<number>>();
+  for (const row of rows) {
+    for (const id of guidanceOf(row.facts)?.leads ?? []) {
+      leaders.set(id, (leaders.get(id) ?? new Set()).add(row.id));
+    }
+  }
+  const out: InboxRow[] = [];
+  const sent = new Set<number>();
+  let waiting: InboxRow[] = [];
+  const ready = (row: InboxRow) => [...(leaders.get(row.id) ?? [])].every((id) => sent.has(id));
+  const send = (row: InboxRow) => {
+    out.push(row);
+    sent.add(row.id);
+    const now = waiting.filter(ready);
+    waiting = waiting.filter((other) => !now.includes(other));
+    for (const next of now) send(next);
+  };
+  for (const row of rows) {
+    if (ready(row)) send(row);
+    else waiting.push(row);
+  }
+  return [...out, ...waiting];
+}
+
+/** Room each picture's fields take around its base64 data in a work order. */
+const PICTURE_FIELDS_BYTES = 64;
+
+/**
+ * What a lane row adds to the work order of the prompt or steer that carries it: its words as the
+ * order's JSON text writes them, with the blank line that joins them to the row before, and each
+ * picture's base64 data and fields.
+ */
+function orderBytes(row: InboxRow, refs: readonly { bytes: number }[]): number {
+  let bytes = Buffer.byteLength(JSON.stringify(laneTurnText([row])), "utf8") + 4;
+  for (const ref of refs) bytes += Math.ceil(ref.bytes / 3) * 4 + PICTURE_FIELDS_BYTES;
+  return bytes;
+}
+
+/**
+ * How long a lane row still witnesses a crewmate moving after it was
+ * created, last tried or fell due: the sweep serves a due row within a
+ * tick, so one left unserved this long is a leftover nothing is serving.
+ */
+export const SERVABLE_BOUND_MS = 15 * 60_000;
+
+const LINE_ANCHOR_SLACK_MS = 60_000;
 
 /**
  * The crew's facts (docs/report-sort.md, docs/inbox.md): each task's crew
@@ -45,11 +146,205 @@ export class CrewFacts {
   private readonly ciFact = Symbol("crew check summary");
   /** The lane rows whose pictures were already said to be unavailable. */
   private blockedPictureRows = new Set<number>();
+  /**
+   * When each task's waiting run joined its line, on this computer's clock: kept
+   * while each new estimate lands within LINE_ANCHOR_SLACK_MS of it, so the context
+   * row does not move with the jitter of each reading (INF-1712).
+   */
+  private readonly lineSince = new Map<string, { hold: string; since: number }>();
+  private readonly sendBounds = new Map<string, number>();
 
   constructor(private readonly core: CrewCore) {}
 
-  deliverableRows(taskId: string, now: number): InboxRow[] {
+  deliverableRows(taskId: string, now: number, through = Number.POSITIVE_INFINITY): InboxRow[] {
+    // A row past the newest a send let through (`admit`) is not due to this delivery.
+    const pending = this.core.options.inbox
+      .pending(taskId, now, { maxAttempts: INBOX_ATTEMPT_MAX })
+      .filter((row) => row.id <= through);
+    // A captain's guidance mark is read in the order of its marks, which a declaration clears
+    // through: marked rows wait behind a lower mark the conversation has not taken, so the
+    // crewmate never declares a newer mark first and leaves an older one unread. A row the first
+    // mate's message put back leads that message, which waits while the row does not go - set
+    // aside again included - and arrives behind it; other rows go their own way. The marked rows
+    // go out in mark order in the places marked rows hold, and each message the first mate sent
+    // after the rows it put back (`afterLeaders`), since a newer mark can sort one of those rows
+    // behind it. A due marked row past the pending selection's limit joins it, or higher marks
+    // filling the selection would hold it forever.
+    // One delivery takes what one prompt or steer carries - the selection's limit of rows, the
+    // pictures one model request takes, and for a computer that runs work the bytes one frame of
+    // its link takes - as a prefix of that order, so what is left stays due behind what it follows.
+    const marked = this.unreadMarks(taskId);
+    const listed = new Set(pending.map((row) => row.id));
+    const rows = [
+      ...pending,
+      ...marked.filter((row) => !listed.has(row.id) && row.id <= through && dueNow(row, now)),
+    ];
+    const due = new Set(rows.map((row) => row.id));
+    const setAside = this.strandedRows(taskId);
+    const stillLed = ledBy(setAside);
+    const holding = marked.find((row) => !due.has(row.id) || stillLed.has(row.id));
+    const held = holding ? markOf(holding) : Number.POSITIVE_INFINITY;
+    const goes = new Set(
+      rows.filter((row) => (guidanceMarkOf(row.facts) ?? held) < held).map((row) => row.id),
+    );
+    const led = ledBy([...setAside, ...marked.filter((row) => !goes.has(row.id))]);
+    const chosen = rows.filter(
+      (row) => !led.has(row.id) && (guidanceMarkOf(row.facts) === undefined || goes.has(row.id)),
+    );
+    const inOrder = chosen
+      .filter((row) => guidanceMarkOf(row.facts) !== undefined)
+      .sort((a, b) => markOf(a) - markOf(b));
+    const served = this.served(
+      taskId,
+      afterLeaders(
+        chosen.map((row) =>
+          guidanceMarkOf(row.facts) === undefined ? row : (inOrder.shift() as InboxRow),
+        ),
+      ),
+    );
+    const placed = this.machineOf(taskId) !== LOCAL_MACHINE_ID;
+    let bytes = 0;
+    const fits = served.findIndex((row, at) => {
+      if (at >= INBOX_PENDING_LIMIT) return true;
+      if (!placed) return false;
+      bytes += orderBytes(row, rowAttachments([row]));
+      return at > 0 && bytes > CONNECTION_MAX_FRAME_BYTES - SESSION_ORDER_ROOM;
+    });
+    // As many of those as one model request's pictures allow (`oneRequestOfRows`).
+    return oneRequestOfRows(fits < 0 ? served : served.slice(0, fits));
+  }
+
+  /**
+   * The task's pending answer requests a prompt carrying rows `ids` lists beside them: none of
+   * those rows' own, served in the prompt itself, and none whose own row the conversation has not
+   * taken - one still on the lane or set aside, whatever approval it held, or one waiting behind
+   * guidance the conversation has not taken (`markedBehind`): its row carries it once it goes.
+   */
+  pendingRequestsBeside(taskId: string, ids: readonly number[]): ResponseRequest[] {
+    const unread = (id: number) => this.core.options.inbox.get(id)?.deliveredAt === null;
+    return this.core.options.inbox
+      .pendingResponses(taskId)
+      .filter(
+        (request) =>
+          !ids.includes(request.inboxId) &&
+          !unread(request.inboxId) &&
+          !this.markedBehind(taskId, request.inboxId),
+      );
+  }
+
+  /**
+   * Why lane row `id` cannot go to its task's session now, or undefined when it can: a framed
+   * link refused it (`refused`), a session on this Mac has no frame, and the order that would
+   * carry it now - a native steer into a running turn, or else the next prompt - under `remark`
+   * when it goes back under a new mark, still cannot pass it (`candidateFrameBytes`, `overFrame`).
+   * `bare` when its line alone could not even in the shortest envelope any link gives, and
+   * `context` when only what its order carries beside it does.
+   */
+  guidanceUnfit(taskId: string, id: number, remark?: Remark): GuidanceUnfit | undefined {
+    const refused = guidanceOf(this.core.options.inbox.get(id)?.facts)?.refused;
+    if (!refused || this.machineOf(taskId) === LOCAL_MACHINE_ID) return undefined;
+    if (!overFrame(candidateFrameBytes(this.core, taskId, id, { remark }))) return undefined;
+    return overFrame(candidateFrameBytes(this.core, taskId, id, { remark, bare: true }))
+      ? "bare"
+      : "context";
+  }
+
+  /**
+   * Whether lane row `id` waits behind guidance the conversation has not taken: a marked row
+   * behind a lower mark, or the first mate's message behind a row it put back that is still unread
+   * (`deliverableRows`).
+   */
+  markedBehind(taskId: string, id: number): boolean {
+    const marked = this.unreadMarks(taskId);
+    if (ledBy([...this.strandedRows(taskId), ...marked]).has(id)) return true;
+    const own = marked.find((row) => row.id === id);
+    return own !== undefined && marked.some((other) => markOf(other) < markOf(own));
+  }
+
+  /**
+   * The lane rows set aside whose marks still hold the kept merge, waiting for the first mate's
+   * next message to put them back (`KeptApproval.strandGuidance`).
+   */
+  private strandedRows(taskId: string): InboxRow[] {
+    const stranded =
+      this.core.options.tasks.get(taskId)?.delivery?.mergeAuthorization?.guidance?.stranded ?? [];
+    if (stranded.length === 0) return [];
+    return this.core.options.inbox
+      .allFor(taskId)
+      .filter((row) => row.escalatedAt !== null && stranded.some((entry) => entry.row === row.id));
+  }
+
+  /**
+   * The lane's marked rows the conversation has not taken, lowest mark first: due, waiting out a
+   * retry, spent or stuck at its provider, or carried by a steer the session has not read yet -
+   * still being sent, or one a computer that runs work answered undelivered, whose rows go back
+   * only at the turn's end (`CrewTurn.carriesUnread`). A row set aside holds its kept approval until the first mate's next message puts it
+   * back on the lane instead (`KeptApproval.strandGuidance`).
+   */
+  private unreadMarks(taskId: string): InboxRow[] {
+    const inbox = this.core.options.inbox;
+    return [
+      ...inbox.allFor(taskId).filter((row) => row.escalatedAt === null),
+      ...inbox
+        .inFlight(taskId)
+        .filter(
+          (row) =>
+            this.core.steer.steering(row.id) ||
+            this.core.tasks.get(taskId)?.turn.carriesUnread(row.id) === true,
+        ),
+    ]
+      .filter((row) => guidanceMarkOf(row.facts) !== undefined)
+      .sort((a, b) => markOf(a) - markOf(b));
+  }
+
+  /**
+   * A send recorded its row on the task's lane: the task's next turns take it and every row before
+   * it, in the backlog or stopped too, and no row after it, until a stop or a move to the backlog
+   * (`revokeSends`). Kept by task, so a hand-over's wait or a reopened conversation keeps the bound
+   * the send set, never a newer one.
+   */
+  admit(taskId: string, rowId: number): void {
+    this.sendBounds.set(taskId, Math.max(rowId, this.sendBounds.get(taskId) ?? rowId));
+  }
+
+  revokeSends(taskId: string): void {
+    this.sendBounds.delete(taskId);
+  }
+
+  /** The newest row a send let through (`admit`), while a row up to it is still due. */
+  admitted(taskId: string): number | undefined {
+    const through = this.sendBounds.get(taskId);
+    if (through === undefined) return undefined;
+    const due = this.dueRows(taskId, this.core.now());
+    return due.some((row) => row.id <= through) ? through : undefined;
+  }
+
+  private dueRows(taskId: string, now: number): InboxRow[] {
     const rows = this.core.options.inbox.pending(taskId, now, { maxAttempts: INBOX_ATTEMPT_MAX });
+    return this.served(taskId, rows);
+  }
+
+  /**
+   * Whether the lane holds guidance a turn will serve, due now or waiting
+   * out its grace or backoff: the idle ladder's "moving" witness
+   * (docs/report-sort.md). A row due or last tried longer ago than
+   * `SERVABLE_BOUND_MS` is not one: the sweep serves a due row within a
+   * tick, so one left that long is a leftover nothing is serving, and
+   * counting it would hide idle work for as long as it stays (INF-7116).
+   */
+  servesTurn(taskId: string, now: number): boolean {
+    const fresh = this.core.options.inbox
+      .deliverable(taskId, INBOX_ATTEMPT_MAX)
+      .filter(
+        (row) =>
+          Math.max(row.createdAt, row.lastAttemptAt ?? 0, row.nextAttemptAt ?? 0) >
+          now - SERVABLE_BOUND_MS,
+      );
+    return this.served(taskId, fresh).length > 0;
+  }
+
+  /** The rows of `rows` a turn would serve, or none when none may start or join one. */
+  private served(taskId: string, rows: InboxRow[]): InboxRow[] {
     const task = this.core.tasks.get(taskId);
     const running = task !== undefined && task.turn.busy;
     // A renewed conversation's reason rides the next full turn (`runTurn`),
@@ -70,17 +365,7 @@ export class CrewFacts {
         !(running && row.facts?.kind === "turn-resumed"),
     );
     // A policy, override or kept-copy notice alone is guidance, not permission to resume or start.
-    if (
-      !this.core.tasks.get(taskId)?.turn.running &&
-      rest.every(
-        (row) =>
-          row.facts?.kind === "task-policies-changed" ||
-          row.facts?.kind === "away-copy-kept" ||
-          row.facts?.kind === "task-override-changed" ||
-          row.facts?.kind === "task-allowed-changed",
-      )
-    )
-      return [];
+    if (!this.core.tasks.get(taskId)?.turn.running && rest.every(isStandingNotice)) return [];
     return rest;
   }
 
@@ -157,32 +442,26 @@ export class CrewFacts {
         limitUsd: cost.limitUsd,
         cardId: costCardId(cost.taskId),
       };
-    // A move to another computer starts no new turn until it has moved, its
-    // new conversation opened there and its dependencies installed
-    // (`restartFrom`, `preparing`, `reopenMovedTask`).
-    const move = record?.shape?.computer_move;
-    if (
-      move?.phase === "waiting" ||
-      move?.phase === "moving" ||
-      move?.restartFrom !== undefined ||
-      move?.preparing === true ||
-      this.core.moves.isCrossing(taskId)
-    )
+    if (moveHoldsLane(record?.shape?.computer_move, this.core.moves.isCrossing(taskId)))
       return { kind: "move" };
+    // A cancelled move holds it until the computer it stays on confirmed the
+    // cancel, so a heavy run the crewmate starts on hearing it is not refused.
+    if (record?.shape?.move_cancel) return { kind: "move-cancel" };
     // A hand-over of files still crossing: what is behind it waits for it (INF-3060).
     if (this.core.steer.handingOver(taskId)) return { kind: "hand-over" };
     // Its model left every level and no other can take it yet (docs/routing.md).
     const cause = this.core.moves.modelWaitCause(taskId);
     if (cause) return { kind: "model", cause };
     const accountId = this.core.tasks.get(taskId)?.accountId ?? record?.accountId;
-    if (
-      this.core.ladder.cutOffHolds({
-        id: taskId,
-        accountId: accountId ?? null,
-        deviceId: record?.deviceId ?? null,
-      })
-    )
-      return { kind: "account" };
+    const held = this.core.ladder.heldBy({
+      id: taskId,
+      accountId: accountId ?? null,
+      deviceId: record?.deviceId ?? null,
+    });
+    if (held)
+      return held.cutOff.model
+        ? { kind: "account", model: held.cutOff.model }
+        : { kind: "account" };
     // This computer's update, or the update of the computer the task runs on.
     if (this.core.updates.heldForUpdate(taskId)) return { kind: "update" };
     if (this.core.updates.waitsForUpdateThere(taskId)) return { kind: "update" };
@@ -208,6 +487,14 @@ export class CrewFacts {
     return this.core.options.tasks.get(taskId)?.deviceId ?? LOCAL_MACHINE_ID;
   }
 
+  /** Whether the computer holding the task's conversation tells the app each time it folds (`CrewMachines.reportsFolds`). */
+  foldsHeard(taskId: string): boolean {
+    const machine = this.machineOf(taskId);
+    return (
+      machine === LOCAL_MACHINE_ID || this.core.options.machines?.reportsFolds?.(machine) === true
+    );
+  }
+
   /**
    * The task runs on a computer that runs work, which is out of reach or
    * back and not yet caught up (docs/helper.md, "Holding a conversation"):
@@ -225,8 +512,10 @@ export class CrewFacts {
   /**
    * Where a task stands with its independent review, for crew_status and
    * the context block: the reviewer's own row names the builder; a builder
-   * has a review open, a verdict short of a pass, or a pass. A care name
-   * says nothing here: what each care asks is the care runbook's.
+   * has a review open, a verdict short of a pass, or a pass. Careful work
+   * committed with no review open and no pass covering it waits for the
+   * review only the first mate starts (INF-7116 fix 3); beyond that, what
+   * each care asks is the care runbook's.
    */
   private reviewState(record: TaskRecord): string | undefined {
     const shape = record.shape;
@@ -236,6 +525,10 @@ export class CrewFacts {
         ? `assesses ${builder?.key || record.parentId}'s repair`
         : `reviews ${builder?.key || record.parentId}`;
     }
+    const owed = this.core.ladder.carefulUnreviewed(record);
+    if (owed)
+      // i18n-exempt: crew status served to the first mate, stays English
+      return `waiting for its Careful review: committed at ${owed.head.slice(0, 7)}, no review open and no pass covering it`;
     // A review happens at any care (INF-1875).
     const verdict = record.delivery?.reviewVerdict;
     // A pass names the version it read, and says when it does not cover
@@ -244,13 +537,35 @@ export class CrewFacts {
       const read = record.delivery?.reviewSha;
       const offered = record.delivery?.headSha;
       if (!read) return "review passed";
-      return offered && !reviewCoversHead(record.delivery, offered)
-        ? `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`
-        : `review passed at ${read.slice(0, 7)}`;
+      if (!offered || reviewCoversHead(record.delivery, offered))
+        return `review passed at ${read.slice(0, 7)}`;
+      // i18n-exempt: crew status served to the first mate, stays English
+      return reviewPassesUnpushed(record.delivery, offered)
+        ? `review passed at ${read.slice(0, 7)} only, a newer version than ${offered.slice(0, 7)} on offer that is not pushed`
+        : `review passed at ${read.slice(0, 7)} only, an earlier version than ${offered.slice(0, 7)} on offer`;
     }
     const open = this.core.openReviewOf(record.id);
     if (open) return `review open (${open.key || open.id})`;
-    return verdict ? `review: ${verdict}` : undefined;
+    if (!verdict) return undefined;
+    // A verdict short of a pass names the version it read too, and a newer
+    // version that has none: the one its newest review was handed and ended
+    // without reading, such as repairs whose review was cancelled. The
+    // builder's headSha is only the head its last checks read, and misses
+    // repairs committed and never pushed.
+    const read = record.delivery?.reviewSha;
+    const newer = this.lastReviewedHead(record.id) ?? record.delivery?.headSha;
+    return read && newer && read !== newer
+      ? `review: ${verdict} at ${read.slice(0, 7)}; ${newer.slice(0, 7)} has no verdict`
+      : `review: ${verdict}`;
+  }
+
+  /** The version the builder's newest review was handed to read. */
+  private lastReviewedHead(builderId: string): string | undefined {
+    return this.core.options.tasks.graph
+      .children(builderId)
+      .filter((child) => child.shape?.kind === "review" && !isRepairAssessment(child.shape))
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .at(-1)?.delivery?.headSha;
   }
 
   personalFacts(ongoing?: boolean): PersonalBriefFacts | undefined {
@@ -333,11 +648,15 @@ export class CrewFacts {
       const queueWait =
         starting || !hasStartQueueWait(record)
           ? undefined
-          : queueWaitOf(
-              record,
-              this.core.options.tasks.graph.blockers(record.id),
-              this.core.options.tasks.graph.linksTo(record.id),
-              this.core.options.tasks.graph.children(record.id),
+          : inLanguage(SOURCE_LANGUAGE, () =>
+              queueWaitOf(
+                record,
+                this.core.options.tasks.graph.blockers(record.id),
+                this.core.options.tasks.graph.linksTo(record.id),
+                this.core.options.tasks.graph.children(record.id),
+                this.core.options.tasks.graph.awaitsFirstmateGo(record),
+                this.core.options.tasks.graph.awaitingTag(record),
+              ),
             );
       // A started task in the backlog (INF-2062) waits for start_now, with how long it has.
       const backlog =
@@ -366,6 +685,7 @@ export class CrewFacts {
         ? this.core.ladder.stalledFact(record, now, stalledSince)
         : undefined;
       const timing = this.timingFacts(record);
+      const line = this.lineWait(record, computer ?? HERE.this, now);
       const refused = record.delivery?.cardRefusal;
       const ci = this.core.options.tasks.projectedFact(record, this.ciFact, () =>
         ciFactOf(record.delivery, this.core.now()),
@@ -410,10 +730,12 @@ export class CrewFacts {
         ...(thread ? { thread } : {}),
         ...(stalled ? { stalled } : {}),
         ...timing.words,
-        ...(Object.keys(timing.times).length > 0 || stalledSince
+        ...(line ? { line: line.words } : {}),
+        ...(Object.keys(timing.times).length > 0 || stalledSince || line?.times
           ? {
               times: {
                 ...timing.times,
+                ...(line?.times ? { line: line.times } : {}),
                 ...(stalledSince
                   ? { stalledSince: stalledSince.since, stalledWakes: stalledSince.wakes }
                   : {}),
@@ -508,6 +830,40 @@ export class CrewFacts {
   }
 
   /**
+   * The task's run waiting in a heavy-run line, from a fresh reading of its
+   * computer's line: where, for how long and how many runs wait ahead. The age
+   * is the line's own, read on the computer that owns it.
+   */
+  private lineWait(
+    record: TaskRecord,
+    computer: string,
+    now: number,
+  ):
+    | { words: string; times?: NonNullable<NonNullable<CrewStatusEntry["times"]>["line"]> }
+    | undefined {
+    const run = record.status === "active" ? this.core.options.lineRun?.(record.id) : undefined;
+    if (!run || run.ageMs === undefined) {
+      this.lineSince.delete(record.id);
+      return undefined;
+    }
+    // i18n-exempt: served to the first mate, which reads English
+    const words = `waiting ${formatDurationShort(run.ageMs)} in ${computer}'s heavy-run line, ${run.ahead} ahead`;
+    const estimate = now - run.ageMs;
+    // The age is the owning computer's; this computer's clock only places it in time.
+    // A reading lags by up to its freshness window, so the anchor holds still while a
+    // new estimate lands within LINE_ANCHOR_SLACK_MS of it; a farther one replaces it.
+    const kept = this.lineSince.get(record.id);
+    const since =
+      kept?.hold === run.id && Math.abs(kept.since - estimate) <= LINE_ANCHOR_SLACK_MS
+        ? kept.since
+        : estimate;
+    this.lineSince.set(record.id, { hold: run.id, since });
+    // An age the schema accepts can still place the anchor outside the dates a clock can name.
+    if (Number.isNaN(new Date(since).getTime())) return { words };
+    return { words, times: { since, computer, ahead: run.ahead } };
+  }
+
+  /**
    * The computer a task runs on, for the first mate (INF-992): the one its
    * place names, else this computer once it started here. Absent while no
    * computer that runs work is listed, and for an unstarted task whose
@@ -591,6 +947,8 @@ export function serveabilityOf(options: CrewSupervisorOptions): AccountServeabil
   if (!here && !machines) return undefined;
   return {
     cutOff: (account) => machines?.cutOffOf(account) ?? here?.cutOff(account),
+    modelHeld: (account, model) =>
+      machines?.modelHeldOf?.(account, model) ?? here?.modelHeld?.(account, model),
     providerName: (account) => {
       const place = machines?.accountPlace(account);
       return place
@@ -598,5 +956,6 @@ export function serveabilityOf(options: CrewSupervisorOptions): AccountServeabil
         : (here?.providerName(account) ?? "the provider");
     },
     known: (account) => machines?.knows(account) ?? true,
+    movesByItself: (taskId, account) => here?.movesByItself?.(taskId, account) ?? false,
   };
 }

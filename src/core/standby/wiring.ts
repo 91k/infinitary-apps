@@ -6,6 +6,7 @@ import {
   type OtherHome,
   STANDBY_CHANGE,
   STANDBY_SECRETS_CHANGE,
+  STANDBY_SECRETS_HYBRID_CHANGE,
   STANDBY_TAKE_OVER_CHANGE,
   type StandbyLock,
   type StandbyReady,
@@ -163,6 +164,11 @@ export function standbyCopies(
     log: (line) => console.warn(`[standby] ${line}`),
   });
   const speaksSecrets = (deviceId: string) => speaks(deviceId, STANDBY_SECRETS_CHANGE);
+  // Undefined while out of reach or unheard, so a computer away keeps its half.
+  const hybrid = (deviceId: string) => {
+    if (!workDevices.inReach(deviceId)) return undefined;
+    return workDevices.version(deviceId)?.changes?.includes(STANDBY_SECRETS_HYBRID_CHANGE);
+  };
   // The first mate's secrets kept with each copy (docs/devices.md, "Secrets
   // on a computer that keeps a copy"): sealed in the record, so the stream
   // carries them like any other change.
@@ -171,6 +177,7 @@ export function standbyCopies(
     secrets: services.secrets.shown() ? services.secrets : undefined,
     ownLock,
     speaks: speaksSecrets,
+    hybrid,
     ask: (deviceId, channel, args) => workDevices.ask(deviceId, channel, args),
     listed: () => stream.listed(),
     changed: () => emit("inf:standby:views", views()),
@@ -388,7 +395,10 @@ export function standbyCopies(
           : usesSignIns > 0
             ? [{ id: "sign-ins", level: "notes", text: STANDBY_WORDS.signInsThere(name) }]
             : [];
-      const rest = move.gaps.filter((gap) => gap.id !== "secrets" && gap.id !== "sign-ins");
+      // A takeover stages nothing on the home: it runs from the copy while the home is out of reach.
+      const rest = move.gaps.filter(
+        (gap) => gap.id !== "secrets" && gap.id !== "sign-ins" && gap.id !== "space-here",
+      );
       return {
         deviceId,
         name,

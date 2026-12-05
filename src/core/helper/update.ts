@@ -36,6 +36,7 @@ import {
   writeInstalled,
 } from "./background";
 import { fetchedLauncher, keepApp } from "./join";
+import { canKeepPackageCopy, keepPackageCopy } from "./packageCopy";
 import { homeDialOptions } from "./route";
 import {
   beginTrial,
@@ -43,6 +44,7 @@ import {
   putBack,
   setAside,
   setAsidePath,
+  trialInProgress,
   trialWatchOf,
   watchTrial,
 } from "./updateTrial";
@@ -93,6 +95,8 @@ export type UpdateHereOptions = {
    */
   homeProtocol?: string | null;
   packageFallback?: boolean;
+  /** A recognized package, not an AppImage or an unpackaged run. */
+  fromPackage?: boolean;
   /** How long a quiet stretch of the copy may last. */
   timeoutMs?: number;
   now?: () => number;
@@ -131,8 +135,8 @@ export type UpdatedHere = WorkUpdateAnswer & { afterRun?: () => Promise<void> };
 const QUIET_MS = 60_000;
 
 /** A saved unit is not evidence that anything can restart this run. Mac behavior is unchanged. */
-async function canRestart(
-  options: UpdateHereOptions,
+export async function canRestart(
+  options: Pick<UpdateHereOptions, "background">,
   service: ReturnType<typeof readInstalled>["service"],
 ): Promise<boolean> {
   if (!service) return false;
@@ -149,12 +153,24 @@ async function canRestart(
  */
 export async function updateHere(options: UpdateHereOptions): Promise<UpdatedHere> {
   const { dataDir, grant } = options;
+  if (trialInProgress(dataDir)) throw new Error("The previous update is still on trial.");
   const installed = readInstalled(dataDir);
   const first = keepsFirst(options, installed);
-  if (options.packageFallback && !installed.app && !first && hostPlatform() === "linux")
+  const { chip } = thisDeviceSystem();
+  const readsSystem = readsFetchAppSystem(options.homeProtocol ?? "");
+  const packageRun = runsSystemPackage(options, installed);
+  const packageCopy =
+    packageRun &&
+    options.fromPackage &&
+    readsSystem &&
+    chip &&
+    options.background &&
+    installed.service &&
+    (await canKeepPackageCopy(options.background.context, installed.service));
+  if (options.packageFallback && packageRun && !packageCopy)
     return { restarts: false, needsPackage: true };
   let afterRun: (() => Promise<void>) | undefined;
-  if (installed.app || first) {
+  if (installed.app || first || packageCopy) {
     // Unpacked beside the folder's own copy, on the same disk, so keeping it
     // clones rather than copies; deleted whatever happens.
     const into = mkdtempSync(join(dataDir, "update-"));
@@ -162,8 +178,7 @@ export async function updateHere(options: UpdateHereOptions): Promise<UpdatedHer
       // From the home the way its connection reaches it now: at the route
       // its SSH connection keeps, or the grant's address.
       // It asks for the system of the copy it keeps: a Mac's bundle, or a Linux AppImage.
-      const { chip } = thisDeviceSystem();
-      const system = installed.app?.endsWith(".AppImage") ? "linux" : "macos";
+      const system = packageCopy || installed.app?.endsWith(".AppImage") ? "linux" : "macos";
       const bundle = await getFirstmate(
         grant,
         into,
@@ -172,10 +187,12 @@ export async function updateHere(options: UpdateHereOptions): Promise<UpdatedHer
           ...homeDialOptions(dataDir, grant, options.now),
           ...(options.signal ? { signal: options.signal } : {}),
         },
-        options.homeProtocol && readsFetchAppSystem(options.homeProtocol) && chip
-          ? { system, chip }
-          : undefined,
+        readsSystem && chip ? { system, chip } : undefined,
       );
+      if (packageCopy && options.background && installed.service) {
+        await keepPackageCopy(options.background, installed.service, bundle, options.trialSeconds);
+        return { restarts: true };
+      }
       afterRun = first
         ? keepFirst(first, bundle, options)
         : await keepHere(options, installed, bundle);
@@ -200,11 +217,24 @@ type FirstCopy = {
 };
 
 /**
+ * This Linux computer keeps no copy of its own for the update order to
+ * replace. Its hello says `systemPackage` (`system-package-hello`). Unless
+ * it can keep a first copy on trial, the update order answers `needsPackage`
+ * to a home that understands the package route.
+ */
+export function runsSystemPackage(
+  options: Pick<UpdateHereOptions, "dataDir" | "background" | "fromSource">,
+  installed: ReturnType<typeof readInstalled> = readInstalled(options.dataDir),
+): boolean {
+  return hostPlatform() === "linux" && !installed.app && !keepsFirst(options, installed);
+}
+
+/**
  * Whether this update keeps the first copy here ("Kept here first"): no copy
  * is kept, a Mac's agent starts this run, and the home is on another Mac.
  */
 function keepsFirst(
-  options: UpdateHereOptions,
+  options: Pick<UpdateHereOptions, "dataDir" | "background" | "fromSource">,
   installed: ReturnType<typeof readInstalled>,
 ): FirstCopy | null {
   const { background } = options;
@@ -387,6 +417,7 @@ const CODESIGN = "/usr/bin/codesign";
  */
 export async function downloadHere(options: DownloadHereOptions): Promise<DownloadedHere> {
   const { dataDir } = options;
+  if (trialInProgress(dataDir)) return { fallback: "failed", received: 0 };
   const installed = readInstalled(dataDir);
   const first = keepsFirst(options, installed);
   if (!installed.app && !first) return { ...(await updateHere(options)), received: 0 };

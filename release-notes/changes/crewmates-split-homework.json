@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "crewmates-split-homework",
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "A crewmate splits separate parts of its work across crewmates on its own",
+      "body": "When a task needs a few parts that don't depend on each other, such as questions to research, options to try or measure, or areas to check, its crewmate now starts a program that gives each part a crewmate of its own, and carries on with what they bring back. Unless you ask for a program, one piece of work, or steps that build on each other, stay with the one crewmate.",
+      "noPicture": "Nothing on screen changes; the program and its parts show on the task board as programs always have.",
+      "noDocsSite": "The Runbooks page already says a crewmate writes a short script that files each part of splittable work as a task; when it does so is the crew's judgment.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

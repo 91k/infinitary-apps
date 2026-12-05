@@ -180,15 +180,23 @@ extension PhoneJourney {
         picture("merge-card-since-seen")
         // The foot: the host's fact strip stays with the choices.
         XCTAssertTrue(app.webViews["card-facts"].staticTexts.firstMatch.waitForPresence(timeout: 20), app.debugDescription)
-        // INF-3149: what happens after the merge leads the body, the captain's actions before the crew's steps.
+        // INF-3149, the captain's actions before the crew's steps; INF-8391, the captain's "it should be close to the
+        // bottom": what happens after the merge follows the story.
         let required = app.staticTexts[try XCTUnwrap(fixture["requiredLead"] as? String)]
         let crew = app.staticTexts[try XCTUnwrap(fixture["crewLead"] as? String)]
         XCTAssertTrue(required.exists, app.debugDescription)
         XCTAssertTrue(crew.exists, app.debugDescription)
+        XCTAssertLessThan(why.frame.minY, required.frame.minY, "The story comes before what happens after the merge")
         XCTAssertLessThan(required.frame.minY, crew.frame.minY, "The captain's actions come first")
         waitUntilEnabled(app.buttons["card-action-merge"])
-        // Both appearances of the merge card supply the release note's hero pair.
+        // Both appearances of the merge card supply the release note's hero pair. They are taken while the card shows its
+        // title, before a step below scrolls down to the after-merge steps at the body's end.
         try await appearances("merge-card", showing: cardHeading(title))
+        // INF-8062 finding 4: the captain chose to see why the crew cannot do the step.
+        let reason = app.staticTexts["Why only you: The crew cannot reach the noticeboard inside the harbour office."]
+        XCTAssertTrue(reason.waitForPresence(timeout: 10), app.debugDescription)
+        reveal(reason)
+        picture("merge-required-action-reason")
         // The risk: seven dots that open each dimension's words and the crewmate's why.
         reveal(app.buttons["card-risk"]); tapOnPhone(app.buttons["card-risk"])
         let blast = app.descendants(matching: .any).matching(identifier: "risk-blast").firstMatch
@@ -309,6 +317,8 @@ extension PhoneJourney {
         XCTAssertEqual(fresh.label, "2 new")
         XCTAssertTrue(app.buttons["previous-card"].isEnabled, "The first card's ‹ goes round to the last")
         picture("pager-ring-new")
+        // INF-7409: only a card drawn while shown at rest is seen, so the press waits for the first card's body.
+        waitForShownBodyRevealed()
         tapOnPhone(fresh)
         XCTAssertTrue(cardHeading(titles[1]).waitForPresence(timeout: 10), app.debugDescription)
         // Once the first card's sighting reaches the computer, only the third is new besides the shown one.
@@ -375,8 +385,7 @@ extension PhoneJourney {
         XCTAssertEqual(state["open"] as? Bool, false)
     }
 
-    /// INF-1879: putting an answer aside never completes it; Done remains available on its record. INF-4427: the note's
-    /// files are counted on one line that says to save them on a computer.
+    /// INF-1879: putting an answer aside never completes it; Done remains available on its record.
     private func verifyAnswerDone() async throws {
         let fixture = try await home("answer-note-fixture")
         let title = try XCTUnwrap(fixture["title"] as? String)
@@ -387,10 +396,6 @@ extension PhoneJourney {
         XCTAssertTrue(noteDone.waitForPresence(timeout: 10), app.debugDescription)
         XCTAssertEqual(noteDone.label, "Done")
         XCTAssertTrue(app.webViews.staticTexts[try XCTUnwrap(fixture["answerText"] as? String)].waitForPresence(timeout: 10), app.debugDescription)
-        // INF-4427: the note's two files are counted on one line that says to save them on a computer; no row offers Save.
-        let filesLine = app.staticTexts["card-files-line"]
-        XCTAssertTrue(filesLine.waitForPresence(timeout: 10), app.debugDescription)
-        XCTAssertEqual(filesLine.label, "This card has 2 files. Save them on a computer.")
         reveal(noteDone)
         tapOnPhone(app.buttons["put-aside-card"])
         XCTAssertTrue(cardHeading(title).waitForAbsence(timeout: 10), app.debugDescription)

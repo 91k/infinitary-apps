@@ -1,12 +1,14 @@
 import { once } from "node:events";
 import { writeFileSync } from "node:fs";
+import type { Socket } from "node:net";
 import { join } from "node:path";
-import { CONNECTION_CLOSE } from "@shared/connection";
+import { channelIn, FIRST_SPELLING, OWN_SPELLING } from "@shared/codeNames";
+import { CONNECTION_CLOSE, CONNECTION_MAX_FRAME_BYTES } from "@shared/connection";
 import { PLACED_WORK_SINCE } from "@shared/contractFeatures";
 import { HOME } from "@shared/deviceNames";
 import type { DeviceGrant } from "@shared/devices";
 import { PROTOCOL_VERSION } from "@shared/ipc";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { connectClient } from "../../../tests/helpers/connectionClient";
 import { ANOTHER_USER, changed, home } from "../../../tests/helpers/connectionHome";
 import { claimLink, dialHome } from "../devices/dial";
@@ -15,6 +17,7 @@ import {
   type ViewDeviceContact,
   type WorkDeviceContact,
 } from "./connection";
+import { FIRST_REQUEST_ID, frameRoom, orderFrameBytes, shortestChannel } from "./orderFrame";
 
 /**
  * A version too old to hold a conversation: one minor before `PLACED_WORK_SINCE` while
@@ -106,6 +109,192 @@ describe("the home's connection", () => {
     await mini.close();
   });
 
+  // INF-7604: a home's personal set of about 31 MiB went to a computer as one
+  // order of 42 MiB, past the 32 MiB `behind` limit, and the home cut that
+  // computer as behind the moment it answered one of the computer's own
+  // requests, again on every contact. Scaled down: an order of about 96 KiB
+  // against a 64 KiB limit.
+  it("answers a computer while one order larger than the limit waits for it, and the order arrives", async () => {
+    const limit = 64 * 1024;
+    const at = await home({ maxBufferedBytes: limit });
+    const grant = await at.join("work", "Mini");
+    let socket: Socket | undefined;
+    const mini = await connectClient(grant, {
+      open: async () => {
+        const ws = await dialHome(grant);
+        // ws keeps its TCP socket private; pausing its reads stands in for a
+        // busy computer, which answers no ping, so the order waits in the outbox.
+        socket = (ws as unknown as { _socket: Socket })._socket;
+        return ws;
+      },
+      answer: (_channel, args) => {
+        const [{ version, since, files }] = args as [
+          { version: string; since: number; files: unknown[] },
+        ];
+        return { personal: { version, since, files: files.length } };
+      },
+    });
+    const order = {
+      version: "b".repeat(64),
+      since: 1,
+      files: [
+        {
+          path: ".agents/skills/big/assets/a.bin",
+          data: Buffer.alloc(72 * 1024, 7).toString("base64"),
+        },
+      ],
+    };
+    expect(Buffer.byteLength(JSON.stringify(order))).toBeGreaterThan(limit);
+    socket?.pause();
+    const kept = at.connection.ask(grant.deviceId, "inf:session:personal", [order]);
+    const progress = mini.invoke("inf:work:progress", [
+      { task: "t1", callId: "c1", text: "Still working." },
+    ]);
+    await vi.waitFor(() =>
+      expect(at.asked.map(({ channel }) => channel)).toContain("inf:work:progress"),
+    );
+    socket?.resume();
+    const heard = await Promise.race([
+      mini.closed.then((code) => ({ closed: code })),
+      Promise.all([progress, kept]),
+    ]);
+    expect(heard).toEqual([
+      { text: "Noted." },
+      { personal: { version: order.version, since: 1, files: 1 } },
+    ]);
+    await mini.close();
+  });
+
+  // A frame longer than the computer takes cuts its link, and every order on it with it: the home
+  // refuses that one order before it goes, and the link keeps answering the rest.
+  it("refuses an order longer than one frame without sending it, and the computer keeps answering", async () => {
+    const at = await home();
+    const grant = await at.join("work", "Mini");
+    const heard: string[] = [];
+    const mini = await connectClient(grant, {
+      answer: (channel, args) => {
+        heard.push(channel);
+        const [{ version, since, files }] = args as [
+          { version: string; since: number; files: unknown[] },
+        ];
+        return { personal: { version, since, files: files.length } };
+      },
+    });
+    const order = (bytes: number) => ({
+      version: "b".repeat(64),
+      since: 1,
+      files: [{ path: ".agents/skills/big/assets/a.bin", data: "A".repeat(bytes) }],
+    });
+    await expect(
+      at.connection.ask(grant.deviceId, "inf:session:personal", [
+        order(CONNECTION_MAX_FRAME_BYTES),
+      ]),
+    ).rejects.toThrow(/longer than any frame the connection takes/);
+    await expect(
+      at.connection.ask(grant.deviceId, "inf:session:personal", [order(1024)]),
+    ).resolves.toEqual({ personal: { version: "b".repeat(64), since: 1, files: 1 } });
+    expect(heard).toEqual(["inf:session:personal"]);
+    await mini.close();
+  });
+
+  // The cap is on the whole frame the computer receives, its request id included, so the home
+  // weighs the order as numbered: at a two-digit id, a frame of exactly the cap goes and one byte
+  // more is refused unsent.
+  it("weighs an order at its own request id: a frame of exactly the cap goes, one byte more does not", async () => {
+    const at = await home();
+    const grant = await at.join("work", "Mini");
+    const mini = await connectClient(grant, {
+      answer: (_channel, args) => {
+        const [{ version, since, files }] = args as [
+          { version: string; since: number; files: unknown[] },
+        ];
+        return { personal: { version, since, files: files.length } };
+      },
+    });
+    const order = (bytes: number) => ({
+      version: "b".repeat(64),
+      since: 1,
+      files: [{ path: ".agents/skills/big/assets/a.bin", data: "A".repeat(bytes) }],
+    });
+    const ask = (bytes: number) =>
+      at.connection.ask(grant.deviceId, "inf:session:personal", [order(bytes)]);
+    while (mini.orders.length < 10) await ask(1);
+    const small = mini.orders.at(-1)!;
+    expect(small.id).toBe(10);
+    await expect(ask(1 + CONNECTION_MAX_FRAME_BYTES - small.bytes)).resolves.toMatchObject({
+      personal: { files: 1 },
+    });
+    expect(mini.orders.at(-1)).toEqual({ id: 11, bytes: CONNECTION_MAX_FRAME_BYTES });
+    await expect(ask(2 + CONNECTION_MAX_FRAME_BYTES - small.bytes)).rejects.toThrow(
+      /longer than any frame the connection takes/,
+    );
+    expect(mini.orders).toHaveLength(11);
+    await mini.close();
+  });
+
+  // How the connection would frame the next order (`HomeConnection.framing`) is what the lane
+  // weighs a refused row by before any conversation opens (`CrewMachines.frameRoom`): its next
+  // request id and that computer's spelling of the channel. Weighed in the shortest spelling at the
+  // first id with that room added, an order comes to exactly the frame the computer receives, on a
+  // link in either spelling and two digits into its count.
+  it("answers how it would frame the next order, its id and the computer's spelling, to the byte", async () => {
+    for (const spellings of [undefined, null] as const) {
+      const at = await home();
+      const grant = await at.join("work", "Mini");
+      const mini = await connectClient(grant, {
+        ...(spellings === null ? { spellings } : {}),
+        answer: () => ({ personal: { files: 1 } }),
+      });
+      const args = [{ version: "b".repeat(64), since: 1, files: [] }];
+      const ask = () => at.connection.ask(grant.deviceId, "inf:session:personal", args);
+      while (mini.orders.length < 10) await ask();
+      const framing = at.connection.framing?.(grant.deviceId, "inf:session:personal");
+      expect(framing).toEqual({
+        id: 11,
+        spelled: channelIn(
+          "inf:session:personal",
+          spellings === null ? FIRST_SPELLING : OWN_SPELLING,
+        ),
+      });
+      await ask();
+      expect(
+        orderFrameBytes(shortestChannel("inf:session:personal"), args, FIRST_REQUEST_ID) +
+          frameRoom("inf:session:personal", framing!),
+      ).toBe(mini.orders.at(-1)?.bytes);
+      expect(at.connection.framing?.("no-such-device", "inf:session:personal")).toBeUndefined();
+      await mini.close();
+    }
+  });
+
+  // The home's connection keeps one count of orders for every computer's link (docs/inbox.md): a
+  // computer that reconnects, even in another spelling, finds the count where it was, so an order
+  // a long-running home refused frames no shorter for the reconnect alone; only a new home
+  // connection counts from the first id again.
+  it("keeps one count of orders across a computer's reconnect, and a new home counts from the first", async () => {
+    const channel = "inf:session:personal";
+    const args = [{ version: "b".repeat(64), since: 1, files: [] }];
+    const answer = () => ({ personal: { files: 1 } });
+    const at = await home();
+    const grant = await at.join("work", "Mini");
+    const mini = await connectClient(grant, { answer });
+    while (mini.orders.length < 10) await at.connection.ask(grant.deviceId, channel, args);
+    await mini.close();
+    const back = await connectClient(grant, { spellings: null, answer });
+    expect(at.connection.framing?.(grant.deviceId, channel)).toEqual({
+      id: 11,
+      spelled: channelIn(channel, FIRST_SPELLING),
+    });
+    await at.connection.ask(grant.deviceId, channel, args);
+    expect(back.orders.at(-1)?.id).toBe(11);
+    await back.close();
+
+    const restarted = await home();
+    const joined = await restarted.join("work", "Mini");
+    const again = await connectClient(joined, { answer });
+    expect(restarted.connection.framing?.(joined.deviceId, channel)?.id).toBe(FIRST_REQUEST_ID);
+    await again.close();
+  });
+
   it("gives work only to a computer whose version can hold a conversation", async () => {
     const at = await home();
     const grant = await at.join("work", "Mini");
@@ -143,16 +332,8 @@ describe("the home's connection", () => {
       older.invoke("inf:work:report", [
         {
           task: "t1",
-          callId: "first-release",
+          callId: "older-report",
           text: "Verified the first published release.",
-          declared: {
-            firstRelease: {
-              version: "0.6.0",
-              url: "https://github.com/infinitary-labs/infinitary/releases/tag/v0.6.0",
-              evidence: "Published source contains the merge; earlier releases do not.",
-              tasks: ["INF-1607"],
-            },
-          },
         },
       ]),
     ).rejects.toThrow("takes no work from a home");

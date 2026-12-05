@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "linux-package-check-near-mirror",
+      "reason": "The Linux package checks' Ubuntu containers fetch from the runner's own mirror and Azure's before Ubuntu's main archive, and a package list that cannot be downloaded fails a store case instead of reading as a store the system does not package; only how the release is checked changes."
+    }
+  ]
+}

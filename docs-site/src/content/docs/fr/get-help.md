@@ -1,5 +1,15 @@
 ---
-source: 044b0e78f614d1f2
+source:
+  start:
+    "b6bc5f5a6c9284e0"
+  "#ask-a-question-or-report-a-problem":
+    "92b38c460f7a2f93"
+  "#send-feedback-from-the-app":
+    "58ebcfa3f4b193ef"
+  "#follow-the-news":
+    "2ce12bfdc0be7500"
+  "#report-a-security-issue":
+    "6adb789ec362dad8"
 title: Obtenir de l’aide
 description: Où poser une question sur Infinitary, signaler un problème ou signaler un problème de sécurité.
 ---
@@ -29,6 +39,10 @@ Il ouvre le formulaire de ticket de GitHub avec le rapport déjà rempli, pour q
 
 Le rapport laisse de côté vos noms, vos dossiers, vos projets et vos connexions.
 Voir [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/#feedback-you-send).
+
+## Suivre l’actualité {#follow-the-news}
+
+Suivez [@getinfinitary sur X](https://x.com/getinfinitary) pour l’actualité et les nouvelles versions.
 
 ## Signaler un problème de sécurité {#report-a-security-issue}
 

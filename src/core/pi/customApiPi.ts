@@ -24,6 +24,12 @@ import {
   customToolName,
 } from "./customApiProtocol";
 import type { CustomApiTransport } from "./customApiTransport";
+import {
+  readReportedCounts,
+  rememberReportedCounts,
+  reportedCounts,
+  type UsageCount,
+} from "./usagePresence";
 
 const AVAILABILITY_KEY = "firstmate-custom-availability-only";
 const FRAME_ALLOWANCE = 16_384;
@@ -41,6 +47,7 @@ export async function readCustomApiWithPi(
   input: CustomGeneration,
   signal?: AbortSignal,
   onEvent?: (event: AssistantMessageEvent) => void,
+  onSent?: (sent: { reasoning: boolean }) => void,
 ): Promise<AssistantMessage> {
   const output = Math.min(input.maxOutput ?? input.limits.output, input.limits.output);
   const operation = customOperation(input.protocol);
@@ -53,6 +60,7 @@ export async function readCustomApiWithPi(
     if (!refusal && error instanceof CustomApiError) refusal = error;
     return error;
   };
+  const counts = reportedCounts();
   const presence = new Set<UsageCount>();
   const model = customPiModel(input);
   if (
@@ -75,13 +83,17 @@ export async function readCustomApiWithPi(
     env: {},
     onPayload: (payload) => {
       const body = enforcePolicy(input, payload);
+      onSent?.({ reasoning: sendsReasoning(body, model) });
       const field = ["max_tokens", "max_completion_tokens", "max_output_tokens"].find(
         (key) => typeof body[key] === "number",
       );
       if (field) sentMax = body[field] as number;
       return body;
     },
-    onProviderStreamEvent: (event) => observeUsagePresence(event, presence),
+    onProviderStreamEvent: (event) => {
+      observeUsagePresence(event, presence);
+      readReportedCounts(input.protocol, event, counts);
+    },
     fetch: async (request, init) => {
       try {
         const response = await transport.request(
@@ -132,8 +144,37 @@ export async function readCustomApiWithPi(
   // Signatures, thinking, tool arguments and all other retained fields are checked too.
   transport.assertSafeOutput([message]);
   restoreUnknownUsage(message.usage, model, presence, message.stopReason === "length");
+  // The session's ledger reads these facts, never the raw reply. A count only
+  // the protocol reader saw (usage inside a choice) is unknown in the usage
+  // above, so it is no measurement either.
+  for (const key of counts.present) if (!presence.has(key)) counts.present.delete(key);
+  if (!presence.has("input")) delete counts.promptTotal;
+  rememberReportedCounts(message, counts);
   for (const event of events) onEvent?.(event);
   return message;
+}
+
+/**
+ * The body fields Pi's three request writers set or switch reasoning off
+ * through, an explicit off included, plus a model's own thinking-budget field.
+ */
+const REASONING_FIELDS = [
+  "reasoning",
+  "reasoning_effort",
+  "thinking",
+  "enable_thinking",
+  "chat_template_kwargs",
+  "chat_template_args",
+  "output_config",
+  "thinking_token_budget",
+];
+function sendsReasoning(
+  body: Record<string, unknown>,
+  model: Model<CustomGeneration["protocol"]>,
+): boolean {
+  const budget = (model.compat as { thinkingTokenBudgetField?: string } | undefined)
+    ?.thinkingTokenBudgetField;
+  return [...REASONING_FIELDS, ...(budget ? [budget] : [])].some((key) => body[key] !== undefined);
 }
 
 /** Narrow transport/storage policy, not a second request serializer. */
@@ -208,11 +249,15 @@ function validateReply(message: AssistantMessage, input: CustomGeneration): void
     throw new CustomApiError("incompatible");
 }
 
-type UsageCount = "input" | "output" | "cacheRead" | "cacheWrite" | "reasoning" | "totalTokens";
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
-/** Presence only. Pi owns normalization, cache subtraction and pricing. */
+/**
+ * Presence only, for the usage, price and context size the session reads.
+ * Pi owns normalization, cache subtraction and pricing. The ledger's
+ * measurement of each request (`readReportedCounts`) is a separate reading,
+ * so it never changes these figures or when the session compacts.
+ */
 function observeUsagePresence(event: unknown, present: Set<UsageCount>): void {
   const raw = record(event);
   // Anthropic's start event nests the counts under `message`; its delta carries them on the event.
@@ -228,7 +273,8 @@ function observeUsagePresence(event: unknown, present: Set<UsageCount>): void {
       usage.cached_tokens ??
       usage.cache_read_input_tokens,
     cacheWrite: prompt.cache_write_tokens ?? usage.cache_creation_input_tokens,
-    reasoning: output.reasoning_tokens,
+    // Chat and Responses name it reasoning_tokens; Messages, thinking_tokens.
+    reasoning: output.reasoning_tokens ?? output.thinking_tokens,
     totalTokens: usage.total_tokens,
   };
   for (const [key, value] of Object.entries(values))

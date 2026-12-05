@@ -1,5 +1,9 @@
 import { type FmModelUsage, type FmUsage, usageCostSourceSchema } from "@shared/events";
-import type { ObserveUsageModel } from "@shared/observe";
+import {
+  OBSERVE_REREADS_SHOWN,
+  type ObserveRequests,
+  type ObserveUsageModel,
+} from "@shared/observe";
 import {
   addUsageAmounts,
   COST_WINDOW_DAYS,
@@ -23,9 +27,10 @@ import {
   type UsageWorkKind,
   usageTokens,
 } from "@shared/usage";
+import type { UsageWrappedQuery } from "@shared/usageWrapped";
 import type { AppDatabase } from "./db";
 import { taskReadTable } from "./taskRecordFields";
-import { foldUsageDays, USAGE_DAY_SUMS } from "./usageDays";
+import { foldUsageDays, PRICED_RECORD, USAGE_DAY_SUMS } from "./usageDays";
 
 /**
  * The per-account usage ledger (broker phase 2, D-18): one `usage_events`
@@ -44,6 +49,16 @@ export type UsageInput = {
   /** The model the session asked for. */
   model?: { provider: string; id: string };
   usage: FmUsage;
+  /**
+   * The kind of inbox message that woke the run this turn request opened
+   * (`wakeKindOf`); only on a run's first turn request.
+   */
+  wokenBy?: string;
+  /**
+   * A request no accounting reader had a record for (`FmEvent` `observed`):
+   * kept in `usage_requests` for Observe alone, never in the ledger.
+   */
+  observed?: true;
   at: number;
 };
 
@@ -79,6 +94,15 @@ export type UsageNames = {
   provider: (provider: string) => string;
 };
 
+/**
+ * A finished task (docs/usage.md, "Finished work"): done, not an operation,
+ * with a crewmate, started and closed. The summary, its milestones and
+ * Wrapped count by it.
+ */
+const FINISHED_TASK =
+  // i18n-exempt: SQL, never shown to a person
+  "status = 'done' AND kind <> 'operation' AND assignee IS NOT NULL AND started_at IS NOT NULL AND closed_at IS NOT NULL";
+
 /** The largest tasks a summary names, per unit. */
 const LARGEST_TASKS = 3;
 
@@ -87,6 +111,13 @@ const PERIOD_DAYS = { "7d": 7, "30d": 30 } as const;
 
 function periodStart(period: UsageQuery["period"], now: number): number | null {
   return period === "all" ? null : localDayStart(now, 1 - PERIOD_DAYS[period]);
+}
+
+/** Wrapped's periods: this calendar year from January 1, or the summary's own. */
+function wrappedStart(period: UsageWrappedQuery["period"], now: number): number | null {
+  return period === "year"
+    ? new Date(new Date(now).getFullYear(), 0, 1).getTime()
+    : periodStart(period, now);
 }
 
 /** What the summary knows of a task: how it is named, its project and its saved kind. */
@@ -161,14 +192,14 @@ export function localDate(at: number): string {
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }
 
-function localDayStart(at: number, days = 0): number {
+export function localDayStart(at: number, days = 0): number {
   const day = new Date(at);
   day.setHours(0, 0, 0, 0);
   day.setDate(day.getDate() + days);
   return day.getTime();
 }
 
-function localDates(since: number, until: number): string[] {
+export function localDates(since: number, until: number): string[] {
   const dates: string[] = [];
   for (let day = localDayStart(since); day <= until; day = localDayStart(day, 1)) {
     dates.push(localDate(day));
@@ -222,6 +253,11 @@ export class UsageStore {
     private readonly options: { folds: boolean } = { folds: true },
   ) {}
 
+  /** The connection this store reads, for the reads beside it (`usageWrapped.ts`). */
+  get database(): AppDatabase {
+    return this.db;
+  }
+
   /** Brings the daily totals up to the ledger's newest row (`foldUsageDays`). */
   fold(): void {
     if (this.options.folds) foldUsageDays(this.db);
@@ -247,16 +283,25 @@ export class UsageStore {
   /** Writes one response's usage and answers the rows it wrote, one per served model. */
   record(input: UsageInput): UsageRow[] {
     const written: UsageRow[] = [];
-    const insert = this.db.prepare(
-      `INSERT INTO usage_events (task_id, account_id, provider, model, model_source,
+    // Prepared on first use: an Observe-only request touches no accounting statement.
+    let prepared: ReturnType<AppDatabase["prepare"]> | undefined;
+    const insert = () =>
+      (prepared ??= this.db.prepare(
+        `INSERT INTO usage_events (task_id, account_id, provider, model, model_source,
          input, output, cache_read, cache_write, cost, cost_source,
-         cost_input, cost_output, cost_cache_read, cost_cache_write, reasoning, at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
+         cost_input, cost_output, cost_cache_read, cost_cache_write, reasoning,
+         request_kind, pause_ms, reread, assumed_lifetime, woken_by, measured_counts,
+         request_calls, at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ));
+    const request = input.usage.request;
+    const turn = request?.kind === "turn" ? request : undefined;
     const row = (
       model: { provider: string | null; id: string } | undefined,
       source: ModelSource | null,
       counts: Omit<FmModelUsage, "model">,
+      measured?: readonly string[],
+      calls?: string,
     ) => {
       written.push({
         taskId: input.taskId,
@@ -271,7 +316,7 @@ export class UsageStore {
         cost: counts.cost ?? null,
         at: input.at,
       });
-      insert.run(
+      insert().run(
         input.taskId,
         input.accountId ?? null,
         model?.provider ?? null,
@@ -288,12 +333,63 @@ export class UsageStore {
         counts.costParts?.cacheRead ?? null,
         counts.costParts?.cacheWrite ?? null,
         counts.reasoning ?? null,
+        request?.kind ?? null,
+        turn?.pauseMs ?? null,
+        turn?.reread === undefined ? null : turn.reread ? 1 : 0,
+        turn?.assumedLifetime ? 1 : null,
+        input.wokenBy ?? null,
+        measured ? measured.join(",") : null,
+        calls ?? null,
         input.at,
       );
     };
     const served = input.usage.models ?? [];
+    const requests = input.usage.requests ?? [];
+    const callsOf = (each: NonNullable<FmUsage["requests"]>) =>
+      JSON.stringify(
+        each.map((counts) => ({
+          input: counts.input ?? null,
+          output: counts.output ?? null,
+          cacheRead: counts.cacheRead ?? null,
+          cacheWrite: counts.cacheWrite ?? null,
+          cost: counts.cost ?? null,
+          costSource: counts.cost === undefined ? null : (counts.costSource ?? null),
+          measured: counts.measured ? counts.measured.join(",") : null,
+        })),
+      );
+    if (input.observed) {
+      // No accounting record: Settings, reporting and cost limits read only
+      // usage_events, which had no row for these requests before.
+      // A failed write loses only Observe's reading: every caller records
+      // before it delivers an answer or the next event, which must still go.
+      try {
+        const each = requests.length
+          ? requests
+          : [{ ...input.usage, measured: request?.measured ?? input.usage.measured }];
+        this.db
+          .prepare(
+            // i18n-exempt: SQL, never shown to a person
+            `INSERT INTO usage_requests (task_id, request_kind, request_calls, pause_ms, woken_by, at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+          )
+          .run(
+            input.taskId,
+            request?.kind ?? null,
+            callsOf(each),
+            turn?.pauseMs ?? null,
+            input.wokenBy ?? null,
+            input.at,
+          );
+      } catch (error) {
+        console.error("[usage] could not save a request for Observe", error);
+      }
+      return written;
+    }
     if (served.length === 0) {
-      row(input.model, "requested", input.usage);
+      // Several requests stay one record of their combined counts, the unit
+      // Settings counts; each request's own counts ride along for Observe.
+      const calls = requests.length ? callsOf(requests) : undefined;
+      row(input.model, "requested", input.usage, request?.measured ?? input.usage.measured, calls);
       return written;
     }
     this.db.transaction(() => {
@@ -321,29 +417,7 @@ export class UsageStore {
     const { now, names } = options;
     const periodSince = periodStart(query.period, now);
     this.fold();
-    const groups = this.db
-      .prepare(
-        `WITH placed AS (
-           SELECT d.*,
-                  CASE WHEN d.task_id = @firstmate THEN 'firstmate'
-                       WHEN t.id IS NOT NULL THEN 'task'
-                       ELSE 'other' END AS kind,
-                  t.id AS known_task
-           FROM usage_days d
-           LEFT JOIN tasks t ON t.id = d.task_id
-           WHERE @since IS NULL OR d.day >= @since
-         )
-         SELECT day, provider, model, model_source, cost_source, kind, known_task AS task_id,
-                ${USAGE_DAY_SUMS}
-         FROM placed
-         WHERE @scope = 'all' OR kind = @scope
-         GROUP BY day, provider, model, model_source, cost_source, kind, known_task`,
-      )
-      .all({
-        firstmate: FIRSTMATE_USAGE_TASK_ID,
-        since: periodSince === null ? null : localDate(periodSince),
-        scope: query.scope,
-      }) as LedgerGroup[];
+    const groups = this.ledgerGroups(periodSince, query.scope);
 
     // All time starts on the first day anything was recorded.
     const firstDay = groups.reduce<string | null>(
@@ -409,18 +483,7 @@ export class UsageStore {
       };
     });
 
-    const finishedSince = (from: number | null) =>
-      (
-        this.db
-          .prepare(
-            `SELECT COUNT(*) AS n FROM tasks
-             WHERE status = 'done' AND kind <> 'operation'
-               AND assignee IS NOT NULL AND started_at IS NOT NULL
-               AND closed_at IS NOT NULL AND (@from IS NULL OR closed_at >= @from)`,
-          )
-          .get({ from }) as { n: number }
-      ).n;
-    const finishedEver = finishedSince(null);
+    const finishedEver = this.finishedSince(null);
     return {
       query,
       since,
@@ -434,10 +497,96 @@ export class UsageStore {
         query.scope === "all" || query.scope === "task"
           ? periodSince === null
             ? finishedEver
-            : finishedSince(periodSince)
+            : this.finishedSince(periodSince)
           : 0,
       finishedEver,
     };
+  }
+
+  /**
+   * The daily totals from `since`'s day on (every day for null), grouped by
+   * day, model and its sources, and place, over one kind of work: what the
+   * summary and Wrapped add up, in the same order, so their totals agree.
+   */
+  private ledgerGroups(since: number | null, scope: UsageQuery["scope"]): LedgerGroup[] {
+    return this.db
+      .prepare(
+        `WITH placed AS (
+           SELECT d.*,
+                  CASE WHEN d.task_id = @firstmate THEN 'firstmate'
+                       WHEN t.id IS NOT NULL THEN 'task'
+                       ELSE 'other' END AS kind,
+                  t.id AS known_task
+           FROM usage_days d
+           LEFT JOIN tasks t ON t.id = d.task_id
+           WHERE @since IS NULL OR d.day >= @since
+         )
+         SELECT day, provider, model, model_source, cost_source, kind, known_task AS task_id,
+                ${USAGE_DAY_SUMS}
+         FROM placed
+         WHERE @scope = 'all' OR kind = @scope
+         GROUP BY day, provider, model, model_source, cost_source, kind, known_task`,
+      )
+      .all({
+        firstmate: FIRSTMATE_USAGE_TASK_ID,
+        since: since === null ? null : localDate(since),
+        scope,
+      }) as LedgerGroup[];
+  }
+
+  /** Tasks finished at or after `from` (ever for null), by the summary's rule (`FINISHED_TASK`). */
+  private finishedSince(from: number | null): number {
+    return (
+      this.db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM tasks
+           WHERE ${FINISHED_TASK} AND (@from IS NULL OR closed_at >= @from)`,
+        )
+        .get({ from }) as { n: number }
+    ).n;
+  }
+
+  /**
+   * What Usage's Wrapped numbers take from the ledger and the tasks
+   * (`usageWrapped.ts`), by the summary's own rules: the period's first day,
+   * the ledger's total over all work added as the summary adds it, the
+   * ledger's first day, and when each task finished in the period closed.
+   */
+  wrappedBasis(
+    query: UsageWrappedQuery,
+    now: number,
+  ): {
+    since: number | null;
+    total: UsageAmount;
+    ledgerDays: { first: string | null; last: string | null };
+    closes: number[];
+  } {
+    this.fold();
+    const since = wrappedStart(query.period, now);
+    const total = addUsageAmounts(this.ledgerGroups(since, "all").map(amountOf));
+    // One subquery per end, so each reads an end of the day index instead of
+    // walking it; all time reads from the empty day, before every date.
+    const ledgerDays = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT (SELECT MIN(day) FROM usage_days WHERE day >= @from) AS first,
+                (SELECT MAX(day) FROM usage_days WHERE day >= @from) AS last`,
+      )
+      .get({ from: since === null ? "" : localDate(since) }) as {
+      first: string | null;
+      last: string | null;
+    };
+    const closes = (
+      this.db
+        .prepare(
+          // i18n-exempt: SQL, never shown to a person
+          `SELECT closed_at FROM tasks
+           WHERE ${FINISHED_TASK} AND (@from IS NULL OR closed_at >= @from)
+           ORDER BY closed_at`,
+        )
+        .all({ from: since }) as { closed_at: number }[]
+    ).map((row) => row.closed_at);
+    return { since, total, ledgerDays, closes };
   }
 
   private taskFactsOf(groups: readonly LedgerGroup[]): Map<string, TaskFacts> {
@@ -698,6 +847,148 @@ export class UsageStore {
         )
         .get(taskId) as { at: number; provider: string | null } | undefined) ?? null
     );
+  }
+
+  /**
+   * Observe's account of one session's requests (docs/dev-observe.md): its
+   * records by request kind, its re-reads after a pause by what woke them,
+   * and the newest re-reads. Reads the ledger's rows, not the daily totals,
+   * which keep no request facts. `records` is the task's ledger record count
+   * (`byTask`), which keys the cached answer.
+   */
+  requestsOf(taskId: string, records: number | undefined): ObserveRequests | undefined {
+    const only = (
+      this.db
+        // i18n-exempt: SQL, never shown to a person
+        .prepare("SELECT COUNT(*) AS rows FROM usage_requests WHERE task_id = ?")
+        .get(taskId) as { rows: number }
+    ).rows;
+    if (!records && !only) return undefined;
+    // Observe re-reads the selected session on every turn anywhere; a task's
+    // rows are only ever added, so its two row counts name its answer.
+    const cached = this.requestsRead;
+    if (cached?.taskId === taskId && cached.records === records && cached.only === only)
+      return cached.value;
+    const value = this.readRequests(taskId);
+    this.requestsRead = { taskId, records, only, value };
+    return value;
+  }
+
+  private requestsRead?: {
+    taskId: string;
+    records: number | undefined;
+    only: number;
+    value: ObserveRequests | undefined;
+  };
+
+  private readRequests(taskId: string): ObserveRequests | undefined {
+    // A count the provider's reply measured, where the record names them
+    // (`measured_counts`), else one the record holds: the Settings figure can be
+    // zero for a count the provider never reported, which is no measurement.
+    const measured = (column: string, key: string) =>
+      // i18n-exempt: SQL, never shown to a person
+      `(CASE WHEN measured_counts IS NULL THEN ${column} IS NOT NULL
+         ELSE instr(',' || measured_counts || ',', ',${key},') > 0 END)`;
+    const count = (column: string, key: string, name: string) =>
+      // i18n-exempt: SQL, never shown to a person
+      `SUM(${measured(column, key)}) AS reported${name},
+       COALESCE(SUM(CASE WHEN ${measured(column, key)} THEN COALESCE(${column}, 0) END), 0) AS ${key}`;
+    // i18n-exempt: SQL, never shown to a person
+    const amount = `COUNT(*) AS records,
+       ${count("input", "input", "Input")}, ${count("output", "output", "Output")},
+       ${count("cache_read", "cacheRead", "CacheRead")},
+       ${count("cache_write", "cacheWrite", "CacheWrite")},
+       SUM(CASE WHEN ${PRICED_RECORD} THEN cost END) AS cost,
+       SUM(CASE WHEN ${PRICED_RECORD} THEN 1 ELSE 0 END) AS priced`;
+    type Amount = {
+      records: number;
+      reportedInput: number;
+      reportedOutput: number;
+      reportedCacheRead: number;
+      reportedCacheWrite: number;
+      input: number;
+      output: number;
+      cacheRead: number;
+      cacheWrite: number;
+      cost: number | null;
+      priced: number;
+    };
+    const judged = <T extends Amount & { possible: number }>(row: T) => ({
+      ...covered(row),
+      possible: row.possible === 1,
+    });
+    const covered = <T extends Amount>(row: T) => {
+      const {
+        reportedInput,
+        reportedOutput,
+        reportedCacheRead,
+        reportedCacheWrite,
+        cost,
+        ...rest
+      } = row;
+      return {
+        ...rest,
+        reported: {
+          input: reportedInput,
+          output: reportedOutput,
+          cacheRead: reportedCacheRead,
+          cacheWrite: reportedCacheWrite,
+        },
+        ...(cost !== null ? { cost } : {}),
+      };
+    };
+    const kinds = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT COALESCE(request_kind, 'unmarked') AS kind, ${amount}
+         FROM (
+           SELECT request_kind, input, output, cache_read, cache_write, cost, cost_source,
+                  measured_counts
+           FROM usage_events WHERE task_id = ? AND request_calls IS NULL
+           UNION ALL
+           SELECT event.request_kind, json_extract(call.value, '$.input'),
+                  json_extract(call.value, '$.output'), json_extract(call.value, '$.cacheRead'),
+                  json_extract(call.value, '$.cacheWrite'), json_extract(call.value, '$.cost'),
+                  json_extract(call.value, '$.costSource'), json_extract(call.value, '$.measured')
+           FROM usage_events AS event, json_each(event.request_calls) AS call
+           WHERE event.task_id = ? AND event.request_calls IS NOT NULL
+           UNION ALL
+           SELECT event.request_kind, json_extract(call.value, '$.input'),
+                  json_extract(call.value, '$.output'), json_extract(call.value, '$.cacheRead'),
+                  json_extract(call.value, '$.cacheWrite'), json_extract(call.value, '$.cost'),
+                  json_extract(call.value, '$.costSource'), json_extract(call.value, '$.measured')
+           FROM usage_requests AS event, json_each(event.request_calls) AS call
+           WHERE event.task_id = ?
+         ) GROUP BY 1 ORDER BY 1`,
+      )
+      .all(taskId, taskId, taskId) as Array<
+      Amount & { kind: ObserveRequests["kinds"][number]["kind"] }
+    >;
+    if (kinds.length === 0) return undefined;
+    const rereadsBy = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT woken_by AS wokenBy, assumed_lifetime IS NOT NULL AS possible, ${amount}
+         FROM usage_events WHERE task_id = ? AND reread = 1
+         GROUP BY woken_by, possible ORDER BY possible, records DESC, woken_by`,
+      )
+      .all(taskId) as Array<Amount & { wokenBy: string | null; possible: number }>;
+    const rereads = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT at, pause_ms AS pauseMs, woken_by AS wokenBy,
+                assumed_lifetime IS NOT NULL AS possible, ${amount}
+         FROM usage_events WHERE task_id = ? AND reread = 1
+         GROUP BY id ORDER BY at DESC, id DESC LIMIT ?`,
+      )
+      .all(taskId, OBSERVE_REREADS_SHOWN) as Array<
+      Amount & { at: number; pauseMs: number; wokenBy: string | null; possible: number }
+    >;
+    return {
+      kinds: kinds.map(covered),
+      rereadsBy: rereadsBy.map(judged),
+      rereads: rereads.map(judged),
+    };
   }
 
   /**

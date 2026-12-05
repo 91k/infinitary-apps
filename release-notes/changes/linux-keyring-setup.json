@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "linux-keyring-setup",
+      "kind": "fix",
+      "area": "settings",
+      "title": "Secrets on Linux sets up a missing keyring instead of failing every Save",
+      "body": "On a Linux computer whose secret store has no keyring yet, a card asking you to add a secret and Settings → Secrets now offer Set up keyring, which opens your system's own prompt to choose the keyring's password. With no secret store running, they say what to install and offer Check again, instead of asking you to try Save again.",
+      "picture": {
+        "dark": "linux-keyring-setup-dark.webp",
+        "light": "linux-keyring-setup-light.webp",
+        "alt": "A card asking to add a Stripe test key, with a warning that the secret store has no keyring yet and a Set up keyring button where Save secret was"
+      },
+      "docsSite": ["secrets"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

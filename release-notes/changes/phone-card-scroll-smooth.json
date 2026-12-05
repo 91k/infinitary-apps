@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "phone-card-scroll-smooth",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Cards scroll more smoothly on your iPhone and iPad",
+      "body": "Scrolling a card up and down on your iPhone or iPad no longer pauses each time a scroll starts and stops. Before, the app redrew the whole card at both moments, which could make a drag catch as it began and ended.",
+      "noPicture": "This changes how smoothly an existing card scrolls, which a still picture cannot show.",
+      "noDocsSite": "No docs site page describes how smoothly a card scrolls.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

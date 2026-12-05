@@ -338,4 +338,15 @@ describe("the host's own work in a project's folder", () => {
       `The project's folder is up to date: clean, on main and at or past ${reach.slice(0, 7)}.`,
     );
   });
+
+  // The minute pass that closes folders read the project of every live task,
+  // and each read parsed a held batch's whole record: the app paused.
+  it("reads no project for live tasks that do not work in place", async () => {
+    const h = shop();
+    for (const id of ["waiting-1", "waiting-2", "waiting-3"])
+      seedTask(h.tasks, { id, title: "Keep the sign-in open", status: "queued", repoId: "shop" });
+    const reads = vi.spyOn(h.repos, "get");
+    await h.supervisor.inPlaceWork.closeCurrentFolders();
+    expect(reads).not.toHaveBeenCalled();
+  });
 });

@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "stacked-change-joins-batch",
+      "kind": "fix",
+      "title": "A change built on another approved change joins a batch after that change merges",
+      "body": "A change your crew built on another task's approved version could wait forever once that task merged: later work on the main branch touching the same lines made the batch leave it out, and the two ways it was asked to bring itself up to date contradicted each other. It now merges with only its own commits, a version rebuilt on a batch that carries the change under it stays in line, and a change still waiting when its batch merges is told once to bring it up to date with the main branch.",
+      "area": "projects",
+      "noPicture": "Nothing on screen changes: the change now reaches a batch instead of staying left out.",
+      "noDocsSite": "No docs site page describes how a batch takes a change built on another change.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

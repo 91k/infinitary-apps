@@ -146,13 +146,17 @@
     "plural": "count",
     "other": "{count} 个无法开始"
   },
+  "nowPanelRowFirstmate": "大副",
   "nowPanelRowFoundOn": "发现于 {key}",
   "nowPanelRowHeld": "暂缓",
+  "nowPanelRowMaintainers": "维护者",
   "nowPanelRowNewCount": {
     "plural": "count",
     "other": "{count} 个新的"
   },
   "nowPanelRowNoNewWork": "不接新工作",
+  "nowPanelRowPutOff": "已推迟",
+  "nowPanelRowRestarting": "正在重启",
   "nowPanelRowStart": "开始",
   "nowPanelRowStarting": "正在开始",
   "nowPanelRowTryAgain": "重试",
@@ -161,6 +165,10 @@
   "nowPanelSummaryFailed": {
     "plural": "count",
     "other": "{count} 个无法开始"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count} 个空闲"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

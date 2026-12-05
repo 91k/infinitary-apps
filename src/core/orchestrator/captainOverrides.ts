@@ -1,6 +1,6 @@
 import type { DirectionCitation } from "@shared/actions";
 import type { CaptainAllowance } from "@shared/captainAllowances";
-import { anythingElseOf, type Card, mergeEffectOf } from "@shared/cards";
+import { anythingElseOf, type Card, mergeEffectOf, requestWriteEffectOf } from "@shared/cards";
 import {
   choiceWords,
   type HoldOverride,
@@ -147,6 +147,10 @@ const DIRECTION_WHY = {
     named.length > 0
       ? `The captain's click on card "${title}" named ${named.join(", ")}${id ? `, not d:${id}` : ""}; it heard only those.`
       : `The captain's click on card "${title}" ticked no direction, so it heard none.`,
+  standingClick: (title: string, label: string) =>
+    `Card "${title}" offers a standing yes, so it hears a direction only from the captain's click on ${label}, and the captain did not choose it.`,
+  standingWords: (title: string, covers: string, scope: string | undefined) =>
+    `The captain's standing yes on card "${title}" heard only "${covers}" for project ${scope ?? "(none)"}: save those words as text, with that project as scope.`,
 };
 
 /** A card control whose value is a direction's `d:` id: an offer to tick it. */
@@ -169,7 +173,7 @@ function directionRefused(why: string): { ok: false; text: string } {
  */
 export function heardDirection(
   turn: { canCreate: boolean; asked: readonly string[]; typed: boolean },
-  change: DirectionCitation & { id?: string },
+  change: DirectionCitation & { id?: string; text?: string; scope?: string },
   overrides: Pick<CaptainOverrides, "directionWords">,
 ): { ok: true; heard?: KnowledgeDirectionHeard } | { ok: false; text: string } {
   const from = change.from?.trim();
@@ -181,7 +185,7 @@ export function heardDirection(
     );
   }
   if (!citesKeptWords(turn)) return directionRefused(DIRECTION_WHY.scheduled);
-  return overrides.directionWords(from, change.task, change.id);
+  return overrides.directionWords(from, change.task, change.id, change);
 }
 
 /** A scheduled wake with no words of the captain's own cites none the record keeps. */
@@ -202,6 +206,8 @@ export type CaptainOverridesHost = {
   runtime(taskId: string): TaskRuntime | undefined;
   /** Deliver what is due on a task's lane now. */
   sweepTaskLane(taskId: string, now: number): Promise<void>;
+  /** What the captain typed in a thread line, apart from what rode it (`CardStore.captainCaption`). */
+  captainCaption(cardId: string, messageId: number): string | undefined;
 };
 
 /**
@@ -648,6 +654,7 @@ export class CaptainOverrides {
     cited: string,
     taskRef: string | undefined,
     id: string | undefined,
+    saved: { text?: string; scope?: string } = {},
   ): { ok: true; heard: KnowledgeDirectionHeard } | { ok: false; text: string } {
     if (cited === CREWMATE_TAB_VIA || cited === STANDING_WORDS_FROM) {
       if (!taskRef) return directionRefused(DIRECTION_WHY.taskNeeded(cited));
@@ -672,7 +679,30 @@ export class CaptainOverrides {
     const words = this.captainWordsOnCard(card);
     if (!words) return directionRefused(DIRECTION_WHY.silentCard(card.title));
     if (words.mergeClick) return directionRefused(DIRECTION_WHY.mergeClick);
-    if (words.line === undefined) {
+    // A card offering a standing yes hears only that click, and only the
+    // words and project its strip showed (docs/forge.md, "A yes that still
+    // stands"): its send or Not now is a yes to one write, never a direction.
+    const standing = card.actions.find((action) => requestWriteEffectOf(action)?.standing);
+    if (standing) {
+      const ending = this.host.cards.past(card.id)?.ending;
+      if (ending?.how !== "chose" || ending.by !== "captain" || ending.actionId !== standing.id)
+        return directionRefused(
+          DIRECTION_WHY.standingClick(card.title, standing.label ?? standing.id),
+        );
+      const covers = requestWriteEffectOf(standing)?.standing ?? "";
+      const scope =
+        (card.taskId ? this.options.tasks.get(card.taskId)?.repoId : undefined) ?? undefined;
+      // A revision names no scope: it keeps the one of the direction it revises.
+      const savedScope =
+        saved.scope ??
+        (id && scope && card.taskId
+          ? this.options.knowledge?.directions
+              .standing({ kind: "crewmate", taskId: card.taskId, repoId: scope })
+              .find((row) => row.id === id.replace(/^d:/, ""))?.scope
+          : undefined);
+      if (saved.text?.trim() !== covers || !scope || savedScope !== scope)
+        return directionRefused(DIRECTION_WHY.standingWords(card.title, covers, scope));
+    } else if (words.line === undefined) {
       const named = (this.host.cards.past(card.id)?.answers ?? [])
         .filter((answer) => !answer.skipped)
         .flatMap((answer) => answer.values)
@@ -780,7 +810,10 @@ export class CaptainOverrides {
     const reply = this.host.cards
       .messages(card.id)
       .findLast((message) => message.who === "captain");
-    const typed = reply?.text.trim();
+    // A reply's attached files are never the captain's words: read what they typed where the
+    // row kept it apart from what rode along. An older row kept no such caption, and its text may
+    // hold a file's contents, so its words are unknown, never read from that text.
+    const typed = reply ? this.host.captainCaption(card.id, reply.id)?.trim() : undefined;
     const past = this.host.cards.past(card.id);
     const ending = past?.ending;
     const clicked =

@@ -24,20 +24,31 @@ name: phone
 # device's job alone at the branch's current version with the same part selection.
 # INF-4071 (the captain's "Only the change's own edits"): a re-run after a pass names that version as
 # last_pass, and only the files the change's own edits since then reach choose its parts.
+# Fix 4 of the daily velocity review (the captain's "After a pass, let a phone request find its last pass itself and
+# compare words and test edits only since that pass"): an affected request of the whole change that names no last_pass
+# finds the branch's newest passing one by the title run-name gives it (scripts/phone-last-pass.ts).
 # INF-4241 piece 6 (the captain's direction B): PHONE_PARTS in scripts/phone-test-plan.ts names the devices
 # beyond the iPhone each part runs on. The device list below, the device input and each device's artifacts
 # follow it (tests/phone-ci.test.ts holds them to it), and the gate runs a part only on the devices its
 # row names, so a call or a request for every part runs on the iPad only the parts about the iPad.
 # INF-4241 piece 8: the iPhone Duo is a third device, checked in the four flat sizes its hinge gives
-# it. A call that names no device, as the phone release's does, and a request of every part on every
-# device run one job, matrix device "every", whose gate runs every device's lanes from one build on
-# one phone Mac and keeps one part-times.json.
+# it. A wait-clock or tool request that names no device runs one job, matrix device "every", whose gate
+# runs every device's lanes from one build on one phone Mac and keeps one part-times.json.
 # INF-5387's plan, piece 2: a manual request that chooses its parts on Linux runs them as dealt jobs instead: the
 # chooser builds the passes its device jobs ran and deals them into jobs of at most 20 recorded minutes, each device
 # past a job's first counted as 3 (scripts/affected-phone.ts, `dealPhonePasses`; INF-5546, INF-6058), one phone Mac
 # each, side by side, each stopped at 34 minutes, the first of several at 46, since it builds and shares the app first
 # (INF-6039; INF-6234 raised 14, 27 and 39 to 20, 34 and 46).
-# The phone release's call and a wait-clock or tool request keep a job of their device, or of every device.
+# INF-7079's fix 5 (the captain's "Split TestFlight's every-device phone check into jobs of about 20 minutes that run
+# side by side, as branch phone checks already are"): the phone release's call, which names no device, is dealt the same
+# way as a request of every part on every device, and replaces INF-4241 piece 8's one build on one phone Mac for it. It
+# keeps full discovery: its first failed job stops no other. A call naming a device and a wait-clock or tool request
+# keep a job of their device, or of every device.
+# INF-7175: a dealt job holds only some parts, so the `part-times` job joins the times each dealt job kept into the one
+# part-times.json a check of every part kept before it was dealt, the phone release's among them.
+# Only an affected request of the whole change on every device takes this title, so a later request finds it as a pass;
+# every other run keeps the workflow's name, and a call keeps its caller's.
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.affected && inputs.parts == '' && inputs.device == '' && !inputs.waits && !inputs.tools && inputs.evidence_run == '' && 'phone · affected request' || 'phone' }}
 on:
   workflow_call:
     inputs:
@@ -53,6 +64,10 @@ on:
         description: The one device this call checks, ipad, duo or iphone; empty checks every device in one job
         type: string
         default: ''
+      release:
+        description: The phone release's own check, which waits in the release phone queue once MAC_QUEUES names it
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       affected:
@@ -64,7 +79,7 @@ on:
         type: string
         default: origin/main
       last_pass:
-        description: The full commit id whose affected request last passed on this branch; only the change's own edits since then choose the parts
+        description: The full commit id whose affected request last passed on this branch; only the change's own edits since then choose the parts. Empty finds the branch's newest passing affected request
         type: string
         default: ''
       parts:
@@ -100,6 +115,10 @@ on:
         description: "Observe the cards launch in a separate guest process without changing the journey"
         type: boolean
         default: false
+      site_visit:
+        description: "Let the sample part's iPad check press Return on General and visit the public privacy policy page (captain-approved proof runs only)"
+        type: boolean
+        default: false
       evidence_run:
         description: "Export native scene attachments from an existing phone run without starting simulators"
         required: false
@@ -117,12 +136,12 @@ permissions:
 # INF-3380 (the captain's direction A, "the workflow files cancel the older run themselves"):
 # a first-attempt request on a task branch shares a group with the branch's requests of the
 # same selection, so the next one cancels the older run, waiting or running. Another selection,
-# such as INF-3205's one-device replacement proof, runs beside it. Main, a rerun and every call
+# such as INF-3205's one-device replacement proof or a request with another site_visit, runs beside it. Main, a rerun and every call
 # (github.workflow is then the caller's name; the phone release's two device calls among them)
 # keep a group of their own run, attempt and device. Cancelling, never queueing, keeps INF-487's
 # fix: no run waits behind another run in the group, only for a free phone guest.
 concurrency:
-  group: ${{ github.workflow == 'phone' && github.ref != 'refs/heads/main' && github.run_attempt == '1' && format('phone-request-{0}-device={1}-affected={2}-base={3}-parts={4}-waits={5}-starve={6}-perf={7}-recording={8}-observer={9}-evidence={10}-since={11}-tools={12}', github.ref, inputs.device, inputs.affected, inputs.base, inputs.parts, inputs.waits, inputs.starve, inputs.perf, inputs.recording, inputs.guest_observer, inputs.evidence_run, inputs.last_pass, inputs.tools) || format('phone-run-{0}-{1}-{2}', github.run_id, github.run_attempt, inputs.device) }}
+  group: ${{ github.workflow == 'phone' && github.ref != 'refs/heads/main' && github.run_attempt == '1' && format('phone-request-{0}-device={1}-affected={2}-base={3}-parts={4}-waits={5}-starve={6}-perf={7}-recording={8}-observer={9}-evidence={10}-since={11}-tools={12}-visit={13}', github.ref, inputs.device, inputs.affected, inputs.base, inputs.parts, inputs.waits, inputs.starve, inputs.perf, inputs.recording, inputs.guest_observer, inputs.evidence_run, inputs.last_pass, inputs.tools, inputs.site_visit && '1' || '0') || format('phone-run-{0}-{1}-{2}', github.run_id, github.run_attempt, inputs.device) }}
   cancel-in-progress: ${{ github.workflow == 'phone' }}
 
 jobs:
@@ -136,11 +155,18 @@ jobs:
     # The phone release's call, which passes its resolved source, runs it on GitHub's hosted Ubuntu. INF-5387's plan,
     # piece 1: a request's chooser takes the fast gate line the journeys' chooser takes, since a phone Mac waits on it.
     runs-on: ${{ inputs.source_commit != '' && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').gate || vars.LINUX_RUNNER && format('{0}-gate', vars.LINUX_RUNNER) || 'ubuntu-24.04' }}
+    # INF-7643: the chooser reads GitHub's record of the batch workflow's runs to find an earlier batch version a
+    # branch or its last pass is built on, as the branch check's change-base step does.
+    permissions:
+      actions: read
+      contents: read
     # INF-5387's plan, piece 2: the dealt jobs, each with its key, its name and its passes, and whether the first
     # failed job cancels the others. The chooser's parts, devices and passes stay in its summary and placement.
+    # INF-7079's fix 1: `small`, a request dealt into one or two jobs, which waits in the small phone queue.
     outputs:
-      jobs: ${{ steps.request-select.outputs.jobs }}
+      jobs: ${{ steps.request-select.outputs.jobs || steps.release-select.outputs.jobs }}
       stop_early: ${{ steps.request-select.outputs.stop_early }}
+      small: ${{ steps.request-select.outputs.small }}
     steps:
       - name: Validate and record the manual phone request
         env:
@@ -169,21 +195,70 @@ jobs:
             }
           fi
           printf 'Phone request: every_part=%s affected=%s parts=%s device=%s%s task=%s reason=%s\n' "$EVERY_PART" "$AFFECTED" "$PARTS" "${DEVICE:-every}" "${LAST_PASS:+ last_pass=$LAST_PASS}" "$TASK" "$REASON" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # Fix 7 of a daily velocity review: the chooser reads main's whole history, the batch branches, the practice
+      # versions the batch line tells a change to rebuild on (refs/infinitary/practice/<id>, which no branch holds) and
+      # the requested commit, and a named base besides main. The other task branches, about a thousand, no step reads,
+      # and actions/checkout fetches every branch or a shallow history and takes no list of refs, so this step fetches
+      # once with plain git, as the branch check's checkout does (ci.yml).
+      - name: Check out the request with main, the batches and the practice versions
         if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == ''
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+        env:
+          TOKEN: ${{ github.token }}
+          BASE_REF: ${{ inputs.base }}
+        run: |
+          # A self-hosted machine may keep an earlier job's files here.
+          shopt -s dotglob
+          rm -rf -- ./*
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          # The token rides these fetches alone, never the saved config, so no later step reads it from the checkout.
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          # Three tries, as actions/checkout makes, for a fetch the network drops.
+          for try in 1 2 3; do
+            if git -c protocol.version=2 fetch --no-tags --no-recurse-submodules origin "$GITHUB_SHA" \
+              '+refs/heads/main:refs/remotes/origin/main' \
+              '+refs/heads/infinitary-batch/*:refs/remotes/origin/infinitary-batch/*' \
+              '+refs/infinitary/practice/*:refs/infinitary/practice/*'; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            sleep $((try * 10))
+          done
+          # A base other than main, such as a stacked branch's, by its branch name or its commit id. One that cannot
+          # be fetched is left to the chooser, which refuses it with the reason (readableBase).
+          name=${BASE_REF#refs/heads/}
+          name=${name#origin/}
+          if [[ "$name" =~ ^[0-9a-f]{40}$ ]]; then
+            git fetch --no-tags --quiet origin "$name" || true
+          elif [ -n "$name" ] && [ "$name" != main ]; then
+            git fetch --no-tags --quiet origin "+refs/heads/$name:refs/remotes/origin/$name" || true
+          fi
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          git checkout -q --force -B "$GITHUB_REF_NAME" "$GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == ''
         with:
           node-version: 24
+      # Fix 4 of the daily velocity review: an affected request of the whole change on a branch that names no last pass
+      # takes the branch's newest passing one; an unread record finds none, so the whole change is compared.
+      - id: last-pass
+        name: Find the last passing version
+        if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == '' && github.ref != 'refs/heads/main'
+        env:
+          LAST_PASS: ${{ inputs.last_pass }}
+          AFFECTED: ${{ inputs.affected }}
+          REQUESTED_PARTS: ${{ inputs.parts }}
+          BRANCH: ${{ github.ref_name }}
+          RUNS_TOKEN: ${{ github.token }}
+        run: node scripts/phone-last-pass.ts >> "$GITHUB_OUTPUT"
       # INF-4071: a last pass that bringing the branch up to date left on no branch is fetched by its id. The sign-in
       # stays in this step's environment; the checkout above keeps none.
       - name: Fetch the last passing version
-        if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == '' && inputs.last_pass != ''
+        if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == '' && steps.last-pass.outputs.commit != ''
         env:
-          LAST_PASS: ${{ inputs.last_pass }}
+          LAST_PASS: ${{ steps.last-pass.outputs.commit }}
           TOKEN: ${{ github.token }}
         run: |
           git cat-file -e "$LAST_PASS^{commit}" 2>/dev/null && exit 0
@@ -198,7 +273,8 @@ jobs:
           node scripts/affected-phone.ts --request --base "$BASE_REF" --head HEAD --device "$DEVICE" "${coverage[@]}" "${since[@]}" --placement "$RUNNER_TEMP/phone-placement.json" >> "$GITHUB_OUTPUT"
         env:
           BASE_REF: ${{ inputs.base || 'origin/main' }}
-          LAST_PASS: ${{ inputs.last_pass }}
+          LAST_PASS: ${{ steps.last-pass.outputs.commit }}
+          BATCH_RUNS_TOKEN: ${{ github.token }}
           DEVICE: ${{ inputs.device }}
           AFFECTED: ${{ inputs.affected }}
           REQUESTED_PARTS: ${{ inputs.parts }}
@@ -210,24 +286,48 @@ jobs:
           path: ${{ runner.temp }}/phone-placement.json
           if-no-files-found: error
           retention-days: 14
+      # INF-7079's fix 5: the phone release's call deals every part on every device at its resolved source into jobs, as a
+      # default request does, from no comparison. It hands on the jobs alone, so no stop_early: a failed job stops no other.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: inputs.source_commit && !inputs.device
+        with:
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: inputs.source_commit && !inputs.device
+        with:
+          node-version: 24
+      - id: release-select
+        name: Deal the phone release's every part into jobs
+        if: inputs.source_commit && !inputs.device
+        run: |
+          node scripts/affected-phone.ts --request --base HEAD --coverage "" > "$RUNNER_TEMP/phone-release-jobs.txt"
+          grep '^jobs=' "$RUNNER_TEMP/phone-release-jobs.txt" >> "$GITHUB_OUTPUT"
   # Each job's name leads with the caller's trigger (scripts/ci-job-names.mjs).
   native-phone:
     needs: request
     name: ${{ inputs.evidence_run != '' && 'Manual request · Phone checks not requested' || format(inputs.waits && '{0} · Wait-clock tests ({1})' || inputs.tools && '{0} · Tool tests ({1})' || '{0} · Phone checks ({1})', inputs.trigger || 'Manual request', matrix.label || matrix.device == 'ipad' && 'iPad' || matrix.device == 'duo' && 'iPhone Duo' || matrix.device == 'every' && 'every device' || 'iPhone') }}
     if: inputs.evidence_run == '' && needs.request.outputs.jobs != '[]'
-    # INF-5387's plan, piece 2: a request the Linux chooser chose runs one job for each job it dealt, each on its own
-    # phone Mac, with `key` (job-1, job-2, ...) naming its groups, saved passes and artifacts, `label` its name and
-    # `passes` what its gate runs. A call, and a wait-clock or tool request, run one job of the device it names, or of
-    # every device from one build (INF-4241 piece 8), keyed by that device, as before.
+    # INF-5387's plan, piece 2: a request the Linux chooser chose, and the phone release's call (INF-7079's fix 5), run
+    # one job for each job it dealt, each on its own phone Mac, with `key` (job-1, job-2, ...) naming its groups, saved
+    # passes and artifacts, `label` its name and `passes` what its gate runs. A call naming a device, and a wait-clock or
+    # tool request, run one job of the device it names, or of every device from one build, keyed by that device.
     # A request that stops at its first failed pass (`stop_early`: a complete selection or edited-part passes) cancels
     # its other jobs at the first failed one; otherwise every job runs to its end and reports its own passes.
     strategy:
       fail-fast: ${{ needs.request.outputs.stop_early == 'true' }}
       matrix:
         include: ${{ fromJSON(needs.request.outputs.jobs || format('[{{"device":"{0}","key":"{0}"}}]', inputs.device || 'every')) }}
-    # Required: no override or local fallback. The fleet serves this label only
-    # from the two vBoxx VMs; a missing mapping supplies no runnable destination.
-    runs-on: ${{ fromJSON(vars.MAC_QUEUES).phone }}
+    # Required: no override or local fallback; a missing phone mapping supplies no runnable destination. INF-7079's fix 4
+    # (the captain's "Give TestFlight's phone check a release queue that your machines start before branch phone
+    # checks"): the phone release's call asks for the release phone queue, which the same phone places serve and the
+    # placement service starts ahead of every other phone check, even when it was dealt into one or two jobs.
+    # INF-7079's fix 1 (the captain's "When the phone places are full, start phone checks of one or two jobs before
+    # bigger ones"): any other request the chooser dealt into one or two jobs asks for the small phone queue, which the
+    # same phone places serve and the placement service starts ahead of bigger phone checks. Until MAC_QUEUES names a
+    # queue, the phone queue. Every other phone check, a wait-clock or tool request among them, asks for the phone queue.
+    runs-on: ${{ inputs.release && fromJSON(vars.MAC_QUEUES).release_phone || needs.request.outputs.small == 'true' && fromJSON(vars.MAC_QUEUES).phone_small || fromJSON(vars.MAC_QUEUES).phone }}
     # Each run, attempt and job waits only for a free vBoxx place, not another run's group.
     concurrency:
       group: ${{ format('phone-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.key) }}
@@ -238,9 +338,9 @@ jobs:
     # prewarm included, and sooner on one with two, and setup and evidence upload add up to about 3, so it is stopped
     # at 34. INF-6039's plan, part 1: in a check of several jobs, job 1 builds the app (2.4 to 3.8 minutes measured,
     # stopped at 12) and uploads it before its gate, whose own build it then skips, so job 1 gets the build step's 12
-    # minutes more, 46, and its gate's 30 still ends inside it. A call keeps its limit for setup, checks, cleanup and
-    # evidence upload: 165 minutes for the ordinary pass, and 90 more for each of the two edited-part passes, which ran
-    # as jobs of 165 minutes each before INF-2582. The device gate has its own limit.
+    # minutes more, 46, and its gate's 30 still ends inside it. An undealt job keeps its limit for setup, checks, cleanup
+    # and evidence upload: 165 minutes for the ordinary pass, and 90 more for each of the two edited-part passes, which
+    # ran as jobs of 165 minutes each before INF-2582. The device gate has its own limit.
     timeout-minutes: ${{ matrix.passes && (matrix.key == 'job-1' && strategy.job-total > 1 && 46 || 34) || 345 }}
     defaults:
       run:
@@ -307,10 +407,10 @@ jobs:
       # INF-662: one gate checks and builds once, its device on one simulator it starts
       # once (INF-1438) and each part on its own test home; any failing part fails it.
       # INF-2970's fix 1: each phone Mac runs its job's one device, or every device in the one job
-      # of a full check (INF-4241 piece 8). Release calls run every part each device's rows of
+      # of a wait-clock or tool request (INF-4241 piece 8). The release call runs every part each device's rows of
       # PHONE_PARTS name (INF-4241 piece 6), the Duo's with the hinge its row names.
-      # INF-5387's plan, piece 2: a manual request's dealt job runs the passes the chooser dealt it, of one device
-      # or several, from one build. INF-4241 piece 3 (INF-4308, the captain's "Build on two
+      # INF-5387's plan, piece 2: a manual request's dealt job, and the release call's (INF-7079's fix 5), runs the
+      # passes the chooser dealt it, of one device or several, from one build. INF-4241 piece 3 (INF-4308, the captain's "Build on two
       # at once"): the gate runs as many simulated devices as the Mac's processors and
       # memory hold, two on a 10-core, 9 GB compute VM, and shares a device's parts among its simulators by their
       # recorded times (scripts/phone-part-times.json); INF-2101's one at a time came from 4-core VMs.
@@ -363,7 +463,7 @@ jobs:
       - name: Fetch the build this check's first job shared
         if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key != 'job-1' }}
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: phone-build-${{ github.run_attempt }}
           merge-multiple: true
@@ -371,7 +471,7 @@ jobs:
       - id: both
         name: Read and recover on iPhone and iPad
         # A dealt job's gate is stopped at 30 minutes, inside its job's 34, so an over-long gate fails the job and its
-        # results, cleanup and evidence upload still run; a call's gate keeps 90 minutes. Job 1 of a check of several
+        # results, cleanup and evidence upload still run; an undealt job's gate keeps 90 minutes. Job 1 of a check of several
         # jobs runs its build and upload steps before its gate, so its job keeps 12 minutes more, 46 (INF-6039's plan, part 1).
         timeout-minutes: ${{ matrix.passes && 30 || 90 }}
         if: ${{ steps.scope.outputs.gate == 'true' }}
@@ -403,6 +503,7 @@ jobs:
           INFINITARY_PERF_BUDGETS: ${{ inputs.perf && '1' || '0' }}
           PHONE_RECORDING: ${{ inputs.recording && '1' || '' }}
           INFINITARY_PHONE_GUEST_OBSERVER: ${{ inputs.guest_observer && '1' || '0' }}
+          INFINITARY_PHONE_SITE_VISIT: ${{ inputs.site_visit && '1' || '0' }}
           INFINITARY_PHONE_STOP_EARLY: ${{ needs.request.outputs.stop_early == 'true' && '1' || '0' }}
           INFINITARY_PHONE_PACKAGE_CACHE: ${{ runner.temp }}/swift-packages
       # A failed attempt keeps the run's passes for a rerun of this job; a save that fails never fails the check. A dealt
@@ -422,6 +523,17 @@ jobs:
         with:
           path: ${{ runner.temp }}/swift-packages
           key: ${{ steps.swift-packages.outputs.cache-primary-key }}
+      # INF-7175: a dealt job's gate keeps the minutes of each ordinary pass it ran to its end (pass-times.json,
+      # scripts/phone-test-plan.ts), which the `part-times` job joins; a failed upload only leaves that record out.
+      - name: Keep the passes' times for the joined part times
+        if: ${{ always() && matrix.passes }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phone-pass-times-${{ matrix.key }}
+          path: ${{ runner.temp }}/phone/pass-times.json
+          if-no-files-found: ignore
+          retention-days: 1
       # Keep diagnostics independently of screenshot-heavy xcresult bundles,
       # so a failed gate can be diagnosed within the workflow reader's limits.
       # A full gate's part times ride along (part-times.json, scripts/test-phone.ts).
@@ -481,6 +593,48 @@ jobs:
           path: ${{ runner.temp }}/phone/
           if-no-files-found: ignore
           retention-days: ${{ inputs.recording && 3 || 1 }}
+  # INF-7175: a check of every part dealt into jobs, the phone release's call (INF-7079's fix 5) or a request of every
+  # part, keeps the record a check of every part kept before it was dealt: each part's minutes on each device it runs on
+  # (part-times.json), which scripts/phone-part-times.json is refreshed from. It joins the times the dealt jobs kept
+  # once they end, failed ones included, as one full gate counts a failed part's time; a job that never kept its times
+  # leaves the record out and names the passes it lacks. The record holds no check: a failed step only leaves it out.
+  part-times:
+    needs: [request, native-phone]
+    name: ${{ format('{0} · Join the phone part times', inputs.trigger || 'Manual request') }}
+    if: ${{ !cancelled() && needs.request.outputs.jobs != '' && needs.request.outputs.jobs != '[]' && (inputs.source_commit != '' || !inputs.affected && inputs.parts == '') }}
+    # The phone release's call runs it on GitHub's hosted Ubuntu, as its request job.
+    runs-on: ${{ inputs.source_commit != '' && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').light || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.source_commit || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      # A folder per dealt job's artifact, or a lone job's straight in the folder; a pattern that matches none downloads
+      # nothing and passes.
+      - name: Fetch the times each dealt job kept
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: phone-pass-times-*
+          path: ${{ runner.temp }}/phone-pass-times
+      - name: Join the dealt jobs' part times
+        continue-on-error: true
+        run: node scripts/join-phone-part-times.ts --jobs "$JOBS" --from "$RUNNER_TEMP/phone-pass-times" --out "$RUNNER_TEMP/part-times.json"
+        env:
+          JOBS: ${{ needs.request.outputs.jobs }}
+      - name: Keep the joined part times
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phone-part-times
+          path: ${{ runner.temp }}/part-times.json
+          if-no-files-found: ignore
+          retention-days: 14
   # INF-1066: result bundles can exceed the workflow reader's download bound.
   # Export selected evidence on the Xcode host without a simulator, build, sign-in or signing.
   scene-evidence:
@@ -492,7 +646,7 @@ jobs:
       contents: read
     steps:
       # Each device job keeps its own phone-results (INF-2582, INF-2970's fix 1).
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: phone-results*
           merge-multiple: true

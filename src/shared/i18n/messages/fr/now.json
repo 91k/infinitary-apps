@@ -158,8 +158,10 @@
     "many": "{count} n’ont pas pu démarrer",
     "other": "{count} n’ont pas pu démarrer"
   },
+  "nowPanelRowFirstmate": "second",
   "nowPanelRowFoundOn": "trouvée sur {key}",
   "nowPanelRowHeld": "retenue",
+  "nowPanelRowMaintainers": "mainteneurs",
   "nowPanelRowNewCount": {
     "plural": "count",
     "one": "{count} nouvelle",
@@ -167,6 +169,8 @@
     "other": "{count} nouvelles"
   },
   "nowPanelRowNoNewWork": "n’accepte rien de nouveau",
+  "nowPanelRowPutOff": "reporté",
+  "nowPanelRowRestarting": "en cours de redémarrage",
   "nowPanelRowStart": "Démarrer",
   "nowPanelRowStarting": "démarrage",
   "nowPanelRowTryAgain": "Réessayer",
@@ -174,9 +178,15 @@
   "nowPanelRowWaiting": "en attente",
   "nowPanelSummaryFailed": {
     "plural": "count",
-    "one": "{count} n’a pas pu démarrer",
-    "many": "{count} n’ont pas pu démarrer",
-    "other": "{count} n’ont pas pu démarrer"
+    "one": "{count} démarrage échoué",
+    "many": "{count} démarrages échoués",
+    "other": "{count} démarrages échoués"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "{count} au repos",
+    "many": "{count} au repos",
+    "other": "{count} au repos"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

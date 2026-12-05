@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cardDraftSchema } from "./cardDrafts";
+import { cardOverlaySchema } from "./cardOverlay";
 import { cardsSnapshotSchema, cardThreadSchema } from "./cards";
 import { activityChannels } from "./channels/activity";
 import { cardChannels } from "./channels/cards";
@@ -44,6 +45,7 @@ import {
 import { keymapSnapshotSchema, nextKeysSchema } from "./keymap";
 import { keyRemindersSchema } from "./keyReminders";
 import { nearbyMacsViewSchema } from "./nearbyMacs";
+import { lendAskSchema, lentDraftSchema } from "./overlayDraft";
 import { appPanelsSchema } from "./personal/appPanels";
 import { personalSnapshotSchema, personalStoreChangeSchema } from "./personal/manifest";
 import { shellPreferencesSchema } from "./preferences";
@@ -243,6 +245,7 @@ export const WORK_INVOKE_CHANNELS = CORE_INVOKE_CHANNELS.filter(isWorkInvokeChan
 export const PROGRAM_ONLY_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
   "inf:devices:link-at",
   "inf:app:reset-prepare",
+  "inf:secrets:paired-copy",
   "inf:home-reset:start",
 ]);
 
@@ -257,16 +260,38 @@ export function parseInvokeRequest<C extends InvokeChannel>(
 ): InvokeRequest<C> {
   const parsed = invokeContract[channel].request.safeParse(rawArgs);
   if (!parsed.success) {
-    throw new Error(`Rejected ${channel}: malformed request`);
+    throw new Error(`Rejected ${channel}: ${refusalReason(parsed.error.issues)}`);
   }
   return parsed.data as InvokeRequest<C>;
 }
 
 /**
+ * Why a request was refused. A string over its limit names its field and
+ * the limit, since a caller can fix that by itself (INF-7147: an MCP
+ * server's long name read as "malformed request"); any other refusal stays
+ * "malformed request", which says nothing of the request's shape.
+ */
+function refusalReason(issues: readonly z.core.$ZodIssue[]): string {
+  const tooLong = issues.map((issue) => {
+    const field = issue.path.findLast((key) => typeof key === "string");
+    return issue.code === "too_big" && issue.origin === "string" && field !== undefined
+      ? // i18n-exempt: a refusal for the program that sent the request; a form words its own limit first
+        `${field} is longer than ${issue.maximum} characters`
+      : undefined;
+  });
+  return tooLong.length > 0 && tooLong.every((reason) => reason !== undefined)
+    ? tooLong.join("; ")
+    : // i18n-exempt: a refusal for the program that sent the request, as it always read
+      "malformed request";
+}
+
+/**
  * A window command the shell page runs (docs/keyboard.md): the main process
- * heard its key before any frame and names the command alone.
+ * sends its id, not the key or typed text. The optional flag requests
+ * acknowledgment only if a single-letter shortcut runs.
  */
 const shellCommandSchema = z.object({
+  letter: z.literal(true).optional(),
   command: z.union([
     z.enum(SHELL_COMMAND_IDS as [ShellCommandId, ...ShellCommandId[]]),
     // A panel's command, by its id alone (docs/keyboard.md, "A panel's commands").
@@ -405,6 +430,16 @@ export const pushContract = {
   // The window took a two-key shortcut's first key and waits for the second:
   // each pair that may follow, for the next-keys hint, or null once it stopped.
   "inf:keyboard:next": { payload: nextKeysSchema, surface: "host" },
+  // The card overlay's switch and key changed (docs/card-overlay.md).
+  "inf:overlay:settings": { payload: cardOverlaySchema, surface: "host" },
+  // The overlay's panel is going: its page settles its unsent words, then asks to hide.
+  "inf:overlay:leave": { payload: z.object({}), surface: "host" },
+  // The overlay is opening: the window lends its unsent message by answering `inf:composer:lent`.
+  "inf:composer:lend-ask": { payload: lendAskSchema, surface: "host" },
+  // The overlay went: the message it was lent comes back, taken only while the window's box is as it lent it.
+  "inf:composer:hand-back": { payload: lentDraftSchema, surface: "host" },
+  // The overlay went with words no window lent for: a window with an empty box takes them (`inf:composer:take-kept`).
+  "inf:composer:kept": { payload: z.object({}), surface: "host" },
   // The window filled the screen or stopped filling it.
   "inf:window:state": { payload: windowStateSchema, surface: "host" },
   // Someone came back to this computer or left it (src/main/presence.ts).

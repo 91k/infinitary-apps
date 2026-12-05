@@ -1,5 +1,33 @@
 ---
-source: b49e11a26445efba
+source:
+  start:
+    "d3d868fc33767f98"
+  "#a-subscription-needs-you-to-sign-in-again":
+    "f42f9260cfecf48f"
+  "#your-plans-allowance-ran-out":
+    "a6055740cf71959b"
+  "#your-first-mate-is-not-answering":
+    "5387c94a2c8542df"
+  "#a-crewmate-is-waiting":
+    "cc82fce1890bbc60"
+  "#the-checks-failed-on-a-pull-request":
+    "da68e82a774f3378"
+  "#another-computer-is-out-of-reach":
+    "d9438a4e80f53599"
+  "#a-computer-is-listed-twice":
+    "289823aac24ea8ee"
+  "#the-window-stops-answering":
+    "a961dd55a956a04f"
+  "#infinitary-could-not-start":
+    "4fe5c8eebae5340b"
+  "#reset-from-a-terminal":
+    "86d79a4f756d1371"
+  "#macos-asks-about-other-apps-data":
+    "200e1559573a7d1b"
+  "#claude-code-is-missing":
+    "c6c5482eb9430d5e"
+  "#still-stuck":
+    "0226f3408ff7aff0"
 title: 故障排除
 description: Infinitary 中的常见问题、应用针对每个问题显示的文字，以及该怎么做。
 ---
@@ -53,6 +81,7 @@ description: Infinitary 中的常见问题、应用针对每个问题显示的�
 - “正在向服务商重试”：服务商失败了，应用会自行重试。
 - “卡在服务商处”：服务商三次拒绝了同一个请求，你的大副正在选择怎么办。
 - “被另一个任务阻挡”：那个任务完成后它才会开始。
+- “正在等待”加上应用之外的事，比如另一个项目的发布：已批准计划的一部分会在它到来时开始。
 
 ## 拉取请求上的检查未通过 {#the-checks-failed-on-a-pull-request}
 

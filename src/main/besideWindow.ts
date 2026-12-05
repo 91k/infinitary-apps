@@ -3,6 +3,7 @@ import { contractChange, listsChange } from "@core/connection/contractChanges";
 import { type HomeLinkConnection, HomeOutOfReachError } from "@core/devices/homeLink";
 import type { JoinedHome } from "@core/devices/joinedHome";
 import { STOPPED_RUN_WAIT_MS } from "@core/helper/lock";
+import type { KickOutcome } from "@core/helper/runAgent";
 import type { HostNotifications, HostPresence } from "@core/host";
 import { AskedInstall } from "@core/update/homeUpdate";
 import type { UpdateChecker } from "@core/update/updateChecker";
@@ -159,6 +160,13 @@ export type BesideWindowOptions = {
   now: () => number;
 };
 
+/** The ends whose next start the job owes: a crash, an update's and a restart's exit 75. */
+const KICKED_ENDINGS: ReadonlySet<CommandNotice["ending"]> = new Set([
+  "crashed",
+  "updated",
+  "restart",
+]);
+
 export class BesideWindow {
   /** The followed look and keys, which the window's size steps and installed keys read. */
   readonly preferences: PreferenceSource;
@@ -212,6 +220,15 @@ export class BesideWindow {
   private ownerTimer: ReturnType<typeof setInterval> | null = null;
   /** When this window last started the command, until that one welcomes it. */
   private startedAt: number | null;
+  /**
+   * The one direct start this window asked since its last welcome, for a run that ended and was
+   * not started again in its wait (`kickRunAgent`), with its answer once it came.
+   */
+  private kick: { result: KickOutcome | null } | null = null;
+  private macStartDiagnostic: {
+    startedAt: number;
+    result: import("./macStartReason").MacStartReason;
+  } | null = null;
   /**
    * Restart it under way, until its own replacement is known or the run it
    * replaces is known to survive (`settleRestart`): the run its notice
@@ -622,11 +639,11 @@ export class BesideWindow {
       // so a held size key steps from the size just set.
       case "inf:settings:appearance:set": {
         const appearance = await this.ask("inf:settings:appearance:set", rawArgs);
-        return this.look.setAppearance(appearance) as InvokeResponse<C>;
+        return this.look.followAppearance(appearance) as InvokeResponse<C>;
       }
       case "inf:settings:layout:set": {
         const layout = await this.ask("inf:settings:layout:set", rawArgs);
-        return this.look.setLayout(layout) as InvokeResponse<C>;
+        return this.look.followLayout(layout) as InvokeResponse<C>;
       }
       default:
     }
@@ -769,7 +786,7 @@ export class BesideWindow {
         if (ask.set !== undefined) login.set(ask.set);
         answer = { kind: "start-at-login", enabled: login.get() };
       } else if (ask.kind === "update")
-        answer = { kind: "update", status: await this.ownUpdate(ask.step, ask.from) };
+        answer = { kind: "update", status: await this.ownUpdate(ask.step, ask.from, ask.now) };
       else answer = { kind: "choose-files", paths: await chooseFiles({ multiple: ask.multiple }) };
     } catch (error) {
       answer = { kind: "failed", message: (error as Error).message };
@@ -790,9 +807,10 @@ export class BesideWindow {
   private async ownUpdate(
     step: "status" | "install" | "later",
     from: string | undefined,
+    now?: true,
   ): Promise<UpdateStatus> {
     if (step === "install") {
-      this.asked.start(from);
+      this.asked.start(from, now ? { now } : undefined);
       if (from) this.options.broadcast("inf:update:asked", { from });
     }
     if (step === "later") await this.asked.later();
@@ -1030,6 +1048,8 @@ export class BesideWindow {
   private back(): void {
     if (this.closed) return;
     this.stopReading();
+    // A run that welcomed the window: its next end gets a direct start of its own.
+    this.kick = null;
     this.stoppedAt = null;
     this.unansweredSince = null;
     // A start, or Restart it, ends only on a welcome from the run it started, through the door that
@@ -1236,10 +1256,10 @@ export class BesideWindow {
     let end = runEnd(status, this.joined);
     // The command this window started has not welcomed it yet: an end
     // recorded before it started is an earlier command's, and the window
-    // waits for this one as long as it would for a start entry, then says
-    // it stopped without saying why.
+    // waits for this one as long as it would for a start entry before showing the stopped notice.
     const started = this.startedAt;
-    if (started !== null && status.running === false && (end?.at ?? 0) < started)
+    const neverStarted = started !== null && status.running === false && (end?.at ?? 0) < started;
+    if (neverStarted)
       end =
         now() - started < waitMs
           ? null
@@ -1276,8 +1296,56 @@ export class BesideWindow {
       goneFor: now() - (end.at ?? this.stoppedAt),
       waitMs,
     });
+    // A run that ended without a clean stop, or a start, that nothing started in its wait: launchd
+    // may hold the start it owes the job, as in its on-demand-only mode, so the window asks it once
+    // to start the run directly before it says the first mate stopped. Once a start comes, the
+    // window waits for it to welcome it as for any start; one that never ran says so.
+    const kickStarter = beside.starter?.kick;
+    if (notice?.state === "stopped" && kickStarter && KICKED_ENDINGS.has(notice.ending)) {
+      if (!this.kick) {
+        const kick: { result: KickOutcome | null } = { result: null };
+        this.kick = kick;
+        void kickStarter().then((result) => {
+          if (this.closed || this.kick !== kick) return;
+          kick.result = result;
+          if (result === "started") this.startedAt = now();
+          this.read();
+        });
+      }
+      if (this.kick.result === null) {
+        this.show({ state: "waiting", ending: notice.ending, byWindow: true });
+        return;
+      }
+      if (this.kick.result === "never-ran") {
+        this.show({ ...notice, byWindow: true, macStartDiagnostic: { kind: "never-ran" } });
+        return;
+      }
+    }
+    if (neverStarted && notice?.state === "stopped" && beside.starter?.macStartReason) {
+      if (this.macStartDiagnostic?.startedAt !== started) {
+        this.macStartDiagnostic = { startedAt: started, result: null };
+        void beside.starter.macStartReason(started).then((result) => {
+          if (
+            this.closed ||
+            this.startedAt !== started ||
+            this.macStartDiagnostic?.startedAt !== started
+          )
+            return;
+          this.macStartDiagnostic.result = result;
+          this.read();
+        });
+      }
+    }
+    const diagnostic =
+      neverStarted && this.macStartDiagnostic?.startedAt === started
+        ? this.macStartDiagnostic.result
+        : null;
     // Beside the program this window starts, the notice speaks of the person's first mate.
-    this.show(notice && beside.starter ? { ...notice, byWindow: true } : notice);
+    this.show(
+      notice && beside.starter
+        ? { ...notice, byWindow: true, ...(diagnostic ? { macStartDiagnostic: diagnostic } : {}) }
+        : notice,
+    );
   }
 
   private show(shown: CommandNotice | null): void {
@@ -1301,7 +1369,8 @@ export class BesideWindow {
       was?.state === notice?.state &&
       was?.ending === notice?.ending &&
       was?.byWindow === notice?.byWindow &&
-      was?.retries === notice?.retries
+      was?.retries === notice?.retries &&
+      JSON.stringify(was?.macStartDiagnostic) === JSON.stringify(notice?.macStartDiagnostic)
     )
       return;
     this.shown = notice;

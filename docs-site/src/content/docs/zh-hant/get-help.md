@@ -1,5 +1,15 @@
 ---
-source: 044b0e78f614d1f2
+source:
+  start:
+    "b6bc5f5a6c9284e0"
+  "#ask-a-question-or-report-a-problem":
+    "92b38c460f7a2f93"
+  "#send-feedback-from-the-app":
+    "58ebcfa3f4b193ef"
+  "#follow-the-news":
+    "2ce12bfdc0be7500"
+  "#report-a-security-issue":
+    "6adb789ec362dad8"
 title: 取得協助
 description: 在哪裡詢問 Infinitary 的問題、回報問題，或回報安全性問題。
 ---
@@ -29,6 +39,10 @@ description: 在哪裡詢問 Infinitary 的問題、回報問題，或回報安�
 
 回報內容不包含你的名字、資料夾、專案和登入。
 請參閱[哪些東西會離開你的電腦](/zh-hant/what-leaves-your-computer/#feedback-you-send)。
+
+## 追蹤最新消息 {#follow-the-news}
+
+在 X 上追蹤 [@getinfinitary](https://x.com/getinfinitary)，取得最新消息和新版本。
 
 ## 回報安全性問題 {#report-a-security-issue}
 

@@ -1,5 +1,27 @@
 ---
-source: 75bebd4c6bb16a9e
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "34932e8bd0992a07"
+  "#your-first-crewmate":
+    "0473b70610543764"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: 初回起動
 description: Infinitary を初めて開いたときに表示されるもの、一等航海士が住む場所の選び方、サブスクリプションの接続方法、最初のプロジェクトの追加方法を説明します。
 ---
@@ -26,15 +48,15 @@ Infinitary を初めて開くと、ウインドウの中央で一等航海士が
 - **別のコンピューター**：一等航海士は別のコンピューターで動き、あなたはこのコンピューターから操作します。
 - **すでに動いているもの**：別のコンピューターですでに動いている一等航海士につなぎ、ここから操作します。
 
-<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="初回起動の画面。ウインドウの中央に一等航海士、歓迎の言葉、どこに住むかの問いかけがあり、薄く表示されたメッセージ欄の上に「このコンピューター」「別のコンピューター」「すでに動いているもの」の 3 つの選択肢があります。" width="1233" height="694" />
-<img class="picture-light" src="/pictures/first-launch-light.webp" alt="初回起動の画面。ウインドウの中央に一等航海士、歓迎の言葉、どこに住むかの問いかけがあり、薄く表示されたメッセージ欄の上に「このコンピューター」「別のコンピューター」「すでに動いているもの」の 3 つの選択肢があります。" width="1233" height="694" />
+<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="初回起動の画面。ウインドウの中央に一等航海士、歓迎の言葉、どこに住むかの問いかけがあり、メッセージ欄の上に「このコンピューター」「別のコンピューター」「すでに動いているもの」の 3 つの選択肢があります。" width="995" height="560" />
+<img class="picture-light" src="/pictures/first-launch-light.webp" alt="初回起動の画面。ウインドウの中央に一等航海士、歓迎の言葉、どこに住むかの問いかけがあり、メッセージ欄の上に「このコンピューター」「別のコンピューター」「すでに動いているもの」の 3 つの選択肢があります。" width="995" height="560" />
 
 選択肢を選ぶと、その内容が開きます。
 キーボードでは、Tab キーで各選択肢に移動し、矢印キーで選択肢の間を移り、Enter キーか Space キーで開きます。
 開いた選択肢の上にある **‹ 私の住む場所** を押すと、3 つの選択肢すべてに戻ります。
 選択肢の下では、あとで設定 → デバイスから別のコンピューターへ移せることを一等航海士が伝えます。
 
-下部のメッセージ欄は薄く表示され、「先にサブスクリプションを接続してください」と書かれています。
+下部のメッセージ欄にはまだ入力できず、「先にサブスクリプションを接続してください」と書かれています。
 サブスクリプションが一等航海士に応答できるようになるまで、ほかには何も使えません。
 
 ## サブスクリプションを接続する {#connect-a-subscription}

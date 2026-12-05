@@ -18,7 +18,7 @@ Step 3 added the five looks that existed only inside the built-in frames, so a p
 
 | Component | What it is |
 |---|---|
-| `Row` | A status dot, a title, one trailing datum in mono; `word`, `depth`, `selected`, an optional click |
+| `Row` | A status dot, a title, one trailing datum in mono; `word`, `depth`, `selected`, an optional click; `mark` puts a task's `TaskStatusMark` in the dot's place, centered on the dot's column |
 | `FeedLine` | An event line: the text, and the kind over its relative age in a 48px mono column |
 | `MicroLabel` | The uppercase tracked label that names a region, with an optional mono count |
 | `Empty` | One quiet line where a list would be |
@@ -168,7 +168,11 @@ A panel is a top-level folder named like a panel id that holds `panel.tsx` or `s
 Any other folder, such as `lessons/` or a folder of notes, holds records: nothing stamps, lints or copies it, and a folder with only a `manifest.json` becomes a panel when its `panel.tsx` lands.
 The last commit keeps a deleted or renamed panel, or one whose entry file is mid-rewrite, attributed until the turn's commit.
 `PersonalExtensions.beginLiveTask` opens a stamp window: every reconcile the watcher triggers stamps the task onto the `manifest.json` `origin.taskId` of each panel with uncommitted changes (`changedExtensionIds`), which is what lights the running dot on the panel's rail the moment the crewmate's first save lands - the Step 2 rule (`origin.taskId` names an active task) is unchanged.
-That read of what changed runs while the host commits the turn, so it never takes git's index lock (`--no-optional-locks` in `changedPaths`), which the turn's `git add` and `git commit` need.
+With more than one live task the host cannot see who saved a file, so a panel belongs to the live task its stamp names while that task's turn is underway or its turn commit is queued (`panelHolder`): no other live task's reconcile or turn restamps it then, and another task's turn commit leaves it out (`commitWorkspace` `panels`): a turn commit carries only the panels its task holds, so an edit to another panel that lands after it read what changed stays out too.
+A stamp left in the last commit by a task that is still open but idle holds nothing, so a second task revising that panel takes it.
+A panel no task holds goes to the turn that is ending, else to the one live task, else to the one live task whose turn is underway (activity `running` or `starting`); with several underway it waits unstamped for a turn's end.
+The stamp writes a whole new manifest and renames it over the old one, and a live task's reconcile reads what changed and stamps in the write queue below, so neither a reader nor the turn's `git add` ever takes the manifest empty or partial.
+The other reads of what changed - the lint and place tools, and a reconcile with no live task - can run while the host commits a turn, so they never take git's index lock (`--no-optional-locks` in `changedPaths`), which the turn's `git add` and `git commit` need.
 Only a live crewmate holds `lint_panel`, `place_panel` and `capture_panel` (`src/core/pi/panelTools.ts`, entries of the crewmate tool spec both runtimes generate from; `CrewmateSpec.onLintPanel` / `onPlacePanel` / `onCapturePanel`, absent on every other workspace): the lint runs the real `pluginLint` over the extension's files and adds the compiler's verdict on the files as they are now; the place puts the working files on the captain's rail ("Placed on the rail", below); the capture asks the host (`HostCapabilities.capture`, Chromium's own screenshot command on a hidden copy of the panel with that copy's token theme set, which draws a fresh frame for the picture without ever showing the copy) for both themes - the draft while there is one, else the docked panel, and it says which - writes the PNGs under `crewmates/<taskId>/captures/`, and returns them as image content beside the paths.
 
 **Built apart.**
@@ -212,7 +216,7 @@ The first mate's "your surfaces" read the same answer ("Fix forward, remove").
 
 **Report, commit, close.**
 A live crewmate's report (`turnComplete`) is the turn's commit: `commitTurn` stamps, lints the touched extensions (findings go on the task's timeline, never the feed), and commits the workspace under the app's identity with the report as the message - the first sentence the subject, the rest the body - and only when the tree changed.
-The workspace's git writes - the seed's heal, a turn's commit, a removal - run one at a time (`PersonalExtensions.serialWrite`), because two turns can end together: a captain's choice queued behind a turn starts the next while the last one's commit runs, and two commits at once fail on git's index lock.
+The workspace's git writes - the seed's heal, a reconcile's stamps, a turn's commit, a removal - run one at a time (`PersonalExtensions.serialWrite`), because two turns can end together: a captain's choice queued behind a turn starts the next while the last one's commit runs, and two commits at once fail on git's index lock.
 Once the commit lands, the report routes like any other report (`sortReport`, `docs/report-sort.md`); the host holds no close of its own and no exception for a personal task.
 Before that report the crewmate shows what it built on a note marked answering, with no actions, which answers the captain's message (`docs/task-capture.md`, "How a message ends").
 A note is not a decision, so the report wakes the first mate, which closes the verified build with `settle_task` done, why `finished` (`DoneClose`, the one close as done): the task closes `done`/`finished`, and the feed line is `built in place - <title>` (`taskFeed.ts`, keyed on `delivery.mode === "in-place"` - the task delivery's own mode, `taskDeliveryModeSchema`).
@@ -226,7 +230,13 @@ Every other settle mode is refused on a personal task with the reason, and a cre
 
 **Fix forward, remove.**
 The first mate's context block lists "your surfaces" in the saved layout's order (id, title, rail, position, its place in its slot, and the window's own word on its state - drawn, collapsed, folded for room, in its rail's More row, loading, stopped, off, hidden or refused, with the reason, or "no word from the window"); a follow-up resolves to the surface's id, rides a second `personal_ui` spawn naming it, and produces a second commit on the same directory.
-"Remove it" is Tier A: Step 1's `personalize` tool (`src/core/pi/personalizeTool.ts`, action `remove`) has the host delete the directory and commit the removal (`PersonalExtensions.remove`), one feed line and no card; Step 4 makes it refuse while a task is building the extension.
+"Remove it" is Tier A: Step 1's `personalize` tool (`src/core/pi/personalizeTool.ts`, action `remove`) has the host delete the directory and commit the removal (`PersonalExtensions.remove`), one feed line and no card.
+The captain removes a panel by hand too: its Remove button or ⌫ on its row in Settings → Panels, a drop on the remove zone above the message box while it is held, or ⌫ on its chevron on the rails, each after a question whose Cancel has focus (design skill `components/panel/Panel.prompt.md`, "Removing a panel", and `components/core/PanelsSettings.prompt.md`, "Removing a row").
+Every door runs the one removal, `removePanel` (`src/core/personal/panelRemoval.ts`), over `inf:plugins:remove` for the window: a panel of the captain's own leaves the workspace in one commit, an added one goes through its installer with its data, its place in the arrangement is forgotten, and the feed says which.
+The app's own panels are only hidden and a runbook's panel goes with its runbook, so neither offers a Remove.
+A panel is not removed while a live turn is building it (`PersonalExtensions.buildingTask`): it has changes no turn committed yet and a live task's turn is underway, whose commit would take them; the answer names that task, and the window names it by its key.
+A task idle between turns, waiting on the captain, or done holds nothing, since every turn ends in a commit, so its panel removes at once; an edit no turn committed goes with the panel.
+`personalExtensions.test.ts` checks that rule over the building task's states, a second live task and uncommitted changes; `panelRemoveFlow.test.ts` checks every input sequence of up to six that a panel goes only after Remove in its question; `tests/e2e/panels-remove.spec.ts` walks the zone, the chevron and the row.
 
 The whole flow is `tests/e2e/personal-panels.spec.ts`'s second half, through the mock provider: the ask, the files the mock crewmate writes with Pi's own `write` tool, the draft drawn out of sight while the rail has nothing of it, the lint and the draft's capture landing in the tool results, the place that puts the panel on the rail with the running dot and the window's word on it, the report as a feed line, the commit, persistence across a relaunch, the second ask built apart while the rail keeps the panel as it was with the running dot until its place, its capture of the placed version, its second commit, the removal, and screenshots in both themes.
 Each build's place waits until the journey has read the draft (`scenarios/panelPlaceHeld.ts`), so the draft the journey promises is read before the place drops it, however slow the computer.
@@ -245,7 +255,7 @@ Everything here exists so that trust has a way back.
 `PersonalExtensions.setEnabled(false)` disposes every `server.ts` process, forgets every compiled panel, stops the watcher and pushes ONE empty snapshot - which is what unmounts the panels, through the same reconciler a removal goes through.
 An in-flight rescan cannot push over that empty snapshot, and a rescan that did not change anything is silent, so a dropped or delayed filesystem event cannot emit a stale copy of the panels on the way to off.
 So a background task stops ticking and a server action is unreachable, not merely hidden; the switch takes back the privilege, not the pixels.
-Started off, the service seeds nothing, scans nothing and compiles nothing, and `lint_panel`, `place_panel` and `capture_panel` say so rather than answering blankly.
+Started off, the service does not seed the workspace, scan for runtime reconciliation or compile panels, and `lint_panel`, `place_panel` and `capture_panel` say so rather than answering blankly.
 On again seeds and scans, which is the only way back.
 `ShellPreferencesService.subscribe` is the wire between the two (`createServices`), so the preference and the empty snapshot land in the same tick.
 
@@ -258,7 +268,17 @@ A safe-mode boot starts the count over.
 
 **The reason is the point.**
 An off switch with no reason reads as a setting the captain forgot.
-So `offReason` travels: Settings says "Turned off after the app closed twice just after starting", the feed says it once at boot, `panelsOffLine` (`src/core/pi/personalizeTool.ts`) puts it in the context block with "Only the switch in Settings turns them on - you have no tool for it, so say where it is", and `personalize`'s surface refusals add it, so an id naming a personal panel is refused with the reason rather than as a typo.
+Settings and the one boot feed line name safe mode; `panelsOffLine` also gives the reason to the first mate, points to the removal list and says only the Settings switch turns panels on.
+A `personalize` refusal for an unmounted surface says the panels are off and points to the same list, without guessing what the id names.
+
+**Removing a panel while off.**
+Under Your panels in Settings → General, the off switch lists your own and added panels with Remove, including in safe mode.
+The core reads top-level workspace panel folders, manifest titles and installed panel records without compiling, starting or drawing a panel.
+The same confirmation and removal owners apply, and the core checks the requested panel and source against that inventory again before removal.
+If the panel no longer matches the confirmation, removal is refused and the list refreshes.
+Saved data and layout shared with a remaining panel stay, and the question says when the data stays.
+The app's own panels and runbook panels are not in the list, and turning the switch back on loads only the panels left.
+The first mate's off line points to the list.
 
 **Observe's fourth kind.**
 A mount is not a session - it has no transcript and no turns - so it is a group of its own in Observe's list ("Panels"), rows rather than selectable sessions, each carrying its state, its compiled version, what its `server.ts` exported, and the refusal that kept it off a rail.
@@ -266,7 +286,7 @@ With the switch off the group says so instead of showing nothing, which would re
 It rides one new read (`personal.mounts` over the existing `inf:plugins:personal:list`, its value the snapshot the core already pushes) plus `shell.preferences`; no new IPC channel.
 Development and alpha builds only, like the rest of Observe.
 
-Frozen surfaces: one new core channel (`inf:settings:panels:set`, `PROTOCOL_VERSION` 1.7.0), one new read-catalog entry, no new top-level `window.infinitary` key (`settings` gained `setPanels`), no new tool.
+The switch uses one core channel (`inf:settings:panels:set`); the off list reads its separate inventory (`inf:plugins:off-panels`).
 The words "extension" and "plugin" still reach no user surface: the control is "Your panels".
 
 **The evidence.**
@@ -440,7 +460,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The gallery seam (`design/fixtures/`) is off unless the window's own localStorage carries `infinitary.designFixtures`.
 - Hardening the personal panels (talk-to-personalize Step 5, the last; `docs/personal-panels.md` "Hardening"): the host-owned switch is one preference row, `panels` on `ShellPreferences` (`{ enabled, offReason }`), written ONLY by `ShellPreferencesService.setPersonalPanels` - the Settings control over `inf:settings:panels:set`, and the safe-mode boot.
   The first mate never writes it (`personalize` has no action for it) and its context says where it is instead, because the switch exists for when a panel is what went wrong.
-  Off is the CORE's, never the rails': `PersonalExtensions.setEnabled(false)` disposes every `server.ts` process, forgets every compiled panel, stops the watcher, and pushes ONE empty snapshot - so a background task stops ticking and a server action is unreachable, not merely hidden - and started off the service seeds, scans and compiles nothing; `ShellPreferencesService.subscribe` is the wire, so the preference and the unmount land in the same tick.
+  Off is the CORE's, never the rails': `PersonalExtensions.setEnabled(false)` disposes every `server.ts` process, forgets every compiled panel, stops the watcher, and pushes ONE empty snapshot - so a background task stops ticking and a server action is unreachable, not merely hidden - and started off the service does not seed, scan for runtime reconciliation or compile; `ShellPreferencesService.subscribe` is the wire, so the preference and the unmount land in the same tick.
   Safe mode is a marker, because a crash writes no report (`src/core/personal/safeMode.ts`): every launch writes `pending` into the `launch` settings row before anything a panel could reach and clears it after `EARLY_LAUNCH_MS` (10s) or on a clean quit (`LaunchWatch.dispose`, from `startCore`'s dispose); two launches that never settled and the third writes the switch off with reason `safe-mode`, which is a feed line, the Settings row's words, and a context line - then starts the count over.
   `INFINITARY_EARLY_LAUNCH_MS` widens the window in dev/e2e only.
   The reason always travels (`panelsOffLine`): an off switch with no reason reads as a setting the captain forgot.

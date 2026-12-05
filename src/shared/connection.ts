@@ -283,6 +283,15 @@ export const COMMAND_PATH = "/command";
  */
 export const CONNECTION_MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
+/**
+ * The words a view's link refuses a request with when one of its frames would pass
+ * `CONNECTION_MAX_FRAME_BYTES` (docs/connection.md, "A request longer than a frame"); the
+ * window shows its own words in their place for a message refused with them.
+ */
+// i18n-exempt: a connection refusal, as every other refusal the link answers is English
+export const FRAME_REFUSAL =
+  "This message is too long to send to the other computer at once, so nothing was sent. Send fewer pictures or shorter files with it, or update Infinitary there.";
+
 const versionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
 
 /**
@@ -302,6 +311,15 @@ export const REPLACED_PUSH_CHANNEL = "inf:replaced";
  */
 export const CATCH_UP_SHOWN = "catch-up-shown";
 
+/**
+ * The contract change by which a device hears its removal as a frame
+ * (docs/devices.md, "Remove"): a device that lists it is sent `unpaired`
+ * when its pairing goes and closes the connection itself, since a phone's
+ * socket can lose the `unpaired` close when its own send is still going as
+ * the close arrives. A device that lists nothing hears only the close.
+ */
+export const REMOVAL_NOTICE = "removal-notice";
+
 /** A place in the numbered pushes: the journal's run and the last push seen. */
 export const connectionCursorSchema = z.strictObject({
   epoch: z.string().min(1).max(64),
@@ -319,14 +337,41 @@ export type ConnectionCursor = z.infer<typeof connectionCursorSchema>;
 const spellingsSchema = z.array(z.string().min(1).max(32)).max(16).optional();
 
 /**
+ * The most names a hello's or welcome's `changes` holds: every build from
+ * before `laterChanges` refuses a frame whose list is longer, so this number
+ * never moves (docs/contract.md, "Two lists of names").
+ */
+export const CHANGES_LIMIT = 256;
+
+/**
  * The name of each minor contract change a side has, one per file in
  * `src/shared/contract-changes/` but the major's
  * (`src/core/connection/contractChanges.ts`, docs/contract.md "Changes by
- * name"). A feature that needs the other side to have a change waits for its
- * name here; a side that says nothing has none. Open strings, as spellings
- * are; a major removes every name, so the list stays short.
+ * name"), in two lists: `changes` holds the names a build from before the
+ * second list may know, and `laterChanges` every name added since, which
+ * such a build drops unread. A reader takes both as one (`listedChanges`).
+ * A feature that needs the other side to have a change waits for its name
+ * there; a side that says nothing has none. Open strings, as spellings are.
+ * `laterChanges` has no count of its own: the frame's size bounds it
+ * (`CONNECTION_MAX_FRAME_BYTES`), so a build that reads it never refuses a
+ * hello or welcome for how many names it lists.
  */
-const changesSchema = z.array(z.string().min(1).max(64)).max(256).optional();
+const changesSchema = z.array(z.string().min(1).max(64)).max(CHANGES_LIMIT).optional();
+const laterChangesSchema = z.array(z.string().min(1).max(64)).optional();
+
+/**
+ * A hello or welcome with both its lists of change names read as one, in
+ * `changes`: every feature that waits for a name reads that field alone.
+ * Sorted by name, the order a build lists its own (`contractChangeFiles`),
+ * so the joined list matches the sender's whichever list carried each name.
+ */
+export function listedChanges<F extends { changes?: string[]; laterChanges?: string[] }>(
+  frame: F,
+): F {
+  return frame.laterChanges?.length
+    ? { ...frame, changes: [...(frame.changes ?? []), ...frame.laterChanges].sort() }
+    : frame;
+}
 
 const requestIdSchema = z.union([z.number().int().nonnegative(), z.string().min(1).max(64)]);
 
@@ -336,6 +381,11 @@ const invokeFrameSchema = z.object({
   id: requestIdSchema,
   channel: z.string().min(1).max(128),
   args: z.unknown(),
+  /**
+   * A view's request sent in parts (docs/connection.md, "A request longer than a frame"): its
+   * long strings came first in `stage` frames naming its id. Absent, the request is read as it came.
+   */
+  staged: z.literal(true).optional(),
 });
 
 /**
@@ -372,10 +422,14 @@ const resultFrameSchemas = [
 /**
  * What a device sends: one hello first, then any number of requests, and
  * `leave` when its person leaves this home: the home takes the device off
- * its list and closes it as `unpaired` (docs/devices.md, "Leave"). A
+ * its list and closes it as `unpaired`, telling it first when it lists
+ * `removal-notice` (docs/devices.md, "Leave"). A
  * computer that runs work also answers what the home asks it, with one
  * `result` per request id (src/shared/work.ts). A phone whose home lists
- * `CATCH_UP_SHOWN` sends one `shown` once its catch-up shows.
+ * `CATCH_UP_SHOWN` sends one `shown` once its catch-up shows. A view whose
+ * home lists `message-picture-sets` sends a request longer than a frame as
+ * `stage` frames, one per long string, then the request naming each by its
+ * key (docs/connection.md, "A request longer than a frame").
  */
 export const clientFrameSchema = z.union([
   z.discriminatedUnion("t", [
@@ -397,6 +451,21 @@ export const clientFrameSchema = z.union([
        * sent. Said until the home has heard it.
        */
       failedUpdate: z.literal(true).optional(),
+      /**
+       * A Linux computer that runs work keeping no copy of its own for the
+       * update order to replace, such as Ubuntu's system package
+       * (`system-package-hello`; docs/devices.md, "Updating"). Absent from any other.
+       */
+      systemPackage: z.literal(true).optional(),
+      canKeepCopy: z.literal(true).optional(),
+      keepsOwnCopy: z.literal(true).optional(),
+      /**
+       * Which system package it runs from, read from that package's
+       * `resources/package-type` (`package-install-order`; docs/devices.md,
+       * "Updating a package over the connection"). Said only beside
+       * `systemPackage`; absent from any other.
+       */
+      packageKind: z.enum(["deb", "rpm", "arch", "nix"]).optional(),
       /**
        * The build it runs (`source-builds`; docs/devices.md, "Matching the
        * home's build"): a release's commit, or that it runs from source
@@ -438,6 +507,7 @@ export const clientFrameSchema = z.union([
       chip: deviceChipSchema.optional(),
       spellings: spellingsSchema,
       changes: changesSchema,
+      laterChanges: laterChangesSchema,
     }),
     invokeFrameSchema,
     z.object({ t: z.literal("leave") }),
@@ -447,6 +517,16 @@ export const clientFrameSchema = z.union([
      * its own clock. Sent once per connection.
      */
     z.object({ t: z.literal("shown"), ms: z.number().int().nonnegative() }),
+    /**
+     * A view's long string sent ahead of request `id`, which is marked `staged` and names it
+     * by `key` (docs/connection.md, "A request longer than a frame").
+     */
+    z.object({
+      t: z.literal("stage"),
+      id: requestIdSchema,
+      key: z.string().min(1).max(64),
+      text: z.string(),
+    }),
   ]),
   ...resultFrameSchemas,
 ]);
@@ -522,6 +602,7 @@ export const homeFrameSchema = z.union([
     startedByCommand: z.literal(true).optional(),
     spellings: spellingsSchema,
     changes: changesSchema,
+    laterChanges: laterChangesSchema,
   }),
   z.object({
     t: z.literal("push"),
@@ -549,6 +630,13 @@ export const homeFrameSchema = z.union([
     t: z.literal("parts"),
     bytes: z.number().int().positive().max(CONNECTION_MAX_FRAME_BYTES),
   }),
+  /**
+   * To a device whose hello listed `removal-notice`, once its pairing went:
+   * the last frame it is sent, in place of any not yet begun. It closes the
+   * connection itself; the home closes it as `unpaired` a second after the
+   * device answered for this frame, if it has not.
+   */
+  z.object({ t: z.literal("unpaired") }),
   ...resultFrameSchemas,
   invokeFrameSchema,
 ]);

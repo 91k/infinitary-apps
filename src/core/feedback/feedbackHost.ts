@@ -6,9 +6,11 @@ import { currentLanguage } from "@shared/i18n/current";
 import { INTEGRATION_KIND_NAMES } from "@shared/integrations";
 import type { TimelineEntry } from "@shared/timeline";
 import type { FeedbackAskFacts } from "@shared/writeAsk";
-import type { DevicePairing } from "../devices/pairing";
+import type { Computers } from "../devices/computers";
 import { githubApiBaseUrl } from "../forge";
 import type { HomeForges } from "../forge/homeForges";
+import { readMacStart } from "../helper/runAgent";
+import type { MacStartFacts } from "../helper/serviceLifecycle";
 import type { HostCapabilities } from "../host";
 import type { IntegrationsService } from "../integrations/service";
 import type { GithubGatewayService } from "../orchestrator/githubGateway";
@@ -37,6 +39,7 @@ export type FeedbackHostDeps = {
   /** The system's own version (macOS 26.1, not its kernel's), and the chip. */
   system: { name: string; version: string; chip: string };
   computerNames: () => string[];
+  /** Each device with what the home reads of it now: a computer's version is a live reading, never saved. */
   devices: () => DeviceView[];
   models: () => Array<{ providerId: string; login?: string | undefined }>;
   repos: () => Array<{
@@ -49,6 +52,8 @@ export type FeedbackHostDeps = {
   forgeLogins: () => string[];
   secretLabels: () => Promise<string[]>;
   integrations: () => Array<{ kind: string; name: string; account: string | null }>;
+  /** This computer's background first mate's latest Mac start, as `readMacStart` reads it. */
+  macStart: () => MacStartFacts | null;
   task: (key: string) => TaskRecord | undefined;
   /** A task's delivery and care now, read with its project's settings; none for a task that ships nothing. */
   policies: (record: TaskRecord) => { delivery: string; care: string } | null;
@@ -101,6 +106,7 @@ export function homeFeedbackHost(deps: FeedbackHostDeps): FeedbackHost {
       const record = taskKey ? deps.task(taskKey) : undefined;
       if (taskKey && !record) return { unknownTask: taskKey };
       const devices = deps.devices();
+      const macStart = deps.macStart();
       // i18n-exempt: a code word in the issue's English diagnostics
       const facts: FeedbackDiagnostics = {
         app: {
@@ -114,7 +120,9 @@ export function homeFeedbackHost(deps: FeedbackHostDeps): FeedbackHost {
           .filter((device) => !isPhone(device) && device.kind !== "view")
           .map((device) => ({
             system: device.system ?? "unknown",
-            version: device.workVersion ?? device.appVersion?.app ?? "unknown",
+            // Work on this computer's version says `workVersion`, on another `otherVersion`.
+            version:
+              device.workVersion ?? device.otherVersion?.app ?? device.appVersion?.app ?? "unknown",
           })),
         phones: devices
           .filter((device) => isPhone(device))
@@ -124,6 +132,7 @@ export function homeFeedbackHost(deps: FeedbackHostDeps): FeedbackHost {
           .repos()
           .filter((repo) => repo.kind !== "personal")
           .map((repo) => repo.host?.kind ?? "this computer"),
+        ...(macStart ? { macStart } : {}),
         ...(record
           ? { task: taskFacts(record, deps.policies(record), deps.timeline(record.id)) }
           : {}),
@@ -148,6 +157,8 @@ export function homeFeedbackHost(deps: FeedbackHostDeps): FeedbackHost {
       }
       for (const device of deps.devices()) {
         add("device name", device.name);
+        // A renamed device shows its chosen name; its own, often the person's, is held as well.
+        add("device name", device.ownName);
         add("account name", device.user);
         add("sign-in", device.remoteLogin);
       }
@@ -220,7 +231,10 @@ export function systemVersion(platform: string): string {
 export function startHomeFeedback(parts: {
   host: Pick<HostCapabilities, "app" | "macUpdates">;
   computerName: string;
-  devices: Pick<DevicePairing, "list">;
+  /** The name the person chose for this computer, when one is saved. */
+  chosenName: () => string | undefined;
+  /** Late-bound: the live list is built with the crew; the saved list keeps no version. */
+  computers: () => Pick<Computers, "list">;
   vault: Pick<AccountVault, "list">;
   repos: Pick<RepoRegistry, "list">;
   forgeSignIns: Pick<HomeForges["signIns"], "view" | "isSignedIn" | "loginOf">;
@@ -260,8 +274,12 @@ export function startHomeFeedback(parts: {
       version: systemVersion(app.platform),
       chip: system.chip ?? process.arch,
     },
-    computerNames: () => [parts.computerName, hostname()],
-    devices: () => parts.devices.list(),
+    computerNames: () => [
+      parts.computerName,
+      hostname(),
+      ...[parts.chosenName()].filter((name): name is string => !!name),
+    ],
+    devices: () => parts.computers().list(),
     models: () => parts.vault.list(),
     repos: () => parts.repos.list(),
     forgeLogins: () =>
@@ -274,6 +292,7 @@ export function startHomeFeedback(parts: {
       return (view?.entries ?? []).flatMap((entry) => [entry.label, entry.ref]);
     },
     integrations: () => parts.integrations.view().integrations,
+    macStart: () => (app.platform === "darwin" ? readMacStart(app.userDataDir) : null),
     task: (key) => parts.tasks.byKey(key),
     policies: (record) => {
       const policies = parts.tasks.policiesOf(record);

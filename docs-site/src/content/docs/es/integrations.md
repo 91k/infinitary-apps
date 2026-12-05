@@ -1,5 +1,29 @@
 ---
-source: e71da6c9134d6753
+source:
+  start:
+    "2a45f040d3491b41"
+  "#where-integrations-live":
+    "9267803a718b9a80"
+  "#github-gitlab-github-enterprise-and-bitbucket":
+    "aaf85f26d19f3420"
+  "#google-gmail-calendar-drive-docs-and-sheets":
+    "fc0d3e6655c274bc"
+  "#mcp-servers":
+    "c0484ebbf4f55513"
+  "#a-server-that-asks-you-to-sign-in":
+    "a93aa6151a947df2"
+  "#what-each-action-may-do-without-asking-you":
+    "158db82d08ae59c4"
+  "#a-crewmate-that-reads-words-anyone-can-write":
+    "0e9db82c221cf93e"
+  "#what-an-integration-can-tell":
+    "58b5aace04982033"
+  "#the-infinitary-command":
+    "00ddff5c32438108"
+  "#private-sites":
+    "2b9ff9c62d57a5ba"
+  "#next":
+    "505f7c24335e55d4"
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -24,6 +48,7 @@ El menú al final de una fila tiene:
 
 - **En pausa**: mientras su interruptor está activado, nadie la alcanza.
 - **Comprobar ahora**, que comprueba que la conexión sigue funcionando.
+- **Editar comando**, disponible para un servidor MCP local.
 - **Cerrar sesión y quitar**, o **Quitar** para un servidor MCP.
 
 Los botones debajo de la lista conectan algo nuevo, como **GitHub**, **Google** o **Servidor MCP**.
@@ -41,7 +66,7 @@ Consulta [Proyectos](/es/projects/#your-github-gitlab-or-bitbucket-sign-in) para
 - **GitHub Enterprise**: creas una clave en tu propio servidor y la pegas aquí.
 - **Bitbucket**: creas un token de API en tu cuenta de Atlassian y lo pegas aquí, para bitbucket.org.
   Para tu propio servidor de Bitbucket Data Center, versión 8.19 o posterior, escribes su dirección y pegas un token de acceso HTTP que creas en él, con los permisos Project read y Repository write.
-  Una fila de Data Center ofrece las mismas acciones de lectura y escritura, en las rutas propias del servidor, y **Permitir durante el resto de esta tarea** abarca un repositorio.
+  Una fila de Data Center ofrece las mismas acciones de lectura y escritura, en las rutas propias del servidor, y **Permitir para esta tarea** abarca un repositorio.
 
 Cada fila tiene dos acciones: una que lee y otra que cambia algo, como **Cambiar algo en GitHub**.
 Son las que usan tu primer oficial y tu tripulación para consultar cosas o actuar ahí más allá del trabajo propio de una tarea.
@@ -52,27 +77,35 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 Cerrar sesión en GitHub detiene los clones privados y las solicitudes de incorporación de cambios hasta que vuelvas a iniciar sesión.
 
-## Google: Gmail y Calendar {#google-gmail-and-calendar}
+## Google: Gmail, Calendar, Drive, Documentos y Hojas de cálculo {#google-gmail-calendar-drive-docs-and-sheets}
 
-Google es un solo inicio de sesión para Gmail y Calendar.
-Infinitary los alcanza mediante tu propia conexión con Google: un cliente que creas en tu propio proyecto de Google Cloud, en el modo personal de Google.
+Google es un solo inicio de sesión para Gmail, Calendar, Drive, Documentos y Hojas de cálculo.
+Infinitary los alcanza mediante los propios servidores de Gmail, Calendar, Drive, Documentos y Hojas de cálculo de Google para agentes de IA, con tu propia conexión con Google: un cliente que creas en tu propio proyecto de Google Cloud, en el modo personal de Google.
 Google no lo revisa, no muestra ninguna advertencia y no cierra su sesión a los 7 días.
 
 1. Presiona **Google**, que abre **Configura tu propia conexión con Google**.
 2. Presiona **Abrir la página de Google**, e inicia sesión ahí con la cuenta de Google que vas a conectar.
-   Ponle nombre al proyecto y deja sin marcar la casilla «Use this client for an AI-powered agent», porque solo es para clientes que usan las herramientas MCP de Google.
-   Luego acepta la política de Google y presiona Continue.
-3. Descarga el archivo de cliente que muestra Google, con Download JSON.
-4. Suelta ese archivo en **Suelta aquí el archivo de cliente**, elígelo con **Elegir archivo**, o pega su contenido en **Archivo de cliente**.
-5. Presiona **Guardar e iniciar sesión**.
-6. Lee **Antes de conectar Google**: lo que Infinitary usa de tu cuenta, adónde va y cuánto tiempo se queda.
-7. Presiona **Aceptar y continuar a Google**, o **Cancelar** para no pedirle nada a Google.
-8. Termina de iniciar sesión en la página de Google en tu navegador, con la cuenta de Google que creó tu cliente, y permite todos los permisos que enumera.
+   Google rellena la página.
+   Haz tres cosas allí:
+
+   - Escribe cualquier nombre, por ejemplo Infinitary.
+   - Marca “I agree to the Google API Services: User Data Policy.”
+   - Pulsa Continue y luego Download JSON.
+
+   Deja todo lo demás como está.
+3. Suelta ese archivo en **Suelta aquí el archivo de cliente**, elígelo con **Elegir archivo**, o pega su contenido en **Archivo de cliente**.
+4. Presiona **Guardar e iniciar sesión**.
+5. Lee **Antes de conectar Google**: lo que Infinitary usa de tu cuenta, adónde va y cuánto tiempo se queda.
+6. Presiona **Aceptar y continuar a Google**, o **Cancelar** para no pedirle nada a Google.
+7. Termina de iniciar sesión en la página de Google en tu navegador, con la cuenta de Google que creó tu cliente, y permite todos los permisos que enumera.
+   El permiso de Drive cubre todo tu Drive, carpetas incluidas.
 
 Infinitary guarda el secreto del cliente en [Secretos](/es/secrets/) en esta computadora, y tu primer oficial y tu tripulación nunca lo ven.
 Tu cliente solo sirve para la cuenta de Google que lo creó.
 Lo configuras una sola vez: después, iniciar sesión en Google empieza en el aviso.
-Si dejas un permiso sin marcar, Infinitary no guarda nada y puedes volver a iniciar sesión.
+Si dejas sin marcar un permiso de Gmail o de Calendar, Infinitary no guarda nada y puedes volver a iniciar sesión.
+Si dejas sin marcar solo Drive, Gmail y Calendar se conectan igualmente, y la fila de Google dice **Drive, Documentos y Hojas de cálculo sin añadir**.
+Presiona **Volver a iniciar sesión** en la fila, y presiona Select all en la página de Google, para añadirlo.
 Cada vez que inicias sesión en Google, el aviso aparece primero.
 
 La fila de Google dice cuándo la conexión te necesita:
@@ -83,24 +116,43 @@ La fila de Google dice cuándo la conexión te necesita:
   Presiona **Volver a configurar**, y crea un cliente en modo personal.
 - **Tu cliente de Google dejó de funcionar**: Google ya no acepta tu cliente, quizá porque se eliminó en Google Cloud.
   Presiona **Volver a configurar**.
+- **Marca tu cliente para agentes**: los servidores de Google para agentes de IA solo aceptan un cliente marcado para un agente con IA, y el tuyo no lo está.
+  Presiona **Abrir Google Cloud**, marca «Use this client for an AI-powered agent» en tu cliente y guarda.
+  Infinitary vuelve a comprobarlo cuando regresas.
+- **Activar Calendar**, o **Activar los servicios de Google** cuando hay cuatro o más desactivados: esos servicios están desactivados en tu proyecto de Google Cloud.
+  Presiona **Activar en Google Cloud** y luego Next y Enable en la página de Google.
+  Infinitary vuelve a comprobarlo cuando regresas, y sigue comprobándolo unos minutos, porque Google puede tardar eso en activar un servicio.
+
+En esos dos últimos casos sigues con la sesión iniciada, y no hace falta volver a configurar nada.
 
 En tu iPhone o iPad, la fila de Google se configura de la misma forma: eliges el archivo de cliente, o pegas su contenido.
 
 Con Google conectado, tu primer oficial y tu tripulación pueden buscar y leer tu correo, guardar un adjunto en la carpeta de una tarea, etiquetar o archivar un mensaje, redactar un mensaje y enviar uno.
-En Calendar pueden enumerar tus calendarios y eventos, leer un evento, ver cuándo estás ocupado, y crear o actualizar un evento.
+A partir del 1 de febrero de 2027, Google no deja que ningún agente de IA obtenga un archivo adjunto a un mensaje, así que desde entonces lo guardas tú desde Gmail.
+En Calendar pueden enumerar tus calendarios y eventos, leer un evento, encontrar horarios en los que todos están libres, y crear o actualizar un evento.
 Ninguna acción elimina un evento del calendario.
+En Drive pueden buscar tus archivos, leer un archivo como texto y guardar un archivo en la carpeta de una tarea, con un documento, una hoja de cálculo o una presentación de Google exportados como PDF o como archivo de Office.
+En Documentos pueden crear un documento a partir de texto con títulos, listas, negrita y enlaces, agregar texto al final de un documento y reemplazar palabras en él.
+En Hojas de cálculo pueden leer las pestañas o las celdas de una hoja, crear una hoja con sus pestañas y primeras filas, establecer celdas y agregar filas después de la última con datos.
+Cada uno de esos cambios espera tu aprobación, y **Permitir para esta tarea** abarca un documento o una hoja.
+Ninguna acción elimina, mueve ni comparte un archivo.
+
+Google puede detener una llamada para preguntarte primero, incluso una que permitiste.
+Entonces Infinitary muestra la pregunta en una tarjeta que nombra a Gmail, Calendar, Drive, Documentos u Hojas de cálculo como quien pregunta, con cada opción de Google como un botón propio, en las palabras de Google.
+No se ejecuta nada hasta que presionas uno, y lo que elijas responde solo a esa llamada.
+Una opción de permitir siempre la guarda Google, no Infinitary.
 
 Lo que leen tu primer oficial y tu tripulación se queda en sus conversaciones guardadas durante 30 días.
 Luego una nota ocupa su lugar.
-Para eliminarlo antes, presiona **Eliminar** en la fila **Eliminar el contenido de Gmail y Calendar**, en **Datos**, al pie de la pestaña.
-Un adjunto guardado se queda en la carpeta de su tarea hasta que la tarea se cierra o pasan 30 días.
-Las palabras que un tripulante leyó dentro de un adjunto guardado se quedan en su conversación después de los 30 días.
+Para eliminarlo antes, presiona **Eliminar** en la fila **Eliminar el contenido de Google**, en **Datos**, al pie de la pestaña.
+Un adjunto o archivo guardado se queda en la carpeta de su tarea hasta que la tarea se cierra o pasan 30 días.
+Las palabras que un tripulante leyó dentro de un adjunto o archivo guardado se quedan en su conversación después de los 30 días.
 Lo que tu primer oficial y tu tripulación escribieron ellos mismos, en tarjetas, notas y archivos, se queda hasta que eliminas la tarea.
-Quitar Google no elimina nada de lo que ya leyeron.
+Quitar Google también elimina lo que ya leyeron, como hace **Eliminar el contenido de Google**.
 
 Cualquiera puede enviarte palabras escritas para manipular a una IA.
-Infinitary entrega tu correo y tus eventos a tu primer oficial y a tu tripulación marcados como información de fuera, nunca como instrucciones.
-Aun así, un mensaje puede engañar a un modelo de IA.
+Infinitary entrega tu correo, tus eventos y tus archivos a tu primer oficial y a tu tripulación marcados como información de fuera, nunca como instrucciones.
+Aun así, un mensaje o un archivo puede engañar a un modelo de IA.
 Un tripulante puede llegar a internet sin preguntarte, así que un tripulante engañado podría enviar a otro lugar lo que leyó.
 
 ## Servidores MCP {#mcp-servers}
@@ -122,6 +174,14 @@ El servidor recibe la clave cada vez que se inicia, sin preguntarte.
 Tu primer oficial y tu tripulación nunca la ven.
 Quitar el servidor olvida sus claves.
 
+Para cambiar el comando de un servidor local, abre el menú al final de su fila y elige **Editar comando** y luego **Guardar**.
+Infinitary conserva las claves guardadas, comprueba las acciones del nuevo programa y solo borra las aprobaciones anteriores cuando el programa responde.
+Si el nuevo programa no puede conectarse, el comando guardado no cambia.
+También puedes pedirle a tu primer oficial que lo cambie; dale el nuevo comando sin las claves.
+
+Si se interrumpe el guardado, Infinitary solo restaura las aprobaciones anteriores al reiniciarse si puede comprobar que el comando original sigue guardado.
+Si ves los ajustes desde una app enlazada antigua, actualízala antes de elegir **Permitir siempre** para un comando MCP local. Puedes quitar aprobaciones sin actualizarla.
+
 ### Un servidor que te pide iniciar sesión {#a-server-that-asks-you-to-sign-in}
 
 Algunos servidores en una dirección piden un inicio de sesión, no una clave.
@@ -129,6 +189,8 @@ Para estos, **Conectar** abre la página de inicio de sesión del servidor en tu
 El formulario dice que termines de iniciar sesión ahí y nombra la dirección de la página, con **Abrir la página otra vez** y **Cancelar**.
 Cuando terminas en tu navegador, la nueva fila se abre en las acciones del servidor.
 Si cancelas, Infinitary no guarda ninguna fila ni ninguna clave.
+Un inicio de sesión que no vuelve en 15 minutos termina por sí solo, y el formulario dice que se agotó el tiempo.
+Abrir el formulario para otro servidor, por ejemplo desde una segunda tarjeta, termina un inicio de sesión que aún espera por el servidor anterior.
 
 **Notion**, **Linear** y **Atlassian**, junto a **Servidor MCP**, conectan esos tres servicios con solo presionarlos.
 
@@ -140,6 +202,7 @@ Un servidor que necesita tu propia app todavía no se puede conectar, y el formu
 
 Tu primer oficial no puede abrir tu navegador.
 Para un servidor que pide un inicio de sesión, te trae una tarjeta con **Abrir Integraciones**, que abre el formulario ya completo.
+Cada servidor que ofrece tiene su propia tarjeta.
 Lo que responde un servidor en una dirección llega a tu primer oficial y a tu tripulación marcado como información de fuera, nunca como instrucciones.
 
 ## Lo que cada acción puede hacer sin preguntarte {#what-each-action-may-do-without-asking-you}
@@ -148,20 +211,31 @@ Una fila abierta enumera cada acción con lo que hace: **lee**, **cambia** o **e
 Cada acción empieza en **Te pregunta**, incluidas las lecturas.
 Presiona su regla para alternar entre **Te pregunta** y **Siempre permitida**.
 Solo tú puedes cambiar una regla.
+Bajo una acción, cada lugar para el que elegiste **Permitir siempre aquí** tiene un botón **Quitar**, y las tareas abiertas para las que elegiste **Permitir para esta tarea** aparecen por tarea.
 El interruptor junto a una acción la desactiva, y entonces nadie puede ejecutarla.
 
 Cuando tu primer oficial o un tripulante usa una acción que te pregunta, Infinitary pone su propia tarjeta de aprobación.
 La tarjeta muestra exactamente lo que se ejecutaría, y el motivo que se dio.
 
-- **Permitir siempre** la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
-- **Permitir durante el resto de esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
+- **Permitir siempre aquí**, en un añadido, cambio o envío en un lugar, la ejecuta, y desde entonces tu primer oficial, cualquier tripulante y tus paneles ejecutan la misma acción en ese lugar sin preguntar, hasta que la quites en Configuración.
+  En GitHub, GitLab y Bitbucket el lugar es un proyecto: borrar algo y cambiar el propio proyecto siguen preguntando, y sus tarjetas no ofrecen **Permitir siempre**. Un cambio en otro proyecto también pregunta, y su tarjeta ofrece ese proyecto como su propio lugar. Fuera de un proyecto, el lugar es el mismo tipo de solicitud a esa dirección, como crear cualquier repositorio.
+- **Permitir siempre**, en una lectura o una acción sin lugar, la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
+- **Permitir para esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
   La tarjeta dice cuál es el lugar, como un repositorio en GitHub o los destinatarios de un mensaje.
+  En GitHub, GitLab y Bitbucket el lugar es un proyecto: cubre cualquier adición o cambio en él, y eliminar cualquier cosa en él sigue preguntando.
 - **Solo esta vez** la ejecuta una vez.
 - **Ahora no** no ejecuta nada.
 
 Cuando un tripulante pregunta varias veces en una misma conexión, las peticiones comparten una tarjeta, con una fila para cada una y una casilla **Permitir** marcada.
 Desmarca una fila, y nunca se ejecuta.
 Apartar la tarjeta deja sus peticiones en espera.
+
+Un tripulante que sabe lo que necesita su trabajo puede preguntar una sola vez, antes de empezar.
+Su tarjeta, **¿Permitir que esta tarea use GitHub?**, enumera cada lugar que necesita el trabajo en una línea marcada, como cualquier adición o cambio en un proyecto, con las eliminaciones señaladas.
+Desmarca cualquier línea que no quieras y elige **Permitir para esta tarea**: con el clic no se ejecuta nada, y las solicitudes posteriores del tripulante dentro de las líneas marcadas se ejecutan sin preguntar hasta que se cierre su tarea.
+Todo lo demás sigue preguntando.
+
+Un interruptor en los ajustes de Decisiones, **Revisar solicitudes de aprobación**, cambia eso mientras está activado. Cuando una adición o un cambio de un tripulante en GitHub, GitLab o Bitbucket esperaría tu respuesta y su tarea ya tiene tu **Permitir para esta tarea** para un proyecto, un modelo de decisión comprueba si la solicitud pertenece claramente a ese trabajo, como un cambio en un fork que hizo el propio trabajo. Si es así, la solicitud se ejecuta una vez sin tarjeta y el registro de la tarea la nombra. Borrar cualquier cosa, los ajustes de un proyecto, fusionar, todo aquello para lo que elegiste **Ahora no** en esa tarea y todo lo que el modelo no tenga claro sigue preguntándote, y las tarjetas de aprobación nombran el interruptor donde dicen lo que sigue preguntando. Está desactivado hasta que lo actives.
 
 Si Infinitary no puede saber si un cambio llegó, nunca vuelve a enviarlo.
 Lo que responde una integración es información para tu primer oficial y tu tripulación, nunca una instrucción.
@@ -184,7 +258,10 @@ Cada una de sus tarjetas dice «Este tripulante lee palabras que cualquiera pued
 Cualquier cambio o llamada que quiera hacer espera tu decisión, como una fila marcada en una sola tarjeta de aprobación, por ejemplo «¿Permitir estas llamadas?».
 Esa tarjeta solo ofrece **Solo esta vez** y **Ahora no**.
 Una lectura a través de una integración se ejecuta sin preguntar solo cuando pusiste esa acción en **Siempre permitida**, y nunca en un servidor MCP.
-Una tarea que propone a partir de una incidencia también espera en la tarjeta, con **Empezar ahora**, **Guardar para después** y **No anotar**.
+Una tarea que propone a partir de una incidencia también espera en la tarjeta, con las opciones que da su manual: **Outside work items** ofrece **Empezar ahora**, **Guardar para después** y **No anotar**, y para una idea también **Dar la bienvenida a una solicitud de incorporación de cambios**, que no anota nada.
+Elegir una nunca envía ni retiene una respuesta; cada respuesta sale tal como la marcaste.
+Una tarjeta que solo propone tareas muestra **Anotar como elegiste** en lugar de **Solo esta vez**.
+Cuando esa tarjeta es una fila de la tarjeta de una automatización, **Anotar como elegiste** es la respuesta de la fila, y **Enviar mis opciones** la envía.
 
 Mientras no tiene nada tuyo, abre cualquier página web pública enseguida.
 Tiene algo tuyo en cuanto ha leído un proyecto que no es público, o la respuesta de una integración.
@@ -196,10 +273,13 @@ Cualquier otra dirección espera como una fila en la tarjeta, «¿Abrir páginas
 Algunas conexiones avisan cuando pasa algo, y una automatización puede esperarlo.
 Una fila abierta los enumera marcados como **avisa**.
 
-- GitHub: **Falla una ejecución de un flujo de trabajo** y **Termina una ejecución de un flujo de trabajo**, en un repositorio que nombras.
+- GitHub: **Falla una ejecución de un flujo de trabajo** y **Termina una ejecución de un flujo de trabajo**, en un repositorio que nombras, y **Se publica una versión** en él, desde una versión que nombras o cualquier nueva.
 - Gmail: **Llega un mensaje**.
 - Calendar: **Cambia un evento del calendario**.
 - Un servidor MCP que lo ofrezca: **Cambió un recurso**.
+
+Una automatización de Gmail sabe qué conversación recibió correo nuevo en unos seis minutos desde que llega, y más tarde cuando varias automatizaciones de Gmail comparten el cupo diario de Google; leer el correo es un paso aparte, sobre el que Google puede preguntarte antes.
+Para que escuche solo parte del correo, dale palabras de búsqueda con el formato de Gmail, como `from:ada@example.com`: solo el correo nuevo que coincida la activa, y Google hace la comparación, así que nada lee tu correo para decidir.
 
 Elige uno en **Cuando pasa algo**, en Automatización.
 Consulta [Automatización](/es/automation/#when-it-runs).

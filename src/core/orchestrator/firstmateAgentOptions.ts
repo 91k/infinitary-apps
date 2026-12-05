@@ -3,8 +3,10 @@ import type { CutOff } from "@shared/authFailure";
 import type { TurnFailureReason, TurnTrigger } from "@shared/diagnostics";
 import type { FmEvent, FmUsage } from "@shared/events";
 import type { ForgeSignInState } from "@shared/forges";
+import type { ModelSlotsView } from "@shared/modelSlots";
 import type { ModelsCatalogView, QuotaSnapshotView, Slot } from "@shared/quota";
 import type { CorrectionCaseRequest } from "../decisions/correctionCases";
+import type { StepRunner } from "../freeze/passSteps";
 import type { IntegrationsService } from "../integrations";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { AppPaths } from "../paths";
@@ -14,6 +16,7 @@ import type { SecretAskReach } from "../pi/secretTools";
 import type { ModelRuntime } from "../pi/types";
 import type { PluginInstallRequest } from "../plugins/pluginInstaller";
 import type { ShellPreferencesService } from "../preferences/shellPreferences";
+import type { RoutingRung } from "../routing/modelSlots";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SessionFactories } from "../session/session";
 import type { DuplicateResult } from "../storage/cardStore";
@@ -22,20 +25,18 @@ import type { InboxStore } from "../storage/inboxStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { RunningComputerVersion } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import type { Flagship } from "./flagship";
 import type { LocalOrchestratorSeat } from "./localOrchestrator";
 
-export type RunningComputerVersion = {
-  id: string;
-  name: string;
-  role: string;
-  connected: boolean;
-  version: string | null;
-};
-
 export type FirstmateAgentOptions = {
   paths: AppPaths;
+  /**
+   * Runs each turn's end as a named step for the freeze recorder
+   * (docs/freeze-recorder.md, "Work outside the pass"); absent, it only runs.
+   */
+  step?: StepRunner;
   /** Live running app versions; null means not known, never the available update. */
   computerVersions?: () => RunningComputerVersion[];
   /** The home's system (`host.app.platform`), whose settings an offered card names; a Mac's unless named. */
@@ -108,6 +109,17 @@ export type FirstmateAgentOptions = {
   /** The slots an offering sits in; omitted means treat as medium. */
   slotsOf?: (ref: { provider: string; id: string }) => Slot[];
   /**
+   * Every offered model, listed and by-name (`ModelSlots.view()`), which the
+   * model list counts the off ones of; omitted counts none (tests).
+   */
+  offeredModels?: () => Pick<ModelSlotsView, "models" | "byName">;
+  /**
+   * Whether routing stands on the person's own placements
+   * (`ModelSlots.routable().rung`) or a fallback rung when nothing placed is
+   * available; omitted reads as placed (tests).
+   */
+  routingRung?: () => RoutingRung;
+  /**
    * Whether a model reads pictures, from its loaded description; undefined
    * when no description is loaded, which counts as reading them, the rule
    * routing uses. Omitted means every model reads them (tests).
@@ -176,6 +188,10 @@ export type FirstmateAgentOptions = {
     accountId?: string;
     model?: { provider: string; id: string };
     usage: FmUsage;
+    /** The kind of message that woke the run, on its first turn request (`wakeKindOf`). */
+    wokenBy?: string;
+    /** A request no accounting reader had a record for, kept for Observe alone (`FmEvent` `observed`). */
+    observed?: true;
   }) => void;
   /**
    * The supervision outcome store's query side (design B): powers the
@@ -255,5 +271,11 @@ export type FirstmateTurnOutcome =
 
 type PersonalizeOptions = Pick<
   PersonalizeDelegate,
-  "personal" | "removePersonal" | "uninstallPlugin" | "personalWorkspaceDir" | "gates" | "mounts"
+  | "personal"
+  | "removePersonal"
+  | "uninstallPlugin"
+  | "personalWorkspaceDir"
+  | "runbookOwnsLayout"
+  | "gates"
+  | "mounts"
 > & { preferences: ShellPreferencesService };

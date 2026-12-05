@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "same-files-keep-review",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A careful change keeps its review when only its commit messages change",
+      "body": "When a crewmate pushes a careful change again with the same files, such as after rewording, reordering or squashing its commits, the change keeps its independent review and the proof that review accepted, and its merge card comes up without a second review. The Review fact says it covers the version because the files are the same. Tasks and crewmates now explains when a new review runs.",
+      "noPicture": "The change shows only as a few words added to the existing Review fact; the merge card itself looks the same.",
+      "docsSite": ["tasks-and-crewmates"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

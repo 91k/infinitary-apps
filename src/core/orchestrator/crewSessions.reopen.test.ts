@@ -13,7 +13,9 @@ import { HOME } from "@shared/deviceNames";
 import type { FmEvent } from "@shared/events";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { levelDefaultReasoning, type WorkShape } from "@shared/routingPolicy";
+import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it, vi } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import {
   catalogLessRouter,
   type FakeCrewmate,
@@ -106,7 +108,7 @@ describe("CrewSupervisor", () => {
       });
       await tick();
       // The account is ranked for the routed model (INF-1714).
-      expect(selectForSpawn).toHaveBeenCalledWith(taskId, provider, { model: model.id });
+      expect(selectForSpawn).toHaveBeenCalledWith(taskId, provider, { model: model.id }, null);
       expect(sessionSpecs).toHaveLength(1);
       expect(sessionSpecs[0]?.model).toEqual(model);
       expect(sessionSpecs[0]?.binding).toMatchObject({ accountId: "acct_signed_in" });
@@ -169,7 +171,7 @@ describe("CrewSupervisor", () => {
       intent: intentOf("read the project without changing it"),
     });
     await tick();
-    expect(selectForSpawn).toHaveBeenCalledWith(taskId, "openrouter", { model: model.id });
+    expect(selectForSpawn).toHaveBeenCalledWith(taskId, "openrouter", { model: model.id }, null);
     expect(sessionSpecs).toHaveLength(1);
     expect(sessionSpecs[0]?.model).toEqual(model);
     expect(sessionSpecs[0]?.binding).toMatchObject({ accountId: "acct_openrouter" });
@@ -232,7 +234,7 @@ describe("CrewSupervisor", () => {
       intent: intentOf("do the work"),
     });
     await tick();
-    expect(selectForSpawn).toHaveBeenCalledWith(taskId, "openai-codex", { model: "gpt-5.5" });
+    expect(selectForSpawn).toHaveBeenCalledWith(taskId, "openai-codex", { model: "gpt-5.5" }, null);
     // The account is the session's binding: its own store, direct injection.
     expect(sessionSpecs[0]?.binding).toMatchObject({ accountId: "acct_work2" });
     expect(tasks.get(taskId)?.accountId).toBe("acct_work2");
@@ -370,7 +372,12 @@ describe("CrewSupervisor", () => {
 
     await supervisor.steer.steerCrewmate("t-resume", "carry on");
     await tick();
-    expect(accounts.reselectForResume).toHaveBeenCalledWith("t-resume", "acct_dead");
+    expect(accounts.reselectForResume).toHaveBeenCalledWith(
+      "t-resume",
+      "acct_dead",
+      undefined,
+      null,
+    );
     expect(specs[0]).toMatchObject({ resumeToken: "/tmp/old-session.jsonl" });
     expect(reasoningChoice).not.toHaveBeenCalled();
     expect(specs[0]?.thinkingLevel).toBeUndefined();
@@ -389,7 +396,12 @@ describe("CrewSupervisor", () => {
     const fable = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-1" };
 
     /** The next launch: a new supervisor over the same record and routing ledger. */
-    function relaunch(h: ReturnType<typeof setup>, boot: FakeCrewmate, machines?: CrewMachines) {
+    function relaunch(
+      h: ReturnType<typeof setup>,
+      boot: FakeCrewmate,
+      machines?: CrewMachines,
+      accounts?: AccountAttachment,
+    ) {
       const specs: CrewmateSpec[] = [];
       const fresh = reboot(
         h,
@@ -400,6 +412,7 @@ describe("CrewSupervisor", () => {
             ? { router: h.router as unknown as import("../routing/router").Router }
             : {}),
           ...(machines ? { machines } : {}),
+          ...(accounts ? { accounts } : {}),
         },
       );
       return { fresh, specs };
@@ -616,6 +629,30 @@ describe("CrewSupervisor", () => {
       crewmate.emit({ type: "request_started" });
       expect(h.supervisor.facts.crewStatus(taskId)[0]?.restart).toEqual(paused);
       expect(h.ops).toHaveLength(wakesBefore);
+      await h.supervisor.disposeAll();
+    });
+
+    // docs/devices.md, "Restarting": a restart's pause names it as a restart.
+    it("records a pause for its computer's restart as one, on its record and its timeline", async () => {
+      const crewmate = fakeCrewmate();
+      const h = setup(crewmate, { restartingOf: (deviceId) => deviceId === "mac-mini" });
+      const { taskId } = await h.supervisor.intake.commission({
+        title: "Restart observation",
+        intent: intentOf("keep working"),
+      });
+      await tick();
+      h.tasks.placement.setDevice(taskId, "mac-mini");
+      await h.supervisor.updates.pauseForUpdate("mac-mini");
+      expect(h.supervisor.facts.crewStatus(taskId)[0]?.restart?.text).toContain(
+        "is being restarted",
+      );
+      const notes = h.tasks
+        .timeline(taskId)
+        .filter((event) => event.kind === "note" && event.text?.startsWith("paused while"))
+        .map((event) => event.text);
+      expect(notes).toEqual([
+        expect.stringMatching(/^paused while Infinitary on .+ is restarted$/),
+      ]);
       await h.supervisor.disposeAll();
     });
 
@@ -906,6 +943,62 @@ describe("CrewSupervisor", () => {
         },
       );
 
+      // Review INF-8024: the let-go a computer's return asks for speaks only for
+      // the rows and restart record there were when it was asked; a turn Update
+      // now cut while that answer was on its way keeps its carry-on row and the
+      // newer update's restart record, whether its cut turn ends before or after the answer.
+      it.each([
+        ["after", false],
+        ["before", true],
+      ])(
+        "keeps the row and restart record of a turn Update now cut while a returning computer's let-go was answered, the cut turn ending %s the answer",
+        async (_when, endsFirst) => {
+          const crewmate = fakeCrewmate();
+          const h = setup(crewmate);
+          const { taskId } = await h.supervisor.intake.commission({
+            title: "Release notes",
+            intent: intentOf("write the notes"),
+          });
+          await tick();
+          h.tasks.placement.setDevice(taskId, "mac-mini");
+          let answer = () => {};
+          const answered = new Promise<void>((resolve) => {
+            answer = resolve;
+          });
+          const returned = h.supervisor.updates.letGoReturned("mac-mini", {
+            save: async () => ({ stopped: [] }),
+            release: async () => {
+              await answered;
+              return { stopped: [], withdrawn: [taskId] };
+            },
+          });
+          await h.supervisor.updates.pauseForUpdate("mac-mini");
+          const cutRow = [{ kind: "turn-resumed", stopped: "update", computer: "mac-mini" }];
+          expect(updateRows(h, taskId)).toEqual(cutRow);
+          if (endsFirst) {
+            crewmate.finishPrompt();
+            await tick();
+          }
+          answer();
+          await returned;
+          expect(updateRows(h, taskId)).toEqual(cutRow);
+          expect(h.supervisor.facts.crewStatus(taskId)[0]?.restart?.text).toContain(
+            "is being updated",
+          );
+          // The cut turn ends as its pause, and the carried-on request starts: the
+          // record of that newer update says it resumed.
+          if (!endsFirst) {
+            crewmate.finishPrompt();
+            await tick();
+          }
+          crewmate.emit({ type: "request_started" });
+          expect(h.supervisor.facts.crewStatus(taskId)[0]?.restart?.text).toBe(
+            RESTART_RESUMED_WORDS,
+          );
+          await h.supervisor.disposeAll();
+        },
+      );
+
       it("sends a turn's words again when the update holds it before its model takes it", async () => {
         const crewmate = safelyStoppingCrewmate();
         const h = setup(crewmate);
@@ -1102,6 +1195,8 @@ describe("CrewSupervisor", () => {
         nameOf: () => "Kun's Mac mini",
         placeOf: () => ({ where: "on Kun's Mac mini", name: "Kun's Mac mini" }),
         served: async () => ({ accounts: new Map() }),
+        // It has said nothing of its sign-ins yet.
+        signInsOf: async () => null,
         servingAccount: () => undefined,
         accountOf: () => undefined,
         cutOffOf: () => undefined,
@@ -1118,6 +1213,119 @@ describe("CrewSupervisor", () => {
       expect(opened[0]).toMatchObject({ machine: "mac-mini", model: fable });
       await fresh.disposeAll();
     });
+    // The captain's claude-midtask answer (stay): a conversation on a
+    // computer's Claude account stays on it, waiting out a spent allowance,
+    // rather than moving to whichever account there ranks first now.
+    // It keeps that account only while it still lists the task's model there
+    // (docs/helper.md, "Its own sign-ins").
+    it.each([
+      { workLists: "claude-fable-5-1", binds: "claude-work", moves: false },
+      { workLists: "claude-sonnet-5-5", binds: "claude-personal", moves: true },
+    ])(
+      "reopens a task on a computer that runs work on the Claude account it ran on there while it lists the model ($workLists binds $binds)",
+      async ({ workLists, binds, moves }) => {
+        const crewmate = fakeCrewmate({ model: fable });
+        const h = setup(crewmate, {
+          routeResult: { choice: fable, bucket: "premium", rule: "R0" },
+        });
+        const { taskId } = await h.supervisor.intake.commission({
+          title: "Skill packs",
+          intent: intentOf("build it on fable"),
+        });
+        await tick();
+        crewmate.finishPrompt();
+        await tick();
+        await h.supervisor.disposeAll();
+        h.tasks.placement.setDevice(taskId, "mac-mini");
+        const boot = fakeCrewmate({ model: fable });
+        const opened: SessionSpec[] = [];
+        const factory = {
+          backend: "claude" as const,
+          controlProfile: PI_CONTROL_PROFILE,
+          open: async (spec: SessionSpec) => {
+            opened.push(spec);
+            return boot;
+          },
+        };
+        const claudeRow = (id: string) => ({
+          id,
+          providerId: CLAUDE_PROVIDER_ID,
+          kind: "subscription_oauth" as const,
+          label: id,
+          enabled: true,
+          connected: true,
+          pinned: false,
+          createdAt: 1,
+          claudeLogin: "own-folder" as const,
+        });
+        const resetsAt = Date.now() + 3_600_000;
+        const report: ComputerSignIns = {
+          providers: [],
+          quota: null,
+          accounts: [
+            {
+              ...claudeRow("claude-work"),
+              cutOff: { class: "no_headroom", since: Date.now(), resetsAt },
+            },
+            claudeRow("claude-personal"),
+          ],
+          served: [
+            {
+              accountId: "claude-work",
+              models: [{ provider: CLAUDE_PROVIDER_ID, id: workLists }],
+            },
+            { accountId: "claude-personal", models: [fable] },
+          ],
+        };
+        // The resume is chosen by that computer's selector, over what it said, as the home wires it.
+        // Its ledger names the model the task routed to, which a resume picks again for.
+        const recordAccount = vi.fn(() => 0);
+        const selectors = computerSelectors(() => report, {
+          decisions: {
+            recordAccount,
+            latestRouting: () => ({ provider: CLAUDE_PROVIDER_ID, model: fable.id }) as never,
+          },
+        });
+        const accounts: AccountAttachment = {
+          selectForSpawn: () => undefined,
+          reselectForResume: (id, accountId, model, deviceId) =>
+            selectors.at(deviceId ?? null).reselectForResume(id, accountId, model),
+          labelOf: vi.fn((accountId: string, deviceId?: string | null) =>
+            selectors.at(deviceId ?? null).labelOf(accountId),
+          ),
+        };
+        const machines = {
+          computers: () => [],
+          folders: () => ({ work: "/Users/kun/work/wt", sessions: "/Users/kun/work/sessions" }),
+          factories: () => ({ claude: factory, pi: { ...factory, backend: "pi" as const } }),
+          ready: () => true,
+          nameOf: () => "Kun's Mac mini",
+          placeOf: () => ({ where: "on Kun's Mac mini", name: "Kun's Mac mini" }),
+          // The work account's allowance there is spent, so the personal one ranks first now.
+          served: async () => ({ accounts: new Map([[CLAUDE_PROVIDER_ID, "claude-personal"]]) }),
+          signInsOf: async () => report,
+          servingAccount: () => undefined,
+          accountOf: () => "claude-work@mac-mini",
+          cutOffOf: () => undefined,
+          knows: () => false,
+        } as unknown as CrewMachines;
+        const { fresh } = relaunch(h, boot, machines, accounts);
+        await fresh.steer.steerCrewmate(taskId, "carry on");
+        await tick();
+        expect(opened[0]?.binding).toMatchObject({ backend: "claude", accountId: binds });
+        // A move there is written to the record by that computer's id for the
+        // account, and its note names the account as that computer labels it.
+        if (moves) expect(h.tasks.get(taskId)?.accountId).toBe("claude-personal");
+        expect(recordAccount).toHaveBeenCalledTimes(moves ? 1 : 0);
+        if (moves)
+          expect(recordAccount).toHaveBeenCalledWith(
+            expect.objectContaining({ accountId: "claude-personal@mac-mini" }),
+          );
+        expect(accounts.labelOf).toHaveBeenCalledTimes(moves ? 1 : 0);
+        if (moves) expect(accounts.labelOf).toHaveBeenCalledWith("claude-personal", "mac-mini");
+        await fresh.disposeAll();
+      },
+    );
   });
 
   it("reopens a recorded conversation only in its own backend's shape, and says when it starts fresh", async () => {
@@ -1182,56 +1390,66 @@ describe("CrewSupervisor", () => {
   // The captain's choice on INF-3791's review: a recorded conversation the
   // backend could not reopen starts a new one visibly - noted on the record,
   // with the brief and the restart notice - never silently. A Claude client
-  // with no transcript for the id opens under another id.
-  it("says so and carries the brief when a Claude session opens a new conversation instead of the recorded one", async () => {
-    const from = "0f3a2c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b";
-    const now = "7d1e2f30-4a5b-4c6d-8e9f-a0b1c2d3e4f5";
-    const crewmate = fakeCrewmate({
-      sessionId: now,
-      resume: { backend: "claude", sessionId: now },
-    });
-    const { supervisor, tasks, sessionSpecs } = setup(crewmate, {
-      alsoServes: ["claude"],
-      bind: async (accountId) => ({ backend: "claude", accountId: accountId ?? "" }),
-    });
-    seedTask(tasks, {
-      id: "t-lost",
-      title: "Old task",
-      prompt: "old work",
-      repoId: null,
-      repoDir: "/tmp/repo",
-      worktreeDir: "/tmp/wt",
-      branch: "fm/task-t-lost",
-      sessionFile: from,
-      accountId: "acct_signed_in",
-      status: "idle",
-      createdAt: Date.now(),
-    });
-    tasks.recordBrief("t-lost", ["Goal: count the rivets."]);
+  // with no transcript for the id, and an Antigravity program that cannot
+  // reopen it, each open under another id.
+  const OLD_CLAUDE = "0f3a2c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b";
+  const NEW_CLAUDE = "7d1e2f30-4a5b-4c6d-8e9f-a0b1c2d3e4f5";
+  it.each([
+    {
+      backend: "antigravity",
+      from: "antigravity:conv-old",
+      old: "conv-old",
+      now: "conv-new",
+      token: "antigravity:conv-new",
+    },
+    { backend: "claude", from: OLD_CLAUDE, old: OLD_CLAUDE, now: NEW_CLAUDE, token: NEW_CLAUDE },
+  ] as const)(
+    "says so and carries the brief when a $backend session opens a new conversation instead of the recorded one",
+    async ({ backend, from, old, now, token }) => {
+      const crewmate = fakeCrewmate({ sessionId: now, resume: { backend, sessionId: now } });
+      const { supervisor, tasks, sessionSpecs } = setup(crewmate, {
+        alsoServes: [backend],
+        bind: async (accountId) => ({ backend, accountId: accountId ?? "" }),
+      });
+      seedTask(tasks, {
+        id: "t-lost",
+        title: "Old task",
+        prompt: "old work",
+        repoId: null,
+        repoDir: "/tmp/repo",
+        worktreeDir: "/tmp/wt",
+        branch: "fm/task-t-lost",
+        sessionFile: from,
+        accountId: "acct_signed_in",
+        status: "idle",
+        createdAt: Date.now(),
+      });
+      tasks.recordBrief("t-lost", ["Goal: count the rivets."]);
 
-    await supervisor.steer.steerCrewmate("t-lost", "carry on");
-    await tick();
-    // It asked for the recorded conversation, and the backend opened another.
-    expect(
-      sessionSpecs[0]?.shape.turns === "rolling" && sessionSpecs[0].shape.record.resume,
-    ).toEqual({ backend: "claude", sessionId: from });
-    expect(
-      tasks
-        .timeline("t-lost")
-        .filter((event) => event.kind === "note")
-        .map((event) => event.text),
-    ).toContain("its earlier conversation could not be reopened, so it starts a fresh one");
-    expect(tasks.get("t-lost")?.sessionFile).toBe(now);
-    expect(crewmate.promptCalls[0]).toContain(
-      crewmateRestartText({
-        restart: { from, changed: "unopenable" },
-        taskKey: tasks.get("t-lost")?.key ?? "",
-        brief: "Goal: count the rivets.",
-      }).split("\n\n")[0] ?? "",
-    );
-    expect(crewmate.promptCalls[0]).toContain("Goal: count the rivets.");
-    expect(crewmate.promptCalls[0]).toMatch(/carry on$/);
-  });
+      await supervisor.steer.steerCrewmate("t-lost", "carry on");
+      await tick();
+      // It asked for the recorded conversation, and the backend opened another.
+      expect(
+        sessionSpecs[0]?.shape.turns === "rolling" && sessionSpecs[0].shape.record.resume,
+      ).toEqual({ backend, sessionId: old });
+      expect(
+        tasks
+          .timeline("t-lost")
+          .filter((event) => event.kind === "note")
+          .map((event) => event.text),
+      ).toContain("its earlier conversation could not be reopened, so it starts a fresh one");
+      expect(tasks.get("t-lost")?.sessionFile).toBe(token);
+      expect(crewmate.promptCalls[0]).toContain(
+        crewmateRestartText({
+          restart: { from, changed: "unopenable" },
+          taskKey: tasks.get("t-lost")?.key ?? "",
+          brief: "Goal: count the rivets.",
+        }).split("\n\n")[0] ?? "",
+      );
+      expect(crewmate.promptCalls[0]).toContain("Goal: count the rivets.");
+      expect(crewmate.promptCalls[0]).toMatch(/carry on$/);
+    },
+  );
 
   it("carries a crewmate whose conversation renewed under changed instructions into its new one", async () => {
     // The earlier conversation's saved transcript, which the crewmate is pointed at.

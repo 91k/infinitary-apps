@@ -22,7 +22,8 @@ Settings writes the same `repos` row `app_change project-settings` writes (`inf:
 
 ## Standing product principle (captain, 2026-09-24)
 
-Supported subscriptions are only those that run through Pi; Claude is the sole exception.
+Supported subscriptions are only those that run through Pi; Claude and Antigravity are the two exceptions.
+The captain granted the Antigravity exception on 2026-11-11 (INF-3776): it runs on the person's installed Antigravity program, on the sign-in that program holds (`docs/antigravity-client.md`).
 
 ## Principles (captain, 2026-09-23)
 
@@ -48,7 +49,9 @@ Do not build a static parser that tries to understand natural language.
 Ordinary structured and format parsing is unaffected.
 The host carries what the agent declared.
 It does not infer the judgment by parsing the words or by guessing from structure.
-Whether an answer task is an internal step of work the first mate is running, or something the captain asked to see, is that judgment: the instructions teach it, the first mate declares it when it creates the task, and the existing settle tool honours the declaration.
+Whether an answer task is an internal step of work the first mate is running, or something the captain asked to see, is normally that judgment: the instructions teach it, the first mate declares it when it creates the task, and the existing settle tool honours the declaration.
+One typed fact sets the mark by default: the host marks work with an automation origin and none of the captain's words along the way as an internal step.
+The first mate can explicitly pass `internal_step: false` for an answer the captain should see, such as a briefing ([The close rules](task-graph.md#the-close-rules)).
 
 ## Standing product principle (captain, 2026-10-04)
 
@@ -118,6 +121,24 @@ A surface reaches a service outside your projects only through `IntegrationsServ
 A new kind is a binding the service serves, and every surface reaches it with no code of its own for that kind.
 No surface keeps a sign-in or a key of its own, declares a host it may reach, or asks for approval its own way: a panel's manifest names the integrations it uses and why, never a host or a key (`docs/integrations.md`, "How a panel reaches them").
 
+## A rule about what every computer keeps is written once, for every computer (captain, 2026-12-03)
+
+The captain asked for a holistic look at the logic the home and a computer that runs work each wrote for themselves, and approved INF-8661's plan to end it; this principle is part of that approval.
+A computer's own parts (its sign-ins, allowance reads, model lists, clones and working copies, task files, jobs, browsers, resources and background start) are built by one function on every computer.
+Each computer says what it holds in one typed shape per area, and the home builds the same shape of itself.
+A rule at the home reads those facts and sends its orders through one computer port, where the home is the computer named null, so the rule never asks whether it runs at home.
+A difference between the home and another computer stands only for one of seven reasons, and a plan or change that keeps one names it:
+
+1. **Owns**: sign-ins, secrets and clones live on their own computer and never leave it.
+2. **One record**: only the home holds the task record, the cards, the first mate and merges.
+3. **Link**: an order can be lost, late or repeated, a report has an age, and a computer can be out of reach.
+4. **Older**: a computer may lack a contract change.
+5. **Nobody there**: no person sits at that computer to answer a prompt or a browser, so the home draws the step.
+6. **Platform**: a service manager, an installer or a lock differs by operating system.
+7. **Captain**: the captain recorded a choice that keeps them apart.
+
+How a feature does this is `docs/helper.md`, "A new feature"; `node scripts/second-copies.ts`, run by `pnpm check`, keeps today's second copies from growing.
+
 ## The iOS app adds no feature the desktop app lacks (captain, 2026-10-25)
 
 The iOS app may adapt how things work and where they appear, but anything new needs a deliberate design decision the captain approves first (`docs/ios.md`).
@@ -125,6 +146,12 @@ An approved exception is recorded here with its decision.
 
 - **Keeping several computers on one phone (INF-5264's plan, INF-5265).**
   The captain chose "The phone only, recorded as an approved exception to that rule": the phone keeps every computer it joined and switches between them, which the desktop app does not do, because a person's computers behind separate VPNs cannot see each other and one phone is the device that travels between them (`docs/ios.md`, "Several computers").
+- **Home Screen widget (INF-7404's approved plan, piece 1).**
+  The widget shows what is waiting on the captain and what is working ([Home Screen widget](ios.md#the-home-screen-widget)).
+- **Shortcuts (INF-7404's approved plan, piece 2).**
+  Three actions let a person message the first mate, check what is waiting, or open a waiting card from Shortcuts, Siri or Spotlight ([Shortcuts](ios.md#shortcuts)).
+- **Look around a sample (INF-7401's approved plan, piece 2).**
+  The first screen lets a person explore sample cards and tasks without joining a computer ([The sample](ios.md#the-sample)).
 
 ## VoiceOver and accessibility on the iOS app wait for the captain (captain)
 

@@ -1,6 +1,8 @@
-import { posix } from "node:path";
-import { describe, expect, it } from "vitest";
-import { readCheckFiles, readMainPush } from "../scripts/batch.mjs";
+import { cpSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, posix } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { readCheckFiles, readMainPush, sortBatchPull } from "../scripts/batch.mjs";
 import {
   confirmPlan,
   failedTestFiles,
@@ -17,12 +19,19 @@ import {
   BATCH_PULL_RUN,
   batchPullTree,
   batchRunCheckFiles,
-  sortBatchPull,
   windowsOnlyCheckFiles,
 } from "../scripts/batch-pull.mjs";
 import { verifyBatchEvidence } from "../scripts/main-alpha-proof.mjs";
 import { runJobNames, type Scenario } from "./helpers/ciJobNames";
-import { loadYamlFile, workflowString, workflowValue } from "./helpers/releaseWorkflows";
+import {
+  githubScript,
+  hookedClient,
+  loadYamlFile,
+  root,
+  workflowString,
+  workflowValue,
+} from "./helpers/releaseWorkflows";
+import { scratchDir } from "./helpers/scratchDirs";
 
 // INF-3759's approved plan, pieces 2 and 3 (the captain: "Approve and build",
 // "all seven answers as proposed"): a pull request whose branch starts with
@@ -91,6 +100,7 @@ const passedRun: Scenario = {
     "confirm-later": { result: "skipped" },
     "windows-paths": { result: "success", outputs: { windows: "false" } },
     windows: { result: "skipped" },
+    "mac-retry": { result: "skipped" },
   },
 };
 const FAILED_JOB =
@@ -117,6 +127,7 @@ const confirmedRun: Scenario = {
     "confirm-later": { result: "skipped" },
     "windows-paths": { result: "success", outputs: { windows: "false" } },
     windows: { result: "skipped" },
+    "mac-retry": { result: "skipped" },
   },
 };
 const groupConfirmOf = (job: string) =>
@@ -133,6 +144,8 @@ const jobsOf = (scenario: Scenario, failed: string[] = []) =>
     status: "completed",
     conclusion: failed.includes(name) ? "failure" : "success",
   }));
+/** A sort's verdict without its reason, which the tests of the reason read whole. */
+const verdictOf = <T extends { reason: string }>({ reason: _reason, ...verdict }: T) => verdict;
 const run = (conclusion: string) => ({
   id: rehearsal.run,
   run_attempt: 1,
@@ -174,11 +187,12 @@ describe("batch-pull-request.yml", () => {
   // whose changes each ran that check already, runs the batch's checks alone.
   it("leaves the change's own check to each change's pushed branch", () => {
     const ci = workflow("ci.yml");
-    // The change's check is three jobs side by side (INF-5577's review),
-    // which start or skip together.
+    // The change's check is jobs side by side (INF-5577's review, with the
+    // browser tests of INF-7808's velocity review), which start or skip
+    // together.
     const change = (github: Record<string, unknown>) => {
-      const starts = ["code-checks", "reached-tests", "build"].map((id) =>
-        workflowValue(String(ci.jobs[id]?.if), { github }),
+      const starts = ["code-checks", "reached-tests", "browser-tests", "build"].map((id) =>
+        workflowValue(String(ci.jobs[id]?.if), { github, inputs: {} }),
       );
       expect(new Set(starts).size, JSON.stringify(github)).toBe(1);
       return starts[0];
@@ -208,6 +222,9 @@ describe("batch-pull-request.yml", () => {
     expect(pushStarts("fm/task-573def9c")).toBe(true);
     expect(pushStarts("inf/branch-names-runbook-573d")).toBe(true);
     expect(pushStarts(rehearsal.branch)).toBe(false);
+    // The captain's naming choice from the velocity review: a check-only
+    // branch uses tmp/ and does not start the task branch check on push.
+    expect(pushStarts("tmp/check-windows-overlay")).toBe(false);
     expect(pushStarts("main")).toBe(false);
     expect(
       change({ event_name: "push", ref: "refs/heads/fm/task-573def9c", repository: REPOSITORY }),
@@ -389,7 +406,11 @@ describe("batch-checks.yml", () => {
     );
     for (const id of ["sweep", "critical-path", "startup"])
       expect(checks.jobs[id]!.needs, id).toBe("batch");
-    expect(checks.jobs.failures!.needs).toEqual(["sweep", "critical-path", "startup"]);
+    const readsFailures = new Set(checks.jobs.failures?.needs);
+    expect(readsFailures.has("mac-retry")).toBe(true);
+    expect(readsFailures.has("sweep")).toBe(true);
+    expect(readsFailures.has("critical-path")).toBe(true);
+    expect(readsFailures.has("startup")).toBe(true);
     const later = (left: string) =>
       workflowValue(String(checks.jobs["confirm-later"]!.if), {
         needs: { failures: { outputs: { left } } },
@@ -634,6 +655,200 @@ describe("a Linux test group's own confirm", () => {
   });
 });
 
+// Batch run 47241410907: GitHub answered a test group's confirm's read of
+// the run's jobs 502 after about ten seconds, and the step, which sent each
+// read once, failed the confirm of a group whose tests had passed. Each step
+// that runs the failure reader is run here as GitHub runs it, from only the
+// files its own checkout writes.
+describe("the failure reader's steps when GitHub does not answer", () => {
+  const failed = `${BATCH_PULL_CHECKS}${FAILED_JOB}`;
+  const group = FAILED_JOB.slice(FAILED_JOB.lastIndexOf(" · ") + " · ".length);
+  const jobsUrl = `https://api.github.com/repos/${REPOSITORY}/actions/runs/${rehearsal.run}/jobs?per_page=100`;
+  /** Octokit's RequestError as github-script printed it in that run. */
+  const answer = (status: number, url: string) =>
+    Object.assign(new Error(status === 502 ? "Server Error" : "Not Found"), {
+      name: "HttpError",
+      status,
+      request: { method: "GET", url },
+    });
+  const steps = [
+    {
+      name: "verify.yml's linux-tests-confirm",
+      job: workflow("verify.yml").jobs["linux-tests-confirm"]!,
+      env: { GROUP: group },
+      confirmed: "success",
+      outputs: { found: "confirm", files: FAILED_FILE },
+    },
+    {
+      name: "batch-checks.yml's failures",
+      job: workflow("batch-checks.yml").jobs.failures!,
+      env: { REPLACED: "[]" },
+      // The group's own confirm never ran, so this step leaves the file to the later confirm.
+      confirmed: "skipped",
+      outputs: { left: "confirm", jobs: FAILED_JOB, files: FAILED_FILE, grouped: "passed" },
+    },
+  ];
+
+  /** The step's job's first checkout, as GitHub writes it: only the files it names. */
+  const checkedOut = (job: Job) => {
+    const checkout = job.steps!.find((step) => step.uses?.startsWith("actions/checkout@"))!;
+    expect(checkout.with?.["sparse-checkout-cone-mode"]).toBe(false);
+    const workspace = scratchDir("batch-failures-workspace-");
+    for (const file of String(checkout.with?.["sparse-checkout"]).trim().split("\n")) {
+      mkdirSync(dirname(join(workspace, file)), { recursive: true });
+      cpSync(join(root, file), join(workspace, file));
+    }
+    return workspace;
+  };
+
+  /** Runs the step's script on fake timers until it ends, with GitHub's answers in `errors` first. */
+  async function readStep(step: (typeof steps)[number], errors: { jobs: Error[]; log: Error[] }) {
+    const jobs = jobsOf(confirmedRun, [failed]);
+    jobs.find((job) => job.name === groupConfirmOf(FAILED_JOB))!.conclusion = step.confirmed;
+    const asked: string[] = [];
+    const lines: string[] = [];
+    const outputs = new Map<string, string>();
+    const github = hookedClient({
+      rest: {
+        actions: {
+          listJobsForWorkflowRun: "jobs",
+          downloadJobLogsForWorkflowRun: async ({ job_id }: { job_id: number }) => {
+            asked.push(
+              job_id === jobs.find((job) => job.name === failed)!.id ? "log" : "other log",
+            );
+            const error = errors.log.shift();
+            if (error) throw error;
+            return { data: FAILED_LOG };
+          },
+        },
+      },
+      paginate: async () => {
+        asked.push("jobs");
+        const error = errors.jobs.shift();
+        if (error) throw error;
+        return jobs;
+      },
+    });
+    const script = step.job.steps!.find((each) => each.id === "read")!.with!.script as string;
+    let failure: unknown;
+    vi.useFakeTimers();
+    try {
+      let ended = false;
+      const ran = githubScript(script, ["github", "context", "core", "process", "require"])(
+        github,
+        { repo, runId: rehearsal.run },
+        {
+          notice: () => {},
+          info: (line: string) => lines.push(line),
+          setOutput: (name: string, value: string) => outputs.set(name, value),
+        },
+        { env: { GITHUB_WORKSPACE: checkedOut(step.job), ...step.env } },
+        createRequire(import.meta.url),
+      ).then(
+        () => {
+          ended = true;
+        },
+        (error: unknown) => {
+          ended = true;
+          failure = error;
+        },
+      );
+      // Each tick also lets the step's imports of its checked-out scripts load.
+      for (let tick = 0; tick < 100 && !ended; tick++) await vi.advanceTimersByTimeAsync(5_000);
+      await ran;
+    } finally {
+      vi.useRealTimers();
+    }
+    return { asked, lines, outputs: Object.fromEntries(outputs), failure };
+  }
+
+  it("asks again after a server error for the run's jobs or a failed job's log", async () => {
+    const logUrl = `https://api.github.com/repos/${REPOSITORY}/actions/jobs/1/logs`;
+    for (const step of steps) {
+      const read = await readStep(step, {
+        jobs: [answer(502, jobsUrl)],
+        log: [answer(502, logUrl)],
+      });
+      expect(read.failure, step.name).toBeUndefined();
+      expect(read.outputs, step.name).toEqual(step.outputs);
+      expect(read.asked.slice(0, 4), step.name).toEqual(["jobs", "jobs", "log", "log"]);
+      expect(read.lines, step.name).toEqual([
+        `GitHub gave HTTP 502 for GET ${jobsUrl} after 0s; it is not answering, so the read is tried again in 30s.`,
+        `GitHub gave HTTP 502 for GET ${logUrl} after 0s; it is not answering, so the read is tried again in 30s.`,
+      ]);
+    }
+  });
+
+  it("still fails at once on an answer about the run, such as a 404", async () => {
+    for (const step of steps) {
+      const read = await readStep(step, { jobs: [answer(404, jobsUrl)], log: [] });
+      expect(read.failure, step.name).toMatchObject({ status: 404 });
+      expect(read.asked, step.name).toEqual(["jobs"]);
+      expect(read.lines, step.name).toEqual([]);
+    }
+  });
+});
+
+// Batch #135 held on a Mac journey and the Windows installer check, and its
+// failures job read the Windows check's log too, which names its test file
+// as Windows prints it, so it found no file and the Mac journey's confirm
+// never ran (INF-7101). The failures job reads the jobs of the checks it
+// waits for, the sweep, the critical path and the startup fixtures
+// (docs/testing.md, "The swept batch"); the Windows installer check and the
+// release notes check pass on their own, which no confirm of test files
+// stands in for (INF-4243's pick).
+describe("the failures job beside the Windows installer check", () => {
+  const mac = `${BATCH_PULL_CHECKS}Merge batch · Desktop checks / Merge batch · Desktop journeys (Mac; group 1/2)`;
+  const installed = `${BATCH_PULL_CHECKS}Merge batch · Windows installer / Merge batch · Install and run the Windows app (fresh Windows 11)`;
+  const notes = `${BATCH_PULL_CHECKS}Merge batch · Release notes and phone contract flag`;
+  // Each failed job's closing lines in batch #135's run.
+  const logs = {
+    [mac]: [
+      "2026-11-27T18:40:37.7079070Z   1 failed",
+      "2026-11-27T18:40:37.7079470Z     [desktop] › tests/e2e/one-computer-one-row.spec.ts:38:1 › a Mac joined twice keeps one row, and a Mac on the list twice folds into the row that runs its work while its window stays ",
+      "2026-11-27T18:40:37.7079780Z   201 passed (17.4m)",
+    ].join("\n"),
+    [installed]: [
+      "2026-11-27T18:41:13.2200682Z   1 failed\r",
+      "2026-11-27T18:41:13.2201330Z     tests\\windows\\installed-windows.spec.ts:294:1 › the Windows installer installs for this person, offers Git, starts the command through Task Scheduler, runs a crew turn, runs a home's work and removes cleanly \r",
+      "2026-11-27T18:41:13.4202060Z ##[error]Process completed with exit code 1.\r",
+    ].join("\n"),
+    [notes]: "2026-11-27T18:13:02.0000000Z ##[error]Process completed with exit code 1.\n",
+  };
+  const batch135: Scenario = {
+    github: pullRequest(rehearsal.branch),
+    needs: {
+      ...confirmedRun.needs,
+      "linux-tests": { result: "success" },
+      "windows-paths": { result: "success", outputs: { windows: "true" } },
+      windows: { result: "failure" },
+      // windows.yml's build: one round of the installer check, as the batch asks.
+      build: { result: "success", outputs: { rounds: "[1]" } },
+    },
+  };
+
+  it("confirms the sweep's failed files and reads no log of a check no confirm answers", async () => {
+    const jobs = jobsOf(batch135, [mac, installed, notes]);
+    expect(jobs.map((job) => job.name)).toEqual(expect.arrayContaining([mac, installed, notes]));
+    const asked: string[] = [];
+    expect(
+      await outputsOf((core) =>
+        failures({
+          github: githubOf(jobs, logs, asked),
+          context: { repo, runId: rehearsal.run },
+          core,
+        }),
+      ),
+    ).toEqual({
+      left: "confirm",
+      jobs: "Merge batch · Desktop checks / Merge batch · Desktop journeys (Mac; group 1/2)",
+      files: "tests/e2e/one-computer-one-row.spec.ts",
+      grouped: "passed",
+    });
+    expect(asked).toEqual([mac]);
+  });
+});
+
 // The check files of this repository's own version, as main's sort reads
 // them from its checkout of the pushed version.
 const checkFiles = await readCheckFiles(".");
@@ -642,14 +857,16 @@ describe("main's check sorting a push that merged a batch pull request", () => {
   const passed = { id: rehearsal.run, jobs: jobsOf(passedRun) };
   const files = [{ filename: "src/core/session/tools.ts" }, { filename: "docs/testing.md" }];
   const sorted = (input: Partial<Parameters<typeof sortBatchPull>[0]>) =>
-    sortBatchPull({
-      tree: rehearsal.tree,
-      runs: [passed],
-      files,
-      total: files.length,
-      checkFiles,
-      ...input,
-    });
+    verdictOf(
+      sortBatchPull({
+        tree: rehearsal.tree,
+        runs: [passed],
+        files,
+        total: files.length,
+        checkFiles,
+        ...input,
+      }),
+    );
 
   it("reads files that are exactly the batch's as covered, whether it passed outright or on its confirm", () => {
     expect(batchPullTree(passed.jobs)).toBe(rehearsal.tree);
@@ -674,7 +891,14 @@ describe("main's check sorting a push that merged a batch pull request", () => {
     expect(sorted({ runs: [{ id: rehearsal.run, jobs: outside }] })).toEqual({ kind: "full" });
   });
 
-  it("never reuses the run of a batch that changed a file its own check is made of", () => {
+  // A batch that changed its own check and passed only on its own confirm
+  // or retry; a run that passed outright is held below.
+  const confirmed = {
+    id: rehearsal.run,
+    jobs: jobsOf(confirmedRun, [`${BATCH_PULL_CHECKS}${FAILED_JOB}`]),
+  };
+
+  it("never reuses a run that leaned on its confirm when the batch changed a file its own check is made of", () => {
     for (const changed of [
       { filename: ".github/workflows/batch-checks.yml" },
       { filename: ".github/workflows/verify.yml" },
@@ -689,11 +913,77 @@ describe("main's check sorting a push that merged a batch pull request", () => {
         previous_filename: ".github/workflows/full-check.yml",
       },
     ])
-      expect(sorted({ files: [...files, changed], total: 3 }), changed.filename).toEqual({
+      expect(
+        sorted({ runs: [confirmed], files: [...files, changed], total: 3 }),
+        changed.filename,
+      ).toEqual({
         kind: "full",
       });
     // A list GitHub cut short may hide one.
-    expect(sorted({ total: 3001 })).toEqual({ kind: "full" });
+    expect(sorted({ runs: [confirmed], total: 3001 })).toEqual({ kind: "full" });
+  });
+
+  // INF-8458's fix, the captain's pick "Both: rerun less often, and confirm
+  // what still reruns": main check #109 reran batch #338's exact version
+  // only because the batch changed batch-checks.yml and verify.yml, though
+  // its run had passed every job main's full check runs.
+  it("reuses the run of a batch that changed its own check files when that run passed every job main's full check runs outright", () => {
+    const changed = [
+      ...files,
+      { filename: ".github/workflows/batch-checks.yml" },
+      { filename: ".github/workflows/verify.yml" },
+    ];
+    expect(sorted({ files: changed, total: 4 })).toEqual({ kind: "covered", run: rehearsal.run });
+    // Each job main's full check runs, read from main.yml itself, is needed:
+    // a batch run without it, or with it failed, is no cover.
+    const mainChecks = runJobNames("main.yml", {
+      github: { event_name: "push", sha: rehearsal.head },
+      needs: {
+        find: { outputs: { alphas: "[]", waited: "false" } },
+        sort: { outputs: { kind: "full" } },
+      },
+    }).filter((name) => /^Main push · (Desktop checks|Linux startup) \/ /.test(name));
+    expect(mainChecks).toContain("Main push · Desktop checks / Main push · Browser tests (Linux)");
+    for (const name of mainChecks) {
+      const own = `${BATCH_PULL_CHECKS}${name.replaceAll("Main push · ", "Merge batch · ")}`;
+      expect(passed.jobs.map((job) => job.name)).toContain(own);
+      const without = { id: rehearsal.run, jobs: passed.jobs.filter((job) => job.name !== own) };
+      expect(sorted({ runs: [without], files: changed, total: 4 }), name).toEqual({ kind: "full" });
+      const failed = {
+        id: rehearsal.run,
+        jobs: passed.jobs.map((job) =>
+          job.name === own ? { ...job, conclusion: "failure" } : job,
+        ),
+      };
+      expect(sorted({ runs: [failed], files: changed, total: 4 }), name).toEqual({ kind: "full" });
+    }
+  });
+
+  it("says why it sorted the push, naming the changed check files", () => {
+    const reason = (input: Partial<Parameters<typeof sortBatchPull>[0]>) =>
+      sortBatchPull({
+        tree: rehearsal.tree,
+        pull: rehearsal.number,
+        runs: [passed],
+        files,
+        total: files.length,
+        checkFiles,
+        ...input,
+      }).reason;
+    const changed = [...files, { filename: ".github/workflows/verify.yml" }];
+    expect(reason({})).toBe(`Batch run ${rehearsal.run} passed on exactly these files.`);
+    expect(reason({ files: changed, total: 3 })).toBe(
+      `Batch run ${rehearsal.run} passed on exactly these files and passed every job main's full check runs outright; it changed .github/workflows/verify.yml, which its own run reads.`,
+    );
+    expect(reason({ runs: [confirmed], files: changed, total: 3 })).toBe(
+      `Batch run ${rehearsal.run} passed on exactly these files, but it changed .github/workflows/verify.yml, which its own run reads, and that run did not pass every job main's full check runs outright, so main's full check runs.`,
+    );
+    expect(reason({ runs: [confirmed], total: 3001 })).toBe(
+      `Batch run ${rehearsal.run} passed on exactly these files, but GitHub listed only part of its files, so it may have changed a check file its own run reads, and that run did not pass every job main's full check runs outright, so main's full check runs.`,
+    );
+    expect(reason({ tree: "d".repeat(40) })).toBe(
+      `No run of batch pull request #${rehearsal.number} passed on exactly these files, so main's full check runs.`,
+    );
   });
 
   // INF-4347's fix the captain started: "Check main again only for check
@@ -727,9 +1017,11 @@ describe("main's check sorting a push that merged a batch pull request", () => {
       kind: "covered",
       run: rehearsal.run,
     });
-    // The same batch that also changes a check file other checks read gets the full check.
+    // The same batch that also changes a check file other checks read, and
+    // passed only on its confirm, gets the full check.
     expect(
       sorted({
+        runs: [confirmed],
         files: [...files, changed, { filename: ".github/workflows/verify.yml" }],
         total: 4,
       }),
@@ -782,6 +1074,8 @@ describe("main's check sorting a push that merged a batch pull request", () => {
 
   it("reads the merged pull request, its files and its own run from GitHub", async () => {
     const merge = "5d8e2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d";
+    // An outside pull request the batch carried, which GitHub may name with the batch's merge.
+    let carried: object[] = [];
     const github = {
       rest: {
         repos: {
@@ -789,6 +1083,7 @@ describe("main's check sorting a push that merged a batch pull request", () => {
             data:
               commit_sha === merge
                 ? [
+                    ...carried,
                     {
                       number: rehearsal.number,
                       merge_commit_sha: merge,
@@ -828,14 +1123,35 @@ describe("main's check sorting a push that merged a batch pull request", () => {
       },
     };
     const push = { sha: merge, tree: rehearsal.tree, checkFiles };
-    expect(await readMainPush(github, repo, push)).toEqual({ kind: "covered", run: rehearsal.run });
-    expect(await readMainPush(github, repo, { ...push, tree: "d".repeat(40) })).toEqual({
+    expect(verdictOf(await readMainPush(github, repo, push))).toEqual({
+      kind: "covered",
+      run: rehearsal.run,
+    });
+    expect(verdictOf(await readMainPush(github, repo, { ...push, tree: "d".repeat(40) }))).toEqual({
       kind: "full",
     });
+    // Intent: INF-7279's approved plan, a batch carrying an outside pull request merges as the
+    // batch it is: its push reuses the batch's own run, never left to the next batch as an outside merge.
+    carried = [
+      {
+        number: 111,
+        merge_commit_sha: merge,
+        head: { ref: "patch-1", sha: "f".repeat(40), repo: { full_name: "someone/infinitary" } },
+        base: { ref: "main", repo: { full_name: REPOSITORY } },
+      },
+    ];
+    expect(verdictOf(await readMainPush(github, repo, push))).toEqual({
+      kind: "covered",
+      run: rehearsal.run,
+    });
+    carried = [];
     // A fork's branch of that name is no batch: main's sort reads it as an
     // outside pull request (below).
     // A commit that merged no pull request is checked in full.
-    expect(await readMainPush(github, repo, { ...push, sha: rehearsal.base })).toEqual({
+    expect((await readMainPush(github, repo, { ...push, sha: rehearsal.base })).reason).toBe(
+      "GitHub named no pull request this commit merged, so main's full check runs.",
+    );
+    expect(verdictOf(await readMainPush(github, repo, { ...push, sha: rehearsal.base }))).toEqual({
       kind: "full",
     });
   });
@@ -898,7 +1214,8 @@ describe("main's check leaving a push that merged an outside pull request to the
       (await list(parameters)).data,
   });
   const push = { sha: merge, tree: rehearsal.tree, checkFiles };
-  const sort = (input: Parameters<typeof githubOf>[0]) => readMainPush(githubOf(input), repo, push);
+  const sort = async (input: Parameters<typeof githubOf>[0]) =>
+    verdictOf(await readMainPush(githubOf(input), repo, push));
   // The jobs main.yml's own run shows on a push it leaves to the next batch.
   const left = runJobNames("main.yml", {
     github: { event_name: "push", sha: parent },
@@ -1022,7 +1339,10 @@ describe("the batch's verdict and the alpha's proof, as they stood with the firs
   const unit = `${SWEEP}${FAILED_JOB.slice(FAILED_JOB.lastIndexOf(" · ") + " · ".length)}`;
   const macJourneys = `${SWEEP}Desktop journeys (Mac; group 2/2)`;
   const macNative = `${SWEEP}Native tests, replay and package (Mac)`;
-  const linuxJourney = `${SWEEP}Linux journeys / Merge batch · App journeys (Linux; serial group 3/3)`;
+  const linuxJourney = runJobNames("batch-pull-request.yml", passedRun)
+    .findLast((name) => name.includes("App journeys (Linux; serial group "))
+    ?.slice(BATCH_PULL_CHECKS.length);
+  if (!linuxJourney) throw new Error("The batch did not list a Linux serial journey group");
   const codeChecks = `${SWEEP}Code checks and build (Linux)`;
   const noFile = "2026-11-08T08:05:48.9690171Z ##[error]Process completed with exit code 1.\n";
   // A Mac lane whose journey failed and whose package step failed after it:
@@ -1151,6 +1471,7 @@ describe("the batch's verdict and the alpha's proof, as they stood with the firs
       // A batch that touches no Windows-relevant file, so its Windows check skips.
       "windows-paths": { result: "success", outputs: { windows: "false" } },
       windows: { result: "skipped" },
+      "mac-retry": { result: "skipped" },
     };
     const scenario = (): Scenario => ({
       github: pullRequest(rehearsal.branch),

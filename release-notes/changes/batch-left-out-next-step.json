@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "batch-left-out-next-step",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "The Batches panel says what happens next to each change left out",
+      "body": "Each change left out of a batch now ends with its next step and who has it, such as needs your merge, in review, rejoins after checks or no one on it. Steps that need you, or no one, are bright, and so is the left-out count when the panel is collapsed. Rest on a row to read why it was left out; clicking a row that needs you brings its card forward. Show your batches gives each one's next step, then why.",
+      "picture": {
+        "dark": "batch-left-out-next-step-dark.webp",
+        "light": "batch-left-out-next-step-light.webp",
+        "alt": "The Batches panel lists four changes left out, each ending with its next step: needs your merge, in review, rejoins after checks and no one on it"
+      },
+      "noDocsSite": "No docs site page covers the Batches panel's rows.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

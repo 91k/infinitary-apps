@@ -40,6 +40,13 @@
   min-width: 0;
   align-content: start;
 }
+.fm-custom-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
 .fm-custom-field-error {
   font-size: var(--text-sm);
   color: var(--danger);
@@ -266,6 +273,11 @@
   flex: 1;
   min-width: 200px;
 }
+/* Under Save, at its end: how many models Save will check. */
+.fm-custom-save-plan {
+  margin: 0;
+  text-align: end;
+}
 .fm-custom-choices {
   display: flex;
   flex-wrap: wrap;
@@ -365,6 +377,27 @@
   color: var(--warn);
   border-color: var(--warn);
 }
+/* What a connection's allowance reader read (docs/custom-api.md, "An allowance reader"). */
+.fm-custom-allowance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-4);
+}
+.fm-custom-allowance-note {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+.fm-custom-allowance-note[data-tone="danger"] {
+  color: var(--danger);
+}
+.fm-custom-allowance-note[data-tone="warn"] {
+  color: var(--warn);
+}
+.fm-custom-allowance-note[data-tone="ok"] {
+  color: var(--ok);
+}
 .fm-custom-acts {
   margin-inline-start: auto;
   display: flex;
@@ -388,6 +421,13 @@
 }
 .fm-custom-model-id {
   color: var(--fg-1);
+}
+/* A model's own facts sit beside its id, so the status column keeps one width on every line. */
+.fm-custom-model-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 .fm-custom-status {
   display: inline-flex;
@@ -496,4 +536,25 @@
 .fm-custom-tag[data-tone="danger"] {
   color: var(--danger);
   border-color: var(--danger);
+}
+/* The listed models' filter, its count and Add N shown, on one line above the picks. */
+.fm-custom-pick-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+.fm-custom-pick-tools > :first-child {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.fm-custom-pick-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+.fm-custom-pick[aria-pressed="true"] {
+  color: var(--fg-2);
+  border-color: var(--accent);
 }

@@ -334,7 +334,7 @@ describe("the deliverable axis (Task B)", () => {
       await tick();
       const card = cards().find((entry) => entry.taskId === taskId) as Card;
       specs[0]?.onReport?.("Both jobs are stuck, not slow.");
-      let cancelled: Promise<void>;
+      let cancelled: Promise<unknown>;
       if (first === "cancel") {
         cancelled = supervisor.sessions.interruptCrewmate(taskId, "cancel");
         supervisor.cardActions.act(card.id, "free-and-restart");

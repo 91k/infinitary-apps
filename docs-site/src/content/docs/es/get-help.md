@@ -1,5 +1,15 @@
 ---
-source: 044b0e78f614d1f2
+source:
+  start:
+    "b6bc5f5a6c9284e0"
+  "#ask-a-question-or-report-a-problem":
+    "92b38c460f7a2f93"
+  "#send-feedback-from-the-app":
+    "58ebcfa3f4b193ef"
+  "#follow-the-news":
+    "2ce12bfdc0be7500"
+  "#report-a-security-issue":
+    "6adb789ec362dad8"
 title: Obtener ayuda
 description: Dónde hacer una pregunta sobre Infinitary, informar de un problema o informar de un problema de seguridad.
 ---
@@ -29,6 +39,10 @@ Abre el formulario de incidencias de GitHub con el informe ya escrito, para que 
 
 El informe deja fuera tus nombres, tus carpetas, tus proyectos y tus inicios de sesión.
 Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/#feedback-you-send).
+
+## Sigue las novedades {#follow-the-news}
+
+Sigue a [@getinfinitary en X](https://x.com/getinfinitary) para enterarte de las novedades y las nuevas versiones.
 
 ## Informar de un problema de seguridad {#report-a-security-issue}
 

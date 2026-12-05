@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   askedOn,
   completionBody,
+  endTurn,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -29,10 +30,11 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { initOverflowDir } from "../overflow";
 import { crewmateCardPicturesDir } from "../paths";
 import type { CrewMachines } from "../placed/crewMachines";
+import { taskProjects } from "../routing/taskProjects";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { taskFeedLine } from "../tasks/taskFeed";
-import { readChangeReading } from "../workspace/workspaceService";
+import { readChangeReading } from "../workspace/changeReading";
 import type { CrewmateSpec } from "./crewSession";
 import { BUILDER_HANDOFF_WORDS, REVIEW_FIX_RULES, renderRigorSection } from "./intentBrief";
 import { REVIEW_CARD_RULES, REVIEW_HANDOFF_NEXT } from "./reportWakes";
@@ -84,10 +86,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
     action: "no-op" as const,
   };
 
-  // INF-1876: a care name decides nothing in the host, the sort included; a
-  // Careful builder asks for its review with needs_firstmate (the care
-  // guidance), which the sort reads as it reads any report.
-  it("sorts a Careful builder's report like any other; only a review's own report skips the whose-turn sort", async () => {
+  // INF-1876: a Careful builder's report goes through the whose-turn sort,
+  // and asks for its review with needs_firstmate (the care guidance); the
+  // sort's Careful row for committed work with no review open is
+  // carefulReview.test.ts's (INF-7116 fix 3).
+  it("sorts a Careful builder's report through the whose-turn sort; only a review's own report skips it", async () => {
     const repo = gitRepo();
     try {
       const crewmate = fakeCrewmate();
@@ -106,6 +109,67 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       await reportTurn(crewmate, taskId, BUILDER_REPORT);
       expect(sorts.map((sort) => sort.taskId)).toEqual([taskId]);
       expect(ops.filter((line) => line.includes(`reported on task ${taskId}`))).toHaveLength(1);
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  // INF-7116 fix 3, the review of it: a pass carries to a rebase of the same
+  // change only at publication or merge, so a Careful builder that brought
+  // its branch up to date after its pass and reported before publishing
+  // would have asked the first mate for a second review of the same change.
+  it("carries a passed review to a rebased Careful version its report reads, so the report asks for no second review", async () => {
+    const repo = gitRepo();
+    try {
+      const builder = fakeCrewmate();
+      const { supervisor, tasks, repos, specs, sorts } = setup(builder, { realWorkspace: true });
+      const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
+      repos.configure(view.id, { delivery: "direct-pr" });
+      const { taskId, started } = await supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+        shape: { rigor_ask: "reviewed" },
+      });
+      await started;
+      await tick();
+      const task = tasks.get(taskId);
+      const worktree = task?.worktreeDir;
+      if (!task || !worktree) throw new Error(`${taskId} has no working copy yet.`);
+      const git = (dir: string, ...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-C", dir, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+          { encoding: "utf8" },
+        ).trim();
+      writeFileSync(join(worktree, "meter.test.ts"), "await queue.flush();\n");
+      git(worktree, "add", "meter.test.ts");
+      git(worktree, "commit", "-m", "test: await the meter flush");
+      const passed = git(worktree, "rev-parse", "HEAD");
+      const reading = await readChangeReading(task.repoDir, passed);
+      if (!reading) throw new Error("The passed version's change must be readable.");
+      seedDelivery(tasks, taskId, {
+        reviewVerdict: "pass",
+        reviewSha: passed,
+        reviewChange: reading,
+        reviewedAt: Date.now() - 60_000,
+      });
+      writeFileSync(join(repo.dir, "README.md"), "Meter lab.\n");
+      git(repo.dir, "add", "README.md");
+      git(repo.dir, "commit", "-m", "docs: name the project");
+      git(worktree, "rebase", "main");
+      const rebased = git(worktree, "rev-parse", "HEAD");
+      if (rebased === passed) throw new Error("The rebase must make a new version.");
+      const onReport = specs[0]?.onReport;
+      if (!onReport) throw new Error("Missing production report callback");
+      await onReport(BUILDER_REPORT, "Brought up to date after the pass", {});
+      await endTurn(builder, taskId);
+      expect(sorts.filter((sort) => sort.taskId === taskId).at(-1)?.rule).not.toBe(
+        "careful-unreviewed",
+      );
+      expect(supervisor.facts.crewStatus(taskId)[0]?.review).toBe(
+        `review passed at ${passed.slice(0, 7)}`,
+      );
     } finally {
       repo.dispose();
     }
@@ -350,6 +414,10 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           shape: { review_of: builderId },
         });
 
+      // Each version reads as its own change here, so a pass covers only its own version.
+      vi.mocked(workspace.reviewChangeReading).mockImplementation(async (_dir, sha) =>
+        sha.padEnd(64, "0"),
+      );
       // The first review has no earlier pass: it reads the whole change.
       vi.mocked(workspace.branchHead).mockResolvedValue(passed);
       // INF-125: this empty-branch lifecycle fixture has no running product,
@@ -510,6 +578,65 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(decided.at(-1)).toMatchObject({ kind: "review", override_model_id: "gpt-5.5" });
       // It started on the model named, so no wake follows (INF-5123).
       expect(ops.filter((line) => line.includes(`task ${review.taskId} `))).toEqual([]);
+    } finally {
+      repo.dispose();
+    }
+  });
+
+  // The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"):
+  // a review runs on an account that allows its builder's project, so its
+  // routing reads that project even before the review's own row is filed.
+  it("routes a review as a task of its builder's project before its row is filed", async () => {
+    const repo = gitRepo();
+    try {
+      const builder = fakeCrewmate();
+      const reviewer = fakeCrewmate({ model: { provider: "openai-codex", id: "gpt-5.5" } });
+      const routedIn: (string | null)[] = [];
+      const routedIds: string[] = [];
+      let projectOf: (taskId: string) => string | null = () => null;
+      const { supervisor, tasks, repos, workspace } = setup(builder, {
+        routedModel: { provider: "openai-codex", id: "gpt-5.5" },
+        onRouteDecide: ({ taskId }) => {
+          routedIds.push(taskId);
+          routedIn.push(projectOf(taskId));
+        },
+        crewmates: [reviewer],
+      });
+      projectOf = taskProjects(tasks);
+      const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
+      const { taskId } = await supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+        shape: { rigor_ask: "reviewed" },
+      });
+      await tick();
+      await reportTurn(builder, taskId, BUILDER_REPORT);
+      vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);
+      const project = tasks.get(taskId)?.projectId ?? null;
+      expect(project).not.toBeNull();
+
+      // A review refused at routing never files its row, and no longer reads as in that project.
+      routedIn.length = 0;
+      await expect(
+        supervisor.intake.commission({
+          title: "Review",
+          intent: intentOf("review it"),
+          shape: { review_of: taskId, override_model_id: "fm-mock/absent-1" },
+        }),
+      ).rejects.toThrow(/serves fm-mock\/absent-1/);
+      expect(routedIn).toEqual([project]);
+      const refused = routedIds.at(-1) ?? "";
+      expect(tasks.get(refused)).toBeUndefined();
+      expect(projectOf(refused)).toBeNull();
+
+      routedIn.length = 0;
+      await supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("review it"),
+        shape: { review_of: taskId },
+      });
+      expect(routedIn).toEqual([project]);
     } finally {
       repo.dispose();
     }
@@ -1580,7 +1707,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(opened?.prompt).toContain("src/meter.test.ts");
       // The approved version goes with the read; a computer that answers none read from the
       // default branch, so the brief claims no narrower scope.
-      expect(revisionArgs).toContainEqual(["mini", builderId, undefined, APPROVED]);
+      expect(revisionArgs).toContainEqual(["mini", builderId, undefined, APPROVED, [], true]);
       expect(opened?.prompt).toContain(`git diff <default>...${HEAD}`);
       expect(opened?.prompt).not.toContain(APPROVED);
       expect(opened?.prompt).toContain(`/mini/${builderId}/proof-${file}`);

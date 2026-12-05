@@ -24,6 +24,8 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { Runbooks } from "../runbooks/runbooks";
 import { forkChildProcess } from "../sql/forkChildProcess";
+import type { SavedOrigin } from "../tasks/taskOrigin";
+import { programsWithheld } from "./crewmatePrograms";
 import { NO_WORDS_FOR_THIS_TASK, parseSpawnIntent, type SpawnIntent } from "./intentBrief";
 
 vi.mock("../utilityQos", async (importOriginal) =>
@@ -31,6 +33,13 @@ vi.mock("../utilityQos", async (importOriginal) =>
 );
 
 fakeCrewTimersEachTest();
+
+/** The bundled runbooks with the captain's Programs switch off. */
+const runbooksOff = () =>
+  new Runbooks(join(dirname(fileURLToPath(import.meta.url)), "../../../resources/runbooks"), {
+    getRunbookStates: () => ({ programs: false }),
+    setRunbookStates: () => {},
+  });
 
 describe("a crewmate's start_program (INF-3022)", () => {
   const WAIT = { timeout: 20_000, interval: 25 };
@@ -43,15 +52,17 @@ describe("a crewmate's start_program (INF-3022)", () => {
   `;
 
   async function started(
-    options: { runbooksOff?: boolean; personal?: boolean; intent?: SpawnIntent } = {},
+    options: {
+      runbooksOff?: boolean;
+      personal?: boolean;
+      intent?: SpawnIntent;
+      origin?: SavedOrigin;
+      /** File the task in no project, so it runs in the default workspace. */
+      noProject?: boolean;
+    } = {},
   ) {
     const sessions = [fakeCrewmate(), fakeCrewmate(), fakeCrewmate(), fakeCrewmate()];
-    const runbooks = options.runbooksOff
-      ? new Runbooks(join(dirname(fileURLToPath(import.meta.url)), "../../../resources/runbooks"), {
-          getRunbookStates: () => ({ programs: false }),
-          setRunbookStates: () => {},
-        })
-      : bundledRunbooks();
+    const runbooks = options.runbooksOff ? runbooksOff() : bundledRunbooks();
     const h = setup(sessions[0] as FakeCrewmate, {
       crewmates: sessions.slice(1),
       programProcess,
@@ -64,7 +75,8 @@ describe("a crewmate's start_program (INF-3022)", () => {
       title: "Cap the meter's results",
       intent:
         options.intent ?? intentOf("cap what the meter renders; use start_program to do this"),
-      repoId: repo.id,
+      ...(options.noProject ? {} : { repoId: repo.id }),
+      ...(options.origin ? { origin: options.origin } : {}),
     });
     await vi.waitFor(() => expect(sessions[0]?.promptCalls).toHaveLength(1), WAIT);
     const origin = sessions[0] as FakeCrewmate;
@@ -96,6 +108,30 @@ describe("a crewmate's start_program (INF-3022)", () => {
     };
     return { ...h, sessions, taskId, spec, endTurn, heard, part, report, repo };
   }
+
+  // INF-7712 part 1: the run a task's work came from reaches every task filed
+  // from it, a program its crewmate starts included; the program runs as it
+  // would have.
+  it("keeps the automation run its task came from on the program it starts, and its parts", async () => {
+    const run: SavedOrigin = { kind: "automation", ruleId: "r-meter", name: "Meter sweep", run: 7 };
+    const h = await started({ origin: run });
+    await h.spec?.onStartProgram?.({
+      title: "Cap each renderer",
+      goal: "Cap the result each renderer draws at 4 KiB.",
+      script: TWO_PARTS,
+      args: { files: ["src/meter.ts", "src/gauge.ts"] },
+      bound: 2,
+    });
+    const program = h.tasks.list().find((row) => row.shape?.program);
+    expect(h.tasks.capture.automationRun(program?.id ?? "")).toEqual(run);
+    expect(program?.shape?.internal_step).toBeUndefined();
+    expect(program?.startPolicy).toBe("when-ready");
+    // A part the program files keeps the run too, so its rule's notes reach it.
+    const part = await h.part(program?.id ?? "", 0);
+    expect(h.tasks.capture.automationRun(part.id)).toEqual(run);
+    // The run's history reads the same run for it.
+    expect(h.tasks.capture.automationStart(part.id)).toMatchObject({ ruleId: "r-meter", run: 7 });
+  });
 
   it("files the program found on the task, which waits on it until it closes, and steers the crewmate once at its end", async () => {
     const h = await started();
@@ -327,8 +363,48 @@ describe("a crewmate's start_program (INF-3022)", () => {
     expect(h.tasks.list()).toHaveLength(before);
   });
 
-  it("serves no start_program when the Programs runbook is off", async () => {
+  it("serves no start_program when the Programs runbook is off, and its brief says why", async () => {
     const h = await started({ runbooksOff: true });
     expect(h.spec?.onStartProgram).toBeUndefined();
+    // INF-8592 finding 3 part 2: a brief that asks for a program is told it has none.
+    expect(String(h.sessions[0]?.promptCalls[0])).toContain(
+      "start_program is not served to this task, because the captain switched the Programs runbook off",
+    );
+  });
+
+  // INF-8592 finding 3 part 2: the personal workspace stays without programs, and says so.
+  it("withholds programs from the personal workspace, and from every task while the runbook is off", async () => {
+    const h = await started();
+    const personal = h.repos.ensurePersonal(scratchDir("infinitary-personal-"));
+    const on = { repos: h.repos, runbooks: bundledRunbooks() };
+    expect(programsWithheld(on, { repoId: personal.id })).toBe("personal");
+    expect(programsWithheld(on, { repoId: h.repo.id })).toBeUndefined();
+    expect(programsWithheld(on, { repoId: null })).toBeUndefined();
+    const off = { repos: h.repos, runbooks: runbooksOff() };
+    expect(programsWithheld(off, { repoId: null })).toBe("off");
+  });
+
+  // INF-8592 finding 3 part 1: the captain asked why a task with no project could not start one.
+  it("starts a program from a task with no project, its parts in working copies of the default workspace", async () => {
+    const h = await started({ noProject: true });
+    expect(h.tasks.get(h.taskId)?.repoId).toBeNull();
+    expect(String(h.sessions[0]?.promptCalls[0])).not.toContain("start_program is not served");
+    const answer = await h.spec?.onStartProgram?.({
+      title: "Cap each renderer",
+      goal: "Cap the result each renderer draws at 4 KiB.",
+      script: TWO_PARTS,
+      args: { files: ["src/meter.ts", "src/gauge.ts"] },
+      bound: 2,
+    });
+    expect(answer).toContain("Started program");
+    const program = h.tasks.list().find((row) => row.shape?.program);
+    expect(program?.repoId).toBeNull();
+    const first = await h.part(program?.id ?? "", 0);
+    expect(first.repoId).toBeNull();
+    expect(first.worktreeDir).toBeTruthy();
+    expect(h.specs[1]?.cwd).toBe(first.worktreeDir);
+    await h.report(program?.id ?? "", 0, "Capped src/meter.ts.");
+    await h.report(program?.id ?? "", 1, "Capped src/gauge.ts.");
+    await vi.waitFor(() => expect(h.tasks.get(program?.id ?? "")?.status).toBe("done"), WAIT);
   });
 });

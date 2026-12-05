@@ -6,11 +6,14 @@ import {
   addCardContributions,
   addCardFiles,
   addCardLiveReads,
+  addCardMessageFiles,
+  addCardMessagePictures,
   clearInterimAnswers,
   migrateCardEffects,
   migrateOneMergeEffect,
   restoreCloseControls,
 } from "./cardMigrations";
+import { computerCleanupStaysOn } from "./computerCleanupMigration";
 import { addOriginalCaptainText } from "./correctionMigrations";
 import type { AppDatabase } from "./db";
 import {
@@ -20,11 +23,20 @@ import {
   migrateInboxContentHash,
   migrateInboxOrigin,
 } from "./inboxMigrations";
+import { addJobEnds, addJobStoppedByQuit } from "./jobEndsMigration";
 import { migrateAlwaysRoute } from "./migrateAlwaysRoute";
 import { migrateChanges } from "./migrateChanges";
 import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
 import { migrateOngoingWork } from "./migrateOngoingWork";
+import { addNotesCarried } from "./notesCarriedMigration";
+import { stampPlanChainTicks } from "./planChainTicks";
+import { addProjectFileRuleColumns } from "./projectFileMigration";
+import { addProjectFileSettingsColumn } from "./projectFileSettingsMigration";
+import { guardReaderOffers } from "./readerOffersMigration";
+import { moveReleaseWaitsToTags } from "./releaseWaitMigration";
 import { retireKeepOpen } from "./retireKeepOpen";
+import { addReviewGateColumn } from "./reviewGateMigration";
+import { addTaskPin } from "./taskPinMigration";
 import {
   migrateCapGates,
   migrateClosePark,
@@ -91,6 +103,14 @@ export const ASK_THREAD_CARRIES = `
     SELECT id, COALESCE(continues, id) FROM captain_asks
     WHERE followed = 1 AND answered_at IS NULL AND delivery != 'unresolved';
 `;
+
+/**
+ * A reword keeps its write ask's id and an approval card's ninth ask waits
+ * unpruned, so an older build would send a reword from a card that shows its
+ * earlier words and prune unanswered asks past eight; its migration history
+ * check refuses the profile instead.
+ */
+export const guardStableWriteAsks = (_db: AppDatabase): void => {};
 
 export const MIGRATIONS: readonly Migration[] = [
   // 1: work substrate - registered repos and tasks (worktree per task).
@@ -984,14 +1004,8 @@ export const MIGRATIONS: readonly Migration[] = [
   // attempt it spent. Written only by `InboxStore`. No published view reads
   // the column. Additive and reversible: dropping the column undoes it.
   (db) => addColumn(db, "inbox", "cuts", "INTEGER NOT NULL DEFAULT 0"),
-  // 75: a background job the app's own quit stopped (docs/architecture.md,
-  // "Event-driven bash"). The quit marks each running job's row as it sends
-  // the kill and leaves the row for the next boot, which names the job as
-  // stopped; a row still 0 at boot was running when the app ended without
-  // its quit, and its command may have run on. Every row that exists starts
-  // at 0. Written only by `JobStore`. No published view reads the column.
-  // Additive and reversible: dropping the column undoes it.
-  (db) => addColumn(db, "jobs", "stopped_by_quit", "INTEGER NOT NULL DEFAULT 0"),
+  // 75: a background job the app's own quit stopped; its own comment says what and how to undo it.
+  addJobStoppedByQuit,
   // 76: a confirmed manual start that did not begin (FI3-1478). JSON
   // `{ reason }` on the open row, so reopening the board or the record
   // keeps the reason. Null once the attempt is retried or resolved, and
@@ -1591,21 +1605,78 @@ export const MIGRATIONS: readonly Migration[] = [
       "CREATE INDEX IF NOT EXISTS captain_asks_correction_of ON captain_asks (correction_of) WHERE correction_of IS NOT NULL",
     );
   },
+  // Pictures you sent: a card line's kept copies, and older first mate
+  // replies linked from their message (`addCardMessagePictures`). `CardStore`
+  // is the only writer; no published view reads it. Dropping the column
+  // reverses it.
+  addCardMessagePictures,
+  // Changes nothing; an older build refuses the profile on this entry alone
+  // (docs/saved-data-compatibility.md, "A reword and a full approval card").
+  guardStableWriteAsks,
+  // What each Pi request was (docs/usage.md, "What a request was"): its
+  // kind, the pause before a turn, whether that turn read its conversation
+  // again, whether that was judged against an assumed cache lifetime, the
+  // inbox message that woke the run, which counts the provider's reply
+  // itself reported, and each request's own counts when one record holds
+  // several. Null on every existing row and on Claude's. Requests that never
+  // had an accounting record (one with no counts, or a summary's calls Pi
+  // gave no result for) go in their own table, which no Settings reader sees.
+  // `UsageStore.record` is the only writer; no published view reads them.
+  // Dropping the seven columns and the table reverses it.
+  (db) => {
+    addColumn(db, "usage_events", "request_kind", "TEXT");
+    addColumn(db, "usage_events", "pause_ms", "INTEGER");
+    addColumn(db, "usage_events", "reread", "INTEGER");
+    addColumn(db, "usage_events", "assumed_lifetime", "INTEGER");
+    addColumn(db, "usage_events", "woken_by", "TEXT");
+    addColumn(db, "usage_events", "measured_counts", "TEXT");
+    addColumn(db, "usage_events", "request_calls", "TEXT");
+    // i18n-exempt: SQL, never shown to a person
+    db.exec(`CREATE TABLE IF NOT EXISTS usage_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      task_id TEXT NOT NULL,
+      request_kind TEXT,
+      request_calls TEXT NOT NULL,
+      pause_ms INTEGER,
+      woken_by TEXT,
+      at INTEGER NOT NULL
+    )`);
+    // i18n-exempt: SQL, never shown to a person
+    db.exec("CREATE INDEX IF NOT EXISTS usage_requests_task ON usage_requests (task_id)");
+  },
+  // A calendar rule's further times of day (docs/automation.md, "A rule"),
+  // as `HH:MM` comma-separated: null on every existing rule, which runs once
+  // a day. `ScheduleStore` is the only writer; no published view reads it.
+  // Dropping the column reverses it.
+  (db) => addColumn(db, "schedules", "also_at", "TEXT"),
+  // A rule's standing answers to offers to start work (docs/automation.md,
+  // "Standing answers to offers to start work"), as JSON such as
+  // {"reproduce":"start"}: null on every existing rule, which keeps asking
+  // on a Build row as before. `ScheduleStore` is the only writer; no
+  // published view reads it. Dropping the column reverses it.
+  (db) => addColumn(db, "schedules", "standing_starts", "TEXT"),
+  // Release waits move to tags once (docs/saved-data-compatibility.md,
+  // "Release waits moved to tags"); its own comment says what and how to undo it.
+  moveReleaseWaitsToTags,
+  // Files you sent: a card line's text files, and older first mate replies
+  // linked from their message, and a receipt for each older message that
+  // sent files (`addCardMessageFiles`). `CardStore` and `AskStore` are the
+  // writers; no published view reads either. Dropping the column and the
+  // added `receipt` keys reverses it.
+  addCardMessageFiles,
+  computerCleanupStaysOn,
+  // Plan chains saved before the careful review ticks take the tick reading
+  // once (docs/saved-data-compatibility.md); its own comment says what and how to undo it.
+  stampPlanChainTicks,
+  // A rule from a project's own files (docs/project-files.md); its own comment says what and how to undo it.
+  addProjectFileRuleColumns,
+  // A repository's settings from its own files (docs/project-files.md); its own comment says what and how to undo it.
+  addProjectFileSettingsColumn,
+  addNotesCarried,
+  addReviewGateColumn,
+  addJobEnds,
+  guardReaderOffers,
 ];
-
-/**
- * INF-3127 piece 1: when the captain pinned a task to the top of Tasks.
- * Null on every existing row, which is not pinned. `TaskService` is the
- * only writer; no published view reads it. The partial index lets the
- * board read the few pinned rows without walking a long record. Dropping
- * the index and the column reverses it.
- */
-export function addTaskPin(db: AppDatabase): void {
-  addColumn(db, "tasks", "pinned_at", "INTEGER");
-  db.exec(
-    "CREATE INDEX IF NOT EXISTS tasks_pinned ON tasks(pinned_at) WHERE pinned_at IS NOT NULL",
-  );
-}
 
 export function addPluginKind(db: AppDatabase): void {
   addColumn(db, "plugins", "kind", "TEXT NOT NULL DEFAULT 'panel'");

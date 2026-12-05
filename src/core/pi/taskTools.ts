@@ -4,6 +4,7 @@ import { HOME } from "@shared/deviceNames";
 import { HOLD_KINDS, isOverridable, type OverridableHold, overrideRefusal } from "@shared/holds";
 import { type ReasoningChoice, reasoningChoiceSchema } from "@shared/modelSlots";
 import type { PlacementRequirements } from "@shared/placement";
+import type { PlanChange } from "@shared/planParts";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
@@ -20,7 +21,14 @@ import {
 } from "../session/tools";
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskStartPolicy, TaskStatus } from "../storage/taskRecords";
-import type { TaskQueryInput, TaskQueryProject, TaskQueryRow } from "../tasks/taskQuery";
+import { parsePlanChanges } from "../tasks/planChain";
+import {
+  type TaskListRow,
+  type TaskQueryInput,
+  type TaskQueryProject,
+  type TaskQueryRow,
+  taskListRow,
+} from "../tasks/taskQuery";
 import { CONSTRAINTS_PARAM, PLACEMENT_REQUIREMENTS_PARAM, RESULT_SCHEMA_PARAM } from "./crewTools";
 
 /**
@@ -86,6 +94,10 @@ export type TaskToolsDelegate = {
     needsMerge?: string[];
     /** Whether it is a side-effect task, every wait needing the merge, before it starts. */
     sideEffect?: boolean;
+    /** A side-effect task's moment, tag or merge, before it starts. */
+    moment?: "tag" | "merge";
+    /** A tag-moment task's tag name expression, before it starts; empty clears it. */
+    momentTag?: string;
     /** Whether the work is the first mate's own, not the captain's ask (INF-1467). */
     internalStep?: boolean;
     /** A program's new bound on its task() calls (INF-799), on the captain's words. */
@@ -125,6 +137,8 @@ export type TaskToolsDelegate = {
   tags?(input: { task: string; names: string[] }): string;
   /** Correct a required action's words, keeping its filing (docs/required-actions.md). */
   reviseRequiredAction?(input: RequiredActionRevisionInput): string;
+  /** File an approved plan's parts and steps in one write (docs/task-graph.md, "An approved plan's chain"). */
+  startPlan?(input: { task: string; changes: PlanChange[]; careful?: string[] }): string;
   /**
    * Record the captain's override (docs/delivery-rigor.md, "The holds"):
    * his words from this turn, or from the message `from` cites - his reply
@@ -244,6 +258,12 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           description: "As spawn_crewmate's shape.internal_step.",
         }),
       ),
+      doer: Type.Optional(
+        stringEnum(["firstmate"], {
+          description:
+            "firstmate assigns it to you, for work only you can do with your own tools, such as a change in the app: its start (start_now, the captain's Start, or blocked_by closing for when-ready) hands it to you and no crewmate starts on it; close it with settle_task done, why finished, with evidence, or update_task drop with a reason. Omit for crew work.",
+        }),
+      ),
       // Their rule is said once, in the served sequences guide (INF-799).
       result_schema: Type.Optional(RESULT_SCHEMA_PARAM),
       branch_from: Type.Optional(Type.String()),
@@ -262,7 +282,19 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       side_effect: Type.Optional(
         Type.Boolean({
           description:
-            "True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed.",
+            "True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed. A wait on an answer moves to the work whose basis names it. When every wait closes with nothing merged it stays unstarted and you hear once: link the work that ships it, drop it, or start_now on the captain's word, which its goal may already record; ask only when it does not.",
+        }),
+      ),
+      moment: Type.Optional(
+        stringEnum(["tag", "merge"], {
+          description:
+            "A side_effect task's moment, from how the project ships: tag keeps it unstarted until one of the project's tags, matching moment_tag when given, holds each merge its blocked_by shipped, a parent's merged parts included; merge, the default, starts it once each closed done.",
+        }),
+      ),
+      moment_tag: Type.Optional(
+        Type.String({
+          description:
+            "With moment tag: a regular expression the tag's name must match, such as ^v[0-9] for one kind of tag; never a predicted tag name. Refused when it does not compile.",
         }),
       ),
       unsafe_data_reader: Type.Optional(
@@ -284,7 +316,9 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         ...(params.ongoing !== undefined ? { ongoing: params.ongoing } : {}),
         ...(params.intelligence ? { intelligence: params.intelligence } : {}),
         ...(params.kind ? { kind: params.kind } : {}),
-        ...(params.internal_step ? { internal_step: true } : {}),
+        // Read by presence, as spawn_crewmate's (INF-7712 part 1).
+        ...(params.internal_step !== undefined ? { internal_step: params.internal_step } : {}),
+        ...(params.doer ? { doer: params.doer } : {}),
         ...(params.result_schema
           ? { result_schema: params.result_schema as Record<string, unknown> }
           : {}),
@@ -294,6 +328,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           : {}),
         ...(params.needs_merge?.length ? { needs_merge: params.needs_merge } : {}),
         ...(params.side_effect ? { side_effect: true } : {}),
+        ...(params.moment ? { side_effect_moment: params.moment } : {}),
+        ...(params.moment_tag?.trim() ? { side_effect_tag: params.moment_tag.trim() } : {}),
         ...(params.unsafe_data_reader ? { unsafe_data_reader: true } : {}),
         ...(params.branch?.trim() ? { branch: params.branch.trim() } : {}),
       };
@@ -399,6 +435,14 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       side_effect: Type.Optional(
         Type.Boolean({ description: "As create_task's side_effect, before start." }),
       ),
+      moment: Type.Optional(
+        stringEnum(["tag", "merge"], {
+          description: "As create_task's moment, before start.",
+        }),
+      ),
+      moment_tag: Type.Optional(
+        Type.String({ description: "As create_task's moment_tag, before start; empty clears it." }),
+      ),
       program_bound: Type.Optional(Type.Integer()),
       crew_speed: Type.Optional(
         Type.Union([stringEnum(["standard", "fast", "ultrafast"]), Type.Null()], {
@@ -415,7 +459,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       unstick: Type.Optional(
         stringEnum(["restart", "move"], {
           description:
-            "Provider-stuck tasks only: restart continues in a fresh conversation; move takes the app's pick on another provider.",
+            "Provider-stuck tasks, or restart for one whose conversation is full: restart continues in a fresh conversation; move takes the app's pick on another provider.",
         }),
       ),
       reasoning: Type.Optional(
@@ -466,6 +510,24 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
             "Captain reports a mistaken confirmation: reopen its durable operation, keeping history. Cancel unneeded actions with drop and reason; never confirm them.",
         }),
       ),
+      start_plan: Type.Optional(
+        Type.Object(
+          {
+            // The served schema stays open; the host parses each change (`planChangesSchema`).
+            changes: Type.Optional(
+              Type.Unsafe<PlanChange[]>({
+                type: "array",
+                items: { type: "object", additionalProperties: true },
+              }),
+            ),
+            careful: Type.Optional(Type.Array(Type.String())),
+          },
+          {
+            description:
+              "On an approved plan's key: files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. changes is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part whose when the answers missed, title?, goal?, repo?, needs?: replaces its needs, waits_for?: replaces its outside event, null for none}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.",
+          },
+        ),
+      ),
       revise_required_action: Type.Optional(
         Type.Object(
           {
@@ -513,7 +575,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         Type.Unsafe<HoldParam | null>({
           anyOf: [{ type: "object", additionalProperties: true }, { type: "null" }],
           description:
-            "Hold started idle work for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it. Hold keeps work started; park for backlog.",
+            "Hold started idle work for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it, or an unstarted part's wait for its outside event; on such a part, on_event watches for the event again, reason becomes what it waits for, and its until goes unused. Hold keeps work started; park for backlog.",
         }),
       ),
       take_back_yes: Type.Optional(
@@ -661,6 +723,18 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           }),
         };
       }
+      if (params.start_plan) {
+        if (!delegate.startPlan) return { text: "A plan cannot be started here." };
+        const changes = parsePlanChanges(params.start_plan.changes ?? []);
+        if ("refused" in changes) return { text: `Nothing was filed. ${changes.refused}` };
+        return {
+          text: delegate.startPlan({
+            task: params.task,
+            changes,
+            ...(params.start_plan.careful ? { careful: params.start_plan.careful } : {}),
+          }),
+        };
+      }
       if (params.revise_required_action) {
         const revision = params.revise_required_action;
         if (!delegate.reviseRequiredAction)
@@ -740,6 +814,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           : {}),
         ...(params.needs_merge !== undefined ? { needsMerge: params.needs_merge } : {}),
         ...(params.side_effect !== undefined ? { sideEffect: params.side_effect } : {}),
+        ...(params.moment !== undefined ? { moment: params.moment } : {}),
+        ...(params.moment_tag !== undefined ? { momentTag: params.moment_tag } : {}),
         ...(params.internal_step !== undefined ? { internalStep: params.internal_step } : {}),
         ...(params.program_bound !== undefined ? { programBound: params.program_bound } : {}),
         ...(params.crew_speed !== undefined ? { speed: params.crew_speed } : {}),
@@ -833,11 +909,12 @@ export const TASKS_QUERY_TOOL_NAME = "tasks";
  * over Pi and over Claude's tool server alike.
  */
 export const TASKS_QUERY_TOOL_DESCRIPTION = [
-  "Beyond context: key/task_id, kind/status/title/project, parent/blockers/blocked tasks/children, ready/wait; no bodies.",
-  "Filters: project/status/key/id/title/goal/parent.",
-  "Key reads: reports, cards, choices, brief, checks/reviews, sessions, earlier attempt. Timeline and exact sources only with field: timeline.",
+  "Beyond context: a list row is key, status, title, waiting line and closing reason; a key read gives the rest.",
+  "Filters: project/status/key/id/title/goal/parent/side_effect.",
+  "Key reads: reports with their whole asks, cards, choices, brief, checks/reviews, sessions, earlier attempt. Timeline and exact sources only with field: timeline.",
   "Resolution is facts; HANDOFF governs authorization.",
-  "Paging names remaining fields/lengths; identical card bodies appear once.",
+  "A key read is an overview: long fields are named with their length, one field read away; card_words is the newest card's words, card its markup.",
+  "Identical card bodies appear once.",
   "card alone reads one card.",
 ].join(" ");
 
@@ -851,8 +928,21 @@ export const TASKS_QUERY_TOOL_DESCRIPTION = [
  */
 export const TASK_QUERY_PAGE_CHARACTERS = ANSWER_WHOLE_MAX_CHARACTERS;
 
-const PAGE_NOTE =
-  "This record does not fit one read. Read remaining fields before acting; nextOffset continues.";
+/**
+ * INF-8684 fix 3: a by-key read keeps each field up to this many characters
+ * and names a longer one. The first mate's whole-record reads were a third
+ * of what filled its context between folds, and the long parts - brief,
+ * reports, outcome, card - were rarely used, so each is one field read away.
+ */
+export const TASK_OVERVIEW_FIELD_CHARACTERS = 1_000;
+/**
+ * Kept at any length while the read fits: the captain's closing choice and
+ * answers (INF-439: a hidden answer was missed) and a plan's declared parts,
+ * which a builder's goal is written from.
+ */
+const OVERVIEW_KEEPS = new Set(["resolution", "plan_parts"]);
+const OVERVIEW_NOTE =
+  "An overview: each field below is one read away with field; nextOffset continues it.";
 /** A list that stops short ends by naming the read that continues its one cut. */
 const morePagesLine = (next: string) => `More: read with next "${next}" for the next page.`;
 const MORE_PAGES = /\nMore: read with next "[^"]*" for the next page\.$/;
@@ -862,6 +952,8 @@ const LIST_NOTE =
 type FieldAs = "text" | "json";
 
 type OmittedField = { field: string; as: FieldAs; length: number };
+/** What a named field holds, said beside its length when its name alone does not. */
+type FieldRoles = Readonly<Record<string, string>>;
 
 function resultHeading(count: number, total: number): string {
   return `${count} of ${total} matching task${total === 1 ? "" : "s"}:\n`;
@@ -880,12 +972,26 @@ export function taskFieldBody(value: unknown): { as: FieldAs; text: string } {
   return { as: "json", text: JSON.stringify(value) };
 }
 
-function renderOversizedRow(head: string, row: TaskQueryRow): string {
+/**
+ * The row with its longest fields named instead of shown: every field over
+ * `longest` characters, then the longest that remain until the read fits.
+ */
+function renderOversizedRow(
+  head: string,
+  row: TaskQueryRow,
+  note: string,
+  longest: number,
+  keeps: ReadonlySet<string>,
+  roles: FieldRoles,
+): string {
   const omitted: OmittedField[] = [];
   const kept: Record<string, unknown> = { ...row };
   const render = (): string => {
-    const lines = omitted.map((item) => `${item.field} as ${item.as}, ${item.length} characters`);
-    return `${head}${PAGE_NOTE}\n${lines.join("\n")}${lines.length ? "\n" : ""}${JSON.stringify([kept], null, 2)}`;
+    const lines = omitted.map(
+      (item) =>
+        `${item.field} as ${item.as}, ${item.length} characters${roles[item.field] ? `, ${roles[item.field]}` : ""}`,
+    );
+    return `${head}${note}\n${lines.join("\n")}${lines.length ? "\n" : ""}${JSON.stringify([kept], null, 2)}`;
   };
   const sizes = Object.keys(row)
     .map((field) => ({
@@ -893,11 +999,17 @@ function renderOversizedRow(head: string, row: TaskQueryRow): string {
       length: taskFieldBody(row[field as keyof TaskQueryRow]).text.length,
     }))
     .sort((a, b) => b.length - a.length || a.field.localeCompare(b.field));
-  for (const { field } of sizes) {
-    if (fitsPage(render())) break;
+  const omit = (field: string) => {
     const body = taskFieldBody(kept[field]);
     omitted.push({ field, as: body.as, length: body.text.length });
     delete kept[field];
+  };
+  for (const { field, length } of sizes) {
+    if (length > longest && !keeps.has(field)) omit(field);
+  }
+  for (const { field } of sizes) {
+    if (fitsPage(render())) break;
+    if (Object.hasOwn(kept, field)) omit(field);
   }
   omitted.sort((a, b) => a.field.localeCompare(b.field));
   return render();
@@ -908,16 +1020,59 @@ export function renderProjectsResult(projects: readonly TaskQueryProject[]): str
   return `Each project's folder is on ${HOME.the}:\n${JSON.stringify(projects, null, 2)}`;
 }
 
-/** The query result as tool text. A read that fits is unchanged. A longer one pages. */
-export function renderTasksQueryResult(result: { rows: TaskQueryRow[]; total: number }): string {
+/**
+ * A list as tool text: each row's key, status, title, waiting line and
+ * closing reason (`taskListRow`), so a page of the largest limit still fits.
+ */
+export function renderTasksList(result: { rows: TaskQueryRow[]; total: number }): string {
   if (result.rows.length === 0) return "No tasks match.";
-  const head = resultHeading(result.rows.length, result.total);
-  const original = head + JSON.stringify(result.rows, null, 2);
-  // INF-133 F2: fitting reads retain their exact format on every provider.
-  if (fitsPage(original)) return original;
-  if (result.rows.length !== 1) return head + LIST_NOTE;
-  return renderOversizedRow(head, result.rows[0]!);
+  const rows: TaskListRow[] = result.rows.map(taskListRow);
+  const text = resultHeading(rows.length, result.total) + JSON.stringify(rows, null, 2);
+  return fitsPage(text) ? text : resultHeading(rows.length, result.total) + LIST_NOTE;
 }
+
+/** A by-key read: the row's short fields, and each longer one named with its length. */
+export function renderTaskOverview(result: { rows: TaskQueryRow[]; total: number }): string {
+  const row = result.rows[0];
+  if (!row) return "No tasks match.";
+  const head = resultHeading(1, result.total);
+  const offerInCard = closingOfferInCard(row);
+  const keeps = offerInCard ? new Set([...OVERVIEW_KEEPS, "card_words"]) : OVERVIEW_KEEPS;
+  const long = Object.entries(row).some(
+    ([field, value]) =>
+      !keeps.has(field) &&
+      value !== undefined &&
+      taskFieldBody(value).text.length > TASK_OVERVIEW_FIELD_CHARACTERS,
+  );
+  const whole = head + JSON.stringify([row], null, 2);
+  if (!long && fitsPage(whole)) return whole;
+  return renderOversizedRow(
+    head,
+    row,
+    OVERVIEW_NOTE,
+    TASK_OVERVIEW_FIELD_CHARACTERS,
+    keeps,
+    offerInCard ? OFFER_IN_CARD : {},
+  );
+}
+
+/**
+ * A closing offer whose body is the newest card carries no body of its own
+ * (`taskResolutionBody`). The offer is what the captain chose from, so its
+ * words stay in the overview like the rest of the closing resolution while
+ * the read fits. In INF-8711's live evaluation a first mate given only the
+ * offer's actions, with its body named one read away even as the closing
+ * offer, started the continuation without reading it in three of three runs.
+ */
+function closingOfferInCard(row: TaskQueryRow): boolean {
+  const offer = row.resolution?.offer;
+  return offer !== undefined && !Object.hasOwn(offer, "body") && row.card !== undefined;
+}
+
+const OFFER_IN_CARD: FieldRoles = {
+  card: "the closing offer's body as markup",
+  card_words: "the closing offer's body as words",
+};
 
 /** One field of a by-key row, from a 1-based character offset. nextOffset continues. */
 export function renderTasksFieldPage(row: TaskQueryRow, field: string, offset: number): string {
@@ -960,7 +1115,7 @@ function fieldPageHeader(
 
 const FIELD_PAGE =
   /^field ([A-Za-z0-9_]+) as (text|json), offset (\d+), nextOffset (\d+|none), length (\d+)\n/;
-const OMITTED_FIELD = /^([A-Za-z0-9_]+) as (text|json), (\d+) characters$/;
+const OMITTED_FIELD = /^([A-Za-z0-9_]+) as (text|json), (\d+) characters(?:, .+)?$/;
 
 export type TasksFieldPage = {
   field: string;
@@ -1004,7 +1159,7 @@ export function parseTasksQueryText(text: string): ParsedTasksQuery {
   const notes = text.slice(0, jsonAt).split("\n").slice(1);
   const omitted: OmittedField[] = [];
   for (const line of notes) {
-    if (!line || line === PAGE_NOTE) continue;
+    if (!line || line === OVERVIEW_NOTE) continue;
     const match = OMITTED_FIELD.exec(line);
     if (!match) throw new Error("A task read note must name a field");
     omitted.push({ field: match[1]!, as: match[2] as FieldAs, length: Number(match[3]) });
@@ -1072,7 +1227,19 @@ const TASKS_QUERY_PARAMETERS = {
     }),
   ),
   text: Type.Optional(Type.String({ description: "Substring over title and goal" })),
+  tag: Type.Optional(
+    Type.String({
+      description:
+        "Key read: a regular expression; first_tag names the earliest matching tag holding the merge.",
+    }),
+  ),
   parent: Type.Optional(Type.String({ description: "List the children of this task" })),
+  side_effect: Type.Optional(
+    Type.Boolean({
+      description:
+        "true lists only side-effect tasks, which wait to act when work ends; false none",
+    }),
+  ),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
   card: Type.Optional(Type.String()),
 };
@@ -1151,6 +1318,14 @@ function tasksQueryRun(
     if (params.offset !== undefined && !params.field) {
       return { text: "offset applies only with a field." };
     }
+    if (params.tag !== undefined) {
+      if (!params.key) return { text: "tag applies only with a key." };
+      try {
+        new RegExp(params.tag);
+      } catch (caught) {
+        return { text: `tag is not a regular expression: ${(caught as Error).message}` };
+      }
+    }
     if ((params.skip !== undefined || params.next !== undefined) && (params.key || params.field))
       return { text: "skip and next apply only to task lists." };
     if (params.next !== undefined && params.skip !== undefined)
@@ -1164,6 +1339,7 @@ function tasksQueryRun(
         ...(params.status ? { status: params.status as TaskStatus | "live" | "closed" } : {}),
         ...(params.text ? { text: params.text } : {}),
         ...(params.parent ? { parent: params.parent } : {}),
+        ...(params.side_effect !== undefined ? { side_effect: params.side_effect } : {}),
       };
       if (params.next !== undefined) {
         // Capture the cut before any await: a concurrent read may replace
@@ -1176,7 +1352,7 @@ function tasksQueryRun(
           ids.length > 0
             ? await callWithSignal(onQueryTasks, [{ ...cut.filters, ids }], signal)
             : { rows: [], total: 0 };
-        const text = renderTasksQueryResult({ rows: page.rows, total: cut.order.length });
+        const text = renderTasksList({ rows: page.rows, total: cut.order.length });
         const after = at.skip + ids.length;
         return {
           text:
@@ -1200,7 +1376,7 @@ function tasksQueryRun(
         ],
         signal,
       );
-      const text = renderTasksQueryResult(first);
+      const text = renderTasksList(first);
       const after = skip + first.rows.length;
       if (!first.order || first.order.length <= after) {
         cuts.delete(query);
@@ -1235,8 +1411,10 @@ function tasksQueryRun(
               ...(params.status ? { status: params.status as TaskStatus | "live" | "closed" } : {}),
               ...(params.key ? { key: params.key } : {}),
               ...(params.field ? { field: params.field } : {}),
+              ...(params.tag !== undefined ? { tag: params.tag } : {}),
               ...(params.text ? { text: params.text } : {}),
               ...(params.parent ? { parent: params.parent } : {}),
+              ...(params.side_effect !== undefined ? { side_effect: params.side_effect } : {}),
               ...(params.limit !== undefined ? { limit: params.limit } : {}),
               ...(params.skip !== undefined ? { skip: params.skip } : {}),
               ...(params.projects ? { projects: true } : {}),
@@ -1256,7 +1434,9 @@ function tasksQueryRun(
       }
       return { text };
     }
-    return { text: renderTasksQueryResult(result) };
+    return {
+      text: renderTaskOverview(result),
+    };
   };
 }
 
@@ -1275,7 +1455,7 @@ export const TASKS_QUERY_TOOL = crewmateTool({
     skip: Type.Optional(
       Type.Integer({
         minimum: 0,
-        description: "Skip this many task-list rows; collect all keys before recording releases.",
+        description: "Skip this many task-list rows.",
       }),
     ),
     // A list's More line names `next` with its value, so it needs no description.

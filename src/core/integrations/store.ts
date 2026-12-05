@@ -1,6 +1,13 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { integrationNameSchema, integrationRenameSchema } from "@shared/integrations";
+import { isDeepStrictEqual } from "node:util";
+import {
+  forgePlaceViewSchema,
+  integrationNameSchema,
+  integrationRenameSchema,
+  PLACE_TEXT_MAX,
+} from "@shared/integrations";
+import type { IntegrationPlaceGrant } from "@shared/writeAsk";
 import { z } from "zod";
 
 /**
@@ -18,6 +25,36 @@ const SETTINGS_FILE = "settings.json";
 const REPAIRS_FILE = "name-repairs.json";
 const MORE_OFF_FILE = "actions-off.json";
 const CONNECTIONS_FILE = "connections.json";
+const COMMAND_RECOVERY_FILE = "command-recovery.json";
+const PLACES_FILE = "place-approvals.json";
+const PLACE_KEEPS_FILE = "place-keeps.json";
+
+/**
+ * One Always choice the app sent to a place's question for the captain
+ * (INF-9048): the action asked for, the place's own call (`tool`), the
+ * choice's value and label as the place gave them, the place that keeps it
+ * (`asker`, such as Gmail) and when it was sent.
+ */
+const placeKeepSchema = z.strictObject({
+  action: z.string().min(1).max(48),
+  tool: z.string().min(1).max(128),
+  choice: z.string().min(1).max(128),
+  label: z.string().min(1).max(256),
+  asker: z.string().min(1).max(64),
+  at: z.number().int().nonnegative(),
+});
+export type IntegrationPlaceKeep = z.infer<typeof placeKeepSchema>;
+
+/** One saved place (`IntegrationPlaceGrant`); a forge's place keeps its typed facts for Settings' words. */
+const placeGrantSchema = z.strictObject({
+  scope: z.string().max(PLACE_TEXT_MAX),
+  words: z.string().max(PLACE_TEXT_MAX),
+  forge: forgePlaceViewSchema.optional(),
+  signature: z.string().max(65_536),
+  mark: z.string().max(64),
+  at: z.number(),
+  card: z.string().max(128),
+});
 
 /**
  * The most off actions an older build's strict reader takes in one
@@ -61,6 +98,16 @@ const connectionsSchema = z.record(
   z.strictObject({ ref: z.string().min(1).max(64), account: z.string().max(320).nullable() }),
 );
 export type IntegrationConnectionRefs = z.infer<typeof connectionsSchema>;
+
+const commandRecoverySchema = z.record(
+  idSchema,
+  z.strictObject({
+    before: z.string().regex(/^c-[0-9a-f-]{36}$/),
+    rotated: z.string().regex(/^c-[0-9a-f-]{36}$/),
+    revision: z.string().regex(/^[0-9a-f]{64}$/),
+  }),
+);
+type CommandRecovery = z.infer<typeof commandRecoverySchema>;
 
 export class IntegrationSettingsStore {
   constructor(readonly root: string) {}
@@ -143,16 +190,34 @@ export class IntegrationSettingsStore {
   /** Each id's connection reference; an unreadable file reads as none, so every one is made again. */
   connections(): IntegrationConnectionRefs {
     try {
-      return connectionsSchema.parse(
-        JSON.parse(readFileSync(join(this.root, CONNECTIONS_FILE), "utf8")),
+      return this.readConnections();
+    } catch {
+      return {};
+    }
+  }
+
+  private readConnections(): IntegrationConnectionRefs {
+    return connectionsSchema.parse(
+      JSON.parse(readFileSync(join(this.root, CONNECTIONS_FILE), "utf8")),
+    );
+  }
+
+  writeConnections(refs: IntegrationConnectionRefs): void {
+    this.writeFile(CONNECTIONS_FILE, refs);
+  }
+
+  commandRecovery(): CommandRecovery {
+    try {
+      return commandRecoverySchema.parse(
+        JSON.parse(readFileSync(join(this.root, COMMAND_RECOVERY_FILE), "utf8")),
       );
     } catch {
       return {};
     }
   }
 
-  writeConnections(refs: IntegrationConnectionRefs): void {
-    this.writeFile(CONNECTIONS_FILE, refs);
+  writeCommandRecovery(value: CommandRecovery): void {
+    this.writeFile(COMMAND_RECOVERY_FILE, value);
   }
 
   /** INF-950: connection-bound grants live beside the older strict settings file. */
@@ -168,6 +233,96 @@ export class IntegrationSettingsStore {
 
   writeApprovals(value: Record<string, Record<string, string>>): void {
     this.writeFile("action-approvals.json", value);
+  }
+
+  /**
+   * Each action's saved places by connection reference (INF-7339 piece 2):
+   * Always allow here, kept apart from `action-approvals.json`, whose shape
+   * an older build reads strictly. An older build never reads this file, so
+   * it runs none of these calls without a card. An unreadable file reads as
+   * none, which asks again; each grant reads on its own, so one that does
+   * not fit loses only itself, never the others the next write keeps.
+   */
+  places(): Record<string, Record<string, IntegrationPlaceGrant[]>> {
+    let saved: Record<string, Record<string, unknown[]>>;
+    try {
+      saved = z
+        .record(z.string(), z.record(z.string(), z.array(z.unknown())))
+        .parse(JSON.parse(readFileSync(join(this.root, PLACES_FILE), "utf8")));
+    } catch {
+      return {};
+    }
+    const places: Record<string, Record<string, IntegrationPlaceGrant[]>> = {};
+    for (const [ref, actions] of Object.entries(saved))
+      for (const [action, grants] of Object.entries(actions)) {
+        const kept = grants.flatMap((grant) => {
+          const read = placeGrantSchema.safeParse(grant);
+          return read.success ? [read.data] : [];
+        });
+        if (kept.length) places[ref] = { ...(places[ref] ?? {}), [action]: kept };
+      }
+    return places;
+  }
+
+  /**
+   * The Always choices sent to each connection's place, by connection
+   * reference (INF-9048). An unreadable file reads as none; each entry reads
+   * on its own, so one that does not fit loses only itself.
+   */
+  placeKeeps(): Record<string, IntegrationPlaceKeep[]> {
+    let saved: Record<string, unknown[]>;
+    try {
+      saved = z
+        .record(z.string(), z.array(z.unknown()))
+        .parse(JSON.parse(readFileSync(join(this.root, PLACE_KEEPS_FILE), "utf8")));
+    } catch {
+      return {};
+    }
+    const keeps: Record<string, IntegrationPlaceKeep[]> = {};
+    for (const [ref, entries] of Object.entries(saved)) {
+      const kept = entries.flatMap((entry) => {
+        const read = placeKeepSchema.safeParse(entry);
+        return read.success ? [read.data] : [];
+      });
+      if (kept.length) keeps[ref] = kept;
+    }
+    return keeps;
+  }
+
+  /** Whether a choice would read back as kept; one that would not is never written. */
+  placeKeepFits(keep: IntegrationPlaceKeep): boolean {
+    return placeKeepSchema.safeParse(keep).success;
+  }
+
+  writePlaceKeeps(value: Record<string, IntegrationPlaceKeep[]>): void {
+    this.writeFile(PLACE_KEEPS_FILE, value);
+  }
+
+  /** Retry deletion only if no saved connection can ever use the entries left behind. */
+  pruneGrants<T>(before: Record<string, T>, after: Record<string, T>, write: () => void): void {
+    if (isDeepStrictEqual(before, after)) return;
+    try {
+      write();
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        !("code" in error) ||
+        Object.values(this.readConnections()).some(
+          ({ ref }) => !isDeepStrictEqual(before[ref], after[ref]),
+        )
+      )
+        throw error;
+      console.warn("[integrations] could not prune retired grants; will retry");
+    }
+  }
+
+  /** Whether a place would read back as kept; one that would not is never written. */
+  placeFits(grant: IntegrationPlaceGrant): boolean {
+    return placeGrantSchema.safeParse(grant).success;
+  }
+
+  writePlaces(value: Record<string, Record<string, IntegrationPlaceGrant[]>>): void {
+    this.writeFile(PLACES_FILE, value);
   }
 
   /**

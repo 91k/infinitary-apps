@@ -31,10 +31,23 @@ public struct PhonePushWithdrawal: Decodable, Equatable, Sendable {
     public let kind: String
     /// Each card whose notifications go, with the pushes of it withdrawn (`PhonePushCard.push`).
     public let cards: [Card]
+    /// INF-7419: what the widget shows of the computer as the withdrawal went; nil from an older computer.
+    public let glance: PhoneGlance.Pushed?
 
     public struct Card: Decodable, Equatable, Sendable {
         public let cardId: String
         public let pushes: [String]
+    }
+
+    private enum Keys: String, CodingKey { case v, kind, cards, glance }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        v = try c.decode(Int.self, forKey: .v)
+        kind = try c.decode(String.self, forKey: .kind)
+        cards = try c.decode([Card].self, forKey: .cards)
+        // Facts this build cannot read, such as a newer computer's, still withdraw the notifications named.
+        glance = try? c.decodeIfPresent(PhoneGlance.Pushed.self, forKey: .glance)
     }
 }
 
@@ -218,6 +231,8 @@ public struct PhonePushEffects {
     public var now: @MainActor () -> Date
     /// Waits before a letter the relay found too soon after the last to its box is written again.
     public var wait: @Sendable (TimeInterval) async -> Void
+    /// INF-7419: hands the widget's push record a withdrawal carried, for the computer whose key opened it.
+    public var glance: @MainActor (PhoneGlance) -> Void
 
     public init(permission: @escaping @MainActor () async -> PhonePushPermission, askPermission: @escaping @MainActor () async -> Bool,
                 registerForPushes: @escaping @MainActor () -> Void, unregisterForPushes: @escaping @MainActor () -> Void, post: @escaping @Sendable (URL, Data) async -> Int?,
@@ -226,12 +241,13 @@ public struct PhonePushEffects {
                 delivered: @escaping @MainActor () async -> [(id: String, cardID: String?, push: String?, computer: String?)],
                 remove: @escaping @MainActor ([String]) -> Void,
                 now: @escaping @MainActor () -> Date = { Date() },
-                wait: @escaping @Sendable (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }) {
+                wait: @escaping @Sendable (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) },
+                glance: @escaping @MainActor (PhoneGlance) -> Void = { _ in }) {
         self.permission = permission; self.askPermission = askPermission; self.registerForPushes = registerForPushes
         self.unregisterForPushes = unregisterForPushes
         self.post = post; self.load = load; self.save = save; self.askedPerson = askedPerson
         self.noteAskedPerson = noteAskedPerson; self.delivered = delivered; self.remove = remove; self.now = now
-        self.wait = wait
+        self.wait = wait; self.glance = glance
     }
 }
 
@@ -493,11 +509,17 @@ public struct PhonePushEffects {
     /// a named card, such as a newer reply Apple delivered before this slower silent push, stays, and so does a
     /// notification that names no push. True when one of this phone's keys opened it. INF-5265: each kept computer's
     /// key is tried in turn, and the one that opens it names the computer whose notifications it may remove.
+    /// INF-7419: the widget's facts it carries go to the widget's push record, for that computer.
     @discardableResult public func withdrawArrived(_ userInfo: [AnyHashable: Any]) async -> Bool {
         guard let held = keep(), let opened = held.openers.lazy.compactMap({ opener in
-            PhonePush.withdrawal(inPush: userInfo, key: opener.key).map { ($0, opener.computer?.pin) }
+            PhonePush.withdrawal(inPush: userInfo, key: opener.key).map { ($0, opener.computer) }
         }).first else { return false }
-        let (withdrawal, computer) = opened
+        let (withdrawal, opener) = opened
+        let computer = opener?.pin
+        // A record from before a key per computer names no computer, and the widget shows no facts of none.
+        if let pushed = withdrawal.glance, let opener {
+            effects.glance(PhoneGlance(pushed: pushed, computer: .init(pin: opener.pin, name: opener.name)))
+        }
         let named = Set(withdrawal.cards.flatMap { card in card.pushes.map { "\(card.cardId) \($0)" } })
         await removeDelivered { shown in
             guard let card = shown.cardID, let push = shown.push, named.contains("\(card) \(push)") else { return false }

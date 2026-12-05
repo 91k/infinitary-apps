@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "public-text-names-the-need",
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "Pull requests and comments read naturally to people who never used Infinitary",
+      "body": "What crewmates write in your projects, such as pull request descriptions, commit messages and comments, no longer uses Infinitary's own words like captain, crewmate or merge card, unless your project already uses them. It says what was needed and what comes next, and names a person who must act by their handle. A reply to a pull request comment now ends by saying an AI agent in Infinitary wrote it.",
+      "noPicture": "This changes the words crewmates write where a project lives, not how any view in the app looks.",
+      "noDocsSite": "No docs site page describes how crewmates word what they publish or sign their comment replies.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

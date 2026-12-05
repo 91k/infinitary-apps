@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "readable-window-wash",
+      "kind": "fix",
+      "area": "settings",
+      "title": "Words stay readable over a bright desktop on a Mac",
+      "body": "The window now covers the desktop behind it with 40% of the theme color by default, so quiet text and the message box read over a bright wallpaper. If your Window wash was at 0%, it moves to 40% once; you can set it back in Settings, Appearance. Before you connect a subscription, the message box and its line are no longer faded.",
+      "picture": {
+        "dark": "readable-window-wash-dark.webp",
+        "light": "readable-window-wash-light.webp",
+        "alt": "The first launch with the message box under the three computer choices drawn at full strength, its line connect a subscription first easy to read"
+      },
+      "docsSite": [
+        "settings",
+        "first-launch"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

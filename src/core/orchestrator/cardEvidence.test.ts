@@ -913,6 +913,9 @@ describe("CardService past cards", () => {
     expect(past).toMatchObject({
       id,
       taskId: "t1",
+      // INF-7602: the PAST strip's key rides the card, so a joined window
+      // never reads the task's whole detail for it.
+      taskKey: tasks.get("t1")?.key,
       title: "How to bring cards back",
       body: `${questions}${withMergeClosesLine(undefined, plan.actions)}`,
       ending: { how: "chose", actionId: "build", label: "Approve and build", by: "captain" },
@@ -957,6 +960,35 @@ describe("CardService past cards", () => {
     expect(cards.stored(id)?.risk).toEqual(second);
     cards.resolve(shownCard, "build", "build", answers, "captain");
     expect(cards.past(id)?.risk).toEqual(first);
+  });
+
+  // INF-9315 part 1: a past card carries files from the card's latest version,
+  // matching what `inf:cards:file` (`CardFileReads`) serves.
+  it("carries files from the card's latest version, even when an earlier offer was seen", () => {
+    const { tasks, make } = setup();
+    seedTask(tasks, { id: "t1", title: "Draft the letter", status: "idle" });
+    const cards = make();
+    const first = {
+      id: "t1-11111111111111111111111111111111",
+      name: "draft-v1.txt",
+      bytes: 120,
+      sha256: "1".repeat(64),
+      path: "/cards/t1-11111111111111111111111111111111.file",
+    };
+    const latest = {
+      id: "t1-22222222222222222222222222222222",
+      name: "letter-final.txt",
+      bytes: 240,
+      sha256: "2".repeat(64),
+      path: "/cards/t1-22222222222222222222222222222222.file",
+    };
+    const id = cards.emitCrewmateCard("t1", { ...plan, files: [first] }, "m");
+    cards.closeOut({ kind: "crewmate", taskId: "t1" }, "report");
+    const shownCard = cards.shown(id) as Card;
+    cards.seen(id, shownCard.offerId as string);
+    cards.emitCrewmateCard("t1", { ...plan, id, files: [latest] }, "m");
+    cards.resolve(shownCard, "build", "build", answers, "captain");
+    expect(cards.past(id)?.files).toEqual([latest]);
   });
 
   it("says how each card ended, and has nothing for one that is open or unknown", () => {

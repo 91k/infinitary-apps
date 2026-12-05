@@ -17,8 +17,10 @@ import {
   tick,
   toolsOf,
 } from "../../../tests/helpers/firstmateHarness";
+import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { asTheCommand } from "../askedFromTheCommand";
+import { STOP_ENDED_APPROVAL } from "../pi/crewTools";
 import { piToolsOf } from "../pi/toolSpec";
 import { CardStore } from "../storage/cardStore";
 import { FIRSTMATE_RECIPIENT, InboxStore, WAKE_COALESCE_MS } from "../storage/inboxStore";
@@ -65,6 +67,9 @@ describe("FirstmateAgent", () => {
       "move_task",
       "open_work",
       "personalize",
+      // Every client is served it, since it reads only an answer a tool
+      // already gave (src/core/session/answerPages.ts), never a file.
+      "read_more",
       "record_knowledge",
       "settle_task",
       "spawn_crewmate",
@@ -642,7 +647,7 @@ describe("FirstmateAgent", () => {
         ),
       ),
       expect.stringMatching(
-        /^- card card-t1-1 \(note\) "Delivered means stopped" on \S+ \(task_id: t1\): dismissed, just now$/,
+        /^- card card-t1-1 \(note\) "Delivered means stopped" on \S+ \(task_id: t1\): read the note \(Got it\), just now$/,
       ),
     ]);
     session.emitTurnEnd("Noted.");
@@ -651,6 +656,51 @@ describe("FirstmateAgent", () => {
 
     await agent.converse("what next?");
     expect(session.prompts[1]).not.toContain("what the captain did outside this conversation");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // INF-8358: the context named a Done on a saved answer "dismissed", the
+  // word for putting a card aside, so the first mate read the captain's
+  // action as no action.
+  it("names a Done on a saved answer as the captain marking the answer Done, not a dismissal (INF-8358)", async () => {
+    const answer: Card = {
+      ...crewCard("card-check-1", "check", "The reply lacks the stable line", "<p>a</p>"),
+      answering: true,
+    };
+    const { session, supervisor, tasks } = setup({
+      seedTasks: [
+        {
+          id: "check",
+          title: "Check the reply against the guide",
+          status: "idle",
+          shape: { kind: "research", deliverable: "answer" },
+        },
+      ],
+      seedCards: [answer],
+    });
+    supervisor.pressNote(answer.id);
+    await tick();
+    expect(tasks.get("check")?.closedReason).toBe("answered");
+    expect(session.prompts).toHaveLength(0);
+
+    const courseId = supervisor.addFirstmateCard({
+      title: "Pick a course",
+      body: "<p>Plot the new course.</p>",
+      actions: [
+        { id: "hold", label: "Hold course" },
+        { id: "change", label: "Plot new course", default: true },
+      ],
+    });
+    supervisor.cardActions.act(courseId, "change");
+    await tick();
+    const lines = decodeContext(session.prompts[0] as string).captain_resolutions as string[];
+    expect(lines).toContainEqual(
+      expect.stringMatching(
+        /^- card card-check-1 \(note\) "The reply lacks the stable line" on \S+ \(task_id: check\): marked the answer Done, just now$/,
+      ),
+    );
+    session.emitTurnEnd("Noted.");
     session.resolveNextPrompt();
     await tick();
   });
@@ -1384,7 +1434,7 @@ describe("FirstmateAgent", () => {
         [{ ...appearance, theme: "light" }],
         expect.objectContaining({
           kind: "firstmate",
-          wake: "other",
+          wake: "captain", // the steered message makes it the captain's (INF-8837)
           action: "theme",
           evidence: "switch to the light theme",
         }),
@@ -1535,5 +1585,27 @@ describe("FirstmateAgent", () => {
     session.emitTurnEnd("Saved.");
     session.resolveNextPrompt();
     await tick();
+  });
+
+  // Intent: INF-7706's approved plan, piece B: "The first mate's served words stop it from telling
+  // a crewmate an ended approval carries on" - INF-7453's first mate stopped a crewmate, which ended
+  // the captain's kept merge approval, then told it the approval carried on.
+  it("tells the first mate its stop ended the kept merge approval, and says nothing of one when none stood", async () => {
+    const { agent, specs, tasks } = setup({
+      seedTasks: [
+        { id: "kept", title: "Read the reset date", status: "idle" },
+        { id: "plain", title: "Fix the flaky test", status: "idle" },
+      ],
+    });
+    await agent.converse("stop both crewmates for now");
+    seedDelivery(tasks, "kept", { mergeAuthorization: standingApproval() });
+    const interrupt = toolsOf(specs).get("interrupt_crewmate");
+    const said = async (taskId: string) =>
+      (await interrupt?.execute(taskId, { task_id: taskId, mode: "interrupt" }))?.content[0]?.text;
+    expect(await said("kept")).toBe(
+      `Interrupted task kept; it remains steerable. ${STOP_ENDED_APPROVAL}`,
+    );
+    expect(tasks.get("kept")?.delivery?.mergeAuthorization?.status).toBe("revoked");
+    expect(await said("plain")).toBe("Interrupted task plain; it remains steerable.");
   });
 });

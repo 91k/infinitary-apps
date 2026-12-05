@@ -8,6 +8,7 @@ import {
   deviceSystemSchema,
   servedAwayWord,
 } from "./devices";
+import { englishOf, saidPart, saidPartSchema } from "./i18n/said";
 import { computerResourceReadingSchema, RESOURCE_READ_TIMEOUT_MS } from "./resources";
 import { computerSignInsSchema } from "./signIns";
 
@@ -136,6 +137,12 @@ export const placementFactsSchema = z.object({
     .nullable(),
   tools: z.record(z.string(), factSchema),
   projectAccess: factSchema,
+  /**
+   * The host whose own sign-in this computer lacks for the project, read from
+   * git's typed refusal (`forgeAuthRequired`), with `projectAccess`
+   * unavailable. A home that predates it drops it and reads unavailable alone.
+   */
+  projectSignIn: z.string().min(1).max(255).optional(),
 });
 export type PlacementFacts = z.infer<typeof placementFactsSchema>;
 export const placementFactsAnswerSchema = placementFactsSchema.extend({
@@ -196,6 +203,8 @@ export const placementSnapshotSchema = z.object({
         reach: computerReachSchema.optional(),
         /** It was being updated when it was compared (`DeviceView.updating`); absent otherwise. */
         updating: z.literal(true).optional(),
+        /** That update was a restart (`DeviceView.restarting`); absent otherwise. */
+        restarting: z.literal(true).optional(),
         missingTools: z.array(z.string().max(80)).max(RESOLVED_TOOL_LIMIT),
         /** What its fresh reading said it runs; absent when unread and on a historical row. */
         system: deviceSystemSchema.optional(),
@@ -239,6 +248,23 @@ export const PLACEMENT_MODEL_WAIT = `Waiting for a computer with a model that ca
 export function placementNamedModelWait(model: string): string {
   return `Waiting for a computer whose sign-ins serve ${model}, the model you asked for. ${STAYS}`;
 }
+/**
+ * A program part's named model the captain placed at premium without its
+ * program's premium ask (INF-7694), saved as a fact beside its English.
+ */
+export function placementPremiumModelWait(model: string): PlacementWait {
+  const fact = saidPart("placePremiumModelWait", { model });
+  return { kind: "model", words: englishOf(fact), said: fact };
+}
+/**
+ * A task whose project no account serving it may run (docs/subscriptions-tab.md,
+ * "Use on"): every account it could use leaves its project out. It waits as
+ * a spent allowance does, saved as a fact beside its English.
+ */
+export function placementUseOnWait(project: string): PlacementWait {
+  const fact = saidPart("placeUseOnWait", { project });
+  return { kind: "model", words: englishOf(fact), said: fact };
+}
 export const PLACEMENT_HELD_WAIT = `Waiting for room set aside for other tasks that are starting. ${STAYS}`;
 
 /**
@@ -255,6 +281,11 @@ export type PlacementWaitKind = z.infer<typeof placementWaitKindSchema>;
 export const placementWaitSchema = z.object({
   kind: placementWaitKindSchema,
   words: z.string(),
+  /**
+   * The words as a fact, worded where they are shown; `words` is its English
+   * (docs/i18n.md, "Saved facts"). Only the premium-model and Use on waits carry one yet.
+   */
+  said: saidPartSchema.optional(),
   /** When this kind of placement wait began; unchanged by fresh resource readings. */
   since: z.number().optional(),
 });
@@ -262,7 +293,8 @@ export type PlacementWait = z.infer<typeof placementWaitSchema>;
 export const UNCOMPARED_WAIT: PlacementWait = { kind: "room", words: PLACEMENT_WAIT };
 
 const BUSY_REJECTIONS: readonly PlacementRejection[] = ["cpu-busy", "memory-busy"];
-const ROOM_REJECTIONS: readonly PlacementRejection[] = [
+/** The refusals that room on that computer, or a better model elsewhere, ends. */
+export const ROOM_REJECTIONS: readonly PlacementRejection[] = [
   ...BUSY_REJECTIONS,
   "model-preferred-elsewhere",
 ];
@@ -288,6 +320,8 @@ export type PlacementWaitRow = {
   reach?: ComputerReach | undefined;
   /** It is being updated (`DeviceView.updating`): out of reach reads updating. */
   updating?: true | undefined;
+  /** That update is a restart (`DeviceView.restarting`): out of reach reads restarting. */
+  restarting?: true | undefined;
   /** Its own room before pending starts are taken off; null when unknown. */
   capacity: PlacementDemand | null;
 };
@@ -410,7 +444,11 @@ const REJECTION_WORDS: Record<PlacementRejection, string> = {
 
 function rejectionWords(
   rejections: readonly PlacementRejection[],
-  away: { reach?: ComputerReach | undefined; updating?: true | undefined },
+  away: {
+    reach?: ComputerReach | undefined;
+    updating?: true | undefined;
+    restarting?: true | undefined;
+  },
   said: Partial<Record<PlacementRejection, string>> = {},
 ): string {
   return rejections
@@ -418,7 +456,7 @@ function rejectionWords(
       (reason) =>
         said[reason] ??
         (reason === "out-of-reach" && (away.updating || away.reach === "connecting")
-          ? servedAwayWord(away.reach === "connecting", away.updating)
+          ? servedAwayWord(away.reach === "connecting", away.updating, away.restarting)
           : REJECTION_WORDS[reason]),
     )
     .join("; ");
@@ -509,6 +547,12 @@ export function placementCandidateLines(snapshot: PlacementSnapshot): string[] {
  * behind what `from` holds (docs/helper.md, "Moving a task off a computer
  * that is out of reach"): it continues on `to` from `head`, the commit this
  * Mac held of its branch, brought home at `at` when that is known.
+ * `listed`: an `away` move that replaced a move or cancel `from`'s line
+ * may still list the task by, so its cancel still waits for that line's
+ * answer (docs/heavy-runs.md, "A task that moves").
+ * `unconfirmed`: `from`'s heavy-run line has not yet answered an order that
+ * lists the task as moving, so the move does not look for its safe pause
+ * (docs/heavy-runs.md, "A task that moves").
  */
 export const computerMoveSchema = z.object({
   from: z.string().min(1),
@@ -522,8 +566,25 @@ export const computerMoveSchema = z.object({
   keep: z.array(z.string().min(1).max(4096)).max(256).optional(),
   away: z.object({ head: z.string().min(1), at: z.number().optional() }).optional(),
   problem: z.string().optional(),
+  unconfirmed: z.literal(true).optional(),
+  listed: z.literal(true).optional(),
 });
 export type ComputerMove = z.infer<typeof computerMoveSchema>;
+
+/**
+ * A move cancelled while the computer it waited on had not yet confirmed
+ * the cancel (docs/heavy-runs.md, "A task that moves"): `from` still
+ * refuses the task's heavy runs until its line answers an order sent after
+ * the cancel, so messages to the task wait until then. `at` names this
+ * cancel, so an answer meant for an earlier one, or for a move asked again
+ * since, settles nothing. Written only by the host.
+ */
+export const moveCancelSchema = z.object({
+  from: z.string().min(1),
+  to: z.string().min(1),
+  at: z.number(),
+});
+export type MoveCancel = z.infer<typeof moveCancelSchema>;
 
 /**
  * The commit this Mac last brought home of the branch of a task that runs

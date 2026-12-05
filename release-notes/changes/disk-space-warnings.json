@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "disk-space-warnings",
+      "kind": "feature",
+      "title": "Hear when a computer is running out of disk space",
+      "body": "Activity warns when a computer is running low on disk space or its disk is filling fast, even while the crew is idle. Your first mate tells the crewmate whose task is writing the file and asks you only when the crew cannot handle it. The watch does not interrupt work or keep new tasks from starting.",
+      "area": "devices",
+      "picture": {
+        "dark": "disk-space-warnings-dark.webp",
+        "light": "disk-space-warnings-light.webp",
+        "alt": "The Activity panel shows a low disk space warning for this computer beneath recent task activity."
+      },
+      "docsSite": ["your-other-computers"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

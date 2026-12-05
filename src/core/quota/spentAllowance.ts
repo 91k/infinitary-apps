@@ -1,5 +1,7 @@
 import type { CutOff } from "@shared/authFailure";
 import type { QuotaSnapshotView, QuotaWindowView } from "@shared/quota";
+import { boundsNothing, classifyProviderWindows } from "@shared/quotaSignals";
+import type { HoldSeen } from "../pi/accountVault";
 
 /**
  * What a provider's refusal of a spent allowance (xAI's 402, which names no
@@ -38,11 +40,45 @@ export function spentAllowanceOf(
   };
 }
 
+/**
+ * The least percent left among the windows that bound the plan's allowance,
+ * model-scoped ones included. Overage and extra usage are left out: spent
+ * credits read 0% while the plan has room, and a hold kept against that 0%
+ * could never see a reading with more left (`AccountVault.noteReading`).
+ */
 export function lowestLeft(windows: readonly QuotaWindowView[]): number | undefined {
   const lefts = windows.flatMap((window) =>
-    window.percentRemaining === undefined ? [] : [window.percentRemaining],
+    window.percentRemaining === undefined || boundsNothing(window.id)
+      ? []
+      : [window.percentRemaining],
   );
   return lefts.length > 0 ? Math.min(...lefts) : undefined;
+}
+
+/**
+ * How much of the account's usage credits a reading shows left: Claude's
+ * extra usage window, 0 while it is spent or switched off (no window).
+ */
+export function creditsLeft(windows: readonly QuotaWindowView[]): number {
+  return windows.find((window) => window.id === "extra_usage")?.percentRemaining ?? 0;
+}
+
+/**
+ * What a credits-only model's refusal is judged against: the least percent
+ * left among the account-wide windows (a model's own weekly bounds only that
+ * model, so its 0% says nothing of the plan's room), and the credits left.
+ * Only Claude names a refused model, so the windows are read as Claude's.
+ */
+export type SensedRoom = { planLeft?: number; creditsLeft: number };
+
+export function roomOf(windows: readonly QuotaWindowView[]): SensedRoom {
+  const lefts = classifyProviderWindows("claude", [...windows]).bounding.flatMap((window) =>
+    window.percentRemaining === undefined ? [] : [window.percentRemaining],
+  );
+  return {
+    ...(lefts.length > 0 ? { planLeft: Math.min(...lefts) } : {}),
+    creditsLeft: creditsLeft(windows),
+  };
 }
 
 /**
@@ -76,7 +112,19 @@ export function spentAllowanceHold(
   cutOff: CutOff,
   spent: SpentAllowance | undefined,
   sensedLeft: number | undefined,
-): { cutOff: CutOff; seen?: { leftPercent: number } } {
+  sensedRoom?: SensedRoom,
+): { cutOff: CutOff; seen?: HoldSeen } {
+  if (cutOff.model) {
+    // A refusal that names one model's credits holds that model only while
+    // the sensor reads room in the plan's account-wide allowance; otherwise
+    // the plan is spent too, and the account is held as any spent allowance.
+    const planLeft = sensedRoom?.planLeft;
+    if (planLeft !== undefined && planLeft > 0 && cutOff.resetsAt !== undefined) {
+      return { cutOff, seen: { creditsLeft: sensedRoom?.creditsLeft ?? 0 } };
+    }
+    const { model: _model, ...account } = cutOff;
+    return spentAllowanceHold(account, spent, sensedLeft);
+  }
   if (spent)
     return {
       cutOff: { ...cutOff, resetsAt: spent.resetsAt },
@@ -88,14 +136,6 @@ export function spentAllowanceHold(
   return { cutOff };
 }
 
-export function sensedLeftOf(
-  snapshot: QuotaSnapshotView | null | undefined,
-  accountId: string,
-): number | undefined {
-  const view = snapshot?.providers.find((entry) => entry.accountId === accountId);
-  return view?.status === "ok" ? lowestLeft(view.windows) : undefined;
-}
-
 /** What recording a cut-off on this Mac reaches (the vault, the pushed readings, the quota clock). */
 export type SpentAllowanceSeams = {
   providerOf(accountId: string): string | undefined;
@@ -105,8 +145,10 @@ export type SpentAllowanceSeams = {
    * account, before any refusal is laid over it; undefined before one.
    */
   sensedLeft(accountId: string): number | undefined;
+  /** The account's room in the sensor's own latest reading (`roomOf`); undefined before one. */
+  sensedRoom?(accountId: string): SensedRoom | undefined;
   /** `AccountVault.noteCutOff`. */
-  hold(accountId: string, cutOff: CutOff, seen?: { leftPercent?: number }): void;
+  hold(accountId: string, cutOff: CutOff, seen?: HoldSeen): void;
   /** Whether a spent allowance stands on the account after `hold`. */
   holding(accountId: string): boolean;
   /** Lay a refused reading for one window over the meter until its reset. */
@@ -131,10 +173,40 @@ export function recordCutOff(
   now: number,
 ): void {
   const spent = heldAgainst(cutOff, seams.providerOf(accountId), seams.latest(), accountId, now);
-  const held = spentAllowanceHold(cutOff, spent, seams.sensedLeft(accountId));
+  const held = spentAllowanceHold(
+    cutOff,
+    spent,
+    seams.sensedLeft(accountId),
+    seams.sensedRoom?.(accountId),
+  );
   seams.hold(accountId, held.cutOff, held.seen);
   if (spent && seams.holding(accountId)) {
     seams.refuse(accountId, { windowId: spent.window.id, resetsAt: spent.resetsAt, at: now });
     seams.refresh();
   }
+}
+
+/**
+ * Whether an allowance reader's reading holds an account after a 429 its
+ * hub sent (docs/quota.md, "An allowance reader"): only a reading the
+ * reader took at or after the refusal, that read, with a window that
+ * bounds the whole account at 0% left (a model's own weekly bounds only
+ * that model, as `roomOf` reads it) and its reset still ahead. The hold runs
+ * to the latest such reset, since the account serves again only once each
+ * spent window has. A reader that failed, timed out or printed no reading
+ * never holds: unknown is never zero.
+ */
+export function readerHold(
+  read: { at: number; check: { ok: true; windows: readonly QuotaWindowView[] } | { ok: false } },
+  refusedAt: number,
+  now: number,
+): { resetsAt: number } | undefined {
+  if (read.at < refusedAt || !read.check.ok) return undefined;
+  let resetsAt: number | undefined;
+  for (const window of classifyProviderWindows("claude", [...read.check.windows]).bounding) {
+    if (window.percentRemaining !== 0) continue;
+    if (window.resetsAtMs === undefined || window.resetsAtMs <= now) continue;
+    resetsAt = Math.max(resetsAt ?? 0, window.resetsAtMs);
+  }
+  return resetsAt === undefined ? undefined : { resetsAt };
 }

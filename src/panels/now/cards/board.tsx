@@ -75,6 +75,7 @@ import {
   boardTagChipsOf,
   boardTagRowsOf,
   boardTilesOf,
+  failedInBacklog,
   newInBacklog,
   type TilePoint,
 } from "../boardTiles";
@@ -1271,27 +1272,18 @@ export default function TaskBoardCard({
     );
   };
 
+  const failed = failedInBacklog(tiles);
   const laneHead = (name: BoardLane, extra?: ReactNode) => (
     <div className="fm-board-lane-head" data-board-lane-head={name}>
       <span className="fm-board-lane-label">{BOARD_LANE_LABELS[name]}</span>
       <span className="fm-board-n" data-board-count={name}>
         {lane(name).length}
       </span>
-      {name === "backlog" &&
-        lane(name).filter(
-          (tile) =>
-            (tile.task as PanelTaskRow & { startNotice?: { reason: string } }).startNotice != null,
-        ).length > 0 && (
-          <span className="fm-board-n" data-board-failed={name}>
-            {m.nowPanelSummaryFailed({
-              count: lane(name).filter(
-                (tile) =>
-                  (tile.task as PanelTaskRow & { startNotice?: { reason: string } }).startNotice !=
-                  null,
-              ).length,
-            })}
-          </span>
-        )}
+      {name === "backlog" && failed > 0 && (
+        <span className="fm-board-n" data-board-failed={name}>
+          {`· ${m.nowPanelSummaryFailed({ count: failed })}`}
+        </span>
+      )}
       {extra}
     </div>
   );
@@ -1519,7 +1511,11 @@ export default function TaskBoardCard({
         {viewTab(
           "backlog",
           m.nowPanelBoardViewBacklog(),
-          `${lane("backlog").length}${fresh > 0 ? ` · ${m.nowPanelBoardNewCount({ count: fresh })}` : ""}`,
+          [
+            String(lane("backlog").length),
+            ...(fresh > 0 ? [m.nowPanelBoardNewCount({ count: fresh })] : []),
+            ...(failed > 0 ? [m.nowPanelSummaryFailed({ count: failed })] : []),
+          ].join(" · "),
         )}
         {viewTab("landed", m.nowPanelBoardViewLanded(), String(lane("landed").length))}
         {tagRows.length > 0 && viewTab("tags", m.nowPanelGroupByTag())}

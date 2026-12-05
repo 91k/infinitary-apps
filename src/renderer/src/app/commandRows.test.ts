@@ -10,7 +10,13 @@ import {
 } from "@shared/keyboard";
 import { DEFAULT_SAVED_KEYMAP, resolveBindings } from "@shared/keymap";
 import { describe, expect, it } from "vitest";
-import { commandMatches, commandRows, SEARCHED_COMMANDS, stepSelection } from "./commandRows";
+import {
+  commandMatches,
+  commandRows,
+  SEARCHED_COMMANDS,
+  selectedSearchIndex,
+  stepSelection,
+} from "./commandRows";
 
 describe("command search's list", () => {
   it("lists every window command but search itself, in the catalog's order", () => {
@@ -19,6 +25,14 @@ describe("command search's list", () => {
         (id) => KEYBOARD_COMMANDS[id].scope === "window" && id !== "commands.search",
       ),
     );
+  });
+
+  // INF-6955's approved plan: the crew's page commands say projects while
+  // the crew animation is grouped by project.
+  it("shows and finds a command by the label the window gives it", () => {
+    const labels = { "computers.next": m.crewNextProjects() };
+    const rows = commandRows("next projects", () => null, DEFAULT_BINDINGS, {}, [], "mac", labels);
+    expect(rows.map((row) => [row.id, row.label])).toEqual([["computers.next", "Next projects"]]);
   });
 
   it("finds the thread's command by the words a person might use for it", () => {
@@ -61,6 +75,13 @@ describe("command search's list", () => {
     expect(commandRows("", () => null, DEFAULT_BINDINGS).map((row) => row.id)).not.toContain(
       "devices.try-again",
     );
+  });
+
+  // INF-7877 part 3: the new alias cannot move an existing command out of first place.
+  it("keeps Next new card first for jump while finding Go to a card", () => {
+    const ids = commandRows("jump", () => null, DEFAULT_BINDINGS).map((row) => row.id);
+    expect(ids[0]).toBe("cards.next-new");
+    expect(ids).toContain("cards.go-to");
   });
 
   it("keeps a command whose words hold every typed word, in any order and case", () => {
@@ -126,6 +147,13 @@ describe("command search's list", () => {
       },
       { id: "cards.next", label: "Show the next card", keys: "⇧⌘]", refusal: null },
       { id: "cards.next-new", label: "Show the next new card", keys: "⌥⇧⌘]", refusal: null },
+      // INF-8704's approved plan: one command switches the card stack to its list and back.
+      {
+        id: "cards.view",
+        label: "Switch between the card stack and the card list",
+        keys: "⇧⌘U",
+        refusal: null,
+      },
       { id: "cards.minimize", label: "Put card aside", keys: "⇧⌘M", refusal: null },
       // INF-4002: put every card aside, or bring them back, with ⌥ beside ⇧⌘M.
       {
@@ -148,6 +176,20 @@ describe("command search's list", () => {
       },
       { id: "cards.maximize", label: "Maximize or restore card", keys: undefined, refusal: null },
       { id: "cards.find", label: "Find in this card", keys: "⌘F", refusal: null },
+      // INF-8998's plan: Vim's / is a command of its own, with no key in Legacy.
+      {
+        id: "cards.find-or-task",
+        label: "Find in this card or a task",
+        keys: undefined,
+        refusal: null,
+      },
+      // INF-9001's plan: picking words by keys, with no key in Legacy.
+      {
+        id: "cards.select-words",
+        label: "Select words in the card",
+        keys: undefined,
+        refusal: null,
+      },
       // The approved desktop annotation plan makes Point at a searchable keyboard command.
       {
         id: "cards.point-at",
@@ -174,6 +216,7 @@ describe("command search's list", () => {
       { id: "browser.card", label: "Back to the card", keys: undefined, refusal: null },
       // INF-6337: the conversation is where a person finds their recent cards.
       { id: "firstmate.reply", label: "Open the conversation", keys: undefined, refusal: null },
+      { id: "cards.go-to", label: "Go to a card", keys: undefined, refusal: null },
     ]);
   });
 
@@ -193,18 +236,22 @@ describe("command search's list", () => {
       ["cards.previous", "⇧⌘["],
       ["cards.next", "⌘J"],
       ["cards.next-new", "⌥⇧⌘]"],
+      ["cards.view", "⇧⌘U"],
       ["cards.minimize", "⇧⌘M"],
       ["cards.minimize-all", "⌥⇧⌘M"],
       ["cards.done", undefined],
       ["cards.decline", undefined],
       ["cards.maximize", undefined],
       ["cards.find", "⌘F"],
+      ["cards.find-or-task", undefined],
+      ["cards.select-words", undefined],
       ["cards.point-at", keyHint("cards.point-at", bindings)],
       ["cards.thread", "⌘\\"],
       ["cards.sound", undefined],
       ["cards.show-cards", undefined],
       ["browser.card", undefined],
       ["firstmate.reply", undefined],
+      ["cards.go-to", undefined],
     ]);
     expect(commandRows("keyboard", () => null, bindings).map((row) => row.label)).toEqual([
       "Open Keyboard settings",
@@ -336,4 +383,28 @@ describe("a panel's commands in command search (docs/keyboard.md, \"A panel's co
       setCurrentLanguage("en");
     }
   });
+});
+
+// INF-7877 part 3: Enter acts on the selected row across live result updates.
+it("looks up the same selected row ID or no row after list changes", () => {
+  let seed = 7877;
+  const draw = (size: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return Math.floor((seed / 2 ** 32) * size);
+  };
+  for (let i = 0; i < 10_000; i++) {
+    const ids = [
+      "command:cards.next-new",
+      "card:offline-results",
+      "card:pricing-review",
+      "card:release-checklist",
+    ];
+    const selected = ids.splice(draw(ids.length), 1)[0];
+    if (selected === undefined) throw new Error("Draw must select one of the fixture rows");
+    const rows = ids.filter(() => draw(2) === 0);
+    if (draw(2) === 0) rows.push("card:installer-smoke");
+    const expected = draw(2) === 0 ? -1 : draw(rows.length + 1);
+    if (expected !== -1) rows.splice(expected, 0, selected);
+    expect(selectedSearchIndex(rows, selected)).toBe(expected);
+  }
 });

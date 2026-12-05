@@ -10,9 +10,10 @@ import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { DECISION_RECORD_SCHEMA, type DecisionRecord } from "../../shared/provenance";
 import type { WorkShape } from "../../shared/routingPolicy";
 import { initOverflowDir, MESSAGE_EXCERPT_LIMIT } from "../overflow";
+import { KeptTaskRecords } from "../storage/keptTaskRecords";
 import { savedDeliveryReader } from "../storage/taskDeliveryFields";
-import type { TaskRecord } from "../storage/taskRecords";
 import { seedProject } from "../workspace/seedProject";
+import { condenseActivity } from "./recordActivity";
 import { reportEntryOf } from "./reportEntry";
 import { seedTask } from "./seedTask";
 import { TaskService } from "./taskService";
@@ -306,6 +307,8 @@ describe("recovering a basis before implementation starts", () => {
     db.prepare(
       "UPDATE tasks SET status = 'open', activity = NULL, assignee = NULL WHERE id = 'started'",
     ).run();
+    // This version reads that row after a start, which keeps no record.
+    KeptTaskRecords.of(db).forgetAll();
     expect(tasks.get("started")).toMatchObject({ status: "open", startedAt: expect.any(Number) });
     expect(() => tasks.updateFields("started", { basis: plan.key }, "firstmate")).toThrow(
       "has not started",
@@ -722,6 +725,42 @@ describe("TaskService (task-system P0)", () => {
       shape: { ...shape, deliverable: "change" },
       delivery: { ...facts, ci: "merged" },
     });
+  });
+
+  // INF-6845's approved plan, piece 3: "A task saved before the change with
+  // an issue link still loads"; the link an older build kept with the task's
+  // contract facts reads as gone, and the row's next write drops it.
+  it("reads a task an older build saved with an issue link without it, and drops it at its next write", () => {
+    const { db, tasks } = setup();
+    const shape = {
+      kind: "reproduce",
+      kind_source: "firstmate:build-row",
+      deliverable: "answer",
+      internal_step: true,
+    } as const;
+    seedTask(tasks, {
+      id: "linked",
+      title: "Reproduce the negative reading",
+      status: "completed",
+      shape,
+    });
+    const issue = { number: 224, url: "https://github.com/octo/meter/issues/224" };
+    db.prepare(
+      "UPDATE task_contracts SET value_json = json_set(value_json, '$.issue', json(?)) WHERE task_id = ?",
+    ).run(JSON.stringify(issue), "linked");
+    const savedIssue = () =>
+      db
+        .prepare("SELECT json_extract(value_json, '$.issue') FROM task_contracts WHERE task_id = ?")
+        .pluck()
+        .get("linked");
+    expect(JSON.parse(String(savedIssue()))).toEqual(issue);
+
+    expect(tasks.get("linked")?.shape).toMatchObject(shape);
+    expect(tasks.get("linked")?.shape).not.toHaveProperty("issue");
+
+    tasks.placement.recordShape("linked", { deliverable: "answer" }, null);
+    expect(savedIssue()).toBeNull();
+    expect(tasks.get("linked")?.shape).toMatchObject(shape);
   });
 
   it("interrupts a turn a dead process left running at boot, and only then", () => {
@@ -1188,12 +1227,12 @@ describe("reading many tasks (INF-940)", () => {
       status: "active",
     });
 
-    const reads: [string, () => TaskRecord[], string[]][] = [
+    const reads: [string, () => readonly { id: string }[], string[]][] = [
       ["list", () => tasks.list(), ["stepped", "plan", "scratch", "piece", "shipped"]],
       ["listLive", () => tasks.listLive(), ["stepped", "plan", "scratch", "piece"]],
       [
-        "listLiveOrClosedSince",
-        () => tasks.listLiveOrClosedSince(closedAt),
+        "liveOrClosedSinceIds",
+        () => tasks.liveOrClosedSinceIds(closedAt).map((id) => ({ id })),
         ["stepped", "plan", "scratch", "piece", "shipped"],
       ],
       [
@@ -1204,13 +1243,20 @@ describe("reading many tasks (INF-940)", () => {
       ["children", () => tasks.graph.children(plan.id), ["stepped", "piece"]],
     ];
     for (const [name, read, oldestFirst] of reads) {
-      let rows: TaskRecord[] = [];
+      let rows: readonly { id: string }[] = [];
+      // Each read runs cold, building every record from its statements.
+      KeptTaskRecords.of(db).forgetAll();
       const ran = statementsRun(db, () => {
         rows = read();
       });
       expect(
         rows.map((row) => row.id),
         name,
+      ).toEqual(oldestFirst);
+      // Read again from the kept records, in the same order.
+      expect(
+        read().map((row) => row.id),
+        `${name}, kept`,
       ).toEqual(oldestFirst);
       expect(ran, name).not.toHaveLength(0);
       for (const { source, args } of ran) {
@@ -1255,7 +1301,7 @@ describe("review F4/F5 recovery report bounds", () => {
     const entry = tasks.reportEntries("recovery").at(-1);
     const kept = entry?.declared;
     for (const value of Object.values(kept?.workWait ?? {}))
-      expect(value.length).toBeLessThanOrEqual(300);
+      if (typeof value === "string") expect(value.length).toBeLessThanOrEqual(300);
     expect(kept?.recoveryWays?.length).toBeGreaterThan(0);
     expect(kept?.recoveryWays?.length).toBeLessThan(recoveryWays.length);
     expect(JSON.stringify(kept?.recoveryWays).length).toBeLessThanOrEqual(MESSAGE_EXCERPT_LIMIT);
@@ -1378,5 +1424,95 @@ describe("review F4/F5 recovery report bounds", () => {
       reportEntryOf({ ...event, data: { ...event.data, recoveryWays: [] } }).declared,
     ).not.toHaveProperty("recoveryWays");
     db.close();
+  });
+});
+
+// INF-7440, failure B: guidance a busy review keeps for its next turn reads
+// as waiting until a note names it delivered, and is named delivered once.
+describe("guidance kept for a task's next turn", () => {
+  it("names only kept steers no note has yet named delivered", () => {
+    const { tasks, tick } = setup();
+    tasks.create({ id: "t", title: "T", prompt: "p", repoId: "r1", status: "active" });
+    const steer = (text: string, outcome: string, inboxId: number) => {
+      tick();
+      tasks.turns.recordSteer("t", {
+        text,
+        actor: "firstmate",
+        outcome,
+        via: "tool",
+        decision: null,
+        cardId: null,
+        inboxId,
+      });
+    };
+    steer("Status check: what are you waiting on?", "queued-next-turn", 7);
+    steer("Second status check: reply in one line.", "queued-next-turn", 8);
+    steer("Look at the meter test first.", "mid-turn", 9);
+    expect(tasks.turns.queuedSteersAmong("t", [7, 8, 9])).toEqual([7, 8]);
+
+    tick();
+    tasks.note("t", "Delivered guidance that waited for its turn to end", {
+      news: false,
+      data: { delivered: [7] },
+    });
+    expect(tasks.turns.queuedSteersAmong("t", [7, 8, 9])).toEqual([8]);
+    expect(tasks.turns.queuedSteersAmong("t", [7])).toEqual([]);
+  });
+
+  it("keeps a delivered steer delivered after two timeline folds take its note", () => {
+    const { tasks, tick } = setup();
+    tasks.create({ id: "t", title: "T", prompt: "p", repoId: "r1", status: "active" });
+    const words = "Status check: what are you waiting on?";
+    tick();
+    tasks.turns.recordSteer("t", {
+      text: words,
+      actor: "firstmate",
+      outcome: "queued-next-turn",
+      via: "tool",
+      decision: null,
+      cardId: null,
+      inboxId: 7,
+    });
+    tick();
+    tasks.note("t", "Delivered guidance that waited for its turn to end", {
+      news: false,
+      data: { delivered: [7] },
+    });
+    for (let index = 0; index < TIMELINE_CAP + 2 * (TIMELINE_CAP - TIMELINE_KEEP); index += 1) {
+      tick();
+      tasks.noteProgress("t", `step ${index}`);
+    }
+    const timeline = tasks.timeline("t");
+    expect(timeline.filter((event) => event.kind === "compacted")).toHaveLength(1);
+    expect(timeline.some((event) => event.kind === "note")).toBe(false);
+    const row = condenseActivity(timeline, (model) => model).find((entry) =>
+      entry.text.includes("Status check"),
+    );
+    expect(row?.text).toBe(words);
+    expect(tasks.turns.queuedSteersAmong("t", [7])).toEqual([]);
+  });
+});
+
+// A captain's line whose words the record redacts still
+// names where its left-out files stood, so its transcript reads it as the captain's line.
+describe("a captain's steer with files left out of its record", () => {
+  it("keeps where the files stood once the words before them are redacted", () => {
+    const { tasks, tick } = setup();
+    tasks.create({ id: "t", title: "T", prompt: "p", repoId: "r1", status: "active" });
+    tick();
+    const head = "Use sk-ant-api03-SECRETVALUE now";
+    tasks.turns.recordSteer("t", {
+      text: `${head}\nSettings, below`,
+      filesAt: head.length,
+      actor: "captain",
+      outcome: "mid-turn",
+      via: "crewmate-tab",
+      decision: null,
+      cardId: null,
+      inboxId: 7,
+    });
+    const event = tasks.timeline("t").find((entry) => entry.kind === "steered");
+    expect(event?.text).toBe("Use [redacted api key] now\nSettings, below");
+    expect(event?.data?.filesAt).toBe("Use [redacted api key] now".length);
   });
 });

@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { cardNavigationParts } from "@shared/cardParts";
 import type { Card } from "@shared/cards";
 import { describe, expect, it, vi } from "vitest";
 import {
+  endTurn,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -132,6 +134,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         `[fm-op] crewmate 2 reported on review task ${reviewId} "Review: Fix the meter test" - the review of task ${builderId} "Fix the meter test" - with no typed review record, so no verdict was recorded: Standing by for the new head, nothing to say yet. ${REVIEWER_IDLE_NEXT}`,
         `[fm-op] crewmate 2 reported on review task ${reviewId} "Review: Fix the meter test" - the review of task ${builderId} "Fix the meter test" - with verdict blocked: no access to the branch\n${renderReviewHistory([{ kind: "round", at: 0, review: reviewKey ?? "", verdict: "findings", head: HEAD, findings: ["F1 error src/meter.test.ts:12 racy - auto-fix"] }])}\n Its card on the captain's screen: card-${reviewId}-1 (note) "A finding to look at". ${reviewFindingsNext()}`,
       ]);
+      // The builder changes its code after the pass, so the pass no longer covers it.
+      vi.mocked(workspace.reviewChangeReading).mockImplementation(async (_dir, sha) =>
+        sha.padEnd(64, "0"),
+      );
+      vi.mocked(workspace.branchHead).mockResolvedValue(HEAD.replace("0123", "4567"));
       const { taskId: r2 } = await supervisor.intake.commission({
         title: "Review",
         intent: intentOf("fix it"),
@@ -370,6 +377,31 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         expect(returns()).toHaveLength(1);
         expect(ops.slice(beforeDispute)).toEqual([expect.stringContaining(dispute)]);
         expect(sorts.at(-1)?.rule).toBe("review-reread");
+        // INF-8303 finding 1: a progress report naming a check-back while the
+        // findings stand is the builder's own next look, so it wakes no one;
+        // the same report through needs_firstmate still reaches the first mate.
+        const beforeCheckBack = ops.length;
+        const builderTurn = async (text: string) => {
+          const turns = builder.promptCalls.length;
+          await supervisor.steer.steerCrewmate(taskId, text);
+          await vi.waitFor(() => expect(builder.promptCalls).toHaveLength(turns + 1));
+        };
+        await builderTurn("Run the repair's tests again.");
+        specs[0]?.onReport?.("The repair's tests run in the background.", undefined, {
+          checkBack: { minutes: 20, waitingFor: "the repair's tests" },
+        });
+        await reportTurn(builder, taskId, "The repair's tests run in the background.");
+        expect(ops.slice(beforeCheckBack)).toEqual([]);
+        expect(sorts.at(-1)?.rule).toBe("still-moving");
+        const ask = "Decide whether F1 needs the captain while the tests run";
+        await builderTurn("Say what F1 asks of this task.");
+        specs[0]?.onReport?.("F1 asks for a change outside this task.", undefined, {
+          checkBack: { minutes: 20, waitingFor: "the repair's tests" },
+          needsFirstmate: ask,
+        });
+        await reportTurn(builder, taskId, "F1 asks for a change outside this task.");
+        expect(ops.slice(beforeCheckBack)).toContainEqual(expect.stringContaining(ask));
+        expect(sorts.at(-1)?.rule).toBe("needs-firstmate");
         console.info(
           "Direct review handoff:",
           JSON.stringify({
@@ -548,7 +580,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
 describe("a review of plan-built work", () => {
   const HEAD = "0123456789abcdef0123456789abcdef01234567";
 
-  it("names the approved plan and the captain's choice on it", async () => {
+  it("serves the plan approval note in the plan section and Decided so far (INF-8032)", async () => {
     const repo = gitRepo();
     try {
       const planner = fakeCrewmate();
@@ -586,8 +618,20 @@ describe("a review of plan-built work", () => {
       planner.finishPrompt();
       await tick();
       const card = h.cardStore.listOpen().find((entry) => entry.taskId === planId) as Card;
+      const [marked] = cardNavigationParts(card.body ?? "");
+      if (!marked) throw new Error("missing plan paragraph");
       h.supervisor.cardActions.act(card.id, "build", "chrome", {
         answers: [{ name: "careful", values: ["part-1"], labels: ["Part 1"], changed: true }],
+        notes: [
+          {
+            start: marked.start,
+            key: marked.key,
+            kind: "paragraph",
+            line: 1,
+            excerpt: "Editing a name or price never re-runs the check.",
+            comment: "Re-run the check only when the price changes.",
+          },
+        ],
       });
       await tick();
       const plan = h.tasks.get(planId);
@@ -598,6 +642,32 @@ describe("a review of plan-built work", () => {
         intent: intentOf("build it"),
         repoId: view.id,
         shape: { basis: plan?.key ?? planId, rigor_ask: "reviewed" },
+      });
+      await tick();
+      await bindTool(EMIT_CARD_TOOL, h.specs.at(-1) as CrewmateSpec).run({
+        title: "Display decimal precision",
+        body: "<p>Display prices to two decimal places.</p>",
+        actions: [
+          { id: "keep", label: "Keep the setting", default: true },
+          { id: "change", label: "Change the setting" },
+        ],
+      });
+      await endTurn(builder, builderId);
+      const builderCard = h.cardStore.listOpen().find((entry) => entry.taskId === builderId);
+      const [price] = cardNavigationParts(builderCard?.body ?? "");
+      if (!builderCard || !price) throw new Error("missing price precision choice");
+      h.supervisor.cardActions.act(builderCard.id, "keep", "chrome", {
+        answers: [],
+        notes: [
+          {
+            start: price.start,
+            key: price.key,
+            kind: "paragraph",
+            line: 1,
+            excerpt: "Display prices to two decimal places.",
+            comment: "Keep trailing zeroes visible.",
+          },
+        ],
       });
       await tick();
       await reportTurn(builder, builderId, "Built the price fields.");
@@ -619,6 +689,18 @@ describe("a review of plan-built work", () => {
       expect(brief).toContain(
         `- The captain chose "build" on ${plan?.key}'s card, the task this change is built on, "Plan: type a price for each custom model" (${card.id}), answering:`,
       );
+      const note = 'the captain wrote: "Re-run the check only when the price changes."';
+      const historyStart = brief.indexOf("Decided so far");
+      const planStart = brief.indexOf(`${builderKey} is built on ${plan?.key}`);
+      expect(historyStart).toBeGreaterThanOrEqual(0);
+      expect(planStart).toBeGreaterThanOrEqual(0);
+      expect(historyStart).toBeLessThan(planStart);
+      const history = brief.slice(historyStart, planStart);
+      expect(history).toContain(note);
+      expect(history).toMatch(
+        /The captain chose "keep" on card "Display decimal precision"[^\n]*\n {2}What the captain sent with that choice:\n {2}Pointed at:\n[^\n]*the captain wrote: "Keep trailing zeroes visible\."/,
+      );
+      expect(brief.slice(planStart)).toContain(note);
     } finally {
       repo.dispose();
     }

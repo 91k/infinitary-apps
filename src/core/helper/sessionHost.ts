@@ -1,14 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
-import { basename, isAbsolute, join, relative, sep } from "node:path";
+import { basename, join } from "node:path";
+import { UseOnLeftOut } from "@shared/accountUseOn";
 import type { CutOff } from "@shared/authFailure";
 import { hearsClientJobEnds } from "@shared/contractFeatures";
 import { crewSpeedSchema } from "@shared/crewSpeed";
 import { HOME } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import { invokeContract, type WorkInvokeChannel } from "@shared/ipc";
 import {
   isWorkOrderChannel,
-  PLACED_EVENTS_MAX_PER_REQUEST,
   type PlacedEvent,
   type PlacedEventRecord,
   type PlacedSpec,
@@ -27,17 +28,27 @@ import {
   placedSecretUseAnswerSchema,
 } from "@shared/workSecrets";
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
+import {
+  ANTIGRAVITY_ON_COMPUTERS,
+  checkAntigravitySave,
+  eventsForHome,
+} from "../antigravity/placedContract";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import { contractChange, listsChange } from "../connection/contractChanges";
-import { WorkRequestAbortedError } from "../devices/homeLink";
+import {
+  HomeLinkStoppedError,
+  HomeRefusalError,
+  WorkRequestAbortedError,
+} from "../devices/homeLink";
 import type { TaskFiles } from "../files/taskFiles";
 import { hostEnv } from "../hostEnv";
 import {
   ClaudeFiles,
   conversationFiles,
+  type DueFile,
   dueIn,
   dueRule,
-  rewriteOutsideData,
+  keptWrites,
   type TaskIntegrations,
 } from "../integrations";
 import type { JobExit } from "../jobs/jobManager";
@@ -52,11 +63,19 @@ import type { SecretsCatalog, SecretsCommand } from "../secrets/requests";
 import { type SelfSourceReader, sourceContext } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
 import { SESSION_COMPACTION } from "../session/compaction";
+import {
+  type ConversationFacts,
+  CREWMATE_RETRIES,
+  conversationBusy,
+  conversationWorking,
+  JobEnds,
+  keepsClient,
+  type Told,
+} from "../session/conversationRules";
 import { followCompletions } from "../session/followCompletions";
-import { APP_TOOL_REQUESTS, OpenReads } from "../session/openReads";
+import { OpenReads } from "../session/openReads";
 import type { PersonalVersion } from "../session/personalSet";
 import {
-  type ClientBackgroundTask,
   LOCAL_MACHINE_ID,
   type ModelSession,
   type SessionBackend,
@@ -69,13 +88,16 @@ import {
   StoppedBeforeStartError,
   type TaskShell,
 } from "../session/session";
+import { APP_TOOL_REQUESTS } from "../session/toolCrossing";
 import { bindTools, type CrewmateTool, OutcomeUnknownError } from "../session/tools";
 import { changeRecoveryCheck, sameNames } from "../session/workRecovery";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { type CommitName, withCommitName } from "../workspace/commitName";
+import { heldAccountLeavesOut, LEFT_OUT_HERE, type OwnAccounts } from "./ownAccounts";
 import { keepOrdered, type PersonalCopy } from "./personalCopy";
-import type { PlacedJob, PlacedTaskState, PlacedTasks } from "./placedTasks";
+import type { PlacedTaskState, PlacedTasks } from "./placedTasks";
 import { SecretUsesThere } from "./secretUses";
+import { recordName, rewriteSessionRecords } from "./sessionRecordFiles";
 import {
   filesCommand,
   integrationsCommand,
@@ -136,7 +158,7 @@ export type SessionHostOptions = {
   ask: (channel: WorkInvokeChannel, args: unknown, signal?: AbortSignal) => Promise<unknown>;
   factories: Partial<SessionFactories>;
   /** The binding the home described, resolved with this computer's own sign-ins. */
-  bind: (binding: PlacedSpec["binding"]) => Promise<SessionBinding>;
+  bind: (binding: PlacedSpec["binding"], model?: PlacedSpec["model"]) => Promise<SessionBinding>;
   /**
    * This computer's own accounts, as far as a conversation's facts go: which
    * of them a resolved binding is, which the state names to the home so its
@@ -156,7 +178,7 @@ export type SessionHostOptions = {
    * This computer's decoder for a card's demo recording (docs/card-authoring.md
    * "Demo recordings"). Absent, a card naming one is refused here.
    */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /**
    * The app's own sign-ins and keys on this computer (`protectedPlaces`),
    * which a crewmate's card files never copy.
@@ -166,7 +188,7 @@ export type SessionHostOptions = {
    * This computer's loader for a preview's project font (docs/card-authoring.md
    * "Fonts by reference"). Absent, a card naming one is refused here.
    */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /**
    * The contract the home said in its welcome, while it is known: a project
    * font goes home only to a home that keeps one (`CARD_TYPEFACES_SINCE`).
@@ -224,11 +246,12 @@ export type SessionHostOptions = {
    */
   tools?: readonly CrewmateTool[];
   /**
-   * Where this computer's Claude client keeps its transcripts (`~/.claude`),
-   * so the words from outside a conversation there holds go from them too
+   * Where this computer's Claude client keeps its transcripts - the
+   * terminal's `~/.claude` and each Claude account's own folder - so the
+   * words from outside a conversation there holds go from them too
    * (`inf:session:delete-outside`). Absent, only its record is read.
    */
-  claudeConfigDir?: () => string;
+  claudeConfigDirs?: () => string[];
   /**
    * The close's sweep of what the task left running here (docs/leftover-programs.md):
    * its stops run, or go to the task that carries its work on here, and the
@@ -252,23 +275,13 @@ export type SessionHostOptions = {
   log?: (line: string) => void;
 };
 
-/** What a conversation held here knows of this computer's own accounts (`SessionHostOptions.accounts`). */
-export type OwnAccounts = {
-  /** The account of this computer's own that a resolved binding is, if it is one. */
-  of(binding: SessionBinding): string | undefined;
-  /** Records a typed cut-off on that account, in this computer's own store. */
-  noteCutOff(accountId: string, cutOff: CutOff): void;
-};
-
-/** The crewmate tools a conversation here serves by asking its home: the app's own (`APP_TOOL_REQUESTS`). */
+/** The crewmate tools a conversation here serves by asking its home: those declared in `WORK_TOOL_REQUESTS`. */
 const FORWARDED_TOOLS = new Set<string>(Object.keys(APP_TOOL_REQUESTS));
+const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** A home that draws an ask's how-to (`secret-ask-how.md`). */
 const SECRET_ASK_HOW = contractChange("secret-ask-how");
 
-/** The provider's retries a crewmate's turn gets when the home names none. */
-const RETRIES = 2;
-
-type Flush = { seq: number; resolve: () => void };
+type Flush = { seq: number; resolve: () => void; reject: (error: Error) => void };
 
 type Held = {
   readonly task: string;
@@ -285,21 +298,24 @@ type Held = {
   backend: SessionBackend | null;
   /** The version of the home's personal set the open conversation read, when it read one. */
   personal?: PersonalVersion | undefined;
+  /** Lets the version folder the open conversation reads go once it ends (`PersonalCopy.forHome`). */
+  releasePersonal?: (() => void) | undefined;
   /** The last Pi shell count sent, so another task's job does not repeat it. */
   jobs: number | undefined;
   /** The job that count last named, so a change of its longest-running job is sent too. */
   jobId: string | undefined;
-  /**
-   * The background tasks the open conversation's own client runs now (a
-   * Claude conversation's), each by its row in the task's job rows, so an
-   * end of the client that takes them with it is told: now, or at the next
-   * start when it is this computer's stop.
-   */
-  clientTasks: Map<string, PlacedJob>;
   /** The app's own reads the open conversation has open, which the home's quiet check may answer (INF-2603). */
   readonly openReads: OpenReads;
+  /**
+   * Aborted by the home's stop order (`inf:session:abort`), then replaced: it
+   * ends every request of this task's tool callbacks and commands still
+   * waiting on the home, so an answer that never comes cannot hold an
+   * interrupt (INF-7527).
+   */
+  waits: AbortController;
   /** The account of this computer's own the open conversation is bound to, if it is one. */
   account: string | undefined;
+  project?: string | null; // Its newest open's, kept on a reattach (`heldAccountLeavesOut`).
   /** The session the open conversation started over from, until a turn of it finishes (`PlacedState.renewal`). */
   renewal: SessionRenewal | undefined;
   /** The renewal a conversation let go of for the home to open again carries into that open (`holdReopen`). */
@@ -321,6 +337,7 @@ type Held = {
   chain: Promise<unknown>;
   /** Settles once the prompt's turn running here has ended and its end is written. */
   turnOver: Promise<void> | undefined;
+  settledPrompt?: { orderId: string; unread: boolean };
   /** The working copy's orders being done now, by id: one asked again waits for the same. */
   copying: Map<string, Promise<unknown>>;
   /** Its folder was removed (`inf:session:remove`): nothing of it is written again. */
@@ -361,6 +378,7 @@ export class SessionHost {
   private readonly now: () => number;
   private readonly log: (line: string) => void;
   private stopped = false;
+  private closed = false;
   /** Nothing is sent until the home is first in reach, or asks something. */
   private live = false;
   /** Its home's update while it saves the crew's work here. */
@@ -368,14 +386,22 @@ export class SessionHost {
   /** What a working copy's order asks of this host (`workingCopyOrder`). */
   private readonly copyHost: WorkingCopyHost<Held>;
   private writeTimer: NodeJS.Immediate | undefined;
+  /** Every job's end this computer's tasks wait on, and each open Claude client's background tasks. */
+  private readonly jobEnds: JobEnds;
 
   constructor(private readonly options: SessionHostOptions) {
     this.now = options.now ?? Date.now;
     this.log = options.log ?? ((line) => console.warn(`[session-host] ${line}`));
+    this.jobEnds = new JobEnds({
+      store: options.tasks.jobRowStore,
+      tell: (end) => this.tellJobEnd(end),
+      now: () => this.now(),
+      log: (line) => this.log(line),
+    });
     this.updates = new UpdateSaves({
       held: this.held,
       stopped: () => this.stopped,
-      busy: (held) => this.busy(held),
+      busy: (held) => conversationBusy(this.facts(held)),
       writeOut: (held) => this.writeOut(held),
       flushed: (held) => this.flushed(held),
       log: (line) => this.log(line),
@@ -386,7 +412,7 @@ export class SessionHost {
       tasks: options.tasks,
       hold: (task) => this.hold(task),
       remember: (held, orderId, answer) => this.remember(held, orderId, answer),
-      busy: (held) => this.busy(held),
+      busy: (held) => conversationBusy(this.facts(held)),
       releaseConversation: (held) => this.releaseConversation(held),
     };
     // A turn left running by a quit, or a crash, ended then: say so first.
@@ -398,16 +424,14 @@ export class SessionHost {
         this.writeOut(held);
       }
       if (held.state.running) {
-        const { turn } = held.state.running;
-        held.state = { ...held.state, running: undefined };
-        this.record(held, { type: "turn_ended", turn, outcome: "interrupted", undelivered: [] });
+        this.interruptNumberedTurn(held);
         this.writeOut(held);
       }
       this.interruptContinuation(held);
-      // No conversation is open yet, so no job of this run is: each row is
-      // a job the last run's end cut off, or an exit the home had not answered.
-      for (const job of options.tasks.jobs(task)) this.tellJobEnd(held, job);
     }
+    // No conversation is open yet, so no job of this run is: each row is a
+    // job the last run's end cut off, or an end the home had not answered.
+    this.jobEnds.recover();
   }
 
   /** Answers one order the home asked (src/shared/work.ts), or throws why not. */
@@ -458,113 +482,55 @@ export class SessionHost {
   }
 
   /**
-   * The background tasks the conversation's own client runs now (a Claude
-   * conversation's), as its client lists them: each new one gets a row,
-   * and one the client no longer lists loses its row, since the client
-   * tells its own model how it ended. A row the last run left is told at
-   * this start and never touched here.
-   */
-  private keepClientTasks(held: Held, tasks: readonly ClientBackgroundTask[]): void {
-    const live = new Set(tasks.map((task) => task.id));
-    for (const id of held.clientTasks.keys()) {
-      if (live.has(id)) continue;
-      held.clientTasks.delete(id);
-      this.options.tasks.forgetJob(held.task, id);
-    }
-    if (held.state.closed) return;
-    for (const task of tasks) {
-      if (held.clientTasks.has(task.id)) continue;
-      const row: PlacedJob = { id: task.id, command: task.description, startedAt: this.now() };
-      held.clientTasks.set(task.id, row);
-      this.options.tasks.keepJob(held.task, row);
-    }
-  }
-
-  /**
-   * The conversation's client ended while this computer runs on - the home
-   * let go of it (its quit does), a moved contract reopened it, or it
-   * stopped by itself - and each background task it still listed ended with
-   * it (INF-405). Its row keeps that end until the home answers, and the
-   * home is told now, once, so its crewmate never waits on the task.
-   */
-  private clientEnded(held: Held): void {
-    for (const row of held.clientTasks.values()) {
-      const job: PlacedJob = {
-        ...row,
-        exit: {
-          exitCode: null,
-          durationMs: Math.max(0, this.now() - row.startedAt),
-          tail: "",
-          interrupted: "client",
-        },
-      };
-      this.options.tasks.keepJob(held.task, job);
-      this.tellJobEnd(held, job);
-    }
-    held.clientTasks.clear();
-  }
-
-  /**
    * A background job a crewmate's shell started here ended: its home hears
-   * it as a wake. Its row keeps the exit until the home answers, so a stop
-   * before then tells it at the next start.
+   * it as a wake (`JobEnds`).
    */
   jobExit(exit: JobExit): void {
-    const held = this.held.get(exit.ownerId);
-    if (!held || held.state.closed) return;
-    const job: PlacedJob = {
-      id: exit.jobId,
-      command: exit.command,
-      startedAt: this.now() - exit.durationMs,
-      exit: { exitCode: exit.exitCode, durationMs: exit.durationMs, tail: exit.tail },
-    };
-    this.options.tasks.keepJob(held.task, job);
-    this.tellJobEnd(held, job);
+    this.jobEnds.exited(exit);
   }
 
   /**
-   * Tells the home a job's end, the one its crewmate waits for, once: its
-   * exit, or - for a job the last run here left running - that it never
-   * exited, because that run's stop killed it or the run ended without one,
-   * or because the Claude client it ran in ended first. It goes under the
-   * job's own call id, and its row goes only once the home answers, so a
-   * stop before then asks again at the next start and the home answers that
-   * from what it kept. A home known to be older hears a client's end
-   * without why (`CLIENT_JOB_ENDS_SINCE`), as an exit by signal.
+   * Tells the home a job's end, the one its crewmate waits for, under the
+   * job's own call id, which the home keeps once (`JobEnds`). A closed or
+   * removed conversation has nobody waiting. A home known to be older hears
+   * a client's end without why (`CLIENT_JOB_ENDS_SINCE`), as an exit by
+   * signal.
    */
-  private tellJobEnd(held: Held, job: PlacedJob): void {
-    const forget = () => {
-      if (!held.removed) this.options.tasks.forgetJob(held.task, job.id);
-    };
-    // A closed conversation has nobody waiting.
-    if (held.state.closed) {
-      forget();
-      return;
-    }
+  private tellJobEnd(end: JobExit): Told | Promise<Told> {
+    const held = this.held.get(end.ownerId);
+    if (!held || held.removed || held.state.closed) return "refused";
     const home = this.options.homeVersion?.() ?? null;
-    const { interrupted, ...exit } = job.exit ?? {
-      exitCode: null,
-      durationMs: Math.max(0, (job.stoppedAt ?? job.startedAt) - job.startedAt),
-      tail: "",
-      interrupted: job.stoppedAt === undefined ? ("crash" as const) : ("quit" as const),
-    };
+    const { interrupted, ownerId: _owner, ...exit } = end;
     const older = interrupted === "client" && home !== null && !hearsClientJobEnds(home);
     // A job's end is its own request: it carries no tool's cancellation,
     // so a tool that started the job cannot withdraw the end.
-    void this.call(held, "inf:work:job-exit", {
-      callId: `job:${job.id}`,
-      exit: {
-        jobId: job.id,
-        command: job.command,
-        ...exit,
-        ...(interrupted && !older ? { interrupted } : {}),
+    return this.call(held, "inf:work:job-exit", {
+      callId: `job:${end.jobId}`,
+      exit: { ...exit, ...(interrupted && !older ? { interrupted } : {}) },
+    }).then(
+      (): Told => "kept",
+      (error: unknown): Told => {
+        // Only the home's own refusal lets the row go. Anything else is
+        // unanswered - this computer stops, or the request's deadline
+        // withdrew it (`withDeadline` rewraps both) - and its row stays for
+        // the next start.
+        if (this.stopped || !(error instanceof HomeRefusalError)) return "later";
+        this.log(`a job's end was refused: ${messageOf(error)}`);
+        return "refused";
       },
-    }).then(forget, (error: unknown) => {
-      // Stopping first: its row stays for the next start.
-      if (this.stopped) return;
-      this.log(`a job's end was refused: ${messageOf(error)}`);
-      forget();
-    });
+    );
+  }
+
+  /**
+   * This computer is stopping, before its link to the home closes: an
+   * answer or refusal the link's close brings reads as the stop's, never
+   * as the home's, and nothing waits any longer for events the pump will
+   * not send.
+   */
+  stopping(): void {
+    this.stopped = true;
+    for (const held of this.held.values())
+      for (const flush of held.flushes.splice(0)) flush.reject(new HomeLinkStoppedError(false));
   }
 
   /**
@@ -572,26 +538,23 @@ export class SessionHost {
    * as `interrupted`, and what is not on disk is written.
    */
   async close(): Promise<void> {
-    if (this.stopped) return;
-    this.stopped = true;
+    if (this.closed) return;
+    this.closed = true;
+    this.stopping();
     if (this.writeTimer) clearImmediate(this.writeTimer);
     this.writeTimer = undefined;
     this.updates.close();
     const sessions: ModelSession[] = [];
     for (const held of this.held.values()) {
       if (held.state.running) {
-        const { turn } = held.state.running;
-        held.state = { ...held.state, running: undefined };
-        this.record(held, { type: "turn_ended", turn, outcome: "interrupted", undelivered: [] });
+        this.interruptNumberedTurn(held);
       }
       this.interruptContinuation(held);
       await held.unsubscribe?.();
       held.unsubscribe = null;
       // The client's background tasks end with it: their rows say this stop
       // killed them, for the next start to tell.
-      for (const id of held.clientTasks.keys())
-        this.options.tasks.jobRows.markStoppedByQuit(id, held.task, this.now());
-      held.clientTasks.clear();
+      this.jobEnds.clientStopping(held.task);
       if (held.session) sessions.push(held.session);
       held.session = null;
       this.writeOut(held);
@@ -605,8 +568,10 @@ export class SessionHost {
     request: WorkOrderRequest<C>,
   ): Promise<WorkOrderResponse<C>> {
     if (channel === "inf:session:roster") return this.roster() as WorkOrderResponse<C>;
-    if (channel === WORK_SAVE_ORDER)
+    if (channel === WORK_SAVE_ORDER) {
+      if (!this.homeTakesAntigravity()) checkAntigravitySave(this.held.values());
       return this.updates.saveForUpdate() as Promise<WorkOrderResponse<C>>;
+    }
     if (channel === WORK_RELEASE_ORDER)
       return this.updates.releaseUpdate() as Promise<WorkOrderResponse<C>>;
     if (channel === "inf:session:personal")
@@ -661,14 +626,17 @@ export class SessionHost {
           // One that left no new conversation here says so, when asked, so
           // the home may pass its model over (`open-not-opened.md`).
           if (open.spec.notOpened && caught instanceof NothingOpened)
-            return { notOpened: caught.message };
+            return caught.cause instanceof UseOnLeftOut
+              ? { notOpened: caught.message, leftOut: true }
+              : { notOpened: caught.message };
           throw caught instanceof NothingOpened ? caught.cause : caught;
         }
       }
       case "inf:session:prompt": {
         const [prompt] = request as WorkOrderRequest<"inf:session:prompt">;
         if (prompt.compaction) held.compaction = prompt.compaction;
-        answer = this.prompt(held, prompt.orderId, prompt.text, prompt.images);
+        const leftOut = await heldAccountLeavesOut(this.options.accounts, held);
+        answer = this.prompt(held, prompt.orderId, prompt.text, prompt.images, leftOut);
         break;
       }
       case "inf:session:steer": {
@@ -679,7 +647,7 @@ export class SessionHost {
         // crewmate carries on by itself takes them too (INF-2603).
         if (!held.state.running && !session.isStreaming()) answer = { delivered: false };
         else {
-          await session.steer(steer.text, steer.images);
+          await session.steer(steer.text, steer.images, steer.orderId);
           answer = { delivered: true };
         }
         break;
@@ -688,16 +656,36 @@ export class SessionHost {
         const [abort] = request as WorkOrderRequest<"inf:session:abort">;
         // Nothing open: nothing to do, now or when asked again.
         if (!held.session) return { ok: true };
-        await held.session.abort(abort.failure);
-        answer = { ok: true };
+        // The turn is told to stop before its waiting tools answer, so the
+        // model does not take their answers as a reason to go on.
+        const session = held.session;
+        const stopping = session.abort(abort.failure);
+        held.waits.abort();
+        held.waits = new AbortController();
+        await stopping;
+        const promptUnread = !abort.promptOrderId
+          ? undefined
+          : held.state.running?.orderId === abort.promptOrderId
+            ? (session.hasUnreadPrompt?.() ?? false)
+            : held.settledPrompt?.orderId === abort.promptOrderId
+              ? held.settledPrompt.unread
+              : undefined;
+        answer = { ok: true, ...(promptUnread !== undefined ? { promptUnread } : {}) };
         break;
       }
-      case "inf:session:detach":
-        if (!held.session) return { ok: true };
-        // A conversation in a turn, or carrying on by itself, keeps its client.
-        if (!this.busy(held)) await held.session.detach();
-        answer = { ok: true };
+      case "inf:session:detach": {
+        const [detach] = request as WorkOrderRequest<"inf:session:detach">;
+        if (!held.session) return { ok: true, letGo: true };
+        // A conversation in a turn, or carrying on by itself, keeps its client;
+        // the idle form also keeps one whose client runs background work.
+        if (keepsClient(this.facts(held), detach.idle === true)) {
+          answer = { ok: true, letGo: false };
+          break;
+        }
+        await held.session.detach();
+        answer = { ok: true, letGo: true };
         break;
+      }
       case "inf:session:close": {
         const [close] = request as WorkOrderRequest<"inf:session:close">;
         const wasClosed = held.state.closed;
@@ -723,15 +711,16 @@ export class SessionHost {
         break;
       }
       case "inf:session:clean-files":
+      case "inf:session:clean-temp": {
         if (held.session || held.opening || held.state.running || !held.state.closed)
           throw new Error("This task's conversation is not closed here yet.");
-        answer = await this.options.tasks.removeLeftovers(held.task);
+        // With a keep, the files move into this computer's kept-files folder instead (`kept-files-there.md`).
+        const [{ keep }] = request as WorkOrderRequest<"inf:session:clean-files">;
+        answer = await (channel === "inf:session:clean-files"
+          ? this.options.tasks.removeLeftovers(held.task, keep)
+          : this.options.tasks.removeOwnedTemp(held.task, keep));
         break;
-      case "inf:session:clean-temp":
-        if (held.session || held.opening || held.state.running || !held.state.closed)
-          throw new Error("This task's conversation is not closed here yet.");
-        answer = await this.options.tasks.removeOwnedTemp(held.task);
-        break;
+      }
       case "inf:session:remove":
         // Nothing is remembered: its orders go with its folder, and asked
         // again it finds nothing left to remove.
@@ -756,6 +745,10 @@ export class SessionHost {
     this.options.tasks.applied(held.task, orderId, answer);
   }
 
+  private homeTakesAntigravity(): boolean {
+    return listsChange(this.options.homeChanges?.(), ANTIGRAVITY_ON_COMPUTERS);
+  }
+
   private roster(): WorkOrderResponse<"inf:session:roster"> {
     const open = [...this.held.values()].filter((held) => held.session).map((held) => held.task);
     const copies = this.options.copies;
@@ -768,14 +761,21 @@ export class SessionHost {
       ...(personal ? { personal } : {}),
       tasks: [...tasks].sort().map((task) => {
         const held = this.hold(task);
-        const state = held.session ? this.stateOf(held) : undefined;
+        const state =
+          held.session && (held.backend !== "antigravity" || this.homeTakesAntigravity())
+            ? this.stateOf(held)
+            : undefined;
+        const account = held.account ?? held.state.account;
         return {
           task,
-          open: held.session !== null,
+          open: state !== undefined,
           closed: held.state.closed,
-          ...(held.state.running ? { running: held.state.running } : {}),
+          ...(held.state.running
+            ? { running: { turn: held.state.running.turn, orderId: held.state.running.orderId } }
+            : {}),
           seq: held.state.seq,
           ...(state ? { state } : {}),
+          ...(account ? { accountId: account } : {}),
           ...(copies ? { workingCopy: copies.has(task) } : {}),
         };
       }),
@@ -801,17 +801,27 @@ export class SessionHost {
   ): Promise<PlacedState | undefined> {
     if (held.state.closed)
       throw new Error("This task's conversation was closed here, so it opens no more.");
+    if (
+      (spec.binding.backend === "antigravity" || held.backend === "antigravity") &&
+      !this.homeTakesAntigravity()
+    ) {
+      if (reattach) return undefined;
+      throw new Error(m.commandHomeUpdate());
+    }
     const sourceFacts = sourceContext(await this.options.source?.(), spec.homeSource);
     if (this.stopped) throw new Error("This computer is stopping.");
     held.speed = spec.speed === true;
     held.compaction = spec.compaction;
     if (held.opening) await held.opening;
+    held.project = spec.binding.project;
+    const excluded = await heldAccountLeavesOut(this.options.accounts, held);
+    const moved = () => excluded || this.contractMoved(held, spec, sourceFacts, !reattach);
     if (held.session) {
       // An idle conversation whose named tools, instructions or model
       // changed, because the home reopened it for a contract this computer
-      // now speaks or routed it off a model that left, lets go and opens
-      // again, so a version-gated tool arrives without a restart here. A turn in progress keeps the tools it
-      // started with, and so does one its crewmate carries on by itself:
+      // now speaks or routed it off a model that left, or whose account's Use on here now leaves
+      // its project out, lets go and opens again, so a version-gated tool arrives without a
+      // restart here. A turn in progress keeps the tools it started with, and so does one its crewmate carries on by itself:
       // closing it would cut that turn and lose what it still sends, such
       // as a report waiting for the home. Its answer says it still streams,
       // and the home asks again once the turn ends (INF-2332). A reattach
@@ -820,11 +830,11 @@ export class SessionHost {
       // and a new one opens, and one still in a turn opens nothing yet, so
       // the home asks again (`fresh-open.md`).
       if (spec.fresh && !reattach) {
-        if (this.busy(held))
+        if (conversationBusy(this.facts(held)))
           throw new Error(
             "This task's conversation is still in a turn here, so its new one opens once that ends.",
           );
-      } else if (this.busy(held) || !this.contractMoved(held, spec, sourceFacts, !reattach)) {
+      } else if (conversationBusy(this.facts(held)) || !moved()) {
         this.recordJobs(held, true);
         return this.stateOf(held);
       }
@@ -835,7 +845,7 @@ export class SessionHost {
     let lingering = false;
     let state: PlacedState | undefined;
     const opening = (async () => {
-      const binding = await this.options.bind(spec.binding);
+      const binding = await this.options.bind(spec.binding, spec.model);
       const factory = this.options.factories[binding.backend];
       if (!factory) throw new Error(`This computer holds no ${binding.backend} conversations.`);
       if (this.options.copies && !this.options.copies.has(held.task))
@@ -861,7 +871,9 @@ export class SessionHost {
               browser: spec.browser === true,
               ...(spec.load ? { load: true } : {}),
               ...(spec.stops ? { stops: true, keeps: spec.keeps } : {}),
-              ...(spec.integrations ? { integrations: integrationsCommand(this.asks(held)) } : {}),
+              ...(spec.integrations
+                ? { integrations: integrationsCommand(this.asks(held), this.options.homeChanges) }
+                : {}),
               ...(spec.files ? { files: filesCommand(this.asks(held)) } : {}),
               ...(spec.secrets ? { secretsCatalog: secretsCommand(this.asks(held)) } : {}),
               // Its uses, decided by the home and run here (docs/secrets.md, "On a computer that runs work").
@@ -938,15 +950,22 @@ export class SessionHost {
             stamp: crewmateContractStamp(instructions, tools),
           },
         },
-        bounds: { request: { retries: spec.retries ?? RETRIES } },
+        bounds: { request: { retries: spec.retries ?? CREWMATE_RETRIES } },
         compaction: () => held.compaction ?? SESSION_COMPACTION,
       };
-      const session = await factory.open(sessionSpec);
+      let session: ModelSession;
+      try {
+        session = await factory.open(sessionSpec);
+      } catch (caught) {
+        personal?.release();
+        throw caught;
+      }
       // An open that fails once its conversation began lets it go, and says
       // it left nothing new here only once that let-go is over.
       try {
         if (this.stopped) throw new Error("This computer is stopping.");
         held.session = session;
+        held.releasePersonal = personal?.release;
         held.opened = {
           tools: spec.tools,
           instructions: spec.instructions,
@@ -962,6 +981,8 @@ export class SessionHost {
         held.personal = personal?.held;
         held.backend = binding.backend;
         held.account = this.options.accounts?.of(binding);
+        held.state = { ...held.state, account: held.account };
+        this.writeOut(held);
         held.renewal = session.takeRenewal() ?? held.heldRenewal;
         held.heldRenewal = undefined;
         held.unsubscribe = await followCompletions(
@@ -970,19 +991,28 @@ export class SessionHost {
             // Work was admitted on this home's major, which includes folds:
             // its crewmate's directions go again.
             if (event.type === "context_compacted") {
-              this.record(held, { type: "context_compacted" });
+              this.record(held, {
+                type: "context_compacted",
+                ...(event.turn ? { turn: event.turn } : {}),
+              });
               return;
             }
             // A cut-off is a fact about the account that served the turn: this
             // computer's own, kept in its own store and never the home's.
-            if (event.type === "turn_failed" && event.cutOff && held.account)
-              this.options.accounts?.noteCutOff(held.account, event.cutOff);
+            if (event.type === "turn_failed") {
+              if (held.state.running) {
+                held.state = { ...held.state, running: { ...held.state.running, failure: event } };
+                this.writeOut(held);
+              }
+              if (event.cutOff && held.account)
+                this.options.accounts?.noteCutOff(held.account, event.cutOff);
+            }
             if (event.type === "background_work_changed") {
               // The home hears the count, as before; the tasks stay here.
               this.record(held, { type: "background_work_changed", count: event.count });
               // A client that ended (`count` unknown) took what it ran with it.
-              if (event.count === undefined) this.clientEnded(held);
-              else this.keepClientTasks(held, event.tasks ?? []);
+              if (event.count === undefined) this.jobEnds.clientEnded(held.task);
+              else if (!held.state.closed) this.jobEnds.clientNamed(held.task, event.tasks);
               return;
             }
             this.record(held, event);
@@ -1000,7 +1030,10 @@ export class SessionHost {
       } catch (caught) {
         lingering = true;
         if (held.session === session) await this.releaseConversation(held);
-        else session.dispose();
+        else {
+          session.dispose();
+          personal?.release();
+        }
         lingering = false;
         throw caught;
       }
@@ -1074,35 +1107,30 @@ export class SessionHost {
     // Files from outside in its hand-over folder go first, whatever its conversation is doing.
     for (const file of asked.files ?? [])
       await rm(join(folders.temp, HANDOVER_IN_DIR_NAME, file), { force: true });
-    if (this.working(held)) return { status: "waiting", files: [] };
+    if (conversationWorking(this.facts(held))) return { status: "waiting", files: [] };
     const rule = dueRule(asked.kinds);
     const token = held.session ? crewmateResumeToken(held.session.resume()) : undefined;
-    const claude = this.options.claudeConfigDir?.();
+    const claude = this.options.claudeConfigDirs?.();
     const files = conversationFiles(
       { dir: folders.sessions, ...(token ? { token } : {}), cwd: folders.work },
       claude ? new ClaudeFiles(claude, true) : undefined,
     );
-    const due: string[] = [];
-    for (const file of files) if (await dueIn(file, rule, asked.legacy, undefined)) due.push(file);
+    const due: DueFile[] = [];
+    const kept = keptWrites();
+    for (const file of files) {
+      const found = await dueIn(file, rule, asked.legacy, undefined, kept);
+      if (found) due.push(found);
+    }
     if (due.length === 0) return { status: "unchanged", files: [] };
     // A turn may have started while the files were read.
-    if (this.working(held)) return { status: "waiting", files: [] };
+    if (conversationWorking(this.facts(held))) return { status: "waiting", files: [] };
     const session = held.session;
     const reopen =
       session && held.spec
         ? { spec: held.spec, resume: crewmateResumeToken(session.resume()), renewal: held.renewal }
         : undefined;
     if (session) await this.releaseConversation(held);
-    const changed: string[] = [];
-    let replaced = 0;
-    for (const file of due) {
-      const count = rewriteOutsideData(file, rule, asked.legacy);
-      if (count === 0) continue;
-      replaced += count;
-      const name = relative(folders.sessions, file);
-      if (name && !name.startsWith("..") && !isAbsolute(name))
-        changed.push(name.split(sep).join("/"));
-    }
+    const { changed, replaced } = rewriteSessionRecords(folders.sessions, due, rule, asked.legacy);
     let state: PlacedState | undefined;
     // The home opens it again itself, after routing it (`reattach-only-open.md`).
     if (reopen && asked.holdReopen) {
@@ -1129,24 +1157,21 @@ export class SessionHost {
   }
 
   /**
-   * Whether the conversation is working, as its live session says
-   * (INF-2332): the session follows Claude's or Pi's own start and stop
-   * signals, so it answers for a prompt's turn and for a turn the crewmate
-   * carries on by itself alike. A prompt's turn this computer started counts
-   * from its start until its end is written (`running`), which covers the
-   * moment between the session settling and that end; an opening counts,
-   * since what it opens is not known yet. No other note decides it.
+   * What this computer knows of the conversation now, for the rules both
+   * sides share (`conversationBusy`). Its live session follows Claude's or
+   * Pi's own start and stop signals (INF-2332), so it answers for a
+   * prompt's turn and for a turn the crewmate carries on by itself alike. A
+   * prompt's turn this computer started counts from its start until its end
+   * is written (`running`), which covers the moment between the session
+   * settling and that end.
    */
-  private busy(held: Held): boolean {
-    return (
-      held.opening !== null ||
-      held.state.running !== undefined ||
-      held.session?.isStreaming() === true
-    );
-  }
-
-  private working(held: Held): boolean {
-    return this.busy(held) || held.clientTasks.size > 0;
+  private facts(held: Held): ConversationFacts {
+    return {
+      opening: held.opening !== null,
+      turn: held.state.running !== undefined,
+      streaming: held.session?.isStreaming() === true,
+      clientTasks: this.jobEnds.clientTasks(held.task).size,
+    };
   }
 
   private async releaseConversation(held: Held): Promise<void> {
@@ -1161,9 +1186,11 @@ export class SessionHost {
     held.renewal = undefined;
     held.backend = null;
     if (!session) return;
-    this.clientEnded(held);
+    this.jobEnds.clientEnded(held.task);
     session.dispose();
     await session.closed().catch(() => undefined);
+    held.releasePersonal?.();
+    held.releasePersonal = undefined;
   }
 
   private prompt(
@@ -1171,6 +1198,7 @@ export class SessionHost {
     orderId: string,
     text: string,
     images: WorkOrderRequest<"inf:session:prompt">[0]["images"],
+    leftOut = false,
   ): { turn: number } {
     const session = this.conversation(held);
     if (held.state.running) throw new Error("A turn is already running here.");
@@ -1185,14 +1213,21 @@ export class SessionHost {
     // Kept before the turn starts: asked again after a quit here, it is
     // answered and never started twice; that turn ended `interrupted`.
     this.remember(held, orderId, { turn });
-    // Its home is updating this computer: the turn never reaches its model,
-    // and the home sends its words again once the update is over.
-    if (this.updates.holding) {
-      this.ended(held, turn, "failed", new StoppedBeforeStartError().message, true);
+    // No model takes the turn while its account's Use on here leaves the project out (the home
+    // lets it go), or while the home updates this computer (it sends the words again after).
+    if (leftOut || this.updates.holding) {
+      const why = leftOut ? LEFT_OUT_HERE : new StoppedBeforeStartError().message;
+      this.ended(held, turn, "failed", why, leftOut ? "leftOut" : true);
       return { turn };
     }
-    held.turnOver = session.prompt(text, images).then(
-      () => this.ended(held, turn, "done"),
+    const join = listsChange(this.options.homeChanges?.(), JOINED_CREW_PROMPT);
+    const prompting =
+      join && session.promptOrJoin
+        ? session.promptOrJoin(text, images, orderId)
+        : session.prompt(text, images, orderId);
+    held.turnOver = prompting.then(
+      (read) =>
+        this.ended(held, turn, "done", undefined, undefined, read === "unread" || undefined),
       (error: unknown) =>
         this.ended(
           held,
@@ -1210,11 +1245,15 @@ export class SessionHost {
     turn: number,
     outcome: "done" | "failed",
     error?: string,
-    unstarted?: true,
+    unstarted?: true | "leftOut",
+    promptUnread?: true,
   ): void {
     // Closed, or this computer stopped, first: that turn already ended.
-    if (held.state.running?.turn !== turn || !held.session) return;
+    const running = held.state.running;
+    if (running?.turn !== turn || !held.session) return;
     const undelivered = held.session.takeUndeliveredSteers();
+    const unread = promptUnread === true || unstarted === "leftOut";
+    held.settledPrompt = { orderId: running.orderId, unread };
     held.state = { ...held.state, running: undefined };
     // The home told the crewmate why with this turn's prompt, so a home
     // that opens it again later hears of no move.
@@ -1224,7 +1263,11 @@ export class SessionHost {
       turn,
       outcome,
       ...(error !== undefined ? { error } : {}),
-      ...(unstarted ? { unstarted } : {}),
+      ...(unstarted ? { unstarted: true as const } : {}),
+      ...(unstarted === "leftOut" ? { leftOut: true as const } : {}),
+      ...(promptUnread ? { promptUnread } : {}),
+      orderId: running.orderId,
+      ...(running.failure ? { failure: running.failure } : {}),
       undelivered,
       state: this.stateOf(held),
     });
@@ -1236,14 +1279,24 @@ export class SessionHost {
     this.updates.homeAsked();
   }
 
+  private interruptNumberedTurn(held: Held): void {
+    const running = held.state.running;
+    if (!running) return;
+    held.state = { ...held.state, running: undefined };
+    this.record(held, {
+      type: "turn_ended",
+      turn: running.turn,
+      outcome: "interrupted",
+      orderId: running.orderId,
+      ...(running.failure ? { failure: running.failure } : {}),
+      undelivered: [],
+    });
+  }
+
   private async closeTask(held: Held): Promise<void> {
     if (held.state.closed) return;
     if (held.opening) await held.opening.catch(() => undefined);
-    if (held.state.running) {
-      const { turn } = held.state.running;
-      held.state = { ...held.state, running: undefined };
-      this.record(held, { type: "turn_ended", turn, outcome: "interrupted", undelivered: [] });
-    }
+    this.interruptNumberedTurn(held);
     held.state = { ...held.state, closed: true };
     this.writeOut(held);
     await held.unsubscribe?.();
@@ -1252,7 +1305,7 @@ export class SessionHost {
     held.session = null;
     this.options.killJobs?.(held.task);
     // Its client's background tasks end with it, and nobody waits on them.
-    this.keepClientTasks(held, []);
+    this.jobEnds.clientClosed(held.task);
     // Its browser goes with it, copying a saved sign-in back as any stop
     // does, and its commands answer nothing more.
     this.options.commands?.close(held.task);
@@ -1264,6 +1317,8 @@ export class SessionHost {
       session.dispose();
       await session.closed();
     }
+    held.releasePersonal?.();
+    held.releasePersonal = undefined;
   }
 
   /**
@@ -1382,12 +1437,18 @@ export class SessionHost {
     try {
       return await run(signal);
     } catch (error) {
-      if (!signal.aborted) throw error;
+      const stopped = error instanceof HomeLinkStoppedError;
+      if (!signal.aborted && !stopped) throw error;
       const days = PLACED_REQUEST_WAIT_MS / (24 * 60 * 60 * 1000);
-      const ended = controller.signal.aborted
-        ? `The request waited ${days} days for ${HOME.the}`
-        : `The conversation stopped waiting for ${HOME.the}`;
-      const sent = error instanceof WorkRequestAbortedError && error.everSent;
+      const ended = stopped
+        ? // i18n-exempt: the crewmate's tool answer, served only to a model
+          `This computer stopped before ${HOME.the} answered`
+        : controller.signal.aborted
+          ? `The request waited ${days} days for ${HOME.the}`
+          : `The conversation stopped waiting for ${HOME.the}`;
+      const sent =
+        (error instanceof WorkRequestAbortedError || error instanceof HomeLinkStoppedError) &&
+        error.everSent;
       if (invokeContract[channel].effect === "read")
         throw new Error(
           sent
@@ -1411,7 +1472,15 @@ export class SessionHost {
     return {
       task: held.task,
       call: (channel, fields, signal) => this.call(held, channel, fields, signal),
-      withDeadline: (channel, run, toolSignal) => this.withDeadline(channel, run, toolSignal),
+      // The home's stop order ends what waits here: every tool callback and
+      // the files, integrations and secrets-list commands. A request no stop
+      // may end, such as a refusal record, is asked through `call` alone.
+      withDeadline: (channel, run, toolSignal) =>
+        this.withDeadline(
+          channel,
+          run,
+          toolSignal ? AbortSignal.any([toolSignal, held.waits.signal]) : held.waits.signal,
+        ),
       log: (line) => this.log(line),
     };
   }
@@ -1431,8 +1500,10 @@ export class SessionHost {
     try {
       return await this.options.ask(channel, [{ task: held.task, ...fields }], signal);
     } catch (error) {
-      if (!(error instanceof WorkRequestAbortedError)) throw error;
       const finalRequest = !requestRepeatsSafely(channel);
+      if (error instanceof HomeLinkStoppedError)
+        throw new HomeLinkStoppedError(finalRequest && error.everSent);
+      if (!(error instanceof WorkRequestAbortedError)) throw error;
       throw new WorkRequestAbortedError(finalRequest && error.everSent, error.cause);
     }
   }
@@ -1464,9 +1535,9 @@ export class SessionHost {
       backend: null,
       jobs: undefined,
       jobId: undefined,
-      clientTasks: new Map(),
       // Marked by event number: the home names reads by the events it has taken.
       openReads: new OpenReads(this.now, () => held.state.seq),
+      waits: new AbortController(),
       account: undefined,
       renewal: undefined,
       opening: null,
@@ -1540,7 +1611,7 @@ export class SessionHost {
     const records = held.unwritten;
     held.unwritten = [];
     try {
-      this.options.tasks.append(held.task, records);
+      this.options.tasks.keepEvents(held.task, records);
     } catch (error) {
       this.log(`could not keep ${held.task}'s events: ${messageOf(error)}`);
     }
@@ -1560,10 +1631,7 @@ export class SessionHost {
   /** Sends the next events the home does not have, one request at a time. */
   private pump(held: Held): void {
     if (held.sending || held.refused || held.removed || this.stopped || !this.live) return;
-    const from = Math.max(held.through, held.state.kept);
-    const batch = held.outbox
-      .filter((record) => record.seq > from)
-      .slice(0, PLACED_EVENTS_MAX_PER_REQUEST);
+    const batch = eventsForHome(held, this.homeTakesAntigravity());
     if (batch.length === 0) {
       this.settleFlushes(held);
       return;
@@ -1630,6 +1698,7 @@ export class SessionHost {
   private flushed(held: Held, signal?: AbortSignal): Promise<void> {
     const seq = held.state.seq;
     if (held.through >= seq || held.refused) return Promise.resolve();
+    if (this.stopped) return Promise.reject(new HomeLinkStoppedError(false));
     return new Promise((resolve, reject) => {
       const abort = () => {
         held.flushes = held.flushes.filter((entry) => entry !== flush);
@@ -1640,6 +1709,10 @@ export class SessionHost {
         resolve: () => {
           signal?.removeEventListener("abort", abort);
           resolve();
+        },
+        reject: (error: Error) => {
+          signal?.removeEventListener("abort", abort);
+          reject(error);
         },
       };
       signal?.addEventListener("abort", abort, { once: true });
@@ -1656,14 +1729,6 @@ export class SessionHost {
       else held.flushes.push(flush);
     }
   }
-}
-
-/** A record's path under its task's `sessions` folder, slash-separated; none outside it. */
-function recordName(sessions: string, path: string | undefined): string | undefined {
-  if (!path) return undefined;
-  const name = relative(sessions, path);
-  if (!name || name.startsWith("..") || isAbsolute(name)) return undefined;
-  return name.split(sep).join("/");
 }
 
 function messageOf(error: unknown): string {

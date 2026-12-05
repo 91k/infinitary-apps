@@ -1,5 +1,23 @@
 ---
-source: f2e3bc29a54d982b
+source:
+  start:
+    "0dc910d2444e7f37"
+  "#start-a-round-on-a-schedule":
+    "007c29018e1e6e12"
+  "#the-crewmate-that-reads":
+    "9e770d9d9cdd5198"
+  "#let-plain-replies-go-without-your-click":
+    "9e666e907a14bfe9"
+  "#answer-offers-to-start-work-once":
+    "6d6e59e7a39a33ac"
+  "#what-still-waits-for-you":
+    "4bb662c9b91303be"
+  "#see-what-went-out":
+    "8c6b4bffce165db3"
+  "#stop-it":
+    "07deda20b6680a49"
+  "#next":
+    "889af31b9411279d"
 title: 受理輪次
 description: 讓你的船員按排程閱讀專案的新議題和 pull request，草擬回覆，並在一項用你自己的話寫成的指引下發布簡單的回覆。
 ---
@@ -38,7 +56,18 @@ description: 讓你的船員按排程閱讀專案的新議題和 pull request，
 Infinitary 只檢查你的指引是否仍然有效：它目前的文字是從你那裡聽到的，而且沒有被停用。
 一則回覆是否在你的話所允許的範圍內，由你的船員判斷。
 你已在同一項工作的卡片上給過的同意，也會讓回覆以同樣的方式送出。
+如果你以前批准過同類回覆，它的卡片還可能提供 **同意，並長期有效**。
+這個按鈕會送出回覆，並請你的大副把下面的話保存為專案的指引，之後它涵蓋的回覆會直接送出，不出卡片。
 請看 [誰會遵循指引](/zh-hant/knowledge/#who-follows-a-direction)。
+
+## 一次回答開始工作的提議 {#answer-offers-to-start-work-once}
+
+當只讀的船員針對某個議題提議工作，例如重現錯誤或規劃想法時，它的卡片會問你是否開始。
+要為每一輪一次回答，請在那一列選擇 **立即開始** 或 **留待以後**，並勾選寫有自動化名稱的 **今後**。
+想法那一列還提供 **歡迎 pull request**：不排入任何東西，船員會在另一張卡片上請求回覆感謝其作者，並說明專案如何接受 pull request。
+當自動化卡片上讀取者的那一列只有開始工作的提議時，讓它的回答保持為 **依所選排入**，然後選擇 **送出我的選擇**。
+自動化開啟期間，Infinitary 會直接登記這些工作，不出卡片，每輪最多 8 項。
+要更改或清除這個答案，請告訴大副。
 
 ## 仍會等你的事 {#what-still-waits-for-you}
 

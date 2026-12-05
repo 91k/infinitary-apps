@@ -28,7 +28,23 @@ export type OutboxOptions = {
   now?: () => number;
 };
 
-type Piece = { data: Buffer; fin: boolean; done?: (error?: Error) => void };
+/**
+ * The longest credential order written whole (`sendSecretOrder`), whatever
+ * the pacing's piece is then: a password of `PACKAGE_ORDER_PASSWORD_MAX`
+ * characters, each of which JSON may write as six bytes (`\u0001`), and the
+ * order around it fit with room to spare.
+ */
+export const SECRET_ORDER_MAX_BYTES = 16 * 1024;
+
+/** `first` marks the piece a frame begins with: the frames behind one being written start there. */
+type Piece = {
+  data: Buffer;
+  fin: boolean;
+  first?: true;
+  /** Of a frame sent as an order (`sendOrder`), counted in `waitingOrder`. */
+  order?: true;
+  done?: (error?: Error) => void;
+};
 /** A ping the device has not answered: the bytes written before it, and since when they were going. */
 type Mark = { n: number; end: number; from: number };
 
@@ -39,7 +55,10 @@ export class Outbox {
   /** Who waits for the device to answer for every byte up to `end` (`whenAnswered`). */
   private awaited: { end: number; go: (answered: boolean) => void }[] = [];
   private releasing = false;
+  /** `last` sent its frame: nothing is written after it. */
+  private ended = false;
   private queuedBytes = 0;
+  private orderBytes = 0;
   private written = 0;
   private answered = 0;
   private marked = 0;
@@ -68,6 +87,11 @@ export class Outbox {
     return this.queuedBytes;
   }
 
+  /** Of `waiting`, the bytes of frames sent as orders. */
+  get waitingOrder(): number {
+    return this.orderBytes;
+  }
+
   get unanswered(): number {
     return this.written - this.answered;
   }
@@ -79,14 +103,59 @@ export class Outbox {
    * never will be.
    */
   send(text: string, done?: (error?: Error) => void): void {
-    if (this.ws.readyState !== WebSocket.OPEN) {
-      if (done) queueMicrotask(() => done(new Error("The connection is closed.")));
+    this.write(text, false, done);
+  }
+
+  /** Sends an order that joined through `whenClear`, its bytes counted in `waitingOrder` too. */
+  sendOrder(text: string, done?: (error?: Error) => void): void {
+    this.write(text, true, done);
+  }
+
+  /**
+   * Sends an order that carries a credential from `data`, which the outbox
+   * owns from here: the frame goes to the socket whole and at once, never
+   * into the queue, so the credential never waits here behind the window or
+   * a slow device. Only a frame that joined through `whenClear` and is at
+   * most `SECRET_ORDER_MAX_BYTES` can: any other is refused with false, and
+   * `done` is not called.
+   * `data` is zeroed once the socket wrote it, or at once when it was not sent.
+   */
+  sendSecretOrder(data: Buffer, done?: (error?: Error) => void): boolean {
+    if (this.queue.length || data.length > SECRET_ORDER_MAX_BYTES) {
+      data.fill(0);
+      return false;
+    }
+    if (this.ws.readyState !== WebSocket.OPEN || this.ended) {
+      data.fill(0);
+      const error = new Error(
+        this.ended ? "The connection is closing." : "The connection is closed.",
+      );
+      if (done) queueMicrotask(() => done(error));
+      return true;
+    }
+    this.writingFrom ??= this.now();
+    this.ws.send(data, { binary: false, fin: true }, (error?: Error) => {
+      data.fill(0);
+      done?.(error);
+    });
+    this.written += data.length;
+    // Named at once, so the device answers for it as for any piece.
+    this.mark();
+    return true;
+  }
+
+  private write(text: string, order: boolean, done?: (error?: Error) => void): void {
+    if (this.ws.readyState !== WebSocket.OPEN || this.ended) {
+      const error = this.ended
+        ? new Error("The connection is closing.")
+        : new Error("The connection is closed.");
+      if (done) queueMicrotask(() => done(error));
       return;
     }
     const data = Buffer.from(text, "utf8");
     const size = this.pieceSize();
     const parted = this.parts && data.length > size;
-    if (parted) this.queuePiece({ data: partsHeader(data.length), fin: true });
+    if (parted) this.queuePiece({ data: partsHeader(data.length), fin: true, first: true });
     let at = 0;
     do {
       let end = Math.min(at + size, data.length);
@@ -96,11 +165,30 @@ export class Outbox {
       this.queuePiece({
         data: data.subarray(at, end),
         fin: parted || last,
+        ...(order ? { order: true as const } : {}),
+        ...(at === 0 && !parted ? { first: true as const } : {}),
         ...(last && done ? { done } : {}),
       });
       at = end;
     } while (at < data.length);
     this.pump();
+  }
+
+  /**
+   * Sends `text` as the last frame the device is written: the frames waiting
+   * here that have not begun are dropped, as a close drops them, and `text`
+   * follows the frame being written, which still ends whole, so a device
+   * that reads parts never reads `text` as a piece. Nothing is written after
+   * it, and pings still are, so `whenAnswered` hears the device has it.
+   */
+  last(text: string): void {
+    const at = this.queue.findIndex((piece) => piece.first);
+    const dropped = at < 0 ? [] : this.queue.splice(at);
+    for (const piece of dropped) this.unqueue(piece);
+    this.send(text);
+    this.ended = true;
+    // Heard only once `ended` holds, so a sender that tries again on hearing it adds nothing behind `text`.
+    for (const piece of dropped) piece.done?.(new Error("The connection is closing."));
   }
 
   /**
@@ -151,6 +239,12 @@ export class Outbox {
   private queuePiece(piece: Piece): void {
     this.queue.push(piece);
     this.queuedBytes += piece.data.length;
+    if (piece.order) this.orderBytes += piece.data.length;
+  }
+
+  private unqueue(piece: Piece): void {
+    this.queuedBytes -= piece.data.length;
+    if (piece.order) this.orderBytes -= piece.data.length;
   }
 
   /** A ping naming everything written so far: the heartbeat's, and each piece's. */
@@ -171,7 +265,7 @@ export class Outbox {
     while (this.queue.length && this.unanswered < this.window) {
       if (this.ws.readyState !== WebSocket.OPEN) return;
       const piece = this.queue.shift() as Piece;
-      this.queuedBytes -= piece.data.length;
+      this.unqueue(piece);
       this.writingFrom ??= this.now();
       this.ws.send(piece.data, { binary: false, fin: piece.fin }, piece.done);
       this.written += piece.data.length;
@@ -220,6 +314,7 @@ export class Outbox {
   private drop(): void {
     const waiting = this.queue.splice(0);
     this.queuedBytes = 0;
+    this.orderBytes = 0;
     for (const piece of waiting)
       piece.done?.(new Error("The connection closed before this was sent."));
     for (const wait of this.awaited.splice(0)) wait.go(false);

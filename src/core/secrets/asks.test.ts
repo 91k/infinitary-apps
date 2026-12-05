@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { SecretUsesThere } from "../helper/secretUses";
+import { escapeCardText } from "../orchestrator/cardText";
 import type { SecretAskEnded } from "./asks";
 import { SECRET_ASK_WORDS } from "./commandWords";
 import { ProtectedSecrets } from "./protected";
@@ -30,6 +31,8 @@ function fixture(options: { asksFile?: string; taskOpen?: (task: string) => bool
   const withdrawn: string[] = [];
   const heard: { task: string | null; ended: SecretAskEnded }[] = [];
   let unlocks = 0;
+  // The store's new-keyring prompt: answered with a password, or dismissed.
+  let prompt: "answered" | "dismissed" = "dismissed";
   let opens = 0;
   const make = () =>
     new SecretsSettings({
@@ -46,6 +49,12 @@ function fixture(options: { asksFile?: string; taskOpen?: (task: string) => bool
       },
       unlock: async () => {
         unlocks += 1;
+        // As the Linux Unlock: no store answers no; no keyring runs the store's prompt.
+        if (custody.lacks === "no-store") return false;
+        if (custody.lacks === "no-keyring") {
+          if (prompt === "dismissed") return false;
+          custody.lacks = undefined;
+        }
         custody.state = "open";
         return true;
       },
@@ -89,6 +98,9 @@ function fixture(options: { asksFile?: string; taskOpen?: (task: string) => bool
     keepOf,
     press,
     unlocks: () => unlocks,
+    answerPrompt: () => {
+      prompt = "answered";
+    },
     opens: () => opens,
   };
 }
@@ -272,7 +284,10 @@ describe("asking to keep a secret", () => {
     });
   });
 
-  it("a locked store leaves the card up with Unlock, and keeps once unlocked", async () => {
+  // INF-7345's review, the captain's "unlock needs to be its own step that blocks
+  // anything else" and "clearly shown as an error or warning": while storage is
+  // locked the card heads its body with the warning and offers Unlock in Save's place.
+  it("a locked store turns the card into Unlock alone, and Save comes back once unlocked", async () => {
     const f = fixture();
     // An owner already open, with a secret kept, locks under it.
     await f.settings.put({
@@ -289,16 +304,21 @@ describe("asking to keep a secret", () => {
     const first = f.keepOf();
     expect(
       await f.settings.keep({ pass: first.pass, values: [{ field: "s1", value: VALUE }] }),
-    ).toEqual({ kept: false, words: SECRET_ASK_CARD_WORDS.locked });
-    // Save's answer says why where it was pressed; the card's body does not say it again.
-    expect(f.cards.at(-1)?.body).not.toContain(SECRET_ASK_CARD_WORDS.locked);
+    ).toEqual({ kept: false, words: SECRET_ASK_CARD_WORDS.notSaved });
+    const lock = SECRET_ASK_CARD_WORDS.lock(false, process.platform === "darwin");
+    expect(f.cards.at(-1)?.body).toContain(lock.title);
+    expect(f.cards.at(-1)?.body).toContain(escapeCardText(lock.how));
     expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
       SECRET_ASK_CARD_WORDS.dontSave,
       SECRET_ASK_CARD_WORDS.unlock,
-      SECRET_ASK_CARD_WORDS.save(false),
     ]);
     await f.press(SECRET_ASK_CARD_WORDS.unlock);
     expect(f.unlocks()).toBe(1);
+    expect(f.cards.at(-1)?.body).not.toContain(lock.title);
+    expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
+      SECRET_ASK_CARD_WORDS.dontSave,
+      SECRET_ASK_CARD_WORDS.save(false),
+    ]);
     const after = f.keepOf();
     expect(after.pass).not.toBe(first.pass);
     expect(
@@ -308,6 +328,25 @@ describe("asking to keep a secret", () => {
     expect(f.opens()).toBe(opened);
   });
 
+  it("an ask made while storage is locked comes up with Unlock, never a Save that cannot work", async () => {
+    const f = fixture();
+    await f.settings.put({
+      ref: "webhook",
+      label: "Webhook secret",
+      value: "whsec_invented",
+      expectedVersion: 0,
+      expectedRevision: null,
+      environment: "",
+    });
+    f.custody.state = "locked";
+    await f.settings.askToKeep("task-a", { id: "a", reason: "Tests", secrets: [STRIPE] });
+    expect(f.cards.at(-1)?.actions.map((action) => action.label)).toEqual([
+      SECRET_ASK_CARD_WORDS.dontSave,
+      SECRET_ASK_CARD_WORDS.unlock,
+    ]);
+    expect(secretKeepFields({ ...(f.cards.at(-1) as Raised), author: "host" })).toBeUndefined();
+  });
+
   it("a waiting ask comes back after a restart with a new pass; the old one does nothing", async () => {
     const asksFile = join(scratchDir("secret-asks-book-"), "secret-asks.json");
     const f = fixture({ asksFile });
@@ -315,7 +354,7 @@ describe("asking to keep a secret", () => {
     const before = f.keepOf();
     expect(await readFile(asksFile, "utf8")).not.toContain(VALUE);
     const restarted = f.make();
-    restarted.resumeAsks();
+    await restarted.resumeAsks();
     const after = f.keepOf();
     expect(after.pass).not.toBe(before.pass);
     expect(
@@ -461,5 +500,102 @@ describe("asking to keep a secret", () => {
     ).toEqual({ ask: "checkout", state: "waiting", without: "how" });
     expect(older.sent).toEqual([{ op: "ask", id: "checkout", reason: "Tests", secrets: [STRIPE] }]);
     expect(older.f.cards.at(-1)?.body).not.toContain(SECRET_ASK_CARD_WORDS.by("task-a"));
+  });
+});
+
+// Intent: issue #179, INF-7921's approved plan with the captain's answer
+// "Say which store to install, then check again": on Linux a store with no
+// default keyring holds Set up keyring in Save's place, no store holds Check
+// again with what to install, Settings reads the same, and no answer for
+// these says to try Save again.
+describe("a store that lacks what a first key needs", () => {
+  const labels = (card: Raised | undefined) => card?.actions.map((action) => action.label);
+
+  it("comes up with Set up keyring, keeps it after a dismissed prompt, and saves once the keyring is made", async () => {
+    const f = fixture();
+    f.custody.lacks = "no-keyring";
+    await f.settings.askToKeep("task-a", { id: "a", reason: "Tests", secrets: [STRIPE] });
+    const first = SECRET_ASK_CARD_WORDS.setup("no-keyring", false);
+    expect(labels(f.cards.at(-1))).toEqual([SECRET_ASK_CARD_WORDS.dontSave, first.button]);
+    expect(f.cards.at(-1)?.body).toContain(escapeCardText(first.title));
+    expect(f.cards.at(-1)?.body).toContain(escapeCardText(first.how));
+    expect(secretKeepFields({ ...(f.cards.at(-1) as Raised), author: "host" })).toBeUndefined();
+
+    await f.press(first.button);
+    const still = SECRET_ASK_CARD_WORDS.setup("no-keyring", true);
+    expect(f.unlocks()).toBe(1);
+    expect(labels(f.cards.at(-1))).toEqual([SECRET_ASK_CARD_WORDS.dontSave, first.button]);
+    expect(f.cards.at(-1)?.body).toContain(escapeCardText(still.title));
+
+    f.answerPrompt();
+    await f.press(first.button);
+    expect(labels(f.cards.at(-1))).toEqual([
+      SECRET_ASK_CARD_WORDS.dontSave,
+      SECRET_ASK_CARD_WORDS.save(false),
+    ]);
+    const keep = f.keepOf();
+    expect(
+      await f.settings.keep({ pass: keep.pass, values: [{ field: "s1", value: VALUE }] }),
+    ).toEqual({ kept: true });
+    expect(f.custody.writes).toContain("root");
+  });
+
+  it("comes up with Check again and the install words, and Check again runs no prompt", async () => {
+    const f = fixture();
+    f.custody.lacks = "no-store";
+    await f.settings.askToKeep("task-a", { id: "a", reason: "Tests", secrets: [STRIPE] });
+    const first = SECRET_ASK_CARD_WORDS.setup("no-store", false);
+    expect(labels(f.cards.at(-1))).toEqual([SECRET_ASK_CARD_WORDS.dontSave, first.button]);
+    expect(f.cards.at(-1)?.body).toContain(escapeCardText(first.how));
+
+    await f.press(first.button);
+    expect(f.unlocks()).toBe(0);
+    expect(f.cards.at(-1)?.body).toContain(
+      escapeCardText(SECRET_ASK_CARD_WORDS.setup("no-store", true).title),
+    );
+
+    // A store installed and started since: Check again finds its missing keyring.
+    f.custody.lacks = "no-keyring";
+    await f.press(first.button);
+    expect(labels(f.cards.at(-1))).toEqual([
+      SECRET_ASK_CARD_WORDS.dontSave,
+      SECRET_ASK_CARD_WORDS.setup("no-keyring", false).button,
+    ]);
+  });
+
+  it("a Save that meets a missing keyring turns the card to Set up keyring, never try Save again", async () => {
+    const f = fixture();
+    await f.settings.askToKeep("task-a", { id: "a", reason: "Tests", secrets: [STRIPE] });
+    const keep = f.keepOf();
+    f.custody.lacks = "no-keyring";
+    const answer = await f.settings.keep({
+      pass: keep.pass,
+      values: [{ field: "s1", value: VALUE }],
+    });
+    expect(answer).toEqual({ kept: false, words: SECRET_ASK_CARD_WORDS.notSaved });
+    expect(labels(f.cards.at(-1))).toEqual([
+      SECRET_ASK_CARD_WORDS.dontSave,
+      SECRET_ASK_CARD_WORDS.setup("no-keyring", false).button,
+    ]);
+    expect(f.cards.at(-1)?.body).not.toContain(escapeCardText(SECRET_ASK_CARD_WORDS.unavailable));
+  });
+
+  it("Settings reads the same, and its button says when the keyring is still missing", async () => {
+    const f = fixture();
+    f.custody.lacks = "no-keyring";
+    expect((await f.settings.view()).setup).toBe("no-keyring");
+    const after = await f.settings.action({ kind: "unlock" });
+    expect(f.unlocks()).toBe(1);
+    expect(after.setup).toBe("no-keyring");
+    expect(after.message).toBe(SECRET_ASK_CARD_WORDS.setup("no-keyring", true).title);
+    f.answerPrompt();
+    expect((await f.settings.action({ kind: "unlock" })).setup).toBeUndefined();
+
+    const none = fixture();
+    none.custody.lacks = "no-store";
+    expect((await none.settings.view()).setup).toBe("no-store");
+    const checked = await none.settings.action({ kind: "unlock" });
+    expect(none.unlocks()).toBe(0);
+    expect(checked.message).toBe(SECRET_ASK_CARD_WORDS.setup("no-store", true).title);
   });
 });

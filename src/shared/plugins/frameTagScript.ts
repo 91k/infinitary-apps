@@ -6,11 +6,11 @@ import { AS_BUILT_WORDS, DEFAULT_WORDS } from "./bridge";
  * with the hollow ring a skip sends - spliced into `FRAME_FORM_SCRIPT`
  * (./frameFormScript.ts) where it reads the form's own helpers.
  */
-export const FRAME_TAG_SCRIPT = `  // A question the captain may skip (INF-4425): not required, on a decision
-  // that is not a preview, with an option its author marked. A skip sends
-  // that option, so the app tags it Default rather than Recommended.
+export const FRAME_TAG_SCRIPT = `  // A question the captain may skip (INF-4425): not required, with an option
+  // its author marked, on every card whatever its shape (INF-8777). A skip
+  // sends that option, so the app tags it Default rather than Recommended.
   function skippable(group) {
-    return !form.preview && !group.required && !group.staged && tagged(group);
+    return !group.required && !group.staged && tagged(group);
   }
   // Nothing picked or written in it, and never changed by the captain: a
   // checkbox question emptied by hand is touched, and sends none.
@@ -25,6 +25,20 @@ export const FRAME_TAG_SCRIPT = `  // A question the captain may skip (INF-4425)
   }
   function skipped(group) {
     return skippable(group) && untouched(group);
+  }
+  // The captain's first tick in a checkbox question they may skip adds to
+  // its Default rather than replacing it: a skip would have sent every
+  // Default row, so the first tick ticks them too, where the captain sees
+  // them and can untick any, so no tick silently drops a Default row.
+  function keepDefaults(target) {
+    if (kindOf(target) !== "checkbox" || !target.checked || form.touched[target.name]) return;
+    var group = questions().find(function (group) { return group.name === target.name; });
+    if (!group || !skippable(group)) return;
+    var first = !group.controls.some(function (control) { return control !== target && kindOf(control) === "checkbox" && control.checked; });
+    if (!first) return;
+    group.controls.forEach(function (control) {
+      if (kindOf(control) === "checkbox" && control.hasAttribute("data-inf-recommended")) control.checked = true;
+    });
   }
   // The app's own lines under a select, As built first, then Recommended.
   var SELECT_TAGS = ["data-inf-as-built", "data-inf-recommendation"];

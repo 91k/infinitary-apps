@@ -1,3 +1,4 @@
+import { changeLists } from "@core/connection/contractChanges";
 import { FramePartsReader } from "@core/connection/frameParts";
 import {
   type DeviceKey,
@@ -12,6 +13,7 @@ import {
   type ConnectionCursor,
   type HomeFrame,
   homeFrameSchema,
+  listedChanges,
   REPLACED_PUSH_CHANNEL,
 } from "@shared/connection";
 import type { DeviceGrant, DeviceRole } from "@shared/devices";
@@ -52,9 +54,13 @@ export type ConnectionClient = {
   invoke: <C extends InvokeChannel>(channel: C, args: unknown[]) => Promise<InvokeResponse<C>>;
   /** Every request the home asked this device, in order (a computer that runs work's orders). */
   asked: { channel: string; args: unknown }[];
+  /** Each of those requests' id and the bytes of its whole frame as the home sent it, in order. */
+  orders: { id: number | string; bytes: number }[];
   /** How many frames came in parts (`frame-parts`), each joined once its last part arrived. */
   readonly joined: number;
   sendRaw: (text: string) => void;
+  /** Resolves once the home says this device was removed, in a frame (`removal-notice`). */
+  unpaired: Promise<void>;
   /** Resolves with the close code once the home closes the connection. */
   closed: Promise<number>;
   close: () => Promise<number>;
@@ -129,6 +135,7 @@ export async function connectClient(
   const pushes: ReceivedPush[] = [];
   const lives: ReceivedLive[] = [];
   const asked: { channel: string; args: unknown }[] = [];
+  const orders: { id: number | string; bytes: number }[] = [];
   const answers = new Map<number, (frame: HomeFrame) => void>();
   const watchers = new Set<() => void>();
   let welcome: Welcome | undefined;
@@ -138,14 +145,18 @@ export async function connectClient(
   });
   let nextId = 0;
   const closed = new Promise<number>((resolve) => socket.once("close", (code) => resolve(code)));
+  let heardUnpaired: () => void = () => {};
+  const unpaired = new Promise<void>((resolve) => {
+    heardUnpaired = resolve;
+  });
   const parts = new FramePartsReader();
   socket.on("message", (raw) => {
     const text = parts.read(Buffer.isBuffer(raw) ? raw : String(raw));
     if (text === undefined) return;
     const frame = homeFrameSchema.parse(JSON.parse(text));
     if (frame.t === "welcome") {
-      welcome = frame;
-      welcomed(frame);
+      welcome = listedChanges(frame);
+      welcomed(welcome);
     } else if (frame.t === "push") {
       // Kept as the wire spelled it; checked against the contract by its own name.
       const channel = frame.channel as PushChannel;
@@ -162,6 +173,7 @@ export async function connectClient(
       for (const watcher of watchers) watcher();
     } else if (frame.t === "invoke") {
       asked.push({ channel: frame.channel, args: frame.args });
+      orders.push({ id: frame.id, bytes: Buffer.byteLength(text, "utf8") });
       const answer = options.answer;
       if (!answer) return;
       const reply = (outcome: { ok: true; value: unknown } | { ok: false; error: string }) =>
@@ -176,7 +188,7 @@ export async function connectClient(
     } else if (frame.t === "result" && typeof frame.id === "number") {
       answers.get(frame.id)?.(frame);
       answers.delete(frame.id);
-    }
+    } else if (frame.t === "unpaired") heardUnpaired();
   });
   await new Promise<void>((resolve, reject) => {
     socket.once("open", () => resolve());
@@ -190,7 +202,7 @@ export async function connectClient(
       JSON.stringify({
         t: "hello",
         protocolVersion: options.protocolVersion ?? PROTOCOL_VERSION,
-        ...(options.changes ? { changes: options.changes } : {}),
+        ...(options.changes ? { changes: [], ...changeLists(options.changes) } : {}),
         ...(options.appVersion ? { appVersion: options.appVersion } : {}),
         ...(options.nameOnly ? { nameOnly: true } : {}),
         ...(options.as ? { as: options.as } : {}),
@@ -250,10 +262,12 @@ export async function connectClient(
         socket.send(JSON.stringify({ t: "invoke", id, channel, args }));
       }),
     asked,
+    orders,
     get joined() {
       return parts.joined;
     },
     sendRaw: (text) => socket.send(text),
+    unpaired,
     closed,
     close: () => {
       socket.close();

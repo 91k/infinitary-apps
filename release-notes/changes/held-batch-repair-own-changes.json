@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "held-batch-repair-own-changes",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "A held batch's repair checks only the changes that held",
+      "body": "When a batch of your approved changes holds on failed checks, its fix, Try again and a send-back now combine only the changes in that batch and the fix. Changes you approve meanwhile wait in line and go up together in the next batch. Before, every repair also took in everything approved meanwhile, so a change no check had seen beside the fix could hold the batch again.",
+      "noPicture": "Nothing on screen changes: the batch's pull request carries fewer changes after a hold.",
+      "noDocsSite": "No docs site page describes how a held batch is repaired.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -126,6 +126,47 @@ describe("the program runner", () => {
     expect(new Set(h.filed.map((part) => part.hash)).size).toBe(5);
   });
 
+  // INF-7694 piece 2: a part may name the captain's model, and the journal tells models apart.
+  it("carries a named model, includes it in replay identity, and preserves old calls", async () => {
+    const h = harness(
+      `
+      for (const model of ["openrouter/meter-1", "meter-2", undefined]) {
+        await task("Read the meter's result.", { model });
+      }
+      return "read";
+    `,
+      3,
+    );
+    const first = h.start();
+    for (const [call, model] of ["openrouter/meter-1", "meter-2", undefined].entries()) {
+      await vi.waitFor(() => expect(h.filed).toHaveLength(call + 1), WAIT);
+      expect(h.filed[call]?.model).toBe(model);
+      if (call === 1) {
+        first.dispose();
+        h.start();
+      }
+      h.answer(call, "Read the result.");
+    }
+    expect(await h.end).toEqual({ value: "read" });
+    // The replay took the recorded part for each model instead of filing it again.
+    expect(h.filed).toHaveLength(3);
+    // Typed from the digest this call had before model joined it, so a change
+    // to the digest's hashing that strands saved journals fails here.
+    expect(h.filed[2]?.hash).toBe("0f6e5ae9990d9c9a5b4161c8aa7142f2");
+    expect(new Set(h.filed.map((part) => part.hash)).size).toBe(3);
+  });
+
+  it.each([
+    [`{ model: "meter-1", intelligence: "high" }`, "task() takes model or intelligence, not both."],
+    [`{ model: "  " }`, "task()'s model must name a model as a string: its id or provider/model."],
+    [`{ model: 7 }`, "task()'s model must name a model as a string: its id or provider/model."],
+  ])("refuses %s before filing", async (options, error) => {
+    const h = harness(`return await task("Read the meter.", ${options});`, 1);
+    h.start();
+    expect(await h.end).toEqual({ error });
+    expect(h.filed).toEqual([]);
+  });
+
   it.each(["strong", "HIGH", "", null, 1, {}])(
     "refuses invalid intelligence %j before filing",
     async (intelligence) => {

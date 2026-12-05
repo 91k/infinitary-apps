@@ -1,8 +1,17 @@
+import { chmodSync, existsSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { hostEnv } from "@core/hostEnv";
 import { approvalCode } from "@core/secrets/approvals";
+import { SecretBrings } from "@core/secrets/bring";
 import { httpSecretBroker } from "@core/secrets/httpBroker";
 import { ProtectedSecrets } from "@core/secrets/protected";
 import { SecretsSettings } from "@core/secrets/settings";
 import type { Card } from "@shared/cards";
+import {
+  type SecretBringAnswer,
+  type SecretBringInput,
+  secretBringRows,
+} from "@shared/secretBring";
 import {
   SECRET_DEVICE_WORDS,
   SECRET_MAC_WORDS,
@@ -21,7 +30,9 @@ import { MacApprover } from "./macApprover";
 // The home's Secrets are the real owner and the Mac's approver the real one,
 // joined as the view's link joins them (every request asked as that paired
 // view); both custodies and both confirmations are stand-ins, so no Keychain
-// or Touch ID is reached.
+// or Touch ID is reached. INF-7282's approved plan, part 2: "MacApprover does
+// the same for another Mac's window" for a bring that hands a kept key to its
+// program, which runs here as a real /bin/sh program.
 const TOKEN = "ya29.invented-mac-approver-token";
 const INPUT = {
   ref: "calendar",
@@ -59,6 +70,18 @@ function world() {
     },
     withdraw: () => {},
     changed: () => {},
+    keyBrings: (nonce) => brings.keyBrings(nonce),
+  });
+  const brings: SecretBrings = new SecretBrings({
+    owner: async (initialize) => (await settings.ready(initialize))?.protected,
+    offered: true,
+    environment: () => hostEnv(),
+    raise: (card) => {
+      cards.push(card);
+    },
+    withdraw: () => {},
+    changed: () => {},
+    brought: () => {},
   });
   settings.registerBroker(
     httpSecretBroker({
@@ -92,6 +115,7 @@ function world() {
           return settings.approvals((input as { device: string }).device);
         if (channel === "inf:secrets:enroll") return settings.enroll(input);
         if (channel === "inf:secrets:decide") return settings.decideRemotely(input);
+        if (channel === "inf:secrets:bring") return brings.bringInto(input);
         throw new Error(`Not a Secrets request: ${channel}`);
       },
       { view: PAIRED },
@@ -135,6 +159,41 @@ function world() {
   };
   const state = async (request: string) =>
     (await settings.view()).uses.find((one) => one.request === request)?.state;
+  /** A bring whose program needs the kept calendar token as its unlock key; it notes when it ran. */
+  const keyBring = async () => {
+    const folder = realpathSync(scratchDir("mac-approver-bring-"));
+    const program = join(folder, "export-json");
+    writeFileSync(
+      program,
+      `#!/bin/sh\ntouch ran\n[ "$VAULT_SESSION" = '${TOKEN}' ] || exit 4\nprintf '{"login":"vault-invented-login"}'\n`,
+    );
+    chmodSync(program, 0o755);
+    const started = await brings.commandFor("task-a").bring({
+      id: `key-bring-${cards.length}`,
+      reason: "Move the staging login out of the vault",
+      from: {
+        tool: "Test vault",
+        source: { run: [program], folder },
+        reads: "json",
+        secrets: [{ name: "login" }],
+        uses: { VAULT_SESSION: "calendar" },
+      },
+    });
+    expect(started.state).toBe("waiting");
+    const card = cards.at(-1);
+    const offer = card && secretBringRows({ ...card, author: "host" });
+    if (!offer) throw new Error("The card offers no rows.");
+    return { card, pass: offer.pass, ran: () => existsSync(join(folder, "ran")) };
+  };
+  /** Bring into Secrets in that Mac's window, as its view backend sends it. */
+  const pressBring = async (
+    mac: MacApprover,
+    input: SecretBringInput,
+  ): Promise<SecretBringAnswer> => {
+    const signed = await mac.bring(input);
+    if ("answer" in signed) return signed.answer;
+    return (await invoke("inf:secrets:bring", [signed.input])) as SecretBringAnswer;
+  };
   return {
     settings,
     cards,
@@ -143,6 +202,8 @@ function world() {
     pass,
     ask,
     state,
+    keyBring,
+    pressBring,
     macCustody,
     homeConfirms: () => homeConfirms,
     macConfirms: () => macConfirms,
@@ -253,5 +314,56 @@ describe("a Mac that approves Secrets uses for another computer", () => {
     await w.settings.decide(w.pass(SECRETS_WORDS.once, use).action);
     await vi.waitFor(async () => expect(await w.state(receipt.request)).toBe("completed"));
     expect(w.sent).toEqual([`Bearer ${TOKEN}`]);
+  });
+
+  it("brings with a kept key on its own confirmation, and a Mac not set up sends nothing", async () => {
+    const w = world();
+    await w.settings.put(INPUT);
+    const unset = await w.keyBring();
+    const notSetUp = w.approver();
+    // As the phone's card does, the card itself says where to approve before anyone presses Bring.
+    await notSetUp.refresh();
+    const [unsetShown] = notSetUp.shown([unset.card]) as [Raised];
+    expect(unsetShown.body).toContain(SECRET_MAC_WORDS.notSetUp("MacBook Pro"));
+    const unable = w.approver(false);
+    await unable.refresh();
+    const [unableShown] = unable.shown([unset.card]) as [Raised];
+    expect(unableShown.body).toContain(SECRET_MAC_WORDS.cannotApprove("MacBook Pro"));
+    expect(await w.pressBring(notSetUp, { pass: unset.pass, picked: ["s1"] })).toEqual({
+      brought: false,
+      words: SECRET_MAC_WORDS.notSetUp("MacBook Pro"),
+    });
+    expect(await w.pressBring(w.approver(false), { pass: unset.pass, picked: ["s1"] })).toEqual({
+      brought: false,
+      words: SECRET_MAC_WORDS.cannotApprove("MacBook Pro"),
+    });
+    expect(unset.ran()).toBe(false);
+    expect(w.macConfirms()).toBe(0);
+
+    // Enrolling saves new approval devices, which ends a run prepared before it; the next bring is prepared after.
+    const mac = w.approver();
+    const { confirm } = await setUp(w, mac);
+    await confirm();
+    const homeConfirms = w.homeConfirms();
+    const enrolled = await w.keyBring();
+    await mac.refresh();
+    expect(mac.shown([enrolled.card])).toEqual([enrolled.card]);
+    expect(await w.pressBring(mac, { pass: enrolled.pass, picked: ["s1"] })).toEqual({
+      brought: true,
+    });
+    expect(w.macConfirms()).toBe(1);
+    expect(w.homeConfirms()).toBe(homeConfirms);
+    expect(enrolled.ran()).toBe(true);
+    expect((await w.settings.view()).entries.map((entry) => entry.label)).toContain("login");
+
+    // A Touch ID the Mac did not get gives no key and sends nothing.
+    const next = await w.keyBring();
+    w.touchId(false);
+    expect(await w.pressBring(mac, { pass: next.pass, picked: ["s1"] })).toEqual({
+      brought: false,
+      words: SECRET_MAC_WORDS.notConfirmed,
+    });
+    expect(next.ran()).toBe(false);
+    expect(w.homeConfirms()).toBe(homeConfirms);
   });
 });

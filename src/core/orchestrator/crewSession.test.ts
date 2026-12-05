@@ -29,7 +29,6 @@ import {
   crewmateEvidenceDir,
   crewmateTempDir,
 } from "../paths";
-import { CODEX_INSTRUCTIONS } from "../pi/codexInstructions";
 import { catalogRefreshesSettled, createModelRuntime } from "../pi/modelRuntime";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { languageCompletionHeadings } from "../prompts/captainLanguage";
@@ -41,7 +40,13 @@ import {
 } from "../secrets/commandWords";
 import { answersDir, savedAnswerText } from "../session/answerFiles";
 import { LOCAL_MACHINE_ID, type SessionEvent } from "../session/session";
-import { crewmateContractStamp, crewmateRestartText, crewmateSessionSpec } from "./crewSession";
+import {
+  crewmateContractStamp,
+  crewmateRestartText,
+  crewmateResume,
+  crewmateResumeToken,
+  crewmateSessionSpec,
+} from "./crewSession";
 
 it.each(["pi", "claude"] as const)(
   "a %s session carries the editable body folder to its instructions and tools",
@@ -485,11 +490,16 @@ it("a crewmate's real Pi session on Codex sends its instructions first in the co
     await session.prompt("Build the parser.");
     await session.prompt("Now the tests.");
     const [first, second] = requests;
-    expect(requests.map((request) => request.instructions)).toEqual([
-      CODEX_INSTRUCTIONS,
-      CODEX_INSTRUCTIONS,
-    ]);
-    const opening = (first?.input as { role: string; content: string }[] | undefined)?.[0];
+    // A top-level `instructions` field is never reused from the cache.
+    expect(requests.map((request) => request.instructions)).toEqual([undefined, undefined]);
+    // Pi 1.8.0 lists the tools ahead of the instructions, as fixed across the
+    // conversation as they are.
+    const [tools, opening] = (first?.input ?? []) as {
+      type?: string;
+      role: string;
+      content: string;
+    }[];
+    expect(tools?.type).toBe("additional_tools");
     expect(opening?.role).toBe("developer");
     expect(opening?.content).toContain(spec.instructions.base);
     // The second request continues the first on the same socket: it sends
@@ -506,4 +516,25 @@ it("a crewmate's real Pi session on Codex sends its instructions first in the co
     sockets.close();
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+// INF-3776's approved plan: an Antigravity crewmate reopens its own
+// conversation after a restart, and a record another backend wrote - a
+// Claude conversation's id is also a bare id - never reopens as one.
+it("keeps an Antigravity conversation's resume token apart from a Claude one's", () => {
+  const claudeId = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const token = crewmateResumeToken({ backend: "antigravity", sessionId: claudeId });
+  expect(token).toBeDefined();
+  expect(crewmateResume(token, "antigravity")).toEqual({
+    backend: "antigravity",
+    sessionId: claudeId,
+  });
+  expect(crewmateResume(token, "claude")).toBeUndefined();
+  expect(crewmateResume(claudeId, "antigravity")).toBeUndefined();
+  expect(
+    crewmateResume(crewmateResumeToken({ backend: "claude", sessionId: claudeId }), "claude"),
+  ).toEqual({
+    backend: "claude",
+    sessionId: claudeId,
+  });
 });

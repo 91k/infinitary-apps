@@ -152,13 +152,25 @@ for (const runtime of READER_RUNTIMES) {
       (await window.infinitary.integrations.list()).integrations.map((one) => [one.id, one.name]),
     );
     const idOf = (name: string) => connected.find((one) => one[1] === name)?.[0] ?? "";
-    await page.evaluate(
+    const notesRule = await page.evaluate(
       async ({ standIn, notesId }) => {
         await window.infinitary.integrations.rule(standIn, "count_items", true);
-        await window.infinitary.integrations.rule(notesId, "list_notes", true);
+        const notes = (await window.infinitary.integrations.list()).integrations.find(
+          (row) => row.id === notesId,
+        );
+        const result = await window.infinitary.integrations.rule(
+          notesId,
+          "list_notes",
+          true,
+          notes?.runsRevision,
+        );
+        return result.integrations
+          .find((row) => row.id === notesId)
+          ?.actions.find((action) => action.name === "list_notes")?.rule;
       },
       { standIn: idOf("Stand-in"), notesId: idOf("Notes") },
     );
+    expect(notesRule).toBe("allow");
 
     await send(
       page,

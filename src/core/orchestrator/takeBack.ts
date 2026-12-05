@@ -1,3 +1,4 @@
+import { sentFilesOf } from "@shared/attachments";
 import type { FmEvent } from "@shared/events";
 import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
@@ -5,6 +6,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { frameServedInput } from "@shared/servedFrame";
 import { TAKE_BACK_WINDOW_MS, type TakeBackRefusal, type TakeBackResult } from "@shared/takeBack";
 import { throughNow } from "../askedFromTheCommand";
+import { type AskRecord, askReceipt } from "../storage/askStore";
 import { FIRSTMATE_RECIPIENT, type InboxRow, type InboxStore } from "../storage/inboxStore";
 import type { TaskService } from "../tasks/taskService";
 import { excerptOf } from "./answerDelivery";
@@ -24,11 +26,14 @@ import { renderWake, type TypedWake } from "./wakes";
  * The receipt of a message just saved (`user_turn`), sent after its ask
  * opens: its id and time let any window take it back without a reload.
  */
-export function receiptOf(text: string, ask: { id: string; at: number }): FmEvent {
+export function receiptOf(ask: AskRecord): FmEvent {
   const through = throughNow();
+  const words = ask.deliveryFacts.receipt;
+  const files = words === undefined ? undefined : sentFilesOf(ask.messageFiles);
   return {
     type: "user_turn",
-    text,
+    text: askReceipt(ask),
+    ...(files && words !== undefined ? { files, words } : {}),
     ...(through ? { through } : {}),
     askId: ask.id,
     sentAt: ask.at,
@@ -80,16 +85,17 @@ export function takenBackOf(tasks: TaskService, askIds: Iterable<string>): strin
 }
 
 /**
- * The asks the take-back gate counts a tool call as credited to, as the
- * delivery record credits them: the message `ask_id` names, none for an
- * empty `ask_id`, and every message the turn read for a call naming none.
+ * The asks the take-back gate counts a tool call as credited to: the message
+ * `ask_id` names; none for an empty `ask_id`; none for a filing that names an
+ * `origin` and no message, whose work answers a run, click or report and which
+ * the delivery record saves for no message either (`AskCapture.credited`);
+ * and every message the turn read otherwise.
  */
 export function creditedAsks(params: unknown, read: ReadonlySet<string>): readonly string[] {
-  const declared =
-    typeof params === "object" && params !== null
-      ? (params as Record<string, unknown>).ask_id
-      : undefined;
+  const named = typeof params === "object" && params !== null ? params : {};
+  const { ask_id: declared, origin } = named as Record<string, unknown>;
   if (typeof declared === "string") return declared ? [declared] : [];
+  if (declared === undefined && typeof origin === "string" && origin) return [];
   return [...read];
 }
 

@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import { homedir, type NetworkInterfaceInfo } from "node:os";
 import { dirname, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
@@ -10,11 +10,19 @@ import { isHomeMoveOrderChannel } from "@shared/homeMove";
 import { formatDateTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { WorkInvokeChannel } from "@shared/ipc";
+import { KEPT_FILES_ORDER } from "@shared/keptFiles";
 import { KEPT_JOB_ORDER } from "@shared/keptJobs";
 import { LEFT_BEHIND_ORDER, leftBehindOrders } from "@shared/leftoverPrograms";
-import { LOAD_ORDER, loadOrders } from "@shared/load";
+import { LOAD_ORDER } from "@shared/load";
 import { PLACEMENT_FACTS_ORDER } from "@shared/placement";
-import { RESOURCE_ORDER, type ResourceMemory, resourceOrders } from "@shared/resources";
+import {
+  DISK_ORDER,
+  FSEVENTSD_AUTO_OFF_ORDER,
+  FSEVENTSD_RESTART_ORDER,
+  RESOURCE_ORDER,
+  type ResourceMemory,
+  resourceOrders,
+} from "@shared/resources";
 import { isSignInOrderChannel } from "@shared/signIns";
 import {
   HOME_GOODBYE_LIVE,
@@ -32,18 +40,27 @@ import {
   STANDBY_PHONE_TAKE_OVER,
   standbyPhoneOrders,
 } from "@shared/standbyPhone";
-import { placedTaskFolders, worktreesDirOf } from "@shared/work";
+import { worktreesDirOf } from "@shared/work";
 import { isBrowserOrderChannel } from "@shared/workBrowsers";
 import {
   downloadOrders,
+  packageCopyCheck,
+  packageOrders,
+  restartOrders,
+  type SystemPackageKind,
   sourceOrders,
   type UpdateProgress,
   updateOrders,
   WORK_DOWNLOAD_ORDER,
+  WORK_PACKAGE_COPY_CHECK,
+  WORK_PACKAGE_ORDER,
   WORK_PROGRESS_ORDER,
+  WORK_RESTART_ORDER,
   WORK_SOURCE_ORDER,
   WORK_UPDATE_ORDER,
   type WorkDownloadAnswer,
+  type WorkPackageAnswer,
+  type WorkRestartAnswer,
   type WorkSourceAnswer,
   type WorkUpdateAnswer,
 } from "@shared/workUpdate";
@@ -52,15 +69,25 @@ import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { offeredAddresses } from "../connection/addresses";
 import { computerName } from "../devices/computerName";
 import { dialHome } from "../devices/dial";
-import { HomeLink, type HomeLinkState } from "../devices/homeLink";
+import { HomeLink, type HomeLinkOptions, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
 import { FileReach, protectedPlaces } from "../files/fileReach";
 import type { MoveDeps } from "../folderMove/move";
 import { HOME_ARRIVING_DIR, IncomingHomeMove } from "../homeMove/arriving";
+import type { FreeBytes } from "../homeMove/space";
 import type { HostChildSpawner, HostKeychain } from "../host";
 import { hostEnv } from "../hostEnv";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
-import { LoadLine } from "../placed/loadLine";
+import { diskPausesAt } from "../placed/diskPauses";
+import type { DiskDiscovery } from "../placed/diskVolumes";
+import { readAutoRestart, withAutomatic } from "../placed/fseventsdAutoRestart";
+import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
+import {
+  type FseventsdRun,
+  requestAutoRestartOff,
+  requestFseventsdRestart,
+} from "../placed/fseventsdRestart";
+import { type LoadLine, workLoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcesses } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
@@ -78,21 +105,37 @@ import type { ComputerAccounts } from "./accounts";
 import {
   type BackgroundContext,
   readAutomaticStartup,
+  readInstalled,
   retireStrays,
   separateMac,
 } from "./background";
-import { type CleanUpResult, LEFT_CLAUDE_LOGIN } from "./cleanUp";
+import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
 import type { ComputerBrowserParts, Conversations } from "./conversations";
 import { configureComputerGit, holdsForgeSignIn } from "./forges";
 import { homePlace } from "./homePlace";
 import { homeDialAddress } from "./join";
 import { FolderBusyError, folderHolder, lockFolder } from "./lock";
+import { canKeepPackageCopy } from "./packageCopy";
+import { installPackageHere, packageKindHere } from "./packageInstall";
 import { PlacedTasks } from "./placedTasks";
 import { homeDialOptions } from "./route";
 import type { HeldSignIns } from "./signIns";
 import { buildSourceHere, type SourceBuilt } from "./sourceBuild";
-import { type DownloadedHere, downloadHere, type UpdatedHere, updateHere } from "./update";
-import { endTrial, forgetWentBack, readWentBack } from "./updateTrial";
+import {
+  canRestart,
+  type DownloadedHere,
+  downloadHere,
+  runsSystemPackage,
+  type UpdatedHere,
+  updateHere,
+} from "./update";
+import {
+  endTrial,
+  forgetWentBack,
+  packageRollbackWatcher,
+  readWentBack,
+  recoverPackageTrial,
+} from "./updateTrial";
 import { helperWords, homeLabel } from "./words";
 
 /**
@@ -113,9 +156,10 @@ import { helperWords, homeLabel } from "./words";
 /**
  * How a run ended: `removed` when the home took it off its list, `updated`
  * when the home updated Firstmate here and the background starts it again,
- * `stopped` otherwise.
+ * `restarted` when the home asked it to restart and the background starts it
+ * again unchanged, `stopped` otherwise.
  */
-export type HelperEnded = "removed" | "updated" | "stopped";
+export type HelperEnded = "removed" | "updated" | "restarted" | "stopped";
 
 export type HelperRun = {
   state: () => HomeLinkState;
@@ -147,6 +191,13 @@ export type StartHelperOptions = {
    */
   gitAskpass?: string;
   /**
+   * The app's own automatic fseventsd restart program on a Mac, which turning
+   * the job on copies for root and every reading compares root's copy with.
+   * Without it the reading carries no automatic state, so the card treats the
+   * Mac as one built before the feature and offers no opt-in.
+   */
+  fseventsdHelper?: string;
+  /**
    * This Mac's saved passwords, where Claude Code keeps its login: a Claude
    * sign-in looks there for the login already here, and its allowance is
    * read with it, only ever without asking (docs/helper.md, "Its own
@@ -154,9 +205,9 @@ export type StartHelperOptions = {
    */
   keychain?: HostKeychain;
   /** This computer's decoder for a card's demo recording; absent, a card naming one is refused here. */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /** This computer's loader for a preview's project font; absent, a card naming one is refused here. */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /** Host memory observations, independent of accounts and conversations. */
   resourceMemory?: () => Promise<ResourceMemory | null>;
   /**
@@ -171,6 +222,7 @@ export type StartHelperOptions = {
    * (`FileReachOptions.setAsideProcess`).
    */
   setAsideProcess?: HostChildSpawner;
+  diskDiscovery?: DiskDiscovery | undefined;
   interfaces?: () => NodeJS.Dict<NetworkInterfaceInfo[]>;
   /**
    * Where it listens for the other copies while it keeps one (docs/devices.md,
@@ -186,6 +238,8 @@ export type StartHelperOptions = {
    * test stands in a computer from before one (`HomeLinkOptions.changes`).
    */
   changes?: readonly string[];
+  /** What its hello says it is; this computer's own system and chip unless a test stands in another (`HomeLinkOptions.system`). */
+  system?: HomeLinkOptions["system"];
   /** The version of Firstmate it runs, which its hello tells the home; unsaid when absent. */
   appVersion?: string;
   /** Which build it runs (`buildIdentityOf`, ./sourceBuild.ts), which its hello tells the home; unsaid when absent. */
@@ -220,6 +274,8 @@ export type StartHelperOptions = {
    */
   findHome?: () => Promise<readonly string[]>;
   retryMs?: readonly number[];
+  /** How long a stop waits for what it holds to let go; `HELPER_LET_GO_MS` when left out. */
+  letGoMs?: number;
   now?: () => number;
   /**
    * Starts the conversations it holds; this computer's own Pi and Claude
@@ -236,8 +292,8 @@ export type StartHelperOptions = {
     accounts: () => Promise<ComputerAccounts>;
     /** This computer's own sign-ins when it keeps or is making any, never loaded for nothing. */
     signedIn: () => Promise<ComputerAccounts> | undefined;
-    probeMedia?: MediaProbe;
-    probeTypeface?: TypefaceProbe;
+    mediaProbe?: MediaProbe;
+    typefaceProbe?: TypefaceProbe;
     source?: import("../selfSource/resolve").SelfSourceReader;
     homeVersion?: () => string | null;
     homeChanges?: () => readonly string[] | null;
@@ -254,6 +310,7 @@ export type StartHelperOptions = {
     tell: (channel: "inf:work:sign-in" | "inf:work:sign-ins", args: unknown) => Promise<unknown>;
     log: (line: string) => void;
     keychain?: HostKeychain;
+    homeChanges?: () => readonly string[] | null | undefined;
   }) => Promise<HeldSignIns>;
   /**
    * This computer's own lock for the first mate's secrets kept with its copy
@@ -275,6 +332,20 @@ export type StartHelperOptions = {
    * the run stops part way, which lets the copy go.
    */
   update?: (grant: DeviceGrant, signal: AbortSignal) => Promise<UpdatedHere>;
+  /**
+   * This Linux computer keeps no copy of its own for an update to replace,
+   * as on Ubuntu's system package, which its hello tells the home
+   * (`system-package-hello.md`); read from the work folder unless a test says.
+   */
+  systemPackage?: boolean;
+  /**
+   * Which system package this run comes from, which its hello says beside
+   * `systemPackage` (`package-install-order.md`); read from a packaged
+   * app's resources folder unless a test says.
+   */
+  packageKind?: SystemPackageKind | null;
+  /** The program that runs the package install's root step; this system's `sudo` unless a test stands in its own. */
+  sudo?: string;
   /**
    * The program a download here checks its publisher with (`downloadHere`):
    * this Mac's own codesign unless a development run or a test stands in
@@ -299,12 +370,12 @@ export type StartHelperOptions = {
    */
   background?: { context: BackgroundContext; env: Readonly<Record<string, string>> } | null;
   /**
-   * Signs out a Claude login Firstmate made here, as its record names it
-   * (`ClaudeAuthBackend.signOutMadeLogin`): one a join that left a home
-   * kept for this run (`LEFT_CLAUDE_LOGIN`) goes before anything else here
-   * can use it. Nothing is signed out when absent.
+   * Signs out the Claude logins Firstmate made for one account here, as its
+   * records name them (`ClaudeAuthBackend.logout`): those a join that left a
+   * home kept for this run (`LEFT_CLAUDE_ACCOUNTS`) go before anything else
+   * here can use them. Nothing is signed out when absent.
    */
-  signOutClaude?: (record: string) => Promise<MachineLoginOutcome>;
+  signOutClaude?: (accountDir: string) => Promise<MachineLoginOutcome>;
   /**
    * Starts the first mate here in the background once its home moves here
    * (docs/devices.md, "Moving the first mate"), answering whether it
@@ -315,11 +386,20 @@ export type StartHelperOptions = {
   homeAddresses?: () => string[];
   /** This user's home folder, where a moved first mate's projects and Claude conversations land; the real one unless a test says. */
   homeFolder?: string;
+  /** Reads a disk's free space for a move here; the disk's own reading unless a test stands in one with known room. */
+  homeMoveFree?: FreeBytes;
 };
 
 export type StartHelperOutcome =
   | { ok: true; run: HelperRun }
   | { ok: false; reason: "busy" | "not-joined" | "newer" };
+
+/**
+ * How long a stop waits for what this computer holds to let go. Past it the
+ * run ends with what is left, so a crewmate's tool call or program that
+ * ignores the stop cannot keep the process from exiting.
+ */
+export const HELPER_LET_GO_MS = 20_000;
 
 export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const { dataDir, say } = options;
@@ -349,6 +429,48 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     return { ok: false, reason: "not-joined" };
   }
   const log = options.log ?? workLog(dataDir);
+  const packageKind = (): SystemPackageKind | null =>
+    options.packageKind !== undefined
+      ? options.packageKind
+      : options.packaged
+        ? packageKindHere(process.resourcesPath)
+        : null;
+  const canKeepCopy = async () => {
+    const installed = readInstalled(dataDir);
+    return Boolean(
+      !installed.app &&
+        installed.service &&
+        options.background &&
+        packageKind() &&
+        (await canKeepPackageCopy(options.background.context, installed.service)),
+    );
+  };
+  const packageBackground = options.background?.context;
+  let checkingRollback: Promise<void> | undefined;
+  const logRecoveryFailure = (error: unknown) => {
+    // i18n-exempt: worker log, not displayed text.
+    log(`could not recover the interrupted AppImage trial: ${String(error)}`);
+  };
+  if (packageKind() && packageBackground && "systemctl" in packageBackground) {
+    try {
+      const { service } = readInstalled(dataDir);
+      const recover = (abandonedRollback = false) => {
+        if (service && recoverPackageTrial(dataDir, service.file, abandonedRollback))
+          return packageBackground.systemctl(["--user", "daemon-reload"]).then(() => {});
+      };
+      const watcher = packageRollbackWatcher(dataDir);
+      if (watcher)
+        checkingRollback = packageBackground
+          .systemctl(["--user", "--quiet", "is-active", watcher])
+          .then(({ ok }) => {
+            if (!ok && !stopped) return recover(true);
+          })
+          .catch(logRecoveryFailure);
+      else void recover()?.catch(logRecoveryFailure);
+    } catch (error) {
+      logRecoveryFailure(error);
+    }
+  }
   // With the folder held, an agent or copy a move left behind goes.
   if (options.background)
     void retireStrays(options.background.context).catch((error) =>
@@ -356,11 +478,19 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     );
   const place = homePlace(joined.grant, options.interfaces);
   const packaged = options.packaged ?? false;
-  const { placedClaudePolicy } = readStandIns(packaged, process.env);
-  let loadOverrides = new Set<string>();
-  const loadLine = new LoadLine({
+  const {
+    placedClaudePolicy,
+    isolatedResources,
+    fseventsdFixture: fileEventsFixture,
+    fseventsdFixturePrompt: fileEventsFixturePrompt,
+  } = readStandIns(packaged, process.env);
+  const fileEventsRun: FseventsdRun = {
+    isolated: isolatedResources === true,
+    fixture: fileEventsFixture,
+    fixturePrompt: fileEventsFixturePrompt,
+  };
+  const { line: loadLine, answer: answerLoad } = workLoadLine({
     stateFile: join(dataDir, "load", "holds.json"),
-    overridden: (taskId) => loadOverrides.has(taskId),
   });
   // What this computer's finished tasks left (docs/leftover-programs.md,
   // "What a close leaves"), which the home lists and a cleanup look acts on.
@@ -372,16 +502,34 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   });
   const resources = new ResourceSampler({
     memory: options.resourceMemory,
+    fseventsd: fileEventsFixture
+      ? fseventsdFixture(fileEventsFixture)
+      : isolatedResources
+        ? undefined
+        : fseventsdSampler(
+            withAutomatic(readFseventsd, async () =>
+              options.fseventsdHelper ? readAutoRestart(options.fseventsdHelper) : undefined,
+            ),
+          ),
     processes: readProcesses,
-    // A program a task's shell left behind still counts as that task's.
-    taskFolders: () =>
-      placedTasks
-        .list()
-        .filter((task) => !placedTasks.state(task).closed)
-        .map((task) => {
-          const folders = placedTaskFolders(placedTasks.tasksDir, task, worktreesDirOf(dataDir));
-          return { taskId: task, folders: [folders.work, folders.temp] };
-        }),
+    disk: {
+      pauses: diskPausesAt(dataDir),
+      discovery: options.diskDiscovery,
+      roots: [
+        { path: dirname(dataDir), location: { kind: "app-data" } },
+        { path: dataDir, location: { kind: "helper-data" } },
+        { path: placedTasks.tasksDir, location: { kind: "task-area" } },
+        { path: worktreesDirOf(dataDir), location: { kind: "work-area" } },
+      ],
+      tasks: () =>
+        placedTasks
+          .list()
+          .filter((task) => !placedTasks.state(task).closed)
+          .map((task) => ({
+            taskId: task,
+            ...placedTasks.folders(task),
+          })),
+    },
     observed: (observation, processes, started, window, cpuWindow) =>
       loadLine.observe(observation, processes, started, window, cpuWindow),
   });
@@ -425,29 +573,30 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // published download fetch with too: it follows the home's routes.
   let dialing: DeviceGrant = grant;
 
-  // A Claude login Firstmate made for a home this user left, which the join
-  // kept for this run: signed out here, in this user's login session, before
-  // a sign-in or a conversation could use it (docs/helper.md, "Removed").
-  const leftLogin = join(dataDir, LEFT_CLAUDE_LOGIN);
+  // The Claude logins Firstmate made for a home this user left, which the
+  // join kept for this run: signed out here, in this user's login session,
+  // before a sign-in or a conversation could use them (docs/helper.md,
+  // "Removed").
   const signOutClaude = options.signOutClaude;
-  const leftSignedOut: Promise<void> =
-    signOutClaude && existsSync(leftLogin)
-      ? signOutClaude(leftLogin)
-          .catch((): MachineLoginOutcome => "not-signed-out")
-          .then((outcome) => {
-            try {
-              rmSync(leftLogin, { force: true });
-            } catch (error) {
-              log(`could not remove ${leftLogin}: ${String(error)}`);
-            }
-            say(helperWords.claudeLogin(outcome));
-          })
-      : Promise.resolve();
+  const leftSignedOut: Promise<void> = signOutClaude
+    ? signOutLeftClaude(dataDir, signOutClaude)
+        .catch((error: unknown): undefined => {
+          log(`could not sign out the Claude logins a removal kept: ${String(error)}`);
+          return undefined;
+        })
+        .then((outcome) => {
+          if (outcome) say(helperWords.claudeLogin(outcome));
+        })
+    : Promise.resolve();
   // This computer's own sign-ins, loaded with the first order about them or
   // the first conversation: a computer that signs in to nothing never loads
   // a model's code.
   let signIns: Promise<HeldSignIns> | undefined;
   const signingIn = (): Promise<HeldSignIns> => {
+    // A stop closes only what loaded before it; loaded after, the sign-ins
+    // would write their folders back after the stop let go, even after a
+    // removal took them away.
+    if (stopped && !signIns) return Promise.reject(new Error("This computer is stopping."));
     signIns ??= leftSignedOut
       .then(() =>
         (options.signIns ?? (async (start) => (await import("./signIns")).startSignIns(start)))({
@@ -459,6 +608,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           log,
           ...(options.keychain ? { keychain: options.keychain } : {}),
           ...(options.appVersion ? { appVersion: options.appVersion } : {}),
+          homeChanges: () => link.state().homeChanges,
         }),
       )
       .then((held) => {
@@ -534,6 +684,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     appVersion: options.appVersion ?? null,
     addresses: ownAddresses,
     background: Boolean(options.startHome),
+    ...(options.homeMoveFree ? { free: options.homeMoveFree } : {}),
+    ...(options.standbyLock ? { lock: options.standbyLock.custody } : {}),
     // The first mate running here keeps no copy of its own record: the copy goes once it starts.
     startHome: async () => {
       const started = (await options.startHome?.()) ?? false;
@@ -548,7 +700,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // The conversations the home opened here, loaded with the first one: a
   // computer never given work never loads a model's code.
   let conversations: Promise<Conversations> | undefined;
+  /** The conversations once started, which a stop tells synchronously, before the link closes. */
+  let conversationsHeld: Conversations | undefined;
   const holding = (): Promise<Conversations> => {
+    // As with the sign-ins: conversations loaded after a stop would never close.
+    if (stopped && !conversations) return Promise.reject(new Error("This computer is stopping."));
     conversations ??= leftSignedOut
       .then(() =>
         (
@@ -567,9 +723,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
             : {}),
           accounts: async () => (await signingIn()).accounts,
           signedIn: () => signIns?.then((held) => held.accounts),
-          ...(options.probeMedia ? { probeMedia: options.probeMedia } : {}),
+          ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
           ...(options.source ? { source: options.source } : {}),
-          ...(options.probeTypeface ? { probeTypeface: options.probeTypeface } : {}),
+          ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
           // The contract its home said in its welcome, which decides whether it keeps project fonts.
           homeVersion: () => link.state().homeVersion,
           // The changes its home listed, which decide whether a report hands files on.
@@ -578,7 +734,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         }),
       )
       .then((held) => {
-        if (link.state().contact === "in-reach") held.host.reached();
+        conversationsHeld = held;
+        if (stopped) held.host.stopping();
+        else if (link.state().contact === "in-reach") held.host.reached();
         return held;
       });
     return conversations;
@@ -587,26 +745,43 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   const end = (how: HelperEnded): Promise<void> => {
     if (ending) return ending;
     stopped = true;
+    // The home hears this computer leave before anything here lets go: it
+    // stops reading it as in reach and placing work on it, and every request
+    // still waiting on the home is refused. The conversations hear the stop
+    // first, so they read those refusals as the stop's, not the home's.
+    conversationsHeld?.host.stopping();
+    link.close();
     clearInterval(alive);
+    resources.dispose();
     takeOver?.dispose();
     loadLine.dispose();
     peers.stop();
     downloading?.abort();
     stopUpdating.abort();
     // Every conversation lets go and writes what it holds, and a download or
-    // update stopped part way takes what it fetched away, before the link
-    // and the folder go.
-    const letGo = Promise.all([
-      leftSignedOut,
-      fetching,
-      updating?.catch(() => undefined),
-      conversations?.then((held) => held.close()).catch(() => undefined),
-      signIns?.then((held) => held.close()).catch(() => undefined),
-      files.close().catch(() => undefined),
-    ]);
+    // update stopped part way takes what it fetched away, before the folder
+    // goes. A tool or program that ignores the stop is cut at the limit: the
+    // process exits once this run ends, and the background starts it again.
+    let limit: NodeJS.Timeout | undefined;
+    const letGo = Promise.race([
+      Promise.all([
+        leftSignedOut,
+        fetching,
+        updating?.catch(() => undefined),
+        conversations?.then((held) => held.close()).catch(() => undefined),
+        signIns?.then((held) => held.close()).catch(() => undefined),
+        files.close().catch(() => undefined),
+      ]),
+      new Promise<void>((resolve) => {
+        limit = setTimeout(() => {
+          // i18n-exempt: a note in the work's own log, which a person reading a fault reads in English
+          log("what this computer held did not let go in time, so the stop cut it");
+          resolve();
+        }, options.letGoMs ?? HELPER_LET_GO_MS);
+      }),
+    ]).finally(() => clearTimeout(limit));
     ending = letGo
       .then(async () => {
-        link.close();
         if (how !== "removed" || !options.cleanUp) return;
         try {
           const { kept, unreadable, unremoved, claude } = await options.cleanUp();
@@ -660,10 +835,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           packageFallback:
             onHomeMac === false && link.state().homeChanges?.includes("joined-ubuntu-update"),
           background: options.background ?? null,
+          fromPackage: packageKind() !== null,
           ...(options.moveDeps ? { moveDeps: options.moveDeps } : {}),
           log,
           signal: stopUpdating.signal,
-          ...(options.trialSeconds ? { trialSeconds: options.trialSeconds } : {}),
+          ...(options.trialSeconds !== undefined ? { trialSeconds: options.trialSeconds } : {}),
           ...(options.sourceRun ? { fromSource: true } : {}),
         }))
     )(dialing, stopUpdating.signal);
@@ -687,6 +863,30 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     // The answer is written before the connection closes.
     setImmediate(() => void end("updated"));
     return answer;
+  };
+
+  // Restarted by its home (docs/helper.md, "Restarted by its home"): the
+  // answer goes, then this run ends as an update ends it, so the background
+  // starts it again from what is kept here, unchanged. With no background to
+  // start it again the run goes on, since ending it would leave this computer
+  // stopped, and the home reads `restarts: false` as a restart that failed.
+  const restart = async (args: unknown): Promise<WorkRestartAnswer> => {
+    restartOrders[WORK_RESTART_ORDER].request.parse(args);
+    if (downloading || updating || building) return { busy: true };
+    const restarts = await canRestart(
+      { background: options.background ?? null },
+      readInstalled(dataDir).service,
+    );
+    if (!restarts) {
+      // i18n-exempt: a line in that computer's own log, never shown
+      log("not restarting, as nothing here would start this run again");
+      return { restarts };
+    }
+    // i18n-exempt: a line in that computer's own log, never shown
+    log("restarting, as the home asked");
+    // The answer is written before the connection closes.
+    setImmediate(() => void end("restarted"));
+    return { restarts };
   };
 
   // Downloaded by itself (docs/helper.md, "Updated by its home"): the home
@@ -805,6 +1005,55 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     return { restarts };
   };
 
+  // Its package installed by its home (docs/helper.md, "Installing its
+  // package"): the home sends the account's password, and the deb's size and
+  // SHA-256; this computer gets the deb with its own key and root installs it
+  // under sudo. Once installed, the answer goes and this run ends, so its
+  // service starts the new program. Nothing installed changes nothing here.
+  const packageInstall = async (args: unknown): Promise<WorkPackageAnswer> => {
+    const [{ password: typed, ...order }] = packageOrders[WORK_PACKAGE_ORDER].request.parse(args);
+    if (updating || downloading || building) return { updating: true };
+    // Root's steps install a deb: any other run, such as an AppImage, a
+    // source run or another package, starts no sudo, whatever its home sent.
+    if (packageKind() !== "deb") {
+      // i18n-exempt: a line in that computer's own log, never shown
+      log("a package install order came for a run that is not from the Ubuntu package");
+      return { failed: "install" };
+    }
+    building = true;
+    progress = { received: 0, state: "installing" };
+    let installed: Awaited<ReturnType<typeof installPackageHere>>;
+    try {
+      installed = await installPackageHere({
+        dataDir,
+        grant: dialing,
+        order,
+        password: Buffer.from(typed, "utf8"),
+        signal: stopUpdating.signal,
+        log,
+        ...(options.now ? { now: options.now } : {}),
+        ...(options.sudo ? { sudo: options.sudo } : {}),
+      });
+    } catch (error) {
+      // i18n-exempt: a line in that computer's own log, never shown
+      log(`could not install the package here: ${String(error)}`);
+      installed = { failed: "install" };
+    }
+    if (!("installed" in installed)) {
+      building = false;
+      progress = { received: 0, state: "idle" };
+      return installed;
+    }
+    const restarts = await canRestart(
+      { background: options.background ?? null },
+      readInstalled(dataDir).service,
+    );
+    say(helperWords.updated(place, name, restarts));
+    // Kept true: the program on disk is the new one, and this run starts no other update.
+    if (restarts) setImmediate(() => void end("updated"));
+    return { restarts };
+  };
+
   const automaticStartup = readAutomaticStartup(dataDir);
   const findHome = options.findHome;
   // On the home's own Mac the home is always at loopback (`homeDialOptions`):
@@ -817,11 +1066,22 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     ...(automaticStartup ? { automaticStartup } : {}),
     ...(options.protocolVersion ? { protocolVersion: options.protocolVersion } : {}),
     ...(options.changes ? { changes: options.changes } : {}),
+    ...(options.system ? { system: options.system } : {}),
     ...(options.appVersion ? { appVersion: options.appVersion } : {}),
     ...(options.build ? { build: options.build } : {}),
     // A copy an update brought that did not reach the home, which this one
     // went back from, said until the home has heard it.
     failedUpdate: () => readWentBack(dataDir),
+    systemPackage: () =>
+      options.systemPackage ??
+      runsSystemPackage({
+        dataDir,
+        background: options.background ?? null,
+        ...(options.sourceRun ? { fromSource: true } : {}),
+      }),
+    packageKind,
+    canKeepCopy,
+    keepsOwnCopy: () => !packageKind() && !!readInstalled(dataDir).app?.endsWith(".AppImage"),
     // A home that reaches this computer through its own SSH connection is
     // dialed at the route its connection keeps now, never at the grant's
     // address; with no route the dial fails, and the link keeps trying.
@@ -884,9 +1144,15 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (stopped) throw new Error("This computer is stopping.");
       // Its home is still there: a saved update's wait for it starts over.
       void conversations?.then((held) => held.host.homeAsked()).catch(() => undefined);
+      if (channel === WORK_PACKAGE_COPY_CHECK) {
+        packageCopyCheck.request.parse(args);
+        return canKeepCopy();
+      }
       if (channel === WORK_UPDATE_ORDER) return update(args);
+      if (channel === WORK_RESTART_ORDER) return restart(args);
       if (channel === WORK_DOWNLOAD_ORDER) return download(args);
       if (channel === WORK_SOURCE_ORDER) return sourceBuild(args);
+      if (channel === WORK_PACKAGE_ORDER) return packageInstall(args);
       if (channel === WORK_PROGRESS_ORDER) {
         downloadOrders[WORK_PROGRESS_ORDER].request.parse(args);
         return progress;
@@ -896,12 +1162,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           signingIn().then((held) => held.host.list()),
         );
       }
-      if (channel === LOAD_ORDER) {
-        const [request] = loadOrders[LOAD_ORDER].request.parse(args);
-        loadOverrides = new Set(request.overrides);
-        loadLine.reconsider();
-        return loadLine.snapshot();
-      }
+      if (channel === LOAD_ORDER) return answerLoad(args);
       if (channel === LEFT_BEHIND_ORDER) {
         leftBehindOrders[LEFT_BEHIND_ORDER].request.parse(args);
         return leftBehind.list();
@@ -909,12 +1170,31 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (isHomeMoveOrderChannel(channel)) return homeMove.answer(channel, args);
       // A kept job's own check or remove, the home's Kept running asks (docs/leftover-programs.md).
       if (channel === KEPT_JOB_ORDER) return runKeptJobHere(keptRoot(placedTasks.tasksDir), args);
+      // The home's pass over the working files kept apart here (docs/helper.md, "Kept working files").
+      if (channel === KEPT_FILES_ORDER) return placedTasks.kept.pass(args);
       if (channel === STANDBY_LOCK_ORDER) return standbyLock.answer(args);
       if (isStandbyOrderChannel(channel)) return standby.answer(channel, args);
       if (isStandbyPeersOrderChannel(channel)) return peers.answer(channel, args);
+      if (channel === DISK_ORDER) {
+        const [receipt] = resourceOrders[DISK_ORDER].request.parse(args);
+        return resources.readDisk(receipt);
+      }
+      if (channel === FSEVENTSD_RESTART_ORDER) {
+        const [expected, turnOn] = resourceOrders[FSEVENTSD_RESTART_ORDER].request.parse(args);
+        return requestFseventsdRestart(
+          expected,
+          fileEventsRun,
+          turnOn?.automatic === true ? options.fseventsdHelper : undefined,
+        );
+      }
+      if (channel === FSEVENTSD_AUTO_OFF_ORDER) {
+        resourceOrders[FSEVENTSD_AUTO_OFF_ORDER].request.parse(args);
+        if (!options.fseventsdHelper) return "failed";
+        return requestAutoRestartOff(options.fseventsdHelper, fileEventsRun);
+      }
       if (channel === RESOURCE_ORDER) {
-        resourceOrders[RESOURCE_ORDER].request.parse(args);
-        return resources.read();
+        const [receipt, skip] = resourceOrders[RESOURCE_ORDER].request.parse(args);
+        return resources.read(receipt ?? undefined, skip);
       }
       if (isSignInOrderChannel(channel)) return (await signingIn()).host.answer(channel, args);
       if (isFileOrderChannel(channel)) return files.answer(channel, args);
@@ -968,7 +1248,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         !stopped
       ) {
         try {
-          if (endTrial(dataDir)) log("this copy reached the home, so the previous copy went");
+          // A package restarted before its unit switched cannot accept the AppImage's trial.
+          if (!packageKind() && endTrial(dataDir))
+            log("this copy reached the home, so the previous copy went");
           // The home heard, at this hello, any copy this one went back from.
           forgetWentBack(dataDir);
         } catch (error) {
@@ -1032,7 +1314,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     ...(options.now ? { now: options.now } : {}),
   });
   takeOver.start();
-  link.start();
+  if (checkingRollback)
+    void checkingRollback.then(() => {
+      if (!stopped) link.start();
+    });
+  else link.start();
   return {
     ok: true,
     run: {
@@ -1121,9 +1407,9 @@ export function helperStatus(
 }
 
 /**
- * What a removal left, in words: the Claude login Firstmate made here, which
- * the note keeps beside the paths for the work's own run, said as that and
- * never as a path.
+ * What a removal left, in words: the Claude logins Firstmate made here, whose
+ * records the note keeps beside the paths for the work's own run, said as
+ * that and never as a path.
  */
 function leftWords(
   dataDir: string,
@@ -1131,7 +1417,7 @@ function leftWords(
   unfinished: readonly string[] | null,
   reason: Parameters<typeof helperWords.left>[2],
 ): readonly string[] {
-  const record = join(dataDir, LEFT_CLAUDE_LOGIN);
+  const record = join(dataDir, LEFT_CLAUDE_ACCOUNTS);
   const paths = unfinished?.filter((path) => path !== record) ?? null;
   return helperWords.left(name, paths, reason, paths?.length !== unfinished?.length);
 }

@@ -1,4 +1,5 @@
 {
+  "composerContinueWriting": "Weiterschreiben",
   "composerFolderNotProject": "Dieser Ordner konnte nicht als Projekt hinzugefügt werden.",
   "composerFolderProject": "Dieser Ordner ist schon eines deiner Projekte.",
   "composerHintFeedback": "{command}: dem Macher von Infinitary ein Problem oder eine Idee mitteilen",
@@ -9,7 +10,9 @@
     "one": "{count} Zeile",
     "other": "{count} Zeilen"
   },
+  "composerPicturesBudget": "Eine Nachricht nimmt Bilder bis zu {max} MB zusammen auf.",
   "composerReplacesLast": "Ersetzt deine letzte Nachricht",
+  "composerTooLargeForHome": "Diese Nachricht ist zu lang, um sie auf einmal an den anderen Computer zu senden. Sende weniger Bilder oder kürzere Dateien mit, oder aktualisiere Infinitary dort.",
   "composerTooLongShorten": "Zu lang zum Senden. Kürze es zuerst.",
   "composerWordsOnly": "Bis Infinitary aktualisiert ist, können nur Worte gesendet werden. Entferne die Bilder und Dateien, um dies zu senden."
 }

@@ -1,0 +1,1 @@
+A worker can join a Claude continuation to a numbered prompt. The numbered end keeps the order ID, unread disposition and any typed failure. The abort reply can return the unread disposition for a named prompt order before the numbered end arrives.

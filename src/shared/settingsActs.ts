@@ -1,12 +1,19 @@
 import { z } from "zod";
+import type { AccountView } from "./accounts";
 import type { ActionLine } from "./actions";
 import type { DecisionsView } from "./decisions";
-import { type DeviceView, deviceWords } from "./devices";
+import { offersRestart, restartRoute } from "./deviceActs";
+import { HERE } from "./deviceNames";
+import type { DeviceRestartResult, DeviceRestartRoute } from "./deviceRestart";
+import { type DeviceView, deviceRunsWork, deviceWords } from "./devices";
+import * as m from "./i18n/messages.generated";
 import type { IntegrationsView } from "./integrations";
 import type { KeptJobsView, KeptJobView } from "./keptJobs";
+import type { ModelCheck } from "./modelCheck";
 import type { PersonalSnapshot } from "./personal/manifest";
 import type { PrivateSiteChange, PrivateSitesView } from "./privateSites";
 import type { SecretsView } from "./secrets";
+import { runsForAnotherFirstmate } from "./sshConnection";
 import type { StandbyViews } from "./standby";
 import { type UpdateStatus, updateChannelSchema } from "./update";
 
@@ -24,6 +31,7 @@ function deviceBrief(device: DeviceView): Record<string, unknown> {
     id: device.id,
     kind: device.kind,
     name: device.name,
+    ...(device.ownName ? { ownName: device.ownName } : {}),
     ...(device.removal ? { removal: device.removal } : {}),
     ...(device.workSetup ? { workSetup: device.workSetup.state } : {}),
     ...(device.ssh ? { ssh: device.ssh.state } : {}),
@@ -32,8 +40,18 @@ function deviceBrief(device: DeviceView): Record<string, unknown> {
 function devicesBrief(current: unknown): Record<string, unknown> {
   return { devices: (current as DeviceView[]).map(deviceBrief) };
 }
+/** A rename's name as the request carries it: empty means go back to the device's own name. */
+function chosenName(name: unknown): string | null {
+  return typeof name === "string" && name.trim() ? name.trim() : null;
+}
 function deviceOf(current: unknown, id: unknown): DeviceView | undefined {
   return (current as DeviceView[] | null)?.find((device) => device.id === id);
+}
+/** Why Restart is not offered for a computer now, for the first mate (`device-restart`). */
+function restartNotOf(device: DeviceView, route: DeviceRestartRoute | null): string {
+  if (!deviceRunsWork(device.kind)) return "no-work";
+  if (runsForAnotherFirstmate(device.ssh)) return "other-firstmate";
+  return route ? "busy" : "out-of-reach";
 }
 function okText(result: unknown): Record<string, unknown> {
   const { ok, text } = result as { ok: boolean; text: string };
@@ -90,6 +108,33 @@ export const settingsActs = {
         : v.available
           ? `checked for updates: ${v.latest} is ready`
           : "checked for updates: up to date",
+  },
+  "models-check": {
+    area: "intelligence",
+    tier: "asked",
+    change: "inf:models:check",
+    current: "inf:accounts:list",
+    value: z.strictObject({ accountId: idSchema }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Check one account for new models now, as its row's Check for new models does, when asked: reads that account's model list with no model turn and answers how it ended (checked, busy, signed-out, timed-out, missing, failed, or none when the account offers no check).",
+    toRequest: (v) => [v.accountId],
+    readValue: (current) => ({
+      accounts: (current as AccountView[]).map((a) => ({
+        id: a.id,
+        providerId: a.providerId,
+        label: a.label,
+      })),
+    }),
+    // An account that offers no check found nothing to do, so it leaves no line.
+    trailOf: (args, result, before) => {
+      const { outcome } = result as ModelCheck;
+      if (outcome === "none") return null;
+      const account = (before as AccountView[] | undefined)?.find((a) => a.id === args[0]);
+      return { account: account?.label ?? args[0], outcome };
+    },
+    answers: (result) => ({ outcome: (result as ModelCheck).outcome }),
+    // i18n-exempt: an operation's saved title, written in English like every catalog line's done
+    done: (v) => `checked ${v.account} for new models: ${v.outcome}`,
   },
   "inbox-link": {
     area: "integrations",
@@ -236,6 +281,42 @@ export const settingsActs = {
     },
     done: (v) => `ended the permission to read ${String(v.label)}`,
   },
+  // The name a person chose for a device or this computer (docs/devices.md,
+  // "A name the person chooses"): every place then shows it, and both it and
+  // the computer's own name still select the computer.
+  "device-rename": {
+    area: "general",
+    tier: "asked",
+    change: "inf:devices:rename",
+    current: "inf:devices:list",
+    value: z.strictObject({
+      deviceId: z.string().min(1).max(64),
+      name: z.string().max(64).nullable(),
+    }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: `Rename a device, or ${HERE.this} with deviceId "this", when the captain asks: every place then shows the name, and its own name still selects it. Pass deviceId from app_state; name null goes back to its own name. A name another device shows or answers to is refused.`,
+    toRequest: (v) => [v.deviceId, chosenName(v.name)],
+    readValue: devicesBrief,
+    // The list read after a rename holds no request, so the line is read from the
+    // request and names the device as it showed before.
+    trailOf: (args, _result, before) => {
+      const [deviceId, name] = args;
+      const was = deviceOf(before, deviceId);
+      return { deviceId, name, ...(was ? { was: deviceWords.label(was) } : {}) };
+    },
+    done: (v) => {
+      const name = chosenName(v.name);
+      const which =
+        v.deviceId === "this"
+          ? HERE.this
+          : typeof v.was === "string"
+            ? v.was
+            : // i18n-exempt: an operation's saved title, written in English like every catalog line's done
+              `device ${String(v.deviceId)}`;
+      // i18n-exempt: the same saved title
+      return name ? `renamed ${which} to ${name}` : `${which} goes by its own name again`;
+    },
+  },
   "device-keep": {
     area: "general",
     tier: "asked",
@@ -325,6 +406,39 @@ export const settingsActs = {
     },
     answers: (result) => ({ tried: (result as { tried: number }).tried }),
     done: (v) => `tried ${v.tried} SSH ${v.tried === 1 ? "connection" : "connections"} again`,
+  },
+  "device-restart": {
+    area: "general",
+    tier: "asked",
+    change: "inf:devices:restart",
+    current: "inf:devices:list",
+    value: z.strictObject({ deviceId: idSchema }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Restart Infinitary on a computer that runs work, as its Restart Infinitary does, when asked: its crew's work is saved first for at most a minute, then it restarts over this computer's SSH (restartBy ssh) or by an order over its connection (restartBy connection), and the answer comes once it is back or three minutes pass. restartNot says why one cannot be restarted now: busy (an update, a move, a removal or a restart settles it), other-firstmate, out-of-reach, or no-work (it runs no work). An Infinitary too old to restart this way is refused as update-instead: updating starts it again.",
+    toRequest: (v) => [v.deviceId],
+    readValue: (current) => ({
+      devices: (current as DeviceView[]).map((device) => {
+        const route = restartRoute(device);
+        return {
+          id: device.id,
+          name: device.name,
+          ...(route && offersRestart(device)
+            ? { restartBy: route }
+            : { restartNot: restartNotOf(device, route) }),
+        };
+      }),
+    }),
+    trailOf: (args, result, before) => {
+      const device = deviceOf(before, args[0]);
+      const answer = result as DeviceRestartResult;
+      return device && "restarted" in answer ? { device, back: answer.back } : null;
+    },
+    answers: (result) => {
+      const answer = result as DeviceRestartResult;
+      return "refused" in answer ? { refused: answer.refused } : answer;
+    },
+    // Not the restart's own started-again line, which it notes in Activity itself.
+    done: (v) => m.devicesRestartDone({ device: deviceWords.label(v.device as DeviceView) }),
   },
   "kept-job-check": {
     area: "automation",

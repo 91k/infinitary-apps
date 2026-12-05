@@ -72,6 +72,14 @@ export const MERGE_WORDS = {
   get afterFixing() {
     return m.mergeButtonAfterFixing();
   },
+  /** A review the host requires still holds the pull request; the click waits for it. */
+  get onceApproved() {
+    return m.mergeButtonOnceApproved();
+  },
+  /** The crew's draft for a project whose merges need a review: the click marks it ready for review. */
+  get sendForReview() {
+    return m.mergeButtonSendForReview();
+  },
 };
 
 /**
@@ -261,6 +269,16 @@ export const REVIEW_EARLIER_WORDS = "passed at an earlier version";
  */
 export function reviewCarriedWords(key: string): string {
   return m.recordReviewPassedIn({ key });
+}
+
+/**
+ * A pass that read another version whose files are the same as the one on
+ * offer (INF-7520): why it covers that version, beside the verdict.
+ */
+export function reviewSameFilesWords(head?: string): string {
+  return head
+    ? m.recordReviewSameFilesCovers({ head: head.slice(0, 7) })
+    : m.recordReviewSameFilesHere();
 }
 
 /**

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "standing-yes-and-start-answers",
+      "kind": "feature",
+      "area": "cards",
+      "title": "Make a yes standing from the card that asks it",
+      "body": "A crewmate's card asking to post to your project on GitHub, such as a reply on an issue, can now offer Yes, and make it standing: the click sends it once and your first mate keeps the card's words as a direction for that project, so later posts they cover need no card. When an automation's run proposes reproducing a bug or planning an idea, tick From now on beside Start now or Keep for later on its row, and that automation files every later step of that kind the same way with no card.",
+      "picture": {
+        "dark": "standing-yes-and-start-answers-dark.webp",
+        "light": "standing-yes-and-start-answers-light.webp",
+        "alt": "A crewmate's card asking to post a reply on an issue, with Yes, and make it standing beside Send it to GitHub and the words that would stand for the project"
+      },
+      "docsSite": ["an-intake-round"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

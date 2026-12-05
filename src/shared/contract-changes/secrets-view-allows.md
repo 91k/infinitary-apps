@@ -1,0 +1,2 @@
+The Secrets view (`inf:secrets:view` and every answer that carries it) gains two optional fields: `allows`, where a crewmate's use of a secret can be allowed (`here`, `elsewhere` or `nowhere`), and `install`, how the app was installed, which names the way out when it is not `here`.
+An older window reads neither, and keeps showing Add secret, Move from another tool and the device switches as before; the home still refuses a new secret and a crewmate's use where no allow can be carried out.

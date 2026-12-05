@@ -1,5 +1,29 @@
 ---
-source: afb4278372520891
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "cc3828ce37f8d3cb"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: O que você pode pedir
 description: Os tipos de pedido que seu imediato e sua tripulação assumem, com um exemplo de cada e o que volta para você.
 ---
@@ -36,9 +60,11 @@ Veja [Cartões e decisões](/pt-br/cards-and-decisions/).
 
 Um tripulante lê seu projeto e traz o plano em um cartão.
 Ele só pergunta as decisões que cabem a você e diz o que ele mesmo decidiu.
+Antes de o cartão aparecer, ele compara o plano com o que seu projeto já faz, com o trabalho concluído ou em andamento e com suas escolhas anteriores, e recolhe o que encontrou em uma parte chamada “Como isto se encaixa”.
 **Aprovar e construir** começa o trabalho, e **Salvar e adiar** guarda o plano para depois.
 
 Peça um protótipo ou um esboço, e o cartão traz uma prévia que você pode experimentar e ajustar antes de qualquer coisa ser construída.
+Para comparar, peça vários protótipos lado a lado e, se quiser, diga o modelo de cada um: “Me mostre duas versões da página de cadastro, uma do Claude e outra do Codex.”
 Seu imediato também planeja primeiro por conta própria quando um pedido não está claro ou mexe em várias telas.
 
 ## Pesquisa {#research}
@@ -88,7 +114,8 @@ Ele joga o jogo primeiro e depois traz uma nota com uma imagem e um botão **Abr
 
 “Meu computador está lento. Você pode ver o que as tarefas concluídas deixaram rodando?”
 
-Quando um computador avisa que está sobrecarregado, seu imediato oferece essa análise em um cartão.
+Quando um computador avisa que está sobrecarregado, seu imediato oferece essa análise em um cartão enquanto o manual **Computer cleanup** estiver ativado.
+Ele começa desativado em uma instalação nova, e você pode ativá-lo em [Manuais](/pt-br/runbooks/).
 A análise só lê.
 Ela lista o que cada tarefa concluída deixou rodando, e outros programas com o custo de pará-los.
 Ela só para os que você escolher, e usa a franquia do seu plano.

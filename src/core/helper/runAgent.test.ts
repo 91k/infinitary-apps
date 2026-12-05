@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import {
   existsSync,
   lstatSync,
@@ -12,10 +13,13 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { execStart } from "../../../tests/helpers/unitExecStart";
-import { bootPlist, bootUnit, runAgentEnv, wantedBy } from "./background";
+import { bootPlist, bootUnit, runAgentEnv } from "./background";
 import {
+  kickRunAgent,
   loginAgentFile,
   type RunAgentContext,
+  readMacStart,
+  restartOwnJob,
   restartRunAgent,
   runAgentAtLogin,
   runAgentInPlace,
@@ -25,6 +29,7 @@ import {
   stopRunAgent,
 } from "./runAgent";
 import { RUN_FORCE_DIR } from "./runForce";
+import { wantedBy } from "./serviceLifecycle";
 import {
   RUN_RECORD_FILE,
   RUN_STOP_FILE,
@@ -268,9 +273,11 @@ describe("the command the window starts, on a Mac", () => {
     const { context, asked } = mac();
     expect(await startRunAgent(context)).toBe("running");
     const file = sessionAgentFile(context);
+    // The load reads the job once: a stand-in's answer names no runs, so it is taken as started.
     expect(asked).toEqual([
       ["bootout", `gui/502/${LABEL}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${LABEL}`],
     ]);
     const plist = readFileSync(file, "utf8");
     expect(plist).toContain(
@@ -294,7 +301,10 @@ describe("the command the window starts, on a Mac", () => {
     expect(existsSync(sessionAgentFile(context))).toBe(false);
     asked.length = 0;
     expect(await startRunAgent(context)).toBe("running");
-    expect(asked.at(-1)).toEqual(["bootstrap", "gui/502", loginAgentFile(context)]);
+    expect(asked.slice(-2)).toEqual([
+      ["bootstrap", "gui/502", loginAgentFile(context)],
+      ["print", `gui/502/${LABEL}`],
+    ]);
     setRunAgentAtLogin(context, false);
     expect(runAgentAtLogin(context)).toBe(false);
     expect(existsSync(sessionAgentFile(context))).toBe(true);
@@ -469,13 +479,153 @@ describe("the command the window starts, on a Mac", () => {
   });
 });
 
+/**
+ * When launchd starts a loaded job (INF-7402's fix sketch, the captain's Start the fix now): a
+ * stand-in launchd whose bootstrap answers 0 and whose print says the job's state as macOS 26
+ * prints it, `runs = 0` and `last exit code = (never exited)` until a start, as on the Mac that
+ * reported it. `starts` says which start it makes: the one at load, a moment late; only a direct
+ * `kickstart`; or none, as while its session holds every start (launchd's on-demand-only mode).
+ */
+function heldLaunchd(starts: "at-load" | "when-asked" | "never") {
+  const { context, asked } = mac();
+  let runs = 0;
+  let prints = 0;
+  const job = `gui/502/${LABEL}`;
+  const print = () =>
+    [
+      `${job} = {`,
+      "\tactive count = 0",
+      `\tpath = ${sessionAgentFile(context)}`,
+      "\ttype = LaunchAgent",
+      `\tstate = ${runs > 0 ? "running" : "not running"}`,
+      "",
+      `\tprogram = ${LAUNCHER.executable}`,
+      `\tstdout path = ${join(context.dataDir, "run.log")}`,
+      `\truns = ${runs}`,
+      ...(runs > 0 ? ["\tpid = 4242"] : []),
+      "\tlast exit code = (never exited)",
+      "\tspawn type = interactive (4)",
+      "\tproperties = runatload | inferred program",
+      "}",
+    ].join("\n");
+  const launchctl = Object.assign(
+    async (args: readonly string[]) => {
+      asked.push([...args]);
+      if (args[0] === "print" && args[1] === job) {
+        prints += 1;
+        // The start at load comes a moment after the load, as launchd spawns it.
+        if (starts === "at-load" && prints === 2) runs = 1;
+        return { ok: true, output: print(), code: 0 };
+      }
+      if (args[0] === "kickstart" && starts === "when-asked") runs = 1;
+      return { ok: true, output: "", code: 0 };
+    },
+    { startWaitMs: 200 },
+  );
+  return { context: { ...context, launchctl }, asked, job };
+}
+
+describe("a Mac agent launchd took and did not start", () => {
+  it("answers running once the start at load comes, asking nothing more", async () => {
+    const { context, asked, job } = heldLaunchd("at-load");
+    expect(await startRunAgent(context)).toBe("running");
+    expect(asked).not.toContainEqual(["kickstart", job]);
+    expect(readMacStart(context.dataDir)).toEqual({
+      outcome: "started",
+      runs: 1,
+      directStart: false,
+    });
+  });
+
+  it("asks launchd directly to start a job it never started, and answers running once it runs", async () => {
+    const { context, asked, job } = heldLaunchd("when-asked");
+    expect(await startRunAgent(context)).toBe("running");
+    expect(asked).toContainEqual(["kickstart", job]);
+    // Never `-k`, which would end a run that started meanwhile.
+    expect(asked.some((args) => args.includes("-k"))).toBe(false);
+  });
+
+  it("answers never-ran when the direct start runs nothing either, so the window runs its first mate", async () => {
+    const { context, asked, job } = heldLaunchd("never");
+    expect(await startRunAgent(context)).toBe("never-ran");
+    expect(asked.filter((args) => args[0] === "kickstart")).toEqual([["kickstart", job]]);
+    // INF-7402's fallback: the held job is let go, so a start launchd gives it later never runs
+    // beside the window's own first mate.
+    expect(asked.at(-1)).toEqual(["bootout", job]);
+    // The captain's choice on the review: a problem report carries these typed facts of the start.
+    expect(readMacStart(context.dataDir)).toEqual({
+      outcome: "never-ran",
+      runs: 0,
+      directStart: true,
+    });
+  });
+
+  it("starts an ended job directly for the window, and says when launchd runs nothing", async () => {
+    const asked = heldLaunchd("when-asked").context;
+    expect(await kickRunAgent(asked)).toBe("started");
+    expect(readMacStart(asked.dataDir)).toEqual({ outcome: "started", runs: 1, directStart: true });
+    expect(await kickRunAgent(heldLaunchd("never").context)).toBe("never-ran");
+    // A launchctl that names no runs, as one that holds no such job: nothing to say it started.
+    expect(await kickRunAgent(mac().context)).toBe("failed");
+  });
+});
+
+describe("an update's end of the run a Mac's agent started", () => {
+  // INF-7402's fix sketch, step 7: launchd may hold the start KeepAlive owes an exit 75, so the run
+  // asks for it directly. launchd's kickstart -k ends the run with SIGTERM; it ends then.
+  it("asks launchd to start its own job again, and ends at launchd's stop signal", async () => {
+    const asked: string[][] = [];
+    let ends = 0;
+    // A stand-in for the process's signals: a real SIGTERM emitted in the test worker ends the worker.
+    const signals = new EventEmitter();
+    const launchctl = async (args: readonly string[]) => {
+      asked.push([...args]);
+      signals.emit("SIGTERM");
+      // launchctl waits for the run it ends, which has ended by then: it answers nothing.
+      return new Promise<never>(() => {});
+    };
+    restartOwnJob(
+      launchctl,
+      502,
+      LABEL,
+      () => {
+        ends += 1;
+      },
+      signals,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(asked).toEqual([["kickstart", "-k", `gui/502/${LABEL}`]]);
+    expect(ends).toBe(1);
+  });
+
+  it("ends by itself once launchd answers without ending it, as for a job it does not hold", async () => {
+    let ends = 0;
+    const signals = new EventEmitter();
+    restartOwnJob(
+      async () => ({ ok: false, output: "Could not find service", code: 113 }),
+      502,
+      LABEL,
+      () => {
+        ends += 1;
+      },
+      signals,
+    );
+    await expect.poll(() => ends).toBe(1);
+    expect(signals.listenerCount("SIGTERM")).toBe(0);
+    signals.emit("SIGTERM");
+    expect(ends).toBe(1);
+  });
+});
+
 describe("the command the window starts, on Linux", () => {
   it("starts the user service start-at-boot writes, wanted by the login only for Start at login", async () => {
     const { context, asked, unit } = linux();
     expect(await startRunAgent(context)).toBe("running");
+    // Restart, as a work computer's service and a Mac's agent start: a run going under an earlier
+    // unit stops first, so the unit as written runs (INF-8661's plan, part 11, disagreement 30).
     expect(asked.slice(1)).toEqual([
       ["--user", "daemon-reload"],
-      ["--user", "start", LABEL],
+      ["--user", "restart", LABEL],
     ]);
     const text = readFileSync(unit, "utf8");
     expect(text).toContain(`ExecStart="/usr/bin/infinitary" "--ozone-platform=x11" "run"`);

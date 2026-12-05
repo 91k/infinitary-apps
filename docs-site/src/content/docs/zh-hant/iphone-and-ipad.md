@@ -1,7 +1,37 @@
 ---
-source: 4689a21f9d4af463
+source:
+  start:
+    "af6a28a5aeffad70"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "713dc2a4a62d330a"
+  "#more-than-one-computer":
+    "9d8c6a349f2d62d9"
+  "#what-it-shows":
+    "d188846b2dd4392d"
+  "#open-a-cards-files":
+    "4587eb2ada3869a4"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "06967864c42e18e7"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "7ff5290fa5aced0a"
+  "#when-your-computer-is-out-of-reach":
+    "a7f9c33d0dd52724"
+  "#leave-or-remove":
+    "059e1311ef9c76b1"
 title: iPhone 和 iPad
-description: 申請 iPhone 和 iPad 版 Infinitary 的私人 TestFlight 邀請，然後加入你的電腦來讀卡片、傳訊息。
+description: 在 App Store 取得 iPhone 和 iPad 版 Infinitary，然後加入你的電腦來讀卡片、傳訊息。
 ---
 
 iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
@@ -12,17 +42,22 @@ iPhone 和 iPad 上的 Infinitary 會顯示你電腦上的大副。
 
 ## 取得它 {#getting-it}
 
-iPhone 和 iPad 版 Infinitary 目前在私人 TestFlight 中。
-[寫信到 help@getinfinitary.com 申請邀請](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
+在 [App Store](https://apps.apple.com/app/infinitary/id6838484382) 取得 iPhone 和 iPad 版 Infinitary。
+想搶先試用新版本，請[寫信到 help@getinfinitary.com 加入 TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
 
 ## 加入你的電腦 {#join-your-computer}
 
 1. 在電腦上打開設定 → **裝置**，按 **+ 手機**。
-   畫面上會出現一個要掃描的條碼，旁邊附上它的連結。
+   如果還沒有手機加入，會先顯示一個開啟 App Store 的條碼：用手機相機掃描它來取得 Infinitary。
+   然後按 **我已有 App**，畫面上會出現一個要掃描的條碼，旁邊附上它的連結。
 2. 在手機上打開 Infinitary。
    它會用三種方式歡迎你加入：**掃描條碼**、**貼上它的連結** 和 **用位址加入**。
 3. 選擇 **掃描條碼**，把相機對準電腦上的條碼。
 4. 確認電腦的名稱，然後按 **加入** 和那個名稱。
+
+<video src="/videos/join-your-computer.mp4" poster="/videos/join-your-computer.webp" width="1920" height="1080" controls preload="none" playsinline aria-label="示範：電腦在設定的裝置裡先顯示 App Store 條碼，再顯示加入用的條碼。手機貼上加入連結並回答卡片，這張卡片也會從電腦上消失。"></video>
+
+示範中，手機用 **貼上它的連結** 加入，然後回答一張來自電腦的卡片。
 
 這個條碼只能用一次，效期十分鐘。
 如果不允許使用相機，就改為貼上連結。
@@ -31,20 +66,28 @@ iPhone 和 iPad 版 Infinitary 目前在私人 TestFlight 中。
 你的手機和電腦需要在同一個網路上：同一個 Wi-Fi，或你外出時同一個私人網路。
 只加入你自己的電腦。
 
+## 看看範例 {#look-around-a-sample}
+
+如果你還沒有可以加入的電腦，請點一下三種加入方式下方的 **看看範例**。
+它會打開一台虛構的電腦，裡面有一些卡片、任務和動態，你可以回答卡片、傳送訊息。
+一切都只留在你的手機上，訊息會收到一則這樣說明的回覆。
+要返回，請點一下頂部列下方的 **離開範例**，或在設定 → **你的電腦** 中點一下。
+第一個畫面也連結了 **為你的電腦取得 Infinitary**，因為手機 App 需搭配你電腦上的 Infinitary 使用。
+
 ## 多台電腦 {#more-than-one-computer}
 
 你的手機可以保留多台電腦，例如一台在家、一台在公司，一次顯示一台。
 要新增另一台，打開手機的設定，點一下 **你的電腦**，選擇 **新增另一台電腦**，然後掃描它的條碼、貼上它的連結，或用它的位址加入。
 你原本顯示的那台電腦會繼續保留。
 
-保留多台電腦時，手機頂端列右側的電腦按鈕會標出目前顯示的是哪台電腦。
-手機設定的第一列 **你的電腦** 也會標出這台電腦，並列出你的其他電腦，標出從你現在的位置可以回應的每一台，例如你的手機在那台電腦的網路或私人網路上時。
+手機設定的第一列 **你的電腦** 會標出目前顯示的是哪台電腦，並列出你的其他電腦，標出從你現在的位置可以回應的每一台，例如你的手機在那台電腦的網路或私人網路上時。
 點一下其中一台，或用鍵盤在它上面按 Return，就會顯示它。
 手機絕不會自己切換：它會停在你的選擇上，直到你選了另一台。
 
 ## 它顯示什麼 {#what-it-shows}
 
 頂端列有 **首頁**、**任務** 和 **動態**。
+有兩個或更多專案時，頂端列右側的 **篩選** 能讓手機聚焦在一個專案；請看[聚焦在一個專案](/zh-hant/projects/#focus-on-one-project)。
 
 - **首頁** 一次顯示一張卡片；滑動就能看下一張。
   在手機上回答卡片，就跟在電腦上一樣。
@@ -54,12 +97,23 @@ iPhone 和 iPad 版 Infinitary 目前在私人 TestFlight 中。
 
 當你的面板開啟時，會多出第四個分頁 **面板**，把它們一個接一個往下排。
 
+## 開啟卡片上的檔案 {#open-a-cards-files}
+
+船員在卡片上交給你檔案時，每個檔案都會顯示在卡片下方，附上名稱、大小和 **開啟**。
+檔案有五個或更多時，卡片會顯示前三個，**全部顯示** 會列出其餘檔案。
+**開啟** 會從電腦取來檔案並顯示已收到多少，可用 **取消** 停止。
+接著檔案會在手機的檢視器中開啟，用 **分享** 可傳到其他 App、「檔案」，圖片或影片還可存到「照片」。
+手機只在檢視器顯示檔案時保留它。
+你已經回答過的過去的卡片也會保留最新版本中相同的列，方便之後再次開啟其中的檔案。
+
 ## 手機自己的主題 {#your-phones-own-theme}
 
 iPhone 或 iPad 上的設定 → 外觀 → **主題** 只屬於這台裝置。
 可以選 **跟隨裝置**、**深色**、**淺色**，或電腦上沿用作者命名的十三個主題之一，例如 **Dracula** 或 **Catppuccin Latte**。
 選好後，整個 App 會立刻換成新的顏色，卡片也一樣，關閉 Infinitary 後仍會保留。
 你的電腦和其他裝置各自保留自己的主題。
+你在電腦上和大副一起做的主題會顯示在 **你的** 下，在電腦上改動後這裡也會跟著變。
+如果你有多台電腦，**你的** 會列出每台電腦上的主題，切換電腦後你選的主題仍然選著。
 
 ## 在打開的摺疊 iPhone 上讀卡片 {#read-a-card-on-an-open-foldable-iphone}
 
@@ -79,7 +133,39 @@ iPhone 或 iPad 上的設定 → 外觀 → **主題** 只屬於這台裝置。
 
 訊息框位於 **首頁** 的底部。
 可以打字，或用鍵盤本身的聽寫功能，也可以從相片圖庫附加照片。
+一則訊息可以附加合計最多 25 MB 的照片；電腦上的 Infinitary 版本較舊時，最多附加四張。
+在任務的紀錄裡，它 **船員** 分頁底部的方塊也能附加照片，不輸入文字也能傳送。
 你最近的訊息和大副的回覆會顯示在訊息框上方。
+
+## 主畫面上的 Infinitary {#infinitary-on-your-home-screen}
+
+加入 Infinitary 小工具，不必打開 App 就能看到等你處理的內容。
+在主畫面的空白處按住，點一下**編輯**，再點一下**加入小工具**，然後選擇小、中或大尺寸的 **Infinitary**。
+
+- 小工具會計算手機所顯示電腦上所有專案中等你處理的任務和工作中的任務，並列出最新的等待卡片和工作中任務的名稱。
+- 點一下卡片會在**首頁**中打開它，點一下工作中的任務會在**任務**中打開它的紀錄。
+  小尺寸小工具會打開它的第一張卡片。
+- 大尺寸小工具有訊息框：點一下會打開**首頁**，可直接輸入。
+- 沒有等你處理的卡片時，小工具會顯示你的大副。
+
+小工具以手機自己的主題，顯示 Infinitary 最後看到的內容和看到的時間。
+Infinitary 在手機上打開期間它會更新；Infinitary 關閉期間，每當你的電腦傳送或撤回卡片通知，它也會更新。
+卡片和任務名稱在手機解鎖時顯示。
+離開或忘記所顯示的電腦後，小工具會清空，並提示你打開 Infinitary。
+
+## 捷徑和 Siri {#shortcuts-and-siri}
+
+Infinitary 會在「捷徑」App 中加入三個動作，你也可以透過 Siri 或 Spotlight 執行它們。
+
+- **傳訊息給大副**不必打開 Infinitary，就會傳一則訊息給手機所顯示電腦上的大副。
+  只有你的電腦收到訊息後，它才會說已傳送；如果你的電腦 15 秒內都無法連線，它會說沒有傳送任何內容，而且不會重試。
+- **查看等你處理的項目**會說出有多少任務在等你處理、有多少任務在工作，列出等待卡片的名稱，並顯示中尺寸小工具。
+  如果你的電腦無法連線，它會用 Infinitary 最後看到的內容和看到的時間來回答。
+  在捷徑中，它會把數量和等待卡片交給下一個動作。
+- **打開等待中的卡片**會在第一張等待卡片或你選擇的卡片上打開 Infinitary。
+
+手機鎖定時，每個動作都會先要求 Face ID 或密碼。
+沒有任何動作會回答卡片或更改你的工作。
 
 ## 手機上的設定 {#settings-on-the-phone}
 

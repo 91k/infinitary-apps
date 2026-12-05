@@ -55,7 +55,9 @@ export function parseRuns(line: string): McpRuns {
   let assignmentsEnd = 0;
   while (words.length > 0) {
     const first = words[0] as Word;
-    const assignment = first.quoted ? null : ASSIGNMENT.exec(first.text);
+    const assignment = /^[A-Za-z_][A-Za-z0-9_]*=/.test(runs.slice(first.start, first.end))
+      ? ASSIGNMENT.exec(first.text)
+      : null;
     if (!assignment) break;
     const name = assignment[1] as string;
     const value = assignment[2] as string;
@@ -105,21 +107,18 @@ export function runsWithKeys(line: string, refs: Readonly<Record<string, string>
   return [...written, rest].join(" ");
 }
 
-/** A word's text, whether any of it was quoted, and where it starts and ends in the line. */
-type Word = { text: string; quoted: boolean; start: number; end: number };
+type Word = { text: string; start: number; end: number };
 
 /** Shell-like words: single quotes keep everything, double quotes and backslashes escape. */
 function splitWords(line: string): Word[] {
   const words: Word[] = [];
   let text = "";
-  let quoted = false;
   let open = false;
   let start = 0;
   let at = 0;
   const end = () => {
-    if (open) words.push({ text, quoted, start, end: at });
+    if (open) words.push({ text, start, end: at });
     text = "";
-    quoted = false;
     open = false;
   };
   for (let index = 0; index < line.length; index++) {
@@ -135,10 +134,8 @@ function splitWords(line: string): Word[] {
       const close = line.indexOf("'", index + 1);
       if (close < 0) throw new McpRunsError("Runs has a ' with no closing '.");
       text += line.slice(index + 1, close);
-      quoted = true;
       index = close;
     } else if (char === '"') {
-      quoted = true;
       let closed = false;
       for (index++; index < line.length; index++) {
         const inner = line[index] as string;

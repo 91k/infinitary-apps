@@ -122,6 +122,7 @@ export {
   replaceAroundPresentation,
   replacePresentationRegion,
   sameAroundPresentation,
+  storyAlone,
 } from "./presentation";
 export type { RemoteHost } from "./projects";
 export { remoteProjectsText } from "./projects";
@@ -150,6 +151,7 @@ export {
   ForgeSignIns,
   ForgeStartError,
   forgeFiledHosts,
+  forgeGitHosts,
   forgeKnownHosts,
 } from "./signIns";
 

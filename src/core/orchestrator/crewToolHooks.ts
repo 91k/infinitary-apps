@@ -4,7 +4,9 @@ import type { CheckChangeInput } from "@shared/checkRepair";
 import { type SpeedSelection, speedNote } from "@shared/crewSpeed";
 import { COMPUTER, HOME } from "@shared/deviceNames";
 import type { FmEvent } from "@shared/events";
+import { formatDurationShort } from "@shared/quotaSignals";
 import { isPullRepair } from "@shared/routingPolicy";
+import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import { protectedPlaces } from "../files/fileReach";
 import type {
   DownloadArtifactInput,
@@ -13,7 +15,6 @@ import type {
   ReadWorkflowInput,
 } from "../forge";
 import { hostEnv } from "../hostEnv";
-import { jobExitWake } from "../jobs/jobManager";
 import { knowledgeBinding } from "../knowledge/knowledgeTools";
 import {
   crewmateCardBodiesDir,
@@ -25,13 +26,16 @@ import {
 } from "../paths";
 import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
+import { forOlderComputer } from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
 import {
-  type ClientBackgroundTask,
-  LOCAL_MACHINE_ID,
-  type ModelSession,
-  type SessionEvent,
-} from "../session/session";
+  type LimitedRequest,
+  RequestLimit,
+  throwIfGivenUp,
+  untilLimit,
+} from "../session/requestLimit";
+import { LOCAL_MACHINE_ID, type ModelSession, type SessionEvent } from "../session/session";
+import { wrapToolSlots } from "../session/toolCrossing";
 import type { SecretUsesElsewhere } from "../session/tools";
 import {
   queryTasksAsync,
@@ -49,9 +53,34 @@ import type { TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { readerReport, readerReportRefusal } from "./readerData";
-import { servedNewestBody, servedResolutionForTask } from "./readerResolution";
-import type { WakeBody } from "./wakes";
+import { servedNewestBody, servedNewestWords, servedResolutionForTask } from "./readerResolution";
 import { deliverableOf } from "./workShape";
+
+const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
+
+/**
+ * A task's uses as `machine` reads them: the typed confirmation refusal only
+ * where that computer listed `secret-use-confirmation`, `forOlderComputer`'s
+ * answer otherwise.
+ */
+export function usesForComputer<T extends Pick<SecretUsesElsewhere, "use">>(
+  uses: T,
+  machine: string,
+  machines?: { listsChange?(machine: string, change: ContractChangeName): boolean },
+): T {
+  if (machines?.listsChange?.(machine, SECRET_USE_CONFIRMATION)) return uses;
+  return {
+    ...uses,
+    use: async (computer, input) => forOlderComputer(await uses.use(computer, input)),
+  };
+}
+
+/** The events that are the model writing: a turn at work, never one ending. */
+const MODEL_OUTPUT: ReadonlySet<FmEvent["type"]> = new Set([
+  "assistant_delta",
+  "thinking_delta",
+  "tool_start",
+]);
 
 /**
  * What a crewmate's session calls back into the host
@@ -62,12 +91,74 @@ import { deliverableOf } from "./workShape";
  */
 export class CrewToolHooks {
   private readonly programs: CrewmatePrograms;
+  /** The home's limit on each request a crewmate's own tool asks (INF-7527 part B). */
+  readonly requests: RequestLimit;
 
   constructor(private readonly core: CrewCore) {
     this.programs = new CrewmatePrograms(core);
+    this.requests = new RequestLimit({
+      now: () => core.now(),
+      onLimit: (limited) => this.requestLimited(limited),
+      ...(core.options.scheduleRequestLimit ? { schedule: core.options.scheduleRequestLimit } : {}),
+    });
   }
 
   crewmateHooks(
+    task: TaskRuntime,
+    personal: PersonalLiveDelegate | undefined,
+  ): Omit<CrewmateSpec, "taskId" | "machineId" | "cwd"> {
+    return this.limited(task.id, this.unlimitedHooks(task, personal));
+  }
+
+  /**
+   * Every hook behind one of the app's own tools answers within the home's
+   * limit, on this Mac and for a computer that runs work alike, since both
+   * reach the home through these hooks. A late answer of the work behind a
+   * limited request changes nothing the crewmate heard.
+   */
+  private limited<H extends Omit<CrewmateSpec, "taskId" | "machineId" | "cwd">>(
+    taskId: string,
+    hooks: H,
+  ): H {
+    return wrapToolSlots(
+      hooks,
+      (tool, channel, call) =>
+        (...args) =>
+          this.requests.run(taskId, tool, channel, () => call(...args)),
+    );
+  }
+
+  /**
+   * A request the home answered at its limit: the task's timeline names it
+   * and the step it stopped at, and a second in a row of the same tool wakes
+   * the first mate, since the crewmate's repeat met the same stuck step.
+   */
+  private requestLimited(limited: LimitedRequest): void {
+    if (!this.core.options.tasks.get(limited.taskId)) return;
+    this.core.options.tasks.note(
+      limited.taskId,
+      `answered ${limited.tool} for the crewmate after ${formatDurationShort(limited.waitedMs)} with no progress; its last step: ${limited.step}`,
+      { news: true },
+    );
+    const task = this.core.tasks.get(limited.taskId);
+    if (!limited.again || !task) return;
+    this.core.routeCrewEvent(
+      limited.taskId,
+      {
+        once: `request-limit:${limited.taskId}:${limited.since}`,
+        facts: {
+          kind: "request-limit",
+          task: { id: task.id, title: task.title },
+          crewmate: task.crewmate,
+          tool: limited.tool,
+          step: limited.step,
+        },
+      },
+      "agent",
+    );
+  }
+
+  private unlimitedHooks(
     task: TaskRuntime,
     personal: PersonalLiveDelegate | undefined,
   ): Omit<CrewmateSpec, "taskId" | "machineId" | "cwd"> {
@@ -104,11 +195,11 @@ export class CrewToolHooks {
           }
         : {}),
       // A task held on another computer checks its recordings and fonts where it runs.
-      ...(machine === LOCAL_MACHINE_ID && this.core.options.probeMedia
-        ? { probeMedia: this.core.options.probeMedia }
+      ...(machine === LOCAL_MACHINE_ID && this.core.options.mediaProbe
+        ? { mediaProbe: this.core.options.mediaProbe }
         : {}),
-      ...(machine === LOCAL_MACHINE_ID && this.core.options.probeTypeface
-        ? { probeTypeface: this.core.options.probeTypeface }
+      ...(machine === LOCAL_MACHINE_ID && this.core.options.typefaceProbe
+        ? { typefaceProbe: this.core.options.typefaceProbe }
         : {}),
       contributionNotes: true,
       onCard: (card) =>
@@ -120,10 +211,10 @@ export class CrewToolHooks {
       onCardRefused: (refusal) => this.core.crewmateCards.recordCardRefusal(task, refusal),
       onCloseCard: (input) =>
         this.core.closeCard(input.cardId, { kind: "crewmate", taskId: task.id }, input.reason),
-      // A reader's follow-up naming an issue is a Build row the captain files
-      // (docs/agents-reach.md, "A reader's Build rows"); any other is filed now.
+      // A reader's follow-up naming an issue is an offer row the captain files
+      // (docs/agents-reach.md, "A reader's offer rows"); any other is filed now.
       onFollowup: (input) =>
-        input.issue !== undefined || input.startAs !== undefined
+        input.issue !== undefined || input.offer !== undefined || input.startAs !== undefined
           ? this.core.buildRows.keep(task.id, input)
           : this.core.reportIntake.fileFollowup(task, input),
       // Served only where a program can run (docs/programs.md, "Starting a program").
@@ -294,7 +385,7 @@ export class CrewToolHooks {
     const machines = this.core.options.machines;
     const { ask, bring, ...rest } = uses;
     return {
-      ...rest,
+      ...usesForComputer(rest, machine, machines),
       ...(ask && machines?.takesSecretAsks?.(machine) ? { ask } : {}),
       // A bring there, likewise, only where that computer's command offers it.
       ...(bring && machines?.takesSecretBrings?.(machine) ? { bring } : {}),
@@ -345,7 +436,7 @@ export class CrewToolHooks {
     task.clientJobs = undefined;
     task.clientJobsSince = undefined;
     task.clientJob = undefined;
-    task.clientTasks.clear();
+    this.core.jobEnds.clientClosed(task.id);
     const unsubscribe = await followCompletions(
       session,
       (event) => {
@@ -382,25 +473,39 @@ export class CrewToolHooks {
         if (event.type === "input_read") {
           const at = task.unreadSteers.findIndex((steer) => steer.sha === event.textSha256);
           if (at >= 0) task.unreadSteers.splice(at, 1);
-        } else if (event.type === "request_started") task.unreadSteers = [];
+        } else if (event.type === "request_started") {
+          task.unreadSteers = [];
+          task.requestSince = this.core.now();
+        }
+        this.core.steer.readInput(task, event);
         // The directions it read stay held until a fold (INF-2599).
         task.directions = heardDirections(task.directions, event);
+        // A fold is told on the next input, until its session reads it.
+        this.core.sessions.hearFold(task, event);
         if (event.type === "background_work_changed") {
           task.clientJobs = event.count;
           task.clientJobsSince =
             (event.count ?? 0) > 0 ? (task.clientJobsSince ?? this.core.now()) : undefined;
           task.clientJob = (event.count ?? 0) > 0 ? event.job : undefined;
           if (event.count === undefined) this.clientEnded(task);
-          else if (event.tasks) this.keepClientTasks(task, event.tasks);
+          else this.core.jobEnds.clientNamed(task.id, event.tasks);
           this.core.facts.broadcastCrewCounts();
           return;
         }
         if (event.type === "continuation_started") {
           this.core.turns.startAutonomousTurn(task, laneRowsOf(event.order));
+          this.core.steer.adoptPrompt(task, laneRowsOf(event.order), event.order);
           return;
         }
         if (event.type === "continuation_ended") {
-          this.core.turns.endAutonomousTurn(task, event.error, event.cutOff, event.unheard);
+          this.core.turns.endAutonomousTurn(
+            task,
+            event.error,
+            event.cutOff,
+            event.unheard,
+            event.promptUnread,
+            event.leftOut,
+          );
           return;
         }
         if (event.type === "model_served") {
@@ -426,6 +531,10 @@ export class CrewToolHooks {
         }
         if (!isBroadcastEvent(event)) return;
         this.core.watch.noteTaskActivity(task);
+        // Model output ends a run of quiet turns. An interrupted turn's own
+        // tool_end or turn_end can arrive after its stop is counted (Claude
+        // ends the call after the abort resolves), and is no new work.
+        if (MODEL_OUTPUT.has(event.type)) task.quietStops = undefined;
         this.applyEvent(task, event);
         this.core.options.broadcastEvent(enrichEvent(task, event));
       },
@@ -445,50 +554,14 @@ export class CrewToolHooks {
   }
 
   /**
-   * The background tasks this Mac's Claude client names for the crewmate
-   * now, each keeping when it was first seen. A conversation on another
-   * computer names none here: that computer keeps and tells its own
-   * (`SessionHost`).
-   */
-  private keepClientTasks(task: TaskRuntime, named: readonly ClientBackgroundTask[]): void {
-    const kept: TaskRuntime["clientTasks"] = new Map();
-    for (const { id, description } of named)
-      kept.set(id, { description, since: task.clientTasks.get(id)?.since ?? this.core.now() });
-    task.clientTasks = kept;
-  }
-
-  /**
    * The crewmate's Claude client ended while this Mac ran on, and the
    * background tasks it still ran ended with it: each becomes the
-   * crewmate's `[job]` turn, once, so it never waits on them. A task being
-   * stopped has nobody waiting.
+   * crewmate's `[job]` turn, once, so it never waits on them (`JobEnds`). A
+   * task being stopped has nobody waiting.
    */
   private clientEnded(task: TaskRuntime): void {
-    if (!task.turn.closing)
-      for (const [id, run] of task.clientTasks)
-        this.core.watch.deliverJobResult(task.id, this.clientTaskEnd(task, id, run, "client"));
-    task.clientTasks.clear();
-  }
-
-  /** A Claude client's background task that ended with it, as the crewmate's `job-exit` wake. */
-  clientTaskEnd(
-    task: TaskRuntime,
-    id: string,
-    run: { description: string; since: number },
-    interrupted: "client" | "quit",
-  ): WakeBody {
-    return jobExitWake(
-      {
-        jobId: id,
-        ownerId: task.id,
-        command: run.description,
-        exitCode: null,
-        durationMs: Math.max(0, this.core.now() - run.since),
-        tail: "",
-        interrupted,
-      },
-      "crewmate",
-    );
+    if (task.turn.closing) this.core.jobEnds.clientClosed(task.id);
+    else this.core.jobEnds.clientEnded(task.id);
   }
 
   /**
@@ -544,7 +617,8 @@ export class CrewToolHooks {
       this.core.facts.worksInPlace(task.id) &&
       deliverableOf(this.core.options.tasks.get(task.id)) !== "operation"
     ) {
-      if (!isPullRepair(this.core.options.tasks.get(task.id)?.shape?.in_place)) return {};
+      const inPlace = this.core.options.tasks.get(task.id)?.shape?.in_place;
+      if (!isPullRepair(inPlace)) return {};
       const { githubRead, githubWrite } = this.core.options;
       return {
         ...(githubRead
@@ -594,12 +668,15 @@ export class CrewToolHooks {
                   onShowMergeCard: async (
                     input: import("@shared/changePresentation").ShowMergeCardInput,
                   ) =>
-                    this.core.crewmateCards.whileShowing(task.id, async () =>
-                      this.core.crewmateCards.showMergeCard(
-                        task,
-                        await mergeCardSteps(task.id, input.story),
-                        input.card,
-                      ),
+                    this.core.crewmateCards.whileShowing(task.id, () =>
+                      // The showing mark is let go at the request's limit,
+                      // so a stuck gate never stops the app's redraws.
+                      untilLimit(async () => {
+                        const steps = await mergeCardSteps(task.id, input.story);
+                        // A card written after the home gave up would race the redraw the mark kept apart.
+                        throwIfGivenUp();
+                        return this.core.crewmateCards.showMergeCard(task, steps, input.card);
+                      }),
                     ),
                 }
               : {}),
@@ -710,16 +787,32 @@ export class CrewToolHooks {
         task.lastTurnError = event.error;
         task.lastTurnCutOff = event.cutOff;
         task.lastTurnContextOverflow = event.contextOverflow;
+        task.lastTurnRefused = event.refused;
+        task.lastTurnBypassWithheld = event.bypassWithheld;
+        task.lastTurnCut = event.cut;
+        // A crewmate's turn on any computer says the policy stopped it, so
+        // the notice goes up for a computer that runs work too, whose
+        // client's own report never reaches the home, naming that computer.
+        if (event.bypassWithheld) {
+          const machine = this.core.facts.machineOf(task.id);
+          this.core.cards.hostCards.addClaudeBypassCard(
+            machine === LOCAL_MACHINE_ID
+              ? undefined
+              : { id: machine, name: this.core.options.machines?.nameOf(machine) },
+          );
+        }
         break;
       }
       case "tool_start": {
         task.answeredAt = this.core.now();
+        task.requestSince = undefined;
         task.openCalls.set(event.callId, { tool: event.toolName, since: this.core.now() });
         break;
       }
       case "tool_end": {
         task.openCalls.delete(event.callId);
         if (event.usage) this.core.turns.recordUsage(task, event.usage);
+        if (event.observed) this.core.turns.recordUsage(task, event.observed, true);
         break;
       }
       case "turn_end": {
@@ -730,6 +823,7 @@ export class CrewToolHooks {
         task.turnReport = task.currentTurnText.trim() ? task.currentTurnText : undefined;
         task.currentTurnText = "";
         if (event.usage) this.core.turns.recordUsage(task, event.usage);
+        if (event.observed) this.core.turns.recordUsage(task, event.observed, true);
         break;
       }
       default:
@@ -764,6 +858,7 @@ export class CrewToolHooks {
       select: this.core.options.taskSelection,
       timeline: this.core.options.taskTimeline,
       pendingResponses: (taskId) => this.core.options.inbox.pendingResponses(taskId),
+      cardWords: (taskId) => servedNewestWords(this.core.cards, taskId),
       projectFolder: (repoId) => this.core.options.repos.get(repoId)?.path,
       sessionFolderOf: (record) => ({
         dir: crewmateSessionsDir(this.core.options.paths, record.id),

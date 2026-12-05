@@ -1,23 +1,22 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { writePrivate } from "../devices/identity";
 import { windowsRunHolds } from "../placed/windowsProcesses";
 import { hostPlatformProfile } from "../platform";
-import {
-  bootPlist,
-  bootUnit,
-  type InBackgroundNow,
-  type Launcher,
-  launchctlOf,
-  loadAgent,
-  runAgentEnv,
-  type ServiceManager,
-  systemctlOf,
-  wantedBy,
-} from "./background";
-import { linuxStartup } from "./linuxStartup";
+import { bootPlist, bootUnit, launchctlOf, runAgentEnv, type ServiceManager } from "./background";
 import { holderAlive, processAlive } from "./lock";
 import { endRunByForce, type RunPipes, runPipeSeen, samePipes, wakeRun } from "./runForce";
+import {
+  jobRunsOf,
+  type Launchctl,
+  type Launcher,
+  launchdLifecycle,
+  type MacLoad,
+  type MacStartFacts,
+  startJobDirectly,
+  systemdLifecycle,
+  wantedBy,
+} from "./serviceLifecycle";
 import {
   RUN_RECORD_FILE,
   type RunInstance,
@@ -99,11 +98,6 @@ export type RunAgentContext = {
   };
 } & RunManager;
 
-export function userUnitsDir(env: NodeJS.ProcessEnv, homeDir: string): string {
-  const xdg = env.XDG_CONFIG_HOME?.trim();
-  return join(xdg && isAbsolute(xdg) ? xdg : join(homeDir, ".config"), "systemd", "user");
-}
-
 /** The agent's file in the data folder while Start at login is off. */
 export const SESSION_AGENT_FILE = "run-agent.plist";
 
@@ -157,11 +151,20 @@ function macAgentKept(file: string): { settings?: string; log?: string } {
   };
 }
 
+/** This user's launchd or systemd, as the run's agent asks it (./serviceLifecycle.ts). */
+function launchdOf(context: RunAgentContext) {
+  return launchdLifecycle(launchctlOf(context), context.uid);
+}
+
+function systemdOf(context: RunAgentContext) {
+  if (!("systemctl" in context)) throw new Error("systemd is not this computer's service manager.");
+  return systemdLifecycle(context.systemctl, context.uid, context.runtime);
+}
+
 function writeMacAgent(context: RunAgentContext, file: string, from = file): void {
   const kept = macAgentKept(from);
-  mkdirSync(dirname(file), { recursive: true });
-  writePrivate(
-    file,
+  launchdOf(context).write(
+    { label: context.label, file },
     // The boot entry's run as an agent in this user's own session: no UserName or HOME.
     bootPlist({
       label: context.label,
@@ -213,20 +216,19 @@ function ensureUnit(context: RunAgentContext): void {
     env: runAgentEnv(context.label, context.env),
     settings,
   });
-  if (was === text) return;
-  mkdirSync(dirname(file), { recursive: true });
-  writePrivate(file, text);
+  if (was !== text) systemdOf(context).write(file, text);
 }
 
 /**
  * Sets the agent up and starts the run now: `running` once the service
  * manager took it, `at-login` with no login session to give it to, and
- * `failed`, `unavailable` or `unknown` when it cannot start here, where the
- * window runs its first mate itself instead. A Mac's file is written anew
- * where it is, so it starts the program this window is, keeping the
- * settings file and log `start-at-boot` gave it.
+ * `failed`, `unavailable` or `unknown` when it cannot start here, or on a
+ * Mac `never-ran` where launchd took it and never started it (`loadAgent`),
+ * where the window runs its first mate itself instead. A Mac's file is
+ * written anew where it is, so it starts the program this window is,
+ * keeping the settings file and log `start-at-boot` gave it.
  */
-export async function startRunAgent(context: RunAgentContext): Promise<InBackgroundNow> {
+export async function startRunAgent(context: RunAgentContext): Promise<MacLoad> {
   if ("schtasks" in context) {
     // Registered anew, so it runs the program this window is, keeping the
     // settings file and sign-in trigger the task in place had.
@@ -240,14 +242,16 @@ export async function startRunAgent(context: RunAgentContext): Promise<InBackgro
     const file = atLogin ? loginAgentFile(context) : sessionAgentFile(context);
     writeMacAgent(context, file);
     // A run that ended stays loaded: launchd reads the file again only once it is let go.
-    return loadAgent(context.launchctl, context.uid, { label: context.label, file });
+    const loaded = await launchdOf(context).load({ label: context.label, file }, (facts) =>
+      writeMacStart(context.dataDir, facts),
+    );
+    // The window runs the first mate itself next, so a held job is let go: a start launchd gave it
+    // later would be refused the folder's lock, and KeepAlive would retry and raise the window.
+    if (loaded === "never-ran") await stopRunAgent(context, { forget: false });
+    return loaded;
   }
-  const readiness = await linuxStartup(context.systemctl, context.uid, context.runtime);
-  if (readiness !== "available") return readiness;
-  ensureUnit(context);
-  const systemctl = systemctlOf(context);
-  if (!(await systemctl(["daemon-reload"])).ok) return "failed";
-  return (await systemctl(["start", context.label])).ok ? "running" : "failed";
+  // A run going under an earlier unit stops first, as a Mac's load lets the job go first.
+  return await systemdOf(context).load(context.label, () => ensureUnit(context));
 }
 
 /** Whether the run starts at this user's login: what Start at login says while the window stands beside it. */
@@ -255,7 +259,7 @@ export function runAgentAtLogin(context: RunAgentContext): boolean {
   if ("schtasks" in context) return readRunTask(runTaskFile(context.dataDir))?.atLogin === true;
   return "launchctl" in context
     ? existsSync(loginAgentFile(context))
-    : existsSync(wantedBy(unitFile(context)));
+    : systemdOf(context).startsAtLogin(unitFile(context));
 }
 
 /**
@@ -278,15 +282,8 @@ export function setRunAgentAtLogin(context: RunAgentContext, enabled: boolean): 
     rmSync(from, { force: true });
     return;
   }
-  const wants = wantedBy(unitFile(context));
-  if (!enabled) {
-    rmSync(wants, { force: true });
-    return;
-  }
-  ensureUnit(context);
-  mkdirSync(dirname(wants), { recursive: true });
-  rmSync(wants, { force: true });
-  symlinkSync(unitFile(context), wants);
+  if (enabled) ensureUnit(context);
+  systemdOf(context).atLogin(unitFile(context), enabled);
 }
 
 /**
@@ -349,44 +346,15 @@ export async function stopRunAgent(
       rmSync(loginAgentFile(context), { force: true });
       rmSync(sessionAgentFile(context), { force: true });
     }
-    const launchctl = launchctlOf(context);
-    const service = `gui/${context.uid}/${context.label}`;
-    const out = await launchctl(["bootout", service]);
-    // Only a job launchd says it does not hold is let go quietly; one it still
-    // holds may start its run again, and one it cannot say about may too.
-    if (
-      checked &&
-      !out.ok &&
-      (await launchctl(["print", service])).code !== LAUNCHD_NO_SUCH_SERVICE
-    )
-      throw new Error(`launchd did not stop the agent: ${out.output}`);
+    const { kept, said } = await launchdOf(context).stop(context.label);
+    if (checked && kept) throw new Error(`launchd did not stop the agent: ${said}`);
     return;
   }
-  const systemctl = systemctlOf(context);
-  if (options.forget) {
-    rmSync(wantedBy(unitFile(context)), { force: true });
-    rmSync(unitFile(context), { force: true });
-    await systemctl(["daemon-reload"]);
-  }
-  const out = await systemctl(["stop", context.label]);
-  if (checked && !out.ok) {
-    // As background.ts reads a service's state: by its ActiveState, which says
-    // a unit waiting to start again is activating, never by is-active's status.
-    const state = await systemctl(["show", "--property=ActiveState", "--value", context.label]);
-    if (!state.ok || !SYSTEMD_STOPPED.has(state.output.trim()))
-      throw new Error(`systemd did not stop the agent: ${out.output}`);
-  }
+  const systemd = systemdOf(context);
+  if (options.forget) await systemd.remove(unitFile(context));
+  const { kept, said } = await systemd.stop(context.label);
+  if (checked && kept) throw new Error(`systemd did not stop the agent: ${said}`);
 }
-
-/** launchctl's exit status for a service its domain does not hold (`launchctl print`). */
-const LAUNCHD_NO_SUCH_SERVICE = 113;
-/**
- * The ActiveState of a unit that is not running and will not start again on
- * its own: inactive, which a unit systemd does not hold reads too, or failed
- * (systemd.unit(5)); activating, its wait to start again included, and
- * deactivating say it may still run.
- */
-const SYSTEMD_STOPPED: ReadonlySet<string> = new Set(["inactive", "failed"]);
 
 /**
  * What Restart it did: started a run again; did nothing at all, where the
@@ -421,14 +389,98 @@ export async function restartRunAgent(
     if (await startRunTask(context.schtasks, context.label)) return "restarted";
     return (await startRunAgent(context)) === "running" ? "restarted" : "failed";
   }
-  if ("launchctl" in context) {
-    const started = await launchctlOf(context)([
-      "kickstart",
-      `gui/${context.uid}/${context.label}`,
-    ]);
-    return started.ok ? "restarted" : "failed";
+  const started =
+    "launchctl" in context
+      ? await launchdOf(context).start(context.label)
+      : await systemdOf(context).start(context.label);
+  return started ? "restarted" : "failed";
+}
+
+/**
+ * What a direct start of a Mac's agent did (`kickRunAgent`): started a run,
+ * or one already ran; never started one, as launchd took the ask and ran
+ * nothing; or failed, where launchd does not hold the job or cannot say.
+ */
+export type KickOutcome = "started" | "never-ran" | "failed";
+
+/**
+ * Asks launchd to start the agent's run now, for a window whose run ended
+ * and was not started again in its wait (docs/run.md, "When the command
+ * stops"): launchd may hold the start it owes an ended job, as in its
+ * on-demand-only mode, and a direct start runs it. `kickstart` without
+ * `-k` leaves a run that started meanwhile alone.
+ */
+export async function kickRunAgent(context: RunAgentContext): Promise<KickOutcome> {
+  if (!("launchctl" in context)) return "failed";
+  const launchctl = launchctlOf(context);
+  const job = `gui/${context.uid}/${context.label}`;
+  const before = await launchctl(["print", job]);
+  const runs = before.ok ? jobRunsOf(before.output) : null;
+  if (!runs) return "failed";
+  if (runs.running) return "started";
+  const after = await startJobDirectly(launchctl, job, runs.runs);
+  if (after.start === "unreadable") return "failed";
+  const outcome = after.start === "started" ? "started" : "never-ran";
+  writeMacStart(context.dataDir, { outcome, runs: after.runs, directStart: true });
+  return outcome;
+}
+
+/** The data folder's record of the run agent's latest Mac start (`MacStartFacts`); this module alone writes it. */
+const MAC_START_FILE = "mac-start.json";
+
+function writeMacStart(dataDir: string, facts: MacStartFacts): void {
+  writePrivate(join(dataDir, MAC_START_FILE), `${JSON.stringify({ version: 1, ...facts })}\n`);
+}
+
+/** The run agent's latest Mac start, for a problem report; null while none is recorded or it cannot be read. */
+export function readMacStart(dataDir: string): MacStartFacts | null {
+  let record: { version?: unknown; outcome?: unknown; runs?: unknown; directStart?: unknown };
+  try {
+    record = JSON.parse(readFileSync(join(dataDir, MAC_START_FILE), "utf8"));
+  } catch {
+    return null;
   }
-  return (await systemctlOf(context)(["start", context.label])).ok ? "restarted" : "failed";
+  if (
+    record.version !== 1 ||
+    (record.outcome !== "started" && record.outcome !== "never-ran") ||
+    !Number.isSafeInteger(record.runs) ||
+    typeof record.directStart !== "boolean"
+  )
+    return null;
+  return { outcome: record.outcome, runs: record.runs as number, directStart: record.directStart };
+}
+
+/** How long an update's end waits for launchd to end it before it ends by itself (`restartOwnJob`). */
+const OWN_RESTART_WAIT_MS = 10_000;
+
+/**
+ * An update's or restart's end of a run a Mac's agent started (docs/run.md, "After an update"),
+ * once its crew stopped: rather than leave its next start to KeepAlive, which launchd may hold, as
+ * in its on-demand-only mode, the run asks launchd to start its job again directly. `kickstart
+ * -k` ends this process with a stop signal and starts the job anew whatever the exit says, so
+ * `exit` runs at that signal, and also once the ask answers or the wait ends, for a launchd that
+ * did not end it.
+ */
+export function restartOwnJob(
+  launchctl: Launchctl,
+  uid: number,
+  label: string,
+  exit: () => void,
+  signals: {
+    once(event: "SIGTERM", listener: () => void): unknown;
+    off(event: "SIGTERM", listener: () => void): unknown;
+  } = process,
+): void {
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    signals.off("SIGTERM", end);
+    exit();
+  };
+  signals.once("SIGTERM", end);
+  setTimeout(end, OWN_RESTART_WAIT_MS).unref();
+  void launchctl(["kickstart", "-k", `gui/${uid}/${label}`]).then(end, end);
 }
 
 /**

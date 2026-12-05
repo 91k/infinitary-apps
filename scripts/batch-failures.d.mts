@@ -34,4 +34,4 @@ export function groupFailure(script: {
   group: string;
 }): Promise<void>;
 /** batch-checks.yml's failures job: writes the outputs `left`, `jobs`, `files` and `grouped`. */
-export function failures(script: { github: unknown; context: unknown; core: unknown }): Promise<void>;
+export function failures(script: { github: unknown; context: unknown; core: unknown; replaced?: number[] }): Promise<void>;

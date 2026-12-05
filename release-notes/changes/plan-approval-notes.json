@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "plan-approval-notes",
+      "reason": "Internal: carries notes sent with a plan approval into the builder and reviewer instructions without changing any screen or control."
+    }
+  ]
+}

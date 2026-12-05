@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "plan-card-careful-once",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A plan card asks about careful review of an optional piece only once",
+      "body": "When a plan has a piece you may choose not to build, its own question now offers building it with a careful review, and the careful review list holds only the pieces every choice builds. Before, the same piece was asked about twice, once in its own question and again in the careful review list, even when your other answer left it out.",
+      "noPicture": "This changes the questions a crewmate writes on a plan card, which no fixed view of the app shows.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

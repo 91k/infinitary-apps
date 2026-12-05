@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "checkbox-first-tick-keeps-defaults",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Your first tick on a card keeps the boxes marked Default",
+      "body": "When a card's question lets you tick several boxes and marks some Default, your first tick now ticks those Default boxes too, so what you send adds to them. Before, the first tick sent only the boxes you ticked and quietly dropped every Default. Untick any Default you do not want.",
+      "picture": {
+        "dark": "checkbox-first-tick-keeps-defaults-dark.webp",
+        "light": "checkbox-first-tick-keeps-defaults-light.webp",
+        "alt": "A card question with Summary and Charts marked Default, both ticked beside Raw numbers after one tick on Raw numbers"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -1,3 +1,5 @@
+import type { SecretsView } from "@shared/secrets";
+
 /**
  * The host's private clipboard writer for Copy value (docs/secrets.md,
  * "Copying a value"). It runs in the app's own process, never the window's
@@ -22,3 +24,17 @@ export type SecretClipboard = {
    */
   readonly concealed: boolean;
 };
+
+export function copyView(
+  clipboard: SecretClipboard | undefined,
+  confirms: boolean,
+  copied: Pick<NonNullable<SecretsView["copied"]>, "ref" | "clears"> | null,
+): Pick<SecretsView, "copy" | "copied"> {
+  if (!clipboard) return {};
+  return {
+    copy: confirms ? "ready" : "no-confirmation",
+    ...(copied
+      ? { copied: { ref: copied.ref, clears: copied.clears, concealed: clipboard.concealed } }
+      : {}),
+  };
+}

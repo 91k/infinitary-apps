@@ -123,6 +123,11 @@ export const secretHistorySchema = z.strictObject({
   brought: z.string().optional(),
   /** The captain copied the value in Settings (docs/secrets.md, "Copying a value"); no program received it. */
   copied: z.literal(true).optional(),
+  /**
+   * Its task's allowance covered it, which the person confirmed on an earlier
+   * card (docs/secrets.md, "Allow for this task"), so it has no `approval`.
+   */
+  forTask: z.literal(true).optional(),
   device: z.string().optional(),
   reconciled: z.literal(true).optional(),
   /** Historical metadata imported from a recovery archive, never live authority. */
@@ -138,6 +143,14 @@ export const SECRET_APPROVAL_WORDS: Record<
   rule: "Saved decision",
   "short-read": "Bounded read",
 };
+/** One task's allowance: its program, by name, with exactly these secrets. */
+export const secretTaskAllowanceSchema = z.strictObject({
+  id: z.string(),
+  program: z.string(),
+  secrets: z.array(z.string()),
+  /** The task's title, or its key when no title is known. */
+  task: z.string(),
+});
 export const secretReadPermissionSchema = z.strictObject({
   id: z.string(),
   key: z.string(),
@@ -182,6 +195,7 @@ export const secretPhoneSetupSchema = z.strictObject({
  * reads the view and spends one through the `answer` action.
  */
 export const secretQuestionSchema = z.strictObject({
+  handedOff: z.literal(true).optional(),
   about: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("forget"), ref: secretRefSchema }),
     z.strictObject({ kind: z.literal("rule"), rule: z.string() }),
@@ -192,7 +206,23 @@ export const secretQuestionSchema = z.strictObject({
   lines: z.array(z.string()),
   confirm: z.strictObject({ label: z.string(), pass: z.string() }),
   keep: z.strictObject({ label: z.string(), pass: z.string() }),
+  removal: z
+    .strictObject({
+      request: z.string(),
+      home: z.string(),
+      digest: z.string(),
+      nonce: z.string(),
+      expires: z.number(),
+    })
+    .optional(),
 });
+/**
+ * How this app was installed, as the reason a computer cannot confirm the
+ * person names it: a Linux AppImage or an install Infinitary cannot name, a
+ * NixOS user profile, a deb, rpm or Arch package, or any other run.
+ */
+export const SECRETS_INSTALLS = ["appimage", "nix", "package", "other"] as const;
+export type SecretsInstall = (typeof SECRETS_INSTALLS)[number];
 export const secretsViewSchema = z.strictObject({
   availability: z.enum([
     "not-enabled",
@@ -204,9 +234,13 @@ export const secretsViewSchema = z.strictObject({
     "tampered",
   ]),
   home: z.string().nullable(),
+  /** The card a Review request brought forward, in that action's own reply only; null in every read. */
   offeredCard: z.string().nullable(),
   /** The question waiting on its row in Settings; absent from an older home. */
   question: secretQuestionSchema.nullable().optional(),
+  signedRemovalsHere: z.boolean().optional(),
+  pairedCopyHere: z.boolean().optional(),
+  removalMac: z.string().optional(),
   entries: z.array(secretMetadataSchema),
   uses: z.array(secretUseSchema),
   rules: z.array(secretRuleSchema),
@@ -214,6 +248,11 @@ export const secretsViewSchema = z.strictObject({
   historyBytes: z.number().nonnegative(),
   recoveryAvailable: z.boolean(),
   reads: z.array(secretReadPermissionSchema),
+  /**
+   * The task allowances this computer holds in memory (docs/secrets.md,
+   * "Allow for this task"); absent from an older home.
+   */
+  allowances: z.array(secretTaskAllowanceSchema).optional(),
   devices: z.array(secretApprovalDeviceSchema),
   /** Paired phones the captain is turning on; absent from an older home. */
   phones: z.array(secretPhoneSetupSchema).optional(),
@@ -224,6 +263,24 @@ export const secretsViewSchema = z.strictObject({
    * older home, and then no row offers Copy value.
    */
   copy: z.enum(["ready", "no-confirmation"]).optional(),
+  /**
+   * Where a crewmate's use of a secret can be allowed (`secretAllowsWhere`,
+   * docs/secrets.md, "On a computer that cannot confirm you"): `here` with this
+   * computer's own confirmation, `elsewhere` only once from an enrolled phone
+   * or Mac, `nowhere` when neither can, and then the crew's part is off.
+   * Absent while storage is not open, or from an older home.
+   */
+  allows: z.enum(["here", "elsewhere", "nowhere"]).optional(),
+  /** How this app was installed, which names the way out beside `allows`. */
+  install: z.enum(SECRETS_INSTALLS).optional(),
+  /**
+   * What this computer's secret store lacks before Secrets can keep anything
+   * (docs/secrets.md, "When the store needs setting up"): `no-keyring` where
+   * the store runs with no default keyring, `no-store` where nothing serves
+   * one. Read without a prompt; only Linux answers it. Absent when nothing
+   * is missing, or from an older home.
+   */
+  setup: z.enum(["no-keyring", "no-store"]).optional(),
   /**
    * The value Copy value last put on the clipboard, while Infinitary still
    * means to clear it: its secret and when it clears. `concealed` is false
@@ -270,11 +327,44 @@ export const secretRehearsalSchema = z
     facts: z.array(z.strictObject({ name: z.string(), value: z.string() })),
   })
   .nullable();
+const copyRow = {
+  ref: secretRefSchema,
+  version: z.number().int().positive(),
+  revision: z.string().regex(/^[0-9a-f]{64}$/),
+};
+const remoteProofSchema = z.strictObject({
+  kind: z.literal("remote"),
+  device: z.string().min(1).max(64),
+  generation: z.number().int().positive(),
+  nonce: z.string().min(1).max(128),
+  signature: z.string().min(1).max(256),
+});
+export const pairedCopyInputSchema = z.strictObject({
+  ...copyRow,
+  proof: remoteProofSchema.optional(),
+});
+export const pairedCopyAnswerSchema = z.discriminatedUnion("state", [
+  z.strictObject({
+    state: z.literal("confirm"),
+    request: z.string(),
+    home: z.string(),
+    digest: z.string(),
+    nonce: z.string(),
+    expires: z.number(),
+    label: z.string(),
+  }),
+  z.strictObject({ state: z.literal("copied"), value: z.base64() }),
+  z.strictObject({ state: z.enum(["refused", "changed", "unavailable", "unknown"]) }),
+]);
+export type PairedCopyInput = z.infer<typeof pairedCopyInputSchema>;
+export type PairedCopyAnswer = z.infer<typeof pairedCopyAnswerSchema>;
+
 export const secretActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("unlock") }),
   z.strictObject({ kind: z.literal("review-use"), request: z.string() }),
   z.strictObject({ kind: z.literal("cancel-use"), request: z.string() }),
   z.strictObject({ kind: z.literal("end-read"), id: z.string() }),
+  z.strictObject({ kind: z.literal("end-allowance"), id: z.string() }),
   z.strictObject({ kind: z.literal("save-rules"), rules: z.array(secretRuleSchema) }),
   z.strictObject({ kind: z.literal("forget"), ref: secretRefSchema }),
   z.strictObject({ kind: z.literal("delete-history") }),
@@ -287,13 +377,15 @@ export const secretActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("ask-phone"), paired: z.string().min(1).max(64) }),
   z.strictObject({ kind: z.literal("cancel-phone"), paired: z.string().min(1).max(64) }),
   // The answer to the question on a Settings row: the one-time pass the view carried.
-  z.strictObject({ kind: z.literal("answer"), pass: z.string().min(1).max(64) }),
+  z.strictObject({
+    kind: z.literal("answer"),
+    pass: z.string().min(1).max(64),
+    proof: remoteProofSchema.optional(),
+  }),
   // Copy value on a secret's row, bound to the record the row shows; the answer never holds the value.
   z.strictObject({
     kind: z.literal("copy"),
-    ref: secretRefSchema,
-    version: z.number().int().positive(),
-    revision: z.string().regex(/^[0-9a-f]{64}$/),
+    ...copyRow,
   }),
   // Clear now: takes the copied value off the clipboard while it still holds it.
   z.strictObject({ kind: z.literal("clear-copy") }),
@@ -363,6 +455,29 @@ export const secretApprovalsSchema = z.strictObject({
       facts: z.array(z.strictObject({ name: z.string(), value: z.string() })),
     }),
   ),
+  /**
+   * Each waiting bring that hands kept keys to its program (`uses`), whose
+   * Bring into Secrets an enrolled device signs as it signs an Only this time
+   * (`secrets-bring-signed.md`); absent from an older home.
+   */
+  brings: z
+    .array(
+      z.strictObject({
+        /** The bring's card, and its Bring into Secrets button's pass now. */
+        card: z.string(),
+        pass: z.string(),
+        request: z.string(),
+        digest: z.string(),
+        expires: z.number(),
+        /** The challenge this device signs; null unless this device is enrolled. */
+        nonce: z.string().nullable(),
+        /** The program the keys are given to, as the card's Runs line names it. */
+        recipient: z.string(),
+        /** The kept keys it is given, by name. */
+        secrets: z.array(z.string()),
+      }),
+    )
+    .optional(),
 });
 /** An enrollment offer: the captain confirms it on the computer before it counts. */
 export const secretEnrollInputSchema = z.strictObject({
@@ -467,11 +582,70 @@ export const SECRET_COPY_WORDS = {
   },
 };
 
+/**
+ * Whether Secrets keeps what it holds here but no crewmate's use that needs a
+ * new approval can be allowed: it can write, cannot confirm the person and
+ * has no approving phone or Mac. A use a saved Allow or the task's own
+ * allowance covers still runs (docs/secrets.md, "On a computer that cannot
+ * confirm you").
+ */
+export function secretsCrewOff(view: Pick<SecretsView, "availability" | "allows">): boolean {
+  return (
+    (view.availability === "available" || view.availability === "uninitialized") &&
+    view.allows === "nowhere"
+  );
+}
+
+/**
+ * Settings' words where the crew's part of Secrets is off or limited because
+ * this computer cannot confirm the person (docs/secrets.md, "On a computer
+ * that cannot confirm you").
+ */
+export const SECRETS_CREW_OFF_WORDS = {
+  get title() {
+    return m.settingsSecretsCrewOffTitle();
+  },
+  get body() {
+    return m.settingsSecretsCrewOffBody();
+  },
+  /** The way out, by how this app was installed. */
+  wayOut: (install: SecretsInstall | undefined) =>
+    install === "nix"
+      ? m.settingsSecretsCrewOffNix()
+      : install === "package"
+        ? m.settingsSecretsCrewOffPackage()
+        : install === "appimage"
+          ? m.settingsSecretsCrewOffAppImage()
+          : m.settingsSecretsCrewOffOther(),
+  /** Beside each control that needs this computer's confirmation. */
+  get note() {
+    return m.settingsSecretsCrewOffNote();
+  },
+  /** With an enrolled phone or Mac, which can still allow each use once. */
+  elsewhere: (devices: string) => m.settingsSecretsCrewElsewhere({ devices }),
+  /** The custody line while no crewmate's use can be newly allowed; saved Allows still run. */
+  get custody() {
+    return m.settingsSecretsCustodySignIns();
+  },
+  /** The controller's answer to a new secret it refused. */
+  get refused() {
+    return m.settingsSecretsNewRefused();
+  },
+};
+
 export const SECRETS_WORDS = {
-  title: "Secrets",
-  protected: "Protected secrets",
-  signedInSites: "Signed-in sites",
-  management: "Access, history & recovery",
+  get title() {
+    return m.settingsSecretsTitle();
+  },
+  get protected() {
+    return m.settingsSecretsProtected();
+  },
+  get signedInSites() {
+    return m.settingsSecretsSignedInSites();
+  },
+  get management() {
+    return m.settingsSecretsManagement();
+  },
   access: "Access",
   historyAndRecovery: "History and recovery",
   /**
@@ -480,9 +654,7 @@ export const SECRETS_WORDS = {
    * sees a value.
    */
   custody: (mac: boolean) =>
-    mac
-      ? m.settingsSecretsCustodyMac()
-      : "Kept on this computer. Your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.",
+    mac ? m.settingsSecretsCustodyMac() : m.settingsSecretsCustodyLinux(),
   disabled: "Protected storage is not enabled in this build.",
   unavailable: "Secrets could not open its protected storage. No access was granted.",
   stale: "This secret changed. Read its current version before replacing it.",
@@ -495,7 +667,9 @@ export const SECRETS_WORDS = {
   placeHint: "For example, staging or production",
   save: "Save secret",
   historyRegion: "Secrets history",
-  add: "Add secret",
+  get add() {
+    return m.settingsSecretsAdd();
+  },
   replace: "Replace",
   forget: "Forget",
   /** What happened's line for a use an app sign-in covered (`signIn`). */
@@ -505,6 +679,10 @@ export const SECRETS_WORDS = {
   },
   get always() {
     return m.secretsAllowAlways();
+  },
+  /** Offered only on this computer, for a task's ask (docs/secrets.md, "Allow for this task"). */
+  get task() {
+    return m.secretsAllowTask();
   },
   get short() {
     return m.secretsAllowShort({ minutes: SHORT_READ_SECONDS / 60 });
@@ -526,7 +704,9 @@ export const SECRETS_WORDS = {
   },
   search: "Search secrets",
   noMatch: "No matching secrets.",
-  noneYet: "No secrets added yet.",
+  get noneYet() {
+    return m.settingsSecretsNoneYet();
+  },
   waitingStorage: "Secrets will appear when storage is available.",
   decisionsRegion: "Saved decisions",
   noDecisions: "No saved decisions. Every use asks you first.",
@@ -542,7 +722,9 @@ export const SECRETS_WORDS = {
   historySummary: (count: number, newest: string) =>
     `${count} ${count === 1 ? "use" : "uses"}, newest ${newest}`,
   noHistory: "Nothing yet",
-  storageUse: (size: string) => `${size} kept on this computer`,
+  /** `there` names the first mate's computer when the page shows in a window on another one. */
+  storageUse: (size: string, there?: string | null) =>
+    there ? m.settingsSecretsStorageThere({ size, mac: there }) : `${size} kept on this computer`,
 } as const;
 
 /** A saved decision as one sentence; the run is the one its approval card named, when it named one. */
@@ -563,8 +745,10 @@ export const SECRETS_RECOVERY_WORDS = {
   saveButton: "Save encrypted backup",
   restoreButton: "Restore from backup",
   /** The notice where storage reads lost or tampered, such as a data folder removed beside its custody. */
-  needed:
-    "Infinitary can no longer read the secrets and saved decisions kept on this computer, so no use is allowed. Restore them from a backup, or start over with an empty list.",
+  needed: (there?: string | null) =>
+    there
+      ? m.settingsSecretsRecoveryNeededThere({ mac: there })
+      : "Infinitary can no longer read the secrets and saved decisions kept on this computer, so no use is allowed. Restore them from a backup, or start over with an empty list.",
   options: "Recovery options",
   startOverButton: "Start over",
   /** Beside Start over: what it resets, since a platform's own confirmation may not say. */
@@ -644,6 +828,8 @@ export const SECRET_DEVICE_WORDS = {
 export const SECRET_MAC_WORDS = {
   /** The reason macOS shows beside Touch ID or the password prompt. */
   confirm: (home: string) => `allow one Secrets use on ${home}`,
+  /** The same, for Bring into Secrets on a bring that gives kept keys to its program. */
+  confirmBring: (home: string) => m.secretsMacConfirmBring({ home }),
   /** Added to the home's enrollment card in this Mac's window, for the comparison. */
   code: (code: string) => `This Mac shows the code ${code}.`,
   notSetUp: (home: string) =>
@@ -676,12 +862,21 @@ export function secretsListed(names: readonly string[]): string {
  * answers include the two decisions a person can save.
  */
 export const SECRET_APPROVAL_CARD_WORDS = {
-  /** Who asks: the task's crewmate, its title in quotes, or Infinitary itself when no task asked. */
+  /** A service's use: who asks, the task's title in quotes, or Infinitary itself when no task asked. */
   title: (secrets: string, task: string | null) =>
     task ? m.secretsApprovalTitleTask({ secrets, task }) : m.secretsApprovalTitleApp({ secrets }),
-  /** Under the reason: the title names the task, so this says only who wrote it. */
-  asked: (task: string | null) =>
-    task ? m.secretsApprovalAskedTask() : m.secretsApprovalAskedApp(),
+  /**
+   * A program's run names the program, which receives the secrets; the task
+   * stays in the line above the title (INF-7339's plan).
+   */
+  titleProgram: (names: readonly string[], program: string) =>
+    names.length === 1
+      ? m.secretsApprovalTitleProgramOne({ name: names[0] ?? "", program })
+      : m.secretsApprovalTitleProgram({ secrets: secretsNamedWords(names), program }),
+  /** Under the reason when no task asked, since the meta line then names none. */
+  get askedApp() {
+    return m.secretsApprovalAskedApp();
+  },
   /** The open rows' labels, one fact each. */
   get secret() {
     return m.secretsApprovalSecret();
@@ -695,9 +890,6 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   get runs() {
     return m.secretsApprovalRuns();
   },
-  get in() {
-    return m.secretsApprovalFolder();
-  },
   /** The computer that runs work a program runs on, when it is not the home (docs/secrets.md, "On a computer that runs work"). */
   get on() {
     return m.secretsApprovalComputer();
@@ -708,11 +900,16 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   get request() {
     return m.secretsApprovalRequest();
   },
-  get reason() {
-    return m.secretsApprovalReason();
-  },
+  /** The reason row's label: the crewmate's when a task asked, otherwise its own. */
+  reason: (task: string | null) =>
+    task ? m.secretsApprovalReasonCrewmate() : m.secretsApprovalReason(),
   /** One line per allow button, beside its label, saying what that button covers. */
-  once: (many: boolean) => (many ? m.secretsApprovalOnceMany() : m.secretsApprovalOnceOne()),
+  get once() {
+    return m.secretsApprovalOnce();
+  },
+  /** Allow for this task's line: the program that runs, with these secrets, any arguments. */
+  task: (program: string, many: boolean) =>
+    many ? m.secretsApprovalTaskMany({ program }) : m.secretsApprovalTaskOne({ program }),
   get read() {
     return m.secretsApprovalRead({ uses: SHORT_READ_USES });
   },
@@ -721,7 +918,7 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   },
   /** The same line for a run on a computer that runs work, whose saved decision covers only that computer. */
   alwaysOn: (computer: string) => m.secretsApprovalAlwaysOn({ computer }),
-  /** The standing sentences after the button lines; `confirm` ends them. */
+  /** The muted line under the button lines: what still holds whichever yes it is. */
   keep: (many: boolean) => (many ? m.secretsApprovalKeepMany() : m.secretsApprovalKeepOne()),
   get never() {
     return m.secretsApprovalNever();
@@ -732,12 +929,26 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   get confirm() {
     return m.secretsApprovalConfirm();
   },
+  /**
+   * In place of the allows when this computer cannot confirm the person and no
+   * phone or Mac approves secret uses: why, and the Linux package that can.
+   */
+  get cannotConfirm() {
+    return m.secretsApprovalCannotConfirm();
+  },
+  /** When this computer cannot confirm the person but an enrolled phone or Mac can allow once. */
+  get confirmElsewhere() {
+    return m.secretsApprovalConfirmElsewhere();
+  },
   /** The system's own confirmation, which names what one Allow covers. */
   get confirmOnce() {
     return m.secretsApprovalConfirmOnce();
   },
   get confirmAlways() {
     return m.secretsApprovalConfirmAlways();
+  },
+  get confirmTask() {
+    return m.secretsApprovalConfirmTask();
   },
   get confirmRead() {
     return m.secretsApprovalConfirmRead({
@@ -750,6 +961,19 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   },
   get notKept() {
     return m.secretsApprovalNotKept();
+  },
+  /** Said in a use card's thread when a click cannot go ahead. */
+  get gone() {
+    return m.secretsApprovalGone();
+  },
+  get locked() {
+    return m.secretsApprovalLocked();
+  },
+  get unconfirmed() {
+    return m.secretsApprovalUnconfirmed();
+  },
+  get changed() {
+    return m.secretsApprovalChanged();
   },
   /** The labels screen readers hear for the card's lists. */
   get listSecrets() {
@@ -765,6 +989,11 @@ export const SECRET_APPROVAL_CARD_WORDS = {
     return m.secretsApprovalListAllows();
   },
 };
+
+/** A program's name as a card title says it: the last part of its path, on any computer. */
+export function secretProgramName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+}
 
 /**
  * The secrets an approval card's title names, in the person's language:
@@ -830,13 +1059,17 @@ export const SECRET_CHECKED_WORDS = {
 /** The words of the questions Settings asks on a row (`secretQuestionSchema`), and what each answer reports. */
 export const SECRET_QUESTION_WORDS = {
   forgetTitle: (name: string) => `Forget the ${name} secret?`,
-  forgetLines: [
-    "Infinitary removes it from this computer, and no task can use it after this.",
+  /** `home` names the first mate's computer when the question shows in a window on another one. */
+  forgetLines: (home?: string) => [
+    home
+      ? m.settingsSecretsForgetRemovesThere({ mac: home })
+      : "Infinitary removes it from this computer, and no task can use it after this.",
     "This does not turn it off where it was made, and it cannot take back a copy a program already received.",
   ],
   forget: "Forget secret",
   keepSecret: "Keep secret",
   forgotten: "Secret forgotten locally.",
+  forgottenOn: (home: string) => m.settingsSecretsForgottenThere({ mac: home }),
   notForgotten: "This secret changed or storage is locked. Nothing was forgotten.",
   historyTitle: "Delete Secrets history?",
   historyLines: [
@@ -867,7 +1100,13 @@ export const SAVED_DECISION_WORDS = {
  * (`allow-once:<id>`), so a window on another computer knows which answer to
  * sign with its own key (docs/secrets.md, "Remote decisions").
  */
-export const SECRET_USE_ANSWERS = ["allow-once", "deny", "allow-short", "allow-always"] as const;
+export const SECRET_USE_ANSWERS = [
+  "allow-once",
+  "deny",
+  "allow-short",
+  "allow-always",
+  "allow-task",
+] as const;
 export type SecretUseAnswer = (typeof SECRET_USE_ANSWERS)[number];
 
 export function secretUseAnswerOf(pass: string): SecretUseAnswer | undefined {
@@ -991,10 +1230,45 @@ export const SECRET_ASK_CARD_WORDS = {
   get unlock() {
     return m.secretsAskUnlock();
   },
-  /** Above the card's body when the last Save could not finish. */
-  get locked() {
-    return m.secretsAskLocked();
+  /** Save's answer when storage was locked: the card itself then says why and offers Unlock. */
+  get notSaved() {
+    return m.secretsAskNotSaved();
   },
+  /**
+   * The warning at the top of a card while storage is locked, which holds
+   * Unlock instead of Save (`still` after an Unlock that left it locked). On a
+   * Mac the Keychain's Allow reads an item once and keeps no trust, so only
+   * Always Allow opens Secrets.
+   */
+  lock: (still: boolean, mac: boolean) => ({
+    title: still ? m.secretsAskStillLockedTitle() : m.secretsAskLockedTitle(),
+    how: still
+      ? SECRET_ASK_CARD_WORDS.stillLocked(mac)
+      : mac
+        ? m.secretsAskLockedHowMac()
+        : m.secretsAskLockedHow(),
+  }),
+  /**
+   * The warning and button while the store lacks what a first key needs
+   * (docs/secrets.md, "When the store needs setting up"), on the card and in
+   * Settings: Set up keyring makes a missing keyring through the store's own
+   * prompt; with no store, the words name what to install and Check again
+   * reads it once more. `still` after a press that left it missing.
+   */
+  setup: (setup: "no-keyring" | "no-store", still: boolean) =>
+    setup === "no-keyring"
+      ? {
+          title: still ? m.secretsAskStillNoKeyringTitle() : m.secretsAskNoKeyringTitle(),
+          how: still ? m.secretsAskStillNoKeyringHow() : m.secretsAskNoKeyringHow(),
+          button: m.secretsAskSetUpKeyring(),
+        }
+      : {
+          title: still ? m.secretsAskStillNoStoreTitle() : m.secretsAskNoStoreTitle(),
+          how: m.secretsAskNoStoreHow(),
+          button: m.secretsAskCheckAgain(),
+        },
+  /** What to do after an Unlock that left storage locked, on the card and in Settings. */
+  stillLocked: (mac: boolean) => (mac ? m.secretsAskStillLockedMac() : m.secretsAskStillLocked()),
   get recovery() {
     return m.secretsAskRecovery();
   },

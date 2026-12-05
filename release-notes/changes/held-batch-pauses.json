@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "held-batch-pauses",
+      "kind": "fix",
+      "area": "projects",
+      "title": "The window keeps up while a large batch waits to merge",
+      "body": "While a project's batch of many approved changes waited to merge, the window stopped answering clicks and keys for a moment about once a minute. It no longer does.",
+      "noPicture": "The window looks the same; the change removes a pause that a still picture cannot show.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

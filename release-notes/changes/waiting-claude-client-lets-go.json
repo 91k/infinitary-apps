@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "waiting-claude-client-lets-go",
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "A waiting Claude crewmate frees its memory",
+      "body": "A Claude crewmate that has waited five minutes with nothing running now closes Claude Code, and opens it again when its next message arrives. The crewmate keeps its whole conversation and the files it read, and on macOS and Linux the folder its commands ran in. A computer running several crewmates no longer keeps Claude Code in memory for each one that waits.",
+      "noPicture": "Nothing on screen changes; the crewmate answers its next message as before.",
+      "noDocsSite": "No page on the docs site describes when a crewmate's Claude Code runs or how much memory it takes.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

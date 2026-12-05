@@ -1,7 +1,21 @@
 ---
-source: a8386567e2fc7990
+source:
+  start:
+    "c66c3127740a6480"
+  "#on-a-mac":
+    "41e34bebe6aafab9"
+  "#on-linux":
+    "67db898d794e6a05"
+  "#on-windows":
+    "58efc96df0345ded"
+  "#on-iphone-and-ipad":
+    "37bf114272f9b390"
+  "#what-you-need":
+    "1312599f340cffbd"
+  "#your-first-launch":
+    "fb31037e15ecc404"
 title: インストール
-description: Mac、Linux、Windows 用の安定版 Infinitary をダウンロードするか、iPhone と iPad 用の非公開 TestFlight への招待をリクエストします。
+description: Mac、Linux、Windows 用の安定版 Infinitary をダウンロードするか、iPhone と iPad 用を App Store で入手します。
 ---
 
 [Mac](https://getinfinitary.com/downloads/#macos)、[Linux](https://getinfinitary.com/downloads/#linux)、[Windows](https://getinfinitary.com/downloads/#windows) 用の Infinitary 安定版をダウンロードしてください。
@@ -18,6 +32,7 @@ Apple シリコン搭載の Mac 用、または Intel 搭載の Mac 用の **デ
 Ubuntu または Debian では **.deb** パッケージを、Fedora では **.rpm** パッケージを選び、システムのソフトウェアインストーラーで開きます。
 Arch または Omarchy では Arch パッケージのレシピを、NixOS では Nix のレシピを使います。
 そのほかの x64 Linux システムでは、**AppImage** をダウンロードし、ファイルのプロパティでプログラムとしての実行を許可してから開きます。
+AppImage ではコンピューターがあなた本人であることを確認できないため、そこでは乗組員のシークレットの使用を、使用を承認するスマートフォンや Mac からしか許可できません。.deb、.rpm、Arch のパッケージなら、コンピューター自体であなたを確認できます。
 
 ## Windows の場合 {#on-windows}
 
@@ -37,8 +52,8 @@ PC に Git for Windows がない場合、乗組員に必要なため、Infinitar
 
 ## iPhone と iPad の場合 {#on-iphone-and-ipad}
 
-iPhone と iPad 用の Infinitary は、非公開の TestFlight で提供しています。
-[招待をリクエストするには help@getinfinitary.com にメールしてください](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
+iPhone と iPad 版の Infinitary は [App Store](https://apps.apple.com/app/infinitary/id6838484382) で入手できます。
+新しいバージョンをいち早く試すには、[help@getinfinitary.com にメールして TestFlight に参加してください](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request)。
 コンピューターに接続する方法は、[iPhone と iPad](/ja/iphone-and-ipad/) を参照してください。
 
 ## 必要なもの {#what-you-need}

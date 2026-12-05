@@ -2,8 +2,9 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AttachmentRef } from "@shared/attachments";
 import { alreadyAllowedWords } from "@shared/captainAllowances";
-import { TURN_IMAGES_MAX, type TurnImage } from "@shared/cards";
+import type { TurnImage } from "@shared/cards";
 import { inheritedOverrideWords } from "@shared/holds";
+import { ridingAndMore } from "@shared/pictureSets";
 import type { Rigor } from "@shared/rigor";
 import type { RunbookFacts } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
@@ -18,11 +19,12 @@ import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed, inheritedOverride } from "../tasks/alreadyAllowed";
 import { sha256OfFile } from "../tasks/handoverFiles";
+import { TaskGraph } from "../tasks/taskGraph";
 import type { TaskService } from "../tasks/taskService";
 import { checkedOutRefFor } from "../workspace/workspaceService";
-import { linkedIssuesSection } from "./buildRows";
 import type { CardService } from "./cardService";
 import { otherCheckedOutBranch } from "./checkedOutHead";
+import { programsWithheld } from "./crewmatePrograms";
 import { type CrewmateProcedureFacts, crewmateProcedureFor } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import {
@@ -40,13 +42,21 @@ import {
   renderOperationShapeSection,
   renderPicturesSection,
   renderProgramPartSection,
+  renderProgramsWithheldLine,
   renderResultShapeSection,
   renderReviewedPlanSection,
   renderRigorSection,
   UNSAFE_DATA_READER_WORDS,
+  withApprovalWords,
   withoutOriginReadLine,
 } from "./intentBrief";
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
+import {
+  HANDOVER_UPDATE_REFUSAL,
+  handOverPicture,
+  handOverRead,
+  handoverHost,
+} from "./pictureHandover";
 import { renderSideEffectSection } from "./sideEffectBrief";
 import {
   basisFacts,
@@ -55,6 +65,11 @@ import {
   sourceFacts,
   taskContributesUpstream,
 } from "./workShape";
+
+// Where `mintBrief` leaves who the answer is for, worded only as the brief
+// enters the inbox (`withAudience`).
+const ANSWER_AUDIENCE = "\u0000answer-audience\u0000";
+const CHANGE_AUDIENCE = "\u0000change-audience\u0000";
 
 /**
  * The tasks whose messages' pictures and files a fresh crewmate's brief
@@ -162,40 +177,37 @@ export class CrewBrief {
     const sources = briefSources(tasks, taskId, basis);
     const refs = briefPictureRefs(tasks, sources, extra);
     const files = [...sources.flatMap((id) => tasks.capture.messageFiles(id)), ...extraFiles];
-    const here = this.host.machineOf(taskId) === LOCAL_MACHINE_ID;
-    const machines = this.options.machines;
-    if (
-      !here &&
-      (refs.length || files.length) &&
-      (!machines?.sourceFile || !machines.takesHandover?.(this.host.machineOf(taskId)))
-    )
-      throw new Error(
-        "Update Infinitary on the work computer before it can receive this message’s attachments.",
-      );
-    const deliver = async (path: string, name: string, sha256: string) =>
-      (await this.host.deliverHandover(taskId, path, name, sha256)).path;
+    const host = handoverHost(
+      this.host.machineOf(taskId),
+      this.options.machines,
+      (path, name, sha256) =>
+        this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
+    );
+    if (!host.receives && (refs.length || files.length)) throw new Error(HANDOVER_UPDATE_REFUSAL);
+    const deliver = host.deliver;
     const facts: BriefPictures = { riding: [], more: [], missing: 0 };
     const riding: AttachmentRef[] = [];
     const images: TurnImage[] = [];
-    for (const ref of refs) {
-      let image: TurnImage | undefined;
+    // The first pictures ride, split as a steer's are (`ridingAndMore`), each read and a copy
+    // delivered; each one past them is only delivered. Every delivered copy is verified against
+    // the digest its message recorded.
+    const split = ridingAndMore(refs);
+    for (const ref of split.riding) {
+      let read: TurnImage[];
       try {
-        [image] = loadImages([ref]);
+        read = loadImages([ref]);
       } catch {
         facts.missing += 1;
         continue;
       }
-      const named = {
-        name: ref.name,
-        path: await deliver(attachmentPath(ref), ref.name, ref.sha256),
-      };
-      if (image && riding.length < TURN_IMAGES_MAX) {
-        riding.push(ref);
-        images.push(image);
-        facts.riding.push(named);
-      } else {
-        facts.more.push(named);
-      }
+      riding.push(ref);
+      images.push(...read);
+      facts.riding.push(await handOverRead(host, ref));
+    }
+    for (const ref of split.more) {
+      const named = await handOverPicture(host, ref);
+      if (named) facts.more.push(named);
+      else facts.missing += 1;
     }
     return {
       section: [
@@ -270,14 +282,10 @@ export class CrewBrief {
     // Whatever the brief was rendered from: a crewmate's follow-up has no
     // intent, and its tools follow the deliverable all the same (FI3-598).
     if (deliverable === "answer") {
-      sections.push([
-        renderAnswerShapeSection(record?.shape?.internal_step === true, record?.shape?.kind),
-      ]);
+      sections.push([ANSWER_AUDIENCE]);
     }
     if (record?.shape?.unsafe_data_reader) {
       sections.push([UNSAFE_DATA_READER_WORDS]);
-      const linked = linkedIssuesSection(this.options.tasks, record);
-      if (linked) sections.push([linked]);
     }
     if (deliverable === "operation") sections.push([renderOperationShapeSection()]);
     // The waits' closes are read now, at the start they cleared for.
@@ -286,8 +294,18 @@ export class CrewBrief {
         renderSideEffectSection(
           this.options.tasks.graph.blockers(taskId).map((wait) => {
             const result = this.options.tasks.latestResult(wait.id)?.value;
-            return result ? { ...wait, result } : wait;
+            const shipped = TaskGraph.workMerged(wait)
+              ? []
+              : this.options.tasks.graph.mergedWork(wait);
+            return {
+              ...wait,
+              ...(result ? { result } : {}),
+              ...(shipped.length ? { mergedParts: shipped } : {}),
+            };
           }),
+          record.shape.side_effect_moment,
+          record.shape.side_effect_tag,
+          this.options.tasks.graph.heldTag(record),
         ),
       ]);
     // A typed hand-off (INF-799): the result shape the report must fit, and
@@ -302,6 +320,11 @@ export class CrewBrief {
       sections.push([
         renderProgramPartSection({ key: program.key || program.id, title: program.title }),
       ]);
+    const withheld =
+      record && !program && record.shape?.kind !== "review" && !record.shape?.unsafe_data_reader
+        ? programsWithheld(this.options, record)
+        : undefined;
+    if (withheld) sections.push([renderProgramsWithheldLine(withheld)]);
     const branchFrom =
       fromSource && record?.shape?.branch_from
         ? branchFromSource(this.options.tasks, record.shape.branch_from, record.repoId, record.id)
@@ -342,8 +365,7 @@ export class CrewBrief {
         }),
       ]);
     }
-    if (deliverable === "change" && record?.shape?.internal_step)
-      sections.push([FLEET_STARTED_CHANGE_WORDS]);
+    if (deliverable === "change") sections.push([CHANGE_AUDIENCE]);
     if (deliverable === "change") {
       if (record?.delivery?.publicationOrigin && record.branch)
         sections.push([
@@ -358,14 +380,22 @@ export class CrewBrief {
         sections.push([CONTRIBUTION_DELIVERY_WORDS]);
       }
       const basis = basisFacts(this.options, this.host.cards, record);
-      if (basis)
+      if (basis) {
+        const builder = record?.shape?.kind !== "review";
+        const facts = await this.withCardFile(taskId, basis);
+        const withWords =
+          builder && record?.intent && facts.carried
+            ? withApprovalWords(base, record.intent.userWords, facts.carried)
+            : base;
         sections.push(
           basisSectionParts(
-            await this.withCardFile(taskId, basis),
+            withWords === base ? facts : { ...facts, carried: undefined },
             "basis",
-            record?.shape?.kind !== "review",
+            builder,
           ),
         );
+        base = withWords;
+      }
       // A review's basis is the builder it reads; the task that builder is
       // built on, such as its plan, may settle a finding (INF-6608).
       const reviewed =
@@ -411,7 +441,8 @@ export class CrewBrief {
         ),
       );
     }
-    // A rule's notes, handed as a file to the crewmate its run started.
+    // A rule's notes: a file for a crewmate its run led to, words fenced as
+    // data for an unsafe data reader, which can read no hand-over file.
     const notes = await this.host.ruleNotesSection?.(taskId);
     if (notes) sections.push([notes]);
     const knowledge = this.host.knowledgeFor(taskId);
@@ -423,6 +454,24 @@ export class CrewBrief {
       sections.push([renderReferenceImport()]);
     }
     return joinParts([[base], ...sections], "\n\n");
+  }
+
+  /**
+   * The brief with who its answer is for worded in: `crewAnswer` is decided
+   * in the same write that hands the brief to the inbox
+   * (`TaskCapture.commitBrief`), after every wait `mintBrief` makes.
+   */
+  withAudience(taskId: string, parts: readonly BriefPart[], crewAnswer: boolean): BriefPart[] {
+    const kind = this.options.tasks.get(taskId)?.shape?.kind;
+    const worded: BriefPart[] = [];
+    for (const part of parts) {
+      if (part === ANSWER_AUDIENCE) worded.push(renderAnswerShapeSection(crewAnswer, kind));
+      else if (part === CHANGE_AUDIENCE && crewAnswer) worded.push(FLEET_STARTED_CHANGE_WORDS);
+      // No words: the separator joined before it goes too.
+      else if (part === CHANGE_AUDIENCE) worded.pop();
+      else worded.push(part);
+    }
+    return worded;
   }
 
   /**
@@ -601,8 +650,9 @@ export class CrewBrief {
    * The rigor a dispatch ships at (delivery rigor phase 2; derivation
    * revised by the captain 2026-09-19), derived by the host from facts it
    * holds - the posture, the captain's words on care, and the repository's
-   * own standing rigor (`repos.rigor`, the column set by talking since
-   * phase 3; null = derive) - and stamped on the shape so the record and a
+   * own standing rigor (the rigor its applied `.infinitary/settings.json`
+   * sets, else `repos.rigor`, the column set by talking since phase 3;
+   * null = derive) - and stamped on the shape so the record and a
    * re-dispatch carry it. Neither the intelligence tier nor an escalation
    * moves it: rejecting a result routes a stronger model, never more
    * ceremony. A shape that already names one keeps it: a pre-phase-2 row
@@ -623,7 +673,7 @@ export class CrewBrief {
     if (shape?.rigor) return decision.rigor;
     // A quiet write, like the kind stamp (S3): the rigor explains what the
     // crewmate was told, it is not a state change, and the facts it was
-    // derived from - posture, ask, repo rigor - are all on the record.
+    // derived from - ask, repo rigor - are all on the record.
     this.options.tasks.placement.recordShape(taskId, { rigor: decision.rigor }, record.difficulty);
     return decision.rigor;
   }
@@ -663,7 +713,7 @@ export class CrewBrief {
   /**
    * The closed facts the runbook selectors read for a task (docs/runbooks.md,
    * "Typed crew reach"): its kind, place, delivery, care, backend, project
-   * and whether it is a side-effect task.
+   * and whether it is a side-effect task or an unsafe data reader.
    */
   runbookFacts(taskId: string, procedure: CrewmateProcedureFacts, backend: string): RunbookFacts {
     const record = this.options.tasks.get(taskId);
@@ -676,6 +726,7 @@ export class CrewBrief {
       backend,
       ...(record?.repoId ? { project: record.repoId } : {}),
       sideEffect: record?.shape?.side_effect === true,
+      reader: record?.shape?.unsafe_data_reader === true,
     };
   }
 

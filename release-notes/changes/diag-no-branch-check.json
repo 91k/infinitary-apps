@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "diag-no-branch-check",
+      "reason": "CI only: a diagnostic branch pushed to request another check starts no branch check of its own, and the branch check can be requested by hand; nothing in the app changes."
+    }
+  ]
+}

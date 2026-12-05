@@ -8,18 +8,21 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
+import { declareFirstmateSteps, RULE_STEP } from "../../../tests/helpers/firstmateStepStory";
 import { InboxStore } from "../storage/inboxStore";
+import { liveFirstmateTasks } from "../tasks/firstmateTasks";
+import { startPlan } from "../tasks/planChain";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { IdleLadder, type IdleLadderHost } from "./idleLadder";
-import { standingWork, standingWorkText } from "./standingWork";
+import { IDLE_ROW_MS, standingWork, standingWorkText } from "./standingWork";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 /** Nov 17, 2026, 7:11 PM UTC: when INF-4734 was filed and parked. */
 const T0 = Date.UTC(2026, 10, 17, 19, 11);
 
-function fixture() {
+function fixture(ladder: Partial<IdleLadderHost> = {}) {
   const db = freshDatabase();
   const clock = { now: T0 };
   const tasks = new TaskService({ db, strict: true, now: () => clock.now });
@@ -27,7 +30,31 @@ function fixture() {
   const at = (ms: number) => {
     clock.now = T0 + ms;
   };
-  const waits = new IdleLadder({ tasks } as IdleLadderHost);
+  const readOnly = () => {
+    throw new Error("Reading standing work must not act on an idle task");
+  };
+  const waits = new IdleLadder({
+    tasks,
+    inbox,
+    now: () => clock.now,
+    openCards: () => [],
+    threadsAwaitingAuthor: () => [],
+    runtime: () => undefined,
+    servesTurn: () => false,
+    bypassesSupervision: () => false,
+    answerOwed: () => false,
+    notifyOp: readOnly,
+    recordSort: readOnly,
+    steer: readOnly,
+    raiseCard: readOnly,
+    withdrawCard: readOnly,
+    dispatchQueuedTask: readOnly,
+    deliverLane: readOnly,
+    wakeDeadGate: readOnly,
+    completeContainers: readOnly,
+    broadcastCrewCounts: readOnly,
+    ...ladder,
+  });
   const read = () => standingWork({ tasks, inbox, waits }, clock.now);
   /** A part filed on request that the first mate recorded the captain's stop on. */
   const parked = (id: string, title: string, parentId: string, blockedBy?: string[]) => {
@@ -48,7 +75,7 @@ function fixture() {
   /** The idle ladder's last rung: it raised its stall card (`raiseStallCard`) after two wakes. */
   const laddered = (id: string) =>
     tasks.turns.recordRecovery(id, { rung: 3, count: 2, at: clock.now });
-  return { db, tasks, inbox, at, read, parked, merge, laddered };
+  return { db, tasks, inbox, waits, at, read, parked, merge, laddered };
 }
 
 describe("the standing list", () => {
@@ -274,6 +301,63 @@ describe("the standing list", () => {
     expect(f.tasks.starts.declareCaptainStop("stable", "firstmate").ok).toBe(true);
     expect(f.read().rows).toMatchObject([
       { kind: "linked-wait", waits: [{ key: release.key, stopped: true }] },
+    ]);
+  });
+
+  // A wait on a step only the captain can do is theirs here as it is on the idle ladder,
+  // so the first mate never asks to start it.
+  it("marks a linked wait on a step only the captain can do as theirs", () => {
+    const f = fixture();
+    seedTask(f.tasks, {
+      id: "gemini-plan",
+      title: "Plan the Gemini sign-in",
+      status: "completed",
+      shape: { kind: "research", deliverable: "answer" },
+      createdAt: T0,
+    });
+    f.tasks.delivery.declareRequiredActions("gemini-plan", {
+      cardId: "card-gemini-plan",
+      offerId: "offer-plan",
+      actions: [
+        {
+          id: "google-request",
+          target: "Google Cloud",
+          title: "Ask Google to verify the app's sign-in",
+          consequence: "Until Google answers, the Gemini sign-in cannot start.",
+          instructions: ["Submit the verification request in the Google Cloud console."],
+          criterion: "Google shows the request as submitted.",
+          prerequisites: [],
+          completion: { kind: "manual", label: "I submitted it" },
+        },
+      ],
+    });
+    f.tasks.close("gemini-plan", { status: "done", reason: "answered", actor: "captain" });
+    // A plan of steps alone files no part, so its filing is never called.
+    const started = startPlan(
+      {
+        tasks: f.tasks,
+        repos: { get: () => undefined, list: () => [] },
+        file: () => {
+          throw new Error("no part");
+        },
+      },
+      "gemini-plan",
+      { changes: [], answers: [] },
+    );
+    const step =
+      "filed" in started ? started.filed.find((entry) => entry.kind === "step")?.task : undefined;
+    if (!step) throw new Error("the plan's step filed no task");
+    seedTask(f.tasks, {
+      id: "sign-in",
+      title: "Add the Gemini sign-in",
+      status: "completed",
+      createdAt: T0,
+    });
+    f.at(1 * HOUR);
+    f.tasks.graph.link(step.id, "sign-in", "blocks", "firstmate");
+    f.at(2 * HOUR);
+    expect(f.read().rows).toMatchObject([
+      { kind: "linked-wait", taskId: "sign-in", waits: [{ taskId: step.id, stopped: true }] },
     ]);
   });
 
@@ -551,6 +635,201 @@ describe("the standing list", () => {
     expect(text).toMatch(new RegExp(`${release.key},Promote stable,true`));
   });
 
+  // INF-7116 fix 4: INF-6937 reported its Careful fix committed at 5:16 AM
+  // Nov 26 and sat idle 31 hours. A policy notice it had already heard stayed
+  // undelivered in its inbox, so every watcher read it as still moving and no
+  // Heartbeat beat listed it.
+  describe("idle work nothing runs or watches (INF-6937)", () => {
+    /** 5:16 AM Nov 26, 2026 (UTC-8): INF-6937's report. */
+    const REPORTED = Date.UTC(2026, 10, 26, 13, 16);
+    const reported = (ladder: Partial<IdleLadderHost> = {}) => {
+      const f = fixture(ladder);
+      f.at(REPORTED - T0);
+      const task = seedTask(f.tasks, {
+        id: "careful",
+        title: "Fix the merge card's proof line",
+        status: "completed",
+        outcome: "Committed and ready for the Careful code review.",
+      });
+      // The idle boundary at its turn's end starts the idle clock.
+      f.tasks.turns.markIdle("careful");
+      return { ...f, task };
+    };
+
+    it("lists it after two idle hours even when an inbox witness says it is moving (INF-7116)", () => {
+      const f = reported({ servesTurn: (taskId) => taskId === "careful" });
+      f.at(REPORTED - T0 + 2 * HOUR - 60_000);
+      expect(f.read().rows).toEqual([]);
+      f.at(REPORTED - T0 + 2 * HOUR);
+      expect(f.read().rows).toEqual([
+        {
+          kind: "idle",
+          taskId: "careful",
+          key: f.task.key,
+          title: "Fix the merge card's proof line",
+          since: REPORTED,
+          new: true,
+          once: `standing:${REPORTED}:0`,
+        },
+      ]);
+    });
+
+    it.each([
+      ["a job running inside its bound", { hasRunningJobs: () => true }],
+      ["watched checks", { checksWatched: () => true }],
+      [
+        "a card for the captain",
+        {
+          openCards: () => [
+            {
+              id: "card-proof",
+              taskId: "careful",
+              title: "Choose the proof",
+              body: "<p>Which proof?</p>",
+              actions: [
+                { id: "a", label: "Run it", default: true },
+                { id: "b", label: "Skip it" },
+              ],
+            },
+          ],
+        },
+      ],
+    ] as [string, Partial<IdleLadderHost>][])(
+      "leaves it out while something runs or watches it: %s",
+      (_name, ladder) => {
+        const f = reported(ladder);
+        f.at(REPORTED - T0 + 3 * HOUR);
+        expect(f.read().rows).toEqual([]);
+      },
+    );
+
+    it("leaves it out while its review runs", () => {
+      const f = reported();
+      seedTask(f.tasks, {
+        id: "review",
+        title: "Review: Fix the merge card's proof line",
+        parentId: "careful",
+        status: "running",
+        shape: { kind: "review", kind_source: "host:review" },
+      });
+      f.at(REPORTED - T0 + 3 * HOUR);
+      expect(f.read().rows).toEqual([]);
+    });
+
+    it("lists a declared wait the idle ladder never acted on, leaves it out once a stall step fired, and lists it after a later turn fails", () => {
+      // The captain's choice on INF-7132's review: a declared wait keeps the
+      // row off only once a stall step fired, since at rung 0 the leftover row
+      // may be what keeps the ladder from acting.
+      const f = reported();
+      f.tasks.turns.recordReport("careful", {
+        text: "Waiting for the docs host.",
+        declared: {
+          workWait: {
+            owner: "the docs host",
+            end: "the deploy after the docs change merges",
+            observation: "The docs host still answers 404 for /ja/.",
+            cheapestWay: "Point Docs at the English pages.",
+          },
+        },
+      });
+      f.at(REPORTED - T0 + 3 * HOUR);
+      expect(f.read().rows).toMatchObject([{ kind: "idle", since: REPORTED }]);
+      f.tasks.turns.recordRecovery("careful", { rung: 1, count: 0, at: REPORTED + 3 * HOUR });
+      expect(f.read().rows).toEqual([]);
+      // A turn starts and the provider fails it; its idle boundary starts the clock again.
+      f.tasks.turns.endIdle("careful");
+      f.tasks.turns.recordTurnFailure("careful", "The provider refused the request.");
+      f.tasks.turns.markIdle("careful", { providerFailed: true });
+      f.at(REPORTED - T0 + 3 * HOUR + IDLE_ROW_MS - 60_000);
+      expect(f.read().rows).toEqual([]);
+      f.at(REPORTED - T0 + 3 * HOUR + IDLE_ROW_MS);
+      expect(f.read().rows).toMatchObject([{ kind: "idle", since: REPORTED + 3 * HOUR }]);
+    });
+
+    it("renders the row with its kind and how long it waited", () => {
+      const f = reported();
+      const now = REPORTED + 31 * HOUR;
+      f.at(now - T0);
+      const text = standingWorkText(f.tasks, f.read(), now);
+      expect(text).toContain("rows[1]{kind,task,title,since,waited,new}:");
+      expect(text).toContain(
+        `idle,${f.task.key},Fix the merge card's proof line,"2026-11-26T13:16:00.000Z",1d 7h,true`,
+      );
+      expect(text).toContain("work idle over 2 hours that nothing runs or watches");
+    });
+  });
+
+  // INF-8221 part 1, the captain's step_reminder answer "Keep it listed for
+  // the first mate, and on Heartbeat's list": an after-merge step left to the
+  // first mate is a task assigned to it, which stands as its own row until
+  // the first mate closes it.
+  it("lists a task assigned to the first mate until it closes it, and counts it nowhere else", () => {
+    const f = fixture();
+    seedTask(f.tasks, { id: "origin", title: "Repair batches", status: "idle", createdAt: T0 });
+    declareFirstmateSteps(f.tasks, "origin", [RULE_STEP]);
+    f.merge("origin");
+    const [filed] = liveFirstmateTasks(f.tasks);
+    if (!filed) throw new Error("The merge should file the step's row.");
+
+    f.at(1 * HOUR);
+    const list = f.read();
+    expect(list.rows).toEqual([
+      expect.objectContaining({
+        kind: "firstmate-task",
+        taskId: filed.id,
+        // It waits for nothing, so the merge handed it over at once: the
+        // Heartbeat guide's Act rule reads this.
+        handed: true,
+        origin: f.tasks.get("origin")?.key,
+        goal: RULE_STEP.goal,
+        since: T0,
+        new: true,
+      }),
+    ]);
+    expect(list.filedForLater).toEqual({ under3Days: 0, days3To14: 0, over14Days: 0 });
+    const text = standingWorkText(f.tasks, list, T0 + HOUR);
+    expect(text).toContain("tasks assigned to you that you have not closed");
+    expect(text).toContain(`firstmate-task,${filed.key},`);
+
+    const [row] = list.rows;
+    f.inbox.enqueueSteerOnce(filed.id, {
+      facts: { kind: "scheduled", prompt: "beat", catchUp: false, run: 1, rule: { id: "beat" } },
+      once: row?.once ?? "",
+    });
+    expect(f.read().rows.map((seen) => seen.new)).toEqual([false]);
+    f.at(3 * DAY);
+    expect(f.read().rows.map((again) => again.new)).toEqual([true]);
+
+    f.tasks.close(filed.id, { status: "done", reason: "finished", actor: "firstmate" });
+    expect(f.read().rows).toEqual([]);
+  });
+
+  // The captain's message 7874 on INF-8452: a task assigned to the first
+  // mate waits for other work through links, and starting it hands it to the
+  // first mate. Once handed, it is the first mate's work in hand, so started
+  // work linked to wait on it waits on nothing nobody has started.
+  it("reads a wait on a handed task as no wait on unstarted work", () => {
+    const f = fixture();
+    seedTask(f.tasks, {
+      id: "ruleoff",
+      title: "Turn off the nightly batch rule",
+      shape: { kind: "unclear", doer: "firstmate" },
+      status: "queued",
+      startPolicy: "on-request",
+      createdAt: T0,
+    });
+    seedTask(f.tasks, { id: "w", title: "Waits", status: "completed", createdAt: T0 });
+    f.tasks.graph.link("ruleoff", "w", "blocks", "firstmate");
+    f.at(1 * HOUR);
+    expect(f.waits.unstartedWaits(f.tasks.get("w")!).map((task) => task.id)).toEqual(["ruleoff"]);
+
+    expect(f.tasks.starts.handToFirstmate("ruleoff", "firstmate")).toBe(true);
+    expect(f.waits.unstartedWaits(f.tasks.get("w")!)).toEqual([]);
+    expect(f.read().rows).toEqual([
+      expect.objectContaining({ kind: "firstmate-task", taskId: "ruleoff", handed: true }),
+    ]);
+  });
+
   it("compiles no statement for each live task when read again", () => {
     // Intent: INF-6885's diagnosis. Once the Heartbeat rule came due, alpha
     // 0.8.11-alpha.55 read this list on every minute pass, and compiling the
@@ -563,6 +842,27 @@ describe("the standing list", () => {
       for (let part = 1; part <= parts; part++) f.parked(`p${part}`, `Part ${part}`, "plan");
       f.at(1 * HOUR);
       expect(f.read().rows).toHaveLength(Math.min(parts, 12));
+      // INF-8452: each task assigned to the first mate, and each started
+      // task waiting on one, asks whether it was handed over on every pass.
+      for (let part = 1; part <= parts; part++) {
+        seedTask(f.tasks, {
+          id: `fm${part}`,
+          title: `First mate ${part}`,
+          shape: { kind: "unclear", doer: "firstmate" },
+          status: "queued",
+          startPolicy: "on-request",
+          createdAt: T0,
+        });
+        if (part % 2 === 0) f.tasks.starts.handToFirstmate(`fm${part}`, "firstmate");
+        seedTask(f.tasks, {
+          id: `w${part}`,
+          title: `Waits ${part}`,
+          status: "running",
+          createdAt: T0,
+        });
+        f.tasks.graph.link(`fm${part}`, `w${part}`, "blocks", "firstmate");
+      }
+      f.read();
       const prepare = vi.spyOn(f.db, "prepare");
       f.read();
       return prepare.mock.calls.length;

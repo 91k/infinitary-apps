@@ -1,9 +1,12 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { FmEvent } from "@shared/events";
+import type { AntigravityHome } from "../antigravity/antigravityHome";
 import type { Batches } from "../batches/batches";
 import type { CoreServices } from "../coreServices";
 import type { startCorrections } from "../decisions/startCorrections";
 import type { Computers } from "../devices/computers";
 import type { HomeForges } from "../forge/homeForges";
+import type { StepRunner } from "../freeze/passSteps";
 import type { HostCapabilities } from "../host";
 import type { IntegrationsService } from "../integrations/service";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
@@ -35,13 +38,10 @@ import type { TaskService } from "../tasks/taskService";
 import type { ProjectChanges } from "../workspace/projectChanges";
 import type { ProjectSetups } from "../workspace/projectSetups";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import { runningComputerVersions } from "./computerFacts";
 import type { CrewSupervisor } from "./crewSupervisor";
 import { askToConfirmDirections } from "./directionsToConfirm";
-import {
-  FirstmateAgent,
-  type FirstmateAgentOptions,
-  type RunningComputerVersion,
-} from "./firstmateAgent";
+import { FirstmateAgent, type FirstmateAgentOptions } from "./firstmateAgent";
 import type { Flagship } from "./flagship";
 import type { Scheduler } from "./scheduler";
 import type { Ticker } from "./ticker";
@@ -54,9 +54,11 @@ import type { Ticker } from "./ticker";
  * installer exist; what reaches it later is late-bound by the caller.
  */
 export function startHomeFirstmate({
+  step,
   corrections,
   workDevices,
   computers,
+  ownKeyAt,
   homeComputerName,
   host,
   runbooks,
@@ -72,6 +74,7 @@ export function startHomeFirstmate({
   auth,
   flagship,
   quota,
+  antigravity,
   vault,
   setKeepGoingOnCredits,
   redeemSavedReset,
@@ -107,7 +110,10 @@ export function startHomeFirstmate({
   workDevices: Pick<WorkDevices, "runningVersions">;
   /** Your devices' computers, for the versions each one runs. */
   computers: Pick<Computers, "list">;
-  homeComputerName: string;
+  /** Whether Infinitary let its own key in at an address, which no task's SSH can use. */
+  ownKeyAt: (address: string) => boolean;
+  /** This computer as every place names it: the name the person chose, or its own. */
+  homeComputerName: () => string;
   host: HostCapabilities;
   runbooks: Runbooks;
   paths: AppPaths;
@@ -123,6 +129,8 @@ export function startHomeFirstmate({
   auth: Pick<PiAuthService, "modelRuntime">;
   flagship: Flagship;
   quota: Pick<QuotaService, "refresh" | "latestModels">;
+  /** Its allowance, read only on the person's press (docs/quota.md), and its seat's withheld words. */
+  antigravity: Pick<AntigravityHome, "press" | "withholdFromSeat">;
   vault: Pick<AccountVault, "get" | "codexSignedIn">;
   /** Late-bound: the credits cards are built after the first mate. */
   setKeepGoingOnCredits: CoreServices["setKeepGoingOnCredits"];
@@ -136,7 +144,7 @@ export function startHomeFirstmate({
   sessionFactories: SessionFactories;
   localSeat: FirstmateAgentOptions["localOrchestrator"];
   routing: Pick<HomeRouting, "availableModels" | "capabilityFor">;
-  slots: Pick<ModelSlots, "listedOf" | "slotsOf" | "nameOf">;
+  slots: Pick<ModelSlots, "listedOf" | "slotsOf" | "nameOf" | "view" | "routable">;
   homeQuota: Pick<HomeQuota, "contextLine">;
   repos: RepoRegistry;
   supervisor: CrewSupervisor;
@@ -155,45 +163,27 @@ export function startHomeFirstmate({
   ledger: Pick<DecisionStore, "recent" | "flagMissedEscalation">;
   preferences: ShellPreferencesService;
   personal: Pick<PersonalExtensions, "snapshot" | "remove">;
-  pluginInstaller: Pick<PluginInstaller, "uninstall" | "install">;
+  pluginInstaller: Pick<PluginInstaller, "uninstallPanel" | "install">;
   panelMounts: HomePersonal["panelMounts"];
   projectSetups: Pick<ProjectSetups, "propose">;
   projectChanges: Pick<ProjectChanges, "request">;
+  /** The freeze recorder's step runner (docs/freeze-recorder.md, "Work outside the pass"). */
+  step: StepRunner;
 }): FirstmateAgent {
   const firstmate = new FirstmateAgent({
+    step,
     correctionCase: (request) => corrections.cases.handle(request),
-    computerVersions: () => {
-      const running = workDevices.runningVersions();
-      return [
-        {
-          id: "this-mac",
-          name: homeComputerName,
-          role: "home",
-          connected: true,
+    computerVersions: () =>
+      runningComputerVersions({
+        home: {
+          name: homeComputerName(),
+          ownName: sourceLocation.computer,
           version: host.app.version,
         },
-        ...computers.list().flatMap((device): RunningComputerVersion[] => {
-          const live = running.filter((row) => row.deviceId === device.id);
-          return live.length > 0
-            ? live.map((row) => ({
-                id: device.id,
-                name: device.name,
-                role: row.role,
-                connected: true,
-                version: row.version,
-              }))
-            : [
-                {
-                  id: device.id,
-                  name: device.name,
-                  role: device.kind,
-                  connected: false,
-                  version: null,
-                },
-              ];
-        }),
-      ];
-    },
+        devices: computers.list(),
+        running: workDevices.runningVersions(),
+        ownKeyAt,
+      }),
     runbooks,
     paths,
     platform: host.app.platform,
@@ -217,7 +207,7 @@ export function startHomeFirstmate({
       ),
     modelRuntime: auth.modelRuntime,
     flagship,
-    recheckAllowance: () => quota.refresh("demand"),
+    recheckAllowance: () => antigravity.press().then(() => quota.refresh("demand")),
     // A run-out card's button names a computer's account by its key (`accountKey`).
     keepGoingOnCredits: (arg) => {
       const there = vault.get(arg) ? undefined : parseAccountKey(arg);
@@ -253,6 +243,8 @@ export function startHomeFirstmate({
     availableModels: routing.availableModels,
     listedModels: () => slots.listedOf(routing.availableModels()),
     slotsOf: (ref) => slots.slotsOf(ref),
+    offeredModels: () => slots.view(),
+    routingRung: () => slots.routable(routing.availableModels()).rung,
     readsPictures: (ref) => routing.capabilityFor(ref)?.input.includes("image"),
     modelName: (ref) => slots.nameOf(ref),
     quotaModels: () => quota.latestModels(),
@@ -268,12 +260,14 @@ export function startHomeFirstmate({
     selfSourceFactsAsync: () => readSelfSourceAsync(sourceLocation),
     noteCutOff,
     // The orchestrator's own burn is tracked under the conversation surface.
-    recordUsage: ({ accountId, model, usage }) =>
+    recordUsage: ({ accountId, model, usage, wokenBy, observed }) =>
       recordUsage({
         taskId: "firstmate",
         ...(accountId ? { accountId } : {}),
         ...(model ? { model } : {}),
         usage,
+        ...(wokenBy !== undefined ? { wokenBy } : {}),
+        ...(observed ? { observed } : {}),
       }),
     supervisionLog: (limit) => ledger.recent(limit),
     flagMissedEscalation: (input) => ledger.flagMissedEscalation(input),
@@ -291,7 +285,8 @@ export function startHomeFirstmate({
       preferences,
       personal: () => personal.snapshot(),
       removePersonal: (id) => personal.remove(id),
-      uninstallPlugin: (id) => pluginInstaller.uninstall(id),
+      uninstallPlugin: (id) => pluginInstaller.uninstallPanel(id),
+      runbookOwnsLayout: (id) => runbooks.ownsPanelLayout(id),
       personalWorkspaceDir: paths.personalWorkspaceDir,
       gates: () => appPanelGates({ knowledge, scheduler, keptJobs, runbooks }),
       mounts: () => panelMounts.current(),
@@ -301,5 +296,11 @@ export function startHomeFirstmate({
     changeProject: (action, value, actor) => projectChanges.request(action, value, actor),
   });
   askToConfirmDirections({ knowledge, inbox, notify: (wake) => firstmate.notifyOp(wake, "agent") });
+  // Antigravity keeps the first mate's conversation in its own history,
+  // which deleting words from outside cannot reach.
+  integrations.withholdFromFirstmateWhile(
+    () => firstmate.modelRef()?.provider === ANTIGRAVITY_PROVIDER_ID,
+  );
+  antigravity.withholdFromSeat(integrations);
   return firstmate;
 }

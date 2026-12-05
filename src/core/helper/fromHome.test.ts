@@ -21,8 +21,8 @@ import {
   serviceLabel,
   startInBackground,
 } from "./background";
-import { cleanUp, LEFT_CLAUDE_LOGIN } from "./cleanUp";
-import { removeFromHome, updateFromHome } from "./fromHome";
+import { cleanUp, LEFT_CLAUDE_ACCOUNTS } from "./cleanUp";
+import { removeFromHome, restartFromHome, updateFromHome } from "./fromHome";
 import { finishRemoval, helperStatus } from "./run";
 import { helperWords } from "./words";
 
@@ -112,12 +112,84 @@ describe("the work mode started by its home over Remote Login", () => {
       ["bootout", `gui/502/${label}`],
       ["bootout", `gui/502/${label}`],
       ["bootstrap", "gui/502", file],
+      ["print", `gui/502/${label}`],
     ]);
     expect(readInstalled(at.dataDir)).toEqual({
       service: { label, file },
       app: at.kept,
     });
     expect(new JoinedHome(at.dataDir, () => {}).read()?.grant.deviceId).toBe("mini");
+  });
+
+  // Restart (docs/helper.md, "Restarted by its home"; the captain's ask on INF-7554).
+  it("restarts its run through launchd from the agent as it is, changing nothing here", async () => {
+    const at = await joined();
+    const context = {
+      dataDir: at.dataDir,
+      background: at.background,
+      backgroundEnv: {},
+      expected: EXPECTED,
+    };
+    expect(await restartFromHome(context)).toEqual({ firstmate: "restarted" });
+    const file = join(at.background.homeDir, "Library", "LaunchAgents", `${label}.plist`);
+    expect(at.asked).toEqual([
+      ["print", "gui/502"],
+      ["bootout", `gui/502/${label}`],
+      ["bootstrap", "gui/502", file],
+    ]);
+    expect(readFileSync(join(at.kept, "Contents", "MacOS", "Firstmate 3000"), "utf8")).toContain(
+      "the old version",
+    );
+    expect(new JoinedHome(at.dataDir, () => {}).read()?.grant.deviceId).toBe("mini");
+  });
+
+  it("waits for launchd to let a run that is still stopping go before it starts it again", async () => {
+    const at = await joined();
+    // The bootout answers before the run went: the first bootstrap is
+    // refused, and launchd still holds the label for one more ask.
+    let bootstraps = 0;
+    let held = 1;
+    at.background.launchctl = async (args) => {
+      at.asked.push([...args]);
+      if (args[0] === "bootstrap") return { ok: ++bootstraps > 1, output: "" };
+      if (args[0] === "print" && args[1] === `gui/502/${label}`)
+        return { ok: held-- > 0, output: "" };
+      return { ok: true, output: "" };
+    };
+    const context = {
+      dataDir: at.dataDir,
+      background: at.background,
+      backgroundEnv: {},
+      expected: EXPECTED,
+    };
+    expect(await restartFromHome(context)).toEqual({ firstmate: "restarted" });
+    expect(at.asked.map((args) => args.slice(0, 2).join(" "))).toEqual([
+      "print gui/502",
+      `bootout gui/502/${label}`,
+      "bootstrap gui/502",
+      `print gui/502/${label}`,
+      `print gui/502/${label}`,
+      "bootstrap gui/502",
+    ]);
+  });
+
+  it("refuses a restart as not logged in when nobody is logged in as this user, and stops nothing", async () => {
+    const at = await joined();
+    at.background.launchctl = async (args) => {
+      at.asked.push([...args]);
+      return { ok: args[0] !== "print", output: "" };
+    };
+    const context = {
+      dataDir: at.dataDir,
+      background: at.background,
+      backgroundEnv: {},
+      expected: EXPECTED,
+    };
+    expect(await restartFromHome(context)).toEqual({
+      firstmate: "refused",
+      reason: "not-logged-in",
+    });
+    expect(at.asked).toEqual([["print", "gui/502"]]);
   });
 
   it("says the background failed when its agent cannot be written", async () => {
@@ -170,7 +242,7 @@ describe("the work mode started by its home over Remote Login", () => {
     expect(outcome).toEqual({ firstmate: "removed", kept: [] });
     expect(() => workOutcomeLine(outcome)).not.toThrow();
     // Over Remote Login nothing is signed out: the agent stays, started again at once.
-    expect(claude.seen.logouts).toBe(0);
+    expect(claude.seen.logouts).toEqual([]);
     expect(claude.signedIn()).toBe(true);
     for (const gone of ["accounts", "home.json"])
       expect(existsSync(join(at.dataDir, gone)), gone).toBe(false);
@@ -198,7 +270,7 @@ describe("the work mode started by its home over Remote Login", () => {
     ).toEqual({ kept: [], claude: "signed-out" });
     expect(said).toEqual(helperWords.cleanedUp([], [], [], { claude: "signed-out" }));
     expect(claude.signedIn()).toBe(false);
-    for (const gone of [LEFT_CLAUDE_LOGIN, "installed.json", "app"])
+    for (const gone of [LEFT_CLAUDE_ACCOUNTS, "installed.json", "app"])
       expect(existsSync(join(at.dataDir, gone)), gone).toBe(false);
     expect(existsSync(agent)).toBe(false);
     expect(at.asked).toEqual([["bootout", `gui/502/${label}`]]);
@@ -271,6 +343,10 @@ describe("the work mode started by its home over Remote Login", () => {
         reason: "other-home",
       });
       expect(await removeFromHome(context)).toEqual({ firstmate: "refused", reason: "other-home" });
+      expect(await restartFromHome(context)).toEqual({
+        firstmate: "refused",
+        reason: "other-home",
+      });
     }
     expect(at.asked).toEqual([]);
     expect(new JoinedHome(at.dataDir, () => {}).read()?.grant.deviceId).toBe("mini");

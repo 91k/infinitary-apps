@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "batch-commit-credits-every-author",
+      "kind": "improvement",
+      "area": "projects",
+      "title": "A batched change credits everyone who wrote it",
+      "body": "When your approved changes merge as batched pull requests, each change's commit now names the person who started it and credits everyone else who wrote its commits. A batch with one change keeps that commit as written instead of squashing it, so where your project lives no longer puts another name on it. If a merged commit loses someone's credit anyway, Activity says so.",
+      "noPicture": "The names appear in the project's history where it lives, and the app's only new words are one Activity line.",
+      "noDocsSite": "The Projects page already says a batch keeps one commit for each change, and no page describes whose name a commit carries.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

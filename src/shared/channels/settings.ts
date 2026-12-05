@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { appCostLimitViewSchema, costLimitSchema } from "../costLimit";
 import { dictationSettingsSchema } from "../dictation";
+import { workedOwnThemeSchema } from "../ownColorThemes";
 import { panelSettingNamesSchema } from "../panelSettingNames";
 import {
   appearanceSchema,
+  crewGroupingSchema,
   layoutMoveSchema,
   layoutSchema,
   personalPanelsSchema,
@@ -45,7 +47,7 @@ export const settingsChannels = {
   "inf:projects:rename": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([z.string().min(1), z.string().trim().min(1)]),
     response: z.object({ id: z.string(), name: z.string(), was: z.string() }),
   },
@@ -56,7 +58,7 @@ export const settingsChannels = {
   "inf:projects:tags": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([projectTagChangeSchema]),
     response: projectTagChangeResultSchema,
   },
@@ -109,12 +111,37 @@ export const settingsChannels = {
     request: z.tuple([]),
     response: appearanceSchema,
   },
+  // The person's own color themes worked out, for a view that holds none of
+  // the math, as the phone draws them under Yours (`own-themes-worked.md`).
+  "inf:settings:own-themes:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.strictObject({ themes: z.array(workedOwnThemeSchema) }),
+  },
   "inf:settings:appearance:set": {
     effect: "change",
     surface: "core",
     reach: "home",
     request: z.tuple([appearanceSchema]),
     response: appearanceSchema,
+  },
+  // The look's crew grouping alone (`crew-grouping`), which the phone's
+  // Appearance reads and sets: the home's look is not the phone's own.
+  "inf:settings:crew-grouping:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.strictObject({ grouping: crewGroupingSchema }),
+  },
+  "inf:settings:crew-grouping:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.strictObject({ grouping: crewGroupingSchema })]),
+    response: z.strictObject({ grouping: crewGroupingSchema }),
   },
   // The settings a panel reads (`settings.current`, primitives/live-reads.md):
   // each named line's panel value, by name, and never a line without one.

@@ -3,7 +3,6 @@ import { cardDataName, cardDataNames, demoSources, isReadableLogSource, logSourc
 import { ACTION_VALUE_MAX_BYTES, frameMessageSchema, frameRequestSchema, type FrameAnswers } from "../../../src/shared/plugins/bridge";
 import { FRAME_SANDBOX, frameCsp } from "../../../src/shared/plugins/containment";
 import { buildFrameDocument, type FrameTheme } from "../../../src/shared/plugins/frameDocument";
-import { frameThemeRule } from "../../../src/shared/colorThemes";
 import { isSafeCardHref } from "../../../src/shared/linkify";
 import { taskKeysIn } from "../../../src/shared/taskKeys";
 import { cardBodyHtml, cardBodyMarkup, cardStylesheet, expandedStamp } from "../../../src/renderer/src/cards/prototypeSrcdoc";
@@ -18,6 +17,7 @@ import { type FrameReadDeclaration, type FrameReadRefusal, FrameSubscriptions } 
 import { phoneReads } from "./phoneReads";
 import { phonePressRule } from "./pressRule";
 import { phoneTextRule, textScale } from "./textSize";
+import { type PhoneColorTheme, phoneThemeRule } from "./themeRule";
 
 /** INF-64 piece 4: trusted WK parent, never the agent-authored frame. Native chrome owns effects. */
 interface NativeHost { postMessage(value: unknown): Promise<unknown> }
@@ -25,7 +25,7 @@ declare global {
   interface Window {
     webkit: { messageHandlers: { cardHost: NativeHost } };
     phoneCard: {
-      mount(input: Input): Promise<void>; collect(): Promise<FrameAnswers>; theme(value: FrameTheme, colorTheme?: string | null): void; ping(seq: number): void;
+      mount(input: Input): Promise<void>; collect(): Promise<FrameAnswers>; theme(value: FrameTheme, colorTheme?: PhoneColorTheme): void; ping(seq: number): void;
       annotate(state: Annotation): void; annotateSelection(): void; reveal(note: unknown): Promise<Revealed>;
       question(ask: QuestionAsk): Promise<Questioned>; questionKey(key: string, shift: boolean): void;
       expanded(index: number, state: string): void; textScale(value: number): void; pressMoved(): void;
@@ -42,8 +42,8 @@ type Input = {
   /** The phone's language, which a body the app wrote and a body's saved facts are worded in, as on the Mac. */
   language?: string;
   body: string; theme: FrameTheme;
-  /** The phone's built-in color theme on that base, or none (docs/themes.md, "On the phone"). */
-  colorTheme?: string | null;
+  /** The phone's color theme on that base (`phoneThemeRule`). */
+  colorTheme?: PhoneColorTheme;
   fill: unknown; readOnly: boolean; actions: string[]; width: "regular" | "wide" | "full";
   marks?: number[]; keys?: string[]; card?: Pick<Card, "actions" | "reviewTaskId" | "risk">;
   /**
@@ -127,8 +127,7 @@ window.addEventListener("message", (event: MessageEvent) => {
     reuseReads = message.reuseReads === true;
     // INF-1338: the body can answer a ping from here on, so the native watchdog starts counting its own answers.
     void native({ type: "ready" }).catch(() => {});
-    // INF-4425: a playable preview's questions are settings, so none is tagged Default.
-    send({ type: "form", fill: cardAnswersSchema.parse(input.fill ?? []), readOnly: input.readOnly, ...(isPlayableBody(input.body) ? { preview: true } : {}) });
+    send({ type: "form", fill: cardAnswersSchema.parse(input.fill ?? []), readOnly: input.readOnly });
     // INF-3881: a part such as the map opens live in a cover of its own (`inf.expand`); inside the cover the same call
     // only tells the phone where the part now stands.
     // A card that may still be answered plays its sound clips in the strip under its body, so the bridge draws their
@@ -147,6 +146,7 @@ window.addEventListener("message", (event: MessageEvent) => {
   if (!documentID || ("document" in message && message.document && message.document !== documentID)) return;
   switch (message.type) {
     case "answers": {
+      if (message.steps !== undefined && message.steps > message.of) return;
       const { questions: raw, ...reading } = message;
       const questions = cardQuestionsSchema.safeParse(raw);
       const answers = { ...reading, ...(questions.success ? { questions: questions.data } : { questionsGap: "invalid" as const }) };
@@ -276,7 +276,7 @@ window.phoneCard = {
     const split = value.card && takesTaskFacts(value.card) ? splitSettleFacts(value.body) : undefined;
     const marks = (value.marks ?? []).map((mark) => (split && mark > split.at ? mark - split.facts.length : mark));
     linked = value.keys?.length ? taskKeysIn(value.body).filter((key) => value.keys!.includes(key)) : [];
-    void native({ type: "mounted", facts: split?.facts ?? null, preview: isPlayableBody(value.body) }).catch(() => {});
+    void native({ type: "mounted", facts: split?.facts ?? null }).catch(() => {});
     // INF-3296: the body carries the stamp the bridge's reveal asks for, as the Mac's revision navigation writes it,
     // after every part, so no part's offset moves. A plain-words body is drawn as the Mac draws it, its paragraphs parts.
     const shown = split?.body ?? value.body;
@@ -293,7 +293,7 @@ window.phoneCard = {
     const scripts = Array.from(parsed.querySelectorAll("script:not([src])"), (script) => script.textContent ?? "");
     const hashes = await native({ type: "hash", scripts }) as string[];
     const document = buildFrameDocument({ csp: `${frameCsp(hashes)}; base-uri 'none'; form-action 'none'`,
-      theme: value.theme, style: `${cardStylesheet()}${phoneTextRule(scale)}${phonePressRule()}${frameThemeRule(value.theme, value.colorTheme)}`, html: body });
+      theme: value.theme, style: `${cardStylesheet()}${phoneTextRule(scale)}${phonePressRule()}${phoneThemeRule(value.theme, value.colorTheme)}`, html: body });
     frame = window.document.createElement("iframe");
     frame.title = "Card body";
     frame.setAttribute("sandbox", FRAME_SANDBOX);
@@ -318,7 +318,7 @@ window.phoneCard = {
       send({ type: "collect", seq, focusUnpicked: true });
     });
   },
-  theme(value, colorTheme) { send({ type: "theme", theme: value, colors: frameThemeRule(value, colorTheme) }); },
+  theme(value, colorTheme) { send({ type: "theme", theme: value, colors: phoneThemeRule(value, colorTheme) }); },
   // The device's Text Size changed while the card shows: the body redraws at it in place, its answers and place kept.
   textScale(value) { scale = textScale(value); send({ type: "text-scale", scale }); },
   ping(seq) { send({ type: "ping", seq }); },

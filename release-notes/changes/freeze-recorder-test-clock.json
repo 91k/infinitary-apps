@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "freeze-recorder-test-clock",
+      "reason": "Uses a monotonic clock for the freeze recorder integration test's busy loop so it cannot end before the requested duration. No shipped behavior changed."
+    }
+  ]
+}

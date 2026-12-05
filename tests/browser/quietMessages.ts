@@ -5,6 +5,7 @@ import { page, userEvent } from "vitest/browser";
 import { fakeBridge } from "./bridge";
 import { seededHome, subscribed } from "./freshHome";
 import { messageBox, messageBoxLocator } from "./prompt";
+import { stageAtRest } from "./stack";
 import { openSize, openWindow } from "./window";
 
 /**
@@ -180,10 +181,12 @@ export async function quietMessagesStory(theme: Theme): Promise<void> {
       (words) => words.textContent,
     );
   await expect.poll(() => replies().at(-1)).toBe(words.newest);
+  await stageAtRest();
   await userEvent.keyboard("{Escape}");
   await expect.poll(conversation).toBeNull();
   await userEvent.click(mate(OLDER));
   await expect.poll(() => replies().at(-2)).toBe(words.older);
+  await stageAtRest();
   await userEvent.keyboard("{Escape}");
   await expect.poll(conversation).toBeNull();
 

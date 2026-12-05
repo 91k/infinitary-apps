@@ -11,13 +11,16 @@ import {
 } from "@shared/codeNames";
 import {
   CONNECTION_CLOSE,
+  CONNECTION_MAX_FRAME_BYTES,
   type ConnectionCursor,
+  FRAME_REFUSAL,
   type HomeFrame,
   homeFrameSchema,
   invokeArgs,
+  listedChanges,
   REPLACED_PUSH_CHANNEL,
 } from "@shared/connection";
-import type { ContractAccess } from "@shared/contractFeatures";
+import { type ContractAccess, FOLDED_INTO_16_SINCE, speaksSince } from "@shared/contractFeatures";
 import { COMPUTER } from "@shared/deviceNames";
 import {
   type DeviceChip,
@@ -36,10 +39,22 @@ import {
   type OtherHome,
   STANDBY_TAKE_OVER_CHANGE,
 } from "@shared/standby";
+import type { SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
-import { CONTRACT_CHANGES } from "../connection/contractChanges";
+import {
+  CONTRACT_CHANGES,
+  changeLists,
+  contractChange,
+  listsChange,
+} from "../connection/contractChanges";
 import { FramePartsReader } from "../connection/frameParts";
 import { type LocalDoorRun, localDoorRunOf } from "../connection/localDoor";
+import {
+  STAGE_ABOVE_BYTES,
+  STAGED_CHANNELS,
+  type StageFrame,
+  stagedArgs,
+} from "../connection/stagedText";
 import { thisDeviceSystem } from "../platform";
 import { dialHome } from "./dial";
 import { FIRST_HOME_NUMBER, type HeardTakeOver } from "./homeNumber";
@@ -66,6 +81,9 @@ const STANDBY_OTHER_HOME = "inf:standby:other-home";
  * again on every new connection until the home answers or its caller
  * withdraws it. It also answers what the home asks it (`onInvoke`).
  */
+
+/** A home that lists it reads a request longer than a frame sent as several (`stagedText.ts`). */
+const PICTURE_SETS = contractChange("message-picture-sets");
 
 /**
  * Whether the device hears the home: `reaching` before it has heard anything
@@ -132,6 +150,17 @@ export class HomeOutOfReachError extends Error {
 }
 
 /**
+ * A work request this device's stop ended unanswered. Whether it was ever
+ * sent says whether the home may already have done it.
+ */
+export class HomeLinkStoppedError extends HomeOutOfReachError {
+  constructor(readonly everSent: boolean) {
+    super(STOPPED);
+    this.name = "HomeLinkStoppedError";
+  }
+}
+
+/**
  * The home's own refusal of a request it was asked: its words, as its
  * request's error carried them back (`docs/contract.md`, refusals). A
  * computer that controls it tells them apart from its own (`namedHere`,
@@ -174,6 +203,19 @@ export type HomeLinkOptions = {
    * Unsaid when it answers false.
    */
   failedUpdate?: () => boolean;
+  /**
+   * A Linux computer that runs work with no copy of its own for an update to
+   * replace, as on Ubuntu's system package (`system-package-hello`): read at each
+   * hello, which then says it. Unsaid when absent or false.
+   */
+  systemPackage?: () => boolean;
+  canKeepCopy?: () => Promise<boolean>;
+  keepsOwnCopy?: () => boolean;
+  /**
+   * Which system package it runs from (`package-install-order`), said beside
+   * `systemPackage` only. Unsaid when absent or null.
+   */
+  packageKind?: () => SystemPackageKind | null;
   /**
    * Which build of Infinitary the device runs (docs/devices.md, "Matching
    * the home's build"), said in its hello beside its version. Unsaid when absent.
@@ -344,7 +386,10 @@ export class HomeLink {
   private open: WebSocket | null = null;
   /** How many welcomes this link has heard: the number of the newest connection's. */
   private welcomes = 0;
+  /** This device's place: the newest push it holds, with every one before it. */
   private cursor: ConnectionCursor | undefined;
+  /** Whether the welcoming home numbers every push of a replay, a replaced one included. */
+  private wholeReplays = false;
   private attempting = false;
   /** The one attempt right after a drop, before the device says the home is out of reach. */
   private grace = false;
@@ -353,6 +398,14 @@ export class HomeLink {
   private refusals = 0;
   private stopped = false;
   private leaving = false;
+  /**
+   * Each connection on which the home said `unpaired` (`removal-notice`,
+   * which this device's hello lists). Its close then reads as the home's
+   * `unpaired` close, however it ends: the home closes a connection it said
+   * that on only after a grace, or cuts it when it stops, so a device that
+   * waited for that close would read its removal late or as a lost home.
+   */
+  private readonly toldUnpaired = new WeakSet<WebSocket>();
   private retryTimer: NodeJS.Timeout | undefined;
   private nextId = 1;
   /** The highest home number heard; a lower one is a home left behind by a move. */
@@ -429,7 +482,7 @@ export class HomeLink {
    * a repeat by. An optional signal withdraws it, including from future retries.
    */
   ask(channel: string, args: unknown, signal?: AbortSignal): Promise<unknown> {
-    if (this.stopped) return Promise.reject(new HomeOutOfReachError(STOPPED));
+    if (this.stopped) return Promise.reject(new HomeLinkStoppedError(false));
     if (signal?.aborted) return Promise.reject(new WorkRequestAbortedError(false, signal.reason));
     return new Promise((resolve, reject) => {
       const finish = (action: () => void) => {
@@ -476,7 +529,7 @@ export class HomeLink {
       const timer = setTimeout(() => resolve(false), timeoutMs);
       socket.once("close", (code: number) => {
         clearTimeout(timer);
-        resolve(code === CONNECTION_CLOSE.unpaired);
+        resolve(code === CONNECTION_CLOSE.unpaired || this.toldUnpaired.has(socket));
       });
       try {
         socket.send(JSON.stringify({ t: "leave" }));
@@ -508,6 +561,8 @@ export class HomeLink {
     this.attempting = true;
     let ending: Ending = { welcomed: false };
     try {
+      const canKeepCopy = this.options.canKeepCopy ? await this.options.canKeepCopy() : undefined;
+      if (this.stopped) return;
       this.reachedAt = this.grant.at;
       const socket = await this.dial(this.grant, (at) => {
         this.reachedAt = at;
@@ -520,7 +575,7 @@ export class HomeLink {
         socket.terminate();
       } else {
         this.socket = socket;
-        ending = await this.run(socket);
+        ending = await this.run(socket, canKeepCopy);
       }
     } catch {
       // Unreachable, refused, or another computer answered at the address:
@@ -542,13 +597,15 @@ export class HomeLink {
    * result in arrival order, until it closes. One listener reads every frame,
    * so the pushes a welcome replays are handled in the same turn it is.
    */
-  private run(socket: WebSocket): Promise<Ending> {
+  private run(socket: WebSocket, canKeepCopy: boolean | undefined): Promise<Ending> {
     return new Promise((resolve) => {
       let welcomed = false;
       let older = false;
       let second: Ending["second"];
       let refusedStatus: number | undefined;
       let answered = true;
+      // A connection that skipped a push number hands on nothing after it.
+      let holed = false;
       // A long frame comes as parts when this hello listed `frame-parts`.
       const parts = new FramePartsReader();
       let heartbeat: NodeJS.Timeout | undefined;
@@ -569,6 +626,9 @@ export class HomeLink {
             protocolVersion: this.protocolVersion,
             ...(this.options.appVersion ? { appVersion: this.options.appVersion } : {}),
             ...failedUpdateOf(this.options.failedUpdate),
+            ...systemPackageSaid(this.options),
+            ...(canKeepCopy ? { canKeepCopy: true } : {}),
+            ...(this.options.keepsOwnCopy?.() ? { keepsOwnCopy: true } : {}),
             ...(this.options.build ? { build: this.options.build } : {}),
             ...(this.cursor ? { cursor: this.cursor } : {}),
             ...(this.options.nameOnly ? { nameOnly: true } : {}),
@@ -582,7 +642,7 @@ export class HomeLink {
               : {}),
             ...(this.options.system ?? thisDeviceSystem()),
             spellings: SPELLINGS,
-            ...(changes.length ? { changes } : {}),
+            ...changeLists(changes),
           }),
         );
       });
@@ -595,7 +655,7 @@ export class HomeLink {
       });
       socket.on("ping", heard);
       socket.on("message", (raw: unknown, isBinary: boolean) => {
-        if (isBinary) return;
+        if (isBinary || holed) return;
         let text: string | undefined;
         try {
           text = parts.read(Buffer.isBuffer(raw) ? raw : String(raw));
@@ -645,6 +705,11 @@ export class HomeLink {
           return;
         }
         if (frame.t === "push") {
+          if (this.skipped(frame.seq)) {
+            holed = true;
+            socket.terminate();
+            return;
+          }
           if (this.cursor) this.cursor = { epoch: this.cursor.epoch, seq: frame.seq };
           // A replayed push a later whole list replaced moves the cursor and carries nothing.
           if (ownChannel(frame.channel) !== REPLACED_PUSH_CHANNEL) {
@@ -690,6 +755,9 @@ export class HomeLink {
           else pending.reject(new HomeRefusalError(frame.error));
         } else if (frame.t === "invoke") {
           void this.answer(socket, { ...frame, channel: ownChannel(frame.channel) });
+        } else if (frame.t === "unpaired") {
+          this.toldUnpaired.add(socket);
+          socket.close();
         }
       });
       socket.once("close", (code: number) => {
@@ -704,18 +772,23 @@ export class HomeLink {
           ...(older ? { older } : {}),
           ...(second ? { second } : {}),
           ...(refusedStatus === undefined ? {} : { refusedStatus }),
-          ...(welcomed ? { closeCode: code } : {}),
+          ...(welcomed
+            ? { closeCode: this.toldUnpaired.has(socket) ? CONNECTION_CLOSE.unpaired : code }
+            : {}),
         });
       });
     });
   }
 
   private welcome(socket: WebSocket, frame: Extract<HomeFrame, { t: "welcome" }>): void {
-    const missed =
-      frame.catchUp === "replay" && this.cursor?.epoch === frame.epoch
-        ? Math.max(0, frame.seq - this.cursor.seq)
-        : 0;
-    this.cursor = { epoch: frame.epoch, seq: frame.seq };
+    const replay = frame.catchUp === "replay" && this.cursor?.epoch === frame.epoch;
+    const missed = replay && this.cursor ? Math.max(0, frame.seq - this.cursor.seq) : 0;
+    // A replay goes on from this device's place, which moves with each
+    // replayed push, so a drop partway through replays the rest. A home before
+    // major 16 left a replaced whole list out of a replay, so only its live
+    // pushes are counted (`skipped`).
+    this.wholeReplays = speaksSince(frame.protocolVersion, FOLDED_INTO_16_SINCE);
+    if (!replay) this.cursor = { epoch: frame.epoch, seq: frame.seq };
     this.welcomedAt = frame.seq;
     this.spelling = spellingFor(
       readSpellings(frame.spellings),
@@ -755,6 +828,25 @@ export class HomeLink {
     }
     for (const asked of this.asked) if (!asked.sentOn) this.sendAsked(socket, asked);
     this.wake();
+  }
+
+  /**
+   * Whether a push skips a number after this device's place: a push lost on
+   * the way (docs/connection.md, "Catching up"). The link then drops the
+   * connection and dials again at once from that place, so the home replays
+   * the rest. A replay that itself skipped one would skip it again, so the
+   * place goes and the next welcome has the window read everything again.
+   */
+  private skipped(seq: number): boolean {
+    const held = this.cursor?.seq;
+    if (held === undefined || seq <= held + 1) return false;
+    const replayed = seq <= this.welcomedAt;
+    if (replayed && !this.wholeReplays) return false;
+    console.warn(
+      `[home-link] push ${seq} came after ${held}: dialing again to catch up${replayed ? " by reading everything" : ""}`,
+    );
+    if (replayed) this.cursor = undefined;
+    return true;
   }
 
   /**
@@ -1025,17 +1117,29 @@ export class HomeLink {
 
   private send(socket: WebSocket, channel: string, args: unknown): Promise<unknown> {
     const id = this.nextId++;
+    const asked = { t: "invoke", id, channel: channelIn(channel, this.spelling) };
+    let text = JSON.stringify({ ...asked, args: invokeArgs(args) });
+    // A message longer than a frame goes as several to a home that reads them
+    // (`stagedText.ts`); the strings go first, and the request marked after them.
+    let ahead: StageFrame[] = [];
+    if (
+      Buffer.byteLength(text, "utf8") > STAGE_ABOVE_BYTES &&
+      STAGED_CHANNELS.has(channel) &&
+      listsChange(this.current.homeChanges, PICTURE_SETS)
+    ) {
+      const split = stagedArgs(id, invokeArgs(args));
+      ahead = split.staged;
+      text = JSON.stringify({ ...asked, args: split.args, staged: true });
+    }
+    // A frame past the home's limit would end the connection, every request on it included,
+    // so such a request is refused here before any of it goes.
+    const frames = [...ahead.map((frame) => JSON.stringify(frame)), text];
+    if (frames.some((frame) => Buffer.byteLength(frame, "utf8") > CONNECTION_MAX_FRAME_BYTES))
+      return Promise.reject(new Error(FRAME_REFUSAL));
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       try {
-        socket.send(
-          JSON.stringify({
-            t: "invoke",
-            id,
-            channel: channelIn(channel, this.spelling),
-            args: invokeArgs(args),
-          }),
-        );
+        for (const frame of frames) socket.send(frame);
       } catch {
         this.pending.delete(id);
         reject(new HomeOutOfReachError());
@@ -1064,7 +1168,7 @@ export class HomeLink {
     if (this.stopped) {
       const asked = [...this.asked];
       this.asked.clear();
-      for (const entry of asked) entry.reject(new HomeOutOfReachError(STOPPED));
+      for (const entry of asked) entry.reject(new HomeLinkStoppedError(entry.everSent));
     }
     this.wake();
   }
@@ -1109,7 +1213,8 @@ function sameNames(listed: readonly string[], held: readonly string[] | null): r
 function parseFrame(text: string): HomeFrame | undefined {
   try {
     const parsed = homeFrameSchema.safeParse(JSON.parse(text));
-    return parsed.success ? parsed.data : undefined;
+    if (!parsed.success) return undefined;
+    return parsed.data.t === "welcome" ? listedChanges(parsed.data) : parsed.data;
   } catch {
     return undefined;
   }
@@ -1132,4 +1237,14 @@ function failedUpdateOf(read: HomeLinkOptions["failedUpdate"]): { failedUpdate?:
   } catch {
     return {};
   }
+}
+
+/** The hello's `systemPackage`, with the package's kind beside it when it names one. */
+function systemPackageSaid(options: Pick<HomeLinkOptions, "systemPackage" | "packageKind">): {
+  systemPackage?: true;
+  packageKind?: SystemPackageKind;
+} {
+  if (!options.systemPackage?.()) return {};
+  const packageKind = options.packageKind?.();
+  return { systemPackage: true, ...(packageKind ? { packageKind } : {}) };
 }

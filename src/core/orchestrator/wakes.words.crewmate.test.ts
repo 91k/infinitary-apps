@@ -97,6 +97,14 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
         'Host handoff from INF-2761 at 4be7c1d90a2f: The captain chose "Change it" on "Keep the Later copy?".\nThe captain answered your reviewer\'s question after its review closed; the history carries the answer word for word, and it governs. If it chose a change, make it under the review\'s fix rules, commit it, then push and follow your brief\'s delivery for the new version: a new merge card, with a new review as your rigor asks. If it kept the code as built, nothing more is needed. Do not ask the first mate to relay it.',
     },
   ],
+  // INF-7106: the captain's approval started a use its crewmate heard waits on him.
+  "secrets-use-started": [
+    {
+      name: "an approved protected recipient started",
+      wake: { facts: { kind: "secrets-use-started", request: completedSecret.request } },
+      words: `[fm-op] Secrets request ${completedSecret.request}: started. The captain allowed it and its program is running, so it no longer waits on the captain. You hear once more when it ends. This is a receipt, not permission for another use or an external action.`,
+    },
+  ],
   // INF-1109: completion is metadata, never new permission; an unknown effect must not repeat.
   "secrets-use-ended": [
     {
@@ -108,6 +116,12 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       name: "an unknown protected effect",
       wake: { facts: { kind: "secrets-use-ended", receipt: unknownSecret } },
       words: `[fm-op] Secrets request ${unknownSecret.request}: unknown. This is a receipt, not permission for another use or an external action. Do not repeat this request; reconcile what happened before depending on it.`,
+    },
+    {
+      // INF-7106: a run the app's close cut off is told as Secrets opens again.
+      name: "a protected run the app's close cut off",
+      wake: { facts: { kind: "secrets-use-ended", receipt: unknownSecret, restarted: true } },
+      words: `[fm-op] Secrets request ${unknownSecret.request}: unknown. The app closed while this request waited or ran. This is a receipt, not permission for another use or an external action. Do not repeat this request; reconcile what happened before depending on it.`,
     },
   ],
   "secrets-ask-ended": [
@@ -321,6 +335,37 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
         'Current policies for 479823ee: {"delivery":{"value":"direct-pr","source":"project"},"autonomy":{"value":false,"source":"project"},"rigor":{"value":"standard","source":"project","requested":"standard"},"revision":1}. These replace earlier delivery/care/merging instructions, not scope. Keep working without restarting; never start queued work from this notice. Before the next push or merge, perform any validation/review the new care requires. Retain published work, the existing pull request, evidence, repair counts and all unrelated holds. A lower care removes only policy-owned requirements. Explicit self-merging permission can release an already-ready result: the first mate rechecks every requirement and uses the existing settle path, without another approval click. It grants no permission past other decisions, explicit withdrawal holds, dependencies, caps or failed checks. Ask-first cancels unsent merges; a merge already sent cannot be stopped. Read the current record before acting.',
     },
   ],
+  "review-from-card": [
+    {
+      name: "the press started a review of a newer commit than the card offered, with edits not committed",
+      wake: {
+        facts: {
+          kind: "review-from-card",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          review: {
+            key: "INF-2701",
+            head: "0123456789abcdef0123456789abcdef01234567",
+            offered: "fedcba9876543210fedcba9876543210fedcba98",
+            uncommitted: true,
+          },
+        },
+      },
+      words:
+        "The captain pressed Review carefully on your merge card, and the app started review INF-2701 of your committed version 0123456, newer than fedcba9 on that card; edits you have not committed are not in it. Do not ask the first mate to start a review of this version: its findings and verdict reach you as any review's do.",
+    },
+    {
+      name: "the press started no review",
+      wake: {
+        facts: {
+          kind: "review-from-card",
+          task: { id: TASK.id, key: "INF-2696", title: TASK.title },
+          undone: "INF-2696 has no commits on its branch to review yet.",
+        },
+      },
+      words:
+        "The captain pressed Review carefully on your merge card, and the app could not start its review: INF-2696 has no commits on its branch to review yet. The first mate heard this with the reason and starts the review or tells the captain what stops it, so do not ask it again.",
+    },
+  ],
   "task-override-changed": [
     {
       name: "standing",
@@ -453,6 +498,19 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       },
       words:
         'The captain wrote under your cards "Guardrails ready" (card-a) and "Split plan" (card-b) and you have not answered: answer in each card\'s thread with reply, naming its card_id, or pass your answer as the reply of its emit_card revision under the same id, naming their message in answers_message.',
+    },
+    {
+      name: "a thread naming a merge card",
+      wake: {
+        facts: {
+          kind: "idle-nudge",
+          thread: true,
+          waiting: [{ id: "card-m", title: "Edit commands in place" }],
+          merge: true,
+        },
+      },
+      words:
+        "The captain wrote under your card \"Edit commands in place\" (card-m) and you have not answered: answer in that card's thread with reply, naming its card_id, or pass your answer as the reply of that card's emit_card revision under the same id, naming their message in answers_message. On your merge card, when their words change the work, do not answer before the revised version is ready: post one line with reply and interim true saying what you are doing, then answer with the revised card once the checks on the version you pushed pass. The app keeps the card from them until then.",
     },
     {
       name: "a thread naming none",
@@ -812,6 +870,14 @@ const CASES: WordsCases<CrewmateOtherWakeKind> = {
       },
       words:
         "The captain returned control of this task's browser, on store.example.com. Your earlier refs are gone: run `infinitary-browser-axi` for a fresh look at the page as it is now, including anything the captain signed in to, and check what changed before you carry on. You said that next you would: Add the order to the basket. If you asked the captain to pay or submit something, read what the page says happened and keep only the result, such as a reference. If the page does not confirm it - an error, a page still processing, no answer, or a browser that is gone - the outcome is unknown: never submit, reload or resend it; check where the site lists it, such as its bookings, and ask the captain on a card to check in the browser. Until the seller or its payment service shows the result, say plainly you do not know whether it went through: a missing booking or charge proves nothing, so never guess either way or suggest trying again. Returning control gives this task the signed-in site, not permission to buy, pay or submit anything that matters: ask on a card first. A browser outside the kept profile keeps nothing past its stop: what the captain signed in to there is gone once this browser stops. Tell the captain a sign-in stays only when your browser said it opened the site in the kept profile.\nAs they returned control, the captain left you these words in your request card's reply field. Do what they need first, and answer them in your next card or report. Their words, verbatim:\nI chose Individual, but should this use my company?",
+    },
+  ],
+  "browser-slot-free": [
+    {
+      name: "room came free while the task waited for it",
+      wake: { facts: { kind: "browser-slot-free" } },
+      words:
+        "There is room again for a task browser on the computer that runs this task, for the browser your earlier `infinitary-browser-axi open <url>` was refused at the limit. If you still need it, run that same open again, with the address and every option you gave it, such as --start and --within; another task may take the room first, and then a refused open wakes you again at the next stop. If you no longer need it, carry on without it.",
     },
   ],
   "page-unanswered": [

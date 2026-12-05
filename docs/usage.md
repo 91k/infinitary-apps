@@ -13,6 +13,7 @@ How it looks and reads is the design skill's `components/usage/UsageTab.prompt.m
 | The read the tab subscribes to | `usage.summary` in the read catalog (`src/shared/reads.ts`) |
 | Its recent tasks | `UsageStore.tasks`, served as `services.usage.tasks` on `inf:usage:tasks`, read as `usage.tasks` |
 | Its cost per task | `UsageStore.taskCosts`, served as `services.usage.taskCosts` on `inf:usage:task-costs`, read as `usage.taskCosts` |
+| Its Wrapped numbers | `usageWrapped` (`src/core/storage/usageWrapped.ts`), served as `services.usage.wrapped` on `inf:usage:wrapped`, read as `usage.wrapped`; shapes in `src/shared/usageWrapped.ts` |
 | Its shapes and pure math | `src/shared/usage.ts` |
 | What leaves the computer, and in which format | Infinitary's own usage report (`docs/usage-report.md`) |
 | The tab, its words and numbers | `src/renderer/src/settings/UsageTab.tsx`, `UsageCostPerTask.tsx`, `usageWords.ts`, `usage.css` |
@@ -52,6 +53,49 @@ Usage subscribers refresh on these completions as well as ordinary replies.
   That listed zero comes only from a custom model the person stated as free, since a catalog entry listing every rate at zero counts as no price; Pi's normalizer records it only when the turn measured tokens.
   Custom models take a name and price stated on their line, else listed price metadata from an exact model-id match in the local catalog (`docs/custom-api.md`); unpriced ids or unreported counts stay unavailable.
   Nothing is repriced: a record keeps the estimate it was written with.
+
+## What a request was
+
+Each Pi request's usage says what the request was (`FmUsage.request`), and the ledger keeps it in `usage_events.request_kind`, `pause_ms`, `reread`, `assumed_lifetime`, `woken_by`, `measured_counts` and `request_calls`; a request that never had an accounting record goes in `usage_requests` instead, with its kind, calls, pause and wake.
+The session reports it as `observed` beside the event's usage, never in it, so Settings, usage reporting and cost limits stay as they were, a home without this change records nothing for it, and no cost limit is checked for it.
+A bounded question's request, a program's or an adapted decision's, carries it the same way: Settings keeps the one accounting record it always kept, the last attempt's that carried usage, and Observe also counts, with its own counts, each request with no usage and each marked attempt a later record replaced (`QuestionTurn.observed`); a replaced unmarked attempt, such as a refusal its provider measured nothing for, adds nothing.
+A `usage_requests` write that fails is logged and dropped, so the answer or the next event still goes; an accounting write fails as it always did.
+The Pi session marks it as its events arrive (`piSessionEvents`, `src/core/pi/piEvents.ts`); every fact is typed, and nothing reads a message's words.
+Every request the session's runtime sends passes `observeRequests` (`src/core/pi/requestObserver.ts`), which keeps the retention it sent, when it ended and its usage.
+Pi writes zero for a count the provider left out, so which counts the provider actually reported come from its raw stream, read per protocol by exactly the fields Pi's adapter for that protocol reads (`usagePresence.ts`); a custom connection and a local model state their own counts without passing their raw replies on.
+Pi replaces a request's counts with each usage snapshot the provider sends, except Anthropic's `message_delta`, which updates the counts it names, and the reading follows the same rule, so only the snapshot Pi kept says what was measured.
+The ledger's count columns keep the figures Settings has always read; `measured_counts` names, for every record of a request (a turn, a dropped attempt, a summary), the counts the provider's reply itself reported, so a count it left out is never a measured zero in Observe and a reported zero stays one, priced or not.
+A record whose counts were not read (Claude's, a protocol with no reader, or one written before the column) keeps null there, and Observe falls back to the counts the record holds.
+A reply with no usage chunk is not a request with no usage: Pi's own adapters start every reply's usage at zero, so such a reply keeps the record it always had, with an empty `measured_counts`, and Observe counts none of its counts as measured.
+Only a request that went through with no usage object at all (a provider whose reply carries none) had no record before, so Observe alone counts it, in `usage_requests`; a failed request its provider measured nothing for, such as one refused before it streamed or a custom connection's attempt with unknown counts, keeps the record it always had, with no request kind and an empty `measured_counts`, so it takes no wake and Observe counts none of its zeros as measured.
+A custom connection's own usage, price and context size come from its earlier presence reading, so this measurement never changes them or when the session compacts.
+
+- **Kind.**
+  `turn` is a conversation request, from `turn_end`; `summary` is a context-shortening call, from the progress tool's `tool_end`.
+  A summary call is known by the request itself: Pi's built-in compaction asks the runtime for retention `none` on every summary call, and no turn or cache warm asks for it, so a warm running beside the summary is never one of its calls.
+  That is the retention Pi asked for, not always the one sent: a custom connection sends its own configured retention, which may be `none` on a turn or short on a summary, and the pause is judged against what was sent.
+  Every subscription to a session shares the running summary's start and the current request's predecessor (`PiSessionShared`), so a listener that subscribed mid-request (a disposed crewmate's closing listener) records the summary's calls, once, and the turn's pause, as the listener it replaced would have.
+  The first listener to read Pi's summary completion ends that summary for all of them, so a later completion with no start of its own, such as an overflow recovery's failure, never takes its calls again.
+  A summary Pi makes in several calls (a split turn's history and turn prefix, or a retried call) stays one record of Pi's combined result, the unit Settings counts, and keeps each call's own counts and measured list in `request_calls` (`FmUsage.requests`), which Observe counts as one request each; when a later call fails, Pi leaves no combined result and Settings no record, so the calls that went through are Observe's alone, in `usage_requests`; a failed call counts there only when its provider measured something, a reported zero included.
+  `warm` names a request that only keeps the provider's prompt cache alive; Pi's warm requests reach the ledger only once they are recorded at all.
+  A record with no request kind (Claude's, a native decision call's, or Pi's from before the columns) keeps a null kind, which Observe shows as not recorded.
+- **Pause.**
+  A turn's `pause_ms` runs from the end of the conversation's previous request that went through to this request's start.
+  A reopened conversation's first turn measures from its newest saved request; a failed or cut attempt is never the previous request.
+- **Re-read after a pause.**
+  `reread` is 1 when the pause was longer than the model's cache lifetime and the cache read covered under half the request's prompt (input, cache read and cache write together), and 0 when either fails.
+  A pause no longer than the lifetime is 0 whatever the counts; past it, the known counts decide when they can, and `reread` stays null when a count the provider left out could change the answer, or when the request asks for no cache.
+  Where the protocol reports a prompt total with its cache reads and writes inside it (OpenAI's `prompt_tokens` and `input_tokens`, Mistral's `prompt_tokens`, Google's `promptTokenCount`), the read is judged against that total, with no separate write count needed; otherwise a cache read smaller than the reported rest of the prompt is under half.
+  The lifetime is the model's listed lifetime for the retention the request sent (a custom connection's own setting, else the request's own tier, else long when `PI_CACHE_RETENTION=long`, else short); the ChatGPT sign-in's models list none, and are measured against the five minutes the app measured on that sign-in (`CHATGPT_SIGN_IN_CACHE_LIFETIME_MS`, "The Codex prompt cache" in `docs/model-lists.md`); another model that lists none is measured against an assumed five minutes (`UNLISTED_CACHE_LIFETIME_MS`), and `assumed_lifetime` is 1 on that verdict: a re-read judged so is only a possible re-read, which Observe counts apart from re-reads judged against a listed lifetime.
+  A summary and a saved cache warm are requests too: the next turn's pause runs from the newest of their ends, the summary's newest call that went through counting even when a later call failed, and an older end never replaces a newer one.
+  Pi saves no compaction for a summary whose later call failed, so the session saves that call's end as an `fm-request-end` custom entry (`REQUEST_END_ENTRY`), once per end, and a reopened conversation measures from the newest end among its saved requests, whatever order they were saved in.
+  A save that fails is logged and leaves the summary's outcome delivered.
+  A retried attempt, whose usage arrives without its message, is a `dropped` turn with no pause.
+- **What woke it.**
+  The first turn request of a run that went through records the kind of inbox message that started the run in `woken_by` (`wakeKindOf`, `src/core/orchestrator/wakes.ts`): the oldest row's typed wake kind under any carrier that only brings pictures, a kept merge or a response request along, else the origin its emitter stamped, else the sender of the steer that rode the row (`firstmate`, `captain` or `supervisor`, from its `steered` event), else `guidance`; the captain's live words are `captain-turn`.
+  A dropped attempt leaves the wake to the retry, and later requests in the run keep null, so a null wake is a pause inside a run or a record that names none.
+
+Settings → Usage does not read these columns; Observe's session detail shows them (`docs/dev-observe.md`).
 
 ## Claude calls during a turn
 
@@ -128,11 +172,11 @@ Nothing deletes or rewrites ledger rows; a writer that did would have to count t
 
 ## Off the main thread
 
-The summary, the recent tasks and the cost per task run in the read-only record process (`src/core/recordReads/`), never on the main thread that handles clicks and keys and runs the core (`usageReads`, `src/core/storage/homeUsage.ts`).
+The summary, the recent tasks, the cost per task and the Wrapped numbers run in the read-only record process (`src/core/recordReads/`), never on the main thread that handles clicks and keys and runs the core (`usageReads`, `src/core/storage/homeUsage.ts`).
 While the tab is open each re-runs after every model response and task change, and on a long record each one took 15 to 200 ms (INF-6716).
 The core folds the daily totals first, as their one writer, and then hands the read to the process, which cannot write.
-The process answers the summary's models by their recorded ids, and the core names them as Settings does (`nameUsageSummary`).
-A host with no record process runs the three reads on the main thread.
+The process answers the summary's and Wrapped's models by their recorded ids, and the core names them as Settings does (`nameUsageSummary`, `nameUsageWrapped`).
+A host with no record process runs these reads on the main thread.
 
 ## The summary
 
@@ -207,6 +251,59 @@ It shows whether tasks in a project take more work than before, as complexity or
 - The medians are `costSeries` in `src/shared/usage.ts`, pure math over the read; Values gives each local day's window, today ending now.
 - It sends no alert and changes nothing on the phone's Usage page.
 
+## Wrapped
+
+`usageWrapped(usageStore, { period }, { now, names })` answers what the crew did over one period, `year` (from January 1), `30d` or `all`, for a picture a person may post (INF-8916's plan).
+It answers counts and measures only: no project name, task title or card text.
+A number nothing in the record feeds is absent, never 0, a count of none included.
+
+- **Tasks finished.**
+  The summary's rule (`FINISHED_TASK`), the same count the summary gives the period; all time is `finishedEver`.
+- **Days.**
+  Every local day of the period with how many tasks finished on it, so they add up to tasks finished; all time starts on the first day anything was recorded or a task finished.
+  `firstDay` and `lastDay` are the period's first and last local days with a ledger record or a finished task, absent when it has neither, so a short record can draw its own days instead of an empty year.
+  Best day is the weekday with the most finished tasks, the earlier weekday on a tie, and the longest run the most days in a row with a finished task.
+- **Changes merged.**
+  Changes whose receipt says they merged in the period, dated by the receipt, else by the change's last write.
+- **Decisions.**
+  Cards the captain answered with one of the choices they offered, read as the closing offer showed them (`CardStore.resolutionHeadsSince`), on a card that recommended one (`default`).
+  A choice the first mate or a crewmate made is recorded as `script:<id>`, and a card read, put away or withdrawn closes on no action, so neither counts.
+  A card the host authored reads as an attention, never a decision (`cardPresentation`), so a stalled task's Nudge, the inbox's Got it or an approval never counts.
+  Each is kept or changed (`keptRecommendation`): changed when the captain chose another action, wrote words of their own, or picked away from an option a question proposed; a staged preview's settings, a skipped question, a typed field and a pick on a question that proposed nothing never change it.
+  Which questions proposed an option is read, only for a card with a changed answer, from the body the closing offer showed (the offer `resolutionHeadsSince` names by `offerId`), else the card's own, by the card check's own question reader (`proposedQuestions`, `src/shared/cardQuestions.ts`): a question proposed one when it marked an option recommended or arrived with one picked, so past answers read the same as new ones.
+  A question a card's own script builds while it runs is not in the saved body, so a pick away from its recommended option reads as kept.
+- **Tokens and estimated cost.**
+  The ledger's total over all work in the period, added as the summary adds it, so the estimate is the one the tab shows, never repriced.
+- **Crew time.**
+  For each task, the time from one model response to its next, each gap counted up to `CREW_GAP_MS` (5 minutes), given to the model of the response that ended it; the ledger keeps when a response arrived, never how long the work took, so it is an estimate.
+  Each model's share is its whole percent of crew time, the largest remainders rounded up so the shares add up to 100 (`wholeShares`).
+- **Peak crew.**
+  The most tasks, the first mate aside, with a model response in one five-minute window (`PEAK_CREW_WINDOW_MS`).
+  Crew time and peak crew read each ledger record of the period once, since no daily total keeps response times, so the catalog reads Wrapped when it opens, when its period changes and every `WRAPPED_POLL_MS` (10 minutes), never after each response.
+
+### The picture
+
+The milestone strip's Wrapped button, there from the first finished task, and Open Wrapped (`usage.wrapped`) in command search open the Wrapped view in place of the tab (`UsageWrapped.tsx`; the design skill's `components/usage/Wrapped.prompt.md`).
+The command asks for the view before the tab draws (`wrappedAsk.ts`), so it never waits on the usage summary.
+The computer draws a 1080 x 1350 PNG on a canvas from the read (`wrappedDraw.ts`), the same pixels it shows, copies and saves; nothing is uploaded or posted for the person.
+Its options are Look (Tiles, Year ring, Crew orbit), Colors (Deep space, Ember, Daylight), Period, Name on the picture, Reset numbers, Save picture…, which opens the system's save sheet in Downloads with the picture's name (`inf:app:save-picture`), and Copy picture.
+The app remembers the options: the core keeps the last look, colors, period, name and order in a row of their own (`appearance.usageWrapped`, the `usage-wrapped` row), and the view opens on them, or on the approved plan's settings before any are saved (`WRAPPED_DEFAULTS`: Tiles, Deep space, this year and the plan's order of numbers).
+A saved value this build does not know falls back to the plan's, and the order always holds every number once (`wrappedChoices`).
+Beside the picture a list only screen readers read names every number the period has, drawn or not.
+
+The rules for which number goes where are pure and shared (`src/shared/wrappedPicture.ts`):
+
+- The numbers are Tasks finished, Best day, Est. cost, Overruled (the share of decisions where the captain changed the recommendation), Crew hours, Peak crew, Merged, Longest run, Models, Decisions and Tokens; one the read leaves out never shows, and cost and tokens show only above zero (`presentNumbers`).
+- A look shows the first numbers of the order up to its room (`LOOK_ROOM`: Tiles 5, Year ring 4, Crew orbit 4); its largest place goes to the first number that can lead (`LEAD_NUMBERS`), never the best weekday, the longest run, the decisions made or the models used, and Crew orbit's to Peak crew while the read has it (`shownNumbers`).
+- Each number on the picture is a button; it opens a menu of the numbers that, swapped with it, land in that very place (`placeChoices`), so every choice changes the picture and a look offers only what it has room to draw.
+  Picking one swaps the two in the order (`swapNumbers`), which the other looks keep, and Reset numbers restores the plan's order.
+- Longest run shows on the picture only, never in the tab, and always with its unit in days.
+- A record that spans fewer than 100 days (`SHORT_RECORD_DAYS`) draws only its own days instead of a mostly empty period (`drawnDays`).
+
+Its words come from the catalog in the app's language, the picture's too, and each line shrinks to fit its place.
+The estimate draws short where the language has a short form ($1.4K) and in whole dollars where it does not (1.445 $ in German), and the name keeps its own direction, so `@crew` reads `@crew` on an Arabic picture too.
+"Wrapped" is the feature's name in every language.
+
 ## The tab
 
 The captain's design (FI3-925, Overview): the header with the Tokens / Estimated $ switch, Period and Work, three readouts, the daily bars with their Daily values table, tokens per model beside Where it went, a model's details, and the milestone strip.
@@ -226,7 +323,7 @@ INF-6217's plan added Cost per task under the daily bars.
   Model details show each category’s reporting count beside its value, including zero reporting records.
 - Estimated dollars are approximate pay-as-you-go value, never a bill, a share of a subscription, an allowance or savings; a partial total says how many records it covers.
 - Milestones count finished tasks at 1, 10, 25 and 50 over all retained history, and keep the last reached after 50.
-  There are no streaks, scores, notifications, token targets or anything that rewards spending more.
+  There are no streaks, scores, notifications, token targets or anything that rewards spending more; the milestone strip's Wrapped button opens the Wrapped view, whose picture alone may show the longest run of days.
 - A computer that controls a first mate shows that first mate's Usage, read there, and its two commands work the same (`docs/view.md`, "Settings on a view").
 - It re-reads after every model response and task change while it is open.
 
@@ -256,6 +353,7 @@ An open record refreshes after model responses (including a part's), project con
 - After each model response is recorded, `CostLimits.recorded` walks from the outermost open task down and holds the first whose family spend reached its limit.
   A task whose limit is no limit, or whose captain's words passed the `cost-limit` hold (`docs/delivery-rigor.md`, "The holds"), is skipped.
 - A hold stops every running turn in the family at its next safe point, as an update does (`stopSafely`), and holds their lanes so nothing new is delivered (`CrewFacts.laneHeld`).
+  This Mac cannot ask a crewmate on another computer for its safe stop, so its turn stops as Interrupt stops it: a request still waiting on this Mac ends at once, and a change it had sent reports that it may already be done (`docs/helper.md`, "Lost contact").
   A turn already past its limit when the response arrives can spend up to one more turn's cost before it stops, and the card says so.
 - The host raises one card, `card-cost-<task>`, which the first mate answers: Allow more raises the task's own limit by one step, the nearest answer above it or its project's or the app's limit, past what it has spent; No limit for this task lifts it; Stop here sends the family's started work to the backlog with its work kept.
   The first two resume each stopped turn with a `turn-resumed` row.
@@ -271,6 +369,10 @@ In the tab the unit switch takes the arrows, Tab reaches Period, Work, Daily val
 Each recent task's key is a link to that task, a Tab stop of its own (FI3-1271; the design skill's core rule "Task keys"): resting on it or focusing it opens the task's summary, and a click or Enter leaves Settings and opens the task on the main view.
 Under the daily bars Tab reaches Cost per task's Projects and Kinds; Enter or Space opens one, Tab moves through All and each choice and Space ticks one, Tab past the last choice closes it, and Escape closes it and leaves focus on its row with Settings open.
 Its Values table, also a Tab stop, gives every day's median, middle half and task count, so nothing the line shows needs a pointer.
+Open Wrapped (`usage.wrapped`), with no default key, opens Usage's Wrapped view with focus on its Look; from the tab the milestone strip's Wrapped button, a Tab stop, does the same.
+In the view Tab reaches Back to Usage, each number on the picture, then Look, Colors and Period, which take the arrows, Name on the picture, Reset numbers, Save picture… and Copy picture.
+Enter or Space on a number opens its menu with focus on the number shown there; the arrows, Home and End move through it, Enter or Space picks one and puts focus back on the number, Escape closes it onto the number, and Tab past it closes it.
+Escape anywhere else in the view leaves for Usage with focus on the Wrapped button.
 Tab reaches See more under the recent tasks, past their keys; Enter or Space adds the next ten and puts focus on the first of them, and the count under the list is announced.
 
 ## Tests
@@ -279,7 +381,11 @@ Tab reaches See more under the recent tasks, past their keys; Enter or Space add
 - `src/core/pi/piEvents.test.ts`: the listed-prices estimate and its split, and no cost for a model with no listed prices.
 - `src/core/storage/usageDays.test.ts`: one daily row per day, task and model; records written after a fold, by this writer or straight into the ledger, answer as a full recount does for every period; a changed time zone counts the days again.
 - `src/core/storage/usageStore.test.ts`: one row per served model; the summary reconciles days, models and where it went to one total, names models and places, groups by project and saved kind, counts finished work, filters, and answers an empty ledger; recent tasks in order, ties, limits, the period and each category's reporting; cost per task with its reviews and what sits under them, the week before the period, unpriced and silent tasks.
+- `src/core/storage/usageWrapped.test.ts`: across seeded generated homes, in every period, kept plus changed is every decision counted, tasks finished and the estimate are the summary's, the days add up to tasks finished, the models' shares add up to 100 and peak crew counts no more tasks than answered; and a known record's weekday, run, crew time, peak crew and merge, and an empty home with no numbers.
 - `src/shared/usage.test.ts`: the sliding median, its window, too few tasks, the change, tasks left out and the Values days.
+- `src/shared/wrappedPicture.test.ts`: a bounded check over every set of numbers a read can answer, each look, every place and every choice its menu offers from the plan's order (and two swaps deep with all numbers present): a swap keeps every number once, the choice lands in its place and changes the picture, the lead can lead, Crew orbit keeps Peak crew, and a look is full; plus the plan's opening order, the lead's menu, absent numbers, a short record's days, and saved options read back with unknown values falling back to the plan's and a saved order kept whole.
+- `src/renderer/src/settings/wrappedWords.test.ts`: the longest run carries its unit, singular and plural, a number with nothing recorded has no figure, an estimate below the language's short forms draws whole dollars, and the corner stamp names each year when the two dates fall in different years.
+- `src/core/storage/settingsStore.test.ts`: Wrapped's options keep their own `usage-wrapped` row, through a look written without them.
 - `src/core/storage/settingsMigrations.test.ts` ("migration 66").
 - `src/renderer/src/settings/usageWords.test.ts`: every printed word and number.
 - `src/renderer/src/settings/UsageTab.test.tsx`: the recent tasks while a read is out, after one fails, with nothing to list, and with more to show; cost per task's line breaking where a week has too few tasks, and no line at zero.
@@ -288,6 +394,7 @@ Tab reaches See more under the recent tasks, past their keys; Enter or Space add
 - `tests/e2e/cost-limit.spec.ts`: the app default, project choices and persistence by keys, plus family spend and a live limit update in task Info.
 - `tests/e2e/usage.spec.ts`: a real first mate turn lands in the ledger, and the captain opens Usage in dollars, switches units, filters, opens and closes a model's details and finds the unit kept after a reload, all by keys; over a seeded ledger, Where it went lists the first mate, each project and other work, and See more adds ten tasks at a time by keys, kept across a unit switch and started over by a new period.
   Over five seeded weeks of finished work, Cost per task opens in dollars, its median matches the read, a project and a kind are picked and Escape closes a filter, Values lists every day, and the filters start at All again, all by keys.
+  Over the same weeks, Open Wrapped draws the plan's order and only the record's own days, the lead's menu offers only what fits there and a pick swaps the two, each look shows what it has room for with Crew orbit led by Peak crew, Reset numbers restores the order, colors, a name and the period redraw it, Save picture… opens the save sheet in Downloads and writes a 1080 x 1350 PNG where it was pointed while Downloads stays empty, Escape returns to the Wrapped button, and reopening shows the options left there, all by keys.
   `tests/e2e/usage.ts` holds its hooks and the seeded ledgers.
 - `tests/browser/usage-cost-filters.test.tsx`: over the same five seeded weeks, Cost per task's Projects and Kinds menus close on a press outside, on opening the other and on Tab past the last choice, stay open for a choice ticked inside, and paint solid where the see-through window gives the section's boxes 55% fills.
 

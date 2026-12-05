@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { UpdateStatus } from "./update";
+import { type UpdateStatus, updateLetGoSchema } from "./update";
 import { UPDATE_PROBLEMS } from "./updateWords";
 
 /**
@@ -28,6 +28,9 @@ export const HOME_UPDATE = "home-update";
  * - `restarting`: the copy is being replaced, and the home starts again.
  * - `resuming`: after the restart, `waitingFor` names each task not started again.
  * - `failed`: `problem` says what happened; Update tries again while `offered` is set.
+ *
+ * Optional fields an older view ignores: `until` while saving, and `letGo`
+ * once the save's limit let the update go (`update-save-limit.md`).
  */
 export const HOME_UPDATE_STEPS = [
   "current",
@@ -63,6 +66,10 @@ export const homeUpdateSchema = z.object({
   }),
   /** The home's own words for why it cannot update from here, or what went wrong. */
   problem: z.string().nullable(),
+  /** Saving: when the save's limit passes and the update is let go, in milliseconds since the epoch. */
+  until: z.number().optional(),
+  /** Offered again after the save's limit let the update go: Update now cuts that work. */
+  letGo: updateLetGoSchema.optional(),
 });
 export type HomeUpdate = z.infer<typeof homeUpdateSchema>;
 
@@ -92,7 +99,11 @@ export function homeUpdateOf(
     problem: null,
     ...extra,
   });
-  if (work?.state === "saving") return said("saving", { waitingFor: work.tasks });
+  if (work?.state === "saving")
+    return said("saving", {
+      waitingFor: work.tasks,
+      ...(work.until === undefined ? {} : { until: work.until }),
+    });
   if (status.phase === "downloading")
     return said("downloading", status.percent === undefined ? {} : { percent: status.percent });
   if (status.phase === "installing") return said("restarting");
@@ -103,7 +114,7 @@ export function homeUpdateOf(
   const problem = facts.problem ?? (updateFailed ? (status.problem ?? null) : null);
   if (problem) return said("failed", { problem });
   if (work?.state === "resuming") return said("resuming", { waitingFor: work.tasks });
-  if (offered) return said("offered");
+  if (offered) return said("offered", status.letGo ? { letGo: status.letGo } : {});
   if (status.updateAvailable && status.latestVersion)
     return said("elsewhere", { problem: facts.why ?? status.problem ?? null });
   return said("current");

@@ -32,6 +32,7 @@ export const PHONE_RAW_WORDS_ROOTS: readonly string[] = [
   "ios/Infinitary/InfinitaryApp/",
   "ios/Infinitary/InfinitaryKit/Sources/",
   "ios/Infinitary/PhoneLoadClock/",
+  "ios/Infinitary/InfinitaryWidget/",
 ];
 
 /** Whether the check reads this tracked file: the phone's Swift, never a generated file or a test. */

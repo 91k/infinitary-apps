@@ -1,7 +1,9 @@
 {
   "automationEventsSkipped": "スキップしたイベント",
+  "automationKeptOffer": "自動化はこれから、「{offer}」にカードなしで「{choice}」と答えます - {rule}",
   "automationLooksFailing": "{since} から新しいイベントの確認がすべて失敗しているため、一等航海士には何も届いていません。確認が成功すると自動的に再開します。",
   "automationLooksFailingAnswer": "最新の応答: {reason}",
+  "automationNotesCarried": "自動化「{rule}」のメモは、このタスクに渡されたあとで変わりました。このタスクが加えた行のうち新しいメモにないものは、この自動化の次のタスクに渡されます",
   "automationPanelActiveCount": {
     "plural": "count",
     "other": "{count}件が有効"

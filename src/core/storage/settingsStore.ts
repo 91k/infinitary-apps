@@ -3,7 +3,9 @@ import { colorThemeSchema } from "@shared/colorThemes";
 import { type CostLimit, costLimitSchema, DEFAULT_COST_LIMIT } from "@shared/costLimit";
 import {
   DEFAULT_DECISIONS,
+  type DecisionRefusals,
   type DecisionsSettings,
+  decisionRefusalsSchema,
   decisionsSettingsSchema,
 } from "@shared/decisions";
 import { type DecisionUseSwitches, decisionUseSwitchesSchema } from "@shared/decisionUses";
@@ -15,6 +17,13 @@ import {
 } from "@shared/dictation";
 import { EMPTY_FIRST_RUN, type FirstRunRecord, firstRunRecordSchema } from "@shared/firstRun";
 import { fontChoicesSchema } from "@shared/fonts";
+import {
+  DEFAULT_KEPT_FILES_LENGTH,
+  type KeptFilesLength,
+  type KeptFilesThere,
+  keptFilesLengthSchema,
+  keptFilesThereSchema,
+} from "@shared/keptFiles";
 import { readSavedKeymap, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
 import {
   DEFAULT_LOCAL_ORCHESTRATOR_SETTING,
@@ -63,6 +72,7 @@ import {
 import { DEFAULT_SHARING, type Sharing, sharingSchema } from "@shared/sharing";
 import { DEFAULT_SUMMARY_POINT, type SummaryPoint, summaryPointSchema } from "@shared/summaryPoint";
 import { tagCheckReachSchema } from "@shared/tagCheck";
+import { usageWrappedSavedSchema } from "@shared/wrappedPicture";
 import { z } from "zod";
 import { runbookStateSchema } from "../../shared/runbooks";
 import { type SeatDigestEntry, seatDigestEntrySchema } from "../orchestrator/seatDigest";
@@ -123,6 +133,9 @@ const cardMaximizeRowSchema = z.strictObject({
 
 /** The `language` row: the language the captain chose (docs/i18n.md, "The language choice"). */
 const languageRowSchema = z.strictObject({ language: languageChoiceSchema });
+
+/** The `usage-wrapped` row: the Wrapped view's last options (docs/usage.md, "Wrapped"). */
+const usageWrappedRowSchema = z.strictObject({ choices: usageWrappedSavedSchema });
 
 /** The `fonts` row: the fonts the captain chose (docs/fonts.md). */
 const fontsRowSchema = z.strictObject({ fonts: fontChoicesSchema });
@@ -214,6 +227,47 @@ export class SettingsStore {
   private remove(key: string): void {
     this.projection?.delete(key);
     this.db.prepare("DELETE FROM settings WHERE key = ?").run(key);
+  }
+
+  fseventsdRestartPending(deviceId: string | null): string | undefined {
+    const value = this.get(`file-events:pending:${deviceId ?? "home"}`);
+    return typeof value === "string" ? value : undefined;
+  }
+
+  setFseventsdRestartPending(deviceId: string | null, incident?: string): void {
+    const key = `file-events:pending:${deviceId ?? "home"}`;
+    if (incident === undefined) this.remove(key);
+    else this.set(key, incident);
+  }
+
+  fseventsdAutoNoted(deviceId: string | null): number | undefined {
+    const value = this.get(`file-events:auto-noted:${deviceId ?? "home"}`);
+    return typeof value === "number" ? value : undefined;
+  }
+
+  setFseventsdAutoNoted(deviceId: string | null, at: number): void {
+    this.set(`file-events:auto-noted:${deviceId ?? "home"}`, at);
+  }
+
+  /** The computers whose last reading named their automatic restart on, by name. */
+  fseventsdOptedIn(): { computerId: string | null; name: string }[] {
+    const value = this.get("file-events:opted-in");
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((entry) =>
+      entry &&
+      typeof entry === "object" &&
+      typeof entry.name === "string" &&
+      (entry.computerId === null || typeof entry.computerId === "string")
+        ? [{ computerId: entry.computerId as string | null, name: entry.name as string }]
+        : [],
+    );
+  }
+
+  setFseventsdOptedIn(computerId: string | null, name?: string): void {
+    const rest = this.fseventsdOptedIn().filter((entry) => entry.computerId !== computerId);
+    const next = name === undefined ? rest : [...rest, { computerId, name }];
+    if (next.length === 0) this.remove("file-events:opted-in");
+    else this.set("file-events:opted-in", next);
   }
 
   getRoutingSettings(): RoutingSettings {
@@ -313,6 +367,21 @@ export class SettingsStore {
     this.decisionsChanged();
   }
 
+  /**
+   * The provider decision models whose test question was refused on this
+   * home (`src/shared/decisions.ts`), a row of its own for the same reason as
+   * the use switches. Absent or unreadable: none.
+   */
+  getDecisionRefusals(): DecisionRefusals {
+    const parsed = decisionRefusalsSchema.safeParse(this.get("decision-refusals"));
+    return parsed.success ? parsed.data : {};
+  }
+
+  setDecisionRefusals(refusals: DecisionRefusals): void {
+    this.set("decision-refusals", refusals);
+    this.decisionsChanged();
+  }
+
   private decisionsChanged(): void {
     for (const listener of this.decisionListeners) {
       try {
@@ -351,9 +420,19 @@ export class SettingsStore {
       }
       this.set("wash-default-zero-v1", true);
     }
+    // 0% left the window unreadable over a bright desktop; everyone at 0%
+    // moves to the 40% default once, and a 0% chosen afterwards stays.
+    if (!this.has("wash-default-forty-v1")) {
+      if (appearance.washStrength === 0) {
+        appearance = { ...appearance, washStrength: 40 };
+        this.set("appearance", appearance);
+      }
+      this.set("wash-default-forty-v1", true);
+    }
     const maximize = cardMaximizeRowSchema.safeParse(this.get("card-maximize"));
     const language = languageRowSchema.safeParse(this.get("language"));
     const fonts = fontsRowSchema.safeParse(this.get("fonts"));
+    const wrapped = usageWrappedRowSchema.safeParse(this.get("usage-wrapped"));
     const ambient = ambientMusicRowSchema.safeParse(this.get("ambient-music"));
     const style = ambientStyleRowSchema.safeParse(this.get("ambient-style"));
     const own = ambientOwnRowSchema.safeParse(this.get("ambient-own-styles"));
@@ -371,10 +450,13 @@ export class SettingsStore {
         : {}),
       ...(ambient.data?.on && this.get("ambient-paused") === true ? { ambientPaused: true } : {}),
       ...(this.get("ambient-away-plays") === true ? { ambientPlaysWhenAway: true } : {}),
+      ...(this.get("crew-grouping") === "project" ? { crewGrouping: "project" as const } : {}),
+      ...(this.get("card-view") === "list" ? { cardView: "list" as const } : {}),
       ...(ambient.success
         ? { ambientMusic: ambient.data.on, ambientVolume: ambient.data.volume }
         : {}),
       ...(style.success ? { ambientStyle: style.data.style } : {}),
+      ...(wrapped.success ? { usageWrapped: wrapped.data.choices } : {}),
       ...(own.success && own.data.styles.length > 0 ? { ambientOwnStyles: own.data.styles } : {}),
       ...(ownThemes.success && ownThemes.data.themes.length > 0
         ? { ownColorThemes: ownThemes.data.themes }
@@ -398,14 +480,18 @@ export class SettingsStore {
    * The ambient music's switch and volume go to their own row
    * (`ambient-music`), and a look without them keeps the saved ones; its
    * style goes to `ambient-style` the same way. Keep playing while away is
-   * `ambient-away-plays`, kept only while on. A look saved paused, by this
+   * `ambient-away-plays`, kept only while on, and grouping the crew by
+   * project is `crew-grouping`, kept only while chosen, as the list view is
+   * `card-view`. A look saved paused, by this
    * build's read of the old `ambient-paused` row or by an older view, is
    * saved off and the row removed (`foldAmbientPause`). The person's own styles go to
    * `ambient-own-styles`; a look without them keeps the saved ones, and an
    * empty list removes the row. The color theme goes to `color-theme` with
    * its base, and a look without one removes the row, as the language does:
    * picking Dark or Light is a look with no color theme. The person's own
-   * color themes go to `own-color-themes` as own styles go to theirs.
+   * color themes go to `own-color-themes` as own styles go to theirs. The
+   * Wrapped view's options go to `usage-wrapped`, and a look without them,
+   * such as an older view's, keeps the saved ones.
    */
   setAppearance(appearance: Appearance): void {
     const {
@@ -427,6 +513,9 @@ export class SettingsStore {
       ambientOwnStyles,
       colorTheme,
       ownColorThemes,
+      crewGrouping,
+      cardView,
+      usageWrapped,
       ...look
     } = foldAmbientPause({
       ...was,
@@ -438,6 +527,7 @@ export class SettingsStore {
         volume: ambientVolume ?? DEFAULT_AMBIENT_VOLUME,
       });
     if (ambientStyle !== undefined) this.set("ambient-style", { style: ambientStyle });
+    if (usageWrapped !== undefined) this.set("usage-wrapped", { choices: usageWrapped });
     if (ambientOwnStyles !== undefined) {
       if (ambientOwnStyles.length === 0) this.remove("ambient-own-styles");
       else this.set("ambient-own-styles", { styles: ambientOwnStyles });
@@ -449,6 +539,10 @@ export class SettingsStore {
     this.remove("ambient-paused");
     if (ambientPlaysWhenAway) this.set("ambient-away-plays", true);
     else this.remove("ambient-away-plays");
+    if (crewGrouping === "project") this.set("crew-grouping", "project");
+    else this.remove("crew-grouping");
+    if (cardView === "list") this.set("card-view", "list");
+    else this.remove("card-view");
     if (colorTheme === undefined) this.remove("color-theme");
     else this.set("color-theme", { theme: colorTheme, base: look.theme });
     if (language === undefined) this.remove("language");
@@ -641,6 +735,51 @@ export class SettingsStore {
   }
 
   /**
+   * How long a closed task's working files stay after its close (Settings →
+   * General; docs/task-retention.md, "Keeping working files longer"): a
+   * week until the person picks a longer time. A value this build does not
+   * offer reads as a week, the rule it had before.
+   */
+  getKeptFilesLength(): KeptFilesLength {
+    const parsed = keptFilesLengthSchema.safeParse(this.get("kept-files-length"));
+    return parsed.success ? parsed.data : DEFAULT_KEPT_FILES_LENGTH;
+  }
+
+  setKeptFilesLength(length: KeptFilesLength): void {
+    this.set("kept-files-length", keptFilesLengthSchema.parse(length));
+  }
+
+  /**
+   * When the person last removed every kept working file, by Remove or a
+   * purge, on this computer's clock: a computer that runs work deletes what
+   * it kept before then (`kept-files-there.md`); undefined before the first.
+   */
+  getKeptFilesRemovedAt(): number | undefined {
+    const parsed = z.number().safeParse(this.get("kept-files-removed-at"));
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  setKeptFilesRemovedAt(at: number): void {
+    this.set("kept-files-removed-at", at);
+  }
+
+  /**
+   * Each computer's last answer about the working files it keeps, by device
+   * id, so the row and a shorter choice's count still name them after a
+   * restart before that computer answers again (`kept-files-there.md`).
+   */
+  getKeptFilesThere(): Record<string, KeptFilesThere[]> {
+    const parsed = z
+      .record(z.string(), z.array(keptFilesThereSchema))
+      .safeParse(this.get("kept-files-there"));
+    return parsed.success ? parsed.data : {};
+  }
+
+  setKeptFilesThere(held: Record<string, readonly KeptFilesThere[]>): void {
+    this.set("kept-files-there", held);
+  }
+
+  /**
    * The home's personal set as it last read it: its fingerprint and since
    * when it has had it (docs/personal-resources.md, "One set, kept on each
    * computer"); undefined before the first read.
@@ -811,6 +950,19 @@ export class SettingsStore {
 
   setFirstmateClaudeSession(sessionId: string | null): void {
     this.set("firstmate-claude-session", sessionId);
+  }
+
+  /**
+   * The Firstmate's rolling session on the Antigravity seat, by the
+   * program's conversation id, kept in the seat's own folder.
+   */
+  getFirstmateAntigravitySession(): string | null {
+    const value = this.get("firstmate-antigravity-session");
+    return typeof value === "string" && value.length > 0 ? value : null;
+  }
+
+  setFirstmateAntigravitySession(sessionId: string | null): void {
+    this.set("firstmate-antigravity-session", sessionId);
   }
 
   /**

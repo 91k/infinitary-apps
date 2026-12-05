@@ -6,6 +6,9 @@ name: careful-review-check
 # request from this project's own branches passes at once; an outside one
 # passes once its description carries Infinitary's Careful record for its
 # newest version, and otherwise fails with one comment saying how to raise it.
+# That record is no-mistakes' no-mistakes-pipeline-attestation line, and this
+# file names it because Infinitary writes the record only for a project whose
+# default branch's check files name it (docs/forge.md, "No-mistakes' attestation").
 # Started by hand with a pull request number, it reads any pull request of the
 # project, so the check can be proved before an outside copy exists.
 # After it writes the status, it labels an outside pull request "waiting on

@@ -1,5 +1,29 @@
 ---
-source: b36cddf31c037a39
+source:
+  start:
+    "9562339faafa13f8"
+  "#your-work-goes-to-the-provider-you-chose":
+    "d55dc74bf411fb34"
+  "#your-projects-go-where-they-live":
+    "47d8b40919f72ac5"
+  "#your-other-computers-and-your-phone":
+    "e58b76ef31690fec"
+  "#integrations-you-connect":
+    "dd7b886dec3befd4"
+  "#your-companys-usage-reporting":
+    "7e3bbdd67c387beb"
+  "#your-own-usage-reporting":
+    "713d7c8295a794cf"
+  "#update-checks":
+    "dc02838934dd39d1"
+  "#dictation":
+    "50cb335e9e7c664b"
+  "#diagnostics-the-one-switch-that-sends-to-us":
+    "dc4c93e934515f49"
+  "#feedback-you-send":
+    "76ea584a5bb6d80a"
+  "#secrets":
+    "26a4b6c8e6cbe564"
 title: 컴퓨터 밖으로 나가는 것
 description: Infinitary가 무엇을 보내는지, 어디로 가는지, 그리고 저희에게 무언가를 보내는 단 하나의 스위치예요.
 ---
@@ -120,6 +144,7 @@ Infinitary는 몇 시간마다 릴리스가 게시되는 곳에서 새 버전이
 
 ## 비밀 정보 {#secrets}
 
-설정 → **비밀 정보**에 보관한 값은 컴퓨터에 남아요.
+설정 → **비밀 정보**에 보관한 값은 일등항해사가 있는 컴퓨터에 남아요.
+다른 컴퓨터의 **비밀 정보**에서 입력한 값은 그 컴퓨터와의 내 연결로 암호화되어 한 번만 가고, 값을 입력한 컴퓨터에는 사본이 남지 않아요.
 각 값은 곧장 비밀 정보로 들어가요: Infinitary는 그 값을 다시 보여 주지 않고, 일등항해사도 선원들도 받지 않아요.
 [비밀 정보](/ko/secrets/)를 보세요.

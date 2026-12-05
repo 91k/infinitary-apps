@@ -12,9 +12,13 @@ export function secretsHandlers(
   services: Pick<CoreServices, "secrets" | "secretBrings">,
 ): SecretHandlers {
   return {
-    "inf:secrets:shown": () => ({ shown: services.secrets.shown() }),
+    "inf:secrets:shown": async () =>
+      services.secrets.shown()
+        ? { shown: true, crewOff: await services.secrets.crewOff() }
+        : { shown: false },
     "inf:secrets:view": () => services.secrets.view(),
     "inf:secrets:entry": (input) => services.secrets.put(input),
+    "inf:secrets:paired-copy": (input) => services.secrets.pairedCopy(input),
     "inf:secrets:action": (input) => services.secrets.action(input),
     "inf:secrets:rehearse": (input) => services.secrets.rehearse(input),
     "inf:secrets:history": async () => (await services.secrets.exportHistory()) ?? null,

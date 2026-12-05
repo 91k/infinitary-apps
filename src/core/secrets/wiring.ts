@@ -1,14 +1,36 @@
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Card } from "@shared/cards";
+import type { Said } from "@shared/i18n/said";
+import type { SecretsInstall } from "@shared/secrets";
 import type { CoreEventSink } from "../events";
 import type { HostCapabilities } from "../host";
 import { hostEnv } from "../hostEnv";
+import { hostPlatform } from "../platform";
 import { TaskService } from "../tasks/taskService";
+import { readLinuxInstallation } from "../update/linuxInstall";
+import type { LinuxPackage } from "../update/releaseBuilds";
 import type { SecretAskEnded } from "./asks";
 import { type SecretBringEnded, SecretBrings } from "./bring";
+import { secretChangeLine } from "./fromAWindow";
 import { ProtectedSecrets } from "./protected";
+import type { WorkingCopy } from "./recipient";
 import type { EndedUseReceipt } from "./requests";
 import { SecretsSettings } from "./settings";
+
+/**
+ * A task's working copy for Secrets (docs/secrets.md, "A decision that
+ * follows the project"): its folder, only when the app made it in its
+ * working copies' folder (`createTaskWorktree`), and the repository it is a
+ * copy of. A task built in place, or with no repository, has none.
+ */
+export function workingCopyOf(
+  task: { repoId: string | null; worktreeDir: string } | undefined,
+  worktreesDir: string,
+): WorkingCopy | undefined {
+  if (!task?.repoId || !task.worktreeDir) return undefined;
+  if (dirname(resolve(task.worktreeDir)) !== resolve(worktreesDir)) return undefined;
+  return { root: task.worktreeDir, project: task.repoId };
+}
 
 type SecretsSupervisor = {
   cards: {
@@ -19,7 +41,8 @@ type SecretsSupervisor = {
     };
   };
   steer: {
-    secretsUseEnded(task: string, receipt: EndedUseReceipt): void;
+    secretsUseStarted(task: string, request: string): void;
+    secretsUseEnded(task: string, receipt: EndedUseReceipt, restarted?: boolean): void;
     secretsAskEnded(task: string | null, ended: SecretAskEnded): void;
     secretsBringEnded(task: string, ended: SecretBringEnded): void;
   };
@@ -27,18 +50,56 @@ type SecretsSupervisor = {
 };
 
 /**
+ * How this app was installed, as Settings names the way out when the computer
+ * cannot confirm the person: on Linux by its package, where one Infinitary
+ * cannot name reads as an AppImage, since an installed package names itself.
+ */
+export function secretsInstall(linux: { package: LinuxPackage | null } | null): SecretsInstall {
+  if (!linux) return "other";
+  if (linux.package === "nix") return "nix";
+  if (linux.package === "deb" || linux.package === "rpm" || linux.package === "arch")
+    return "package";
+  return "appimage";
+}
+
+export function hostSecretsInstall(app: HostCapabilities["app"]): SecretsInstall {
+  return secretsInstall(
+    hostPlatform() !== "linux"
+      ? null
+      : app.packaged
+        ? readLinuxInstallation({
+            chip: process.arch,
+            resourcesDir: app.resourcesDir,
+            execPath: process.execPath,
+            env: process.env,
+          })
+        : { package: null },
+  );
+}
+
+/**
  * Secrets and the brings beside it (docs/secrets.md), opened over the data
  * folder where the host offers native Secrets and absent elsewhere. Both
- * owners share one card decision; an ask or a bring that waited through a
- * restart is picked up here.
+ * owners share one card decision; an ask, a bring or a use that waited
+ * through a restart is picked up here.
  */
 export function startSecrets(options: {
   host: HostCapabilities["secrets"];
+  install?: SecretsInstall;
   userData: string;
+  /** Where the app makes each task's working copy, by task id (`createTaskWorktree`). */
+  worktreesDir: string;
   beforeUse: () => Promise<void>;
   supervisor: SecretsSupervisor;
-  tasks: Pick<TaskService, "get">;
+  tasks: Pick<TaskService, "get" | "onChange">;
   emit: CoreEventSink;
+  /** This computer's name, which a refusal sent to another window names. */
+  homeName?: () => string | undefined;
+  approvingMac?: (paired: string) => boolean;
+  /** A paired device's name, for the feed line a change from its window adds. */
+  computerName?: (device: string) => string | undefined;
+  /** Puts a line in the feed. */
+  note?: (line: Said) => void;
 }): { secrets: SecretsSettings; secretBrings: SecretBrings } {
   const { host, userData, supervisor, tasks, emit } = options;
   const hostCards = supervisor.cards.hostCards;
@@ -56,6 +117,7 @@ export function startSecrets(options: {
               custody: host.custody,
               ...(host.authentication ? { authentication: host.authentication } : {}),
               environment: hostEnv,
+              workingCopy: (task) => workingCopyOf(tasks.get(task), options.worktreesDir),
               initialize,
             }),
           ...(host.unlock ? { unlock: host.unlock } : {}),
@@ -63,15 +125,25 @@ export function startSecrets(options: {
           ...(host.clipboard ? { clipboard: host.clipboard } : {}),
         }
       : {}),
+    ...(options.install ? { install: options.install } : {}),
     raise: (card) => hostCards.raiseHostCard(card),
     openCard: (id) => supervisor.cards.get(id),
     withdraw: (id, reason) => hostCards.withdrawHostCard(id, reason),
-    settled: (task, receipt) => supervisor.steer.secretsUseEnded(task, receipt),
+    started: (task, request) => supervisor.steer.secretsUseStarted(task, request),
+    settled: (task, receipt, restarted) =>
+      supervisor.steer.secretsUseEnded(task, receipt, restarted),
     ...(host ? { asksFile: join(userData, "secret-asks.json") } : {}),
     asked: (task, ended) => supervisor.steer.secretsAskEnded(task, ended),
     taskOpen,
     taskTitle,
     changed,
+    keyBrings: (nonce) => secretBrings.keyBrings(nonce),
+    ...(options.approvingMac ? { approvingMac: options.approvingMac } : {}),
+    ...(options.homeName ? { homeName: options.homeName } : {}),
+    changedElsewhere: (change) =>
+      options.note?.(
+        secretChangeLine(change, options.computerName?.(change.window) ?? change.window),
+      ),
   });
   const secretBrings = new SecretBrings({
     owner: async (initialize) => (await secrets.ready(initialize))?.protected,
@@ -88,7 +160,19 @@ export function startSecrets(options: {
   supervisor.hostOps.setSecretsDecision((offer) =>
     secretBrings.owns(offer) ? secretBrings.decide(offer) : secrets.decide(offer),
   );
-  secrets.resumeAsks(); // An ask that waited through a restart comes back with a new pass.
+  // A closed task's waiting asks and its allowances end (docs/secrets.md, "Allow for this task").
+  const closed = new Set<string>();
+  tasks.onChange(({ taskIds }) => {
+    for (const task of taskIds) {
+      if (taskOpen(task)) closed.delete(task);
+      else if (!closed.has(task)) {
+        closed.add(task);
+        void secrets.taskClosed(task);
+      }
+    }
+  });
+  void secrets.resumeAsks(); // An ask that waited through a restart comes back with a new pass.
+  void secrets.resumeUses(); // A use a restart ended is told to its requester now.
   secretBrings.resume(); // A bring that waited through a restart ends, and its asker hears so.
   return { secrets, secretBrings };
 }

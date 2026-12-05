@@ -326,9 +326,9 @@ describe("capture: every captain ask lands in a task", () => {
           "briefed",
           "report",
         ]);
-        expect(detail.events[3]?.text).toBe(
-          "a new working copy was made, starting from the project's current commit",
-        );
+        // A project with no remote starts its task from the default branch,
+        // whatever the folder has checked out (INF-7250's finding 4).
+        expect(detail.events[3]?.text).toBe("a new working copy was made, starting from main");
         // The landing close, then its clean worktree retiring (WI-7), then the probe.
         expect(kinds.slice(-3)).toEqual(["landed", "note", "progress"]);
         expect(detail.asks.map((ask) => ask.attachedVia)).toEqual([

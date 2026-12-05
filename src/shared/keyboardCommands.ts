@@ -423,6 +423,16 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandCancelWords());
     },
   },
+  "crew.browse": {
+    get label() {
+      return m.commandCrewBrowse();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "c", meta: true, shift: true }],
+  },
   "computers.previous": {
     get label() {
       return m.commandComputersPrevious();
@@ -516,6 +526,21 @@ export const KEYBOARD_COMMANDS = {
       { key: "]", meta: true, alt: true, shift: true },
       { key: "}", meta: true, alt: true, shift: true },
     ],
+  },
+  // The list view of the main stage (docs/renderer.md, "The list view"),
+  // shared by every window; the key is the switch beside the pager's.
+  "cards.view": {
+    get label() {
+      return m.commandCardsView();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsViewWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [{ key: "u", meta: true, shift: true }],
   },
   "cards.minimize": {
     get label() {
@@ -625,6 +650,36 @@ export const KEYBOARD_COMMANDS = {
     repeat: false,
     risk: "navigate",
     keys: [{ key: "g", meta: true, shift: true }],
+  },
+  // INF-8998's plan: Vim's / searches what is in front of the person, the
+  // shown card, or the tasks when no card is shown. One key runs one
+  // command, so this is its own command, with no key outside Vim and tmux.
+  "cards.find-or-task": {
+    get label() {
+      return m.commandCardsFindOrTask();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsFindWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
+  // Vim's visual mode in the shown card's body (docs/keyboard.md, "Selecting words by keys").
+  "cards.select-words": {
+    get label() {
+      return m.commandCardsSelectWords();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsSelectWordsWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
   },
   "cards.next-revision": {
     get label() {
@@ -822,6 +877,22 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandBrowserControlWords());
     },
   },
+  // The shown browser's address field while the captain holds its page
+  // (docs/task-browser.md, "Typing an address"): ⌘L stays the way to the
+  // main message, so a browser's ⌘L, ⌘V, Enter never sends a link there.
+  "browser.address": {
+    get label() {
+      return m.commandBrowserAddress();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "l", meta: true, alt: true }],
+    get searchWords() {
+      return searchWords(m.commandBrowserAddressWords());
+    },
+  },
   // From the request docked beside a browser's page back to the page
   // (docs/task-browser.md, "Asking for help"); ⇧⌘L goes the other way, to
   // the request's field. Chosen by name.
@@ -1001,6 +1072,22 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandUpdatesLaterWords());
+    },
+  },
+  // The update notice's Update now, chosen by name once an update's save
+  // passed its limit and let it go, and only then (docs/alpha.md,
+  // "Saving work before an update"); a person may give it a key.
+  "updates.now": {
+    get label() {
+      return m.commandUpdatesNow();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandUpdatesNowWords());
     },
   },
   // INF-2073: Settings → General's Check for updates, chosen by name; a person may give it a key.
@@ -1239,6 +1326,21 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandAmbientStyleWords());
     },
   },
+  // Settings → Appearance's Group crew animation by project switch
+  // (docs/crew-orbits.md, "Grouping by project"), flipped. No default key.
+  "crew-grouping.toggle": {
+    get label() {
+      return m.commandCrewGroupingToggle();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCrewGroupingToggleWords());
+    },
+  },
   // Tokens or estimated dollars, everywhere in Usage at once; it opens
   // Usage, so the switch is seen, and the core remembers the choice.
   "usage.unit": {
@@ -1252,6 +1354,21 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandUsageUnitWords());
+    },
+  },
+  // Usage's Wrapped view (docs/usage.md, "Wrapped"): opens Usage with the
+  // picture to post. No default key.
+  "usage.wrapped": {
+    get label() {
+      return m.commandUsageWrapped();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandUsageWrappedWords());
     },
   },
   // Every account's allowance read again, as the spent-allowance card's
@@ -1269,6 +1386,55 @@ export const KEYBOARD_COMMANDS = {
     get searchWords() {
       return searchWords(m.commandAllowanceRecheckWords());
     },
+  },
+  // The allowance reader sheet on the first Claude Code access row of this
+  // Mac's, with focus on its command (docs/quota.md, "An allowance reader").
+  // No default key.
+  "allowance.reader": {
+    get label() {
+      return m.commandAllowanceReader();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandAllowanceReaderWords());
+    },
+  },
+  // Check for new models on every account of this Mac's that has a free read,
+  // as each row's menu item does, opening Subscriptions so each row says how
+  // its check ended (docs/model-lists.md, "Checking one account now"). No default key.
+  "models.check": {
+    get label() {
+      return m.commandModelsCheck();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandModelsCheckWords());
+    },
+  },
+  // Devices, with the first computer whose update's save passed its limit and
+  // let it go chosen and focus on its Update now (docs/devices.md, "Saving work before an
+  // update"); chosen by name, and only where Devices shows.
+  "devices.update-now": {
+    get label() {
+      return m.commandDevicesUpdateNow();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandDevicesUpdateNowWords());
+    },
+    section: "devices",
   },
   // This Mac's own SSH connections to the Macs it added by their address,
   // each it stopped trying tried once more (docs/devices.md, "Through the
@@ -1329,6 +1495,19 @@ export const KEYBOARD_COMMANDS = {
       { key: "0", ctrl: true },
     ],
   },
+  "cards.go-to": {
+    get label() {
+      return m.commandCardsGoTo();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsGoToWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
   "message.delete-to-line-start": {
     get label() {
       return m.commandMessageDeleteToLineStart();
@@ -1364,6 +1543,30 @@ export const KEYBOARD_COMMANDS = {
     repeat: true,
     risk: "edit",
     keys: [{ key: "y", ctrl: true }],
+  },
+  "message.scroll-card-down": {
+    get label() {
+      return m.commandMessageScrollCardDown();
+    },
+    get searchWords() {
+      return searchWords(m.commandMessageScrollCardDownWords());
+    },
+    scope: "message-field",
+    repeat: true,
+    risk: "view",
+    keys: [{ key: "PageDown" }],
+  },
+  "message.scroll-card-up": {
+    get label() {
+      return m.commandMessageScrollCardUp();
+    },
+    get searchWords() {
+      return searchWords(m.commandMessageScrollCardUpWords());
+    },
+    scope: "message-field",
+    repeat: true,
+    risk: "view",
+    keys: [{ key: "PageUp" }],
   },
   "message.recall": {
     get label() {

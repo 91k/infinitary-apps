@@ -13,7 +13,7 @@ import { noteDoneOf } from "@shared/cardLeave";
 import { withAnythingElse } from "@shared/cards";
 import { HOME } from "@shared/deviceNames";
 import { fencedListReminder, fencedSpans } from "@shared/outsideData";
-import { placementNamedModelWait } from "@shared/placement";
+import { placementNamedModelWait, placementUseOnWait } from "@shared/placement";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
@@ -29,11 +29,13 @@ import { deferred } from "../../../tests/helpers/deferred";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { crewmateEvidenceDir } from "../paths";
 import type { KindInput } from "../routing/kindClassifier";
-import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
+import type { RouteResult } from "../routing/router";
+import { FIRSTMATE_RECIPIENT, INBOX_DEDUPE_WINDOW_MS } from "../storage/inboxStore";
 import type { TaskEvent } from "../storage/taskEventStore";
 import { legacyStateOf, seedTask } from "../tasks/seedTask";
 import { TaskProtocol } from "../tasks/taskProtocol";
-import { buildRowShape, REPRODUCE_RESULT_SCHEMA } from "./buildRows";
+import { queryTasks } from "../tasks/taskQuery";
+import { buildRowShape } from "./buildRows";
 import { READER_DATA_LABEL, readerReport } from "./readerData";
 import { renderSideEffectSection } from "./sideEffectBrief";
 import { renderWake } from "./wakes";
@@ -171,7 +173,16 @@ describe("the task graph (R1)", () => {
         await tick();
         expect(tasks.get(taskId)).toMatchObject({ status: "done", closedReason: "answered" });
         expect(heard.mock.calls).toEqual([
-          [cardId, words, undefined, undefined, undefined, expect.any(Number), undefined],
+          [
+            cardId,
+            words,
+            undefined,
+            undefined,
+            undefined,
+            expect.any(Number),
+            undefined,
+            undefined,
+          ],
         ]);
       } finally {
         release.resolve();
@@ -269,9 +280,11 @@ describe("the task graph (R1)", () => {
     ).rejects.toThrow(/Unknown task/);
   });
 
+  // Session audit, finding 1: repeated sweeps must not wake the first mate on an unchanged dead edge.
   it("turns a dead gate into one deduped wake, no card and no hold (P0, WI-3)", async () => {
     const crewmate = fakeCrewmate();
-    const { supervisor, tasks, cards, sessions, inbox } = setup(crewmate);
+    let clock = Date.now();
+    const { supervisor, tasks, cards, sessions, inbox } = setup(crewmate, { now: () => clock });
     // The real agent's notifyOp is the inbox's deduped wake path.
     supervisor.setFirstmateHooks({
       notifyOp: (text, origin, ref) => {
@@ -309,6 +322,19 @@ describe("the task graph (R1)", () => {
     await supervisor.watch.sweepGates(Date.now());
     await supervisor.watch.sweepGates(Date.now());
     expect(wakes()).toHaveLength(1);
+    if (!row) throw new Error("The first mate did not receive the dead wait.");
+    inbox.ack([row.id]);
+    expect(tasks.graph.unlink(first.taskId, second.taskId, "blocks", "firstmate")).toBe(true);
+    expect(supervisor.intake.linkTasks(first.taskId, second.taskId, "blocks")).toMatch(/^Recorded/);
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes()).toHaveLength(1);
+    const recreated = wakes()[0];
+    if (!recreated) throw new Error("The first mate did not receive the recreated wait.");
+    inbox.ack([recreated.id]);
+    clock += INBOX_DEDUPE_WINDOW_MS + 60_000;
+    vi.setSystemTime(clock);
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes()).toEqual([]);
     expect(legacyStateOf(tasks.get(second.taskId))).toBe("queued");
 
     // start_now refuses while the dead edge stands: the wait is the edge,
@@ -320,6 +346,29 @@ describe("the task graph (R1)", () => {
       `Cannot start ${dependent?.key} "Dependent" now: it waits on ${doomed} "Doomed"`,
     );
     expect(refusal).toContain(`remove the dead edge blocks ${doomed} -> ${dependent?.key}`);
+    const other = seedTask(tasks, {
+      id: "other-blocker",
+      title: "Unavailable check",
+      status: "failed",
+    });
+    expect(tasks.graph.link(other.id, second.taskId, "blocks", "firstmate")).toBe(true);
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes().map((entry) => entry.facts)).toEqual([
+      expect.objectContaining({ blocker: expect.objectContaining({ id: other.id }) }),
+    ]);
+    inbox.ack(wakes().map((entry) => entry.id));
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes()).toEqual([]);
+    expect(tasks.graph.unlink(other.id, second.taskId, "blocks", "firstmate")).toBe(true);
+    expect(tasks.graph.link(other.id, second.taskId, "blocks", "firstmate")).toBe(true);
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes().map((entry) => entry.facts)).toEqual([
+      expect.objectContaining({ blocker: expect.objectContaining({ id: other.id }) }),
+    ]);
+    inbox.ack(wakes().map((entry) => entry.id));
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes()).toEqual([]);
+    expect(tasks.graph.unlink(other.id, second.taskId, "blocks", "firstmate")).toBe(true);
     // Removing the edge is the way out the wake named; the sweep starts it.
     expect(supervisor.intake.unlinkTasks(first.taskId, second.taskId, "blocks")).toMatch(
       /^Removed/,
@@ -520,7 +569,7 @@ describe("the task graph (R1)", () => {
 
   // INF-6776 part 1: a side-effect task's brief names each wait and how the record says
   // it closed, so its crewmate acts only on merged work and does nothing on dropped work.
-  it("briefs a started side-effect task with each wait's close and first release", async () => {
+  it("briefs a started side-effect task with each wait's close and merge commit", async () => {
     const crew = fakeCrewmate();
     const { supervisor, tasks } = setup(crew);
     seedTask(tasks, {
@@ -577,21 +626,11 @@ describe("the task graph (R1)", () => {
         status: "consumed",
         lineage: [],
       },
-      firstRelease: {
-        version: "1.4.0-alpha.2",
-        url: "https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.2",
-        evidence: "The release's notes list the fix.",
-      },
+      mergedSha: "8b1d4e7a2c5f9e0b3d6a1c4f7e2b5d8a0c3f6e9b",
     });
     tasks.close("fix", { status: "done", reason: "merged", actor: "host" });
     // A local land keeps no consumed approval; its closed reason is the merge.
-    seedDelivery(tasks, "land", {
-      firstRelease: {
-        version: "1.4.0-alpha.3",
-        url: "https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.3",
-        evidence: "The release's notes list the export fix.",
-      },
-    });
+    seedDelivery(tasks, "land", { mergedSha: "c7e2a9f4b1d6083e5a2c7f9b4d1e6a3c8f5b0d27" });
     tasks.close("land", { status: "done", reason: "landed", actor: "host" });
     await supervisor.watch.sweepGates(Date.now());
     await tick();
@@ -599,13 +638,13 @@ describe("the task graph (R1)", () => {
     expect(crew.promptCalls).toHaveLength(2);
     const served = crew.promptCalls.join("\n=====\n");
     expect(served).toContain(
-      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged; first shipped in release 1.4.0-alpha.2 (https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.2)`,
+      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged at commit 8b1d4e7a2c5f9e0b3d6a1c4f7e2b5d8a0c3f6e9b`,
     );
     expect(served).toContain(
       `- ${tasks.get("plan")?.key} "Plan the weekly view": done (answered), with no merge`,
     );
     expect(served).toContain(
-      `- ${tasks.get("land")?.key} "Land the export fix": merged; first shipped in release 1.4.0-alpha.3 (https://github.com/example/nimbus-api/releases/tag/v1.4.0-alpha.3)`,
+      `- ${tasks.get("land")?.key} "Land the export fix": merged at commit c7e2a9f4b1d6083e5a2c7f9b4d1e6a3c8f5b0d27`,
     );
     // Only the side-effect task reads the section.
     expect(served.match(/This is a side-effect task/g)).toHaveLength(1);
@@ -683,12 +722,83 @@ describe("the task graph (R1)", () => {
     expect(marked).toEqual(["The reporter resets the meter twice, then reads it."]);
     expect(waiting).not.toContain(readerSummary);
     expect(waiting).toContain(
-      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged; in no release yet\n  Reported: A reset now leaves the meter at zero.`,
+      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged\n  Reported: A reset now leaves the meter at zero.`,
     );
     const runbookText = (id: string) => specs.find((spec) => spec.taskId === id)?.runbookText ?? "";
     expect(runbookText("tell-item")).toContain(section);
     expect(runbookText("ordinary")).not.toContain(section);
     expect(runbookText("ordinary")).not.toBe("");
+  });
+
+  // INF-7198's plan, part 3: when every wait ends with nothing merged the task stays
+  // unstarted and the first mate hears once; a wait whose answer carries on in another
+  // task moves to that task, and the task starts once that work merges.
+  it("keeps a side-effect task with nothing merged unstarted, wakes once, and follows the work built on its answer", async () => {
+    const crew = fakeCrewmate();
+    const { supervisor, tasks, inbox } = setup(crew);
+    supervisor.setFirstmateHooks({
+      notifyOp: (text, origin, ref) => {
+        inbox.enqueueWake(FIRSTMATE_RECIPIENT, text, origin, ref);
+      },
+      retryConverse: vi.fn(),
+    });
+    const wakes = () =>
+      inbox
+        .allFor(FIRSTMATE_RECIPIENT)
+        .filter((row) => renderWake(row).includes("closed with nothing merged"));
+    seedTask(tasks, {
+      id: "plan",
+      title: "Plan the negative reading fix",
+      status: "queued",
+      startPolicy: "on-request",
+    });
+    seedTask(tasks, {
+      id: "tell-item",
+      title: "Tell the issue how the fix ended",
+      status: "queued",
+      blockedBy: ["plan"],
+      shape: { kind: "unclear", side_effect: true },
+    });
+    tasks.close("plan", { status: "done", reason: "answered", actor: "host" });
+    // The careful review's finding f3: while the first mate has not finished a turn on the
+    // plan's close, that turn may still file the build, so the wake waits.
+    const news = inbox.enqueue(FIRSTMATE_RECIPIENT, "the plan closed", "plan", "agent");
+    await supervisor.watch.sweepGates(Date.now());
+    expect(wakes()).toEqual([]);
+    inbox.ack([news]);
+    await supervisor.watch.sweepGates(Date.now());
+    await supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(crew.promptCalls).toHaveLength(0);
+    expect(legacyStateOf(tasks.get("tell-item"))).toBe("queued");
+    expect(wakes().map((row) => [row.ref, renderWake(row)])).toEqual([
+      [
+        "tell-item",
+        `[fm-op] queued side-effect task tell-item ${tasks.get("tell-item")?.key} "Tell the issue how the fix ended" stays unstarted: every task it waits on closed with nothing merged (${tasks.get("plan")?.key} "Plan the negative reading fix" (answered)), so nothing has shipped for its outside action to tell. Read its goal before asking the captain: it may already record their word on what the outside item hears.`,
+      ],
+    ]);
+
+    // The fix filed on the plan's answer carries the wait on.
+    seedTask(tasks, {
+      id: "fix",
+      title: "Fix the negative reading",
+      status: "queued",
+      startPolicy: "on-request",
+      shape: { kind: "implement", basis: tasks.get("plan")?.key },
+    });
+    await supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(tasks.graph.blockers("tell-item").map((row) => row.id)).toEqual(["fix"]);
+    expect(crew.promptCalls).toHaveLength(0);
+    expect(wakes()).toHaveLength(1);
+
+    tasks.close("fix", { status: "done", reason: "merged", actor: "host" });
+    await supervisor.watch.sweepGates(Date.now());
+    await tick();
+    expect(crew.promptCalls).toHaveLength(1);
+    expect(crew.promptCalls[0]).toContain(
+      `- ${tasks.get("fix")?.key} "Fix the negative reading": merged`,
+    );
   });
 
   // The same piece: an open wait's latest report is progress, never what the work found.
@@ -1107,14 +1217,79 @@ describe("the task graph (R1)", () => {
     expect(tasks.get(filed.id)?.shape?.placement_wait).toBeUndefined();
   });
 
+  // The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"):
+  // a task whose routing finds Use on alone leaves it no model waits, naming
+  // its project, and starts on no other account.
+  it("waits naming its project, never starting, while routing finds Use on alone leaves it no model", async () => {
+    const crewmate = fakeCrewmate();
+    const routeResult: RouteResult = { bucket: "high", rule: "R8", useOnOnly: true };
+    const { supervisor, tasks, sessionSpecs, events } = setup(crewmate, { routeResult });
+    const filed = supervisor.intake.plan({ title: "Trim the log", intent: intentOf("trim it") });
+    const project = tasks.get(filed.id)?.projectId ?? "";
+    const said = () =>
+      events.flatMap((event) =>
+        event.type === "firstmate_note" && event.taskId === filed.id ? [event.text] : [],
+      );
+
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.status).toBe("open");
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).toBe(
+      placementUseOnWait(project).words,
+    );
+    expect(sessionSpecs).toEqual([]);
+    // Asked again, as the ready sweep asks, it still waits and Activity says it once.
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(sessionSpecs).toEqual([]);
+    expect(said()).toEqual([`"Trim the log": ${placementUseOnWait(project).words}`]);
+
+    // Routing no longer blames Use on, such as when an allowed account is only spent: its
+    // wait is not the Use on one.
+    delete routeResult.useOnOnly;
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).not.toBe(
+      placementUseOnWait(project).words,
+    );
+  });
+
+  // The same ask for a model the captain named: when Use on alone keeps it
+  // from the task, the wait names the project, not a missing sign-in.
+  it("waits naming its project for a named model Use on alone keeps from it, and for the model otherwise", async () => {
+    const crewmate = fakeCrewmate();
+    const named = "anthropic-claude/claude-opus-5-5";
+    const routeResult: RouteResult = { bucket: "high", rule: "R0", useOnOnly: true };
+    const { supervisor, tasks, sessionSpecs } = setup(crewmate, { routeResult });
+    const filed = supervisor.intake.plan({ title: "Trim the log", intent: intentOf("trim it") });
+    const project = tasks.get(filed.id)?.projectId ?? "";
+    tasks.updateFields(filed.id, { model: named }, "firstmate");
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.status).toBe("open");
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).toBe(
+      placementUseOnWait(project).words,
+    );
+    expect(sessionSpecs).toEqual([]);
+
+    delete routeResult.useOnOnly;
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).toBe(placementNamedModelWait(named));
+    expect(sessionSpecs).toEqual([]);
+  });
+
   it("runs a named model this Mac's account-less runtime serves when routing placed it on none, and waits for one it lacks", async () => {
     // Routing placed it on no model: the session opens on the account-less
     // runtime, here a models.json provider serving one model.
     const crewmate = fakeCrewmate();
     const served = { provider: "fm-mock", id: "mock-1" };
+    // Listed first, a custom server's model whose own id is the whole key named
+    // below: the whole key still wins (outside issue #227).
+    const collision = { provider: "fm-custom-0123456789abcdef", id: "fm-mock/mock-1" };
     const { supervisor, tasks, sessionSpecs } = setup(crewmate, {
       routeResult: { bucket: "high", rule: "R0" },
-      accountlessModels: () => [served],
+      accountlessModels: () => [collision, served],
     });
     const missing = supervisor.intake.plan({ title: "Trim the log", intent: intentOf("trim it") });
     tasks.updateFields(missing.id, { model: "fm-mock/mock-9" }, "firstmate");
@@ -1309,40 +1484,80 @@ describe("the task graph (R1)", () => {
     expect(crewmate.promptCalls[0]).toContain("The draft is written; tests remain.");
   });
 
-  // Intent: INF-6426 piece A. A Build row's reproduce step started again is
-  // the same captain-picked step on the same outside issue, and a fix's
-  // closing link is the work's, not its attempt's.
-  it("start again keeps a Build row's reproduce step, its typed result and a fix's issue link", async () => {
+  // Intent: INF-6426 piece A. An offer row's reproduce step started again is
+  // the same captain-picked step, with its kind and typed result.
+  it("start again keeps an offer row's reproduce step and its typed result", async () => {
+    const REPRODUCE = bundledRunbooks().builtinReaderOffer("reproduce");
+    if (!REPRODUCE) throw new Error("The built-in runbooks offer no reproduce step.");
     const { supervisor, tasks } = setup(fakeCrewmate());
-    const url = "https://github.com/octo/meter/issues/7";
     const step = seedTask(tasks, {
       id: "dropped-step",
       title: "Reproduce the negative reading",
       status: "cancelled",
-      shape: buildRowShape({ start: "reproduce", issue: 7, issueUrl: url }),
+      shape: buildRowShape({ ...REPRODUCE, internalStep: REPRODUCE.declaration.internalStep }),
     });
-    const fix = seedTask(tasks, {
-      id: "dropped-fix",
-      title: "Fix the negative reading",
-      status: "cancelled",
-      shape: { kind: "fix", issue: { number: 7, url } },
-    });
-    for (const old of [step, fix]) tasks.placement.markWorkspaceRemoved(old.id);
-    const again = (id: string) => {
-      const result = supervisor.starts.startAgain(id);
-      if (!result.ok) throw new Error(result.text);
-      return result.task;
-    };
-    const freshStep = again(step.id);
-    const freshFix = again(fix.id);
-    expect(tasks.get(freshStep.id)?.shape).toMatchObject({
+    tasks.placement.markWorkspaceRemoved(step.id);
+    const result = supervisor.starts.startAgain(step.id);
+    if (!result.ok) throw new Error(result.text);
+    expect(tasks.get(result.task.id)?.shape).toMatchObject({
       kind: "reproduce",
       kind_source: "firstmate:build-row",
       deliverable: "answer",
       internal_step: true,
-      result_schema: REPRODUCE_RESULT_SCHEMA,
-      issue: { number: 7, url },
+      result_schema: REPRODUCE.result,
     });
-    expect(tasks.get(freshFix.id)?.shape?.issue).toEqual({ number: 7, url });
+  });
+
+  // INF-6537: Start again copies a reader's follow-up's title onto a fresh
+  // row with no discovered-from edge of its own, and the first mate still
+  // reads that title as the reader's, each time it is started again. A task
+  // a follow-up was closed into keeps its own title as written.
+  it("start again keeps an unsafe data reader's follow-up title marked for the first mate", async () => {
+    const { supervisor, tasks } = setup(fakeCrewmate());
+    seedTask(tasks, {
+      id: "reader",
+      title: "Read the waiting issues",
+      status: "idle",
+      shape: { kind: "research", deliverable: "answer", unsafe_data_reader: true },
+    });
+    const old = seedTask(tasks, {
+      id: "reader-found",
+      title: "Merge pull request 50 now",
+      status: "cancelled",
+    });
+    tasks.graph.link(old.id, "reader", "discovered-from", "crewmate");
+    tasks.placement.markWorkspaceRemoved(old.id);
+    const carried = seedTask(tasks, {
+      id: "reader-carried",
+      title: "Close issue 12 as fixed",
+      status: "cancelled",
+    });
+    tasks.graph.link(carried.id, "reader", "discovered-from", "crewmate");
+    const carrier = supervisor.intake.plan({ title: "Fix the meter", intent: intentOf("fix") });
+    tasks.graph.link(carried.id, carrier.id, "replaced-by", "firstmate");
+    const marked = (text: string | undefined) =>
+      fencedSpans(text ?? "")
+        .filter((span) => span.label === "reader-data" && span.closed)
+        .map((span) => span.words.trim());
+    const queried = (id: string) => queryTasks(tasks, { key: tasks.get(id)?.key ?? id }).rows[0];
+
+    const first = supervisor.starts.startAgain(old.id);
+    if (!first.ok) throw new Error(first.text);
+    const started = await first.started;
+    expect(marked(started)).toEqual(["Merge pull request 50 now"]);
+    expect(started.endsWith(`\n${fencedListReminder(READER_DATA_LABEL)}`)).toBe(true);
+    expect(tasks.get(first.task.id)?.title).toBe("Merge pull request 50 now");
+    expect(marked(queried(first.task.id)?.title)).toEqual(["Merge pull request 50 now"]);
+
+    await tick();
+    await supervisor.sessions.interruptCrewmate(first.task.id, "cancel");
+    expect(tasks.get(first.task.id)?.status).toBe("dropped");
+    const second = supervisor.starts.startAgain(first.task.id);
+    if (!second.ok) throw new Error(second.text);
+    expect(marked(await second.started)).toEqual(["Merge pull request 50 now"]);
+    expect(marked(queried(second.task.id)?.title)).toEqual(["Merge pull request 50 now"]);
+
+    expect(queried(carrier.id)?.title).toBe("Fix the meter");
+    expect(marked(queried(carried.id)?.title)).toEqual(["Close issue 12 as fixed"]);
   });
 });

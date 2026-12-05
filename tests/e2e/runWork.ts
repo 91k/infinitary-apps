@@ -204,7 +204,11 @@ function backgroundOf(homeDir: string) {
     label,
     file,
     holds: (word: string) => `<string>${word}</string>`,
-    started: [`bootout ${domain}/${label}`, `bootstrap ${domain} ${file}`],
+    started: [
+      `bootout ${domain}/${label}`,
+      `bootstrap ${domain} ${file}`,
+      `print ${domain}/${label}`,
+    ],
     paused: [`bootout ${domain}/${label}`],
     removed: [`bootout ${domain}/${label}`],
   };

@@ -1,4 +1,5 @@
 import type { ProofAwaitingReader } from "@shared/liveValidation";
+import type { CarefulReviewOwed } from "./carefulReview";
 
 /**
  * The whose-turn rule (S7c, captain call C7 A - heuristics only; the
@@ -29,14 +30,22 @@ import type { ProofAwaitingReader } from "@shared/liveValidation";
  *     ends the wait by itself, may be days away. A typed link, never a
  *     reading of words.
  *  0c. The task's open review last returned findings or blocked
- *     (INF-1876): wake, whatever card is up or still moves. The report may
- *     bring the new head, evidence revision or validation state that
- *     re-review needs, and only the Firstmate steers the reviewer; the
- *     verdict is a typed record on the task, never a reading of words.
+ *     (INF-1876): wake, whatever card is up. The report may bring the new
+ *     head, evidence revision or validation state that re-review needs,
+ *     and only the Firstmate steers the reviewer; the verdict is a typed
+ *     record on the task, never a reading of words. Not for a report that
+ *     names a check-back or is a turn's closing text while a row 3 witness
+ *     moves (INF-8303 finding 1): its work still runs, and a builder that
+ *     needs the Firstmate says so through `needs_firstmate`, row 0a.
  *  0d. The task's latest live validation run waits for an independent
  *     reader and no review of the task is open (INF-6536 finding 3): wake,
  *     whatever card is up or still moves. Only the Firstmate starts the
  *     reader; acceptance's own typed supplier says the reader is missing.
+ *  0e. Careful work is committed at a version no passed review covers and
+ *     no review of the task is open (INF-7116 fix 3): wake, whatever card
+ *     is up or still moves. The host starts no Careful review by itself,
+ *     so only the Firstmate starts it; rigor, the committed version and the
+ *     review record are typed facts, never a reading of words.
  *  1. An open DECISION card for the task: the CAPTAIN's turn. No wake; the
  *     report is already a feed line and the click returns to its author.
  *     A note never holds the turn on its own (R4.8 question 1 - a crewmate
@@ -65,7 +74,7 @@ import type { ProofAwaitingReader } from "@shared/liveValidation";
  *     PROGRAM's turn. No wake; the runner reads the answer and closes the
  *     part. The runner's own typed fact, never a reading of the words.
  *  3. The crewmate is provably still moving - a job running inside its
- *     bound, guidance its lane will still deliver, a captured settle, a
+ *     bound, guidance a turn would serve inside its bound, a captured settle, a
  *     timed wait on its gate, or a wait on work underway (FI3-250) whose
  *     close the sweep turns into its steer: the CREWMATE's turn. No wake;
  *     its next report runs this rule again.
@@ -115,6 +124,8 @@ export type ReportSortRule =
   | "waited-on"
   | "review-reread"
   | "proof-unread"
+  | "careful-unreviewed"
+  | "answer-up"
   | "captain-card"
   | "put-off"
   | "waits-stopped"
@@ -165,6 +176,13 @@ export type Witnesses = {
    * (`CardStore.awaitingAuthor`), not merely a historical captain message.
    */
   threadAwaitingAuthor: boolean;
+  /**
+   * Every card waiting on its author's answer is a merge card of the task's
+   * own change whose author posted an interim line since the captain wrote
+   * (INF-8206): its answer is the revised card, which the app holds until
+   * the revised version is ready, so work in flight outranks the thread.
+   */
+  threadReworking?: boolean;
   /**
    * A card with actions is open on the task (`cardWord` === "decision"),
    * whoever wrote it, or the task's captain gate names an open card, or its
@@ -224,8 +242,9 @@ export type Witnesses = {
    */
   captainGateOwed: boolean;
   /**
-   * Guidance its lane will still deliver, including a row waiting out the
-   * honest retry's backoff (`InboxStore.hasDeliverable`).
+   * Guidance its lane will still deliver that a turn would serve, including
+   * a row waiting out the honest retry's backoff, inside its bound
+   * (`CrewFacts.servesTurn`).
    */
   deliverable: boolean;
   /** A background job is running for the task inside its bound (`JOB_BOUND_MS`). */
@@ -242,9 +261,12 @@ export type Witnesses = {
   /**
    * Every standing merge approval on the task waits in a line at its
    * current version: this person's batch line or the merge queue where the
-   * project lives (`waitingInLine`, INF-4497 finding 2). The batch or the
-   * host merges it from there, and a send-back, a failed batch or a
-   * removal from the queue wakes its crewmate, so the quiet is the line's.
+   * project lives (`waitingInLine`, INF-4497 finding 2), or on the review
+   * its host requires (`keptMergeRests`, INF-8759). The batch or the host
+   * merges it from there, and a send-back, a failed batch or a removal from
+   * the queue wakes its crewmate, as a reviewer's changes request does only
+   * while the Pull request comments runbook reads the pull request's
+   * comments for it; otherwise the captain is told. The quiet is the line's.
    * An ordinary pull request's checks are `checksWatched`, not this.
    */
   mergeInLine?: boolean;
@@ -299,6 +321,13 @@ export type Witnesses = {
    */
   proofUnread?: ProofAwaitingReader;
   /**
+   * Careful work is committed at the version its last report read, no
+   * passed review covers it and no review of the task is open (INF-7116
+   * fix 3; `IdleLadder.carefulUnreviewed`). Only the Firstmate starts the
+   * review; the report's sort reads it.
+   */
+  carefulUnreviewed?: CarefulReviewOwed;
+  /**
    * The task has started and went back to the backlog (INF-2062;
    * `TaskRecord.backlogSince`): it waits for a Start, so it is nobody's
    * turn to move it. The idle ladder never nudges, wakes or raises a card
@@ -325,6 +354,12 @@ export type ReportSortFacts = Witnesses & {
   filedFollowups: boolean;
   /** The report declared its work finished (the report tool's `finished`). */
   finished?: boolean;
+  /**
+   * An answer-up wake (row 1f) already went out for this task, by its
+   * inbox once-name (`ANSWER_UP_ONCE`): its first mate reads a finished
+   * answer once per task, not once per reply (INF-731).
+   */
+  answerHeard?: boolean;
   /** The report declared that the Firstmate must act (the report tool's `needs_firstmate`). */
   needsFirstmate?: boolean;
   /**
@@ -335,9 +370,9 @@ export type ReportSortFacts = Witnesses & {
   waitedOn?: boolean;
   /**
    * The report is the turn's closing text, not a report call (INF-4667's
-   * finding 2). Under `waitedOn` it wakes nobody while a witness still
-   * moves: the run, job or guidance that moves wakes the crewmate, whose
-   * report call then reaches the first mate.
+   * finding 2). Under `waitedOn` or `reviewReread` it wakes nobody while a
+   * witness still moves: the run, job or guidance that moves wakes the
+   * crewmate again.
    */
   closingText?: boolean;
   /**
@@ -347,6 +382,12 @@ export type ReportSortFacts = Witnesses & {
    * delivery belongs to the host.
    */
   reviewReread?: boolean;
+  /**
+   * The report named a check-back (the report tool's `check_back`): the
+   * crewmate says when it looks again, so its work still runs (INF-8303
+   * finding 1).
+   */
+  checkBack?: boolean;
   /**
    * Whether every way this crewmate's work continues is visible to the
    * host (`ControlProfile.backgroundWork === "host"`). False for a
@@ -410,7 +451,10 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
         "started work waits on this task through the first mate's link; the first mate reads the report for it.",
     };
   }
-  if (facts.reviewReread) {
+  // Row 0b's exception, read the same way (INF-4667), plus a check-back:
+  // on one day 69 such wakes during a review with findings ended with no
+  // first mate call in 61 (INF-8303 finding 1).
+  if (facts.reviewReread && !((facts.closingText || facts.checkBack) && stillMoving(facts))) {
     return {
       rule: "review-reread",
       verdict: "captain",
@@ -427,6 +471,36 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
       // i18n-exempt: the sort's record for the first mate and the replay scorer
       reason:
         "its recorded proof waits for an independent reader and no review of it is open; the first mate starts one.",
+    };
+  }
+  if (facts.carefulUnreviewed) {
+    return {
+      rule: "careful-unreviewed",
+      verdict: "captain",
+      wake: true,
+      // i18n-exempt: the sort's record for the first mate and the replay scorer
+      reason:
+        "its Careful work is committed with no review open and no pass covering it; the first mate starts its review.",
+    };
+  }
+  // A finished answer still waits on the captain, but its first mate reads
+  // what it found, since a finding can show other fleet work falling short
+  // (INF-8358). A decision card or a declared wait on the captain keeps row
+  // 1, and once this wake has gone out for the task every later report does
+  // too (INF-731: "once per task, not once per reply").
+  if (
+    (facts.answerReady || facts.finishedCardUp) &&
+    !facts.decisionCardOpen &&
+    !facts.answerHeard
+  ) {
+    return {
+      rule: "answer-up",
+      verdict: "captain",
+      wake: true,
+      // i18n-exempt: the sort's record for the first mate and the replay scorer
+      reason: facts.answerReady
+        ? "its saved answer waits for the captain's Done in its record; the first mate reads what it found."
+        : "its crewmate finished its work while its own note is still open; the first mate reads what it found, and closes the task once the captain reads the note.",
     };
   }
   if (facts.answerReady || facts.decisionCardOpen || facts.finishedCardUp) {
@@ -520,7 +594,7 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
             : facts.checksWatched
               ? "the host is watching its change's checks; the crewmate's turn continues when they finish."
               : facts.mergeInLine
-                ? "its approved change waits in the batch line or the host's merge queue; it merges from there, and its crewmate is woken if it is left out or removed."
+                ? "its approved change waits in the batch line, the host's merge queue or the review its host requires; it merges from there, and its crewmate is woken if it is left out or removed, or, while the Pull request comments runbook is on, if a reviewer asks for changes."
                 : facts.waitsOnUnderway
                   ? "it waits on work underway; the crewmate's turn continues when that work closes."
                   : "a timed wait holds this task; the crewmate's turn continues when it ends.",
@@ -586,6 +660,27 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
   };
 }
 
+/** Every card waiting on its author is its task's own merge card with an interim line posted. */
+export function reworking(
+  waiting: readonly { id: string }[],
+  ownMergeCard: ((cardId: string) => { interim: boolean } | undefined) | undefined,
+): boolean {
+  return waiting.length > 0 && waiting.every((card) => ownMergeCard?.(card.id)?.interim === true);
+}
+
+/**
+ * Rework on a merge card the captain replied under is still going: a job
+ * runs, checks are watched, a review is open or a check-back is declared.
+ */
+function reworkInFlight(witnesses: Witnesses): boolean {
+  return (
+    witnesses.jobsRunning ||
+    witnesses.checksWatched ||
+    witnesses.reviewOpen === true ||
+    witnesses.timedWait
+  );
+}
+
 /** Moving on its own: nobody needs to act for its next turn to start. */
 function stillMoving(witnesses: Witnesses): boolean {
   return (
@@ -605,7 +700,10 @@ function stillMoving(witnesses: Witnesses): boolean {
  *
  *  - `thread`: the captain wrote last under one of its cards and nothing
  *    deliverable will answer him - nobody's turn, and the nudge says reply.
- *    Before the card check, as row 0 outranks row 1 in the sort.
+ *    Before the card check, as row 0 outranks row 1 in the sort. Not while
+ *    the only such cards are its own merge cards under rework with an
+ *    interim line posted and that rework is in flight (INF-8206): the
+ *    answer is the revised card, so the turn falls to the rows below.
  *  - `asked`: its crewmate's request that the Firstmate act still stands
  *    unanswered (FI3-714) - the Firstmate's turn, whatever card is up or
  *    whatever still moves, as row 0a outranks them in the sort; after an
@@ -634,7 +732,8 @@ export function idleTurn(witnesses: Witnesses): IdleTurn {
     witnesses.threadAwaitingAuthor &&
     !witnesses.deliverable &&
     !witnesses.accountHeld &&
-    !witnesses.outOfReach
+    !witnesses.outOfReach &&
+    !(witnesses.threadReworking && reworkInFlight(witnesses))
   ) {
     return "thread";
   }

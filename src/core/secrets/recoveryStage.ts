@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { ProtectedAuthority } from "./authority";
+import { type ApprovalDevice, ProtectedAuthority } from "./authority";
 import { type CustodySlot, RootKeys, type SecretCustody } from "./custody";
 import { type JournalSnapshot, UseJournal } from "./journal";
 import type { RecoveryContents } from "./recoveryArchive";
-import { commitSecretHome, type HomeCommit, type HomeWitness } from "./recoveryHome";
+import {
+  commitSecretHome,
+  type HomeCommit,
+  type HomeWitness,
+  hasSecretHomeRecords,
+  openSecretHome,
+} from "./recoveryHome";
 import { SecretVault } from "./vault";
 
 /** A private staging capability, never serialized or supplied by a caller's data. */
@@ -28,13 +34,16 @@ async function sync(path: string): Promise<void> {
  * This in-memory key holder is staging only, never a live fallback: the stage
  * becomes usable only when native custody atomically selects it. Starting over
  * stages no archive: no values and no imported history, only the local history
- * re-keyed beside a fresh root and empty authority.
+ * re-keyed beside a fresh root and empty authority. `devices` are the
+ * approving devices a move carried (`openApprovers`), the one case whose
+ * authority does not start empty; it never holds a saved decision.
  */
 export async function stageRecovery(
   base: string,
   contents: RecoveryContents | undefined,
   history: JournalSnapshot,
   now: number,
+  devices: ApprovalDevice[] = [],
 ): Promise<StagedRecovery> {
   const generation = randomUUID();
   const parent = join(base, "recovered");
@@ -71,6 +80,11 @@ export async function stageRecovery(
     keys = opened;
     const authority = await ProtectedAuthority.load(dir, keys, staging);
     if (typeof authority === "string") throw new Error("Recovery staging unavailable.");
+    if (
+      devices.length > 0 &&
+      (await authority.save(authority.proposal({ rules: [], devices }).authority)) !== "stored"
+    )
+      throw new Error("Recovery staging unavailable.");
     const vault = new SecretVault(dir, keys, () => now);
     for (const entry of contents?.values ?? []) {
       const bytes = Buffer.from(entry.value, "base64");
@@ -131,5 +145,26 @@ export async function stageRecovery(
   } catch {
     await dispose();
     throw new Error("Recovery staging could not be completed.");
+  }
+}
+
+/** Authority may be damaged while the root still authenticates the local journal. */
+export async function openRecoveryHistory(
+  dir: string,
+  custody: SecretCustody,
+  now: () => number,
+): Promise<JournalSnapshot | "locked" | "unavailable"> {
+  const home = await openSecretHome(dir, custody);
+  if (typeof home === "string") return home === "lost" ? { entries: [], recovered: [] } : home;
+  const keys = await RootKeys.open(home.custody, {
+    initialize: false,
+    hasRecords: await hasSecretHomeRecords(dir),
+  });
+  if (typeof keys === "string")
+    return keys === "lost" || keys === "uninitialized" ? { entries: [], recovered: [] } : keys;
+  try {
+    return await (await UseJournal.open(home.dir, keys, now)).snapshot();
+  } finally {
+    keys.destroy();
   }
 }

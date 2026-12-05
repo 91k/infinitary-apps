@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "large-personal-set-keeps-connection",
+      "kind": "fix",
+      "area": "devices",
+      "title": "A large set of your own instructions and skills reaches a busy computer",
+      "body": "When your instructions and skills together came to more than about 24 MB, sending them to another computer that runs work dropped its connection if that computer was busy, and it dropped again every time it reconnected. The set now arrives and the connection stays open.",
+      "noPicture": "Nothing on screen changes; the computer simply stays connected while the set arrives.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

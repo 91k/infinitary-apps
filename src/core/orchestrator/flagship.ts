@@ -10,14 +10,27 @@ import {
   PROVIDER_CATALOG,
   providerServesRole,
 } from "@shared/providers";
-import { creditsOfferOf, type QuotaSnapshotView, savedResetsNow } from "@shared/quota";
+import {
+  creditsOfferOf,
+  formatResetText,
+  type QuotaSnapshotView,
+  savedResetsNow,
+} from "@shared/quota";
 import { allowanceSpent } from "@shared/quotaSignals";
+import { usedOn } from "../../shared/accountUseOn";
 import { CUT_OFF_REFUSED, CUT_OFF_SIGNED_OUT } from "../accounts/credentialHealth";
+import { claudeModelName } from "../claude/claudeModels";
 import type { ModelRuntime } from "../pi/types";
-import { effectiveFromProvider } from "../quota/catalog";
+import { effectiveFromProvider, heldReadingNote } from "../quota/catalog";
 import { SessionBinder } from "../session/binding";
 import type { AccountDecisionInput } from "../storage/decisionStore";
-import { allowanceSpentWords, type SeatBinding, type SeatPause, signedOutSentence } from "./seat";
+import {
+  allowanceSpentWords,
+  modelCreditsSpentWords,
+  type SeatBinding,
+  type SeatPause,
+  signedOutSentence,
+} from "./seat";
 
 /**
  * The Firstmate flagship binding (broker phase 6): the orchestrator pins
@@ -30,8 +43,10 @@ import { allowanceSpentWords, type SeatBinding, type SeatPause, signedOutSentenc
  * Which accounts are eligible is asserted three ways, so no single edit can
  * quietly widen it: the provider's catalog entry must list the firstmate
  * role, its backend must have a seat (`SEAT_BINDINGS`), and the vault
- * binding it produces must be the one that seat stands on - `pi-runtime`
- * for Pi, the machine's `default-login` for Claude (W1, 2026-09-26). A
+ * binding it produces must be one that seat stands on - `pi-runtime`
+ * for Pi, an account's `own-folder` or the terminal's `default-login` for
+ * Claude (W1, 2026-09-26; docs/claude-client.md), the installed program's
+ * `antigravity-login` for Antigravity. A
  * single vendor cutting the seat off is a designed path, not a reason to
  * refuse it: a typed cut-off pauses the seat and asks (`pause`, and the
  * agent's ladder).
@@ -42,9 +57,10 @@ import { allowanceSpentWords, type SeatBinding, type SeatPause, signedOutSentenc
  * seat stands on. A backend absent here has no seat factory, so none of its
  * accounts is eligible whatever the catalog says.
  */
-export const SEAT_BINDINGS: Readonly<Record<BackendId, string>> = {
-  pi: "pi-runtime",
-  claude: "default-login",
+export const SEAT_BINDINGS: Readonly<Partial<Record<BackendId, readonly string[]>>> = {
+  pi: ["pi-runtime"],
+  claude: ["own-folder", "default-login"],
+  antigravity: ["antigravity-login"],
 };
 
 export type FlagshipVaultView = {
@@ -65,8 +81,12 @@ export type FlagshipVaultView = {
   /** The one sentence a client issue carries, when that is what withholds it. */
   withheldDetail(accountId: string): string | undefined;
   keepsGoingOnCredits?(accountId: string): boolean;
+  /** The projects the account may serve; undefined is All projects (`AccountVault.limitedToSync`). */
+  limitedToSync?(accountId: string): readonly string[] | undefined;
   /** The typed cut-off standing on the account (`AccountVault.noteCutOff`). */
   cutOff(accountId: string): { class: CutOffClass; resetsAt?: number } | undefined;
+  /** A spent allowance held on one model of the account (`AccountVault.modelHolds`). */
+  modelHolds?: { held(accountId: string, model: string): { resetsAt: number } | undefined };
   /** The captain's "Try again" on a refusal; answers whether one stood. */
   tryAgain(accountId: string): boolean;
   /** The captain's "Try again" on a spent allowance a recheck saw unchanged (`AccountVault`). */
@@ -185,11 +205,14 @@ export class Flagship {
       }
       this.options.settings.setFirstmateAccount(null);
     }
-    // Nothing pinned can serve, but an account of the model's provider is
-    // paused by a fact: the seat stands on it the same way, unpinned.
+    // Nothing pinned can serve, but an account of the model's provider on
+    // All projects is paused by a fact: the seat stands on it the same way,
+    // unpinned.
     return (
       derived ??
-      this.options.vault.list(modelProvider).find((account) => this.heldByFact(account.id))?.id
+      this.options.vault
+        .list(modelProvider)
+        .find((account) => this.onAllProjects(account.id) && this.heldByFact(account.id))?.id
     );
   }
 
@@ -199,11 +222,20 @@ export class Flagship {
     return pause !== undefined && pause.class !== "unavailable";
   }
 
-  /** The best eligible account of a provider by headroom at pin time. */
+  /**
+   * The seat takes an account by itself only when its Use on is All
+   * projects; a limited account serves the seat only as the captain's own
+   * pick (docs/subscriptions-tab.md, "Use on").
+   */
+  private onAllProjects(accountId: string): boolean {
+    return usedOn(this.options.vault.limitedToSync?.(accountId), null);
+  }
+
+  /** The best eligible account of a provider on All projects, by headroom at pin time. */
   deriveForProvider(providerId: string): string | undefined {
     const candidates = this.options.vault
       .list(providerId)
-      .filter((account) => this.isEligible(account.id));
+      .filter((account) => this.isEligible(account.id) && this.onAllProjects(account.id));
     if (candidates.length === 0) return undefined;
     const measured = candidates
       .map((account) => ({ account, headroom: this.headroom(account.id) }))
@@ -237,7 +269,7 @@ export class Flagship {
     const seat = SEAT_BINDINGS[backendForProvider(account.providerId)];
     if (!seat) return false;
     try {
-      return this.options.vault.binding(accountId).via === seat;
+      return seat.includes(this.options.vault.binding(accountId).via);
     } catch {
       return false;
     }
@@ -323,12 +355,25 @@ export class Flagship {
         ...(cutOff.resetsAt !== undefined ? { resetsAt: cutOff.resetsAt } : {}),
       };
     }
+    // A credits-only model refused on its own: the account serves its
+    // other models, so only a seat on that one waits.
+    const model = this.options.settings.getFirstmateModel?.();
+    const held =
+      model && model.provider === account.providerId
+        ? vault.modelHolds?.held(accountId, model.id)
+        : undefined;
+    if (model && held) return { class: "no_headroom", resetsAt: held.resetsAt, model: model.id };
     // An account that keeps going on credits answers past a spent
     // allowance, and so does one the captain tried past its reading; only
     // the provider's own refusal (the cut-off above) stops either.
     if (vault.goesByAnswers?.(accountId)) return undefined;
     const effective = effectiveFromProvider(this.snapshotRow(accountId), Date.now());
     return allowanceSpent(effective) ? { class: "no_headroom" } : undefined;
+  }
+
+  /** Whether a credits-only model's spent allowance holds `model` on the account. */
+  modelHeld(accountId: string, model: string): boolean {
+    return this.options.vault.modelHolds?.held(accountId, model) !== undefined;
   }
 
   /**
@@ -372,6 +417,12 @@ export class Flagship {
         return access ? CLAUDE_ACCESS_PAUSED_SENTENCE[access] : signedOutSentence(label);
       }
       case "no_headroom": {
+        if (pause.model) {
+          const reset =
+            pause.resetsAt !== undefined ? formatResetText(pause.resetsAt, Date.now()) : undefined;
+          const name = claudeModelName(pause.model) ?? pause.model;
+          return `${modelCreditsSpentWords(name, label)}${reset ? ` (${reset})` : ""}.`;
+        }
         const reset = this.resetText(accountId);
         return `${allowanceSpentWords(label)}${reset ? ` (${reset})` : ""}.`;
       }
@@ -412,11 +463,22 @@ export class Flagship {
    */
   record(decision: SeatDecision, accountId: string | null, reasons: readonly string[]): void {
     const providerId = accountId ? this.providerOf(accountId) : undefined;
+    // The seat's pick reads rows as routing does, so a held reading is named as one.
+    const now = Date.now();
+    const held = accountId
+      ? effectiveFromProvider(this.snapshotRow(accountId), now).heldReadingAt
+      : undefined;
     this.options.decisions?.recordAccount({
       taskId: "firstmate",
       provider: providerId ?? "none",
       accountId,
-      reasons: [`seat ${decision}`, ...reasons],
+      reasons: [
+        `seat ${decision}`,
+        ...reasons,
+        ...(accountId && held !== undefined
+          ? [`${this.labelOf(accountId) ?? accountId}: ${heldReadingNote(held, now)}`]
+          : []),
+      ],
     });
   }
 
@@ -487,21 +549,36 @@ export class Flagship {
 
   /**
    * Ladder rung 1: a sibling account of the same provider worth rebinding
-   * to - measured headroom first; an unknown-quota sibling is still better
+   * to - the most measured headroom first; an unknown-quota sibling is still better
    * than benching the orchestrator; last, a sibling that serves on its
    * credits. `measured` asks only for a sibling with measured headroom: the
-   * one a seat on credits moves to, since credits come last.
+   * one a seat on credits moves to, since credits come last. A sibling a
+   * spent allowance still holds is never one, and neither is one whose Use
+   * on lists projects: the seat answers for no one project.
    */
   sibling(accountId: string, only?: "measured"): { id: string; label: string } | undefined {
     const account = this.options.vault.get(accountId);
     if (!account) return undefined;
-    const siblings = this.options.vault
-      .list(account.providerId)
-      .filter((entry) => entry.id !== accountId && this.isEligible(entry.id));
-    const measured = siblings.find((entry) => {
+    const siblings = this.options.vault.list(account.providerId).filter(
+      (entry) =>
+        entry.id !== accountId &&
+        this.isEligible(entry.id) &&
+        // A spent allowance holds until a higher reading or its reset,
+        // whatever the reading says meanwhile (`AccountVault.noteReading`):
+        // a move onto it would only move again.
+        this.options.vault.cutOff(entry.id)?.class !== "no_headroom" &&
+        this.onAllProjects(entry.id),
+    );
+    // The most room, not the first connected: the next run-out, and the
+    // move it causes, comes as late as it can.
+    let measured: (typeof siblings)[number] | undefined;
+    let most = 0;
+    for (const entry of siblings) {
       const headroom = this.headroom(entry.id);
-      return typeof headroom === "number" && headroom > 0;
-    });
+      if (typeof headroom !== "number" || headroom <= most) continue;
+      measured = entry;
+      most = headroom;
+    }
     const chosen =
       only === "measured"
         ? measured
@@ -524,7 +601,7 @@ export class Flagship {
       // A rung the Firstmate cannot actually stand on is not a rung.
       if (!providerServesRole(entry.id, "firstmate")) continue;
       const hasHeadroom = this.options.vault.list(entry.id).some((account) => {
-        if (!this.isEligible(account.id)) return false;
+        if (!this.isEligible(account.id) || !this.onAllProjects(account.id)) return false;
         const headroom = this.headroom(account.id);
         return typeof headroom === "number" && headroom > 0;
       });

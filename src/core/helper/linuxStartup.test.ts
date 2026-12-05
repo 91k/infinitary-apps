@@ -9,11 +9,12 @@ import {
   backgroundState,
   readAutomaticStartup,
   readInstalled,
-  type Systemctl,
+  restartInBackground,
   startInBackground,
   writeInstalled,
 } from "./background";
 import { linuxStartup, systemdRuntime } from "./linuxStartup";
+import type { Systemctl } from "./serviceLifecycle";
 import { updateHere } from "./update";
 
 // INF-1575/INF-1617: keep joining when automatic startup is unsupported, without a next-login promise.
@@ -157,6 +158,21 @@ describe("Linux worker setup and reconnect classification", () => {
         expect(installed.service).not.toBeNull();
         expect(await backgroundState(context, installed.service!)).toBe(expected);
       }
+    });
+    // INF-7554: a home restarts the run over SSH (docs/helper.md, "Restarted by its home").
+    it(`restarts the unit through its user's systemd, answering ${expected}`, async () => {
+      const { context, calls } = setup({
+        runtime: expected === "unavailable" || expected === "unknown" ? expected : "systemd",
+        user: expected === "running" || expected === "failed",
+        restart: expected !== "failed",
+      });
+      const label = "com.getinfinitary.infinitary.dev.work.service";
+      const service = { label, file: join(context.homeDir, ".config/systemd/user", label) };
+      expect(await restartInBackground(context, service)).toBe(expected);
+      const restarted = calls.filter((args) => args.includes("restart"));
+      expect(restarted).toEqual(
+        expected === "running" || expected === "failed" ? [["--user", "restart", label]] : [],
+      );
     });
   }
 });

@@ -2,7 +2,12 @@ import { settingFrom } from "@shared/envSettings";
 import { forgePlace } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
 import { cutText } from "@shared/textCut";
-import { API_RESPONSE_MAX_BYTES, type ForgeApiResponse, gatewayAnswerBytes } from "../../api";
+import {
+  API_RESPONSE_MAX_BYTES,
+  type ForgeApiResponse,
+  fetchWithin,
+  gatewayAnswerBytes,
+} from "../../api";
 import { ForgeAllowanceSpent, ForgeError, type ForgeFailure, ForgeWriteError } from "../../forge";
 import { dataCenterNextLink } from "./dataCenterApi";
 
@@ -115,20 +120,25 @@ export class DataCenterClient {
     let response: Response;
     beforeSend?.();
     try {
-      response = await this.fetcher(`${this.options.serverUrl}${path}`, {
-        method,
-        headers: {
-          // i18n-exempt: HTTP headers, not words
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-          // Data Center refuses a write without it as a cross-site request.
-          "X-Atlassian-Token": "no-check",
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      response = await fetchWithin(
+        this.fetcher,
+        REQUEST_TIMEOUT_MS,
+        this.place,
+        `${this.options.serverUrl}${path}`,
+        {
+          method,
+          headers: {
+            // i18n-exempt: HTTP headers, not words
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+            // Data Center refuses a write without it as a cross-site request.
+            "X-Atlassian-Token": "no-check",
+            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+          redirect: "error",
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        redirect: "error",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      );
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       throw new ForgeError("transient", `could not reach ${this.place}: ${message}`);
@@ -169,19 +179,24 @@ export class DataCenterClient {
     if (!token) throw new ForgeError("sign-in", notSignedInText(this.place, this.host), true);
     let response: Response;
     try {
-      response = await this.fetcher(`${this.options.serverUrl}${path}`, {
-        method,
-        headers: {
-          // i18n-exempt: HTTP headers, not words
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-          "X-Atlassian-Token": "no-check",
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      response = await fetchWithin(
+        this.fetcher,
+        REQUEST_TIMEOUT_MS,
+        this.place,
+        `${this.options.serverUrl}${path}`,
+        {
+          method,
+          headers: {
+            // i18n-exempt: HTTP headers, not words
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+            "X-Atlassian-Token": "no-check",
+            ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          },
+          ...(body === undefined ? {} : { body }),
+          redirect: "manual",
         },
-        ...(body === undefined ? {} : { body }),
-        redirect: "manual",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      );
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       throw new ForgeError("transient", `could not reach ${this.place}: ${message}`);
@@ -193,9 +208,18 @@ export class DataCenterClient {
         `${this.place} answered with a redirect, which the gateway does not follow.`,
       );
     }
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const answerOf = (text: string): ForgeApiResponse => ({
+      status: response.status,
+      requestId: response.headers.get("x-arequestid"),
+      rateLimit: null,
+      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      link: response.ok ? dataCenterNextLink(this.options.serverUrl, path, text) : null,
+      body: text,
+    });
     let bytes: Uint8Array;
     try {
-      bytes = await gatewayAnswerBytes(response);
+      bytes = await gatewayAnswerBytes(response, answerOf);
     } catch (caught) {
       if (caught instanceof ForgeError) throw caught;
       throw new ForgeError("transient", `${this.place}'s answer could not be read.`);
@@ -203,15 +227,7 @@ export class DataCenterClient {
     const text = new TextDecoder().decode(bytes);
     if (response.status === 401 && dataCenterFailureOf(401, exceptionIn(text)) === "sign-in")
       this.options.onSignInRejected?.();
-    const retryAfter = Number(response.headers.get("retry-after"));
-    return {
-      status: response.status,
-      requestId: response.headers.get("x-arequestid"),
-      rateLimit: null,
-      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
-      link: response.ok ? dataCenterNextLink(this.options.serverUrl, path, text) : null,
-      body: text,
-    };
+    return answerOf(text);
   }
 
   /**
@@ -224,13 +240,18 @@ export class DataCenterClient {
     if (!token) throw new ForgeError("sign-in", notSignedInText(this.place, this.host), true);
     let response: Response;
     try {
-      response = await this.fetcher(`${this.options.serverUrl}/plugins/servlet/applinks/whoami`, {
-        method: "GET",
-        // i18n-exempt: an HTTP header, not words
-        headers: { Authorization: `Bearer ${token}`, Accept: "text/plain" },
-        redirect: "error",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      response = await fetchWithin(
+        this.fetcher,
+        REQUEST_TIMEOUT_MS,
+        this.place,
+        `${this.options.serverUrl}/plugins/servlet/applinks/whoami`,
+        {
+          method: "GET",
+          // i18n-exempt: an HTTP header, not words
+          headers: { Authorization: `Bearer ${token}`, Accept: "text/plain" },
+          redirect: "error",
+        },
+      );
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);
       throw new ForgeError("transient", `could not reach ${this.place}: ${message}`);

@@ -59,11 +59,20 @@ import { BROWSER_ORDER_CHANNELS, browserOrders } from "./workBrowsers";
 import {
   DOWNLOAD_ORDER_CHANNELS,
   downloadOrders,
+  PACKAGE_INSTALL_CHANGE,
+  PACKAGE_KEPT_COPY_CHANGE,
+  PACKAGE_ORDER_CHANNELS,
+  packageCopyCheck,
+  packageOrders,
+  RESTART_ORDER_CHANNELS,
+  restartOrders,
   SOURCE_BUILDS_CHANGE,
   SOURCE_ORDER_CHANNELS,
   sourceOrders,
   UPDATE_ORDER_CHANNELS,
   updateOrders,
+  WORK_PACKAGE_COPY_CHECK,
+  WORK_RESTART_CHANGE,
 } from "./workUpdate";
 
 /**
@@ -427,6 +436,27 @@ export function publishedContract() {
         }),
       ),
     },
+    // The order a home asks a computer that runs work to restart its run
+    // (`src/shared/workUpdate.ts`), of one that lists `work-restart`. Its
+    // name and shape never change across majors.
+    restartOrders: {
+      change: WORK_RESTART_CHANGE,
+      requests: Object.fromEntries(
+        RESTART_ORDER_CHANNELS.map((channel) => {
+          const declared = restartOrders[channel];
+          return [
+            channel,
+            {
+              effect: declared.effect,
+              // i18n-exempt: descriptions in the published contract, never shown
+              request: received(`The ${channel} order`, declared.request),
+              // i18n-exempt: descriptions in the published contract, never shown
+              response: sent(`The ${channel} answer`, declared.response),
+            },
+          ];
+        }),
+      ),
+    },
     // The order a home run from source asks a Mac that runs work to build
     // its commit (`src/shared/work.ts`), of a computer that lists the
     // `source-builds` change.
@@ -435,6 +465,39 @@ export function publishedContract() {
       requests: Object.fromEntries(
         SOURCE_ORDER_CHANNELS.map((channel) => {
           const declared = sourceOrders[channel];
+          return [
+            channel,
+            {
+              effect: declared.effect,
+              // i18n-exempt: descriptions in the published contract, never shown
+              request: received(`The ${channel} order`, declared.request),
+              // i18n-exempt: descriptions in the published contract, never shown
+              response: sent(`The ${channel} answer`, declared.response),
+            },
+          ];
+        }),
+      ),
+    },
+    packageCopyOrders: {
+      change: PACKAGE_KEPT_COPY_CHANGE,
+      requests: {
+        [WORK_PACKAGE_COPY_CHECK]: {
+          effect: packageCopyCheck.effect,
+          // i18n-exempt: descriptions in the published contract, never shown
+          request: received(`The ${WORK_PACKAGE_COPY_CHECK} order`, packageCopyCheck.request),
+          // i18n-exempt: descriptions in the published contract, never shown
+          response: sent(`The ${WORK_PACKAGE_COPY_CHECK} answer`, packageCopyCheck.response),
+        },
+      },
+    },
+    // The order a home asks a Linux computer that runs work from its system
+    // package to install the home's version there (`src/shared/workUpdate.ts`),
+    // of a computer that lists the `package-install-order` change.
+    packageOrders: {
+      change: PACKAGE_INSTALL_CHANGE,
+      requests: Object.fromEntries(
+        PACKAGE_ORDER_CHANNELS.map((channel) => {
+          const declared = packageOrders[channel];
           return [
             channel,
             {

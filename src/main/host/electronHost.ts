@@ -1,24 +1,25 @@
+import { packageLauncher } from "@core/helper/launcher";
 import type { HostCapabilities } from "@core/host";
 import type { SecretClipboard } from "@core/secrets/clipboard";
 import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
 import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
-import { createMediaProbe, createTypefaceProbe } from "../mediaProbe";
-import { noteNotifiedCard } from "../notifiedCard";
+import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
-import { appWindows } from "../windows";
+import { appWindows, frontWindows } from "../windows";
 import { type AutostartEntry, readAutostart, writeAutostart } from "./autostartEntry";
 import { createAxiProcessSpawner } from "./axiProcess";
 import { createDarwinSecretClipboard } from "./darwinSecretClipboard";
+import { diskDiscovery } from "./diskDiscovery";
 import { createDesktopKeychain } from "./electronKeychain";
+import { hostProbes } from "./hostProbes";
 import { createLinuxSecretClipboard } from "./linuxSecretClipboard";
 import { macUpdateStandIn } from "./macUpdateStandIn";
 import { createMacUpdateDriver } from "./macUpdates";
 import { captureDockedPanel } from "./panelCapture";
 import { createPanelProcessSpawner } from "./panelProcess";
 import { createProgramProcessSpawner } from "./programProcess";
-import { memoryPressureStandIn, readResourceMemory } from "./resourceMemory";
 import { createSecretRecoveryDialogs } from "./secretRecoveryDialogs";
 import { createSetAsideProcessSpawner } from "./setAsideProcess";
 import { createSqlProcessSpawner } from "./sqlProcess";
@@ -60,6 +61,7 @@ export type ElectronHostOptions = {
   keychainProcessPath?: string | undefined;
   /** The built `sqlProcess` entry: the query process behind the `sql` read. */
   sqlProcessPath?: string | undefined;
+  diskVolumeProcessPath?: string | undefined;
   recordProcessPath?: string | undefined;
   /** The built `axiProcess` entry: the process that runs one task command. */
   axiProcessPath?: string | undefined;
@@ -84,15 +86,24 @@ export type ElectronHostOptions = {
 
 /**
  * This app's autostart entry on a Linux desktop (./autostartEntry.ts): one
- * per data folder, named as that folder is, starting this AppImage, this
- * installed program, or in development Electron with this app.
+ * per data folder, named as that folder is, starting this AppImage, the
+ * Ubuntu, Fedora or Arch package's launcher (src/core/helper/launcher.ts),
+ * this installed program, or in development Electron with this app.
  */
 function autostartEntry(name: string): AutostartEntry {
   return {
     configDir: app.getPath("appData"),
     name,
     exec: app.isPackaged
-      ? [process.env.APPIMAGE || process.execPath]
+      ? [
+          process.env.APPIMAGE ||
+            packageLauncher({
+              resourcesDir: process.resourcesPath,
+              execPath: process.execPath,
+              env: process.env,
+            }) ||
+            process.execPath,
+        ]
       : [process.execPath, app.getAppPath()],
   };
 }
@@ -169,6 +180,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     isolatedUserDataDir,
     keychainProcessPath,
     sqlProcessPath,
+    diskVolumeProcessPath,
     recordProcessPath,
     axiProcessPath,
     programProcessPath,
@@ -244,6 +256,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
       focused: () => appWindows().some((win) => win.isFocused()),
       show: ({ title, body, cardId }) => {
         const notification = new Notification({ title, body, silent: true });
+        if (cardId) noteNoticedCard(cardId);
         // Held until it goes, the newest for each card: a notification the
         // collector took hears no click (Windows' among them).
         const held = cardId ?? title;
@@ -256,7 +269,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
           letGo();
           // The window takes the card when told, or when the click opened it.
           if (cardId) noteNotifiedCard(cardId);
-          const win = appWindows()[0];
+          const win = frontWindows()[0];
           if (win) {
             if (win.isMinimized()) win.restore();
             win.show();
@@ -278,9 +291,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     },
     keychain: createDesktopKeychain(keychainProcessPath, Boolean(isolatedUserDataDir)),
     capture: { capturePanel: captureDockedPanel },
-    mediaProbe: createMediaProbe(),
-    typefaceProbe: createTypefaceProbe(),
-    resourceMemory: () => readResourceMemory(memoryPressureStandIn(process.env, app.isPackaged)),
+    ...hostProbes(),
     // Electron's private footprint, in kilobytes: macOS's phys_footprint, which
     // counts compressed and swapped memory that resident size leaves out.
     processFootprint: () =>
@@ -299,7 +310,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     // picker, a sheet over the app's window, never one on the page's hidden
     // window (docs/task-browser.md, "A page that asks for a file").
     browser: createTaskBrowserHost(async ({ multiple }) => {
-      const owner = appWindows().find((win) => win.isFocused()) ?? appWindows()[0];
+      const owner = frontWindows().find((win) => win.isFocused()) ?? frontWindows()[0];
       if (!owner) return [];
       const picked = await dialog.showOpenDialog(owner, {
         properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
@@ -307,6 +318,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
       });
       return picked.canceled ? [] : picked.filePaths;
     }),
+    ...(diskVolumeProcessPath ? { diskDiscovery: diskDiscovery(diskVolumeProcessPath) } : {}),
     ...(recordProcessPath ? { recordProcess: createSqlProcessSpawner(recordProcessPath) } : {}),
     ...(sqlProcessPath ? { sqlProcess: createSqlProcessSpawner(sqlProcessPath) } : {}),
     ...(axiProcessPath ? { axiProcess: createAxiProcessSpawner(axiProcessPath) } : {}),

@@ -4,6 +4,7 @@ import { isAbsolute, join, relative } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { AFTER_MERGE_TITLE_PREFIX } from "@shared/afterMerge";
 import { CARD_PICTURE_TYPES, CARD_TYPEFACE_HOST } from "@shared/cardPictures";
+import type { StagedCardSection } from "@shared/cardSections";
 import type { CardPicture } from "@shared/cards";
 import {
   type ChangePresentationDraft,
@@ -17,6 +18,7 @@ import { APP_FRAME_SCHEME } from "@shared/csp";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { presentationHtmlText } from "../forge";
 import { readCardBodyFile } from "./cardBodyFile";
+import { type CardFileRoot, keepStoryFiles } from "./cardFiles";
 import { type CardPictureRoot, containedFile, verifyCardImages } from "./cardImages";
 import { lintCardShape } from "./cardLint";
 
@@ -73,6 +75,9 @@ async function readPart(
   src: string,
   root: CardPictureRoot,
   cardBodiesDir: string | undefined,
+  /** What the card calls the part, which the card shape lint names. */
+  // i18n-exempt: the part's name in a refusal served to the crewmate
+  title = "What changed",
 ): Promise<string> {
   const evidence = root.evidenceDir
     ? await realpath(root.evidenceDir).catch(() => undefined)
@@ -101,15 +106,21 @@ async function readPart(
       `${PART_REFUSED}: ${said.replace(/^Card body file refused: /, "").replace("the task's card body folder", "your card body folder or your evidence folder")}`,
     );
   }
+  const refusal = storyPartRefusal(part, title);
+  if (refusal) throw new Error(`${PART_REFUSED}: ${refusal}`);
+  return part;
+}
+
+/**
+ * Why HTML the merge card draws inside its own body - a free-form part, or
+ * a card section's filled or written body - cannot sit there, or undefined.
+ */
+export function storyPartRefusal(part: string, title: string): string | undefined {
   // The part sits inside the app's own merge card: it carries no question
   // or button, since only the app's merge action answers that card.
   if (/<\s*(?:input|select|textarea|button|form)\b/i.test(part) || /data-inf-action\b/i.test(part))
-    throw new Error(
-      `${PART_REFUSED}: the part is pictures and words only, with no question, field or button; the merge card's one answer is the app's merge action.`,
-    );
-  const refusal = lintCardShape({ title: "What changed", body: part, actions: [] });
-  if (refusal) throw new Error(`${PART_REFUSED}: ${refusal}`);
-  return part;
+    return "the part is pictures and words only, with no question, field or button; the merge card's one answer is the app's merge action.";
+  return lintCardShape({ title, body: part, actions: [] });
 }
 
 /**
@@ -136,6 +147,8 @@ export async function stageChangePresentation(
   root: CardPictureRoot,
   /** The task's card body folder, where a free-form part's file usually is. */
   cardBodiesDir?: string,
+  /** Where the story's files for the captain are kept (`keepStoryFiles`). */
+  fileRoot?: CardFileRoot,
 ): Promise<StagedChangePresentation> {
   afterMergeTitlesFit(input.afterMerge);
   const draft = changePresentationDraftSchema.parse(input);
@@ -234,6 +247,7 @@ export async function stageChangePresentation(
     // The free-form part's pictures are checked and kept as a card body's
     // are, and named in its HTML by the story's own copies.
     let part: { body: string; pictures: CardPicture[] } | undefined;
+    const sectionPictures: CardPicture[] = [];
     if (draft.whatChangedPart !== undefined) {
       const verifiedPart = await verifyCardImages(
         await readPart(draft.whatChangedPart, root, cardBodiesDir),
@@ -247,20 +261,49 @@ export async function stageChangePresentation(
       for (const picture of verifiedPart.pictures) await retain(picture);
       part = verifiedPart;
     }
+    // A free section's body is read and its pictures kept as the free-form
+    // part's are; a declared one travels as its data, which the home fills.
+    const sections: StagedCardSection[] = [];
+    for (const section of draft.sections ?? []) {
+      if ("id" in section) {
+        sections.push(section);
+        continue;
+      }
+      const verifiedSection = await verifyCardImages(
+        await readPart(section.body, root, cardBodiesDir, section.title),
+        root,
+        (file) => copies.add(file),
+      );
+      if (verifiedSection.body.includes(`${APP_FRAME_SCHEME}://${CARD_TYPEFACE_HOST}/`))
+        throw new Error(
+          `${PART_REFUSED}: the ${section.title} section draws in the card's own type and cannot load a font.`,
+        );
+      for (const picture of verifiedSection.pictures) await retain(picture);
+      sectionPictures.push(...verifiedSection.pictures);
+      const { body: _body, ...rest } = section;
+      sections.push({ ...rest, card: verifiedSection.body });
+    }
+    // Last, so a refused picture or part keeps no file: a kept file is
+    // content-addressed and reused by the next preparation.
+    const files = await keepStoryFiles(draft.files ?? [], draft, fileRoot);
     const {
       publishable: _publishable,
       views: _sourceViews,
       whatChangedPart: _part,
+      files: _files,
+      sections: _sections,
       ...story
     } = draft;
     return {
       version: 2,
       ...story,
       ...(part ? { whatChangedPart: part.body } : {}),
+      ...(files.length ? { files } : {}),
+      ...(sections.length ? { sections } : {}),
       projectText: story.projectText ?? "",
       views,
       assets,
-      pictures: [...verified.pictures, ...(part?.pictures ?? [])],
+      pictures: [...verified.pictures, ...(part?.pictures ?? []), ...sectionPictures],
     };
   } catch (caught) {
     await Promise.all(

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { sentFilesOf } from "@shared/attachments";
 import {
   CARD_ANSWERS_BOUND_REFUSAL,
   CARD_ANSWERS_MAX_BYTES,
@@ -11,7 +12,7 @@ import {
 import { type ChoiceCarried, cardChromeValueSchema } from "@shared/choiceCarried";
 import { z } from "zod";
 import { keepImages } from "../attachments";
-import { withPastedFiles } from "../overflow";
+import { type MessageFile, withoutFirstmateHint, withPastedFiles } from "../overflow";
 import type { WakeChoice } from "./captainWakes";
 
 /**
@@ -45,20 +46,26 @@ export function chromeValue(value: unknown): { answers?: CardAnswer[]; carried?:
 export type NotePress = { words: string; carried?: ChoiceCarried };
 
 /**
- * What a choice carried, as every reader gets it: the record keeps the notes,
- * the files as `withPastedFiles` gives them to a reader and the message's own
- * copies of the pictures; `images` are the pictures themselves for a live turn.
+ * What a choice carried: the record keeps the notes, the files as
+ * `withPastedFiles` gives them to the first mate and the message's own copies
+ * of the pictures; `images` are the pictures themselves for a live turn.
+ * Which reader hears a choice is settled only after its card resolves (an
+ * answer-closing choice reaches the first mate's closing notice), so the files
+ * are written once in the first mate's copy and `forCrewmate` drops its line.
  */
 export type KeptCarried = { record: ChoiceCarriedRecord; images?: ChoiceCarried["images"] };
 
 export function keepCarried(carried: ChoiceCarried): KeptCarried {
-  const files = carried.files?.length ? withPastedFiles("", carried.files) : "";
+  const cut: MessageFile[] = [];
+  const files = carried.files?.length ? withPastedFiles("", carried.files, cut, "firstmate") : "";
+  const sentFiles = sentFilesOf(cut);
   const pictures = carried.images?.length ? keepImages(randomUUID(), carried.images) : undefined;
   return {
     record: {
       ...(carried.notes?.length ? { notes: carried.notes } : {}),
       ...(files ? { files } : {}),
       ...(pictures?.length ? { pictures } : {}),
+      ...(sentFiles ? { sentFiles } : {}),
     },
     ...(carried.images?.length ? { images: carried.images } : {}),
   };
@@ -72,6 +79,14 @@ export function keptPictures(kept: KeptCarried | undefined): {
   return kept?.images?.length && kept.record.pictures?.length
     ? { images: kept.images, attachments: kept.record.pictures }
     : {};
+}
+
+/** A choice as a crewmate hears it: its cut files without the first mate's line. */
+export function forCrewmate(choice: WakeChoice): WakeChoice {
+  const files = choice.carried?.files;
+  return files
+    ? { ...choice, carried: { ...choice.carried, files: withoutFirstmateHint(files) } }
+    : choice;
 }
 
 /** A choice without anything the field sent besides its words. */

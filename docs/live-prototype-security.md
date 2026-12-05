@@ -236,8 +236,8 @@ This is the one frame whose policy names a script SOURCE rather than a hash, so 
 
 The containment definition (`src/shared/plugins/containment.ts`) is:
 
-- `panelScriptSources(mountHost)` = `app-frame://lib/` and `app-frame://panel-<mount id>/`.
-- `panelFrameCsp(inlineHashes, mountHost)`: `default-src 'none'; style-src 'unsafe-inline'; font-src app-frame:; img-src data: app-frame:; script-src '<bridge hash>' '<import map hash>' app-frame://lib/ app-frame://panel-<mount id>/`.
+- `panelScriptSources(mountHost, libHost)` = `app-frame://<libHost>/` and `app-frame://panel-<mount id>/`, where `libHost` is `lib` unless the panel's files were built for another version's library, which the window serves at `lib-<16 hex of the version's SHA-256>`.
+- `panelFrameCsp(inlineHashes, mountHost, libHost)`: `default-src 'none'; style-src 'unsafe-inline'; font-src app-frame:; img-src data: app-frame:; script-src '<bridge hash>' '<import map hash>' app-frame://<libHost>/ app-frame://panel-<mount id>/`.
   Every directive but `script-src` is `frameCsp`'s, character for character; `connect-src`, `frame-src`, `worker-src`, `media-src` and `object-src` stay absent (so `'none'`); there is no `'unsafe-eval'`, no `'unsafe-inline'` for scripts, and no scheme-wide `app-frame:` source.
 - Unchanged for every other frame: `FRAME_SANDBOX` (`allow-scripts` alone), `frameCsp` and `FRAME_CSP` (every card body and template mount still runs scripts by hash only), the app's own CSP, `STRUCTURALLY_IMPOSSIBLE`.
 - The bridge gained one request verb, `store` (op + key; the slice is the host's to bind), one host message, `store`, and now reports a body's exact height; `FRAME_BRIDGE_SHA256` moved with it.
@@ -250,7 +250,10 @@ So the two sources are paths of the shell's own scheme, answered in-process, and
    `app-frame://lib/` answers only a file named in the pins the main build baked in when it built the lib (`scripts/frame-lib.ts` -> `virtual:fm-frame-lib`), and only while that file's bytes still hash to the pin; any other name, a traversal, or drifted bytes is a 404.
    In a packaged app the lib and the pins are both inside the integrity-checked archive.
    `app-frame://panel-<id>/` answers only the `.mjs` files the registry read and hashed when it mounted that panel - bytes held in memory, so a file written to the cache afterwards reaches no frame - and the registry asks the first mate for the graph's files by source, id and version (`inf:plugins:files`), which answers only for a panel of the mount's source it serves right now at exactly that version (`PersonalExtensions.framePanelDir`): never a removed panel's, a stale version, an added panel's graph under the captain's name or the other way round, a crewmate's draft unless the mount asked for that draft and the window is on the first mate's own computer, or anything while the switch is off.
-   The answer crosses the connection to a window on another computer as bytes, never a folder's name; the registry holds them under the bounds the first mate's own read keeps (`PANEL_FILE_CAP`, `PANEL_BYTES_CAP`), and refuses files built for another version of the app than its own.
+   The answer crosses the connection to a window on another computer as bytes, never a folder's name; the registry holds them under the bounds the first mate's own read keeps (`PANEL_FILE_CAP`, `PANEL_BYTES_CAP`).
+   Files built for another version of the app than the window's import the first mate's panel library at that version (`inf:plugins:library`): the registry holds it in memory only whole - every path a lib path, every file's bytes matching the pin the answer names, the boot among them, under the same bounds - and serves `app-frame://lib-<16 hex>/` only from that copy, only while a mount draws from it.
+   Those pins come from the first mate, as the panel's own files do: the window trusts the first mate's build for that library exactly as far as it trusts it for the panel, and the pins only keep a frame from running bytes other than the ones the answer named.
+   Such a mount's policy admits the version host instead of `app-frame://lib/`, so the window's own lib and the first mate's never mix in one frame.
 2. Client side.
    The document's inline import map (itself admitted by hash) carries `integrity` for every lib file and every one of the mount's files, and the boot script element carries its own; Chromium refuses a module whose bytes differ (verified in Electron 43 during the build).
 
@@ -402,4 +405,12 @@ On `find-mark` the window sends back only offsets into those words, which match 
 A page's own script can see the highlights and the opened section, and so can learn which of its own words matched; it learns nothing it did not already show, and never the typed words themselves.
 An authored script can post its own `find-text` or `found`: the window takes each only for the read and mark it asked for, by document, number and mark, so a forged answer changes at most that card's own count or scroll, never another card's.
 The window never acts on a box beyond scrolling the card's one scroller.
+The messages add no frame permission, network access or host action declaration; sandbox tokens and CSP sources stay unchanged, and the bridge hash is repinned with its script.
+
+## Selecting words by keys
+
+Selecting words by keys (`docs/keyboard.md`, "Selecting words by keys") is started only by the window's `visual` message, which the bridge takes only from its parent, so a card's own script cannot start it by posting to itself.
+While it is on, the bridge moves the selection or acts on it only for a trusted, non-composing press outside typing controls, or for the window's own `move`; a script's made-up `KeyboardEvent` does nothing. y copies with the document's own copy command inside that trusted press, so a page's script cannot copy through the mode, and the window's copy command is never asked to copy on the frame's word.
+The bridge's `visual-exit` and `visual-moved` messages only end the window's strip and scroll the card's scrollers to a box, as `found` does; a forged one changes at most that card's own strip or scroll.
+The `annotate` message's `keys` flag only moves focus back to that card's body after Queue, instead of to Point at.
 The messages add no frame permission, network access or host action declaration; sandbox tokens and CSP sources stay unchanged, and the bridge hash is repinned with its script.

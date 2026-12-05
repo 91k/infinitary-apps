@@ -6,6 +6,7 @@ import { fontChoicesSchema } from "./fonts";
 import { ownColorThemesSchema } from "./ownColorThemes";
 import { type SidePanelPlacement, sidePanelPlacementSchema } from "./plugins/manifest";
 import { usageUnitSchema } from "./usage";
+import { usageWrappedSavedSchema } from "./wrappedPicture";
 
 /**
  * The captain's own presentation choices, persisted by the CORE as two
@@ -90,6 +91,14 @@ export function ambientStyleIn(
   return own?.some((style) => style.id === saved) ? (saved as string) : ambientStyleOf(saved);
 }
 
+/** How the crew animation groups the crew: by computer, the default, or by project. */
+export const crewGroupingSchema = z.enum(["computer", "project"]);
+export type CrewGrouping = z.infer<typeof crewGroupingSchema>;
+
+/** How the main stage shows the cards that wait: the stack, or the list of them (docs/renderer.md, "The list view"). */
+export const cardViewSchema = z.enum(["stack", "list"]);
+export type CardView = z.infer<typeof cardViewSchema>;
+
 /** How the app looks. The default handles records written before the wash control existed. */
 export const appearanceSchema = z.strictObject({
   /** Dark or Light; with a color theme chosen, that theme's base (docs/themes.md). */
@@ -124,6 +133,20 @@ export const appearanceSchema = z.strictObject({
   /** Missing on older installs means on, as on a fresh install. */
   showCrewModelNames: z.boolean().optional(),
   /**
+   * How the crew animation groups the crew (docs/crew-orbits.md, "Grouping
+   * by project"): by the computer each runs on, or by project. Missing means
+   * by computer, on a fresh install and an older one. The core keeps it in a
+   * row of its own, so an older build never meets it.
+   */
+  crewGrouping: crewGroupingSchema.optional(),
+  /**
+   * How the main stage shows the cards that wait (docs/renderer.md, "The
+   * list view"): the stack, or a list of one row per card. Missing means
+   * the stack, on a fresh install and an older one. The core keeps it in a
+   * row of its own, so an older build never meets it.
+   */
+  cardView: cardViewSchema.optional(),
+  /**
    * Whether the ambient music plays in this window (docs/ambient-music.md);
    * missing means off, as on a fresh install. The core keeps it and
    * `ambientVolume` in a row of their own, so an older build never meets them.
@@ -157,6 +180,12 @@ export const appearanceSchema = z.strictObject({
   /** How Settings → Usage shows every amount (docs/usage.md); missing means tokens. */
   usageUnit: usageUnitSchema.optional(),
   /**
+   * The Wrapped view's last options (docs/usage.md, "Wrapped"); missing means
+   * the approved plan's defaults. The core keeps them in a row of their own,
+   * so an older build never meets them, and a look without them keeps them.
+   */
+  usageWrapped: usageWrappedSavedSchema.optional(),
+  /**
    * The language the app speaks; missing means it follows the computer's
    * own languages. The core keeps it in a row of its own, as it does Keep
    * cards maximized, so an older build never meets it.
@@ -186,7 +215,9 @@ export function foldAmbientPause(look: Appearance): Appearance {
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: "dark",
   size: 100,
-  washStrength: 0,
+  // 0% let a bright desktop wash out the Dark theme's quiet text
+  // (docs/translucent-window.md).
+  washStrength: 40,
   showCrewModelNames: true,
 };
 

@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "page-keys-scroll-the-shown-card",
+      "kind": "improvement",
+      "title": "Page keys scroll the card while you type",
+      "body": "Press Page Up or Page Down in the main message or a card’s reply to scroll the shown card a screen at a time. Your draft, caret and keyboard focus stay in place. Change the shortcuts in Keyboard settings.",
+      "area": "cards",
+      "picture": {
+        "dark": "page-keys-scroll-the-shown-card-dark.webp",
+        "light": "page-keys-scroll-the-shown-card-light.webp",
+        "alt": "Keyboard settings shows Scroll the card down with Page Down and Scroll the card up with Page Up."
+      },
+      "noDocsSite": "The generated Keyboard page lists both shortcuts, so no hand-written page needs an update.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

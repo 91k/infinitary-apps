@@ -55,12 +55,13 @@ export async function workingCopyOrder<H extends CopyingConversation>(
       return copies.sourceRef(source, file);
     }
     case "inf:working-copy:revision": {
-      const [{ task, headSha, builtOn }] = request as WorkOrderRequest<"inf:working-copy:revision">;
-      return copies.revision(task, headSha, builtOn);
+      const [{ task, headSha, builtOn, batchBases, freshReading }] =
+        request as WorkOrderRequest<"inf:working-copy:revision">;
+      return copies.revision(task, headSha, builtOn, batchBases, freshReading);
     }
     case "inf:working-copy:status": {
-      const [{ task }] = request as WorkOrderRequest<"inf:working-copy:status">;
-      return copies.status(task);
+      const [{ task, pushed }] = request as WorkOrderRequest<"inf:working-copy:status">;
+      return copies.status(task, pushed);
     }
     case "inf:working-copy:read": {
       const [{ task, ref, offset }] = request as WorkOrderRequest<"inf:working-copy:read">;

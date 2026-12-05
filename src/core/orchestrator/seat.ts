@@ -1,5 +1,6 @@
 import type { CutOffClass } from "@shared/authFailure";
 import { HERE } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import { FIRSTMATE_SESSION_ID } from "@shared/observe";
 import type { AppPaths } from "../paths";
 import {
@@ -9,6 +10,7 @@ import {
   toolFingerprints,
   toolsFingerprint,
 } from "../pi/piResources";
+import { requestTimeoutErrorMessage, turnTimeoutErrorMessage } from "../session/bounds";
 import { SESSION_COMPACTION } from "../session/compaction";
 import {
   type ContractStamp,
@@ -18,6 +20,7 @@ import {
   type SessionSpec,
 } from "../session/session";
 import type { BoundTool } from "../session/tools";
+import type { TurnTimeLimit } from "./turnWakes";
 
 /**
  * The Firstmate seat (docs/architecture.md section 2): the Firstmate's role
@@ -78,6 +81,18 @@ export const FIRSTMATE_REQUEST_TIMEOUT_MS = 300_000;
 export const FIRSTMATE_TURN_TIMEOUT_MS = 20 * 60_000;
 
 /**
+ * Which of the two bounds above cut a turn, read off its failure: the watcher
+ * fails the turn with exactly the line `bounds.ts` words for that bound.
+ */
+export function firstmateTimeLimitCut(error: string): TurnTimeLimit | undefined {
+  if (error === turnTimeoutErrorMessage(FIRSTMATE_TURN_TIMEOUT_MS))
+    return { bound: "turn", ms: FIRSTMATE_TURN_TIMEOUT_MS };
+  if (error === requestTimeoutErrorMessage(FIRSTMATE_REQUEST_TIMEOUT_MS))
+    return { bound: "request", ms: FIRSTMATE_REQUEST_TIMEOUT_MS };
+  return undefined;
+}
+
+/**
  * Output cap per assistant message (captain call, paired with the brief
  * turn close). The orchestrator's output is thinking plus short tool
  * calls - cards-only, no long prose - so a message anywhere near this
@@ -123,8 +138,12 @@ export type SeatBackend = SeatBinding["backend"];
  */
 export type SeatPauseClass = CutOffClass | "client" | "unavailable";
 
-/** A paused seat's class, with a spent allowance's reset when it is known. */
-export type SeatPause = { class: SeatPauseClass; resetsAt?: number };
+/**
+ * A paused seat's class, with a spent allowance's reset when it is known,
+ * and `model` when the allowance is held on the seat's model alone
+ * (`AccountVault.modelHolds`).
+ */
+export type SeatPause = { class: SeatPauseClass; resetsAt?: number; model?: string };
 
 /**
  * The saved line for a captain message a paused seat keeps (FI3-592;
@@ -164,6 +183,11 @@ export function signedOutSentence(label: string): string {
  */
 export function allowanceSpentWords(label: string): string {
   return `${label} has used up its allowance`;
+}
+
+/** A credits-only model's spent allowance: its account serves other models. */
+export function modelCreditsSpentWords(model: string, label: string): string {
+  return m.cardModelCreditsSpent({ model, account: label });
 }
 
 /** The spent-allowance card's line while the captain's recheck runs. */
@@ -290,9 +314,11 @@ export type SeatSessionInput = {
  * byte-stable Firstmate prompt with the captain's text served after it, at
  * the operational thinking level that each captain turn raises for that
  * turn only (WI-13). Its record is the binding backend's own: Pi's rolling
- * file under `firstmate/sessions`, or the app's copy of the Claude client's
- * transcript under `firstmate/claude` (the one reader tells the two apart
- * by a file's first line, never its path). Its turns are steered, never
+ * file under `firstmate/sessions`, the app's copy of the Claude client's
+ * transcript under `firstmate/claude`, or the app's Pi-dialect record of an
+ * Antigravity conversation, whose program keeps its own beside it under
+ * `firstmate/antigravity` (the one reader tells them apart by a file's
+ * first line, never its path). Its turns are steered, never
  * queued, so it needs a backend that steers natively.
  */
 export function seatSessionSpec(input: SeatSessionInput): SessionSpec {

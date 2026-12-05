@@ -8,6 +8,14 @@ import {
   placeBlackholeVertices,
 } from "./blackhole";
 import {
+  CALM_REST,
+  type CalmLights,
+  createCalmLights,
+  drawRingLight,
+  ringLight,
+  stepCalmLights,
+} from "./calm";
+import {
   CinchClock,
   cinchBody,
   cinchMotes,
@@ -58,6 +66,18 @@ import {
   warmNeonHalo,
 } from "./glow";
 import type { FidgetVariant, FirstmateState, MachineSnapshot } from "./machine";
+import {
+  drawMeteorStormGlints,
+  isMeteor,
+  meteorBody,
+  meteorEyes,
+  meteorLights,
+  meteorLitAt,
+  placeStormVertices,
+  type StormGlint,
+  stormFlights,
+  stormLanded,
+} from "./meteors";
 import { noticeFrame } from "./notice";
 import { prefersReducedMotion } from "./reducedMotion";
 import { drawReplyGarnish, isReplyEmote, type ReplyFrame, replyFrame } from "./replies";
@@ -87,9 +107,9 @@ import {
 // (spec and review record: firstmate/data/fm3000-character-animation-
 // prototypes-s1/report.md). An explicit state machine (./machine) drives it:
 // idle = near-still drift with wandering gaze and occasional fidgets;
-// listening = the shapeshift flat into two counter-rotating hexagons (the
-// inner square's vertices sink away - captain's call) breathing with the
-// voice, spun faster by keystroke kicks; working = fast double rotation +
+// listening = the shapeshift flat into two hexagons (the inner square's
+// vertices sink away - captain's call) standing still in the app icon's pose
+// while their light breathes slowly (./calm); working = fast double rotation +
 // shimmer with wires heated to ember. Heat rides the machine's busy
 // parameter rather than the state, so listening or an emote mid-turn runs
 // hot and cools in place when the turn ends. One-shot emotes (greet, celebrate, ponder,
@@ -245,7 +265,7 @@ function tesseract(): { v: number[][]; e: [number, number][] } {
 
 const { v: FM_V, e: FM_E } = tesseract();
 // Listening form (TARS-style shapeshift): the vertices reassemble into two
-// concentric counter-rotating hexagons - true cycles of the tesseract graph,
+// concentric hexagons standing in the app icon's pose (CALM_REST) - true cycles of the tesseract graph,
 // so the wires glide into rings. The third cycle (an inner square in the
 // original design) no longer forms: its four vertices sink to the center and
 // fade, leaving the plane behind the eyes clear (captain's call).
@@ -261,9 +281,8 @@ FM_RINGS.forEach((cyc, ri) => {
     FM_FLAT[vertex] = { ri, k, n: cyc.length };
   });
 });
-// Radius + spin direction per surviving ring (counter-rotating).
+// Radius per surviving ring.
 const FM_RING_R = [1, 0.62];
-const FM_RING_DIR = [1, -1];
 const FM_RINGEDGE = FM_E.map(([p, q]) => {
   const a = FM_FLAT[p] as FlatSlot;
   const b = FM_FLAT[q] as FlatSlot;
@@ -330,6 +349,8 @@ const dotCoreAlpha = new Float64Array(FM_V.length);
 // sky figure; the black hole's placer fills it (zeros when it is not
 // playing) and the sky placers write it when theirs is.
 const windProgress = new Float64Array(16);
+// How far each of the storm's points has left the frame (./meteors).
+const stormProgress = new Float64Array(16);
 // The sky fidgets' restyle of the dots (./sky SkyDots), reset every frame.
 const skyDots: SkyDots = {
   scale: new Float64Array(16),
@@ -365,9 +386,6 @@ export type Sim = {
   lastRead: number;
   a: number;
   b: number;
-  hs: number;
-  vel: number;
-  lastKick: number;
   last: number;
   /** The last frame's real time: the eyes' own clock. */
   lastReal: number;
@@ -405,12 +423,21 @@ export type Sim = {
   /** The cinch's own clock (./cinch), and how far the working state lets it show. */
   cinch: CinchClock;
   cinchGate: number;
+  /** The storm's 16 points where they last stood, x, y pairs from the center, for the crew canvas (./meteors). */
+  stormHome: Float64Array;
+  /** The fireball's turn of the frame last frame, so the turn is added as it changes (./meteors). */
+  meteorFollow: number;
+  /** The rings' slow breath while listening (./calm). */
+  calm: CalmLights;
 };
+
+/** Each vertex's winding rank, inner square first: the order the storm's points come home in (./meteors). */
+export const FM_WINDING_RANK: readonly number[] = BH_RANK;
 
 export function createSim(
   size: number,
   canvas: HTMLCanvasElement,
-  kick: number,
+  _kick: number,
   foldStarts: number,
 ): Sim {
   const dpr = window.devicePixelRatio || 1;
@@ -431,9 +458,6 @@ export function createSim(
     lastRead: 0,
     a: 0.4,
     b: 0.9,
-    hs: 0,
-    vel: 0.5,
-    lastKick: kick,
     last: stageNow(),
     lastReal: performance.now(),
     cur: { ...(FM_STATES.idle as StateTargets) },
@@ -459,6 +483,9 @@ export function createSim(
     flickerBoost: 0,
     cinch: new CinchClock(foldStarts),
     cinchGate: 0,
+    stormHome: new Float64Array(32),
+    meteorFollow: 0,
+    calm: createCalmLights(),
   };
 }
 
@@ -589,7 +616,7 @@ export function drawFrame(
   real: number,
   snap: MachineSnapshot,
   level: number,
-  kick: number,
+  _kick: number,
   pointerSetup: PointerSetup,
 ): void {
   const ctx = canvas.getContext("2d");
@@ -651,6 +678,26 @@ export function drawFrame(
   // The supernova (./supernova): the collapse, the bounce and the eyes.
   const snB = fv === "supernova" ? supernovaBody(et) : null;
   const snEyes = fv === "supernova" ? supernovaEyes(et) : null;
+  // A meteor fidget (./meteors): the hush, the meteors' light on the frame,
+  // and the eyes on the sky. The storm's points falling home light it from
+  // where they were last drawn.
+  const mv = isMeteor(fv) ? fv : null;
+  const mtB = mv ? meteorBody(mv, et) : null;
+  const mtSky = mv
+    ? meteorLights(mv, et, mv === "storm" ? stormFlights(et, BH_RANK, sim.stormHome) : [])
+    : null;
+  const mtLit = mtSky ? meteorLitAt(mtSky.lights, 0, 0) : 0;
+  const mtHush = mtB?.hush ?? 0;
+  const mtEyes =
+    mv && mtSky
+      ? meteorEyes(
+          mv,
+          et,
+          mtSky.watch,
+          mv === "storm" ? stormLanded(et, BH_RANK, sim.stormHome) : null,
+          sim.size * 0.27,
+        )
+      : null;
   // Algol's eclipse dims the whole character's light (./algol).
   const dim = alg > 0.001 ? algolDim(alg, et) : 1;
   const t = FM_STATES[state] ?? (FM_STATES.idle as StateTargets);
@@ -700,16 +747,13 @@ export function drawFrame(
   // so the halo, ambient wash and eye light take only a whisper of it.
   const spill = flick * FLICKER_TUNING.glowSpill;
 
-  // Listening spin: default velocity, accelerated by voice level and
-  // keystroke kicks, decaying smoothly back.
-  if (kick !== sim.lastKick) {
-    sim.vel = Math.min(sim.vel + (kick - sim.lastKick) * 1.4, 30);
-    sim.lastKick = kick;
-  }
-  sim.vel += (0.5 + (level || 0) * 6 - sim.vel) * Math.min(dt * 1.5, 1);
-  sim.a += (cur.sa * cinchB.spin + (wp?.sa ?? 0) + (snB?.spin ?? 0)) * dt;
-  sim.b += (cur.sb * cinchB.spin + (wp?.sb ?? 0)) * dt;
-  sim.hs += dt * sim.vel * cur.flat;
+  stepCalmLights(sim.calm, state === "listening" && !reduced, dt, now);
+  const mtSpin = mtB?.spin ?? 1;
+  sim.a += (cur.sa * cinchB.spin * mtSpin + (wp?.sa ?? 0) + (snB?.spin ?? 0)) * dt;
+  sim.b += (cur.sb * cinchB.spin * mtSpin + (wp?.sb ?? 0)) * dt;
+  // The fireball turns the frame to follow its crossing, and back.
+  if (mtB && mv === "fireball") sim.a += (mtB.follow - sim.meteorFollow) * 0.55;
+  sim.meteorFollow = mv === "fireball" ? (mtB?.follow ?? 0) : 0;
 
   if (state === "listening") sim.gaze.look(0, 0);
   else if (state === "working")
@@ -728,6 +772,7 @@ export function drawFrame(
     else if (fv === "saturn") sim.gaze.look(0, 0.1);
     else if (wp) sim.gaze.look(wp.look[0], wp.look[1]);
     else if (snEyes) sim.gaze.look(snEyes.look[0], snEyes.look[1]);
+    else if (mtEyes) sim.gaze.look(mtEyes.look[0], mtEyes.look[1]);
     else sim.gaze.look(0, 0);
   } else if (reply?.gaze) sim.gaze.look(reply.gaze.x, reply.gaze.y);
   else sim.gaze.free();
@@ -771,16 +816,19 @@ export function drawFrame(
   if (fv === "galaxy") sim.lid = Math.max(sim.lid, gal * GALAXY.lid);
   if (wp) sim.lid = Math.max(sim.lid, wp.lid);
   if (snEyes) sim.lid = Math.max(sim.lid, snEyes.lid);
+  if (mtEyes) sim.lid = Math.max(sim.lid, mtEyes.lid);
   sim.wink = state === "greet" ? band(et, 0.42, 0.1, 0.68, 0.12) : 0;
   sim.happy =
     state === "celebrate"
       ? band(et, 0.08, 0.15, 0.85, 0.15)
       : state === "greet"
         ? band(et, 0.12, 0.18, 0.82, 0.18)
-        : (reply?.happy ?? 0);
+        : Math.max(reply?.happy ?? 0, mtEyes?.happy ?? 0);
 
   const c = size / 2;
   const { accRgb, dimRgb, hotRgb, bgRgb, boost } = sim;
+  // On a light background a white core would vanish, so the breathing rings take the accent there.
+  const lightBg = (bgRgb[0] + bgRgb[1] + bgRgb[2]) / 3 > 128;
   const heat = sim.heat;
   // A crystal banks the ember: the wires give it up for the cool light, the
   // eyes and cores keep half (./crystal bankedHeat).
@@ -796,7 +844,7 @@ export function drawFrame(
   );
   const glowCol = fmMix(fmMixRgb(accRgb, hotRgb, heatWire), coolRgb, ck);
   const glowRgb: Rgb = fmMixRgb(fmMixRgb(accRgb, hotRgb, heatWire), coolRgb, ck);
-  // Listening: slow deep breath + live voice level; other states stay steady.
+  // The size breath and voice level ride `cur.breath`, which every state's target now holds at 0.
   // A send-off adds one small exhale at the moment of emission.
   const breathe =
     (1 + cur.breath * Math.sin(now / 650) + (level || 0) * cur.breath * 1.6) *
@@ -831,6 +879,9 @@ export function drawFrame(
     poseRot = wp.rot;
     poseSx = wp.sx;
     poseSy = wp.sy;
+  } else if (mtB && mtB.wish > 0) {
+    // The wish: one small bow.
+    poseTy = mtB.wish * R * 0.07;
   } else if (reply) {
     poseRot = reply.rot;
     poseTx = reply.tx * size;
@@ -857,6 +908,9 @@ export function drawFrame(
   const glowA =
     dim *
     (snB?.glow ?? 1) *
+    // The hush sinks the glow; a meteor's light on the frame lifts it.
+    (1 - 0.7 * mtHush) *
+    (1 + 3 * mtLit) *
     (sim.haloBoost *
       cur.glow *
       (wp?.glow ?? 1) *
@@ -867,7 +921,8 @@ export function drawFrame(
       (reply?.glow ?? 0) * 0.18 +
       cinchKz * 0.08 * (0.4 + 0.6 * cinchFlight.arrival) +
       cinchLift * 0.3 +
-      spill * 0.5);
+      spill * 0.5 +
+      ringLight(sim.calm, 0) * 0.25 * cur.flat);
   const g = ctx.createRadialGradient(c, c, 0, c, c, size / 2);
   g.addColorStop(0, fmRgba(glowCol, glowA));
   g.addColorStop(1, fmRgba(glowCol, 0));
@@ -922,8 +977,8 @@ export function drawFrame(
         p[1] += (c - p[1]) * f;
         continue;
       }
-      const ang =
-        (FM_RING_DIR[slot.ri] as number) * sim.hs + (slot.k / slot.n) * Math.PI * 2 - Math.PI / 2;
+      // The rings stand still in the app icon's pose: listening never spins.
+      const ang = (CALM_REST[slot.ri] as number) + (slot.k / slot.n) * Math.PI * 2 - Math.PI / 2;
       p[0] += (c + Math.cos(ang) * (FM_RING_R[slot.ri] as number) * rf - p[0]) * f;
       p[1] += (c + Math.sin(ang) * (FM_RING_R[slot.ri] as number) * rf - p[1]) * f;
     }
@@ -952,6 +1007,24 @@ export function drawFrame(
     ? placeSupernovaVertices(et, BH_LAYOUT.rank, pts, c, R, tSec, windProgress, skyDots)
     : [];
   const squeeze = snB?.squeeze ?? 0;
+  // The storm: the frame fades where it stands and its points come home
+  // down the stream, inner cell first (./meteors). A wire fades by the
+  // farther of its two ends, so it knits again only once both are home.
+  stormProgress.fill(0);
+  const stormGlints: StormGlint[] =
+    mv === "storm"
+      ? placeStormVertices(et, BH_RANK, pts, c, stormProgress, skyDots, sim.stormHome)
+      : [];
+  // In the hush each point twinkles as a star, and a meteor's light lights it.
+  if (mtHush > 0.001 || mtLit > 0.001) {
+    for (let i = 0; i < 16; i++) {
+      const tw = mtHush * (0.5 + 0.5 * noise1(tSec * 3.1 + i * 2.3));
+      skyDots.white[i] = Math.max(skyDots.white[i] as number, 0.55 * tw, 0.8 * mtLit);
+    }
+  }
+  // In the hush the wires sink to under half their light, so the frame
+  // reads as stars among the stars.
+  const mtWire = (1 - 0.58 * mtHush) * (1 + 0.9 * mtLit);
 
   // The crystal: the vertices lift into the standing bipyramid by the
   // crystal amount (./crystal owns the geometry).
@@ -1001,6 +1074,7 @@ export function drawFrame(
     // The cinch dims the outer cell and lifts every wire at its end.
     if (P[3] > 0 && Q[3] > 0) alpha *= cinchB.outer;
     alpha *= (1 + 0.5 * cinchLift) * (1 + 0.5 * squeeze);
+    if (mv) alpha *= mtWire * (1 - Math.max(stormProgress[p] ?? 0, stormProgress[q] ?? 0) * 0.97);
     if (alpha < 0.02) {
       edgeSkip[i] = 1;
       continue;
@@ -1013,7 +1087,7 @@ export function drawFrame(
     // runs cool (./flicker `filamentWaver`). With no flicker `fw` is 0 and
     // every line below is the resting rig's own arithmetic.
     const fw = flick > 0 ? flick * filamentWaver(i, now) : 0;
-    edgeMix[i] = Math.max(m, Math.min(1, fw * 0.8), squeeze);
+    edgeMix[i] = Math.max(m, Math.min(1, fw * 0.8), squeeze, 0.6 * mtLit);
     edgeAlpha[i] = Math.min(1, alpha * (0.85 + 0.15 * m) * (1 + 0.85 * fw)) * bhDim;
     edgeCore[i] = (neon > 0.02 || fw > 0.08) && m > 0.5 ? 1 : 0;
     edgeCoreAlpha[i] = Math.min(1, alpha) * Math.max(neon, fw * 1.1) * 0.85 * bhDim;
@@ -1021,6 +1095,18 @@ export function drawFrame(
     if (squeeze > 0.02) {
       edgeCore[i] = 1;
       edgeCoreAlpha[i] = Math.max(edgeCoreAlpha[i] as number, Math.min(1, alpha) * 0.7 * squeeze);
+    }
+    if (FM_RINGEDGE[i] && f > 0.01) {
+      // The slow breath lifts the rings' own wires.
+      const L = ringLight(sim.calm, (FM_FLAT[p] as FlatSlot).ri) * f;
+      if (L > 0.01) {
+        edgeMix[i] = Math.min(1, (edgeMix[i] as number) + L);
+        edgeAlpha[i] = Math.min(1, (edgeAlpha[i] as number) * (1 + 0.6 * L));
+        if (!lightBg) {
+          edgeCore[i] = 1;
+          edgeCoreAlpha[i] = Math.max(edgeCoreAlpha[i] as number, Math.min(1, 0.75 * L));
+        }
+      }
     }
     edgeCool[i] = ck;
     // The flicker is filament, not floodlight: the halo mask's shares divide
@@ -1068,6 +1154,13 @@ export function drawFrame(
     if (white > 0.02) {
       dotCore[i] = 1;
       dotCoreAlpha[i] = Math.max(dotCoreAlpha[i] as number, white * fade * dim);
+    }
+    if (slot.ri < 2 && f > 0.01 && !lightBg) {
+      const L = ringLight(sim.calm, slot.ri) * f;
+      if (L > 0.01) {
+        dotCore[i] = 1;
+        dotCoreAlpha[i] = Math.max(dotCoreAlpha[i] as number, Math.min(1, 0.85 * L));
+      }
     }
     dotCool[i] = ck;
     dotHalo[i] = apex ? 1 - ck + ck * CR.apexGlow : 1 - ck;
@@ -1165,6 +1258,21 @@ export function drawFrame(
     1,
   );
   ctx.globalAlpha = 1;
+  if (f > 0.01) {
+    drawRingLight(
+      ctx,
+      sim.calm,
+      [FM_RINGS[0] as number[], FM_RINGS[1] as number[]],
+      pts,
+      f,
+      lightBg ? accRgb : coolRgb,
+      lightBg ? accRgb : coolCoreRgb,
+      size / 280,
+    );
+  }
+  if (stormGlints.length > 0) {
+    drawMeteorStormGlints(ctx, stormGlints, { wire: briRgb, bg: bgRgb, boost });
+  }
   // The sky fidgets' over-layers: a constellation's traced figure and its
   // nebula, Saturn's near ring half in front of the globe.
   if (con && skyK > 0.001) {
@@ -1229,7 +1337,11 @@ export function drawFrame(
   const eyeCol: Rgb = fmMixRgb(eyeBase, [255, 246, 230], Math.min(0.95, 0.45 + spill * 0.3));
   // The supernova draws the eyes in through the collapse and opens them wide after.
   const gather = snEyes?.gather ?? 1;
-  const eyeK = (1 - bh * 0.18) * cur.eyeScale * (snEyes ? snEyes.wide * (0.6 + 0.4 * gather) : 1);
+  const eyeK =
+    (1 - bh * 0.18) *
+    cur.eyeScale *
+    (snEyes ? snEyes.wide * (0.6 + 0.4 * gather) : 1) *
+    (mtEyes?.wide ?? 1);
   const gxo = sim.eye.x * R * 0.1;
   const gyo = sim.eye.y * R * 0.08;
   // Parallax from the rotation keeps them inside the structure; it fades out

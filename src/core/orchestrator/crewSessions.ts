@@ -8,17 +8,34 @@ import { isCustomApiProvider } from "@shared/customApi";
 import { COMPUTER, HERE, HOME } from "@shared/deviceNames";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { PERSONAL_READ_FIELD, type PersonalRead, personalReadOf } from "@shared/personalSet";
-import type { InterruptEventData, TASK_CARD_VIA } from "@shared/provenance";
+import { type PlacementWait, placementPremiumModelWait } from "@shared/placement";
+import type { InterruptEventData } from "@shared/provenance";
 import { isRetiredProvider } from "@shared/providers";
-import { isFolderRepair, levelDefaultReasoning } from "@shared/routingPolicy";
+import { isFolderRepair } from "@shared/routingPolicy";
+import { planOf, type TaskPlan } from "@shared/taskPlan";
+import { contractChange } from "../connection/contractChanges";
 import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir, crewmateSessionsDir, crewmateTempDir } from "../paths";
 import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines";
+import { parseAccountKey } from "../placed/placedAccounts";
 import { sameModel } from "../placed/placedSpecs";
+import { namedPremiumUnasked, programCaptainModel } from "../program/programScript";
+import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
 import { summaryCompaction } from "../session/compaction";
+import {
+  type ConversationFacts,
+  conversationWorking,
+  keepsClient,
+} from "../session/conversationRules";
 import { OpenReads } from "../session/openReads";
-import { LOCAL_MACHINE_ID, type ModelSession, type SessionSpec } from "../session/session";
+import {
+  LOCAL_MACHINE_ID,
+  type ModelSession,
+  recordNameOf,
+  type SessionEvent,
+  type SessionSpec,
+} from "../session/session";
 import { INBOX_ATTEMPT_MAX, type InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import {
@@ -31,6 +48,7 @@ import { TaskService } from "../tasks/taskService";
 import { provisionTaskTemp } from "../tasks/taskTemp";
 import { withCommitName } from "../workspace/commitName";
 import type { CrewCore } from "./crewCore";
+import { foldRecoveryText, foldTold, heardFold } from "./crewFolds";
 import type { InterruptSource, MoveTarget, TaskRuntime } from "./crewRuntime";
 import {
   type CrewmateRestart,
@@ -42,9 +60,14 @@ import {
 } from "./crewSession";
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
+import { reopenedOn } from "./reopenedOn";
 import { describeStatus } from "./settleService";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
+import { accountLeftOut, boundLeftOutWait, sayLeftOutOnce } from "./useOnHold";
+
+/** A story's card sections (`story-sections.md`). */
+const STORY_SECTIONS = contractChange("story-sections");
 
 /**
  * A crewmate's session and its conversation (docs/architecture.md section 2):
@@ -62,6 +85,14 @@ function distinctFrom(token: string | undefined, from: string): boolean {
   return token !== undefined && token !== from && basename(token) !== basename(from);
 }
 
+/**
+ * How long a Claude crewmate waits with nothing running before its client
+ * process lets go (`letGoIdleClients`). Over 14 days of crewmate waits
+ * between turns (median 5.3 minutes), 5 minutes let go of 84% of the
+ * waiting time, and the provider's cache outlasts it.
+ */
+export const IDLE_CLIENT_MS = 5 * 60 * 1000;
+
 export class CrewSessions {
   /** Each task's conversation opening here now (`resumeTask`), which a plain resume joins. */
   private readonly resuming = new Map<string, Promise<TaskRuntime>>();
@@ -73,6 +104,8 @@ export class CrewSessions {
    * its record, a renewal and a restart wake, never written for one let go.
    */
   private readonly carries = new WeakMap<ModelSession, () => void>();
+  /** Tasks let go for Use on (`releaseLeftOut`): the wait is said once, if their reopen finds none. */
+  readonly leftOutUnsaid = new Set<string>();
 
   constructor(private readonly core: CrewCore) {}
 
@@ -85,6 +118,45 @@ export class CrewSessions {
   /** Sessions let go of mid-turn that are not gone yet: the quit waits for them. */
   releases(): Iterable<Promise<void>> {
     return this.releasing.values();
+  }
+
+  /**
+   * The model a part's script named that now sits at premium without its
+   * program's ask (`namedPremiumUnasked`), judged on `opens` when a session
+   * is about to open on that offering, otherwise on the name alone.
+   */
+  premiumUnasked(taskId: string, opens?: PiModelRef): string | undefined {
+    const record = this.core.options.tasks.get(taskId);
+    const shape = record?.shape;
+    const program = record?.parentId ? this.core.options.tasks.get(record.parentId) : undefined;
+    return namedPremiumUnasked(
+      this.core.options.router,
+      { model: shape?.program_part?.model, override_model_id: shape?.override_model_id?.trim() },
+      program,
+      programCaptainModel(this.core.options.tasks, program),
+      opens,
+    );
+  }
+
+  /**
+   * The wait a new conversation on `model` takes instead of opening, when
+   * it is a part's named model now at premium without its program's ask
+   * (INF-7694). Read at the factory's open, by a start and a fresh reopen.
+   * Without a model in the spec its backend picks one, so the name decides.
+   */
+  premiumWaitAt(taskId: string, model: PiModelRef | undefined): PlacementWait | undefined {
+    const premium = this.premiumUnasked(taskId, model);
+    return premium ? placementPremiumModelWait(premium) : undefined;
+  }
+
+  /**
+   * `premiumWaitAt` for the model routing serves the task now, read by a
+   * reopen on another computer before routing again: a reattach-only
+   * computer is asked to keep what it holds before this, and the ordinary
+   * resume holds the rest.
+   */
+  premiumWaitServed(taskId: string): PlacementWait | undefined {
+    return this.premiumWaitAt(taskId, this.core.options.router?.servedChoice(taskId)?.model);
   }
 
   /**
@@ -103,6 +175,8 @@ export class CrewSessions {
     accountId: string | undefined,
     servedModel?: string,
     movedTo?: string,
+    /** The start's last say, with the model the factory is about to receive; it throws to open nothing. */
+    beforeOpen?: (model: SessionSpec["model"]) => void,
   ): Promise<ModelSession> {
     const binding =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -112,6 +186,8 @@ export class CrewSessions {
             crewmate.model?.provider ?? this.core.options.router?.servedProvider(task.id),
             accountId,
             crewmate.model ?? (servedModel ? parseOfferingKey(servedModel) : undefined),
+            task.id,
+            crewmate.reattach,
           );
     const factories =
       crewmate.machineId === LOCAL_MACHINE_ID
@@ -155,6 +231,18 @@ export class CrewSessions {
         this.core.options.tasks.delivery.recordChangeEvidence(task.id, {
           servedWakes: served.wakes,
         });
+      // A card section is asked of a crewmate only where its prepare_change
+      // can give it: a computer before the sections' change refuses the field.
+      const sectionAsks =
+        crewmate.machineId === LOCAL_MACHINE_ID ||
+        this.core.options.machines?.listsChange?.(crewmate.machineId, STORY_SECTIONS)
+          ? served.sectionAsks
+          : [];
+      const told = this.core.options.tasks.get(task.id)?.delivery?.servedSectionAsks ?? [];
+      if (JSON.stringify(told) !== JSON.stringify(sectionAsks))
+        this.core.options.tasks.delivery.recordChangeEvidence(task.id, {
+          servedSectionAsks: sectionAsks,
+        });
     }
     const spec = this.core.options.sessionSpec
       ? this.core.options.sessionSpec(briefed, binding)
@@ -186,11 +274,12 @@ export class CrewSessions {
     if (commitName && crewmate.machineId === LOCAL_MACHINE_ID && !spec.fenced)
       spec.shell = withCommitName(spec.shell, await commitName(spec.cwd));
     if (this.core.disposed()) throw new Error("This computer is stopping.");
+    beforeOpen?.(spec.model);
     const session = await factory.open(spec);
     if (spec.personalResources) await this.notePersonal(task.id, crewmate.machineId);
     // Unopenable: the backend could not take the recorded conversation, or
-    // it was asked to and opened another one instead, as a Claude client
-    // with no transcript for it does.
+    // it was asked to and opened another one instead - a Claude client with
+    // no transcript for it, an Antigravity program that could not reopen it.
     // A Pi token is the file Pi opens, so a Pi session never opens another.
     const asked = spec.shape.turns === "rolling" ? spec.shape.record.resume : undefined;
     const opened = crewmateResumeToken(session.resume());
@@ -253,12 +342,12 @@ export class CrewSessions {
       machine === LOCAL_MACHINE_ID
         ? { sessions: crewmateSessionsDir(this.core.options.paths, task.id) }
         : this.core.options.machines?.folders(machine, task.id);
-    // A Claude token is not a path. Its durable copy belongs to the computer
+    // A Claude or Antigravity token is not a path. Its durable copy belongs to the computer
     // running the session, not to this computer's copy of the transcript.
     const file = isAbsolute(token)
       ? token
       : folders
-        ? join(folders.sessions, `${token}.jsonl`)
+        ? join(folders.sessions, `${recordNameOf(token)}.jsonl`)
         : undefined;
     if (!file) return;
     const model = session.modelRef();
@@ -344,18 +433,7 @@ export class CrewSessions {
       .filter((event) => event.kind === "briefed")
       .at(-1);
     const brief = briefed ? this.core.options.tasks.servedBrief(briefed) : undefined;
-    // A Pi conversation's token is its file; a Claude one's names the
-    // app's copy in the task's sessions folder.
-    const named = (dir: string) =>
-      isAbsolute(restart.from) ? restart.from : join(dir, `${restart.from}.jsonl`);
-    let earlier: string | undefined;
-    if (machine === LOCAL_MACHINE_ID) {
-      const path = named(crewmateSessionsDir(this.core.options.paths, taskId));
-      if (existsSync(path)) earlier = path;
-    } else {
-      const folders = this.core.options.machines?.folders(machine, taskId);
-      if (folders) earlier = named(folders.sessions);
-    }
+    const earlier = this.savedConversation(taskId, machine, restart.from);
     this.core.options.inbox.enqueueWake(
       taskId,
       conversationRestartWake({
@@ -367,6 +445,105 @@ export class CrewSessions {
       "agent",
       taskId,
     );
+  }
+
+  /**
+   * What a turn of the task tells of a fold, or undefined when there is none
+   * to tell: a fold heard and not yet read, or, on a computer that cannot
+   * say it folded, the possibility on every turn after the conversation's first.
+   */
+  foldToTell(task: TaskRuntime): string | undefined {
+    const told = foldTold({
+      fold: task.fold,
+      conversation: task.session?.sessionId,
+      foldsHeard: this.core.facts.foldsHeard(task.id),
+      turnedIn: task.turnedIn,
+    });
+    if (!told) return undefined;
+    const token = this.core.options.tasks.get(task.id)?.sessionFile;
+    const saved = token
+      ? this.savedConversation(task.id, this.core.facts.machineOf(task.id), token)
+      : undefined;
+    return foldRecoveryText({
+      told,
+      taskKey: task.key || task.id,
+      ...(saved ? { saved } : {}),
+      ...this.savedPlan(task.id),
+    });
+  }
+
+  /**
+   * The fold line `foldToTell` gives once the task's conversation opens, for
+   * a task with none open: the open resumes the conversation its record
+   * names, which has had turns and owes the fold no input told it
+   * (`openResumed`), unless a waiting restart opens it fresh. A weighing of
+   * the order that would carry a line counts it, as that order holds it.
+   */
+  foldToTellOnOpen(taskId: string): string | undefined {
+    const record = this.core.options.tasks.get(taskId);
+    const token = record?.sessionFile;
+    if (!record || !token || this.waitingRestart(record)) return undefined;
+    const told = foldTold({
+      fold:
+        this.core.options.tasks.turns.untoldFold(taskId) === token
+          ? { conversation: token }
+          : undefined,
+      conversation: token,
+      foldsHeard: this.core.facts.foldsHeard(taskId),
+      turnedIn: token,
+    });
+    if (!told) return undefined;
+    const saved = this.savedConversation(taskId, this.core.facts.machineOf(taskId), token);
+    return foldRecoveryText({
+      told,
+      taskKey: record.key || taskId,
+      ...(saved ? { saved } : {}),
+      ...this.savedPlan(taskId),
+    });
+  }
+
+  /** The task's saved plan for its fold line, when it has one. */
+  private savedPlan(taskId: string): { plan?: { saved: TaskPlan; now: number } } {
+    const saved = planOf(this.core.options.tasks.timeline(taskId));
+    return saved ? { plan: { saved, now: this.core.now() } } : {};
+  }
+
+  /**
+   * What the conversation holds of its folds after one of its session's
+   * events (`crewFolds.ts`). A fold is kept on the task record by the
+   * conversation's resume token until an input telling it is read, so a
+   * reopen still tells it; one in a turn that goes on, or whose backend
+   * cannot say, is steered into that turn at once.
+   */
+  hearFold(task: TaskRuntime, event: SessionEvent): void {
+    const before = task.fold;
+    task.fold = heardFold(before, event, task.session?.sessionId);
+    if (task.fold === before) return;
+    const token = this.core.options.tasks.get(task.id)?.sessionFile;
+    if (event.type === "context_compacted") {
+      if (token) this.core.options.tasks.turns.holdFold(task.id, token);
+      if (event.turn !== undefined) this.core.steer.steerFold(task);
+    } else if (!task.fold) {
+      task.foldSteer = undefined;
+      if (token) this.core.options.tasks.turns.foldTold(task.id, token);
+    }
+  }
+
+  /**
+   * Where the conversation `token` names is saved on the computer it runs
+   * on, when that is known: on this Mac only once the file is there.
+   */
+  savedConversation(taskId: string, machine: string, token: string): string | undefined {
+    // A Pi conversation's token is its file; a Claude or Antigravity one's
+    // names the app's record in the task's sessions folder.
+    const named = (dir: string) =>
+      isAbsolute(token) ? token : join(dir, `${recordNameOf(token)}.jsonl`);
+    if (machine === LOCAL_MACHINE_ID) {
+      const path = named(crewmateSessionsDir(this.core.options.paths, taskId));
+      return existsSync(path) ? path : undefined;
+    }
+    const folders = this.core.options.machines?.folders(machine, taskId);
+    return folders ? named(folders.sessions) : undefined;
   }
 
   /**
@@ -423,7 +600,7 @@ export class CrewSessions {
 
   /**
    * Delivers one file into a task's hand-over folder on the computer it
-   * runs on, verified and 0600, named by its sha256 and its own name
+   * runs on, verified against `sha256` and 0600, named by it and its own name
    * (`handoverFileName`): a copy here, or the source-file order there.
    * Answers its kept name and its path there.
    */
@@ -442,12 +619,16 @@ export class CrewSessions {
           path,
           join(crewmateTempDir(this.core.options.paths, taskId), HANDOVER_IN_DIR_NAME),
           file,
+          sha256,
         ),
       };
     const machines = this.core.options.machines;
     if (!machines?.sourceFile)
       throw new Error("The work computer cannot receive this message’s attachments.");
-    return { file, path: await machines.sourceFile(machine, taskId, file, path, "handover") };
+    return {
+      file,
+      path: await machines.sourceFile(machine, taskId, file, path, "handover", sha256),
+    };
   }
 
   /**
@@ -750,21 +931,45 @@ export class CrewSessions {
       throw new Error("This task's crewmate was let go while its conversation opened.");
     const rerouted = routedAgain;
     const target = move ?? rerouted;
-    // A task on a computer that runs work binds that computer's own
-    // account again there; no account of this Mac's is chosen for it.
+    // A resume keeps the account it last ran on while that one is healthy
+    // and serves its model, by the one rule for every computer: here this
+    // Mac's own, there that computer's own, which its binding names
+    // (`AccountSelector.reselectForResume`); no account of this Mac's is
+    // chosen for a task there.
+    const local = machine === LOCAL_MACHINE_ID;
+    const ranOn = local ? record.accountId : this.accountThere(machine, record.id);
+    const resumedOn = chosen ?? record.model ?? undefined;
+    // That computer is asked what it holds when it has said nothing since
+    // this Mac started; until it says, the account it ran on stands, since
+    // nothing there is known to have changed.
+    const unsaid =
+      !local &&
+      !target &&
+      (await this.core.options.machines?.signInsOf(machine).catch(() => null)) == null;
     const selecting = target
       ? { ...(target.accountId ? { accountId: target.accountId } : {}), changed: false }
-      : machine !== LOCAL_MACHINE_ID
-        ? { changed: false }
-        : custom
-          ? { accountId: record.accountId ?? undefined, changed: false }
-          : (this.core.options.accounts?.reselectForResume(record.id, record.accountId) ?? {
-              ...(record.accountId ? { accountId: record.accountId } : {}),
-              changed: false,
-            });
+      : (local && custom) || unsaid
+        ? { ...(ranOn ? { accountId: ranOn } : {}), changed: false }
+        : (this.core.options.accounts?.reselectForResume(
+            record.id,
+            ranOn ?? null,
+            resumedOn ? parseOfferingKey(resumedOn) : undefined,
+            local ? null : machine,
+          ) ?? {
+            ...(local && record.accountId ? { accountId: record.accountId } : {}),
+            changed: false,
+          });
     const attachment: ResumeAccount = selecting instanceof Promise ? await selecting : selecting;
     if (superseded())
       throw new Error("This task's crewmate was let go while its conversation opened.");
+    // Use on: a reopen it left with no allowed account waits as a start would (`bindHere` there).
+    const leftOut =
+      attachment.leftOut || accountLeftOut(this.core, record.id, attachment.accountId);
+    if (!target && leftOut) {
+      const wait = boundLeftOutWait(this.core, record);
+      sayLeftOutOnce(this.core, record);
+      throw new ModelWaitError(wait.words, wait.said);
+    }
     // On a computer that runs work, its working copy is there; this Mac holds none.
     // A folder repair that started above its missing folder resumes there (INF-572).
     const startedIn = isFolderRepair(record.shape?.in_place)
@@ -803,9 +1008,9 @@ export class CrewSessions {
       turnStartedAt: this.core.now(),
       quietLevel: 0,
       wallClockEscalated: false,
-      clientTasks: new Map(),
       openCalls: new Map(),
       unreadSteers: [],
+      queuedSteers: [],
       openReads: new OpenReads(this.core.now),
     };
     const livePersonal = this.core.facts.isPersonalTask(record.id)
@@ -819,7 +1024,7 @@ export class CrewSessions {
             thinkingLevel: rerouted.thinkingLevel,
             ...(rerouted.quick ? { quick: true } : {}),
           }
-        : this.reopenedOn(record);
+        : reopenedOn(this.core, record);
     // An open that may have opened a new conversation: all but one that
     // only reattaches to what is held there. A move's, and an older
     // computer's, which may reattach or open anew, are checked as new.
@@ -849,9 +1054,20 @@ export class CrewSessions {
         rerouted?.binding ?? attachment.accountId,
         record.model ?? undefined,
         target?.providerName,
+        // An open that may make a new conversation - a restart, or a resume
+        // whose transcript its backend cannot reopen - is a start of its own:
+        // one on a part's named model now at premium without the ask waits
+        // on its lane instead. Only a reattach to what is held there opens.
+        creation
+          ? (model) => {
+              const wait = this.premiumWaitAt(record.id, model);
+              if (wait) throw new ModelWaitError(wait.words, wait.said);
+            }
+          : undefined,
       );
     } catch (caught) {
       if (this.core.tasks.get(record.id) === task) this.core.tasks.delete(record.id);
+      if (caught instanceof ModelWaitError) throw caught;
       // Nothing is held there: a new conversation opens, routed first.
       if (reattaching && caught instanceof NeedsNewConversation)
         return this.openResumed(taskId, move, restart, true);
@@ -865,10 +1081,13 @@ export class CrewSessions {
       }
       if (superseded()) throw caught;
       // One on a model it keeps gives its work back unspent all the same.
-      if (nothing)
-        throw new OpenedNothingError(caught instanceof Error ? caught.message : String(caught), {
-          cause: caught,
-        });
+      if (nothing) {
+        const message = caught instanceof Error ? caught.message : String(caught);
+        // After a Use on let-go, a computer's Use on refusal is the wait, said once in this home's words.
+        if (caught instanceof NothingOpenedThere && caught.leftOut)
+          sayLeftOutOnce(this.core, record);
+        throw new OpenedNothingError(message, { cause: caught });
+      }
       // Any other may have opened there - its computer went before it
       // answered, or its answer could not be read: what it may hold stays
       // refused until an open there is accepted, and no words went.
@@ -938,6 +1157,19 @@ export class CrewSessions {
       throw new Error("This task's crewmate was let go while its conversation opened.");
     }
     task.session = session;
+    this.leftOutUnsaid.delete(record.id);
+    this.core.moves.forgetUseOnWait(record.id);
+    // A reopened conversation, not a renewed one, has had turns, and still
+    // owes the fold the record says no input told it.
+    if (
+      !fresh &&
+      record.sessionFile &&
+      crewmateResumeToken(session.resume()) === record.sessionFile
+    ) {
+      task.turnedIn = session.sessionId;
+      if (this.core.options.tasks.turns.untoldFold(record.id) === record.sessionFile)
+        task.fold = { conversation: session.sessionId };
+    }
     this.endIfLetGo(task);
     this.acceptOpened(session);
     this.core.moves.openedThere(record.id);
@@ -952,7 +1184,7 @@ export class CrewSessions {
         () => attachment.selected?.(),
       );
       const moved = attachment.accountId
-        ? `moved to ${this.core.options.accounts?.labelOf(attachment.accountId) ?? "another account"}`
+        ? `moved to ${this.core.options.accounts?.labelOf(attachment.accountId, local ? null : machine) ?? "another account"}`
         : "continuing without a bound account";
       this.core.options.broadcastEvent({
         type: "firstmate_note",
@@ -1012,69 +1244,64 @@ export class CrewSessions {
   }
 
   /**
-   * What a reopen asks for (INF-1272): the model of the task's newest
-   * routing choice, its start's or its newest move's, at the effort a move
-   * works out - here or on a computer that runs work. A Claude conversation
-   * that starts over after an update has no transcript to restore a model
-   * from, so without this it opens on the client's default. A client's
-   * fallback is not a routing choice, so the reopen asks for the original
-   * again. A task that never routed opens as its session restores it. A
-   * model that left every level was routed again before this, or the open
-   * waited for one (`TaskMoves.routeAgainIfLeft`), so the choice read here
-   * is held, or was the newest model named.
-   */
-  private reopenedOn(record: TaskRecord): Pick<CrewmateSpec, "model" | "thinkingLevel" | "quick"> {
-    const routed = this.core.options.router?.servedChoice(record.id);
-    if (!routed) return {};
-    const chosen =
-      record.shape?.override_reasoning ??
-      this.core.options.router?.reasoningChoice(routed.model, routed.slot);
-    return {
-      model: routed.model,
-      thinkingLevel: chosen ?? levelDefaultReasoning(routed.slot),
-      // As its start did: Quick care opens a rung lower unless an effort was chosen.
-      ...(record.shape?.rigor === "quick" && !chosen ? { quick: true } : {}),
-    };
-  }
-
-  /**
    * The lifecycle control plane (interrupt_crewmate, the Firstmate's tool;
    * the shell's abort is a cancel). An interrupt's receipt is a feed line:
-   * the tool that asked for it already said it happened.
+   * the tool that asked for it already said it happened. `approvalEnded`
+   * says this stop is what revoked the kept merge approval.
    */
   async interruptCrewmate(
     taskId: string,
     mode: "interrupt" | "cancel",
     source: InterruptSource = { actor: "firstmate", via: "tool", decision: null },
     closingSentence?: string,
-  ): Promise<void> {
-    if (mode !== "cancel" || !closingSentence) return this.interruptOnce(taskId, mode, source);
+  ): Promise<{ approvalEnded?: true }> {
+    const ended = (revoked: boolean) => (revoked ? { approvalEnded: true as const } : {});
+    if (mode !== "cancel" || !closingSentence)
+      return ended(await this.interruptOnce(taskId, mode, source));
     // The first mate's cancel carries its sentence to the close it brings
     // about, now or when the stopped turn ends (INF-547), keyed by the
     // record the close names.
     const id = this.core.options.tasks.resolve(taskId)?.id ?? taskId;
     this.core.settling.closing.expectClosingSentence(id, closingSentence);
+    let revoked: boolean;
     try {
-      await this.interruptOnce(taskId, mode, source);
+      revoked = await this.interruptOnce(taskId, mode, source);
     } catch (caught) {
       this.core.settling.closing.forgetClosingSentence(id);
       throw caught;
     }
     // With no turn left to end, no later close will take it.
     if (!this.core.tasks.has(id)) this.core.settling.closing.forgetClosingSentence(id);
+    return ended(revoked);
   }
 
+  /** True when this stop or cancel is what revoked the task's kept merge approval. */
   private async interruptOnce(
     taskId: string,
     mode: "interrupt" | "cancel",
     source: InterruptSource,
+  ): Promise<boolean> {
+    let revoked = false;
+    const note = (effect: InterruptEventData["effect"], error?: string) => {
+      if (this.recordInterrupt(taskId, mode, source, effect, error)) revoked = true;
+    };
+    await this.stopOrCancel(taskId, mode, source, note);
+    return revoked;
+  }
+
+  private async stopOrCancel(
+    taskId: string,
+    mode: "interrupt" | "cancel",
+    source: InterruptSource,
+    note: (effect: InterruptEventData["effect"], error?: string) => void,
   ): Promise<void> {
     // A start that runs behind the first mate's answer (INF-3060) has no
     // crewmate to stop until it has run: the stop or cancel waits for it,
     // then reaches the crewmate it started, or the record it left.
-    const behind = this.core.starts.startingBehind(
-      this.core.options.tasks.resolve(taskId)?.id ?? taskId,
-    );
+    const id = this.core.options.tasks.resolve(taskId)?.id ?? taskId;
+    // What an earlier send let through waits for Start or the next send (`CrewFacts.admit`).
+    this.core.facts.revokeSends(id);
+    const behind = this.core.starts.startingBehind(id);
     if (behind && !this.core.tasks.get(taskId)) await behind.catch(() => undefined);
     const task = this.core.tasks.get(taskId);
     // A stop or a cancel reaches the crewmate: its spark flies first.
@@ -1085,12 +1312,12 @@ export class CrewSessions {
       // Already-closed work must not be relabelled cancelled (a second
       // cancel on a done row, including after a merge).
       if (record.status === "done") {
-        this.recordInterrupt(taskId, mode, source, "already-done");
+        note("already-done");
         return;
       }
       if (TaskService.isResumable(record)) {
         if (mode === "cancel") {
-          this.recordInterrupt(taskId, mode, source, "cancelled-record");
+          note("cancelled-record");
           this.core.settling.closing.closeRecord(record.id, "cancelled", undefined, source.actor);
           this.core.options.broadcastEvent({
             type: "task_finished",
@@ -1103,7 +1330,7 @@ export class CrewSessions {
           // active task's wait (FI3-250), is waiting on.
           void this.core.watch.sweepGates(this.core.now());
         } else {
-          this.recordInterrupt(taskId, mode, source, "no-turn");
+          note("no-turn");
         }
         return;
       }
@@ -1111,21 +1338,21 @@ export class CrewSessions {
     }
     if (mode === "cancel") {
       if (!task.turn.busy) {
-        this.recordInterrupt(taskId, mode, source, "cancelled-idle");
+        note("cancelled-idle");
         this.finish(task, "cancelled");
       } else if (!task.session) {
         task.turn.request("cancel");
-        this.recordInterrupt(taskId, mode, source, "no-turn");
+        note("no-turn");
       } else {
-        this.recordInterrupt(taskId, mode, source, "requested");
+        note("requested");
         const undo = task.turn.request("cancel");
         try {
           await task.session.abort();
-          this.recordInterrupt(taskId, mode, source, "aborted-turn");
+          note("aborted-turn");
         } catch (caught) {
           undo();
           const error = caught instanceof Error ? caught.message : String(caught);
-          this.recordInterrupt(taskId, mode, source, "abort-failed", error);
+          note("abort-failed", error);
           throw caught;
         }
         // An abort asks the turn to stop; it never promises the turn ends.
@@ -1140,31 +1367,36 @@ export class CrewSessions {
     }
     if (task.turn.busy && !task.turn.running) {
       task.turn.request("stop");
-      this.recordInterrupt(taskId, mode, source, "requested");
+      note("requested");
       return;
     }
     if (task.turn.busy) {
       if (!task.session) {
-        this.recordInterrupt(taskId, mode, source, "no-turn");
+        note("no-turn");
         return;
       }
-      this.recordInterrupt(taskId, mode, source, "requested");
+      note("requested");
       const undo = task.turn.request("stop");
+      // Read before the abort: the turn it ends may hand its next one in at once.
+      const quiet = task.quietLevel > 0;
       try {
         await task.session.abort();
-        this.recordInterrupt(taskId, mode, source, "aborted-turn");
+        note("aborted-turn");
+        // A turn stopped after its quiet check counts toward the next quiet
+        // wake's account, until the crewmate is at work again (`CrewToolHooks`).
+        if (quiet) task.quietStops = (task.quietStops ?? 0) + 1;
         // A stop that found nothing running leaves no end to wait for: the
         // live session is asked at once (INF-2332).
         this.core.turns.confirmTurn(task);
       } catch (caught) {
         undo();
         const error = caught instanceof Error ? caught.message : String(caught);
-        this.recordInterrupt(taskId, mode, source, "abort-failed", error);
+        note("abort-failed", error);
         throw caught;
       }
       return;
     }
-    this.recordInterrupt(taskId, mode, source, "no-turn");
+    note("no-turn");
   }
 
   /** The interrupt request or outcome's timeline event (R2 forward capture). */
@@ -1174,12 +1406,13 @@ export class CrewSessions {
     source: InterruptSource,
     effect: InterruptEventData["effect"],
     error?: string,
-  ): void {
+  ): boolean {
     // An interruption withdraws the captain's kept merge approval (FI3-304:
     // interrupt = revoke); resuming work needs a new click. A move back to
     // the backlog keeps it (INF-2114, the captain's choice): a merge needs no
     // turn, so it goes ahead while the task waits there.
-    if (!source.backlog)
+    const revoked =
+      !source.backlog &&
       this.core.settling.approvals.revokeMergeAuthorization(
         taskId,
         source.actor === "captain"
@@ -1200,6 +1433,7 @@ export class CrewSessions {
     } catch (caught) {
       console.warn("[crew] interrupt capture failed:", caught);
     }
+    return revoked;
   }
 
   finish(task: TaskRuntime, status: "cancelled" | "failed", error?: string): void {
@@ -1226,6 +1460,7 @@ export class CrewSessions {
     const unread = task.turn.running
       ? this.core.turns.undeliveredSteerRows(task)
       : [...task.turn.rows];
+    if (task.session?.hasUnreadPrompt?.()) unread.push(...task.turn.promptRows());
     const rows = task.turn.takeRows();
     if (rows.length > 0) {
       this.core.options.inbox.ack(rows.filter((id) => !unread.includes(id)));
@@ -1244,7 +1479,7 @@ export class CrewSessions {
         undeliveredRows,
       );
     }
-    this.releaseSession(task);
+    this.releaseSession(task, true);
     this.core.tasks.delete(task.id);
     this.core.settling.locks.turnEnded(task.id);
     this.core.options.personal?.endLiveTask(task.id);
@@ -1295,7 +1530,7 @@ export class CrewSessions {
     runtime.turn.request("settle");
     return (async () => {
       await runtime.session?.abort().catch(() => {});
-      this.releaseSession(runtime);
+      this.releaseSession(runtime, true);
       this.core.tasks.delete(taskId);
     })();
   }
@@ -1309,22 +1544,23 @@ export class CrewSessions {
    * Only usage: the task is closing, and its state, feed and cards are not
    * the settling turn's to change. A turn that already settled was recorded
    * by the task's own subscriber and emits nothing more, so nothing is
-   * counted twice.
+   * counted twice. `ended` says the task itself stops or closes here.
    */
-  releaseSession(runtime: TaskRuntime): void {
+  releaseSession(runtime: TaskRuntime, ended = false): void {
     this.core.turns.turnOver(runtime.id);
-    this.disposeSession(runtime);
+    this.disposeSession(runtime, ended);
   }
 
   /** The session goes; a turn it is still settling is owed to the usage ledger (`releaseSession`). */
-  private disposeSession(runtime: TaskRuntime): void {
+  private disposeSession(runtime: TaskRuntime, ended = false): void {
     const session = runtime.session;
     // A copy replaced by an update waits for every client to be gone, so
     // each conversation is written down before the new copy reads it.
     if (session?.isStreaming() || (session && this.core.updates.savedHere())) {
       const unsubscribe = session.subscribe((event) => {
-        if ((event.type === "turn_end" || event.type === "tool_end") && event.usage) {
-          this.core.turns.recordUsage(runtime, event.usage);
+        if (event.type === "turn_end" || event.type === "tool_end") {
+          if (event.usage) this.core.turns.recordUsage(runtime, event.usage);
+          if (event.observed) this.core.turns.recordUsage(runtime, event.observed, true);
         }
       });
       const released: Promise<void> = session
@@ -1338,6 +1574,13 @@ export class CrewSessions {
     }
     const following = runtime.unsubscribe?.();
     runtime.unsubscribe = undefined;
+    // Its follower is gone, so the client's own end is never heard here: as
+    // that end does (`CrewToolHooks.clientEnded`), a task that goes on is
+    // told its client's background tasks ended, and one that stops or
+    // closes has nobody waiting, so their rows go (`JobEnds`). A quit marked
+    // them first (`CrewSupervisor.disposeAll`).
+    if (ended || runtime.turn.closing) this.core.jobEnds.clientClosed(runtime.id);
+    else this.core.jobEnds.clientEnded(runtime.id);
     if (following) {
       const released = following.finally(() => this.releasing.delete(released));
       this.releasing.add(released);
@@ -1354,11 +1597,66 @@ export class CrewSessions {
     const runtime = this.core.tasks.get(taskId);
     if (this.core.moves.isMoving(taskId)) return true;
     if (!runtime) return false;
-    return (
-      runtime.turn.busy ||
-      !runtime.session ||
-      runtime.session.isStreaming() ||
-      runtime.clientTasks.size > 0
+    return conversationWorking(this.facts(runtime));
+  }
+
+  /** What the home knows of a crewmate's conversation now; a runtime with no session is still opening one. */
+  private facts(runtime: TaskRuntime): ConversationFacts {
+    return {
+      opening: !runtime.session,
+      turn: runtime.turn.busy,
+      streaming: runtime.session?.isStreaming() === true,
+      clientTasks: this.core.jobEnds.clientTasks(runtime.id).size,
+    };
+  }
+
+  /**
+   * The idle tick (docs/claude-client.md, "A waiting client lets go"): a
+   * Claude crewmate that has waited `IDLE_CLIENT_MS` with nothing of its
+   * task running lets its client process go, and the crewmate stays - its
+   * runtime, its conversation and what it was told - so its next message
+   * reattaches the same conversation. Kept while a turn, an opening, a
+   * move or a settle runs, while its client runs background work, while a
+   * job of the task's runs in the app's runner and while a message waits
+   * on its lane (a steer queued for the next turn is one of its rows). It
+   * counts from the later of the turn's end and its last event: a turn can
+   * settle well after its last event. Where the client runs on a computer
+   * that runs work, that computer decides again from its live session
+   * (`letGoIdle`).
+   */
+  letGoIdleClients(now: number): void {
+    for (const runtime of this.core.tasks.values()) {
+      if (!this.idleClient(runtime, now)) continue;
+      const session = runtime.session as ModelSession;
+      runtime.clientLetGo = true;
+      const letGo = session.letGoIdle ? session.letGoIdle() : session.detach().then(() => true);
+      void letGo
+        .then((done) => {
+          if (done) console.info(`[crew] let ${runtime.id}'s waiting client go`);
+          // Kept there: the tick asks again once the computer's work is over.
+          else if (this.core.tasks.get(runtime.id) === runtime) runtime.clientLetGo = undefined;
+        })
+        .catch((caught: unknown) => {
+          runtime.clientLetGo = undefined;
+          console.warn(`[crew] could not let ${runtime.id}'s waiting client go:`, caught);
+        });
+    }
+  }
+
+  private idleClient(runtime: TaskRuntime, now: number): boolean {
+    const session = runtime.session;
+    if (!session || runtime.clientLetGo || runtime.backend !== "claude") return false;
+    if (now - Math.max(runtime.lastEventAt, runtime.turnEndedAt ?? 0) < IDLE_CLIENT_MS)
+      return false;
+    if (this.core.moves.isMoving(runtime.id)) return false;
+    const options = this.core.options;
+    return !keepsClient(
+      {
+        ...this.facts(runtime),
+        jobs: (runtime.clientJobs ?? 0) + (options.hasRunningJobs?.(runtime.id) === true ? 1 : 0),
+        waiting: options.inbox.deliverable(runtime.id, INBOX_ATTEMPT_MAX).length,
+      },
+      true,
     );
   }
 
@@ -1380,6 +1678,12 @@ export class CrewSessions {
     this.core.tasks.delete(taskId);
     await runtime.session?.closed().catch(() => {});
     return true;
+  }
+
+  /** The computer's own account a task last ran on there, by its id there. */
+  private accountThere(machine: string, taskId: string): string | undefined {
+    const key = this.core.options.machines?.accountOf(machine, taskId);
+    return key ? parseAccountKey(key)?.accountId : undefined;
   }
 
   /** Candidate credentials may replace a connection only between matching turns. */

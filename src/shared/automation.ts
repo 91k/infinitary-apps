@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SERVED_LOCALE, servedNumber } from "./i18n/format.ts";
 import { fencedListReminder, fencedSpans } from "./outsideData";
+import { projectFileFaultSchema } from "./projectFiles";
 
 /**
  * Automation (docs/automation.md): the schedules Firstmate runs, as rules a
@@ -13,6 +14,18 @@ const minuteSchema = z.number().int().min(0).max(59);
 /** An IANA time zone name, such as America/Los_Angeles; the core checks it is one. */
 const timeZoneSchema = z.string().min(1).max(64);
 
+/**
+ * A calendar rule's times after its first, each another run on its days, so
+ * one rule with one page of notes runs a job several times a day (INF-7712
+ * part 4). Absent on a rule that runs once a day, as every rule saved before
+ * them. The core keeps each time 15 minutes from the next, the floor a
+ * repeating rule has (`MIN_INTERVAL_MINUTES`).
+ */
+const alsoAtSchema = z
+  .array(z.strictObject({ hour: hourSchema, minute: minuteSchema }))
+  .min(1)
+  .optional();
+
 export const automationEventFilterSchema = z.record(z.string(), z.string());
 
 export const automationSpecSchema = z.discriminatedUnion("kind", [
@@ -21,6 +34,7 @@ export const automationSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("daily"),
     hour: hourSchema,
     minute: minuteSchema,
+    alsoAt: alsoAtSchema,
     /** Absent on a rule made before time zones: it follows this computer's clock. */
     timeZone: timeZoneSchema.optional(),
   }),
@@ -30,6 +44,7 @@ export const automationSpecSchema = z.discriminatedUnion("kind", [
     days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
     hour: hourSchema,
     minute: minuteSchema,
+    alsoAt: alsoAtSchema,
     timeZone: timeZoneSchema,
   }),
   z.strictObject({ kind: z.literal("once"), at: z.number().int() }),
@@ -55,6 +70,13 @@ export const automationSpecSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type AutomationSpec = z.infer<typeof automationSpecSchema>;
+
+/** A calendar rule's times of day, its first then the rest in the order saved. */
+export function automationTimes(
+  spec: Extract<AutomationSpec, { kind: "daily" | "weekly" }>,
+): { hour: number; minute: number }[] {
+  return [{ hour: spec.hour, minute: spec.minute }, ...(spec.alsoAt ?? [])];
+}
 
 /**
  * `draft` is saved but never runs until the captain turns it on after a
@@ -91,6 +113,32 @@ export const automationNotesSchema = z.strictObject({
 });
 export type AutomationNotes = z.infer<typeof automationNotesSchema>;
 
+/**
+ * A rule's standing answers to offers to start work (docs/automation.md,
+ * "Standing answers to offers to start work"): by the id of a runbook's
+ * reader offer, the id of one of its choices that may stand, which files
+ * the offer's task with no row; an offer left out keeps the row for the
+ * captain's pick. The built-in offers' ids, reproduce and plan, are the
+ * kinds answers were kept under before offers had ids, so saved answers
+ * keep their meaning (docs/saved-data-compatibility.md, "Reader offers").
+ */
+const standingId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+export const automationStandingStartsSchema = z.record(standingId, standingId).refine(
+  (answers) => Object.keys(answers).length <= 16,
+  // i18n-exempt: a refusal served to the first mate's model
+  "A rule keeps at most 16 standing answers.",
+);
+export type AutomationStandingStarts = z.infer<typeof automationStandingStartsSchema>;
+/** A choice's id on the offer it answers. */
+export type StandingStartAnswer = string;
+
+/** A rule's standing answers to keep, or none when every offer asks. */
+export function standingStartsKept(answers: AutomationStandingStarts | undefined): {
+  standingStarts?: AutomationStandingStarts;
+} {
+  return answers && Object.keys(answers).length > 0 ? { standingStarts: { ...answers } } : {};
+}
+
 export const automationRuleSchema = z.strictObject({
   id: z.string(),
   /** Absent when nobody named it. */
@@ -100,6 +148,8 @@ export const automationRuleSchema = z.strictObject({
   prompt: z.string(),
   /** The project its prompt is about, when it has one. */
   projectId: z.string().optional(),
+  /** Its standing answers to offers to start work; absent when it has none. */
+  standingStarts: automationStandingStartsSchema.optional(),
   revision: z.number().int(),
   /** The next run; null unless the rule is enabled. */
   nextFire: z.number().nullable(),
@@ -133,8 +183,51 @@ export const automationRuleSchema = z.strictObject({
    * edits or deletes it; Pause and Resume still work.
    */
   brought: z.literal("heartbeat").optional(),
+  /**
+   * The project file that declares the rule (docs/project-files.md): its
+   * repository by id and name, the rule's two files, and the default-branch
+   * commit whose text it runs. Its name, schedule, prompt and project change
+   * only in that file; absent on a rule saved in the app.
+   */
+  source: z
+    .strictObject({
+      repoId: z.string(),
+      repository: z.string(),
+      json: z.string(),
+      md: z.string(),
+      commit: z.string(),
+    })
+    .optional(),
+  /**
+   * A change to that file the captain did not merge, which runs only after
+   * their Apply (`inf:automation:apply` with its commit): the file's new
+   * name, schedule and prompt, or `removed` when the change removed the files.
+   */
+  pending: z
+    .union([
+      z.strictObject({
+        commit: z.string(),
+        name: z.string(),
+        spec: automationSpecSchema,
+        prompt: z.string(),
+      }),
+      z.strictObject({ commit: z.string(), removed: z.literal(true) }),
+    ])
+    .optional(),
 });
 export type AutomationRule = z.infer<typeof automationRuleSchema>;
+
+/**
+ * Faults in one repository's project files at the default-branch commit
+ * last read (docs/project-files.md, "Faults"): what Settings → Projects
+ * names. A repository with none is left out.
+ */
+export const automationFileFaultsSchema = z.strictObject({
+  repoId: z.string(),
+  commit: z.string(),
+  faults: z.array(projectFileFaultSchema),
+});
+export type AutomationFileFaults = z.infer<typeof automationFileFaultsSchema>;
 
 /**
  * Every rule, or why they cannot be read now with the rules last read: an
@@ -143,12 +236,18 @@ export type AutomationRule = z.infer<typeof automationRuleSchema>;
  * panel").
  */
 export const automationListSchema = z.discriminatedUnion("state", [
-  z.strictObject({ state: z.literal("ready"), rules: z.array(automationRuleSchema) }),
+  z.strictObject({
+    state: z.literal("ready"),
+    rules: z.array(automationRuleSchema),
+    /** Faults in project files, by repository (`project-file-rules`); absent when none. */
+    files: z.array(automationFileFaultsSchema).optional(),
+  }),
   z.strictObject({
     state: z.literal("unavailable"),
     reason: z.string(),
     /** The rules as they were last read, since this app started; empty before any read. */
     rules: z.array(automationRuleSchema),
+    files: z.array(automationFileFaultsSchema).optional(),
   }),
 ]);
 export type AutomationList = z.infer<typeof automationListSchema>;
@@ -205,6 +304,8 @@ export const automationRunSchema = z.strictObject({
    * ended without words, and on a run handled before runs kept them.
    */
   found: z.string().optional(),
+  /** The commit a project file rule's run took its text from; absent on an app rule's run. */
+  sourceCommit: z.string().optional(),
 });
 export type AutomationRun = z.infer<typeof automationRunSchema>;
 
@@ -216,6 +317,11 @@ export const automationSaveSchema = z.strictObject({
   prompt: z.string().min(1),
   /** The project its prompt is about; absent for none. */
   projectId: z.string().min(1).optional(),
+  /**
+   * Its standing answers to offers to start work, replacing the ones it had;
+   * absent keeps them, so a view that never shows them never clears them.
+   */
+  standingStarts: automationStandingStartsSchema.optional(),
   /**
    * The review's Turn on: the rule runs once saved. Without it a new rule
    * is saved as a draft, and an existing one keeps its state.
@@ -229,6 +335,14 @@ export const automationSaveSchema = z.strictObject({
   reconnect: z.boolean().optional(),
 });
 export type AutomationSave = z.infer<typeof automationSaveSchema>;
+
+/**
+ * What a preview is asked about beyond its schedule: the saved rule it
+ * previews, whose own next run an interval it keeps unchanged starts from
+ * (`automation-preview-rule.md`).
+ */
+export const automationPreviewOptionsSchema = z.strictObject({ rule: z.string().min(1) });
+export type AutomationPreviewOptions = z.infer<typeof automationPreviewOptionsSchema>;
 
 export const automationPreviewSchema = z.strictObject({ dates: z.array(z.number()) });
 export type AutomationPreview = z.infer<typeof automationPreviewSchema>;

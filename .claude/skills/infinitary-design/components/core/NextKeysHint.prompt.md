@@ -17,3 +17,9 @@ Last, at the strip's end, one hint at `--text-xs` / `--fg-3`: "Esc cancels · an
 **When it goes.**
 A listed key runs its command and the strip goes; Escape ends the wait and the strip goes; any other key ends the wait and acts as it would have; the window losing focus, a navigation and recording a key end it too.
 It appears and goes as a cut, with no motion.
+
+**The visual mode strip.**
+While words are selected by keys in a card (`docs/keyboard.md`, "Selecting words by keys") and no two-key shortcut waits, the same strip shows the mode's keys instead, named "Visual mode keys".
+First "Visual" in the one lit `KeyCap`, then one entry per key the mode hears, its key in a `KeyCap` and its words at `--text-sm` / `--fg-2`: under Vim and tmux `h j k l` Move, `w b e` Words, `0 $` Line start and end, `{ }` Parts, `o` Other end; under the other presets the arrows Move and `Home End` Start and end; then `y` Copy, `⏎` Annotate where the card takes notes, `V` Whole part there under Vim and tmux, and `Esc` Leave.
+It has no end hint, since Esc is listed, and it goes as a cut when the mode ends.
+A two-key shortcut started meanwhile shows its own strip in its place until it ends.

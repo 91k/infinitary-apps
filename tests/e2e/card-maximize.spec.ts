@@ -9,6 +9,7 @@ import {
   PUT_ASIDE_LABEL,
   RESTORE_LABEL,
 } from "../../src/renderer/src/design/cards/cardSizeWords";
+import { POINT_AT } from "../../src/shared/cardNotes";
 import type { Card } from "../../src/shared/cards";
 import { scratchDir } from "../helpers/scratchDirs";
 import { ANY_CARD_BODY_SELECTOR, cardBody } from "./frames";
@@ -26,6 +27,7 @@ import {
   showCard,
   shownCard,
   shownEntry,
+  stageAtRest,
 } from "./stack";
 import { boardCard, boardEntry, boardFocusOn, boardsOnStage, hideBoard } from "./taskBoard";
 import { focusOn, pressKey, pressWindowKey, runFromSearch } from "./windowKeys";
@@ -184,12 +186,17 @@ test("a card maximizes into the window and comes back with its page, answers, re
       // Find in this card's magnifying glass stands just before Maximize.
       await page.keyboard.press("Shift+Tab");
       await expect(sizeControl(page, FIND_LABEL)).toBeFocused();
+      // Point at leads a replyable card's head, before Find (INF-9039).
+      await page.keyboard.press("Shift+Tab");
+      await expect(sizeControl(page, POINT_AT)).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect
         .poll(() =>
           page.evaluate(() => document.activeElement?.closest("[data-card-pager]") !== null),
         )
         .toBe(true);
+      await page.keyboard.press("Tab");
+      await expect(sizeControl(page, POINT_AT)).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(sizeControl(page, FIND_LABEL)).toBeFocused();
       await page.keyboard.press("Tab");
@@ -275,6 +282,8 @@ test("a task's record, a past card and the task board maximize too, and Escape r
       await expect(recordCard(page)).toBeVisible();
       await sizeControl(page, MAXIMIZE_LABEL).click();
       await expect(promptInput(page)).toBeHidden();
+      // Escape on a record waits until it has come forward (docs/keyboard.md).
+      await stageAtRest(page);
       await page.keyboard.press("Escape");
       await expect(sizeControl(page, MAXIMIZE_LABEL)).toBeFocused();
       await expect(recordCard(page)).toBeVisible();

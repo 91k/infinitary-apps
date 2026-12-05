@@ -32,7 +32,7 @@ Do not add a second store of website sign-ins: each computer's signed-in sites l
 
 - A crewmate opens a public https website or an address on its computer's loopback; opening a loopback address registers that origin for that task alone.
 - It reads the page as an outline (`snapshot`, `wait`), uses it with real input (`click`, `fill`, `press`, `scroll` and the rest), and photographs it into the task's evidence folder (`screenshot`).
-- One command runs at a time per task, each answers within 30 seconds, and at most four task browsers run on one computer (`TASK_BROWSERS_MAX`); the next is refused, never made room for.
+- One command runs at a time per task, each answers within 30 seconds, and at most four task browsers run on one computer (`TASK_BROWSERS_MAX`); the next is refused, never made room for, and its crewmate is woken once when a browser there stops (`onSlotFree`).
 - A browser holds at most two pages; a page's own popup becomes its second page with the same site data.
 - It stops on the crewmate's `stop`, the captain's Stop browser, its task closing, half an hour unused while nobody watches or holds it, a crashed page, or the app quitting; the next open is fresh with nothing signed in.
 - The captain watches through pictures of the hidden page, never the page itself (`TaskBrowsers.watch`), on the task card's Browser tab ([`../docs/task-card-tabs.md`](../docs/task-card-tabs.md)).
@@ -73,7 +73,7 @@ Do not add a second store of website sign-ins: each computer's signed-in sites l
 - The browser never sends a form twice: a page that answers a sent form is never reloaded (`FORM_RESEND`), whoever asks.
 - No retry replays a browser commitment: a redelivered wake is words alone, and a restart keeps no browser or form, only a stopped browser's address for Open again (`docs/task-browser.md`, "After a restart").
 - A card whose browser is gone still answers on the click, and the crewmate is steered once that its browser was gone (`attachmentStanding`).
-- A crash or quit while the captain holds a browser keeps nothing and wakes nobody.
+- A crash or quit while the captain holds a browser keeps nothing and wakes not its own crewmate; a crash, unlike a quit, wakes a crewmate waiting for room under the limit.
 - A site may end or refuse a copied session; the crewmate then asks again, and the card offers only `Sign in myself`.
 
 ## Uses

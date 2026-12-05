@@ -1,5 +1,7 @@
 import { GITHUB_COM } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
+import { noteProgress, requestSignal } from "../../../session/requestLimit";
+import { fetchWithin } from "../../api";
 import { ForgeError } from "../../forge";
 import type { ArchiveRanges } from "../../workflows";
 import { failureOf } from "./failures";
@@ -25,7 +27,7 @@ export class GitHubDownloads {
     const token = await this.env.token();
     if (!token)
       throw new ForgeError("sign-in", notSignedInText(this.env.place, this.env.host ?? GITHUB_COM));
-    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const signal = requestSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS));
     return downloadAnswer(async () => {
       const { response } = await this.signedGet(
         { url: new URL(`${this.env.base}${path}`), authenticated: true },
@@ -57,7 +59,7 @@ export class GitHubDownloads {
           at,
           token,
           path,
-          AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          requestSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS)),
           `bytes=${start}-${end - 1}`,
         );
         at = { url: reached.url, authenticated: reached.authenticated };
@@ -99,7 +101,7 @@ export class GitHubDownloads {
     let { url, authenticated } = from;
     const apiOrigin = new URL(this.env.base).origin;
     for (let hops = 0; hops <= 3; hops++) {
-      const response = await this.env.fetch(url, {
+      const response = await fetchWithin(this.env.fetch, REQUEST_TIMEOUT_MS, this.env.place, url, {
         method: "GET",
         redirect: "manual",
         signal,
@@ -194,6 +196,8 @@ async function boundedBytes(
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      // Bytes moving are a crewmate request's progress at the home's limit.
+      noteProgress();
       size += value.byteLength;
       if (size > maxBytes) {
         await reader.cancel();

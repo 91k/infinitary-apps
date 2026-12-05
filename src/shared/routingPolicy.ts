@@ -10,6 +10,7 @@ import {
   awayCopySchema,
   computerMoveSchema,
   homeCopySchema,
+  moveCancelSchema,
   placementRequirementsSchema,
   placementWaitSchema,
 } from "./placement";
@@ -67,6 +68,17 @@ export function isQuickAnswer(
   shape: { kind?: WorkKind; internal_step?: boolean } | null | undefined,
 ): boolean {
   return shape?.kind === "retrieval" && shape.internal_step !== true;
+}
+
+/**
+ * Whether a task is assigned to the first mate (`WorkShape.doer`): every
+ * start path, the close rule, the first mate's context, Heartbeat's list
+ * and the board read this one fact.
+ */
+export function assignedToFirstmate(
+  record: { shape?: { doer?: "firstmate" } | null } | null | undefined,
+): boolean {
+  return record?.shape?.doer === "firstmate";
 }
 
 /**
@@ -233,6 +245,8 @@ export const workShapeSchema = z.object({
     .optional(),
   /** A started task's move to another computer, written only by the host (`computerMoveSchema`). */
   computer_move: computerMoveSchema.optional(),
+  /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
+  move_cancel: moveCancelSchema.optional(),
   /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
   home_copy: homeCopySchema.optional(),
   /** What it left on computers it moved off while they were out of reach, written only by the host (`awayCopySchema`). */
@@ -248,6 +262,16 @@ export const workShapeSchema = z.object({
    * before it - is the captain's own ask, his to close.
    */
   internal_step: z.boolean().optional(),
+  /**
+   * Who does the task: the first mate itself, for work only it can do with
+   * its own tools, such as a change in the app (docs/task-graph.md, "A task
+   * assigned to the first mate"); a crewmate when absent. A start on such a
+   * task - the captain's Start, start_now or the ready sweep once its
+   * `blocks` waits clear - hands it to the first mate and opens no crewmate.
+   * A typed fact the first mate or the host declares when filing it; the
+   * host never infers it from words.
+   */
+  doer: z.enum(["firstmate"]).optional(),
   /**
    * The first mate's declaration that this answer task reads words from
    * outside its project's own people, such as issues and pull requests
@@ -268,19 +292,6 @@ export const workShapeSchema = z.object({
    * mismatch by naming the first failing field (`src/core/tasks/taskResult.ts`).
    */
   result_schema: z.record(z.string(), z.unknown()).optional(),
-  /**
-   * The outside issue this task answers, where its project lives
-   * (docs/agents-reach.md, "A reader's Build rows"): written by the host
-   * when the captain's click files a reader's Build row, and carried by a
-   * task built on such a task (`basis`). A fact for the intake round only:
-   * the app writes no closing words from it.
-   */
-  issue: z
-    .object({
-      number: z.number().int().positive(),
-      url: z.string(),
-    })
-    .optional(),
   /**
    * The task, by key, whose last commit this task's working copy starts at
    * (INF-799 piece 1): its branch head while its working copy is present,
@@ -310,6 +321,22 @@ export const workShapeSchema = z.object({
    * added later too, so no approval starts or releases it.
    */
   side_effect: z.boolean().optional(),
+  /**
+   * When a side-effect task's outside action may happen, set by the first
+   * mate from how the project ships (docs/task-graph.md, "A side-effect
+   * task"): `tag` keeps it unstarted until one tag, matching
+   * `side_effect_tag` when set, holds all the merged work it waits on, a
+   * merged wait or a finished wait's merged part; `merge`, or none, starts
+   * it once every wait closed done. Only on a task marked `side_effect`.
+   * A `release` an earlier build saved became `tag` at the upgrade
+   * (`moveReleaseWaitsToTags`, src/core/storage/releaseWaitMigration.ts).
+   */
+  side_effect_moment: z.enum(["tag", "merge"]).optional(),
+  /**
+   * The regular expression a tag-moment task's tag name must match, such as
+   * `^v[0-9]`; none means any tag. Refused when it does not compile.
+   */
+  side_effect_tag: z.string().optional(),
   /**
    * The approved version of an earlier part this task's working copy
    * started on (`start_at_approval`): that task, its pushed branch and the
@@ -357,6 +384,8 @@ export const workShapeSchema = z.object({
       label: z.string(),
       /** The script's choice, not a model pin or permission to use premium. */
       intelligence: intelligenceBucketSchema.optional(),
+      /** The model the captain named for the part; the pin itself is `override_model_id`. */
+      model: z.string().optional(),
     })
     .optional(),
   /** Firstmate's stated reason for skipping a plan; the host does not judge it. */
@@ -408,7 +437,7 @@ export const workShapeSchema = z.object({
    * A pull request an abandoned task could not close carries that pull
    * request (`pull`): the host closes the task once it reads it closed.
    *
-   * The host renders the brief from either at each start.
+   * The host renders the brief from each at each start.
    *
    * Work the first mate declared works in the project's folder
    * (`in_folder` on its ask, INF-567) carries `folder: true`: its brief is
@@ -497,6 +526,7 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "runs_on_ask",
   "placement_requirements",
   "internal_step",
+  "doer",
   "unsafe_data_reader",
   "skipped_plan_because",
   "result_schema",
@@ -504,6 +534,8 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "start_at_approval",
   "needs_merge",
   "side_effect",
+  "side_effect_moment",
+  "side_effect_tag",
   "branch",
   "program",
 ] as const satisfies readonly (keyof WorkShape)[];
@@ -529,12 +561,12 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "move_cancel",
   "home_copy",
   "away_copies",
   "program_part",
   "built_on",
   "review_model",
-  "issue",
 ] as const satisfies readonly (keyof WorkShape)[];
 
 /** Derived at every read and never stored. */
@@ -585,6 +617,7 @@ export const workShapeAskSchema = workShapeSchema
     runs_on_ask: true,
     placement_requirements: true,
     internal_step: true,
+    doer: true,
     unsafe_data_reader: true,
     skipped_plan_because: true,
     result_schema: true,
@@ -592,6 +625,8 @@ export const workShapeAskSchema = workShapeSchema
     start_at_approval: true,
     needs_merge: true,
     side_effect: true,
+    side_effect_moment: true,
+    side_effect_tag: true,
     branch: true,
     program: true,
   })

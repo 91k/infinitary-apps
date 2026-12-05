@@ -8,16 +8,16 @@ Recording keeps the draft on screen and turns the foot row into abandon (left) /
 ```
 Settings → General has one Dictation row with a key button just before the switch.
 The picker accepts right ⌥, right ⌘ or right ⌃; Esc keeps the old key.
-While off the button dims and is disabled, the key is retained, and the hint is "type a task for a crewmate".
+While off the button dims and is disabled, the key is retained, and the hint is "message your first mate".
 Off drops capture/pending transcription, leaves keys and microphone to other apps, and hides voice notices; the local model stays.
 
 Default hint: "type, or press/hold right ⌥ to talk" (keybind configurable).
 The hint has three states, and the host picks one (`docs/first-launch.md`): the standard hint; the first-run hint "give your first mate a task, or press/hold right ⌥ to talk" from the moment the first subscription connects until the captain's first turn ("give" is not "chat", "task" is the frame); and, while the first-launch gate is up, `disabled` with the line "connect a subscription first".
-Disabled dims the whole pill to 45%, takes no typing, shows no submit control, and the host ignores hold-to-talk in the same state - the caption on the stage says what to do instead.
+Disabled keeps the pill at full opacity, so its line reads over a bright desktop; it takes no typing, shows no submit control, and the host ignores hold-to-talk in the same state - the caption on the stage says what to do instead.
 Before the host has read whether the gate is up, it holds the input the same way but keeps the pill at full strength with its usual hint, so a launch that is ready never fades in.
 No error color: an empty app is not a fault.
 The empty field is one line, so an input too narrow for a hint shows its shorter form, never a hint cut off mid-sentence.
-Each shorter form keeps what the empty box does not already say: "press/hold right ⌥ to talk", "give your first mate a task", "type a task" (dictation off) and "transcribing".
+Each shorter form keeps what the empty box does not already say: "press/hold right ⌥ to talk", "give your first mate a task" and "transcribing"; "message your first mate" (dictation off) fits whole.
 A key whose name is longer than a Mac's glyph, such as Linux's right Ctrl, can overflow even the shorter form, so the voice hint has a shortest one: "hold right Ctrl to talk".
 The first-run hint keeps its key the same way, before its frame: "give your first mate a task, or hold right Ctrl to talk".
 The gated line fits the disabled input whole.
@@ -27,6 +27,7 @@ The field is a textarea at `--text-md` on `--leading-body`.
 It grows one line at a time, instantly, up to 8 lines, or less when its top would reach the first mate's frame (about 6 lines at the 960 × 640 minimum window), and then scrolls inside.
 The radius stays `--prompt-radius` at every height: a pill at one line, a rounded rectangle taller.
 The shell stays clear at every height - its hairline alone, never acrylic, never blur.
+In the card overlay (`docs/card-overlay.md`) the same input hangs 12px under the pager, typed only, no wider than the card or 560px, on the overlay's pill surface (`--bg-1`, `--line-1`, `--shadow-2`) so it reads over any scene; the newest round above it stands on the same surface at `--radius-m`.
 
 Rows, top to bottom: the chip row (only when something is attached), the text, and the foot row (only when the draft is multi-line - it holds a line break, wraps, or carries a chip - or while recording).
 The foot row carries the key hint on the left (`--text-sm`, `--fg-3`, keys as `KeyCap` at the kbd style (`--text-sm`): "⏎ send · ⇧⏎ new line"; inside an open code block "in a code block ⏎ adds a line · ⌘⏎ sends"), then the count, then the send control on the right.
@@ -59,6 +60,7 @@ A line typed under the first mate's own card is also a message: its row keeps th
 While the first mate works and a lone card row is the newest round, the row starts with the first mate's 14 px mark, ember and spinning as a reply's, at the line's start with no words, so the row stays 22 px.
 On a card round the card's title is the round's button: it opens the conversation at that round, as every press on the strip does, and the card opens from its tile there; it takes a Tab stop and the focus ring, and lifts to `--fg-1` with its round.
 Putting a card aside, a card taken down and a choice its author or its script made are not rounds.
+The phone draws the same row at its own sizes (INF-8555's plan, `docs/ios.md` "Talk and tasks"): the card mark at 14 pt scaled with the text in the title's colour, the name beside the bubble at the trailing edge, the row's first 24 pt kept for the first mate's mark, and the bubble up to 55% of the row with no cap on the name.
 No quotation marks: the side says who said it.
 A message of pictures alone reads "A picture".
 The reply is the first mate's closing sentence, about 40 characters saying what took effect (INF-772), and the app's own words, such as a card's title or "Started:" with the task's title, when it wrote none.
@@ -86,6 +88,8 @@ Cmd+Enter (Ctrl+Enter) always sends.
 Inside an open ``` code block - an odd number of fence lines before the caret; `~~~` and a mid-line ``` do not count - Enter adds a line.
 An Enter that confirms an input-method candidate (Japanese, Chinese, Korean) neither sends nor adds a line.
 Up or Ctrl+P in an empty input (no words, no chips) brings back the last message sent, words and chips, in memory only; with anything in the input, either moves the caret.
+On desktop, Page Up and Page Down from the main message or a card’s reply scroll the shown card body one screen, keeping the draft, caret and focus; if no eligible card is shown, the field keeps its native keys.
+Keyboard settings can change these keys.
 Shell keys work beside the Mac's own: Ctrl+U removes to the line's start, Ctrl+K to its end, Ctrl+W the word before the caret, and Ctrl+Y types back what they removed.
 The Mac's other Control keys (Ctrl+A, Ctrl+E and the rest) and every Cmd and Option key keep their usual meaning.
 Tab is never captured.
@@ -157,4 +161,4 @@ Sent file previews and pointers are plain text in records and threads; full file
 When the installed keys include a key used only when not typing, the unfocused empty main message shows "press [Go to the main message key] to write a message" through its existing placeholder.
 While speech is being transcribed, "transcribing what you said" (or the narrow form "transcribing") takes precedence over that return-key hint, even while the message is unfocused.
 The focused message, the first-launch gate and a map without such keys keep their existing hints.
-There is no mode indicator.
+When a letter can run a shortcut and the field holds a draft, the [Continue writing hint](../core/TypingMark.prompt.md) sits at the far end of the field; an empty field shows only its placeholder.

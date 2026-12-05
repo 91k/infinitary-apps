@@ -4,7 +4,7 @@ import {
   type PersonalStoreChange,
   type PersonalStoreRequest,
 } from "@shared/personal/manifest";
-import type { HostMessage } from "@shared/plugins/bridge";
+import type { FrameAnswers, HostMessage } from "@shared/plugins/bridge";
 import { FRAME_MAX_IN_FLIGHT, FRAME_MAX_SUBSCRIPTIONS } from "@shared/plugins/bridge";
 import type { MediatedFetchResult } from "@shared/plugins/fetch";
 import { PANEL_SERVER_ACTION } from "@shared/plugins/frameDocument";
@@ -84,6 +84,36 @@ describe("FrameController", () => {
     expect(onKey).toHaveBeenCalledExactlyOnceWith(press);
     expect(spec.onAction).not.toHaveBeenCalled();
     controller.dispose();
+  });
+
+  it("INF-7877: displays typing only from the current frame document and forgets it on replacement", () => {
+    const typing: (boolean | undefined)[] = [];
+    const onKey = vi.fn();
+    const { controller, spec } = harness({ onTyping: (value) => typing.push(value), onKey });
+    const checkReports = (current?: string) => {
+      for (const document of ["note", "replacement", "other-card"]) {
+        for (const value of [false, true, "false", null, undefined]) {
+          typing.length = 0;
+          controller.receive({ fm: 2, type: "typing", document, typing: value });
+          expect(typing, `${current}: ${document} reported ${value}`).toEqual(
+            document === current && typeof value === "boolean" ? [value] : [],
+          );
+        }
+      }
+    };
+    checkReports();
+    controller.receive({ fm: 2, type: "ready", document: "note" });
+    checkReports("note");
+    controller.expectDocument();
+    expect(typing).toEqual([undefined]);
+    checkReports();
+    controller.receive({ fm: 2, type: "ready", document: "replacement" });
+    checkReports("replacement");
+    controller.dispose();
+    expect(typing).toEqual([undefined]);
+    checkReports();
+    expect(onKey).not.toHaveBeenCalled();
+    expect(spec.onAction).not.toHaveBeenCalled();
   });
 
   it("separates initialized drawing from birth, zero/provisional sizes and stale documents", () => {
@@ -458,32 +488,43 @@ describe("FrameController", () => {
     expect(lax.subscriptionCount).toBe(0);
   });
 
-  it("holds a frame to the subscription cap", () => {
+  // INF-7827: each observe.sessions subscription polls on an interval. Left
+  // running, the cap's subscriptions beat in the shared unit worker and land
+  // timers on a later file's fake clock, so disposal must release every one.
+  it("holds a frame to the subscription cap and releases every subscription on dispose", () => {
+    vi.useFakeTimers();
     const { controller, posted } = harness();
-    for (let sub = 1; sub <= FRAME_MAX_SUBSCRIPTIONS; sub++) {
+    try {
+      for (let sub = 1; sub <= FRAME_MAX_SUBSCRIPTIONS; sub++) {
+        controller.receive({
+          fm: 2,
+          type: "request",
+          id: sub,
+          verb: "subscribe",
+          sub,
+          read: "observe.sessions",
+        });
+      }
+      expect(controller.subscriptionCount).toBe(FRAME_MAX_SUBSCRIPTIONS);
       controller.receive({
         fm: 2,
         type: "request",
-        id: sub,
+        id: 99,
         verb: "subscribe",
-        sub,
+        sub: 99,
         read: "observe.sessions",
       });
+      expect(posted.at(-1)).toMatchObject({
+        id: 99,
+        ok: false,
+        error: { code: "too_many_subscriptions" },
+      });
+      controller.dispose();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      controller.dispose();
+      vi.useRealTimers();
     }
-    expect(controller.subscriptionCount).toBe(FRAME_MAX_SUBSCRIPTIONS);
-    controller.receive({
-      fm: 2,
-      type: "request",
-      id: 99,
-      verb: "subscribe",
-      sub: 99,
-      read: "observe.sessions",
-    });
-    expect(posted.at(-1)).toMatchObject({
-      id: 99,
-      ok: false,
-      error: { code: "too_many_subscriptions" },
-    });
   });
 
   it("routes a declared action with a bounded value, refusing the rest", async () => {
@@ -1245,6 +1286,57 @@ describe("a card body's form (inline decisions, contract 4.22)", () => {
     expect(onAnswers).not.toHaveBeenCalled();
   });
 
+  it("INF-8777: a replacement document invalidates steps before it reads the retained draft", () => {
+    const active: FrameAnswers = { ...reading, steps: 2 };
+    let observed = active;
+    const { controller, posted } = harness({
+      form: {
+        fill: () => observed.answers,
+        onAnswers: (fresh) => {
+          observed = fresh;
+        },
+        onDocumentChange: () => {
+          observed = { ...observed, steps: undefined };
+        },
+      },
+    });
+    controller.receive({ fm: 2, type: "ready", document: "survey" });
+    controller.receive({ fm: 2, type: "answers", document: "survey", ...active });
+    controller.expectDocument();
+    controller.receive({ fm: 2, type: "answers", document: "survey", ...active });
+    expect(observed.steps).toBeUndefined();
+    const beforeBirth = posted.length;
+    controller.receive({ fm: 2, type: "ready", document: "revised-survey" });
+    expect(posted.slice(beforeBirth)).toContainEqual({ fm: 2, type: "form", fill: active.answers });
+    controller.receive({ fm: 2, type: "answers", document: "revised-survey", ...active, steps: 1 });
+    expect(observed.steps).toBe(1);
+    controller.dispose();
+  });
+
+  it("INF-8777: accepts a step count only within the frame's answer total", () => {
+    const { controller, onAnswers } = formHarness();
+    controller.receive({ fm: 2, type: "ready" });
+    for (let of = 0; of <= reading.answers.length; of++) {
+      const report = {
+        ...reading,
+        answered: of,
+        changed: 0,
+        picked: 0,
+        of,
+        answers: reading.answers.slice(0, of),
+      };
+      for (const steps of [undefined, 0, 1, 2, 3]) {
+        onAnswers.mockClear();
+        const withSteps = steps === undefined ? report : { ...report, steps };
+        controller.receive({ fm: 2, type: "answers", ...withSteps });
+        if (steps === undefined || steps <= of)
+          expect(onAnswers).toHaveBeenCalledExactlyOnceWith(withSteps);
+        else expect(onAnswers).not.toHaveBeenCalled();
+      }
+    }
+    controller.dispose();
+  });
+
   it("collects a fresh reading for a footer click, and gives up on a frame that does not answer", async () => {
     vi.useFakeTimers();
     try {
@@ -1628,7 +1720,7 @@ it("admits annotation picks only for current known parts and range endpoints", (
     box,
     focus: false,
   });
-  expect(onAnnotation).toHaveBeenCalledWith(target, box, false);
+  expect(onAnnotation).toHaveBeenCalledWith(target, box, false, false);
   onAnnotation.mockClear();
   for (const message of [
     { document: "retired-document", target },

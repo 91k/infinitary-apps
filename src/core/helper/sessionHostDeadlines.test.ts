@@ -1,7 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { placedTaskFolders } from "@shared/work";
+import { type PlacedSpec, placedTaskFolders } from "@shared/work";
 import { describe, expect, it, vi } from "vitest";
+import { scriptedClaudeWorld } from "../../../tests/helpers/scriptedClaudeContract";
 import {
   api,
   model,
@@ -292,6 +293,79 @@ describe("a conversation held on a computer that runs work", () => {
     } finally {
       vi.useRealTimers();
       first.open();
+    }
+  });
+
+  // Intent: INF-7527 plan, part C, the captain's pick "Interrupt ends the wait, and the
+  // crewmate checks before repeating": an interrupt never waits for the home's answer.
+  it("ends a request the home never answers at the interrupt, and drops the late answer (INF-7527)", async () => {
+    const at = await placed();
+    await at.open();
+    const report = at.home.hold("inf:work:report");
+    model([
+      { tools: [{ name: "report", args: { text: "Wait for this report." } }] },
+      { text: "Checking whether the report arrived before repeating it." },
+    ]);
+    const from = api.requests.length;
+    try {
+      await at.order("inf:session:prompt", [
+        { orderId: "interrupt:1", task: TASK, text: "Report." },
+      ]);
+      await report.reached;
+      await at.order("inf:session:abort", [{ orderId: "stop:interrupt", task: TASK }]);
+      await at.ended(1);
+      // The model was asked once in that turn: the interrupt's answer did not carry it on.
+      expect(api.requests.length - from).toBe(1);
+      // A request still waiting would be asked again on the new connection.
+      await at.dropAndReturn();
+      // The home answers only now; the next turn hears the interrupt's answer, never this one.
+      report.open();
+      await at.order("inf:session:prompt", [
+        { orderId: "interrupt:2", task: TASK, text: "Did the report arrive?" },
+      ]);
+      await at.ended(2);
+      const transcript = JSON.stringify(
+        api.requests.slice(from).map((request) => request.body.messages),
+      );
+      expect(transcript).toContain("conversation stopped waiting");
+      expect(transcript).toContain("the change may already be done");
+      expect(transcript).not.toContain("inf:work:report done");
+      expect(at.home.asked.filter((request) => request.channel === "inf:work:report")).toHaveLength(
+        1,
+      );
+    } finally {
+      report.open();
+    }
+  });
+
+  // Intent: INF-7527 plan, part C: the same on a Claude crewmate, whose client runs the app's tools.
+  it("withdraws a Claude crewmate's request the home never answers at the interrupt (INF-7527)", async () => {
+    const claude = await scriptedClaudeWorld();
+    const at = await placed({ claude });
+    const spec: PlacedSpec = { ...at.spec, binding: { backend: "claude" }, model: claude.model };
+    const report = at.home.hold("inf:work:report");
+    try {
+      await at.order("inf:session:open", [{ orderId: "open:claude", task: TASK, spec }]);
+      claude.answer({ tool: "report", args: { text: "Wait for this report." }, answer: "Sent." });
+      await at.order("inf:session:prompt", [
+        { orderId: "interrupt:claude:1", task: TASK, text: "Report." },
+      ]);
+      await report.reached;
+      await at.order("inf:session:abort", [{ orderId: "stop:claude", task: TASK }]);
+      await at.ended(1);
+      // A request still waiting would be asked again on the new connection.
+      await at.dropAndReturn();
+      claude.answer({ text: "Checking whether the report arrived before repeating it." });
+      await at.order("inf:session:prompt", [
+        { orderId: "interrupt:claude:2", task: TASK, text: "Did the report arrive?" },
+      ]);
+      await at.ended(2);
+      expect(at.home.asked.filter((request) => request.channel === "inf:work:report")).toHaveLength(
+        1,
+      );
+    } finally {
+      report.open();
+      claude.endClient();
     }
   });
 });

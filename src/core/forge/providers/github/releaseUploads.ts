@@ -1,9 +1,11 @@
 import { GITHUB_COM, isGitHubEnterpriseCloud } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
+import { requestAbort } from "../../../session/requestLimit";
 import {
   type ApiProject,
   type ApiRoute,
   type ForgeApiResponse,
+  fetchWithin,
   parseApiRequest,
   type ReleaseUpload,
 } from "../../api";
@@ -144,7 +146,7 @@ export class GitHubReleaseUploads {
     }
     let response: Response;
     try {
-      response = await this.env.fetch(url, {
+      response = await fetchWithin(this.env.fetch, RELEASE_UPLOAD_TIMEOUT_MS, this.env.place, url, {
         method: "POST",
         redirect: "manual",
         headers: {
@@ -157,7 +159,7 @@ export class GitHubReleaseUploads {
         // Node's fetch reads a stream and requires duplex; the DOM types name neither.
         body: file.stream,
         duplex: "half",
-        signal: AbortSignal.timeout(RELEASE_UPLOAD_TIMEOUT_MS),
+        ...requestAbort(),
       } as unknown as RequestInit);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught);

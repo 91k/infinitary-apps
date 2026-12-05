@@ -1,16 +1,11 @@
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
+import type { SignInView } from "./signInFlow";
 
 /**
  * The sign-in the person started, owned here rather than in the mounted
  * tab. Leaving Intelligence and coming back used to forget that a Claude
  * sign-in was still running, and a second click started another one.
  */
-
-type Snapshot = {
-  providerId: string | null;
-  notice: AuthNotice | null;
-  prompt: AuthPromptView | null;
-};
 
 const flights = new Map<string, Promise<unknown>>();
 let notice: AuthNotice | null = null;
@@ -41,13 +36,21 @@ function ensure(): void {
   });
 }
 
-/** The sign-in still running, and the notice and prompt it already sent. */
-export function signInFlightSnapshot(): Snapshot {
+/**
+ * The add still running, in the one shape every sign-in step draws, with
+ * the notice and prompt it already sent; null while none runs.
+ */
+export function runningAdd(): SignInView | null {
   ensure();
+  const providerId: string | undefined = flights.keys().next().value;
+  if (providerId === undefined) return null;
+  const accountId = prompt?.accountId ?? notice?.accountId;
   return {
-    providerId: flights.keys().next().value ?? null,
-    notice,
-    prompt,
+    key: `${providerId}:${prompt?.promptId ?? ""}`,
+    providerId,
+    ...(accountId ? { accountId } : {}),
+    ...(notice ? { notice } : {}),
+    ...(prompt ? { prompt } : {}),
   };
 }
 

@@ -73,9 +73,9 @@ type Job = {
 /** Conclusions GitHub gives a run or job that did not pass for a reason of its own. */
 const FAILED = new Set(["failure", "timed_out", "startup_failure"]);
 
-const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+export const REPOSITORY = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
-async function get(read: GithubLookRead, path: string) {
+export async function get(read: GithubLookRead, path: string) {
   const text = await read({ path });
   let answer: { status?: number; body?: unknown; nextPath?: string | null };
   try {
@@ -104,11 +104,11 @@ async function every<T>(
 }
 
 /** A second-precision instant, as GitHub's `created` search takes it. */
-function instant(at: number): string {
+export function instant(at: number): string {
   return new Date(at).toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-function sinceOf(cursor: string): string | undefined {
+export function sinceOf(cursor: string): string | undefined {
   try {
     const since = (JSON.parse(cursor) as { since?: unknown }).since;
     return typeof since === "string" && !Number.isNaN(Date.parse(since)) ? since : undefined;
@@ -117,7 +117,7 @@ function sinceOf(cursor: string): string | undefined {
   }
 }
 
-const cursorOf = (since: string) => JSON.stringify({ since });
+export const cursorOf = (since: string) => JSON.stringify({ since });
 
 /** The workflow filter names a run's workflow by its name, its file, or its file's stem. */
 function workflowMatches(run: Run, workflow: string | undefined): boolean {
@@ -220,7 +220,7 @@ export async function lookForRuns(
 }
 
 /** A moved repository's owner/name now, read from the number its redirect named. */
-async function movedTo(read: GithubLookRead, path: string): Promise<string | undefined> {
+export async function movedTo(read: GithubLookRead, path: string): Promise<string | undefined> {
   const number = path.match(/^\/repositories\/(\d+)/)?.[1];
   if (!number) return undefined;
   const page = await get(read, `/repositories/${number}`);

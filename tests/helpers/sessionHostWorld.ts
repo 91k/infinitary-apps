@@ -292,8 +292,8 @@ export function folderCopies(dataDir: string): WorkingCopies {
 export async function placed(
   options: {
     copies?: boolean;
-    probeMedia?: MediaProbe;
-    probeTypeface?: TypefaceProbe;
+    mediaProbe?: MediaProbe;
+    typefaceProbe?: TypefaceProbe;
     /** The contract the home's welcome says, in place of the one the link heard. */
     homeVersion?: string;
     homeChanges?: readonly string[];
@@ -304,6 +304,8 @@ export async function placed(
     /** Its work starts in Firstmate 3000's folder, before its first update to Infinitary (`moveComputer`). */
     inOlderFolder?: boolean;
     retryMs?: readonly number[];
+    /** How long the computer's stop waits for what it holds to let go (`HELPER_LET_GO_MS`). */
+    letGoMs?: number;
     /** A filtered Claude give-up signal, injected at the bound-tool seam independently of the test model. */
     toolSignal?: AbortSignal;
     /** Tools of the test's own, in place of the crewmate's; the spec names them too. */
@@ -314,6 +316,8 @@ export async function placed(
     updateReturnMs?: number;
     /** The commit name a conversation's shell carries (`workspace/commitName.ts`). */
     commitName?: SessionHostOptions["commitName"];
+    /** Which of the computer's own accounts a binding is (`OwnAccounts`). */
+    accounts?: SessionHostOptions["accounts"];
   } = {},
 ) {
   const home = standInHome();
@@ -353,6 +357,8 @@ export async function placed(
   const deviceId = joined.grant.deviceId;
 
   let host: SessionHost | undefined;
+  /** Each line the computer's conversations logged, in order. */
+  const logs: string[] = [];
   let belowUi: boolean | undefined;
   /** Each session spec this computer's Pi factory was asked to open, in order. */
   const opened: SessionSpec[] = [];
@@ -361,6 +367,7 @@ export async function placed(
       dataDir,
       say: () => {},
       retryMs: options.retryMs ?? [20],
+      ...(options.letGoMs ? { letGoMs: options.letGoMs } : {}),
       conversations: async ({ dataDir: dir, ask, homeVersion, belowUi: below }) => {
         belowUi = below;
         const copies = options.copies ? folderCopies(dir) : undefined;
@@ -377,6 +384,7 @@ export async function placed(
           ...(copies ? { copies } : {}),
           ...(options.leftovers ? { leftovers: options.leftovers } : {}),
           ...(options.commitName ? { commitName: options.commitName } : {}),
+          ...(options.accounts ? { accounts: options.accounts } : {}),
           ask,
           factories: {
             pi: options.toolSignal
@@ -398,8 +406,8 @@ export async function placed(
             binding.backend === "claude" && options.claude
               ? options.claude.binding
               : { backend: "pi", runtime },
-          ...(options.probeMedia ? { probeMedia: options.probeMedia } : {}),
-          ...(options.probeTypeface ? { probeTypeface: options.probeTypeface } : {}),
+          ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
+          ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
           ...(options.tools ? { tools: options.tools } : {}),
           ...(options.homeVersion
             ? { homeVersion: () => options.homeVersion as string }
@@ -411,7 +419,7 @@ export async function placed(
           ...(options.updateReturnMs !== undefined
             ? { updateReturnMs: options.updateReturnMs }
             : {}),
-          log: () => {},
+          log: (line) => logs.push(line),
         });
         const held = host;
         return { host: held, close: () => held.close() };
@@ -498,6 +506,11 @@ export async function placed(
       await connection.settled();
       await inReach();
     },
+    logs,
+    /** The home's connection, as the home reads it. */
+    connection: () => connection,
+    /** The computer's run stops, without starting again. */
+    stopComputer: () => run.stop(),
     /** The computer's own process quits, and starts again from the same folder. */
     restartComputer: async () => {
       await run.stop();

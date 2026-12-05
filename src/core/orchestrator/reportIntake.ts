@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { cardWord } from "@shared/cards";
 import {
   type AskedResponsePolicy,
   type CrewResponse,
@@ -16,10 +17,9 @@ import {
   validationRevision,
 } from "@shared/liveValidation";
 import { fencedListReminder } from "@shared/outsideData";
-import { formatDurationShort } from "@shared/quotaSignals";
 import { keptRecoveryWaySchema, workWaitSchema } from "@shared/recovery";
-import { deliveryFor, opensPullRequest, type RepoDelivery } from "@shared/repos";
-import { type PlanItem, readPlanItems } from "@shared/taskPlan";
+import { deliveryFor } from "@shared/repos";
+import { type PlanItem, planOf, readPlanItems } from "@shared/taskPlan";
 import { taskTitleRefusal } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import { crewmateCardPicturesDir } from "../paths";
@@ -31,6 +31,7 @@ import { ORDINARY_NOTE_READ_ACK } from "../prompts/cardContract";
 import type { FollowupInput } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
 import { keptYeses } from "../tasks/alreadyAllowed";
+import { DELIVERED_ASK_LIMIT, deliveredAsk, type WholeAsks } from "../tasks/reportEntry";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { resultRefusal } from "../tasks/taskResult";
 import { TaskService } from "../tasks/taskService";
@@ -43,8 +44,11 @@ import { checkedOutHead } from "./checkedOutHead";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { type PersonalBriefFacts, renderFollowupBrief } from "./intentBrief";
+import { checkBackReceipt } from "./jobWakes";
 import { READER_DATA_LABEL, readerDataAnswer, readerDataLine } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
+import { carryPassedReview, taskChangeReader } from "./reviewCarry";
+import { planOpen, savedPlanText } from "./savedPlan";
 import { carryTakenOverReview } from "./takeoverCarry";
 
 /** What the report intake reaches of the supervisor beyond its options. */
@@ -57,8 +61,6 @@ export type ReportIntakeHost = {
   isPersonalTask(taskId: string): boolean;
   /** The personal workspace's brief facts, when this build has one. */
   personalFacts(): PersonalBriefFacts | undefined;
-  /** A task's delivery posture: whether it delivers through a pull request. */
-  taskDelivery(taskId: string): RepoDelivery | undefined;
   /** The builder a review task reads: its parent, the one stored join. */
   reviewBuilderOf(record: TaskRecord | undefined): TaskRecord | undefined;
   /** A crewmate's proof of life: its quiet clock starts again. */
@@ -232,6 +234,70 @@ export class ReportIntake {
     );
   }
 
+  /**
+   * A Careful builder's report reads the version its branch holds commits
+   * of its own at, for the sort at the turn's end (INF-7116 fix 3); any
+   * other task reads nothing and the report stays synchronous. A version
+   * that cannot be read is no fact, never a refused report.
+   */
+  noteCommittedVersion(task: TaskRuntime): Promise<void> | undefined {
+    const record = this.options.tasks.get(task.id);
+    if (
+      !record ||
+      record.shape?.kind === "review" ||
+      this.options.tasks.policiesOf(record)?.rigor.value !== "reviewed"
+    ) {
+      delete task.committed;
+      return undefined;
+    }
+    return this.committedVersion(record).then(
+      (head) => {
+        if (head) task.committed = { head, at: Date.now() };
+        else delete task.committed;
+      },
+      () => {
+        delete task.committed;
+      },
+    );
+  }
+
+  private async committedVersion(record: TaskRecord): Promise<string | undefined> {
+    const status = await this.workStatus(record);
+    if (!status || status.unlandedCommits === 0) return undefined;
+    const head = await this.validationHead(record);
+    // A pass carries to a rebase of the same change only when it is
+    // published or merged; carrying it here keeps a rebase-only version
+    // from asking for a second review.
+    await carryPassedReview({
+      tasks: this.options.tasks,
+      taskId: record.id,
+      record,
+      repoDir: record.repoDir,
+      head,
+      read: taskChangeReader(this.options, record),
+    });
+    return head;
+  }
+
+  /** The working copy's edits and commits of its own, read where it lives. */
+  private async workStatus(
+    record: TaskRecord,
+    options: { strict?: boolean } = {},
+  ): Promise<{ dirty: boolean; unlandedCommits: number } | null | undefined> {
+    if ((!record.deviceId && !record.worktreeDir) || !record.branch) return undefined;
+    return record.deviceId
+      ? await this.options.machines?.workStatus(record.id)
+      : await this.options.workspace.taskWorkStatus(
+          {
+            taskId: record.id,
+            cwd: record.worktreeDir,
+            repoDir: record.repoDir,
+            branch: record.branch,
+          },
+          options,
+        );
+  }
+
   async validationHead(record: TaskRecord): Promise<string> {
     const head =
       (await checkedOutHead(this.options, record)) ??
@@ -248,17 +314,7 @@ export class ReportIntake {
   private async requireCleanValidationWork(record: TaskRecord, head: string): Promise<void> {
     if ((!record.deviceId && !record.worktreeDir) || !record.branch)
       throw new Error("The validation working copy cannot be read; nothing may run.");
-    const status = record.deviceId
-      ? await this.options.machines?.workStatus(record.id)
-      : await this.options.workspace.taskWorkStatus(
-          {
-            taskId: record.id,
-            cwd: record.worktreeDir,
-            repoDir: record.repoDir,
-            branch: record.branch,
-          },
-          { strict: true },
-        );
+    const status = await this.workStatus(record, { strict: true });
     const actual = await this.validationHead(record).catch(() => undefined);
     if (!status || status.dirty || actual !== head)
       throw new Error(
@@ -278,11 +334,9 @@ export class ReportIntake {
     if (!record) throw new Error("The task no longer exists.");
     const builder = this.host.reviewBuilderOf(record);
     const owner = builder ?? record;
-    // INF-994: records are kept at every rigor level, so a raise to Careful
-    // mid-task keeps them. A review's record is the verdict on any change
-    // (INF-1875), however it delivers.
-    if (input.kind !== "review" && !opensPullRequest(this.host.taskDelivery(owner.id)))
-      throw new Error("Live validation belongs to a change delivered through a pull request.");
+    // INF-994: records are kept at every rigor level and every delivery, so
+    // a raise to Careful mid-task keeps them, and local-only work's review
+    // reads them before its local merge.
     // A review's record binds to the head its turn was assigned (INF-1875):
     // the version under review, read when the turn began, never the
     // builder's branch as it stands now.
@@ -426,7 +480,7 @@ export class ReportIntake {
       throw new Error(CREWMATE_ANSWER_ASK);
     }
     const heldSummary = summary?.replace(/\s+/g, " ").trim();
-    const { recordedReleases, linked, responseReceipts } = this.options.tasks.atomic(
+    const { linked, responseReceipts } = this.options.tasks.atomic(
       () => ({
         // Saved now, counted at the turn's end (INF-3165): a turn the
         // provider fails after this call keeps the words on the record, and
@@ -443,9 +497,6 @@ export class ReportIntake {
             responseText,
           ),
         ),
-        recordedReleases: declaration?.firstRelease
-          ? this.options.tasks.delivery.recordFirstRelease(task.id, declaration.firstRelease)
-          : undefined,
         linked: this.linkReportedWaits(task, declaration?.waitsOn),
       }),
       () => {},
@@ -456,16 +507,17 @@ export class ReportIntake {
     this.host.noteTaskActivity(task);
     if (responseReceipts.length) this.host.pokeInbox();
     const receipt = ["Reported."];
+    const cut = wholeAsksReceipt(
+      declaration?.whole,
+      this.options.tasks.get(task.id)?.key || task.id,
+    );
+    if (cut) receipt.push(cut);
     if (responseReceipts.length)
       receipt.push(
         ...responseReceipts.map(
           (response) =>
             `Saved response ${response.responseId}; first mate notification ${response.handledAt !== null ? "already handled (delivery handling, not correctness)" : response.deliveredAt !== null ? "delivered to its session; handling still pending" : "queued immediately (not yet confirmed delivered or handled)"}. Later reports do not replace it.`,
         ),
-      );
-    if (recordedReleases !== undefined)
-      receipt.push(
-        `Recorded ${recordedReleases} first-release attribution(s); existing attributions kept unless explicitly corrected.`,
       );
     if (declaration?.wait) {
       receipt.push(
@@ -488,18 +540,10 @@ export class ReportIntake {
         `waits_on named ${review}, your task's own review, so no wait was recorded on it: a question its reviewer asks the captain is your task's wait on the captain, so declare waiting_on_captain naming that card.`,
       );
     if (declaration?.checkBack) {
-      const minutes = formatDurationShort(declaration.checkBack.minutes * 60_000);
-      // A check-back owns a wait only while a job runs (INF-1644 R1); with
-      // nothing running, a crewmate waiting for time starts a background
-      // sleep, which the app counts as its job and whose end wakes it (INF-2133).
       const running =
         this.options.hasRunningJobs?.(task.id) === true ||
         this.host.clientJobStart(task.id) !== undefined;
-      receipt.push(
-        running
-          ? `When this turn ends, the app wakes you in ${minutes} with your running job's facts, unless a turn starts before then.`
-          : `Nothing of yours is running, so this check-back alone wakes nothing and the task reads as stopped when this turn ends. To wait ${minutes} for time to pass, start a background sleep for that long before this turn ends: it counts as your running job, and its end wakes you.`,
-      );
+      receipt.push(checkBackReceipt(declaration.checkBack.minutes, running));
     }
     if (declaration?.needsFirstmate) {
       receipt.push(
@@ -513,7 +557,7 @@ export class ReportIntake {
       );
     } else if (declaration?.finished && this.host.cards.answerNoteForTask(task.id)) {
       receipt.push(
-        "Your saved answer still waits for the captain's Done on its note or record. This report does not close it or wake the first mate; putting it away is not an acknowledgement.",
+        "Your saved answer still waits for the captain's Done on its note or record. This report does not close it, and the first mate reads a finish once, not after every reply; putting it away is not an acknowledgement.",
       );
     } else if (
       declaration?.finished &&
@@ -524,11 +568,14 @@ export class ReportIntake {
       // INF-1879: an open card, including one put away, still owns its explicit ending.
       // Its reviewer's question card (INF-5004) keeps the task open, while
       // who reads the report is the review's to route, so it promises none.
-      const reviewers = this.host.cards
-        .openCardsFor(task.id)
-        .some((card) => Boolean(card.taskId) && card.taskId !== task.id);
+      const open = this.host.cards.openCardsFor(task.id);
+      const reviewers = open.some((card) => Boolean(card.taskId) && card.taskId !== task.id);
+      // An open decision keeps the report on the captain's turn with no
+      // wake (row 1), so only a note promises the first mate's one read.
+      const decision = open.some((card) => cardWord(card) === "decision");
+      // i18n-exempt: a receipt served to the crewmate's model, never shown to a person
       receipt.push(
-        `${reviewers ? "A card about your task is still open, so finished does not close your task while it is up." : "A card of yours is still open, so finished does not wake the first mate while it is up."} ${ORDINARY_NOTE_READ_ACK} When the captain reads your note, the first mate is woken to close your task and no new turn starts for you. A decision waits for its choice; Done receipts a marked answer note or its record.`,
+        `${reviewers ? "A card about your task is still open, so finished does not close your task while it is up." : decision ? "A card of yours is still open, so finished does not close your task while it is up." : "A card of yours is still open, so finished does not close your task while it is up; the first mate reads a finish once, not after every reply."} ${ORDINARY_NOTE_READ_ACK} When the captain reads your note, the first mate is woken to close your task and no new turn starts for you. A decision waits for its choice; Done receipts a marked answer note or its record.`,
       );
     } else if (declaration?.finished) {
       receipt.push("The first mate hears it when this turn ends and closes your task.");
@@ -541,6 +588,14 @@ export class ReportIntake {
         "It goes on your task's record when this turn ends; whether the first mate is woken for it depends on your task's state. If the first mate must act on it, report again with needs_firstmate.",
       );
     }
+    // A fold can drop the list from the crewmate's conversation (INF-9143), so
+    // while an item is still to be done its answer hands the saved list back.
+    const plan = planOf(this.options.tasks.timeline(task.id));
+    if (plan && planOpen(plan))
+      // i18n-exempt: a receipt served to the crewmate's model, never shown to a person
+      receipt.push(
+        `Your ${savedPlanText(plan, this.options.now?.() ?? Date.now())}. If your work has moved past it, send the whole list with note_progress.`,
+      );
     return receipt.join(" ");
   }
 
@@ -626,16 +681,21 @@ export class ReportIntake {
     }
     if (declared?.checkBack && (wait || declared.finished)) {
       throw new Error(
-        "Report refused: check_back is for work of your own still running; pass it without waiting_on_captain or finished.",
+        "Report refused: check_back is your own next look at work you carry on; pass it without waiting_on_captain or finished.",
       );
     }
     const ask = declared?.needsFirstmate?.replace(/\s+/g, " ").trim();
+    const record = this.options.tasks.get(task.id);
+    const taskKey = record?.key || task.id;
+    const whole: WholeAsks = {};
     // A reader's ask and reason arrive cut and marked (`readerReport`): a
     // second cut would drop its words and their closing mark.
-    const kept = (words: string) =>
-      this.options.tasks.get(task.id)?.shape?.unsafe_data_reader === true
-        ? words
-        : cutText(words, 300);
+    const kept = (words: string, field: string, name: keyof WholeAsks) => {
+      if (record?.shape?.unsafe_data_reader === true) return words;
+      const cut = deliveredAsk(words, field, taskKey);
+      if (cut.whole) whole[name] = cut.whole;
+      return cut.delivered;
+    };
     if (declared?.needsFirstmate !== undefined && !ask) {
       throw new Error(
         "Report refused: needs_firstmate needs a reason - what the first mate must do.",
@@ -647,7 +707,10 @@ export class ReportIntake {
       ? declared.recoveryWays.map((way) => keptRecoveryWaySchema.parse(way))
       : undefined;
     const result = this.checkResult(task, declared);
-    const checkBack = checkBackOf(declared);
+    const checkBack = checkBackOf(declared, (words) =>
+      // i18n-exempt: a field name in the mark served to the first mate's model.
+      kept(words, "check_back waiting_for", "waitingFor"),
+    );
     const waitsOn = this.reportedWaits(task, declared);
     const responses = declared?.responses?.map((response) => crewResponseSchema.parse(response));
     for (const response of responses ?? []) {
@@ -660,14 +723,14 @@ export class ReportIntake {
       ...(waitsOn ? { waitsOn } : {}),
       ...(workWait ? { workWait } : {}),
       ...(recoveryWays ? { recoveryWays } : {}),
-      ...(ask ? { needsFirstmate: kept(ask) } : {}),
+      ...(ask ? { needsFirstmate: kept(ask, "needs_firstmate", "needsFirstmate") } : {}),
       ...(captainWords ? { captainWordsFrom: captainWords.from, captainWords } : {}),
-      ...(declared?.firstRelease ? { firstRelease: declared.firstRelease } : {}),
       ...(result ? { result } : {}),
       ...(checkBack ? { checkBack } : {}),
     };
-    if (declared?.finished) return { finished: true, ...needs };
-    if (!wait) return Object.keys(needs).length > 0 ? needs : undefined;
+    const withWhole = () => (Object.keys(whole).length ? { whole } : {});
+    if (declared?.finished) return { finished: true, ...needs, ...withWhole() };
+    if (!wait) return Object.keys(needs).length > 0 ? { ...needs, ...withWhole() } : undefined;
     const reason = wait.reason.replace(/\s+/g, " ").trim();
     if (!reason) {
       throw new Error(
@@ -676,7 +739,13 @@ export class ReportIntake {
     }
     const named = wait.cardId?.trim();
     const cardId = named ? this.ownOpenCard(task, named) : undefined;
-    return { wait: { reason: kept(reason), ...(cardId ? { cardId } : {}) }, ...needs };
+    // i18n-exempt: a field name in the mark served to the first mate's model.
+    const waitReason = kept(reason, "waiting_on_captain reason", "waitReason");
+    return {
+      wait: { reason: waitReason, ...(cardId ? { cardId } : {}) },
+      ...needs,
+      ...withWhole(),
+    };
   }
 
   /**
@@ -830,7 +899,8 @@ export class ReportIntake {
    * piece 1): a result that does not fit, or none where a shape stands, is
    * refused naming the first failing field, so the crewmate reports again.
    * A report that hands the turn to the captain or the first mate, or names
-   * a check-back on work still running (INF-2037), is taken without one. A
+   * a check-back, its own next look at work not done yet (INF-2037), is
+   * taken without one. A
    * task with no shape keeps whatever object it was given.
    */
   private checkResult(
@@ -864,8 +934,9 @@ export class ReportIntake {
    * note_progress: one line on the crewmate's own timeline; proof of life
    * too. A note that carries a list replaces the plan; one that omits it
    * keeps the last list standing rather than being refused (INF-484 move 5:
-   * never refuse a shape). Only a list no surface could draw is refused in
-   * words, writing nothing.
+   * never refuse a shape), and its answer hands that list back, since a fold
+   * may have dropped it from the conversation (INF-9143). Only a list no
+   * surface could draw is refused in words, writing nothing.
    */
   noteProgress(task: TaskRuntime, text: string, plan?: unknown): string {
     const line = text.replace(/\s+/g, " ").trim();
@@ -882,15 +953,7 @@ export class ReportIntake {
       if ("refusal" in read) return read.refusal;
       items = read.items;
     }
-    const planned =
-      !items &&
-      this.options.tasks
-        .timeline(task.id)
-        .some(
-          (event) =>
-            (event.kind === "progress" || event.kind === "compacted") &&
-            !("refusal" in readPlanItems(event.data?.plan)),
-        );
+    const saved = items ? null : planOf(this.options.tasks.timeline(task.id));
     const kept = cutText(line, 500);
     // An unsafe data reader's line is marked after the cut, so no cut splits its marks.
     this.options.tasks.noteProgress(
@@ -901,10 +964,28 @@ export class ReportIntake {
     );
     this.host.noteTaskActivity(task);
     if (items) return "Noted on your task's timeline, with your plan.";
-    return planned
-      ? "Noted on your task's timeline; your last plan stands."
+    // i18n-exempt: an answer served to the crewmate's model, never shown to a person
+    return saved
+      ? `Noted on your task's timeline; your ${savedPlanText(saved, this.options.now?.() ?? Date.now())}. If an item has moved, send the whole list with your next note.`
       : "Noted on your task's timeline.";
   }
+}
+
+/**
+ * What the crewmate hears when a declared field was longer than the
+ * first mate and the task's wait receive: each field's counts, and the
+ * read that returns its whole words.
+ */
+function wholeAsksReceipt(whole: WholeAsks | undefined, taskKey: string): string | undefined {
+  // i18n-exempt: served to the crewmate's model, which reads English.
+  const fields = [
+    ["needs_firstmate", whole?.needsFirstmate],
+    ["waiting_on_captain reason", whole?.waitReason],
+    ["check_back waiting_for", whole?.waitingFor],
+  ].flatMap(([field, words]) => (words ? [`${field} (${words.length} characters)`] : []));
+  if (!fields.length) return undefined;
+  // i18n-exempt: served to the crewmate's model, which reads English.
+  return `Delivered cut to its first ${DELIVERED_ASK_LIMIT} characters, with a mark naming its counts: ${fields.join(", ")}. This report keeps the whole words; you and the first mate read them with tasks key ${taskKey} field reports.`;
 }
 
 /**
@@ -913,21 +994,20 @@ export class ReportIntake {
  */
 function checkBackOf(
   declared: ReportDeclaration | undefined,
+  kept: (words: string) => string,
 ): ReportDeclaration["checkBack"] | undefined {
   const back = declared?.checkBack;
   if (!back) return undefined;
   if (!Number.isFinite(back.minutes) || back.minutes <= 0) {
     throw new Error(
-      "Report refused: check_back minutes must be a number above 0 - how long until you look at the job again.",
+      "Report refused: check_back minutes must be a number above 0 - how long until you look again.",
     );
   }
   const waitingFor = back.waitingFor.replace(/\s+/g, " ").trim();
   if (!waitingFor) {
-    throw new Error(
-      "Report refused: check_back needs waiting_for - what the running job is doing.",
-    );
+    throw new Error("Report refused: check_back needs waiting_for - what you wait for.");
   }
-  return { minutes: back.minutes, waitingFor: cutText(waitingFor, 300) };
+  return { minutes: back.minutes, waitingFor: kept(waitingFor) };
 }
 
 /**

@@ -39,8 +39,12 @@ describe("local direct unit reach", () => {
       "tests/unit-repeats-workflow.test.ts",
       "tests/release-workflows-main-check.test.ts",
       "tests/phone-order.test.ts",
+      "src/shared/actions.test.ts",
     ];
+    // phone-order.test.ts reads every workflow's job names through
+    // tests/helpers/ciJobNames.ts, a declared reader since INF-7820's audit.
     expect(directUnitReach([".github/workflows/ci.yml"], readers, root)).toEqual([
+      "tests/phone-order.test.ts",
       "tests/release-workflows-main-check.test.ts",
       "tests/unit-repeats-workflow.test.ts",
     ]);
@@ -299,6 +303,7 @@ describe("local direct unit reach", () => {
     ["src/core/pi/forgeTools.ts", ["tests/crewmate-fixed-context.test.ts"]],
     ["src/core/tasks/workPresentation.ts", ["src/core/core.projects.test.ts"]],
     ["src/core/storage/cardStore.ts", ["src/core/storage/cardThreadMigrations.test.ts"]],
+    ["src/core/storage/cardThreadRows.ts", ["src/core/storage/cardThreadMigrations.test.ts"]],
     ["src/core/placed/placedLedger.ts", ["src/core/placed/placedClaude.contract.test.ts"]],
     ["src/core/program/programRunner.ts", ["src/core/orchestrator/crewPrograms.test.ts"]],
     ["src/core/placed/placedCopies.ts", ["src/core/placed/placedCallbacks.test.ts"]],
@@ -318,6 +323,64 @@ describe("local direct unit reach", () => {
       expect(directUnitReach([owner, ...broke], broke, root)).toEqual([]);
     },
   );
+
+  // INF-7820's weekly audit, the captain's pick "Four reach rows": each case
+  // is one late failure's changed file and the tests the merge batch failed
+  // on, with the readers that hold the same assertion.
+  const workflowReaders = [
+    "tests/batch-pull.test.ts",
+    "tests/ci-job-names.test.ts",
+    "tests/cut-stop.test.ts",
+    "tests/installer-reuse.test.ts",
+    "tests/journey-budget.test.ts",
+    "tests/phone-order.test.ts",
+    "tests/release-workflows-main-check.test.ts",
+    "tests/release-workflows-verification.test.ts",
+  ];
+  const migrationReaders = [
+    "src/core/storage/cardThreadMigrations.test.ts",
+    "src/core/storage/settingsMigrations.test.ts",
+  ];
+  // The four tests the batch repair for the project filter change re-typed.
+  const cardReplyReaders = [
+    "src/core/orchestrator/cardActions.settle.test.ts",
+    "src/core/orchestrator/cardAnnotations.test.ts",
+    "src/core/orchestrator/idleLadder.test.ts",
+    "src/core/orchestrator/starts.queued.test.ts",
+  ];
+  it.each([
+    [".github/workflows/ci.yml", workflowReaders],
+    [".github/workflows/release.yml", workflowReaders],
+    ["src/core/storage/migrations.ts", migrationReaders],
+    ["src/core/storage/queryIndexes.ts", migrationReaders],
+    ["src/core/prompts/cardContract.ts", ["src/core/orchestrator/firstmateAgent.turns.test.ts"]],
+    ["src/core/orchestrator/cardActions.ts", cardReplyReaders],
+    ["src/core/orchestrator/crewSupervisorOptions.ts", cardReplyReaders],
+    ["src/core/orchestrator/firstmateAgent.ts", cardReplyReaders],
+    ["src/core/orchestrator/firstmateContext.ts", cardReplyReaders],
+    ["src/core/orchestrator/projectFilter.ts", cardReplyReaders],
+  ])("routes the readers a change to %s failed late to the PR check", (owner, broke) => {
+    expect(directUnitReach([owner], broke, root)).toEqual(broke);
+    expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(broke));
+    expect(directUnitReach(["src/shared/voice.ts"], broke, root)).toEqual([]);
+    // An edited reader keeps its own three rounds.
+    expect(directUnitReach([owner, ...broke], broke, root)).toEqual([]);
+  });
+
+  it("keeps the task-move readers selected when eligibility moves to its owner", () => {
+    const readers = [
+      "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.test.ts",
+    ];
+    for (const owner of [
+      "src/core/orchestrator/taskMoves.ts",
+      "src/core/orchestrator/computerMoveEligibility.ts",
+    ]) {
+      expect(directUnitReach([owner], readers, root)).toEqual(readers);
+      expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(readers));
+    }
+    expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
+  });
 
   it("does not broaden inventory coverage to unrelated files or the whole shared folder", () => {
     const inventory = "src/shared/actions.test.ts";

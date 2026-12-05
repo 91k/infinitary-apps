@@ -1,5 +1,11 @@
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { createWriteStream } from "node:fs";
 import { appendFile, open, readFile, realpath, rename, rm, stat } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { cutText } from "@shared/textCut";
+import { RENAMED_FROM_LIMIT, UNPUSHED_LIMIT, type Unpushed } from "@shared/workCopies";
 import { bundledGit, gitHelperResetParameters, hostEnv } from "../hostEnv";
 import { atUtilityQos } from "../utilityQos";
 import { runGitProcess } from "./gitProcess";
@@ -27,6 +33,28 @@ export const APP_GIT_IDENTITY = [
  * falls back to the last fetched commit, and a batch's pass reads again.
  */
 export const REMOTE_TIMEOUT_MS = 30 * 1000;
+
+/** Nearest recorded version the head builds on, excluding the head itself. */
+export async function nearestAncestor(
+  repoDir: string,
+  head: string,
+  versions: readonly string[],
+): Promise<string | undefined> {
+  const contains = (ancestor: string, descendant: string) =>
+    git(repoDir, ["merge-base", "--is-ancestor", ancestor, descendant]).then(
+      () => true,
+      () => false,
+    );
+  let nearest: string | undefined;
+  for (const version of versions)
+    if (
+      version !== head &&
+      (await contains(version, head)) &&
+      (nearest === undefined || (await contains(nearest, version)))
+    )
+      nearest = version;
+  return nearest;
+}
 
 /**
  * Thin git runner for the work substrate. Always explicit about the repo via
@@ -76,11 +104,16 @@ async function withWorktreeFiles<T>(
 /** Only app-owned task branches get a saved native remote; no repository format changes. */
 export const taskRemoteName = (branch: string): string => `infinitary-${branch}`;
 
+/**
+ * Pin each live working copy to its own task remote. A copy given `remote` is
+ * bound to it even when already bound; the rest keep the project's current
+ * addresses and an existing binding.
+ */
 export async function preserveWorktreeRemotes(
   repo: string,
-  copies: { dir: string; branch: string }[],
+  copies: { dir: string; branch: string; remote?: { origin: string; pushOrigin?: string } }[],
 ): Promise<void> {
-  for (const { dir, branch } of copies) {
+  for (const { dir, branch, remote } of copies) {
     const present = await stat(dir).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") throw error;
       return undefined;
@@ -88,11 +121,12 @@ export async function preserveWorktreeRemotes(
     if (!present) continue;
     if (
       !branch ||
-      (await git(dir, ["config", "--get", `branch.${branch}.remote`]).catch(() => "")) ===
-        taskRemoteName(branch)
+      (!remote &&
+        (await git(dir, ["config", "--get", `branch.${branch}.remote`]).catch(() => "")) ===
+          taskRemoteName(branch))
     )
       continue;
-    await inheritWorktreeRemotes(repo, dir, undefined, branch);
+    await inheritWorktreeRemotes(repo, dir, remote, branch);
   }
 }
 
@@ -319,6 +353,38 @@ async function runGit(
   return options.trim === false ? stdout : stdout.trim();
 }
 
+/**
+ * Writes one blob's bytes into `to`, a new file at 0600, streamed rather than
+ * read into memory as `git()` reads its output: a merge card's file may be
+ * up to 1 GB (docs/forge.md, "Files on a merge card").
+ */
+export async function writeGitBlob(repoDir: string, object: string, to: string): Promise<void> {
+  const app = bundledGit();
+  const command = atUtilityQos(app?.binary ?? "git", ["-C", repoDir, "cat-file", "blob", object]);
+  const child = spawn(command.file, command.args, {
+    env: { ...hostEnv(), ...app?.env },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const stderr: Buffer[] = [];
+  child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+  const exited = new Promise<number | null>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", resolve);
+  });
+  try {
+    await pipeline(child.stdout, createWriteStream(to, { flags: "wx", mode: 0o600 }));
+  } catch (caught) {
+    child.kill("SIGTERM");
+    await exited.catch(() => {});
+    throw caught;
+  }
+  const code = await exited;
+  if (code !== 0)
+    throw Object.assign(new Error(`git cat-file blob ${object} failed`), {
+      stderr: Buffer.concat(stderr).toString("utf8"),
+    });
+}
+
 /** A git failure's first meaningful line, for a timeline-sized reason. */
 export function gitFailure(caught: unknown): string {
   const failure = caught as { stderr?: string; message?: string };
@@ -357,10 +423,113 @@ export async function checkoutOf(
   };
 }
 
+/**
+ * The commits `head` holds past `pushed` in a working copy (INF-7438): the
+ * newest `UNPUSHED_LIMIT` of them. Undefined when nothing is ahead, and
+ * when `pushed` is not in that working copy, since then nothing says the
+ * tip is ahead of it.
+ */
+export async function unpushedPast(
+  cwd: string,
+  pushed: string,
+  head: string,
+): Promise<Unpushed | undefined> {
+  if (head === pushed) return undefined;
+  const listed = await git(cwd, [
+    "rev-list",
+    `--max-count=${UNPUSHED_LIMIT}`,
+    `${pushed}..${head}`,
+  ]).catch(() => "");
+  const commits = listed.split("\n").filter(Boolean);
+  return commits.length > 0 ? { head, commits } : undefined;
+}
+
+/**
+ * The names a branch had before, oldest first, as its own log records each
+ * `git branch -m` (INF-7081): the log moves with the branch, so a branch
+ * renamed twice names both. Empty where it was never renamed, where the
+ * repository keeps no log of its branches, or where the folder cannot say.
+ */
+export async function renamedFrom(cwd: string, branch: string): Promise<string[]> {
+  const log = await git(cwd, [
+    "log",
+    "--walk-reflogs",
+    // i18n-exempt: git's own words for a rename in a branch's log, never shown to a person
+    "--grep-reflog=^Branch: renamed ",
+    "--format=%gs",
+    `refs/heads/${branch}`,
+    "--",
+  ]).catch(() => "");
+  const names = log
+    .split("\n")
+    .map((line) => /^Branch: renamed refs\/heads\/(\S+) to refs\/heads\/\S+$/.exec(line)?.[1])
+    .filter((name): name is string => name !== undefined && name.length <= 255)
+    .reverse();
+  return [...new Set(names)].slice(0, RENAMED_FROM_LIMIT);
+}
+
 export async function isGitRepo(dir: string): Promise<boolean> {
   try {
     return (await git(dir, ["rev-parse", "--is-inside-work-tree"])) === "true";
   } catch {
     return false;
+  }
+}
+
+/**
+ * The git tree id of a commit (INF-7520): the same id for two commits means
+ * the same files, whatever their messages or history. Null when the commit
+ * is not here. Spawned through `git()`, which uses hostEnv.
+ */
+export async function readFilesTree(repoDir: string, headSha: string): Promise<string | null> {
+  const tree = await git(repoDir, ["rev-parse", "--verify", `${headSha}^{tree}`]).catch(() => "");
+  return tree || null;
+}
+
+/**
+ * The attribute a project marks its generated files with in `.gitattributes`,
+ * as GitHub reads it to fold their differences away (docs/forge.md, "A
+ * generated commit").
+ */
+export const GENERATED_ATTRIBUTE = "linguist-generated";
+
+/**
+ * Which of `files` the project marks generated by the `.gitattributes` the
+ * commit `at` holds. Read through an index of that commit alone, kept in the
+ * folder's git directory under a name of its own, so no file of the folder,
+ * not its own index and not another reader's moves.
+ */
+export async function generatedPaths(
+  repoDir: string,
+  at: string,
+  files: readonly string[],
+): Promise<Set<string>> {
+  if (files.length === 0) return new Set();
+  const index = resolve(
+    repoDir,
+    await git(repoDir, [
+      "rev-parse",
+      "--git-path",
+      `infinitary-generated-${randomUUID().slice(0, 8)}.index`,
+    ]),
+  );
+  const env = { GIT_INDEX_FILE: index };
+  try {
+    await git(repoDir, ["read-tree", at], { env });
+    const answer = (
+      await git(repoDir, ["check-attr", "-z", "--cached", GENERATED_ATTRIBUTE, "--", ...files], {
+        env,
+        trim: false,
+      })
+    ).split("\0");
+    const generated = new Set<string>();
+    // Each file answers its path, the attribute and its value.
+    for (let place = 0; place + 2 < answer.length; place += 3) {
+      const value = answer[place + 2];
+      if (value === "set" || value === "true") generated.add(answer[place] as string);
+    }
+    return generated;
+  } finally {
+    await rm(index, { force: true });
   }
 }

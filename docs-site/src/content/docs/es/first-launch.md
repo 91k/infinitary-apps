@@ -1,5 +1,27 @@
 ---
-source: 75bebd4c6bb16a9e
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "34932e8bd0992a07"
+  "#your-first-crewmate":
+    "0473b70610543764"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: Primer inicio
 description: Lo que Infinitary muestra la primera vez que lo abres, cómo elegir dónde vive tu primer oficial, cómo conectar una suscripción y cómo agregar tu primer proyecto.
 ---
@@ -26,15 +48,15 @@ Siguen tres opciones, y cada una dice lo que hace:
 - **Otra computadora**: tu primer oficial funciona en otra computadora, y lo controlas desde esta.
 - **Una que ya funciona**: te conectas a un primer oficial que ya funciona en otra computadora, y lo controlas desde aquí.
 
-<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="El primer inicio: el primer oficial en el centro de la ventana, las palabras de bienvenida, la pregunta de dónde debe vivir y las tres opciones Esta computadora, Otra computadora y Una que ya funciona sobre el cuadro de mensaje atenuado." width="1233" height="694" />
-<img class="picture-light" src="/pictures/first-launch-light.webp" alt="El primer inicio: el primer oficial en el centro de la ventana, las palabras de bienvenida, la pregunta de dónde debe vivir y las tres opciones Esta computadora, Otra computadora y Una que ya funciona sobre el cuadro de mensaje atenuado." width="1233" height="694" />
+<img class="picture-dark" src="/pictures/first-launch-dark.webp" alt="El primer inicio: el primer oficial en el centro de la ventana, las palabras de bienvenida, la pregunta de dónde debe vivir y las tres opciones Esta computadora, Otra computadora y Una que ya funciona sobre el cuadro de mensaje." width="995" height="560" />
+<img class="picture-light" src="/pictures/first-launch-light.webp" alt="El primer inicio: el primer oficial en el centro de la ventana, las palabras de bienvenida, la pregunta de dónde debe vivir y las tres opciones Esta computadora, Otra computadora y Una que ya funciona sobre el cuadro de mensaje." width="995" height="560" />
 
 Elige una opción para abrirla.
 Con el teclado, Tab llega a cada opción, las teclas de flecha se mueven entre ellas, y Enter o la barra espaciadora abre una.
 **‹ Dónde vivo**, encima de una opción abierta, te lleva de vuelta a las tres.
 Debajo de las opciones, tu primer oficial dice que puedes mudarlo a otra computadora más tarde, en Configuración → Dispositivos.
 
-El cuadro de mensaje de abajo aparece atenuado y dice «Primero conecta una suscripción».
+El cuadro de mensaje de abajo todavía no admite escritura y dice «Primero conecta una suscripción».
 Nada más funciona hasta que una suscripción pueda responder a tu primer oficial.
 
 ## Conectar una suscripción {#connect-a-subscription}

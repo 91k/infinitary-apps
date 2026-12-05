@@ -17,11 +17,11 @@ A copy needs no click: each one adds one line to its task's record.
 - `ls <computer>:<folder>` lists one folder, each name with its kind, size and when it changed; the app's own sign-ins and keys show as `protected`.
 - `get <computer>:<path>` copies one file into the task's hand-over folder, checks it by its sha256, and prints its path there, where it came from, its size and its sha256.
 
-A computer is named as the crewmate's computers paragraph names it, compared without case, spaces or punctuation, or as `home` for the computer where the first mate lives.
+A computer is named as the crewmate's computers paragraph names it, or, when the person chose another name for it, by its own name, or its user for another user on this Mac (`docs/devices.md`, "A name the person chooses"), compared without case, spaces or punctuation, or as `home` for the computer where the first mate lives.
 A path is absolute, or starts with `~` for that computer's home folder.
 A file on the computer the task runs on is refused with words that say to read it there with the crewmate's own tools.
 
-A crewmate whose shell has the command reads one sentence about it in its computers paragraph (`crewmateComputersNote`, `src/core/pi/piResources.ts`), which also says that a file the command refuses, and a program or action on another computer, stays out of its reach.
+A crewmate whose shell has the command reads one sentence about it in its computers paragraph (`crewmateComputersNote`, `src/core/pi/piResources.ts`), which also says that a file the command refuses, and a program or action on another computer, stays out of its reach; on the first mate's computer, a step its brief names on a computer that computer reaches over SSH is the one exception (`docs/devices.md`, "What the first mate knows of SSH").
 Every task on this Mac has it when the host has a command process.
 A task on a computer that runs work has it when that computer keeps task browsers and takes current work (`PlacedSessions.takesFiles`).
 
@@ -62,10 +62,10 @@ A copy left in `file-reach/` when the app stopped goes before the next one, and 
 ## Files on a card
 
 A crewmate's file for the captain is kept with its task's card copies on the computer it runs on, and the card carries only its reference (`docs/card-authoring.md`, "Files for the captain").
-The captain's Save reads it then, and only then: the home reads its own copy in pieces, and a copy on a computer that runs work is set aside there with `inf:files:snapshot`, checked against the card's size and sha256, read with `inf:files:read` and let go with `inf:files:release` once the last piece is served or after two minutes with no piece asked (`CardFileReads`, `src/core/files/cardFileReads.ts`).
-The home keeps nothing of it: each piece goes on to the window that asked, which saves it into Downloads on its own computer.
+The captain's Save on a computer, or Open on the iPhone or iPad (`docs/ios.md`, "Files on a card"), reads it then, and only then: the home reads its own copy in pieces, and a copy on a computer that runs work is set aside there with `inf:files:snapshot`, checked against the card's size and sha256, read with `inf:files:read` and let go with `inf:files:release` once the last piece is served or after two minutes with no piece asked (`CardFileReads`, `src/core/files/cardFileReads.ts`).
+The home keeps nothing of it: each piece goes on to the window that asked, which saves it into Downloads on its own computer, or to the phone that asked, which shows it while its viewer is open.
 The home asks only for a copy whose name is that file's kept name.
-The copy there goes with that task's folder (`docs/task-retention.md`), so a Save after that answers that the app no longer keeps the file.
+The copy there goes with that task's folder (`docs/task-retention.md`), so a Save or Open after that answers that the app no longer keeps the file.
 
 ## What is refused
 
@@ -75,7 +75,7 @@ It is matched by device and inode too, for the path and every folder above it, s
 A hard link to a refused file, such as `home.json`, is refused the same way, but a hard link to a file inside a refused folder is not, since no folder above it is the refused one.
 
 - In each app data folder, of either flavor under every name the app has had (`USER_DATA_FOLDERS`), the Firstmate 3000 folders the one-time move leaves in place included: `auth`, `accounts`, `forges`, `integrations`, `devices`, `web-sign-ins`, `task-channel`, the phone's door folder, `pi-agent`, `joined` and `decisions`.
-- In the folder a computer runs work from: `home.json`, `accounts`, `claude-login.json`, `forges`, `pi-agent`, `task-channel`, `display.auth` and `chromium`.
+- In the folder a computer runs work from: `home.json`, `accounts`, `claude-login.json`, `claude-accounts`, `forges`, `pi-agent`, `task-channel`, `display.auth` and `chromium`.
 - Pi's own folder (`~/.pi`), the system's saved passwords (`~/Library/Keychains`, `~/.local/share/keyrings`), and any file named `.credentials.json`.
 
 On a Mac, names compare without case, as its own disk does.

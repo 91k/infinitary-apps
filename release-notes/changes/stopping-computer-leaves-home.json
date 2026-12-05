@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "stopping-computer-leaves-home",
+      "kind": "fix",
+      "area": "devices",
+      "title": "A computer that stops running work leaves your first mate at once",
+      "body": "When a computer that runs work stops, your first mate now hears it leave right away and stops giving it tasks. Before, a crewmate in the middle of a step could keep it showing as available for hours while it turned every task away, and its work never started again.",
+      "noPicture": "This changes when a stopping computer drops out of reach, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

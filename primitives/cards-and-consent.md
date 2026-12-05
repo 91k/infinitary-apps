@@ -1,6 +1,7 @@
 # Cards and consent
 
-A card shows the captain an answer, gathers a decision, or requests one exact effect that only the captain's click on host chrome runs.
+A card shows the captain an answer, gathers a decision, or requests one exact effect for the captain to run by clicking host chrome.
+Screen approval requests is a bounded exception for an integration request within a job the captain already allowed (see Authority).
 
 ## Intended use
 
@@ -16,10 +17,11 @@ Any first mate or crewmate may write on a card it did not author, as itself and 
 
 Use a card for a decision the work waits on, a finished outcome, a plan or preview to approve, a host-held effect such as a merge, or a captain-only step after merging (required actions).
 Never raise a progress, CI-wait or status card: those are feed lines.
-The host raises three cards about work: the idle ladder's stall card, after two ignored wakes (captain, 2026-09-26; `docs/report-sort.md`), the next-move check's card about a part of begun work that still waits for a start after the first mate was told (`docs/report-sort.md`, "The next-move check"), and the first mate's closing note on started work it closed without the captain's click (INF-547; `docs/card-authoring.md`).
+The host raises four cards about work: the run card that lists the questions of the crew's own work an automation rule's runs led to, one per rule (`docs/automation.md`, "A run's card"), the idle ladder's stall card, after two ignored wakes (captain, 2026-09-26; `docs/report-sort.md`), the next-move check's card about a part of begun work that still waits for a start after the first mate was told (`docs/report-sort.md`, "The next-move check"), and the first mate's closing note on started work it closed without the captain's click (INF-547; `docs/card-authoring.md`).
 Every other host moment (a refused settle, a dead gate, a quiet crewmate) is a feed line plus one wake, not a card.
 Do not build a feature-specific button kind, card kind, stamp or runner: a new feature declares actions and, where the host must act, one of the existing effects.
-Do not build a second consent path (a confirm dialog in a panel, a frame-side button that settles, an agent tool that merges): consent is a click on a card's host chrome.
+Do not build a second path for granting consent (a confirm dialog in a panel, a frame-side button that settles, an agent tool that merges): consent is a click on a card's host chrome.
+Screen approval requests uses a prior click, not a new grant.
 A deferral is an action the author offers; there is no automatic Later or park.
 An author's Not until choice names a task's close, a time, an Automation event or the captain's word in its `until` field, and the host keeps the card when the captain clicks it and an Automation rule raises the same card again then ([card-authoring.md](../docs/card-authoring.md), "Not until").
 Any other reminder is `schedule_prompt` (see [automation.md](automation.md)).
@@ -61,7 +63,14 @@ A question that needs a structured answer uses the questions in the body ([decis
 
 ## Authority
 
-- Only the captain's click on host chrome runs an effect.
+- A card effect runs through the host, normally on the captain's click on host chrome.
+- **Screen approval requests** is off by default.
+  While the captain has it on, a decision model may pass one otherwise held crewmate request for an ordinary forge add or change in a single project.
+  The task must already hold a live **Allow for this task** for adds and changes in one project, granted by the captain’s click on the same connection and action.
+  The model must find that the request belongs to the job covered by that yes.
+  The host rechecks the switch, the request and the prior yes before sending it once.
+  The model does not click the card, grant a new yes, or pass a removal, merge or declined request.
+  Requests that do not pass screening still ask ([Inside a job you allowed](../docs/integrations.md#inside-a-job-you-allowed)).
 - Writing on someone else's card needs no grant and moves no responsibility: it never hands the work to the writer, files the card on the writer's task, withdraws or reopens it, or runs, approves, completes or settles anything.
   Another writer's revision is refused on a choice that carries an effect, a saved change story, a closed card's words, a required action's words and the app's own cards, each of which changes only through its own owner.
 - An action carrying an effect is never declared to the body's frame (`bridgeActionIds` in [`src/renderer/src/cards/bridgeActions.ts`](../src/renderer/src/cards/bridgeActions.ts)), so a body's own script cannot settle a task.
@@ -121,6 +130,8 @@ A question that needs a structured answer uses the questions in the body ([decis
 - The next-move check's card (`card-next-move-<task>`) with Start it and Leave it, and a reply row the first mate answers (`docs/report-sort.md`, "The next-move check").
 - The decision on a part the captain stopped that is left as its parent's last open part (`card-last-part-<task>`) with Start now and Keep it waiting, and a reply row the first mate answers (`docs/report-sort.md`, "The last part the captain stopped").
 - The first mate's closing note on started work it closed without the captain's click, at most one for each of the captain's messages (`TaskClosing.placeOutcome`, `docs/task-capture.md` "How a message ends"); work no message covers gets one only for a merge or a release.
+- An unsafe data reader's approval card, whose offer rows draw the choices a runbook declares while the host keeps the exact-call rows, Only this time and Not now, and runs each picked choice's one effect from a closed set (`docs/runbooks.md`, "Reader offers"; `docs/agents-reach.md`, "A reader's offer rows").
+- The run card `card-run-<rule>` with Send my picks and Not now, which answer each row through its own card's click (`docs/automation.md`, "A run's card").
 - The cost limit card `card-cost-<task>` with Allow more, No limit for this task and Stop here, a host card the first mate answers (`docs/usage.md`, "The cost limit").
 - The answer-delivery notice `card-ask-<message>` (`docs/task-capture.md`) and the project setup card `card-project-setup-<project>` (`docs/fleet.md`).
 - Required captain actions after a merge, confirmed by their host button (`docs/required-actions.md`).
@@ -134,6 +145,7 @@ A question that needs a structured answer uses the questions in the body ([decis
 - [`src/core/orchestrator/cardService.hostCards.test.ts`](../src/core/orchestrator/cardService.hostCards.test.ts): the cards the host puts up itself, each by what it shows, what its click does and what it writes.
 - [`src/core/orchestrator/cardService.threads.test.ts`](../src/core/orchestrator/cardService.threads.test.ts): a reply's receipt, every refusal of a line word for word, and who owes a thread its answer.
 - [`src/core/orchestrator/cardService.settleFacts.test.ts`](../src/core/orchestrator/cardService.settleFacts.test.ts): a merge card's words and Merge anyway following the record, and a task's open cards as an emitter reads them.
+- [`src/core/orchestrator/runCards.test.ts`](../src/core/orchestrator/runCards.test.ts): a rule's run card gathering its runs' questions, its row limit, the cards it leaves on their own, and Send my picks and Not now reaching each row's own card.
 - [`src/core/orchestrator/sharedCards.test.ts`](../src/core/orchestrator/sharedCards.test.ts) and [`src/core/tasks/requiredActionCorrection.test.ts`](../src/core/tasks/requiredActionCorrection.test.ts): writes on someone else's card and corrections of a required action's words.
 - [`src/renderer/src/cards/bridgeActions.test.ts`](../src/renderer/src/cards/bridgeActions.test.ts): effects never reach the frame.
 - [`tests/e2e/card-containment.spec.ts`](../tests/e2e/card-containment.spec.ts), [`tests/e2e/card-threads.spec.ts`](../tests/e2e/card-threads.spec.ts), [`tests/e2e/card-evidence.spec.ts`](../tests/e2e/card-evidence.spec.ts) and [`tests/e2e/required-action-row.spec.ts`](../tests/e2e/required-action-row.spec.ts).

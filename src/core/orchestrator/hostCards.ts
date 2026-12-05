@@ -8,17 +8,19 @@ import {
 } from "@shared/claudeAccess";
 import { NEEDS_REAUTH_CONSEQUENCE, restoreAccountEffect } from "@shared/credentialHealth";
 import { HERE } from "@shared/deviceNames";
-import { deviceForgeSignInBody, deviceForgeSignInTitle } from "@shared/deviceSetup";
+import { deviceForgeSignInBody } from "@shared/deviceSetup";
 import {
   forgeCliRefusedText,
   forgeRefusedText,
   forgeSignInTitle,
   LOCAL_PROJECTS_UNAFFECTED,
 } from "@shared/forges";
+import * as m from "@shared/i18n/messages.generated";
 import { cardWordsMark, englishOf, type Said, said, saidMark } from "@shared/i18n/said";
 import { INTEGRATIONS_WORDS } from "@shared/integrations";
 import { SAVED_RESETS_PAGE } from "@shared/quota";
-import type { SignInPlace } from "@shared/signIns";
+import type { PlaceWords, SignInPlace } from "@shared/signIns";
+import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import type { SeatPauseClass } from "./seat";
 
 /**
@@ -35,7 +37,7 @@ export const HOST_CARD_PRIORITY = 40;
 const HOST_NOTE_PRIORITY = 25;
 
 /** The paused seat's cards (W1 S9): the move offer, the refusal, and the rest. */
-const FIRSTMATE_MOVE_CARD_ID = "card-fm-flagship-move";
+export const FIRSTMATE_MOVE_CARD_ID = "card-fm-flagship-move";
 const FIRSTMATE_REFUSED_CARD_ID = "card-fm-refused";
 export const FIRSTMATE_BENCH_CARD_ID = "card-fm-no-headroom";
 export const FIRSTMATE_MOVE_BACK_CARD_ID = "card-fm-move-back";
@@ -73,6 +75,8 @@ export type FirstmatePauseCard = {
   providerName: string;
   /** Rung 2: where the seat could move, asked on the card. */
   move?: { providerId: string; providerName: string };
+  /** A spent allowance held on the seat's model alone: its account serves other models. */
+  modelHeld?: boolean;
   /** A spent allowance is being read again: no second recheck is offered. */
   checking?: boolean;
   /**
@@ -275,7 +279,9 @@ export function firstmatePauseCard(id: string, input: FirstmatePauseCard): HostC
     title:
       input.pause === "signed_out" && input.access
         ? CLAUDE_ACCESS_PAUSE_TITLE
-        : firstmatePauseTitle(input.pause, input.providerName),
+        : input.modelHeld
+          ? m.cardModelCreditsTitle()
+          : firstmatePauseTitle(input.pause, input.providerName),
     meta: FIRSTMATE_CARD_META,
     body: input.body,
     actions: firstmatePauseActions(input),
@@ -288,15 +294,30 @@ function firstmatePauseActions(input: FirstmatePauseCard): CardAction[] {
   // move or Settings stays beside it.
   if (input.pause === "no_headroom" && input.accountId && !input.checking) {
     // Credits the account already has come first: one click keeps it going.
-    const credits = input.credits !== undefined;
+    // A model held alone leads with the move to another of its models,
+    // which the account still serves; a recheck waits on credits coming back.
+    const move = input.modelHeld ? input.move : undefined;
+    const credits = !move && input.credits !== undefined;
+    const recheckLeads = !move && !credits;
     return [
+      ...(move
+        ? [
+            {
+              id: "move-flagship",
+              label: moveLabel(move.providerName),
+              variant: "primary" as const,
+              default: true,
+              effect: { kind: "host" as const, op: "move-flagship" as const, arg: move.providerId },
+            },
+          ]
+        : []),
       ...(credits ? [keepGoingAction(input.accountId, true)] : []),
-      ...(input.savedResets ? [redeemSavedResetAction(input.accountId, false)] : []),
+      ...(!move && input.savedResets ? [redeemSavedResetAction(input.accountId, false)] : []),
       {
         id: "recheck-allowance",
         label: RECHECK_ALLOWANCE_LABEL,
-        variant: credits ? "secondary" : "primary",
-        ...(credits ? {} : { default: true }),
+        variant: recheckLeads ? "primary" : "secondary",
+        ...(recheckLeads ? { default: true } : {}),
         effect: { kind: "host", op: "try-again", arg: input.accountId },
       },
       ...(input.attempt
@@ -313,19 +334,27 @@ function firstmatePauseActions(input: FirstmatePauseCard): CardAction[] {
             },
           ]
         : []),
-      input.move
-        ? {
-            id: "move-flagship",
-            label: moveLabel(input.move.providerName),
-            variant: "secondary",
-            effect: { kind: "host", op: "move-flagship", arg: input.move.providerId },
-          }
-        : {
-            id: "open-settings",
-            label: "Open settings",
-            variant: "secondary",
-            effect: { kind: "open", target: "settings" },
-          },
+      ...(move
+        ? []
+        : [
+            input.move
+              ? {
+                  id: "move-flagship",
+                  label: moveLabel(input.move.providerName),
+                  variant: "secondary" as const,
+                  effect: {
+                    kind: "host" as const,
+                    op: "move-flagship" as const,
+                    arg: input.move.providerId,
+                  },
+                }
+              : {
+                  id: "open-settings",
+                  label: "Open settings",
+                  variant: "secondary" as const,
+                  effect: { kind: "open" as const, target: "settings" as const },
+                },
+          ]),
     ];
   }
   const wayBack: CardAction[] =
@@ -508,7 +537,15 @@ export function firstmateMoveBackCard(input: {
  * turn through the gate like any card; an account's files its own row.
  * With `move`, its default moves the task to the model the app picked,
  * by that model's name (INF-849), `arg` being the task, the provider it
- * moves off and the model offered; Open settings stays beside it.
+ * moves off and the model offered.
+ *
+ * `restoreAccountId` is the account whose sign-in ended (its sentence is
+ * the title); `account` is the account the turn was served by. Either
+ * names the row the card's Sign in lands on - or Try again, for access set
+ * up for Claude Code, as the row's own button says - by its key
+ * (`accountKey` for a computer's own); a turn's Move stays the default
+ * beside it, and a lapsed account's card offers no move. A card
+ * with neither keeps Open settings, landing on Settings -> Intelligence.
  */
 export function authDecisionCard(
   id: string,
@@ -516,6 +553,7 @@ export function authDecisionCard(
   body: string,
   options?: {
     restoreAccountId?: string;
+    account?: string;
     taskId?: string;
     move?: { arg: string; modelName: string };
     /** Claude access set up for Claude Code was refused: renewed there, not signed in here. */
@@ -523,6 +561,9 @@ export function authDecisionCard(
   },
 ): HostCard {
   const restoreAccountId = options?.restoreAccountId;
+  const target = restoreAccountId ?? options?.account;
+  // A lapsed account's own card names that account and offers no move.
+  const move = restoreAccountId ? undefined : options?.move;
   return hostCard({
     id,
     ...(options?.taskId ? { taskId: options.taskId } : {}),
@@ -534,28 +575,28 @@ export function authDecisionCard(
     meta,
     body: restoreAccountId ? NEEDS_REAUTH_CONSEQUENCE : body,
     actions: [
-      ...(options?.move && !restoreAccountId
+      ...(move
         ? [
             {
               id: "move-task",
-              label: moveLabel(options.move.modelName),
+              label: moveLabel(move.modelName),
               variant: "primary" as const,
               default: true,
-              effect: { kind: "host" as const, op: "move-task" as const, arg: options.move.arg },
+              effect: { kind: "host" as const, op: "move-task" as const, arg: move.arg },
             },
           ]
         : []),
-      restoreAccountId
+      target
         ? {
             id: "sign-in",
-            label: "Sign in",
-            variant: "primary",
-            effect: restoreAccountEffect(restoreAccountId),
+            label: options?.access ? CLAUDE_ACCESS_TRY_AGAIN_LABEL : "Sign in",
+            variant: move ? "secondary" : "primary",
+            effect: restoreAccountEffect(target),
           }
         : {
             id: "open-settings",
             label: "Open settings",
-            variant: options?.move ? "secondary" : "primary",
+            variant: move ? "secondary" : "primary",
             // Sign-in lives on the Intelligence tab, so that is where the
             // card lands - never the General tab one click short of it.
             effect: { kind: "open", target: "subscriptions" },
@@ -565,19 +606,51 @@ export function authDecisionCard(
 }
 
 /**
- * The one host card for a sign-in where projects live that the host
- * refused (git integration PR 1.2): "Sign in to GitHub again", whose one
- * action lands on Settings -> Integrations with the sign-in already started
- * (its effect names `projects`, which `openedSection` routes there).
- * A body names what waits on it; it never suggests the host is required.
+ * The one host card for a sign-in where projects live (git integration PR
+ * 1.2): "Sign in to GitHub again" for one the host refused, whose one action
+ * lands on Settings -> Integrations with the sign-in already started (its
+ * effect names `projects`, which `openedSection` routes there). A body names
+ * what waits on it; it never suggests the host is required.
+ *
+ * With `there`, the same card for a computer that runs a project living on
+ * a host it holds no sign-in for (design skill
+ * `components/devices/SignInOnAMac`, "GitHub on another device";
+ * docs/forge.md, "A computer's own sign-in"): "Sign in to GitHub on Mac
+ * mini", whose action starts that computer's sign-in under its row.
  */
 export function forgeSignInCard(
   id: string,
   host: string,
   name: string,
   waitingChanges: number,
-  options: { reauth?: boolean; cli?: boolean } = {},
+  options: {
+    reauth?: boolean;
+    cli?: boolean;
+    there?: { deviceId: string; project: string; place: PlaceWords };
+  } = {},
 ): HostCard {
+  const there = options.there;
+  if (there) {
+    const title = forgeSignInTitle(name, false, there.place.where);
+    return hostCard({
+      id,
+      title,
+      meta: there.place.label,
+      body: deviceForgeSignInBody(there.project, there.place, name),
+      actions: [
+        {
+          id: "sign-in",
+          label: title,
+          variant: "primary",
+          effect: {
+            kind: "open",
+            target: "projects",
+            forgeSignInOn: { deviceId: there.deviceId, host },
+          },
+        },
+      ],
+    });
+  }
   const reauth = options.reauth ?? true;
   // A sign-in through GitHub CLI is signed in again in GitHub CLI itself, never here.
   const cli = reauth && options.cli === true;
@@ -601,44 +674,6 @@ export function forgeSignInCard(
         label: cli ? INTEGRATIONS_WORDS.open : reauth ? "Sign in again" : `Sign in to ${name}`,
         variant: "primary",
         effect: { kind: "open", target: "projects", signIn: host },
-      },
-    ],
-  });
-}
-
-/**
- * The one host card for a computer that runs a project living on a host
- * it holds no sign-in for (design skill `components/devices/SignInOnAMac`,
- * "GitHub on another device"; docs/forge.md, "A computer's own sign-in"):
- * "Sign in to GitHub on Mac mini", whose one action lands on Settings ->
- * Integrations with that computer's sign-in started under its row (its
- * effect names `projects`, which `openedSection` routes there).
- */
-export function deviceForgeSignInCard(
-  id: string,
-  input: {
-    deviceId: string;
-    host: string;
-    name: string;
-    project: string;
-    place: { label: string; where: string; who: string };
-  },
-): HostCard {
-  return hostCard({
-    id,
-    title: deviceForgeSignInTitle(input.place.where, input.name),
-    meta: input.place.label,
-    body: deviceForgeSignInBody(input.project, input.place, input.name),
-    actions: [
-      {
-        id: "sign-in",
-        label: deviceForgeSignInTitle(input.place.where, input.name),
-        variant: "primary",
-        effect: {
-          kind: "open",
-          target: "projects",
-          forgeSignInOn: { deviceId: input.deviceId, host: input.host },
-        },
       },
     ],
   });
@@ -747,8 +782,9 @@ export function firstmatePicturesCard(input: {
 /**
  * The card a moved first mate raises for one sign-in the old home had
  * (docs/devices.md, "What stays"): the move copied none, so it asks for each
- * here, landing on Subscriptions, or on Projects with that host's sign-in
- * started.
+ * here, landing on Subscriptions with that provider's new account's sign-in
+ * started under its Add account chips, or on Projects with that host's
+ * sign-in started.
  */
 export function signInAgainCard(
   id: string,
@@ -769,12 +805,188 @@ export function signInAgainCard(
         effect:
           signIn.kind === "forge"
             ? { kind: "open", target: "projects", signIn: signIn.id }
-            : { kind: "open", target: "subscriptions" },
+            : { kind: "open", target: "subscriptions", addAccount: signIn.id },
       },
     ],
   });
 }
 
+export const CLAUDE_BYPASS_CARD_ID = "card-claude-bypass-withheld";
+
+/** The app's own allow rule, as the notice names it for an administrator (`CLAUDE_TOOL_SERVER_RULE`). */
+const CLAUDE_BYPASS_RULE = `mcp__${CLAUDE_SEAT_TOOL_SERVER}`;
+
+/**
+ * The notice that a Claude Code policy turned permission bypass off
+ * (docs/claude-client.md, "A policy that turns bypass off"): what still
+ * works, what stops, and the two ways out. A note: nothing in the app can
+ * answer for the policy, so it asks for no choice.
+ */
+export function claudeBypassWithheldCard(): HostCard {
+  const marker = "\u0000rule\u0000";
+  const ways = escapeHtml(m.cardClaudeBypassWays({ rule: marker })).replace(
+    marker,
+    `<span class="inf-mono">${CLAUDE_BYPASS_RULE}</span>`,
+  );
+  return hostCard(
+    {
+      id: CLAUDE_BYPASS_CARD_ID,
+      title: m.cardClaudeBypassTitle(),
+      meta: FIRSTMATE_CARD_META,
+      body: [
+        `<p>${escapeHtml(m.cardClaudeBypassBody())}</p>`,
+        `<p>${escapeHtml(m.cardClaudeBypassCrew())}</p>`,
+        `<p>${ways}</p>`,
+      ].join(""),
+      actions: [],
+    },
+    { note: true },
+  );
+}
+
+/** The notice for a computer that runs work, one per computer (`claudeBypassThereCard`). */
+export function claudeBypassThereCardId(computerId: string): string {
+  return `${CLAUDE_BYPASS_CARD_ID}-${computerId}`;
+}
+
+/**
+ * The same notice when a crewmate's turn on a computer that runs work met
+ * the policy: it names that computer, since the policy is there and the
+ * first mate, at the home, is not under it.
+ */
+export function claudeBypassThereCard(computerId: string, name: string | undefined): HostCard {
+  const computer = name ?? m.cardClaudeBypassSomeComputer();
+  return hostCard(
+    {
+      id: claudeBypassThereCardId(computerId),
+      title: m.cardClaudeBypassTitle(),
+      meta: FIRSTMATE_CARD_META,
+      body: [
+        `<p>${escapeHtml(m.cardClaudeBypassBodyThere({ computer }))}</p>`,
+        `<p>${escapeHtml(m.cardClaudeBypassCrew())}</p>`,
+        `<p>${escapeHtml(m.cardClaudeBypassWaysThere({ computer }))}</p>`,
+      ].join(""),
+      actions: [],
+    },
+    { note: true },
+  );
+}
+
 export function systemNoteCard(id: string, title: string, body: string): HostCard {
   return hostCard({ id, title, meta: FIRSTMATE_CARD_META, body, actions: [] }, { note: true });
+}
+
+/** The card asking an account connected before per-account folders to sign in once (`claudeOwnFolderCard`). */
+export function claudeOwnFolderCardId(accountId: string): string {
+  return `card-claude-own-folder-${accountId}`;
+}
+
+/**
+ * The one sign-in a Claude account connected before each account kept its
+ * own Claude Code folder is asked for (docs/claude-client.md, "Accounts
+ * connected before the update"): until then it keeps the Terminal's login,
+ * and its Sign in moves it into a folder of its own.
+ */
+export function claudeOwnFolderCard(input: {
+  accountId: string;
+  label: string;
+  /** The organization the login signs in under, when its client named one. */
+  organization?: string;
+  /**
+   * Where a computer that runs work holds the account ("on Mac mini"), whose
+   * Terminal login it still uses; absent for this Mac's own.
+   */
+  where?: string;
+}): HostCard {
+  const account = input.label;
+  const organization = input.organization;
+  const where = input.where;
+  return hostCard({
+    id: claudeOwnFolderCardId(input.accountId),
+    title:
+      where !== undefined
+        ? m.cardClaudeOwnFolderTitleThere({ account, where })
+        : m.cardClaudeOwnFolderTitle({ account }),
+    meta: FIRSTMATE_CARD_META,
+    body: [
+      `<p>${escapeHtml(where !== undefined ? m.cardClaudeOwnFolderBodyThere({ account, where }) : m.cardClaudeOwnFolderBody({ account }))}</p>`,
+      `<p>${escapeHtml(where !== undefined ? m.cardClaudeOwnFolderKeepsThere({ account }) : m.cardClaudeOwnFolderKeeps({ account }))}</p>`,
+      ...(organization
+        ? [`<p>${escapeHtml(m.cardClaudeOwnFolderWho({ account, organization }))}</p>`]
+        : []),
+    ].join(""),
+    actions: [
+      {
+        id: "sign-in",
+        label: m.cardClaudeOwnFolderSignIn(),
+        variant: "primary",
+        default: true,
+        effect: restoreAccountEffect(input.accountId),
+      },
+    ],
+  });
+}
+
+/** The switch card for work waiting on one Claude account (`claudeSwitchCard`). */
+export function claudeSwitchCardId(fromAccountId: string): string {
+  return `card-claude-switch-${fromAccountId}`;
+}
+
+/** The switch op's argument: the account work leaves and the one it moves to. */
+export function claudeSwitchArg(from: string, to: string, tasks: readonly string[]): string {
+  return `${from}:${to}:${tasks.join(",")}`;
+}
+
+/**
+ * The offer to move work waiting on a spent Claude account to another one
+ * with allowance (docs/claude-client.md, "Moving work between Claude
+ * accounts"): `tasks` names only work whose project `to`'s Use on allows,
+ * and the captain's click is the move.
+ */
+export function claudeSwitchCard(input: {
+  from: { id: string; label: string };
+  to: { id: string; label: string };
+  /** The work the card names, and the only work its click moves. */
+  tasks: readonly { id: string; title: string }[];
+  /** Where a computer that runs work holds both accounts ("on Mac mini"); absent for this Mac's own. */
+  where?: string;
+}): HostCard {
+  const from = input.from.label;
+  const to = input.to.label;
+  return hostCard({
+    id: claudeSwitchCardId(input.from.id),
+    title: m.cardClaudeSwitchTitle({ to }),
+    meta: FIRSTMATE_CARD_META,
+    body: [
+      `<p>${escapeHtml(m.cardClaudeSwitchBody({ from }))}</p>`,
+      `<ul>${input.tasks.map((task) => `<li>${escapeHtml(task.title)}</li>`).join("")}</ul>`,
+      ...(input.where !== undefined
+        ? [`<p>${escapeHtml(m.cardClaudeSwitchThere({ where: input.where, to }))}</p>`]
+        : []),
+      `<p>${escapeHtml(m.cardClaudeSwitchRoom({ to }))}</p>`,
+    ].join(""),
+    actions: [
+      {
+        id: "move",
+        label: m.cardClaudeSwitchMove({ to }),
+        variant: "primary",
+        default: true,
+        effect: {
+          kind: "host",
+          op: "switch-claude-account",
+          arg: claudeSwitchArg(
+            input.from.id,
+            input.to.id,
+            input.tasks.map((task) => task.id),
+          ),
+        },
+      },
+      {
+        id: "keep-waiting",
+        label: m.cardClaudeSwitchKeepWaiting(),
+        variant: "secondary",
+        declines: true,
+      },
+    ],
+  });
 }

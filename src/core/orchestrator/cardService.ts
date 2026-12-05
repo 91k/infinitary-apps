@@ -30,6 +30,7 @@ import {
   type PastCard,
 } from "@shared/cards";
 import { shortTaskTitle } from "@shared/taskTitle";
+import { unstepped } from "../freeze/passSteps";
 import { decidedCardWidth } from "../pi/cardWidth";
 import type { EmittedCardInput } from "../session/tools";
 import type { CardResolution, DuplicateResult, ResolutionHead } from "../storage/cardStore";
@@ -58,6 +59,7 @@ import { PutOffs } from "./putOffs";
 import type { WakeCard } from "./reportWakes";
 import { requiredActionCard, requiredActionProvenance } from "./requiredActionCard";
 import { asksAbout, openReviewQuestions, reviewedTaskOf } from "./reviewCard";
+import { isRunCard, RunCards } from "./runCards";
 import { type MergeBehind, settleCardFacts } from "./settleCardFacts";
 import { type OpenMergeAction, openMergeActionIn } from "./settleHost";
 import { withMergeLine } from "./settleWords";
@@ -112,6 +114,8 @@ export class CardService {
   private readonly cards = new Map<string, Card>();
   /** Cards ended while the captain had seen them, which only the views' stack draws (INF-3071). */
   readonly ended: EndedCards;
+  /** Each automation rule's one card, listing the crew's asks its runs led to (docs/automation.md, "A run's card"). */
+  readonly runs: RunCards;
   /** What the stage holds back on each open card (`CardStage`). */
   private readonly stage = new CardStage();
   /** A held merge card's recheck is queued for after the current record change. */
@@ -122,6 +126,13 @@ export class CardService {
   readonly threads: CardThreads;
   private readonly emits: CardEmits;
   private readonly releases: CardRelease;
+  /**
+   * Steps start_plan filed during the first mate's running turn. Their cards
+   * wait for its end, so a link it makes by hand to work a step needs decides first
+   * (docs/required-actions.md, "A plan's steps"). Kept in memory: after a
+   * restart the gate sweep shows any that are ready.
+   */
+  private readonly stepsAwaitingTurnEnd = new Set<string>();
   readonly hostCards: HostCardStack;
   /** The put-off choices the host keeps and raises again (INF-3846 piece 3). */
   readonly putOffs: PutOffs;
@@ -156,6 +167,18 @@ export class CardService {
         this.put({ ...card, priority: this.topPriority(card.priority) }),
     });
     this.ended = new EndedCards(host.cardStore, this);
+    this.runs = new RunCards({
+      cards: () => this.cards.values(),
+      shown: (id) => this.shown(id),
+      get: (id) => this.cards.get(id),
+      task: (id) => host.tasks.get(id),
+      runOf: (taskId) => host.tasks.capture.automationRunKept(taskId),
+      validationCard: (task, cardId) =>
+        task.delivery?.liveValidation?.permissions.some((item) => item.decision?.card === cardId) ??
+        false,
+      put: (card, options) => this.put(card, options),
+      takeDown: (id, reason) => this.takeDown(id, reason),
+    });
     const stack: CardStack = {
       cards: this.cards,
       stage: this.stage,
@@ -449,7 +472,9 @@ export class CardService {
     let observation: string | undefined;
     const shown = ends ? this.snapshot().find((entry) => entry.id === card.id) : undefined;
     let kept: Card | undefined;
-    this.host.cardStore.transaction(() => {
+    // Task writes the choice makes reach task listeners only once the card's
+    // own write commits, never a write it rolls back.
+    this.host.tasks.together(() => {
       // A script-fired action may close a card, but it is not a captain
       // resolution in the next context block or a replayed human click.
       this.host.cardStore.resolve(
@@ -883,6 +908,15 @@ export class CardService {
   /** An author closed out: its held cards reach the stage (`CardRelease`). */
   closeOut(author: CardAuthorRef, reason: CloseOut): void {
     this.releases.closeOut(author, reason);
+    if (author.kind !== "firstmate") return;
+    const steps = [...this.stepsAwaitingTurnEnd];
+    this.stepsAwaitingTurnEnd.clear();
+    for (const taskId of steps) this.presentRequiredAction(taskId);
+  }
+
+  /** Steps the first mate's start_plan filed wait for its turn's end. */
+  holdStepsForTurn(taskIds: string[]): void {
+    for (const taskId of taskIds) this.stepsAwaitingTurnEnd.add(taskId);
   }
 
   /** Return each reworked merge card nothing holds any longer (`CardRelease`). */
@@ -908,6 +942,7 @@ export class CardService {
     cardId: string,
     actor: { kind: "firstmate" } | { kind: "crewmate"; taskId: string },
     reason?: string,
+    within?: () => void,
   ): string {
     const id = cardId.trim();
     if (!id) throw new Error("card_id is required.");
@@ -935,13 +970,16 @@ export class CardService {
     const shown = this.snapshot().find((entry) => entry.id === id);
     let observation: string | undefined;
     let kept: Card | undefined;
-    this.host.cardStore.transaction(() => {
+    this.host.tasks.together(() => {
       this.host.cardStore.resolve(id, why);
       kept = this.ended.end(shown, actor.kind, reason, this.host.now());
       observation = this.evidence.noteExit(card, actor.kind, "tool", {
         reason: "author-withdrawal",
         ...(reason?.trim() ? { note: why } : {}),
       });
+      // What the withdrawal decides beside the card, such as refusing the
+      // asks it drew, commits with it.
+      within?.();
     });
     this.drop(id);
     this.ended.hold(id, kept);
@@ -954,7 +992,9 @@ export class CardService {
   /** A closed card as the captain last saw it, read-only (FI3-579); never changes anything. */
   past(cardId: string): PastCard | undefined {
     if (this.cards.has(cardId)) return undefined;
-    return this.host.cardStore.past(cardId);
+    const past = this.host.cardStore.past(cardId);
+    const taskKey = past?.taskId ? this.host.tasks.get(past.taskId)?.key : undefined;
+    return past && taskKey ? { ...past, taskKey } : past;
   }
 
   /** A card's thread as it stands, oldest first (`CardThreads`). */
@@ -1027,6 +1067,10 @@ export class CardService {
         ...(who === "captain" && facts.captainText !== undefined
           ? { captainText: facts.captainText }
           : {}),
+        ...(who === "captain" && facts.attachments?.length
+          ? { attachments: facts.attachments }
+          : {}),
+        ...(who === "captain" && facts.files?.length ? { files: facts.files } : {}),
         ...(revision ? { revision } : {}),
         ...(facts.contributor ? { contributor: facts.contributor } : {}),
         ...(records ? { answersMessage } : {}),
@@ -1119,10 +1163,13 @@ export class CardService {
    * on the stack closes with resolution `duplicate` and one feed line. No
    * card and no setting: the label is data for the duplicate metric.
    */
-  flagDuplicate(input: { cardId: string; duplicateOf: string; note: string }): DuplicateResult {
+  flagDuplicate(
+    input: { cardId: string; duplicateOf: string; note: string },
+    within?: () => void,
+  ): DuplicateResult {
     const open = this.cards.get(input.cardId);
     let observation: string | undefined;
-    const result = this.host.cardStore.transaction(() => {
+    const result = this.host.tasks.together(() => {
       const result = this.host.cardStore.flagDuplicate(input);
       if (result.status === "flagged" && open) {
         this.host.cardStore.resolve(open.id, "duplicate");
@@ -1132,6 +1179,7 @@ export class CardService {
           duplicateOf: input.duplicateOf,
           ...(input.note.trim() ? { note: input.note.trim() } : {}),
         });
+        within?.();
       }
       return result;
     });
@@ -1260,8 +1308,41 @@ export class CardService {
     return closedAnswer;
   }
 
+  /**
+   * A shown step's card names the work waiting on it, and a plan's later
+   * parts are filed after its card went up (docs/required-actions.md, "A
+   * plan's steps"), so each sweep redraws the body once that work changes.
+   * Only the body moves: its thread, title and choices stay.
+   */
+  refreshRequiredActionWaiters(taskId: string): void {
+    const action = this.host.tasks.get(taskId)?.delivery?.captainAction;
+    const shown = action ? this.cards.get(action.cardId) : undefined;
+    if (!action || !shown || action.presentedGeneration !== action.generation) return;
+    const next = requiredActionCard(
+      taskId,
+      action,
+      shown.createdAt,
+      requiredActionProvenance(this.host.tasks),
+    );
+    this.reviseBody(shown.id, next.body);
+  }
+
+  /**
+   * A shown step whose card went up before the first mate linked the work it
+   * needs comes down until that work is done; the sweep shows it again then
+   * (docs/required-actions.md, "A plan's steps").
+   */
+  holdRequiredAction(taskId: string): void {
+    const action = this.host.tasks.get(taskId)?.delivery?.captainAction;
+    if (!action || !this.cards.has(action.cardId)) return;
+    if (this.host.tasks.delivery.captainActionReady(taskId)) return;
+    this.host.tasks.delivery.deferCaptainAction(taskId, "blocked");
+    this.takeDown(action.cardId, "waiting-on-work-it-needs");
+  }
+
   /** Presentation state and the card commit together, so a crash cannot lose its first offer. */
   presentRequiredAction(taskId: string): boolean {
+    if (this.stepsAwaitingTurnEnd.has(taskId)) return false;
     if (!this.host.tasks.delivery.captainActionReady(taskId)) return false;
     const current = this.host.tasks.get(taskId)?.delivery?.captainAction;
     // Reopening an already shown generation must not erase a pending reply.
@@ -1329,7 +1410,11 @@ export class CardService {
   }
 
   /** Publish a newly reopened card before asking either the local or paired view to focus it. */
-  showOpenCard(cardId: string): void {
+  showOpenCard(shown: string): void {
+    // A card a run card lists is shown as it, the run cards brought in step first.
+    this.runCardRows();
+    const cardId = this.runs.showing(shown) ?? shown;
+    this.releases.shown(cardId);
     this.setMinimized(cardId, false);
     this.broadcastSnapshot();
     this.host.broadcastEvent({ type: "open_card_shown", cardId });
@@ -1459,6 +1544,8 @@ export class CardService {
       return;
     }
     if (card.author !== "host" || cardWord(card) !== "decision") return;
+    // A run card's rows are each on its own task, whose gate counts it.
+    if (isRunCard(card.id)) return;
     if (this.host.tasks.capture.openCardTaskFor(card.id)) return;
     this.host.tasks.capture.fileHostCardTask({
       id: randomUUID().slice(0, 8),
@@ -1622,6 +1709,19 @@ export class CardService {
     this.broadcastSnapshot();
   }
 
+  /**
+   * The cards the views draw only on a run card: the run cards brought in
+   * step with the stack first, so a card is hidden only while one shows it.
+   */
+  runCardRows(): ReadonlySet<string> {
+    return this.runs.reconcile();
+  }
+
+  /** The card the views draw in this one's place, as the stack last drew it: a read, redrawing nothing. */
+  shownAs(cardId: string): string {
+    return this.runs.showing(cardId) ?? cardId;
+  }
+
   private broadcastSnapshot(): void {
     const snapshot = this.ended.stack();
     this.host.broadcastCards(snapshot);
@@ -1638,7 +1738,10 @@ export class CardService {
   scheduleBroadcast(): void {
     this.comparePresentation();
     if (this.broadcastTimer) return;
-    this.broadcastTimer = setTimeout(() => this.flushBroadcast(), 60);
+    this.broadcastTimer = setTimeout(
+      () => (this.host.step ?? unstepped)("card-broadcast", () => this.flushBroadcast()),
+      60,
+    );
   }
 
   /**
@@ -1652,13 +1755,15 @@ export class CardService {
    */
   private comparePresentation(): void {
     if (this.presentationCheck) return;
-    this.presentationCheck = setImmediate(() => {
-      this.presentationCheck = undefined;
-      const presentation = JSON.stringify(this.snapshot());
-      if (presentation === this.presentation) return;
-      this.presentation = presentation;
-      this.host.presentationChanged?.();
-    });
+    this.presentationCheck = setImmediate(() =>
+      (this.host.step ?? unstepped)("card-presentation", () => {
+        this.presentationCheck = undefined;
+        const presentation = JSON.stringify(this.snapshot());
+        if (presentation === this.presentation) return;
+        this.presentation = presentation;
+        this.host.presentationChanged?.();
+      }),
+    );
   }
 }
 

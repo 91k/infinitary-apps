@@ -6,6 +6,7 @@ import {
   LIVE_VALIDATION_WORDS,
   type LiveValidation,
   latestValidationRun,
+  type SameFiles,
   validationConsentWords,
   validationEvidenceSchema,
 } from "./liveValidation";
@@ -50,10 +51,11 @@ export function liveValidationSummary(
   state: LiveValidation | undefined,
   head: string | undefined,
   _published: boolean,
+  sameFiles?: SameFiles,
 ): LiveValidationSummary | undefined {
   if (!state) return undefined;
   const run = latestValidationRun(state);
-  const acceptance = acceptedValidation(state, head);
+  const acceptance = acceptedValidation(state, head, sameFiles);
   const runsByApproval = new Map<string, number>();
   for (const item of state.runs)
     for (const approval of item.checkApprovals ?? [])

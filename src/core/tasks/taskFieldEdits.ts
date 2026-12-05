@@ -1,8 +1,8 @@
 import { fixedHoldWords } from "@shared/holds";
 import { placementRequirementsSchema } from "@shared/placement";
-import { reasoningWord } from "@shared/reasoning";
+import { reasoningWordInEnglish } from "@shared/reasoning";
+import { tagExpressionRefusal } from "@shared/tagExpression";
 import {
-  POLICY_CARE_BOUND,
   POLICY_DELIVERY_WORDS,
   POLICY_MERGING_WORDS,
   POLICY_SOURCE_WORDS,
@@ -29,7 +29,13 @@ export type TaskFieldEditContext = {
   projects: ProjectStore;
   service: Pick<
     TaskService,
-    "moveToProject" | "moveWithinProject" | "resolve" | "setParent" | "policiesOf" | "isClosed"
+    | "moveToProject"
+    | "moveWithinProject"
+    | "resolve"
+    | "setParent"
+    | "policiesOf"
+    | "isClosed"
+    | "capture"
   >;
 };
 
@@ -49,6 +55,20 @@ export function startAtApprovalNotABlocker(named: string): string {
 // i18n-exempt: served to the first mate, never shown to a person
 export const SIDE_EFFECT_START_AT_APPROVAL =
   "A side-effect task starts only once all its work merged, so it takes no start_at_approval: clear one or the other.";
+
+/**
+ * The refusal when a moment is named on work that is not a side-effect task
+ * (docs/task-graph.md, "A side-effect task"): filing and editing refuse it
+ * in the same words.
+ */
+// i18n-exempt: served to the first mate, never shown to a person
+export const MOMENT_WITHOUT_SIDE_EFFECT =
+  "moment applies only to a side-effect task: set side_effect too, or leave moment out.";
+
+/** Why moment_tag was refused on a task whose moment is not a tag. */
+// i18n-exempt: served to the first mate, never shown to a person
+export const MOMENT_TAG_WITHOUT_TAG =
+  "moment_tag applies only to a side-effect task whose moment is tag: set moment tag too, or leave moment_tag out.";
 
 /**
  * The refusal when needs_merge names a task that is not one of the task's
@@ -196,6 +216,10 @@ export function updateTaskFields(
       // i18n-exempt: served to the first mate's tool, never shown to a person
       throw new TaskGraphRefusal("side_effect can only change on open work that has not started.");
     }
+    if (patch.moment !== undefined && !unstarted) {
+      // i18n-exempt: served to the first mate's tool, never shown to a person
+      throw new TaskGraphRefusal("moment can only change on open work that has not started.");
+    }
 
     if (
       patch.programBound !== undefined &&
@@ -275,7 +299,12 @@ export function updateTaskFields(
       changes.push(patch.resultSchema ? "result shape set" : "result shape cleared");
     }
     if (patch.internalStep !== undefined) {
-      if (patch.internalStep !== (record.shape?.internal_step === true)) {
+      // Marking a step the host marked records the first mate's own
+      // declaration, which a captain's later Start keeps (`hostMarked`).
+      if (
+        patch.internalStep !== (record.shape?.internal_step === true) ||
+        (patch.internalStep && service.capture.hostMarked(id))
+      ) {
         update.shape = withShapeKey(
           update.shape ?? record.shape,
           "internal_step",
@@ -325,7 +354,38 @@ export function updateTaskFields(
         // i18n-exempt: served to the first mate's tool, never shown to a person
         changes.push(mark ? "side-effect task" : "side_effect cleared");
       }
+      // A moment belongs to the mark, so clearing the mark clears it.
+      if (!mark && patch.moment === undefined && update.shape?.side_effect_moment)
+        update.shape = withShapeKey(update.shape, "side_effect_moment", undefined);
     }
+    if (patch.moment !== undefined) {
+      const current = update.shape ?? record.shape;
+      if (!current?.side_effect) throw new TaskGraphRefusal(MOMENT_WITHOUT_SIDE_EFFECT);
+      if (patch.moment !== (current.side_effect_moment ?? "merge")) {
+        update.shape = withShapeKey(current, "side_effect_moment", patch.moment);
+        // i18n-exempt: served to the first mate's tool, never shown to a person
+        changes.push(`starts at the ${patch.moment}`);
+      }
+    }
+    if (patch.momentTag !== undefined) {
+      const current = update.shape ?? record.shape;
+      const expression = patch.momentTag.trim() || undefined;
+      if (expression && current?.side_effect_moment !== "tag")
+        throw new TaskGraphRefusal(MOMENT_TAG_WITHOUT_TAG);
+      const refused = tagExpressionRefusal(expression);
+      if (refused) throw new TaskGraphRefusal(refused);
+      if (expression !== current?.side_effect_tag) {
+        update.shape = withShapeKey(current, "side_effect_tag", expression);
+        // i18n-exempt: served to the first mate's tool, never shown to a person
+        changes.push(expression ? `waits for a tag matching ${expression}` : "moment_tag cleared");
+      }
+    }
+    // An expression belongs to the tag moment, so leaving that moment clears it.
+    if (
+      (update.shape ?? record.shape)?.side_effect_moment !== "tag" &&
+      (update.shape ?? record.shape)?.side_effect_tag
+    )
+      update.shape = withShapeKey(update.shape ?? record.shape, "side_effect_tag", undefined);
     if (patch.needsMerge !== undefined || patch.startAtApproval !== undefined) {
       const current = update.shape ?? record.shape;
       const waits = new Set(writer.links.listTo(id, "blocks").map((link) => link.fromId));
@@ -370,7 +430,7 @@ export function updateTaskFields(
       if (reasoning !== current?.override_reasoning) {
         update.shape = withShapeKey(current, "override_reasoning", reasoning || undefined);
         const words = reasoning
-          ? `reasoning ${reasoningWord({ level: reasoning }).toLowerCase()}`
+          ? `reasoning ${reasoningWordInEnglish({ level: reasoning }).toLowerCase()}`
           : "reasoning follows Models";
         changes.push(`${words}${from}`);
       }
@@ -431,7 +491,6 @@ export function updateTaskFields(
           `${key === "autonomy" ? "Merging" : key === "rigor" ? "Rigor" : "Delivery"}: ${value} (${POLICY_SOURCE_WORDS[next[key].source]})${from}`,
         );
       }
-      if (next.rigor.requested !== next.rigor.value) changes.push(POLICY_CARE_BOUND);
       // Cancel pending attempts in this same transaction. The revision also
       // invalidates attempts already reading asynchronous checks.
       const cancel =

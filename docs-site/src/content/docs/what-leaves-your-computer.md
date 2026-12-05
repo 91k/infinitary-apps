@@ -117,6 +117,7 @@ See [Get help](/get-help/#send-feedback-from-the-app).
 
 ## Secrets
 
-Values you keep in Settings → **Secrets** stay on your computer.
+Values you keep in Settings → **Secrets** stay on the computer where your first mate lives.
+A value you type in **Secrets** on another of your computers goes to that computer once, encrypted on your own connection to it, and the computer you typed it on keeps no copy.
 Each value goes straight into Secrets: Infinitary never shows it again, and neither the first mate nor the crew gets it.
 See [Secrets](/secrets/).

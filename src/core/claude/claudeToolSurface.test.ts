@@ -795,7 +795,7 @@ describe("the accepted plan through the real Claude client", () => {
               },
         );
         const nextPage = (): { field: string; offset: number } | undefined => {
-          const index = served.find((text) => text.includes("does not fit one read"));
+          const index = served.find((text) => parseTasksFieldPage(text) === undefined);
           if (!index) return undefined;
           const finished = new Set(
             served.flatMap((text) => {
@@ -857,8 +857,15 @@ describe("the accepted plan through the real Claude client", () => {
             scorePlanRead(test, [{ ...reads[0]!, servedText: "truncated" }], native),
           ).not.toEqual([]);
           expect(scorePlanRead(test, reads, [])).not.toEqual([]);
-          if (parseTasksQueryText(served[0]!).omitted.length > 0) {
-            expect(scorePlanRead(test, reads.slice(0, -1), native)).not.toEqual([]);
+          // INF-8684 fix 3: the report and offer must be read whole, as words or markup;
+          // an offer whose words the overview keeps (INF-8711) needs no further read.
+          const spec = ["outcome", "reports", "card", "card_words"];
+          const named = parseTasksQueryText(served[0]!).omitted.map(({ field }) => field);
+          if (named.some((field) => field === "outcome" || field === "card_words")) {
+            const withoutSpec = reads.filter(
+              ({ text }) => !spec.includes(parseTasksFieldPage(text)?.field ?? ""),
+            );
+            expect(scorePlanRead(test, withoutSpec, native)).not.toEqual([]);
           }
         }
         expect(api.requests).toHaveLength(served.length + 1);

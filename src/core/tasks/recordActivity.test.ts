@@ -65,6 +65,20 @@ describe("the record's condensed activity", () => {
     ]);
   });
 
+  it("keeps a returned start's saved fact on its folded status line", () => {
+    const fact = { m: "placePremiumModelWait", a: { model: "openrouter/meter-1" } };
+    const rows = condenseActivity(
+      [
+        event("status", "Waiting: openrouter/meter-1, the model named for this task.", {
+          said: fact,
+        }),
+        event("ask", "how is it going?", null, "captain"),
+      ],
+      label,
+    );
+    expect(rows[0]?.folded?.[0]?.said).toEqual(fact);
+  });
+
   it("shows a note its writer declared news and folds one declared bookkeeping, whoever wrote it", () => {
     expect(
       folds([

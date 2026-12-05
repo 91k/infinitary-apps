@@ -1,5 +1,33 @@
 ---
-source: 74efc9cd832fcc88
+source:
+  start:
+    "f7e8a7ed6ca46fe3"
+  "#the-computer-where-your-first-mate-lives":
+    "4b2f3b5445024d6a"
+  "#add-a-computer":
+    "8957e4e89d89c750"
+  "#control-your-first-mate-from-another-computer":
+    "01e7d4d6b96b5643"
+  "#rename-a-computer":
+    "b1feef273d5da84f"
+  "#a-computer-that-runs-work":
+    "356750b387362295"
+  "#disk-space-on-a-computer-that-runs-work":
+    "3f75e051c41b4c21"
+  "#move-a-task-to-another-computer":
+    "459a5044ad06307a"
+  "#files-on-another-computer":
+    "d6e1536f63b7c2d1"
+  "#move-your-first-mate":
+    "5f6f7c66559a76f4"
+  "#keep-a-copy-on-another-computer":
+    "f1c10ea3e6bea4e4"
+  "#take-over":
+    "61da125faf22be56"
+  "#if-the-lost-computer-comes-back":
+    "1e3636cfd5fa6a15"
+  "#how-computers-find-each-other":
+    "f5243383ae11e415"
 title: Vos autres ordinateurs
 description: Ajoutez vos autres ordinateurs pour piloter votre second depuis n’importe lequel d’entre eux, leur confier le travail de vos projets et garder une copie capable de prendre le relais.
 ---
@@ -66,11 +94,20 @@ Le haut de la fenêtre indique « Contrôle de votre second sur » suivi du no
 Vos cartes, vos tâches et votre conversation restent sur l’ordinateur où vit votre second.
 
 Chaque ordinateur garde ses propres Apparence, Clavier et Panneaux.
+Quand vous demandez à votre second de modifier un de ces réglages depuis un ordinateur, il le lit et le modifie sur cet ordinateur sauf si vous en nommez un autre.
 Les autres sections des Réglages se lisent et se changent sur l’ordinateur où vit votre second.
 
 Pour arrêter, ouvrez Réglages → **Appareils** sur cet ordinateur et appuyez sur **Quitter**.
 Pour couper un ordinateur de l’ordinateur où vit votre second, ouvrez son menu, les trois points sur sa ligne, et choisissez **Retirer**.
 Un ordinateur qui ne fait que piloter votre second a besoin d’un nouveau lien pour revenir.
+
+## Renommer un ordinateur {#rename-a-computer}
+
+Chaque ordinateur que vous ajoutez, votre téléphone et l’ordinateur où vit votre second peuvent porter un nom que vous choisissez.
+Ouvrez le menu de sa ligne, les trois points, et choisissez **Renommer**, ou demandez à votre second de le renommer.
+Tapez le nom et appuyez sur Entrée : partout dans Infinitary, ce nom s’affiche, et son propre nom le désigne toujours quand vous le demandez.
+Laissez le nom vide pour revenir à son propre nom.
+Un nom qu’un autre de vos appareils affiche déjà est refusé.
 
 ## Un ordinateur qui exécute le travail {#a-computer-that-runs-work}
 
@@ -86,6 +123,30 @@ Un ordinateur peut aussi exécuter le travail sous un autre utilisateur de l’o
 Appuyez sur **+ Sous un autre utilisateur** pour créer sa commande.
 
 Retirer un ordinateur qui exécute le travail ramène d’abord son travail non fusionné.
+
+**Redémarrer Infinitary** sur la ligne d’un ordinateur relance Infinitary là-bas, comme le quitter et le rouvrir, sans rien y changer.
+Le travail de son équipage est d’abord enregistré, pendant une minute au plus, et **Redémarrer plus tard** abandonne le redémarrage pendant l’enregistrement.
+Un ordinateur ajouté par son adresse redémarre par votre SSH, ce qui fonctionne même quand Infinitary y est bloqué.
+Votre second peut aussi en redémarrer un quand vous le lui demandez.
+
+Votre second sait quels ordinateurs il joint avec votre clé SSH : ceux que vous avez ajoutés par leur adresse.
+Un ordinateur où Infinitary a dû faire entrer sa propre clé avec un mot de passe n’en fait pas partie.
+Sur l’un d’eux, il utilise d’abord les actions des Réglages, comme la mise à jour ou le redémarrage.
+Pour une étape qu’aucune action ne couvre, comme lire un journal là-bas, il lance une tâche sur l’ordinateur où il vit, qui fait cette seule étape par votre SSH et laisse tout le reste là-bas tel quel.
+
+Un ordinateur Linux associé qui exécute Infinitary depuis un paquet peut se mettre à jour seul s’il peut exécuter une copie sans désactiver le bac à sable.
+Appareils indique alors qu’il exécute sa propre copie d’Infinitary.
+Le paquet et la commande `infinitary` restent à la version installée. Retirer l’ordinateur supprime la copie, mais conserve le paquet.
+Si l’ordinateur ne peut pas garder sa propre copie, la mise à jour du paquet Ubuntu exige toujours un clic et le mot de passe du compte.
+
+## Espace disque sur un ordinateur qui exécute des tâches {#disk-space-on-a-computer-that-runs-work}
+
+L’activité vous avertit une fois si un disque risque d’être plein dans les deux heures ou s’il reste moins de 20 Gio, même lorsque l’équipage ne travaille pas.
+Votre second contacte le membre d’équipage dont la tâche écrit le fichier, ou s’adresse à vous si l’équipage ne peut pas intervenir.
+Un avertissement n’empêche pas le démarrage de nouvelles tâches.
+S’il reste moins de 10 Gio sur un Mac, Infinitary peut mettre en pause un programme de tâche dont le fichier continue de grossir et remplirait le disque en 30 minutes.
+L’activité et le dossier de la tâche nomment le programme. Les autres tâches continuent, et un espace libre faible mais stable ne déclenche aucune pause.
+Le membre d’équipage peut arrêter ou reprendre le programme. Infinitary ne le reprend jamais automatiquement.
 
 ## Déplacer une tâche vers un autre ordinateur {#move-a-task-to-another-computer}
 
@@ -104,7 +165,8 @@ Chaque copie ajoute une ligne à l’Activité de la tâche, qui nomme le fichie
 
 Dans le menu d’un ordinateur qui exécute le travail, les trois points sur sa ligne, **Déplacer votre second ici** y déplace votre second.
 Une liste montre d’abord tout ce qui fait obstacle.
-Les [Secrets](/fr/secrets/) restent sur l’ordinateur qu’il quitte, et vous vous reconnectez là-bas à vos abonnements.
+Vos [Secrets](/fr/secrets/#when-your-first-mate-moves) partent avec lui une fois que vous confirmez sur l’ordinateur qu’il quitte, et vous vous reconnectez là-bas à vos abonnements.
+Quand un ordinateur manque de l’espace disque dont le déplacement a besoin, **Chercher de l’espace à libérer** sous cette ligne demande à votre second d’y regarder ; sa carte liste ce qui peut partir, et rien n’est supprimé sans votre choix.
 
 ## Garder une copie sur un autre ordinateur {#keep-a-copy-on-another-computer}
 

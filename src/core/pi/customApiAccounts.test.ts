@@ -15,6 +15,7 @@ import { SettingsStore } from "../storage/settingsStore";
 import { AccountVault } from "./accountVault";
 import { fixture, input, vault, vaults } from "./customApiAccountsFixture";
 import { CustomApiError } from "./customApiPolicy";
+import { customCacheRetention } from "./customCompaction";
 import { COMPACTED_PICTURES_NOTICE } from "./customPictureContext";
 import { catalogRefreshesSettled } from "./modelRuntime";
 import { usageFromMessage } from "./piEvents";
@@ -330,7 +331,8 @@ it.each(["openai-completions", "openai-responses"] as const)(
         provider: account.providerId,
         id: "operator-model",
         name: "operator-model",
-        reasoningCapabilities: { levels: [], fixed: "off" },
+        // No profile: nothing is sent, so the model reasons at its own default (INF-7872).
+        reasoningCapabilities: { levels: [], fixed: "default" },
       },
     ]);
     const runtime = await world.vault.runtimeFor(account.id);
@@ -1174,6 +1176,24 @@ it.each(["openai-completions", "openai-responses"] as const)(
   },
 );
 
+// The captain's ask: long crewmate sessions pay again to re-read their conversation. A
+// custom connection's requests ask for its own cache retention, which a pause is measured against.
+it("keeps the cache retention each saved model's requests send until the connection is removed", async () => {
+  const api = await fixture();
+  const world = vault();
+  const draft = world.vault.customPrepare({
+    ...input(api.baseUrl),
+    models: [{ id: "operator-model", context: 65536, output: 1024 }],
+  });
+  await world.vault.customCheck(draft.draftId ?? "", "operator-model");
+  const account = await world.vault.customSave(draft.draftId ?? "", false);
+  await world.vault.runtimeFor(account.id);
+  // A Chat Completions connection with no profile caches nothing.
+  expect(customCacheRetention(account.providerId, "operator-model")).toBe("none");
+  await world.vault.remove(account.id);
+  expect(customCacheRetention(account.providerId, "operator-model")).toBeUndefined();
+});
+
 // INF-6581's plan, piece 1: a stated name and price win over the catalog, a
 // free model is priced at nothing, and editing them never checks again.
 it("uses a model's stated name and prices, and keeps its saved check when only those change", async () => {
@@ -1233,38 +1253,120 @@ it("uses a model's stated name and prices, and keeps its saved check when only t
     costSource: "listed-prices",
   });
 
-  // Any other Save checks every model again, so Save still retries a check:
-  // one with no change, a new size and a new key.
-  const unchanged = world.vault.customPrepare({
+  // INF-8364's plan, part 1: Save checks only the models whose saved check no
+  // longer counts. A changed size costs that line alone its check, an added
+  // model is the only one unchecked, a removed one costs nothing, a new key
+  // costs every model's, and a Save that changes nothing checks every model
+  // again, so Save still retries a check.
+  const editTo = (models: CustomApiInput["models"], key = "") =>
+    world.vault.customPrepare({ ...input(api.baseUrl), key, replaceAccountId: account.id, models });
+  const kept = [
+    { id: "gpt-4o", context: 65536, output: 1024 },
+    { id: "operator-model", context: 65536, output: 1024, name: "Operator", cost: free },
+  ];
+  const checkedOf = (view: { models: { id: string; checked: boolean }[] }) =>
+    view.models.map((model) => [model.id, model.checked]);
+  expect(
+    checkedOf(
+      editTo([
+        { id: "gpt-4o", context: 32768, output: 1024 },
+        { id: "operator-model", context: 65536, output: 1024, name: "Renamed" },
+      ]),
+    ),
+  ).toEqual([
+    ["gpt-4o", false],
+    ["operator-model", true],
+  ]);
+  const added = editTo([...kept, { id: "added-model", context: 65536, output: 1024 }]);
+  expect(checkedOf(added)).toEqual([
+    ["gpt-4o", true],
+    ["operator-model", true],
+    ["added-model", false],
+  ]);
+  expect(checkedOf(editTo([{ id: "gpt-4o", context: 65536, output: 1024 }]))).toEqual([
+    ["gpt-4o", true],
+  ]);
+  expect(checkedOf(editTo(kept, "another-synthetic-secret"))).toEqual([
+    ["gpt-4o", false],
+    ["operator-model", false],
+  ]);
+  expect(checkedOf(editTo(kept))).toEqual([
+    ["gpt-4o", false],
+    ["operator-model", false],
+  ]);
+
+  // A retry after a failed Save builds on that Save's draft: with the refused
+  // line removed, nothing is left to check, and it saves without a request.
+  api.refuse(400);
+  await world.vault.customCheck(added.draftId ?? "", "added-model");
+  api.refuse(200);
+  const sentBeforeRetry = api.requests.length;
+  const retried = world.vault.customPrepare({
     ...input(api.baseUrl),
     key: "",
     replaceAccountId: account.id,
-    models: [
-      { id: "gpt-4o", context: 65536, output: 1024 },
-      { id: "operator-model", context: 65536, output: 1024, name: "Operator", cost: free },
-    ],
+    sourceDraftId: added.draftId,
+    models: kept,
   });
-  expect(unchanged.models.map((model) => model.checked)).toEqual([false, false]);
-  const resized = world.vault.customPrepare({
+  expect(checkedOf(retried)).toEqual([
+    ["gpt-4o", true],
+    ["operator-model", true],
+  ]);
+  await world.vault.customSave(retried.draftId ?? "", false);
+  expect(api.requests).toHaveLength(sentBeforeRetry);
+
+  // The captain's answer to INF-8406's review: once an unchanged Save's draft
+  // has run a check, a Save from it builds on that draft, so a model whose
+  // check just failed, or never ran, is checked again rather than saved on
+  // its old check.
+  const unchanged = editTo(kept);
+  api.refuse(503);
+  await world.vault.customCheck(unchanged.draftId ?? "", "gpt-4o");
+  api.refuse(200);
+  const renamedAfterFailure = world.vault.customPrepare({
     ...input(api.baseUrl),
     key: "",
     replaceAccountId: account.id,
-    models: [
-      { id: "gpt-4o", context: 32768, output: 1024 },
-      { id: "operator-model", context: 65536, output: 1024, name: "Renamed" },
-    ],
-  });
-  expect(resized.models.map((model) => model.checked)).toEqual([false, false]);
-  const rekeyed = world.vault.customPrepare({
-    ...input(api.baseUrl),
-    key: "another-synthetic-secret",
-    replaceAccountId: account.id,
+    sourceDraftId: unchanged.draftId,
     models: [
       { id: "gpt-4o", context: 65536, output: 1024 },
-      { id: "operator-model", context: 65536, output: 1024 },
+      { id: "operator-model", context: 65536, output: 1024, name: "Operator again", cost: free },
     ],
   });
-  expect(rekeyed.models.map((model) => model.checked)).toEqual([false, false]);
+  expect(checkedOf(renamedAfterFailure)).toEqual([
+    ["gpt-4o", false],
+    ["operator-model", false],
+  ]);
+  world.vault.customCancel(renamedAfterFailure.draftId ?? "");
+  const unchangedAgain = editTo(kept);
+  api.refuse(503);
+  await world.vault.customCheck(unchangedAgain.draftId ?? "", "gpt-4o");
+  api.refuse(200);
+  const savedAgainAfterFailure = world.vault.customPrepare({
+    ...input(api.baseUrl),
+    key: "",
+    replaceAccountId: account.id,
+    sourceDraftId: unchangedAgain.draftId,
+    models: kept,
+  });
+  expect(checkedOf(savedAgainAfterFailure)).toEqual([
+    ["gpt-4o", false],
+    ["operator-model", false],
+  ]);
+  world.vault.customCancel(savedAgainAfterFailure.draftId ?? "");
+  const stoppedAfterOne = editTo(kept);
+  await world.vault.customCheck(stoppedAfterOne.draftId ?? "", "gpt-4o");
+  const retriedAfterOne = world.vault.customPrepare({
+    ...input(api.baseUrl),
+    key: "",
+    replaceAccountId: account.id,
+    sourceDraftId: stoppedAfterOne.draftId,
+    models: kept,
+  });
+  expect(checkedOf(retriedAfterOne)).toEqual([
+    ["gpt-4o", true],
+    ["operator-model", false],
+  ]);
 });
 
 // INF-6581's plan: a catalog match with nothing stated prices as before. Pi's

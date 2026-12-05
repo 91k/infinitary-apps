@@ -19,6 +19,7 @@ import { RESOURCE_DEMAND_RENEW_MS } from "./resources";
 import { sameSqlAnswer, sqlQuerySchema } from "./sql";
 import { applyTaskBoardDelta, type TaskBoard, type TaskBoardDelta } from "./tasks";
 import { usageQuerySchema, usageTaskCostsQuerySchema, usageTasksQuerySchema } from "./usage";
+import { usageWrappedQuerySchema, WRAPPED_POLL_MS } from "./usageWrapped";
 
 /**
  * The read catalog (v0 in phase 1 of the UI plugin system, docs/ui-plugins.md;
@@ -212,7 +213,15 @@ export const readCatalog = {
     channel: "inf:observe:detail",
     args: sessionArgs,
     toRequest: (args) => [args.id],
-    invalidate: { events: (event) => OBSERVE_RELOAD_EVENTS.has(event.type) },
+    invalidate: {
+      // A summary's usage arrives on a tool_end, after which no turn_end may follow for a while;
+      // Observe also counts the calls of a summary only it records (`observed`).
+      events: (event, args) =>
+        OBSERVE_RELOAD_EVENTS.has(event.type) ||
+        (event.type === "tool_end" &&
+          (event.usage !== undefined || event.observed !== undefined) &&
+          event.taskId === args.id),
+    },
     description: "One session's header and transcript, read from its file.",
   }),
   "observe.live": entry({
@@ -259,7 +268,9 @@ export const readCatalog = {
   // The Batches panel (docs/forge.md, "The Batches panel"): the record moves
   // on its own event, the checks reading on another, and a project coming,
   // going or changing how its changes go moves which projects are listed.
-  // A task's key and title come with it; the minute's poll reads a renamed one.
+  // A left-out change's next step moves with a task record - a review
+  // opening or closing, an approval carried to a new version - and a task's
+  // key and title come with it.
   "batches.list": entry({
     channel: "inf:batches:list",
     args: noArgs,
@@ -270,9 +281,12 @@ export const readCatalog = {
         event.type === "batch_checks" ||
         event.type === "repo_setup" ||
         event.type === "repo_configured" ||
-        event.type === "repo_unregistered",
+        event.type === "repo_unregistered" ||
+        event.type === "task_changed",
       // A finished batch leaves Last day a day after it ended, with no event.
       pollMs: 60_000,
+      // Most task changes move nothing the panel shows.
+      sameValue: (current, next) => JSON.stringify(current) === JSON.stringify(next),
     },
     // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
     description:
@@ -358,6 +372,21 @@ export const readCatalog = {
     // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
     description:
       "Each task finished in a period, and in the week before it, with what it and its reviews spent in tokens and estimated dollars.",
+  }),
+  // Usage's Wrapped numbers also count answered cards and merged changes,
+  // so a card's answer re-reads them too.
+  "usage.wrapped": entry({
+    channel: "inf:usage:wrapped",
+    args: usageWrappedQuerySchema,
+    toRequest: (args) => [args],
+    // Read on open and on a period change, then slowly: it scans the period's
+    // ledger records and resolved cards (tests/helpers/statementWalks.ts), too
+    // much to repeat after every response, and a picture to post needs no
+    // up-to-the-minute count.
+    invalidate: { pollMs: WRAPPED_POLL_MS },
+    // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
+    description:
+      "What the crew did over a period (this year, the last 30 days or all time), counts and measures only: tasks finished, changes merged, decisions the captain made and how many kept or changed the recommended choice, the weekday with most tasks finished, each model's whole-percent share of crew time, tokens, the estimated dollars Usage shows, estimated crew time, the most tasks working at once, the longest run of days with a finished task, and tasks finished each day. A number with nothing recorded is absent.",
   }),
   // The captain's own panels, as the app has them mounted right now
   // (talk-to-personalize Step 5). Observe's Panels group: not a session -

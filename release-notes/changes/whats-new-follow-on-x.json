@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "whats-new-follow-on-x",
+      "kind": "improvement",
+      "title": "What's new ends by linking Infinitary's own news account",
+      "body": "A What's new note that lists changes now ends with one line that links Infinitary's own account, where news comes out between releases, in your language. The docs' Get help page links it too, and the docs header has its icon beside the community server's.",
+      "area": "updates",
+      "picture": {
+        "dark": "whats-new-follow-on-x-dark.webp",
+        "light": "whats-new-follow-on-x-light.webp",
+        "alt": "The end of a What's new note: the full list of changes, then the lines saying where the notes came from and where to read them again, then a line to follow @getinfinitary for news between releases, the handle a link"
+      },
+      "docsSite": ["get-help"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

@@ -80,11 +80,18 @@ export function readerSavedLine(key: string, words: string): string {
 
 type Origin = { shape?: { unsafe_data_reader?: boolean } | null };
 
-/** Whether an unsafe data reader wrote this card. */
+/** The mark a run card's row carries when an unsafe data reader's card is drawn in it. */
+export const RUN_READER_ROW = "data-inf-run-reader";
+
+/**
+ * Whether an unsafe data reader wrote this card, or a run card drew a
+ * reader's card among its rows (`RUN_READER_ROW`, docs/automation.md, "A run's card").
+ */
 export function readerWroteCard(
   tasks: { get(id: string): Origin | undefined },
-  card: Pick<Card, "author" | "taskId">,
+  card: Pick<Card, "author" | "taskId"> & Partial<Pick<Card, "body">>,
 ): boolean {
+  if (card.author === "host" && card.body?.includes(RUN_READER_ROW)) return true;
   if (card.author !== "crewmate" || !card.taskId) return false;
   return tasks.get(card.taskId)?.shape?.unsafe_data_reader === true;
 }
@@ -104,15 +111,17 @@ export function servedCardLine(
 
 /**
  * A task's title as an agent reads it: one an unsafe data reader filed as
- * a follow-up is the reader's words, so it is marked the same on every
- * read; any other task's title is as written. `origins` are the tasks it
- * was found in (`TaskGraph.discoveredOrigins`).
+ * a follow-up is the reader's words, and so is the copy Start again files
+ * from it, so it is marked the same on every read; any other task's title
+ * is as written. The graph names the tasks the title was written in
+ * (`TaskGraph.titleOrigins`).
  */
 export function servedTaskTitle(
   task: { id: string; title: string },
-  origins: readonly Origin[],
+  graph: { titleOrigins(id: string): readonly Origin[] },
   form: "answer" | "line",
 ): string {
+  const origins = graph.titleOrigins(task.id);
   if (!origins.some((origin) => origin.shape?.unsafe_data_reader === true)) return task.title;
   const key = `task:${task.id}`;
   return form === "answer" ? readerSavedAnswer(key, task.title) : readerSavedLine(key, task.title);

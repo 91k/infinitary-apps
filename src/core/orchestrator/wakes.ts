@@ -25,10 +25,12 @@
  */
 
 import { type AttachmentRef, attachmentWords } from "@shared/attachments";
-import { ATTACHMENTS_DROPPED_NOTE } from "@shared/cards";
+import { ATTACHMENTS_DROPPED_NOTE, TURN_IMAGES_MAX } from "@shared/cards";
 import { isFeedbackRequest } from "@shared/feedback";
+import { ridingAndMore } from "@shared/pictureSets";
 import type { ServedOrigin } from "@shared/servedFrame";
 import type { Through } from "@shared/through";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
 import type { InboxRow, WAKE_ENVELOPE_VERSION } from "../storage/inboxStore";
 import {
@@ -39,6 +41,13 @@ import {
   threadReplyLead,
 } from "./captainWakes";
 import { DELIVERY_WORDS, type DeliveryFacts } from "./deliveryWakes";
+import {
+  briefedPicturesLine,
+  type HandedPicture,
+  handedPicturesLines,
+  morePicturesFirstmateHint,
+  pendingPicturesLine,
+} from "./handedPictures";
 import type { HoldWay } from "./holds";
 import { IDLE_WORDS, type IdleFacts } from "./idleWakes";
 import { JOB_WORDS, type JobFacts } from "./jobWakes";
@@ -114,6 +123,8 @@ type CarrierFacts =
       through?: Through;
       /** The captain pressed Suggest tags, which sent these words (docs/task-tags.md, "Suggesting tags"). */
       tagSuggestion?: TagSuggestionFacts;
+      /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+      place?: CaptainInputPlace;
     }
   | {
       /** Guidance whose pictures a legacy durable copy could not keep, and says so. */
@@ -125,6 +136,12 @@ type CarrierFacts =
       kind: "attachments-kept";
       guidance: string | WakeFacts;
       attachments: AttachmentRef[];
+      /** The message's pictures past those that ride, delivered into the task's hand-over folder. */
+      handed?: HandedPicture[];
+      /** How many past those that ride are not in the task's hand-over folder: still crossing, or failed (`withHandedNamed`). */
+      pending?: number;
+      /** How many past those that ride the task's brief delivers, for a task not yet placed for its start. */
+      briefed?: number;
     }
   | {
       /**
@@ -135,6 +152,21 @@ type CarrierFacts =
       kind: "kept-merge-guidance";
       guidance: string | WakeFacts;
       mark: number;
+      /** The approval scope the mark was numbered under (`MergeAuthorization.guidance.scope`). */
+      scope?: string;
+      /**
+       * The lane rows of the first mate's messages that put this row back on the lane
+       * (`KeptApproval.resendStranded`), one per time it went back: each waits until the
+       * crewmate reads this row, even while the lane sets it aside again.
+       */
+      leads?: number[];
+      /**
+       * Its computer's link refused an order carrying this row alone, with whatever context its
+       * prompt held, as `bytes` long (`CrewWatch.releaseTooLong`). It goes back to a framed link
+       * only once the whole order a prompt would carry it in now fits one frame
+       * (`CrewFacts.guidanceUnfit`).
+       */
+      refused?: GuidanceRefusal;
     };
 
 /**
@@ -219,6 +251,7 @@ export function captainTurn(
   askId?: string,
   through?: Through,
   tagSuggestion?: TagSuggestionFacts,
+  place?: CaptainInputPlace,
 ): TypedWake {
   return {
     facts: {
@@ -229,6 +262,7 @@ export function captainTurn(
       ...(askId ? { askId } : {}),
       ...(through ? { through } : {}),
       ...(tagSuggestion ? { tagSuggestion } : {}),
+      ...(place ? { place } : {}),
     },
   };
 }
@@ -286,13 +320,22 @@ const CARRIER_WORDS: KindWords<CarrierFacts> = {
       facts.through ? `\n\n(${CAPTAIN_WORDS_FROM_THE_COMMAND})` : ""
     }${isFeedbackRequest(facts.words) ? `\n\n${FEEDBACK_REQUEST_NOTE}` : ""}${
       facts.tagSuggestion ? `\n\n${tagSuggestionNote(facts.tagSuggestion)}` : ""
+    }${
+      (facts.attachments?.length ?? 0) > TURN_IMAGES_MAX
+        ? `\n\n${morePicturesFirstmateHint((facts.attachments?.length ?? 0) - TURN_IMAGES_MAX)}`
+        : ""
     }`,
   "attachments-kept": (facts, wake) =>
     `${
       typeof facts.guidance === "string"
         ? facts.guidance
         : renderWake({ facts: facts.guidance, ...(wake.ways ? { ways: wake.ways } : {}) })
-    }\n\n[attached: ${attachmentWords(facts.attachments)}]`,
+    }${
+      // A steer whose every picture's copy was gone keeps only the line saying so.
+      facts.attachments.length ? `\n\n[attached: ${attachmentWords(facts.attachments)}]` : "\n"
+    }${facts.handed?.length ? `\n${handedPicturesLines(facts.handed)}` : ""}${
+      facts.pending ? `\n${pendingPicturesLine(facts.pending, Boolean(facts.handed?.length))}` : ""
+    }${facts.briefed ? `\n${briefedPicturesLine(facts.briefed)}` : ""}`,
   "kept-merge-guidance": (facts, wake) =>
     `${
       typeof facts.guidance === "string"
@@ -387,6 +430,13 @@ export function laneText(rows: readonly InboxRow[]): string {
 /** The rows a lane's turn opens with: why its conversation is new, then why its last turn stopped. */
 const LEADING_KINDS: readonly string[] = ["conversation-restart", "turn-resumed"];
 
+/** A lane's rows in the order its turn reads them: the `LEADING_KINDS` first, the rest as they came. */
+export function leadingFirst<Row extends Pick<InboxRow, "facts">>(rows: readonly Row[]): Row[] {
+  const leading = LEADING_KINDS.flatMap((kind) => rows.filter((row) => row.facts?.kind === kind));
+  const rest = rows.filter((row) => !LEADING_KINDS.includes(row.facts?.kind ?? ""));
+  return [...leading, ...rest];
+}
+
 /**
  * A crewmate lane's rows as the turn that serves them: a renewed
  * conversation's reason comes first, so it rides the message that brought
@@ -395,9 +445,7 @@ const LEADING_KINDS: readonly string[] = ["conversation-restart", "turn-resumed"
  * so the crewmate reads a replay as one, never as new work.
  */
 export function laneTurnText(rows: readonly InboxRow[]): string {
-  const leading = LEADING_KINDS.flatMap((kind) => rows.filter((row) => row.facts?.kind === kind));
-  const rest = rows.filter((row) => !LEADING_KINDS.includes(row.facts?.kind ?? ""));
-  return [...leading, ...rest]
+  return leadingFirst(rows)
     .map((row) => {
       const body = renderWake(row);
       return row.cuts > 0 ? `${RESTART_REPLAY_NOTE}\n\n${body}` : body;
@@ -412,14 +460,54 @@ export function laneTurnText(rows: readonly InboxRow[]): string {
 export function withAttachmentsKept(
   body: WakeBody,
   attachments: readonly AttachmentRef[],
+  pending = 0,
+  briefed = 0,
 ): TypedWake {
+  const more = { ...(pending ? { pending } : {}), ...(briefed ? { briefed } : {}) };
   if (typeof body === "string") {
-    return { facts: { kind: "attachments-kept", guidance: body, attachments: [...attachments] } };
+    return {
+      facts: { kind: "attachments-kept", guidance: body, attachments: [...attachments], ...more },
+    };
   }
   return {
-    facts: { kind: "attachments-kept", guidance: body.facts, attachments: [...attachments] },
+    facts: {
+      kind: "attachments-kept",
+      guidance: body.facts,
+      attachments: [...attachments],
+      ...more,
+    },
     ...(body.ways ? { ways: body.ways } : {}),
   };
+}
+
+/**
+ * A recorded steer's body once its pictures past those that ride crossed to the task's folder:
+ * its `attachments-kept` wrapper names those that arrived and counts those that did not, under
+ * any response wrapper around it.
+ */
+export function withHandedNamed(
+  body: WakeBody,
+  handed: readonly HandedPicture[],
+  missing = 0,
+): WakeBody {
+  if (typeof body === "string") return body;
+  const named = (facts: WakeFacts): WakeFacts => {
+    if (facts.kind === "attachments-kept") {
+      const { pending: _crossing, handed: _none, ...kept } = facts;
+      return {
+        ...kept,
+        ...(handed.length ? { handed: [...handed] } : {}),
+        ...(missing ? { pending: missing } : {}),
+      };
+    }
+    if (
+      (facts.kind === "response-request" || facts.kind === "responses-cancelled") &&
+      typeof facts.guidance !== "string"
+    )
+      return { ...facts, guidance: named(facts.guidance) };
+    return facts;
+  };
+  return { ...body, facts: named(body.facts) };
 }
 
 /**
@@ -427,14 +515,169 @@ export function withAttachmentsKept(
  * the mark rides the message itself, so its crewmate can declare only
  * guidance it read. Pictures wrap outside it (`withAttachmentsKept`).
  */
-export function withGuidanceMark(body: WakeBody, mark: number): TypedWake {
+export function withGuidanceMark(body: WakeBody, mark: number, scope?: string): TypedWake {
+  const scoped = scope !== undefined ? { scope } : {};
   if (typeof body === "string") {
-    return { facts: { kind: "kept-merge-guidance", guidance: body, mark } };
+    return { facts: { kind: "kept-merge-guidance", guidance: body, mark, ...scoped } };
   }
   return {
-    facts: { kind: "kept-merge-guidance", guidance: body.facts, mark },
+    facts: { kind: "kept-merge-guidance", guidance: body.facts, mark, ...scoped },
     ...(body.ways ? { ways: body.ways } : {}),
     ...(body.once !== undefined ? { once: body.once } : {}),
+  };
+}
+
+/**
+ * The guidance mark a lane row's message carries, beneath the wrappers a steer can put around it -
+ * its pictures, and a tracked answer's request or cancellation - if any.
+ */
+export function guidanceMarkOf(facts: WakeFacts | undefined): number | undefined {
+  return guidanceOf(facts)?.mark;
+}
+
+/** The guidance mark a lane row's message carries, with the approval scope it was numbered under. */
+export function guidanceOf(
+  facts: WakeFacts | undefined,
+): { mark: number; scope?: string; leads?: number[]; refused?: GuidanceRefusal } | undefined {
+  if (facts?.kind === "kept-merge-guidance")
+    return {
+      mark: facts.mark,
+      ...(facts.scope !== undefined ? { scope: facts.scope } : {}),
+      ...(facts.leads !== undefined ? { leads: facts.leads } : {}),
+      ...(facts.refused !== undefined ? { refused: facts.refused } : {}),
+    };
+  if (
+    (facts?.kind === "attachments-kept" ||
+      facts?.kind === "attachments-dropped" ||
+      facts?.kind === "response-request" ||
+      facts?.kind === "responses-cancelled") &&
+    typeof facts.guidance !== "string"
+  )
+    return guidanceOf(facts.guidance);
+  return undefined;
+}
+
+/**
+ * A lane row's message with its guidance mark, beneath the same wrappers, numbered anew, and the
+ * message rows it leads (`leads`).
+ */
+export function remarkGuidance(
+  facts: WakeFacts,
+  mark: number,
+  scope?: string,
+  leads?: number[],
+): WakeFacts {
+  return editMark(facts, (marked) => ({
+    ...marked,
+    mark,
+    ...(scope !== undefined ? { scope } : {}),
+    ...(leads !== undefined ? { leads } : {}),
+  }));
+}
+
+/**
+ * The frame bytes its computer's link found in an order carrying one lane row alone: a record of
+ * that refusal, never a limit, since whether the row fits is weighed against the link as it frames
+ * orders when it would go (`candidateFrameBytes`). `tried` marks a row the first mate's message put
+ * back since, and `again` the attempts it had made when its link refused it after that, which spent
+ * the rest of its ladder at once.
+ */
+export type GuidanceRefusal = {
+  bytes: number;
+  tried?: true;
+  again?: number;
+};
+
+/**
+ * Why a refused row cannot go to a framed link (`refusedKind`): its line alone passes every such
+ * link's limit, or it passes only with what its prompt carries beside it.
+ */
+export type GuidanceUnfit = "bare" | "context";
+
+/** The reason a set of rows tells: one whose line alone passes the frame outranks the rest. */
+export function unfitOf(kinds: readonly (GuidanceUnfit | undefined)[]): GuidanceUnfit | undefined {
+  return kinds.includes("bare") ? "bare" : kinds.includes("context") ? "context" : undefined;
+}
+
+/** A lane row's message with its link's refusal (`refused`), or with none. */
+export function markRefused(facts: WakeFacts, refused: GuidanceRefusal | undefined): WakeFacts {
+  return editMark(facts, ({ refused: _refused, ...marked }) =>
+    refused !== undefined ? { ...marked, refused } : marked,
+  );
+}
+
+function editMark(
+  facts: WakeFacts,
+  edit: (marked: Extract<WakeFacts, { kind: "kept-merge-guidance" }>) => WakeFacts,
+): WakeFacts {
+  if (facts.kind === "kept-merge-guidance") return edit(facts);
+  if (
+    (facts.kind === "attachments-kept" ||
+      facts.kind === "attachments-dropped" ||
+      facts.kind === "response-request" ||
+      facts.kind === "responses-cancelled") &&
+    typeof facts.guidance !== "string"
+  )
+    return { ...facts, guidance: editMark(facts.guidance, edit) } as WakeFacts;
+  return facts;
+}
+
+/**
+ * A lane row's message with `map` applied beneath the wrappers a steer can put around it - its
+ * pictures, a guidance mark, and a tracked answer's request or cancellation.
+ */
+export function mapGuidance(facts: WakeFacts, map: (inner: WakeFacts) => WakeFacts): WakeFacts {
+  if (
+    (facts.kind === "attachments-kept" ||
+      facts.kind === "attachments-dropped" ||
+      facts.kind === "kept-merge-guidance" ||
+      facts.kind === "response-request" ||
+      facts.kind === "responses-cancelled") &&
+    typeof facts.guidance !== "string"
+  )
+    return { ...facts, guidance: mapGuidance(facts.guidance, map) } as WakeFacts;
+  return map(facts);
+}
+
+/** Where a captain's reply carries its files while they cross, as it reads if they never arrive. */
+export const CAPTAIN_FILES_MISSING =
+  // i18n-exempt: served to the crewmate, never shown to a person
+  "The captain sent text files with this message, but they did not arrive on this computer. If you need them, say so in your report.";
+
+/** What stands in for the captain's text files where a lane row is quoted outside its lane. */
+// i18n-exempt: served to the first mate and kept in an English-only timeline note
+export const FILES_LEFT_OUT =
+  "[The captain attached text files here; only the crewmate's own copy holds them.]";
+
+/** What stands in for a reply's files that never crossed, where its row is quoted outside its lane. */
+// i18n-exempt: served to the first mate and kept in an English-only timeline note
+export const FILES_NOT_ARRIVED =
+  "[The captain attached text files here; they did not reach the crewmate's computer.]";
+
+/**
+ * A lane row as it is quoted outside its lane - on the task's record, or to the first mate: the
+ * captain's message saying it carried text files, without their start or full-copy path, which
+ * stay on the row for its crewmate alone.
+ */
+export function withoutFiles(row: InboxRow): InboxRow {
+  if (!row.facts) return row;
+  return {
+    ...row,
+    facts: mapGuidance(row.facts, (inner) => {
+      // A reply whose files never crossed holds the crewmate's own line saying so, quoted as the
+      // failure it records, never as a copy the crewmate has.
+      if ((inner.kind === "crewmate-tab-line" || inner.kind === "thread-reply") && inner.files)
+        return {
+          ...inner,
+          files: inner.files === CAPTAIN_FILES_MISSING ? FILES_NOT_ARRIVED : FILES_LEFT_OUT,
+        };
+      if (inner.kind === "card-choice" && inner.choice.carried?.files)
+        return {
+          ...inner,
+          choice: { ...inner.choice, carried: { ...inner.choice.carried, files: FILES_LEFT_OUT } },
+        };
+      return inner;
+    }),
   };
 }
 
@@ -447,16 +690,84 @@ export function rowAttachments(rows: readonly InboxRow[]): AttachmentRef[] {
       typeof facts.guidance !== "string"
     )
       facts = facts.guidance;
+    // A steer's wrapper holds only the pictures that ride (`pictureHandover.ts`); the first
+    // mate's copies keep every picture for the crewmates it starts, and only the first ride.
     if (facts?.kind === "attachments-kept") return facts.attachments;
-    if (facts?.kind === "captain-turn") return facts.attachments ?? [];
+    if (facts?.kind === "captain-turn") return ridingAndMore(facts.attachments ?? []).riding;
     // A choice's own pictures ride the first mate's turn (`choice-attachments.md`); a
     // crewmate's steer keeps its copies on the `attachments-kept` wrapper above.
     if (facts?.kind === "card-choice" && facts.to === "firstmate")
-      return facts.choice.carried?.pictures ?? [];
-    if (facts?.kind === "answer-closed") return facts.carried?.pictures ?? [];
+      return ridingAndMore(facts.choice.carried?.pictures ?? []).riding;
+    if (facts?.kind === "answer-closed") return ridingAndMore(facts.carried?.pictures ?? []).riding;
     return [];
   });
 }
+
+/**
+ * The rows from the first whose riding pictures fit one model request (`TURN_IMAGES_MAX`):
+ * one turn or steer serves them, and the rest wait, in order, for the next. The first row
+ * always goes, since its own pictures ride at most that many.
+ */
+export function oneRequestOfRows(rows: readonly InboxRow[]): InboxRow[] {
+  let pictures = 0;
+  const batch: InboxRow[] = [];
+  for (const row of rows) {
+    pictures += rowAttachments([row]).length;
+    if (batch.length > 0 && pictures > TURN_IMAGES_MAX) break;
+    batch.push(row);
+  }
+  return batch;
+}
+
+/**
+ * What kind of message woke a run, for the usage ledger's `woken_by`
+ * (docs/usage.md, "What a request was"), from the oldest row of its batch,
+ * the one whose arrival made the lane due: the typed kind under any carrier
+ * that only brings pictures, a kept merge or a response request along, else
+ * the origin its sender stamped, else the actor of the steer that rode it
+ * (`sender`, a crewmate lane's prose), else `guidance`, prose an agent wrote.
+ * The kind only labels the ledger row; nothing routes by it.
+ */
+export function wakeKindOf(
+  row: Pick<WakeEnvelope, "facts" | "origin"> | undefined,
+  sender?: string,
+): string | undefined {
+  if (!row) return undefined;
+  let facts: WakeFacts | string | undefined = row.facts;
+  while (typeof facts === "object" && CARRIER_KINDS.has(facts.kind))
+    facts = (facts as { guidance: string | WakeFacts }).guidance;
+  return typeof facts === "object" ? facts.kind : (row.origin ?? sender ?? "guidance");
+}
+
+/** What woke a batch of lane rows: its oldest row's kind (`wakeKindOf`). */
+export function batchWakeKind(
+  inbox: { get(id: number): Pick<WakeEnvelope, "facts" | "origin"> | undefined },
+  ids: readonly number[],
+  sender?: (id: number) => string | undefined,
+): string | undefined {
+  if (!ids.length) return undefined;
+  const oldest = Math.min(...ids);
+  return wakeKindOf(inbox.get(oldest), sender?.(oldest));
+}
+
+/**
+ * The wake a recorded request takes: a turn's, never a dropped attempt's,
+ * which leaves it to the retry that goes through.
+ */
+export function wakeTakenBy(
+  request: { kind: string; dropped?: boolean } | undefined,
+  wokenBy: string | undefined,
+): string | undefined {
+  return request?.kind === "turn" && !request.dropped ? wokenBy : undefined;
+}
+
+const CARRIER_KINDS: ReadonlySet<string> = new Set([
+  "attachments-kept",
+  "attachments-dropped",
+  "kept-merge-guidance",
+  "response-request",
+  "responses-cancelled",
+]);
 
 export function withAttachmentsDropped(body: WakeBody): TypedWake {
   if (typeof body === "string") return { facts: { kind: "attachments-dropped", guidance: body } };
@@ -470,4 +781,4 @@ function unknownWake(facts: unknown, ways: HoldWay[] | undefined): string {
   return `[fm-op] a wake this version cannot word:\n\`\`\`json\n${JSON.stringify({ facts, ...(ways ? { ways } : {}) }, null, 2)}\n\`\`\``;
 }
 
-export { SECRETS_USE_ENDED_LEAD } from "./deliveryWakes";
+export { SECRETS_USE_ENDED_LEAD, SECRETS_USE_RESTARTED } from "./deliveryWakes";

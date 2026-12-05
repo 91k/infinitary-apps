@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ANTIGRAVITY_PROVIDER_ID } from "./antigravity";
 import {
   BEDROCK_PROVIDER_ID,
   backendForProvider,
@@ -14,7 +15,7 @@ import {
 import { isSensedProvider, QUOTA_TO_PI_PROVIDER, quotaSnapshotViewSchema } from "./quota";
 
 describe("PROVIDER_CATALOG", () => {
-  it("offers Amazon Bedrock as a distinct built-in provider alongside the existing seven", () => {
+  it("offers Amazon Bedrock as a distinct built-in provider alongside the existing eight", () => {
     expect(PROVIDER_CATALOG.map((entry) => entry.id)).toEqual([
       "openai-codex",
       "xai",
@@ -22,6 +23,7 @@ describe("PROVIDER_CATALOG", () => {
       "kimi-coding",
       "github-copilot",
       "opencode-go",
+      ANTIGRAVITY_PROVIDER_ID,
       "openrouter",
       BEDROCK_PROVIDER_ID,
     ]);
@@ -33,6 +35,7 @@ describe("PROVIDER_CATALOG", () => {
       "Kimi Code",
       "Copilot",
       "OpenCode Go",
+      "Antigravity",
       "OpenRouter",
       "Amazon Bedrock",
     ]);
@@ -48,9 +51,10 @@ describe("PROVIDER_CATALOG", () => {
     expect(isOfferedProvider("openrouter")).toBe(true);
   });
 
-  it("serves every subscription through Pi, Claude the sole exception (captain, 2026-09-24)", () => {
+  it("serves every subscription through Pi, Claude and Antigravity the exceptions (captain, 2026-09-24, 2026-11-11)", () => {
     expect(PROVIDER_CATALOG.filter((entry) => entry.backend !== "pi").map((e) => e.id)).toEqual([
       CLAUDE_PROVIDER_ID,
+      ANTIGRAVITY_PROVIDER_ID,
     ]);
     // Cursor left: not offered, and a stored account for it is
     // retired rather than read as a Pi provider. Kimi Code and Copilot came back (INF-560).
@@ -61,6 +65,10 @@ describe("PROVIDER_CATALOG", () => {
     expect(isOfferedProvider("cursor")).toBe(false);
     expect(isRetiredProvider("cursor")).toBe(true);
     expect(isPiProvider("cursor")).toBe(false);
+    // Antigravity came back after Google's new terms (INF-7957's approved
+    // plan), so an account saved before its removal loads again.
+    expect(isRetiredProvider(ANTIGRAVITY_PROVIDER_ID)).toBe(false);
+    expect(isOfferedProvider(ANTIGRAVITY_PROVIDER_ID)).toBe(true);
   });
 
   it("routes each provider to the backend that can actually reach it", () => {
@@ -69,6 +77,7 @@ describe("PROVIDER_CATALOG", () => {
     expect(backendForProvider(CLAUDE_PROVIDER_ID)).toBe("claude");
     expect(isPiProvider("openai-codex")).toBe(true);
     expect(isPiProvider(CLAUDE_PROVIDER_ID)).toBe(false);
+    // An unknown id defaults to Pi but is not offered anywhere.
     expect(backendForProvider("mystery")).toBe("pi");
     expect(isPiProvider("mystery")).toBe(false);
   });
@@ -77,6 +86,7 @@ describe("PROVIDER_CATALOG", () => {
     expect(isPiProvider("github-copilot")).toBe(true);
     expect(isRetiredProvider("github-copilot")).toBe(false);
     expect(providerSignInNote({ tier: "subscription" })).toBeUndefined();
+    // A key carries "API key".
     expect(providerSignInNote({ tier: "key" })).toBe("API key");
   });
 
@@ -91,12 +101,13 @@ describe("PROVIDER_CATALOG", () => {
     expect(githubEnterpriseHost("company")).toBeNull();
   });
 
-  it("lets every offered provider run the Firstmate and crew, Claude included (W1)", () => {
+  it("lets every offered provider run the Firstmate and crew, Claude (W1) and Antigravity (its first mate seat) included", () => {
     for (const entry of PROVIDER_CATALOG) {
       expect(providerServesRole(entry.id, "firstmate")).toBe(true);
       expect(providerServesRole(entry.id, "crewmate")).toBe(true);
     }
     expect(providerServesRole(CLAUDE_PROVIDER_ID, "firstmate")).toBe(true);
+    expect(providerServesRole(ANTIGRAVITY_PROVIDER_ID, "firstmate")).toBe(true);
     // A custom provider from models.json is outside the catalog but rides
     // the base Pi runtime, so it serves both roles; a retired one serves none.
     expect(providerServesRole("fm-mock", "firstmate")).toBe(true);

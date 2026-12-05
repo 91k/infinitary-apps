@@ -82,12 +82,12 @@ test("a new line takes its exact profile, and keeps the one a person or a saved 
     await shown(".fm-custom-body");
     await expect.poll(() => bridge.requests("inf:accounts:custom:profiles").length).toBe(1);
 
-    // The saved line keeps its own setting, Not set, with Fable 5.2 now listed.
+    // The saved line keeps its own setting, Model's own, with Fable 5.2 now listed.
     const saved = reasoningFor(mount, "claude-fable-5-2");
     await expect
       .poll(() => [...saved.options].map((option) => option.text))
       .toEqual([
-        "Not set (model's default)",
+        "Model's own · nothing sent",
         "Claude Fable 5.1 · anthropic",
         "Claude Fable 5.2 · anthropic",
       ]);

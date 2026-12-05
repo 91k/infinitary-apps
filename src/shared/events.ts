@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { machineLoginOutcomeSchema } from "./accounts";
+import { sentLineFields } from "./attachments";
 import { CUT_OFF_CLASSES } from "./authFailure";
 import { deviceKindSchema, foundToolsSchema } from "./devices";
 import { emoteWords, FIRSTMATE_EMOTES } from "./emotes";
@@ -52,20 +53,93 @@ const usageCountsSchema = z.object({
   costSource: usageCostSourceSchema.optional(),
 });
 
+/**
+ * What one Pi model request was (docs/usage.md, "What a request was"): a
+ * conversation `turn`, a `summary` of the conversation, or a `warm` that
+ * only keeps the provider's prompt cache alive.
+ */
+export const USAGE_REQUEST_KINDS = ["turn", "summary", "warm"] as const;
+export type UsageRequestKind = (typeof USAGE_REQUEST_KINDS)[number];
+
+/** The token counts whose presence a request's provider reply settles. */
+export const USAGE_MEASURED_COUNTS = ["input", "output", "cacheRead", "cacheWrite"] as const;
+/**
+ * The counts the provider's reply itself reported for this request, where
+ * its counts were read; absent when nothing read them. The usage counts keep
+ * the figures Settings reads, so a count left out of this list is one the
+ * provider never measured, whatever zero the counts hold.
+ */
+const usageMeasuredSchema = z.array(z.enum(USAGE_MEASURED_COUNTS)).optional();
+
+const usageRequestSchema = z.union([
+  z
+    .object({
+      kind: z.literal("turn"),
+      measured: usageMeasuredSchema,
+      /** Milliseconds from the end of the conversation's previous request to this one's start. */
+      pauseMs: z.number().optional(),
+      /**
+       * A turn that read its conversation again after a pause: the pause was
+       * longer than the cache lifetime and the cache served under half its
+       * prompt. Absent when the counts or the lifetime cannot tell.
+       */
+      reread: z.boolean().optional(),
+      /**
+       * Neither the model's catalog nor the app's own measurement gives a cache
+       * lifetime, so the re-read was judged against
+       * an assumed five minutes (`UNLISTED_CACHE_LIFETIME_MS`): a possible re-read.
+       */
+      assumedLifetime: z.literal(true).optional(),
+      /** An attempt the provider failed and Pi retried; the wake stays with the retry. */
+      dropped: z.literal(true).optional(),
+    })
+    // Observe reads a re-read's pause; a re-read without one is not a re-read.
+    .refine((turn) => turn.reread === undefined || turn.pauseMs !== undefined, {
+      message: "a re-read names its pause",
+    })
+    .refine((turn) => turn.assumedLifetime === undefined || turn.reread !== undefined, {
+      message: "an assumed lifetime judges a re-read",
+    }),
+  z.object({ kind: z.enum(["summary", "warm"]), measured: usageMeasuredSchema }),
+]);
+export type UsageRequest = z.infer<typeof usageRequestSchema>;
+
 export const usageSchema = usageCountsSchema.extend({
+  /** Set by the Pi session for each of its requests; Claude's usage leaves it out. */
+  request: usageRequestSchema.optional(),
   /**
    * Each model that served the turn, with its own share, when the session
    * names them (Claude does: a turn can call several). The counts above are
    * their sum.
    */
   models: z.array(usageCountsSchema.extend({ model: z.string().min(1) })).optional(),
+  /**
+   * Each model request's own counts, when one event carries several (a
+   * summary Pi made in two calls). The counts above stay Pi's combined
+   * result, one record as Settings counts it; Observe counts each request.
+   */
+  requests: z.array(usageCountsSchema.extend({ measured: usageMeasuredSchema })).optional(),
+  /**
+   * The counts the provider measured for a record with no request kind: a
+   * failed request it measured nothing for keeps its record, measuring none.
+   */
+  measured: usageMeasuredSchema,
 });
 export type FmUsage = z.infer<typeof usageSchema>;
+/**
+ * Requests no accounting reader ever had a record for (one that went through
+ * with no usage at all, or a summary's calls when Pi gave no combined result),
+ * with what the request was. Observe counts them; they ride beside `usage`,
+ * never in it, so a home that does not know them records nothing.
+ */
+const observedSchema = usageSchema.optional();
 export type FmModelUsage = NonNullable<FmUsage["models"]>[number];
 
 export const cutOffSchema = z.object({
   class: z.enum(CUT_OFF_CLASSES),
   resetsAt: z.number().optional(),
+  /** The model a refusal for usage credits held, where the plan's allowance did not (`docs/quota.md`, "A hold on one model"). */
+  model: z.string().min(1).optional(),
 });
 
 /**
@@ -97,6 +171,49 @@ export type TaskStatus = z.infer<typeof taskStatusSchema>;
  */
 export const feedRunSchema = z.object({ id: z.string(), withdrawn: z.boolean().optional() });
 
+export const turnFailedSchema = z.object({
+  type: z.literal("turn_failed"),
+  taskId: z.string(),
+  error: z.string(),
+  /**
+   * The typed cut-off behind the failure, when the backend reported one
+   * in its own fields (docs/quota.md "Typed cut-offs"). Absent on an
+   * ordinary failure, and on every failure from a backend that reports
+   * prose only.
+   */
+  cutOff: cutOffSchema.optional(),
+  /** The backend exhausted its own context-length recovery. */
+  contextOverflow: z.literal(true).optional(),
+  /**
+   * The model refused the conversation (the API's `stop_reason`
+   * `refusal`), with the provider's category when it named one. Absent
+   * from a backend that reports prose only, and on an older side.
+   */
+  refused: z.object({ category: z.string().optional() }).optional(),
+  /**
+   * A Claude Code policy turned the client's permission bypass off, so a
+   * crewmate's commands and edits would each wait for a yes nobody can
+   * give: the turn stopped before its work (docs/claude-client.md, "A
+   * policy that turns bypass off"). Absent on an older side.
+   */
+  bypassWithheld: z.literal(true).optional(),
+  /**
+   * The computer that ran the turn stopped or crashed before it ended, as
+   * the home's own quit cuts one: no provider failed it, so its messages go
+   * again with their attempt given back (`InboxStore.releaseCut`). Set by
+   * the home on a conversation held on another computer (`cut-turn.md`).
+   */
+  cut: z.literal(true).optional(),
+  /**
+   * The Firstmate's seat paused on this cut-off: its pause line and card
+   * speak for the failure. Absent when the cut-off paused nothing (a
+   * spent allowance with no known reset), which is an ordinary failure.
+   */
+  paused: z.boolean().optional(),
+  crewmate: z.string().optional(),
+  title: z.string().optional(),
+});
+
 export const fmEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("task_started"),
@@ -121,35 +238,20 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     isError: z.boolean(),
     /** Usage reported by model-powered tool work, separate from a conversational turn. */
     usage: usageSchema.optional(),
+    observed: observedSchema,
   }),
-  z.object({ type: z.literal("turn_end"), taskId: z.string(), usage: usageSchema.optional() }),
+  z.object({
+    type: z.literal("turn_end"),
+    taskId: z.string(),
+    usage: usageSchema.optional(),
+    observed: observedSchema,
+  }),
   /**
    * A turn that ended in a provider error (Pi resolves these instead of
    * throwing, so without this event the failure would be invisible). The
    * supervisor enriches crewmate ones with the crewmate name and task title.
    */
-  z.object({
-    type: z.literal("turn_failed"),
-    taskId: z.string(),
-    error: z.string(),
-    /**
-     * The typed cut-off behind the failure, when the backend reported one
-     * in its own fields (docs/quota.md "Typed cut-offs"). Absent on an
-     * ordinary failure, and on every failure from a backend that reports
-     * prose only.
-     */
-    cutOff: cutOffSchema.optional(),
-    /** The backend exhausted its own context-length recovery. */
-    contextOverflow: z.literal(true).optional(),
-    /**
-     * The Firstmate's seat paused on this cut-off: its pause line and card
-     * speak for the failure. Absent when the cut-off paused nothing (a
-     * spent allowance with no known reset), which is an ordinary failure.
-     */
-    paused: z.boolean().optional(),
-    crewmate: z.string().optional(),
-    title: z.string().optional(),
-  }),
+  turnFailedSchema,
   z.object({
     type: z.literal("task_finished"),
     taskId: z.string(),
@@ -212,7 +314,9 @@ export const fmEventSchema = z.discriminatedUnion("type", [
   }),
   /**
    * A project's batch changed (docs/forge.md, "Batches of your own"): the
-   * changes in line, the open batch or its hold. Settings reads the project
+   * changes in line, the open batch or its hold; or the default branch moved
+   * past a settings change waiting for Apply (docs/project-files.md,
+   * "Settings"), so the commit Apply takes moved. Settings reads the project
    * again; no feed line.
    */
   z.object({
@@ -220,9 +324,10 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     repoId: z.string(),
   }),
   /**
-   * A project's open batch's checks read differently, or went with the
-   * batch (docs/forge.md, "The Batches panel"): the Batches panel reads it
-   * again; no feed line. The reading is kept in memory, never on the record.
+   * A project's open batch's checks reading or waiting-line practice snapshot
+   * read differently, or went with the batch (docs/forge.md, "The Batches panel"):
+   * the Batches panel reads it again; no feed line. Both readings are kept in
+   * memory, never on the record.
    */
   z.object({
     type: z.literal("batch_checks"),
@@ -328,6 +433,8 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     stage: z.enum(["updating", "done", "refused"]),
     text: z.string(),
     tone: z.enum(["info", "warn"]),
+    /** The line as a saved fact, worded in each reader's language (docs/i18n.md, "Saved facts"); `text` is its English. */
+    said: saidSchema.optional(),
     /**
      * How far Firstmate has gone there (docs/devices.md, "Downloading over
      * the connection"): its download's count, this computer's send's, or
@@ -497,6 +604,12 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     askId: z.string().optional(),
     /** When the core accepted the message, in ms since the epoch. Absent from an older core. */
     sentAt: z.number().optional(),
+    /**
+     * The text files it sent and the captain's own words, as the last turn
+     * reads them back (`LastTurn`'s `files` and `words`); `text` names the
+     * files for a view that draws no row. Absent from an older core.
+     */
+    ...sentLineFields,
   }),
   /**
    * The Firstmate's reply line to the captain's last message, sent as the
@@ -552,6 +665,12 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     reviewOf: z.string().nullable().optional(),
     /** Actual task placement, not the project's current Runs on. */
     executionDeviceId: z.string().nullable().optional(),
+    /**
+     * A work task's project, so the crew stage grouped by project seats a
+     * starting crewmate before the board, pushed later, names it. Absent from
+     * an older core, and on a non-work row.
+     */
+    projectId: z.string().optional(),
     closedReason: z
       .enum([
         "landed",
@@ -619,16 +738,19 @@ export type FmEvent = z.infer<typeof fmEventSchema>;
  * again whole on its next event and never needs replayed. The connection
  * keeps these out of its numbering and sends them only to views that use
  * them (docs/connection.md, "Live pushes"). A
- * tool's end with usage stays numbered, since the usage reads follow it.
+ * tool's end with usage, or with requests Observe alone records
+ * (`observed`), stays numbered, since the usage reads follow it.
  */
-export function isStreamedEvent(event: Pick<FmEvent, "type"> & { usage?: unknown }): boolean {
+export function isStreamedEvent(
+  event: Pick<FmEvent, "type"> & { usage?: unknown; observed?: unknown },
+): boolean {
   switch (event.type) {
     case "assistant_delta":
     case "thinking_delta":
     case "tool_start":
       return true;
     case "tool_end":
-      return event.usage === undefined;
+      return event.usage === undefined && event.observed === undefined;
     default:
       return false;
   }

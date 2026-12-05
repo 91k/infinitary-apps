@@ -1,30 +1,43 @@
 import type { CutOffClass } from "@shared/authFailure";
 import { type Card, cardWord } from "@shared/cards";
-import { type ProofAwaitingReader, proofAwaitingReader } from "@shared/liveValidation";
+import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
 import type { KeptPutOff } from "@shared/putOff";
 import { formatDurationShort } from "@shared/quotaSignals";
-import { type WorkWait, workWaitSchema } from "@shared/recovery";
+import type { WorkWait } from "@shared/recovery";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import { capWithOverflow } from "../overflow";
-import { FIRSTMATE_RECIPIENT, INBOX_ATTEMPT_MAX, type InboxStore } from "../storage/inboxStore";
+import { FIRSTMATE_RECIPIENT, type InboxStore } from "../storage/inboxStore";
 import type { FirstmateAsk, TaskGate, TaskRecord } from "../storage/taskRecords";
 import { standingDependencyWaits } from "../tasks/dependencyWaits";
 import { builtOnRows } from "../tasks/taskQuery";
 import { TaskService } from "../tasks/taskService";
 import { cardEmitter } from "./cardEmit";
+import { type CarefulReviewOwed, type CommittedVersion, carefulReviewOwed } from "./carefulReview";
 import type { CrewTurn } from "./crewTurn";
 import { crewHoldWays, idleStallWays } from "./holds";
 import { DependencySteers, type TaskWait } from "./idleDependencySteers";
 import { raiseStallCard } from "./idleStallCard";
 import { stallCardId, stallCardTitle } from "./idleStallCardNames";
 import { finishedOpenOnce, finishedOpenWake, idleNudge, type WakeNote } from "./idleWakes";
-import { jobBoundOnce, jobBoundWake } from "./jobWakes";
-import { waitingInLine } from "./mergeAuthorization";
+import {
+  type BoundJob,
+  CHECK_BACK_BOUND,
+  checkBackBoundOnce,
+  checkBackBoundWake,
+  checkBackPastBound,
+  jobBoundOnce,
+  jobBoundWake,
+  type RunningJob,
+  timedWaitOver,
+} from "./jobWakes";
+import { keptMergeRests } from "./mergeAuthorization";
 import { NextMove } from "./nextMove";
 import {
   CUT_OFF_ONCE_PREFIX,
   cutOffOnce,
+  heldModelOf,
+  modelHoldKey,
   providerBackOnce,
   providerBackWake,
   providerCutOffWake,
@@ -32,9 +45,11 @@ import {
   stillDownOnce,
   stillDownWake,
 } from "./outageWakes";
-import { type IdleRule, type IdleTurn, idleTurn, type Witnesses } from "./reportSort";
+import { type IdleRule, type IdleTurn, idleTurn, reworking, type Witnesses } from "./reportSort";
 import { wakeBuiltOn } from "./reportWakes";
 import { asksAbout } from "./reviewCard";
+import { proofAwaitingReaderOf } from "./reviewCarry";
+import { carryWaitsOn } from "./startWakes";
 import { waitingGuidance } from "./waitingGuidance";
 import type { TypedWake, WakeFacts, WakeTask } from "./wakes";
 
@@ -88,33 +103,6 @@ export const STILL_DOWN_MS = 15 * 60 * 1000;
  */
 export const FINISHED_OPEN_MS = 60 * 60 * 1000;
 
-/**
- * The steer a timed wait on an active task ends with (the sweep's active
- * branch), naming the task's oldest job when one still runs (INF-1244).
- */
-export function timedWaitOver(
-  gate: TaskGate,
-  job?: RunningJob,
-  now?: number,
-  event?: string,
-): TypedWake {
-  return {
-    facts: {
-      kind: "timed-wait-over",
-      ...(gate.reason ? { reason: gate.reason } : {}),
-      ...(event !== undefined ? { event } : {}),
-      ...(job && now !== undefined
-        ? {
-            job: {
-              command: capWithOverflow(job.command, "timed-wait-command"),
-              runMs: now - job.startedAt,
-            },
-          }
-        : {}),
-    },
-  };
-}
-
 function waitingFact(waiting: WakeNote[]): { waiting?: WakeNote[] } {
   return waiting.length > 0 ? { waiting } : {};
 }
@@ -144,7 +132,7 @@ const FIRSTMATE_ACTS: ReadonlySet<string> = new Set([
   "answered",
 ]);
 
-export type RunningJob = { jobId: string; command: string; startedAt: number };
+export type { RunningJob } from "./jobWakes";
 
 /** What says which account serves a task: this Mac's own on its record, or where it runs. */
 export type TaskAccount = Pick<TaskRecord, "id" | "accountId" | "deviceId">;
@@ -157,6 +145,11 @@ export type TaskAccount = Pick<TaskRecord, "id" | "accountId" | "deviceId">;
 export type AccountServeability = {
   /** The cut-off standing on the account, if any (`AccountVault.cutOff`). */
   cutOff(accountId: string): { class: CutOffClass; since: number; resetsAt?: number } | undefined;
+  /**
+   * A hold on one model of the account, for usage credits the plan does not
+   * cover (`AccountVault.modelHolds`, or a computer's row of its own account); absent, none.
+   */
+  modelHeld?(accountId: string, model: string): { since: number; resetsAt: number } | undefined;
   /** The account's provider as the captain names it. */
   providerName(accountId: string): string;
   /**
@@ -166,6 +159,8 @@ export type AccountServeability = {
    * held nor called over.
    */
   known?(accountId: string): boolean;
+  /** Whether a task on the cut-off account moves by itself to another (`claudeRunOutTarget`). */
+  movesByItself?(taskId: string, accountId: string): boolean;
 };
 
 /**
@@ -176,21 +171,35 @@ export type AccountServeability = {
 const ACCOUNT_WAKE_REF = "";
 
 /** What the ladder needs from the supervisor that composes it. */
-export type IdleLadderHost = {
+export type IdleLadderHost = Pick<
+  import("./idleDependencySteers").DependencySteersHost,
+  "batchOf" | "stackDisposition"
+> & {
   /** The host's one clock (the ticker's). */
   now: () => number;
   tasks: TaskService;
   inbox: InboxStore;
-  runtime(
-    taskId: string,
-  ): { turn: CrewTurn; crewmate: string; answeredAt?: number; failedAt?: number } | undefined;
+  /** Guidance on the task's lane a turn will serve, inside its bound (`CrewFacts.servesTurn`). */
+  servesTurn(taskId: string, now: number): boolean;
+  runtime(taskId: string):
+    | {
+        turn: CrewTurn;
+        crewmate: string;
+        answeredAt?: number;
+        failedAt?: number;
+        committed?: CommittedVersion;
+      }
+    | undefined;
   hasRunningJobs?: (taskId: string) => boolean;
   oldestRunningJob?: (taskId: string) => RunningJob | undefined;
+  oldestBoundJob?: (taskId: string, now: number) => BoundJob | undefined;
   openCards(): Iterable<Card>;
   /** A saved marked answer waits for explicit Done even after it was read. */
   answerNoteForTask?(taskId: string): Card | undefined;
   /** The task's open cards whose captain reply waits on their author, oldest first. */
   threadsAwaitingAuthor(taskId: string): WakeNote[];
+  /** A merge card of its task's own change, and whether its interim line is posted (`ownMergeThread`). */
+  ownMergeCard?(cardId: string): { interim: boolean } | undefined;
   /** A review task bypasses supervision; its builder is sorted like any task (INF-1876). */
   bypassesSupervision(taskId: string): boolean;
   notifyOp(wake: TypedWake, origin: ServedWakeOrigin, taskId?: string): void;
@@ -243,7 +252,7 @@ export type IdleLadderHost = {
    * no card is raised for one.
    */
   accountBack?: (taskId: string) => void;
-  quotaGateCleared?: (ref: string) => boolean;
+  quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   /**
    * An Automatic task held on its own level's reset, which a computer other
    * than this one may end first: only its choice reads that, so the sweep
@@ -251,6 +260,14 @@ export type IdleLadderHost = {
    */
   heldOnItsLevel?: (record: TaskRecord) => boolean;
   wakeDeadGate(record: TaskRecord, dead: TaskRecord): void;
+  /**
+   * Whether the first mate has not yet finished a turn on this task's close:
+   * its news still on the first mate's lane, or it closed in the turn still
+   * running. Absent = every close is handled.
+   */
+  closeUnhandled?(taskId: string): boolean;
+  /** Tell the first mate once of each approved plan whose chain was never filed; absent = none is told. */
+  remindUnfiledPlans?(): void;
   completeContainers(): void;
   broadcastCrewCounts(): void;
   /** The host watches the task's checks for it (`./checkWatch.ts`); absent = nothing is watched. */
@@ -298,8 +315,9 @@ export class IdleLadder {
   /**
    * The witness set for a task (docs/report-sort.md): gathered here once, so
    * the report's sort and the reconciler read the same facts the same way.
-   * Cards are read by task, never by id; guidance is anything its lane will
-   * still deliver, backoff included; a job counts inside its bound.
+   * Cards are read by task, never by id; guidance is what its lane holds that
+   * a turn would serve, inside its bound (`CrewFacts.servesTurn`); a job
+   * counts inside its bound.
    */
   witnesses(taskId: string, now: number): Witnesses {
     const record = this.host.tasks.get(taskId);
@@ -323,8 +341,11 @@ export class IdleLadder {
     const finished = record?.delivery?.finishedAt !== undefined;
     const finishedCardUp = finished && this.ownCardFor(taskId);
     const proofUnread = record ? this.proofUnread(record) : undefined;
+    const carefulUnreviewed = record ? this.carefulUnreviewed(record) : undefined;
+    const waiting = this.host.threadsAwaitingAuthor(taskId);
     return {
-      threadAwaitingAuthor: this.host.threadsAwaitingAuthor(taskId).length > 0,
+      threadAwaitingAuthor: waiting.length > 0,
+      ...(reworking(waiting, this.host.ownMergeCard) ? { threadReworking: true } : {}),
       decisionCardOpen: cardUp || gateCardUp || captainWait || browserWithCaptain,
       captainWait,
       answerReady,
@@ -337,21 +358,21 @@ export class IdleLadder {
       captainGateOwed:
         gate?.kind === "captain" && !cardUp && !gateCardUp && !captainWait && !answerReady,
       deliverable:
-        this.host.runtime(taskId)?.turn.stage !== "stopped" &&
-        this.host.inbox.hasDeliverable(taskId, INBOX_ATTEMPT_MAX),
+        this.host.runtime(taskId)?.turn.stage !== "stopped" && this.host.servesTurn(taskId, now),
       jobsRunning: this.jobInBound(taskId, now),
       pendingSettle: Boolean(record?.pendingSettle),
       // A due one is the sweep's, on this same tick: counting it until then
       // keeps the nudge and the wait's own steer from both going out. A
-      // check-back with no job behind it holds nothing (`unownedTimer`).
-      timedWait: gate?.kind === "at-time" && !(record && this.unownedTimer(record)),
+      // check-back with nothing running counts only inside its bound.
+      timedWait: gate?.kind === "at-time" && !(record && this.timerPastBound(record, now)),
       checksWatched: record ? this.host.checksWatched?.(record) === true : false,
-      mergeInLine: waitingInLine(record?.delivery) !== undefined,
+      mergeInLine: keptMergeRests(record?.delivery),
       accountHeld: record ? this.cutOffHolds(record) : false,
       outOfReach: this.host.outOfReach?.(taskId) === true,
       ...(record ? this.waitWitnesses(record) : { waitsOnUnstarted: false }),
       reviewOpen: record ? this.reviewOpen(record) : false,
       ...(proofUnread ? { proofUnread } : {}),
+      ...(carefulUnreviewed ? { carefulUnreviewed } : {}),
       inBacklog: record?.status === "active" && record.backlogSince != null,
       ...(putOff ? { putOff } : {}),
     };
@@ -380,27 +401,43 @@ export class IdleLadder {
    */
   private proofUnread(record: TaskRecord): ProofAwaitingReader | undefined {
     if (record.shape?.kind === "review") return undefined;
-    const reading = this.host.tasks.graph
+    return this.reviewReading(record) ? undefined : proofAwaitingReaderOf(record.delivery);
+  }
+
+  /** Any review of the task still open, an idle one included. */
+  private reviewReading(record: TaskRecord): boolean {
+    return this.host.tasks.graph
       .openChildren(record.id)
       .some((child) => child.shape?.kind === "review" && !TaskService.isClosed(child));
-    return reading
-      ? undefined
-      : proofAwaitingReader(record.delivery?.liveValidation, record.delivery?.validationHead);
   }
 
   /**
-   * F3 of INF-1554 (R1 of INF-1644): a check-back its crewmate set with no
-   * claimed job behind it owns no wait. The sort, the witnesses and the
-   * timer's end all read it here, so a task that only sets timers climbs
-   * the ladder to the captain's card like any other stopped task.
+   * Careful work committed at the version its last report read, with no
+   * review open and no pass covering it (INF-7116 fix 3; `carefulReviewOwed`).
+   * The report's sort and the crew status read it.
    */
-  unownedTimer(record: TaskRecord): boolean {
-    return (
-      record.gate?.kind === "at-time" &&
-      record.delivery?.checkBack !== undefined &&
-      record.gate.until === record.delivery.checkBack.until &&
-      this.host.hasRunningJobs?.(record.id) !== true
-    );
+  carefulUnreviewed(record: TaskRecord): CarefulReviewOwed | undefined {
+    return carefulReviewOwed({
+      rigor: this.host.tasks.policiesOf(record)?.rigor.value,
+      kind: record.shape?.kind,
+      committed: this.host.runtime(record.id)?.committed,
+      reviewOpen: this.reviewReading(record),
+      reviewStartedAt: () =>
+        this.host.tasks.graph
+          .children(record.id)
+          .filter((child) => child.shape?.kind === "review")
+          .reduce<number | undefined>(
+            (latest, child) => Math.max(latest ?? 0, child.createdAt),
+            undefined,
+          ),
+      delivery: record.delivery,
+    });
+  }
+
+  /** Its crewmate's own check-back stood past its bound (`checkBackPastBound`). */
+  private timerPastBound(record: TaskRecord, now: number): boolean {
+    const running = this.host.hasRunningJobs?.(record.id) === true;
+    return checkBackPastBound(record, running, now, JOB_BOUND_MS);
   }
 
   /**
@@ -418,7 +455,7 @@ export class IdleLadder {
     const unstarted = this.unstartedWaits(record);
     const stopped =
       unstarted.length > 0 &&
-      unstarted.every((task) => this.host.tasks.starts.stoppedByCaptain(task));
+      unstarted.every((task) => this.host.tasks.starts.startIsCaptains(task));
     return {
       waitsOnUnstarted: unstarted.length > 0 && !stopped,
       waitsOnUnderway: unstarted.length === 0 && waits.length > 0,
@@ -465,7 +502,9 @@ export class IdleLadder {
    * record each of its turns about the task leaves; or a task built on it
    * (its basis) or under it (its parent) created or started since, open or
    * closed alike, so a successor that already merged or was dropped still
-   * stands as the act it was (INF-976). An act before the request answers
+   * stands as the act it was (INF-976); or a task it waits on (a `blocks`
+   * link, as a report's waits_on records one) started since (INF-8303's
+   * finding 2). An act before the request answers
    * no later one. What the act was is never judged, only that one took
    * effect.
    */
@@ -686,7 +725,7 @@ export class IdleLadder {
   /** A background job of the task runs inside its bound (`JOB_BOUND_MS`). */
   jobInBound(taskId: string, now: number): boolean {
     if (this.host.hasRunningJobs?.(taskId) !== true) return false;
-    const job = this.host.oldestRunningJob?.(taskId);
+    const job = this.host.oldestBoundJob?.(taskId, now) ?? this.host.oldestRunningJob?.(taskId);
     return !job || now - job.startedAt < JOB_BOUND_MS;
   }
 
@@ -741,7 +780,10 @@ export class IdleLadder {
     )
       this.steers.tellMergeLine(record);
     if (turn === "captain" || turn === "moving") return;
-    if (turn !== "thread") this.checkJobBound(record, now);
+    if (turn !== "thread") {
+      this.checkJobBound(record, now);
+      this.checkCheckBackBound(record, now);
+    }
     this.climb(record, runtime, now, turn);
   }
 
@@ -815,16 +857,11 @@ export class IdleLadder {
    */
   private checkJobBound(record: TaskRecord, now: number): void {
     if (this.host.hasRunningJobs?.(record.id) !== true) return;
-    const job = this.host.oldestRunningJob?.(record.id);
+    const job =
+      this.host.oldestBoundJob?.(record.id, now) ?? this.host.oldestRunningJob?.(record.id);
     if (!job || now - job.startedAt < JOB_BOUND_MS) return;
     if (this.host.inbox.woken(record.id, jobBoundOnce(job))) return;
-    // The command's excerpt spills to an overflow file: computed once, here,
-    // and carried as the fact.
-    const wake = jobBoundWake(
-      record,
-      { ...job, command: capWithOverflow(job.command, "job-bound-command") },
-      now,
-    );
+    const wake = jobBoundWake(record, job, now);
     this.host.recordSort(
       record.id,
       record.title,
@@ -833,6 +870,24 @@ export class IdleLadder {
       "a background job ran past its bound, so it no longer counts as the task moving.",
       "job-bound",
       () => this.host.notifyOp(wake, "agent", record.id),
+    );
+  }
+
+  /** A check-back past its bound gets one wake, once, as a job past its bound does. */
+  private checkCheckBackBound(record: TaskRecord, now: number): void {
+    const back = record.delivery?.checkBack;
+    if (!back || !this.timerPastBound(record, now)) return;
+    if (this.host.inbox.woken(record.id, checkBackBoundOnce(record.id, back))) return;
+    const wake = checkBackBoundWake(record, back, now);
+    const notify = () => this.host.notifyOp(wake, "agent", record.id);
+    this.host.recordSort(
+      record.id,
+      record.title,
+      wake,
+      "captain",
+      CHECK_BACK_BOUND,
+      "job-bound",
+      notify,
     );
   }
 
@@ -946,21 +1001,37 @@ export class IdleLadder {
    * says not connected) holds nothing: the turn is attempted and fails the
    * way it always has, so someone hears it. A task on another computer is
    * served there by that computer's own sign-in (docs/helper.md, "Its own
-   * sign-ins"), so a cut-off that computer says stands on it holds the
-   * task, and none on this Mac's accounts does.
+   * sign-ins"), so a cut-off, or a hold on the task's model, that computer
+   * says stands on it holds the task, and none on this Mac's accounts does.
    */
   cutOffHolds(record: TaskAccount): boolean {
     return this.heldBy(record) !== undefined;
   }
 
-  heldBy(
-    record: TaskAccount,
-  ):
-    | { account: string; cutOff: { class: CutOffClass; since: number; resetsAt?: number } }
+  heldBy(record: TaskAccount):
+    | {
+        account: string;
+        cutOff: { class: CutOffClass; since: number; resetsAt?: number; model?: string };
+      }
     | undefined {
     const account = this.servingAccount(record);
-    const cutOff = account ? this.host.serveability?.cutOff(account) : undefined;
-    return account && cutOff ? { account, cutOff } : undefined;
+    if (!account) return undefined;
+    const cutOff = this.host.serveability?.cutOff(account);
+    if (cutOff) return { account, cutOff };
+    const model = this.modelOf(record.id);
+    const held = model ? this.host.serveability?.modelHeld?.(account, model) : undefined;
+    return held
+      ? {
+          account,
+          cutOff: { class: "no_headroom", since: held.since, resetsAt: held.resetsAt, model },
+        }
+      : undefined;
+  }
+
+  /** The model id a task's turns are routed to, without its provider. */
+  private modelOf(taskId: string): string | undefined {
+    const routed = this.host.tasks.get(taskId)?.model;
+    return routed ? routed.slice(routed.indexOf("/") + 1) : undefined;
   }
 
   /**
@@ -994,31 +1065,44 @@ export class IdleLadder {
     const open = this.openTasksByAccount();
     for (const [accountId, tasks] of open) {
       const cutOff = serveability.cutOff(accountId);
-      if (!cutOff) continue;
+      if (!cutOff) {
+        this.checkModelHolds(accountId, tasks);
+        continue;
+      }
       if (this.host.inbox.woken(ACCOUNT_WAKE_REF, cutOffOnce(accountId, cutOff.since))) continue;
       const wake = providerCutOffWake(
         { id: accountId, provider: serveability.providerName(accountId) },
         cutOff,
         tasks,
+        (task) => serveability.movesByItself?.(task.id, accountId) === true,
       );
       this.recordAccountWake(
         tasks,
         wake,
-        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept; the first mate heard it once for the account.`,
+        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept, or moves by itself between turns to an account with room whose Use on allows its project; the first mate heard it once for the account.`,
         "provider-cut-off",
       );
     }
-    for (const [accountId, since] of this.cutOffsHeard()) {
-      if (this.host.inbox.woken(ACCOUNT_WAKE_REF, providerBackOnce(accountId, since))) continue;
+    for (const [key, since] of this.cutOffsHeard()) {
+      if (this.host.inbox.woken(ACCOUNT_WAKE_REF, providerBackOnce(key, since))) continue;
+      const heldModel = heldModelOf(key);
+      const accountId = heldModel?.accountId ?? key;
       // Not known yet - a computer that has not said - is not over.
       if (serveability.known?.(accountId) === false) continue;
       // Back means the cut-off ended: the one predicate. A failure after it
       // speaks for itself.
       if (serveability.cutOff(accountId)) continue;
-      const tasks = open.get(accountId) ?? [];
+      if (heldModel && serveability.modelHeld?.(accountId, heldModel.model)) continue;
+      const tasks = (open.get(accountId) ?? []).filter(
+        (task) => !heldModel || this.modelOf(task.id) === heldModel.model,
+      );
       for (const task of tasks) this.host.inbox.endOutage(task.id);
       const wake = providerBackWake(
-        { id: accountId, provider: serveability.providerName(accountId) },
+        {
+          id: accountId,
+          provider: serveability.providerName(accountId),
+          ...(heldModel ? { model: heldModel.model } : {}),
+        },
         since,
         tasks,
       );
@@ -1032,6 +1116,40 @@ export class IdleLadder {
         this.host.accountBack?.(task.id);
         this.host.deliverLane(task.id);
       }
+    }
+  }
+
+  /**
+   * The crewmates on one held model of an account that serves its others:
+   * the Firstmate hears the hold once per model, as for an account's cut-off,
+   * and its end through the same back wake (`checkCutOffs`).
+   */
+  private checkModelHolds(accountId: string, tasks: readonly WakeTask[]): void {
+    const serveability = this.host.serveability;
+    if (!serveability?.modelHeld) return;
+    const byModel = new Map<string, WakeTask[]>();
+    for (const task of tasks) {
+      const model = this.modelOf(task.id);
+      if (!model) continue;
+      byModel.set(model, [...(byModel.get(model) ?? []), task]);
+    }
+    for (const [model, onModel] of byModel) {
+      const held = serveability.modelHeld(accountId, model);
+      if (!held) continue;
+      const once = cutOffOnce(modelHoldKey(accountId, model), held.since);
+      if (this.host.inbox.woken(ACCOUNT_WAKE_REF, once)) continue;
+      const wake = providerCutOffWake(
+        { id: accountId, provider: serveability.providerName(accountId), model },
+        { class: "no_headroom", since: held.since, resetsAt: held.resetsAt },
+        onModel,
+      );
+      this.recordAccountWake(
+        onModel,
+        wake,
+        // i18n-exempt: the decision ledger's reason, read by no person
+        `its model ${model} needs usage credits that are used up, so its lane holds with its guidance kept; the first mate heard it once for the model.`,
+        "provider-cut-off",
+      );
     }
   }
 
@@ -1063,17 +1181,18 @@ export class IdleLadder {
   }
 
   /**
-   * The newest cut-off the Firstmate heard about on each account, read back
-   * from the names its wakes went out once under.
+   * The newest hold the Firstmate heard about under each hold key (an
+   * account id, or a `modelHoldKey`), read back from the names its wakes
+   * went out once under.
    */
   private cutOffsHeard(): Map<string, number> {
     const heard = new Map<string, number>();
     for (const name of this.host.inbox.wokenNames(ACCOUNT_WAKE_REF, CUT_OFF_ONCE_PREFIX)) {
       const split = name.lastIndexOf(":");
-      const accountId = name.slice(CUT_OFF_ONCE_PREFIX.length, split);
+      const holdKey = name.slice(CUT_OFF_ONCE_PREFIX.length, split);
       const since = Number(name.slice(split + 1));
-      if (!accountId || !Number.isFinite(since)) continue;
-      heard.set(accountId, Math.max(heard.get(accountId) ?? since, since));
+      if (!holdKey || !Number.isFinite(since)) continue;
+      heard.set(holdKey, Math.max(heard.get(holdKey) ?? since, since));
     }
     return heard;
   }
@@ -1251,6 +1370,7 @@ export class IdleLadder {
       declaredStep(record),
       waiting,
       deliversAnswer(record),
+      waiting.some((card) => this.host.ownMergeCard?.(card.id) !== undefined),
     );
     this.host.tasks.turns.recordRecovery(record.id, { rung: 1, count: 0, at: now });
     this.host.recordSort(
@@ -1401,13 +1521,29 @@ export class IdleLadder {
    * the words.
    */
   private declaredWait(record: TaskRecord): WorkWait | undefined {
-    const newest = this.host.tasks
-      .timeline(record.id)
-      .filter((event) => event.kind === "report" || event.kind === "failed")
-      .at(-1);
-    if (newest?.kind !== "report") return undefined;
-    const wait = workWaitSchema.safeParse(newest.data?.workWait);
-    return wait.success && wait.data.end ? wait.data : undefined;
+    const wait = this.standingWait(record);
+    return wait?.end ? wait : undefined;
+  }
+
+  /**
+   * The owner its crewmate's newest report declared outside the captain and
+   * crew (`work_wait` with `outside` and an owner), while that report stands.
+   */
+  declaredOutside(record: TaskRecord): string | undefined {
+    const wait = this.standingWait(record);
+    return wait?.outside ? wait.owner : undefined;
+  }
+
+  /**
+   * The work wait the newest report declared, until a later failed turn
+   * replaces it. Posture reads this for every active task, so it reads the
+   * two newest events, never the whole timeline (docs/task-record.md).
+   */
+  private standingWait(record: TaskRecord): WorkWait | undefined {
+    const report = this.host.tasks.lastReportEntries(record.id).at(-1);
+    if (!report) return undefined;
+    if ((this.host.tasks.lastFailureAt(record.id) ?? -1) > report.at) return undefined;
+    return report.declared.workWait;
   }
 
   /**
@@ -1552,7 +1688,8 @@ export class IdleLadder {
         case "quota-reset": {
           if (
             gate.ref &&
-            (this.host.quotaGateCleared?.(gate.ref) || this.host.heldOnItsLevel?.(record))
+            ((await this.host.quotaGateCleared?.(gate.ref, record.deviceId ?? null)) ||
+              this.host.heldOnItsLevel?.(record))
           ) {
             await this.host.dispatchQueuedTask(record.id);
           }
@@ -1581,9 +1718,16 @@ export class IdleLadder {
     // Firstmate, whose tools already express every way out; the row stays
     // as it is - no hold, no card (cards/tasks/agents P0, WI-3).
     for (const record of tasks.graph.listDeadBlocked()) {
-      const dead = tasks.graph.waitingOn(record.id).find((blocker) => blocker.status === "dropped");
-      if (dead) this.host.wakeDeadGate(record, dead);
+      for (const blocker of tasks.graph.waitingOn(record.id))
+        if (blocker.status === "dropped") this.host.wakeDeadGate(record, blocker);
     }
+    // Waits whose answer carries on in other work move there, and those left
+    // unstarted are one wake each (docs/task-graph.md).
+    carryWaitsOn(tasks.graph, {
+      closeUnhandled: (id) => this.host.closeUnhandled?.(id) ?? false,
+      notify: (wake, record) => this.host.notifyOp(wake, "agent", record.id),
+    });
+    this.host.remindUnfiledPlans?.();
     // The ready query (design section 7): everything it lists starts now,
     // in priority order. On-request rows never appear in it.
     for (const record of tasks.graph.listReady()) {
@@ -1603,17 +1747,12 @@ export class IdleLadder {
 
   /**
    * A timed wait on an active task is over: the gate clears and the task
-   * hears it as one steer on its own lane. The wait's end opens a new idle
-   * episode, so the turn it starts is the task's own, not a ladder turn.
+   * hears it as one steer on its own lane, a bare check-back's too (INF-7775
+   * part B). The wait's end opens a new idle episode, so the turn it starts
+   * is the task's own, not a ladder turn.
    */
   private endTimedWait(taskId: string, gate: TaskGate, now: number, event?: string): void {
-    const record = this.host.tasks.get(taskId);
-    const unowned = record && event === undefined ? this.unownedTimer(record) : false;
     this.host.tasks.placement.setGate(taskId, null);
-    // A check-back with no job owned nothing, so its end is no move of the
-    // task: the episode and its rungs go on, and the ladder's own nudge is
-    // the look again (R1 of INF-1644).
-    if (unowned) return;
     this.host.tasks.turns.endIdle(taskId);
     const job = this.host.hasRunningJobs?.(taskId)
       ? this.host.oldestRunningJob?.(taskId)

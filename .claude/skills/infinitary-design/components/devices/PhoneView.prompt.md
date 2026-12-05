@@ -14,7 +14,7 @@ A card's reply row is shaped like the message capsule: one shape with the messag
 That shape is the Mac's input, a pill at one line and a rounded rectangle with the same 22-point radius when it grows.
 Every lit mark inside it, such as Point at while it is on, is a 32-point circle, so nothing sticks out of its rounded ends.
 A note being written is a raised panel inside the card at the reply row's width, at the card radius on the raised fill with the strong hairline, its comment a plain field beside buttons of the same control radius; queued and sent notes share one row, a 2-point bar, what the note points at on one line, then its comment, the bar in the accent only while the note waits to be sent.
-The app follows the device's appearance unless this device's own Theme in Settings says Dark, Light or a built-in color theme; its read-only Conversation sheet uses the conversation treatment in `../cards/ResponseCard.prompt.md` and `../cards/Conversation.prompt.md`, without extending that treatment to ordinary cards or their threads.
+The app follows the device's appearance unless this device's own Theme in Settings says Dark, Light, a built-in color theme or one of the person's own; its read-only Conversation sheet uses the conversation treatment in `../cards/ResponseCard.prompt.md` and `../cards/Conversation.prompt.md`, without extending that treatment to ordinary cards or their threads.
 One soft tap of haptic feedback confirms that the computer accepted something: a message, a card's answer or reply, a task's start, continue, interrupt or steer, and the computer coming back after it was out of reach.
 Nothing else taps, not a page turn, an arrival or the ordinary reconnection when the app opens.
 
@@ -42,15 +42,17 @@ An alert names the computer address reached through the link, with Cancel beside
 The scanner's title is Scan the code, the words of the button that opens it.
 A permission refusal says how to allow the camera or local network, without replacing a refused camera with an automatic clipboard read.
 
-Once joined, the top bar is one row: a Settings button at the left, the Home, Tasks, Activity and, while the computer has panels to draw, Panels strip in the middle and the computer button at the right; with one computer kept its name is on Settings' Your computer page, not the bar.
+Once joined, the top bar is one row: a Settings button at the left, the Home, Tasks, Activity and, while the computer has panels to draw, Panels strip in the middle and, while the computer has two projects or more, the Filter button at the right; the computer's name and reach are on Settings' Your computer page, not the bar.
 The strip is Apple's segmented control of three or four icons, a house for Home, a checklist for Tasks, a pulse line for Activity and three stacked panes for Panels, with VoiceOver reading each tab's name; on iOS 26 the system draws it on glass, and it carries no unread dot.
-The computer button is the Lucide computer glyph; a dot in the warning color sits at its corner only while the computer is out of reach, because a dot asks for attention, and VoiceOver hears the reach as its value.
-With more than one computer kept, the button names the computer shown after its glyph, in the callout size on one line cut with an ellipsis at 120 points, so the person always knows which computer they read; VoiceOver hears that name in place of Your computer.
-In reach the bar says nothing more, and VoiceOver hears "Live".
+The Filter button is the system's filter symbol, line.3.horizontal.decrease.circle, in the text color, and filled in the accent while a project is focused; with one project or none the slot stays empty.
+It opens the Filter sheet: titled Filter, just tall enough for its rows and never past half height, with a Project section label over one list in the shared list shape, All projects first, then each project with "N waiting on you · N working" under its name and an accent check at the trailing edge of the focused one; a pick applies at once and closes the sheet, and further sections such as Tags stack under it.
+While a project is focused, one row sits under the top bar on every tab, under the reach line, across the sidebar and the stage on the wide layout: the project's pill, its name and counts in mono inside an accent hairline capsule 32 points tall in a 44-point touch area, which opens the sheet; a muted 44-point × for Show all projects; then "N waiting elsewhere" in muted mono while tasks in other projects wait.
+While a project is focused, Home's row holds back the cards about other projects' tasks as a Mac window's stack does (`components/cards/CardStack`, "Held back by the project focus"), with no marker of its own: the row's tail is the one notice, and a held card's in-app notice still shows.
+In reach the bar says nothing more, and VoiceOver hears the Settings button's value, the computer shown and "Live".
 Coming back after the words said out of reach, the line under the bar says "Catching up on what was missed" or "Catching up, reading everything again" until what was missed is shown, then goes.
 Out of reach is said once, by one line under the bar on every tab with its dot, state and "since" the last-heard time, with its day when that was not today; no strip above the content or line on a card repeats it, and only the current in-memory view remains.
 The message capsule and a card's reply row dim, and one line under the message box says only “Changes are off until <computer> is back.”, as the Mac says it.
-The computer button, Command-I and, while the computer is not in reach, a press on the line under the bar open Settings at its first page, Your computer, whose body is one list in the shared list shape; the button stays until a Filter button takes its place.
+Command-I and, while the computer is not in reach, a press on the line under the bar open Settings at its first page, Your computer, whose body is one list in the shared list shape.
 Its first row is the computer shown, in the shape the Mac gives a device: the computer glyph at the name's height, the name in the headline face, "Current connection" in the caption size, and under them one micro mono line with the reach dot and words, then the address reached in the muted color, which wraps under the reach when both do not fit.
 A small Leave in the hairline outline, Forget while out of reach, sits at that row's trailing edge beside the name, and drops under the row's lines when the name does not fit beside it; the red is kept for its alert.
 Each other kept computer follows as a row, the computer glyph, its name and one line, Answers now with an accent dot before the glyph, Not answering from here, or Looking… while the phone checks; a tap shows it, and the phone never switches by itself.
@@ -105,8 +107,8 @@ A project's page leads with its name and its folder in mono under it, then its f
 A choice the project's setup fixes shows as its words in the muted color in place of the control, with the computer's reason.
 
 Runbooks lists the built-in runbooks and the person's own under their labels, each as its name over one caption line with Apple's switch tinted with the accent; a runbook the computer could not read says why in the warning color.
-Theme is one group of tiles like the computer's, Device, Dark, Light and the built-in color themes under their makers' names, each a small window in its own colors, under one secondary line saying it is set on this iPhone only and the computer keeps its own; it starts on Device and never changes the computer's Theme.
-Command-1 to Command-4 switch tabs in the strip's order, Command-Comma opens Settings and Command-I opens it at Your computer.
+Theme is one group of tiles like the computer's, Device, Dark, Light and the built-in color themes under their makers' names, then the person's own under a Yours heading when the computer has any, each a small window in its own colors, under one secondary line saying it is set on this iPhone only and the computer keeps its own; it starts on Device and never changes the computer's Theme.
+Command-1 to Command-4 switch tabs in the strip's order, Command-Comma opens Settings, Command-I opens it at Your computer and Shift-Command-P opens the Filter.
 The sheet shows a joining time only if the saved connection supplies one; it never invents one for an older record.
 Leave on the computer's row asks in an alert that keeps Keep it beside a red Leave and explains that a new link is needed to return; VoiceOver hears the button as Leave <computer>.
 **Taking over** (INF-4207 piece 9).
@@ -198,7 +200,7 @@ The sheet closes the standard way, with no close mark; while it is open the scen
 While the sheet is open, or Browse crew selects a crewmate, every crewmate of another project keeps a quarter of its light on every computer, as the desktop's open summary lights it (`components/mate/Crewmate.prompt.md`); nothing moves, and the light eases over `--dur-med`, a cut under Reduce Motion.
 Shift-Command-C, Browse crew, starts browsing, drawing an accent outline around its viewport; arrow keys pan it, Tab selects and reveals a crewmate, and Space opens that crewmate's summary.
 The selected crewmate has an accent outline and a selected accessibility value; Escape, editing, a preview or leaving Home ends browsing.
-The native character moves as the Mac's does: idle drifts slowly with eyes that blink and wander, listening breathes as two counter-rotating hexagons, and working speeds up with the ember, shimmer and halo.
+The native character moves as the Mac's does: idle drifts slowly with eyes that blink and wander, listening holds two hexagons still in the app icon's pose while their light breathes slowly, and working speeds up with the ember, shimmer and halo.
 It greets once when the app opens or joins a computer, plays the Mac's full reaction and fidget repertoire, and holds a reply reaction until the real conversational turn finishes.
 Animation follows permitted display callbacks, requesting up to 120 frames a second, without claiming that a device delivers that rate.
 Every state stops its clock off-screen or in the background and shows a settled still pose under Reduce Motion.
@@ -221,14 +223,20 @@ Tasks uses the desktop's five groups, search, status/key/title/project rows and 
 
 ## On the computer
 
-On the computer, + A phone opens the existing link panel with a locally encoded scan code, a Copy link alternative and Stop it.
-The code has a white quiet margin in both themes because the phone's camera must read it.
-The panel says the phone app comes from TestFlight for now, only to people asked to test it, so it implies neither App Store availability nor that anyone can install it.
+On the computer, + A phone opens the existing link panel in two steps, one code at a time (captain's pick on INF-7401's piece 6: "Two steps, one code at a time").
+Under the panel's label a step row reads "1 Get the app", a 24-pixel `--line-2` rule, then "2 Join": each step is an 18-pixel round mark with its number in `--text-xs` and its name in `--text-sm`.
+The current step reads `--fg-1` with an accent mark on `--accent-dim`, a step behind it reads `--fg-2` with an `--ok` check in place of its number, and a step ahead stays `--fg-3`.
+The row is one tablist and one Tab stop, as a task card's tab strip is; the arrows, Home and End move to the other step and show it.
+Get the app says "Scan this code with your phone's camera to get Infinitary from the App Store.", shows a locally encoded code of the App Store listing, and ends with the primary I have the app and a ghost Cancel.
+Join is the link panel as it was: the phone's words, a locally encoded scan code of the one-use link, a Copy link alternative, the clock and Stop it.
+The panel opens at Get the app, and at Join when the computer's list already holds a phone, whose person has the app; the first mate's Connect your phone card opens it by the same rule.
+Join makes the link, so its clock starts there; going back to Get the app stops that link, and the next Join makes a fresh one.
+Each code has a white quiet margin in both themes because the phone's camera must read it.
 
 ## Talk and tasks
 
 The joined screen keeps the message box at the foot of Home, with the last captain turn and the first mate’s reply immediately above it.
-The last turn is two bare centred lines, one each, with no border, fill or padding: the captain's words in the secondary ink, the reply in the primary ink, each inside quotation marks in the muted ink.
+The last turn is the Mac's Chat layout (`components/voice/VoiceInput.prompt.md`): the captain's words in a bubble on the right and each reply beside the first mate's mark on the left; a card round is one row with the card mark and the card's title beside the answer at the trailing edge, the row's first 24 pt kept for the first mate's mark (`docs/ios.md`, "Talk and tasks").
 The message field, Photos and Send sit inside the one capsule, Send at its right edge and dimmed until there is something to send.
 The native multiline field takes the keyboard’s dictation; there is no second microphone or speech engine.
 Photos opens the system library picker, and selected photos appear as removable thumbnail chips above the field.

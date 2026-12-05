@@ -1,12 +1,41 @@
 ---
-source: 0f80b78b2636fcc9
+source:
+  start:
+    "806201a37b5f0720"
+  "#where-a-task-stands":
+    "dd7d3b13d856fb59"
+  "#the-mark-beside-each-task":
+    "5aef6f4313035048"
+  "#the-task-board":
+    "dcf26d19e2edd05a"
+  "#a-tasks-card":
+    "f3501052d94b114e"
+  "#a-task-split-into-parts":
+    "426aecd18febc4fa"
+  "#tags":
+    "98285e6f6a3a52b1"
+  "#steering-a-crewmate":
+    "1d3f51a22bed8474"
+  "#rigor":
+    "ef3bd6c097ab587b"
+  "#when-a-new-review-runs":
+    "808a9743d8084b73"
+  "#which-model-reviews":
+    "aafa49e9940f1417"
+  "#asking-before-merging":
+    "253f96cb080d6559"
+  "#a-step-that-waits-on-work":
+    "0b054ac81962355a"
+  "#closing-a-task":
+    "7c8ffc068dacebfc"
 title: Tareas y tripulantes
 description: Qué es una tarea, cómo pasa de pendiente a terminada, dónde seguirla y cómo orientar al tripulante que la hace.
 ---
 
 Una tarea es una pieza de trabajo que sigue tu primer oficial, con una clave como `WEB-12`.
 Un tripulante es el ayudante de IA que hace el trabajo de una tarea, en su propia copia de trabajo de tu proyecto.
-Cada tarea guarda un registro de lo que pediste, lo que cambió, las pruebas y lo que decidiste.
+Cada tarea guarda un registro de lo que pediste, lo que cambió y lo que decidiste.
+Las pruebas y otros archivos de trabajo de un tripulante se conservan una semana después de que la tarea se cierra, o más si así lo eliges en [Configuración](/es/settings/#general).
 
 ## En qué punto está una tarea {#where-a-task-stands}
 
@@ -14,9 +43,11 @@ Tareas, a la derecha de la ventana, enumera tus tareas según en qué punto est�
 
 - **Esperándote**: una tarjeta de la tarea necesita tu decisión.
 - **Trabajando**: un tripulante está en ella ahora.
+  Una tarea que solo otra persona puede mover, como los mantenedores de otro proyecto, aparece al final bajo **esperando a otros**, y una que pospusiste hasta que tú lo digas aparece bajo **pospuesto por ti**; ninguna cuenta como trabajando.
 - **En cola**: empieza sola cuando termina aquello que espera, como otra tarea.
 - **Pendientes**: espera a que la inicies.
   Presiona **Iniciar** en su fila cuando quieras que empiece.
+  Una tarea asignada a tu primer oficial, como un paso que hace por sí mismo después de una fusión, también espera aquí: su **Iniciar** se la entrega a tu primer oficial en lugar de a un tripulante. Cuando tu primer oficial la tiene, pasa a **Trabajando**, dice *Con tu primer oficial* y ya no tiene **Iniciar**, y sigue ahí hasta que tu primer oficial la cierra.
 - **Terminadas · 7 d**: terminadas esta semana.
 
 Una fila puede agregar una palabra después de su título, como «bloqueada», «retenida», «comprobaciones» o «no pudo iniciarse».
@@ -132,7 +163,9 @@ Puedes decirle algo a un tripulante de tres formas:
 
 1. Escribe debajo de una de sus tarjetas y presiona **Conversar**.
 2. Escribe en el cuadro al pie de su pestaña **Tripulante**.
+   También puedes pegar, soltar o agregar imágenes y archivos ahí, y enviarlos sin escribir nada.
    Un tripulante que está trabajando recibe tus palabras mientras trabaja; uno en reposo vuelve a empezar a partir de ellas.
+   Un tripulante que hace una revisión independiente las recibe solo cuando termina su turno actual; hasta entonces, su pestaña **Actividad** las muestra como pendientes de entrega.
 3. Díselo a tu primer oficial, en el cuadro de mensaje.
 
 Para detener el turno de un tripulante, presiona **Detener** en su pestaña Tripulante.
@@ -151,6 +184,31 @@ Cada proyecto tiene su propio Cuidado, en Configuración → Proyectos.
 Para una tarea, di con cuánto cuidado hacerla cuando la pidas, como «ten cuidado con esta».
 En una tarjeta de fusión, **Revisar con cuidado** sube esa tarea a Cuidadoso.
 
+### Cuándo se hace una revisión nueva {#when-a-new-review-runs}
+
+En Cuidadoso, la revisión independiente y la prueba cubren la versión que leyeron.
+Un envío posterior conserva las dos cuando sus archivos son los mismos, como un envío que solo cambia el texto de los commits, los reordena o los combina.
+El dato **Revisión** de la tarea dice entonces «mismos archivos que esta versión».
+Un envío que pone la tarea al día con su rama principal conserva la revisión del código cuando el cambio en sí se lee igual, y quien revisa juzga si la prueba sigue valiendo.
+Un envío que reconstruye el cambio sobre otros cambios aprobados que se fusionan con él conserva la revisión del código de la misma forma: solo cuentan las líneas propias del cambio, y quedan fuera los archivos que el proyecto marca como generados.
+Un envío que cambia archivos recibe una revisión de lo que cambió, y el tripulante vuelve a ejecutar las comprobaciones a las que llega ese cambio.
+
+### Qué modelo revisa {#which-model-reviews}
+
+Una revisión independiente se hace con un modelo de un proveedor distinto del que construyó el cambio, en el mismo nivel, para que lo lea otra familia de modelos.
+Si ningún otro proveedor en el que iniciaste sesión tiene un modelo en ese nivel, la revisión se hace en el proveedor de quien construyó el cambio.
+
+Tu asignación es la única excepción.
+Si a todos los modelos de los demás proveedores en ese nivel les queda un 10% o menos, o están gastando créditos, y el proveedor de quien construyó el cambio tiene ahí un modelo con más del 10%, la revisión se queda en ese proveedor.
+Un modelo de otro proveedor cuya asignación todavía no se ha leído sigue haciendo la revisión.
+
+**Why this model** en la tarea dice qué modelo revisa y nombra el que dejó de lado.
+
+Para elegir tú el modelo, díselo a tu primer oficial:
+
+- "Revisa mis cambios con" y el nombre del modelo: tu primer oficial lo guarda como una indicación permanente para las revisiones siguientes, y la usa mientras ese modelo pueda hacer la revisión.
+- "Mueve" la clave de una revisión "a" un modelo: tu primer oficial mueve esa revisión en curso.
+
 ## Preguntar antes de fusionar {#asking-before-merging}
 
 Cada proyecto pregunta antes de fusionar o fusiona por su cuenta.
@@ -166,7 +224,8 @@ Espera a cada tarea que hace el trabajo, incluidas las partes que se añadan des
 
 - Empieza solo cuando cada una de esas tareas ha fusionado su cambio, o ha terminado sin nada que fusionar.
 - Si una de ellas se abandona, el paso no hace nada y tu primer oficial te avisa.
-- Si pediste el paso para cuando el trabajo esté en una versión publicada, espera hasta que tu tripulación registre una versión que contenga el trabajo; consulta [Automatización](/es/automation/#when-it-runs).
+- Si pediste el paso para cuando el trabajo esté en una versión publicada, espera hasta que uno de los tags de tu proyecto contenga el trabajo; consulta [Automatización](/es/automation/#when-it-runs).
+  Infinitary lee por sí mismo los tags de tu proyecto cada 5 minutos, así que el paso empieza poco después de que un tag contenga el trabajo; un proyecto que nunca pone tags a sus versiones no tiene nada que esperar.
 
 Infinitary no añade a un cambio fusionado palabras que cierren una incidencia, así que una incidencia se cierra mediante la tarea propia de ese paso.
 

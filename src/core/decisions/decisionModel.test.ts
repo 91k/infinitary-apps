@@ -9,6 +9,8 @@ import {
   type DecisionUseSwitches,
 } from "@shared/decisionUses";
 import { describe, expect, it, vi } from "vitest";
+import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
+import { UsageStore } from "../storage/usageStore";
 import { CARD_READINGS } from "./cardReader";
 import {
   AdaptedDecisionModel,
@@ -437,6 +439,146 @@ it("does not move an unavailable named custom decision connection to another acc
   expect(runtimeFor).not.toHaveBeenCalled();
 });
 
+// The usage ledger's request marks (docs/usage.md, "What a request was"): a
+// Pi request no accounting reader had a record for reaches Observe alone,
+// and Settings keeps the record it kept before.
+describe("an adapted question's requests in the usage ledger", () => {
+  async function ask(turnEnds: object[], prepare?: (db: AppDatabase) => void) {
+    const db = openInMemoryDatabase();
+    prepare?.(db);
+    const store = new UsageStore(db);
+    const session = {
+      subscribe: (listener: (event: unknown) => void) => {
+        session.listener = listener;
+        return () => {};
+      },
+      listener: (_event: unknown) => {},
+      prompt: async () => {
+        for (const end of turnEnds)
+          session.listener({ type: "turn_end", taskId: "task-9", ...end });
+        session.listener({ type: "turn_closed", taskId: "task-9", text: "left" });
+      },
+      abort: async () => {},
+      dispose: () => {},
+    };
+    const adapted = new AdaptedDecisionModel({
+      homeDir: "/synthetic",
+      availableModels: () => [{ provider: "xai", id: "grok-cheap", slot: "low" }],
+      quotaModels: () => undefined,
+      selectAccount: () => "acct_a",
+      flagshipAccountId: () => null,
+      runtimeFor: async () => ({}) as never,
+      sessions: {
+        pi: {
+          backend: "pi",
+          controlProfile: {
+            steer: "native",
+            interruptGranularity: "turn",
+            quotaEvents: false,
+            backgroundWork: "host",
+            failureSignals: "text",
+          },
+          open: async () => session as never,
+        },
+      },
+    });
+    const service = serviceWith(adapted, undefined, DEFAULT_DECISIONS, (input) =>
+      store.record({ ...input, at: Date.now() }),
+    );
+    const answers = await service.decide(
+      { purpose: "kind", use: "kind", taskId: "task-9" },
+      { facts: {} },
+      { q: QUESTION },
+      new AbortController().signal,
+    );
+    return { answers, db, store };
+  }
+  const accounted = (db: AppDatabase) =>
+    db.prepare("SELECT input, output, cost FROM usage_events").all();
+  const measuredAttempt = { usage: { input: 1_200, output: 3, cost: 0.0024 } };
+  const unmeasuredRetry = { observed: { request: { kind: "turn" } } };
+
+  it("keeps a request with no usage for Observe alone, outside accounting", async () => {
+    const { answers, db, store } = await ask([unmeasuredRetry]);
+    expect(answers.q).toMatchObject({ value: "left", outcome: "answered" });
+    expect(accounted(db)).toEqual([]);
+    expect(
+      store.requestsOf("task-9", 0)?.kinds.map(({ kind, records }) => ({ kind, records })),
+    ).toEqual([{ kind: "turn", records: 1 }]);
+  });
+
+  it("keeps a measured first attempt's record when its retry has no usage", async () => {
+    const { answers, db } = await ask([measuredAttempt, unmeasuredRetry]);
+    expect(answers.q).toMatchObject({ value: "left", outcome: "answered" });
+    expect(accounted(db)).toEqual([{ input: 1_200, output: 3, cost: 0.0024 }]);
+    expect(db.prepare("SELECT request_kind FROM usage_requests").all()).toEqual([
+      { request_kind: "turn" },
+    ]);
+  });
+
+  it("keeps a replaced measured attempt as a request Observe counts, and Settings the last record", async () => {
+    const measured = ["input", "output"];
+    const { answers, db, store } = await ask([
+      {
+        usage: {
+          input: 1_200,
+          output: 3,
+          cost: 0.0024,
+          request: { kind: "turn", measured, dropped: true },
+        },
+      },
+      { usage: { input: 1_300, output: 5, cost: 0.003, request: { kind: "turn", measured } } },
+    ]);
+    expect(answers.q).toMatchObject({ value: "left", outcome: "answered" });
+    expect(accounted(db)).toEqual([{ input: 1_300, output: 5, cost: 0.003 }]);
+    expect(store.requestsOf("task-9", 1)?.kinds).toMatchObject([
+      {
+        kind: "turn",
+        records: 2,
+        input: 2_500,
+        output: 8,
+        cost: 0.0054,
+        reported: { input: 2, output: 2 },
+      },
+    ]);
+  });
+
+  it("keeps nothing for a replaced refusal its provider measured nothing for", async () => {
+    const { answers, db, store } = await ask([
+      { usage: { input: 0, output: 0, cost: 0, measured: [] } },
+      {
+        usage: {
+          input: 1_300,
+          output: 5,
+          cost: 0.003,
+          request: { kind: "turn", measured: ["input", "output"] },
+        },
+      },
+    ]);
+    expect(answers.q).toMatchObject({ value: "left", outcome: "answered" });
+    expect(accounted(db)).toEqual([{ input: 1_300, output: 5, cost: 0.003 }]);
+    expect(db.prepare("SELECT COUNT(*) AS rows FROM usage_requests").get()).toEqual({ rows: 0 });
+    expect(store.requestsOf("task-9", 1)?.kinds).toMatchObject([{ kind: "turn", records: 1 }]);
+  });
+
+  it("answers and keeps the accounting record when Observe's request cannot be saved", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { answers, db } = await ask([measuredAttempt, unmeasuredRetry], (db) =>
+        db.exec("DROP TABLE usage_requests"),
+      );
+      expect(answers.q).toMatchObject({ value: "left", outcome: "answered" });
+      expect(accounted(db)).toEqual([{ input: 1_200, output: 3, cost: 0.0024 }]);
+      expect(logged).toHaveBeenCalledWith(
+        "[usage] could not save a request for Observe",
+        expect.any(Error),
+      );
+    } finally {
+      logged.mockRestore();
+    }
+  });
+});
+
 describe("what a pinned offering comes to", () => {
   const PI_FACTORY = {
     pi: {
@@ -492,7 +634,7 @@ describe("what a pinned offering comes to", () => {
     expect(adapter.pinState("anthropic-claude/claude-haiku-4-5")).toBe("fallback");
   });
 
-  it("reaches the view only while a specific model is pinned", () => {
+  it("reaches the view only while a specific model is pinned", async () => {
     const pinState = vi.fn((offering: string) =>
       offering === "xai/grok-unslotted" ? ("ready" as const) : ("fallback" as const),
     );
@@ -507,10 +649,10 @@ describe("what a pinned offering comes to", () => {
 
     const pin = (offering: string) =>
       service.setSettings({ ...DEFAULT_DECISIONS, answerer: { kind: "adapted", offering } });
-    expect(pin("xai/grok-unslotted").pinned).toBe("ready");
-    expect(pin("xai/retired-model").pinned).toBe("fallback");
+    expect((await pin("xai/grok-unslotted")).pinned).toBe("ready");
+    expect((await pin("xai/retired-model")).pinned).toBe("fallback");
     expect(
-      service.setSettings({ ...NATIVE_SETTINGS, answerer: { kind: "native", id: "jev" } }),
+      await service.setSettings({ ...NATIVE_SETTINGS, answerer: { kind: "native", id: "jev" } }),
     ).not.toHaveProperty("pinned");
   });
 });
@@ -637,6 +779,7 @@ describe("the uses' switches", () => {
       providers: {
         signedIn: () => [{ provider: "openrouter", models: [offering] }],
         create,
+        refusals: { get: () => ({}), set: () => {} },
       },
     });
     expect((await ask(service)).q).toMatchObject({ source: "adapted/v1", outcome: "answered" });

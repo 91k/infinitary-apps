@@ -13,6 +13,12 @@ license=('MIT')
 # xorg-server-xvfb: running work for another computer, the app draws its
 # hidden windows on a display of its own.
 depends=('polkit' 'git' 'xorg-server-xvfb' 'gtk3' 'nss' 'alsa-lib' 'libxss' 'libxtst' 'libnotify' 'libsecret' 'xdg-utils' 'at-spi2-core' 'util-linux-libs' 'mesa')
+# Secrets keeps its keys in the session's secret store; pacman installs no
+# optional dependency, so it lists GNOME Keyring first beside KWallet's and
+# KeePassXC's (docs/linux-packages.md, "A secret store").
+optdepends=('gnome-keyring: a secret store for Secrets'
+            'kwallet: a secret store for Secrets'
+            'keepassxc: a secret store for Secrets, with its Secret Service integration turned on')
 # It takes the place of Firstmate 3000's packages, which provided
 # firstmate-3000 (docs/linux-packages.md, "Arch, Omarchy and NixOS").
 provides=('infinitary' 'firstmate-3000')
@@ -31,7 +37,14 @@ package() {
   chmod 0755 "$pkgdir/opt/infinitary/chrome-sandbox"
   rm -f "$pkgdir/opt/infinitary/resources/apparmor-profile"
   install -d "$pkgdir/usr/bin"
-  ln -s /opt/infinitary/infinitary "$pkgdir/usr/bin/infinitary"
+  # The command is the Ubuntu package's launcher, which turns the sandbox off
+  # only where it cannot start, as in a container (docs/linux-packages.md,
+  # "The sandbox").
+  ln -s /opt/infinitary/resources/launcher/infinitary "$pkgdir/usr/bin/infinitary"
+  # The menu entry starts it too, as the Ubuntu package's install script
+  # makes it.
+  sed -i 's|^Exec=/opt/infinitary/infinitary |Exec=/opt/infinitary/resources/launcher/infinitary |' \
+    "$pkgdir/usr/share/applications/infinitary.desktop"
   # Your own command by its short name, and its old name for one release
   # (docs/linux-packages.md, "Your own command").
   ln -s /opt/infinitary/resources/axi-bin/infinitary-axi "$pkgdir/usr/bin/infinitary-axi"

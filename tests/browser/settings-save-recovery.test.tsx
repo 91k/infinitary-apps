@@ -156,6 +156,8 @@ function answerIntelligence(bridge: FakeBridge, refuse: Refusals) {
   const pool: PiModelRefView[] = Object.keys(starters).map((id) => ({ provider: CODEX, id }));
   bridge.answer("inf:accounts:list", () => accounts);
   bridge.answer("inf:quota:snapshot", snapshot);
+  // Opening Subscriptions asks the home for any allowance read only on a press; it has none new.
+  bridge.answer("inf:quota:opened", snapshot);
   bridge.answer("inf:models:available", pool);
   bridge.answer("inf:models:slots", {
     models: pool.map(({ provider, id }) => ({

@@ -274,3 +274,122 @@ describe("a review question's tradeoff table", () => {
     expect(tradeoffProblem(question(table))).toContain(words);
   });
 });
+
+// INF-9058, the captain's "why would we display every option as 'something
+// else'?": a card (INF-8942's, below as its author wrote it) gave each row a
+// bare data-inf-option, which reads as the empty value its question's write-in
+// also held, so the chart drew three tiles in Something else's words, and a
+// press on any of them picked Something else. A row names its own option by a
+// value, never the write-in and never one another row names.
+describe("a tradeoff row names its own option", () => {
+  const INF_8942 = `<form>
+<fieldset><legend>How should I go on?</legend>
+<label><input type="radio" name="next" value="replay" data-inf-recommended> Replay your real refused Sonnet sessions, then measure the refusal wording</label>
+<label><input type="radio" name="next" value="ship"> Ship fixes 1 to 3 now; judge them by the planned re-count after merge</label>
+<label><input type="radio" name="next" value="stop"> Stop here and ship no wording</label>
+<label><input type="radio" name="next" value="" data-inf-write-in> Something else</label>
+</fieldset>
+</form>
+<table data-inf-tradeoff>
+<tr><td></td><td>Evidence</td><td>Ship fast</td><td>Save cost</td></tr>
+<tr data-inf-option><td>Replay real sessions</td><td data-inf-level="high">Measures fix 1 where real misses happened</td><td data-inf-level="low">A new replay harness to build first</td><td data-inf-level="medium">Rounds within your approved ceilings</td></tr>
+<tr data-inf-option><td>Ship now, re-count later</td><td data-inf-level="medium">Real tasks, judged only after merge</td><td data-inf-level="high">Ready for review now</td><td data-inf-level="high">No more eval use</td></tr>
+<tr data-inf-option><td>Stop here</td><td data-inf-level="low">Gap stays open and unmeasured</td><td data-inf-level="medium">Nothing ships</td><td data-inf-level="high">No more model use</td></tr>
+</table>`;
+
+  it("refuses the card whose bare rows matched its empty-valued write-in, and draws it as written", () => {
+    expect(tradeoffProblem(INF_8942)).toContain(
+      'the tradeoff row "Replay real sessions" names no option',
+    );
+    expect(withTradeoffCharts(INF_8942)).toBe(INF_8942);
+  });
+
+  it.each([
+    [
+      "a row naming the write-in",
+      THREE.replace('data-inf-option="site-only"', 'data-inf-option="something-else"'),
+      'the tradeoff row "The site only" names the option "something-else", the question\'s write-in',
+    ],
+    [
+      "two rows naming one option",
+      THREE.replace('data-inf-option="site-only"', 'data-inf-option="redirects-only"'),
+      'the tradeoff rows "Only pages the site sent you through" and "The site only" both name the option "redirects-only"',
+    ],
+  ])("is refused with %s, and left undrawn", (_, table, words) => {
+    const body = question(table);
+    expect(tradeoffProblem(body)).toContain(words);
+    expect(withTradeoffCharts(body)).toBe(body);
+  });
+
+  // Formal verification, a bounded check of the rule "each row of a tradeoff
+  // table the card check accepts names a distinct, non-empty option its
+  // question offers, never its write-in": every table of one to three rows,
+  // each row's data-inf-option absent, bare, one of the three offered values,
+  // the write-in's value or a value not offered, under a question with no
+  // write-in, a write-in valued "" or one valued "other", or a Something else
+  // valued "" with no write-in mark, the table inside the question's fieldset
+  // or after its form, as INF-8942's card put it.
+  it("accepts a table only when each row names a distinct option its question offers, never the write-in", () => {
+    const OFFERED = ["replay", "ship", "stop"];
+    const NAMES: (string | undefined)[] = [undefined, "", ...OFFERED, "other", "later"];
+    const WRITE_INS: ({ value: string; mark: string } | undefined)[] = [
+      undefined,
+      { value: "", mark: " data-inf-write-in" },
+      { value: "other", mark: " data-inf-write-in" },
+      { value: "", mark: "" },
+    ];
+    const rowsOf = (count: number): (string | undefined)[][] =>
+      count === 0
+        ? [[]]
+        : rowsOf(count - 1).flatMap((rest) => NAMES.map((name) => [...rest, name]));
+    let cases = 0;
+    for (const writeIn of WRITE_INS) {
+      const choices = [
+        ...OFFERED.map(
+          (value) =>
+            `<label><input type="radio" name="next" value="${value}"> Option ${value}</label>`,
+        ),
+        ...(writeIn === undefined
+          ? []
+          : [
+              `<label><input type="radio" name="next" value="${writeIn.value}"${writeIn.mark}> Something else</label>`,
+            ]),
+      ].join("\n");
+      for (const inside of [true, false]) {
+        for (const count of [1, 2, 3]) {
+          for (const names of rowsOf(count)) {
+            const rows = names
+              .map(
+                (name, at) =>
+                  `<tr${name === undefined ? "" : name === "" ? " data-inf-option" : ` data-inf-option="${name}"`}><td>Row ${at + 1}</td><td data-inf-level="high">more</td><td data-inf-level="low">less</td></tr>`,
+              )
+              .join("\n");
+            const table = `<table data-inf-tradeoff>\n<tr><td></td><td>Evidence</td><td>Ship fast</td></tr>\n${rows}\n</table>`;
+            const body = inside
+              ? `<fieldset><legend>How should I go on?</legend>\n${choices}\n${table}\n</fieldset>`
+              : `<form><fieldset><legend>How should I go on?</legend>\n${choices}\n</fieldset></form>\n${table}`;
+            const sound =
+              names.every((name) => name !== undefined && OFFERED.includes(name)) &&
+              new Set(names).size === names.length;
+            const problem = tradeoffProblem(body);
+            const html = withTradeoffCharts(body);
+            if (sound) {
+              expect(problem, body).toBeUndefined();
+              expect(tradeoffTables(body)[0]?.rows.map((row) => row.option)).toEqual(names);
+              expect(
+                marks(html)
+                  .map((mark) => mark.pick)
+                  .sort(),
+              ).toEqual([...(names as string[])].sort());
+            } else {
+              expect(problem, body).toBeDefined();
+              expect(html).toBe(body);
+            }
+            cases += 1;
+          }
+        }
+      }
+    }
+    expect(cases).toBe(4 * 2 * (7 + 7 ** 2 + 7 ** 3));
+  });
+});

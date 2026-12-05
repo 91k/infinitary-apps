@@ -163876,24 +163876,40 @@ ${FRAME_KEYBOARD_SCRIPT}
     const choices = choicesIn(question);
     const rows = [];
     const labels2 = [];
+    const named = /* @__PURE__ */ new Map();
     for (const row of body) {
       const cells = cellsOf(row);
       const option = hookValue(row.attribs, "option");
       const shown = words$3(cells[0] ?? row);
       const name = shown || "a row";
-      if (option === void 0) {
+      if (!option) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
-          problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's option it stands for.`
+          problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.`
         };
       }
-      const choice = choices.find((each) => (each.attribs?.value ?? "on") === option);
+      const offering = choices.filter((each) => (each.attribs?.value ?? "on") === option);
+      const choice = offering[0];
       if (!choice) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
           problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.`
         };
       }
+      if (offering.some((each) => hasHook(each.attribs, "write-in"))) {
+        return {
+          // i18n-exempt: a card check refusal served to the author model, never shown
+          problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.`
+        };
+      }
+      const earlier = named.get(option);
+      if (earlier !== void 0) {
+        return {
+          // i18n-exempt: a card check refusal served to the author model, never shown
+          problem: `the tradeoff rows "${earlier}" and "${name}" both name the option "${option}"; give each option one row, its data-inf-option the value of that option's own input.`
+        };
+      }
+      named.set(option, name);
       const levelCells = cells.slice(1);
       if (levelCells.length !== headings.length) {
         return {

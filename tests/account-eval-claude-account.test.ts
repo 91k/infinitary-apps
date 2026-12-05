@@ -2,9 +2,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { approvalCases } from "../scripts/evals/approvalHandoff.ts";
+import type { Fork } from "../scripts/evals/refusalReplay.ts";
+import { type ReplayAnswer, replayLive } from "../scripts/evals/refusalReplayLive.ts";
 import {
   type AccountModel,
   approvalEvaluation,
+  CLIENT_ENDED,
   claudeCrewFolder,
   claudeRoleFolders,
   runEvaluation,
@@ -24,16 +27,86 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
+/**
+ * Every Claude account case the lease rule turns on, on disposable account records in `root`: the
+ * named account (`acct_named`) signed in to its own folder or the Terminal's `~/.claude`, in each
+ * standing, beside another Claude account with its own folder, with the crewmate's client running in
+ * the named account's folder, the other account's or the Terminal's. Bound: 2 kinds x 5 standings x 3
+ * client folders = 30 cases.
+ */
+function claudeAccountCases(root: string) {
+  const home = join(root, "home");
+  // The Terminal's `~/.claude`, where an account connected before accounts had folders signs in.
+  vi.stubEnv("HOME", home);
+  const terminal = join(home, ".claude");
+  const ownFolder = (id: string) => join(home, `.claude-infinitary-${id}`);
+  return (["own-folder", "terminal-login"] as const).flatMap((kind) =>
+    (["ready", "missing", "disabled", "other-provider", "cut-off"] as const).flatMap((standing) => {
+      const profile = join(root, `${kind}-${standing}`);
+      const record = (id: string, providerId: string, configDir?: string) => {
+        const dir = join(profile, "accounts", providerId, id);
+        mkdirSync(dir, { recursive: true });
+        if (configDir)
+          writeFileSync(join(dir, CLAUDE_FOLDER_FILE), JSON.stringify({ version: 1, configDir }));
+      };
+      const accounts: Record<string, unknown>[] = [
+        {
+          id: "acct_other",
+          providerId: "anthropic-claude",
+          kind: "subscription_oauth",
+          label: "Another Claude account",
+          enabled: true,
+          createdAt: 1,
+        },
+      ];
+      record("acct_other", "anthropic-claude", ownFolder("other"));
+      if (standing !== "missing") {
+        const providerId = standing === "other-provider" ? "openrouter" : "anthropic-claude";
+        accounts.push({
+          id: "acct_named",
+          providerId,
+          kind: standing === "other-provider" ? "api_key" : "subscription_oauth",
+          label: "Named account",
+          enabled: standing !== "disabled",
+          createdAt: 1,
+          ...(standing === "cut-off"
+            ? { cutOff: { class: "signed_out", since: 1, stamp: {} } }
+            : {}),
+        });
+        record("acct_named", providerId, kind === "own-folder" ? ownFolder("named") : undefined);
+      }
+      writeFileSync(
+        join(profile, "accounts", "registry.json"),
+        JSON.stringify({ version: 1, pins: {}, accounts }),
+      );
+      const accountFolder = kind === "own-folder" ? ownFolder("named") : terminal;
+      return (["its-folder", "another-account", "terminal"] as const).map((client) => {
+        const clientFolder =
+          client === "its-folder"
+            ? accountFolder
+            : client === "another-account"
+              ? ownFolder("other")
+              : terminal;
+        return {
+          label: `${kind} ${standing} ${client}`,
+          profile,
+          standing,
+          accountFolder,
+          clientFolder,
+          // The folder the environment the app gives a crewmate's client running there names.
+          crewFolder: claudeCrewFolder(
+            claudeEnvFor({ HOME: home, PATH: process.env.PATH }, clientFolder),
+          ),
+        };
+      });
+    }),
+  );
+}
+
 // INF-9135: a live run spends the allowance of the account the captain approved on its sheet. The
 // running app leases only the folder its crewmate's client runs in, so a Claude role runs nowhere else.
 describe("a live Claude role spends the account its sheet names", () => {
   it("binds each Claude role to its account's folder, and only where the client runs, in every case", () => {
-    const root = scratchDir("eval-claude-folders-");
-    const home = join(root, "home");
-    // The Terminal's `~/.claude`, where an account connected before accounts had folders signs in.
-    vi.stubEnv("HOME", home);
-    const terminal = join(home, ".claude");
-    const ownFolder = (id: string) => join(home, `.claude-infinitary-${id}`);
     const named: AccountModel = {
       accountId: "acct_named",
       accountLabel: "Named account",
@@ -48,82 +121,24 @@ describe("a live Claude role spends the account its sheet names", () => {
       model: "mock-1",
       backend: "pi",
     };
-    // Bound: 2 account kinds x 5 standings x 3 client folders x 2 role layouts = 60 cases.
+    // Bound: the 30 account cases x 2 role layouts = 60 cases.
     let cases = 0;
-    for (const kind of ["own-folder", "terminal-login"] as const)
-      for (const standing of [
-        "ready",
-        "missing",
-        "disabled",
-        "other-provider",
-        "cut-off",
-      ] as const) {
-        const profile = join(root, `${kind}-${standing}`);
-        const record = (id: string, providerId: string, configDir?: string) => {
-          const dir = join(profile, "accounts", providerId, id);
-          mkdirSync(dir, { recursive: true });
-          if (configDir)
-            writeFileSync(join(dir, CLAUDE_FOLDER_FILE), JSON.stringify({ version: 1, configDir }));
-        };
-        const accounts: Record<string, unknown>[] = [
-          {
-            id: "acct_other",
-            providerId: "anthropic-claude",
-            kind: "subscription_oauth",
-            label: "Another Claude account",
-            enabled: true,
-            createdAt: 1,
-          },
-        ];
-        record("acct_other", "anthropic-claude", ownFolder("other"));
-        if (standing !== "missing") {
-          const providerId = standing === "other-provider" ? "openrouter" : "anthropic-claude";
-          accounts.push({
-            id: "acct_named",
-            providerId,
-            kind: standing === "other-provider" ? "api_key" : "subscription_oauth",
-            label: "Named account",
-            enabled: standing !== "disabled",
-            createdAt: 1,
-            ...(standing === "cut-off"
-              ? { cutOff: { class: "signed_out", since: 1, stamp: {} } }
-              : {}),
-          });
-          record("acct_named", providerId, kind === "own-folder" ? ownFolder("named") : undefined);
-        }
-        writeFileSync(
-          join(profile, "accounts", "registry.json"),
-          JSON.stringify({ version: 1, pins: {}, accounts }),
-        );
-        const accountFolder = kind === "own-folder" ? ownFolder("named") : terminal;
-        for (const client of ["its-folder", "another-account", "terminal"] as const) {
-          const clientFolder =
-            client === "its-folder"
-              ? accountFolder
-              : client === "another-account"
-                ? ownFolder("other")
-                : terminal;
-          // The environment the app gives a crewmate's client running in that folder.
-          const crewFolder = claudeCrewFolder(
-            claudeEnvFor({ HOME: home, PATH: process.env.PATH }, clientFolder),
+    for (const account of claudeAccountCases(scratchDir("eval-claude-folders-")))
+      for (const layout of ["firstmate-only", "both-roles"] as const) {
+        cases++;
+        const label = `${account.label} ${layout}`;
+        const roles = { firstmate: named, builder: layout === "both-roles" ? named : piRole };
+        const folders = () => claudeRoleFolders(account.profile, roles, account.crewFolder);
+        if (account.standing !== "ready")
+          expect(folders, label).toThrow("no longer matches the approved run sheet");
+        else if (account.clientFolder !== account.accountFolder)
+          expect(folders, label).toThrow("the account the Claude crewmate's client runs on");
+        else
+          expect(folders(), label).toEqual(
+            layout === "both-roles"
+              ? { firstmate: account.accountFolder, builder: account.accountFolder }
+              : { firstmate: account.accountFolder },
           );
-          for (const layout of ["firstmate-only", "both-roles"] as const) {
-            cases++;
-            const label = `${kind} ${standing} ${client} ${layout}`;
-            const roles = { firstmate: named, builder: layout === "both-roles" ? named : piRole };
-            const folders = () => claudeRoleFolders(profile, roles, crewFolder);
-            if (standing !== "ready")
-              expect(folders, label).toThrow("no longer matches the approved run sheet");
-            else if (clientFolder !== accountFolder)
-              expect(folders, label).toThrow("the account the Claude crewmate's client runs on");
-            else
-              expect(folders(), label).toEqual(
-                layout === "both-roles"
-                  ? { firstmate: accountFolder, builder: accountFolder }
-                  : { firstmate: accountFolder },
-              );
-          }
-        }
       }
     expect(cases).toBe(60);
   });
@@ -180,5 +195,123 @@ describe("a live Claude role spends the account its sheet names", () => {
         : [];
     expect(transcripts(join(disposableClaudeFolder(root), "projects"))).not.toEqual([]);
     expect(transcripts(join(root, "home", ".claude"))).toEqual([]);
+  });
+});
+
+// INF-9181: the refusal replay drives the Claude client directly, outside the runner, so it holds to
+// the same lease: the folder the crewmate's client runs in, for that client's life.
+describe("a live refusal replay runs only in the crewmate client's folder", () => {
+  // The stand-in replay below never reads the fork; `replayLive` only hands it on.
+  const fork: Fork = {
+    entries: [],
+    results: [],
+    refusedCall: "toolu_story",
+    system: "",
+    tools: [],
+    contextTokens: 91_203,
+    recorded: [],
+  };
+  const answer: ReplayAnswer = {
+    step: "pictures",
+    detail: "show_merge_card with a Before and After view",
+    blocks: [],
+    ended: "answered",
+    delivered: true,
+  };
+  /** One live round on `profile` whose stand-in replay records each case's folder and scratch. */
+  function round(
+    profile: string,
+    scratchRoot: string,
+    ids: string[],
+    deps: { underClient: () => boolean; crewFolder: string; afterCase?: (opened: number) => void },
+  ) {
+    const forksRead: string[] = [];
+    const opened: { folder: string; scratch: string }[] = [];
+    const ended = replayLive(
+      ids.map((id) => ({
+        id,
+        fork: () => {
+          forksRead.push(id);
+          return fork;
+        },
+      })),
+      { userData: profile, account: "acct_named", model: "claude-sonnet-5-5", scratchRoot },
+      () => {},
+      {
+        underClient: deps.underClient,
+        crewFolder: deps.crewFolder,
+        replay: async (_fork, input) => {
+          opened.push({ folder: input.configDir, scratch: input.scratch });
+          deps.afterCase?.(opened.length);
+          return answer;
+        },
+      },
+    );
+    return { ended, forksRead, opened };
+  }
+
+  it("opens its case under the client, in the named account's folder, and only where the client runs, in every case", async () => {
+    const root = scratchDir("refusal-replay-folders-");
+    // Bound: the 30 account cases x run under the client or not = 60 cases.
+    let cases = 0;
+    for (const account of claudeAccountCases(root))
+      for (const under of [true, false]) {
+        cases++;
+        const label = `${account.label} ${under ? "under" : "outside"} the client`;
+        const scratchRoot = join(root, "scratch", String(cases));
+        const run = round(account.profile, scratchRoot, ["fix1-case-1"], {
+          underClient: () => under,
+          crewFolder: account.crewFolder,
+        });
+        const runs =
+          under && account.standing === "ready" && account.clientFolder === account.accountFolder;
+        if (!under)
+          await expect(run.ended, label).rejects.toThrow(
+            "must run under the Claude crewmate's own client",
+          );
+        else if (account.standing !== "ready")
+          await expect(run.ended, label).rejects.toThrow(
+            "no longer matches the approved run sheet",
+          );
+        else if (!runs)
+          await expect(run.ended, label).rejects.toThrow(
+            "the account the Claude crewmate's client runs on",
+          );
+        else await expect(run.ended, label).resolves.toBe("finished");
+        expect(run.opened, label).toEqual(
+          runs
+            ? [{ folder: account.accountFolder, scratch: join(scratchRoot, "fix1-case-1") }]
+            : [],
+        );
+        // A refused round reads no session and sweeps no account's folder, which makes its scratch.
+        expect(run.forksRead, label).toEqual(runs ? ["fix1-case-1"] : []);
+        expect(existsSync(scratchRoot), label).toBe(runs);
+      }
+    expect(cases).toBe(60);
+  });
+
+  it("opens no later case once the crewmate's client ends", async () => {
+    const root = scratchDir("refusal-replay-client-ends-");
+    const ready = claudeAccountCases(root).find(
+      (account) => account.label === "own-folder ready its-folder",
+    );
+    if (!ready) throw new Error("The account cases hold a ready account in the client's folder");
+    const ids = ["served-a-1", "fix1-a-1", "served-a-2"];
+    // Bound: a three-case round whose client ends after each of its cases, or not at all.
+    for (const endsAfter of [1, 2, 3, undefined]) {
+      let alive = true;
+      const run = round(ready.profile, join(root, "scratch", String(endsAfter)), ids, {
+        underClient: () => alive,
+        crewFolder: ready.crewFolder,
+        afterCase: (opened) => {
+          if (opened === endsAfter) alive = false;
+        },
+      });
+      const label = `client ends after case ${endsAfter ?? "never"}`;
+      await expect(run.ended, label).resolves.toBe(
+        endsAfter !== undefined && endsAfter < ids.length ? CLIENT_ENDED : "finished",
+      );
+      expect(run.forksRead, label).toEqual(ids.slice(0, endsAfter ?? ids.length));
+    }
   });
 });

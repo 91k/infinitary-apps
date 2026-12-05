@@ -301,6 +301,7 @@ A scripted local endpoint asks for a settle, which the evaluation refuses, and t
 Another puts up a live planner's own plan card with one action, which the card tool refuses, then the card with a second action: on the production Pi session and on Claude's own client the model is told the card tool's words, as an error result on Claude, its second card stays up and the case ends normally, and on Pi the next case still runs.
 The crewmate-client proofs find the client among the run's ancestors in the real process table and nowhere else, let go of a run the system adopted away from it, refuse a Claude run outside a crewmate's client without writing `run-started.json`, and stop a mock Claude run whose client ends during its first request at that request, opening no later case.
 `tests/account-eval-claude-account.test.ts` checks every Claude role's folder on disposable account records, for each account kind, standing, client folder and role layout, refuses a run naming another account than the client's without writing `run-started.json`, and runs a mock Claude case whose transcript lands in its named account's own folder and none in the Terminal's.
+It checks the refusal replay's live round over the same account cases, under the client and outside it, and a round whose client ends after each of its cases.
 The two-process proof never uses real auth.
 No UI changed, so no desktop end-to-end lane is needed; replay's callers and gate cover its shared wiring extraction.
 
@@ -397,6 +398,8 @@ Its `--cases` file lists each session's transcript and whether a person sees its
 `scripts/evals/refusalReplay.ts` forks a session at that refusal: the fork keeps the conversation up to the results of the whole refused assistant message, with the refusal's words replaced by the arm's (`served`, the words those sessions hold, or `fix1`, the refusal the app serves from `src/shared/storyRefusal.ts`, which asks for Before and After pictures first).
 The fork serves the session's own system prompt, effort and app tools as its last request before the refusal recorded them.
 `scripts/evals/refusalReplayLive.ts` resumes the fork on the named account's own Claude folder with the eval's model.
+A live round holds to the same lease as a live evaluation's Claude role ("The Claude crewmate's client"): a Claude crewmate runs it from its own shell, `--account` names the account that crewmate runs on, and `replayLive` refuses a round outside that client or on any other account's folder before it reads a session or touches a Claude folder.
+Once the client ends, the round opens no later case; a case already open runs to its own end.
 The client resumes only on a new user message, so each case starts with the Claude client's own silent-turn reminder, sent as a user message, the same in both arms.
 A case counts only when the client's forked session holds the refused call's result as the fork wrote it; a client that took the call as interrupted fails the case.
 A call the real session also made after the refusal gets that session's recorded result (a shell call reads it back with `cat` from a scratch folder, so no command of the session runs); any other call is refused before it runs and ends the case.

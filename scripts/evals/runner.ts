@@ -14,6 +14,7 @@ import { appPathsFor } from "../../src/core/paths.ts";
 import { ClaudeAuthBackend } from "../../src/core/claude/claudeAuth.ts";
 import { AccountVault } from "../../src/core/pi/accountVault.ts";
 import { claudeStoreDirOf } from "../../src/core/quota/homeQuota.ts";
+import { CLAUDE_PROVIDER_ID } from "../../src/shared/providers.ts";
 import { PiAccountBackend } from "../../src/core/pi/piAccountBackend.ts";
 import { toolsFingerprint } from "../../src/core/pi/piResources.ts";
 import { createPiSessionFactory } from "../../src/core/pi/session.ts";
@@ -202,13 +203,26 @@ export function claudeCrewFolder(env: NodeJS.ProcessEnv = process.env): string {
   return env.CLAUDE_CONFIG_DIR?.trim() || defaultClaudeConfigDir(env);
 }
 /**
- * The folder each Claude role opens its sessions in: its named account's own, or the Terminal's
- * `~/.claude` for an account connected before accounts had folders (`claudeStoreDirOf`), so the
- * allowance spent is the account's the captain approved on the sheet. The running app leases only the
- * folder of the crewmate's client, for that client's life, so a role whose folder is any other is
- * refused: there the app's own renewal could run beside the evaluation's clients over a single-use
- * refresh token.
+ * The named account's Claude folder: its own, or the Terminal's `~/.claude` for an account connected
+ * before accounts had folders (`claudeStoreDirOf`), so the allowance spent is the account's the
+ * captain approved on the sheet. The running app leases only the folder of the crewmate's client, for
+ * that client's life, so an account whose folder is any other is refused: there the app's own renewal
+ * could run beside the evaluation's clients over a single-use refresh token.
  */
+function leasedClaudeFolder(
+  vault: AccountVault,
+  named: Pick<AccountModel, "accountId" | "provider">,
+  crewFolder: string,
+): string {
+  const account = vault.get(named.accountId);
+  if (!account || !account.enabled || account.providerId !== named.provider || account.cutOff)
+    throw new Error("Account no longer matches the approved run sheet");
+  const folder = claudeStoreDirOf(vault, named.accountId);
+  if (folder === undefined || resolve(folder) !== resolve(crewFolder))
+    throw new Error("A live Claude run must name the account the Claude crewmate's client runs on");
+  return folder;
+}
+/** The folder each Claude role opens its sessions in (`leasedClaudeFolder`). */
 export function claudeRoleFolders(
   userData: string,
   roles: Record<Role, AccountModel>,
@@ -219,13 +233,7 @@ export function claudeRoleFolders(
   for (const role of ["firstmate", "builder"] as const) {
     const named = roles[role];
     if (named.backend !== "claude") continue;
-    const account = vault.get(named.accountId);
-    if (!account || !account.enabled || account.providerId !== named.provider || account.cutOff)
-      throw new Error("Account no longer matches the approved run sheet");
-    const folder = claudeStoreDirOf(vault, named.accountId);
-    if (folder === undefined || resolve(folder) !== resolve(crewFolder))
-      throw new Error("A Claude role must name the account the Claude crewmate's client runs on");
-    folders[role] = folder;
+    folders[role] = leasedClaudeFolder(vault, named, crewFolder);
   }
   return folders;
 }
@@ -919,13 +927,16 @@ export async function runEvaluation(
   return { sheet, sheetHash, responses };
 }
 
-/** The account's own Claude folder, for a run that drives the client directly (the refusal replay). */
-export function claudeAccountFolder(userData: string, accountId: string): string {
-  const vault = evaluationVault(userData);
-  const account = vault.get(accountId);
-  if (!account || !account.enabled || account.providerId !== "anthropic-claude" || account.cutOff)
-    throw new Error("Account is missing, disabled, cut off, or not a Claude account");
-  return claudeStoreDirOf(vault, accountId) ?? defaultClaudeConfigDir();
+/**
+ * The Claude account's folder, for a run that drives the client directly (the refusal replay), only
+ * where the crewmate's client runs (`leasedClaudeFolder`).
+ */
+export function claudeAccountFolder(userData: string, accountId: string, crewFolder: string): string {
+  return leasedClaudeFolder(
+    evaluationVault(userData),
+    { accountId, provider: CLAUDE_PROVIDER_ID },
+    crewFolder,
+  );
 }
 
 export function evaluationClaudeEnv(base: NodeJS.ProcessEnv = hostEnv()): NodeJS.ProcessEnv {

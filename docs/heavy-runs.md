@@ -40,10 +40,17 @@ A Claude crewmate's client counts a command's own limit from its start and stops
 A lost claim reply may finish on the host later, but neither that reply nor a remembered admission starts the program: the wrapper still requires its own fresh successful admission answer.
 Admission recovery applies only before payload creation, never to a payload launch or another command's effects; invalid requests, revoked keys, lost channels and owner refusals still end the waiting wrapper.
 If a later process-table reading is unavailable, a previously verified caller with the same task, group and declaration keeps waiting in its existing place instead of treating the missing reading as proof it ended.
-The reply grants no execution until a fresh reading verifies the caller, even if capacity has already admitted its saved hold; that reservation remains counted in the meantime.
+The reply grants no execution until a fresh reading verifies the caller, even if capacity has already admitted its saved hold; that reservation remains counted in the meantime, for at most `UNCOLLECTED_MS` (below).
 Any other claim on an unavailable reading, a first claim, a changed declaration or a nested claim, answers a wait with no hold and the reading cadence: the reading proves nothing about the caller, so the wrapper asks again and nothing is held or started until a readable table checks it.
 A process-table read can run out its time limit while the computer is busy, such as while simulators boot.
 A caller absent from a readable table, and a changed declaration or an unverified nested claim on a readable one, still refuse.
+
+The line saves an admission before the run's wrapper hears it, so a wrapper whose claims stop reaching the app, such as behind a task command channel that no longer answers, would keep its declaration counted for as long as its group lives (INF-9225).
+A running hold that no verified claim collects within `UNCOLLECTED_MS` (two minutes) of its admission lapses: it goes back to waiting in its place and reserves nothing.
+A lapsed run counts neither as running nor as ahead of any run, so the runs behind it are judged without it; it reads `reason: unavailable`, and the journal records the lapse.
+Its wrapper's next verified claim brings it back into the line where it was, and a claim the line cannot check leaves it lapsed.
+A hold whose wrapper may have been told to start never lapses: one a claim answered running, and one restored running after a restart, which a lost reply may have reached.
+The lapse is in memory only, so after a restart a lapsed hold is an ordinary waiting run.
 
 A nested wrapper carries `INFINITARY_LOAD_HOLD` and reuses the outer declaration only when the app verifies the same task and process group.
 A nested demand larger than the outer declaration refuses before starting its program, naming both declarations and the processors and MiB the outer run must declare at least.
@@ -280,7 +287,7 @@ The app takes a named caller only for a leader with no parent it can read, recor
 ## The journal
 
 Beside its saved holds the line appends one JSON line per event to `load/journal.jsonl`, with the wall-clock time, task id, hold and declaration.
-It records a run joining the line and how many runs wait ahead of it, each admission with the capacity it compared against and its basis (measured capacity, installed memory for a lone run, or a recorded override) and, for a run that passed the first in line, that run's hold, a blocked front with that capacity and which passing rule applied (`window` while smaller runs may pass, `closed` after `PASSING_WINDOW_MS`) or a null capacity and the pressure level, a program that exited with its leftovers' resident memory, each release and why, and each refused claim and its words.
+It records a run joining the line and how many runs wait ahead of it, each admission with the capacity it compared against and its basis (measured capacity, installed memory for a lone run, or a recorded override) and, for a run that passed the first in line, that run's hold, a blocked front with that capacity and which passing rule applied (`window` while smaller runs may pass, `closed` after `PASSING_WINDOW_MS`) or a null capacity and the pressure level, an admission that lapsed uncollected, a program that exited with its leftovers' resident memory, each release and why, and each refused claim and its words.
 A blocked front is written when the front, its reason or its passing rule changes, not on every two-second pass.
 The file keeps its newest lines within `JOURNAL_MAX_BYTES`; the oldest half drops.
 The journal is a record for reading later: a failed write never changes admission, and the saved holds stay the truth.
@@ -316,6 +323,7 @@ The iPhone and iPad app retains its existing surface and ignores these optional 
 It exercises queue order, a fitting run passing a blocked first in line only during its window, the room the first in line prints, the minutes a waiting wrapper prints, a run too big for its computer refused at once, unchanged streams and exit status, pressure admission, unknown and stale readings, interrupted claim commands retaining their identity and hold, revoked waiters, surviving descendants, restart restoration, failed state writes, nested demands and recorded overrides.
 `src/core/axi/channel.test.ts` checks the launcher's transport-timeout classification and that an interrupted non-load action remains terminal rather than gaining retry permission.
 `src/core/placed/loadLine.test.ts` covers how long a run has waited, read at the home as its owner counted it, and its join time across a restart, an update and a failed save, an exited program's reservation dropping to its leftovers' use, a waiter whose caller ended leaving the line, the journal's entries, passing rule and size, a run too big for its computer refused and released, the 5-minute passing window, its bound under a stream of small runs, a seeded property check of the ordering rule, and what "ahead" counts.
+`src/core/placed/uncollectedAdmissions.test.ts` covers an admission no claim collected: it lapses at two minutes and the run behind it starts, and it rejoins in its place on its wrapper's verified claim; it checks every order of five events (a reading, a timer pass, a verified claim, a claim on an unreadable table, two minutes passing and a restart) on the real line against three rules: a run its wrapper may have been told to start stays running, an uncollected admission stops counting at a pass two minutes after it, and a lapsed run waits until its wrapper's verified claim.
 `src/core/placed/processResources.test.ts` exercises declared-group attribution, PID reuse and explicit nested roots using recorded process metadata.
 `src/core/placed/windowsProcesses.integration.test.ts` runs only on Windows: it reads the real process table, connection table and working folders, keeps a job's programs after its leader ends, and runs a heavy run through the real launcher under Git Bash to its exit status.
 This project's own local phone gate and journey runs declare their runs through this command (`docs/testing.md`, "A local heavy run's place").

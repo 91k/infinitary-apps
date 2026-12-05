@@ -1036,13 +1036,18 @@ describe("reservations that nothing uses", () => {
         activeLine.line.observe(currentObs, rows);
 
         // Independent oracle state derived only from observed queue transitions.
+        // These wrappers never ask again after their first claim, so an admission
+        // that claim did not answer lapses after two minutes, and a lapsed run is
+        // out of line until a restart (docs/heavy-runs.md, "Asking and running").
+        const lapsed = new Set<string>();
+        const inLine = (run: LoadRun) => run.state === "waiting" && !lapsed.has(run.id);
         let frontId: string | undefined;
         let frontSince = 0;
         let nextPid = 6002;
         const pidByTask = new Map<string, number>();
 
         const syncFront = (runs: ReturnType<LoadLine["snapshot"]>["runs"], restarted = false) => {
-          const first = runs.find((run) => run.state === "waiting");
+          const first = runs.find(inLine);
           if (!first) {
             frontId = undefined;
             frontSince = 0;
@@ -1069,7 +1074,7 @@ describe("reservations that nothing uses", () => {
 
         for (let step = 0; step < 16; step++) {
           const beforeRuns = activeLine.line.snapshot().runs;
-          const beforeWaiting = beforeRuns.filter((run) => run.state === "waiting");
+          const beforeWaiting = beforeRuns.filter(inLine);
           const beforeRunningCount = beforeRuns.filter((run) => run.state === "running").length;
           const beforeJournalLen = readJournal().length;
           let prevFrontId = frontId;
@@ -1141,6 +1146,7 @@ describe("reservations that nothing uses", () => {
           } else if (beforeWaiting.length > 0) {
             // Restart LoadLine on the same holds file; restored front has no passing window left.
             activeLine.line.dispose();
+            lapsed.clear();
             activeLine = line(
               () => rows,
               undefined,
@@ -1163,6 +1169,8 @@ describe("reservations that nothing uses", () => {
           const afterJournal = readJournal();
           const newEntries = afterJournal.slice(beforeJournalLen);
           const newAdmits = newEntries.filter((entry) => entry.event === "admit");
+          for (const entry of newEntries)
+            if (entry.event === "lapse" && entry.hold) lapsed.add(entry.hold);
 
           // 1. Pressure or stale reading admits nothing.
           const freshNormal =
@@ -1170,7 +1178,7 @@ describe("reservations that nothing uses", () => {
           if (!freshNormal) expect(newAdmits).toHaveLength(0);
 
           // 2. Check passing admissions against the independent 5-minute rule.
-          const afterWaitingFront = afterRuns.find((run) => run.state === "waiting");
+          const afterWaitingFront = afterRuns.find(inLine);
           if (afterWaitingFront) {
             const effectiveSince =
               prevFrontId === afterWaitingFront.id ? prevFrontSince : clock.now;

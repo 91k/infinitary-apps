@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "0009a8c122a35cd2"
+    "cef88c2f7f423bb5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Suscripciones y asignación
@@ -306,6 +306,13 @@ Una línea que sube significa que las tareas requieren más trabajo que antes.
 **Proyectos** y **Tipos** lo limitan al trabajo que quieres comparar.
 
 **Tareas recientes** enumera lo que usó cada tarea.
+
+**Wrapped**, junto a los hitos, dibuja una imagen de lo que hizo tu tripulación, para que la publiques.
+Elige un **Estilo**, unos **Colores** y un **Período**, y añade tu nombre si quieres.
+Presiona un número en la imagen para poner otro en su lugar; **Restablecer números** los devuelve.
+**Guardar imagen…** te pregunta dónde guardarla, empezando en Descargas, y **Copiar imagen** la copia al portapapeles.
+Wrapped recuerda tus opciones para la próxima vez.
+Se dibuja en tu computadora y no se sube nada.
 
 En **Inteligencia**, **Preguntar antes de que una tarea gaste más de** fija una cantidad.
 Una tarea que la supera se detiene en un punto seguro y te pregunta en una tarjeta antes de gastar más.

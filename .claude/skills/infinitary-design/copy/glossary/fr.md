@@ -116,6 +116,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | offline, disconnected (never said) | hors de portée | |
 | Only this time (secrets approval button) | Seulement cette fois | Gives the secret to one run. |
 | out of reach | hors de portée | Never "hors ligne" or "déconnecté". |
+| Overruled (the Wrapped number) | Corrigées | |
 | panel | panneau | |
 | part (of a task) | partie | Feminine: "toutes les parties". |
 | passcode (iOS) | code | As French iOS says "Face ID et code". |
@@ -199,5 +200,6 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | working copy | copie de travail | |
 | workspace (the personal one) | espace de travail | It "construit sur place", with no "copie de travail". |
 | worktree (never said) | copie de travail | |
+| Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | your plan's allowance | l’allocation de votre forfait | "Revérifier l’allocation"; "quota" only as a search word. |
 | your project | votre projet | |

@@ -120,6 +120,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | offline, disconnected | (not used) | 연락 닿지 않음 instead |
 | Only this time (secrets approval button) | 이번만 | Gives the secret to one run. |
 | out of reach | 연락 닿지 않음 | Avoids 오프라인 and 연결 끊김 |
+| Overruled (the Wrapped number) | 추천 변경 | |
 | panel | 패널 | |
 | part (of a program) | 부분 | "Part of" is 상위 작업 |
 | passcode (iOS) | 암호 | iOS's own word. |
@@ -207,5 +208,6 @@ Particles after a filled value are avoided by word order, or written in the pair
 | working copy | 작업 사본 | |
 | workspace (the personal workspace) | 작업 공간 | The personal workspace is 개인 작업 공간 |
 | worktree | (not used) | 작업 사본 instead |
+| Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | your plan's allowance | 사용 한도 | "allowance left" is 남은 한도; never 할당량 |
 | your project | 프로젝트 | "Your" is dropped |

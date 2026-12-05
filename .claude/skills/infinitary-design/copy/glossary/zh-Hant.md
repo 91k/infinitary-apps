@@ -118,6 +118,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | offline, disconnected (never said) | 連絡不上 | Never 離線. |
 | Only this time (secrets approval button) | 僅此一次 | Gives the secret to one run. |
 | out of reach | 連絡不上 | Avoids 離線 (offline) and 斷線 (disconnected). |
+| Overruled (the Wrapped number) | 推翻建議 | |
 | panel | 面板 | Counter 個. |
 | part (of a task) | 部分 | 各個部分 for its parts. |
 | personal context (Knowledge) | 個人背景 | What the person tells the first mate about themselves. |
@@ -214,5 +215,6 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | working copy | 工作副本 | Not 工作樹 (worktree). |
 | workspace (the personal workspace) | 工作區 | Taiwan's software word; 工作空間 is avoided. |
 | worktree (never said) | 工作副本 | Never 工作樹. |
+| Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | your plan's allowance | 方案額度 | Avoids 配額 and 速率限制 (quota, rate limit). |
 | your project | 你的專案 / 你專案的 | Possessive kept wherever English has "your". |

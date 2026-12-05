@@ -72,6 +72,7 @@ import {
 import { DEFAULT_SHARING, type Sharing, sharingSchema } from "@shared/sharing";
 import { DEFAULT_SUMMARY_POINT, type SummaryPoint, summaryPointSchema } from "@shared/summaryPoint";
 import { tagCheckReachSchema } from "@shared/tagCheck";
+import { usageWrappedSavedSchema } from "@shared/wrappedPicture";
 import { z } from "zod";
 import { runbookStateSchema } from "../../shared/runbooks";
 import { type SeatDigestEntry, seatDigestEntrySchema } from "../orchestrator/seatDigest";
@@ -132,6 +133,9 @@ const cardMaximizeRowSchema = z.strictObject({
 
 /** The `language` row: the language the captain chose (docs/i18n.md, "The language choice"). */
 const languageRowSchema = z.strictObject({ language: languageChoiceSchema });
+
+/** The `usage-wrapped` row: the Wrapped view's last options (docs/usage.md, "Wrapped"). */
+const usageWrappedRowSchema = z.strictObject({ choices: usageWrappedSavedSchema });
 
 /** The `fonts` row: the fonts the captain chose (docs/fonts.md). */
 const fontsRowSchema = z.strictObject({ fonts: fontChoicesSchema });
@@ -428,6 +432,7 @@ export class SettingsStore {
     const maximize = cardMaximizeRowSchema.safeParse(this.get("card-maximize"));
     const language = languageRowSchema.safeParse(this.get("language"));
     const fonts = fontsRowSchema.safeParse(this.get("fonts"));
+    const wrapped = usageWrappedRowSchema.safeParse(this.get("usage-wrapped"));
     const ambient = ambientMusicRowSchema.safeParse(this.get("ambient-music"));
     const style = ambientStyleRowSchema.safeParse(this.get("ambient-style"));
     const own = ambientOwnRowSchema.safeParse(this.get("ambient-own-styles"));
@@ -451,6 +456,7 @@ export class SettingsStore {
         ? { ambientMusic: ambient.data.on, ambientVolume: ambient.data.volume }
         : {}),
       ...(style.success ? { ambientStyle: style.data.style } : {}),
+      ...(wrapped.success ? { usageWrapped: wrapped.data.choices } : {}),
       ...(own.success && own.data.styles.length > 0 ? { ambientOwnStyles: own.data.styles } : {}),
       ...(ownThemes.success && ownThemes.data.themes.length > 0
         ? { ownColorThemes: ownThemes.data.themes }
@@ -483,7 +489,9 @@ export class SettingsStore {
    * empty list removes the row. The color theme goes to `color-theme` with
    * its base, and a look without one removes the row, as the language does:
    * picking Dark or Light is a look with no color theme. The person's own
-   * color themes go to `own-color-themes` as own styles go to theirs.
+   * color themes go to `own-color-themes` as own styles go to theirs. The
+   * Wrapped view's options go to `usage-wrapped`, and a look without them,
+   * such as an older view's, keeps the saved ones.
    */
   setAppearance(appearance: Appearance): void {
     const {
@@ -507,6 +515,7 @@ export class SettingsStore {
       ownColorThemes,
       crewGrouping,
       cardView,
+      usageWrapped,
       ...look
     } = foldAmbientPause({
       ...was,
@@ -518,6 +527,7 @@ export class SettingsStore {
         volume: ambientVolume ?? DEFAULT_AMBIENT_VOLUME,
       });
     if (ambientStyle !== undefined) this.set("ambient-style", { style: ambientStyle });
+    if (usageWrapped !== undefined) this.set("usage-wrapped", { choices: usageWrapped });
     if (ambientOwnStyles !== undefined) {
       if (ambientOwnStyles.length === 0) this.remove("ambient-own-styles");
       else this.set("ambient-own-styles", { styles: ambientOwnStyles });

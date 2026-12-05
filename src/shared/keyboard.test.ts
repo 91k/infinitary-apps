@@ -124,6 +124,7 @@ describe("the command catalog", () => {
       "ambient.style", // INF-5610's plan: Choose ambient music is chosen by name.
       "crew-grouping.toggle", // INF-6955's plan: a command search entry with no default key.
       "usage.unit",
+      "usage.wrapped",
       "allowance.recheck",
       "allowance.reader",
       "models.check",
@@ -245,6 +246,7 @@ describe("the command catalog", () => {
       "ambient.style",
       "crew-grouping.toggle",
       "usage.unit",
+      "usage.wrapped",
       "allowance.recheck",
       "allowance.reader",
       "models.check",

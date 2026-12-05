@@ -225,6 +225,8 @@
   "commandUpdatesShowWords": "업데이트, 다시 시작, 안정, 알파",
   "commandUsageUnit": "사용량 단위 바꾸기",
   "commandUsageUnitWords": "토큰, 비용, 달러, 추정",
+  "commandUsageWrapped": "Wrapped 열기",
+  "commandUsageWrappedWords": "wrapped, 공유, 이미지, 연말 결산, 게시",
   "commandViewerSavePicture": "사진 저장",
   "commandViewerSavePictureWords": "다운로드, 사진, 이미지, 보기",
   "commandWhatsNewShow": "새로운 기능 보기",

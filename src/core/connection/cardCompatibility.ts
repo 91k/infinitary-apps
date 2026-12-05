@@ -36,6 +36,8 @@ export const OWN_COLOR_THEMES = contractChange("own-color-themes");
 export const AMBIENT_OWN_STYLES = contractChange("ambient-own-styles");
 /** Own styles past the 12 an older view reads (`ambient-own-styles-uncapped.md`). */
 export const AMBIENT_OWN_STYLES_UNCAPPED = contractChange("ambient-own-styles-uncapped");
+/** The Wrapped view's saved options in the look (`usage-wrapped-choices.md`). */
+export const USAGE_WRAPPED_CHOICES = contractChange("usage-wrapped-choices");
 
 /**
  * The panel read `settings.current` (`settings-current.md`). A view without

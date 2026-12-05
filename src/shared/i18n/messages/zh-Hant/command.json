@@ -225,6 +225,8 @@
   "commandUpdatesShowWords": "更新, 重新啟動, 穩定版, 測試版",
   "commandUsageUnit": "切換用量單位",
   "commandUsageUnitWords": "用量, 費用, 美元, 估計",
+  "commandUsageWrapped": "開啟 Wrapped",
+  "commandUsageWrappedWords": "wrapped, 分享, 圖片, 年度回顧, 發布",
   "commandViewerSavePicture": "儲存圖片",
   "commandViewerSavePictureWords": "下載, 圖片, 影像, 檢視器",
   "commandWhatsNewShow": "顯示新功能",

@@ -376,6 +376,38 @@ describe("SettingsStore preferences", () => {
     });
   });
 
+  // The approved Wrapped plan (INF-8916): "The app remembers" Wrapped's
+  // options, in a row an older build never meets, and an older view's look,
+  // which lacks them, keeps them.
+  it("keeps Wrapped's options in their own row, through a look written without them", () => {
+    const db = openInMemoryDatabase();
+    const settings = new SettingsStore(db);
+    const usageWrapped = {
+      look: "orbit",
+      colors: "ember",
+      period: "all",
+      name: "@ada",
+      order: ["peak", "tasks", "cost"],
+    };
+    settings.setAppearance({ theme: "dark", size: 125, usageWrapped });
+    settings.setAppearance({ theme: "light", size: 125 });
+    expect(new SettingsStore(db).getAppearance()).toMatchObject({ theme: "light", usageWrapped });
+    const row = JSON.parse(
+      (
+        db.prepare("SELECT value FROM settings WHERE key = ?").get("appearance") as {
+          value: string;
+        }
+      ).value,
+    );
+    // The store writes its own defaults with the look.
+    expect(appearanceSchema.omit({ usageWrapped: true }).strict().parse(row)).toEqual({
+      theme: "light",
+      size: 125,
+      washStrength: 40,
+      showCrewModelNames: true,
+    });
+  });
+
   // The approved plan (INF-3674): a Settings choice overrides the computer's
   // language, and an older build still reads the rest of the look.
   it("keeps the language choice in its own row, and a look without one follows the computer", () => {

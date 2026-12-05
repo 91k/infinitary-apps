@@ -1132,6 +1132,8 @@ public enum PhoneMessages {
     public static func `commandUpdatesShowWords`() -> String { PhoneWords.format("commandUpdatesShowWords", []) }
     public static func `commandUsageUnit`() -> String { PhoneWords.format("commandUsageUnit", []) }
     public static func `commandUsageUnitWords`() -> String { PhoneWords.format("commandUsageUnitWords", []) }
+    public static func `commandUsageWrapped`() -> String { PhoneWords.format("commandUsageWrapped", []) }
+    public static func `commandUsageWrappedWords`() -> String { PhoneWords.format("commandUsageWrappedWords", []) }
     public static func `commandViewerSavePicture`() -> String { PhoneWords.format("commandViewerSavePicture", []) }
     public static func `commandViewerSavePictureWords`() -> String { PhoneWords.format("commandViewerSavePictureWords", []) }
     public static func `commandWhatsNewShow`() -> String { PhoneWords.format("commandWhatsNewShow", []) }
@@ -5445,6 +5447,41 @@ public enum PhoneMessages {
     public static func `settingsUsageWhereOther`() -> String { PhoneWords.format("settingsUsageWhereOther", []) }
     public static func `settingsUsageWhereOtherNote`() -> String { PhoneWords.format("settingsUsageWhereOtherNote", []) }
     public static func `settingsUsageWorkLabel`() -> String { PhoneWords.format("settingsUsageWorkLabel", []) }
+    public static func `settingsUsageWrappedBack`() -> String { PhoneWords.format("settingsUsageWrappedBack", []) }
+    public static func `settingsUsageWrappedChange`(`number`: String) -> String { PhoneWords.format("settingsUsageWrappedChange", [`number`]) }
+    public static func `settingsUsageWrappedColors`() -> String { PhoneWords.format("settingsUsageWrappedColors", []) }
+    public static func `settingsUsageWrappedColorsDay`() -> String { PhoneWords.format("settingsUsageWrappedColorsDay", []) }
+    public static func `settingsUsageWrappedColorsEmber`() -> String { PhoneWords.format("settingsUsageWrappedColorsEmber", []) }
+    public static func `settingsUsageWrappedColorsSpace`() -> String { PhoneWords.format("settingsUsageWrappedColorsSpace", []) }
+    public static func `settingsUsageWrappedCopied`() -> String { PhoneWords.format("settingsUsageWrappedCopied", []) }
+    public static func `settingsUsageWrappedCopy`() -> String { PhoneWords.format("settingsUsageWrappedCopy", []) }
+    public static func `settingsUsageWrappedCopyFailed`() -> String { PhoneWords.format("settingsUsageWrappedCopyFailed", []) }
+    public static func `settingsUsageWrappedEmpty`() -> String { PhoneWords.format("settingsUsageWrappedEmpty", []) }
+    public static func `settingsUsageWrappedHeading`() -> String { PhoneWords.format("settingsUsageWrappedHeading", []) }
+    public static func `settingsUsageWrappedLead`() -> String { PhoneWords.format("settingsUsageWrappedLead", []) }
+    public static func `settingsUsageWrappedLook`() -> String { PhoneWords.format("settingsUsageWrappedLook", []) }
+    public static func `settingsUsageWrappedLookOrbit`() -> String { PhoneWords.format("settingsUsageWrappedLookOrbit", []) }
+    public static func `settingsUsageWrappedLookRing`() -> String { PhoneWords.format("settingsUsageWrappedLookRing", []) }
+    public static func `settingsUsageWrappedLookTiles`() -> String { PhoneWords.format("settingsUsageWrappedLookTiles", []) }
+    public static func `settingsUsageWrappedName`() -> String { PhoneWords.format("settingsUsageWrappedName", []) }
+    public static func `settingsUsageWrappedNameHint`() -> String { PhoneWords.format("settingsUsageWrappedNameHint", []) }
+    public static func `settingsUsageWrappedNumbers`() -> String { PhoneWords.format("settingsUsageWrappedNumbers", []) }
+    public static func `settingsUsageWrappedNumbersList`() -> String { PhoneWords.format("settingsUsageWrappedNumbersList", []) }
+    public static func `settingsUsageWrappedOpen`() -> String { PhoneWords.format("settingsUsageWrappedOpen", []) }
+    public static func `settingsUsageWrappedPeriod`() -> String { PhoneWords.format("settingsUsageWrappedPeriod", []) }
+    public static func `settingsUsageWrappedPeriod30d`() -> String { PhoneWords.format("settingsUsageWrappedPeriod30d", []) }
+    public static func `settingsUsageWrappedPeriodAll`() -> String { PhoneWords.format("settingsUsageWrappedPeriodAll", []) }
+    public static func `settingsUsageWrappedPeriodYear`() -> String { PhoneWords.format("settingsUsageWrappedPeriodYear", []) }
+    public static func `settingsUsageWrappedPicture`(`look`: String, `numbers`: String) -> String { PhoneWords.format("settingsUsageWrappedPicture", [`look`, `numbers`]) }
+    public static func `settingsUsageWrappedReadFailed`() -> String { PhoneWords.format("settingsUsageWrappedReadFailed", []) }
+    public static func `settingsUsageWrappedReading`() -> String { PhoneWords.format("settingsUsageWrappedReading", []) }
+    public static func `settingsUsageWrappedReset`() -> String { PhoneWords.format("settingsUsageWrappedReset", []) }
+    public static func `settingsUsageWrappedRoom`(`count`: Int, `look`: String) -> String { PhoneWords.format("settingsUsageWrappedRoom", [`count`, `look`]) }
+    public static func `settingsUsageWrappedRoomOrbit`(`count`: Int, `look`: String) -> String { PhoneWords.format("settingsUsageWrappedRoomOrbit", [`count`, `look`]) }
+    public static func `settingsUsageWrappedSave`() -> String { PhoneWords.format("settingsUsageWrappedSave", []) }
+    public static func `settingsUsageWrappedSaveFailed`() -> String { PhoneWords.format("settingsUsageWrappedSaveFailed", []) }
+    public static func `settingsUsageWrappedSaved`(`name`: String) -> String { PhoneWords.format("settingsUsageWrappedSaved", [`name`]) }
+    public static func `settingsUsageWrappedShowHere`() -> String { PhoneWords.format("settingsUsageWrappedShowHere", []) }
     public static func `settingsVersionNoNewChanges`() -> String { PhoneWords.format("settingsVersionNoNewChanges", []) }
     public static func `settingsVersionNoNotes`(`name`: String) -> String { PhoneWords.format("settingsVersionNoNotes", [`name`]) }
     public static func `settingsVersionNotes`(`name`: String) -> String { PhoneWords.format("settingsVersionNotes", [`name`]) }
@@ -5957,6 +5994,45 @@ public enum PhoneMessages {
     public static func `welcomeStartersLead`() -> String { PhoneWords.format("welcomeStartersLead", []) }
     public static func `welcomeTasks`() -> String { PhoneWords.format("welcomeTasks", []) }
     public static func `welcomeTitle`() -> String { PhoneWords.format("welcomeTitle", []) }
+    public static func `wrappedBrand`() -> String { PhoneWords.format("wrappedBrand", []) }
+    public static func `wrappedFigurePhrase`(`label`: String, `value`: String) -> String { PhoneWords.format("wrappedFigurePhrase", [`label`, `value`]) }
+    public static func `wrappedFile`() -> String { PhoneWords.format("wrappedFile", []) }
+    public static func `wrappedFileYear`(`year`: String) -> String { PhoneWords.format("wrappedFileYear", [`year`]) }
+    public static func `wrappedLabelCalls`() -> String { PhoneWords.format("wrappedLabelCalls", []) }
+    public static func `wrappedLabelCost`() -> String { PhoneWords.format("wrappedLabelCost", []) }
+    public static func `wrappedLabelCourse`() -> String { PhoneWords.format("wrappedLabelCourse", []) }
+    public static func `wrappedLabelDay`() -> String { PhoneWords.format("wrappedLabelDay", []) }
+    public static func `wrappedLabelHours`() -> String { PhoneWords.format("wrappedLabelHours", []) }
+    public static func `wrappedLabelMerged`() -> String { PhoneWords.format("wrappedLabelMerged", []) }
+    public static func `wrappedLabelModels`() -> String { PhoneWords.format("wrappedLabelModels", []) }
+    public static func `wrappedLabelPeak`() -> String { PhoneWords.format("wrappedLabelPeak", []) }
+    public static func `wrappedLabelRun`() -> String { PhoneWords.format("wrappedLabelRun", []) }
+    public static func `wrappedLabelTasks`() -> String { PhoneWords.format("wrappedLabelTasks", []) }
+    public static func `wrappedLabelTokens`() -> String { PhoneWords.format("wrappedLabelTokens", []) }
+    public static func `wrappedModelShare`(`name`: String, `share`: String) -> String { PhoneWords.format("wrappedModelShare", [`name`, `share`]) }
+    public static func `wrappedNameAndBrand`(`brand`: String, `name`: String) -> String { PhoneWords.format("wrappedNameAndBrand", [`brand`, `name`]) }
+    public static func `wrappedNoteCalls`() -> String { PhoneWords.format("wrappedNoteCalls", []) }
+    public static func `wrappedNoteCost`() -> String { PhoneWords.format("wrappedNoteCost", []) }
+    public static func `wrappedNoteCourse`() -> String { PhoneWords.format("wrappedNoteCourse", []) }
+    public static func `wrappedNoteDay`() -> String { PhoneWords.format("wrappedNoteDay", []) }
+    public static func `wrappedNoteHours`() -> String { PhoneWords.format("wrappedNoteHours", []) }
+    public static func `wrappedNoteMerged`() -> String { PhoneWords.format("wrappedNoteMerged", []) }
+    public static func `wrappedNoteModels`() -> String { PhoneWords.format("wrappedNoteModels", []) }
+    public static func `wrappedNotePeak`() -> String { PhoneWords.format("wrappedNotePeak", []) }
+    public static func `wrappedNoteRun`() -> String { PhoneWords.format("wrappedNoteRun", []) }
+    public static func `wrappedNoteTasks`() -> String { PhoneWords.format("wrappedNoteTasks", []) }
+    public static func `wrappedNoteTokens`() -> String { PhoneWords.format("wrappedNoteTokens", []) }
+    public static func `wrappedOneLinePerDay`() -> String { PhoneWords.format("wrappedOneLinePerDay", []) }
+    public static func `wrappedOrbitLineOne`() -> String { PhoneWords.format("wrappedOrbitLineOne", []) }
+    public static func `wrappedOrbitLineTwo`() -> String { PhoneWords.format("wrappedOrbitLineTwo", []) }
+    public static func `wrappedOrbitTitle`(`brand`: String, `when`: String) -> String { PhoneWords.format("wrappedOrbitTitle", [`brand`, `when`]) }
+    public static func `wrappedOtherModels`() -> String { PhoneWords.format("wrappedOtherModels", []) }
+    public static func `wrappedRunUnit`(`count`: Int) -> String { PhoneWords.format("wrappedRunUnit", [`count`]) }
+    public static func `wrappedStampRange`(`from`: String, `to`: String) -> String { PhoneWords.format("wrappedStampRange", [`from`, `to`]) }
+    public static func `wrappedStampYear`(`year`: String) -> String { PhoneWords.format("wrappedStampYear", [`year`]) }
+    public static func `wrappedTitle30d`() -> String { PhoneWords.format("wrappedTitle30d", []) }
+    public static func `wrappedTitleAll`() -> String { PhoneWords.format("wrappedTitleAll", []) }
+    public static func `wrappedTitleYear`(`year`: String) -> String { PhoneWords.format("wrappedTitleYear", [`year`]) }
 }
 
 extension PhoneWords {
@@ -7090,6 +7166,8 @@ extension PhoneWords {
         "commandUpdatesShowWords": [],
         "commandUsageUnit": [],
         "commandUsageUnitWords": [],
+        "commandUsageWrapped": [],
+        "commandUsageWrappedWords": [],
         "commandViewerSavePicture": [],
         "commandViewerSavePictureWords": [],
         "commandWhatsNewShow": [],
@@ -11403,6 +11481,41 @@ extension PhoneWords {
         "settingsUsageWhereOther": [],
         "settingsUsageWhereOtherNote": [],
         "settingsUsageWorkLabel": [],
+        "settingsUsageWrappedBack": [],
+        "settingsUsageWrappedChange": ["number"],
+        "settingsUsageWrappedColors": [],
+        "settingsUsageWrappedColorsDay": [],
+        "settingsUsageWrappedColorsEmber": [],
+        "settingsUsageWrappedColorsSpace": [],
+        "settingsUsageWrappedCopied": [],
+        "settingsUsageWrappedCopy": [],
+        "settingsUsageWrappedCopyFailed": [],
+        "settingsUsageWrappedEmpty": [],
+        "settingsUsageWrappedHeading": [],
+        "settingsUsageWrappedLead": [],
+        "settingsUsageWrappedLook": [],
+        "settingsUsageWrappedLookOrbit": [],
+        "settingsUsageWrappedLookRing": [],
+        "settingsUsageWrappedLookTiles": [],
+        "settingsUsageWrappedName": [],
+        "settingsUsageWrappedNameHint": [],
+        "settingsUsageWrappedNumbers": [],
+        "settingsUsageWrappedNumbersList": [],
+        "settingsUsageWrappedOpen": [],
+        "settingsUsageWrappedPeriod": [],
+        "settingsUsageWrappedPeriod30d": [],
+        "settingsUsageWrappedPeriodAll": [],
+        "settingsUsageWrappedPeriodYear": [],
+        "settingsUsageWrappedPicture": ["look", "numbers"],
+        "settingsUsageWrappedReadFailed": [],
+        "settingsUsageWrappedReading": [],
+        "settingsUsageWrappedReset": [],
+        "settingsUsageWrappedRoom": ["count", "look"],
+        "settingsUsageWrappedRoomOrbit": ["count", "look"],
+        "settingsUsageWrappedSave": [],
+        "settingsUsageWrappedSaveFailed": [],
+        "settingsUsageWrappedSaved": ["name"],
+        "settingsUsageWrappedShowHere": [],
         "settingsVersionNoNewChanges": [],
         "settingsVersionNoNotes": ["name"],
         "settingsVersionNotes": ["name"],
@@ -11915,6 +12028,45 @@ extension PhoneWords {
         "welcomeStartersLead": [],
         "welcomeTasks": [],
         "welcomeTitle": [],
+        "wrappedBrand": [],
+        "wrappedFigurePhrase": ["label", "value"],
+        "wrappedFile": [],
+        "wrappedFileYear": ["year"],
+        "wrappedLabelCalls": [],
+        "wrappedLabelCost": [],
+        "wrappedLabelCourse": [],
+        "wrappedLabelDay": [],
+        "wrappedLabelHours": [],
+        "wrappedLabelMerged": [],
+        "wrappedLabelModels": [],
+        "wrappedLabelPeak": [],
+        "wrappedLabelRun": [],
+        "wrappedLabelTasks": [],
+        "wrappedLabelTokens": [],
+        "wrappedModelShare": ["name", "share"],
+        "wrappedNameAndBrand": ["brand", "name"],
+        "wrappedNoteCalls": [],
+        "wrappedNoteCost": [],
+        "wrappedNoteCourse": [],
+        "wrappedNoteDay": [],
+        "wrappedNoteHours": [],
+        "wrappedNoteMerged": [],
+        "wrappedNoteModels": [],
+        "wrappedNotePeak": [],
+        "wrappedNoteRun": [],
+        "wrappedNoteTasks": [],
+        "wrappedNoteTokens": [],
+        "wrappedOneLinePerDay": [],
+        "wrappedOrbitLineOne": [],
+        "wrappedOrbitLineTwo": [],
+        "wrappedOrbitTitle": ["brand", "when"],
+        "wrappedOtherModels": [],
+        "wrappedRunUnit": ["count"],
+        "wrappedStampRange": ["from", "to"],
+        "wrappedStampYear": ["year"],
+        "wrappedTitle30d": [],
+        "wrappedTitleAll": [],
+        "wrappedTitleYear": ["year"],
     ]
 
     /// The fill whose count picks each plural message's form.
@@ -12114,6 +12266,8 @@ extension PhoneWords {
         "settingsUsageCostPicked": "count",
         "settingsUsageCostPoint": "count",
         "settingsUsageCostPointTooFew": "count",
+        "settingsUsageWrappedRoom": "count",
+        "settingsUsageWrappedRoomOrbit": "count",
         "shellGateFreshCheckLine": "count",
         "shellProjectMoreCount": "count",
         "taskLeftoversEvidenceAnd": "count",
@@ -12128,5 +12282,6 @@ extension PhoneWords {
         "uiTaskResourceRunWaited": "minutes",
         "updateSourceAvailable": "count",
         "updateSourceStillAvailable": "count",
+        "wrappedRunUnit": "count",
     ]
 }

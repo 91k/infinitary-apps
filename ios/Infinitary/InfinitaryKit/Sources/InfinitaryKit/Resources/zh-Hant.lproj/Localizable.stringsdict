@@ -2733,6 +2733,34 @@
       <string>%3$@：%1$ld 個任務，太少，無法得出中位數（至少 %2$@ 個）</string>
     </dict>
   </dict>
+  <key>settingsUsageWrappedRoom</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$@顯示 %1$ld 個數字。在圖片上按下一個數字即可更換。</string>
+    </dict>
+  </dict>
+  <key>settingsUsageWrappedRoomOrbit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$@顯示 %1$ld 個數字，尖峰船員一律排在首位。在圖片上按下一個數字即可更換。</string>
+    </dict>
+  </dict>
   <key>shellGateFreshCheckLine</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2927,6 +2955,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%1$@ 仍有 %3$ld 個較新的提交，最新到 %2$@。</string>
+    </dict>
+  </dict>
+  <key>wrappedRunUnit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>天</string>
     </dict>
   </dict>
 </dict>

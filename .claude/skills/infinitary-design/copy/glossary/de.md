@@ -124,6 +124,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | on pace / empty (allowance verdicts) | im Plan / leer | "leer in 2h", "jetzt leer". |
 | Only this time (secrets approval button) | Nur dieses Mal | Gives the secret to one run. |
 | out of reach | außer Reichweite | Replaces offline and unreachable. |
+| Overruled (the Wrapped number) | Überstimmt | The share of decisions where the recommendation was changed. |
 | panel | Panel | Neuter, plural "Panels"; common in German software. |
 | part (of a task) | Teil | Plural "Teile", as in "Alle Teile einklappen". |
 | passcode (iOS) | Code | iOS German says "Face ID & Code". |
@@ -204,5 +205,6 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | where the project lives | wo das Projekt liegt | "dort, wo das Projekt liegt". |
 | working copy | Arbeitskopie | Replaces worktree. |
 | workspace (the personal one) | Arbeitsbereich | Kept apart from "Arbeitskopie". |
+| Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | your plan's allowance | das Kontingent deines Tarifs | "Kontingent" replaces quota, rate limit and usage window. |
 | your project | dein Projekt | |

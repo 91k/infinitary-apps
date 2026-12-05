@@ -253,6 +253,8 @@ export type FirstmateApi = {
     chooseFolder: (startAt?: string) => Promise<string | null>;
     /** The system's picker for one file: its path, or null when cancelled. */
     chooseFile: (startAt?: string) => Promise<string | null>;
+    /** Wrapped's Save picture: the save sheet, then the PNG (base64) where the person chose; null when cancelled. */
+    savePicture: (name: string, png: string) => Promise<{ savedAs: string } | null>;
     /**
      * Start it here, on the notice over a window whose command stopped
      * (`ThisMac.command`): the app starts again as this computer's own

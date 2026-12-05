@@ -128,6 +128,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | offline, disconnected (never said) | خارج المتناول | |
 | Only this time (secrets approval button) | هذه المرة فقط | Gives the secret to one run. |
 | out of reach | خارج المتناول | Chosen over "غير متصل", which is the "offline" the vocabulary avoids. |
+| Overruled (the Wrapped number) | خالفت التوصية | |
 | panel | لوحة | Plural "لوحات"; "لوحة المفاتيح" stays the keyboard. |
 | part (of a task) | جزء | Plural "أجزاء"; the task that holds them is "المهمة الحاوية". |
 | passcode (iOS) | رمز الدخول | Apple's Arabic word. |
@@ -217,5 +218,6 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | working copy | نسخة العمل | |
 | workspace (the personal workspace) | مساحة العمل | The usual Arabic interface word; it builds in place ("بناء في المكان"). |
 | worktree (never said) | نسخة العمل | |
+| Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | your plan's allowance | رصيد باقتك | "الرصيد" alone on short labels such as "إعادة التحقق من الرصيد". |
 | your project | مشروعك | |

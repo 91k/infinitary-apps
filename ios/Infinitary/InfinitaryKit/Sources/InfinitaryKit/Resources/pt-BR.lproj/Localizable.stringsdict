@@ -3513,6 +3513,42 @@
       <string>%3$@: %1$ld tarefas, poucas para uma mediana (pelo menos %2$@)</string>
     </dict>
   </dict>
+  <key>settingsUsageWrappedRoom</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ mostra %1$ld número. Pressione-o na imagem para trocá-lo.</string>
+      <key>many</key>
+      <string>%2$@ mostra %1$ld números. Pressione um deles na imagem para trocá-lo.</string>
+      <key>other</key>
+      <string>%2$@ mostra %1$ld números. Pressione um deles na imagem para trocá-lo.</string>
+    </dict>
+  </dict>
+  <key>settingsUsageWrappedRoomOrbit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ mostra %1$ld número, e o pico da tripulação sempre vem primeiro. Pressione-o na imagem para trocá-lo.</string>
+      <key>many</key>
+      <string>%2$@ mostra %1$ld números, e o pico da tripulação sempre vem primeiro. Pressione um deles na imagem para trocá-lo.</string>
+      <key>other</key>
+      <string>%2$@ mostra %1$ld números, e o pico da tripulação sempre vem primeiro. Pressione um deles na imagem para trocá-lo.</string>
+    </dict>
+  </dict>
   <key>shellGateFreshCheckLine</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3763,6 +3799,24 @@
       <string>O %1$@ ainda tem %3$ld commits mais recentes, até %2$@.</string>
       <key>other</key>
       <string>O %1$@ ainda tem %3$ld commits mais recentes, até %2$@.</string>
+    </dict>
+  </dict>
+  <key>wrappedRunUnit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>dia</string>
+      <key>many</key>
+      <string>dias</string>
+      <key>other</key>
+      <string>dias</string>
     </dict>
   </dict>
 </dict>

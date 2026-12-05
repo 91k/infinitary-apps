@@ -36702,6 +36702,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `tokens, cost, dollars, estimate`;
   }
+  function commandUsageWrapped() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتح Wrapped`;
+      case "de":
+        return `Wrapped öffnen`;
+      case "es":
+        return `Abrir Wrapped`;
+      case "fr":
+        return `Ouvrir Wrapped`;
+      case "ja":
+        return `Wrappedを開く`;
+      case "ko":
+        return `Wrapped 열기`;
+      case "pt-BR":
+        return `Abrir Wrapped`;
+      case "zh-Hans":
+        return `打开 Wrapped`;
+      case "zh-Hant":
+        return `開啟 Wrapped`;
+      case "en-XA":
+        return `[Öþéñ Ŵŕáþþéð ~~~~]`;
+      case "ar-XB":
+        return `‮Open Wrapped‬`;
+    }
+    return `Open Wrapped`;
+  }
+  function commandUsageWrappedWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `wrapped, مشاركة, صورة, حصاد العام, نشر`;
+      case "de":
+        return `wrapped, teilen, Bild, Jahresrückblick, posten`;
+      case "es":
+        return `wrapped, compartir, imagen, resumen del año, publicar`;
+      case "fr":
+        return `wrapped, partager, image, bilan de l’année, publier`;
+      case "ja":
+        return `wrapped, 共有, 画像, 年間まとめ, 投稿`;
+      case "ko":
+        return `wrapped, 공유, 이미지, 연말 결산, 게시`;
+      case "pt-BR":
+        return `wrapped, compartilhar, imagem, retrospectiva, publicar`;
+      case "zh-Hans":
+        return `wrapped, 分享, 图片, 年度回顾, 发布`;
+      case "zh-Hant":
+        return `wrapped, 分享, 圖片, 年度回顧, 發布`;
+      case "en-XA":
+        return `[ŵŕáþþéð, šĥáŕé, þîçţûŕé, ýéáŕ îñ ŕéṽîéŵ, þöšţ ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮wrapped, share, picture, year in review, post‬`;
+    }
+    return `wrapped, share, picture, year in review, post`;
+  }
   function commandViewerSavePicture() {
     switch (currentLanguage()) {
       case "ar":
@@ -130865,6 +130919,1091 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Work`;
   }
+  function settingsUsageWrappedBack() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `العودة إلى الاستخدام`;
+      case "de":
+        return `Zurück zur Nutzung`;
+      case "es":
+        return `Volver a Uso`;
+      case "fr":
+        return `Retour à Utilisation`;
+      case "ja":
+        return `使用量に戻る`;
+      case "ko":
+        return `사용량으로 돌아가기`;
+      case "pt-BR":
+        return `Voltar para Uso`;
+      case "zh-Hans":
+        return `返回用量`;
+      case "zh-Hant":
+        return `返回用量`;
+      case "en-XA":
+        return `[Ɓáçķ ţö Ûšáĝé ~~~~~]`;
+      case "ar-XB":
+        return `‮Back to Usage‬`;
+    }
+    return `Back to Usage`;
+  }
+  function settingsUsageWrappedChange(input2) {
+    const number2 = input2.number;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيير ${number2}`;
+      case "de":
+        return `${number2} ändern`;
+      case "es":
+        return `Cambiar ${number2}`;
+      case "fr":
+        return `Changer ${number2}`;
+      case "ja":
+        return `${number2}を変更`;
+      case "ko":
+        return `${number2} 바꾸기`;
+      case "pt-BR":
+        return `Trocar ${number2}`;
+      case "zh-Hans":
+        return `更换${number2}`;
+      case "zh-Hant":
+        return `更換${number2}`;
+      case "en-XA":
+        return `[Çĥáñĝé ${number2} ~~~]`;
+      case "ar-XB":
+        return `‮Change ‬${number2}`;
+    }
+    return `Change ${number2}`;
+  }
+  function settingsUsageWrappedColors() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الألوان`;
+      case "de":
+        return `Farben`;
+      case "es":
+        return `Colores`;
+      case "fr":
+        return `Couleurs`;
+      case "ja":
+        return `配色`;
+      case "ko":
+        return `색상`;
+      case "pt-BR":
+        return `Cores`;
+      case "zh-Hans":
+        return `配色`;
+      case "zh-Hant":
+        return `配色`;
+      case "en-XA":
+        return `[Çöļöŕš ~~]`;
+      case "ar-XB":
+        return `‮Colors‬`;
+    }
+    return `Colors`;
+  }
+  function settingsUsageWrappedColorsDay() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ضوء النهار`;
+      case "de":
+        return `Tageslicht`;
+      case "es":
+        return `Luz del día`;
+      case "fr":
+        return `Plein jour`;
+      case "ja":
+        return `昼光`;
+      case "ko":
+        return `햇빛`;
+      case "pt-BR":
+        return `Luz do dia`;
+      case "zh-Hans":
+        return `日光`;
+      case "zh-Hant":
+        return `日光`;
+      case "en-XA":
+        return `[Ðáýļîĝĥţ ~~~]`;
+      case "ar-XB":
+        return `‮Daylight‬`;
+    }
+    return `Daylight`;
+  }
+  function settingsUsageWrappedColorsEmber() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جمر`;
+      case "de":
+        return `Glut`;
+      case "es":
+        return `Brasa`;
+      case "fr":
+        return `Braise`;
+      case "ja":
+        return `残り火`;
+      case "ko":
+        return `불씨`;
+      case "pt-BR":
+        return `Brasa`;
+      case "zh-Hans":
+        return `余烬`;
+      case "zh-Hant":
+        return `餘燼`;
+      case "en-XA":
+        return `[Éɱƀéŕ ~~]`;
+      case "ar-XB":
+        return `‮Ember‬`;
+    }
+    return `Ember`;
+  }
+  function settingsUsageWrappedColorsSpace() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الفضاء العميق`;
+      case "de":
+        return `Tiefer Raum`;
+      case "es":
+        return `Espacio profundo`;
+      case "fr":
+        return `Espace lointain`;
+      case "ja":
+        return `深宇宙`;
+      case "ko":
+        return `심우주`;
+      case "pt-BR":
+        return `Espaço profundo`;
+      case "zh-Hans":
+        return `深空`;
+      case "zh-Hant":
+        return `深空`;
+      case "en-XA":
+        return `[Ðééþ šþáçé ~~~~]`;
+      case "ar-XB":
+        return `‮Deep space‬`;
+    }
+    return `Deep space`;
+  }
+  function settingsUsageWrappedCopied() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نُسخت الصورة. الصقها في منشورك.`;
+      case "de":
+        return `Bild kopiert. Füg es in deinen Beitrag ein.`;
+      case "es":
+        return `Imagen copiada. Pégala en tu publicación.`;
+      case "fr":
+        return `Image copiée. Collez-la dans votre publication.`;
+      case "ja":
+        return `画像をコピーしました。投稿に貼り付けてください。`;
+      case "ko":
+        return `이미지를 복사했어요. 게시물에 붙여넣으세요.`;
+      case "pt-BR":
+        return `Imagem copiada. Cole-a na sua publicação.`;
+      case "zh-Hans":
+        return `已复制图片，可以粘贴到你的帖子里。`;
+      case "zh-Hant":
+        return `已拷貝圖片，可以貼到你的貼文裡。`;
+      case "en-XA":
+        return `[Çöþîéð ţĥé þîçţûŕé. Þášţé îţ îñţö ýöûŕ þöšţ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Copied the picture. Paste it into your post.‬`;
+    }
+    return `Copied the picture. Paste it into your post.`;
+  }
+  function settingsUsageWrappedCopy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخ الصورة`;
+      case "de":
+        return `Bild kopieren`;
+      case "es":
+        return `Copiar imagen`;
+      case "fr":
+        return `Copier l’image`;
+      case "ja":
+        return `画像をコピー`;
+      case "ko":
+        return `이미지 복사`;
+      case "pt-BR":
+        return `Copiar imagem`;
+      case "zh-Hans":
+        return `复制图片`;
+      case "zh-Hant":
+        return `拷貝圖片`;
+      case "en-XA":
+        return `[Çöþý þîçţûŕé ~~~~]`;
+      case "ar-XB":
+        return `‮Copy picture‬`;
+    }
+    return `Copy picture`;
+  }
+  function settingsUsageWrappedCopyFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر نسخ الصورة. احفظها بدلًا من ذلك.`;
+      case "de":
+        return `Das Bild konnte nicht kopiert werden. Speichere es stattdessen.`;
+      case "es":
+        return `No se pudo copiar la imagen. Guárdala en su lugar.`;
+      case "fr":
+        return `Impossible de copier l’image. Enregistrez-la plutôt.`;
+      case "ja":
+        return `画像をコピーできませんでした。代わりに保存してください。`;
+      case "ko":
+        return `이미지를 복사할 수 없어요. 대신 저장하세요.`;
+      case "pt-BR":
+        return `Não foi possível copiar a imagem. Salve-a em vez disso.`;
+      case "zh-Hans":
+        return `无法复制图片，请改为保存。`;
+      case "zh-Hant":
+        return `無法拷貝圖片，請改為儲存。`;
+      case "en-XA":
+        return `[Çöûļðñ'ţ çöþý ţĥé þîçţûŕé. Šáṽé îţ îñšţéáð. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Couldn't copy the picture. Save it instead.‬`;
+    }
+    return `Couldn't copy the picture. Save it instead.`;
+  }
+  function settingsUsageWrappedEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا شيء لرسمه بعد. تمتلئ صورتك حين ينهي طاقمك مهمة في هذه الفترة.`;
+      case "de":
+        return `Noch nichts zu zeichnen. Dein Bild füllt sich, sobald deine Crew in diesem Zeitraum eine Aufgabe erledigt.`;
+      case "es":
+        return `Todavía no hay nada que dibujar. Tu imagen se completa cuando tu tripulación termine una tarea en este período.`;
+      case "fr":
+        return `Rien à dessiner pour l’instant. Votre image se remplit dès que votre équipage termine une tâche sur cette période.`;
+      case "ja":
+        return `まだ描くものがありません。この期間に乗組員がタスクを完了すると画像に反映されます。`;
+      case "ko":
+        return `아직 그릴 내용이 없어요. 이 기간에 선원들이 작업을 끝내면 이미지가 채워져요.`;
+      case "pt-BR":
+        return `Ainda não há nada para desenhar. Sua imagem se preenche quando sua tripulação concluir uma tarefa neste período.`;
+      case "zh-Hans":
+        return `还没有可绘制的内容。船员们在这段时间内完成一项任务后，图片就会填满。`;
+      case "zh-Hant":
+        return `還沒有可繪製的內容。船員在這段期間完成一項任務後，圖片就會填滿。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ţö ðŕáŵ ýéţ. Ýöûŕ þîçţûŕé ƒîļļš îñ öñçé ýöûŕ çŕéŵ ƒîñîšĥéš á ţášķ îñ ţĥîš þéŕîöð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing to draw yet. Your picture fills in once your crew finishes a task in this period.‬`;
+    }
+    return `Nothing to draw yet. Your picture fills in once your crew finishes a task in this period.`;
+  }
+  function settingsUsageWrappedHeading() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Wrapped`;
+      case "de":
+        return `Wrapped`;
+      case "es":
+        return `Wrapped`;
+      case "fr":
+        return `Wrapped`;
+      case "ja":
+        return `Wrapped`;
+      case "ko":
+        return `Wrapped`;
+      case "pt-BR":
+        return `Wrapped`;
+      case "zh-Hans":
+        return `Wrapped`;
+      case "zh-Hant":
+        return `Wrapped`;
+      case "en-XA":
+        return `[Ŵŕáþþéð ~~~]`;
+      case "ar-XB":
+        return `‮Wrapped‬`;
+    }
+    return `Wrapped`;
+  }
+  function settingsUsageWrappedLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `صورة لما أنجزه طاقمك لتنشرها بنفسك. تُرسم على هذا الحاسوب ولا يُرفع منها شيء.`;
+      case "de":
+        return `Ein Bild davon, was deine Crew geschafft hat, zum Posten. Es wird auf diesem Computer gezeichnet, und nichts wird hochgeladen.`;
+      case "es":
+        return `Una imagen de lo que hizo tu tripulación, para que la publiques. Se dibuja en esta computadora y no se sube nada.`;
+      case "fr":
+        return `Une image de ce qu’a fait votre équipage, à publier vous-même. Elle est dessinée sur cet ordinateur et rien n’est envoyé.`;
+      case "ja":
+        return `乗組員の成果をまとめた投稿用の画像です。このコンピュータで描かれ、何もアップロードされません。`;
+      case "ko":
+        return `선원들이 해낸 일을 담은 게시용 이미지예요. 이 컴퓨터에서 그려지고 아무것도 업로드되지 않아요.`;
+      case "pt-BR":
+        return `Uma imagem do que sua tripulação fez, para você publicar. Ela é desenhada neste computador e nada é enviado.`;
+      case "zh-Hans":
+        return `一张记录船员们工作成果的图片，供你发布。图片在这台电脑上绘制，不会上传任何内容。`;
+      case "zh-Hant":
+        return `一張記錄船員工作成果的圖片，供你發布。圖片在這台電腦上繪製，不會上傳任何內容。`;
+      case "en-XA":
+        return `[Å þîçţûŕé öƒ ŵĥáţ ýöûŕ çŕéŵ ðîð, ƒöŕ ýöû ţö þöšţ. Îţ îš ðŕáŵñ öñ ţĥîš çöɱþûţéŕ áñð ñöţĥîñĝ îš ûþļöáðéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A picture of what your crew did, for you to post. It is drawn on this computer and nothing is uploaded.‬`;
+    }
+    return `A picture of what your crew did, for you to post. It is drawn on this computer and nothing is uploaded.`;
+  }
+  function settingsUsageWrappedLook() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الشكل`;
+      case "de":
+        return `Stil`;
+      case "es":
+        return `Estilo`;
+      case "fr":
+        return `Style`;
+      case "ja":
+        return `デザイン`;
+      case "ko":
+        return `모양`;
+      case "pt-BR":
+        return `Estilo`;
+      case "zh-Hans":
+        return `样式`;
+      case "zh-Hant":
+        return `樣式`;
+      case "en-XA":
+        return `[Ļööķ ~~]`;
+      case "ar-XB":
+        return `‮Look‬`;
+    }
+    return `Look`;
+  }
+  function settingsUsageWrappedLookOrbit() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مدار الطاقم`;
+      case "de":
+        return `Crew-Umlaufbahn`;
+      case "es":
+        return `Órbita de la tripulación`;
+      case "fr":
+        return `Orbite de l’équipage`;
+      case "ja":
+        return `乗組員の軌道`;
+      case "ko":
+        return `선원 궤도`;
+      case "pt-BR":
+        return `Órbita da tripulação`;
+      case "zh-Hans":
+        return `船员轨道`;
+      case "zh-Hant":
+        return `船員軌道`;
+      case "en-XA":
+        return `[Çŕéŵ öŕƀîţ ~~~~]`;
+      case "ar-XB":
+        return `‮Crew orbit‬`;
+    }
+    return `Crew orbit`;
+  }
+  function settingsUsageWrappedLookRing() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حلقة العام`;
+      case "de":
+        return `Jahresring`;
+      case "es":
+        return `Anillo del año`;
+      case "fr":
+        return `Anneau de l’année`;
+      case "ja":
+        return `年輪`;
+      case "ko":
+        return `연간 링`;
+      case "pt-BR":
+        return `Anel do ano`;
+      case "zh-Hans":
+        return `年度环`;
+      case "zh-Hant":
+        return `年度環`;
+      case "en-XA":
+        return `[Ýéáŕ ŕîñĝ ~~~]`;
+      case "ar-XB":
+        return `‮Year ring‬`;
+    }
+    return `Year ring`;
+  }
+  function settingsUsageWrappedLookTiles() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مربعات`;
+      case "de":
+        return `Kacheln`;
+      case "es":
+        return `Mosaico`;
+      case "fr":
+        return `Mosaïque`;
+      case "ja":
+        return `タイル`;
+      case "ko":
+        return `타일`;
+      case "pt-BR":
+        return `Blocos`;
+      case "zh-Hans":
+        return `方块`;
+      case "zh-Hant":
+        return `方塊`;
+      case "en-XA":
+        return `[Ţîļéš ~~]`;
+      case "ar-XB":
+        return `‮Tiles‬`;
+    }
+    return `Tiles`;
+  }
+  function settingsUsageWrappedName() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاسم على الصورة`;
+      case "de":
+        return `Name auf dem Bild`;
+      case "es":
+        return `Nombre en la imagen`;
+      case "fr":
+        return `Nom sur l’image`;
+      case "ja":
+        return `画像に入れる名前`;
+      case "ko":
+        return `이미지에 넣을 이름`;
+      case "pt-BR":
+        return `Nome na imagem`;
+      case "zh-Hans":
+        return `图片上的名字`;
+      case "zh-Hant":
+        return `圖片上的名字`;
+      case "en-XA":
+        return `[Ñáɱé öñ ţĥé þîçţûŕé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Name on the picture‬`;
+    }
+    return `Name on the picture`;
+  }
+  function settingsUsageWrappedNameHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختياري، مثل ‎@اسمك`;
+      case "de":
+        return `Optional, etwa @deinname`;
+      case "es":
+        return `Opcional, como @tunombre`;
+      case "fr":
+        return `Facultatif, par exemple @votrenom`;
+      case "ja":
+        return `任意（例: @あなたの名前）`;
+      case "ko":
+        return `선택 사항, 예: @내이름`;
+      case "pt-BR":
+        return `Opcional, como @seunome`;
+      case "zh-Hans":
+        return `可选，例如 @你的名字`;
+      case "zh-Hant":
+        return `選填，例如 @你的名字`;
+      case "en-XA":
+        return `[Öþţîöñáļ, šûçĥ áš @ýöûŕñáɱé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Optional, such as @yourname‬`;
+    }
+    return `Optional, such as @yourname`;
+  }
+  function settingsUsageWrappedNumbers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأرقام`;
+      case "de":
+        return `Zahlen`;
+      case "es":
+        return `Números`;
+      case "fr":
+        return `Chiffres`;
+      case "ja":
+        return `数値`;
+      case "ko":
+        return `숫자`;
+      case "pt-BR":
+        return `Números`;
+      case "zh-Hans":
+        return `数字`;
+      case "zh-Hant":
+        return `數字`;
+      case "en-XA":
+        return `[Ñûɱƀéŕš ~~~]`;
+      case "ar-XB":
+        return `‮Numbers‬`;
+    }
+    return `Numbers`;
+  }
+  function settingsUsageWrappedNumbersList() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل الأرقام لهذه الفترة`;
+      case "de":
+        return `Alle Zahlen für diesen Zeitraum`;
+      case "es":
+        return `Todos los números de este periodo`;
+      case "fr":
+        return `Tous les chiffres de cette période`;
+      case "ja":
+        return `この期間のすべての数字`;
+      case "ko":
+        return `이 기간의 모든 숫자`;
+      case "pt-BR":
+        return `Todos os números deste período`;
+      case "zh-Hans":
+        return `此期间的所有数字`;
+      case "zh-Hant":
+        return `此期間的所有數字`;
+      case "en-XA":
+        return `[Éṽéŕý ñûɱƀéŕ ƒöŕ ţĥîš þéŕîöð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every number for this period‬`;
+    }
+    return `Every number for this period`;
+  }
+  function settingsUsageWrappedOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Wrapped`;
+      case "de":
+        return `Wrapped`;
+      case "es":
+        return `Wrapped`;
+      case "fr":
+        return `Wrapped`;
+      case "ja":
+        return `Wrapped`;
+      case "ko":
+        return `Wrapped`;
+      case "pt-BR":
+        return `Wrapped`;
+      case "zh-Hans":
+        return `Wrapped`;
+      case "zh-Hant":
+        return `Wrapped`;
+      case "en-XA":
+        return `[Ŵŕáþþéð ~~~]`;
+      case "ar-XB":
+        return `‮Wrapped‬`;
+    }
+    return `Wrapped`;
+  }
+  function settingsUsageWrappedPeriod() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الفترة`;
+      case "de":
+        return `Zeitraum`;
+      case "es":
+        return `Período`;
+      case "fr":
+        return `Période`;
+      case "ja":
+        return `期間`;
+      case "ko":
+        return `기간`;
+      case "pt-BR":
+        return `Período`;
+      case "zh-Hans":
+        return `时间范围`;
+      case "zh-Hant":
+        return `期間`;
+      case "en-XA":
+        return `[Þéŕîöð ~~]`;
+      case "ar-XB":
+        return `‮Period‬`;
+    }
+    return `Period`;
+  }
+  function settingsUsageWrappedPeriod30d() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `آخر 30 يومًا`;
+      case "de":
+        return `Letzte 30 Tage`;
+      case "es":
+        return `Últimos 30 días`;
+      case "fr":
+        return `30 derniers jours`;
+      case "ja":
+        return `過去30日`;
+      case "ko":
+        return `최근 30일`;
+      case "pt-BR":
+        return `Últimos 30 dias`;
+      case "zh-Hans":
+        return `最近 30 天`;
+      case "zh-Hant":
+        return `最近 30 天`;
+      case "en-XA":
+        return `[Ļášţ 30 ðáýš ~~~~]`;
+      case "ar-XB":
+        return `‮Last 30 days‬`;
+    }
+    return `Last 30 days`;
+  }
+  function settingsUsageWrappedPeriodAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل الوقت`;
+      case "de":
+        return `Gesamte Zeit`;
+      case "es":
+        return `Todo el tiempo`;
+      case "fr":
+        return `Depuis le début`;
+      case "ja":
+        return `全期間`;
+      case "ko":
+        return `전체 기간`;
+      case "pt-BR":
+        return `Todo o período`;
+      case "zh-Hans":
+        return `全部时间`;
+      case "zh-Hant":
+        return `全部時間`;
+      case "en-XA":
+        return `[Åļļ ţîɱé ~~~]`;
+      case "ar-XB":
+        return `‮All time‬`;
+    }
+    return `All time`;
+  }
+  function settingsUsageWrappedPeriodYear() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا العام`;
+      case "de":
+        return `Dieses Jahr`;
+      case "es":
+        return `Este año`;
+      case "fr":
+        return `Cette année`;
+      case "ja":
+        return `今年`;
+      case "ko":
+        return `올해`;
+      case "pt-BR":
+        return `Este ano`;
+      case "zh-Hans":
+        return `今年`;
+      case "zh-Hant":
+        return `今年`;
+      case "en-XA":
+        return `[Ţĥîš ýéáŕ ~~~]`;
+      case "ar-XB":
+        return `‮This year‬`;
+    }
+    return `This year`;
+  }
+  function settingsUsageWrappedPicture(input2) {
+    const look = input2.look;
+    const numbers = input2.numbers;
+    switch (currentLanguage()) {
+      case "ar":
+        return `صورة Wrapped، ${look}: ${numbers}`;
+      case "de":
+        return `Wrapped-Bild, ${look}: ${numbers}`;
+      case "es":
+        return `Imagen de Wrapped, ${look}: ${numbers}`;
+      case "fr":
+        return `Image Wrapped, ${look} : ${numbers}`;
+      case "ja":
+        return `Wrappedの画像、${look}: ${numbers}`;
+      case "ko":
+        return `Wrapped 이미지, ${look}: ${numbers}`;
+      case "pt-BR":
+        return `Imagem do Wrapped, ${look}: ${numbers}`;
+      case "zh-Hans":
+        return `Wrapped 图片，${look}：${numbers}`;
+      case "zh-Hant":
+        return `Wrapped 圖片，${look}：${numbers}`;
+      case "en-XA":
+        return `[Ŵŕáþþéð þîçţûŕé, ${look}: ${numbers} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Wrapped picture, ‬${look}‮: ‬${numbers}`;
+    }
+    return `Wrapped picture, ${look}: ${numbers}`;
+  }
+  function settingsUsageWrappedReadFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت قراءة أرقامك. أعد فتح Wrapped.`;
+      case "de":
+        return `Deine Zahlen konnten nicht gelesen werden. Öffne Wrapped erneut.`;
+      case "es":
+        return `No se pudieron leer tus números. Vuelve a abrir Wrapped.`;
+      case "fr":
+        return `Impossible de lire vos chiffres. Rouvrez Wrapped.`;
+      case "ja":
+        return `数値を読み込めませんでした。Wrappedを開き直してください。`;
+      case "ko":
+        return `숫자를 읽을 수 없어요. Wrapped를 다시 열어 보세요.`;
+      case "pt-BR":
+        return `Não foi possível ler seus números. Abra o Wrapped de novo.`;
+      case "zh-Hans":
+        return `无法读取你的数字。请重新打开 Wrapped。`;
+      case "zh-Hant":
+        return `無法讀取你的數字。請重新開啟 Wrapped。`;
+      case "en-XA":
+        return `[Çöûļðñ'ţ ŕéáð ýöûŕ ñûɱƀéŕš. Ţŕý öþéñîñĝ Ŵŕáþþéð áĝáîñ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Couldn't read your numbers. Try opening Wrapped again.‬`;
+    }
+    return `Couldn't read your numbers. Try opening Wrapped again.`;
+  }
+  function settingsUsageWrappedReading() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ قراءة أرقامك…`;
+      case "de":
+        return `Deine Zahlen werden gelesen …`;
+      case "es":
+        return `Leyendo tus números…`;
+      case "fr":
+        return `Lecture de vos chiffres…`;
+      case "ja":
+        return `数値を読み込んでいます…`;
+      case "ko":
+        return `숫자를 읽는 중…`;
+      case "pt-BR":
+        return `Lendo seus números…`;
+      case "zh-Hans":
+        return `正在读取你的数字…`;
+      case "zh-Hant":
+        return `正在讀取你的數字…`;
+      case "en-XA":
+        return `[Ŕéáðîñĝ ýöûŕ ñûɱƀéŕš… ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reading your numbers…‬`;
+    }
+    return `Reading your numbers…`;
+  }
+  function settingsUsageWrappedReset() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة ضبط الأرقام`;
+      case "de":
+        return `Zahlen zurücksetzen`;
+      case "es":
+        return `Restablecer números`;
+      case "fr":
+        return `Rétablir les chiffres`;
+      case "ja":
+        return `数値をリセット`;
+      case "ko":
+        return `숫자 초기화`;
+      case "pt-BR":
+        return `Redefinir números`;
+      case "zh-Hans":
+        return `重置数字`;
+      case "zh-Hant":
+        return `重設數字`;
+      case "en-XA":
+        return `[Ŕéšéţ ñûɱƀéŕš ~~~~~]`;
+      case "ar-XB":
+        return `‮Reset numbers‬`;
+    }
+    return `Reset numbers`;
+  }
+  function settingsUsageWrappedRoom(input2) {
+    const count = formatNumber(input2.count);
+    const look = input2.look;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `عدد الأرقام في ${look}: ${count}. اضغط رقمًا على الصورة لتغييره.`;
+          case "one":
+            return `عدد الأرقام في ${look}: ${count}. اضغط رقمًا على الصورة لتغييره.`;
+          case "two":
+            return `عدد الأرقام في ${look}: ${count}. اضغط رقمًا على الصورة لتغييره.`;
+          case "few":
+            return `عدد الأرقام في ${look}: ${count}. اضغط رقمًا على الصورة لتغييره.`;
+          case "many":
+            return `عدد الأرقام في ${look}: ${count}. اضغط رقمًا على الصورة لتغييره.`;
+          default:
+            return `عدد الأرقام في ${look}: ${count}. اضغط رقمًا على الصورة لتغييره.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} zeigt ${count} Zahl. Drück sie auf dem Bild, um sie zu ändern.`;
+          default:
+            return `${look} zeigt ${count} Zahlen. Drück eine auf dem Bild, um sie zu ändern.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} muestra ${count} número. Presiónalo en la imagen para cambiarlo.`;
+          case "many":
+            return `${look} muestra ${count} números. Presiona uno en la imagen para cambiarlo.`;
+          default:
+            return `${look} muestra ${count} números. Presiona uno en la imagen para cambiarlo.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} montre ${count} chiffre. Appuyez dessus sur l’image pour le changer.`;
+          case "many":
+            return `${look} montre ${count} chiffres. Appuyez sur l’un d’eux sur l’image pour le changer.`;
+          default:
+            return `${look} montre ${count} chiffres. Appuyez sur l’un d’eux sur l’image pour le changer.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}には${count}個の数値が入ります。画像上の数値を押すと変更できます。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}에는 숫자 ${count}개가 들어가요. 이미지에서 숫자를 누르면 바꿀 수 있어요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} mostra ${count} número. Pressione-o na imagem para trocá-lo.`;
+          case "many":
+            return `${look} mostra ${count} números. Pressione um deles na imagem para trocá-lo.`;
+          default:
+            return `${look} mostra ${count} números. Pressione um deles na imagem para trocá-lo.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}显示 ${count} 个数字。在图片上按下一个数字即可更换。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}顯示 ${count} 個數字。在圖片上按下一個數字即可更換。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${look} šĥöŵš ${count} ñûɱƀéŕ. Þŕéšš îţ öñ ţĥé þîçţûŕé ţö çĥáñĝé îţ. ~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[${look} šĥöŵš ${count} ñûɱƀéŕš. Þŕéšš öñé öñ ţĥé þîçţûŕé ţö çĥáñĝé îţ. ~~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${look}‮ shows ‬${count}‮ number. Press it on the picture to change it.‬`;
+          default:
+            return `${look}‮ shows ‬${count}‮ numbers. Press one on the picture to change it.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${look} shows ${count} number. Press it on the picture to change it.`;
+      default:
+        return `${look} shows ${count} numbers. Press one on the picture to change it.`;
+    }
+  }
+  function settingsUsageWrappedRoomOrbit(input2) {
+    const count = formatNumber(input2.count);
+    const look = input2.look;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `عدد الأرقام في ${look}: ${count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.`;
+          case "one":
+            return `عدد الأرقام في ${look}: ${count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.`;
+          case "two":
+            return `عدد الأرقام في ${look}: ${count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.`;
+          case "few":
+            return `عدد الأرقام في ${look}: ${count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.`;
+          case "many":
+            return `عدد الأرقام في ${look}: ${count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.`;
+          default:
+            return `عدد الأرقام في ${look}: ${count}، وذروة الطاقم في المقدمة دائمًا. اضغط رقمًا على الصورة لتغييره.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} zeigt ${count} Zahl, und die höchste Crew-Stärke steht immer vorn. Drück sie auf dem Bild, um sie zu ändern.`;
+          default:
+            return `${look} zeigt ${count} Zahlen, und die höchste Crew-Stärke steht immer vorn. Drück eine auf dem Bild, um sie zu ändern.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} muestra ${count} número, y el pico de tripulación siempre va primero. Presiónalo en la imagen para cambiarlo.`;
+          case "many":
+            return `${look} muestra ${count} números, y el pico de tripulación siempre va primero. Presiona uno en la imagen para cambiarlo.`;
+          default:
+            return `${look} muestra ${count} números, y el pico de tripulación siempre va primero. Presiona uno en la imagen para cambiarlo.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} montre ${count} chiffre, et le pic d’équipage vient toujours en tête. Appuyez dessus sur l’image pour le changer.`;
+          case "many":
+            return `${look} montre ${count} chiffres, et le pic d’équipage vient toujours en tête. Appuyez sur l’un d’eux sur l’image pour le changer.`;
+          default:
+            return `${look} montre ${count} chiffres, et le pic d’équipage vient toujours en tête. Appuyez sur l’un d’eux sur l’image pour le changer.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}には${count}個の数値が入り、最大同時稼働が常に先頭です。画像上の数値を押すと変更できます。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}에는 숫자 ${count}개가 들어가고, 최대 동시 선원이 항상 맨 앞에 와요. 이미지에서 숫자를 누르면 바꿀 수 있어요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${look} mostra ${count} número, e o pico da tripulação sempre vem primeiro. Pressione-o na imagem para trocá-lo.`;
+          case "many":
+            return `${look} mostra ${count} números, e o pico da tripulação sempre vem primeiro. Pressione um deles na imagem para trocá-lo.`;
+          default:
+            return `${look} mostra ${count} números, e o pico da tripulação sempre vem primeiro. Pressione um deles na imagem para trocá-lo.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}显示 ${count} 个数字，峰值船员始终排在首位。在图片上按下一个数字即可更换。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${look}顯示 ${count} 個數字，尖峰船員一律排在首位。在圖片上按下一個數字即可更換。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${look} šĥöŵš ${count} ñûɱƀéŕ, áñð þéáķ çŕéŵ áļŵáýš ļéáðš. Þŕéšš öñé öñ ţĥé þîçţûŕé ţö çĥáñĝé îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[${look} šĥöŵš ${count} ñûɱƀéŕš, áñð þéáķ çŕéŵ áļŵáýš ļéáðš. Þŕéšš öñé öñ ţĥé þîçţûŕé ţö çĥáñĝé îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${look}‮ shows ‬${count}‮ number, and peak crew always leads. Press one on the picture to change it.‬`;
+          default:
+            return `${look}‮ shows ‬${count}‮ numbers, and peak crew always leads. Press one on the picture to change it.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${look} shows ${count} number, and peak crew always leads. Press one on the picture to change it.`;
+      default:
+        return `${look} shows ${count} numbers, and peak crew always leads. Press one on the picture to change it.`;
+    }
+  }
+  function settingsUsageWrappedSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حفظ الصورة…`;
+      case "de":
+        return `Bild speichern…`;
+      case "es":
+        return `Guardar imagen…`;
+      case "fr":
+        return `Enregistrer l’image…`;
+      case "ja":
+        return `画像を保存…`;
+      case "ko":
+        return `이미지 저장…`;
+      case "pt-BR":
+        return `Salvar imagem…`;
+      case "zh-Hans":
+        return `保存图片…`;
+      case "zh-Hant":
+        return `儲存圖片…`;
+      case "en-XA":
+        return `[Šáṽé þîçţûŕé… ~~~~~]`;
+      case "ar-XB":
+        return `‮Save picture…‬`;
+    }
+    return `Save picture…`;
+  }
+  function settingsUsageWrappedSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر حفظ الصورة. حاول مرة أخرى.`;
+      case "de":
+        return `Das Bild konnte nicht gespeichert werden. Versuch es noch einmal.`;
+      case "es":
+        return `No se pudo guardar la imagen. Inténtalo de nuevo.`;
+      case "fr":
+        return `Impossible d’enregistrer l’image. Réessayez.`;
+      case "ja":
+        return `画像を保存できませんでした。もう一度お試しください。`;
+      case "ko":
+        return `이미지를 저장할 수 없어요. 다시 시도하세요.`;
+      case "pt-BR":
+        return `Não foi possível salvar a imagem. Tente de novo.`;
+      case "zh-Hans":
+        return `无法保存图片，请重试。`;
+      case "zh-Hant":
+        return `無法儲存圖片，請再試一次。`;
+      case "en-XA":
+        return `[Çöûļðñ'ţ šáṽé ţĥé þîçţûŕé. Ţŕý áĝáîñ. ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Couldn't save the picture. Try again.‬`;
+    }
+    return `Couldn't save the picture. Try again.`;
+  }
+  function settingsUsageWrappedSaved(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حُفظت باسم ${name}.`;
+      case "de":
+        return `Als ${name} gespeichert.`;
+      case "es":
+        return `Guardada como ${name}.`;
+      case "fr":
+        return `Enregistrée sous le nom ${name}.`;
+      case "ja":
+        return `${name}として保存しました。`;
+      case "ko":
+        return `${name}(으)로 저장했어요.`;
+      case "pt-BR":
+        return `Salva como ${name}.`;
+      case "zh-Hans":
+        return `已保存，文件名为 ${name}。`;
+      case "zh-Hant":
+        return `已儲存，檔名為 ${name}。`;
+      case "en-XA":
+        return `[Šáṽéð áš ${name}. ~~~~]`;
+      case "ar-XB":
+        return `‮Saved as ‬${name}‮.‬`;
+    }
+    return `Saved as ${name}.`;
+  }
+  function settingsUsageWrappedShowHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اعرض هنا`;
+      case "de":
+        return `Hier zeigen`;
+      case "es":
+        return `Mostrar aquí`;
+      case "fr":
+        return `Afficher ici`;
+      case "ja":
+        return `ここに表示`;
+      case "ko":
+        return `여기에 표시`;
+      case "pt-BR":
+        return `Mostrar aqui`;
+      case "zh-Hans":
+        return `在此显示`;
+      case "zh-Hant":
+        return `在此顯示`;
+      case "en-XA":
+        return `[Šĥöŵ ĥéŕé ~~~]`;
+      case "ar-XB":
+        return `‮Show here‬`;
+    }
+    return `Show here`;
+  }
   function settingsVersionNoNewChanges() {
     switch (currentLanguage()) {
       case "ar":
@@ -145837,6 +146976,1139 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `How we work`;
   }
+  function wrappedBrand() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Infinitary Wrapped`;
+      case "de":
+        return `Infinitary Wrapped`;
+      case "es":
+        return `Infinitary Wrapped`;
+      case "fr":
+        return `Infinitary Wrapped`;
+      case "ja":
+        return `Infinitary Wrapped`;
+      case "ko":
+        return `Infinitary Wrapped`;
+      case "pt-BR":
+        return `Infinitary Wrapped`;
+      case "zh-Hans":
+        return `Infinitary Wrapped`;
+      case "zh-Hant":
+        return `Infinitary Wrapped`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý Ŵŕáþþéð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary Wrapped‬`;
+    }
+    return `Infinitary Wrapped`;
+  }
+  function wrappedFigurePhrase(input2) {
+    const label = input2.label;
+    const value = input2.value;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${label}: ${value}`;
+      case "de":
+        return `${label}: ${value}`;
+      case "es":
+        return `${label}: ${value}`;
+      case "fr":
+        return `${label} : ${value}`;
+      case "ja":
+        return `${label}: ${value}`;
+      case "ko":
+        return `${label}: ${value}`;
+      case "pt-BR":
+        return `${label}: ${value}`;
+      case "zh-Hans":
+        return `${label}：${value}`;
+      case "zh-Hant":
+        return `${label}：${value}`;
+      case "en-XA":
+        return `[${label}: ${value} ~]`;
+      case "ar-XB":
+        return `${label}‮: ‬${value}`;
+    }
+    return `${label}: ${value}`;
+  }
+  function wrappedFile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Infinitary Wrapped`;
+      case "de":
+        return `Infinitary Wrapped`;
+      case "es":
+        return `Infinitary Wrapped`;
+      case "fr":
+        return `Infinitary Wrapped`;
+      case "ja":
+        return `Infinitary Wrapped`;
+      case "ko":
+        return `Infinitary Wrapped`;
+      case "pt-BR":
+        return `Infinitary Wrapped`;
+      case "zh-Hans":
+        return `Infinitary Wrapped`;
+      case "zh-Hant":
+        return `Infinitary Wrapped`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý Ŵŕáþþéð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary Wrapped‬`;
+    }
+    return `Infinitary Wrapped`;
+  }
+  function wrappedFileYear(input2) {
+    const year = input2.year;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Infinitary Wrapped ${year}`;
+      case "de":
+        return `Infinitary Wrapped ${year}`;
+      case "es":
+        return `Infinitary Wrapped ${year}`;
+      case "fr":
+        return `Infinitary Wrapped ${year}`;
+      case "ja":
+        return `Infinitary Wrapped ${year}`;
+      case "ko":
+        return `Infinitary Wrapped ${year}`;
+      case "pt-BR":
+        return `Infinitary Wrapped ${year}`;
+      case "zh-Hans":
+        return `Infinitary Wrapped ${year}`;
+      case "zh-Hant":
+        return `Infinitary Wrapped ${year}`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý Ŵŕáþþéð ${year} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary Wrapped ‬${year}`;
+    }
+    return `Infinitary Wrapped ${year}`;
+  }
+  function wrappedLabelCalls() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `القرارات`;
+      case "de":
+        return `Entscheidungen`;
+      case "es":
+        return `Decisiones`;
+      case "fr":
+        return `Décisions`;
+      case "ja":
+        return `判断`;
+      case "ko":
+        return `결정`;
+      case "pt-BR":
+        return `Decisões`;
+      case "zh-Hans":
+        return `决定`;
+      case "zh-Hant":
+        return `決定`;
+      case "en-XA":
+        return `[Ðéçîšîöñš ~~~]`;
+      case "ar-XB":
+        return `‮Decisions‬`;
+    }
+    return `Decisions`;
+  }
+  function wrappedLabelCost() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التكلفة التقديرية`;
+      case "de":
+        return `Gesch. Kosten`;
+      case "es":
+        return `Costo est.`;
+      case "fr":
+        return `Coût est.`;
+      case "ja":
+        return `推定費用`;
+      case "ko":
+        return `추정 비용`;
+      case "pt-BR":
+        return `Custo est.`;
+      case "zh-Hans":
+        return `估算费用`;
+      case "zh-Hant":
+        return `估計費用`;
+      case "en-XA":
+        return `[Éšţ. çöšţ ~~~]`;
+      case "ar-XB":
+        return `‮Est. cost‬`;
+    }
+    return `Est. cost`;
+  }
+  function wrappedLabelCourse() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `خالفت التوصية`;
+      case "de":
+        return `Überstimmt`;
+      case "es":
+        return `Corregidas`;
+      case "fr":
+        return `Corrigées`;
+      case "ja":
+        return `推奨を変更`;
+      case "ko":
+        return `추천 변경`;
+      case "pt-BR":
+        return `Corrigidas`;
+      case "zh-Hans":
+        return `推翻建议`;
+      case "zh-Hant":
+        return `推翻建議`;
+      case "en-XA":
+        return `[Öṽéŕŕûļéð ~~~]`;
+      case "ar-XB":
+        return `‮Overruled‬`;
+    }
+    return `Overruled`;
+  }
+  function wrappedLabelDay() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أفضل يوم`;
+      case "de":
+        return `Bester Tag`;
+      case "es":
+        return `Mejor día`;
+      case "fr":
+        return `Meilleur jour`;
+      case "ja":
+        return `最多の曜日`;
+      case "ko":
+        return `가장 바쁜 요일`;
+      case "pt-BR":
+        return `Melhor dia`;
+      case "zh-Hans":
+        return `最忙的一天`;
+      case "zh-Hant":
+        return `最忙的一天`;
+      case "en-XA":
+        return `[Ɓéšţ ðáý ~~~]`;
+      case "ar-XB":
+        return `‮Best day‬`;
+    }
+    return `Best day`;
+  }
+  function wrappedLabelHours() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ساعات الطاقم`;
+      case "de":
+        return `Crew-Stunden`;
+      case "es":
+        return `Horas de tripulación`;
+      case "fr":
+        return `Heures d’équipage`;
+      case "ja":
+        return `乗組員の稼働時間`;
+      case "ko":
+        return `선원 작업 시간`;
+      case "pt-BR":
+        return `Horas da tripulação`;
+      case "zh-Hans":
+        return `船员工时`;
+      case "zh-Hant":
+        return `船員工時`;
+      case "en-XA":
+        return `[Çŕéŵ ĥöûŕš ~~~~]`;
+      case "ar-XB":
+        return `‮Crew hours‬`;
+    }
+    return `Crew hours`;
+  }
+  function wrappedLabelMerged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المدموجة`;
+      case "de":
+        return `Zusammengeführt`;
+      case "es":
+        return `Fusionados`;
+      case "fr":
+        return `Fusionnées`;
+      case "ja":
+        return `マージ`;
+      case "ko":
+        return `병합`;
+      case "pt-BR":
+        return `Mescladas`;
+      case "zh-Hans":
+        return `已合并`;
+      case "zh-Hant":
+        return `已合併`;
+      case "en-XA":
+        return `[Ṁéŕĝéð ~~]`;
+      case "ar-XB":
+        return `‮Merged‬`;
+    }
+    return `Merged`;
+  }
+  function wrappedLabelModels() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `النماذج`;
+      case "de":
+        return `Modelle`;
+      case "es":
+        return `Modelos`;
+      case "fr":
+        return `Modèles`;
+      case "ja":
+        return `モデル`;
+      case "ko":
+        return `모델`;
+      case "pt-BR":
+        return `Modelos`;
+      case "zh-Hans":
+        return `模型`;
+      case "zh-Hant":
+        return `模型`;
+      case "en-XA":
+        return `[Ṁöðéļš ~~]`;
+      case "ar-XB":
+        return `‮Models‬`;
+    }
+    return `Models`;
+  }
+  function wrappedLabelPeak() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ذروة الطاقم`;
+      case "de":
+        return `Höchste Crew`;
+      case "es":
+        return `Pico de tripulación`;
+      case "fr":
+        return `Pic d’équipage`;
+      case "ja":
+        return `最大同時稼働`;
+      case "ko":
+        return `최대 동시 선원`;
+      case "pt-BR":
+        return `Pico da tripulação`;
+      case "zh-Hans":
+        return `峰值船员`;
+      case "zh-Hant":
+        return `尖峰船員`;
+      case "en-XA":
+        return `[Þéáķ çŕéŵ ~~~]`;
+      case "ar-XB":
+        return `‮Peak crew‬`;
+    }
+    return `Peak crew`;
+  }
+  function wrappedLabelRun() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أطول سلسلة`;
+      case "de":
+        return `Längste Serie`;
+      case "es":
+        return `Racha más larga`;
+      case "fr":
+        return `Plus longue série`;
+      case "ja":
+        return `最長連続`;
+      case "ko":
+        return `최장 연속`;
+      case "pt-BR":
+        return `Maior sequência`;
+      case "zh-Hans":
+        return `最长连续`;
+      case "zh-Hant":
+        return `最長連續`;
+      case "en-XA":
+        return `[Ļöñĝéšţ ŕûñ ~~~~]`;
+      case "ar-XB":
+        return `‮Longest run‬`;
+    }
+    return `Longest run`;
+  }
+  function wrappedLabelTasks() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المهام المنتهية`;
+      case "de":
+        return `Erledigte Aufgaben`;
+      case "es":
+        return `Tareas terminadas`;
+      case "fr":
+        return `Tâches terminées`;
+      case "ja":
+        return `完了したタスク`;
+      case "ko":
+        return `완료한 작업`;
+      case "pt-BR":
+        return `Tarefas concluídas`;
+      case "zh-Hans":
+        return `完成的任务`;
+      case "zh-Hant":
+        return `完成的任務`;
+      case "en-XA":
+        return `[Ţášķš ƒîñîšĥéð ~~~~~]`;
+      case "ar-XB":
+        return `‮Tasks finished‬`;
+    }
+    return `Tasks finished`;
+  }
+  function wrappedLabelTokens() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الرموز`;
+      case "de":
+        return `Tokens`;
+      case "es":
+        return `Tokens`;
+      case "fr":
+        return `Jetons`;
+      case "ja":
+        return `トークン`;
+      case "ko":
+        return `토큰`;
+      case "pt-BR":
+        return `Tokens`;
+      case "zh-Hans":
+        return `Token`;
+      case "zh-Hant":
+        return `Token`;
+      case "en-XA":
+        return `[Ţöķéñš ~~]`;
+      case "ar-XB":
+        return `‮Tokens‬`;
+    }
+    return `Tokens`;
+  }
+  function wrappedModelShare(input2) {
+    const name = input2.name;
+    const share = input2.share;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${name} ${share}`;
+      case "de":
+        return `${name} ${share}`;
+      case "es":
+        return `${name} ${share}`;
+      case "fr":
+        return `${name} ${share}`;
+      case "ja":
+        return `${name} ${share}`;
+      case "ko":
+        return `${name} ${share}`;
+      case "pt-BR":
+        return `${name} ${share}`;
+      case "zh-Hans":
+        return `${name} ${share}`;
+      case "zh-Hant":
+        return `${name} ${share}`;
+      case "en-XA":
+        return `[${name} ${share} ~]`;
+      case "ar-XB":
+        return `${name}‮ ‬${share}`;
+    }
+    return `${name} ${share}`;
+  }
+  function wrappedNameAndBrand(input2) {
+    const brand = input2.brand;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${name} · ${brand}`;
+      case "de":
+        return `${name} · ${brand}`;
+      case "es":
+        return `${name} · ${brand}`;
+      case "fr":
+        return `${name} · ${brand}`;
+      case "ja":
+        return `${name} · ${brand}`;
+      case "ko":
+        return `${name} · ${brand}`;
+      case "pt-BR":
+        return `${name} · ${brand}`;
+      case "zh-Hans":
+        return `${name} · ${brand}`;
+      case "zh-Hant":
+        return `${name} · ${brand}`;
+      case "en-XA":
+        return `[${name} · ${brand} ~]`;
+      case "ar-XB":
+        return `${name}‮ · ‬${brand}`;
+    }
+    return `${name} · ${brand}`;
+  }
+  function wrappedNoteCalls() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اتخذتُها`;
+      case "de":
+        return `von mir getroffen`;
+      case "es":
+        return `tomadas por mí`;
+      case "fr":
+        return `prises par moi`;
+      case "ja":
+        return `私が下した判断`;
+      case "ko":
+        return `내가 내린 결정`;
+      case "pt-BR":
+        return `tomadas por mim`;
+      case "zh-Hans":
+        return `由我做出`;
+      case "zh-Hant":
+        return `由我做出`;
+      case "en-XA":
+        return `[ɱáðé ƀý ɱé ~~~~]`;
+      case "ar-XB":
+        return `‮made by me‬`;
+    }
+    return `made by me`;
+  }
+  function wrappedNoteCost() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بالأسعار المعلنة`;
+      case "de":
+        return `zu Listenpreisen`;
+      case "es":
+        return `a precios de lista`;
+      case "fr":
+        return `aux prix catalogue`;
+      case "ja":
+        return `定価で推定`;
+      case "ko":
+        return `정가 기준 추정`;
+      case "pt-BR":
+        return `a preços de tabela`;
+      case "zh-Hans":
+        return `按标价估算`;
+      case "zh-Hant":
+        return `依定價估計`;
+      case "en-XA":
+        return `[áţ ļîšţ þŕîçéš ~~~~~]`;
+      case "ar-XB":
+        return `‮at list prices‬`;
+    }
+    return `at list prices`;
+  }
+  function wrappedNoteCourse() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من قراراتي`;
+      case "de":
+        return `meiner Entscheidungen`;
+      case "es":
+        return `de mis decisiones`;
+      case "fr":
+        return `de mes décisions`;
+      case "ja":
+        return `私の判断のうち`;
+      case "ko":
+        return `내 결정 중`;
+      case "pt-BR":
+        return `das minhas decisões`;
+      case "zh-Hans":
+        return `占我的决定`;
+      case "zh-Hant":
+        return `佔我的決定`;
+      case "en-XA":
+        return `[öƒ ɱý ðéçîšîöñš ~~~~~]`;
+      case "ar-XB":
+        return `‮of my decisions‬`;
+    }
+    return `of my decisions`;
+  }
+  function wrappedNoteDay() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أكثر أيامي انشغالًا`;
+      case "de":
+        return `mein vollster Wochentag`;
+      case "es":
+        return `mi día más activo`;
+      case "fr":
+        return `mon jour le plus chargé`;
+      case "ja":
+        return `いちばん忙しい曜日`;
+      case "ko":
+        return `가장 바쁜 요일`;
+      case "pt-BR":
+        return `meu dia mais cheio`;
+      case "zh-Hans":
+        return `我最忙的工作日`;
+      case "zh-Hant":
+        return `我最忙的工作日`;
+      case "en-XA":
+        return `[ɱý ƀûšîéšţ ŵééķðáý ~~~~~~]`;
+      case "ar-XB":
+        return `‮my busiest weekday‬`;
+    }
+    return `my busiest weekday`;
+  }
+  function wrappedNoteHours() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من العمل لأجلي`;
+      case "de":
+        return `Arbeit für mich`;
+      case "es":
+        return `de trabajo para mí`;
+      case "fr":
+        return `de travail pour moi`;
+      case "ja":
+        return `私のための作業`;
+      case "ko":
+        return `나를 위한 작업`;
+      case "pt-BR":
+        return `de trabalho para mim`;
+      case "zh-Hans":
+        return `为我工作`;
+      case "zh-Hant":
+        return `為我工作`;
+      case "en-XA":
+        return `[öƒ ŵöŕķ ƒöŕ ɱé ~~~~~]`;
+      case "ar-XB":
+        return `‮of work for me‬`;
+    }
+    return `of work for me`;
+  }
+  function wrappedNoteMerged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغييرات دُمجت`;
+      case "de":
+        return `Änderungen zusammengeführt`;
+      case "es":
+        return `cambios fusionados`;
+      case "fr":
+        return `changements fusionnés`;
+      case "ja":
+        return `件の変更をマージ`;
+      case "ko":
+        return `건의 변경 병합`;
+      case "pt-BR":
+        return `mudanças mescladas`;
+      case "zh-Hans":
+        return `项更改已合并`;
+      case "zh-Hant":
+        return `項變更已合併`;
+      case "en-XA":
+        return `[çĥáñĝéš ɱéŕĝéð ~~~~~]`;
+      case "ar-XB":
+        return `‮changes merged‬`;
+    }
+    return `changes merged`;
+  }
+  function wrappedNoteModels() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في طاقمي`;
+      case "de":
+        return `in meiner Crew`;
+      case "es":
+        return `en mi tripulación`;
+      case "fr":
+        return `dans mon équipage`;
+      case "ja":
+        return `乗組員のモデル`;
+      case "ko":
+        return `선원들의 모델`;
+      case "pt-BR":
+        return `na minha tripulação`;
+      case "zh-Hans":
+        return `在我的船员中`;
+      case "zh-Hant":
+        return `在我的船員中`;
+      case "en-XA":
+        return `[öñ ɱý çŕéŵ ~~~~]`;
+      case "ar-XB":
+        return `‮on my crew‬`;
+    }
+    return `on my crew`;
+  }
+  function wrappedNotePeak() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعملون معًا`;
+      case "de":
+        return `gleichzeitig im Einsatz`;
+      case "es":
+        return `trabajando a la vez`;
+      case "fr":
+        return `au travail en même temps`;
+      case "ja":
+        return `同時に稼働`;
+      case "ko":
+        return `동시에 작업`;
+      case "pt-BR":
+        return `trabalhando juntos`;
+      case "zh-Hans":
+        return `同时工作`;
+      case "zh-Hant":
+        return `同時工作`;
+      case "en-XA":
+        return `[ŵöŕķîñĝ áţ öñçé ~~~~~]`;
+      case "ar-XB":
+        return `‮working at once‬`;
+    }
+    return `working at once`;
+  }
+  function wrappedNoteRun() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متتالية`;
+      case "de":
+        return `am Stück`;
+      case "es":
+        return `seguidos`;
+      case "fr":
+        return `d’affilée`;
+      case "ja":
+        return `連続`;
+      case "ko":
+        return `연속`;
+      case "pt-BR":
+        return `seguidos`;
+      case "zh-Hans":
+        return `连续`;
+      case "zh-Hant":
+        return `連續`;
+      case "en-XA":
+        return `[îñ á ŕöŵ ~~~]`;
+      case "ar-XB":
+        return `‮in a row‬`;
+    }
+    return `in a row`;
+  }
+  function wrappedNoteTasks() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنجزها طاقمي`;
+      case "de":
+        return `von meiner Crew`;
+      case "es":
+        return `por mi tripulación`;
+      case "fr":
+        return `par mon équipage`;
+      case "ja":
+        return `乗組員が完了`;
+      case "ko":
+        return `선원들이 완료`;
+      case "pt-BR":
+        return `pela minha tripulação`;
+      case "zh-Hans":
+        return `由我的船员们完成`;
+      case "zh-Hant":
+        return `由我的船員完成`;
+      case "en-XA":
+        return `[ƀý ɱý çŕéŵ ~~~~]`;
+      case "ar-XB":
+        return `‮by my crew‬`;
+    }
+    return `by my crew`;
+  }
+  function wrappedNoteTokens() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وُضعت في العمل`;
+      case "de":
+        return `im Einsatz`;
+      case "es":
+        return `puestos a trabajar`;
+      case "fr":
+        return `mis au travail`;
+      case "ja":
+        return `活用したトークン`;
+      case "ko":
+        return `작업에 쓰인 토큰`;
+      case "pt-BR":
+        return `postos para trabalhar`;
+      case "zh-Hans":
+        return `投入工作`;
+      case "zh-Hant":
+        return `投入工作`;
+      case "en-XA":
+        return `[þûţ ţö ŵöŕķ ~~~~]`;
+      case "ar-XB":
+        return `‮put to work‬`;
+    }
+    return `put to work`;
+  }
+  function wrappedOneLinePerDay() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `خط لكل يوم`;
+      case "de":
+        return `Eine Linie pro Tag`;
+      case "es":
+        return `Una línea por día`;
+      case "fr":
+        return `Une ligne par jour`;
+      case "ja":
+        return `1日1本の線`;
+      case "ko":
+        return `하루에 선 하나`;
+      case "pt-BR":
+        return `Uma linha por dia`;
+      case "zh-Hans":
+        return `每天一条线`;
+      case "zh-Hant":
+        return `每天一條線`;
+      case "en-XA":
+        return `[Öñé ļîñé þéŕ ðáý ~~~~~~]`;
+      case "ar-XB":
+        return `‮One line per day‬`;
+    }
+    return `One line per day`;
+  }
+  function wrappedOrbitLineOne() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `من أفراد الطاقم يعملون`;
+      case "de":
+        return `Crewmitglieder arbeiten`;
+      case "es":
+        return `tripulantes trabajando`;
+      case "fr":
+        return `équipiers au travail`;
+      case "ja":
+        return `人の乗組員が`;
+      case "ko":
+        return `명의 선원이`;
+      case "pt-BR":
+        return `tripulantes trabalhando`;
+      case "zh-Hans":
+        return `位船员`;
+      case "zh-Hant":
+        return `位船員`;
+      case "en-XA":
+        return `[çŕéŵɱáţéš ŵöŕķîñĝ ~~~~~~]`;
+      case "ar-XB":
+        return `‮crewmates working‬`;
+    }
+    return `crewmates working`;
+  }
+  function wrappedOrbitLineTwo() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `في الوقت نفسه`;
+      case "de":
+        return `gleichzeitig`;
+      case "es":
+        return `al mismo tiempo`;
+      case "fr":
+        return `en même temps`;
+      case "ja":
+        return `同時に稼働`;
+      case "ko":
+        return `동시에 작업`;
+      case "pt-BR":
+        return `ao mesmo tempo`;
+      case "zh-Hans":
+        return `同时工作`;
+      case "zh-Hant":
+        return `同時工作`;
+      case "en-XA":
+        return `[áţ ţĥé šáɱé ţîɱé ~~~~~~]`;
+      case "ar-XB":
+        return `‮at the same time‬`;
+    }
+    return `at the same time`;
+  }
+  function wrappedOrbitTitle(input2) {
+    const brand = input2.brand;
+    const when = input2.when;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${brand} · ${when}`;
+      case "de":
+        return `${brand} · ${when}`;
+      case "es":
+        return `${brand} · ${when}`;
+      case "fr":
+        return `${brand} · ${when}`;
+      case "ja":
+        return `${brand} · ${when}`;
+      case "ko":
+        return `${brand} · ${when}`;
+      case "pt-BR":
+        return `${brand} · ${when}`;
+      case "zh-Hans":
+        return `${brand} · ${when}`;
+      case "zh-Hant":
+        return `${brand} · ${when}`;
+      case "en-XA":
+        return `[${brand} · ${when} ~]`;
+      case "ar-XB":
+        return `${brand}‮ · ‬${when}`;
+    }
+    return `${brand} · ${when}`;
+  }
+  function wrappedOtherModels() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أخرى`;
+      case "de":
+        return `Andere`;
+      case "es":
+        return `Otros`;
+      case "fr":
+        return `Autres`;
+      case "ja":
+        return `その他`;
+      case "ko":
+        return `기타`;
+      case "pt-BR":
+        return `Outros`;
+      case "zh-Hans":
+        return `其他`;
+      case "zh-Hant":
+        return `其他`;
+      case "en-XA":
+        return `[Öţĥéŕš ~~]`;
+      case "ar-XB":
+        return `‮Others‬`;
+    }
+    return `Others`;
+  }
+  function wrappedRunUnit(input2) {
+    formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `يوم`;
+          case "one":
+            return `يوم`;
+          case "two":
+            return `يومان`;
+          case "few":
+            return `أيام`;
+          case "many":
+            return `يومًا`;
+          default:
+            return `يوم`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Tag`;
+          default:
+            return `Tage`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `día`;
+          case "many":
+            return `días`;
+          default:
+            return `días`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `jour`;
+          case "many":
+            return `jours`;
+          default:
+            return `jours`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `日`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `일`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `dia`;
+          case "many":
+            return `dias`;
+          default:
+            return `dias`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `天`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `天`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[ðáý ~]`;
+          default:
+            return `[ðáýš ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮day‬`;
+          default:
+            return `‮days‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `day`;
+      default:
+        return `days`;
+    }
+  }
+  function wrappedStampRange(input2) {
+    const from = input2.from;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${from} – ${to}`;
+      case "de":
+        return `${from} – ${to}`;
+      case "es":
+        return `${from} – ${to}`;
+      case "fr":
+        return `${from} – ${to}`;
+      case "ja":
+        return `${from} – ${to}`;
+      case "ko":
+        return `${from} – ${to}`;
+      case "pt-BR":
+        return `${from} – ${to}`;
+      case "zh-Hans":
+        return `${from} – ${to}`;
+      case "zh-Hant":
+        return `${from} – ${to}`;
+      case "en-XA":
+        return `[${from} – ${to} ~]`;
+      case "ar-XB":
+        return `${from}‮ – ‬${to}`;
+    }
+    return `${from} – ${to}`;
+  }
+  function wrappedStampYear(input2) {
+    const year = input2.year;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Wrapped ${year}`;
+      case "de":
+        return `Wrapped ${year}`;
+      case "es":
+        return `Wrapped ${year}`;
+      case "fr":
+        return `Wrapped ${year}`;
+      case "ja":
+        return `Wrapped ${year}`;
+      case "ko":
+        return `Wrapped ${year}`;
+      case "pt-BR":
+        return `Wrapped ${year}`;
+      case "zh-Hans":
+        return `Wrapped ${year}`;
+      case "zh-Hant":
+        return `Wrapped ${year}`;
+      case "en-XA":
+        return `[Ŵŕáþþéð ${year} ~~~]`;
+      case "ar-XB":
+        return `‮Wrapped ‬${year}`;
+    }
+    return `Wrapped ${year}`;
+  }
+  function wrappedTitle30d() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `آخر 30 يومًا لي`;
+      case "de":
+        return `Meine letzten 30 Tage`;
+      case "es":
+        return `Mis últimos 30 días`;
+      case "fr":
+        return `Mes 30 derniers jours`;
+      case "ja":
+        return `私の過去30日`;
+      case "ko":
+        return `나의 최근 30일`;
+      case "pt-BR":
+        return `Meus últimos 30 dias`;
+      case "zh-Hans":
+        return `我的最近 30 天`;
+      case "zh-Hant":
+        return `我的最近 30 天`;
+      case "en-XA":
+        return `[Ṁý ļášţ 30 ðáýš ~~~~~]`;
+      case "ar-XB":
+        return `‮My last 30 days‬`;
+    }
+    return `My last 30 days`;
+  }
+  function wrappedTitleAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طاقمي حتى الآن`;
+      case "de":
+        return `Meine Crew bisher`;
+      case "es":
+        return `Mi tripulación hasta hoy`;
+      case "fr":
+        return `Mon équipage à ce jour`;
+      case "ja":
+        return `これまでの乗組員`;
+      case "ko":
+        return `지금까지의 선원들`;
+      case "pt-BR":
+        return `Minha tripulação até agora`;
+      case "zh-Hans":
+        return `我的船员们至今`;
+      case "zh-Hant":
+        return `我的船員至今`;
+      case "en-XA":
+        return `[Ṁý çŕéŵ šö ƒáŕ ~~~~~]`;
+      case "ar-XB":
+        return `‮My crew so far‬`;
+    }
+    return `My crew so far`;
+  }
+  function wrappedTitleYear(input2) {
+    const year = input2.year;
+    switch (currentLanguage()) {
+      case "ar":
+        return `عامي ${year}`;
+      case "de":
+        return `Mein ${year}`;
+      case "es":
+        return `Mi ${year}`;
+      case "fr":
+        return `Mon ${year}`;
+      case "ja":
+        return `私の${year}年`;
+      case "ko":
+        return `나의 ${year}`;
+      case "pt-BR":
+        return `Meu ${year}`;
+      case "zh-Hans":
+        return `我的 ${year}`;
+      case "zh-Hant":
+        return `我的 ${year}`;
+      case "en-XA":
+        return `[Ṁý ${year} ~]`;
+      case "ar-XB":
+        return `‮My ‬${year}`;
+    }
+    return `My ${year}`;
+  }
   const MESSAGES = {
     accountsAntigravityBusy,
     accountsAntigravityEnded,
@@ -146848,6 +149120,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandUpdatesShowWords,
     commandUsageUnit,
     commandUsageUnitWords,
+    commandUsageWrapped,
+    commandUsageWrappedWords,
     commandViewerSavePicture,
     commandViewerSavePictureWords,
     commandWhatsNewShow,
@@ -150061,6 +152335,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsUsageWhereOther,
     settingsUsageWhereOtherNote,
     settingsUsageWorkLabel,
+    settingsUsageWrappedBack,
+    settingsUsageWrappedChange,
+    settingsUsageWrappedColors,
+    settingsUsageWrappedColorsDay,
+    settingsUsageWrappedColorsEmber,
+    settingsUsageWrappedColorsSpace,
+    settingsUsageWrappedCopied,
+    settingsUsageWrappedCopy,
+    settingsUsageWrappedCopyFailed,
+    settingsUsageWrappedEmpty,
+    settingsUsageWrappedHeading,
+    settingsUsageWrappedLead,
+    settingsUsageWrappedLook,
+    settingsUsageWrappedLookOrbit,
+    settingsUsageWrappedLookRing,
+    settingsUsageWrappedLookTiles,
+    settingsUsageWrappedName,
+    settingsUsageWrappedNameHint,
+    settingsUsageWrappedNumbers,
+    settingsUsageWrappedNumbersList,
+    settingsUsageWrappedOpen,
+    settingsUsageWrappedPeriod,
+    settingsUsageWrappedPeriod30d,
+    settingsUsageWrappedPeriodAll,
+    settingsUsageWrappedPeriodYear,
+    settingsUsageWrappedPicture,
+    settingsUsageWrappedReadFailed,
+    settingsUsageWrappedReading,
+    settingsUsageWrappedReset,
+    settingsUsageWrappedRoom,
+    settingsUsageWrappedRoomOrbit,
+    settingsUsageWrappedSave,
+    settingsUsageWrappedSaveFailed,
+    settingsUsageWrappedSaved,
+    settingsUsageWrappedShowHere,
     settingsVersionNoNewChanges,
     settingsVersionNoNotes,
     settingsVersionNotes,
@@ -150572,7 +152881,46 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     welcomeStarterNewWords,
     welcomeStartersLead,
     welcomeTasks,
-    welcomeTitle
+    welcomeTitle,
+    wrappedBrand,
+    wrappedFigurePhrase,
+    wrappedFile,
+    wrappedFileYear,
+    wrappedLabelCalls,
+    wrappedLabelCost,
+    wrappedLabelCourse,
+    wrappedLabelDay,
+    wrappedLabelHours,
+    wrappedLabelMerged,
+    wrappedLabelModels,
+    wrappedLabelPeak,
+    wrappedLabelRun,
+    wrappedLabelTasks,
+    wrappedLabelTokens,
+    wrappedModelShare,
+    wrappedNameAndBrand,
+    wrappedNoteCalls,
+    wrappedNoteCost,
+    wrappedNoteCourse,
+    wrappedNoteDay,
+    wrappedNoteHours,
+    wrappedNoteMerged,
+    wrappedNoteModels,
+    wrappedNotePeak,
+    wrappedNoteRun,
+    wrappedNoteTasks,
+    wrappedNoteTokens,
+    wrappedOneLinePerDay,
+    wrappedOrbitLineOne,
+    wrappedOrbitLineTwo,
+    wrappedOrbitTitle,
+    wrappedOtherModels,
+    wrappedRunUnit,
+    wrappedStampRange,
+    wrappedStampYear,
+    wrappedTitle30d,
+    wrappedTitleAll,
+    wrappedTitleYear
   };
   const MESSAGE_FILLS = {
     "accountsAntigravityBusy": [],
@@ -151585,6 +153933,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandUpdatesShowWords": [],
     "commandUsageUnit": [],
     "commandUsageUnitWords": [],
+    "commandUsageWrapped": [],
+    "commandUsageWrappedWords": [],
     "commandViewerSavePicture": [],
     "commandViewerSavePictureWords": [],
     "commandWhatsNewShow": [],
@@ -154798,6 +157148,41 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsUsageWhereOther": [],
     "settingsUsageWhereOtherNote": [],
     "settingsUsageWorkLabel": [],
+    "settingsUsageWrappedBack": [],
+    "settingsUsageWrappedChange": ["number"],
+    "settingsUsageWrappedColors": [],
+    "settingsUsageWrappedColorsDay": [],
+    "settingsUsageWrappedColorsEmber": [],
+    "settingsUsageWrappedColorsSpace": [],
+    "settingsUsageWrappedCopied": [],
+    "settingsUsageWrappedCopy": [],
+    "settingsUsageWrappedCopyFailed": [],
+    "settingsUsageWrappedEmpty": [],
+    "settingsUsageWrappedHeading": [],
+    "settingsUsageWrappedLead": [],
+    "settingsUsageWrappedLook": [],
+    "settingsUsageWrappedLookOrbit": [],
+    "settingsUsageWrappedLookRing": [],
+    "settingsUsageWrappedLookTiles": [],
+    "settingsUsageWrappedName": [],
+    "settingsUsageWrappedNameHint": [],
+    "settingsUsageWrappedNumbers": [],
+    "settingsUsageWrappedNumbersList": [],
+    "settingsUsageWrappedOpen": [],
+    "settingsUsageWrappedPeriod": [],
+    "settingsUsageWrappedPeriod30d": [],
+    "settingsUsageWrappedPeriodAll": [],
+    "settingsUsageWrappedPeriodYear": [],
+    "settingsUsageWrappedPicture": ["look", "numbers"],
+    "settingsUsageWrappedReadFailed": [],
+    "settingsUsageWrappedReading": [],
+    "settingsUsageWrappedReset": [],
+    "settingsUsageWrappedRoom": ["count", "look"],
+    "settingsUsageWrappedRoomOrbit": ["count", "look"],
+    "settingsUsageWrappedSave": [],
+    "settingsUsageWrappedSaveFailed": [],
+    "settingsUsageWrappedSaved": ["name"],
+    "settingsUsageWrappedShowHere": [],
     "settingsVersionNoNewChanges": [],
     "settingsVersionNoNotes": ["name"],
     "settingsVersionNotes": ["name"],
@@ -155309,7 +157694,46 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "welcomeStarterNewWords": [],
     "welcomeStartersLead": [],
     "welcomeTasks": [],
-    "welcomeTitle": []
+    "welcomeTitle": [],
+    "wrappedBrand": [],
+    "wrappedFigurePhrase": ["label", "value"],
+    "wrappedFile": [],
+    "wrappedFileYear": ["year"],
+    "wrappedLabelCalls": [],
+    "wrappedLabelCost": [],
+    "wrappedLabelCourse": [],
+    "wrappedLabelDay": [],
+    "wrappedLabelHours": [],
+    "wrappedLabelMerged": [],
+    "wrappedLabelModels": [],
+    "wrappedLabelPeak": [],
+    "wrappedLabelRun": [],
+    "wrappedLabelTasks": [],
+    "wrappedLabelTokens": [],
+    "wrappedModelShare": ["name", "share"],
+    "wrappedNameAndBrand": ["brand", "name"],
+    "wrappedNoteCalls": [],
+    "wrappedNoteCost": [],
+    "wrappedNoteCourse": [],
+    "wrappedNoteDay": [],
+    "wrappedNoteHours": [],
+    "wrappedNoteMerged": [],
+    "wrappedNoteModels": [],
+    "wrappedNotePeak": [],
+    "wrappedNoteRun": [],
+    "wrappedNoteTasks": [],
+    "wrappedNoteTokens": [],
+    "wrappedOneLinePerDay": [],
+    "wrappedOrbitLineOne": [],
+    "wrappedOrbitLineTwo": [],
+    "wrappedOrbitTitle": ["brand", "when"],
+    "wrappedOtherModels": [],
+    "wrappedRunUnit": ["count"],
+    "wrappedStampRange": ["from", "to"],
+    "wrappedStampYear": ["year"],
+    "wrappedTitle30d": [],
+    "wrappedTitleAll": [],
+    "wrappedTitleYear": ["year"]
   };
   const AFTER_MERGE_TITLE_PREFIX = "Continue: ";
   const AFTER_MERGE_TITLE_ROOM = 64 - AFTER_MERGE_TITLE_PREFIX.length;
@@ -161924,6 +164348,21 @@ ${FRAME_KEYBOARD_SCRIPT}
       keys: [],
       get searchWords() {
         return searchWords(commandUsageUnitWords());
+      }
+    },
+    // Usage's Wrapped view (docs/usage.md, "Wrapped"): opens Usage with the
+    // picture to post. No default key.
+    "usage.wrapped": {
+      get label() {
+        return commandUsageWrapped();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandUsageWrappedWords());
       }
     },
     // Every account's allowance read again, as the spent-allowance card's

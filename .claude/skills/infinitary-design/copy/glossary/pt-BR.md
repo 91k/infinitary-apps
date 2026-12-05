@@ -112,6 +112,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | note (a comment pointed at part of a card) | nota | The queued comment, feminine: "Não enviada", "Enviar 2 notas". |
 | Only this time (secrets approval button) | Só desta vez | Gives the secret to one run. |
 | out of reach | fora de alcance | |
+| Overruled (the Wrapped number) | Corrigidas | |
 | panel | painel | |
 | part (of a task) | parte | Feminine: "todas as partes". |
 | passcode (iOS) | código | iOS says "Face ID e Código". |
@@ -200,5 +201,6 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | working copy | cópia de trabalho | |
 | workspace (the personal one) | espaço de trabalho | Never "área de trabalho", which is the desktop. |
 | worktree (avoided) | cópia de trabalho | |
+| Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | your plan's allowance | a franquia do seu plano | "franquia" is the everyday Brazilian word for what a plan allows; avoids "cota" and "limite de uso". |
 | your project | seu projeto | |

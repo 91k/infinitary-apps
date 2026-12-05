@@ -79058,6 +79058,42 @@
               "usd"
             ]
           },
+          "usageWrapped": {
+            "type": "object",
+            "properties": {
+              "look": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "colors": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "period": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "order": {
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 32
+                }
+              }
+            },
+            "required": [
+              "look",
+              "colors",
+              "period",
+              "name",
+              "order"
+            ]
+          },
           "language": {
             "type": "string",
             "minLength": 2,
@@ -81053,6 +81089,43 @@
                   "usd"
                 ]
               },
+              "usageWrapped": {
+                "type": "object",
+                "properties": {
+                  "look": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "colors": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "period": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "order": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 32
+                    }
+                  }
+                },
+                "required": [
+                  "look",
+                  "colors",
+                  "period",
+                  "name",
+                  "order"
+                ],
+                "additionalProperties": false
+              },
               "language": {
                 "type": "string",
                 "minLength": 2,
@@ -82962,6 +83035,42 @@
             "enum": [
               "tokens",
               "usd"
+            ]
+          },
+          "usageWrapped": {
+            "type": "object",
+            "properties": {
+              "look": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "colors": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "period": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "order": {
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 32
+                }
+              }
+            },
+            "required": [
+              "look",
+              "colors",
+              "period",
+              "name",
+              "order"
             ]
           },
           "language": {
@@ -85496,6 +85605,42 @@
                 "enum": [
                   "tokens",
                   "usd"
+                ]
+              },
+              "usageWrapped": {
+                "type": "object",
+                "properties": {
+                  "look": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "colors": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "period": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "order": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 32
+                    }
+                  }
+                },
+                "required": [
+                  "look",
+                  "colors",
+                  "period",
+                  "name",
+                  "order"
                 ]
               },
               "language": {
@@ -134021,6 +134166,42 @@
                 "enum": [
                   "tokens",
                   "usd"
+                ]
+              },
+              "usageWrapped": {
+                "type": "object",
+                "properties": {
+                  "look": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "colors": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "period": {
+                    "type": "string",
+                    "maxLength": 32
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "order": {
+                    "maxItems": 64,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 32
+                    }
+                  }
+                },
+                "required": [
+                  "look",
+                  "colors",
+                  "period",
+                  "name",
+                  "order"
                 ]
               },
               "language": {

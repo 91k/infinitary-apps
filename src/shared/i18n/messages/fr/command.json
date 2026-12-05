@@ -225,6 +225,8 @@
   "commandUpdatesShowWords": "mise à jour, redémarrer, stable, alpha",
   "commandUsageUnit": "Changer les unités d’Utilisation",
   "commandUsageUnitWords": "jetons, coût, dollars, estimation",
+  "commandUsageWrapped": "Ouvrir Wrapped",
+  "commandUsageWrappedWords": "wrapped, partager, image, bilan de l’année, publier",
   "commandViewerSavePicture": "Enregistrer l’image",
   "commandViewerSavePictureWords": "télécharger, image, photo, visionneuse",
   "commandWhatsNewShow": "Afficher les nouveautés",

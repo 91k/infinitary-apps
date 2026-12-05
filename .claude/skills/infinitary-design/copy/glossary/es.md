@@ -115,6 +115,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | on pace / empty (an allowance) | al ritmo / se agota, agotada | "se agota en 2h", "agotada"; never "vacía". |
 | Only this time (secrets approval button) | Solo esta vez | Gives the secret to one run. |
 | out of reach | fuera de alcance | Never "desconectado" or "sin conexión". |
+| Overruled (the Wrapped number) | Corregidas | |
 | panel | panel | |
 | part (of a task) | parte | Feminine: "todas las partes". |
 | passcode (iOS) | código | As in Apple's "Face ID y código". |
@@ -197,5 +198,6 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | working copy | copia de trabajo | |
 | workspace (the personal one) | espacio de trabajo | The project that builds in place. |
 | worktree (never said) | copia de trabajo | |
+| Wrapped (the Usage view) | Wrapped | The feature's name, never translated. |
 | your plan's allowance | la asignación de tu plan | "Volver a consultar la asignación"; never "cuota" or "límite" in a sentence. |
 | your project | tu proyecto | |

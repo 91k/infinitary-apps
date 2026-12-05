@@ -225,6 +225,8 @@
   "commandUpdatesShowWords": "Update, Aktualisierung, neu starten, stabil, Alpha",
   "commandUsageUnit": "Einheit der Nutzung wechseln",
   "commandUsageUnitWords": "Token, Kosten, Dollar, Schätzung",
+  "commandUsageWrapped": "Wrapped öffnen",
+  "commandUsageWrappedWords": "wrapped, teilen, Bild, Jahresrückblick, posten",
   "commandViewerSavePicture": "Bild sichern",
   "commandViewerSavePictureWords": "Download, Bild, Foto, Betrachter",
   "commandWhatsNewShow": "Neuigkeiten anzeigen",

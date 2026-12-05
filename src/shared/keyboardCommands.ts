@@ -1342,6 +1342,21 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandUsageUnitWords());
     },
   },
+  // Usage's Wrapped view (docs/usage.md, "Wrapped"): opens Usage with the
+  // picture to post. No default key.
+  "usage.wrapped": {
+    get label() {
+      return m.commandUsageWrapped();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandUsageWrappedWords());
+    },
+  },
   // Every account's allowance read again, as the spent-allowance card's
   // Recheck allowance and Subscriptions' Refresh do: a login switched
   // elsewhere is read first (docs/quota.md "A changed login"). No default key.

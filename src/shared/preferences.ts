@@ -6,6 +6,7 @@ import { fontChoicesSchema } from "./fonts";
 import { ownColorThemesSchema } from "./ownColorThemes";
 import { type SidePanelPlacement, sidePanelPlacementSchema } from "./plugins/manifest";
 import { usageUnitSchema } from "./usage";
+import { usageWrappedSavedSchema } from "./wrappedPicture";
 
 /**
  * The captain's own presentation choices, persisted by the CORE as two
@@ -178,6 +179,12 @@ export const appearanceSchema = z.strictObject({
   ambientOwnStyles: ownStylesSchema.optional(),
   /** How Settings → Usage shows every amount (docs/usage.md); missing means tokens. */
   usageUnit: usageUnitSchema.optional(),
+  /**
+   * The Wrapped view's last options (docs/usage.md, "Wrapped"); missing means
+   * the approved plan's defaults. The core keeps them in a row of their own,
+   * so an older build never meets them, and a look without them keeps them.
+   */
+  usageWrapped: usageWrappedSavedSchema.optional(),
   /**
    * The language the app speaks; missing means it follows the computer's
    * own languages. The core keeps it in a row of its own, as it does Keep

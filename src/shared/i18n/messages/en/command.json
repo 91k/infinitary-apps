@@ -225,6 +225,8 @@
   "commandUpdatesShowWords": "update, restart, stable, alpha",
   "commandUsageUnit": "Switch Usage units",
   "commandUsageUnitWords": "tokens, cost, dollars, estimate",
+  "commandUsageWrapped": "Open Wrapped",
+  "commandUsageWrappedWords": "wrapped, share, picture, year in review, post",
   "commandViewerSavePicture": "Save the picture",
   "commandViewerSavePictureWords": "download, picture, image, viewer",
   "commandWhatsNewShow": "Show what's new",

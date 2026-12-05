@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "0009a8c122a35cd2"
+    "cef88c2f7f423bb5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Abos und Kontingent
@@ -306,6 +306,13 @@ Eine steigende Linie heißt, dass Aufgaben mehr Arbeit brauchen als zuvor.
 **Projekte** und **Arten** grenzen das Diagramm auf die Arbeit ein, die du vergleichen willst.
 
 **Letzte Aufgaben** listet auf, was jede Aufgabe genutzt hat.
+
+**Wrapped** neben den Meilensteinen zeichnet ein Bild davon, was deine Crew geschafft hat, zum Posten.
+Wähl einen **Stil**, **Farben** und einen **Zeitraum**, und füg auf Wunsch deinen Namen hinzu.
+Drück eine Zahl auf dem Bild, um eine andere an ihre Stelle zu setzen; **Zahlen zurücksetzen** stellt sie wieder her.
+**Bild speichern…** fragt, wo es hin soll, und beginnt in Downloads, und **Bild kopieren** legt es in die Zwischenablage.
+Wrapped merkt sich deine Auswahl fürs nächste Mal.
+Es wird auf deinem Computer gezeichnet, und nichts wird hochgeladen.
 
 Unter **Intelligenz** legt **Fragen, bevor eine Aufgabe mehr ausgibt als** einen Betrag fest.
 Eine Aufgabe, die ihn überschreitet, hält an einem sicheren Punkt an und fragt dich auf einer Karte, bevor sie mehr ausgibt.

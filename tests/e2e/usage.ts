@@ -20,6 +20,7 @@ import type {
   UsageTasksQuery,
   UsageUnit,
 } from "../../src/shared/usage";
+import type { UsageWrapped, UsageWrappedQuery } from "../../src/shared/usageWrapped";
 import { seedProject } from "./projectSeed";
 import { starterFor } from "./starters";
 
@@ -108,6 +109,32 @@ export function usageSummary(page: Page, query: UsageQuery): Promise<UsageSummar
     (args) => window.infinitary.plugins.read("usage.summary", args),
     query,
   ) as Promise<UsageSummary>;
+}
+
+export function usageWrapped(page: Page, query: UsageWrappedQuery): Promise<UsageWrapped> {
+  return page.evaluate(
+    (args) => window.infinitary.plugins.read("usage.wrapped", args),
+    query,
+  ) as Promise<UsageWrapped>;
+}
+
+/** Usage's Wrapped view by its hooks: the picture, a number's place and menu, and its options. */
+export function wrappedView(page: Page) {
+  const view = page.locator("[data-wrapped-view]");
+  return {
+    view,
+    open: page.locator("[data-usage-wrapped-open]"),
+    picture: view.locator("[data-wrapped-picture][data-wrapped-ready]"),
+    place: (place: number) => view.locator(`[data-wrapped-place="${place}"]`),
+    menu: view.locator("[data-wrapped-menu]"),
+    choices: view.locator("[data-wrapped-choice]"),
+    option: (group: "look" | "colors" | "period", value: string) =>
+      view.locator(`input[name="wrapped-${group}"][value="${value}"]`),
+    name: view.locator("[data-wrapped-name]"),
+    reset: view.locator("[data-wrapped-reset]"),
+    save: view.locator("[data-wrapped-save]"),
+    status: view.locator("[data-wrapped-status]"),
+  };
 }
 
 export function focusOnModel(page: Page): Promise<string | null> {

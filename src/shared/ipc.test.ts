@@ -335,6 +335,8 @@ describe("ipc contract", () => {
       // Reset Infinitary quits this program and starts it again (docs/reset.md).
       "inf:app:reset",
       "inf:app:restart-command",
+      // Wrapped's save sheet, on the window the person pressed Save picture in (docs/usage.md).
+      "inf:app:save-picture",
       "inf:app:start-here",
       "inf:app:stop-command",
       "inf:cards:open-saved-file",

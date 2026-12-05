@@ -547,6 +547,8 @@ const REFUSALS: Readonly<
   "ambient.style": () => null,
   "crew-grouping.toggle": () => null,
   "usage.unit": refusedUntilUpdate,
+  // Wrapped reads the first mate's record, which an older first mate cannot answer.
+  "usage.wrapped": refusedUntilUpdate,
   // The allowance is read where the first mate lives, from any Mac.
   "allowance.recheck": refusedUntilUpdate,
   // The reader is saved where the first mate lives, from any Mac.

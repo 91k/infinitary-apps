@@ -3513,6 +3513,42 @@
       <string>%3$@ : %1$ld tâches, trop peu pour une médiane (au moins %2$@)</string>
     </dict>
   </dict>
+  <key>settingsUsageWrappedRoom</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ montre %1$ld chiffre. Appuyez dessus sur l’image pour le changer.</string>
+      <key>many</key>
+      <string>%2$@ montre %1$ld chiffres. Appuyez sur l’un d’eux sur l’image pour le changer.</string>
+      <key>other</key>
+      <string>%2$@ montre %1$ld chiffres. Appuyez sur l’un d’eux sur l’image pour le changer.</string>
+    </dict>
+  </dict>
+  <key>settingsUsageWrappedRoomOrbit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ montre %1$ld chiffre, et le pic d’équipage vient toujours en tête. Appuyez dessus sur l’image pour le changer.</string>
+      <key>many</key>
+      <string>%2$@ montre %1$ld chiffres, et le pic d’équipage vient toujours en tête. Appuyez sur l’un d’eux sur l’image pour le changer.</string>
+      <key>other</key>
+      <string>%2$@ montre %1$ld chiffres, et le pic d’équipage vient toujours en tête. Appuyez sur l’un d’eux sur l’image pour le changer.</string>
+    </dict>
+  </dict>
   <key>shellGateFreshCheckLine</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3763,6 +3799,24 @@
       <string>%1$@ a encore %3$ld commits plus récents, jusqu’à %2$@.</string>
       <key>other</key>
       <string>%1$@ a encore %3$ld commits plus récents, jusqu’à %2$@.</string>
+    </dict>
+  </dict>
+  <key>wrappedRunUnit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>jour</string>
+      <key>many</key>
+      <string>jours</string>
+      <key>other</key>
+      <string>jours</string>
     </dict>
   </dict>
 </dict>

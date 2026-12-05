@@ -26,6 +26,8 @@ import { Button, GroupedPills } from "../design";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { SectionLabel, SettingError } from "./settingRows";
 import { CostPerTask } from "./UsageCostPerTask";
+import { UsageWrapped } from "./UsageWrapped";
+import { onWrappedAsk, takeWrappedAsk } from "./wrappedAsk";
 import "./usage.css";
 import {
   createdWords,
@@ -80,6 +82,20 @@ export function UsageTab() {
   const root = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const opening = useRef(false);
+  // Wrapped's view, in place of the tab's body while open (docs/usage.md, "Wrapped").
+  const [wrapped, setWrapped] = useState(takeWrappedAsk);
+  useEffect(() => onWrappedAsk(() => setWrapped(true)), []);
+  const leftWrapped = useRef(false);
+  useEffect(() => {
+    if (wrapped || !leftWrapped.current) return;
+    leftWrapped.current = false;
+    // The Wrapped button, or the tab's first control when there is none yet.
+    // Asked in turn: one selector list answers in page order, where the unit pills come first.
+    const back =
+      root.current?.querySelector<HTMLElement>("[data-usage-wrapped-open]") ??
+      root.current?.querySelector<HTMLElement>("[data-usage-unit] input:checked");
+    back?.focus();
+  }, [wrapped]);
 
   // Opening reads the saved unit again, so reopening shows what is saved.
   useEffect(() => {
@@ -145,83 +161,95 @@ export function UsageTab() {
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape from anywhere in the tab closes a model's details.
     <div ref={root} className="fm-usage" data-usage="" onKeyDown={onKeyDown}>
       <SectionLabel>{m.settingsUsageTitle()}</SectionLabel>
-      <div className="fm-usage-head">
-        <p style={{ margin: 0, fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
-          {m.settingsUsageLead()}
-        </p>
-        <div data-usage-unit="">
-          <GroupedPills<UsageUnit>
-            name={m.settingsUsageShowAs()}
-            htmlName="usage-unit"
-            value={unit}
-            options={(["tokens", "usd"] as const).map((value) => ({
-              value,
-              label: UNIT_WORDS[value],
-            }))}
-            onChange={setUnit}
-            {...unitKeys}
-          />
-        </div>
-      </div>
-      {reporting && <ReportingLine reporting={reporting} />}
-      {reporting && <ConnectionLine reporting={reporting} />}
-      <SettingError error={unitError} surface="usage-unit" />
-      <div className="fm-usage-filters">
-        <label>
-          {m.settingsUsagePeriodLabel()}
-          <select
-            data-usage-period=""
-            value={query.period}
-            onChange={(event) => choose({ period: event.target.value as UsagePeriod })}
-          >
-            {USAGE_PERIODS.map((period) => (
-              <option key={period} value={period}>
-                {PERIOD_WORDS[period]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {m.settingsUsageWorkLabel()}
-          <select
-            data-usage-scope=""
-            value={query.scope}
-            onChange={(event) => choose({ scope: event.target.value as UsageScope })}
-          >
-            {USAGE_SCOPES.map((scope) => (
-              <option key={scope} value={scope}>
-                {SCOPE_WORDS[scope]}
-              </option>
-            ))}
-          </select>
-        </label>
-        {shown && <span className="fm-usage-muted">{periodLabel(summary)}</span>}
-      </div>
-      {failed && <SettingError error={m.settingsUsageReadFailed()} surface="usage" />}
-      {shown ? (
-        <UsageBody
-          summary={summary}
-          unit={unit}
-          costSelection={costSelection}
-          onCostSelection={setCostSelection}
-          model={model}
-          onModel={(id) => {
-            if (id === openModel) {
-              setOpenModel(null);
-              return;
-            }
-            opening.current = true;
-            setOpenModel(id);
+      {wrapped ? (
+        <UsageWrapped
+          onClose={() => {
+            leftWrapped.current = true;
+            setWrapped(false);
           }}
-          onClose={closeModel}
-          closeRef={close}
         />
       ) : (
-        !failed && (
-          <p className="fm-usage-muted" style={{ marginTop: "var(--space-5)" }}>
-            {m.settingsUsageReading()}
-          </p>
-        )
+        <>
+          <div className="fm-usage-head">
+            <p style={{ margin: 0, fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
+              {m.settingsUsageLead()}
+            </p>
+            <div data-usage-unit="">
+              <GroupedPills<UsageUnit>
+                name={m.settingsUsageShowAs()}
+                htmlName="usage-unit"
+                value={unit}
+                options={(["tokens", "usd"] as const).map((value) => ({
+                  value,
+                  label: UNIT_WORDS[value],
+                }))}
+                onChange={setUnit}
+                {...unitKeys}
+              />
+            </div>
+          </div>
+          {reporting && <ReportingLine reporting={reporting} />}
+          {reporting && <ConnectionLine reporting={reporting} />}
+          <SettingError error={unitError} surface="usage-unit" />
+          <div className="fm-usage-filters">
+            <label>
+              {m.settingsUsagePeriodLabel()}
+              <select
+                data-usage-period=""
+                value={query.period}
+                onChange={(event) => choose({ period: event.target.value as UsagePeriod })}
+              >
+                {USAGE_PERIODS.map((period) => (
+                  <option key={period} value={period}>
+                    {PERIOD_WORDS[period]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {m.settingsUsageWorkLabel()}
+              <select
+                data-usage-scope=""
+                value={query.scope}
+                onChange={(event) => choose({ scope: event.target.value as UsageScope })}
+              >
+                {USAGE_SCOPES.map((scope) => (
+                  <option key={scope} value={scope}>
+                    {SCOPE_WORDS[scope]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {shown && <span className="fm-usage-muted">{periodLabel(summary)}</span>}
+          </div>
+          {failed && <SettingError error={m.settingsUsageReadFailed()} surface="usage" />}
+          {shown ? (
+            <UsageBody
+              summary={summary}
+              unit={unit}
+              costSelection={costSelection}
+              onCostSelection={setCostSelection}
+              model={model}
+              onModel={(id) => {
+                if (id === openModel) {
+                  setOpenModel(null);
+                  return;
+                }
+                opening.current = true;
+                setOpenModel(id);
+              }}
+              onClose={closeModel}
+              closeRef={close}
+              onWrapped={() => setWrapped(true)}
+            />
+          ) : (
+            !failed && (
+              <p className="fm-usage-muted" style={{ marginTop: "var(--space-5)" }}>
+                {m.settingsUsageReading()}
+              </p>
+            )
+          )}
+        </>
       )}
     </div>
   );
@@ -236,6 +264,7 @@ function UsageBody({
   onModel,
   onClose,
   closeRef,
+  onWrapped,
 }: {
   summary: UsageSummary;
   unit: UsageUnit;
@@ -245,6 +274,7 @@ function UsageBody({
   onModel: (id: string) => void;
   onClose: () => void;
   closeRef: RefObject<HTMLButtonElement | null>;
+  onWrapped: () => void;
 }) {
   return (
     <>
@@ -291,7 +321,7 @@ function UsageBody({
           {model && <ModelDetail model={model} unit={unit} onClose={onClose} closeRef={closeRef} />}
         </>
       )}
-      <Milestone finishedEver={summary.finishedEver} />
+      <Milestone finishedEver={summary.finishedEver} onWrapped={onWrapped} />
       <RecentTasks
         key={`${summary.query.period}/${summary.query.scope}`}
         query={summary.query}
@@ -636,7 +666,7 @@ function ModelDetail({
   );
 }
 
-function Milestone({ finishedEver }: { finishedEver: number }) {
+function Milestone({ finishedEver, onWrapped }: { finishedEver: number; onWrapped: () => void }) {
   const words = milestoneWords(finishedEver);
   return (
     <div className="fm-usage-milestone" data-usage-milestone={finishedEver}>
@@ -653,6 +683,18 @@ function Milestone({ finishedEver }: { finishedEver: number }) {
         <p style={{ fontSize: "var(--text-sm)", color: "var(--fg-1)" }}>{words.title}</p>
         <p className="fm-usage-muted">{words.note}</p>
       </div>
+      {/* From the first finished task, as the plan has it: before that there is nothing to draw. */}
+      {finishedEver > 0 && (
+        <Button
+          variant="secondary"
+          size="sm"
+          data-usage-wrapped-open=""
+          style={{ marginInlineStart: "auto" }}
+          onClick={onWrapped}
+        >
+          {m.settingsUsageWrappedOpen()}
+        </Button>
+      )}
     </div>
   );
 }

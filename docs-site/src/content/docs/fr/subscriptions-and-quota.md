@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "0009a8c122a35cd2"
+    "cef88c2f7f423bb5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Abonnements et allocation
@@ -306,6 +306,13 @@ Une ligne qui monte signifie que les tâches demandent plus de travail qu’avan
 **Projets** et **Types** le restreignent au travail que vous voulez comparer.
 
 **Tâches récentes** liste ce qu’a utilisé chaque tâche.
+
+**Wrapped**, à côté des paliers, dessine une image de ce qu’a fait votre équipage, à publier vous-même.
+Choisissez un **Style**, des **Couleurs** et une **Période**, et ajoutez votre nom si vous le souhaitez.
+Appuyez sur un chiffre de l’image pour en mettre un autre à sa place ; **Rétablir les chiffres** les remet en ordre.
+**Enregistrer l’image…** vous demande où la garder, en partant de Téléchargements, et **Copier l’image** la place dans le presse-papiers.
+Wrapped retient vos choix pour la prochaine fois.
+Elle est dessinée sur votre ordinateur, et rien n’est envoyé.
 
 Sous **Intelligence**, **Demander avant qu’une tâche dépense plus de** fixe un montant.
 Une tâche qui le dépasse s’arrête à un point sûr et vous demande sur une carte avant de dépenser davantage.

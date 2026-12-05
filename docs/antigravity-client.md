@@ -9,6 +9,8 @@ Every Antigravity touchpoint stays behind `src/core/antigravity/`.
 Google's Antigravity terms (`https://antigravity.google/terms`) let another app run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.
 A use Google judges against its terms can cost the person their Antigravity access, which they can appeal, and leaves their Google account alone.
 Google's FAQ (`https://antigravity.google/docs/faq`) still says other apps may not use an Antigravity sign-in, so the sign-in names both and says the FAQ lags the terms.
+A new sign-in starts Gemini 4 Hydrogen, Neon and Carbon in the crewmate levels (`STARTER_SLOTS`, `docs/model-lists.md`), so automatic routing sends unattended crew work there.
+Unattended work is the added risk to a person's Antigravity access that INF-3776 named; a person who wants Antigravity to run only a model they name takes its models out of every level.
 
 ## What it may and may not do
 

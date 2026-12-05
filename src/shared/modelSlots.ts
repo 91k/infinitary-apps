@@ -158,6 +158,15 @@ export const STARTER_SLOTS: StarterMap = {
     "claude-opus-5.5": ["high"],
     "claude-sonnet-5.5": ["medium"],
   },
+  // Antigravity's Gemini 4 models start one per crewmate level (captain,
+  // INF-9032: "hydrogen on simple, neon on normal, carbon on hard"). A
+  // plan that offers only Hydrogen seeds only that row; the Orchestrator
+  // models start in no level.
+  "google-antigravity": {
+    "gemini-4-carbon": ["high"],
+    "gemini-4-neon": ["medium"],
+    "gemini-4-hydrogen": ["low"],
+  },
   // OpenCode Go starts each model where the captain already placed it
   // elsewhere, and nothing in premium (INF-6873): Kimi Code's K3 high, Grok
   // 4.7 medium on every provider, GPT-6 Luna and Claude Haiku 5.5 low.

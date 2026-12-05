@@ -230,7 +230,7 @@ describe("checking Antigravity's sign-in first", () => {
     // with the program's account line hidden, and leaves that folder behind it.
     expect(agy.log()[0]).toEqual({
       args: ["acp", "--gemini-dir", join(ref.dir, "check")],
-      env: { AGY_CLI_DISABLE_AUTO_UPDATE: "1", AGY_CLI_HIDE_ACCOUNT_INFO: "1" },
+      env: { AGY_CLI_DISABLE_AUTO_UPDATE: "true", AGY_CLI_HIDE_ACCOUNT_INFO: "true" },
     });
     expect(existsSync(join(ref.dir, "check"))).toBe(false);
     expect(await backend.health(ref)).toEqual({
@@ -342,10 +342,11 @@ describe("reading the Antigravity allowance", () => {
 
     expect(read).toMatchObject({ status: "ok", windows: [{ windowId: "seven_day" }] });
 
+    // The program's updater never started, so a read leaves the installed program as it was.
     expect(agy.log()).toEqual([
       {
         args: ["-p", "/usage", "--output-format", "json"],
-        env: { AGY_CLI_DISABLE_AUTO_UPDATE: "1", AGY_CLI_HIDE_ACCOUNT_INFO: "1" },
+        env: { AGY_CLI_DISABLE_AUTO_UPDATE: "true", AGY_CLI_HIDE_ACCOUNT_INFO: "true" },
       },
     ]);
   });

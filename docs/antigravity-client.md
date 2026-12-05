@@ -183,7 +183,8 @@ It runs every five minutes while any turn runs on the program, and once when a t
 It also runs on the person's press: opening Settings → Intelligence (`inf:quota:opened`), pressing Recheck allowance (the first mate's recheck) or finishing a sign-in, which asks for the same recheck.
 It never runs while no turn runs and nobody pressed, and never while the account is signed out, since a signed-out program opens a browser to sign in.
 It never reads the program's saved sign-in.
-It runs with the program's automatic update off (`AGY_CLI_DISABLE_AUTO_UPDATE`) and its account line hidden (`AGY_CLI_HIDE_ACCOUNT_INFO`); a report that takes longer than thirty seconds is stopped, and two seconds later it is killed and the read ends, even while a program it started still holds its output open.
+It runs with the program's automatic update off (`AGY_CLI_DISABLE_AUTO_UPDATE=true`) and its account line hidden (`AGY_CLI_HIDE_ACCOUNT_INFO=true`); a report that takes longer than thirty seconds is stopped, and two seconds later it is killed and the read ends, even while a program it started still holds its output open.
+The program turns its update off only for `true`, never `1`, and a print-mode run with the update left on starts its updater, which replaces the person's installed program (its `acp` runs never start it); the account switch takes `true` too.
 Its JSON names each model group (`command.data.groups`) with its limits (`buckets`), each a `window` ("weekly"), a `remaining_fraction` and a `reset_time`.
 The Gemini group's weekly limit becomes the account's `seven_day` window in the pushed quota store (`usageReport.ts`, `docs/quota.md`), shown with its age like any pushed reading; the other group (Claude and GPT models) and a limit with any other window name are left out, and with no reading the row says nothing was read rather than drawing a meter.
 A report whose groups or limits are not lists reads as nothing, so the last reading stays.

@@ -70,10 +70,16 @@ export function computerLines() {
   };
 }
 
-/** A process started from the repository root, its output and error output kept together. */
-export function start(command: string, args: string[], env: NodeJS.ProcessEnv, detached = false) {
+/** A process started from `cwd` (default: repository root), its output and error output kept together. */
+export function start(
+  command: string,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+  detached = false,
+  cwd = repoRoot,
+) {
   const child = spawn(command, args, {
-    cwd: repoRoot,
+    cwd,
     env,
     stdio: ["pipe", "pipe", "pipe"],
     detached,

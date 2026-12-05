@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedPaths, PROBE_FILES } from "./affected-probes.ts";
+import { takeHeavyRunPlace, vitestRunNeeds } from "./heavy-run-place.ts";
 import { MAC_UNIT_FILES } from "./mac-unit-tests.ts";
 import { prRuns } from "./pr-paths.ts";
 import {
@@ -435,7 +436,7 @@ function summaryLines(
   return lines;
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const value = (flag: string, fallback: string) => {
     const at = args.indexOf(flag);
@@ -537,13 +538,27 @@ function main(): void {
     throw new Error(
       "This selected local batch includes native files that need a Mac; do not count skipped native cases as proof.",
     );
-  process.exitCode = runLocalUnits(
-    selection,
-    shard,
-    (command) => spawnSync("pnpm", command, { cwd: ROOT, stdio: "inherit" }).status,
-    report,
-    workers,
-  );
+  const requestedWorkers = workers !== undefined ? Number(workers) : undefined;
+  if (requestedWorkers !== undefined && (!Number.isInteger(requestedWorkers) || requestedWorkers < 1))
+    throw new Error(`Invalid worker count: ${workers}`);
+  const maxFiles = Math.max(selection.repeat.length, selection.once.length);
+  const sized = vitestRunNeeds(maxFiles, requestedWorkers);
+  const place = await takeHeavyRunPlace("unit-repeats", { needs: sized.needs });
+  try {
+    const effectiveWorkers = place.needs || place.hold ? String(sized.workers) : workers;
+    const childEnv = place.hold
+      ? { ...process.env, INFINITARY_LOAD_HOLD: place.hold }
+      : process.env;
+    process.exitCode = runLocalUnits(
+      selection,
+      shard,
+      (command) => spawnSync("pnpm", command, { cwd: ROOT, stdio: "inherit", env: childEnv }).status,
+      report,
+      effectiveWorkers,
+    );
+  } finally {
+    place.close();
+  }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

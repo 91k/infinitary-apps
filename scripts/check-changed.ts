@@ -4,6 +4,12 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkCommands } from "./check.ts";
 import { writeCompiledMessages } from "./generate-messages.ts";
+import {
+  checkChangedLanes,
+  checkChangedNeeds,
+  HEAVY_RUN_NEEDS,
+  takeHeavyRunPlace,
+} from "./heavy-run-place.ts";
 import { jobCores, jobMemory } from "./job-cores.ts";
 import { rebaseRecheck, recordProof, workingTree } from "./rebase-recheck.ts";
 
@@ -99,9 +105,12 @@ export function biomeStep(files: string[]): Step | undefined {
   };
 }
 
-function run(step: Step): Promise<{ step: Step; ok: boolean; output: string }> {
+function run(
+  step: Step,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ step: Step; ok: boolean; output: string }> {
   return new Promise((done) => {
-    const child = spawn(step.command, step.args, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(step.command, step.args, { env, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     child.stdout.on("data", (chunk) => {
       output += chunk;
@@ -199,66 +208,81 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
           }`,
     );
   }
-  writeCompiledMessages();
-  const steps: Step[] = [];
-  if (scope === "typecheck") steps.push(TYPECHECK);
-  if (scope === "full") {
-    const biome = biomeStep(files);
-    if (biome) steps.push(biome);
-    if (renderer.length)
+  const needs = checkChangedNeeds(scope);
+  const place = needs ? await takeHeavyRunPlace("check-changed", { needs }) : { close() {} };
+  try {
+    if (scope !== "none") writeCompiledMessages();
+    const steps: Step[] = [];
+    if (scope === "typecheck") steps.push(TYPECHECK);
+    if (scope === "full") {
+      const biome = biomeStep(files);
+      if (biome) steps.push(biome);
+      if (renderer.length)
+        steps.push({
+          label: "adherence",
+          command: "pnpm",
+          args: [
+            "exec",
+            "eslint",
+            "--config",
+            "eslint.adherence.config.mjs",
+            "--no-config-lookup",
+            ...renderer,
+          ],
+        });
+      for (const args of checkScripts(scripts.check ?? ""))
+        steps.push({ label: args.join(" "), command: "node", args });
+      // The pull request's first step. It reads commits, so it waits for the
+      // branch's first one; before that there is nothing to push.
+      if (base !== git(["rev-parse", "HEAD"]))
+        steps.push({
+          label: "release notes",
+          command: "node",
+          args: ["scripts/release-notes.ts", "change", "--base", base],
+        });
+      else console.log("check:changed: no commit since main yet, so the release-notes check waits");
+      // The branch check's size headroom, against the same base, uncommitted
+      // edits included.
       steps.push({
-        label: "adherence",
-        command: "pnpm",
-        args: [
-          "exec",
-          "eslint",
-          "--config",
-          "eslint.adherence.config.mjs",
-          "--no-config-lookup",
-          ...renderer,
-        ],
-      });
-    for (const args of checkScripts(scripts.check ?? ""))
-      steps.push({ label: args.join(" "), command: "node", args });
-    // The pull request's first step. It reads commits, so it waits for the
-    // branch's first one; before that there is nothing to push.
-    if (base !== git(["rev-parse", "HEAD"]))
-      steps.push({
-        label: "release notes",
+        label: "size headroom",
         command: "node",
-        args: ["scripts/release-notes.ts", "change", "--base", base],
+        args: ["scripts/file-sizes.ts", "--headroom", "--base", base],
       });
-    else console.log("check:changed: no commit since main yet, so the release-notes check waits");
-    // The branch check's size headroom, against the same base, uncommitted
-    // edits included.
-    steps.push({
-      label: "size headroom",
-      command: "node",
-      args: ["scripts/file-sizes.ts", "--headroom", "--base", base],
-    });
-    // The phone contract flag, which names the phone build a moved major or
-    // view floor needs before the next alpha; it prints and never fails.
-    steps.push({
-      label: "phone contract",
-      command: "node",
-      args: ["scripts/phone-contract-flag.ts", "--base", base],
-    });
-    // Called directly, not through `pnpm typecheck`, which CI mode refuses.
-    steps.push(TYPECHECK);
-  }
-  const lanes = quickCheckLanes({ cores: jobCores(), memoryBytes: jobMemory() });
-  const results = await sideBySide(steps, lanes, run);
-  for (const { step, ok, output } of results) {
-    process.stdout.write(output);
-    if (!ok) console.error(`check:changed: ${step.label} failed`);
-  }
-  const passed = results.every((result) => result.ok);
-  // Only a pass is kept, so a failure always leaves the last pass to compare with.
-  if (passed)
-    try {
-      recordProof(base, tree);
-    } catch (error) {
-      console.log(`check:changed: passed, but could not keep this pass for a later re-check: ${String(error)}`);
+      // The phone contract flag, which names the phone build a moved major or
+      // view floor needs before the next alpha; it prints and never fails.
+      steps.push({
+        label: "phone contract",
+        command: "node",
+        args: ["scripts/phone-contract-flag.ts", "--base", base],
+      });
+      // Called directly, not through `pnpm typecheck`, which CI mode refuses.
+      steps.push(TYPECHECK);
     }
-  process.exitCode = passed ? 0 : 1;
+    const lanes = place.needs
+      ? checkChangedLanes(place.needs)
+      : place.hold
+        ? checkChangedLanes(needs ?? HEAVY_RUN_NEEDS["check-changed"])
+        : quickCheckLanes({ cores: jobCores(), memoryBytes: jobMemory() });
+    const childEnv = place.hold
+      ? { ...process.env, INFINITARY_LOAD_HOLD: place.hold }
+      : process.env;
+    const results = await sideBySide(steps, lanes, (step) => run(step, childEnv));
+    for (const { step, ok, output } of results) {
+      process.stdout.write(output);
+      if (!ok) console.error(`check:changed: ${step.label} failed`);
+    }
+    const passed = results.every((result) => result.ok);
+    // Only a pass is kept, so a failure always leaves the last pass to compare with.
+    if (passed)
+      try {
+        recordProof(base, tree);
+      } catch (error) {
+        console.log(
+          `check:changed: passed, but could not keep this pass for a later re-check: ${String(error)}`,
+        );
+      }
+    process.exitCode = passed ? 0 : 1;
+  } finally {
+    place.close();
+  }
 }

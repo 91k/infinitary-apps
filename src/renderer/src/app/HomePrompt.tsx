@@ -22,6 +22,7 @@ import { VoiceInput } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { useInstalledKeymap } from "../design/core/installedKeys";
 import { ComposerNotice } from "./ComposerNotice";
+import { scrollShownCard } from "./cardStage";
 import { mainInputHeld, recordingIntoMain } from "./composer";
 import { DiagnosticsNotice } from "./DiagnosticsNotice";
 import { focusTakenElsewhere } from "./focusRecovery";
@@ -32,6 +33,7 @@ import { lastTurnLane, lastTurnRise, promptFoldsRails, promptShellMax } from "./
 import { foldRails, useShellLayout } from "./shellLayout";
 import { useShellStore } from "./store";
 import { shownStrip, stripRoundHeight } from "./strip";
+import { useTypingMark } from "./typingMarkState";
 import { VoiceNotice } from "./VoiceNotice";
 import { WorkSetupNotice } from "./WorkSetupNotice";
 
@@ -147,6 +149,7 @@ export const HomePrompt = memo(function HomePrompt() {
   const transcribing = useShellStore((s) => s.transcribing && s.voiceField === null);
   const firstRun = useShellStore((s) => s.firstRun);
   const held = useShellStore(mainInputHeld);
+  const typingMark = useTypingMark(!held && !focused);
   const returnToMessageKey = useReturnToMessageKey(focused, held);
   const view = useShellStore((s) => s.view);
   const recording = useShellStore((s) => s.recording);
@@ -308,6 +311,7 @@ export const HomePrompt = memo(function HomePrompt() {
           value={inputText}
           disabled={held}
           onFocusChange={setFocused}
+          typingMark={typingMark}
           keybindHint={inputPlaceholder({
             firstRun,
             voiceSupported,
@@ -325,6 +329,7 @@ export const HomePrompt = memo(function HomePrompt() {
           onCaretChange={setInputCaret}
           files={fileIntake}
           onRecall={recallLastSent}
+          onScrollCard={scrollShownCard}
           replacing={replacing}
           onChange={(e) => setInputText(e.target.value)}
           onKeystroke={keystroke}

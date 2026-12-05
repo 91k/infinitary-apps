@@ -5,6 +5,7 @@ import type { Spelling } from "@shared/codeNames";
 import type { FetchAppRefusal, PairGrant, PairRefusal } from "@shared/connection";
 import type { DeviceChip, DeviceKind, DeviceRole, DeviceSystem } from "@shared/devices";
 import type { PhoneStandby } from "@shared/standbyPhone";
+import type { SystemPackageKind } from "@shared/workUpdate";
 import type { FarBuild } from "../devices/farBuilds";
 import type { CoreDispatch } from "../dispatcher";
 import type { CoreEventBus } from "../events";
@@ -158,6 +159,10 @@ export type WorkDeviceVersion = {
   failedUpdate?: true;
   /** It runs on Linux with no copy of its own for the update order to replace, such as Ubuntu's system package (`system-package-hello`). */
   systemPackage?: true;
+  canKeepCopy?: true;
+  keepsOwnCopy?: true;
+  /** Which system package it runs from, said beside `systemPackage` (`package-install-order`). */
+  packageKind?: SystemPackageKind;
   /** Which build it runs, when its hello said (docs/devices.md, "Matching the home's build"). */
   build?: BuildIdentity;
 };
@@ -288,6 +293,8 @@ export type RunningDeviceVersion = { deviceId: string; role: DeviceRole; version
 export type HomeConnection = {
   /** Live hello facts, including views and incompatible work computers; never a cached installation. */
   runningVersions(): RunningDeviceVersion[];
+  /** Whether a reachable window can send changes and lists this feature in its hello. */
+  viewSupports?(device: string, change: string): boolean;
   /** Where it listens now, as address:port; empty while nothing is paired. The local door is not among them. */
   listening(): string[];
   /** Where the local door listens now, as `127.0.0.1:port`, or null while it is not open. */
@@ -299,14 +306,22 @@ export type HomeConnection = {
    * never change - it reaches one that takes no work too. Refused at
    * once with `DeviceOutOfReachError` when the device is not connected or
    * its welcome said it takes no work, and with it too when the connection
-   * goes before the answer; never asked again here.
+   * goes before the answer; never asked again here. With `secret` - an
+   * order that carries a credential - the frame is made only at its turn to
+   * be written, and its bytes are zeroed once written or dropped.
    */
   ask(
     deviceId: string,
     channel: string,
     args: unknown,
-    options?: { anyVersion?: boolean },
+    options?: { anyVersion?: boolean; secret?: boolean },
   ): Promise<unknown>;
+  /**
+   * How `ask` would frame an order on `channel` to a computer that runs work if it went now: the
+   * request id it would give and that computer's spelling of the channel; undefined while none in
+   * reach takes work. The id only grows while this connection lasts, and a new one starts again.
+   */
+  framing?(deviceId: string, channel: string): { id: number; spelled: string } | undefined;
   /**
    * Hears each computer that runs work come into reach, welcomed and taking
    * work, and go; answers its own unsubscribe.

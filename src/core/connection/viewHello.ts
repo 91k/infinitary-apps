@@ -6,14 +6,22 @@ import {
   AMBIENT_OWN_STYLES_UNCAPPED,
   AMBIENT_PAUSE,
   AMBIENT_STYLE,
+  CARD_VIEW,
   COLOR_THEME,
   COMPUTER_RESTARTING,
   COMPUTER_UPDATING,
   CREW_GROUPING,
   DEVICE_ADDS_BY_ADDRESS,
+  DEVICE_SAVED_NAMES,
+  MCP_COMMAND_EDIT,
   OWN_COLOR_THEMES,
+  PACKAGE_INSTALL_ORDER,
+  PACKAGE_KEPT_COPY,
   SETTINGS_CURRENT,
+  SIGN_IN_ATTEMPTS,
   SYSTEM_PACKAGE_HELLO,
+  UPDATE_LET_GO_CHANGE,
+  USAGE_WRAPPED_CHOICES,
   WORK_UPDATE_SAVING,
 } from "./cardCompatibility";
 import { listsChange } from "./contractChanges";
@@ -89,8 +97,10 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, AMBIENT_STYLE) ? [] : ["ambientStyle"]),
     ...(listsChange(hello.changes, AMBIENT_AWAY) ? [] : ["ambientPlaysWhenAway"]),
     ...(listsChange(hello.changes, CREW_GROUPING) ? [] : ["crewGrouping"]),
+    ...(listsChange(hello.changes, CARD_VIEW) ? [] : ["cardView"]),
     ...(listsChange(hello.changes, COLOR_THEME) ? [] : ["colorTheme"]),
     ...(listsChange(hello.changes, OWN_COLOR_THEMES) ? [] : ["ownColorThemes"]),
+    ...(listsChange(hello.changes, USAGE_WRAPPED_CHOICES) ? [] : ["usageWrapped"]),
     ...(listsChange(hello.changes, SETTINGS_CURRENT) ? [] : ["settings.current"]),
     ...(listsChange(hello.changes, AMBIENT_OWN_STYLES) &&
     listsChange(hello.changes, AMBIENT_OWN_STYLES_UNCAPPED)
@@ -100,11 +110,21 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, DEVICE_ADDS_BY_ADDRESS) ? [] : ["addsByAddress"]),
     // A computer's work saved before its update, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, WORK_UPDATE_SAVING) ? [] : ["updateWork"]),
+    // A computer's update its save's limit let go, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, UPDATE_LET_GO_CHANGE) ? [] : ["updateLetGo"]),
     // A device's update, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, COMPUTER_UPDATING) ? [] : ["updating"]),
     // A device's restart, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, COMPUTER_RESTARTING) ? [] : ["restarting"]),
+    // A device's own name under the one the person chose, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, DEVICE_SAVED_NAMES) ? [] : ["ownName"]),
+    ...(listsChange(hello.changes, PACKAGE_KEPT_COPY) ? [] : ["keepsOwnCopy"]),
     // A computer on its system package, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, SYSTEM_PACKAGE_HELLO) ? [] : ["systemPackage"]),
+    // A computer's package install order and its line, which an older view's strict device list cannot read.
+    ...(listsChange(hello.changes, PACKAGE_INSTALL_ORDER) ? [] : ["packageOrder", "packageLine"]),
+    ...(listsChange(hello.changes, MCP_COMMAND_EDIT) ? [] : ["runsRevision"]),
+    // A browser sign-in's attempt, which an older view's strict integrations view cannot read.
+    ...(listsChange(hello.changes, SIGN_IN_ATTEMPTS) ? [] : ["signInAttempt"]),
   ];
 }

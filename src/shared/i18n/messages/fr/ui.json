@@ -11,6 +11,22 @@
   "uiCardKindDecision": "Décision",
   "uiCardKindNote": "Note",
   "uiCardKindTask": "Tâche",
+  "uiCardListAside": {
+    "plural": "count",
+    "one": "{count} mise de côté",
+    "many": "{count} mises de côté",
+    "other": "{count} mises de côté"
+  },
+  "uiCardListBack": "Revenir à la liste",
+  "uiCardListCount": {
+    "plural": "count",
+    "one": "{count} carte",
+    "many": "{count} cartes",
+    "other": "{count} cartes"
+  },
+  "uiCardListLabel": "Cartes qui vous attendent",
+  "uiCardListShow": "Liste",
+  "uiCardListStack": "Pile",
   "uiCardMaximize": "Agrandir la carte",
   "uiCardNextQuestion": "Question suivante",
   "uiCardPreviousQuestion": "Question précédente",
@@ -124,6 +140,13 @@
     "other": "premier dans la file · {processors} processeurs et {memory} Go libres"
   },
   "uiTaskResourceRunUnavailable": "État d’exécution indisponible sur {computer}",
+  "uiTaskResourceRunWaited": {
+    "plural": "minutes",
+    "one": "attend depuis {minutes} minute",
+    "many": "attend depuis {minutes} minutes",
+    "other": "attend depuis {minutes} minutes"
+  },
+  "uiTaskResourceRunWaitedUnderMinute": "attend depuis moins d’une minute",
   "uiTaskResourceUse": "Consommation",
   "uiVoiceAbandon": "Abandonner",
   "uiVoiceAccept": "Accepter",

@@ -61,14 +61,11 @@ export function messagesWhileReading(thisMac: ThisMac | null): boolean {
   );
 }
 
-/** What to do while the other Mac has a newer Firstmate: the tooltip, and the pill after its name. */
-export const UPDATE_THIS_MAC = `Update Infinitary on ${HERE.this} to make changes`;
-
 /** Why a card's button is off: its tooltip. */
 export function changesOffWords(mac: ViewMac): string {
-  if (mac.readOnly === "newer-there") return UPDATE_THIS_MAC;
-  if (mac.readOnly === "older-there") return `Update Infinitary on ${mac.name} to make changes`;
-  return `Changes are off until ${mac.name} is back`;
+  if (mac.readOnly === "newer-there") return m.shellCardSearchUpdateHere();
+  if (mac.readOnly === "older-there") return m.shellCardSearchUpdateThere({ mac: mac.name });
+  return m.shellCardSearchWaitForComputer({ mac: mac.name });
 }
 
 /** What this app says of an act only the first mate's own computer's Settings has. */
@@ -298,8 +295,7 @@ export function pillWords(mac: ViewMac): string | null {
     return mac.readOnly === "newer-there"
       ? m.viewPillNewerHears({ name: mac.name })
       : m.viewPillOlderHears({ name: mac.name });
-  if (mac.readOnly === "newer-there")
-    return `${mac.name} has a newer Infinitary. ${UPDATE_THIS_MAC}.`;
+  if (mac.readOnly === "newer-there") return m.viewPillNewer({ name: mac.name });
   if (mac.readOnly === "older-there")
     return `${mac.name} has an older Infinitary. Update Infinitary there to make changes.`;
   return null;

@@ -46,6 +46,8 @@ export type WorkDeviceLink = Pick<HomeConnection, "ask" | "onWorkDevice" | "onVi
       | "routes"
       | "welcomedNow"
       | "liveToView"
+      | "framing"
+      | "viewSupports"
     >
   >;
 
@@ -107,12 +109,17 @@ export class WorkDevices {
     deviceId: string,
     channel: string,
     args: unknown,
-    options?: { anyVersion?: boolean },
+    options?: { anyVersion?: boolean; secret?: boolean },
   ): Promise<unknown> {
     if (!this.link) return Promise.reject(new DeviceOutOfReachError());
     return options
       ? this.link.ask(deviceId, channel, args, options)
       : this.link.ask(deviceId, channel, args);
+  }
+
+  /** How the connection would frame an order on `channel` to `deviceId` now (`HomeConnection.framing`). */
+  framing(deviceId: string, channel: string): { id: number; spelled: string } | undefined {
+    return this.link?.framing?.(deviceId, channel);
   }
 
   /** Hears each computer come into reach and go, across attaches; answers its own unsubscribe. */
@@ -209,6 +216,10 @@ export class WorkDevices {
     one?: boolean,
   ): boolean {
     return this.link?.liveToView?.(deviceId, channel, payload, change, one) ?? false;
+  }
+
+  viewSupports(device: string, change: string): boolean {
+    return this.link?.viewSupports?.(device, change) ?? false;
   }
 
   /** The Mac that controls this Firstmate is connected now: Firstmate is open on it. */

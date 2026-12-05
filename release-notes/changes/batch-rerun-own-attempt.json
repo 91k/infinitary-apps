@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-rerun-own-attempt",
+      "reason": "The merge batch's stop jobs and its stopped job act only on the watch of their own run attempt, so rerunning a stopped batch's failed jobs is judged by that rerun's own checks; only the project's own CI changes, nothing in the app."
+    }
+  ]
+}

@@ -11,12 +11,16 @@ import {
 import { Value } from "typebox/value";
 import { type BoundTool, toolContent } from "../session/tools";
 import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
+import { type AgyServedTool, agyServedTool } from "./toolBudget";
 
 /**
  * The app's tools for one Antigravity session, served to the program over
  * this computer's loopback as an MCP server (the protocol's HTTP transport):
- * the same bound tools Pi and Claude serve, by the same names, descriptions
- * and JSON Schemas, each call checked against its schema before it runs.
+ * the same bound tools Pi and Claude serve, by the same names and
+ * descriptions, each call checked against its whole schema before it runs.
+ * The schemas are listed without their field descriptions, which the
+ * instructions carry instead, to stay inside the program's customization
+ * budget (`toolBudget.ts`).
  *
  * Anything on this computer can reach a loopback port, a web page among
  * them, so each session's server has its own 256-bit key, handed to the
@@ -41,13 +45,18 @@ export class AcpToolServer {
   private server: Server | undefined;
   private port = 0;
   private readonly byName: Map<string, BoundTool>;
+  /** The list the program is served, built once: the program's budget counts this. */
+  readonly served: readonly AgyServedTool[];
   private listed = false;
+  private held = false;
+  private refusedCall = false;
 
   constructor(
-    private readonly tools: readonly BoundTool[],
+    tools: readonly BoundTool[],
     private readonly onCall?: (call: AcpToolCallSeen) => void,
   ) {
     this.byName = new Map(tools.map((tool) => [tool.name, tool]));
+    this.served = tools.map(agyServedTool);
   }
 
   /** Starts listening on a free loopback port; idempotent. */
@@ -83,6 +92,23 @@ export class AcpToolServer {
     const listed = this.listed;
     this.listed = false;
     return listed;
+  }
+
+  /**
+   * Holds calls (listing stays open) until released: a program not yet
+   * admitted runs none of the app's tools, whatever it asks for.
+   */
+  hold(held: boolean): void {
+    this.held = held;
+    if (held) this.refusedCall = false;
+  }
+
+  /**
+   * Whether a call arrived since the last hold began: the program tried to
+   * work before it was admitted, however little it told the client.
+   */
+  get refused(): boolean {
+    return this.refusedCall;
   }
 
   async stop(): Promise<void> {
@@ -143,13 +169,7 @@ export class AcpToolServer {
     );
     server.setRequestHandler(ListToolsRequestSchema, () => {
       this.listed = true;
-      return {
-        tools: this.tools.map((tool) => ({
-          name: tool.name,
-          description: tool.description,
-          inputSchema: tool.parameters as { type: "object" },
-        })),
-      };
+      return { tools: [...this.served] };
     });
     server.setRequestHandler(CallToolRequestSchema, async (request) =>
       this.call(request.params.name, request.params.arguments ?? {}),
@@ -159,6 +179,11 @@ export class AcpToolServer {
 
   /** One call: checked against the tool's own schema, then run to its real answer. */
   async call(name: string, args: unknown): Promise<CallToolResult> {
+    if (this.held) {
+      this.refusedCall = true;
+      // i18n-exempt: a tool error served only to the model
+      return { content: [{ type: "text", text: `${name} is not open yet.` }], isError: true };
+    }
     const tool = this.byName.get(name);
     // i18n-exempt: a tool error served only to the crewmate's model
     if (!tool) return this.answer(name, `There is no tool named ${name}.`, true);

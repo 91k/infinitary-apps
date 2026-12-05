@@ -7,7 +7,15 @@ import SwiftUI
 struct CardMediaView: View {
     let presentation: PhoneJSON
     let session: ReadOnlySession
+    /// The viewer's own title in place of the picture's kind, as for the pictures the captain sent.
+    var title: String? = nil
+    /// The picture shown changed, by its place in the presentation's pictures.
+    var onIndex: ((Int) -> Void)? = nil
+    /// The shown picture's place, for a caller that keeps the selection itself, as one paging a growing list does: the
+    /// viewer then draws that place in the same update as the list and only reports a page through onIndex.
+    var selected: Int? = nil
     @State private var index = 0
+    private var at: Int { selected ?? index }
     @State private var recording: MemoryCardRecording?
     @State private var gif: String?
     @State private var playGif = false
@@ -43,31 +51,50 @@ struct CardMediaView: View {
                         Button(PhoneMessages.phoneCommonRetry()) { Task { await loadRecording() } }
                     } else { ProgressView(PhoneMessages.phoneMediaLoadingRecording()) }
                     Text(presentation["caption"].text ?? "").font(PhoneFont.caption)
-                } else if pictures.indices.contains(index), let source = pictures[index]["src"].text {
+                } else if pictures.indices.contains(at), let source = pictures[at]["src"].text {
                     // INF-3107: one viewer for pictures and diagrams - fitted, pinch to 8x, double-tap to its own size, drag.
                     PassiveCardMedia(source: source, session: session,
-                                     zoom: CardMediaZoom(width: pictures[index]["width"].numeric ?? 0,
-                                                         height: pictures[index]["height"].numeric ?? 0,
+                                     zoom: CardMediaZoom(width: pictures[at]["width"].numeric ?? 0,
+                                                         height: pictures[at]["height"].numeric ?? 0,
                                                          drawing: source.hasPrefix(CardDrawing.prefix)),
-                                     close: { dismiss() }).id(index)
-                    Text(pictures[index]["alt"].text ?? "").font(PhoneFont.caption)
+                                     // A picture's own key, where its caller gives one, keeps its view, and so its zoom,
+                                     // when pages join before it.
+                                     close: { dismiss() }).id(pictures[at]["key"].text ?? String(at))
+                    Text(pictures[at]["alt"].text ?? "").font(PhoneFont.caption)
                     if pictures.count > 1 {
-                        HStack {
-                            Button(PhoneMessages.phoneMediaPreviousPicture()) { index -= 1 }.disabled(index == 0)
-                            Text(PhoneMessages.phoneMediaPicturePosition(count: pictures.count, position: String(index + 1)))
-                            // INF-7148: the card's own name for the picture's column or section, such as After.
-                            if let place = pictures[index]["where"].text { Text(place).font(PhoneFont.caption) }
-                            Button(PhoneMessages.phoneMediaNextPicture()) { index += 1 }.disabled(index == pictures.count - 1)
-                        }.padding()
+                        pager
+                    } else if selected != nil {
+                        // A list that grows keeps this row's room, unseen and unread, while it holds one picture: the row
+                        // arriving with a second page would shrink the picture's view, and WebKit puts a zoom set in code
+                        // back to the page's own scale when its view changes size, so the picture shown would lose its
+                        // zoom. The kept row is the row itself, its count laid out as for two pictures, so it wraps alike.
+                        // A UI test still reads a view hidden from accessibility, so an empty stand-in replaces the
+                        // kept row's whole accessibility: neither its count nor its buttons can be found.
+                        pager.opacity(0).allowsHitTesting(false).accessibilityRepresentation { Color.clear }
                     }
                 }
             }.background(PhoneTheme.background)
-                .phoneTitle(presentation["type"].text == "demo" ? PhoneMessages.phoneMediaTitleRecording()
-                    : (pictures.indices.contains(index) && pictures[index]["src"].text?.hasPrefix(CardDrawing.prefix) == true)
-                        ? PhoneMessages.phoneMediaTitleDiagram() : PhoneMessages.phoneMediaTitlePicture())
+                .phoneTitle(title ?? (presentation["type"].text == "demo" ? PhoneMessages.phoneMediaTitleRecording()
+                    : (pictures.indices.contains(at) && pictures[at]["src"].text?.hasPrefix(CardDrawing.prefix) == true)
+                        ? PhoneMessages.phoneMediaTitleDiagram() : PhoneMessages.phoneMediaTitlePicture()))
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button(PhoneMessages.phoneCommonDone()) { dismiss() } } }
         }.onAppear { index = Int(presentation["index"].numeric ?? 0); playGif = presentation["play"].flag }
+        .onChange(of: index) { _, now in onIndex?(now) }
             .task { if presentation["type"].text == "demo" { await loadRecording() } }
+    }
+    private var pager: some View {
+        HStack {
+            Button(PhoneMessages.phoneMediaPreviousPicture()) { page(to: at - 1) }.disabled(at == 0)
+            let count = Text(PhoneMessages.phoneMediaPicturePosition(count: max(pictures.count, 2), position: String(at + 1)))
+            // Equal-width digits keep the kept row's count as wide as the shown row's, so both wrap alike.
+            if selected != nil { count.monospacedDigit() } else { count }
+            // INF-7148: the card's own name for the picture's column or section, such as After.
+            if let place = pictures[at]["where"].text { Text(place).font(PhoneFont.caption) }
+            Button(PhoneMessages.phoneMediaNextPicture()) { page(to: at + 1) }.disabled(at >= pictures.count - 1)
+        }.padding()
+    }
+    private func page(to place: Int) {
+        if selected == nil { index = place } else { onIndex?(place) }
     }
     private func loadRecording() async {
         guard let source = presentation["src"].text, let url = URL(string: source) else { return }
@@ -148,6 +175,7 @@ private struct PassiveCardMedia: UIViewRepresentable {
         view.allowsLinkPreview = false
         view.navigationDelegate = context.coordinator
         view.isOpaque = false; view.backgroundColor = .clear; view.accessibilityIdentifier = "card-picture"
+        context.coordinator.view = Views.next()
         view.scrollView.backgroundColor = .clear
         if zoom != nil {
             // This double-tap goes to the picture's own size where tapped; WebKit's own one waits for it to fail (below).
@@ -177,6 +205,22 @@ private struct PassiveCardMedia: UIViewRepresentable {
             let shown = drawing ? await CardDrawing.withFaces(source, assets: assets) : source
             guard !Task.isCancelled else { return }
             view.loadHTMLString(Self.page(shown, zoom: zoom, theme: theme), baseURL: nil)
+            context.coordinator.loads += 1
+            Views.witness(view, number: context.coordinator.view, loads: context.coordinator.loads)
+        }
+    }
+    /// Counts the viewer's views since launch. Under the isolated phone test alone, each view carries its number and
+    /// its page loads as its accessibility value, so a journey reading it at any moment learns whether the picture
+    /// shown was swapped for another view or loaded again since it last looked; no person's view carries it.
+    @MainActor enum Views {
+        private static var made = 0
+        static func next() -> Int { made += 1; return made }
+        static func witness(_ view: WKWebView, number: Int, loads: Int) {
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["INFINITARY_ISOLATED_PHONE_TEST"] == "1" {
+                view.accessibilityValue = "view \(number), load \(loads)" // i18n-exempt: read by the phone test alone
+            }
+            #endif
         }
     }
     /// Fitted at first: a drawing fills the screen, a picture never grows past its own pixels. Pinch runs from fitted to 8x.
@@ -214,6 +258,9 @@ private struct PassiveCardMedia: UIViewRepresentable {
         var zoom: CardMediaZoom?
         var close: (() -> Void)?
         var loading: Task<Void, Never>?
+        /// This view's place among the views made since launch, and how many pages it has loaded.
+        var view = 0
+        var loads = 0
         init(session: ReadOnlySession) { assets = CardAssets(session: session) }
         /// Fitted: to its own size, centred where tapped. Zoomed: back to fitted, as Photos does.
         @objc func doubleTapped(_ gesture: UITapGestureRecognizer) {

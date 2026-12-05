@@ -152,7 +152,7 @@ describe("finding A: the actual background record reader", () => {
     }
   });
 
-  // INF-6716: while Settings → Usage is open its three reads run again after
+  // INF-6716: while Settings → Usage is open its reads run again after
   // every board update and model reply; on the core's thread each held the
   // window for 15 to 200 ms on a long record.
   it("answers Settings → Usage's reads in the record process, with usage the core recorded since the last read", async () => {
@@ -188,6 +188,7 @@ describe("finding A: the actual background record reader", () => {
         vi.spyOn(UsageStore.prototype, "summary"),
         vi.spyOn(UsageStore.prototype, "tasks"),
         vi.spyOn(UsageStore.prototype, "taskCosts"),
+        vi.spyOn(UsageStore.prototype, "wrappedBasis"),
       ];
       let parentTurns = 0;
       let progress: ReturnType<typeof setImmediate> | undefined;
@@ -196,10 +197,11 @@ describe("finding A: the actual background record reader", () => {
         progress = setImmediate(tick);
       };
       progress = setImmediate(tick);
-      const [summary, recent, costs] = await Promise.all([
+      const [summary, recent, costs, wrapped] = await Promise.all([
         background.summary(summaryQuery),
         background.tasks({ period: "30d", scope: "all", limit: 10 }),
         background.taskCosts({ period: "30d" }),
+        background.wrapped({ period: "30d" }),
       ]).finally(() => clearImmediate(progress));
       for (const spy of onParent) expect(spy).not.toHaveBeenCalled();
       expect(parentTurns).toBeGreaterThan(0);
@@ -214,6 +216,10 @@ describe("finding A: the actual background record reader", () => {
       expect(summary).toEqual(await here.summary(summaryQuery));
       expect(recent).toEqual(await here.tasks({ period: "30d", scope: "all", limit: 10 }));
       expect(costs).toEqual(await here.taskCosts({ period: "30d" }));
+      // Wrapped agrees with the summary it stands beside (INF-8916's plan).
+      expect(wrapped.finished).toBe(summary.finished);
+      expect(wrapped.cost).toBe(summary.total.cost);
+      expect(wrapped).toEqual(await here.wrapped({ period: "30d" }));
     } finally {
       now.mockRestore();
       vi.restoreAllMocks();

@@ -9,7 +9,14 @@ import {
   TIERED_STORY_HEADINGS,
   textOf,
 } from "@shared/cardHeadings";
-import { ANYTHING_ELSE_ANSWER, isPlayableBody, mergeEffectOf, settleEffectOf } from "@shared/cards";
+import {
+  type ControlNode,
+  cardQuestions,
+  openingOptions,
+  optionValue,
+  selectOptions,
+} from "@shared/cardQuestions";
+import { ANYTHING_ELSE_ANSWER, mergeEffectOf, settleEffectOf } from "@shared/cards";
 import { hasHook } from "@shared/codeNames";
 import type { Rigor } from "@shared/rigor";
 import { tradeoffProblem } from "@shared/tradeoffChart";
@@ -269,53 +276,6 @@ function figureTypeRefusal(body: string): string | undefined {
   return undefined;
 }
 
-type ControlNode = DomNode & {
-  attribs?: Record<string, string>;
-  startIndex?: number | null;
-  endIndex?: number | null;
-  parent?: ControlNode | null;
-};
-
-/** An option's value as the frame reads it: its value attribute, else its own words. */
-function optionValue(option: ControlNode): string {
-  return option.attribs?.value ?? textOf(option).replace(/\s+/g, " ").trim();
-}
-
-function selectOptions(select: ControlNode): { option: ControlNode; disabled: boolean }[] {
-  const all: { option: ControlNode; disabled: boolean }[] = [];
-  const collect = (nodes: DomNode[], groupDisabled: boolean): void => {
-    for (const node of nodes as ControlNode[]) {
-      if (!ELEMENT_TYPES.has(node.type)) continue;
-      const name = node.name?.toLowerCase();
-      const disabled = groupDisabled || node.attribs?.disabled !== undefined;
-      if (name === "option") all.push({ option: node, disabled });
-      else if (name === "optgroup") collect(node.children ?? [], disabled);
-    }
-  };
-  collect(select.children ?? [], false);
-  return all;
-}
-
-/** What a select opens on: the marked options, else the first enabled option
- * a single-row dropdown picks by itself; and whether it can open empty. */
-function openingOptions(select: ControlNode): {
-  options: ControlNode[];
-  written: boolean;
-  needsChoose: boolean;
-} {
-  const all = selectOptions(select);
-  const attrs = select.attribs ?? {};
-  const single = attrs.multiple === undefined && Number(attrs.size ?? 1) <= 1;
-  const first = all[0];
-  const needsChoose = single && !(first && !first.disabled && optionValue(first.option) === "");
-  const marked = all.filter(({ option }) => option.attribs?.selected !== undefined);
-  if (marked.length > 0) {
-    return { options: marked.map(({ option }) => option), written: true, needsChoose };
-  }
-  const enabled = all.find(({ disabled }) => !disabled);
-  return { options: single && enabled ? [enabled.option] : [], written: false, needsChoose };
-}
-
 /**
  * Consent: a required choice question that arrives answered (contract 4.56;
  * FI3-517 direction A), and where its answer is written: a radio or checkbox
@@ -479,59 +439,7 @@ function preansweredRefusal(body: string): string | undefined {
 export type UnmarkedSkippable = { name: string; at: number };
 
 export function unmarkedSkippableQuestions(body: string): UnmarkedSkippable[] {
-  const document = parseDocument(body, { decodeEntities: true, withStartIndices: true });
-  type Entry = {
-    at: number;
-    offered: boolean;
-    required: boolean;
-    marked: boolean;
-    answered: boolean;
-  };
-  const questions = new Map<string, Entry>();
-  const question = (name: string, at: number): Entry => {
-    const known = questions.get(name);
-    if (known) return known;
-    const fresh = { at, offered: false, required: false, marked: false, answered: false };
-    questions.set(name, fresh);
-    return fresh;
-  };
-  const walk = (nodes: DomNode[]): void => {
-    for (const node of nodes as ControlNode[]) {
-      if (!ELEMENT_TYPES.has(node.type)) continue;
-      const tag = node.name?.toLowerCase() ?? "";
-      if (NON_COPY.has(tag)) continue;
-      const attrs = node.attribs ?? {};
-      const name = attrs.name;
-      if (tag === "input" && name && attrs.disabled === undefined) {
-        const type = (attrs.type ?? "text").toLowerCase();
-        if (type !== "radio" && type !== "checkbox") continue;
-        const entry = question(name, node.startIndex ?? -1);
-        if (attrs.required !== undefined) entry.required = true;
-        if (hasHook(attrs, "recommended")) entry.marked = true;
-        if (type === "checkbox") entry.answered = true;
-        else if (!hasHook(attrs, "write-in") && (attrs.value ?? "on") !== "") entry.offered = true;
-        if (attrs.checked !== undefined) entry.answered = true;
-        continue;
-      }
-      if (tag === "select" && name && attrs.disabled === undefined) {
-        const entry = question(name, node.startIndex ?? -1);
-        if (attrs.required !== undefined) entry.required = true;
-        for (const { option } of selectOptions(node)) {
-          if (hasHook(option.attribs, "recommended")) entry.marked = true;
-          if (!hasHook(option.attribs, "write-in") && optionValue(option) !== "")
-            entry.offered = true;
-        }
-        if (openingOptions(node).options.some((option) => optionValue(option) !== "")) {
-          entry.answered = true;
-        }
-        continue;
-      }
-      if (tag === "fieldset" && attrs.disabled !== undefined) continue;
-      walk(node.children ?? []);
-    }
-  };
-  walk(document.children as unknown as DomNode[]);
-  return [...questions.entries()]
+  return [...cardQuestions(body).entries()]
     .filter(([, entry]) => entry.offered && !entry.required && !entry.marked && !entry.answered)
     .map(([name, entry]) => ({ name, at: entry.at }));
 }
@@ -731,14 +639,10 @@ export function lintCardShape(card: ShapedCard): string | undefined {
   // A product fact: no figure text under 11 px, in a preview too.
   const figureRefusal = figureTypeRefusal(card.body);
   if (figureRefusal) return figureRefusal;
-  // A playable preview is the mock of a thing, whose controls carry its
-  // settings: the question rules below read a body as a question, so a
-  // playable preview returns before them. Shape, not kind, decides
-  // (isPlayableBody); a body that only brings a style sheet still asks
-  // questions (INF-5452). The action rules above still apply: a preview that
-  // offers a choice is still a decision.
-  if (isPlayableBody(card.body)) return undefined;
-
+  // A named control is a question on every card, whatever its shape
+  // (INF-8777's approved plan): a preview keeps its own settings out of these
+  // rules by leaving them unnamed and staging them with inf.stage, or by
+  // carrying them in a hidden field, which no rule below reads.
   const escaped = escapedBodyRefusal(card.body);
   if (escaped) return escaped;
 
@@ -787,6 +691,12 @@ export type CardLintContext = {
    * Absent = the boundary cannot see the crew, so the rule does not apply.
    */
   crewmateOwesCompletion?: (taskId: string) => boolean;
+  /**
+   * Whether the running turn read a message the captain typed in the main
+   * message box, not under a card (INF-8950 finding 5). Absent = the
+   * boundary cannot see the turn, so no card answers a message.
+   */
+  readTypedMessage?: () => boolean;
 };
 
 /**
@@ -844,10 +754,23 @@ export function crewmateOwesCompletionRefusal(taskId: string): string {
  * A ceiling: the WI-12 steer-not-answer refusal - the crewmate's card is
  * revised, not re-answered. It compensates for a first mate that answered a
  * crewmate's card beside it, and is marked as one so a later audit can ask
- * whether the instruction now holds without it.
+ * whether the instruction now holds without it. A card that answers a
+ * message the captain typed in the main message box is not that: their
+ * question went to the first mate, not to the crewmate's card, and an answer
+ * pushed into that card's thread went unseen twice on 2026-12-03 (INF-8950
+ * finding 5). `typed` names the way through when the turn read such a
+ * message, so the retry passes the one value that lets it through.
  */
-export function steerNotAnswerRefusal(taskId: string, card: { id: string; title: string }): string {
-  return `task ${taskId} already has its crewmate's card "${card.title}" (${card.id}) on screen: write on that card instead of a second one beside it. Read it with tasks card, then emit_card with id ${card.id}: with its expected_revision to revise it, or with reply alone to answer in its thread. Steer the crewmate with steer_crewmate when the work is its to do.`;
+export function steerNotAnswerRefusal(
+  taskId: string,
+  card: { id: string; title: string },
+  typed = false,
+): string {
+  const answer = typed
+    ? // i18n-exempt: a refusal served to the first mate model alone, which stays English
+      " When this card answers the message the captain typed to you, send it again with answering true instead."
+    : "";
+  return `task ${taskId} already has its crewmate's card "${card.title}" (${card.id}) on screen: write on that card instead of a second one beside it. Read it with tasks card, then emit_card with id ${card.id}: with its expected_revision to revise it, or with reply alone to answer in its thread. Steer the crewmate with steer_crewmate when the work is its to do.${answer}`;
 }
 
 /**
@@ -894,7 +817,11 @@ export function lintFirstmateCard(card: EmittedCard, context: CardLintContext): 
   // the crewmate's own card never reaches this lint (docs/card-threads.md,
   // "Shared cards").
   // A card names its tasks in `related` too (INF-2714), so each of those is
-  // read the same way as its own task.
+  // read the same way as its own task. A card declared answering in a turn
+  // that read a message the captain typed in the main message box answers
+  // that message, so it passes (INF-8950 finding 5).
+  const typed = context.readTypedMessage?.() === true;
+  const answersTyped = typed && card.answering === true;
   const spokenOf = [...new Set([card.taskId, ...(card.relatedTaskIds ?? [])])].filter(
     (taskId): taskId is string => Boolean(taskId),
   );
@@ -905,7 +832,8 @@ export function lintFirstmateCard(card: EmittedCard, context: CardLintContext): 
     const revising =
       card.id !== undefined &&
       context.isOpenFirstmateCard?.(context.resolveCardId(card.id), card.taskId ?? taskId) === true;
-    if (crewCard && !revising) return steerNotAnswerRefusal(taskId, crewCard);
+    if (crewCard && !revising && !answersTyped)
+      return steerNotAnswerRefusal(taskId, crewCard, typed);
   }
 
   // A settle effect is dispatched by the host against the card's task_id:

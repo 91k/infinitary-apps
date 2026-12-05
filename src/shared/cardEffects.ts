@@ -154,9 +154,15 @@ export const openEffectSchema = z.object({
   // (docs/devices.md, "Asking the first mate").
   addressForm: z.literal(true).optional(),
   update: z.string().min(1).max(64).optional(),
+  // Update now on the card the host raises when a computer's update by itself
+  // was let go at its save's limit (docs/devices.md, "Saving work before an update").
+  updateNow: z.string().min(1).max(64).optional(),
   privateSite: z.string().min(1).max(253).optional(),
   signInOn: signInOnSchema.optional(),
   forgeSignInOn: forgeSignInOnSchema.optional(),
+  // A provider whose new account's sign-in Settings -> Intelligence starts
+  // under its Add account chips on arrival (the contract change `add-account-on-arrival`).
+  addAccount: z.string().min(1).max(256).optional(),
   ...settingsPlaceShape,
 });
 export type OpenEffect = z.infer<typeof openEffectSchema>;

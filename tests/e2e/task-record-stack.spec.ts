@@ -17,7 +17,7 @@ import {
   reportLine,
   taskKey,
 } from "./rails";
-import { cardLeave, pagerAt, showCard, shownCard } from "./stack";
+import { cardLeave, pagerAt, showCard, shownCard, stageAtRest } from "./stack";
 
 const CHART_GOAL = "Keep the harbour chart readable.";
 
@@ -121,6 +121,8 @@ test("records page one per task beside the cards, and the character returns when
     const persisted = await page.evaluate(() => window.infinitary.cards.list());
     expect(persisted.map((card) => card.title)).toEqual([MOCK_ANSWER_TITLE]);
 
+    // Escape hides the record only once it has come forward (docs/keyboard.md).
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(nowFrame(page).locator("[data-now-selected]")).toHaveCount(1);
     await expect(shownCard(page, MOCK_ANSWER_TITLE)).toBeVisible();

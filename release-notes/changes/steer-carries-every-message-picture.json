@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "steer-carries-every-message-picture",
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "Pictures from several messages all reach the crewmate",
+      "body": "When you send pictures over several messages and Firstmate passes them on to a crewmate, the crewmate gets the pictures from every one of those messages, each once. Before, guidance passed to a running crewmate carried only one message's pictures. When there are more pictures than fit in one turn, the rest wait in the crewmate's own folder, named in the message.",
+      "noPicture": "This changes what a crewmate receives, not a view or control.",
+      "noDocsSite": "No docs site page describes which pictures Firstmate passes on to a crewmate.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

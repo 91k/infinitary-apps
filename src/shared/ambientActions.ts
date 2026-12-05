@@ -39,7 +39,7 @@ export const ambientLines = {
       volume: ambientVolumeSchema.optional(),
       style: ambientStyleSchema.optional(),
     }),
-    line: `Play or stop the ambient music when asked, optionally at a volume of 0-100 percent and in one of its styles (${AMBIENT_STYLES.join(", ")}; ${DEFAULT_AMBIENT_STYLE} is the default) or one of the person's own by its id (ambient-own-style): calm music made on the computer that follows the crew. on true plays it and on false stops it, as its sound button and its Settings switch do.`,
+    line: `Play or stop the ambient music when asked, optionally at a volume of 0-100 percent and in one of its styles (${AMBIENT_STYLES.join(", ")}; ${DEFAULT_AMBIENT_STYLE} is the default; the app names cold-sleep Infinitary) or one of the person's own by its id (ambient-own-style): calm music made on the computer that follows the crew. on true plays it and on false stops it, as its sound button and its Settings switch do.`,
     toRequest: (v, current) => {
       const look = current as Appearance;
       const style = v.style as string | undefined;

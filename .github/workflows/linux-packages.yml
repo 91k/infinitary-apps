@@ -233,7 +233,7 @@ jobs:
       # `pnpm build` leaves (docs/release-notes.md).
       - name: Fetch the verified release notes catalog
         if: ${{ inputs.version }}
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: release-notes-catalog
           path: ${{ runner.temp }}/release-notes
@@ -382,11 +382,23 @@ jobs:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
       # The packages, checked against the build's own SHA256SUMS before
       # anything installs them; a damaged copy is fetched once more
-      # (.github/actions/linux-packages, the workflow's own copy).
-      - uses: ./.release-tooling/.github/actions/linux-packages
-        with:
+      # (.github/actions/linux-packages, the workflow's own copy). A fetch
+      # usually takes one or two minutes, but alpha.100's Ubuntu 24.04 host
+      # check took 66 for its 1.19 GB, so a fetch gets ten minutes and a
+      # slow or failed one is tried once more from the start.
+      - id: packages
+        name: Fetch the Linux packages
+        timeout-minutes: 10
+        continue-on-error: true
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: &check-packages
           sums: ${{ needs.build.outputs.sums }}
           path: ${{ runner.temp }}/linux-packages
+      - name: Fetch the Linux packages again
+        if: steps.packages.outcome == 'failure'
+        timeout-minutes: 10
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: *check-packages
       # The runner itself needs only Xvfb, which GitHub's hosted Ubuntu images
       # hold, so the helper downloads nothing there and a stalled mirror
       # cannot fail the check; the AppImage check takes its screen tools from

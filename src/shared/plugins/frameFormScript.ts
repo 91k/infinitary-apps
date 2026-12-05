@@ -10,7 +10,8 @@
  * every named control (radios, checkboxes, a `<select>`, a `<textarea>`, a
  * text or hidden field) on each `input` and `change` and on each change to
  * the document, and posts the one-way `answers` message: how many named
- * questions there are (`of`), how many are answered (non-empty, or not
+ * questions there are (`of`), how many are reachable (`steps`), how many
+ * are answered (non-empty, or not
  * `required`), how many differ from the state the author wrote (`changed`:
  * `defaultChecked`, `defaultValue`, the `selected` option, a hidden field's
  * first value), and the answers themselves, which are only the shell's
@@ -25,6 +26,12 @@
  * it and reads the words as the answer's `written`. A question marked
  * `data-inf-options-only` has no row; the mark is for the card lint, and the
  * bridge draws nothing for it.
+ *
+ * A `data-inf-check-all` checkbox is the bridge's too: it ticks or clears
+ * every named checkbox in its own fieldset, and shows ticked once all of
+ * them are. It carries no name, so it is no question. The bridge, not a
+ * body script, runs it, so the host's gap checklist (docs/delivery-rigor.md)
+ * carries no script of its own.
  */
 import { FRAME_QUESTION_SCRIPT } from "./frameQuestionScript";
 import { FRAME_TAG_SCRIPT } from "./frameTagScript";
@@ -314,7 +321,12 @@ ${FRAME_QUESTION_SCRIPT}
     definition.complete = gaps.length === 0;
     return definition;
   }
-  function readForm(seq) {
+  function refreshSteps() {
+    if (!form.on) return;
+    var steps = askable().length;
+    if (steps !== form.steps) readForm(undefined, steps);
+  }
+  function readForm(seq, steps) {
     var answers = [];
     var answered = 0;
     var changed = 0;
@@ -333,7 +345,8 @@ ${FRAME_QUESTION_SCRIPT}
       // authored default is not one.
       if (tagged(group) ? hasAnswer(answer) : answer.changed) picked += 1;
     });
-    var message = { type: "answers", answered: answered, of: answers.length, changed: changed, picked: picked, defaults: defaults, answers: answers };
+    form.steps = steps === undefined ? askable(groups).length : steps;
+    var message = { type: "answers", answered: answered, of: answers.length, steps: form.steps, changed: changed, picked: picked, defaults: defaults, answers: answers };
     var key = JSON.stringify(message);
     if (seq === undefined && key === form.last) return;
     form.last = key;
@@ -542,9 +555,37 @@ ${FRAME_TAG_SCRIPT}
       if (!control.disabled) control.disabled = true;
     });
   }
+  function checkAllRows(all) {
+    var scope = all.closest("fieldset") || document;
+    return Array.prototype.filter.call(
+      scope.querySelectorAll('input[type="checkbox"][name]:not([data-inf-check-all]):not([data-inf-write-in])'),
+      function (row) { return !row.disabled; }
+    );
+  }
+  // Rows change one by one, by a pick or a draft's fill, so the box follows them.
+  function showCheckAll() {
+    document.querySelectorAll("input[data-inf-check-all]").forEach(function (all) {
+      var rows = checkAllRows(all);
+      var on = rows.length > 0 && rows.every(function (row) { return row.checked; });
+      if (all.checked !== on) all.checked = on;
+    });
+  }
+  // A checkbox's input comes before its change, and the watch that follows
+  // it shows the box from its rows: the rows follow the box first.
+  function checkAll(event) {
+    var all = event.target;
+    if (form.filling || form.locked || !all || !all.matches || !all.matches("input[data-inf-check-all]")) return;
+    var on = all.checked;
+    checkAllRows(all).forEach(function (row) {
+      if (row.checked === on) return;
+      row.checked = on;
+      row.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
   function dressForm() {
     tagRecommendations();
     offerWriteIns();
+    showCheckAll();
   }
   function startForm() {
     dressForm();
@@ -566,6 +607,7 @@ ${FRAME_TAG_SCRIPT}
         keepDefaults(target);
         form.touched[target.name] = true;
       };
+      document.addEventListener("input", checkAll, true);
       document.addEventListener("input", touch, true);
       // The captain's words in a preview's field outrank a setting waiting on them.
       document.addEventListener("input", function (event) {
@@ -585,11 +627,16 @@ ${FRAME_TAG_SCRIPT}
       // Focus leaves on the next turn, once the next element holds it.
       document.addEventListener("focusout", function () { setTimeout(settleWaiting, 0); });
       window.addEventListener("blur", settleWaiting);
-      new MutationObserver(watch).observe(document.documentElement, {
+      // Visibility can change without changing a draft, including on an ancestor of a question.
+      var visibility = ["hidden", "class", "style", "open", "inert"];
+      new MutationObserver(function (changes) {
+        if (changes.some(function (change) { return visibility.indexOf(change.attributeName) < 0; })) watch();
+        else resize();
+      }).observe(document.documentElement, {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["name", "value", "disabled", "required", "checked", "selected", "data-inf-recommended", "data-inf-current", "data-inf-write-in"]
+        attributeFilter: visibility.concat(["name", "value", "disabled", "required", "checked", "selected", "data-inf-recommended", "data-inf-current", "data-inf-write-in"])
       });
     }
     readForm();

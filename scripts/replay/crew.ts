@@ -8,6 +8,7 @@
 import type { CrewmateSpec } from "../../src/core/orchestrator/crewSession.ts";
 import { isCardClosedSteer } from "../../src/core/orchestrator/captainWakes.ts";
 import { PI_CONTROL_PROFILE } from "../../src/core/pi/session.ts";
+import { parsePlanParts } from "../../src/core/tasks/planChain.ts";
 import type { ModelSession, SessionEvent, SessionSpec } from "../../src/core/session/session.ts";
 import type { FmEvent } from "../../src/shared/events.ts";
 import { cardIdFromEmitResult } from "../dispatch-corpus/cards.ts";
@@ -299,12 +300,20 @@ export class CrewPlayback {
     try {
       switch (part.name) {
         case "emit_card": {
+          // A plan card's parts play as declared, so today's check of a
+          // chain refuses what it would refuse live (INF-8804).
+          const parts = args.parts === undefined ? undefined : parsePlanParts(args.parts);
+          if (parts && !Array.isArray(parts)) break;
           const shown = syncCardId(
             spec.onCard?.({
               title: text("title"),
               body: recordedQuestions(text("body"), args.actions),
               actions: recordedActions(args.actions),
               ...(text("id") ? { id: text("id") } : {}),
+              // A recorded answer note stays the answer its task waits on, so
+              // its finish sorts as an answer still up (INF-8358).
+              ...(args.answering === true ? { answering: true } : {}),
+              ...(parts ? { planParts: parts } : {}),
               // A revision recorded before revisions carried an answer stands
               // in with one, or today's host refuses it while the captain waits.
               reply: text("reply") || RECORDED_REVISION_ANSWER,
@@ -332,7 +341,9 @@ export class CrewPlayback {
           });
           break;
         case "report":
-          spec.onReport?.(text("text"));
+          // A recorded finish is the crewmate's own declaration, which the
+          // whose-turn rule reads (INF-8358); nothing else it declared plays.
+          spec.onReport?.(text("text"), undefined, args.finished === true ? { finished: true } : undefined);
           break;
         case "note_progress":
           spec.onProgress?.(text("text"));

@@ -4,7 +4,9 @@ import { panelCommandId } from "@shared/keyboard";
 import type { TaskView } from "@shared/tasks";
 import { describe, expect, it, vi } from "vitest";
 import { lendTaskTabs, taskTabsOf } from "../cards/taskTabs";
+import { cardReadyForCommands } from "./cardStage";
 import { commandRefusal, type RefusalState, type WindowFacts } from "./commandRefusals";
+import { newKey } from "./stack";
 
 /** The board as a card's head reads it: which task each card is about. */
 const cardTasks = new Map<string, Partial<TaskView>>();
@@ -56,6 +58,111 @@ const HOME: RefusalState = {
 const CLEAR: WindowFacts = { dialogOpen: false };
 
 describe("why a window command cannot run now", () => {
+  // INF-8998's plan, the captain's answer "Search the shown card; Find a task
+  // keeps ⇧⌘F": Vim's / finds in the shown card, or a task where none is shown.
+  it("refuses Find in this card or a task only when neither can run", () => {
+    const findATask = panelCommandId("now", "find");
+    const tasks = (refusal: string | null): WindowFacts => ({
+      ...CLEAR,
+      panelCommand: (id) => (id === findATask ? refusal : "another panel's command"),
+    });
+    const noCard = { ...HOME, cards: [] };
+    expect(commandRefusal("cards.find-or-task", HOME, tasks("The Tasks panel is off"))).toBeNull();
+    expect(commandRefusal("cards.find-or-task", noCard, tasks(null))).toBeNull();
+    expect(commandRefusal("cards.find-or-task", noCard, tasks("The Tasks panel is off"))).toBe(
+      "The Tasks panel is off",
+    );
+  });
+
+  // INF-9001's approved plan: Select words in the card is refused, with the
+  // reason, when no body is shown and while a key is being recorded.
+  it("refuses Select words in the card where no body is shown or a key is being recorded", () => {
+    const shown = { ...CLEAR, cardBodyShown: true };
+    expect(commandRefusal("cards.select-words", HOME, shown)).toBeNull();
+    expect(commandRefusal("cards.select-words", HOME, CLEAR)).toBe(
+      m.refuseThisCardHasNoBodyToSelect(),
+    );
+    expect(commandRefusal("cards.select-words", { ...HOME, recordingKeys: true }, shown)).toBe(
+      m.refuseSettingsIsRecordingAKey(),
+    );
+  });
+
+  // INF-7928, approved part 2: the selection does not take per-card commands before it arrives.
+  it("refuses commands on the arriving card but keeps stack navigation available", () => {
+    const arriving = { ...CLEAR, cardArriving: true };
+    const state = { ...HOME, unreadCardIds: ["b"] };
+    for (const command of [
+      "cards.choice-1",
+      "cards.choice-2",
+      "cards.choice-3",
+      "cards.choice-4",
+      "cards.done",
+      "cards.decline",
+      "cards.minimize",
+      "cards.maximize",
+      "cards.thread",
+      "cards.thread-new",
+      "cards.show-info",
+      "cards.show-cards",
+      "cards.show-activity",
+      "cards.show-crewmate",
+      "cards.show-browser",
+      "cards.next-tab",
+      "cards.previous-tab",
+      "cards.find",
+      "cards.find-next",
+      "cards.find-previous",
+      "cards.find-or-task",
+      "cards.select-words",
+      "focus.card-reply",
+    ] as const) {
+      expect(commandRefusal(command, state, arriving)).toBe("The card is still coming up");
+    }
+    for (const command of ["cards.next", "cards.next-new", "cards.minimize-all"] as const)
+      expect(commandRefusal(command, state, arriving)).toBeNull();
+    expect(commandRefusal("cards.previous", { ...state, cardIndex: 1 }, arriving)).toBeNull();
+    expect(commandRefusal("cards.maximize", state, CLEAR)).toBeNull();
+  });
+
+  // INF-7928, approved part 2: only the selected and fully appeared card can act.
+  it("checks each selection and completion relation with and without an overlay entrance", () => {
+    const noCard = "No card is shown";
+    const arriving = "The card is still coming up";
+    const cases = [
+      { selected: undefined, finished: null, ready: false, idle: noCard, overlay: noCard },
+      { selected: undefined, finished: "a", ready: false, idle: noCard, overlay: noCard },
+      { selected: undefined, finished: "b", ready: false, idle: noCard, overlay: noCard },
+      { selected: "a", finished: null, ready: false, idle: arriving, overlay: arriving },
+      { selected: "a", finished: "a", ready: true, idle: null, overlay: arriving },
+      { selected: "a", finished: "b", ready: false, idle: arriving, overlay: arriving },
+      { selected: "b", finished: null, ready: false, idle: arriving, overlay: arriving },
+      { selected: "b", finished: "a", ready: false, idle: arriving, overlay: arriving },
+      { selected: "b", finished: "b", ready: true, idle: null, overlay: arriving },
+    ];
+    for (const { selected, finished, ready, idle, overlay } of cases) {
+      const state =
+        selected === undefined
+          ? { ...HOME, cards: [] }
+          : { ...HOME, cardIndex: selected === "a" ? 0 : 1 };
+      for (const [cardOverlayArriving, expectedReady, expectedRefusal] of [
+        [false, ready, idle],
+        [true, false, overlay],
+      ] as const) {
+        const actualReady = cardReadyForCommands(
+          { readyCardId: finished, cardOverlayArriving },
+          selected,
+        );
+        expect(actualReady).toBe(expectedReady);
+        expect(
+          commandRefusal("cards.maximize", state, {
+            ...CLEAR,
+            cardArriving: selected !== undefined && !actualReady,
+          }),
+        ).toBe(expectedRefusal);
+      }
+    }
+  });
+
   // INF-1228, the captain's answer control=all: of a first mate started by a
   // command, the tabs nobody could open there open here. INF-1352's plan, piece 2
   // (INF-1339): Automation and Pause all automations run from a view too.
@@ -122,6 +229,16 @@ describe("why a window command cannot run now", () => {
       m.refuseShowABrowserPageYouControlFirst(),
     );
     expect(commandRefusal("browser.page", HOME, { ...CLEAR, browserPage: true })).toBeNull();
+  });
+
+  // The captain's approved address bar (docs/task-browser.md, "Typing an
+  // address"): its key reaches the field only while a page the captain holds
+  // is shown, and says so otherwise; the address while watching is read-only.
+  it("refuses Go to the browser's address while no page the captain holds is shown", () => {
+    expect(commandRefusal("browser.address", HOME, { ...CLEAR, browserControl: true })).toBe(
+      m.refuseShowABrowserPageYouControlFirst(),
+    );
+    expect(commandRefusal("browser.address", HOME, { ...CLEAR, browserAddress: true })).toBeNull();
   });
 
   // INF-4578's direction A, piece 3: Back to the card says what to show
@@ -265,6 +382,19 @@ describe("why a window command cannot run now", () => {
       m.refuseNoOtherCardIsNew(),
     );
     expect(commandRefusal("cards.next-new", { ...HOME, unreadCardIds: ["b"] }, CLEAR)).toBeNull();
+    // INF-8231 gap 6: once "N new" showed each new card, the key stops rather than going round.
+    const keys = HOME.cards.map(newKey);
+    const passed = {
+      ...HOME,
+      unreadCardIds: ["a", "b"],
+      newPass: { passed: keys, drawn: keys, returned: [] },
+    };
+    expect(commandRefusal("cards.next-new", passed, CLEAR)).toBe(
+      m.refuseEachNewCardWasAlreadyShown(),
+    );
+    // A card it passed before its body drew is offered once more.
+    const undrawn = { ...passed, newPass: { passed: keys, drawn: [keys[0] ?? ""], returned: [] } };
+    expect(commandRefusal("cards.next-new", undrawn, CLEAR)).toBeNull();
   });
 
   it("holds every shell command while the dictation key is picked, and all but its own while search is open", () => {
@@ -408,13 +538,25 @@ describe("why a window command cannot run now", () => {
   // INF-3963's approved plan: the footer's stepper through a card's
   // questions, in keys, refused where there is nothing to step through.
   it("moves between a card's questions only on a shown card whose body asks some", () => {
-    const decision = card("d", { body: "<fieldset><legend>Who?</legend></fieldset>" });
-    // A playable preview runs controls of its own: its settings are its own controls'.
-    const preview = card("p", { body: `${decision.body}<script>draw()</script>` });
-    // A style sheet alone keeps a decision a decision (INF-5452).
-    const styled = card("s", { body: `<style>p{color:red}</style>${decision.body}` });
-    const reading = { answered: 0, picked: 0, of: 2, changed: 0, answers: [] };
-    const asking = { ...HOME, cards: [decision], cardAnswers: { d: reading } };
+    const body = `<fieldset><legend>Who can see the report?</legend>
+      <label><input type="radio" name="audience" value="project" required> The project</label></fieldset>
+      <label>Send date <input type="date" name="send_date"></label>`;
+    const decision = card("d", { body });
+    const preview = card("p", { body: `<canvas aria-label="Report layout"></canvas>${body}` });
+    const styled = card("s", { body: `<style>label{display:block}</style>${body}` });
+    const reading = {
+      answered: 1,
+      picked: 0,
+      of: 2,
+      changed: 0,
+      answers: [
+        { name: "audience", values: [], changed: false },
+        { name: "send_date", values: [], changed: false },
+      ],
+    };
+    const reachable = { ...reading, steps: 2 };
+    const notReachable = { ...reading, steps: 0 };
+    const asking = { ...HOME, cards: [decision], cardAnswers: { d: reachable } };
     for (const id of [
       "cards.next-question",
       "cards.previous-question",
@@ -425,11 +567,20 @@ describe("why a window command cannot run now", () => {
         m.refuseThisCardAsksNoQuestions(),
       );
       expect(
-        commandRefusal(id, { ...HOME, cards: [preview], cardAnswers: { p: reading } }, CLEAR),
+        commandRefusal(id, { ...HOME, cards: [preview], cardAnswers: { p: notReachable } }, CLEAR),
       ).toBe(m.refuseThisCardAsksNoQuestions());
       expect(
-        commandRefusal(id, { ...HOME, cards: [styled], cardAnswers: { s: reading } }, CLEAR),
+        commandRefusal(id, { ...HOME, cards: [styled], cardAnswers: { s: reachable } }, CLEAR),
       ).toBeNull();
+      // INF-8777: search follows the frame, even on a playable card or a plain card with no reachable questions.
+      expect(
+        commandRefusal(id, { ...HOME, cards: [preview], cardAnswers: { p: reachable } }, CLEAR),
+      ).toBeNull();
+      for (const unavailable of [reading, notReachable]) {
+        expect(commandRefusal(id, { ...asking, cardAnswers: { d: unavailable } }, CLEAR)).toBe(
+          m.refuseThisCardAsksNoQuestions(),
+        );
+      }
       expect(commandRefusal(id, { ...asking, recording: true }, CLEAR)).toBe(
         m.refuseARecordingIsRunning(),
       );

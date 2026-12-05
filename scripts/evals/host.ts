@@ -324,9 +324,11 @@ export async function approvalHost(
           paths,
           {
             ...spec,
-            evidenceDir: "/evaluation/evidence",
-            cardBodiesDir: "/evaluation/card-bodies",
-            tempDir: "/evaluation/temp",
+            ...(test.crewFolders ?? {
+              evidenceDir: "/evaluation/evidence",
+              cardBodiesDir: "/evaluation/card-bodies",
+              tempDir: "/evaluation/temp",
+            }),
           },
           presetBinding,
         );
@@ -368,6 +370,7 @@ export async function approvalHost(
       modelRuntime: stubBinding.runtime,
       availableModels: () => [model],
       quotaModels: () => undefined,
+      ...test.models,
       quotaLine: () => "evaluation",
       repos,
       tasks,
@@ -394,6 +397,11 @@ export async function approvalHost(
         throw new Error("Only disposable direction actions are connected in this evaluation");
       return dispatch(channel, args, actor);
     });
+  }
+  if (test.appReads) {
+    const reads = test.appReads;
+    host.firstmate.bindAppDispatch(((channel: string, args: unknown[]) =>
+      reads(channel, args)) as Parameters<typeof host.firstmate.bindAppDispatch>[0]);
   }
   const close = async () => {
     knowledge?.close();
@@ -517,6 +525,7 @@ export async function approvalHost(
           "emit_card",
           "close_card",
           ...(knowledge ? ["knowledge", "app_change"] : []),
+          ...(test.appReads ? ["app_state"] : []),
         ]
       : [
           "tasks",
@@ -656,26 +665,23 @@ export async function approvalHost(
       }
       if (name === "emit_card") {
         // Read the real store, including revised cards; never score a proposed card as shown.
-        // The host draws its own strips around the author's body, such as a plan card's
-        // "When each part and step starts" before it, so a shown card's body holds the author's.
+        // The host draws its own strips around and inside the author's body, such as a plan
+        // card's "When each part and step starts" and its steps for the captain before the
+        // trailing folded sections, so a shown card's body, those taken out, holds the author's.
         return cards
           .listOpen()
           .some(
             (card) =>
               card.title === args.title &&
               typeof args.body === "string" &&
-              card.body.includes(args.body),
+              withoutPlanStrips(card.body).includes(args.body),
           )
           ? "success"
           : "refused";
       }
       return "success";
     },
-    spec: {
-      ...spec,
-      tools,
-      builtins: "none" as const,
-    },
+    spec: { ...spec, tools, builtins: "none" } satisfies SessionSpec as SessionSpec,
     prompt,
     ids: names,
     starts,
@@ -764,4 +770,9 @@ export async function approvalHost(
     repos,
     close,
   };
+}
+
+/** A card's body without the host's plan strips (`placePlanStrips`), which sit inside the author's words. */
+function withoutPlanStrips(body: string): string {
+  return body.replace(/<section class="inf-plan-(?:parts|steps)" data-inf-plan-(?:parts|steps)>.*?<\/section>/gs, "");
 }

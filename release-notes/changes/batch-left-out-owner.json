@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "batch-left-out-owner",
+      "kind": "fix",
+      "area": "projects",
+      "title": "A change left out of a batch says what its crewmate is doing",
+      "body": "The Batches panel said no one was on a change left out of a batch even while its crewmate still had it, such as while it waited for its checks. Each such row now says waiting for checks, or crewmate idle when its crewmate has it but is not working on it now, and leads with its task's mark as the Tasks panel draws it. No one on it is kept for a change whose task has closed.",
+      "picture": {
+        "dark": "batch-left-out-owner-dark.webp",
+        "light": "batch-left-out-owner-light.webp",
+        "alt": "The Batches panel shows batch #264 checking, three changes waiting after it, and two changes left out, each with its task's mark from the Tasks panel: one waiting for checks and one whose crewmate is idle"
+      },
+      "noDocsSite": "No docs site page covers the Batches panel's rows.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ]
+}

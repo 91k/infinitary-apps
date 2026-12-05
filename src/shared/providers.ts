@@ -85,8 +85,8 @@ export type AuthNotice = z.infer<typeof authNoticeSchema>;
 /**
  * Which backend serves a provider's accounts. `pi` is the default; `claude`
  * and `antigravity` are the two subscriptions Pi cannot reach. Pi and Claude
- * each have a Firstmate seat of their own (`src/core/orchestrator/seat.ts`);
- * Antigravity serves crewmates only, so far (docs/antigravity-client.md).
+ * and Antigravity each have a Firstmate seat of their own
+ * (`src/core/orchestrator/seat.ts`, docs/antigravity-client.md).
  */
 export const backendIdSchema = z.enum(["pi", "claude", "antigravity"]);
 export type BackendId = z.infer<typeof backendIdSchema>;
@@ -202,14 +202,14 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
   },
   {
     // Google's own installed Antigravity program, in its mode for other
-    // apps, on the person's own sign-in (INF-3776, INF-7957): crewmates
-    // only, and the sign-in says what Google's terms and FAQ say before it
-    // starts.
+    // apps, on the person's own sign-in (INF-3776, INF-7957): crewmates and
+    // the first mate's seat, and the sign-in says what Google's terms and
+    // FAQ say before it starts.
     id: ANTIGRAVITY_PROVIDER_ID,
     name: "Antigravity", // i18n-exempt: a product's own name
     tier: "subscription",
     backend: "antigravity",
-    roles: ["crewmate"],
+    roles: ["firstmate", "crewmate"],
     signInWarning: ANTIGRAVITY_SIGN_IN_WARNING,
   },
   {
@@ -258,13 +258,8 @@ export const COPILOT_PROVIDER_ID = "github-copilot";
  * after the GitHub sign-in in Settings -> Integrations.
  */
 export const CODE_STEP_WORDS = {
-  enter: (site: string) => `Enter this code on ${site}:`,
-  copyAndOpen: (site: string) => `Copy code and open ${site}`,
-  waiting: (site: string) => `Waiting for ${site}...`,
   /** GitHub names the app it asks to approve after VS Code's Copilot, never Infinitary. */
   approve: "GitHub will ask you to approve a GitHub Copilot app. That is this sign-in.",
-  expired: "The code expired.",
-  newCode: "Get a new code",
   useEnterprise: "Use GitHub Enterprise",
   useGitHubCom: "Use github.com",
   enterpriseLabel: "GitHub Enterprise address",

@@ -17,6 +17,10 @@ import {
   claudeProjectInstructionsText,
 } from "./claudeProjectResources";
 import { claudeToolNameHint, claudeToolServer } from "./claudeTaskTools";
+import {
+  CLAUDE_FIRSTMATE_MCP_OUTPUT_TOKENS,
+  CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS,
+} from "./claudeToolResults";
 import { claudeCodingReasoning } from "./reasoning";
 
 /**
@@ -104,8 +108,8 @@ export function claudeCompactionSettings(compaction: SessionCompaction | undefin
 }
 
 /** A person's client switches must not disable or enlarge the app's compaction budget. */
-function claudeSessionEnv(base?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const env = claudeEnvFor(base);
+function claudeSessionEnv(base?: NodeJS.ProcessEnv, configDir?: string): NodeJS.ProcessEnv {
+  const env = claudeEnvFor(base, configDir);
   for (const key of [
     "DISABLE_COMPACT",
     "DISABLE_AUTO_COMPACT",
@@ -120,18 +124,10 @@ function claudeSessionEnv(base?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 /** The client's own words a rolling session turns on: the idle signal the settle rule reads. */
 export const CLAUDE_ROLLING_ENV = { CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1" } as const;
 
-// INF-133 F1: the captain chose a higher, host-owned first mate tool-result cap.
-// An explicit positive value takes precedence over the client's remote configuration.
-export const CLAUDE_FIRSTMATE_MCP_OUTPUT_TOKENS = 100_000;
-
-/**
- * The first mate's tool-result band in characters: the client takes a result
- * whose estimate (a quarter token per character) is at most half the cap
- * without counting it (docs/claude-client.md). INF-451: each of the seat's
- * tools declares it, or the client saves a result past 50,000 characters to a
- * file and serves a preview the seat has no tool to open.
- */
-export const CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS = (CLAUDE_FIRSTMATE_MCP_OUTPUT_TOKENS / 2) * 4;
+export {
+  CLAUDE_FIRSTMATE_MCP_OUTPUT_TOKENS,
+  CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS,
+} from "./claudeToolResults";
 
 /**
  * The client's documented switch that keeps its per-turn extras off the
@@ -157,6 +153,8 @@ type ClaudeSessionOptionsInput = {
   spec: SessionSpec;
   /** The host environment; the client's own is derived from it. */
   env: NodeJS.ProcessEnv;
+  /** The account's config folder, which the client's environment names (`claudeEnvFor`). */
+  configDir?: string;
   executable: string | undefined;
   stderr: (data: string) => void;
   /**
@@ -285,12 +283,12 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         ...(coding && hostPlatform() !== "win32" ? { owner: spec.owner } : {}),
         ...(input.exit ? { exit: input.exit } : {}),
       }),
-      // The machine's default login and nothing ambient, none of the
+      // The account's own login and nothing ambient, none of the
       // person's Claude notes, plus the session state events the settle rule
       // reads, the output bound, for the seat none of the client's per-turn
       // extras, and for a coding session the longest command time limit.
       env: {
-        ...claudeSessionEnv(input.env),
+        ...claudeSessionEnv(input.env, input.configDir),
         ...CLAUDE_SESSION_ENV,
         ...CLAUDE_ROLLING_ENV,
         ...(coding ? CLAUDE_CODING_ENV : CLAUDE_SEAT_ENV),
@@ -412,10 +410,10 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
       stderr: input.stderr,
       ...(input.exit ? { exit: input.exit } : {}),
     }),
-    // The machine's default login and nothing ambient, none of the person's
+    // The account's own login and nothing ambient, none of the person's
     // Claude notes, plus the output bound.
     env: {
-      ...claudeSessionEnv(input.env),
+      ...claudeSessionEnv(input.env, input.configDir),
       ...CLAUDE_SESSION_ENV,
       // A one-shot without an explicit bound uses the client's allowance,
       // never an answer-only cap inherited from the shell (INF-1451).

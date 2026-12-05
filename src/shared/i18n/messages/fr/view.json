@@ -1,4 +1,6 @@
 {
+  "viewBrowserAddressUpdateThere": "Mettez Infinitary à jour sur {mac} avant de saisir une adresse ici.",
+  "viewBrowserHttpUpdateThere": "Mettez Infinitary à jour sur {mac} avant d’ouvrir un site en http ici.",
   "viewFromHomeOnly": "Ceci ne se trouve que dans les Réglages de {mac}. Choisissez-le là-bas sur cette carte.",
   "viewFromHomeOnlyThere": "Ceci ne se trouve que dans les Réglages de l’ordinateur de votre second. Choisissez-le là-bas sur cette carte.",
   "viewGoogleUpdateThere": "Mettez Infinitary à jour sur {mac} pour vous connecter à Google d’ici.",
@@ -10,6 +12,7 @@
   "viewHomeUpdateConfirmNoTasks": "Aucun équipier n’exécute de travail là-bas en ce moment.",
   "viewHomeUpdateConfirmNoUndo": "Si la nouvelle version ne démarre pas, quelqu’un doit être devant {name}. Impossible d’annuler d’ici.",
   "viewHomeUpdateConfirmTasks": "Le travail en cours se termine d’abord, puis reprend après le redémarrage : {tasks}.",
+  "viewHomeUpdateConfirmTasksNow": "Le travail en cours s’arrête maintenant, puis reprend après le redémarrage : {tasks}.",
   "viewHomeUpdateConfirmTitle": "Mettre à jour {name} vers {version} ?",
   "viewHomeUpdateCurrent": "{version}, à jour.",
   "viewHomeUpdateDownloading": "Téléchargement de {version} sur {name}.",
@@ -27,6 +30,8 @@
   "viewHomeUpdateStarting": "Démarrage de la mise à jour sur {name}.",
   "viewHomeUpdateTryAgain": "Réessayer",
   "viewHomeUpdateWaitingFor": "En attente que {tasks} termine ce qui est en cours.",
+  "viewModelCheckUpdateThere": "Mettez à jour Infinitary sur {mac} avant de rechercher de nouveaux modèles ici.",
+  "viewPillNewer": "{name} utilise une version plus récente d’Infinitary. Mettez Infinitary à jour sur cet ordinateur pour apporter des modifications.",
   "viewPillNewerHears": "{name} a un Infinitary plus récent. Votre second entend toujours vos messages, et les boutons reviennent une fois Infinitary mis à jour sur cet ordinateur.",
   "viewPillOlderHears": "{name} a un Infinitary plus ancien. Votre second entend toujours vos messages, et les boutons reviennent une fois Infinitary mis à jour là-bas.",
   "viewReturnPasteLabel": "L’adresse où votre navigateur s’est arrêté après {name}",

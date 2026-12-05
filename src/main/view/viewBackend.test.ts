@@ -140,6 +140,59 @@ it("refuses command settings before forwarding to an old or unknown home, withou
   }
 });
 
+// INF-8894's approved plan, part 2: an older home would drop a custom
+// connection's allowance reader and save the connection without it.
+it("refuses an allowance reader before forwarding to a home that does not list it, without changing calls that carry none", async () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  const invoke = vi.fn(async () => ({ listed: [] }));
+  const state: HomeLinkState = {
+    contact: "in-reach",
+    access: "full",
+    homeVersion: PROTOCOL_VERSION,
+    homeChanges: null,
+    name: null,
+    takesWork: null,
+    onHomeMac: null,
+    heardAt: null,
+    removed: false,
+  };
+  const view = viewOf(() => ({ ...state, homeChanges: changes }), invoke);
+  const withReader = customApiConnectInputSchema.parse({
+    label: "Team hub",
+    baseUrl: "https://hub.example/v1",
+    protocol: "anthropic-messages",
+    key: "",
+    noKey: false,
+    headers: [],
+    tokenCommand: { command: "company-token --audience claude", refreshSeconds: 300 },
+    allowanceReader: "~/bin/hub-allowance",
+    models: [],
+    approvedDestination: "https://hub.example/v1",
+    unencryptedLocalApproved: false,
+    allowStorageDefault: false,
+    storageApproved: false,
+  });
+  const { allowanceReader: _reader, ...without } = withReader;
+  for (const channel of ["inf:accounts:custom:connect", "inf:devices:custom:connect"] as const) {
+    const args = (input: unknown) =>
+      channel === "inf:accounts:custom:connect" ? [input] : ["work", input];
+    for (const older of [null, [], ["custom-token-command"]]) {
+      changes = older;
+      invoke.mockClear();
+      await expect(view.dispatch(channel, args(withReader))).rejects.toThrow(
+        "before saving an allowance reader",
+      );
+      expect(invoke).not.toHaveBeenCalled();
+      await expect(view.dispatch(channel, args(without))).resolves.toEqual({ listed: [] });
+      expect(invoke).toHaveBeenCalledWith(channel, args(without));
+    }
+    changes = ["custom-allowance-reader"];
+    invoke.mockClear();
+    await expect(view.dispatch(channel, args(withReader))).resolves.toEqual({ listed: [] });
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(channel, args(withReader));
+  }
+});
+
 // INF-7970's approved plan, part 1: Settings -> Secrets shows on a window of a first mate
 // without `secrets-from-a-view` with one line saying to update it there, and sends nothing.
 it("keeps Secrets' requests from a first mate there without the change, and sends them to one with it", async () => {
@@ -1134,6 +1187,83 @@ it("says to update an older home before sending further times, and sends one tim
   expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:automation:preview", [several]);
 });
 
+// Review of the typed address (`browser-typed-address`): a home without the change refuses a
+// typed address as malformed, so a window controlling it answers with an update line and sends
+// nothing, while the task browser's other input still goes there.
+it("says to update an older home before a typed address goes there, and sends it to a home that has the change", async () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  const invoke = vi.fn(async () => ({ ok: true }));
+  const view = viewOf(
+    () => ({
+      contact: "in-reach",
+      access: "full",
+      homeVersion: PROTOCOL_VERSION,
+      homeChanges: changes,
+      name: null,
+      takesWork: null,
+      onHomeMac: null,
+      heardAt: null,
+      removed: false,
+    }),
+    invoke,
+  );
+  const typed = ["t-1", { kind: "open", url: "example.com" }] as const;
+  for (const older of [null, [], ["paired-project-edits"]]) {
+    changes = older;
+    const answer = await view.dispatch("inf:browser:input", [...typed] as never);
+    expect(answer).toMatchObject({ ok: false });
+    expect((answer as { text: string }).text).toMatch(
+      /^Update Infinitary on .+ before typing an address here\.$/,
+    );
+  }
+  expect(invoke).not.toHaveBeenCalled();
+  const key = [
+    "t-1",
+    { kind: "key", type: "down", key: "Enter", code: "Enter", keyCode: 13, modifiers: 0 },
+  ] as const;
+  await view.dispatch("inf:browser:input", [...key] as never);
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:browser:input", [...key]);
+  changes = ["browser-typed-address"];
+  invoke.mockClear();
+  expect(await view.dispatch("inf:browser:input", [...typed] as never)).toEqual({ ok: true });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:browser:input", [...typed]);
+});
+
+// The captain's approved Open over http (INF-8676, part 2; `browser-open-over-http`): a home
+// without the change refuses the input as malformed, so a window controlling it answers with an
+// update line and sends nothing, while a home that has the change gets it.
+it("says to update an older home before Open over http goes there, and sends it to a home that has the change", async () => {
+  let changes: HomeLinkState["homeChanges"] = ["browser-typed-address"];
+  const invoke = vi.fn(async () => ({ ok: true }));
+  const view = viewOf(
+    () => ({
+      contact: "in-reach",
+      access: "full",
+      homeVersion: PROTOCOL_VERSION,
+      homeChanges: changes,
+      name: null,
+      takesWork: null,
+      onHomeMac: null,
+      heardAt: null,
+      removed: false,
+    }),
+    invoke,
+  );
+  const overHttp = ["t-1", { kind: "http", url: "neverssl.com" }] as const;
+  for (const older of [null, [], ["browser-typed-address"]]) {
+    changes = older;
+    const answer = await view.dispatch("inf:browser:input", [...overHttp] as never);
+    expect(answer).toMatchObject({ ok: false });
+    expect((answer as { text: string }).text).toMatch(
+      /^Update Infinitary on .+ before opening a site over http here\.$/,
+    );
+  }
+  expect(invoke).not.toHaveBeenCalled();
+  changes = ["browser-typed-address", "browser-open-over-http"];
+  expect(await view.dispatch("inf:browser:input", [...overHttp] as never)).toEqual({ ok: true });
+  expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:browser:input", [...overHttp]);
+});
+
 // INF-6679: a project's Name and Tags box, changed on a computer that controls the first mate,
 // are answered there (docs/view.md, "Settings on a view"); a home without `paired-project-edits`
 // refuses both from a view, so the press says to update it instead of sending.
@@ -1172,4 +1302,19 @@ it("sends a project's rename and tag change to a home that has the change, and s
     await expect(view.dispatch(channel, [...args])).resolves.toEqual({ answered: true });
     expect(invoke).toHaveBeenCalledExactlyOnceWith(channel, [...args]);
   }
+});
+
+// A message takes a whole set of pictures only from a home that lists the change (docs/composer.md,
+// "Paste and limits"): this Mac's window reads it from the welcome there, and keeps four otherwise.
+it("tells the window a whole set of pictures may go only while the home's welcome lists it", () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  const view = pressView("view-picture-sets-", () => changes, vi.fn());
+  expect(view.thisMac()).not.toHaveProperty("pictureSets");
+  changes = ["home-reset"];
+  expect(view.thisMac()).not.toHaveProperty("pictureSets");
+  changes = ["home-reset", "message-picture-sets"];
+  expect(view.thisMac()).toMatchObject({ pictureSets: true });
+  // A welcome from an older home, after an update there was undone, takes it back.
+  changes = [];
+  expect(view.thisMac()).not.toHaveProperty("pictureSets");
 });

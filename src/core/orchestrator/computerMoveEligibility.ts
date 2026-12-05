@@ -1,4 +1,5 @@
 import { COMPUTER, HERE } from "@shared/deviceNames";
+import { englishOf, said } from "@shared/i18n/said";
 import { offeringKey, parseOfferingKey } from "@shared/modelSlots";
 import type { ComputerMove } from "@shared/placement";
 import { leftBehindLine, moveOutOfReach } from "@shared/recordBar";
@@ -42,6 +43,8 @@ type EligibilityHost = {
   runtime(taskId: string): TaskRuntime | undefined;
   isPersonalTask(taskId: string): boolean;
   clientJobStart(taskId: string): number | undefined;
+  /** The background tasks the task's Claude client runs on this Mac now. */
+  clientTaskCount(taskId: string): number;
   modelName(model: { provider: string; id: string }): string;
   beingUpdated(deviceId: string): boolean;
   waitsOnAwaySource(record: TaskRecord): boolean;
@@ -98,6 +101,19 @@ export class ComputerMoveEligibility {
         },
       };
     }
+    // A cancel the computer it stays on has not confirmed yet holds the task's messages.
+    const cancel = record.shape?.move_cancel;
+    if (cancel && !TaskService.isClosed(record))
+      return {
+        computerMove: {
+          from: this.computerName(cancel.from),
+          to: this.computerName(cancel.to),
+          state: "waiting",
+          waitingFor: [],
+          cancelling: true,
+          messages: "wait",
+        },
+      };
     if (this.moveBlocker(record)) return {};
     const from = this.computerOf(record);
     // Off a computer out of reach, only with a commit of it brought here to continue from.
@@ -189,7 +205,7 @@ export class ComputerMoveEligibility {
       return { text: `Infinitary on ${name} cannot take a started task yet. Update it first.` };
     const model = this.modelOfTask(record);
     if (model) {
-      const pool = await machines.served(to).catch(() => undefined);
+      const pool = await machines.served(to, false, record.id).catch(() => undefined);
       const serves = pool
         ? (pool.modelAccounts?.has(offeringKey(model)) ?? pool.accounts.has(model.provider))
         : false;
@@ -226,12 +242,17 @@ export class ComputerMoveEligibility {
     }
     const runtime = this.host.runtime(taskId);
     const blockers: string[] = [];
+    // Its heavy runs there leave that computer's line only once it answered (`SourceConfirmations`).
+    if (move?.unconfirmed)
+      blockers.push(
+        englishOf(said("crewmateMoveSourceConfirms", { computer: this.computerName(move.from) })),
+      );
     if (runtime && (runtime.turn.busy || runtime.session?.isStreaming() === true))
       blockers.push("its crewmate's current turn ends");
     if (
       this.options.hasRunningJobs?.(taskId) === true ||
       this.host.clientJobStart(taskId) !== undefined ||
-      (runtime?.clientTasks.size ?? 0) > 0
+      this.host.clientTaskCount(taskId) > 0
     )
       blockers.push("the commands it started finish");
     if (record.pendingSettle) blockers.push("its merge is settled");

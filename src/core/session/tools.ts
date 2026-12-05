@@ -4,7 +4,6 @@ import type { CardEffect, CardMutation, CardPicture, LiveAttachment } from "@sha
 import type { CheckChangeInput } from "@shared/checkRepair";
 import type { CrewResponse } from "@shared/crewResponses";
 import type { CrewSpeed, SpeedSelection } from "@shared/crewSpeed";
-import type { InvokeRequest } from "@shared/ipc";
 import type { SqlViewName } from "@shared/personal/contracts";
 import type { PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
@@ -20,7 +19,6 @@ import type {
   PlacedSecretUseAnswer,
   PlacedSecretUseInput,
 } from "@shared/workSecrets";
-import type { BuildRowStart } from "@shared/writeAsk";
 import { type Static, type TObject, type TUnsafe, Type } from "typebox";
 import { z } from "zod";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
@@ -225,29 +223,6 @@ export type DeclaredAction = Omit<EmittedAction, "label" | "care"> & { label?: s
 /** A crewmate's card as its tool hands it to the host, before the host words its own buttons. */
 export type DeclaredCardInput = Omit<EmittedCardInput, "actions"> & { actions: DeclaredAction[] };
 
-/** Fail the build if a declared tool field has no place in its work request. */
-type CarriedFields<T extends never> = T;
-export type PlacedToolFieldCoverage = CarriedFields<
-  | Exclude<
-      keyof Omit<
-        DeclaredCardInput,
-        "taskId" | "reviewTaskId" | "attachment" | "risk" | "afterMerge" | "aboutTask"
-      >,
-      keyof InvokeRequest<"inf:work:card">[0]["card"]
-    >
-  | Exclude<
-      keyof DeclaredAction,
-      keyof InvokeRequest<"inf:work:card">[0]["card"]["actions"][number]
-    >
-  | Exclude<
-      keyof NonNullable<DeclaredCardInput["browserHandoff"]>,
-      keyof NonNullable<InvokeRequest<"inf:work:card">[0]["card"]["browserHandoff"]>
-    >
-  | Exclude<keyof CheckChangeInput, keyof InvokeRequest<"inf:work:check-change">[0]["input"]>
-  | Exclude<keyof KnowledgeReadInput, keyof InvokeRequest<"inf:work:knowledge">[0]["input"]>
-  | Exclude<keyof RecordInput, keyof InvokeRequest<"inf:work:record-knowledge">[0]["input"]>
->;
-
 /**
  * A card the host refused, typed: `message` is the tool text the author
  * reads, `reason` and `why` the fact the host records when the card was a
@@ -313,10 +288,12 @@ export type FollowupInput = {
   testFailure?: boolean;
   /** The failing test's path. The host dedupes open rows on it. */
   testPath?: string;
-  /** An unsafe data reader's Build row: the open issue of its own project it answers. */
+  /** An unsafe data reader's offer row: the open issue of its own project it answers. */
   issue?: number;
-  /** With `issue`: how the row's task starts, a bug's reproduce step or an idea's plan. */
-  startAs?: BuildRowStart;
+  /** With `issue`: the id of the runbook offer the reader proposes (docs/runbooks.md, "Reader offers"). */
+  offer?: string;
+  /** An older reader's word for `offer`, naming one of the built-in offers. */
+  startAs?: "reproduce" | "plan";
 };
 
 /**
@@ -406,13 +383,13 @@ export type CrewmateToolDelegate = {
    * The host's isolated decoder for demo recordings (docs/card-authoring.md
    * "Demo recordings"). Absent, a card that names a recording is refused.
    */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /**
    * The host's isolated loader for a preview's project fonts
    * (docs/card-authoring.md "Fonts by reference"). Absent, a card that names
    * a font file is refused.
    */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /** This callback host resolves actionless contribution stories; it still checks the task's route. */
   contributionNotes?: boolean;
   /**
@@ -726,6 +703,10 @@ export function zodParameter<T>(
       delete jsonSchema.maxItems;
       if (options?.dropPatterns) delete jsonSchema.pattern;
       if (jsonSchema.additionalProperties === false) delete jsonSchema.additionalProperties;
+      // A JSON object's keys are always strings: a record's string key says nothing more.
+      const keys = jsonSchema.propertyNames as Record<string, unknown> | undefined;
+      if (keys && Object.keys(keys).length === 1 && keys.type === "string")
+        delete jsonSchema.propertyNames;
       if (jsonSchema.type !== "integer") return;
       if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum;
       if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum;
@@ -865,4 +846,5 @@ export const FIRSTMATE_TOOLS: readonly { name: string; module: string }[] = [
   { name: "app_change", module: "src/core/pi/appTools.ts" },
   { name: "personalize", module: "src/core/pi/personalizeTool.ts" },
   { name: "install_plugin", module: "src/core/pi/pluginTools.ts" },
+  { name: "read_more", module: "src/core/session/answerPages.ts" },
 ];

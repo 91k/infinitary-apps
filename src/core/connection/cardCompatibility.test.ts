@@ -25,6 +25,7 @@ import {
   cardPushFor,
   legacyCardSnapshot,
   pastCardFor,
+  SENT_FILES,
   SENT_PICTURES,
   threadLinesFor,
 } from "./cardCompatibility";
@@ -179,6 +180,7 @@ describe("live reads compatibility", () => {
     places: true,
     answeredByCrewmate: true,
     sent: true,
+    planSteps: true,
   };
 
   it("leaves a card's reads and views out of a snapshot for a view without the change", () => {
@@ -241,6 +243,7 @@ describe("crewmate answerer compatibility", () => {
     places: true,
     liveReads: true,
     sent: true,
+    planSteps: true,
   };
   const olderCardSchema = cardSchema.extend({ answeredBy: z.literal("firstmate").optional() });
 
@@ -358,6 +361,46 @@ describe("a past card's task key", () => {
   });
 });
 
+/**
+ * INF-9315 part 1 (`past-card-files.md`): a past card carries its latest version's files for the
+ * captain; an older desktop reads past cards strictly, so it gets the card without `files` when
+ * its hello does not list `past-card-files`.
+ */
+describe("a past card's files", () => {
+  const past = pastCardSchema.parse({
+    id: "letter-card",
+    taskId: "t1",
+    author: "crewmate",
+    title: "The letter to the landlord is ready",
+    meta: "crewmate",
+    body: "<p>Save the letter, then send it from your own mail.</p>",
+    actions: [],
+    files: [
+      {
+        id: "t1-0123456789abcdef0123456789abcdef",
+        name: "landlord-letter.txt",
+        bytes: 184,
+        sha256: "a".repeat(64),
+        path: "/cards/t1-0123456789abcdef0123456789abcdef.file",
+      },
+    ],
+    ending: { how: "chose", at: 1, label: "Got it", by: "captain" },
+    answers: [],
+    messages: [],
+  });
+
+  it("reaches a reader that lists the change", () => {
+    expect(pastCardFor("inf:cards:past", past, ["past-card-files"])).toEqual(past);
+  });
+
+  it("leaves files out for an older reader, on each reply that holds a past card", () => {
+    const { files: _files, ...older } = past;
+    for (const channel of ["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]) {
+      expect(pastCardFor(channel, past, [CHOICE_ATTACHMENTS, "past-card-task-key"])).toEqual(older);
+    }
+  });
+});
+
 // INF-7521's approved plan, part 1 (`sent-pictures.md`): a captain's line and
 // a past card's choice carry the pictures they sent, which an older desktop's
 // strict decoder cannot read, so a view that does not list the change gets
@@ -383,6 +426,7 @@ describe("sent pictures compatibility", () => {
     places: true,
     liveReads: true,
     answeredByCrewmate: true,
+    planSteps: true,
   };
 
   it("leaves a line's pictures out of a thread answer for a view without the change", () => {
@@ -476,6 +520,7 @@ describe("merge card file origins", () => {
     liveReads: true,
     answeredByCrewmate: true,
     sent: true,
+    planSteps: true,
   };
 
   it("leaves the origin out for a view without the change and keeps it for one with it", () => {
@@ -486,5 +531,229 @@ describe("merge card file origins", () => {
     expect(() => cardFileSchema.omit({ origin: true }).parse(older?.files[0])).not.toThrow();
     expect(older?.files[0]).not.toHaveProperty("origin");
     expect(legacyCardSnapshot([card], { ...reads, fileOrigins: true })).toEqual([card]);
+  });
+});
+
+// INF-7521's approved plan, part 2 (`sent-files.md`): a captain's line that
+// sent a text file carries it by name and size and their words apart from its
+// preview, which an older desktop's strict decoder cannot read, so a view that
+// does not list the change gets the line as it was, its preview in its text.
+describe("sent files compatibility", () => {
+  const value = thread();
+  const message = value.messages[0];
+  if (!message) throw new Error("missing reply");
+  const withFile = cardThreadSchema.parse({
+    ...value,
+    messages: [
+      {
+        ...message,
+        text: "Here is the log\n\n2026-11-29 12:00:07 vite: transformed module",
+        words: "Here is the log",
+        files: [{ name: "pasted-text.txt", bytes: 4712, pasted: true }],
+      },
+    ],
+  });
+  const strictLine = cardMessageSchema.omit({ files: true, words: true }).strict();
+  const lineReads = {
+    sharing: true,
+    annotations: true,
+    through: true,
+    skipped: true,
+    places: true,
+    sent: true,
+  };
+
+  it("gives a view without the change a line's words and file names, never the preview", () => {
+    const older = threadLinesFor(withFile, { ...lineReads, sentFiles: false }) as typeof withFile;
+    expect(strictLine.parse(older.messages[0])).toEqual(older.messages[0]);
+    expect(older.messages[0]?.text).toBe("Here is the log\n[attached pasted-text.txt]");
+    expect(threadLinesFor(withFile, { ...lineReads, sentFiles: true })).toEqual(withFile);
+  });
+
+  it("does the same to a pushed thread", () => {
+    const channel = "inf:cards:thread";
+    const entry = {
+      seq: 1,
+      channel,
+      frame: JSON.stringify({ t: "push", seq: 1, channel, payload: withFile }),
+    };
+    const reads = {
+      updates: true,
+      ended: true,
+      annotations: true,
+      files: true,
+      through: true,
+      skipped: true,
+      places: true,
+      liveReads: true,
+      answeredByCrewmate: true,
+      sent: true,
+      fileOrigins: true,
+    };
+    const pushed = (sentFiles: boolean) =>
+      JSON.parse(cardPushFor(entry, OWN_SPELLING, { ...reads, sentFiles })).payload;
+    expect(pushed(false).messages[0]).not.toHaveProperty("files");
+    expect(pushed(false).messages[0]).not.toHaveProperty("words");
+    expect(pushed(true)).toEqual(withFile);
+  });
+
+  it("leaves a past card's carried files out for a view without the change", () => {
+    const past = pastCardSchema.parse({
+      id: "log-card",
+      author: "crewmate",
+      title: "Which step is slow",
+      meta: "now",
+      body: "<p>Paste the log.</p>",
+      actions: [],
+      ending: { how: "chose", at: 2, actionId: "look", label: "Look into it", by: "captain" },
+      answers: [],
+      carried: { files: [{ name: "pasted-text.txt", bytes: 4712, pasted: true }] },
+      messages: [],
+    });
+    const olderPast = pastCardSchema.extend({
+      carried: pastCardSchema.shape.carried.unwrap().omit({ files: true }).strict().optional(),
+    });
+    const older = pastCardFor("inf:cards:past", past, [CHOICE_ATTACHMENTS, SENT_PICTURES]);
+    expect(olderPast.parse(older)).toEqual({ ...past, carried: {} });
+    const reads = [CHOICE_ATTACHMENTS, SENT_PICTURES, SENT_FILES];
+    expect(pastCardFor("inf:cards:past", past, reads)).toEqual(past);
+  });
+});
+
+// INF-7986's approved plan moves a plan card's steps for the captain into its
+// body, beside its chart (`plan-steps-in-body.md`); an older desktop or phone
+// still draws them above the body itself, so it must read them only once.
+describe("plan steps compatibility", () => {
+  const panel =
+    '<section class="inf-plan-steps" data-inf-plan-steps><p class="inf-plan-steps-k">Steps only you can do</p><ul><li><strong>Make the GitHub release tag</strong></li></ul></section>';
+  const card = cardSchema.parse({
+    id: "card-t1-plan",
+    taskId: "t1",
+    author: "crewmate",
+    priority: 30,
+    title: "Plan the export",
+    meta: "now",
+    body: `<p>Two parts, then the release.</p>${panel}<details><summary>Why</summary></details>`,
+    actions: [{ id: "approve", label: "Approve plan", default: true }],
+    status: "ready",
+    createdAt: 1,
+    requiredActions: [
+      {
+        id: "tag",
+        target: "GitHub",
+        title: "Make the GitHub release tag",
+        consequence: "The release waits.",
+        instructions: ["Open the releases page."],
+        criterion: "The tag exists.",
+        prerequisites: [],
+        completion: { kind: "manual", label: "Done" },
+      },
+    ],
+  });
+  const reads = {
+    updates: true,
+    ended: true,
+    annotations: true,
+    files: true,
+    fileOrigins: true,
+    through: true,
+    skipped: true,
+    places: true,
+    liveReads: true,
+    answeredByCrewmate: true,
+    sent: true,
+  };
+  const entry = {
+    seq: 1,
+    channel: "inf:cards",
+    frame: JSON.stringify({ t: "push", seq: 1, channel: "inf:cards", payload: [card] }),
+  };
+  const sent = (planSteps: boolean) =>
+    JSON.parse(cardPushFor(entry, OWN_SPELLING, { ...reads, planSteps })).payload;
+
+  it("sends an older view the body without the host's steps and keeps the steps it draws itself", () => {
+    const [older] = sent(false);
+    expect(older.body).toBe(
+      "<p>Two parts, then the release.</p><details><summary>Why</summary></details>",
+    );
+    expect(older.requiredActions).toEqual(card.requiredActions);
+  });
+
+  it("sends a view that lists the change the card as it is", () => {
+    expect(sent(true)).toEqual([card]);
+  });
+
+  it("sends an older view a shown or past plan card without the host's steps", () => {
+    const every = ["choice-attachments", "sent-pictures", "past-card-task-key"];
+    for (const channel of ["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]) {
+      const older = pastCardFor(channel, card, every) as { body: string };
+      expect(older.body).toBe(
+        "<p>Two parts, then the release.</p><details><summary>Why</summary></details>",
+      );
+      expect(pastCardFor(channel, card, [...every, "plan-steps-in-body"])).toEqual(card);
+    }
+  });
+});
+
+// `fseventsd-auto-restart.md`: an older view decodes a card's host op strictly, so it gets the
+// restart card without the automatic restart's action, and still has the plain restart.
+describe("automatic fseventsd restart compatibility", () => {
+  const card = cardSchema.parse({
+    id: "file-events:work-mac:4487:1795636800000",
+    author: "host",
+    priority: 30,
+    title: "I found a memory problem on Work Mac",
+    meta: "Infinitary",
+    body: "<p>75 GB</p>",
+    actions: [
+      {
+        id: "restart",
+        label: "Restart file change service",
+        default: true,
+        effect: {
+          kind: "host",
+          op: "restart-fseventsd",
+          arg: "file-events:work-mac:4487:1795636800000",
+        },
+      },
+      {
+        id: "restart-automatic",
+        label: "Restart and keep it in check",
+        effect: {
+          kind: "host",
+          op: "restart-fseventsd-automatic",
+          arg: "file-events:work-mac:4487:1795636800000",
+        },
+      },
+      { id: "later", label: "Not now" },
+    ],
+    status: "ready",
+    createdAt: 1,
+  });
+  const reads = {
+    updates: true,
+    ended: true,
+    annotations: true,
+    files: true,
+    fileOrigins: true,
+    through: true,
+    skipped: true,
+    places: true,
+    liveReads: true,
+    answeredByCrewmate: true,
+    sent: true,
+    planSteps: true,
+  };
+  const actions = (fseventsd: boolean, fseventsdAutomatic: boolean) =>
+    (
+      legacyCardSnapshot([card], { ...reads, fseventsd, fseventsdAutomatic }) as {
+        actions: { id: string }[];
+      }[]
+    )[0]?.actions.map((action) => action.id);
+
+  it("keeps each restart action only for a view that reads it", () => {
+    expect(actions(true, true)).toEqual(["restart", "restart-automatic", "later"]);
+    expect(actions(true, false)).toEqual(["restart", "later"]);
+    expect(actions(false, false)).toEqual(["later"]);
   });
 });

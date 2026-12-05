@@ -6,6 +6,7 @@ import type {
   UsageTasks,
   UsageTasksQuery,
 } from "@shared/usage";
+import type { UsageWrapped, UsageWrappedQuery } from "@shared/usageWrapped";
 import type { HostChildProcess, HostChildSpawner } from "../host";
 import type { PlacedWorkAnswer, PlacedWorkRead } from "../routing/placedWork";
 import type {
@@ -73,6 +74,11 @@ export class RecordReader {
 
   usageTaskCosts(input: { query: UsageTaskCostsQuery; now: number }): Promise<UsageTaskCosts> {
     return this.read({ kind: "usageTaskCosts", input }) as Promise<UsageTaskCosts>;
+  }
+
+  /** Usage's Wrapped numbers; its models carry their recorded ids as names. */
+  usageWrapped(input: { query: UsageWrappedQuery; now: number }): Promise<UsageWrapped> {
+    return this.read({ kind: "usageWrapped", input }) as Promise<UsageWrapped>;
   }
 
   /** Whether this host has the process to read in; without it every read is refused. */

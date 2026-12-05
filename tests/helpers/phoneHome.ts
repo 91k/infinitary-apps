@@ -62,10 +62,12 @@ import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budget
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
 import { standInDnsSd } from "./dnsSdStandIn";
+import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
 import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
+import { controlBody } from "./phoneControlBody";
 import { CREW_CARD_FIXTURES, clearPhoneCards, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import type {
@@ -77,6 +79,7 @@ import type {
   PhonePickerPreview,
   PhoneTouchOutcome,
 } from "./phoneKeyboard";
+import { LAUNCH_HOME_NAME, phoneLaunchWorld, prepareLaunchHome } from "./phoneLaunchWorld";
 import { raiseMoveCard, showMoveCardPast } from "./phoneMoveCard";
 import { phoneNewCards } from "./phoneNewCards";
 import { phonePanelControls } from "./phonePanels";
@@ -85,13 +88,14 @@ import { startPhonePushRelay } from "./phonePushRelay";
 import { CARD_RECORDINGS } from "./phoneRecordings";
 import { removeEveryDevice } from "./phoneRemove";
 import { raiseRevisedCard, reviseRevisedCard } from "./phoneRevisedCard";
-import { seedRowMoves, seedTalkTags, seedTalkWork } from "./phoneRowMoves";
+import { seedRowMoves, seedTalkFixture, seedTalkTags } from "./phoneRowMoves";
 import { phoneRunCardControls, phoneRunCardCrew } from "./phoneRunCard";
 import { phoneSceneFixture } from "./phoneScene";
 import { phoneSceneDrift } from "./phoneSceneDrift";
 import { phoneSecondHome } from "./phoneSecondHome";
 import { secretAskShown } from "./phoneSecretAsk";
 import { phoneSecretBringCommand } from "./phoneSecretBrings";
+import { phoneSentRowControls } from "./phoneSentRows";
 import {
   PHONE_SETTINGS_SESSION_LATER,
   phoneAppearanceCommand,
@@ -102,6 +106,7 @@ import {
 } from "./phoneSettings";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
+import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
@@ -134,16 +139,6 @@ const PHONE_ASKED_MESSAGE = [
   "could you check what changed in the last few days, and whether the order is still the one we agreed on?",
   "if it is a regression, please fix it, but keep minimize as it is.",
 ].join("\n\n");
-/** A control request's small JSON body, or "" when it sent none. */
-async function controlBody(request: IncomingMessage): Promise<string> {
-  let body = "";
-  for await (const chunk of request) {
-    body += chunk.toString();
-    if (body.length > 1024) throw new Error("A control request is too large");
-  }
-  return body;
-}
-
 /** INF-64 piece 2: a disposable real home, never a replacement for the wire or stores. */
 export async function startPhoneHome(
   root: string,
@@ -179,9 +174,9 @@ export async function startPhoneHome(
   },
   // INF-3563: the Settings pages part's computer starts with accounts, projects, usage and automations to show.
   // INF-5265: a second computer beside it names itself (tests/helpers/phoneSecondHome.ts).
-  options: { settings?: boolean; name?: string } = {},
+  options: { settings?: boolean; name?: string; launch?: boolean } = {},
 ) {
-  const homeName = options.name ?? "Test Mac mini";
+  const homeName = options.name ?? (options.launch ? LAUNCH_HOME_NAME : "Test Mac mini");
   const port = await claimedPort();
   process.env.INFINITARY_CONNECTION_LOOPBACK_PORT = String(port);
   process.env.INFINITARY_DNS_SD = standInDnsSd([]);
@@ -212,7 +207,10 @@ export async function startPhoneHome(
   // The held-turn script streams Anthropic tool results; Pi still owns every model session.
   const models = JSON.parse(mockModelsJson(provider.port));
   models.providers[MOCK_PROVIDER_ID].api = "anthropic-messages";
-  writeFileSync(paths.modelsPath, JSON.stringify(models));
+  writeFileSync(
+    paths.modelsPath,
+    JSON.stringify(options.launch ? prepareLaunchHome(models) : models),
+  );
   if (options.settings) seedPhoneSettings(root, userData);
   let secretConfirms = 0;
   /** INF-5265: the cards `homes-card` made on this home. */
@@ -273,6 +271,7 @@ export async function startPhoneHome(
   const google = phoneGoogleControls(core, googleStandIn);
   const settingsRules = options.settings ? await seedPhoneAutomations(core) : {};
   const panels = phonePanelControls(core, frameLib);
+  const launch = phoneLaunchWorld(core, userData, frameLib, () => connection.settled());
   const cardReads = phoneCardReadControls(core, async () => {
     sqlEntry ??= await bundleSqlProcess();
   });
@@ -323,6 +322,7 @@ export async function startPhoneHome(
   };
   const talk = phoneTalkControls(core, writes, until, (seen) => observations.push(seen));
   const runCard = phoneRunCardControls(core, until, () => provider.requestBodies());
+  const sentRows = phoneSentRowControls(core);
   const within = async (promise: Promise<void>, failure: string) => {
     let timer: DeadlineTimer | undefined;
     try {
@@ -658,18 +658,14 @@ export async function startPhoneHome(
           held.entered.resolve();
           await held.released.promise;
         }
-        if (
-          channel === "inf:cards:picture" &&
-          latePicture &&
-          Array.isArray(args) &&
-          args[0] === latePicture.name
-        )
-          latePicture.asked.resolve();
+        if (channel === "inf:cards:picture" && Array.isArray(args) && args[0] === latePicture?.name)
+          latePicture?.asked.resolve();
         if (cardHold?.channel === channel && !(Number((args as unknown[])[2]) < cardHold.from)) {
           const held = cardHold;
           held.entered.resolve();
           await held.released.promise;
         }
+        await sentRows.read(channel, args);
         if (refuseNext && channel === refuseNext.channel) {
           const { words } = refuseNext;
           refuseNext = undefined;
@@ -750,6 +746,7 @@ export async function startPhoneHome(
     status: "queued",
     startPolicy: "on-request",
   });
+  const backgroundWaits = phoneBackgroundWaits(core);
   const token = randomBytes(24).toString("hex");
   let changed = 0;
   let boardTasks = 0;
@@ -1195,14 +1192,9 @@ export async function startPhoneHome(
         case "POST biometry-enroll":
         case "POST face-in-view":
         case "POST face-away":
-          if (!controls?.biometry)
-            throw new Error("Only the owned simulator can change its Face ID");
+          if (!controls?.biometry) throw new Error("Only the owned simulator can change Face ID");
           await controls.biometry(
-            command === "biometry-enroll"
-              ? "enroll"
-              : command === "face-in-view"
-                ? "face-in-view"
-                : "face-away",
+            command === "biometry-enroll" ? "enroll" : (command as "face-in-view" | "face-away"),
           );
           result = { ok: true };
           break;
@@ -1361,6 +1353,9 @@ export async function startPhoneHome(
           result = { card: await core.dispatch("inf:cards:past", ["card-phone-readiness"]) };
           break;
         }
+        case "POST background-wait-fixture":
+          result = await backgroundWaits.seed(JSON.parse(await controlBody(request)).state);
+          break;
         case "POST answer-note-fixture": {
           const answer = seedTask(core.services.tasks, {
             id: `native-answer-${randomBytes(8).toString("hex")}`,
@@ -1661,6 +1656,7 @@ export async function startPhoneHome(
                 target: "Harbour office",
                 title: "Post the new chart at the harbour office",
                 consequence: "Skippers keep reading the old chart until it is posted.",
+                whyOnlyYou: "The crew cannot reach the noticeboard inside the harbour office.",
                 instructions: ["Print the new chart and pin it beside the old one."],
                 criterion: "The new chart hangs at the harbour office.",
                 prerequisites: [],
@@ -1758,7 +1754,6 @@ export async function startPhoneHome(
               `the survey crewmate's line was not written: ${JSON.stringify(contributed)}`,
             );
           }
-          // The words the phone shows come from the Mac's owners, which the phone's generated words copy.
           result = {
             title: "Merge the north entrance chart",
             key: core.services.tasks.get(merging.id)?.key,
@@ -1853,11 +1848,6 @@ export async function startPhoneHome(
         // INF-7472: the next of the scene-drift part's cards, over twenty-four crewmates on this computer.
         case "POST scene-drift-card":
           result = await driftCard();
-          break;
-        case "POST reader-card":
-        case "POST default-card":
-        case "POST plan-careful-card":
-          result = await CREW_CARD_FIXTURES[command ?? ""]?.(core);
           break;
         // INF-6865: a long decision, card 2 of 3, which the crewmate revises in place while the captain reads it.
         case "POST revised-scroll-card":
@@ -2118,44 +2108,6 @@ export async function startPhoneHome(
         case "POST show-merge-past":
           result = await core.dispatch("inf:cards:show-past", [cardIDs.merge]);
           break;
-        // The card question stepper on the phone: a decision asking three questions, each after a section of reading, so
-        // the last one starts below the room the card shows.
-        case "POST question-card": {
-          await clearPhoneCards(core);
-          const title = "Plan the harbour survey";
-          const questions = [
-            "Which day should the survey run?",
-            "Which boat goes out?",
-            "What should the crew measure first?",
-          ];
-          const reading = (text: string) => `<p>${text}</p>`.repeat(6);
-          core.services.supervisor.addFirstmateCard({
-            id: "phone-question-card",
-            title,
-            body: `<p>The harbour survey needs three answers before the crew books the boat.</p>
-              ${reading("Tuesday has the calmest forecast. Thursday has the lowest tide, which shows more of the north wall.")}
-              <fieldset data-inf-options-only><legend>${questions[0]}</legend>
-              <label><input type="radio" name="day" required value="tuesday" data-inf-recommended> Tuesday</label>
-              <label><input type="radio" name="day" required value="thursday"> Thursday</label></fieldset>
-              ${reading("The pilot boat is faster. The survey launch carries the depth sounder without moving it between boats.")}
-              <fieldset data-inf-options-only><legend>${questions[1]}</legend>
-              <label><input type="radio" name="boat" required value="pilot"> The pilot boat</label>
-              <label><input type="radio" name="boat" required value="launch" data-inf-recommended> The survey launch</label></fieldset>
-              ${reading("Depth is the reading the chart needs. Silt and the wall's condition can wait for the spring survey.")}
-              <fieldset data-inf-options-only><legend>${questions[2]}</legend>
-              <label><input type="radio" name="measure" required value="depth"> Depth</label>
-              <label><input type="radio" name="measure" required value="silt"> Silt</label>
-              <label><input type="radio" name="measure" required value="wall"> The north wall</label></fieldset>`,
-            actions: [
-              { id: "book", label: "Book the survey", default: true },
-              { id: "wait", label: "Not now" },
-            ],
-          });
-          core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
-          core.services.supervisor.cards.flushBroadcast();
-          result = { title, questions };
-          break;
-        }
         case "POST google-question-card": {
           await clearPhoneCards(core);
           result = raiseGoogleQuestionCard(core);
@@ -3319,19 +3271,17 @@ export async function startPhoneHome(
         case "POST reply-reading-fixture":
           result = seedReplyReading(core.services.tasks);
           break;
-        case "POST talk-fixture": {
-          seedTalkWork(core.services.tasks);
-          result = {
-            text: `Read my harbour note and ${ANSWER_PROMPT_MARKER}`,
-            // INF-1892: the hero's creator owns its identity, independent of its title.
-            visibleCardId: heroId,
-            steer: CLAUDE_STEER_MARKER,
-            report: MOCK_CLAUDE_STEERED_REPORT,
-          };
+        case "POST talk-fixture":
+          result = seedTalkFixture(core.services.tasks, heroId);
           break;
-        }
         case "POST tags-fixture":
           result = seedTalkTags(core.services.tasks, "phone-work");
+          break;
+        case "POST task-list-seed":
+          result = seedTaskList(core.services.tasks, await controlBody(request));
+          break;
+        case "POST task-list-op":
+          result = updateTaskList(core.services.tasks, await controlBody(request));
           break;
         case "POST row-moves-fixture":
           result = await seedRowMoves(core.services.tasks, "phone-work", () =>
@@ -3432,15 +3382,20 @@ export async function startPhoneHome(
           result = { ok: true, before: { ...readings } };
           await removeEveryDevice(core, await controlBody(request));
           break;
-        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part, the run card and the new cards answer every other request.
+        // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part, the run card, the launch pictures and the new cards answer every other request.
         default:
-          result =
+          if (request.method === "POST") result = await CREW_CARD_FIXTURES[command ?? ""]?.(core);
+          result ??=
             (await google.answer(`${request.method} ${command}`)) ??
             (await phoneAppearanceCommand(core, `${request.method} ${command}`, takeOver)) ??
             (await phoneSecretBringCommand(core, task.id, root, `${request.method} ${command}`));
           result ??= await projectFilterCommand(core, writes, until, command ?? "");
           result ??= await tasksRestCommand(core, command ?? "");
           result ??= await runCard.command(`${request.method} ${command}`);
+          result ??= await launch.command(`${request.method} ${command}`, () =>
+            controlBody(request),
+          );
+          result ??= await sentRows.command(request, command, controlBody);
           result ??= await newCards.command(
             `${request.method} ${command}`,
             await controlBody(request),
@@ -3529,6 +3484,7 @@ export async function startPhoneHome(
       await ssh?.stop();
       await takeOver.stop();
       await secondHome.stop();
+      await launch.close();
       unreach();
       await connection.close();
       unsubscribe("net.server.socket", countAttempt);

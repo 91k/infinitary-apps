@@ -11,6 +11,7 @@ import {
   type CreditPerson,
   FINISHED_BATCH_KEPT_MS,
   type FinishedBatch,
+  nextBatchAt,
   type OpenBatch,
 } from "@shared/batches";
 import { BATCH_WAITING_WORDS } from "../forge";
@@ -104,7 +105,7 @@ export function standing(record: BatchRecord, taskId: string, head: string): Sta
     return {
       state: "left-out",
       reason: left.reason,
-      ...(left.ahead ? { ahead: left.ahead } : {}),
+      ...(left.ahead && !left.recovery ? { ahead: left.ahead } : {}),
       ...(left.alone ? { alone: true as const } : {}),
       // The rebuild it was told stands while the batch it names is open, after it merged, and
       // while the open batch carries the changes of the practice version it was told.
@@ -345,23 +346,28 @@ export function reworded(
 
 /**
  * The formation rule: at least one change in line, no open batch of this
- * home's, and the project's batch gap (`gap`, in minutes) passed since its
- * last batch formed (docs/forge.md, "The batch gap"). With no gap, or no
- * batch formed yet, a batch forms at once. `now` is the pass's own clock.
+ * home's, new batches not paused by the captain (`BatchRecord.paused`), and
+ * the project's batch gap (`gap`, in minutes) passed since its last batch
+ * formed (docs/forge.md, "The batch gap"). With no gap, or no batch formed
+ * yet, a batch forms at once. `now` is the pass's own clock.
  */
 export function forms(record: BatchRecord, gap?: number, now?: number): boolean {
-  if (record.open || record.line.length === 0) return false;
+  if (record.open || record.paused || record.line.length === 0) return false;
   const next = nextBatchAt(record, gap);
   return next === undefined || (now !== undefined && now >= next);
 }
 
-/**
- * When the project's next batch may form under its gap (epoch ms), or
- * undefined when one may form at once: no gap, or no batch formed yet.
- * A held batch's repair never reads it: it answers the open batch.
- */
-export function nextBatchAt(record: BatchRecord, gap?: number): number | undefined {
-  return gap && record.formed !== undefined ? record.formed + gap * 60_000 : undefined;
+export { nextBatchAt };
+
+/** The record with new batches paused since `at`; a pause already set keeps its time. */
+export function pausedAt(record: BatchRecord, at: number): BatchRecord {
+  return record.paused ? record : { ...record, paused: { at } };
+}
+
+/** The record with new batches forming again. */
+export function resumed(record: BatchRecord): BatchRecord {
+  const { paused: _paused, ...rest } = record;
+  return rest;
 }
 
 /**
@@ -572,13 +578,14 @@ function inTurn(
       if (taken.has(change) || waits(change)) continue;
       take(change);
       moved = true;
+      break;
     }
   }
   return turn;
 }
 
-function asChange(member: BatchMember): BatchChange {
-  const { commit: _commit, ...change } = member;
+export function asChange(member: BatchMember): BatchChange {
+  const { commit: _commit, appliedParent: _parent, ...change } = member;
   return change;
 }
 
@@ -663,6 +670,13 @@ export function combined(
         ...(entry.change.fork ? { fork: entry.change.fork } : {}),
         ...(entry.ahead ? { ahead: entry.ahead } : {}),
         ...(entry.alone ? { alone: true as const } : {}),
+        ...(entry.clash &&
+        entry.change.approval &&
+        entry.change.fork === undefined &&
+        !entry.change.fix &&
+        !entry.change.heldBase
+          ? { candidate: entry.change }
+          : {}),
       })),
     ],
   };
@@ -809,7 +823,7 @@ export function merged(
   const practiceMerged = (told: BatchRebuild) =>
     told.practice === true && told.members.length > 0 && practiceStands(record, told.members, []);
   const rebuilds = record.rebuilds?.map((told) =>
-    (told.branch === open.branch && carriedAll(told)) || practiceMerged(told)
+    !told.retired && ((told.branch === open.branch && carriedAll(told)) || practiceMerged(told))
       ? { ...told, merged: true as const }
       : told,
   );
@@ -841,16 +855,23 @@ export function merged(
 /**
  * The record after its open batch's pull request was closed without a
  * merge where the project lives: the members go back to the front of the
- * line, in their order, and the next batch forms from it.
+ * line, in their order, and the next batch forms from it. `stopped` marks
+ * the captain's Stop (docs/forge.md, "Batch controls"): the batch ends as
+ * stopped by them, and new batches pause until they start or resume them.
  */
-export function reopened(record: BatchRecord, at?: number): BatchRecord {
+export function reopened(record: BatchRecord, at?: number, stopped?: true): BatchRecord {
   const { open, finished, ...rest } = record;
   if (!open) return record;
-  return {
+  const back: BatchRecord = {
     ...rest,
-    ...(at !== undefined ? finishedWith(record, open, "closed", at) : finished ? { finished } : {}),
+    ...(at !== undefined
+      ? finishedWith(record, open, "closed", at, stopped)
+      : finished
+        ? { finished }
+        : {}),
     line: [...open.members.map(asChange), ...record.line],
   };
+  return stopped && at !== undefined ? pausedAt(back, at) : back;
 }
 
 /**
@@ -873,6 +894,7 @@ function finishedWith(
   open: OpenBatch,
   outcome: FinishedBatch["outcome"],
   at: number,
+  stopped?: true,
 ): Pick<BatchRecord, "finished"> {
   const kept = finishedWithin(record.finished ?? [], at);
   const ended: FinishedBatch[] =
@@ -885,6 +907,7 @@ function finishedWith(
             formed: open.since,
             ended: at,
             outcome,
+            ...(stopped ? { stopped } : {}),
             members: open.members.map(({ taskId, title }) => ({ taskId, title })),
             holds: open.holds ?? 0,
           },
@@ -926,6 +949,7 @@ export type EndedClash = {
 export function clashesEnded(
   record: BatchRecord,
   conflict: string,
+  defer: (entry: BatchRecord["leftOut"][number]) => boolean = () => false,
 ): {
   record: BatchRecord;
   ended: EndedClash[];
@@ -949,7 +973,8 @@ export function clashesEnded(
     const waits =
       record.open?.members.some((member) => member.taskId === ahead) ||
       record.line.some((change) => change.taskId === ahead);
-    if (waits) return [entry];
+    if (waits || defer(entry)) return [entry];
+    if (entry.recovery) return [entry];
     ended.push({ taskId: entry.taskId, head: entry.head, ahead, how: "left" });
     return [];
   });
@@ -974,6 +999,7 @@ export function toldRebuild(
   record: BatchRecord,
   change: Pick<BatchChange, "taskId" | "head">,
   at: number,
+  replaceUnavailable = false,
 ): { record: BatchRecord; fresh: boolean; told?: BatchRebuild } {
   const open = record.open;
   if (!open || open.members.length === 0 || mainTold(record, change))
@@ -981,7 +1007,9 @@ export function toldRebuild(
   const members = carriedBy(open);
   const earlier = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
   const same =
-    (earlier?.head === change.head && sameBatch(earlier, open)) || practiceCovers(record, change);
+    !replaceUnavailable &&
+    ((earlier?.head === change.head && !earlier.retired && sameBatch(earlier, open)) ||
+      practiceCovers(record, change));
   const told: BatchRebuild =
     same && earlier
       ? earlier
@@ -1020,7 +1048,7 @@ export function rebuildTold(record: BatchRecord, change: Pick<BatchChange, "task
   const open = record.open;
   const earlier = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
   return (
-    (!!open && earlier?.head === change.head && sameBatch(earlier, open)) ||
+    (!!open && earlier?.head === change.head && !earlier.retired && sameBatch(earlier, open)) ||
     practiceCovers(record, change) ||
     mainTold(record, change)
   );
@@ -1031,7 +1059,7 @@ export function rebuildTold(record: BatchRecord, change: Pick<BatchChange, "task
  * the same changes at the same versions. A batch combined again on that
  * branch without one of them is a batch the tell no longer applies to.
  */
-function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
+export function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
   return (
     told.branch === open.branch && JSON.stringify(told.members) === JSON.stringify(carriedBy(open))
   );
@@ -1044,7 +1072,10 @@ function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
  * one instruction for this version, so a batch formed meanwhile never sends
  * it a second, contradicting target.
  */
-function mainTold(record: BatchRecord, change: Pick<BatchChange, "taskId" | "head">): boolean {
+export function mainTold(
+  record: BatchRecord,
+  change: Pick<BatchChange, "taskId" | "head">,
+): boolean {
   const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
   return told?.practice === true && told.members.length === 0 && told.head === change.head;
 }
@@ -1120,14 +1151,20 @@ export function toldPractice(
  * read as built on that version.
  */
 function retold(previous: BatchRebuild | undefined, told: BatchRebuild): BatchRebuild {
+  if (!previous) return told;
+  const { on, members, restoredApproval } = previous;
   const kept = [
-    ...(previous?.earlier ?? []),
-    ...(previous ? [{ on: previous.on, members: previous.members }] : []),
+    ...(previous.earlier ?? []),
+    { on, members, ...(restoredApproval ? { restoredApproval } : {}) },
   ].filter(
     (entry, index, all) =>
       entry.on !== told.on && all.findLastIndex((other) => other.on === entry.on) === index,
   );
-  return kept.length ? { ...told, earlier: kept } : told;
+  if (!kept.length) return told;
+  // The same click can cover a new candidate after a legitimate repair: its bases survive, not the old candidate's refusals.
+  const earlier =
+    previous.head === told.head ? kept : kept.map(({ on, members }) => ({ on, members }));
+  return { ...told, earlier };
 }
 
 /** Whether `change` was already told, at this version, on a practice version that still stands ahead. */
@@ -1155,7 +1192,7 @@ export function rebuildStands(
   change: Pick<BatchChange, "taskId" | "head">,
 ): boolean {
   const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
-  return told?.merged === true && told.head === change.head;
+  return told?.merged === true && !told.retired && told.head === change.head;
 }
 
 /**
@@ -1173,6 +1210,92 @@ export function standingRebuild(
     reason: LEFT_OUT_WORDS.batchMerged(told.on),
     rebuild: { head: told.on, branch: told.branch },
   };
+}
+
+/** The open or previously told versions an ordinary change may have rebuilt on. */
+export function rebuildVersions(record: BatchRecord, taskId: string): string[] {
+  const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
+  const open = record.open?.members.length && !record.open.hold ? record.open.head : undefined;
+  return [
+    ...new Set(
+      [told?.on, ...(told?.earlier ?? []).map((entry) => entry.on), open].filter(
+        (version) => version !== undefined,
+      ),
+    ),
+  ];
+}
+
+/**
+ * Every batch or practice version the record says `taskId`'s change may
+ * have been rebuilt on, whatever its version now: each version its
+ * crewmate was told to rebuild on, the open batch's version, a version in
+ * line or in the open batch marked rebuilt on one (`onBatch`), and the held
+ * version a fix was built on. Only versions that carry other changes and
+ * none of its own: a version carrying an earlier version of the change
+ * would hide that change's own files when its difference is read from it.
+ */
+export function builtOnVersions(record: BatchRecord, taskId: string): string[] {
+  const others = (members: readonly { taskId: string }[]) =>
+    members.length > 0 && members.every((member) => member.taskId !== taskId);
+  const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
+  const entries = [...record.line, ...(record.open?.members ?? [])].filter(
+    (entry) => entry.taskId === taskId,
+  );
+  const open = record.open && others(record.open.members) ? record.open : undefined;
+  return [
+    ...new Set([
+      ...(told ? [{ on: told.on, members: told.members }, ...(told.earlier ?? [])] : [])
+        .filter((version) => others(version.members))
+        .map((version) => version.on),
+      // builtOnBatch already leaves the change itself out of an onBatch's members.
+      ...entries.flatMap((entry) => (entry.onBatch ? [entry.onBatch.head] : [])),
+      // A fix's held version is the batch it repairs, before the fix joined it.
+      ...entries.flatMap((entry) => (entry.heldBase ? [entry.heldBase] : [])),
+      ...(open ? [open.head] : []),
+    ]),
+  ];
+}
+
+/** The pending or already verified batch boundaries for the count at an offered version. */
+export function changeLineBatchBases(
+  record: BatchRecord,
+  taskId: string,
+  head: string | undefined,
+): string[] {
+  const kept = [...record.line, ...(record.open?.members ?? [])].find(
+    (change) => change.taskId === taskId && change.head === head,
+  );
+  const fix = declarationOf(record, { taskId, head: head ?? "" });
+  if (fix || kept?.fix || kept?.heldBase) {
+    const held = kept?.heldBase ?? (fix ? record.fixBases?.[fix] : undefined);
+    return held ? [held] : heldVersions(record);
+  }
+  if (kept?.onBatch) return [kept.onBatch.head];
+  return rebuildVersions(record, taskId);
+}
+
+/**
+ * Every recorded batch or practice version a version of `taskId` may be
+ * built on, for its change reading (`readChangeReading`): the versions its
+ * crewmate was told to rebuild on, the open batch's, and each boundary
+ * `changeLineBatchBases` gives its versions in line and its declared fix.
+ * The reading takes the nearest one each version builds on, so one list
+ * serves the reviewed version and every later one.
+ */
+export function readingBatchBases(record: BatchRecord, taskId: string): string[] {
+  const heads = [...record.line, ...(record.open?.members ?? [])]
+    .filter((change) => change.taskId === taskId)
+    .map((change) => change.head);
+  // A declared fix reads from the held version it is carried from, whatever its head.
+  const fix = record.fixes?.includes(taskId) ? (record.fixHeads?.[taskId] ?? "") : undefined;
+  return [
+    ...new Set([
+      ...rebuildVersions(record, taskId),
+      ...[...heads, ...(fix === undefined ? [] : [fix])].flatMap((head) =>
+        changeLineBatchBases(record, taskId, head),
+      ),
+    ]),
+  ];
 }
 
 /**
@@ -1217,6 +1340,7 @@ export function rebuiltOnCarrier(
   const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
   const current =
     told &&
+    !told.retired &&
     entries.every((entry) => entry.head === told.head) &&
     (told.practice
       ? practiceTold(

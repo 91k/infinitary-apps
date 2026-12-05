@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "app-store-first-release-whats-new",
+      "reason": "Internal: the App Store step pins the review tool commit that sends no What's New on the phone app's first version. The app is unchanged."
+    }
+  ]
+}

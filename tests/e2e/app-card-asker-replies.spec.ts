@@ -11,7 +11,7 @@ import type { IntegrationAsk } from "../../src/shared/writeAsk";
 import { resizeWindow } from "./layout";
 import { heroShot, regionShot } from "./pictures";
 import { launchSecrets, type SecretsJourneyGlobal } from "./secretsHarness";
-import { cardMeta, cardReply, cardThread, shownCard, shownEntry } from "./stack";
+import { cardMeta, cardReply, cardThread, shownCard, shownEntry, stageAtRest } from "./stack";
 import { focusOn, pressKey, pressWindowKey, typeInto } from "./windowKeys";
 
 const TASK = { id: "asker-replies-task", title: "Wire up the checkout" };
@@ -171,6 +171,8 @@ test("the Reply key opens the thread on a secret card, from its masked field", a
     const card = shownCard(page, title);
     await expect(card).toBeVisible();
     await focusOn(card.locator('[data-secret-ask-field="s1"]'));
+    // The Reply key waits until the card has come forward (docs/keyboard.md).
+    await stageAtRest(page);
     await pressWindowKey(app, "l", ["meta", "shift"]);
     await expect(cardReply(page).field).toBeFocused();
     await expect(cardThread(page, (await listedCard(page, { title })).id)).toBeVisible();

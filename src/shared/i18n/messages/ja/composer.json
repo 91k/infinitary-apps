@@ -1,4 +1,5 @@
 {
+  "composerContinueWriting": "入力を続ける",
   "composerFolderNotProject": "そのフォルダをプロジェクトとして追加できませんでした。",
   "composerFolderProject": "そのフォルダはすでにプロジェクトに入っています。",
   "composerHintFeedback": "{command}：Infinitary の開発者に問題やアイデアを伝えます",
@@ -8,7 +9,9 @@
     "plural": "count",
     "other": "{count}行"
   },
+  "composerPicturesBudget": "1 件のメッセージに付けられる画像は合計 {max} MB までです。",
   "composerReplacesLast": "最後のメッセージを置き換えます",
+  "composerTooLargeForHome": "このメッセージは長すぎて、別のコンピューターに一度に送れません。添える画像を減らすかファイルを短くするか、そちらの Infinitary を更新してください。",
   "composerTooLongShorten": "長すぎて送信できません。先に短くしてください。",
   "composerWordsOnly": "Infinitary が更新されるまで、送れるのは文字だけです。送るには画像とファイルを取り除いてください。"
 }

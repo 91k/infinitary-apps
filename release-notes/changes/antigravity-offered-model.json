@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "antigravity-offered-model",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "A new Antigravity account offers the Gemini model Antigravity serves",
+      "body": "A new Antigravity account offered Gemini 3.8 Flash, which Antigravity no longer serves, so the first crewmate turn on it was refused. It now offers Gemini 4 Hydrogen. Once a crewmate has run, the account offers the models Antigravity lists for your sign-in.",
+      "picture": {
+        "dark": "antigravity-offered-model-dark.webp",
+        "light": "antigravity-offered-model-light.webp",
+        "alt": "The Models board's Not in use lane lists Antigravity's Gemini 4 Hydrogen for a newly connected Antigravity account"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

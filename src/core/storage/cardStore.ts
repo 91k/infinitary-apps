@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { type AttachmentRef, attachmentRefSchema, sentPicturesOf } from "@shared/attachments";
+import {
+  type AttachmentRef,
+  attachmentRefSchema,
+  sentFilesOf,
+  sentPicturesOf,
+} from "@shared/attachments";
 import { type CardFile, cardFileSchema } from "@shared/cardFiles";
 import { type CardNote, cardNotesSchema } from "@shared/cardNotes";
 import { withPictureSizes } from "@shared/cardPictureSizes";
@@ -47,7 +52,8 @@ import type { TaskCardRow } from "@shared/tasks";
 import { THROUGH_THE_COMMAND, type Through } from "@shared/through";
 import { z } from "zod";
 import { throughNow } from "../askedFromTheCommand";
-import { MESSAGE_COLUMNS, type MessageRow, messageOf } from "./cardThreadRows";
+import type { MessageFile } from "../overflow";
+import { MESSAGE_COLUMNS, type MessageRow, messageOf, withWords } from "./cardThreadRows";
 import type { AppDatabase } from "./db";
 import { prepared } from "./statements";
 
@@ -182,8 +188,8 @@ function closingAction(
 
 /**
  * A resolution without the card's words: its effective actions are the
- * closing offer's when one was captured, else the card's own
- * (`CardStore.resolutionHeadsSince`).
+ * closing offer's when one was captured, named by `offerId` for a reader
+ * that needs its shown words, else the card's own (`resolutionHeadsSince`).
  */
 export type ResolutionHead = {
   cardId: string;
@@ -191,6 +197,7 @@ export type ResolutionHead = {
   action: string;
   resolvedAt: number;
   actions: Card["actions"];
+  offerId?: string;
 };
 
 type ResolvedRow = Row & {
@@ -708,8 +715,9 @@ export class CardStore {
     );
     return rows.flatMap((row) => {
       let actions: Card["actions"];
+      let offerId: string | null | undefined;
       try {
-        const offerId = closingAction(
+        offerId = closingAction(
           actionsOf.all(row.id) as ObservationRow[],
           row.chosen_action,
           row.resolved_at,
@@ -731,6 +739,7 @@ export class CardStore {
           action: row.chosen_action,
           resolvedAt: row.resolved_at,
           actions,
+          ...(offerId ? { offerId } : {}),
         },
       ];
     });
@@ -1004,11 +1013,12 @@ export class CardStore {
         closing.actor === "captain"
           ? sentPicturesOf({ kind: "choice", id: closing.seq }, sent?.pictures)
           : undefined;
-      if (sent?.notes?.length || sent?.pictures?.length)
+      if (sent?.notes?.length || sent?.pictures?.length || sent?.sentFiles?.length)
         carried = {
           ...(sent.notes?.length ? { notes: sent.notes } : {}),
           ...(sent.pictures?.length ? { pictures: sent.pictures.map((ref) => ref.name) } : {}),
           ...(pictures ? { sent: pictures } : {}),
+          ...(sent.sentFiles?.length ? { files: sent.sentFiles } : {}),
         };
     } else if (closing?.kind === "exit") {
       how = closing.payload.reason;
@@ -1022,12 +1032,11 @@ export class CardStore {
       actionId = row.chosen_action;
       label = actions.find((action) => action.id === actionId)?.label;
     }
+    const reviewTaskId = offer ? offer.reviewTaskId : card.reviewTaskId;
     return {
       id: card.id,
       ...(card.taskId ? { taskId: card.taskId } : {}),
-      ...((offer ? offer.reviewTaskId : card.reviewTaskId)
-        ? { reviewTaskId: offer ? offer.reviewTaskId : card.reviewTaskId }
-        : {}),
+      ...(reviewTaskId ? { reviewTaskId } : {}),
       author: offer?.author ?? card.author,
       title: offer?.title ?? card.title,
       meta: offer?.meta ?? card.meta,
@@ -1038,6 +1047,7 @@ export class CardStore {
       ...(risk ? { risk } : {}),
       ...(requiredActions !== undefined ? { requiredActions } : {}),
       ...(afterMerge?.length ? { afterMerge } : {}),
+      ...(card.files?.length ? { files: card.files } : {}),
       ending: {
         how,
         at: closing?.recordedAt ?? row.resolved_at,
@@ -1115,6 +1125,8 @@ export class CardStore {
     captainText?: string;
     /** The kept copies of the pictures a captain's line sent (`keepImages`). */
     attachments?: AttachmentRef[];
+    /** The text files a captain's line sent, kept as its message keeps them (`MessageFile`). */
+    files?: MessageFile[];
     at?: number;
     revision?: CardRevisionLinks;
     notes?: CardNote[];
@@ -1131,13 +1143,14 @@ export class CardStore {
     const original = input.who === "captain" && input.captainText !== undefined;
     const kept =
       input.who === "captain" && input.attachments?.length ? input.attachments : undefined;
+    const files = input.who === "captain" && input.files?.length ? input.files : undefined;
     // The captain's line his own command sent says so (INF-3898 piece 2).
     const through = input.who === "captain" ? throughNow() : undefined;
     const result = this.db
       .prepare(
         `INSERT INTO card_messages
-          (card_id, who, text, at, revision_json, contributor_json, answers_message, clarification, response_id, notes_json, through${original ? ", captain_text" : ""}${kept ? ", attachments_json" : ""})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""}${kept ? ", ?" : ""})`,
+          (card_id, who, text, at, revision_json, contributor_json, answers_message, clarification, response_id, notes_json, through${original ? ", captain_text" : ""}${kept ? ", attachments_json" : ""}${files ? ", files_json" : ""})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${original ? ", ?" : ""}${kept ? ", ?" : ""}${files ? ", ?" : ""})`,
       )
       .run(
         input.cardId,
@@ -1153,9 +1166,10 @@ export class CardStore {
         through ?? null,
         ...(original ? [input.captainText] : []),
         ...(kept ? [JSON.stringify(z.array(attachmentRefSchema).parse(kept))] : []),
+        ...(files ? [JSON.stringify(sentFilesOf(files))] : []),
       );
     const id = Number(result.lastInsertRowid);
-    return {
+    const message: CardMessage = {
       id,
       cardId: input.cardId,
       who: input.who,
@@ -1169,6 +1183,7 @@ export class CardStore {
       ...(through ? { through } : {}),
       ...(kept ? { sent: sentPicturesOf({ kind: "card-message", id }, kept) } : {}),
     };
+    return withWords(message, original ? input.captainText : undefined, files);
   }
 
   /** The first line that answered a captain message, sought by its index. */
@@ -1494,6 +1509,20 @@ export class CardStore {
     }
   }
 
+  /**
+   * What the captain typed in one thread line, before the files, settings and picture line its
+   * row adds; undefined for a row saved before the caption was.
+   */
+  captainCaption(cardId: string, messageId: number): string | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown
+        "SELECT captain_text FROM card_messages WHERE card_id = ? AND id = ? AND who = 'captain'",
+      )
+      .get(cardId, messageId) as { captain_text: string | null } | undefined;
+    return row?.captain_text ?? undefined;
+  }
+
   /** Read only the original captain input named by a newly recorded interaction. */
   captainInput(observationId: string): CaptainCardInput | undefined {
     const observation = this.observationById(observationId);
@@ -1501,16 +1530,10 @@ export class CardStore {
     let caption = "";
     let precedingMessageId: number;
     if (observation.kind === "message_ref") {
-      const row = this.db
-        .prepare(
-          "SELECT captain_text FROM card_messages WHERE card_id = ? AND id = ? AND who = 'captain'",
-        )
-        .get(observation.cardId, observation.payload.messageId) as
-        | { captain_text: string | null }
-        | undefined;
+      const typed = this.captainCaption(observation.cardId, observation.payload.messageId);
       // No reconstruction from old decorated text, which may contain attachment contents.
-      if (row?.captain_text == null) return undefined;
-      caption = row.captain_text;
+      if (typed === undefined) return undefined;
+      caption = typed;
       precedingMessageId = observation.payload.messageId - 1;
     } else if (observation.kind === "action") {
       if (!observation.payload.recognized) return undefined;
@@ -1612,6 +1635,25 @@ export class CardStore {
       seen.cardId === cardId &&
       seen.lifecycleId === lifecycleId &&
       seen.payload.updateId === updateId
+    );
+  }
+
+  /**
+   * Whether the card's author posted an interim line since the captain's
+   * newest message (`ReplyInput.interim`): the reply still waits, and the
+   * author said it is at work on it.
+   */
+  interimSinceCaptain(cardId: string): boolean {
+    return (
+      this.db
+        // i18n-exempt: SQL, never shown to a person
+        .prepare(`SELECT 1 FROM card_observations o
+      WHERE o.card_id = ? AND o.kind = 'message_ref'
+        AND json_extract(o.payload_json, '$.interim') = 1
+        AND o.message_id > COALESCE((SELECT MAX(m.id) FROM card_messages m
+          WHERE m.card_id = ? AND m.who = 'captain'), 0)
+      LIMIT 1`)
+        .get(cardId, cardId) !== undefined
     );
   }
 

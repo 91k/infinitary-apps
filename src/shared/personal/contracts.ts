@@ -232,6 +232,8 @@ export type PanelTaskRow = {
   parentId: string | null;
   /** A script-run program; its direct children are its parts. Absent on older homes. */
   program?: true;
+  /** Assigned to the first mate: `handed` once it has the task, `assigned` before. Absent otherwise, and on older homes. */
+  firstmate?: "assigned" | "handed";
   kind: "work" | "question" | "decision" | "operation";
   title: string;
   goal: string | null;
@@ -544,11 +546,23 @@ export type PanelBatchRepo = {
   gap: number | null;
   /** When the next batch may form under the gap, or null for at once. */
   nextBatchAt: number | null;
+  /** When the captain paused new batches, or null while they form; absent from a home before batch controls. */
+  paused?: number | null;
+  /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
+  practiceOnHeld?: boolean;
   /** The approved changes waiting, in approval order. */
-  line: (PanelBatchTask & { at: number; afterKey: string | null; fix: boolean })[];
+  line: (PanelBatchTask & {
+    at: number;
+    afterKey: string | null;
+    fix: boolean;
+    practice?: "fits" | "rebuilding" | "waiting-repair";
+    practiceAheadKey?: string | null;
+  })[];
   open: {
     number: number | null;
     url: string | null;
+    /** Its version, which `project-batch-control`'s stop names. */
+    head?: string;
     since: number;
     members: PanelBatchTask[];
     hold: {
@@ -593,6 +607,8 @@ export type PanelBatchRepo = {
     formed: number;
     ended: number;
     outcome: "merged" | "closed";
+    /** Closed by the captain's Stop. */
+    stopped?: boolean;
     /** How many times it was held. */
     holds: number;
     members: PanelBatchTask[];
@@ -1111,6 +1127,7 @@ export type PanelTasks = {
 export type PanelChangeSetting =
   | "account-pause"
   | "account-prefer"
+  | "account-use-on"
   | "account-rename"
   | "ambient-away"
   | "ambient-music"
@@ -1132,6 +1149,7 @@ export type PanelChangeSetting =
   | "decision-use-off"
   | "device-fix-work"
   | "device-keep"
+  | "device-rename"
   | "device-try-again"
   | "dictation"
   | "firstmate-account"
@@ -1144,12 +1162,14 @@ export type PanelChangeSetting =
   | "kept-job-check"
   | "language"
   | "model-pins"
+  | "models-check"
   | "notifications"
   | "panel"
   | "panel-collapse"
   | "personal-resources"
   | "private-site-remove"
   | "project-batch-answer"
+  | "project-batch-control"
   | "project-move"
   | "project-name"
   | "project-runs-on"
@@ -1188,9 +1208,15 @@ export type PanelSettingChanges = {
 
 /**
  * One part of what a collapsed panel says it holds: short words, the one
- * that matters strong, or a line (`PanelSummaryLine`).
+ * that matters strong, or a line (`PanelSummaryLine`). The header draws
+ * whole parts only, in order, and leaves out whole each part that does not
+ * fit; an `onRest` part it never draws, such as a zero that would push the
+ * news out. Resting on the summary, or its keyboard focus, reads every part
+ * whole while any is left out, and assistive technology always does.
  */
-export type PanelSummaryPart = { text: string; strong?: boolean } | PanelSummaryLine;
+export type PanelSummaryPart =
+  | { text: string; strong?: boolean; onRest?: boolean }
+  | PanelSummaryLine;
 
 /**
  * The newest thing a collapsed panel holds, as one line that takes its
@@ -1219,7 +1245,7 @@ export type PanelRail = {
   /** It is collapsed now: its page runs on, out of sight. */
   collapsed: boolean;
   /**
-   * What it holds, drawn by the app in its header while it is collapsed: at most three parts of at
+   * What it holds, drawn by the app in its header while it is collapsed: at most four parts of at
    * most 32 characters, such as `[{ text: "2 waiting", strong: true }, { text: "1 working" }]`. One
    * of them may be a line instead (`PanelSummaryLine`), such as `[{ line: "merged", lead: "FI3-12",
    * tone: "ok" }, { text: "now" }]`: it takes the title's place while it shows. Null clears it.

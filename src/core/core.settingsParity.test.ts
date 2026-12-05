@@ -459,6 +459,30 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       expect(refused.text).toContain("does not support changing its update channel");
   });
 
+  // INF-8664's approved plan, part 3, and the review that made Check for new
+  // models a catalog line: the first mate checks one account when asked, and
+  // the check leaves one Activity line naming the account and how it ended.
+  it("checks one account for new models when asked, and leaves no line for a paused one", async () => {
+    const account = await core.services.vault.add("xai", "api_key", {
+      prompt: async () => "disposable-test-key",
+      notify: () => {},
+      openExternal: async () => {},
+    });
+    try {
+      await core.dispatch("inf:accounts:rename", [account.id, "Grok work"]);
+      const checked = await asked("models-check", { accountId: account.id });
+      expect(checked.reply.answer).toEqual({ outcome: "checked" });
+      expect(checked.lines).toEqual(["checked Grok work for new models: checked"]);
+
+      await core.dispatch("inf:accounts:set-enabled", [account.id, false]);
+      const paused = await asked("models-check", { accountId: account.id });
+      expect(paused.reply.answer).toEqual({ outcome: "none" });
+      expect(paused.lines).toEqual([]);
+    } finally {
+      await core.dispatch("inf:accounts:remove", [account.id]);
+    }
+  });
+
   it("answers an act that found nothing to do, leaving no Activity line", async () => {
     for (const [action, value] of [
       ["device-try-again", {}],
@@ -777,6 +801,38 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     }
   });
 
+  // Intent: the approved plan's first mate device-rename and the captain's own rename each leave
+  // one Activity line naming the device as it showed and the name it now shows.
+  it("names a renamed device by what it showed and its new name, from the first mate or the captain", async () => {
+    let shown: Partial<DeviceView> = {};
+    const list = vi
+      .spyOn(core.services.computers, "list")
+      .mockImplementation(() => [device({ kind: "work", ...shown })]);
+    const rename = vi.spyOn(core.services.devices, "rename").mockImplementation((_target, name) => {
+      shown = name ? { name, ownName: "Mac mini" } : {};
+      return { ok: true };
+    });
+    const lines: string[] = [];
+    const detach = core.events.subscribe((channel, payload) => {
+      const event = payload as FmEvent;
+      if (channel === "inf:event" && event.type === "personalized") lines.push(event.text);
+    });
+    try {
+      const named = await asked("device-rename", { deviceId: "mini", name: "Build box" });
+      expect(rename).toHaveBeenCalledWith("mini", "Build box", expect.anything());
+      expect(named.lines).toEqual(["renamed Mac mini to Build box"]);
+      const cleared = await asked("device-rename", { deviceId: "mini", name: null });
+      expect(cleared.lines).toEqual(["Build box goes by its own name again"]);
+      lines.length = 0;
+      await core.dispatch("inf:devices:rename", ["mini", "Rack mini"], { kind: "captain" });
+      expect(lines).toEqual(["renamed Mac mini to Rack mini"]);
+    } finally {
+      detach();
+      list.mockRestore();
+      rename.mockRestore();
+    }
+  });
+
   // Restart Infinitary, run by the first mate as the captain asks (INF-7554).
   it("restarts Infinitary on a computer when asked, reads how each one restarts, and leaves no line for a refusal", async () => {
     const list = vi
@@ -1045,6 +1101,7 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       appearance: Appearance;
       layout?: Layout;
       reminders?: boolean;
+      typingMark?: boolean;
       update?: UpdateStatus;
       /** The window's own Settings edit, made after the first mate read its look. */
       editsAfterRead?: (appearance: Appearance) => Appearance;
@@ -1075,10 +1132,15 @@ describe("the first mate's Settings actions, driven through the whole core", () 
               return own.update;
             return answerKeyReminders(
               {
-                current: () => ({ on: own.reminders ?? true, pressed: {} }),
-                setOn: (on) => {
-                  own.reminders = on;
-                  return { on, pressed: {} };
+                current: () => ({
+                  on: own.reminders ?? true,
+                  pressed: {},
+                  typingMark: own.typingMark,
+                }),
+                change: (next) => {
+                  if (typeof next === "boolean") own.reminders = next;
+                  else own.typingMark = next.typingMark;
+                  return { on: own.reminders ?? true, pressed: {}, typingMark: own.typingMark };
                 },
               },
               asked,
@@ -1276,8 +1338,12 @@ describe("the first mate's Settings actions, driven through the whole core", () 
     const window = playWindow("local", { appearance: await appearance(), reminders: true });
     try {
       const switched = await asked("key-reminders", { on: false });
-      expect(switched.reply.current).toEqual({ on: false });
+      expect(switched.reply.current).toEqual({ on: false, typingMark: false });
       expect(switched.lines).toEqual(["key reminders off on this computer"]);
+      // The approved keyboard mark uses the same action without changing the other switch.
+      const mark = await asked("key-reminders", { typingMark: true });
+      expect(mark.reply.current).toEqual({ on: false, typingMark: true });
+      expect(mark.lines).toEqual(["letter shortcut mark enabled on this computer"]);
     } finally {
       window.mockRestore();
     }
@@ -1287,5 +1353,196 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       evidence: "Turn key reminders on.",
     });
     expect(unanswered.text).toContain("is not connected now");
+  });
+
+  // INF-9312 Part 1: app_state and the ambient.own-style and theme.own-theme
+  // reads take computer so the first mate reads the remote window's values and
+  // saved styles/themes directly, and answers noWindow when disconnected.
+  it("reads window settings, own styles and own themes from a named computer's window, and refuses when disconnected", async () => {
+    const devices = vi
+      .spyOn(core.services.computers, "list")
+      .mockReturnValue([device({ id: "studio", name: "Studio" })]);
+    const studioStyle: SavedOwnStyle = {
+      id: "own-studio-rain",
+      name: "Studio rain",
+      words: "soft rain on Studio",
+      like: "deep-drift",
+      bpm: 72,
+    };
+    const studioTheme = {
+      id: "own-studio-moss",
+      name: "Studio moss",
+      colors: {
+        background: "#08120c",
+        text: "#d6f2df",
+        accent: "#52d18a",
+        hot: "#f2c14e",
+        danger: "#e85d5d",
+        captain: "#7db7ff",
+      },
+    };
+    const theirs: Parameters<typeof playWindow>[1] = {
+      appearance: {
+        ...(await appearance()),
+        usageUnit: "usd",
+        ambientOwnStyles: [studioStyle],
+        ambientStyle: studioStyle.id,
+        ownColorThemes: [studioTheme],
+        colorTheme: studioTheme.id,
+      },
+    };
+    const window = playWindow("studio", theirs);
+    try {
+      // app_state with computer reads Studio's window values while leaving this computer's distinct.
+      const studioLook = JSON.parse(
+        (await tool("app_state").run({ area: "appearance", computer: "Studio" })).text,
+      ) as Array<{ action: string; current: unknown }>;
+      expect(studioLook.find((line) => line.action === "usage-unit")?.current).toEqual({
+        unit: "usd",
+      });
+      expect(studioLook.find((line) => line.action === "ambient-own-style")?.current).toEqual({
+        saved: [{ id: studioStyle.id, name: studioStyle.name }],
+        playing: studioStyle.id,
+      });
+      expect(studioLook.find((line) => line.action === "own-theme")?.current).toEqual({
+        saved: [{ id: studioTheme.id, name: studioTheme.name }],
+        chosen: studioTheme.id,
+        moved: [],
+      });
+
+      // Omitting computer still reads this computer's values.
+      const homeLook = JSON.parse(
+        (await tool("app_state").run({ area: "appearance" })).text,
+      ) as Array<{
+        action: string;
+        current: unknown;
+      }>;
+      expect(homeLook.find((line) => line.action === "ambient-own-style")?.current).not.toEqual({
+        saved: [{ id: studioStyle.id, name: studioStyle.name }],
+        playing: studioStyle.id,
+      });
+
+      // ambient.own-style and theme.own-theme read Studio's saved style and theme.
+      const readStyle = JSON.parse(
+        (
+          await tool("app_state").run({
+            read: "ambient.own-style",
+            args: { name: "Studio rain", computer: "Studio" },
+          })
+        ).text,
+      ).value;
+      expect(readStyle).toEqual(studioStyle);
+
+      const readTheme = JSON.parse(
+        (
+          await tool("app_state").run({
+            read: "theme.own-theme",
+            args: { name: "Studio moss" },
+            computer: "Studio",
+          })
+        ).text,
+      ).value;
+      expect(readTheme).toEqual(studioTheme);
+
+      // A read that does not support computer refuses it rather than answering this computer's value.
+      const refusedOtherRead = await tool("app_state").run({
+        read: "keyboard.keys",
+        computer: "Studio",
+      });
+      expect(refusedOtherRead.text).toContain("The read keyboard.keys refused its args:");
+    } finally {
+      window.mockRestore();
+    }
+
+    // Disconnected window answers the existing noWindow words for app_state and both own reads.
+    try {
+      const disconnectedState = await tool("app_state").run({
+        area: "appearance",
+        computer: "Studio",
+      });
+      expect(disconnectedState.text).toBe(WINDOW_ASK_WORDS.noWindow("Studio"));
+
+      const disconnectedStyle = await tool("app_state").run({
+        read: "ambient.own-style",
+        args: { name: "Studio rain", computer: "Studio" },
+      });
+      expect(disconnectedStyle.text).toContain(WINDOW_ASK_WORDS.noWindow("Studio"));
+
+      const disconnectedTheme = await tool("app_state").run({
+        read: "theme.own-theme",
+        args: { name: "Studio moss", computer: "Studio" },
+      });
+      expect(disconnectedTheme.text).toContain(WINDOW_ASK_WORDS.noWindow("Studio"));
+    } finally {
+      devices.mockRestore();
+    }
+  });
+
+  // INF-9312 Part 1: every captain input path through the real core dispatcher
+  // carries the paired computer it came from to the first mate, and omits it
+  // when no other device is paired.
+  it("carries captainPlace from a paired Mac through the core dispatcher on converse, card reply, /feedback, and suggest-tags", async () => {
+    const studio = device({ id: "studio", name: "Studio" });
+    const devices = vi.spyOn(core.services.devices, "list").mockReturnValue([studio]);
+    const converse = vi.spyOn(core.services.firstmate, "converse").mockResolvedValue(undefined);
+    const fromStudio = { kind: "captain" as const, view: studio.id };
+    try {
+      await core.dispatch("inf:converse", [{ text: "write me rain music" }], fromStudio);
+      expect(converse.mock.calls.at(-1)?.[0]).toMatchObject({
+        captainPlace: { kind: "computer", id: "studio", name: "Studio" },
+      });
+
+      const cardId = core.services.supervisor.addFirstmateCard({
+        title: "Music style",
+        body: "<p>Adjust tempo.</p>",
+        actions: [{ id: "ok", label: "OK", default: true }],
+      });
+      await core.dispatch("inf:cards:reply", [cardId, "make it slower"], fromStudio);
+      expect(converse.mock.calls.at(-1)?.[0]).toMatchObject({
+        captainPlace: { kind: "computer", id: "studio", name: "Studio" },
+      });
+
+      await core.dispatch(
+        "inf:task:steer",
+        ["task-feedback-1", "/feedback rain is too loud"],
+        fromStudio,
+      );
+      expect(converse.mock.calls.at(-1)?.[0]).toMatchObject({
+        captainPlace: { kind: "computer", id: "studio", name: "Studio" },
+      });
+
+      const project = core.services.tasks.projects.scratch();
+      if (!core.services.tagging) throw new Error("expected tagging service");
+      const suggestion = vi.spyOn(core.services.tagging.tagger, "suggestion").mockReturnValue({
+        projectId: project.id,
+        key: project.key,
+        name: project.name,
+        reaches: { open: 1, week: 1, all: 1 },
+        auto: false,
+        answerer: null,
+      });
+      try {
+        await core.dispatch(
+          "inf:projects:suggest-tags",
+          [{ projectId: project.id, words: "suggest tags" }],
+          fromStudio,
+        );
+        expect(converse.mock.calls.at(-1)?.[0]).toMatchObject({
+          captainPlace: { kind: "computer", id: "studio", name: "Studio" },
+        });
+      } finally {
+        suggestion.mockRestore();
+      }
+
+      // With no paired devices, captainPlace is omitted.
+      devices.mockReturnValue([]);
+      await core.dispatch("inf:converse", [{ text: "switch to light" }]);
+      expect((converse.mock.calls.at(-1)?.[0] as { captainPlace?: unknown })?.captainPlace).toBe(
+        undefined,
+      );
+    } finally {
+      converse.mockRestore();
+      devices.mockRestore();
+    }
   });
 });

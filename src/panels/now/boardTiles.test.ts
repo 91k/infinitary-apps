@@ -15,6 +15,7 @@ import {
   boardTilesOf,
   clampPage,
   EARLIER_SEARCH_LIMIT,
+  failedInBacklog,
   newInBacklog,
   type TilePoint,
   tileWordOf,
@@ -208,6 +209,28 @@ describe("the task board's lanes", () => {
     expect(keys(tiles, "dropped")).toEqual(["FI3-7", "FI3-6"]);
   });
 
+  // INF-8181's plan, the captain's answer "First in Backlog": a task someone
+  // already pressed Start on leads, then priority and age among the rest.
+  it("leads Backlog with the tasks that could not start, by priority then oldest among them", () => {
+    const failed = (overrides: Partial<PanelTaskRow>) =>
+      ({
+        ...task(overrides),
+        startNotice: { reason: "its working copy could not be made" },
+      }) as PanelTaskRow;
+    const tiles = boardTilesOf(
+      board([
+        task({ id: "a", key: "FI3-1", priority: 0, createdAt: 1 }),
+        failed({ id: "b", key: "FI3-2", priority: 3, createdAt: 5 }),
+        task({ id: "c", key: "FI3-3", priority: 2, createdAt: 0 }),
+        failed({ id: "d", key: "FI3-4", priority: 3, createdAt: 2 }),
+        failed({ id: "e", key: "FI3-5", priority: 1, createdAt: 9 }),
+      ]),
+      noFilter,
+    );
+    expect(keys(tiles, "backlog")).toEqual(["FI3-5", "FI3-4", "FI3-2", "FI3-1", "FI3-3"]);
+    expect(failedInBacklog(tiles)).toBe(3);
+  });
+
   it("nests a child under its parent in the same column, else it stands alone as part of it", () => {
     const tiles = boardTilesOf(
       board([
@@ -287,6 +310,19 @@ describe("a tile's one dim word", () => {
     expect(tileWordOf(task({ status: "done" }), "WEB-7")).toBe("part of WEB-7");
     // Done work is never urgent.
     expect(tileWordOf(task({ status: "done", priority: 0 }), null)).toBe("");
+  });
+
+  // The captain's answer on INF-8452's review: "Show it under Working, marked
+  // first mate, Start off" - a tile says first mate, handed or not, after
+  // blocked and held.
+  it("names a task assigned to the first mate after blocked and held", () => {
+    const flags = task().flags;
+    expect(tileWordOf(task({ firstmate: "handed", priority: 0 }), "WEB-7")).toBe("first mate");
+    expect(tileWordOf(task({ firstmate: "assigned", foundOn: "FI3-9" }), null)).toBe("first mate");
+    expect(tileWordOf(task({ firstmate: "assigned", flags: { ...flags, held: true } }), null)).toBe(
+      "held",
+    );
+    expect(tileWordOf(task({ firstmate: "handed", status: "done" }), null)).toBe("");
   });
 });
 

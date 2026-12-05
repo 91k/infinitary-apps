@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { afterMergeStepsSchema } from "./afterMerge";
 import { type CardFile, type CardFileOrigin, cardFileSchema } from "./cardFiles";
+import {
+  CARD_SECTIONS_MAX,
+  cardSectionDraftSchema,
+  savedCardSectionSchema,
+  stagedCardSectionSchema,
+} from "./cardSections";
 import { cardPictureSchema, riskDeclarationSchema } from "./cards";
 import { liveValidationSummarySchema } from "./liveValidationSummary";
 import {
@@ -8,7 +14,8 @@ import {
   hostedPresentation,
   presentationDestinationSchema,
 } from "./presentationDestination";
-import { requiredActionsSchema } from "./requiredActions";
+import { newRequiredActionsSchema, requiredActionsSchema } from "./requiredActions";
+import { NO_MEDIA_REFUSAL } from "./storyRefusal";
 
 /** INF-132: one explicit story, not a scraper for arbitrary card HTML. */
 const words = z.string().trim().min(1).max(4000);
@@ -157,11 +164,13 @@ export const changePresentationDraftSchema = z
     noPicture: words.optional(),
     files: z.array(presentationFileDraftSchema).max(50).optional(),
     checked,
+    /** Merge card sections, declared by a runbook or the crewmate's own (`cardSectionDraftSchema`). */
+    sections: z.array(cardSectionDraftSchema).max(CARD_SECTIONS_MAX).optional(),
     /** Public words only; the host fills results from the validation record. */
     validationRows: validationRows.optional(),
     verification: z.array(words).max(20),
     risk: riskDeclarationSchema,
-    requiredActions: requiredActionsSchema,
+    requiredActions: newRequiredActionsSchema,
     /** Work the crew starts once the merge goes through (INF-2796); optional, never published. */
     afterMerge: afterMergeStepsSchema.optional(),
     unfinished: z.array(words).max(20),
@@ -228,6 +237,12 @@ const savedPresentationShape = z.strictObject({
   /** Kept on the merge card only, never uploaded where the project lives. */
   files: z.array(presentationFileSchema).max(50).optional(),
   checked: checked.optional(),
+  /**
+   * Each section filled once, when the home saved the story
+   * (`savedCardSectionSchema`). It is named apart from the draft's
+   * `sections`, which the home reads to fill it.
+   */
+  cardSections: z.array(savedCardSectionSchema).max(CARD_SECTIONS_MAX).optional(),
   validationRows: validationRows.optional(),
   liveValidation: liveValidationSummarySchema.optional(),
   verification: z.array(words).max(20),
@@ -244,11 +259,16 @@ export const changePresentationSchema = savedPresentationShape
   .superRefine(storyTiers);
 export type ChangePresentation = z.infer<typeof changePresentationSchema>;
 
+/** A declared section travels home as its id and data, and the home fills it. */
 export const stagedChangePresentationSchema = savedPresentationShape
   .omit({
     taskId: true,
     destination: true,
     revision: true,
+    cardSections: true,
+  })
+  .extend({
+    sections: z.array(stagedCardSectionSchema).max(CARD_SECTIONS_MAX).optional(),
   })
   .superRefine(evidenceRelations)
   .superRefine(storyTiers);
@@ -438,8 +458,7 @@ function evidenceRelations(
   // A map's change view draws the project's parts, not a screen people use,
   // so a change with nothing to see still says why beside it.
   const screens = draft.views.filter((view) => view.map === undefined);
-  if (screens.length === 0 && !draft.noPicture)
-    issue("A story without media needs a no-picture reason.");
+  if (screens.length === 0 && !draft.noPicture) issue(NO_MEDIA_REFUSAL);
   if (screens.length > 0 && draft.noPicture) issue("Use views or a no-picture account, not both.");
   // The map part draws into fixed element ids, so one card holds one map.
   if (draft.views.length - screens.length > 1) issue("A story holds at most one map view.");

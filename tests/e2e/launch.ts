@@ -17,6 +17,7 @@ import { standInDnsSd } from "../helpers/dnsSdStandIn";
 import { withoutRunnerSession } from "../helpers/runnerSession";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedMockModelCatalog } from "./accountFixtures";
+import { keysWaitForCards } from "./cardArrival";
 import { launchDiagnostics } from "./launchDiagnostics";
 import { readInMain, rememberApp } from "./mainProcess";
 import { type MockClaudeTurns, writeMockClaudeClient } from "./mockClaudeClient";
@@ -435,6 +436,10 @@ export function hermeticEnv(input: {
     // listens on (9, discard), never to xAI with a made-up key; a spec
     // that serves the read names its own stub in `env`.
     INFINITARY_GROK_KEY_URL: "http://127.0.0.1:9/v1/api-key",
+    // A seeded Claude login's allowance read goes there too, never to
+    // Anthropic with a made-up token, whose answer (a 429 or a 401) would
+    // make the row depend on the network.
+    INFINITARY_CLAUDE_USAGE_URL: "http://127.0.0.1:9/api/oauth/usage",
     // An OpenCode Go key's allowance read goes there too, never to OpenCode.
     INFINITARY_OPENCODE_GO_USAGE_URL: "http://127.0.0.1:9/inference/go/v1/usage",
     // So does a decision asked of OpenCode Go's decision models.
@@ -623,7 +628,11 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   rememberApp(app);
   let page: Page;
   try {
+    // Each page's keys wait for a card still arriving (`cardArrived`); a
+    // page the app opens later, such as a relaunched window, waits too.
+    app.on("window", keysWaitForCards);
     page = await app.firstWindow();
+    keysWaitForCards(page);
     emulateFocusInFrames(page);
     if (process.platform === "linux") await paintLikeAMac(app);
     await page.waitForLoadState("domcontentloaded");

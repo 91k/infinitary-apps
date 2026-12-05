@@ -6,7 +6,7 @@ import {
   candidateHead,
   standingAuthorization,
 } from "../../src/core/orchestrator/mergeAuthorization";
-import { approvedWhere } from "../../src/core/orchestrator/ownBatches";
+import { approvedWhere } from "../../src/core/orchestrator/stackApproval";
 import { seedProject } from "../../src/core/workspace/seedProject";
 import type { ChangePresentation } from "../../src/shared/changePresentation";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "../../src/shared/risk";

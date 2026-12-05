@@ -1476,6 +1476,19 @@
           "failedWords": " · 1 could not start",
           "rows": [
             {
+              "key": "INF-2908",
+              "depth": 0,
+              "word": "could not start",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "backlog",
+              "reason": "Could not start",
+              "home": "backlog"
+            },
+            {
               "key": "INF-2910",
               "depth": 0,
               "word": "blocked",
@@ -1499,19 +1512,6 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
-              "home": "backlog"
-            },
-            {
-              "key": "INF-2908",
-              "depth": 0,
-              "word": "could not start",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "backlog",
-              "reason": "Could not start",
               "home": "backlog"
             },
             {
@@ -3049,6 +3049,19 @@
           "failedWords": " · 1 could not start",
           "rows": [
             {
+              "key": "INF-2908",
+              "depth": 0,
+              "word": "could not start",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "backlog",
+              "reason": "Could not start",
+              "home": "backlog"
+            },
+            {
               "key": "INF-2910",
               "depth": 0,
               "word": "blocked",
@@ -3072,19 +3085,6 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
-              "home": "backlog"
-            },
-            {
-              "key": "INF-2908",
-              "depth": 0,
-              "word": "could not start",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "backlog",
-              "reason": "Could not start",
               "home": "backlog"
             },
             {
@@ -3577,6 +3577,98 @@
               "state": "active",
               "reason": "turn"
             }
+          },
+          {
+            "id": "t-2960",
+            "key": "INF-2960",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Merge the invite expiry",
+            "goal": "Merge the invite expiry",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793982000000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793982480000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "inactive",
+              "outside": "@alice",
+              "review": {
+                "state": "required",
+                "who": "@alice"
+              }
+            }
+          },
+          {
+            "id": "t-2961",
+            "key": "INF-2961",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Merge the search fix",
+            "goal": "Merge the search fix",
+            "priority": 2,
+            "status": "active",
+            "activity": "idle",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793982060000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793982600000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "idle",
+              "reason": "inactive",
+              "outside": "@bob",
+              "review": {
+                "state": "changes",
+                "who": "@bob"
+              }
+            }
           }
         ],
         "projects": [
@@ -3606,7 +3698,7 @@
         {
           "section": "working",
           "folds": false,
-          "count": 10,
+          "count": 12,
           "rows": [
             {
               "key": "INF-2953",
@@ -3728,6 +3820,34 @@
               },
               "mark": "idle",
               "reason": "Waiting for the printer",
+              "home": "working"
+            },
+            {
+              "key": "INF-2960",
+              "depth": 0,
+              "rest": "others",
+              "word": "@alice",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Waiting for review from @alice",
+              "home": "working"
+            },
+            {
+              "key": "INF-2961",
+              "depth": 0,
+              "rest": "others",
+              "word": "@bob",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "idle",
+              "reason": "Changes requested by @bob",
               "home": "working"
             },
             {
@@ -6766,6 +6886,19 @@
           "failedWords": " · 1 could not start",
           "rows": [
             {
+              "key": "INF-2908",
+              "depth": 0,
+              "word": "could not start",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "backlog",
+              "reason": "Could not start",
+              "home": "backlog"
+            },
+            {
               "key": "INF-2910",
               "depth": 0,
               "word": "blocked",
@@ -6789,19 +6922,6 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
-              "home": "backlog"
-            },
-            {
-              "key": "INF-2908",
-              "depth": 0,
-              "word": "could not start",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "backlog",
-              "reason": "Could not start",
               "home": "backlog"
             },
             {
@@ -12770,6 +12890,19 @@
           "failedWords": " · 1 could not start",
           "rows": [
             {
+              "key": "INF-2908",
+              "depth": 0,
+              "word": "could not start",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "backlog",
+              "reason": "Could not start",
+              "home": "backlog"
+            },
+            {
               "key": "INF-2910",
               "depth": 0,
               "word": "blocked",
@@ -12793,19 +12926,6 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
-              "home": "backlog"
-            },
-            {
-              "key": "INF-2908",
-              "depth": 0,
-              "word": "could not start",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "backlog",
-              "reason": "Could not start",
               "home": "backlog"
             },
             {

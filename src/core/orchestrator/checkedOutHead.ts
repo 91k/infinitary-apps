@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
+import { UNPUSHED_LIMIT } from "@shared/workCopies";
 import type { CrewMachines } from "../placed/crewMachines";
 import type { TaskRecord } from "../storage/taskRecords";
-import { git } from "../workspace/git";
+import { TaskService } from "../tasks/taskService";
+import { git, unpushedPast } from "../workspace/git";
 import type { WorkspaceService } from "../workspace/workspaceService";
 
 /**
@@ -26,38 +28,58 @@ export async function checkedOutHead(
 }
 
 /** How many of a branch's unpushed commits the record keeps by id (`TaskDelivery.unpushed`). */
-export const UNPUSHED_COMMITS_KEPT = 50;
+export const UNPUSHED_COMMITS_KEPT = UNPUSHED_LIMIT;
 
 /**
  * The commits a task's working copy holds past `pushed`, by default the
- * version where the project lives (INF-7438), read with git in the working
- * copy on this computer. Undefined when nothing is ahead, when the pushed
- * version is not in the working copy, or when the working copy lives on
- * another computer, whose answer names only its tip and not which way it
- * differs. Undefined too while the task's checks follow another change it
- * selected (`checkTarget`): `headSha` is then that change's version, which
- * the task's own commits never push to, so a hold would never clear.
+ * version where the project lives (INF-7438), read with git where the
+ * working copy lives: on this computer, or asked of the computer it runs
+ * on (INF-8206). Undefined when nothing is ahead or the pushed version is
+ * not in the working copy. Null when the computer there cannot say, as one
+ * on an older contract, out of reach or failing the read cannot: the caller
+ * keeps what it last read, since a home reading before its paired
+ * connection is back would otherwise end a merge card's `tip` hold.
+ * Undefined too while the task's checks follow another change it selected
+ * (`checkTarget`): `headSha` is then that change's version, which the
+ * task's own commits never push to, so a hold would never clear.
  */
 export async function unpushedCommits(
   record: TaskRecord,
   pushed = record.delivery?.headSha,
-): Promise<NonNullable<TaskRecord["delivery"]>["unpushed"]> {
-  const dir = record.worktreeDir;
-  if (record.deviceId || record.delivery?.checkTarget || !pushed || !dir || !existsSync(dir))
-    return undefined;
-  try {
-    const head = await git(dir, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
-    if (!head || head === pushed) return undefined;
-    const listed = await git(dir, [
-      "rev-list",
-      `--max-count=${UNPUSHED_COMMITS_KEPT}`,
-      `${pushed}..${head}`,
-    ]);
-    return listed ? { pushed, head, commits: listed.split("\n") } : undefined;
-  } catch {
-    // The pushed version is not in this working copy: nothing says the tip is ahead of it.
-    return undefined;
+  machines?: Pick<CrewMachines, "unpushed">,
+): Promise<NonNullable<TaskRecord["delivery"]>["unpushed"] | null> {
+  if (record.delivery?.checkTarget || !pushed) return undefined;
+  if (record.deviceId) {
+    const asked = machines?.unpushed?.(record.id, pushed);
+    const there = asked ? await asked.catch(() => null) : null;
+    return there === null ? null : there && { pushed, ...there };
   }
+  const dir = record.worktreeDir;
+  if (!dir || !existsSync(dir)) return undefined;
+  const head = await git(dir, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]).catch(
+    () => "",
+  );
+  if (!head) return undefined;
+  const ahead = await unpushedPast(dir, pushed, head);
+  return ahead ? { pushed, ...ahead } : undefined;
+}
+
+/**
+ * Saves a task's unpushed commits as the check watch reads them after each
+ * turn (`TaskDelivery.unpushed`). A read the computer there cannot answer
+ * saves nothing, so the reading a merge card's `tip` hold stands on outlasts
+ * a paired computer out of reach for a moment (INF-8206).
+ */
+export async function recordUnpushed(
+  tasks: Pick<TaskService, "get" | "delivery">,
+  taskId: string,
+  machines?: Pick<CrewMachines, "unpushed">,
+): Promise<void> {
+  const record = tasks.get(taskId);
+  if (!record || TaskService.isClosed(record)) return;
+  const unpushed = await unpushedCommits(record, undefined, machines);
+  if (unpushed === null || (!unpushed && !record.delivery?.unpushed)) return;
+  tasks.delivery.recordChangeEvidence(taskId, { unpushed });
 }
 
 /**

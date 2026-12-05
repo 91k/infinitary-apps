@@ -553,7 +553,10 @@ export type HostPageStorage = {
 };
 
 /** The captain's input as the host sends it to a page: the shared shape, less navigation and page picks. */
-export type HostBrowserInput = Exclude<TaskBrowserInput, { kind: "go" } | { kind: "page" }>;
+export type HostBrowserInput = Exclude<
+  TaskBrowserInput,
+  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" }
+>;
 
 /** What the captain's input did that his view acts on (`HostBrowserPage.input`). */
 export type HostBrowserInputAnswer = { copied?: string; menu?: true };
@@ -736,6 +739,7 @@ export type HostCapabilities = {
   readonly sqlProcess?: HostChildSpawner;
   /** Read-only placement scoring and bounded task selection, apart from the window. */
   readonly recordProcess?: HostChildSpawner;
+  readonly diskDiscovery?: import("./placed/diskVolumes").DiskDiscovery;
   /**
    * Starts the process that runs one task command (`infinitary-browser-axi`,
    * src/core/axi/axiProcess.ts): axi-sdk-js writes `process.exitCode`, so

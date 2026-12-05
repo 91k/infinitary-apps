@@ -3,6 +3,7 @@ import { heldMerges } from "@shared/mergeHeld";
 import type { CardStore } from "../storage/cardStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
+import { JOB_BOUND_MS } from "./idleLadder";
 import type { Witnesses } from "./reportSort";
 
 /**
@@ -13,6 +14,9 @@ import type { Witnesses } from "./reportSort";
  * - `turn`: the crewmate's turn is running;
  * - `read`: the change has not been read since the crewmate's work ended,
  *   so a push from its shell is not known yet;
+ * - `tip`: the task's working copy holds commits past the version the card
+ *   shows that were never pushed (`TaskDelivery.unpushed`, INF-8206), so
+ *   the captain would see the card before the version their reply asked for;
  * - `checks`: a check watch or a run watch stands on the task;
  * - `wake`: a wake waits for the crewmate on a lane that can deliver it.
  *
@@ -20,9 +24,11 @@ import type { Witnesses } from "./reportSort";
  * come from that work, and a read taken while it runs can miss it, so only
  * the read after that work ends decides whether the change moved. The job
  * hold ends at the background-job bound (`JOB_BOUND_MS`), as the idle
- * ladder's does: past it, a card with no newer version returns.
+ * ladder's does: past it, a card with no newer version returns. The tip
+ * hold ends at the same bound counted from the captain's reply, so a
+ * crewmate that never pushes cannot keep the card away for good.
  */
-export type ReworkHold = "job" | "turn" | "read" | "checks" | "wake";
+export type ReworkHold = "job" | "turn" | "read" | "tip" | "checks" | "wake";
 
 /**
  * What holds the card, and whether the record already shows the newer
@@ -32,6 +38,7 @@ export type ReworkHold = "job" | "turn" | "read" | "checks" | "wake";
 export type ReworkVerdict = { hold: ReworkHold; checking: boolean };
 
 export type ReworkHoldHost = {
+  now(): number;
   tasks: Pick<TaskService, "get">;
   cardStore: Pick<CardStore, "lastAvailableOffer">;
   /** The read after the crewmate's newest turn has not finished (`CheckWatcher.afterTurnReadOwed`). */
@@ -52,8 +59,9 @@ export type ReworkHoldHost = {
  * What holds a crewmate's merge card back at its close-out, or undefined
  * when it returns as every other card does. Only a merge card of the task's
  * own change, under a captain's reply, is ever held: while its crewmate's
- * work or the read after it is pending, then while its change is at a newer
- * version than the one the card showed. Every fact is read from the record,
+ * work or the read after it is pending, while its working copy holds
+ * commits past the card's version that were never pushed, then while its
+ * change is at a newer version than the one the card showed. Every fact is read from the record,
  * never from anyone's words, so a restart derives the same hold.
  */
 export function reworkHold(card: Card, host: ReworkHoldHost): ReworkVerdict | undefined {
@@ -73,7 +81,15 @@ export function reworkHold(card: Card, host: ReworkHoldHost): ReworkVerdict | un
   if (offer.destination && offer.destination.branch !== record.branch) return undefined;
   const newer = delivery.headSha !== undefined && delivery.headSha !== offer.headSha;
   const watched = delivery.ciWatch !== undefined || (delivery.runWatches?.length ?? 0) > 0;
-  const hold = holdOf(record, newer, watched, host);
+  // The working copy's tip, when it is past both the card's version and the
+  // pushed one: read against the pushed version the record holds now.
+  const unpushed = delivery.unpushed;
+  const tipAhead =
+    unpushed !== undefined &&
+    unpushed.pushed === delivery.headSha &&
+    unpushed.head !== offer.headSha &&
+    host.now() - card.sentBackAt < JOB_BOUND_MS;
+  const hold = holdOf(record, newer, watched, tipAhead, host);
   return hold ? { hold, checking: newer && watched } : undefined;
 }
 
@@ -81,11 +97,13 @@ function holdOf(
   record: TaskRecord,
   newer: boolean,
   watched: boolean,
+  tipAhead: boolean,
   host: ReworkHoldHost,
 ): ReworkHold | undefined {
   if (host.jobRunning(record.id)) return "job";
   if (record.activity === "running") return "turn";
   if (host.readOwed(record)) return "read";
+  if (tipAhead) return "tip";
   if (!newer) return undefined;
   if (watched) return "checks";
   const lane = host.witnesses(record.id);
@@ -106,9 +124,22 @@ function holdOf(
  * A Merge of the task's own change, offered or taken off while the card is
  * behind (INF-4031); a merge of a pull request the task reviews is not one.
  */
-function ownMerge(card: Card): boolean {
+export function ownMerge(card: Card): boolean {
   const merges = [...card.actions, ...(heldMerges(card.body) ?? [])]
     .map(mergeEffectOf)
     .filter((effect) => effect !== undefined);
   return merges.length > 0 && merges.every((effect) => effect.review === undefined);
+}
+
+/**
+ * Whether a card waiting on its author is a merge card of its task's own
+ * change, and whether that author posted an interim line since the captain
+ * wrote (INF-8206): the idle ladder's reading of a thread under rework.
+ */
+export function ownMergeThread(
+  card: Card | undefined,
+  cardStore: Pick<CardStore, "interimSinceCaptain">,
+): { interim: boolean } | undefined {
+  if (!card || !ownMerge(card)) return undefined;
+  return { interim: cardStore.interimSinceCaptain(card.id) };
 }

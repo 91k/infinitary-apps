@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { PACKAGE_ORDER_PASSWORD_MAX, WORK_PACKAGE_ORDER } from "@shared/workUpdate";
 import { describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import { FramePartsReader } from "./frameParts";
@@ -233,5 +234,70 @@ describe("the outbox that paces what the home writes to a device", () => {
       "The connection is closed.",
     ]);
     expect(socket.bytes()).toBe(4);
+  });
+
+  // The package install order (docs/devices.md, "Updating a package over the
+  // connection"): the account's password is held only for that order, so the
+  // bytes the outbox was handed are zeroed once written, or once dropped.
+  // The review of the package install order: the account's password never
+  // waits in the outbox, even while the window is full, and its bytes are
+  // zeroed once the socket wrote them or the connection dropped first.
+  it("writes a credential order whole and at once while the window is full, and zeroes its bytes", () => {
+    const { socket, out } = outbox({ pieceBytes: 64, aheadMs: 1_000 });
+    out.send("x".repeat(64));
+    out.send("y".repeat(64));
+    expect(out.waiting).toBe(64);
+    const order = '{"password":"correct horse"}';
+    const written = Buffer.from(order, "utf8");
+    // Not through `whenClear`: something still waits, so the order is refused, never queued.
+    expect(out.sendSecretOrder(written)).toBe(false);
+    expect(written.every((byte) => byte === 0)).toBe(true);
+    expect(out.waiting).toBe(64);
+
+    socket.answerAll();
+    expect(out.waiting).toBe(0);
+    // The device answers nothing more, so the window is full again.
+    out.send("z".repeat(64));
+    const before = socket.pieces.length;
+    const credential = Buffer.from(order, "utf8");
+    let heard: Error | undefined | null = null;
+    expect(out.sendSecretOrder(credential, (error) => (heard = error))).toBe(true);
+    expect(out.waiting).toBe(0);
+    expect(socket.pieces.slice(before).map((piece) => piece.data.toString("utf8"))).toEqual([
+      order,
+    ]);
+    expect(socket.pieces.at(-1)?.fin).toBe(true);
+    expect(credential.every((byte) => byte !== 0)).toBe(true);
+    socket.pieces.at(-1)?.done?.();
+    expect(heard).toBeUndefined();
+    expect(credential.every((byte) => byte === 0)).toBe(true);
+
+    // The longest password the order takes, every character one JSON writes
+    // as six bytes, is far past a 4 KiB piece and still goes whole and at once.
+    const paced = outbox({ pieceBytes: 4 * 1024, aheadMs: 1_000 });
+    const longest = JSON.stringify({
+      t: "invoke",
+      id: Number.MAX_SAFE_INTEGER,
+      channel: WORK_PACKAGE_ORDER,
+      args: [
+        {
+          password: "\u0001".repeat(PACKAGE_ORDER_PASSWORD_MAX),
+          size: Number.MAX_SAFE_INTEGER,
+          sha256: "f".repeat(64),
+        },
+      ],
+    });
+    expect(longest.length).toBeGreaterThan(6 * PACKAGE_ORDER_PASSWORD_MAX);
+    expect(paced.out.sendSecretOrder(Buffer.from(longest, "utf8"))).toBe(true);
+    expect(paced.out.waiting).toBe(0);
+    expect(paced.socket.pieces.map((piece) => piece.data.toString("utf8"))).toEqual([longest]);
+
+    // A connection that closed before it: nothing is written, and the bytes are zeroed.
+    const closed = outbox({ pieceBytes: 64, aheadMs: 1_000 });
+    closed.socket.close();
+    const dropped = Buffer.from('{"password":"battery staple"}', "utf8");
+    expect(closed.out.sendSecretOrder(dropped)).toBe(true);
+    expect(closed.socket.pieces).toHaveLength(0);
+    expect(dropped.every((byte) => byte === 0)).toBe(true);
   });
 });

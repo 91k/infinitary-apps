@@ -1,5 +1,31 @@
 ---
-source: 53724ddadd9eadf2
+source:
+  start:
+    "ffd055e0083c7e6c"
+  "#add-a-project":
+    "ca32eb548c326b3b"
+  "#your-github-gitlab-or-bitbucket-sign-in":
+    "b100558eb59d9466"
+  "#several-repositories-in-one-project":
+    "32a59e372a5d527f"
+  "#move-a-repository-to-another-project":
+    "c8f36ce7b626de8d"
+  "#tags":
+    "6943174dfe3fb49d"
+  "#working-copies":
+    "d41ec02a271c0d74"
+  "#focus-on-one-project":
+    "58fa9c4d1d0c5fd9"
+  "#how-changes-reach-your-project":
+    "55f015262c96ec01"
+  "#settings-from-a-projects-files":
+    "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
+  "#remove-a-project":
+    "075fb61057ceb150"
+  "#next":
+    "064e29330dd32907"
 title: 專案
 description: 如何把專案加入 Infinitary、在一個專案裡放進多個存放庫、為專案建立標籤、讓視窗聚焦在一個專案、選擇變更的合併方式，以及移除專案。
 ---
@@ -124,7 +150,7 @@ Bitbucket 專案也可以選擇批次 pull request，它的合併會遵循它在
 
 有兩個以上的專案時，頂端列會顯示一個專案按鈕。
 按一下它，或按 ⇧⌘P（Linux 和 Windows 上是 Ctrl+Shift+P），就會打開一列你的專案。
-每個按鈕都會計算等你處理的任務數和進行中的任務數。
+每個按鈕都會計算等你處理的任務數、正在工作的船員數，以及在「進行中」下閒置的任務數，例如等待檢查的任務。
 選一個專案，讓視窗聚焦在它上面。
 
 聚焦在一個專案時：
@@ -164,9 +190,21 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 卡片上的按鈕會說明它做什麼，例如 **合併 pull request**、**合併分支** 或 **隨下一個批次合併**。
 如果檢查還在執行，按鈕會顯示 **檢查通過後合併**，檢查一通過 Infinitary 就會合併。
 
+在使用批次 pull request 的專案上，**批次** 面板讓你手動掌控它的批次，你請大副做時，它也會這樣做。
+**立即開始** 會在批次之間的等待結束前開始等待中的批次。
+**暫停** 會扣住新的批次，即使過了那段等待、重新啟動之後也是如此，直到你按下 **繼續**。
+**停止** 會先問你，再關閉正在檢查的批次：它的變更回到佇列最前面，保留各自的核准，並暫停等待，直到你開始它們。
+它在專案所在之處仍在執行的檢查會被取消，Bitbucket Data Center 除外，因為它的檢查由另一項服務執行。
+**再試一次** 會再跑一次被扣住批次的檢查。
+當變更在等待下一批時，**批次** 面板也會顯示有多少項可直接併入、哪些項正因衝突重建，即使是在對照被扣住批次的快照檢查時也是如此，不會把等待中的工作混入該批次的修復。
+
 **合併前先問過你** 決定由誰來合併。
 新專案預設開啟這個設定，所以完成的工作會等你同意。
 關閉它之後，通過檢查的工作可以不問你就合併。
+
+當專案的規則或它的第一個 pull request 表明合併要等一個人審查時，**合併需要審查** 會自動開啟，你也可以自己開啟或關閉它。
+開啟期間，每個 pull request 都以草稿形式開啟，合併卡片上的 **送交審查** 會把它標為可供審查。
+如果專案的託管服務不接受草稿，在你關閉此項之前 pull request 不會開啟。
 
 **謹慎度** 設定工作要檢查得多仔細：**快速**、**預設** 或 **謹慎**。
 pull request 的描述包含變更說明，沒有隱藏的行。
@@ -175,6 +213,34 @@ pull request 的描述包含變更說明，沒有隱藏的行。
 對變更透過 pull request 進入的專案，**說明 AI 協助** 預設開啟。
 船員審查他人的 pull request 時，發布的留言以一行說明由 Infinitary 船員撰寫的文字開頭。
 修改這一行並按 **儲存**，或關閉開關不加這一行。
+
+## 來自專案檔案的設定 {#settings-from-a-projects-files}
+
+存放庫可以在預設分支的 `.infinitary/settings.json` 中設定自己的**範圍**、**謹慎度**和**要求 pull request 檢查**。
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The website and its blog.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+`rigor` 取 `quick`、`standard` 或 `reviewed`，分別對應**快速**、**預設**或**謹慎**。
+
+- 檔案指定的設定會顯示在**設定 → 專案**的專案頁面上，附帶它來自的檔案和版本，並且只能在檔案中變更。
+- 檔案未指定的設定仍可在設定中變更；從檔案中移除某項設定，會恢復設定中儲存的值。
+- 在包含多個存放庫的專案中，每個檔案只設定它自己的存放庫。
+- 你親自合併的變更會立即生效。
+  其他變更會在存放庫頁面上等待，並顯示**之前**、**之後**和**套用**。
+- 標籤、**變更去向**、**合併前先問過你**和費用上限仍留在設定中。
+
+## 專案使用的帳號 {#the-accounts-a-project-uses}
+
+一旦有帳號用 **用於** 設了限制，**設定 → 專案** 中的專案頁面會顯示一行 **帳號**：列出它的工作可以執行的帳號，包括這台電腦和你的其他電腦上的。
+要變更，請在 **設定 → 智慧等級** 中開啟該帳號的選單並選擇 **用於**；參見[選擇每個帳號做什麼](/zh-hant/subscriptions-and-quota/#choose-which-account-does-what)。
+如果沒有帳號可以執行該專案，它的工作會等到有帳號可以為止。
 
 ## 移除專案 {#remove-a-project}
 

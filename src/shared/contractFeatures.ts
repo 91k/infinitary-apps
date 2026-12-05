@@ -1,6 +1,7 @@
 import { HOME_UPDATE, HOME_UPDATE_INSTALL, HOME_UPDATE_LATER } from "./homeUpdate";
 import { PROTOCOL_MAJORS_BEHIND, PROTOCOL_VERSION, VIEW_FLOOR } from "./ipc";
 import { RESOURCE_OBSERVATIONS_SINCE } from "./resources";
+import { updateInstallOptionsSchema } from "./update";
 
 /**
  * The version rule as a home applies it, and the features a computer or a
@@ -54,7 +55,10 @@ export const READ_ONLY_ASKS: Readonly<Record<string, (args: readonly unknown[]) 
     args.length === 1 && typeof args[0] === "string" && args[0].trim().length > 0,
   // The home's own update, started and let go from any paired view
   // (`home-update.md`): the one way out of a split from afar.
-  [HOME_UPDATE_INSTALL]: (args) => args.length === 0,
+  // Update now (`update-save-limit.md`) is a way out as well.
+  [HOME_UPDATE_INSTALL]: (args) =>
+    args.length === 0 ||
+    (args.length === 1 && updateInstallOptionsSchema.safeParse(args[0]).success),
   [HOME_UPDATE_LATER]: (args) => args.length === 0,
 };
 

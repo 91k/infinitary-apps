@@ -1,7 +1,9 @@
 import type { FrameTheme } from "@shared/plugins/frameDocument";
 import { useContext, useEffect, useSyncExternalStore } from "react";
+import { cardReadyForCommands } from "../app/cardStage";
 import { escapeToMaximizedCard } from "../app/notTypingKeys";
-import type { PanelCardEntry } from "../app/stack";
+import { type PanelCardEntry, panelCardEntryId, shownEntry } from "../app/stack";
+import { useShellStore } from "../app/store";
 import { CardCorner, CardSizeContext } from "../design/cards/CardSize";
 import { CARD_MAX_HEIGHT, ResponseCard } from "../design/cards/ResponseCard";
 import { pluginHost } from "../plugins/host";
@@ -78,13 +80,13 @@ export function PanelCardView({
             card={card}
             theme={theme}
             onDrawn={onDrawn}
-            onEscape={
-              size?.maximized
-                ? () => {
-                    if (!escapeToMaximizedCard()) size.toggle(true);
-                  }
-                : onClose
-            }
+            onEscape={() => {
+              const id = panelCardEntryId(card.panel, card.id);
+              const s = useShellStore.getState();
+              if (shownEntry(s)?.id !== id || !cardReadyForCommands(s, id)) return;
+              if (!size?.maximized) onClose();
+              else if (!escapeToMaximizedCard()) size.toggle(true);
+            }}
           />
         ) : null}
       </div>

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "claude-sign-in-words",
+      "kind": "improvement",
+      "area": "subscriptions",
+      "title": "A computer that runs work says which Claude account it uses and how to switch",
+      "body": "A computer that runs work for you uses the one Claude sign-in its terminal uses. Its Claude row now says so, and once Claude is connected there its dimmed Claude button reads one sign-in per computer. Rest on it to see which account is in use: to switch, sign in to another Claude account in a terminal there, and Infinitary follows without disconnecting.",
+      "picture": {
+        "dark": "claude-sign-in-words-dark.webp",
+        "light": "claude-sign-in-words-light.webp",
+        "alt": "Settings, Intelligence, a computer that runs work: its Claude row ends Claude sign-in on Builder, and its dimmed Claude button under Add account reads one sign-in per computer"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

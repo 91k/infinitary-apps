@@ -25,7 +25,7 @@ See [Tasks and crewmates](/tasks-and-crewmates/).
 
 Type in the message box at the bottom of the window and send it.
 Your last two messages and your first mate's short replies stay just above the box.
-An answer you gave on a card shows there too.
+An answer you gave on a card shows there too, beside a small card mark and the card's title.
 The older of the two fades after a few seconds.
 Press these lines to read [the whole conversation](#the-whole-conversation).
 
@@ -37,6 +37,11 @@ A few things help:
   Press ↑ in an empty message box.
 - **Paste a lot of text.**
   A long paste becomes a file chip in the box, and goes with your message whole.
+  Once sent, it shows under your words as **Pasted text** with its size, not its full text.
+- **See the pictures you sent.**
+  Each picture shows small under your words, in the conversation, a card's thread and a task's Crewmate tab.
+  Click it, or press Tab to reach it and Enter, to see it larger; the arrow keys go through the rest, and Esc closes it.
+  A picture whose saved copy is gone says so.
 
 ### Take back a message
 
@@ -52,7 +57,8 @@ Touch and hold the message for **Revert your last message** or **Edit your last 
 ### Add pictures and files
 
 Drag files onto the message box, or press **Add files**.
-Pictures and text files go with your message, up to four of each.
+Pictures go with your message up to 25 MB together, 5 MB each, and text files up to four.
+The first mate sees the first four pictures; a crewmate it starts or steers from your message gets every one.
 For other kinds of file, such as a PDF, the box adds the file's location on your computer as text, so a crewmate can open it there.
 
 ### Talk instead of typing

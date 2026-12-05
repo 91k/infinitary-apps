@@ -12,20 +12,34 @@ inputs:
   path:
     description: The folder the packages go in
     required: true
+  run-id:
+    description: >-
+      An earlier run of this project whose linux-packages artifact to fetch,
+      with that run's own SHA256SUMS as sums; empty fetches this run's
+    required: false
+    default: ''
+  github-token:
+    description: A token that reads the earlier run's artifacts, needed with run-id
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
-    # actions/download-artifact can stop partway and still report success,
-    # as run 42292187705's Ubuntu 24.04 container job did; it sets its
-    # download-path output only once every file arrived. A download that
-    # fails outright is fetched again too.
+    # actions/download-artifact before 8.0.2 could stop partway and still
+    # report success, as run 42292187705's Ubuntu 24.04 container job did;
+    # 8.0.2 fetches a stalled transfer again and fails if it never finishes.
+    # Either way the check below holds the copy to the build's own list, and
+    # the action sets its download-path output only once every file arrived.
+    # A download that fails outright is fetched again too.
     - id: first
       name: Fetch the Linux packages
       continue-on-error: true
-      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
       with:
         name: linux-packages
         path: ${{ inputs.path }}
+        run-id: ${{ inputs.run-id || github.run_id }}
+        github-token: ${{ inputs.github-token }}
     # The check script is the one beside this action, so a release job that
     # checks out an older source commit and this action from the workflow's
     # own commit runs the workflow's script too (release.yml's upload job).
@@ -41,10 +55,12 @@ runs:
     - id: again
       name: Fetch the Linux packages again
       if: steps.check.outputs.whole != 'true'
-      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
       with:
         name: linux-packages
         path: ${{ inputs.path }}
+        run-id: ${{ inputs.run-id || github.run_id }}
+        github-token: ${{ inputs.github-token }}
     - name: Check the second copy against the build's SHA256SUMS
       if: steps.check.outputs.whole != 'true'
       shell: bash

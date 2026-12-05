@@ -4,8 +4,8 @@
     "iphone": 250276
   },
   "talk-tasks": {
-    "ipad": 101162,
-    "iphone": 92945
+    "ipad": 155932,
+    "iphone": 216223
   },
   "address": {
     "ipad": 47471,
@@ -81,6 +81,9 @@
   "cards-reader": {
     "iphone": 60000
   },
+  "cards-edges": {
+    "iphone": 60000
+  },
   "cards-place": {
     "iphone": 54087
   },
@@ -92,6 +95,9 @@
   },
   "cards-run": {
     "iphone": 80941
+  },
+  "sent-rows": {
+    "iphone": 240000
   },
   "cards-carried": {
     "iphone": 150000
@@ -161,5 +167,29 @@
   "cards-files": {
     "iphone": 128358,
     "ipad": 139168
+  },
+  "task-updates-bottom": {
+    "iphone": 108150
+  },
+  "task-updates-middle": {
+    "iphone": 74495
+  },
+  "task-updates-finish": {
+    "iphone": 58377
+  },
+  "task-updates-start": {
+    "iphone": 57421
+  },
+  "task-updates-finish-middle": {
+    "iphone": 69442
+  },
+  "task-updates-open-done": {
+    "iphone": 50385
+  },
+  "task-updates-short": {
+    "iphone": 26412
+  },
+  "task-updates-finish-short": {
+    "iphone": 37679
   }
 }

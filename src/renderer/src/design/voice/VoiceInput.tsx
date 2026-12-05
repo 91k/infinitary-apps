@@ -35,6 +35,7 @@ import {
 import { fixedKeys } from "../core/fixedKeys";
 import { IconButton } from "../core/IconButton";
 import { KeyCap } from "../core/KeyCap";
+import { TypingMark } from "../core/TypingMark";
 
 const vicoS = {
   fill: "none",
@@ -180,6 +181,7 @@ export type VoiceInputProps = {
    * first: the field shows the first that fits its one line, else the last.
    */
   keybindHint?: string | readonly string[];
+  typingMark?: string | null | undefined;
   /**
    * The gated state (docs/first-launch.md): nothing can be typed or
    * submitted, and the hint says why. The pill keeps full opacity: it may sit
@@ -222,6 +224,7 @@ export type VoiceInputProps = {
   onCaretChange?: (caret: number) => void;
   /** Up in an empty field: bring back the last message sent. */
   onRecall?: () => void;
+  onScrollCard?: ((dir: 1 | -1) => boolean) | undefined;
   /**
    * The draft replaces the newest message (docs/composer.md "Recall and a
    * failed send"): a quiet line above the field says so, and the foot row
@@ -375,6 +378,7 @@ export function VoiceInput({
   onSubmit,
   onFocusChange,
   onKeystroke,
+  typingMark,
   width = 560,
   style,
   inputRef,
@@ -390,6 +394,7 @@ export function VoiceInput({
   onRemovePaste,
   onCaretChange,
   onRecall,
+  onScrollCard,
   replacing = false,
   files,
 }: VoiceInputProps) {
@@ -400,6 +405,10 @@ export function VoiceInput({
   const [inFence, setInFence] = useState(false);
   const inputId = useId();
   const hintId = useId();
+  const markId = useId();
+  // An empty field's placeholder already says how to start writing, so the
+  // mark covers only a draft to come back to.
+  const showMark = typingMark !== undefined && text !== "" && !disabled && !recording && !focus;
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
   const shellEl = useRef<HTMLDivElement | null>(null);
 
@@ -588,7 +597,10 @@ export function VoiceInput({
           id={inputId}
           name="task-prompt"
           aria-label={m.uiVoiceTaskPrompt()}
-          aria-describedby={foot && !recording ? hintId : undefined}
+          aria-describedby={
+            [foot && !recording && hintId, showMark && markId].filter(Boolean).join(" ") ||
+            undefined
+          }
           messageField="main-message"
           disabled={disabled}
           value={text}
@@ -601,6 +613,7 @@ export function VoiceInput({
           onSend={onSubmit}
           onKeystroke={onKeystroke}
           onRecall={hasChips ? undefined : onRecall}
+          onScrollCard={onScrollCard}
           onPaste={onPaste}
           onAttach={onAttach}
           onPictureTooBig={onPictureTooBig}
@@ -631,6 +644,7 @@ export function VoiceInput({
             transition: "opacity var(--dur-med) var(--ease-out)",
           }}
         />
+        {showMark && <TypingMark id={markId} keys={typingMark ?? null} />}
         {!foot && !disabled && sendable ? (
           // Held to the line's height, so the one-line pill never grows.
           <span style={{ display: "flex", margin: "calc(-1 * var(--space-1)) 0" }}>{send}</span>

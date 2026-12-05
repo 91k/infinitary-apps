@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { cardSectionAskSchema, cardSectionDeclarationSchema } from "./cardSections";
 import { RUNBOOK_WAKES } from "./pullComments";
+import { readerOfferDeclarationSchema } from "./readerOffers";
 
 /**
  * A choice a runbook offers while it is on (docs/runbooks.md, "Built-ins"):
@@ -15,8 +17,18 @@ export const BATCHED_PULL_REQUESTS_OFFER = "batched-pull-requests";
  */
 export const CLEANUP_LOOK_OFFER = "cleanup-look";
 
+/**
+ * The home reads no computer's file change service, and so raises no card or
+ * note about it, unless an enabled runbook offers the watch (docs/fseventsd.md).
+ */
+export const FSEVENTSD_WATCH_OFFER = "fseventsd-watch";
+
 /** Every choice a runbook may offer: the host's closed list. */
-export const RUNBOOK_OFFERS = [BATCHED_PULL_REQUESTS_OFFER, CLEANUP_LOOK_OFFER] as const;
+export const RUNBOOK_OFFERS = [
+  BATCHED_PULL_REQUESTS_OFFER,
+  CLEANUP_LOOK_OFFER,
+  FSEVENTSD_WATCH_OFFER,
+] as const;
 export type RunbookOffer = (typeof RUNBOOK_OFFERS)[number];
 
 /** Only closed facts already carried by a task may select prompt guidance. */
@@ -29,6 +41,8 @@ export const runbookMatchSchema = z.strictObject({
   project: z.array(z.string()).optional(),
   /** Whether the task is a side-effect task (`shape.side_effect`, docs/task-graph.md). */
   sideEffect: z.array(z.boolean()).optional(),
+  /** Whether the task is an unsafe data reader (`shape.unsafe_data_reader`, docs/agents-reach.md). */
+  reader: z.array(z.boolean()).optional(),
 });
 export type RunbookFacts = {
   kind: string;
@@ -39,6 +53,8 @@ export type RunbookFacts = {
   project?: string;
   /** Absent reads as false: a caller that knows no task knows no side-effect task. */
   sideEffect?: boolean;
+  /** Absent reads as false, as `sideEffect` does. */
+  reader?: boolean;
 };
 /**
  * A naming runbook's data (docs/runbooks.md, "Built-ins"): the app holds no
@@ -63,6 +79,13 @@ export type NamingRule = z.infer<typeof namingRuleSchema>;
 export const runbookSectionSchema = z.strictObject({
   file: z.string(),
   when: runbookMatchSchema.optional(),
+  /**
+   * The card sections every story of a crewmate served this section gives
+   * (docs/runbooks.md, "Card sections"): once a conversation was served it,
+   * the host refuses a story without one, so the ask is kept as a fact and
+   * never parsed from the section's words.
+   */
+  asks: z.array(cardSectionAskSchema).max(8).optional(),
 });
 export type RunbookSection = z.infer<typeof runbookSectionSchema>;
 export const runbookManifestSchema = z.strictObject({
@@ -88,6 +111,13 @@ export const runbookManifestSchema = z.strictObject({
   wakes: z.array(z.enum(RUNBOOK_WAKES)).optional(),
   /** The choices this runbook offers while it is on (`RUNBOOK_OFFERS`). */
   offers: z.array(z.enum(RUNBOOK_OFFERS)).optional(),
+  /** The merge card sections this runbook declares in its own files (docs/runbooks.md, "Card sections"). */
+  cardSections: z.array(cardSectionDeclarationSchema).max(8).optional(),
+  /**
+   * The kinds of task an unsafe data reader may propose from an open issue,
+   * with the choices its row gives the captain (docs/runbooks.md, "Reader offers").
+   */
+  readerOffers: z.array(readerOfferDeclarationSchema).max(8).optional(),
 });
 export type RunbookManifest = z.infer<typeof runbookManifestSchema>;
 export const runbookViewSchema = z.strictObject({
@@ -148,7 +178,9 @@ export function runbookMatches(
     !when ||
     Object.entries(when).every(([key, values]) =>
       (values as readonly (string | boolean)[]).includes(
-        key === "sideEffect" ? facts.sideEffect === true : (facts[key as keyof RunbookFacts] ?? ""),
+        key === "sideEffect" || key === "reader"
+          ? facts[key] === true
+          : (facts[key as keyof RunbookFacts] ?? ""),
       ),
     )
   );

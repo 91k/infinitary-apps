@@ -1,5 +1,5 @@
 import type { BuildIdentity } from "@shared/buildIdentity";
-import type { ComputerReach, DeviceSsh, DeviceView } from "@shared/devices";
+import type { ComputerReach, DeviceChip, DeviceSsh, DeviceView } from "@shared/devices";
 import type { DeviceUpdateRefusalLine } from "@shared/deviceUpdateNudge";
 import type { FmEvent } from "@shared/events";
 import type { Said } from "@shared/i18n/said";
@@ -9,7 +9,7 @@ import type {
   RemoteLoginRefusal,
   RemoteLoginUpdateOptions,
 } from "@shared/remoteLogin";
-import type { UpdateDownload } from "@shared/workUpdate";
+import type { SystemPackageKind, UpdateDownload } from "@shared/workUpdate";
 import type { WorkDevices } from "../placed/workDevices";
 import type { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
@@ -46,12 +46,18 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
    * docs/devices.md, "Saving work before an update"), resolving `saved`
    * once each running turn there stopped and telling `waiting` meanwhile
    * which tasks' turns it waits for, or once `caughtUp` reads true; `withdrawn`
-   * once `signal` aborts first (Update later). `resumeTasks` carries it on
-   * once the update is over, whatever came of it.
+   * once `signal` aborts first (Update later). With `now` (Update now) its
+   * turns are cut from here, as for a computer that does not save its own
+   * work. `resumeTasks` carries it on once the update is over, whatever came of it.
    */
   pauseTasks?: (
     deviceId: string,
-    options: { signal: AbortSignal; waiting: (tasks: string[]) => void; caughtUp?: () => boolean },
+    options: {
+      signal: AbortSignal;
+      waiting: (tasks: string[]) => void;
+      caughtUp?: () => boolean;
+      now?: boolean;
+    },
   ) => Promise<"saved" | "withdrawn">;
   resumeTasks?: (deviceId: string) => void;
   /**
@@ -100,6 +106,21 @@ export type ComputersOptions = Pick<RestartHost, "restartOverSsh" | "onNote"> & 
    * unpublished version, or a lookup that did not answer.
    */
   download?: (device: DeviceView) => Promise<UpdateDownload | null>;
+  /**
+   * This Mac's version of Infinitary's Ubuntu package, got and checked
+   * (`FarBuilds.for`), as the package install order names it: its size and
+   * SHA-256, or why it could not be had (docs/devices.md, "Updating a
+   * package over the connection").
+   */
+  packageDeb?: (
+    chip: DeviceChip,
+  ) => Promise<{ size: number; sha256: string } | { refusal: RemoteLoginRefusal }>;
+  /**
+   * The line that updates Infinitary's system package of `kind` there by
+   * hand to this Mac's version, from where that package is published; null
+   * for an unpublished version, or a lookup that did not answer.
+   */
+  packageLine?: (chip: DeviceChip, kind: SystemPackageKind) => Promise<string | null>;
   /** How often a download's count is asked over the connection, and a send's said; a second unless a test says. */
   countEveryMs?: number;
   emitUpdate?: (event: DeviceUpdateEvent) => void;

@@ -120,3 +120,36 @@ export async function runTaskAxiCli<Context>(
     home: async () => tool.home(await tool.connect()),
   });
 }
+
+/**
+ * One listed command of `tool`, answered where it is called, with the words
+ * and exit code `runTaskAxiCli` would print. It never reaches axi-sdk-js's
+ * dispatcher, which writes `process.exitCode`, so the app's own process may
+ * call it, for a command whose own code touches nothing of its process.
+ * Help, a missing command and an unlisted one answer `undefined`: those
+ * belong to the dispatcher.
+ */
+export async function answerTaskAxiCommand<Context>(
+  tool: TaskAxiCli<Context>,
+  argv: string[],
+): Promise<{ exitCode: number; stdout: string } | undefined> {
+  const [name] = argv;
+  const spec = name && Object.hasOwn(tool.commands, name) ? tool.commands[name] : undefined;
+  const flags = argv.includes("--") ? argv.slice(0, argv.indexOf("--")) : argv;
+  if (!spec || flags.includes("--help")) return undefined;
+  try {
+    const output = await spec.run(
+      parseAxiArguments(argv.slice(1), spec.flags),
+      await tool.connect(),
+    );
+    return { exitCode: 0, stdout: `${typeof output === "string" ? output : encode(output)}\n` };
+  } catch (error) {
+    const axi = error instanceof AxiError;
+    const message = error instanceof Error ? error.message : String(error);
+    const suggestions = axi ? error.suggestions : [];
+    return {
+      exitCode: axi && error.code === "VALIDATION_ERROR" ? 2 : 1,
+      stdout: `${encode({ error: message, code: axi ? error.code : "UNKNOWN", ...(suggestions.length ? { help: suggestions } : {}) })}\n`,
+    };
+  }
+}

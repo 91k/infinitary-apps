@@ -1,6 +1,12 @@
 import { speaksResources } from "@shared/contractFeatures";
 import {
+  type DiskObservation,
+  type DiskReceipt,
+  diskObservationSchema,
+} from "@shared/diskResources";
+import {
   type ComputerResourceReading,
+  DISK_ORDER,
   RESOURCE_MAX_AGE_MS,
   RESOURCE_ORDER,
   RESOURCE_READ_TIMEOUT_MS,
@@ -8,11 +14,16 @@ import {
   resourceObservationSchema,
   validResourceMemory,
 } from "@shared/resources";
+import { contractChange, listsChange } from "../connection/contractChanges";
 import { memoryUsedBytes } from "./memoryUsed";
 import type { ResourceSampler } from "./resourceSampler";
 import type { WorkDevices } from "./workDevices";
 
 export type { ComputerResourceReading } from "@shared/resources";
+
+const IDLE_DISK = contractChange("idle-disk-observation");
+/** A computer that lists this skips its file change service reading when asked to. */
+const UNWATCHED_FSEVENTSD = contractChange("resource-read-without-fseventsd");
 
 type UnknownReading = Extract<ComputerResourceReading, { status: "unknown" }>;
 
@@ -30,20 +41,31 @@ export class ComputerResources {
     { reading: UnknownReading; started: number }
   >();
   private readonly last = new Map<string | null, { epoch: string; sequence: number }>();
+  private readonly pauseReceipts = new Map<string | null, DiskReceipt>();
+  private readonly diskReceipts = new Map<string | null, DiskReceipt>();
+  private readonly idle = new Map<string | null, object>();
   private readonly pending = new Map<string | null, Pending>();
   private readonly unsubscribe: () => void;
   private stopped = false;
 
   constructor(
     private readonly options: {
-      local: Pick<ResourceSampler, "read">;
+      local: Pick<ResourceSampler, "read"> & Partial<Pick<ResourceSampler, "readDisk" | "dispose">>;
       work: Pick<WorkDevices, "ask" | "inReach" | "version" | "onWorkDevice">;
       now?: () => number;
+      /**
+       * Whether any computer's file change service is read; absent reads it.
+       * While false, no reading carries it, so nothing raises its card or note.
+       */
+      fseventsd?: () => boolean;
     },
   ) {
     // Every connection transition invalidates both the answer and an old ask.
     // A late result from before reconnect can never populate the new epoch.
     this.unsubscribe = options.work.onWorkDevice(({ deviceId }) => {
+      this.idle.delete(deviceId);
+      this.diskReceipts.delete(deviceId);
+      this.pauseReceipts.delete(deviceId);
       this.held.delete(deviceId);
       this.failures.delete(deviceId);
       this.last.delete(deviceId);
@@ -96,6 +118,7 @@ export class ComputerResources {
       resolve = done;
     });
     let expired = false;
+    let watched = true;
     const deadline = setTimeout(() => {
       expired = true;
       resolve(this.failed(deviceId, "timeout", started));
@@ -120,9 +143,19 @@ export class ComputerResources {
     void Promise.resolve()
       .then(() => {
         if (expired || this.pending.get(deviceId) !== pending) return undefined;
-        return deviceId === null
-          ? this.options.local.read()
-          : this.options.work.ask(deviceId, RESOURCE_ORDER, []);
+        const receipt = this.diskReceipt(deviceId);
+        watched = this.options.fseventsd?.() ?? true;
+        if (deviceId === null)
+          return this.options.local.read(receipt, watched ? undefined : { fseventsd: false });
+        return this.options.work.ask(
+          deviceId,
+          RESOURCE_ORDER,
+          !watched && listsChange(this.options.work.version(deviceId)?.changes, UNWATCHED_FSEVENTSD)
+            ? [receipt ?? null, { fseventsd: false }]
+            : receipt
+              ? [receipt]
+              : [],
+        );
       })
       .then((raw) => {
         if (expired || this.pending.get(deviceId) !== pending) return;
@@ -145,7 +178,9 @@ export class ComputerResources {
         }
         this.last.set(deviceId, { epoch: parsed.data.epoch, sequence: parsed.data.sequence });
         this.failures.delete(deviceId);
-        this.held.set(deviceId, { observation: parsed.data, started });
+        // A computer built before the skip still reads it; the home drops it.
+        const observation = watched ? parsed.data : withoutFseventsd(parsed.data);
+        this.held.set(deviceId, { observation, started });
         finish(this.read(deviceId));
       })
       .catch(() => {
@@ -159,14 +194,81 @@ export class ComputerResources {
     return result;
   }
 
+  pollDisk(deviceId: string | null, accept: (sample?: DiskObservation) => void): void {
+    if (this.idle.has(deviceId) || this.pending.has(deviceId)) return;
+    if (
+      this.unavailable(deviceId) ||
+      (deviceId !== null && !listsChange(this.options.work.version(deviceId)?.changes, IDLE_DISK))
+    ) {
+      accept();
+      return;
+    }
+    const request = {};
+    this.idle.set(deviceId, request);
+    const receipt = this.diskReceipt(deviceId);
+    const started = this.now();
+    let expired = false;
+    const deadline = setTimeout(() => {
+      expired = true;
+      if (this.idle.get(deviceId) === request) accept();
+    }, RESOURCE_READ_TIMEOUT_MS);
+    deadline.unref();
+    void Promise.resolve()
+      .then(() =>
+        deviceId === null
+          ? this.options.local.readDisk?.(receipt)
+          : this.options.work.ask(deviceId, DISK_ORDER, receipt ? [receipt] : []),
+      )
+      .then(
+        (raw) => {
+          if (expired || this.idle.get(deviceId) !== request) return;
+          const elapsed = this.now() - started;
+          const parsed = diskObservationSchema.safeParse(raw);
+          accept(
+            elapsed >= 0 && elapsed <= RESOURCE_READ_TIMEOUT_MS && parsed.success
+              ? parsed.data
+              : undefined,
+          );
+        },
+        () => {
+          if (!expired && this.idle.get(deviceId) === request) accept();
+        },
+      )
+      .finally(() => {
+        clearTimeout(deadline);
+        if (this.idle.get(deviceId) === request) this.idle.delete(deviceId);
+      });
+  }
+
+  acknowledgeDisk(computerId: string | null, receipt: DiskReceipt): void {
+    const target = receipt.pauses ? this.pauseReceipts : this.diskReceipts;
+    const other = receipt.pauses ? this.diskReceipts : this.pauseReceipts;
+    if (other.get(computerId)?.epoch !== receipt.epoch) other.delete(computerId);
+    const previous = target.get(computerId);
+    if (previous?.epoch !== receipt.epoch || previous.through <= receipt.through)
+      target.set(computerId, receipt);
+  }
+
+  private diskReceipt(computerId: string | null): DiskReceipt | undefined {
+    const disk = this.diskReceipts.get(computerId);
+    const pause = this.pauseReceipts.get(computerId);
+    if (!disk || !pause) return disk ?? pause;
+    if (disk.epoch !== pause.epoch) return disk;
+    return { ...disk, pauses: pause.pauses };
+  }
+
   dispose(): void {
     this.stopped = true;
+    this.options.local.dispose?.();
     this.unsubscribe();
     for (const pending of this.pending.values()) pending.invalidate();
     this.pending.clear();
+    this.idle.clear();
     this.held.clear();
     this.failures.clear();
     this.last.clear();
+    this.diskReceipts.clear();
+    this.pauseReceipts.clear();
   }
 
   /** Cached readers see the same refusal as the reader whose refresh failed. */
@@ -192,4 +294,10 @@ export class ComputerResources {
       return { status: "unknown", reason: "unsupported" };
     return null;
   }
+}
+
+function withoutFseventsd(observation: ResourceObservation): ResourceObservation {
+  if (observation.status !== "sampled" || !observation.fseventsd) return observation;
+  const { fseventsd: _unread, ...rest } = observation;
+  return rest;
 }

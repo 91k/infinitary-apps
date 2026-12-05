@@ -8,11 +8,11 @@ Infinitary
 
 ## Subtitle
 
-Votre équipage IA en poche
+Votre propre studio d’IA
 
 ## Promotional text
 
-Répondez aux cartes de votre second, lancez et orientez des tâches, et suivez de partout le travail de votre équipage sur votre ordinateur. Essayez d’abord l’exemple.
+Lancez vos agents à une vitesse extrême. Répondez aux cartes de votre second, démarrez des tâches, suivez votre équipage de partout. Essayez l’exemple sans ordinateur.
 
 ## Keywords
 

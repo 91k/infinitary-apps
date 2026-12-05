@@ -1,4 +1,5 @@
 {
+  "composerContinueWriting": "متابعة الكتابة",
   "composerFolderNotProject": "تعذّرت إضافة هذا المجلد كمشروع.",
   "composerFolderProject": "هذا المجلد من مشاريعك بالفعل.",
   "composerHintFeedback": "{command}: أخبر صانع Infinitary بمشكلة أو فكرة",
@@ -13,7 +14,9 @@
     "many": "{count} سطرًا",
     "other": "{count} سطر"
   },
+  "composerPicturesBudget": "تحمل الرسالة حتى {max} ميغابايت من الصور معًا.",
   "composerReplacesLast": "تحل محل آخر رسالة لك",
+  "composerTooLargeForHome": "هذه الرسالة أطول من أن تُرسل إلى الحاسوب الآخر دفعة واحدة. أرسل معها صورًا أقل أو ملفات أقصر، أو حدّث Infinitary هناك.",
   "composerTooLongShorten": "النص أطول من أن يُرسل. اختصره أولًا.",
   "composerWordsOnly": "يمكن إرسال الكلمات فقط حتى يتم تحديث Infinitary. أزل الصور والملفات لإرسال هذه الرسالة."
 }

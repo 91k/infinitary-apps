@@ -1,5 +1,27 @@
 ---
-source: 1cfc8b1c01326a70
+source:
+  start:
+    "92b4fe206b063c18"
+  "#what-your-first-mate-does":
+    "445bb8c333154838"
+  "#what-it-leaves-to-the-crew":
+    "b5449effe754d86b"
+  "#talking-to-your-first-mate":
+    "112ae9108f936249"
+  "#take-back-a-message":
+    "582900af3a0f234f"
+  "#add-pictures-and-files":
+    "0e262ac8b7be877a"
+  "#talk-instead-of-typing":
+    "78d2c6a8f9f154f6"
+  "#answer-it-on-a-card":
+    "82d07dfd17f22414"
+  "#the-whole-conversation":
+    "263cf06d77e02559"
+  "#choosing-its-model":
+    "72df05391e84e110"
+  "#keep-its-computer-on":
+    "08c683de7b7b2fe4"
 title: O imediato
 description: Quem é o seu imediato, o que ele faz e o que não faz, como falar com ele e como escolher o modelo com que ele responde.
 ---
@@ -26,7 +48,7 @@ Veja [Tarefas e tripulantes](/pt-br/tasks-and-crewmates/).
 
 Digite na caixa de mensagem, na parte de baixo da janela, e envie.
 Suas duas últimas mensagens e as respostas curtas do seu imediato ficam logo acima da caixa.
-Uma resposta que você deu em um cartão também aparece ali.
+Uma resposta que você deu em um cartão também aparece ali, ao lado de uma pequena marca de cartão e do título do cartão.
 A mais antiga das duas some depois de alguns segundos.
 Pressione essas linhas para ler [a conversa inteira](#the-whole-conversation).
 
@@ -38,6 +60,11 @@ Algumas coisas ajudam:
   Pressione ↑ com a caixa de mensagem vazia.
 - **Colar bastante texto.**
   Um texto longo colado vira um anexo de arquivo na caixa e vai inteiro com a sua mensagem.
+  Depois de enviado, ele aparece sob as suas palavras como **Texto colado** com o tamanho, não com o texto inteiro.
+- **Ver as imagens que você enviou.**
+  Cada imagem aparece pequena sob as suas palavras, na conversa, no fio de um cartão e na aba **Tripulante** de uma tarefa.
+  Clique nela, ou pressione Tab para chegar até ela e Enter, para vê-la maior; as setas passam pelas outras, e Esc fecha.
+  Uma imagem cuja cópia salva não existe mais avisa isso.
 
 ### Retirar uma mensagem {#take-back-a-message}
 
@@ -53,7 +80,8 @@ Toque e segure a mensagem para **Reverter sua última mensagem** ou **Editar sua
 ### Adicionar imagens e arquivos {#add-pictures-and-files}
 
 Arraste arquivos para a caixa de mensagem ou pressione **Adicionar arquivos**.
-Imagens e arquivos de texto vão com a sua mensagem, até quatro de cada.
+Imagens vão com a sua mensagem até 25 MB no total, 5 MB cada, e arquivos de texto até quatro.
+O imediato vê as primeiras quatro imagens; um tripulante que ele inicia ou orienta a partir da sua mensagem recebe todas.
 Para outros tipos de arquivo, como um PDF, a caixa adiciona como texto o local do arquivo no seu computador, para que um tripulante possa abri-lo ali.
 
 ### Falar em vez de digitar {#talk-instead-of-typing}

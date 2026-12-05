@@ -67,6 +67,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "a run on main fails and starts one trim task, holding nothing; raise the number in a change that says why",
     },
   },
+  // The captain's bound for a report's asks, "like 4000 chars", on INF-8592's audit card.
+  "src/core/tasks/reportEntry.ts": {
+    DELIVERED_ASK_LIMIT: {
+      rests: "consent",
+      way: "a longer ask is delivered cut with its counts and the read that returns it, and its report keeps it whole",
+    },
+  },
   "scripts/phone-deadlines.ts": {
     PHONE_COMMAND_BUDGET_MS: record(
       "the command is ended and its processes and simulator kept in hung-*.txt; the check fails naming it, retries nothing, and its failed job is requested again",
@@ -82,6 +89,28 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a part past twice its recorded time fails naming itself; a part that grew records its new time in scripts/phone-part-times.json",
     ),
   },
+  "src/core/placed/diskBrakeWindow.ts": {
+    DISK_BRAKE_FLOOR_BYTES: physical("the approved free disk space floor for pausing a sustained writer"),
+  },
+  "src/core/placed/diskDiagnosis.ts": {
+    DIAGNOSIS_LIMIT: physical("if a native reading stalls, tell the warning with the growth facts available so far"),
+  },
+  "src/core/placed/diskRates.ts": {
+    MAX_GAP: record("a gap longer than ordinary fresh resource observations restarts the rate window; low space still qualifies"),
+  },
+  "src/core/placed/diskWarning.ts": {
+    ONSET_DIAGNOSIS_LIMIT: record("tell the first warning even if a volume stops returning diagnosis"),
+    MAX_SAMPLE_GAP: record("a gap longer than ordinary fresh resource observations restarts the confirmed quiet stretch"),
+  },
+  "src/main/host/diskDiscovery.ts": {
+    DISCOVERY_TIME_LIMIT_MS: physical("ask a stalled discovery process to exit before recycling its slot"),
+  },
+  "src/core/placed/diskVolumes.ts": {
+    VOLUME_PROVEN_LIMIT: physical("reserve independent probe slots for previously readable work paths"),
+    VOLUME_STRANDED_LIMIT: physical("bound outstanding native probes even if many mounts do not respond"),
+    VOLUME_WORKER_LIMIT: physical("isolate blocked filesystem reads without unbounded worker growth"),
+    DISK_READ_BUDGET_MS: physical("leave disk availability unknown on a slow filesystem; other resource facts and placement do not wait for it"),
+  },
   "src/core/claude/claudeCostReports.ts": {
     CLAUDE_COST_REPORT_BODY_MAX: physical("a local export over 1 MiB is refused; terminal usage accounting remains available"),
     CLAUDE_FORWARD_BODY_MAX: physical(
@@ -94,8 +123,19 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "captain chose a short bounded history; current and running-request tokens stay guarded independently",
     },
   },
+  "src/shared/accountUseOn.ts": {
+    USE_ON_MAX: physical(
+      "bounds one saved account row and its request; a longer list is refused whole, and All projects covers every project",
+    ),
+  },
   "src/core/antigravity/antigravityUsage.ts": {
     REPORT_OUTPUT_MAX_BYTES: physical("the read stops and counts as unreadable; the last reading is kept"),
+  },
+  // The Antigravity program's own customization_token_budget default, read from the 1.5.23 program.
+  "src/core/antigravity/toolBudget.ts": {
+    AGY_CUSTOMIZATION_BUDGET: outside(
+      "a session whose tool list the program would cut refuses to open naming the tools, and a call of a cut tool stops the turn naming it; the app's tools are made smaller in a change",
+    ),
   },
   "src/core/axi/commandDoor.ts": {
     WATCH_WAIT_CEILING_MS: physical(
@@ -142,6 +182,14 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     FOLD_MIN: physical("a repeat folds to a pointer naming the line of its first copy"),
     CONTEXT_MAX: physical("three lines show above instead; a window from a line reads more"),
   },
+  "src/core/claude/claudeRenewalRecord.ts": {
+    RENEWAL_RECORD_MAX: physical(
+      "the oldest renewals drop so the local file stays small; the newest 200 are kept",
+    ),
+    RENEWAL_LINES_MAX: physical(
+      "a renewal keeps the client's newest refresh lines; the earlier ones of that run drop",
+    ),
+  },
   "src/core/claude/claudeSessionOptions.ts": {
     CLAUDE_THINKING_FLOOR_TOKENS: outside("thinking turns off when the output cap is at or under it"),
     // The captain chose 3 days (2026-11-04), a policy value, not a measured need.
@@ -150,8 +198,25 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the client stops the command; the crewmate starts it again with a fresh limit",
     },
   },
+  "src/core/connection/stagedText.ts": {
+    STAGED_TEXT_MIN_BYTES: physical(
+      "a shorter string rides in the request's own frame; a longer one goes ahead in its own",
+    ),
+    STAGED_MAX_BYTES: physical(
+      "a string past it is dropped and its request refused, so nothing is sent; the view says to send it again",
+    ),
+    STAGED_MAX: physical(
+      "a string past it is dropped and its request refused, so nothing is sent; the view says to send it again",
+    ),
+  },
   "src/core/connection/journal.ts": {
     DEFAULT_JOURNAL_LIMITS: physical("the oldest pushes drop; a device behind them is told to reload"),
+  },
+  "src/core/connection/outbox.ts": {
+    // Holds the longest order PACKAGE_ORDER_PASSWORD_MAX allows, each character written as six bytes.
+    SECRET_ORDER_MAX_BYTES: physical(
+      "a longer credential order is refused before it is written, and the update says it could not update",
+    ),
   },
   "src/core/decisions/correctionSources.ts": {
     // The captain chose today's sizes on INF-4527: "at most about 1,800 words, up to 600 of them from the card".
@@ -232,6 +297,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MAX_RULE_PAGES: physical("refused in words: more rules than the app reads; no way past it"),
     MAX_CHECK_PAGES: physical("one pending item stands for the rest; never reads green, no way past"),
     MAX_LISTED_PROJECTS: physical("listing says newest only; an exact owner/name is looked up directly"),
+    MAX_PULL_FILE_PAGES: physical("GitHub lists no more; who the click asks reads unknown, never no one"),
   },
   "src/core/forge/providers/gitlab/attachments.ts": {
     RESPONSE_LIMIT: physical("upload said uncertain; a deliberate retry after the orphan is checked"),
@@ -284,6 +350,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/integrations/insideJob.ts": {
     JOB_REASON_MAX: physical("a yes with a longer reason is never screened against, so its call raises the ordinary card"),
+  },
+  "src/core/integrations/outsideDataFiles.ts": {
+    KEPT_WRITES_MAX_BYTES: physical(
+      "a due file past it is read and replaced again when the pass writes it, as it was before the pass kept any",
+    ),
   },
   "src/core/integrations/readerReach.ts": {
     READER_INTEGRATION_ANSWER_MAX: outside(
@@ -338,7 +409,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "read again at the largest page that fits; refused in words naming per_page, one item or a narrower path",
     ),
   },
-  "src/core/orchestrator/scheduler.ts": {
+  "src/core/orchestrator/scheduleTimes.ts": {
     MISSED_COUNT_CAP: physical("none in practice: a longer gap reads as 10,000 missed"),
   },
   "src/core/orchestrator/seat.ts": {
@@ -439,6 +510,31 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/quota/grpcWeb.ts": {
     MAX_FIELD_NUMBER: outside("none needed: the format's own bound; a bad message reads as protocol"),
   },
+  // The approved hub allowance plan's bounds on an allowance reader's run (docs/quota.md, "An allowance reader").
+  "src/shared/allowanceReader.ts": {
+    ALLOWANCE_READER_TIME_LIMIT_MS: record(
+      "the run's process group is stopped and the row says the reader ran longer than a minute, keeping its last reading with its age; the person's command answers sooner",
+    ),
+    ALLOWANCE_READER_OUTPUT_LIMIT: record(
+      "the run is stopped and the row says the reader printed something other than a reading; the command prints one reading",
+    ),
+    ALLOWANCE_READER_COMMAND_MAX: physical(
+      "Settings' field takes no more and the order refuses it; a longer command goes in a script the command names",
+    ),
+  },
+  // What one reader's reading may carry onto an account's row.
+  "src/core/quota/allowanceReader.ts": {
+    MAX_WINDOWS: physical("more windows than a row has room for is no reading, and the row says so; the hub prints the ones it bounds"),
+    MAX_ID: physical("a longer id is no reading, and the row says so; the hub prints a short id"),
+    MAX_LABEL: physical("a longer label or plan is no reading, and the row says so; the hub prints a short one"),
+  },
+  "src/core/quota/fetchQuota.ts": {
+    // INF-8652's approved plan: a Retry-After past 24 hours waits 24 hours, so a bad value cannot hold an account for days.
+    CLAUDE_RATE_LIMIT_MAX_MS: {
+      rests: "consent",
+      way: "the account is asked again after a day; a person's Refresh asks at once",
+    },
+  },
   "src/core/quota/http.ts": {
     BODY_LIMIT_BYTES: physical("refused unread as oversized; the meter reads unavailable, reason named"),
   },
@@ -474,6 +570,10 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/storage/scheduleStore.ts": {
     RUN_RETENTION_CAP: physical("the oldest settled runs are deleted for good"),
+  },
+  // A project file's schedule takes the app's own repeating floor (`MIN_INTERVAL_MINUTES`, docs/project-files.md).
+  "src/shared/projectFiles.ts": {
+    FLOOR_MINUTES: record("the rule file is a fault naming the floor; its rule keeps its last applied version"),
   },
   "src/shared/ambientOwn.ts": {
     OWN_STYLE_NOTES_MAX: physical(
@@ -585,16 +685,29 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     CARD_QUESTION_LABEL_MAX: physical("clipped; the definition records the gap label-truncated"),
     CARD_QUESTIONS_MAX_BYTES: physical("definitions not sent, gap too-large; the answers still go"),
     REVISION_TARGETS_MAX: physical("past it the revision offers one Whole card target"),
-    TURN_IMAGES_MAX: physical("refused out loud: up to 4 per message; briefs name extras by path"),
+    TURN_IMAGES_MAX: physical(
+      "the first 4 ride with the words; a crewmate gets the rest in its hand-over folder, named by path, and the first mate a line saying how many more came",
+    ),
     TURN_IMAGE_MAX_BYTES: physical("refused out loud naming 5 MB; the picture is not added"),
     CARD_OBSERVATION_NOTE_MAX: physical("clipped in the observation; the card's resolution keeps the reason"),
+  },
+  "src/shared/pictureSets.ts": {
+    MESSAGE_PICTURES_MAX_BYTES: physical(
+      "pictures that do not fit are refused out loud naming 25 MB and not added; those held stay",
+    ),
   },
   "src/shared/composer.ts": {
     PASTE_FILE_MAX_BYTES: physical("refused in a notice beside the field; held files stay"),
   },
   "src/shared/connection.ts": {
+    // Every build from before the second list refuses a hello or welcome listing more (docs/contract.md, "Two lists of names").
+    CHANGES_LIMIT: outside(
+      "an older build reads only these 256; every name added since goes in laterChanges, which has no count",
+    ),
     PAIR_BODY_MAX_BYTES: physical("answered 413; the app's own pairing body never comes close"),
-    CONNECTION_MAX_FRAME_BYTES: physical("the socket closes on a larger frame; nothing names why"),
+    CONNECTION_MAX_FRAME_BYTES: physical(
+      "the home refuses a longer order in words naming its size; a lane delivery goes in parts",
+    ),
   },
   "src/shared/conversation.ts": {
     // One page's rounds, each read with its card and answer, in one message to the window.
@@ -629,6 +742,13 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/shared/customApi.ts": {
     CUSTOM_API_REASON_MAX: physical("a longer refusal reason is cut and marked beside Save; the provider's console has the rest"),
+  },
+  // INF-8364's approved plan names the minute.
+  "src/shared/customCheckPool.ts": {
+    CUSTOM_RATE_LIMIT_WAIT_MAX_MS: {
+      rests: "consent",
+      way: "the model is tried once more after a minute; a second refusal shows beside its row and Save can run again later",
+    },
   },
   "src/shared/devices.ts": {
     PAIRING_LINK_ALSO_MAX: outside("installed readers refuse more; a link carries the first, the welcome all"),
@@ -776,6 +896,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "the captain's approved Cost per task plan; a thinner window reads too few tasks and its count, never 0",
     },
   },
+  "src/shared/sessionOrders.ts": {
+    // The count of pictures a computer that runs work takes in one prompt or steer, by its schema.
+    SESSION_IMAGES_MAX: physical(
+      "never met: one model request takes four pictures (`oneRequestOfRows`); the rest go in the next",
+    ),
+  },
   "src/shared/voice.ts": {
     VOICE_CLIP_MAX_SAMPLES: physical("never met: capture stops at 120 s; past it, refused as too long"),
   },
@@ -791,6 +917,19 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/workCopies.ts": {
     RENAMED_FROM_LIMIT: physical(
       "names past the 32 oldest are left out of the reading; the task's own branch, its first name, stays in it",
+    ),
+    UNPUSHED_LIMIT: physical(
+      "commits past the newest 50 are left out of the reading; the tip and the count that holds Merge stay in it",
+    ),
+  },
+  "src/shared/workUpdate.ts": {
+    // The same bound as the update's own password field (`src/shared/remoteLogin.ts`).
+    PACKAGE_ORDER_PASSWORD_MAX: physical(
+      "the update's password field takes no longer one; a longer password is refused by the order's schema",
+    ),
+    // The captain picked 30 minutes, and letting the update go at it, on the plan that bounded the save.
+    UPDATE_SAVE_LIMIT_MS: record(
+      "the update is let go as Update later lets it go; Update now updates at once, and the carry-on row resumes each cut turn",
     ),
   },
   "src/shared/writeAsk.ts": {
@@ -840,6 +979,7 @@ export const BASELINE: Record<string, Record<string, string>> = {
   },
   "src/core/storage/inboxStore.ts": {
     INBOX_ATTEMPT_MAX: "set aside; the first mate is told, with the guidance, to act on it",
+    INBOX_PENDING_LIMIT: "batched: the rest stay due and go in the next delivery",
   },
   "src/core/storage/scheduleStore.ts": {
     MIN_INTERVAL_MINUTES: "refused in words naming 15 minutes; choose a longer interval",
@@ -858,8 +998,19 @@ export const BASELINE: Record<string, Record<string, string>> = {
   "src/main/overlayDraft.ts": {
     LEND_LIMIT_MS: "the overlay's message box opens with kept words or empty, and the window keeps its own; what the overlay holds as it goes is kept for the next opening or an empty window",
   },
+  // INF-8221's project files: the sizes a repository's own files may take before they reach a prompt or a row.
+  "src/shared/projectFiles.ts": {
+    PROJECT_FILE_MAX_BYTES: "the file is a fault named by its path; what it declares keeps its last applied version",
+    KEY_MAX: "the rule file is a fault named by its path; a shorter file name passes",
+  },
   "src/shared/accounts.ts": {
     ACCOUNT_LABEL_MAX: "the rename field stops typing at 64; IPC refuses a longer label",
+  },
+  // INF-8259's approved plan: a story's sections stay a few, and a declared one's data stays small
+  // enough to save with the story.
+  "src/shared/cardSections.ts": {
+    CARD_SECTIONS_MAX: "story refused naming the bound; fold the rest into checked facts",
+    SECTION_DATA_MAX: "story refused in words naming 20,000; give less data or split it",
   },
   "src/shared/cards.ts": {
     LIVE_ATTACHMENT_LABEL_MAX: "card refused in words naming the bound; emit a shorter label",

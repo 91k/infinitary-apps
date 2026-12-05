@@ -1,8 +1,9 @@
 {
   "id": "computer-cleanup",
   "name": "Computer cleanup",
-  "description": "A read-only look after permission, and a card to choose which leftovers to stop or delete.",
-  "offers": ["cleanup-look"],
+  "description": "A read-only look after permission, a card to choose which leftovers to stop or delete, and the watch on each Mac's file change service.",
+  "offers": ["cleanup-look", "fseventsd-watch"],
   "firstmate": "guide.md",
-  "skills": "skills"
+  "skills": "skills",
+  "startsOff": true
 }

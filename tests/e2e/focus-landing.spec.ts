@@ -161,6 +161,8 @@ test("Vim: paging, putting aside and answering chain from the shown card, with n
 
     await test.step("putting two cards aside in a row lands on the next card each time", async () => {
       for (const count of [3, 2]) {
+        // Putting aside and answering wait for the card to come forward (docs/keyboard.md).
+        await stageAtRest(page);
         await pressWindowKey(app, "Q");
         await expect(pager(page, count)).toBeVisible();
         await expectCardFocused(page);
@@ -170,9 +172,11 @@ test("Vim: paging, putting aside and answering chain from the shown card, with n
     // The captain's ask: a key that closes the last card drops focus into the
     // main message, where Vim's plain keys type words instead of running.
     await test.step("answering two cards in a row lands on the next card, then in the main message", async () => {
+      await stageAtRest(page);
       await pressWindowKey(app, "1", ["meta"]);
       await expect(pager(page, 2)).toHaveCount(0);
       await expectCardFocused(page);
+      await stageAtRest(page);
       await pressWindowKey(app, "1", ["meta"]);
       await expect(page.locator(SHOWN_ENTRY)).toHaveCount(0);
       await expect(prompt).toBeFocused();
@@ -300,6 +304,7 @@ test("Legacy: the next card takes the keys; typing and a side panel keep their f
       await expect(pagerAt(page, 3, 4)).toBeVisible();
       await expandDock(page, "now");
       await walkTo(app, page, "panel:now");
+      await stageAtRest(page);
       await pressWindowKey(app, "1", ["meta"]);
       await expect(pager(page, 3)).toBeVisible();
       await expect.poll(() => focusedRegion(page)).toBe("panel:now");

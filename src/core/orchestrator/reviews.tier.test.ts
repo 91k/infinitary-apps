@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isPlayableBody } from "@shared/cards";
 import { acceptedValidation, VALIDATION_GAPS_FIELD } from "@shared/liveValidation";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import { DomUtils, parseDocument } from "htmlparser2";
@@ -791,6 +792,9 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(
         DomUtils.findOne((node) => "data-inf-check-all" in node.attribs, body.children),
       ).toBeTruthy();
+      // INF-8755: the frame bridge runs Check all, so the checklist carries
+      // no script or canvas of its own and stays a plain card of questions.
+      expect(isPlayableBody(cards().find((card) => card.id === cardId)!.body)).toBe(false);
       expect(DomUtils.textContent(body)).toContain("Main runs only the newest merge");
       // INF-4497 finding 3: accepting with nothing ticked is refused and
       // records no decision; every gap still waits on the same card.
@@ -1247,6 +1251,10 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         reviewSha: "fedcba9876543210fedcba9876543210fedcba98",
         reviewedAt: Date.now() - 60_000,
       });
+      // Each version reads as its own change here, so a pass covers only its own version.
+      vi.mocked(workspace.reviewChangeReading).mockImplementation(async (_dir, sha) =>
+        sha.padEnd(64, "0"),
+      );
       vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);
       const { taskId: reviewId } = await supervisor.intake.commission({
         title: "Review",

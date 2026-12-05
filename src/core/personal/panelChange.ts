@@ -47,6 +47,13 @@ export async function panelChange(
   // A panel never deletes: a line that saves and removes keeps only its save.
   if (DELETING_FIELDS[action]?.some((field) => field in value))
     return refused(englishOf(said("panelChangeNoDelete")));
+  if (
+    action === "integration-settings" &&
+    value.changes &&
+    typeof value.changes === "object" &&
+    "runs" in value.changes
+  )
+    return refused(englishOf(said("panelChangeNotGranted", { setting: action })));
   const actor = { kind: "captain", panel } as const;
   const asked: CoreDispatch = (channel, rawArgs) => dispatch(channel, rawArgs, actor);
   try {

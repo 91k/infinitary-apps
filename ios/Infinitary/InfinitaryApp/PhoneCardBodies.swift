@@ -108,8 +108,8 @@ struct PhoneCardRowLoading: View {
 
 /// INF-3460: the isolated phone gate's reading of the row, for the cards journey. Whether the bodies beside the shown card
 /// have drawn; whether the card the last move brought had drawn its body before that move began; and how many times the
-/// shown card's body has reported its height since the row came to rest, which a body that was ready never does.
-/// Simulator builds with the gate's switch only.
+/// shown card's body has reported its height since the row came to rest, which a body that was ready never does; and
+/// beside it, the height the plain edges beside the shown card stand at. Simulator builds with the gate's switch only.
 @MainActor @Observable final class PhoneCardRowProbe {
     static let shared: PhoneCardRowProbe? = {
         #if targetEnvironment(simulator)
@@ -142,12 +142,19 @@ struct PhoneCardRowProbeReading: View {
     let probe: PhoneCardRowProbe
     /// Whether each body beside the shown card has drawn.
     let beside: [Bool]
+    let row: PhoneCardRow
 
     var body: some View {
-        Color.clear.frame(width: 1, height: 1)
-            .accessibilityElement().accessibilityIdentifier("card-row-probe")
-            .accessibilityLabel("beside \(beside.allSatisfy { $0 } ? "drawn" : "loading"), \(probe.moves) moves, " // i18n-exempt: a test probe the UI tests read, not shown
-                + "arrived \(probe.arrivedDrawn ? "drawn" : "loading"), \(probe.reports) reports after rest")
-            .allowsHitTesting(false)
+        ZStack {
+            Color.clear.frame(width: 1, height: 1)
+                .accessibilityElement().accessibilityIdentifier("card-row-probe")
+                .accessibilityLabel("beside \(beside.allSatisfy { $0 } ? "drawn" : "loading"), \(probe.moves) moves, " // i18n-exempt: a test probe the UI tests read, not shown
+                    + "arrived \(probe.arrivedDrawn ? "drawn" : "loading"), \(probe.reports) reports after rest")
+            // The height the plain edges beside the shown card stand at, in points; the edges are hidden from accessibility.
+            Color.clear.frame(width: 1, height: 1)
+                .accessibilityElement().accessibilityIdentifier("card-row-edges")
+                .accessibilityLabel("\(Int(row.height.rounded()))") // i18n-exempt: a test probe the UI tests read, not shown
+        }
+        .allowsHitTesting(false)
     }
 }

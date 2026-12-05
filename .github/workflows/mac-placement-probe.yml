@@ -1,0 +1,162 @@
+name: mac-placement-probe
+
+# A disposable run that asks GitHub for a hosted Mac outside any batch and
+# records what the run's later jobs see when GitHub never places a leg
+# (docs/testing.md, "A probe of a job GitHub never placed";
+# scripts/mac-placement-probe.mjs). Two legs ask for the same hosted Mac, one
+# here and one through a called workflow, as a batch's Mac lanes are called.
+# Once both ended, `read` judges each with unplaced-jobs.mjs's own reading,
+# a retry asks for a hosted Mac again in the same attempt when GitHub never
+# placed one, three jobs gated on `!cancelled()`, `cancelled()` and
+# `failure()` show which status a later job reads, and the last job writes
+# the verdict a batch's follow-on job would give and the checks the app's
+# reading of the run would still hold on.
+#
+# Requested by hand, or by a push of a branch named tmp/mac-placement-probe,
+# which runs the probe at that version, changed or not; no other check starts
+# on that branch. It touches no batch, reruns nothing, holds only Actions and
+# check reads, and runs on GitHub's own machines.
+
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: The Mac label both legs ask for; unset asks where a batch's native Mac lanes go, GitHub's macos-15
+        required: false
+        type: string
+      retry_label:
+        description: The Mac label the retry asks for; unset asks where a batch's native Mac lanes go
+        required: false
+        type: string
+  push:
+    branches: [tmp/mac-placement-probe]
+
+# A read of the project; the reading jobs name the reads they need.
+permissions:
+  contents: read
+
+# One probe at a time, so two never take GitHub's Macs from a batch at once.
+concurrency:
+  group: mac-placement-probe
+  cancel-in-progress: false
+
+jobs:
+  direct:
+    name: ${{ format('{0} · Mac placement probe (Mac; leg in this workflow)', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    runs-on: ${{ inputs.label || fromJSON(vars.MAC_QUEUES || '{}').native || 'macos-15' }}
+    timeout-minutes: 5
+    steps:
+      - env:
+          LABEL: ${{ inputs.label || fromJSON(vars.MAC_QUEUES || '{}').native || 'macos-15' }}
+        run: echo "GitHub placed this leg on $RUNNER_NAME for $LABEL."
+
+  called:
+    name: ${{ format('{0} · Mac placement probe (called workflow)', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    uses: ./.github/workflows/mac-placement-probe-leg.yml
+    with:
+      trigger: ${{ github.event_name == 'push' && 'Branch push' || 'Manual request' }}
+      label: ${{ inputs.label || fromJSON(vars.MAC_QUEUES || '{}').native || 'macos-15' }}
+
+  read:
+    needs: [direct, called]
+    if: always()
+    name: ${{ format('{0} · Read the probe''s legs', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Actions reads for the attempt's jobs, check reads for their annotations.
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      retry: ${{ steps.read.outputs.retry }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/mac-placement-probe.mjs
+            scripts/unplaced-jobs.mjs
+            scripts/batch-pull.mjs
+            scripts/ci-job-names.mjs
+          sparse-checkout-cone-mode: false
+      - id: read
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        with:
+          script: |
+            const {pathToFileURL} = require('node:url');
+            const {readStep} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/mac-placement-probe.mjs`).href);
+            await readStep({github, context, core, attempt: Number(process.env.ATTEMPT)});
+
+  unless-cancelled:
+    needs: [direct, called]
+    if: ${{ !cancelled() }}
+    name: ${{ format('{0} · After the legs, unless the run was cancelled', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "This job's condition, !cancelled(), held once the legs ended."
+
+  when-cancelled:
+    needs: [direct, called]
+    if: cancelled()
+    name: ${{ format('{0} · After the legs, when the run was cancelled', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "This job's condition, cancelled(), held once the legs ended."
+
+  on-failure:
+    needs: [direct, called]
+    if: failure()
+    name: ${{ format('{0} · After the legs, when a leg failed', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "This job's condition, failure(), held once the legs ended."
+
+  retry:
+    needs: read
+    if: ${{ always() && needs.read.outputs.retry == 'true' }}
+    name: ${{ format('{0} · Mac placement probe (Mac; retry in the same attempt)', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    runs-on: ${{ inputs.retry_label || fromJSON(vars.MAC_QUEUES || '{}').native || 'macos-15' }}
+    timeout-minutes: 5
+    steps:
+      - env:
+          LABEL: ${{ inputs.retry_label || fromJSON(vars.MAC_QUEUES || '{}').native || 'macos-15' }}
+        run: echo "GitHub placed the retry on $RUNNER_NAME for $LABEL."
+
+  verdict:
+    needs: [direct, called, read, unless-cancelled, when-cancelled, on-failure, retry]
+    if: always()
+    name: ${{ format('{0} · Mac placement probe verdict', github.event_name == 'push' && 'Branch push' || 'Manual request') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Actions reads for the attempt's jobs and the run, check reads for the
+    # legs' annotations and the checks GitHub reports at the run's version.
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/mac-placement-probe.mjs
+            scripts/unplaced-jobs.mjs
+            scripts/batch-pull.mjs
+            scripts/ci-job-names.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+          DIRECT: ${{ needs.direct.result }}
+          CALLED: ${{ needs.called.result }}
+        with:
+          script: |
+            const {pathToFileURL} = require('node:url');
+            const {verdictStep} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/mac-placement-probe.mjs`).href);
+            await verdictStep({github, context, core, attempt: Number(process.env.ATTEMPT), results: {direct: process.env.DIRECT, called: process.env.CALLED}});

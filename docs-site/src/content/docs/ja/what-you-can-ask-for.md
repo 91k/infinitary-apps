@@ -1,5 +1,29 @@
 ---
-source: b8b844ef6b9ec3e0
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "cc3828ce37f8d3cb"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: 頼めること
 description: 一等航海士と乗組員が引き受ける頼みごとの種類と、それぞれの例、そして何が返ってくるかを説明します。
 ---
@@ -90,7 +114,8 @@ description: 一等航海士と乗組員が引き受ける頼みごとの種類�
 
 「コンピューターの動きが遅い。終わったタスクが何を動かしたままにしているか調べてくれる？」
 
-コンピューターに負荷がかかっていると警告が出たときは、一等航海士がカードでこの確認を提案します。
+**コンピューターの片付け** ランブックがオンのあいだは、コンピューターに負荷がかかっていると警告が出たときに、一等航海士がカードでこの確認を提案します。
+新しくインストールしたときはオフになっていて、[ランブック](/ja/runbooks/)でオンにできます。
 確認では読み取るだけです。
 終わった各タスクが動かしたままにしているものと、ほかのプログラムを、それを止めた場合の影響とあわせて一覧にします。
 止めるのはあなたが選んだものだけで、確認にはプランの利用枠を使います。

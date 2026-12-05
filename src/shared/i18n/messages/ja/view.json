@@ -1,4 +1,6 @@
 {
+  "viewBrowserAddressUpdateThere": "ここにアドレスを入力するには、{mac} の Infinitary をアップデートしてください。",
+  "viewBrowserHttpUpdateThere": "ここで http のサイトを開くには、{mac} の Infinitary をアップデートしてください。",
   "viewFromHomeOnly": "これは {mac} の設定にしかありません。そちらでこのカードから選んでください。",
   "viewFromHomeOnlyThere": "これは一等航海士のコンピューターの設定にしかありません。そちらでこのカードから選んでください。",
   "viewGoogleUpdateThere": "ここから Google にサインインするには、{mac} の Infinitary をアップデートしてください。",
@@ -10,6 +12,7 @@
   "viewHomeUpdateConfirmNoTasks": "いまそこで作業を実行している乗組員はいません。",
   "viewHomeUpdateConfirmNoUndo": "新しいバージョンが起動しない場合は、{name} の前で対応が必要です。ここからは元に戻せません。",
   "viewHomeUpdateConfirmTasks": "実行中の作業は先に終わり、再起動後に続きから再開します：{tasks}。",
+  "viewHomeUpdateConfirmTasksNow": "実行中の作業はいま止まり、再起動後に続きから再開します：{tasks}。",
   "viewHomeUpdateConfirmTitle": "{name} を {version} にアップデートしますか？",
   "viewHomeUpdateCurrent": "{version}、最新です。",
   "viewHomeUpdateDownloading": "{name} で {version} をダウンロードしています。",
@@ -27,6 +30,8 @@
   "viewHomeUpdateStarting": "{name} でアップデートを開始しています。",
   "viewHomeUpdateTryAgain": "もう一度試す",
   "viewHomeUpdateWaitingFor": "{tasks} が実行中の処理を終えるのを待っています。",
+  "viewModelCheckUpdateThere": "ここで新しいモデルを確認するには、{mac} の Infinitary をアップデートしてください。",
+  "viewPillNewer": "{name} では新しいバージョンの Infinitary が使われています。変更するには、このコンピュータの Infinitary を更新してください。",
   "viewPillNewerHears": "{name} の Infinitary のほうが新しいです。一等航海士はあなたのメッセージを引き続き受け取ります。このコンピューターの Infinitary を更新するとボタンが戻ります。",
   "viewPillOlderHears": "{name} の Infinitary のほうが古いです。一等航海士はあなたのメッセージを引き続き受け取ります。そちらの Infinitary を更新するとボタンが戻ります。",
   "viewReturnPasteLabel": "{name} のあとブラウザが止まったページのアドレス",

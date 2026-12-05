@@ -1,4 +1,10 @@
 {
+  "projectsContributionBuildLocally": {
+    "plural": "count",
+    "one": "{count} tarefa em {project} agora é feita localmente, sem solicitação de pull.",
+    "many": "{count} tarefas em {project} agora são feitas localmente, sem solicitação de pull.",
+    "other": "{count} tarefas em {project} agora são feitas localmente, sem solicitação de pull."
+  },
   "projectsHost": "o host do projeto",
   "projectsMoveAfterNew": "Um projeto próprio ({key})",
   "projectsMoveAfterRevive": "Seu próprio projeto de novo ({key})",
@@ -19,6 +25,12 @@
   "projectsMoveColumnNow": "Projeto agora",
   "projectsMoveColumnRepository": "Repositório",
   "projectsMoveDirections": "As diretrizes salvas para qualquer repositório de {project} passam a valer para todos eles, inclusive estes.",
+  "projectsMoveFileRules": {
+    "plural": "count",
+    "one": "{count} automação dos arquivos dos repositórios movidos vai para {project} desligada; ligue-a de novo lá.",
+    "many": "{count} automações dos arquivos dos repositórios movidos vão para {project} desligadas; ligue cada uma de novo lá.",
+    "other": "{count} automações dos arquivos dos repositórios movidos vão para {project} desligadas; ligue cada uma de novo lá."
+  },
   "projectsMoveFinishedTasks": {
     "plural": "count",
     "one": "{count} tarefa concluída vai junto, com a chave mantida.",

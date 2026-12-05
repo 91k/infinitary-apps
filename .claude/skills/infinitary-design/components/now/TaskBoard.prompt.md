@@ -29,13 +29,13 @@ The surface is the card stack's own, as tall as a card may be, under the panel c
   A count is how many tiles of Waiting on you and the four lanes pressing it would show, after the project chip and Find.
   The pressed tag narrows every view, as the chip and Find do; it is the board's own, separate from the Tasks panel's, and stays until let go (All tags, or a project that lacks it).
   The row is one Tab stop named "Tags": ← and → move along it, and Enter or Space presses.
-- **The views**, over a `--line-1` hairline: Board, Backlog, Done · 7d, By tag while one project's tags apply, and Earlier matches only while Find has words - text buttons in `--text-sm` `--fg-2`, each list's whole count after it in mono `--text-xs` `--fg-3` (Backlog also `· N new` for crew filings not yet opened, Earlier matches a `+` when the search may have been cut); the pressed one is `--accent-dim` with an `--accent` border, `--fg-1`.
+- **The views**, over a `--line-1` hairline: Board, Backlog, Done · 7d, By tag while one project's tags apply, and Earlier matches only while Find has words - text buttons in `--text-sm` `--fg-2`, each list's whole count after it in mono `--text-xs` `--fg-3` (Backlog also `· N new` for crew filings not yet opened and `· N could not start` for tasks whose start failed, Earlier matches a `+` when the search may have been cut); the pressed one is `--accent-dim` with an `--accent` border, `--fg-1`.
   Board opens first.
   Backlog and Done · 7d show the key of Show the backlog and Show done tasks after their count while it has one, as a text button's key is drawn (`Button.prompt.md`): quiet mono `--text-sm` at six tenths of the button's color; Board has no command, so no key.
 - **Waiting on you**, above every view: its micro label and count, "Cards waiting for you" in `--text-sm` `--fg-3` at the right, and Show all N while more than three wait; then at most three one-line rows (as a list's rows), or "Nothing waits on you".
   Show all N opens its own list, where these rows are not drawn again.
 - A `--line-1` hairline.
-- **Board**: three columns, Backlog, Queued and Working, `--space-3` apart, each after the first with a `--line-1` rule on its left: a micro label and mono count, then a page of five tiles `--space-2` apart, or one quiet line: "Nothing in the backlog", "Nothing queued", "Nothing working".
+- **Board**: three columns, Backlog, Queued and Working, Backlog led by the tasks that could not start, `--space-3` apart, each after the first with a `--line-1` rule on its left: a micro label and mono count, then a page of five tiles `--space-2` apart, or one quiet line: "Nothing in the backlog", "Nothing queued", "Nothing working".
   Over a hairline at a column's foot, once it has a second page: its range ("6–10 of 12") in mono `--text-xs` `--fg-3` and Previous and Next.
   Five is a page, never a limit on running work.
   Columns sort by priority then oldest first; Working then lists last the tiles that rest, waiting on others before put off by you, with no sub-line of its own.

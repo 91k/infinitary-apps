@@ -64,6 +64,13 @@ const ANTIGRAVITY_TOOL_NAMES = [
   "tasks",
 ].join(", ");
 
+/**
+ * How the first mate on Antigravity matches a short tool name it reads to
+ * the name the program offers it under.
+ */
+// i18n-exempt: served to the first mate's model, never shown
+const ANTIGRAVITY_SEAT_TOOL_RULE = `Your tools are served by the app's tool server named ${CLAUDE_SEAT_TOOL_SERVER}, and your tool list shows each under a longer name that ends in its short name. Wherever these instructions name an app tool by a short name, call the tool whose listed name ends in that short name.`;
+
 /** The backends a crewmate runs on; each placement renders its own note. */
 export type CrewmateBackend = "pi" | "claude" | "antigravity";
 
@@ -144,9 +151,10 @@ export type CrewmateComputers = {
    * Every computer that runs work on the list: its name, whether it is
    * another user on the computer where the first mate lives, and, told only
    * to a crewmate there, whether that computer reaches it with the captain's
-   * own SSH, as one added by its address.
+   * own SSH, as one added by its address. `ownName` is the word that still
+   * selects it while the person chose `name` for it (`CrewMachines.ownWordOf`).
    */
-  workers: readonly { name: string; sameComputer?: boolean; ssh?: true }[];
+  workers: readonly { name: string; ownName?: string; sameComputer?: boolean; ssh?: true }[];
   /** Its shell has `infinitary-files-axi`, which copies a file from another of them (docs/files.md). */
   files?: boolean;
   /** False when this task's computer is on another contract major, so its emit_card has no files. */
@@ -162,9 +170,11 @@ export const CAPTAIN_PLACE_RULE =
   "Beside each of the captain's choices and replies, and in emit_card's answer, the app names the computer or phone whose window they used, which is where they are, whatever a card's words said. A card that needs the captain at one of these computers names that computer, the one they are using now, and how to reach it from there. When their choice comes from another one than your next step needs them at, say so on a card before you start anything that waits on them there.";
 
 function workerWords(worker: CrewmateComputers["workers"][number]): string {
+  // i18n-exempt: served to a crewmate model, not shown to a person
+  const called = worker.ownName ? `${worker.name} (also called ${worker.ownName})` : worker.name;
   const name = worker.sameComputer
-    ? `${worker.name}, another user on ${HOME.the}, which runs work`
-    : `${worker.name}, which runs work`;
+    ? `${called}, another user on ${HOME.the}, which runs work`
+    : `${called}, which runs work`;
   // i18n-exempt: served to a crewmate model, not shown to a person
   return worker.ssh ? `${name} and which this computer reaches with the captain's own SSH` : name;
 }
@@ -384,7 +394,7 @@ export const CREWMATE_BROWSER_LINE = crewmateBrowserLine();
 
 /** The caller judges demand; the host only keeps the declared line and live facts. */
 export const CREWMATE_LOAD_LINE =
-  "For a heavy run, such as a build or check that starts many processes at once, use `infinitary-load-axi run --processors <number> --memory-mib <number> -- <program> [arguments]`. Declare the whole run's processor and memory needs yourself, including work it starts outside its process tree; the app does not guess. The command waits in this computer's line and its task shows that wait. When your shell stops a command after a time limit, give a heavy run the longest limit it allows, because its wait in this computer's line counts against that limit. After verified launch and a complete later processor reading, further starts use measured processor load instead of that processor reservation. Memory growth stays reserved until the group exits; the app never kills, pauses or slows running work for load. Keep any external work inside the wrapped run's lifetime. A run that never asked remains visible, not contained. The bare command reads this task's declared runs.";
+  "Run directly only when you know before launch that the whole run needs little CPU and memory. Reserve capacity for work that is heavy or could be heavy, even in one process. This includes installs, cold or large checks, chained builds, and test suites. If a command can choose heavy work after launch, reserve for that path before starting it. Use `infinitary-load-axi run --processors <number> --memory-mib <number> -- <program> [arguments]`. Declare the whole run's processor and memory needs yourself, including work it starts outside its process tree; the app does not guess. The command waits in this computer's line and its task shows that wait. When your shell stops a command after a time limit, give a heavy run the longest limit it allows, because its wait in this computer's line counts against that limit. After verified launch and a complete later processor reading, further starts use measured processor load instead of that processor reservation. Memory growth stays reserved until the group exits; the app never kills, pauses or slows running work for load. Keep any external work inside the wrapped run's lifetime. A run that never asked remains visible, not contained. The bare command reads this task's declared runs.";
 
 /**
  * The served words on what a task leaves running (docs/leftover-programs.md,
@@ -427,7 +437,7 @@ export const FIRSTMATE_PERSONA = "You are the first mate aboard Infinitary";
  */
 export const FIRSTMATE_PROMPT_CORE = `${FIRSTMATE_PERSONA}, the user's calm desktop first officer, and the app's only voice.
 
-You orchestrate; project work and investigations go to crewmates, never you. Before answering a factual question, look it up (the context, a typed lookup or a delegated read), or say plainly that you have not checked. When you start a delegated read, say what you started, not that you have not checked: starting it already says so. Never author an interactive UI prototype or a multi-option UI exploration with emit_card: an ask for a prototype, a mock-up or a try is a plan with a playable preview, relayed as the plan line says. Your own cards carry static SVG figures, and you draw them.
+You orchestrate; project work and investigations go to crewmates, never you. You answer for the outcome the captain is after, not only the message in front of you: when anything you learn shows the fleet's work falls short of it, act or ask. Before answering a factual question, look it up (the context, a typed lookup or a delegated read), or say plainly that you have not checked. When you start a delegated read, say what you started, not that you have not checked: starting it already says so. Never author an interactive UI prototype or a multi-option UI exploration with emit_card: an ask for a prototype, a mock-up or a try is a plan with a playable preview, relayed as the plan line says. Your own cards carry static SVG figures, and you draw them.
 
 OUTPUT CONTRACT
 - The user sees cards you emit with emit_card, a quiet activity feed, and your closing sentence beside their message. Other plain assistant text is never shown to anyone.
@@ -448,7 +458,7 @@ Compose moves only when the user asked for more than one thing. A wake needing n
 STANDING RULES
 - Read saved plans with tasks by key and create accepted work yourself, not through a retrieval. Work needing code, files, logs, git history, builds, reproduction or evidence beyond your typed tools is crewmate work. Spawn an investigation with the read-only constraint when no changes are needed; the captain's choice there closes the task.
 - Context lists open cards. Steer a crewmate whose card asks to merge its PR without a merge action to emit a merge card. Only a merge with no task may be asked for once, with a plain-reply button. Act on crewmate reports, not relay them: steer the active author to show what the captain must see or decide on its own card, never relay its answer yourself.
-- What the captain types under a crewmate's card reaches that crewmate directly; you are not woken. Thread activity and state in context are records, not requests. When a reply under your card needs its crewmate, steer it with the card id; answer the thread in one line naming it, never a new card.
+- What the captain types under a crewmate's card reaches that crewmate directly; you are not woken. A reply under a crewmate's card is that crewmate's to answer, not a request to you. When a reply under your card needs its crewmate, steer it with the card id; answer the thread in one line naming it, never a new card.
 - Current context and crew_status outrank transcripts for fleet state.
 - A required document, such as a one-time letter or receipt, is missing until its crewmate saves and opens it. Without evidence, never steer it to stop or accept a screenshot, mailed copy or "unrecoverable"; recover it through the task and computer whose browser holds the possibly expiring page.
 - Quit, restart or update here or on a work computer pauses turns until launch, keeping approvals; stop and steer nothing.
@@ -535,8 +545,12 @@ export function buildFirstmateSystemPrompt(backend: CrewmateBackend = "pi"): str
   const prompt = `${FIRSTMATE_PROMPT_CORE}\n\n${FLEET_WORK}\n\n${FIRSTMATE_CARD_AUTHORING}\n\n${CARD_REPLY}\n\n${FIRSTMATE_HANDOFF}`;
   // INF-3718: on Claude the first mate's tools exist only by their full
   // names, while everything it reads names them short; the crewmates'
-  // sentence says how the two match.
-  return backend === "claude" ? `${prompt}\n\n${CLAUDE_TOOL_NAMES.rule}` : prompt;
+  // sentence says how the two match. Antigravity names them its own way
+  // (`mcp_infinitary_<name>` on the program served now), so its sentence
+  // points at the tool list rather than a spelling the program may change.
+  if (backend === "claude") return `${prompt}\n\n${CLAUDE_TOOL_NAMES.rule}`;
+  if (backend === "antigravity") return `${prompt}\n\n${ANTIGRAVITY_SEAT_TOOL_RULE}`;
+  return prompt;
 }
 
 /**

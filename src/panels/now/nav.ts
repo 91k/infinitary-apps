@@ -19,7 +19,7 @@ export type NavGroup = {
   open: boolean;
   collapsible: boolean;
   taskIds: readonly string[];
-  /** The rows a folded group still lists: a tag group's tasks waiting on you (`foldedTagRowsOf`). */
+  /** The rows a folded group still lists (`foldedRowsOf`). */
   foldedTaskIds?: readonly string[];
   /** Grouped by tag: its rows' stops are their tasks' in this group (`rowNavKey`). */
   byTag?: boolean;

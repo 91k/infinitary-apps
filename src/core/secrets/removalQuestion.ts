@@ -1,0 +1,60 @@
+import {
+  decisionWords,
+  SAVED_DECISION_WORDS,
+  SECRET_DEVICE_WORDS,
+  SECRETS_WORDS,
+  type SecretsView,
+} from "@shared/secrets";
+import type { ApprovalDevice, Authority, Rule } from "./authority";
+
+type About = Extract<NonNullable<SecretsView["question"]>["about"], { kind: "rule" | "device" }>;
+export type RemovalQuestion = {
+  group: string;
+  about: About;
+  title: string;
+  lines: readonly string[];
+  confirm: string;
+  keep: string;
+  saved: string;
+  unchanged: string;
+};
+
+export function stopDevice(device: ApprovalDevice): RemovalQuestion {
+  return {
+    group: `forget-device-${device.device}`,
+    about: { kind: "device", device: device.device },
+    title: SECRET_DEVICE_WORDS.stopTitle(device.label),
+    lines: SECRET_DEVICE_WORDS.stopLines(device.label),
+    confirm: SECRETS_WORDS.stopApprovals,
+    keep: SECRET_DEVICE_WORDS.keep,
+    saved: SECRET_DEVICE_WORDS.stopped(device.label),
+    unchanged: SECRET_DEVICE_WORDS.unchanged,
+  };
+}
+
+export function removeRule(rule: Rule, name: string): RemovalQuestion {
+  const words = SAVED_DECISION_WORDS;
+  return {
+    group: "rules",
+    about: { kind: "rule", rule: rule.id },
+    title: words.removeTitle,
+    lines: [decisionWords(rule, name), words.removeBody, words.confirm],
+    confirm: words.removeConfirm,
+    keep: words.keep,
+    saved: words.saved,
+    unchanged: words.unchanged,
+  };
+}
+
+export function withoutRemoval(authority: Authority, about: About) {
+  return {
+    rules:
+      about.kind === "rule"
+        ? authority.rules.filter(({ id }) => id !== about.rule)
+        : authority.rules,
+    devices:
+      about.kind === "device"
+        ? authority.devices.filter(({ device }) => device !== about.device)
+        : authority.devices,
+  };
+}

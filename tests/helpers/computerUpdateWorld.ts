@@ -4,15 +4,16 @@
  * record, and the work mode's own run on the other side.
  */
 
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Spelling } from "@shared/codeNames";
 import { PLACED_WORK_SINCE, WORK_UPDATE_SINCE } from "@shared/contractFeatures";
-import type { DeviceView } from "@shared/devices";
+import type { DeviceChip, DeviceView } from "@shared/devices";
 import { englishOf, type Said } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
-import type { UpdateDownload } from "@shared/workUpdate";
-import { assert, expect } from "vitest";
+import type { SystemPackageKind, UpdateDownload } from "@shared/workUpdate";
+import { assert } from "vitest";
 import { startConnection } from "../../src/core/connection/connection";
 import { Computers, type DeviceUpdateEvent } from "../../src/core/devices/computers";
 import { DeviceUpdateNudge } from "../../src/core/devices/deviceUpdateNudge";
@@ -69,6 +70,7 @@ export const stops: (() => Promise<void> | void)[] = [];
 export async function world(
   options: {
     app?: string | null;
+    linuxAppImage?: string;
     kept?: boolean;
     background?: boolean;
     waitMs?: number;
@@ -96,6 +98,11 @@ export async function world(
      * raises its card (docs/devices.md, "Updating by itself").
      */
     nudge?: boolean;
+    /**
+     * The card stack the nudge raises its cards on, as the home hands it the
+     * crew's own (`homeDevices.ts`), in place of one that only records them.
+     */
+    cards?: ConstructorParameters<typeof DeviceUpdateNudge>[0]["cards"];
     /** What getting this Mac's Firstmate for that computer's system answers before it is asked. */
     prepare?: NonNullable<ConstructorParameters<typeof Computers>[0]["prepare"]>;
     /** How the computer's crew's work is saved before its update, in place of a save done at once. */
@@ -104,6 +111,13 @@ export async function world(
     schedule?: NonNullable<ConstructorParameters<typeof Computers>[0]["schedule"]>;
     /** A restart over SSH, which `RemoteLogin.restartThere` runs (remoteLoginRestart.test.ts). */
     restartOverSsh?: NonNullable<ConstructorParameters<typeof Computers>[0]["restartOverSsh"]>;
+    /**
+     * The Ubuntu package this Mac sends a computer that takes the package
+     * install order, and the line that updates it there by hand. `named`
+     * stands in for a SHA-256 the order names that the bytes do not match.
+     */
+    /** The deb this Mac sends, and the line that updates each kind of package there by hand. */
+    deb?: { bytes: Buffer; lines?: Partial<Record<SystemPackageKind, string>>; named?: string };
   } = {},
 ) {
   const userData = scratchDir("infinitary-update-home-");
@@ -124,6 +138,15 @@ export async function world(
   const work = new WorkDevices();
   const port = await claimedPort();
   const homeApp = options.app === undefined ? bundle("the home's own copy") : options.app;
+  const deb = options.deb
+    ? {
+        path: join(scratchDir("infinitary-update-deb-"), "infinitary.deb"),
+        sha256: createHash("sha256").update(options.deb.bytes).digest("hex"),
+        size: options.deb.bytes.length,
+        named: options.deb.named,
+      }
+    : null;
+  if (deb && options.deb) writeFileSync(deb.path, options.deb.bytes);
   const listen = () =>
     startConnection({
       dispatch: (async (channel: string) => {
@@ -134,6 +157,24 @@ export async function world(
       port,
       name: () => "MacBook Pro",
       app: () => homeApp,
+      ...(deb || options.linuxAppImage
+        ? {
+            build: async (system, chip, kind) => {
+              if (system !== "linux" || chip !== "x64") return null;
+              if (kind === "deb" && deb)
+                return { form: "deb" as const, path: deb.path, sha256: deb.sha256 };
+              if (!kind && options.linuxAppImage)
+                return {
+                  form: "appimage" as const,
+                  path: options.linuxAppImage,
+                  sha256: createHash("sha256")
+                    .update(readFileSync(options.linuxAppImage))
+                    .digest("hex"),
+                };
+              return null;
+            },
+          }
+        : {}),
       ...(options.speaks ? { speaks: options.speaks } : {}),
     });
   let connection = listen();
@@ -148,6 +189,8 @@ export async function world(
   const pushed: DeviceView[][] = [];
   /** The computer's crew, paused and carried on around its update, in order. */
   const crew: string[] = [];
+  /** Who hears each push of the list. */
+  const listed = new Set<() => void>();
   let nudge: DeviceUpdateNudge | undefined;
   const computers = new Computers({
     pairing,
@@ -170,6 +213,16 @@ export async function world(
     ...(options.prepare ? { prepare: options.prepare } : {}),
     ...(options.schedule ? { schedule: options.schedule } : {}),
     ...(options.restartOverSsh ? { restartOverSsh: options.restartOverSsh } : {}),
+    ...(deb
+      ? {
+          packageDeb: async (chip: DeviceChip) =>
+            chip === "x64"
+              ? { size: deb.size, sha256: deb.named ?? deb.sha256 }
+              : { refusal: "no-build" as const },
+          packageLine: async (chip: DeviceChip, kind: SystemPackageKind) =>
+            chip === "x64" ? (options.deb?.lines?.[kind] ?? null) : null,
+        }
+      : {}),
     // Every count is said and asked for at once, so a short download shows some.
     countEveryMs: 50,
     emitUpdate: (event) => {
@@ -191,7 +244,11 @@ export async function world(
         await asked?.pause?.(() => assert.fail("That computer is out of reach."));
         return pairing.list().find((device) => device.id === deviceId) as DeviceView;
       }),
-    emit: (list) => pushed.push(list),
+    emit: (list) => {
+      pushed.push(list);
+      nudge?.listChanged(list);
+      for (const heard of [...listed]) heard();
+    },
     onProblem: () => {},
     now: Date.now,
     bootedAt: () => 0,
@@ -199,7 +256,11 @@ export async function world(
   /** What the nudge did: each update it started, each card it raised, and what the captain chose. */
   const nudged = {
     updates: [] as string[],
-    raised: [] as { id: string; body: string }[],
+    raised: [] as {
+      id: string;
+      body: string;
+      actions: readonly { default?: boolean; effect?: unknown }[];
+    }[],
     standing: new Set<string>(),
     chosen: new Map<string, string>(),
   };
@@ -212,10 +273,10 @@ export async function world(
         nudged.updates.push(deviceId);
         return computers.update(deviceId);
       },
-      cards: {
+      cards: options.cards ?? {
         raise: (card) => {
           nudged.standing.add(card.id);
-          nudged.raised.push({ id: card.id, body: card.body });
+          nudged.raised.push({ id: card.id, body: card.body, actions: card.actions ?? [] });
         },
         withdraw: (id) => void nudged.standing.delete(id),
         has: (id) => nudged.standing.has(id),
@@ -243,10 +304,23 @@ export async function world(
   });
   if (!joined.ok) throw new Error(joined.reason);
   const deviceId = joined.grant.deviceId;
-  // The join dialed once to hear the home's name; that connection goes.
-  await expect
-    .poll(() => computers.list().find((device) => device.id === deviceId)?.inReach)
-    .toBe(false);
+  // The join dialed once to hear the home's name; that connection goes. Waited
+  // for on the list's own pushes, with no vitest wait, so a browser test's
+  // command can build this world in its Node process (./letGoCardTrace.ts).
+  await new Promise<void>((resolve, reject) => {
+    const gone = () => {
+      if (computers.list().find((device) => device.id === deviceId)?.inReach !== false) return;
+      listed.delete(gone);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      listed.delete(gone);
+      reject(new Error("The join's own connection to the home did not close within 8 s"));
+    }, 8_000);
+    listed.add(gone);
+    gone();
+  });
   // What the join set up there: the copy it kept, and the background.
   const app = options.kept ? keepApp(bundle("the copy it kept"), dataDir) : null;
   writeInstalled(dataDir, {
@@ -278,6 +352,8 @@ export async function world(
       | "downloadIdleSeconds"
       | "update"
       | "systemPackage"
+      | "packageKind"
+      | "sudo"
       | "changes"
       | "system"
       | "trialSeconds"
@@ -312,6 +388,8 @@ export async function world(
   return {
     computers,
     deviceId,
+    /** This Mac's own data folder: its pairing, task record and journal. */
+    userData,
     appData,
     dataDir,
     overRemoteLogin,

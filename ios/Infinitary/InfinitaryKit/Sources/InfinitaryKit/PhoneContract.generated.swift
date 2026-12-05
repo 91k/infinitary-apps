@@ -30,6 +30,7 @@ public enum PhoneContract {
     public static let pushRelay = "https://push.getinfinitary.com/v1/push"
     public static let privacyPolicyPage = "https://getinfinitary.com/privacy/"
     public static let downloadsPage = "https://getinfinitary.com/downloads/"
+    public static let appStorePage = "https://apps.apple.com/app/infinitary/id6838484382"
     public static let messagesWhileReading = "messages-while-reading"
     public static let homeUpdate = "home-update"
     public static let homeUpdateFolded = 17
@@ -37,6 +38,14 @@ public enum PhoneContract {
     public static let ownThemesWorked = "own-themes-worked"
     public static let crewGrouping = "crew-grouping"
     public static let automationSeveralTimes = "automation-several-times"
+    public static let automationPreviewRule = "automation-preview-rule"
+    public static let projectFileRules = "project-file-rules"
+    public static let sentPictures = "sent-pictures"
+    public static let sentFiles = "sent-files"
+    public static let pictureSets = "message-picture-sets"
+    public static let crewmateTabFiles = "crewmate-tab-files"
+    public static let pastCardFiles = "past-card-files"
+    public static let planStepsInBody = "plan-steps-in-body"
     public static let takeBackWindowMs: Double = 60000
     public static let cards = "inf:cards:list"
     public static let feed = "inf:feed:recent"
@@ -133,6 +142,7 @@ public enum PhoneRequest: String, Sendable {
     case automationHistory = "inf:automation:history"
     case automationPreview = "inf:automation:preview"
     case automationProjects = "inf:projects:list"
+    case automationApply = "inf:automation:apply"
     case automationState = "inf:automation:state"
     case automationPauseAll = "inf:automation:pause-all"
     case automationSave = "inf:automation:save"
@@ -150,13 +160,15 @@ public enum PhoneRequest: String, Sendable {
     case crewGrouping = "inf:settings:crew-grouping:get"
     case crewGroupingSet = "inf:settings:crew-grouping:set"
     case ownThemes = "inf:settings:own-themes:get"
+    case sentPicture = "inf:pictures:sent"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet: true; default: false }
     }
 }
 
 public enum PhoneLimits {
     public static let images = 4
+    public static let messagePictures = 26214400
     public static let imageBase64 = 7500000
     public static let text = 20000
     public static let steer = 4000
@@ -174,10 +186,10 @@ public enum PhoneTaskGroup: String, CaseIterable, Sendable {
         case .landed: PhoneWords.sentence(PhoneMessages.`taskGroupLanded`())
         }
     }
-    public static func reading(status: String, work: Bool, required: Bool, waiting: Bool, starting: Bool, onRequest: Bool, minimized: Bool = false, backlog: Bool = false) -> Self? {
+    public static func reading(status: String, work: Bool, required: Bool, waiting: Bool, starting: Bool, onRequest: Bool, minimized: Bool = false, backlog: Bool = false, handed: Bool = false) -> Self? {
         guard let state = ["open","active","done","dropped"].firstIndex(of: status) else { return nil }
-        let bits = (backlog ? 64 : 0) + (minimized ? 32 : 0) + (work ? 16 : 0) + (required ? 8 : 0) + (waiting ? 4 : 0) + (starting ? 2 : 0) + (onRequest ? 1 : 0)
-        return readings[state * 128 + bits]
+        let bits = (handed ? 128 : 0) + (backlog ? 64 : 0) + (minimized ? 32 : 0) + (work ? 16 : 0) + (required ? 8 : 0) + (waiting ? 4 : 0) + (starting ? 2 : 0) + (onRequest ? 1 : 0)
+        return readings[state * 256 + bits]
     }
     private static let readings: [Self?] = [
         .queued, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
@@ -204,6 +216,38 @@ public enum PhoneTaskGroup: String, CaseIterable, Sendable {
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .working, .working, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .backlog, .backlog, .queued, .queued, .waiting, .waiting, .waiting, .waiting,
@@ -224,6 +268,38 @@ public enum PhoneTaskGroup: String, CaseIterable, Sendable {
         .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
         .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
         .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .landed, .landed, .landed, .landed, .landed, .landed, .landed, .landed,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
+        nil, nil, nil, nil, nil, nil, nil, nil,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
         .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting, .waiting,
@@ -257,6 +333,7 @@ public enum PhoneTaskRowWords {
     public static let held = PhoneMessages.`nowPanelRowHeld`()
     public static let maintainers = PhoneMessages.`nowPanelRowMaintainers`()
     public static let putOff = PhoneMessages.`nowPanelRowPutOff`()
+    public static let firstmate = PhoneMessages.`nowPanelRowFirstmate`()
     public static let reachConnecting = PhoneMessages.`nowPanelRowConnecting`()
     public static let reachUpdating = PhoneMessages.`nowPanelRowUpdating`()
     public static let reachRestarting = PhoneMessages.`nowPanelRowRestarting`()
@@ -460,6 +537,7 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `usageSummary` = "inf:usage:summary"
     case `usageTaskCosts` = "inf:usage:task-costs"
     case `usageTasks` = "inf:usage:tasks"
+    case `usageWrapped` = "inf:usage:wrapped"
     public var changes: Bool {
         switch self { case .pluginsAskAgain, .pluginsAskFirstmate, .pluginsDb, .pluginsFetch, .pluginsIntegrations, .pluginsInvoke, .pluginsRetry, .pluginsUpdate: true; default: false }
     }

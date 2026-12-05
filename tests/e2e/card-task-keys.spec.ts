@@ -33,7 +33,7 @@ import {
   taskFact,
   taskKeyLinks,
 } from "./rails";
-import { cardSurface, clickInBody, showCard, shownCard, shownEntry } from "./stack";
+import { cardSurface, clickInBody, showCard, shownCard, shownEntry, stageAtRest } from "./stack";
 import { seedUsageLedger, usageTab } from "./usage";
 import { pressKey, runFromSearch } from "./windowKeys";
 
@@ -666,6 +666,7 @@ test("the key in a card's head opens its task's record, and Hide returns to the 
     await test.step("Show Info from command search opens the same record, and Esc comes back too", async () => {
       await runFromSearch(app, page, "cards.show-info");
       await expect(recordCard(page)).toHaveAttribute("data-task-record", work.audit.id);
+      await stageAtRest(page);
       await page.keyboard.press("Escape");
       await expect(recordCard(page)).toHaveCount(0);
       await expect(shownCard(page, title)).toBeVisible();

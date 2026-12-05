@@ -69,9 +69,21 @@
       "launches": 1
     }
   },
+  "sent-rows": {
+    "iphone": {
+      "reads": 900,
+      "launches": 1
+    }
+  },
   "cards-carried": {
     "iphone": {
       "reads": 600,
+      "launches": 1
+    }
+  },
+  "cards-edges": {
+    "iphone": {
+      "reads": 120,
       "launches": 1
     }
   },
@@ -315,11 +327,11 @@
   },
   "sample": {
     "iphone": {
-      "reads": 147,
+      "reads": 163,
       "launches": 1
     },
     "ipad": {
-      "reads": 130,
+      "reads": 147,
       "launches": 1
     }
   },
@@ -331,6 +343,54 @@
     "ipad": {
       "reads": 303,
       "launches": 2
+    }
+  },
+  "task-updates-bottom": {
+    "iphone": {
+      "reads": 766,
+      "launches": 1
+    }
+  },
+  "task-updates-middle": {
+    "iphone": {
+      "reads": 282,
+      "launches": 1
+    }
+  },
+  "task-updates-finish": {
+    "iphone": {
+      "reads": 174,
+      "launches": 1
+    }
+  },
+  "task-updates-start": {
+    "iphone": {
+      "reads": 134,
+      "launches": 1
+    }
+  },
+  "task-updates-finish-middle": {
+    "iphone": {
+      "reads": 280,
+      "launches": 1
+    }
+  },
+  "task-updates-open-done": {
+    "iphone": {
+      "reads": 66,
+      "launches": 1
+    }
+  },
+  "task-updates-short": {
+    "iphone": {
+      "reads": 56,
+      "launches": 1
+    }
+  },
+  "task-updates-finish-short": {
+    "iphone": {
+      "reads": 105,
+      "launches": 1
     }
   }
 }

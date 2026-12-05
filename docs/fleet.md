@@ -21,6 +21,12 @@ That wake skips the inbox's coalescing window, so the first mate answers the cli
 Settings' own Add project adds at once and shows no card.
 A folder dropped on the main message box puts up the same card with today's defaults, opening with the folder the captain dropped instead of the first mate's ask (`ProjectSetups.offerFolder`, `docs/composer.md` "Files"); the first mate never asked, so it hears nothing of that card's answer.
 
+## A folder inside a git checkout
+
+A task's working copy is always a whole repository, so a folder below the top of a git checkout is never a project of its own.
+Adding one, in Settings or through the first mate's `adopt`, answers the project already added at the checkout's top, and the setup card's check names that project as already on the list (`RepoRegistry.insideCheckout`, `src/core/workspace/repoRegistry.ts`).
+With none added there, both refuse it with the words a changed project folder gets, asking for the git project's main folder instead.
+
 ## A folder that is not there
 
 An `adopt` path reads from the home folder unless it is absolute, and `~` is the home folder, so "projects/meter" means the folder the captain would say.
@@ -40,6 +46,7 @@ The first mate passes `project` to `project-setup`; the setup card then asks "Ad
 Settings' Add a repository button adds to a project at once: it follows the last repository tab on every project's page, a project of one or several, and its form opens inside the page's Repositories panel.
 A repository already added moves to another project with `project-move`, below.
 Delivery, autonomy, rigor, scope and Runs on stay with each repository, and the project's directions reach every repository in it.
+A repository's own `.infinitary/settings.json` may set its scope, standing rigor and Require pull request checks, over the app's saved values and for that repository alone (`docs/project-files.md`, "Settings").
 A project of several has a name of its own, which the Name field in its page's Project box and the first mate's `project-name` action change through `inf:projects:rename` (`RepoRegistry.renameProject`), with one feed line and operation; a project of one is named with its repository and renamed with it.
 A project that shrinks back to one repository takes that repository's name again, in the same transaction that removes the other (`RepoRegistry.unregister`).
 
@@ -88,6 +95,7 @@ A project already on the list is answered as it is, with the key it has.
 
 Settings and the first mate use the same action catalog and dispatcher for every project change.
 `project-settings` changes scope, delivery, autonomy, rigor, display name, folder and approved hosting address; `project-runs-on` changes where its next task runs.
+It refuses a change to a value the repository's own settings file sets, naming the file; that value changes only in the file, and a change to it the captain did not merge applies on their Apply (`project-file-apply`).
 The global `projects-folder` setting still changes where new projects go on typed captain words.
 The first mate applies an exact change the captain named in the captain's words, quoting them as evidence, wherever they reach it: the captain's message, one the captain sends while a turn runs, the captain's reply a crewmate relays, or a schedule the captain set (INF-751).
 The first mate declares that judgment with `on_words: true`; an omitted declaration proposes instead.
@@ -102,6 +110,7 @@ The personal workspace remains locked and takes no scope.
 
 Scope is optional free text describing what work belongs in the project.
 Settings saves it with Save details, and talking uses the same exact-words or Before/After proposal path; null clears it.
+A scope the repository's settings file sets reads without editing in Settings, and the first mate sees that scope.
 The first mate sees every project scope on attachment, after successful compaction, and after any project or scope change, never on an unchanged next turn.
 Only the first mate judges scope fit; an explicit project wins and follow-ups stay with their work.
 

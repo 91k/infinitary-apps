@@ -459,6 +459,9 @@
                 },
                 "allowance": {
                   "type": "string"
+                },
+                "diagnosticFor": {
+                  "type": "string"
                 }
               },
               "required": [

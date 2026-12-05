@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "plan-chain-careful-ticks-migration",
+      "reason": "Saved plans from alphas before the careful review ticks take the tick reading once and the older careful readers go; saved plans still file the parts chosen for careful review. Only a rare unanswered plan card from those alphas that offered careful review as an option is retired so it can be asked again."
+    }
+  ]
+}

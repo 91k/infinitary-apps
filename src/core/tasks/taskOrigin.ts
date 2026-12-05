@@ -116,6 +116,16 @@ export function savedOriginOf(event: TaskEvent): SavedOrigin | undefined {
   return undefined;
 }
 
+/** The card and captain reply line recorded by `recordStartedFromCard`. */
+export function startedFromCardOf(event: TaskEvent): { cardId: string; reply: number } | undefined {
+  if (event.kind !== "note") return undefined;
+  const start = event.data?.startedFromCard as { cardId?: unknown; reply?: unknown } | undefined;
+  if (!start || typeof start !== "object") return undefined;
+  return typeof start.cardId === "string" && start.cardId && typeof start.reply === "number"
+    ? { cardId: start.cardId, reply: start.reply }
+    : undefined;
+}
+
 /**
  * What a card's line says about where its work came from, nearest first
  * (INF-2326): the captain's message that filed or started the work (`asked`),
@@ -150,6 +160,10 @@ export type OriginReader = {
   /** Its `ask` events and the `note` events that save an origin, oldest first. */
   events(id: string): TaskEvent[];
   ask(id: string): AskRecord | undefined;
+  /** The captain message typed under a card at a given thread line (`captain_asks.typed_card_id`/`typed_line`). */
+  typedAsk?: (cardId: string, line: number) => AskRecord | undefined;
+  /** The captain reply's own text and time in a card's thread, when no typed message names it. */
+  cardReply?: (cardId: string, line: number) => { text: string; at: number } | undefined;
   /** How many tasks this message attached to. */
   askReach(askId: string): number;
 };
@@ -177,11 +191,15 @@ function startedBy(event: TaskEvent): boolean {
 
 type Found =
   | { kind: "asked"; at: number; ask: AskRecord }
+  | { kind: "cardReply"; cardId: string; text: string; at: number }
   | { kind: "relayed"; text: string; at: number; taskId: string }
   | { kind: "saved"; at: number; origin: SavedOrigin };
 
 /** What a task's own origin needs read: whether the host raised it, its origin events and the messages they name. */
-export type OwnOriginReader = Pick<OriginReader, "hostRaised" | "events" | "ask">;
+export type OwnOriginReader = Pick<
+  OriginReader,
+  "hostRaised" | "events" | "ask" | "typedAsk" | "cardReply"
+>;
 
 /**
  * A task's own origin: the oldest message that filed or started it, or the
@@ -246,6 +264,14 @@ function savedOrAsked(reader: OwnOriginReader, id: string): Found | undefined {
         taskId: saved.taskId,
       };
     if (saved && saved.kind !== "report") return { kind: "saved", at: event.at, origin: saved };
+    const fromCard = startedFromCardOf(event);
+    if (fromCard) {
+      const typed = reader.typedAsk?.(fromCard.cardId, fromCard.reply);
+      if (typed) return { kind: "asked", at: typed.at, ask: typed };
+      const reply = reader.cardReply?.(fromCard.cardId, fromCard.reply);
+      if (reply)
+        return { kind: "cardReply", cardId: fromCard.cardId, text: reply.text, at: reply.at };
+    }
   }
   return undefined;
 }
@@ -271,6 +297,7 @@ export function threadOrigin(reader: OwnOriginReader, id: string): ThreadOrigin 
   const found = ownOrigin(reader, id);
   if (!found) return undefined;
   if (found.kind === "asked") return { kind: "asked", askId: found.ask.id };
+  if (found.kind === "cardReply") return { kind: "card", cardId: found.cardId };
   if (found.kind === "relayed") return { kind: "report", taskId: found.taskId };
   const origin = found.origin;
   if (origin.kind === "automation") return { kind: "automation" };
@@ -387,6 +414,7 @@ export function originAbout(reader: OriginReader, id: string): TaskOriginLine | 
 function originLine(found: Found, through: number): TaskOriginLine | undefined {
   if (found.kind === "asked")
     return { kind: "asked", at: found.ask.at, text: askReceipt(found.ask), through };
+  if (found.kind === "cardReply") return { kind: "asked", at: found.at, text: found.text, through };
   // The words sit on the reporting task, one further back.
   if (found.kind === "relayed")
     return { kind: "asked", at: found.at, text: found.text, through: through + 1 };

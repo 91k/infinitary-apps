@@ -8,6 +8,7 @@ import { type ForgeKind, hasChangeRequests } from "./forge";
 import { changeRequestHost, serverFactsAt } from "./forgeKinds";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
 import { placementRequirementsSchema } from "./placement";
+import { repoFileSettingsSchema } from "./projectFiles";
 import { rigorSchema } from "./rigor";
 
 /**
@@ -347,11 +348,18 @@ export const repoPolicyPatchSchema = z
      * default line.
      */
     contributorDisclosure: contributorDisclosureSchema.nullable().optional(),
+    /**
+     * Settings → Projects' Merges need a review (docs/forge.md, "A project
+     * whose merges need a review"): true opens the crew's pull requests as
+     * drafts that the merge click sends for review; false opens them ready,
+     * and the app records nothing more on its own.
+     */
+    reviewGate: z.boolean().optional(),
   })
   .strict()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     message:
-      "pass delivery, autonomy, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, or several",
+      "pass delivery, autonomy, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -370,6 +378,30 @@ export const noChecksRecordSchema = z.object({
 });
 export type NoChecksRecord = z.infer<typeof noChecksRecordSchema>;
 
+/**
+ * Whether a project's merges need a person's review (docs/forge.md, "A
+ * project whose merges need a review"), shown as Merges need a review in
+ * Settings → Projects. `on` opens the crew's pull requests there as drafts
+ * that the captain's merge click sends for review. The app records `on`
+ * from the default branch's rule sets (`rules`) or from a pull request its
+ * host read as needing a review (`pull`, with that task's key and the pull
+ * request's number); `person` is the captain's own switch. `off` from the
+ * person is kept, so nothing the app reads turns it on again.
+ */
+export const reviewGateRecordSchema = z.object({
+  state: z.enum(["on", "off"]),
+  at: z.number(),
+  from: z.enum(["rules", "pull", "person"]),
+  task: z.string().optional(),
+  number: z.number().int().positive().optional(),
+});
+export type ReviewGateRecord = z.infer<typeof reviewGateRecordSchema>;
+
+/** Whether the crew opens its pull requests in this project as drafts that the merge click sends for review. */
+export function reviewGateOn(repo: Pick<RepoView, "reviewGate"> | null | undefined): boolean {
+  return repo?.reviewGate?.state === "on";
+}
+
 /** What the app did to a project's no-checks record on its own, from a reading or a declaration. */
 export type NoChecksChange =
   | { kind: "recorded"; record: NoChecksRecord }
@@ -380,6 +412,30 @@ export function noChecksSaid(name: string, change: NoChecksChange): Said {
   return change.kind === "recorded"
     ? said("feedNoChecksRecorded", { name, task: change.record.task ?? "" })
     : said("feedNoChecksEnded", { name, check: change.check, change: change.change });
+}
+
+/**
+ * What a repository's own `.infinitary/settings.json` did to what applies:
+ * its settings at `commit` now apply, it now sets nothing so the app's saved
+ * values apply again, or a change at `commit` waits for the captain's Apply.
+ * `moved` is a waiting change whose settings stayed as they were while the
+ * default branch moved on to `commit`: Apply takes that commit, but nothing
+ * new happened to the file, so it has no Activity line.
+ * The commit travels with the change because a file that sets nothing leaves
+ * no file settings on the repository's view to read it from.
+ */
+export type FileSettingsChange = {
+  kind: "applied" | "cleared" | "waiting" | "moved";
+  commit: string;
+};
+
+/** The Activity line for a `FileSettingsChange`, as a saved fact; a `moved` one has none. */
+export function fileSettingsSaid(name: string, change: FileSettingsChange): Said | undefined {
+  if (change.kind === "moved") return undefined;
+  const commit = change.commit.slice(0, 7);
+  if (change.kind === "applied") return said("feedFileSettingsApplied", { name, commit });
+  if (change.kind === "cleared") return said("feedFileSettingsCleared", { name, commit });
+  return said("feedFileSettingsWaiting", { name, commit });
 }
 
 export const repoViewSchema = z.object({
@@ -446,11 +502,23 @@ export const repoViewSchema = z.object({
    */
   contributorDisclosure: contributorDisclosureSchema.optional(),
   /**
+   * Whether the project's merges need a person's review, and where that was
+   * found (`reviewGateRecordSchema`); absent while nothing says so.
+   */
+  reviewGate: reviewGateRecordSchema.optional(),
+  /**
    * Whether a runbook that is on at the home offers batched pull requests,
    * so the project may newly choose them (`deliveryChoices`); absent from an
    * older home, which offers them by host alone.
    */
   batchesOffered: z.boolean().optional(),
+  /**
+   * The settings its own `.infinitary/settings.json` sets, which `scope`,
+   * `rigor` and `noChecks` above already read, and a change to it waiting
+   * for the captain's Apply (docs/project-files.md, "Settings"); absent
+   * while the file sets nothing and nothing waits.
+   */
+  fileSettings: repoFileSettingsSchema.optional(),
 });
 export type RepoView = z.infer<typeof repoViewSchema>;
 

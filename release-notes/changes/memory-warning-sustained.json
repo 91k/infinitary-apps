@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "memory-warning-sustained",
+      "kind": "improvement",
+      "area": "devices",
+      "title": "A short burst of memory pressure no longer brings a memory card",
+      "body": "The first mate now hears that a computer is short of memory only after macOS has reported memory pressure for 2 minutes with no normal reading between, or critical pressure for 1 minute. A build or test that fills memory for a few seconds no longer brings a card. New heavy runs still wait from the first high reading, as before.",
+      "noPicture": "Nothing new on screen: the same memory card appears, only less often.",
+      "noDocsSite": "No docs site page describes memory warnings.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

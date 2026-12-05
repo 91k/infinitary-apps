@@ -1,7 +1,21 @@
 ---
-source: 7d5e8f937191909c
+source:
+  start:
+    "c66c3127740a6480"
+  "#on-a-mac":
+    "41e34bebe6aafab9"
+  "#on-linux":
+    "67db898d794e6a05"
+  "#on-windows":
+    "58efc96df0345ded"
+  "#on-iphone-and-ipad":
+    "37bf114272f9b390"
+  "#what-you-need":
+    "1312599f340cffbd"
+  "#your-first-launch":
+    "fb31037e15ecc404"
 title: Installer
-description: Téléchargez la version stable d’Infinitary pour Mac, Linux ou Windows, ou demandez une invitation TestFlight privée pour iPhone et iPad.
+description: Téléchargez la version stable d’Infinitary pour Mac, Linux ou Windows, ou obtenez-la pour iPhone et iPad dans l’App Store.
 ---
 
 Téléchargez la version stable d’Infinitary pour [Mac](https://getinfinitary.com/downloads/#macos), [Linux](https://getinfinitary.com/downloads/#linux) ou [Windows](https://getinfinitary.com/downloads/#windows).
@@ -38,8 +52,8 @@ Si votre PC n’a pas Git for Windows, Infinitary propose de l’installer à so
 
 ## Sur iPhone et iPad {#on-iphone-and-ipad}
 
-Infinitary pour iPhone et iPad est en TestFlight privé.
-[Écrivez à help@getinfinitary.com pour demander une invitation](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
+Téléchargez Infinitary pour iPhone et iPad dans l’[App Store](https://apps.apple.com/app/infinitary/id6838484382).
+Pour essayer les nouvelles versions en avance, [écrivez à help@getinfinitary.com pour rejoindre TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 Consultez [iPhone et iPad](/fr/iphone-and-ipad/) pour savoir comment rejoindre votre ordinateur.
 
 ## Ce qu’il vous faut {#what-you-need}

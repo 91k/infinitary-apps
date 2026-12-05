@@ -15,7 +15,6 @@ import type {
   ReadWorkflowInput,
 } from "../forge";
 import { hostEnv } from "../hostEnv";
-import { jobExitWake } from "../jobs/jobManager";
 import { knowledgeBinding } from "../knowledge/knowledgeTools";
 import {
   crewmateCardBodiesDir,
@@ -29,19 +28,14 @@ import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
 import { forOlderComputer } from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
-import { APP_TOOL_REQUESTS } from "../session/openReads";
 import {
   type LimitedRequest,
   RequestLimit,
   throwIfGivenUp,
   untilLimit,
 } from "../session/requestLimit";
-import {
-  type ClientBackgroundTask,
-  LOCAL_MACHINE_ID,
-  type ModelSession,
-  type SessionEvent,
-} from "../session/session";
+import { LOCAL_MACHINE_ID, type ModelSession, type SessionEvent } from "../session/session";
+import { wrapToolSlots } from "../session/toolCrossing";
 import type { SecretUsesElsewhere } from "../session/tools";
 import {
   queryTasksAsync,
@@ -59,8 +53,7 @@ import type { TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { readerReport, readerReportRefusal } from "./readerData";
-import { servedNewestBody, servedResolutionForTask } from "./readerResolution";
-import type { WakeBody } from "./wakes";
+import { servedNewestBody, servedNewestWords, servedResolutionForTask } from "./readerResolution";
 import { deliverableOf } from "./workShape";
 
 const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
@@ -127,27 +120,12 @@ export class CrewToolHooks {
     taskId: string,
     hooks: H,
   ): H {
-    const out: Record<string, unknown> = { ...hooks };
-    for (const [hook, tool] of Object.entries(LIMITED_HOOKS)) {
-      const call = out[hook];
-      if (typeof call !== "function") continue;
-      out[hook] = (...args: unknown[]) =>
-        this.requests.run(taskId, tool, APP_TOOL_REQUESTS[tool], () => call(...args));
-    }
-    const knowledge = hooks.knowledge;
-    if (knowledge)
-      out.knowledge = {
-        ...knowledge,
-        read: (...args: Parameters<typeof knowledge.read>) =>
-          this.requests.run(taskId, "knowledge", APP_TOOL_REQUESTS.knowledge, () =>
-            knowledge.read(...args),
-          ),
-        record: (...args: Parameters<typeof knowledge.record>) =>
-          this.requests.run(taskId, "record_knowledge", APP_TOOL_REQUESTS.record_knowledge, () =>
-            knowledge.record(...args),
-          ),
-      };
-    return out as H;
+    return wrapToolSlots(
+      hooks,
+      (tool, channel, call) =>
+        (...args) =>
+          this.requests.run(taskId, tool, channel, () => call(...args)),
+    );
   }
 
   /**
@@ -217,11 +195,11 @@ export class CrewToolHooks {
           }
         : {}),
       // A task held on another computer checks its recordings and fonts where it runs.
-      ...(machine === LOCAL_MACHINE_ID && this.core.options.probeMedia
-        ? { probeMedia: this.core.options.probeMedia }
+      ...(machine === LOCAL_MACHINE_ID && this.core.options.mediaProbe
+        ? { mediaProbe: this.core.options.mediaProbe }
         : {}),
-      ...(machine === LOCAL_MACHINE_ID && this.core.options.probeTypeface
-        ? { probeTypeface: this.core.options.probeTypeface }
+      ...(machine === LOCAL_MACHINE_ID && this.core.options.typefaceProbe
+        ? { typefaceProbe: this.core.options.typefaceProbe }
         : {}),
       contributionNotes: true,
       onCard: (card) =>
@@ -233,10 +211,10 @@ export class CrewToolHooks {
       onCardRefused: (refusal) => this.core.crewmateCards.recordCardRefusal(task, refusal),
       onCloseCard: (input) =>
         this.core.closeCard(input.cardId, { kind: "crewmate", taskId: task.id }, input.reason),
-      // A reader's follow-up naming an issue is a Build row the captain files
-      // (docs/agents-reach.md, "A reader's Build rows"); any other is filed now.
+      // A reader's follow-up naming an issue is an offer row the captain files
+      // (docs/agents-reach.md, "A reader's offer rows"); any other is filed now.
       onFollowup: (input) =>
-        input.issue !== undefined || input.startAs !== undefined
+        input.issue !== undefined || input.offer !== undefined || input.startAs !== undefined
           ? this.core.buildRows.keep(task.id, input)
           : this.core.reportIntake.fileFollowup(task, input),
       // Served only where a program can run (docs/programs.md, "Starting a program").
@@ -458,7 +436,7 @@ export class CrewToolHooks {
     task.clientJobs = undefined;
     task.clientJobsSince = undefined;
     task.clientJob = undefined;
-    task.clientTasks.clear();
+    this.core.jobEnds.clientClosed(task.id);
     const unsubscribe = await followCompletions(
       session,
       (event) => {
@@ -499,24 +477,35 @@ export class CrewToolHooks {
           task.unreadSteers = [];
           task.requestSince = this.core.now();
         }
+        this.core.steer.readInput(task, event);
         // The directions it read stay held until a fold (INF-2599).
         task.directions = heardDirections(task.directions, event);
+        // A fold is told on the next input, until its session reads it.
+        this.core.sessions.hearFold(task, event);
         if (event.type === "background_work_changed") {
           task.clientJobs = event.count;
           task.clientJobsSince =
             (event.count ?? 0) > 0 ? (task.clientJobsSince ?? this.core.now()) : undefined;
           task.clientJob = (event.count ?? 0) > 0 ? event.job : undefined;
           if (event.count === undefined) this.clientEnded(task);
-          else if (event.tasks) this.keepClientTasks(task, event.tasks);
+          else this.core.jobEnds.clientNamed(task.id, event.tasks);
           this.core.facts.broadcastCrewCounts();
           return;
         }
         if (event.type === "continuation_started") {
           this.core.turns.startAutonomousTurn(task, laneRowsOf(event.order));
+          this.core.steer.adoptPrompt(task, laneRowsOf(event.order), event.order);
           return;
         }
         if (event.type === "continuation_ended") {
-          this.core.turns.endAutonomousTurn(task, event.error, event.cutOff, event.unheard);
+          this.core.turns.endAutonomousTurn(
+            task,
+            event.error,
+            event.cutOff,
+            event.unheard,
+            event.promptUnread,
+            event.leftOut,
+          );
           return;
         }
         if (event.type === "model_served") {
@@ -565,50 +554,14 @@ export class CrewToolHooks {
   }
 
   /**
-   * The background tasks this Mac's Claude client names for the crewmate
-   * now, each keeping when it was first seen. A conversation on another
-   * computer names none here: that computer keeps and tells its own
-   * (`SessionHost`).
-   */
-  private keepClientTasks(task: TaskRuntime, named: readonly ClientBackgroundTask[]): void {
-    const kept: TaskRuntime["clientTasks"] = new Map();
-    for (const { id, description } of named)
-      kept.set(id, { description, since: task.clientTasks.get(id)?.since ?? this.core.now() });
-    task.clientTasks = kept;
-  }
-
-  /**
    * The crewmate's Claude client ended while this Mac ran on, and the
    * background tasks it still ran ended with it: each becomes the
-   * crewmate's `[job]` turn, once, so it never waits on them. A task being
-   * stopped has nobody waiting.
+   * crewmate's `[job]` turn, once, so it never waits on them (`JobEnds`). A
+   * task being stopped has nobody waiting.
    */
   private clientEnded(task: TaskRuntime): void {
-    if (!task.turn.closing)
-      for (const [id, run] of task.clientTasks)
-        this.core.watch.deliverJobResult(task.id, this.clientTaskEnd(task, id, run, "client"));
-    task.clientTasks.clear();
-  }
-
-  /** A Claude client's background task that ended with it, as the crewmate's `job-exit` wake. */
-  clientTaskEnd(
-    task: TaskRuntime,
-    id: string,
-    run: { description: string; since: number },
-    interrupted: "client" | "quit",
-  ): WakeBody {
-    return jobExitWake(
-      {
-        jobId: id,
-        ownerId: task.id,
-        command: run.description,
-        exitCode: null,
-        durationMs: Math.max(0, this.core.now() - run.since),
-        tail: "",
-        interrupted,
-      },
-      "crewmate",
-    );
+    if (task.turn.closing) this.core.jobEnds.clientClosed(task.id);
+    else this.core.jobEnds.clientEnded(task.id);
   }
 
   /**
@@ -836,6 +789,18 @@ export class CrewToolHooks {
         task.lastTurnContextOverflow = event.contextOverflow;
         task.lastTurnRefused = event.refused;
         task.lastTurnBypassWithheld = event.bypassWithheld;
+        task.lastTurnCut = event.cut;
+        // A crewmate's turn on any computer says the policy stopped it, so
+        // the notice goes up for a computer that runs work too, whose
+        // client's own report never reaches the home, naming that computer.
+        if (event.bypassWithheld) {
+          const machine = this.core.facts.machineOf(task.id);
+          this.core.cards.hostCards.addClaudeBypassCard(
+            machine === LOCAL_MACHINE_ID
+              ? undefined
+              : { id: machine, name: this.core.options.machines?.nameOf(machine) },
+          );
+        }
         break;
       }
       case "tool_start": {
@@ -893,6 +858,7 @@ export class CrewToolHooks {
       select: this.core.options.taskSelection,
       timeline: this.core.options.taskTimeline,
       pendingResponses: (taskId) => this.core.options.inbox.pendingResponses(taskId),
+      cardWords: (taskId) => servedNewestWords(this.core.cards, taskId),
       projectFolder: (repoId) => this.core.options.repos.get(repoId)?.path,
       sessionFolderOf: (record) => ({
         dir: crewmateSessionsDir(this.core.options.paths, record.id),
@@ -918,28 +884,6 @@ export class CrewToolHooks {
     };
   }
 }
-
-/** Each crewmate hook behind one of the app's own tools, by that tool. */
-const LIMITED_HOOKS = {
-  onCard: "emit_card",
-  onCloseCard: "close_card",
-  onFollowup: "file_followup",
-  onStartProgram: "start_program",
-  onProgress: "note_progress",
-  onReport: "report",
-  onReply: "reply",
-  onReviseRequiredAction: "revise_required_action",
-  onReadCard: "tasks",
-  onQueryTasks: "tasks",
-  onReadWorkflow: "read_workflow",
-  onGithubRead: "github_read",
-  onGithubWrite: "github_write",
-  onPrepareChange: "prepare_change",
-  onOpenChange: "open_change",
-  onShowMergeCard: "show_merge_card",
-  onCheckChange: "check_change",
-  onDownloadArtifact: "download_artifact",
-} as const satisfies Partial<Record<keyof CrewmateSpec, keyof typeof APP_TOOL_REQUESTS>>;
 
 /** The lane rows an order names; none for one this Mac did not mint from rows. */
 function laneRowsOf(order: string | undefined): number[] {

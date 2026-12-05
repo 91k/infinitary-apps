@@ -1,5 +1,5 @@
 import * as m from "@shared/i18n/messages.generated";
-import type { UpdateInstallResult, UpdateStatus } from "@shared/update";
+import type { UpdateInstallOptions, UpdateInstallResult, UpdateStatus } from "@shared/update";
 import { UPDATE_PROBLEMS } from "@shared/updateWords";
 import { describe, expect, it, vi } from "vitest";
 import { createHomeUpdates, type UpdatingWindow } from "./homeUpdate";
@@ -161,12 +161,35 @@ describe("the first mate's computer's update, as a paired view sees it", () => {
     await home.later();
     expect(mac.later).toHaveBeenCalledTimes(1);
   });
+
+  // The update save limit (docs/view.md, "Updating the first mate's computer"): once that
+  // computer's save let its update go, a view's Update now installs with no wait for the work.
+  it("runs Update now from a view as the computer's own install with no wait, and a plain Update as before", async () => {
+    const mac = updater(macStatus({ letGo: { tasks: ["Fix the flaky test"] } }));
+    const home = createHomeUpdates({ updates: mac.updates, stops });
+    expect(await home.status()).toMatchObject({
+      step: "offered",
+      letGo: { tasks: ["Fix the flaky test"] },
+    });
+    await home.install("the phone", { now: true });
+    expect(mac.install.mock.calls).toEqual([[{ now: true }]]);
+    mac.end({ ok: false, problem: "The download could not be verified." });
+    await vi.waitFor(async () => expect((await home.own()).askedFrom).toBeUndefined());
+    await home.install("the phone");
+    expect(mac.install.mock.calls).toEqual([[{ now: true }], [undefined]]);
+  });
 });
 
 describe("a Mac whose first mate a command started", () => {
   function besideWindow(comes: boolean) {
     let open = false;
-    const ask = vi.fn(async (_step: "status" | "install" | "later", _from?: string) => macStatus());
+    const ask = vi.fn(
+      async (
+        _step: "status" | "install" | "later",
+        _from?: string,
+        _options?: UpdateInstallOptions,
+      ) => macStatus(),
+    );
     const window: UpdatingWindow = {
       open: () => open,
       ask,
@@ -185,6 +208,19 @@ describe("a Mac whose first mate a command started", () => {
     expect(window.start).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(ask).toHaveBeenCalledWith("install", "the phone"));
     // The first mate never installs the copy itself: only the window does.
+    expect(mac.install).not.toHaveBeenCalled();
+  });
+
+  it("asks the window for Update now with no wait, naming the view", async () => {
+    const mac = updater(macStatus({ letGo: { tasks: ["Fix the flaky test"] } }));
+    const { window, ask } = besideWindow(true);
+    const home = createHomeUpdates({ updates: mac.updates, window, stops, windowEveryMs: 1 });
+    await home.install("the phone", { now: true });
+    await vi.waitFor(() =>
+      expect(ask.mock.calls.filter(([step]) => step === "install")).toEqual([
+        ["install", "the phone", { now: true }],
+      ]),
+    );
     expect(mac.install).not.toHaveBeenCalled();
   });
 

@@ -10,6 +10,7 @@ import {
   awayCopySchema,
   computerMoveSchema,
   homeCopySchema,
+  moveCancelSchema,
   placementRequirementsSchema,
   placementWaitSchema,
 } from "./placement";
@@ -67,6 +68,17 @@ export function isQuickAnswer(
   shape: { kind?: WorkKind; internal_step?: boolean } | null | undefined,
 ): boolean {
   return shape?.kind === "retrieval" && shape.internal_step !== true;
+}
+
+/**
+ * Whether a task is assigned to the first mate (`WorkShape.doer`): every
+ * start path, the close rule, the first mate's context, Heartbeat's list
+ * and the board read this one fact.
+ */
+export function assignedToFirstmate(
+  record: { shape?: { doer?: "firstmate" } | null } | null | undefined,
+): boolean {
+  return record?.shape?.doer === "firstmate";
 }
 
 /**
@@ -233,6 +245,8 @@ export const workShapeSchema = z.object({
     .optional(),
   /** A started task's move to another computer, written only by the host (`computerMoveSchema`). */
   computer_move: computerMoveSchema.optional(),
+  /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
+  move_cancel: moveCancelSchema.optional(),
   /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
   home_copy: homeCopySchema.optional(),
   /** What it left on computers it moved off while they were out of reach, written only by the host (`awayCopySchema`). */
@@ -248,6 +262,16 @@ export const workShapeSchema = z.object({
    * before it - is the captain's own ask, his to close.
    */
   internal_step: z.boolean().optional(),
+  /**
+   * Who does the task: the first mate itself, for work only it can do with
+   * its own tools, such as a change in the app (docs/task-graph.md, "A task
+   * assigned to the first mate"); a crewmate when absent. A start on such a
+   * task - the captain's Start, start_now or the ready sweep once its
+   * `blocks` waits clear - hands it to the first mate and opens no crewmate.
+   * A typed fact the first mate or the host declares when filing it; the
+   * host never infers it from words.
+   */
+  doer: z.enum(["firstmate"]).optional(),
   /**
    * The first mate's declaration that this answer task reads words from
    * outside its project's own people, such as issues and pull requests
@@ -268,19 +292,6 @@ export const workShapeSchema = z.object({
    * mismatch by naming the first failing field (`src/core/tasks/taskResult.ts`).
    */
   result_schema: z.record(z.string(), z.unknown()).optional(),
-  /**
-   * The outside issue this task answers, where its project lives
-   * (docs/agents-reach.md, "A reader's Build rows"): written by the host
-   * when the captain's click files a reader's Build row, and carried by a
-   * task built on such a task (`basis`). A fact for the intake round only:
-   * the app writes no closing words from it.
-   */
-  issue: z
-    .object({
-      number: z.number().int().positive(),
-      url: z.string(),
-    })
-    .optional(),
   /**
    * The task, by key, whose last commit this task's working copy starts at
    * (INF-799 piece 1): its branch head while its working copy is present,
@@ -515,6 +526,7 @@ export const CAPTAIN_OWNED_SHAPE_FIELDS = [
   "runs_on_ask",
   "placement_requirements",
   "internal_step",
+  "doer",
   "unsafe_data_reader",
   "skipped_plan_because",
   "result_schema",
@@ -549,12 +561,12 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "move_cancel",
   "home_copy",
   "away_copies",
   "program_part",
   "built_on",
   "review_model",
-  "issue",
 ] as const satisfies readonly (keyof WorkShape)[];
 
 /** Derived at every read and never stored. */
@@ -605,6 +617,7 @@ export const workShapeAskSchema = workShapeSchema
     runs_on_ask: true,
     placement_requirements: true,
     internal_step: true,
+    doer: true,
     unsafe_data_reader: true,
     skipped_plan_because: true,
     result_schema: true,

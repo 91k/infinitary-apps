@@ -6,6 +6,12 @@
   "updateDownloadStopped": "下载在完成前中断了。请重试。",
   "updateDownloadUnreachable": "Infinitary 无法连接到下载地址。请检查网络连接后重试。",
   "updateInstallerNoStart": "安装程序无法启动，因此未安装任何内容。",
+  "updateLetGoFeed": "Infinitary 没有更新：{minutes} 分钟后 {tasks} 仍在运行。你的工作会继续，更新面板里的“立即更新”可以不等待直接更新。",
+  "updateLetGoFeedUnnamed": "Infinitary 没有更新：{minutes} 分钟后仍有工作在运行。你的工作会继续，更新面板里的“立即更新”可以不等待直接更新。",
+  "updateLetGoLimit": "已放弃这次更新：{minutes} 分钟后 {tasks} 仍在运行，你的工作会继续。“立即更新”会停下这些工作并更新，重启后工作会继续。",
+  "updateLetGoLimitUnnamed": "已放弃这次更新：{minutes} 分钟后仍有工作在运行，工作会继续。“立即更新”会停下这些工作并更新，重启后工作会继续。",
+  "updateNow": "立即更新",
+  "updateSavingUntil": "如果到 {time} 仍有工作在运行，这次更新会被放弃，等你再选择。",
   "updateSourceAhead": "这份副本有 {branch} 没有的提交，因此无法前移。",
   "updateSourceAlreadyUpdating": "这份副本正在更新。",
   "updateSourceAvailable": {

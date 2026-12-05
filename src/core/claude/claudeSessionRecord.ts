@@ -17,6 +17,8 @@ export type Pushed = {
   kind: "prompt" | "steer";
   text: string;
   acked: boolean;
+  /** The order its owner gave it, which its read names (`input_read`). */
+  order?: string;
 };
 
 type ContractRecord = Extract<SessionSidecarRecord, { kind: "contract" }>;
@@ -37,10 +39,20 @@ export class ClaudeSessionRecord {
 
   constructor(
     readonly store: SessionRecordStore,
-    private readonly transcripts: ClaudeTranscriptLookup,
+    private transcripts: ClaudeTranscriptLookup,
     private readonly clock: SessionClock,
     private readonly note: (line: string) => void,
   ) {}
+
+  /** The Claude Code folder whose transcripts this record reads. */
+  get clientFolder(): string {
+    return this.transcripts.configDir;
+  }
+
+  /** Read the client's transcripts in another folder from now on. */
+  follow(transcripts: ClaudeTranscriptLookup): void {
+    this.transcripts = transcripts;
+  }
 
   /** Where the client keeps a session's transcript, or null when it has none. */
   clientTranscript(sessionId: string): string | null {
@@ -204,6 +216,28 @@ export class ClaudeSessionRecord {
       .catch((error: unknown) => this.note(`the served stamp was not written: ${String(error)}`));
   }
 
+  private inputEntry(sessionId: string, uuid: string): SessionRecordEntry | undefined {
+    const { entries, byUuid } = this.store.index(sessionId);
+    return (
+      byUuid.get(uuid) ??
+      entries.findLast(
+        (entry) =>
+          entry.type === "attachment" &&
+          (entry.attachment as { source_uuid?: unknown } | undefined)?.source_uuid === uuid,
+      )
+    );
+  }
+
+  async hasRecordedInput(sessionId: string, uuid: string): Promise<boolean> {
+    try {
+      await this.bringUp(sessionId);
+      return this.inputEntry(sessionId, uuid) !== undefined;
+    } catch (caught) {
+      this.note(String(caught));
+      return false;
+    }
+  }
+
   /**
    * Where a prompt and its steers landed in the recorded transcript: the
    * prompt is recorded under the uuid the session gave it, a steer folded
@@ -212,17 +246,9 @@ export class ClaudeSessionRecord {
    * A message the copy does not hold keeps null locations, never a guess.
    */
   locate(sessionId: string, pushed: Pushed[]): ServedState {
-    const { entries, byUuid } = this.store.index(sessionId);
-    // A folded steer is recent: search for its attachment from the end back.
-    const find = (uuid: string): SessionRecordEntry | undefined =>
-      byUuid.get(uuid) ??
-      entries.findLast(
-        (entry) =>
-          entry.type === "attachment" &&
-          (entry.attachment as { source_uuid?: unknown } | undefined)?.source_uuid === uuid,
-      );
+    const { byUuid } = this.store.index(sessionId);
     const asServed = (message: Pushed): ServedMessage & { found: boolean } => {
-      const entry = message.acked ? find(message.uuid) : undefined;
+      const entry = message.acked ? this.inputEntry(sessionId, message.uuid) : undefined;
       const parent = entry?.parentUuid;
       return {
         textSha256: sha256(message.text),

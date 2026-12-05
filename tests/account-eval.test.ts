@@ -54,8 +54,8 @@ import { createPiSessionFactory } from "../src/core/pi/session.ts";
 import {
   assembleTasksReads,
   parseTasksQueryText,
+  renderTaskOverview,
   renderTasksFieldPage,
-  renderTasksQueryResult,
   TASK_QUERY_PAGE_CHARACTERS,
 } from "../src/core/pi/taskTools.ts";
 import type { SessionBinding, SessionSpec } from "../src/core/session/session.ts";
@@ -66,6 +66,7 @@ import { mockModelsJson } from "./e2e/mockModels.ts";
 import { startMockProvider } from "./e2e/mockProvider.ts";
 import {
   boxedClaudeFactory,
+  disposableClaudeFolder,
   disposablePiAccounts,
   options,
   scriptedEndpoint,
@@ -180,6 +181,9 @@ describe("account evaluation approval and isolation", () => {
       list: () => [],
       get: () => undefined,
       runtimeFor: async () => {
+        throw new Error("No account");
+      },
+      binding: () => {
         throw new Error("No account");
       },
     });
@@ -574,6 +578,7 @@ describe("account evaluation stop reasons", () => {
       registryHash: () => "unchanged-disposable-registry",
       scratch: () => scratchDir("eval-case-"),
       crewClient: () => true,
+      crewFolder: disposableClaudeFolder(root),
       factory: boxedClaudeFactory(root, Number(new URL(api.url).port)),
     };
     const dry = await runEvaluation(opts, deps);
@@ -670,12 +675,13 @@ describe("a live Claude run stays under the Claude crewmate's client", () => {
       module: { ...approvalEvaluation, cases: [first, second] },
       scratch: () => scratchDir("eval-case-"),
       registryHash: () => "unchanged-disposable-registry",
-      factory: (role: unknown, dir: string, clock: Ticker) => {
+      factory: (role: AccountModel, dir: string, clock: Ticker, folder?: string) => {
         connects++;
-        return boxed(role, dir, clock);
+        return boxed(role, dir, clock, folder);
       },
       // The crewmate's client ends while the first model request is in flight.
       crewClient: () => api.requests() === 0,
+      crewFolder: disposableClaudeFolder(root),
     };
     const dry = await runEvaluation(opts, deps);
     const result = await runEvaluation(
@@ -743,6 +749,7 @@ it.each(
       factory: backend === "pi" ? undefined : boxedClaudeFactory(root, port),
       // The run stands in for one started from a Claude crewmate's shell.
       crewClient: () => true,
+      crewFolder: disposableClaudeFolder(root),
     };
     const dry = await runEvaluation(opts, deps);
     const result = await runEvaluation(
@@ -860,8 +867,9 @@ describe("Claude evaluation usage artifacts", () => {
         registryHash: () => "unchanged-disposable-registry",
         scratch: () => scratchDir("eval-case-"),
         crewClient: () => true,
-        factory: async (role: unknown, dir: string, clock: Ticker) => {
-          const connected = await boxed(role, dir, clock);
+        crewFolder: disposableClaudeFolder(root),
+        factory: async (role: AccountModel, dir: string, clock: Ticker, folder?: string) => {
+          const connected = await boxed(role, dir, clock, folder);
           if (!missing) return connected;
           const factory = connected.factory;
           return {
@@ -1010,6 +1018,7 @@ describe("Claude evaluation usage artifacts", () => {
       registryHash: () => "unchanged-disposable-registry",
       scratch: () => scratchDir("eval-case-"),
       crewClient: () => true,
+      crewFolder: disposableClaudeFolder(root),
       factory: boxedClaudeFactory(root, Number(new URL(api.url).port)),
     };
     const dry = await runEvaluation(opts, deps);
@@ -1187,7 +1196,9 @@ it("keeps the accepted plan off the index and serves the entire native read with
     const first = parseTasksQueryText(result.text);
     // INF-439 live failure: the small plan must expose its non-default answer in one read,
     // rather than hiding it in an omitted resolution full of repeated card bodies.
-    expect(first.omitted).toEqual([]);
+    // INF-8684 fix 3: the overview names the long report and card, never the resolution;
+    // INF-8711 keeps the closing offer's words, here the newest card's, beside it.
+    expect(first.omitted.map(({ field }) => field)).toEqual(["card", "outcome", "reports"]);
     expect(first.rows[0]?.resolution?.answers).toEqual(
       acceptedPlanCase.tasks.PLAN!.resolution!.answers,
     );
@@ -1210,7 +1221,7 @@ it("keeps the accepted plan off the index and serves the entire native read with
       readFileSync("tests/fixtures/accepted-plan/inf64.json", "utf8"),
     ).body;
     expect(differingOffer.resolution!.offer!.body).not.toBe(differingOffer.card);
-    const rendered = renderTasksQueryResult({ rows: [differingOffer], total: 1 });
+    const rendered = renderTaskOverview({ rows: [differingOffer], total: 1 });
     const renderedReads = [rendered];
     for (const omitted of parseTasksQueryText(rendered).omitted) {
       let offset = 1;
@@ -1229,7 +1240,8 @@ it("keeps the accepted plan off the index and serves the entire native read with
       expect(boundedToolText(text, acceptedPlanEvaluation.toolResultBytes)).toBe(text);
     }
     expect(JSON.stringify(row).length).toBeGreaterThan(LIMITS.toolResultBytes);
-    expect(result.text.length).toBeGreaterThan(LIMITS.toolResultBytes);
+    // INF-8684 fix 3: the overview is short, and its card page is what needs the reservation.
+    expect(Math.max(...reads.map((text) => text.length))).toBeGreaterThan(LIMITS.toolResultBytes);
     expect(boundedToolText(result.text, acceptedPlanEvaluation.toolResultBytes)).toBe(result.text);
     // An oversized response remains bounded, including multibyte characters.
     expect(Buffer.byteLength(boundedToolText(result.text, 20))).toBeLessThanOrEqual(20);
@@ -1632,7 +1644,7 @@ it("serves the large design through production task tools as lossless field page
     const result = await tool.run({ key: "PLAN" });
     const first = parseTasksQueryText(result.text);
     // The remaining page now contains unique design text, not copies hidden with the choices.
-    expect(first.omitted.map(({ field }) => field)).toEqual(["card"]);
+    expect(first.omitted.map(({ field }) => field)).toEqual(["brief", "card"]);
     expect(first.rows[0]?.resolution?.answers).toEqual(
       largeDesignCase.tasks.PLAN!.resolution!.answers,
     );
@@ -1642,7 +1654,7 @@ it("serves the large design through production task tools as lossless field page
     }
     const row = assembleTasksReads(reads)[0]!;
     expect(result.text).not.toContain("$text");
-    expect(result.text).toContain("does not fit one read");
+    expect(result.text).toContain("An overview: each field below is one read away");
     for (const text of reads) {
       expect(boundedToolText(text, acceptedPlanEvaluation.toolResultBytes)).toBe(text);
     }

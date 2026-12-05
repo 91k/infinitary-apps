@@ -36,6 +36,8 @@ export type IdleFacts =
       step?: true;
       /** The task's deliverable is an answer the captain asked for (INF-1732). */
       answer?: true;
+      /** A card in `waiting` offers a merge of the task's own change (INF-8206). */
+      merge?: true;
     }
   | {
       /** Rung 2 (and its repeat): an idle crewmate nobody is moving. */
@@ -216,11 +218,21 @@ export const IDLE_THREAD_NUDGE_TEXT =
  * a crewmate with another card, or one it already closed, answers the
  * card that waits rather than the one it last touched.
  */
-export function idleThreadNudgeText(waiting?: readonly WakeNote[]): string {
-  if (!waiting?.length) return IDLE_THREAD_NUDGE_TEXT;
-  const one = waiting.length === 1;
-  return `The captain wrote under your ${waitingCardWords(waiting)} and you have not answered: answer in ${one ? "that card's" : "each card's"} thread with reply, naming its card_id, or pass your answer as the reply of ${one ? "that card's" : "its"} emit_card revision under the same id, naming their message in answers_message.`;
+export function idleThreadNudgeText(waiting?: readonly WakeNote[], merge = false): string {
+  const asked = !waiting?.length
+    ? IDLE_THREAD_NUDGE_TEXT
+    : `The captain wrote under your ${waitingCardWords(waiting)} and you have not answered: answer in ${waiting.length === 1 ? "that card's" : "each card's"} thread with reply, naming its card_id, or pass your answer as the reply of ${waiting.length === 1 ? "that card's" : "its"} emit_card revision under the same id, naming their message in answers_message.`;
+  return merge ? `${asked} ${MERGE_THREAD_WORDS}` : asked;
 }
+
+/**
+ * The merge-card rule of the thread steer (`THREAD_STEER_PREAMBLE`), repeated
+ * when the nudge names a merge card (INF-8206): a thread answer there
+ * returns the card at once, before the revised version is ready.
+ */
+// i18n-exempt: served to the crewmate, never shown to a person
+const MERGE_THREAD_WORDS =
+  "On your merge card, when their words change the work, do not answer before the revised version is ready: post one line with reply and interim true saying what you are doing, then answer with the revised card once the checks on the version you pushed pass. The app keeps the card from them until then.";
 
 type NamedTask = { id: string; key: string; title: string };
 
@@ -265,12 +277,14 @@ export function idleNudge(
   step = false,
   waiting: readonly WakeNote[] = [],
   answer = false,
+  merge = false,
 ): TypedWake {
   return {
     facts: {
       kind: "idle-nudge",
       thread,
       ...(thread && waiting.length > 0 ? { waiting: [...waiting] } : {}),
+      ...(thread && merge ? { merge: true as const } : {}),
       ...(note && !thread ? { note } : {}),
       ...(step && !thread ? { step: true as const } : {}),
       ...(answer && !step && !thread ? { answer: true as const } : {}),
@@ -324,7 +338,7 @@ export function finishedOpenWake(
 
 export const IDLE_WORDS: KindWords<IdleFacts> = {
   "idle-nudge": (facts) => {
-    if (facts.thread) return idleThreadNudgeText(facts.waiting);
+    if (facts.thread) return idleThreadNudgeText(facts.waiting, facts.merge === true);
     if (facts.note) return idleNoteNudgeText(facts.note, facts.step === true, facts.answer);
     if (facts.step) return IDLE_STEP_NUDGE_TEXT;
     return facts.answer ? IDLE_ANSWER_NUDGE_TEXT : IDLE_NUDGE_TEXT;

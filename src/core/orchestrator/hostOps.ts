@@ -7,7 +7,13 @@ import type {
   TaskMoveFrom,
 } from "@shared/cards";
 import { softHoldWords } from "@shared/holds";
+import {
+  FSEVENTSD_AUTO_OFF_OP,
+  FSEVENTSD_AUTO_RESTART_OP,
+  FSEVENTSD_RESTART_OP,
+} from "@shared/hostOps";
 import * as m from "@shared/i18n/messages.generated";
+import { said, saidLine } from "@shared/i18n/said";
 import { TASK_CARD_VIA } from "@shared/provenance";
 import {
   closeDoneClosedRefusal,
@@ -20,6 +26,7 @@ import {
   dropMissingRefusal,
   dropStartedRefusal,
 } from "@shared/recordDrop";
+import { assignedToFirstmate } from "@shared/routingPolicy";
 import {
   queueMissingRefusal,
   queueStartedBacklogRefusal,
@@ -28,6 +35,7 @@ import {
 import { isUnstartedWork } from "@shared/tasks";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import { TaskService } from "../tasks/taskService";
 import { CardChoiceUnavailableError } from "./cardActions";
 import type { CrewCore } from "./crewCore";
@@ -109,9 +117,47 @@ export class HostOps {
     this.eventScreen = turnOn;
   }
 
+  /** A move that threw, said on the task's own row. */
+  private couldNotMove(taskId: string, error: unknown): void {
+    this.core.options.broadcastEvent({
+      type: "firstmate_note",
+      text: `The task could not move: ${error instanceof Error ? error.message : String(error)}`,
+      taskId,
+    });
+  }
+
   /** Only an app-authored Secrets card can spend its private, one-use offer. */
   setSecretsDecision(decide: (offer: string) => Promise<void>): void {
     this.secretsDecision = decide;
+  }
+
+  private fseventsd:
+    | {
+        check: (id: string | undefined, automatic?: boolean) => void;
+        start: (id: string | undefined, automatic?: boolean) => void;
+      }
+    | undefined;
+
+  setFseventsd(handler: NonNullable<HostOps["fseventsd"]>): void {
+    this.fseventsd = handler;
+  }
+
+  checkFseventsd(id: string | undefined, automatic = false): void {
+    if (!this.fseventsd) throw new Error(m.fseventsdReadingChanged());
+    this.fseventsd.check(id, automatic);
+  }
+
+  private fseventsdOff:
+    | { check: (id: string | undefined) => void; start: (id: string | undefined) => void }
+    | undefined;
+
+  setFseventsdOff(handler: NonNullable<HostOps["fseventsdOff"]>): void {
+    this.fseventsdOff = handler;
+  }
+
+  checkFseventsdOff(id: string | undefined): void {
+    if (!this.fseventsdOff) throw new Error(m.fseventsdOffChanged());
+    this.fseventsdOff.check(id);
   }
 
   private projectSetup: ProjectSetupHandler | null = null;
@@ -138,6 +184,15 @@ export class HostOps {
    */
   runHostOp(effect: HostEffect, answers?: readonly CardAnswer[]): { effect?: ShellEffect } {
     switch (effect.op) {
+      case FSEVENTSD_RESTART_OP:
+        void this.fseventsd?.start(effect.arg);
+        return {};
+      case FSEVENTSD_AUTO_RESTART_OP:
+        void this.fseventsd?.start(effect.arg, true);
+        return {};
+      case FSEVENTSD_AUTO_OFF_OP:
+        void this.fseventsdOff?.start(effect.arg);
+        return {};
       case "secrets-decision":
         if (effect.arg) void this.secretsDecision?.(effect.arg);
         return {};
@@ -229,13 +284,42 @@ export class HostOps {
           if (!answer.ok)
             this.core.options.broadcastEvent({ type: "firstmate_note", text: answer.text, taskId });
         };
-        void moved.then(answered).catch((error) => {
+        void moved.then(answered).catch((error) => this.couldNotMove(taskId, error));
+        return {};
+      }
+      case "switch-claude-account": {
+        // The Claude switch card's Move: each idle task the card names, still
+        // on the spent account, reopens its conversation on the other one,
+        // when that one's Use on allows the task's project. A card an
+        // earlier version raised carries no task list in its Move, so its
+        // click approved no particular work and moves nothing. A computer's own account (`accountKey`) moves the
+        // tasks there bound to it.
+        const [from, to, named] = effect.arg?.split(":") ?? [];
+        if (!from || !to) return {};
+        if (named === undefined) {
           this.core.options.broadcastEvent({
             type: "firstmate_note",
-            text: `The task could not move: ${error instanceof Error ? error.message : String(error)}`,
-            taskId,
+            ...saidLine(said("cardClaudeSwitchOutdated")),
           });
-        });
+          return {};
+        }
+        const listed = new Set(named.split(","));
+        for (const record of this.core.options.tasks.listActive()) {
+          if (!listed.has(record.id)) continue;
+          if (this.core.ladder.accountOf(record.id) !== from) continue;
+          if (this.core.options.accounts?.allowsTask?.(to, record.id) === false) continue;
+          void this.core.moves
+            .switchAccount(record.id, to)
+            .then((answer) => {
+              if (!answer.ok)
+                this.core.options.broadcastEvent({
+                  type: "firstmate_note",
+                  ...saidLine(answer.said),
+                  taskId: record.id,
+                });
+            })
+            .catch((error) => this.couldNotMove(record.id, error));
+        }
         return {};
       }
       case "continue-task":
@@ -573,10 +657,11 @@ export class HostOps {
     });
     if (!left) return `${handle} is not in the backlog.`;
     this.core.steer.announceReach(record.id);
-    this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor));
+    const line = this.core.options.inbox.enqueue(record.id, backlogLeftLine(actor));
+    this.core.facts.admit(record.id, line);
     const task = this.core.tasks.get(record.id);
     if (task?.session && !task.turn.closing) {
-      this.core.turns.deliverPendingToTask(task, { sent: true });
+      this.core.turns.deliverPendingToTask(task);
     } else {
       const now = this.core.options.tasks.get(record.id);
       if (
@@ -608,6 +693,15 @@ export class HostOps {
     audience: "tool" | "captain",
     handle = `${record.key || record.id} "${record.title}"`,
   ): string | undefined {
+    if (
+      record.status === "open" &&
+      assignedToFirstmate(record) &&
+      this.core.options.tasks.starts.handedToFirstmate(record.id)
+    )
+      return audience === "captain"
+        ? m.taskStartWithFirstmate({ task: handle })
+        : // i18n-exempt: served to the first mate's start tools, never shown to a person
+          `${handle} is assigned to you and was handed to you already; no crewmate starts on it. ${FIRSTMATE_TASK_CLOSE_WORDS}`;
     if (record.status !== "open" || record.kind !== "work") {
       return `Cannot start ${handle} now: it is ${describeStatus(record)}, not queued work.${record.status === "dropped" ? (audience === "tool" ? " On the captain’s request, use update_task start_again to create a replacement." : " Use Start again on its record to create a replacement.") : ""}`;
     }

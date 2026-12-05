@@ -14,6 +14,7 @@ import { themeFrameStyle, useThemeColorsDrawn } from "../../app/colorTheme";
 import { offerNotTypingKey } from "../../app/focusLanding";
 import { fontFrameStyle, useFontsDrawn } from "../../app/fonts";
 import { useShellStore } from "../../app/store";
+import { reportFrameTyping } from "../../app/typingMarkState";
 import { Button } from "../../design";
 import { hasShellPainted } from "../../design/reveals";
 import { appReadExecutor } from "../reads/appExecutor";
@@ -148,6 +149,11 @@ export function useFrameController(
   // re-attaches the listener.
   // biome-ignore lint/correctness/useExhaustiveDependencies: theme is pushed separately; specRef is a ref
   useLayoutEffect(() => {
+    let reportFrame: HTMLIFrameElement | null = null;
+    const forgetTyping = () => {
+      if (reportFrame) reportFrameTyping(reportFrame, undefined);
+      reportFrame = null;
+    };
     const port = {
       post: (message: HostMessage) => {
         frameRef.current?.contentWindow?.postMessage(message, "*");
@@ -159,6 +165,16 @@ export function useFrameController(
         onKey: (press) => {
           if (document.activeElement === frameRef.current)
             offerNotTypingKey(press, frameRef.current?.name);
+        },
+        onTyping: (typing) => {
+          if (typing === undefined) forgetTyping();
+          else {
+            const frame = frameRef.current;
+            if (!frame) return;
+            if (frame !== reportFrame) forgetTyping();
+            reportFrame = frame;
+            reportFrameTyping(frame, typing);
+          }
         },
         onAction: (id, value) =>
           specRef.current.onAction(id, value, frameRef.current?.getBoundingClientRect()),
@@ -205,8 +221,8 @@ export function useFrameController(
               form: {
                 fill: () => specRef.current.form?.fill(),
                 onAnswers: (answers) => specRef.current.form?.onAnswers(answers),
+                onDocumentChange: () => specRef.current.form?.onDocumentChange?.(),
                 ...(specRef.current.form.readOnly ? { readOnly: true as const } : {}),
-                ...(specRef.current.form.preview ? { preview: true as const } : {}),
               },
             }
           : {}),
@@ -233,6 +249,7 @@ export function useFrameController(
       untrack();
       window.removeEventListener("message", listener);
       controller.dispose();
+      forgetTyping();
       controllerRef.current = null;
     };
   }, [frameRef]);
@@ -325,6 +342,7 @@ export function useFrameController(
   // so expecting a birth can never un-ready a document already born.
   useLayoutEffect(() => {
     if (documentKey !== undefined) controllerRef.current?.expectDocument();
+    else specRef.current.form?.onDocumentChange?.();
   }, [documentKey]);
 
   return controllerRef;

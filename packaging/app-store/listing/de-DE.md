@@ -8,11 +8,11 @@ Infinitary
 
 ## Subtitle
 
-Deine KI-Crew auf dem Telefon
+Dein eigenes KI-Studio
 
 ## Promotional text
 
-Beantworte die Karten deines ersten Offiziers, starte und lenke Aufgaben und verfolge die Arbeit deiner Crew auf deinem Computer von überall. Teste erst das Beispiel.
+Lass Agenten in extremem Tempo laufen. Beantworte die Karten deines ersten Offiziers, starte Aufgaben, verfolge deine Crew von überall. Teste das Beispiel ohne Computer.
 
 ## Keywords
 

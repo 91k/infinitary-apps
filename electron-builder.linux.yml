@@ -53,9 +53,11 @@ linux:
   vendor: Infinitary Labs, Inc.
   synopsis: "Your own AI studio: a first mate and crew that work for you"
   description: Infinitary is a desktop app with a first mate that plans your work and a crew of AI agents that each do one task, on this computer, with your own AI subscriptions.
-  # Never --no-sandbox: Chromium's sandbox stays on (docs/linux-packages.md,
-  # "The sandbox"). An empty list also replaces the AppImage's default one,
-  # which is --no-sandbox.
+  # Never --no-sandbox here: Chromium's sandbox stays on wherever it can
+  # start, and each launcher, the AppImage's and the packages' command,
+  # turns it off only where it cannot (docs/linux-packages.md, "The
+  # sandbox"). An empty list also replaces the AppImage's default one, which
+  # is --no-sandbox.
   executableArgs: []
   desktop:
     entry:
@@ -63,6 +65,11 @@ linux:
       Comment: A calm first mate for your AI subscriptions
       StartupWMClass: infinitary
   files:
+    # The shared list's app rules first, as electron-builder.yml says why.
+    - out/**/*
+    - package.json
+    - "!**/*.map"
+    - "!**/*.md"
     # Only Linux x64's own native code (glibc, never musl or Arm): the speech
     # library (docs/architecture.md section 8), koffi's addon, the SQLite
     # prebuilds and the terminal helper.
@@ -88,7 +95,8 @@ linux:
 # firstmate-3000, Firstmate 3000's package, so installing it takes that
 # package's place (fpm writes --replaces as the Ubuntu package's Replaces
 # and the Fedora package's Obsoletes). Its install script, electron-builder's
-# own with one step added (packaging/linux/scripts/), leaves Firstmate
+# own with steps added and its command link and sandbox helper test changed
+# (packaging/linux/scripts/), leaves Firstmate
 # 3000's program path, /opt/firstmate-3000/firstmate-3000 and
 # /usr/bin/firstmate-3000, as links to its own program, so an older app
 # that installed it as an update starts again from where it started; its
@@ -121,6 +129,7 @@ deb:
     - --conflicts=firstmate-3000
     - --provides=firstmate-3000
     - packaging/linux/package-type/deb=/opt/infinitary/resources/package-type
+    - packaging/generated/linux/launcher/infinitary=/opt/infinitary/resources/launcher/infinitary
     - packaging/generated/linux/app.infinitary.secrets.approve.policy=/usr/share/polkit-1/actions/app.infinitary.secrets.approve.policy
   depends:
     - polkitd
@@ -135,6 +144,7 @@ deb:
     - libatspi2.0-0
     - libuuid1
     - libsecret-1-0
+    - libfuse2t64 | libfuse2
     - libasound2t64 | libasound2
     - libgbm1
   recommends:
@@ -152,6 +162,7 @@ rpm:
     - "--rpm-tag=Recommends: (gnome-keyring or kf6-kwallet or keepassxc)"
     - "--rpm-tag=Suggests: gnome-keyring"
     - packaging/linux/package-type/rpm=/opt/infinitary/resources/package-type
+    - packaging/generated/linux/launcher/infinitary=/opt/infinitary/resources/launcher/infinitary
     - packaging/generated/linux/app.infinitary.secrets.approve.policy=/usr/share/polkit-1/actions/app.infinitary.secrets.approve.policy
   depends:
     - polkit

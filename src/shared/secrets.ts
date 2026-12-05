@@ -195,6 +195,7 @@ export const secretPhoneSetupSchema = z.strictObject({
  * reads the view and spends one through the `answer` action.
  */
 export const secretQuestionSchema = z.strictObject({
+  handedOff: z.literal(true).optional(),
   about: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("forget"), ref: secretRefSchema }),
     z.strictObject({ kind: z.literal("rule"), rule: z.string() }),
@@ -205,6 +206,15 @@ export const secretQuestionSchema = z.strictObject({
   lines: z.array(z.string()),
   confirm: z.strictObject({ label: z.string(), pass: z.string() }),
   keep: z.strictObject({ label: z.string(), pass: z.string() }),
+  removal: z
+    .strictObject({
+      request: z.string(),
+      home: z.string(),
+      digest: z.string(),
+      nonce: z.string(),
+      expires: z.number(),
+    })
+    .optional(),
 });
 /**
  * How this app was installed, as the reason a computer cannot confirm the
@@ -228,6 +238,9 @@ export const secretsViewSchema = z.strictObject({
   offeredCard: z.string().nullable(),
   /** The question waiting on its row in Settings; absent from an older home. */
   question: secretQuestionSchema.nullable().optional(),
+  signedRemovalsHere: z.boolean().optional(),
+  pairedCopyHere: z.boolean().optional(),
+  removalMac: z.string().optional(),
   entries: z.array(secretMetadataSchema),
   uses: z.array(secretUseSchema),
   rules: z.array(secretRuleSchema),
@@ -314,6 +327,38 @@ export const secretRehearsalSchema = z
     facts: z.array(z.strictObject({ name: z.string(), value: z.string() })),
   })
   .nullable();
+const copyRow = {
+  ref: secretRefSchema,
+  version: z.number().int().positive(),
+  revision: z.string().regex(/^[0-9a-f]{64}$/),
+};
+const remoteProofSchema = z.strictObject({
+  kind: z.literal("remote"),
+  device: z.string().min(1).max(64),
+  generation: z.number().int().positive(),
+  nonce: z.string().min(1).max(128),
+  signature: z.string().min(1).max(256),
+});
+export const pairedCopyInputSchema = z.strictObject({
+  ...copyRow,
+  proof: remoteProofSchema.optional(),
+});
+export const pairedCopyAnswerSchema = z.discriminatedUnion("state", [
+  z.strictObject({
+    state: z.literal("confirm"),
+    request: z.string(),
+    home: z.string(),
+    digest: z.string(),
+    nonce: z.string(),
+    expires: z.number(),
+    label: z.string(),
+  }),
+  z.strictObject({ state: z.literal("copied"), value: z.base64() }),
+  z.strictObject({ state: z.enum(["refused", "changed", "unavailable", "unknown"]) }),
+]);
+export type PairedCopyInput = z.infer<typeof pairedCopyInputSchema>;
+export type PairedCopyAnswer = z.infer<typeof pairedCopyAnswerSchema>;
+
 export const secretActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("unlock") }),
   z.strictObject({ kind: z.literal("review-use"), request: z.string() }),
@@ -332,13 +377,15 @@ export const secretActionSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("ask-phone"), paired: z.string().min(1).max(64) }),
   z.strictObject({ kind: z.literal("cancel-phone"), paired: z.string().min(1).max(64) }),
   // The answer to the question on a Settings row: the one-time pass the view carried.
-  z.strictObject({ kind: z.literal("answer"), pass: z.string().min(1).max(64) }),
+  z.strictObject({
+    kind: z.literal("answer"),
+    pass: z.string().min(1).max(64),
+    proof: remoteProofSchema.optional(),
+  }),
   // Copy value on a secret's row, bound to the record the row shows; the answer never holds the value.
   z.strictObject({
     kind: z.literal("copy"),
-    ref: secretRefSchema,
-    version: z.number().int().positive(),
-    revision: z.string().regex(/^[0-9a-f]{64}$/),
+    ...copyRow,
   }),
   // Clear now: takes the copied value off the clipboard while it still holds it.
   z.strictObject({ kind: z.literal("clear-copy") }),
@@ -587,10 +634,18 @@ export const SECRETS_CREW_OFF_WORDS = {
 };
 
 export const SECRETS_WORDS = {
-  title: "Secrets",
-  protected: "Protected secrets",
-  signedInSites: "Signed-in sites",
-  management: "Access, history & recovery",
+  get title() {
+    return m.settingsSecretsTitle();
+  },
+  get protected() {
+    return m.settingsSecretsProtected();
+  },
+  get signedInSites() {
+    return m.settingsSecretsSignedInSites();
+  },
+  get management() {
+    return m.settingsSecretsManagement();
+  },
   access: "Access",
   historyAndRecovery: "History and recovery",
   /**
@@ -612,7 +667,9 @@ export const SECRETS_WORDS = {
   placeHint: "For example, staging or production",
   save: "Save secret",
   historyRegion: "Secrets history",
-  add: "Add secret",
+  get add() {
+    return m.settingsSecretsAdd();
+  },
   replace: "Replace",
   forget: "Forget",
   /** What happened's line for a use an app sign-in covered (`signIn`). */
@@ -647,7 +704,9 @@ export const SECRETS_WORDS = {
   },
   search: "Search secrets",
   noMatch: "No matching secrets.",
-  noneYet: "No secrets added yet.",
+  get noneYet() {
+    return m.settingsSecretsNoneYet();
+  },
   waitingStorage: "Secrets will appear when storage is available.",
   decisionsRegion: "Saved decisions",
   noDecisions: "No saved decisions. Every use asks you first.",

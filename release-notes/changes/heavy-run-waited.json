@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "heavy-run-waited",
+      "kind": "improvement",
+      "area": "tasks",
+      "title": "See how long a crewmate's heavy run has waited for room",
+      "body": "When a crewmate's build or test run waits for room on a computer, the task's Run row now says how long it has waited, and the wait survives a restart. The crewmate sees the same wait, and your first mate knows which computer it waits on and how many runs are ahead.",
+      "picture": {
+        "dark": "heavy-run-waited-dark.webp",
+        "light": "heavy-run-waited-light.webp",
+        "alt": "A task's Run row saying its run is waiting in line on this computer and has waited 76 minutes"
+      },
+      "noDocsSite": "The docs site does not describe the task card's Use and Run rows, and this change adds no step a person takes.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

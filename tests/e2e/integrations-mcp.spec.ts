@@ -190,6 +190,30 @@ test("an MCP server added from Settings by keys alone shows its own tools, and a
     ).toEqual([["mcp-notes", "mcp", "ok"]]);
   });
 
+  await test.step("the connection’s three-dot menu opens and cancels the command editor by keyboard", async () => {
+    const tab = settingsSection(page, "integrations");
+    const row = tab.locator('[data-integration-row="mcp-notes"]');
+    const label = m.settingsIntegrationsActionsLabel({ name: MCP_NOTES_NAME });
+    const trigger = row.getByRole("button", { name: label });
+    const edit = m.integrationsMcpEditCommand();
+    await expect(tab.getByRole("button", { name: edit, exact: true })).toHaveCount(0);
+    await pressKey(row.locator("[data-integration-toggle]"), "Enter");
+    await pressKey(trigger, "Enter");
+    const item = page.getByRole("menu", { name: label }).getByRole("menuitem", { name: edit });
+    await expect(item).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect(item).toBeFocused();
+    await page.keyboard.press("Enter");
+    const editor = tab.getByRole("form", { name: edit });
+    const field = editor.getByLabel(INTEGRATIONS_MCP_WORDS.runs);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(runs);
+    await pressKey(field, "Escape");
+    await expect(editor).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+
   await test.step("a crewmate calls one of its reads from its shell and reports the answer", async () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("[data-screen-label]")).not.toHaveAttribute(

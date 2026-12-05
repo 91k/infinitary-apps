@@ -16,8 +16,7 @@
   "env": {
     "version": "APP_STORE_VERSION",
     "confirm": "APP_STORE_CONFIRM",
-    "evidence": "APP_STORE_EVIDENCE",
-    "monitorVariableToken": "APP_STORE_VARIABLE_TOKEN"
+    "evidence": "APP_STORE_EVIDENCE"
   },
   "manifest": {
     "schemaVersion": 1,
@@ -138,23 +137,29 @@
         "width": 1320,
         "height": 2868,
         "files": [
-          "iphone-home.png",
-          "iphone-reply.png",
-          "iphone-tasks.png",
-          "iphone-crewmate.png",
-          "iphone-activity.png"
+          "iphone-hero.png",
+          "iphone-crew.png",
+          "iphone-deck.png",
+          "iphone-rigor.png",
+          "iphone-vendor.png",
+          "iphone-automation.png",
+          "iphone-panels.png",
+          "iphone-close.png"
         ]
       },
       {
         "displayType": "APP_IPAD_PRO_3GEN_129",
-        "width": 2064,
-        "height": 2752,
+        "width": 2752,
+        "height": 2064,
         "files": [
-          "ipad-home.png",
-          "ipad-reply.png",
-          "ipad-tasks.png",
-          "ipad-crewmate.png",
-          "ipad-activity.png"
+          "ipad-hero.png",
+          "ipad-crew.png",
+          "ipad-deck.png",
+          "ipad-rigor.png",
+          "ipad-vendor.png",
+          "ipad-automation.png",
+          "ipad-panels.png",
+          "ipad-close.png"
         ]
       }
     ]

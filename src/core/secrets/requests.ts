@@ -389,8 +389,7 @@ export class SecretRequests {
       this.intents.set(intent, work);
     }
     const kept = await work;
-    if (kept.inputDigest !== digest)
-      throw new Error("This intent already names a different operation.");
+    oneOperation(kept.inputDigest === digest);
     return this.view(kept);
   }
 
@@ -531,16 +530,18 @@ export class SecretRequests {
     request: string,
     proof: unknown,
     until: "ended" | "started" | "launched" = "ended",
+    onStarted?: (receipt: UseReceipt) => void,
   ): Promise<UseReceipt | undefined> {
     return this.paused
       ? Promise.resolve(this.status(request))
-      : this.track(this.approveNow(request, proof, until));
+      : this.track(this.approveNow(request, proof, until, onStarted));
   }
 
   private async approveNow(
     request: string,
     proof: unknown,
     until: "ended" | "started" | "launched",
+    onStarted?: (receipt: UseReceipt) => void,
   ): Promise<UseReceipt | undefined> {
     const kept = this.requests.get(request);
     if (!kept?.prepared || this.view(kept).state !== "waiting")
@@ -563,6 +564,14 @@ export class SecretRequests {
         launched = resolve;
       });
       const started = this.start(kept, launched);
+      const receipt = this.view(kept);
+      if (onStarted && receipt.state === "executing") {
+        try {
+          onStarted(receipt);
+        } catch {
+          /* Observers cannot alter the effect's outcome. */
+        }
+      }
       if (until === "ended") await started;
       if (until === "launched") await Promise.race([began, started]);
     }
@@ -640,6 +649,14 @@ export class SecretRequests {
       /* Observers cannot alter the effect's outcome. */
     }
   }
+}
+
+/**
+ * One intent names one operation, on every computer and across restarts:
+ * asking it again for anything else is refused, never run as the first.
+ */
+export function oneOperation(same: boolean): void {
+  if (!same) throw new Error("This intent already names a different operation.");
 }
 
 /** The digest of what a requester submitted: one intent names one operation, across restarts too. */

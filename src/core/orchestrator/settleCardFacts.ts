@@ -32,8 +32,22 @@ import {
 } from "@shared/checksSpan";
 import { type FactDotState, factDotSvg } from "@shared/factDot";
 import { overrideCellWords, overrideWords, standingOverride } from "@shared/holds";
-import { said, saidMark } from "@shared/i18n/said";
+import { formatList } from "@shared/i18n/format";
+import { type Said, said, saidMark, saidPart, saidWords } from "@shared/i18n/said";
 import { HELD_LINE, heldMerges, mergeActionsOf } from "@shared/mergeHeld";
+import {
+  type ProjectFileChange,
+  type ProjectSettingChange,
+  projectFileReach,
+  projectSettingSaid,
+} from "@shared/projectFiles";
+import {
+  codeOwnerHandles,
+  type KeptPullReview,
+  offersReviewDraft,
+  reviewerHandle,
+  reviewWho,
+} from "@shared/pullReview";
 import { opensPullRequest, type RepoDelivery } from "@shared/repos";
 import {
   BATCH_CHECK_WORDS,
@@ -50,6 +64,8 @@ import {
   RUN_WATCH_WORDS,
   reviewSameFilesWords,
 } from "@shared/vocabulary";
+import { changeLineBatchBases } from "../batches/line";
+import { recordSections } from "../forge/recordSections";
 import type { EmittedCardInput } from "../session/tools";
 import { currentReceipt, mergingClose } from "../storage/changeProjection";
 import type { RunWatch, TaskDelivery, TaskRecord } from "../storage/taskRecords";
@@ -57,6 +73,7 @@ import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import { checkVerdicts } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { offeredDraftReview, offeredPullReview } from "./pullReviews";
 import { reviewCoversHead, reviewPassesUnpushed, reviewSameFilesAt } from "./reviewCarry";
 
 /**
@@ -191,6 +208,13 @@ export function settleCardFacts(card: Card, read: SettleFactsReading): Card {
       body: card.body.replace(HELD_LINE, ""),
       actions: [...back.filter((action) => !ids.has(action.id)), ...card.actions],
     };
+  } else if (line && holdsMerge(behind)) {
+    // The line follows its reason while it holds (INF-8206's review): a
+    // card held for unpushed commits says a newer version was pushed once
+    // the push lands, never that the commits still need pushing.
+    const why = behind.why === "story" ? "pushed" : behind.why;
+    const body = card.body.replace(HELD_LINE, () => heldLine(why, heldMerges(card.body) ?? []));
+    if (body !== card.body) card = { ...card, body };
   } else if (holdsMerge(behind) && card.actions.some(merges)) {
     const taken = card.actions.filter(merges);
     card = {
@@ -379,13 +403,15 @@ export class SettleFacts {
       label: string | undefined,
       value: string,
       rest?: string,
+      /** More attributes for the state, such as which section it counts. */
+      attributes = "",
     ) => {
       const level = LEVEL_OF_DOT[dot];
       const stop = rest && !value.includes("<a ") ? ' tabindex="0"' : "";
       const title = rest ? ` title="${escapeCardText(rest)}"` : "";
       states.push({
         level,
-        html: `<span class="inf-foot-state${label ? "" : " inf-foot-alone"}" data-fact="${fact}" data-level="${level}"${title}${stop}>${statusDot(dot)}${label ? `<span class="inf-foot-k">${label}</span> ` : ""}<span class="${SETTLE_FACT_VALUE_CLASS}">${value}</span></span>${rest ? `<span class="inf-foot-rest" data-rest="${fact}" aria-hidden="true">${escapeCardText(rest)}</span>` : ""}`,
+        html: `<span class="inf-foot-state${label ? "" : " inf-foot-alone"}" data-fact="${fact}"${attributes ? ` ${attributes}` : ""} data-level="${level}"${title}${stop}>${statusDot(dot)}${label ? `<span class="inf-foot-k">${label}</span> ` : ""}<span class="${SETTLE_FACT_VALUE_CLASS}">${value}</span></span>${rest ? `<span class="inf-foot-rest" data-rest="${fact}" aria-hidden="true">${escapeCardText(rest)}</span>` : ""}`,
       });
     };
     const ci = record.delivery?.ci;
@@ -511,6 +537,47 @@ export class SettleFacts {
         state("review", "running", "Review", "open");
       }
     }
+    // A review the host requires of the pull request on offer (docs/forge.md,
+    // "A review the host requires"): who it waits on or who asked for
+    // changes. Its own fact, beside the crew's Review above.
+    const approval = offeredPullReview(record.delivery);
+    // The crew's review draft (docs/forge.md, "A project whose merges need a
+    // review"): who the click would ask, before anyone has seen it.
+    const draft = offersReviewDraft(record.delivery);
+    if (draft) {
+      const kept = offeredDraftReview(record.delivery);
+      state(
+        "approval",
+        "idle",
+        saidMark(said("settleApprovalLabel")),
+        saidMark(draftApprovalWords(kept)),
+      );
+    } else if (approval) {
+      const who = reviewWho(approval);
+      // Each reviewer asked as a code owner is marked; all of them in one word.
+      const owners = codeOwnerHandles(approval);
+      const held =
+        approval.state === "changes-requested"
+          ? who
+            ? saidPart("settleApprovalChangesBy", { who })
+            : saidPart("settleApprovalChanges")
+          : who
+            ? !owners
+              ? saidPart("settleApprovalWaitsOn", { who })
+              : owners === who
+                ? saidPart("settleApprovalWaitsOnOwners", { who })
+                : saidPart("settleApprovalWaitsOnSomeOwners", { who, owners })
+            : saidPart("settleApprovalNoOne");
+      state(
+        "approval",
+        approval.state === "changes-requested" ? "warn" : "idle",
+        saidMark(said("settleApprovalLabel")),
+        // The button then merges at once, so the strip promises no wait.
+        saidMark(
+          approval.signInMaySkip ? said("settleApprovalSignInMaySkip", { state: held }) : held,
+        ),
+      );
+    }
     // The captain's standing override (docs/delivery-rigor.md, "The
     // holds"): what his words passed, with his words and how long on rest.
     // One for an earlier version passes nothing now, so it shows nothing.
@@ -523,6 +590,29 @@ export class SettleFacts {
         escapeCardText(overrideCellWords(override.holds)),
         overrideWords(override),
       );
+    }
+    // A state for each section of the offered change's story that counts
+    // something (docs/card-authoring.md, "The fact strip"): its runbook's
+    // words in each language, saved with the story, so whoever draws the
+    // strip words it in its own language and a reader that does not shows
+    // the English. A section the host draws from its record, such as a
+    // runbook's Live validation, counts the record as its card draws it.
+    const story = this.options.tasks.delivery.changePresentation(taskId)?.revisions.at(-1);
+    if (story && (offered === undefined || story.head === offered)) {
+      const records = recordSections(story, (id) =>
+        this.options.runbooks?.cardSection(id, record.repoId ?? undefined),
+      );
+      for (const section of [...records, ...(story.cardSections ?? [])]) {
+        if (!section.foot) continue;
+        state(
+          "section",
+          "ok",
+          saidMark(saidWords(section.foot.label)),
+          saidMark(saidWords(section.foot.value)),
+          section.foot.rest,
+          section.id ? `data-section="${escapeCardText(section.id)}"` : "",
+        );
+      }
     }
     // The reference, at the line's far end: what the card is about, never
     // a state.
@@ -550,7 +640,12 @@ export class SettleFacts {
       const label = escapeCardText(
         `${elsewhere ? `${elsewhere} ` : ""}${changeLabel ?? (prUrl as string)}`,
       );
-      ref("change", link ? `<a href="${link}">${label}</a>` : label);
+      ref(
+        "change",
+        link ? `<a href="${link}">${label}</a>` : label,
+        undefined,
+        draft ? ` · ${saidMark(said("settleChangeDraft"))}` : "",
+      );
     }
     // What the whole offered change adds and deletes (INF-820), read from
     // git by the host, beside the change it measures: the signed counts in
@@ -564,6 +659,16 @@ export class SettleFacts {
         changeLinesWords(lines.added, lines.deleted),
       );
     }
+    // What merging changes in the repository's own rules (docs/project-files.md,
+    // "On a merge card"), from the paths the same reading found.
+    const filesLine =
+      part === "whole" && lines?.projectFiles && (offered === undefined || lines.head === offered)
+        ? this.projectFilesLine(
+            record.repoId ?? undefined,
+            lines.projectFiles,
+            lines.projectSettings ?? [],
+          )
+        : "";
     this.readChangeLines(record);
     // The stamped tier is the care this task actually ran at, including
     // the captain's per-task ask, not the project's standing setting; it
@@ -587,8 +692,39 @@ export class SettleFacts {
             .map((each) => each.html)
             .join("")}</span>`
         : ""
-    }<span class="inf-foot-ref">${refs.join("")}</span></p>`;
+    }<span class="inf-foot-ref">${refs.join("")}</span></p>${filesLine}`;
     return `${SETTLE_FACTS_OPEN}${line}${needed.length > 0 ? `<section class="inf-foot-needs">${needed.join("")}</section>` : ""}</div>`;
+  }
+
+  /** One sentence per rule or file the change reaches under `.infinitary/`, or nothing. */
+  private projectFilesLine(
+    repoId: string | undefined,
+    changes: readonly ProjectFileChange[],
+    settings: readonly ProjectSettingChange[],
+  ): string {
+    const names = new Map(
+      (repoId ? (this.options.fileRules?.(repoId) ?? []) : []).flatMap((rule) =>
+        rule.source && rule.name ? [[rule.source.key, rule.name] as const] : [],
+      ),
+    );
+    const sentences = projectFileReach(changes).flatMap((reach) => {
+      if (reach.kind === "settings")
+        return settings.length > 0
+          ? settings.map(projectSettingSaid)
+          : [said("projectFilesMergeSettings")];
+      if (reach.kind === "other") return said("projectFilesMergeOther", { path: reach.path });
+      const rule = names.get(reach.key) ?? reach.key;
+      if (reach.change === "add") return said("projectFilesMergeAdd", { rule });
+      if (reach.change === "remove") return said("projectFilesMergeRemove", { rule });
+      return reach.part === "prompt"
+        ? said("projectFilesMergePrompt", { rule })
+        : reach.part === "times"
+          ? said("projectFilesMergeTimes", { rule })
+          : said("projectFilesMergeBoth", { rule });
+    });
+    return sentences.length
+      ? `<div class="inf-foot-files" data-project-files>${sentences.map((words) => saidMark(words, "p")).join("")}</div>`
+      : "";
   }
 
   /**
@@ -607,12 +743,17 @@ export class SettleFacts {
       const workspace = this.options.workspace;
       // Counted from the approved version a part started on while its version still builds on it.
       const builtOn = this.options.tasks.graph.startedOn(record);
+      const batch = record.repoId ? this.options.repos.get(record.repoId)?.batch : undefined;
+      const batchBases = batch
+        ? changeLineBatchBases(batch, record.id, record.delivery?.headSha)
+        : [];
       const remote = record.deviceId
         ? await this.options.machines?.revision(
             record.deviceId,
             record.id,
             record.delivery?.headSha,
             builtOn?.head,
+            ...(batchBases.length ? [batchBases] : []),
           )
         : undefined;
       const head = record.deviceId
@@ -622,7 +763,7 @@ export class SettleFacts {
       if (!head || (record.delivery?.headSha && record.delivery.headSha !== head)) return;
       const reading = record.deviceId
         ? remote?.changeLines
-        : await workspace.changeLines(record.repoDir, head, ...(builtOn ? [builtOn.head] : []));
+        : await workspace.changeLines(record.repoDir, head, builtOn?.head, undefined, batchBases);
       if (!reading) return;
       const current = this.options.tasks.get(record.id);
       // A read crossing the connection may finish after the offered version or placement moved.
@@ -637,7 +778,9 @@ export class SettleFacts {
         kept?.head === head &&
         kept.base === reading.base &&
         kept.added === reading.added &&
-        kept.deleted === reading.deleted
+        kept.deleted === reading.deleted &&
+        JSON.stringify(kept.projectFiles ?? []) === JSON.stringify(reading.projectFiles ?? []) &&
+        JSON.stringify(kept.projectSettings ?? []) === JSON.stringify(reading.projectSettings ?? [])
       )
         return;
       this.options.tasks.delivery.recordChangeEvidence(record.id, {
@@ -871,4 +1014,27 @@ export function storyNoteMergeReceipt(record: TaskRecord, card: Card): ChangeRec
   const landed = record.delivery?.landedHead;
   if (story && landed && story !== landed) return undefined;
   return receipt;
+}
+
+/**
+ * What the merge click does with the crew's review draft, as the Approval
+ * state says it: who the host would ask, code owners marked, or who its
+ * rules let approve where it asks no one by itself; that no one would be
+ * asked, so the captain may name someone; or, when the host could
+ * not say, only that it sends it. A sign-in the host lets merge past the
+ * review merges at once.
+ */
+function draftApprovalWords(review: KeptPullReview | undefined): Said {
+  if (review?.signInMaySkip) return said("settleApprovalDraftSignInMaySkip");
+  const asks = review?.asks;
+  if (!asks) return said("settleApprovalDraftUnknown");
+  if (asks.length === 0) return said("settleApprovalDraftNoOne");
+  const handles = [...new Set(asks.map(reviewerHandle))];
+  if (review?.asksEligible)
+    return said("settleApprovalDraftEligible", { who: formatList(handles) });
+  const owners = [...new Set(asks.filter((item) => item.codeOwner).map(reviewerHandle))];
+  const who = formatList(handles);
+  if (owners.length === 0) return said("settleApprovalDraftAsks", { who });
+  if (owners.length === handles.length) return said("settleApprovalDraftAsksOwners", { who });
+  return said("settleApprovalDraftAsksSomeOwners", { who, owners: formatList(owners) });
 }

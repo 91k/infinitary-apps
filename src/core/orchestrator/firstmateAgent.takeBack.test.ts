@@ -143,6 +143,14 @@ describe("FirstmateAgent taking back a message", () => {
     expect(textOf(named)).toContain(`The captain took back message ${ask.id}`);
     const unnamed = await createTask(f, { title: "Delete the old logs" });
     expect(textOf(unnamed)).toContain(`The captain took back message ${ask.id}`);
+    // Only a filing that names no message answers its origin alone; one naming
+    // the message in a list beside a card's origin is still that message's work.
+    const listed = await createTask(f, {
+      title: "Delete the old logs",
+      ask_id: [ask.id],
+      origin: "card-cleanup-plan",
+    });
+    expect(textOf(listed)).toContain(`The captain took back message ${ask.id}`);
     expect(f.tasks.list().map((task) => task.title)).not.toContain("Delete the old logs");
     await finish(f);
   });

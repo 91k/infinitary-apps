@@ -294,6 +294,53 @@ describe("the core, driven with no Electron in the process", () => {
     }
   });
 
+  // Intent: the captain's ask that batch controls be "something the user can do on the batch
+  // panel, and through first mate as well": the first mate pauses and resumes a batched
+  // project's new batches when asked, and its operation names the project.
+  it("pauses and resumes a batched project's new batches from the first mate, naming the project", async () => {
+    const change = createAppTools({
+      dispatch: core.dispatch,
+      actor: () => ({ kind: "firstmate", wake: "captain" }),
+    }).find((tool) => tool.name === "app_change");
+    if (!change) throw new Error("Missing app_change");
+    const created = await core.services.repos.setup({ kind: "init", name: "paused-batches" });
+    const repoId = created.repo.id;
+    // A project here has no host a batch can open on, so it reads as batched, as one on GitHub would.
+    const get = core.services.repos.get.bind(core.services.repos);
+    const batched = vi.spyOn(core.services.repos, "get").mockImplementation((id) => {
+      const repo = get(id);
+      return repo && id === repoId ? { ...repo, delivery: "queue-pr" } : repo;
+    });
+    const titles = () =>
+      core.services.tasks
+        .list()
+        .filter((task) => task.kind === "operation")
+        .map((task) => task.title);
+    const control = (value: unknown) =>
+      change.run({
+        action: "project-batch-control",
+        value,
+        evidence: "The captain asked to hold the next batch until the release is out.",
+      });
+    try {
+      await control({ repoId, control: "pause" });
+      expect(core.services.batches.record(repoId).paused?.at).toEqual(expect.any(Number));
+      expect(titles()).toContain("paused new batches of paused-batches");
+      await control({ repoId, control: "resume" });
+      expect(core.services.batches.record(repoId).paused).toBeUndefined();
+      expect(titles()).toContain("resumed new batches of paused-batches");
+      // Start now with nothing in line is refused in its own words, and changes nothing.
+      const refused = await control({ repoId, control: "start-now" });
+      expect(refused.text).toContain(
+        englishOf(said("batchesControlStartEmpty", { project: "paused-batches" })),
+      );
+      expect(core.services.batches.record(repoId).open).toBeUndefined();
+    } finally {
+      batched.mockRestore();
+      core.services.repos.unregister(repoId);
+    }
+  });
+
   // Intent: INF-4421's finding, a bug being fixed: the first mate's Try again on a held batch
   // rebuilt it and then answered with an error, because its confirmation read the request
   // from the held batches read back afterwards. The captain's direction lets the first mate

@@ -266,6 +266,8 @@ export type ComposerFieldProps = Omit<
   onKeystroke?: () => void;
   /** Up or Ctrl+P in an empty field: bring back the last message sent. */
   onRecall?: () => void;
+  /** Returns false when the key should keep its native editing behavior. */
+  onScrollCard?: ((dir: 1 | -1) => boolean) | undefined;
   onPaste?: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   /** Pasted pictures of an accepted type under the size cap, read. */
   onAttach?: (items: ImageAttachment[]) => void;
@@ -303,6 +305,7 @@ export function ComposerField({
   onSend,
   onKeystroke,
   onRecall,
+  onScrollCard,
   onPaste,
   onAttach,
   onPictureTooBig,
@@ -582,7 +585,12 @@ export function ComposerField({
       return;
     }
     const owned = messageKey(press, messageField, installedBindings());
-    if (owned && owned !== "recall" && !field.readOnly && !field.disabled) {
+    if (owned === "scroll-card-down" || owned === "scroll-card-up") {
+      if (onScrollCard?.(owned === "scroll-card-down" ? 1 : -1)) {
+        e.preventDefault();
+        return;
+      }
+    } else if (owned && owned !== "recall" && !field.readOnly && !field.disabled) {
       // The shell keys (docs/composer.md, "Shell keys") are the field's own:
       // the platform has no Ctrl+U or Ctrl+W, and no Ctrl+Y that works.
       e.preventDefault();

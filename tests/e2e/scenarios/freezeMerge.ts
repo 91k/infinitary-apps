@@ -19,6 +19,7 @@ export const FREEZE_MERGE_ACTION = {
   target: "the work computer",
   title: "Install the gauge fix on the work computer",
   consequence: "Until then the work computer shows the late reading.",
+  whyOnlyYou: "The work computer is disconnected, so the crew cannot reach its updater.",
   instructions: ["Open Infinitary on the work computer.", "Choose Update now."],
   criterion: "The work computer shows the gauge reading on time.",
   prerequisites: [],

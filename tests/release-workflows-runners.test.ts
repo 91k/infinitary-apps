@@ -12,7 +12,7 @@ import {
   laneFiles,
   readJourneyTimings,
 } from "../scripts/journey-groups.ts";
-import { FAR_LINUX_JOURNEYS } from "./e2e/lanes.ts";
+import { FAR_LINUX_JOURNEYS, RENDERER_SUITES } from "./e2e/lanes.ts";
 import {
   journeysRun,
   loadYamlFile,
@@ -316,6 +316,69 @@ describe("each Mac job's kind", () => {
     );
   });
 
+  // The batch speedup moves one more group to split Macs and leaves only pure renderer coverage to Linux.
+  it("runs every application file once across three hosted and two split Mac jobs, also on allocation retry", () => {
+    const vars = {
+      MAC_QUEUES: JSON.stringify({
+        native: "macos-15",
+        release_split: "mini-mac-release-split",
+        split: "mini-mac-split",
+      }),
+    };
+    const batch = loadYamlFile(".github/workflows/batch-checks.yml") as {
+      jobs: Record<string, { with: Record<string, string> }>;
+    };
+    const verify = jobs("verify.yml").lane!;
+    const groups = new Map<string, string[]>();
+    for (const retry of [undefined, "parallel-1", "parallel-2", "parallel-3"]) {
+      const passed = batch.jobs[retry ? "mac-retry" : "sweep"]!.with;
+      const needs = { "read-mac-retry": { outputs: { lanes: JSON.stringify([retry]) } } };
+      const inputs = {
+        mac_runner: workflowValue(passed.mac_runner!, { vars }),
+        hosted_group_runner: workflowValue(passed.hosted_group_runner!, { vars }),
+        batch_retry_lanes:
+          passed.batch_retry_lanes && workflowValue(passed.batch_retry_lanes, { needs }),
+      };
+      const lanes = workflowValue(String(verify.strategy?.matrix?.lane), {
+        inputs,
+        vars,
+      }) as string[];
+      const placed = Object.fromEntries(
+        lanes.map((lane) => [
+          lane,
+          workflowValue(verify["runs-on"]!, { inputs, vars, matrix: { lane } }),
+        ]),
+      );
+      const hosted = lanes.filter((lane) => placed[lane] === "macos-15");
+      expect(hosted).toEqual(retry ? [retry] : ["parallel-1", "parallel-2", "parallel-3"]);
+      if (!retry) {
+        expect(placed["parallel-4"]).toBe("mini-mac-release-split");
+        expect(placed.mac).toBe("mini-mac-release-split");
+      } else expect(lanes).toEqual([retry]);
+      const step = verify.steps?.find((step) => step.id === "e2e");
+      const hostedGroupRunner = workflowString(step?.env?.HOSTED_GROUP_RUNNER ?? "", { inputs });
+      for (const lane of lanes.filter((lane) => lane === "mac" || lane.startsWith("parallel-"))) {
+        const args = journeysRun(lane, {
+          cores: "4",
+          hosted: hosted.includes(lane),
+          hostedGroupRunner,
+        }).split(" ");
+        const files = args.filter((word) => word.startsWith("/tests/"));
+        if (files.length)
+          expect(args.filter((word) => word.startsWith("--project="))).toEqual([
+            "--project=application",
+          ]);
+        if (retry) expect(files).toEqual(groups.get(lane));
+        else groups.set(lane, files);
+      }
+    }
+    const renderer = RENDERER_SUITES.map((name) => name.replace("**/", "tests/e2e/"));
+    const application = laneFiles("parallel")
+      .filter((file) => !file.startsWith("tests/renderer/") && !renderer.includes(file))
+      .map(fileArgument);
+    expect([...groups.values()].flat().toSorted()).toEqual(application.toSorted());
+  });
+
   // INF-5571's approved plan, part 5: a publishing release's signed installer
   // build asks for the release_build queue, which the placement service starts
   // before release_sign, so it no longer waits behind the signing job. A dry
@@ -470,6 +533,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "release.yml:resolve",
     "release.yml:notes",
     "release.yml:phone",
+    "release.yml:zip",
     // INF-2498's plan, piece 2: the uploads, on a machine GitHub hosts.
     "release.yml:upload",
     "ios-release.yml:resolve",
@@ -483,6 +547,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "app-store.yml:prepare",
     "app-store.yml:apple",
     "app-store-watch.yml:watch",
+    // The read-only watch cannot wait on a fleet runner before reaching its hosted job.
+    "app-store-watch.yml:submitted-version",
     "app-store-preflight.yml:tool",
     "app-store-preflight.yml:contact",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
@@ -505,6 +571,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // hosted on Linux (INF-3012's direction A), beside each Linux test group
     // (INF-4382) and for the other failed jobs once the checks ended.
     "batch-checks.yml:batch",
+    "batch-checks.yml:read-mac-retry",
+    "batch-checks.yml:mac-retry-proof",
     "batch-checks.yml:failures",
     "batch-checks.yml:confirm-later",
     "batch-checks.yml:passed",
@@ -517,6 +585,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // (INF-6038's plan): the same reading and echoes as the batch's.
     "release.yml:watch",
     "release.yml:stop",
+    // A cut's reading of the hosted Mac lanes GitHub never placed, as the batch's.
+    "release.yml:read-mac-retry",
     // The batch's reading of its Windows-relevant files (INF-4243's pick:
     // "On each combined batch that touches Windows-relevant files").
     "batch-checks.yml:windows-paths",
@@ -534,6 +604,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // An outside contributor's pull request reads what its change reaches
     // on GitHub's machines alone (docs/public-ci.md, "Outside contributors").
     "contributors.yml:paths",
+    "contributor-stop.yml:watch",
+    "contributor-stop.yml:stop",
     // The contributor agreement check, which holds a write token for an
     // outside pull request (docs/public-ci.md, "Outside contributors").
     "contributor-agreement.yml:check",
@@ -556,6 +628,14 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The rerun of a batch's jobs GitHub never placed, which holds an Actions
     // write token (docs/testing.md, "A job GitHub never placed").
     "unplaced-jobs.yml:rerun",
+    // The Mac placement probe's Linux jobs, which keep the disposable probe
+    // on GitHub's own machines and off the project's (docs/testing.md, "A
+    // probe of a job GitHub never placed").
+    "mac-placement-probe.yml:read",
+    "mac-placement-probe.yml:unless-cancelled",
+    "mac-placement-probe.yml:when-cancelled",
+    "mac-placement-probe.yml:on-failure",
+    "mac-placement-probe.yml:verdict",
   ];
   // DOP-251's plan: each kind is one stage of moving Linux jobs to the Mac
   // mini's Linux guests (docs/testing.md, "Each Linux job's kind").
@@ -596,6 +676,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "ci.yml:code-checks",
       "ci.yml:reached-tests",
       "ci.yml:reached-tests-parts",
+      "ci.yml:reached-tests-wide-parts",
       "ci.yml:browser-tests",
       "ci.yml:build",
       // The batch's regeneration of the phone's generated files, which installs as the code checks do.
@@ -1029,6 +1110,7 @@ describe("a release's hosted machines", () => {
       // full check (INF-2430's plan, piece 3), on a batch pull request
       // (INF-3759's plan, piece 2).
       "batch-checks.yml:critical-path",
+      "batch-checks.yml:mac-retry",
       "batch-checks.yml:sweep",
       // An outside contributor's pull request (docs/public-ci.md, "Outside
       // contributors"): the swept batch's full check, its edited journeys'
@@ -1040,6 +1122,7 @@ describe("a release's hosted machines", () => {
       "journeys.yml:linux-overflow",
       "main.yml:verify",
       "release.yml:linux",
+      "release.yml:mac-retry",
       "release.yml:verify",
       "verify.yml:linux-e2e",
     ]);

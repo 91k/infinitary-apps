@@ -22,6 +22,8 @@ export type ResponsePolicy = {
    * (docs/task-capture.md "How a message ends").
    */
   ask?: string;
+  /** The other messages the steer named, which wait for the same answer. */
+  alsoAsks?: string[];
 };
 
 /**

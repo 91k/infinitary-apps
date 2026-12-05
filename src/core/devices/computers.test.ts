@@ -1,8 +1,5 @@
-import { X509Certificate } from "node:crypto";
-import type { IncomingMessage } from "node:http";
-import type { NetworkInterfaceInfo } from "node:os";
-import { join } from "node:path";
 import { APP_UPDATE_LIVE } from "@shared/appFollow";
+import type { CardAction } from "@shared/cards";
 import {
   computerPresenceOf,
   type DeviceKind,
@@ -15,29 +12,28 @@ import * as m from "@shared/i18n/messages.generated";
 import { englishOf, type Said, said } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { WORK_REACH_GRACE_MS, WORK_SETUP_LIVE } from "@shared/workSetup";
-import { WORK_PROGRESS_ORDER, WORK_SOURCE_ORDER } from "@shared/workUpdate";
+import { UPDATE_SAVE_LIMIT_MS, WORK_PROGRESS_ORDER, WORK_SOURCE_ORDER } from "@shared/workUpdate";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { freshDatabase, rowsRead } from "../../../tests/helpers/database";
+import { homeAt, PORT, shown, stops } from "../../../tests/helpers/computersHome";
+import { rowsRead } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import {
-  DeviceOutOfReachError,
-  type RunningDeviceVersion,
-  type ViewDeviceContact,
-  type WorkDeviceContact,
-  type WorkDeviceVersion,
-} from "../connection/connection";
+import type { WorkDeviceVersion } from "../connection/connection";
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { diagnosticsLines } from "../feedback/diagnostics";
 import { startHomeFeedback } from "../feedback/feedbackHost";
+import { guardMatches } from "../feedback/guard";
 import { foldProof } from "../helper/fromWindow";
-import { type WorkDeviceLink, WorkDevices } from "../placed/workDevices";
 import { seedTask } from "../tasks/seedTask";
-import { TaskService } from "../tasks/taskService";
-import { RepoRegistry } from "../workspace/repoRegistry";
-import { Computers, type ComputersOptions, type DeviceUpdateEvent } from "./computers";
-import { createKeyIdentity, type KeyIdentity } from "./identity";
-import { DevicePairing, type DevicePairingOptions } from "./pairing";
+import type { TaskService } from "../tasks/taskService";
+import type { Computers } from "./computers";
+import { DeviceUpdateNudge } from "./deviceUpdateNudge";
+import { createKeyIdentity } from "./identity";
+import type { DevicePairing } from "./pairing";
 import { RemoteLoginRefusedError } from "./remoteLogin";
+
+afterEach(() => {
+  for (const stop of stops.splice(0).reverse()) stop();
+});
 
 /**
  * Settings -> Devices' list while this Mac's network moves (docs/devices.md,
@@ -48,205 +44,6 @@ import { RemoteLoginRefusedError } from "./remoteLogin";
  * (docs/e2e-contracts.md). That the connection listens anew when pairing's
  * address moves is src/core/connection/connection.test.ts.
  */
-
-const PORT = 47_623;
-
-function manualClock() {
-  let now = 5_000_000;
-  const timers: { at: number; run: () => void }[] = [];
-  return {
-    now: () => now,
-    schedule: ((ms, run) => {
-      const timer = { at: now + ms, run };
-      timers.push(timer);
-      return () => {
-        const index = timers.indexOf(timer);
-        if (index >= 0) timers.splice(index, 1);
-      };
-    }) satisfies DevicePairingOptions["schedule"],
-    advance(ms: number) {
-      now += ms;
-      for (const timer of timers.filter((candidate) => candidate.at <= now)) {
-        timers.splice(timers.indexOf(timer), 1);
-        timer.run();
-      }
-    },
-  };
-}
-
-/** This Mac on one network, at `address`, as `os.networkInterfaces()` lists it. */
-const network = (address: string): NodeJS.Dict<NetworkInterfaceInfo[]> => ({
-  en0: [
-    {
-      address,
-      netmask: "255.255.255.0",
-      family: "IPv4",
-      mac: "00:00:00:00:00:00",
-      internal: false,
-      cidr: `${address}/24`,
-    },
-  ],
-});
-
-/** A request on a TLS socket where `device` showed its key, dialed to this Mac at `to`. */
-const shown = (device: KeyIdentity, to?: string) =>
-  ({
-    headers: {},
-    socket: {
-      remoteAddress: "192.168.65.30",
-      ...(to ? { localAddress: to, localPort: PORT } : {}),
-      getPeerX509Certificate: () => new X509Certificate(device.cert),
-    },
-  }) as unknown as IncomingMessage;
-
-/**
- * The connection as `WorkDevices` reads it, listening where the test moves
- * it, and telling each computer's work come and go as the test says.
- */
-function connectionAt(first: string[]) {
-  let at = first;
-  const listeners = new Set<(listening: string[]) => void>();
-  const workListeners = new Set<(contact: WorkDeviceContact) => void>();
-  const viewListeners = new Set<(contact: ViewDeviceContact) => void>();
-  /** What each live frame to a Mac's window said, and the Macs whose window is connected. */
-  const live: { deviceId: string; channel: string; payload: unknown }[] = [];
-  const viewsIn = new Set<string>();
-  /** What each connection's hello said of its version, as the connection lists them. */
-  const running: RunningDeviceVersion[] = [];
-  const versionListeners = new Set<(deviceId: string, version: WorkDeviceVersion | null) => void>();
-  const link: WorkDeviceLink = {
-    runningVersions: () => [...running],
-    onWorkVersion: (listener) => {
-      versionListeners.add(listener);
-      return () => versionListeners.delete(listener);
-    },
-    ask: async () => {
-      throw new DeviceOutOfReachError();
-    },
-    onWorkDevice: (listener) => {
-      workListeners.add(listener);
-      return () => workListeners.delete(listener);
-    },
-    onViewDevice: (listener) => {
-      viewListeners.add(listener);
-      return () => viewListeners.delete(listener);
-    },
-    listening: () => [...at],
-    liveToView: (deviceId, channel, payload) => {
-      live.push({ deviceId, channel, payload });
-      return viewsIn.has(deviceId);
-    },
-    onListening: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-  return {
-    link,
-    listensAt(next: string[]) {
-      at = next;
-      for (const listener of [...listeners]) listener([...at]);
-    },
-    tell(contact: WorkDeviceContact) {
-      for (const listener of [...workListeners]) listener(contact);
-    },
-    live,
-    running,
-    /** A computer's work says its version at its welcome. */
-    tellVersion(deviceId: string, version: WorkDeviceVersion) {
-      for (const listener of [...versionListeners]) listener(deviceId, version);
-    },
-    tellView(contact: ViewDeviceContact) {
-      if (contact.contact === "in-reach") viewsIn.add(contact.deviceId);
-      else viewsIn.delete(contact.deviceId);
-      for (const listener of [...viewListeners]) listener(contact);
-    },
-  };
-}
-
-const stops: (() => void)[] = [];
-afterEach(() => {
-  for (const stop of stops.splice(0).reverse()) stop();
-});
-
-/**
- * The real pairing, `WorkDevices` and `Computers` on this Mac at `address`,
- * with the connection listening there, and another Mac that joined with a
- * command after dialing this Mac at that address, as its command said.
- */
-function homeAt(
-  address: string,
-  home?: ComputersOptions["home"],
-  more: Partial<ComputersOptions> = {},
-) {
-  const userData = scratchDir("infinitary-computers-");
-  const clock = manualClock();
-  let interfaces = network(address);
-  const pairing = new DevicePairing({
-    dir: join(userData, "devices"),
-    ...clock,
-    onProblem: () => {},
-    interfaces: () => interfaces,
-    port: PORT,
-    ownUid: 501,
-  });
-  stops.push(() => pairing.dispose());
-  const db = freshDatabase();
-  stops.push(() => db.close());
-  const work = new WorkDevices();
-  const connection = connectionAt([`127.0.0.1:${PORT}`, `${address}:${PORT}`]);
-  stops.push(work.attach(connection.link));
-  const pushed: DeviceView[][] = [];
-  const lines: DeviceUpdateEvent[] = [];
-  const moved: string[] = [];
-  const tasks = new TaskService({ db, now: clock.now });
-  const computers = new Computers({
-    pairing,
-    work,
-    tasks,
-    repos: new RepoRegistry(db, join(userData, "fleet")),
-    stopTasks: async () => {},
-    runsOnMoved: (taskId) => moved.push(taskId),
-    bringHome: async () => {},
-    emit: (list) => pushed.push(list),
-    emitUpdate: (line) => lines.push(line),
-    onProblem: () => {},
-    now: clock.now,
-    schedule: clock.schedule,
-    bootedAt: () => 0,
-    ...(home ? { home } : {}),
-    ...more,
-  });
-  const key = createKeyIdentity("Mac mini");
-  const { link } = pairing.invite({ kind: "work", command: "another-mac" });
-  expect(parsePairingLink(link).at).toBe(`${address}:${PORT}`);
-  const joined = pairing.claim(
-    {
-      code: parsePairingLink(link).code,
-      kind: "work",
-      name: "Mac mini",
-      user: { name: "sam", uid: 501 },
-    },
-    shown(key, `::ffff:${address}`),
-  );
-  if (!joined.ok) throw new Error(joined.reason);
-  return {
-    clock,
-    pairing,
-    connection,
-    computers,
-    pushed,
-    lines,
-    moved,
-    db,
-    tasks,
-    key,
-    deviceId: joined.grant.deviceId,
-    moveTo: (next: string) => {
-      interfaces = network(next);
-    },
-  };
-}
 
 describe("a Mac that both controls this Firstmate and runs work", () => {
   it("reads its work, and whether Firstmate is open on it, on one row", () => {
@@ -1085,6 +882,139 @@ describe("matching a computer to this Mac's source", () => {
     ]);
   });
 
+  // Review INF-8024: Update now is for an update still needed. A computer that
+  // reaches this Mac's commit while its save waits on the last one's release
+  // there is not cut, and is sent no build.
+  it("sends no build and cuts nothing on Update now once the computer runs this Mac's commit", async () => {
+    const limits: (() => void)[] = [];
+    const asked: { now: boolean | undefined; caughtUp: boolean | undefined }[] = [];
+    let at: ReturnType<typeof homeAt> | undefined;
+    at = homeAt(
+      "192.168.65.2",
+      { contract: PROTOCOL_VERSION, build: { commit: HOME, source: true } },
+      {
+        schedule: (ms, run) => {
+          if (ms !== UPDATE_SAVE_LIMIT_MS) return at?.clock.schedule(ms, run) ?? (() => {});
+          limits.push(run);
+          return () => {};
+        },
+        pauseTasks: async (deviceId, { signal, waiting, now, caughtUp }) => {
+          if (now) {
+            // The release of the last save there is answered after it reached this Mac's commit.
+            at?.connection.tellVersion(deviceId, hello({ commit: HOME, source: true }));
+            asked.push({ now, caughtUp: caughtUp?.() });
+            return "saved";
+          }
+          asked.push({ now, caughtUp: caughtUp?.() });
+          waiting(["Fix the footer"]);
+          return new Promise((resolve) =>
+            signal.addEventListener("abort", () => resolve("withdrawn"), { once: true }),
+          );
+        },
+      },
+    );
+    const { connection, computers, deviceId } = at;
+    connection.tell({ deviceId, contact: "in-reach" });
+    connection.tellVersion(deviceId, hello({ commit: OTHER, source: true }));
+    const orders: string[] = [];
+    connection.link.ask = async (_deviceId, channel) => {
+      orders.push(channel);
+      return { received: 0, state: "fetching" };
+    };
+    const letGo = computers.update(deviceId);
+    await vi.waitFor(() => expect(limits).toHaveLength(1));
+    limits[0]?.();
+    await letGo;
+    const row = () => computers.list().find((device) => device.id === deviceId);
+    expect(row()?.updateLetGo).toEqual({ tasks: ["Fix the footer"] });
+
+    const view = await computers.update(deviceId, { now: true });
+    expect(asked).toEqual([
+      { now: undefined, caughtUp: false },
+      // The pause there reads it caught up as its release is answered, and cuts nothing.
+      { now: true, caughtUp: true },
+    ]);
+    expect(orders).not.toContain(WORK_SOURCE_ORDER);
+    expect("otherVersion" in view && view.otherVersion).toBeFalsy();
+  });
+
+  // INF-7992's approved plan: a match the home starts by itself is never cut.
+  // Its save's limit lets it go, its card offers Update now, and the update that
+  // card's action asks for, for the computer it names, cuts with no wait and builds.
+  // The press itself, from the card through Devices to the match with no wait, is
+  // tests/browser/devices-tab-let-go-source-card.test.tsx.
+  it("lets a match it started by itself go at its save's limit, and its card offers Update now", async () => {
+    const limits: (() => void)[] = [];
+    const asked: (boolean | undefined)[] = [];
+    let at: ReturnType<typeof homeAt> | undefined;
+    at = homeAt(
+      "192.168.65.2",
+      { contract: PROTOCOL_VERSION, build: { commit: HOME, source: true } },
+      {
+        schedule: (ms, run) => {
+          if (ms !== UPDATE_SAVE_LIMIT_MS) return at?.clock.schedule(ms, run) ?? (() => {});
+          limits.push(run);
+          return () => {};
+        },
+        pauseTasks: async (_deviceId, { signal, waiting, now }) => {
+          asked.push(now);
+          waiting(["Fix the footer"]);
+          return new Promise((resolve) =>
+            signal.addEventListener("abort", () => resolve("withdrawn"), { once: true }),
+          );
+        },
+      },
+    );
+    const { connection, computers, deviceId } = at;
+    connection.tell({ deviceId, contact: "in-reach" });
+    const orders: unknown[] = [];
+    connection.link.ask = async (_deviceId, channel, args) => {
+      orders.push({ channel, args });
+      return {};
+    };
+    const raised: { id: string; actions: readonly CardAction[] }[] = [];
+    const matches: Promise<unknown>[] = [];
+    const nudge = new DeviceUpdateNudge({
+      devices: () => computers.list(),
+      homeApp: () => undefined,
+      sourceAllowed: (id) => computers.sourceAllowed(id),
+      failedHere: (id) => computers.failedHere(id),
+      update: (id) => {
+        const matching = computers.update(id);
+        matches.push(matching);
+        return matching;
+      },
+      cards: {
+        raise: (card) => void raised.push({ id: card.id, actions: card.actions ?? [] }),
+        withdraw: () => {},
+        has: (id) => raised.some((card) => card.id === id),
+        chosenAction: () => undefined,
+      },
+      broadcastEvent: () => undefined,
+    });
+    connection.tellVersion(deviceId, hello({ commit: OTHER, source: true }));
+    // The captain's earlier Match let it run this Mac's source: it is matched by itself.
+    computers.allowSource(deviceId);
+    expect(computers.sourceAllowed(deviceId)).toBe(true);
+    nudge.refresh(deviceId);
+
+    // The match by itself waits on the running work, and is let go at its limit with nothing cut.
+    await vi.waitFor(() => expect(limits).toHaveLength(1));
+    expect(matches).toHaveLength(1);
+    limits[0]?.();
+    await matches[0];
+    expect(asked).toEqual([undefined]);
+    expect(orders).toEqual([]);
+    expect(computers.list().find((device) => device.id === deviceId)?.updateLetGo).toEqual({
+      tasks: ["Fix the footer"],
+    });
+    await vi.waitFor(() => expect(raised).toHaveLength(1));
+    expect(raised[0]?.actions.find((action) => action.default)).toMatchObject({
+      label: "Update now",
+      effect: { kind: "open", target: "devices", updateNow: deviceId },
+    });
+  });
+
   it("refuses a computer too old to build source, sending it nothing", async () => {
     const { connection, computers, deviceId } = sourceHome();
     connection.tellVersion(deviceId, hello(undefined, false));
@@ -1198,7 +1128,10 @@ describe("a feedback report's other computers", () => {
     return joined.grant.deviceId;
   };
   const none = () => [];
-  const feedbackOf = (computers: Computers) =>
+  const feedbackOf = (
+    computers: Computers,
+    chosenName: () => string | undefined = () => undefined,
+  ) =>
     startHomeFeedback({
       host: {
         app: {
@@ -1210,6 +1143,7 @@ describe("a feedback report's other computers", () => {
         },
       } as Parameters<typeof startHomeFeedback>[0]["host"],
       computerName: "Home Mac",
+      chosenName,
       computers: () => computers,
       vault: { list: none },
       repos: { list: none },
@@ -1249,6 +1183,23 @@ describe("a feedback report's other computers", () => {
     if ("unknownTask" in facts) throw new Error("no task was asked for");
     expect(diagnosticsLines(facts)).toContain(
       "- Other computers: linux 0.8.8, macos unknown, windows 0.8.9-alpha.42",
+    );
+  });
+  // Intent: docs/feedback.md, "The guard" refuses the computer and device names; a name the
+  // person chose (docs/devices.md, "A name the person chooses") leaves every one of them held.
+  it("refuses a renamed computer's own name and the name chosen for this one", async () => {
+    const { pairing, computers } = homeAt("192.168.65.2", HOME);
+    const maria = joinAs(pairing, "work", "Maria’s MacBook Air", "macos");
+    pairing.rename(maria, "Build box", "Home Mac");
+    pairing.rename("this", "Studio desk", "Home Mac");
+    const held = await feedbackOf(computers, () => pairing.names.own()).held();
+    const draft = "Maria's MacBook Air, Build box and Studio desk all show it.";
+    expect(guardMatches(draft, held)).toEqual(
+      expect.arrayContaining([
+        { kind: "device name", text: "Maria's MacBook Air" },
+        { kind: "device name", text: "Build box" },
+        { kind: "computer name", text: "Studio desk" },
+      ]),
     );
   });
 });

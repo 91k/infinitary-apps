@@ -20,6 +20,7 @@ export type JobFacts =
       /** The job's command, already capped for a wake. */
       command: string;
       runMs: number;
+      lineState?: "waiting" | "running";
     }
   | {
       /**
@@ -81,6 +82,14 @@ export type JobFacts =
     };
 
 export type RunningJob = { jobId: string; command: string; startedAt: number };
+export type BoundJob = RunningJob & { lineState?: "waiting" | "running" };
+
+export function oldestBoundJob(
+  shell: RunningJob | undefined,
+  line: BoundJob | undefined,
+): BoundJob | undefined {
+  return line && (!shell || line.startedAt < shell.startedAt) ? line : shell;
+}
 
 /**
  * The steer a timed wait on an active task ends with (the sweep's active
@@ -110,8 +119,9 @@ export function timedWaitOver(
 }
 
 /** The name the job bound's wake goes out once for: the job. */
-export function jobBoundOnce(job: { jobId: string; startedAt: number }): string {
-  return `job-bound:${job.jobId}:${job.startedAt}`;
+export function jobBoundOnce(job: Pick<BoundJob, "jobId" | "startedAt" | "lineState">): string {
+  // A remote sample supplies elapsed age, not a stable timestamp on this clock.
+  return job.lineState ? `job-bound:${job.jobId}` : `job-bound:${job.jobId}:${job.startedAt}`;
 }
 
 /**
@@ -212,18 +222,15 @@ export function checkBackAsk(
   };
 }
 
-export function jobBoundWake(
-  task: WakeTask,
-  job: { jobId: string; command: string; startedAt: number },
-  now: number,
-): TypedWake {
+export function jobBoundWake(task: WakeTask, job: BoundJob, now: number): TypedWake {
   return {
     facts: {
       kind: "job-bound",
       task: { id: task.id, title: task.title },
       jobId: job.jobId,
-      command: job.command,
+      command: capWithOverflow(job.command, "job-bound-command"),
       runMs: now - job.startedAt,
+      ...(job.lineState ? { lineState: job.lineState } : {}),
     },
     once: jobBoundOnce(job),
   };
@@ -256,7 +263,10 @@ function formatJobDuration(ms: number): string {
 
 export const JOB_WORDS: KindWords<JobFacts> = {
   "job-bound": (facts) =>
-    `[fm-op] task ${facts.task.id} "${facts.task.title}" has had a background job running for ${Math.round((facts.runMs / 3_600_000) * 10) / 10} hours: "${facts.command}". It no longer counts as the task moving, so the idle ladder now watches the task; the job itself keeps running.`,
+    facts.lineState
+      ? // i18n-exempt: a wake served to the first mate, never shown to a person
+        `[fm-op] Task ${facts.task.id} "${facts.task.title}": ${facts.command} is ${facts.lineState === "waiting" ? "still waiting" : "running"} after ${formatDurationShort(facts.runMs)} in its line. It no longer counts as the task moving, so the idle ladder now watches the task. Nothing stopped the run.`
+      : `[fm-op] task ${facts.task.id} "${facts.task.title}" has had a background job running for ${Math.round((facts.runMs / 3_600_000) * 10) / 10} hours: "${facts.command}". It no longer counts as the task moving, so the idle ladder now watches the task; the job itself keeps running.`,
   // i18n-exempt: a wake served to the first mate, never shown to a person
   "check-back-bound": (facts) =>
     `[fm-op] task ${facts.task.id} "${facts.task.title}" has waited ${Math.round((facts.setMs / 3_600_000) * 10) / 10} hours on its crewmate's own check-back, with nothing of its running: "${facts.waitingFor}", due in ${formatDurationShort(facts.dueMs)}. It no longer counts as the task moving, so the idle ladder now watches the task.`,

@@ -94,7 +94,8 @@ export function startSecrets(options: {
   tasks: Pick<TaskService, "get" | "onChange">;
   emit: CoreEventSink;
   /** This computer's name, which a refusal sent to another window names. */
-  homeName?: string;
+  homeName?: () => string | undefined;
+  approvingMac?: (paired: string) => boolean;
   /** A paired device's name, for the feed line a change from its window adds. */
   computerName?: (device: string) => string | undefined;
   /** Puts a line in the feed. */
@@ -137,6 +138,7 @@ export function startSecrets(options: {
     taskTitle,
     changed,
     keyBrings: (nonce) => secretBrings.keyBrings(nonce),
+    ...(options.approvingMac ? { approvingMac: options.approvingMac } : {}),
     ...(options.homeName ? { homeName: options.homeName } : {}),
     changedElsewhere: (change) =>
       options.note?.(

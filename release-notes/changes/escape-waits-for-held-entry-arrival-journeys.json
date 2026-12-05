@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "escape-waits-for-held-entry-arrival-journeys",
+      "reason": "Journeys wait for the card stage to come to rest before a card command key such as Escape, a choice, Put aside, Reply or Find, matching the card command wait, and one Tasks panel journey expects the task that could not start to lead Backlog; no app behavior changes."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "app-store-launch-pictures",
+      "reason": "Release work: the App Store listing's pictures, subtitle and promotional text now carry the launch video's and landing page's words, and the phone check gains a store test that takes their screens; nothing in the desktop or phone app changes."
+    }
+  ]
+}

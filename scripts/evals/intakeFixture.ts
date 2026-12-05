@@ -29,7 +29,7 @@ function section(heading: string): string {
   return lines.slice(start, end < 0 ? undefined : end).join("\n").trim();
 }
 
-/** The three intake rules' one prompt, as Settings, Automation saves it. */
+/** The Outside intake rule's prompt, as Settings, Automation saves it. */
 export const RULE_PROMPT = (() => {
   const lines = PAGE.split("\n");
   const start = lines.findIndex((line) => line === "> Outside intake round.");

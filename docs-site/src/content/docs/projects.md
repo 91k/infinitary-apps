@@ -123,7 +123,7 @@ Your files stay as they are until you merge a change.
 
 With two projects or more, the top bar shows a project pill.
 Press it, or press ⇧⌘P (Ctrl+Shift+P on Linux and Windows), to open a row of your projects.
-Each pill counts the tasks that wait on you and the tasks that are working.
+Each pill counts the tasks that wait on you, the crew working now and the tasks that sit idle under Working, such as one waiting for its checks.
 Pick a project to focus the window on it.
 
 While a project is in focus:
@@ -163,9 +163,21 @@ When a change is ready, its crewmate brings you a merge card.
 The card's button says what it does, such as **Merge the pull request**, **Merge the branch** or **Merge in the next batch**.
 If the checks are still running, the button reads **Merge when checks pass**, and Infinitary merges once they pass.
 
+On a project with batched pull requests, the **Batches** panel lets you run its batches by hand, and your first mate does the same when you ask.
+**Start now** starts the waiting batch before the wait between batches ends.
+**Pause** holds new batches, even past that wait and after a restart, until you press **Resume**.
+**Stop** closes the batch being checked after asking: its changes go back to the front of the line, keep their approval, and wait paused until you start them.
+Its checks still running where the project lives are cancelled, except on Bitbucket Data Center, whose checks another service runs.
+**Try again** runs a held batch's checks again.
+While changes wait for the next batch, the **Batches** panel also shows how many fit and which ones are already rebuilding for a conflict, including when checked against a held batch's snapshot without mixing waiting work into its repair.
+
 **Ask before merging** decides who merges.
 It is on for a new project, so finished work waits for your word.
 Turn it off, and work that passes the checks may merge without asking you.
+
+**Merges need a review** turns on by itself when the project's rules, or its first pull request, show that a merge waits for a person's review, and you can turn it on or off yourself.
+While it is on, each pull request opens as a draft, and **Send for review** on its merge card marks it ready for review.
+Where the project's host refuses drafts, the pull request does not open until you turn this off.
 
 **Rigor** sets how thoroughly work is checked: **Quick**, **Default** or **Careful**.
 A pull request's description holds the change's story with no hidden lines.
@@ -174,6 +186,34 @@ On GitHub, a **Careful** change ends it with a review record only when the proje
 **Disclose AI assistance** is on for a project whose changes go through pull requests.
 When a crewmate reviews someone else's pull request, the comment it posts opens with a line saying an Infinitary crewmate wrote it.
 Change the line and press **Save**, or turn the switch off to leave it out.
+
+## Settings from a project's files
+
+A repository can set its own **Scope**, **Rigor** and **Require pull request checks** in `.infinitary/settings.json` on its default branch.
+
+```json
+{
+  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
+  "scope": "The website and its blog.",
+  "rigor": "reviewed",
+  "requireChecks": true
+}
+```
+
+`rigor` is `quick`, `standard` or `reviewed`, for **Quick**, **Default** or **Careful**.
+
+- A setting the file names shows on the project's page in **Settings → Projects** with the file and the version it came from, and changes only in the file.
+- A setting the file leaves out stays yours to change in Settings, and removing a setting from the file brings back the value Settings kept.
+- In a project of several repositories, each file sets only its own repository.
+- A change you merged yourself takes effect at once.
+  Any other change waits on the repository's page with **Before**, **After** and **Apply**.
+- Tags, **Where changes go**, **Ask before merging** and the cost limit stay in Settings.
+
+## The accounts a project uses
+
+Once an account is limited with **Use on**, a project's page in **Settings → Projects** shows an **Accounts** line: the accounts its work may run on, on this computer and on your other computers.
+To change it, open the account's menu in **Settings → Intelligence** and choose **Use on**; see [Choose which account does what](/subscriptions-and-quota/#choose-which-account-does-what).
+If no account may run the project, its work waits until one does.
 
 ## Remove a project
 

@@ -58,6 +58,8 @@
   "commandCardsPreviousTab": "Previous tab",
   "commandCardsPreviousTabWords": "task, tab",
   "commandCardsQuestionWords": "decision, pick, option, answer, jump",
+  "commandCardsSelectWords": "Select words in the card",
+  "commandCardsSelectWordsWords": "visual, vim, select, highlight, copy, annotate",
   "commandCardsShowActivity": "Show Activity",
   "commandCardsShowActivityWords": "task, record, tab, timeline, history",
   "commandCardsShowBrowser": "Show Browser",

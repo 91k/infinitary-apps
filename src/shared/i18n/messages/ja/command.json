@@ -58,6 +58,8 @@
   "commandCardsPreviousTab": "前のタブ",
   "commandCardsPreviousTabWords": "タスク, タブ",
   "commandCardsQuestionWords": "判断, 選択, 選択肢, 回答, ジャンプ",
+  "commandCardsSelectWords": "カード内の言葉を選択",
+  "commandCardsSelectWordsWords": "ビジュアル, vim, 選択, ハイライト, コピー, 注釈",
   "commandCardsShowActivity": "アクティビティを表示",
   "commandCardsShowActivityWords": "タスク, 記録, タブ, タイムライン, 履歴",
   "commandCardsShowBrowser": "ブラウザを表示",

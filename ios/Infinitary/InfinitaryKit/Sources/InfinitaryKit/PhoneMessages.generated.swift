@@ -977,6 +977,8 @@ public enum PhoneMessages {
     public static func `commandCardsPreviousTab`() -> String { PhoneWords.format("commandCardsPreviousTab", []) }
     public static func `commandCardsPreviousTabWords`() -> String { PhoneWords.format("commandCardsPreviousTabWords", []) }
     public static func `commandCardsQuestionWords`() -> String { PhoneWords.format("commandCardsQuestionWords", []) }
+    public static func `commandCardsSelectWords`() -> String { PhoneWords.format("commandCardsSelectWords", []) }
+    public static func `commandCardsSelectWordsWords`() -> String { PhoneWords.format("commandCardsSelectWordsWords", []) }
     public static func `commandCardsShowActivity`() -> String { PhoneWords.format("commandCardsShowActivity", []) }
     public static func `commandCardsShowActivityWords`() -> String { PhoneWords.format("commandCardsShowActivityWords", []) }
     public static func `commandCardsShowBrowser`() -> String { PhoneWords.format("commandCardsShowBrowser", []) }
@@ -3471,6 +3473,7 @@ public enum PhoneMessages {
     public static func `refuseTheseAreTheLastProjects`() -> String { PhoneWords.format("refuseTheseAreTheLastProjects", []) }
     public static func `refuseThisCardAsksNoQuestions`() -> String { PhoneWords.format("refuseThisCardAsksNoQuestions", []) }
     public static func `refuseThisCardCannotBeFound`() -> String { PhoneWords.format("refuseThisCardCannotBeFound", []) }
+    public static func `refuseThisCardHasNoBodyToSelect`() -> String { PhoneWords.format("refuseThisCardHasNoBodyToSelect", []) }
     public static func `refuseThisCardHasNoButtons`() -> String { PhoneWords.format("refuseThisCardHasNoButtons", []) }
     public static func `refuseThisCardHasNoChangeLinks`() -> String { PhoneWords.format("refuseThisCardHasNoChangeLinks", []) }
     public static func `refuseThisCardHasNoDoneOrGot`() -> String { PhoneWords.format("refuseThisCardHasNoDoneOrGot", []) }
@@ -5671,6 +5674,16 @@ public enum PhoneMessages {
     public static func `shellUpdateInstalled`(`version`: String) -> String { PhoneWords.format("shellUpdateInstalled", [`version`]) }
     public static func `shellUpdateSource`(`branch`: String) -> String { PhoneWords.format("shellUpdateSource", [`branch`]) }
     public static func `shellUpdateStable`() -> String { PhoneWords.format("shellUpdateStable", []) }
+    public static func `shellVisualEnds`() -> String { PhoneWords.format("shellVisualEnds", []) }
+    public static func `shellVisualLabel`() -> String { PhoneWords.format("shellVisualLabel", []) }
+    public static func `shellVisualLeave`() -> String { PhoneWords.format("shellVisualLeave", []) }
+    public static func `shellVisualLine`() -> String { PhoneWords.format("shellVisualLine", []) }
+    public static func `shellVisualMode`() -> String { PhoneWords.format("shellVisualMode", []) }
+    public static func `shellVisualMove`() -> String { PhoneWords.format("shellVisualMove", []) }
+    public static func `shellVisualOtherEnd`() -> String { PhoneWords.format("shellVisualOtherEnd", []) }
+    public static func `shellVisualParts`() -> String { PhoneWords.format("shellVisualParts", []) }
+    public static func `shellVisualWholePart`() -> String { PhoneWords.format("shellVisualWholePart", []) }
+    public static func `shellVisualWords`() -> String { PhoneWords.format("shellVisualWords", []) }
     public static func `shellVoiceAskingDesktop`() -> String { PhoneWords.format("shellVoiceAskingDesktop", []) }
     public static func `shellVoiceAskingMac`() -> String { PhoneWords.format("shellVoiceAskingMac", []) }
     public static func `shellVoiceClose`() -> String { PhoneWords.format("shellVoiceClose", []) }
@@ -7023,6 +7036,8 @@ extension PhoneWords {
         "commandCardsPreviousTab": [],
         "commandCardsPreviousTabWords": [],
         "commandCardsQuestionWords": [],
+        "commandCardsSelectWords": [],
+        "commandCardsSelectWordsWords": [],
         "commandCardsShowActivity": [],
         "commandCardsShowActivityWords": [],
         "commandCardsShowBrowser": [],
@@ -9517,6 +9532,7 @@ extension PhoneWords {
         "refuseTheseAreTheLastProjects": [],
         "refuseThisCardAsksNoQuestions": [],
         "refuseThisCardCannotBeFound": [],
+        "refuseThisCardHasNoBodyToSelect": [],
         "refuseThisCardHasNoButtons": [],
         "refuseThisCardHasNoChangeLinks": [],
         "refuseThisCardHasNoDoneOrGot": [],
@@ -11717,6 +11733,16 @@ extension PhoneWords {
         "shellUpdateInstalled": ["version"],
         "shellUpdateSource": ["branch"],
         "shellUpdateStable": [],
+        "shellVisualEnds": [],
+        "shellVisualLabel": [],
+        "shellVisualLeave": [],
+        "shellVisualLine": [],
+        "shellVisualMode": [],
+        "shellVisualMove": [],
+        "shellVisualOtherEnd": [],
+        "shellVisualParts": [],
+        "shellVisualWholePart": [],
+        "shellVisualWords": [],
         "shellVoiceAskingDesktop": [],
         "shellVoiceAskingMac": [],
         "shellVoiceClose": [],

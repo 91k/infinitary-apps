@@ -13,7 +13,7 @@ source:
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
-    "35aa66e84f9138ba"
+    "b9793be4c8133e9c"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -122,6 +122,13 @@ También puedes seleccionar palabras de la tarjeta y presionar **Anotar** debajo
 A su lado está **Copiar**, que copia las palabras seleccionadas completas, como ⌘C (Ctrl+C en Linux y Windows).
 Un clic derecho sobre palabras seleccionadas en la ventana principal de Infinitary abre un menú con **Copiar**; en un campo de texto también tiene **Cortar**, **Pegar** y **Seleccionar todo**.
 Una página web en la pestaña Navegador de una tarea, una imagen abierta y el grafo de conocimiento conservan su propio clic derecho.
+
+También puedes seleccionar palabras con el teclado, como en el modo visual de Vim.
+Con las teclas de Vim o Tmux, pulsa `v` en una tarjeta; con otras teclas, busca en los comandos **Seleccionar palabras en la tarjeta**.
+La selección empieza donde hiciste clic o en las palabras que seleccionaste con el puntero, si no en la coincidencia que encontraste, y si no en las primeras palabras visibles.
+Las flechas la amplían, y con Vim o Tmux también `w`, `b` y `e` por palabra, `0` y `$` hasta los extremos de una línea, `{` y `}` por parte, y `o` para intercambiar sus extremos.
+Pulsa Intro para escribir una nota sobre las palabras, `y` para copiarlas o Escape para parar.
+Mientras seleccionas, una franja al pie de la ventana muestra las teclas, y `V` (Mayúsculas+V) señala la parte entera.
 
 Cada nota espera en el hilo, marcada **Sin enviar**, con **Editar** y **Quitar**.
 **Señalar** se desactiva después de cada nota, así que presiónalo otra vez para la parte siguiente.

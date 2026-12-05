@@ -355,8 +355,20 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     target: frameAnnotationTargetSchema,
     box: frameBoxSchema,
     focus: z.boolean(),
+    /** Picked by keys in visual mode: after Queue, focus goes back to the words, not Point at. */
+    keys: z.boolean().optional(),
   }),
   z.object({ fm: fmMarker, type: z.literal("point-exit"), document: z.string() }),
+  /** Visual mode ended in the frame (docs/keyboard.md, "Selecting words by keys"). */
+  z.object({ fm: fmMarker, type: z.literal("visual-exit"), document: z.string() }),
+  /** Visual mode's moving end is now here, in the document, for the host to keep in sight. */
+  z.object({
+    fm: fmMarker,
+    type: z.literal("visual-moved"),
+    document: z.string(),
+    top: z.number().finite().nonnegative().max(1_000_000),
+    height: z.number().finite().nonnegative().max(1_000_000),
+  }),
   z.object({ fm: fmMarker, type: z.literal("selection-cleared"), document: z.string() }),
   z.object({ fm: fmMarker, type: z.literal("pointer-down"), document: z.string() }),
   z.object({
@@ -601,6 +613,20 @@ export type HostMessage =
       focus?: boolean;
       /** Clears the frame's selection once its note is queued. */
       clear?: boolean;
+    }
+  /**
+   * Starts visual mode in the body (`on`), where `top` is the top of the
+   * part a person sees, in the document, and `page` how far a page moves;
+   * `vim` adds Vim's word, line and part keys. `on: false` ends it.
+   */
+  | {
+      fm: typeof FRAME_BRIDGE_VERSION;
+      type: "visual";
+      document: string;
+      on: boolean;
+      vim?: boolean;
+      top?: number;
+      page?: number;
     }
   | {
       fm: typeof FRAME_BRIDGE_VERSION;

@@ -9,6 +9,7 @@ import {
 import { openStyleList } from "../ambient/styleList";
 import { openCardFind, stepCardFind, useCardFind } from "../cards/cardFind";
 import { cardTaskOf } from "../cards/cardTask";
+import { selectCardWords, shownBodyFrame } from "../cards/cardVisual";
 import { askQuestionStep } from "../cards/questionEvent";
 import {
   isRecordView,
@@ -449,6 +450,7 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
     if (windowCommandRefusal("cards.find") === null) openCardFind(false);
     else runWindowCommand(FIND_A_TASK, via);
   },
+  "cards.select-words": () => selectCardWords(),
   "cards.next-revision": () =>
     toShownPart(cardBody, (body) =>
       body.dispatchEvent(new Event("fm-next-revision", { bubbles: true })),
@@ -702,6 +704,7 @@ function windowFacts(s: ShellState): WindowFacts {
       return !!id && browserPointAt(id) !== null;
     })(),
     cardFinding: useCardFind.getState().open,
+    cardBodyShown: shownBodyFrame() !== null,
     answerDoneReady: (() => {
       const id = shownEntry(useShellStore.getState())?.id;
       return !!id && answerDoneButton(id) !== null;

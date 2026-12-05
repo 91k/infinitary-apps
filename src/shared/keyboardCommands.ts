@@ -667,6 +667,20 @@ export const KEYBOARD_COMMANDS = {
     risk: "navigate",
     keys: [],
   },
+  // Vim's visual mode in the shown card's body (docs/keyboard.md, "Selecting words by keys").
+  "cards.select-words": {
+    get label() {
+      return m.commandCardsSelectWords();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsSelectWordsWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
   "cards.next-revision": {
     get label() {
       return m.commandCardsNextRevision();

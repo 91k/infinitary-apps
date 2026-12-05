@@ -58,6 +58,8 @@
   "commandCardsPreviousTab": "Aba anterior",
   "commandCardsPreviousTabWords": "tarefa, aba",
   "commandCardsQuestionWords": "decisão, escolher, opção, resposta, pular",
+  "commandCardsSelectWords": "Selecionar palavras no cartão",
+  "commandCardsSelectWordsWords": "visual, vim, selecionar, destacar, copiar, anotar",
   "commandCardsShowActivity": "Mostrar Atividade",
   "commandCardsShowActivityWords": "tarefa, registro, aba, linha do tempo, histórico",
   "commandCardsShowBrowser": "Mostrar Navegador",

@@ -112,6 +112,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `cards.next-question`, Go to the next question; `cards.previous-question`, Go to the previous question | window, run by the shell page | ⌘J and ⇧⌘J (Ctrl+J and Ctrl+Shift+J on Linux); the shown card's body ("Moving between a card's questions") |
 | `cards.unanswered-question`, Go to the next unanswered question | window, run by the shell page | none: chosen by name, or the footer's picked count clicked |
 | `cards.point-at`, Point at a part of the card | window, run by the shell page | ⇧⌘A (Ctrl+Shift+A on Linux) |
+| `cards.select-words`, Select words in the card | window, run by the shell page | none: chosen by name (visual, vim, select, highlight and copy find it too); v while not typing in Vim and tmux ("Selecting words by keys") |
 | `viewer.save-picture`, Save the picture | window, run by the shell page | ⌘S (Ctrl+S on Linux and Windows), while the picture viewer is open |
 | `cards.thread`, Show or hide the card's thread | window, run by the shell page | ⌘\ (collapse, expand, chat, replies and messages find it too) |
 | `cards.thread-new`, Go to the thread's new messages | window, run by the shell page | none: chosen by name; the shown card's jump down, while the captain reads above the thread's foot (`docs/card-threads.md`, "Keeping your place") |
@@ -352,6 +353,7 @@ The main process's own commands, the size keys, are never refused by the page.
 - `cards.point-at`, Point at a part of the card, enters pointing from the card's head or command search with ⇧⌘A (Ctrl+Shift+A on Linux).
   The head's control, first before find, shows the installed key, and the mode uses arrows, Enter and Escape inside the card body.
   Selecting words keeps their usual Copy behavior, and the Copy shown beside Annotate copies them with the pointer ("Copy with the pointer"); Tab enters the popover's comment field.
+  Words are selected by keys too, with Select words in the card ("Selecting words by keys"); in Vim and tmux ⇧V points at the part holding that selection's moving end, and v from a lit part starts on its first word.
   With the picture viewer open it turns Point at on for the shown picture instead, where the arrows show and move a box, Shift with the arrows sizes it and Enter opens the popover (`docs/card-threads.md`, "Pointing at a place").
   On a task's Browser tab it holds the page's picture still, where the arrows step through what the page's outline names, Shift with an arrow makes and sizes a box, Enter opens the popover and Escape ends it (`docs/task-browser.md`, "Pointing at a page"); with no page to point at it refuses in words.
 - `viewer.save-picture`, Save the picture, is the picture viewer's Save to Downloads on the picture or recording it shows, with ⌘S (Ctrl+S on Linux and Windows) or from command search (the design skill's `PictureViewer.prompt.md`, "The picture's menu").
@@ -460,6 +462,7 @@ The main process runs them, because only it knows which document holds focus (`p
 In a frame the bridge dispatches the key to the frame's own handlers as an untrusted key press; a handler that takes it (calls `preventDefault`) has the key.
 Otherwise the bridge does the browser's own job for the key: it steps a radio group's checked option and a menu list's choice, moves a text field's caret, and scrolls the nearest scrolling box, or the page, a line, a screen or to an end.
 Escape a frame's handlers leave alone goes on to the bridge's own Escape, which leaves the body for its card, as the real key does.
+While visual mode is on in a card's body, the bridge hands a moved key to the mode instead, so it moves the selection's end and Escape leaves the mode ("Selecting words by keys").
 A key the main process pressed is the page's alone: it never runs a window command or a not-typing key in turn (`pressedForMoves`), so a key of a person's own on Home or End never presses another movement.
 A held movement key repeats as the arrow does; Move to the start, Move to the end and Cancel press once.
 
@@ -666,6 +669,28 @@ The window's own words are matched in the window (`cardFind.ts`).
 A card's page never receives the words typed: its bridge hands out the words it shows on `find-read`, the window matches them, and `find-mark` sends back only where the matches are, as offsets into those words; the bridge draws them, opens the folded section holding the current one and answers `found` with its box (`frameFindScript.ts`, `bridge.ts`; `docs/live-prototype-security.md`, "Finding in a card").
 The phone has no find field.
 
+## Selecting words by keys
+
+Words in the shown card are selected from the keyboard as Vim's visual mode selects them, so a person picks words to copy or annotate without the pointer (INF-9001's plan, the captain: "vim style “visual selection mode” in cards. it should integrate well with annotations").
+Select words in the card (`cards.select-words`) is in command search under every preset, and Vim and tmux press it with v while not typing; it works wherever Find in this card reads a card's body, and is refused, with the reason, where Find in this card is, and where the shown entry draws no body.
+
+- The mode starts on a caret or words the pointer left in the body, else on the current find match, selected whole as Vim's gn does, else on the first words at the top of the body's view; one character is selected at the start, as in Vim.
+- The body's bridge keeps the selection as Vim does: the character it started on and the character its moving end is on, both inside it, the moving end drawn as a 2 px `--accent` caret (`frameVisualScript.ts`).
+  Every preset moves the end with the arrows by letter and line, Home and End to the body's ends and Page Up and Page Down; the movement commands press these keys into the focused body, so Vim's h j k l, g g, ⇧G and ⌃D, and Emacs's ⌃F ⌃B ⌃N ⌃P, move it with no keys of their own ("Moving by a key of your own").
+  Vim and tmux add w, b and e by word (`Intl.Segmenter`, since a Mac's own word step lands at a word's end), 0 and $ to the line's ends, { and } by part and o to swap the ends.
+- Enter or Tab opens the note popover on the words, through the same path as words selected with the pointer; after Queue, Cancel or Remove, focus goes back to the words in the card, so n, v or ⇧V go on at once (the captain's answer on INF-9001: "words").
+  Annotate is offered only where Point at works, on a card that takes replies; elsewhere the mode copies only, and words in a button or a field copy but offer no Annotate.
+- y copies the words with the browser's own copy command and leaves the mode; ⌘C copies as it always does.
+- The Copy and Annotate offer follows the selection as it moves, and the moving end is kept in sight as find keeps its match.
+- A strip at the window's bottom, the next-keys hint's own (`NextKeysHint.tsx`), shows Visual lit, then each key and its words for the chosen preset.
+- n and ⇧N still step through Find in this card's matches, and the moving end jumps to the new match's end; / opens the find field and ends the mode, the words left selected.
+- ⇧V, in Vim and tmux, points at the part holding the moving end (Point at), and v from Point at by keys starts on the lit part's first word.
+- One Esc each, in order: leave the mode, clearing the selection; close the find field; leave the body for the card; restore a maximized card. ⌃[ in Vim is Esc's cancel and leaves the mode too.
+- Leaving the body ends the mode: the note popover, the find field, command search, another card, tab or page, or a new revision of the card.
+
+Only the window starts the mode, with the bridge's `visual` message, and only a trusted key or the window's own movement press moves or acts in it, so a card's script can neither move the selection nor copy it: y copies only inside a trusted key's press (`docs/live-prototype-security.md`, "Selecting words by keys").
+The phone has no visual mode.
+
 ## Where focus lands
 
 A shortcut never changes whether a person is typing while a card is left to act on.
@@ -746,7 +771,7 @@ The Preset row, above the search, picks a whole set of keys to start from: Vim, 
 Legacy is the catalog's own keys, as every version before presets had them; it is offered only to a profile that had it, one updated from an older version, which stays on it with every key it changed (the captain's pick on INF-3547: "They stay on Legacy with every changed key intact"), and What's new tells it presets exist.
 Each preset is the catalog's keys with the commands it changes replaced (`presetKeys`), written as a Mac writes keys and read on each system through `systemKeys`, except where a preset has its own table for a Ctrl system (`CTRL_TABLES`), written as that system presses keys, since a Mac's Control keys have no place there:
 
-- Vim keeps every ⌘ key and adds, while not typing, h j k l to move, g g and ⇧G for the start and the end, ⌃D, ⌃F, ⌃U and ⌃B to page, : for command search, / to find in the shown card, or a task with none shown, n and ⇧N for the next and the previous match ("Finding in the shown card"), i and r for the main message and the reply, `?` for Keyboard settings, q to put a card aside, and g with c, a, t, ⇧T, s, p or b for a card's body, its buttons, its tabs, Settings, the project focus and the task board; ⌃W with w, p, h, j, k, l, c or o moves between the window's parts and puts aside or maximizes a card; anywhere, ⌃N and ⌃P move, ⌃[ cancels and ⌃Tab steps through a card's tabs.
+- Vim keeps every ⌘ key and adds, while not typing, h j k l to move, g g and ⇧G for the start and the end, ⌃D, ⌃F, ⌃U and ⌃B to page, : for command search, / to find in the shown card, or a task with none shown, n and ⇧N for the next and the previous match ("Finding in the shown card"), v to select words in the shown card and ⇧V to point at a part of it ("Selecting words by keys"), i and r for the main message and the reply, `?` for Keyboard settings, q to put a card aside, and g with c, a, t, ⇧T, s, p or b for a card's body, its buttons, its tabs, Settings, the project focus and the task board; ⌃W with w, p, h, j, k, l, c or o moves between the window's parts and puts aside or maximizes a card; anywhere, ⌃N and ⌃P move, ⌃[ cancels and ⌃Tab steps through a card's tabs.
 - Emacs keeps every ⌘ key and adds ⌥X for command search, ⌃G to cancel, ⌃N, ⌃P, ⌃F and ⌃B to move, ⌃V and ⌥V to page, and ⌃X with o, b, ⌃B, p, m, 0, k, 1 and the arrows for the next part, Find a task, the task board, the project focus, the main message, putting a card aside, maximizing it and the cards beside it; while not typing, < and > go to the start and the end, and ⌃H with b or n opens Keyboard settings or What's new, since ⌥⇧< types a character and ⌃H deletes in a text field.
 - Emacs on a Ctrl system (Linux) splits Ctrl+X and Ctrl+V the way Emacs's CUA mode does: while typing they cut and paste, and outside a text field Ctrl+X starts the same two-key commands as on a Mac (o, b, Ctrl+B, p, m, 0, k, 1, the arrows and the size keys) and Ctrl+V pages down.
   Since Ctrl+F moves right and Ctrl+G cancels there, Find in this card is Alt+S, Emacs's search prefix, and F3 and Shift+F3 go to the next and the previous match.

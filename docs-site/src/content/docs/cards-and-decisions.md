@@ -94,6 +94,13 @@ You can also select words in the card and press **Annotate** under them.
 A right-click on selected words in Infinitary's main window opens a menu with **Copy**; in a text field it also has **Cut**, **Paste** and **Select All**.
 A web page on a task's Browser tab, an opened picture and the knowledge graph keep their own right-click.
 
+You can select words with the keyboard too, as Vim's visual mode does.
+With the Vim or Tmux keys, press `v` on a card; with other keys, search commands for **Select words in the card**.
+The selection starts where you clicked or on words you selected with the pointer, else on the match you found, else on the first words in view.
+The arrow keys grow it, and with Vim or Tmux so do `w`, `b` and `e` by word, `0` and `$` to a line's ends, `{` and `}` by part, and `o` to swap its ends.
+Press Enter to write a note on the words, `y` to copy them, or Escape to stop.
+A strip at the bottom of the window lists the keys while you select, and `V` (Shift+V) points at the whole part instead.
+
 Each note waits in the thread, marked **Not sent**, with **Edit** and **Remove**.
 **Point at** turns off after each note, so press it again for the next part.
 With two notes waiting, **Chat** reads **Send 2 notes**, and sends them together as one reply.

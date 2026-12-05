@@ -13,7 +13,7 @@ source:
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
-    "35aa66e84f9138ba"
+    "b9793be4c8133e9c"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -122,6 +122,13 @@ Du kannst auch Worte in der Karte markieren und darunter **Anmerken** drücken.
 Daneben steht **Kopieren**, das die markierten Worte vollständig kopiert, wie ⌘C (Ctrl+C unter Linux und Windows).
 Ein Rechtsklick auf markierte Worte im Hauptfenster von Infinitary öffnet ein Menü mit **Kopieren**, in einem Textfeld auch mit **Ausschneiden**, **Einsetzen** und **Alles auswählen**.
 Eine Webseite im Browser-Tab einer Aufgabe, ein geöffnetes Bild und der Wissensgraph behalten ihren eigenen Rechtsklick.
+
+Du kannst Worte auch mit der Tastatur markieren, wie im visuellen Modus von Vim.
+Mit den Vim- oder Tmux-Tasten drückst du `v` auf einer Karte; mit anderen Tasten suchst du in den Befehlen nach **Wörter in der Karte auswählen**.
+Die Auswahl beginnt dort, wo du geklickt hast, oder bei Worten, die du mit dem Zeiger markiert hast, sonst beim gefundenen Treffer, sonst bei den ersten sichtbaren Worten.
+Die Pfeiltasten erweitern sie, mit Vim oder Tmux auch `w`, `b` und `e` wortweise, `0` und `$` bis zu den Enden einer Zeile, `{` und `}` absatzweise und `o`, das ihre Enden tauscht.
+Drücke die Eingabetaste, um eine Notiz zu den Worten zu schreiben, `y`, um sie zu kopieren, oder Escape, um aufzuhören.
+Während du markierst, nennt ein Streifen unten im Fenster die Tasten, und `V` (Umschalt+V) zeigt stattdessen auf den ganzen Teil.
 
 Jede Notiz wartet im Verlauf, mit **Nicht gesendet** gekennzeichnet, mit **Bearbeiten** und **Entfernen**.
 **Zeigen auf** schaltet sich nach jeder Notiz aus, drück es also für den nächsten Teil noch einmal.

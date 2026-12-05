@@ -1720,7 +1720,7 @@ it("admits annotation picks only for current known parts and range endpoints", (
     box,
     focus: false,
   });
-  expect(onAnnotation).toHaveBeenCalledWith(target, box, false);
+  expect(onAnnotation).toHaveBeenCalledWith(target, box, false, false);
   onAnnotation.mockClear();
   for (const message of [
     { document: "retired-document", target },

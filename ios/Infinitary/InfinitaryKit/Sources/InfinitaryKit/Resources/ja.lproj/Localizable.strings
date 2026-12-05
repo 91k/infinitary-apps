@@ -918,6 +918,8 @@
 "commandCardsPreviousTab" = "前のタブ";
 "commandCardsPreviousTabWords" = "タスク, タブ";
 "commandCardsQuestionWords" = "判断, 選択, 選択肢, 回答, ジャンプ";
+"commandCardsSelectWords" = "カード内の言葉を選択";
+"commandCardsSelectWordsWords" = "ビジュアル, vim, 選択, ハイライト, コピー, 注釈";
 "commandCardsShowActivity" = "アクティビティを表示";
 "commandCardsShowActivityWords" = "タスク, 記録, タブ, タイムライン, 履歴";
 "commandCardsShowBrowser" = "ブラウザを表示";
@@ -3315,6 +3317,7 @@
 "refuseTheseAreTheLastProjects" = "最後のプロジェクトを表示しています";
 "refuseThisCardAsksNoQuestions" = "このカードには質問がありません";
 "refuseThisCardCannotBeFound" = "言葉を検索できるのはカード、過去のカード、タスクの記録です";
+"refuseThisCardHasNoBodyToSelect" = "このカードには言葉を選択できる本文がありません";
 "refuseThisCardHasNoButtons" = "このカードにはボタンがありません";
 "refuseThisCardHasNoChangeLinks" = "このカードには変更箇所へのリンクがありません";
 "refuseThisCardHasNoDoneOrGot" = "このカードには「完了」も「了解」もありません";
@@ -5464,6 +5467,16 @@
 "shellUpdateInstalled" = "現在のバージョンは %1$@ です";
 "shellUpdateSource" = "%1$@ からのアップデート";
 "shellUpdateStable" = "安定版のアップデート";
+"shellVisualEnds" = "先頭と末尾";
+"shellVisualLabel" = "ビジュアルモードのキー";
+"shellVisualLeave" = "終了";
+"shellVisualLine" = "行頭と行末";
+"shellVisualMode" = "ビジュアル";
+"shellVisualMove" = "移動";
+"shellVisualOtherEnd" = "反対の端";
+"shellVisualParts" = "部分";
+"shellVisualWholePart" = "部分全体";
+"shellVisualWords" = "単語";
 "shellVoiceAskingDesktop" = "デスクトップが、Infinitary にマイクの使用を許可するか確認しています。話した内容はこのコンピューター上で文字になり、保存されることはありません。";
 "shellVoiceAskingMac" = "macOS が、Infinitary にマイクの使用を許可するか確認しています。話した内容はこのコンピューター上で文字になり、保存されることはありません。";
 "shellVoiceClose" = "閉じる";

@@ -32410,6 +32410,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `decision, pick, option, answer, jump`;
   }
+  function commandCardsSelectWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحديد كلمات في البطاقة`;
+      case "de":
+        return `Wörter in der Karte auswählen`;
+      case "es":
+        return `Seleccionar palabras en la tarjeta`;
+      case "fr":
+        return `Sélectionner des mots dans la carte`;
+      case "ja":
+        return `カード内の言葉を選択`;
+      case "ko":
+        return `카드에서 단어 선택`;
+      case "pt-BR":
+        return `Selecionar palavras no cartão`;
+      case "zh-Hans":
+        return `选择卡片中的文字`;
+      case "zh-Hant":
+        return `選取卡片中的文字`;
+      case "en-XA":
+        return `[Šéļéçţ ŵöŕðš îñ ţĥé çáŕð ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Select words in the card‬`;
+    }
+    return `Select words in the card`;
+  }
+  function commandCardsSelectWordsWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مرئي، vim، تحديد، تمييز، نسخ، ملاحظة`;
+      case "de":
+        return `visuell, vim, auswählen, markieren, kopieren, anmerken`;
+      case "es":
+        return `visual, vim, seleccionar, resaltar, copiar, anotar`;
+      case "fr":
+        return `visuel, vim, sélectionner, surligner, copier, annoter`;
+      case "ja":
+        return `ビジュアル, vim, 選択, ハイライト, コピー, 注釈`;
+      case "ko":
+        return `비주얼, vim, 선택, 강조, 복사, 주석`;
+      case "pt-BR":
+        return `visual, vim, selecionar, destacar, copiar, anotar`;
+      case "zh-Hans":
+        return `可视, vim, 选择, 高亮, 拷贝, 批注`;
+      case "zh-Hant":
+        return `可視, vim, 選取, 醒目, 拷貝, 加註`;
+      case "en-XA":
+        return `[ṽîšûáļ, ṽîɱ, šéļéçţ, ĥîĝĥļîĝĥţ, çöþý, áññöţáţé ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮visual, vim, select, highlight, copy, annotate‬`;
+    }
+    return `visual, vim, select, highlight, copy, annotate`;
+  }
   function commandCardsShowActivity() {
     switch (currentLanguage()) {
       case "ar":
@@ -73670,6 +73724,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Words are found in a card, a past card or a task's record‬`;
     }
     return `Words are found in a card, a past card or a task's record`;
+  }
+  function refuseThisCardHasNoBodyToSelect() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تحتوي هذه البطاقة على نص لتحديد كلماته`;
+      case "de":
+        return `Diese Karte hat keinen Inhalt, in dem sich Wörter auswählen lassen`;
+      case "es":
+        return `Esta tarjeta no tiene un cuerpo donde seleccionar palabras`;
+      case "fr":
+        return `Cette carte n’a pas de corps où sélectionner des mots`;
+      case "ja":
+        return `このカードには言葉を選択できる本文がありません`;
+      case "ko":
+        return `이 카드에는 단어를 선택할 본문이 없어요`;
+      case "pt-BR":
+        return `Este cartão não tem um corpo onde selecionar palavras`;
+      case "zh-Hans":
+        return `此卡片没有可选择文字的正文`;
+      case "zh-Hant":
+        return `這張卡片沒有可選取文字的內文`;
+      case "en-XA":
+        return `[Ţĥîš çáŕð ĥáš ñö ƀöðý ţö šéļéçţ ŵöŕðš îñ ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This card has no body to select words in‬`;
+    }
+    return `This card has no body to select words in`;
   }
   function refuseThisCardHasNoButtons() {
     switch (currentLanguage()) {
@@ -137183,6 +137264,276 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stable updates`;
   }
+  function shellVisualEnds() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البداية والنهاية`;
+      case "de":
+        return `Anfang und Ende`;
+      case "es":
+        return `Inicio y fin`;
+      case "fr":
+        return `Début et fin`;
+      case "ja":
+        return `先頭と末尾`;
+      case "ko":
+        return `처음과 끝`;
+      case "pt-BR":
+        return `Início e fim`;
+      case "zh-Hans":
+        return `开头和结尾`;
+      case "zh-Hant":
+        return `開頭與結尾`;
+      case "en-XA":
+        return `[Šţáŕţ áñð éñð ~~~~~]`;
+      case "ar-XB":
+        return `‮Start and end‬`;
+    }
+    return `Start and end`;
+  }
+  function shellVisualLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مفاتيح الوضع المرئي`;
+      case "de":
+        return `Tasten im visuellen Modus`;
+      case "es":
+        return `Teclas del modo visual`;
+      case "fr":
+        return `Touches du mode visuel`;
+      case "ja":
+        return `ビジュアルモードのキー`;
+      case "ko":
+        return `비주얼 모드 키`;
+      case "pt-BR":
+        return `Teclas do modo visual`;
+      case "zh-Hans":
+        return `可视模式按键`;
+      case "zh-Hant":
+        return `可視模式按鍵`;
+      case "en-XA":
+        return `[Ṽîšûáļ ɱöðé ķéýš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Visual mode keys‬`;
+    }
+    return `Visual mode keys`;
+  }
+  function shellVisualLeave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `خروج`;
+      case "de":
+        return `Verlassen`;
+      case "es":
+        return `Salir`;
+      case "fr":
+        return `Quitter`;
+      case "ja":
+        return `終了`;
+      case "ko":
+        return `나가기`;
+      case "pt-BR":
+        return `Sair`;
+      case "zh-Hans":
+        return `退出`;
+      case "zh-Hant":
+        return `退出`;
+      case "en-XA":
+        return `[Ļéáṽé ~~]`;
+      case "ar-XB":
+        return `‮Leave‬`;
+    }
+    return `Leave`;
+  }
+  function shellVisualLine() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بداية السطر ونهايته`;
+      case "de":
+        return `Zeilenanfang und -ende`;
+      case "es":
+        return `Inicio y fin de línea`;
+      case "fr":
+        return `Début et fin de ligne`;
+      case "ja":
+        return `行頭と行末`;
+      case "ko":
+        return `줄 처음과 끝`;
+      case "pt-BR":
+        return `Início e fim da linha`;
+      case "zh-Hans":
+        return `行首和行尾`;
+      case "zh-Hant":
+        return `行首與行尾`;
+      case "en-XA":
+        return `[Ļîñé šţáŕţ áñð éñð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Line start and end‬`;
+    }
+    return `Line start and end`;
+  }
+  function shellVisualMode() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مرئي`;
+      case "de":
+        return `Visuell`;
+      case "es":
+        return `Visual`;
+      case "fr":
+        return `Visuel`;
+      case "ja":
+        return `ビジュアル`;
+      case "ko":
+        return `비주얼`;
+      case "pt-BR":
+        return `Visual`;
+      case "zh-Hans":
+        return `可视`;
+      case "zh-Hant":
+        return `可視`;
+      case "en-XA":
+        return `[Ṽîšûáļ ~~]`;
+      case "ar-XB":
+        return `‮Visual‬`;
+    }
+    return `Visual`;
+  }
+  function shellVisualMove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحريك`;
+      case "de":
+        return `Bewegen`;
+      case "es":
+        return `Mover`;
+      case "fr":
+        return `Déplacer`;
+      case "ja":
+        return `移動`;
+      case "ko":
+        return `이동`;
+      case "pt-BR":
+        return `Mover`;
+      case "zh-Hans":
+        return `移动`;
+      case "zh-Hant":
+        return `移動`;
+      case "en-XA":
+        return `[Ṁöṽé ~~]`;
+      case "ar-XB":
+        return `‮Move‬`;
+    }
+    return `Move`;
+  }
+  function shellVisualOtherEnd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الطرف الآخر`;
+      case "de":
+        return `Anderes Ende`;
+      case "es":
+        return `Otro extremo`;
+      case "fr":
+        return `Autre extrémité`;
+      case "ja":
+        return `反対の端`;
+      case "ko":
+        return `반대쪽 끝`;
+      case "pt-BR":
+        return `Outra ponta`;
+      case "zh-Hans":
+        return `另一端`;
+      case "zh-Hant":
+        return `另一端`;
+      case "en-XA":
+        return `[Öţĥéŕ éñð ~~~]`;
+      case "ar-XB":
+        return `‮Other end‬`;
+    }
+    return `Other end`;
+  }
+  function shellVisualParts() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أجزاء`;
+      case "de":
+        return `Teile`;
+      case "es":
+        return `Partes`;
+      case "fr":
+        return `Parties`;
+      case "ja":
+        return `部分`;
+      case "ko":
+        return `부분`;
+      case "pt-BR":
+        return `Partes`;
+      case "zh-Hans":
+        return `部分`;
+      case "zh-Hant":
+        return `部分`;
+      case "en-XA":
+        return `[Þáŕţš ~~]`;
+      case "ar-XB":
+        return `‮Parts‬`;
+    }
+    return `Parts`;
+  }
+  function shellVisualWholePart() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الجزء كله`;
+      case "de":
+        return `Ganzer Teil`;
+      case "es":
+        return `Parte entera`;
+      case "fr":
+        return `Partie entière`;
+      case "ja":
+        return `部分全体`;
+      case "ko":
+        return `부분 전체`;
+      case "pt-BR":
+        return `Parte inteira`;
+      case "zh-Hans":
+        return `整个部分`;
+      case "zh-Hant":
+        return `整個部分`;
+      case "en-XA":
+        return `[Ŵĥöļé þáŕţ ~~~~]`;
+      case "ar-XB":
+        return `‮Whole part‬`;
+    }
+    return `Whole part`;
+  }
+  function shellVisualWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كلمات`;
+      case "de":
+        return `Wörter`;
+      case "es":
+        return `Palabras`;
+      case "fr":
+        return `Mots`;
+      case "ja":
+        return `単語`;
+      case "ko":
+        return `단어`;
+      case "pt-BR":
+        return `Palavras`;
+      case "zh-Hans":
+        return `单词`;
+      case "zh-Hant":
+        return `字詞`;
+      case "en-XA":
+        return `[Ŵöŕðš ~~]`;
+      case "ar-XB":
+        return `‮Words‬`;
+    }
+    return `Words`;
+  }
   function shellVoiceAskingDesktop() {
     switch (currentLanguage()) {
       case "ar":
@@ -149171,6 +149522,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandCardsPreviousTab,
     commandCardsPreviousTabWords,
     commandCardsQuestionWords,
+    commandCardsSelectWords,
+    commandCardsSelectWordsWords,
     commandCardsShowActivity,
     commandCardsShowActivityWords,
     commandCardsShowBrowser,
@@ -150565,6 +150918,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseTheseAreTheLastProjects,
     refuseThisCardAsksNoQuestions,
     refuseThisCardCannotBeFound,
+    refuseThisCardHasNoBodyToSelect,
     refuseThisCardHasNoButtons,
     refuseThisCardHasNoChangeLinks,
     refuseThisCardHasNoDoneOrGot,
@@ -152765,6 +153119,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     shellUpdateInstalled,
     shellUpdateSource,
     shellUpdateStable,
+    shellVisualEnds,
+    shellVisualLabel,
+    shellVisualLeave,
+    shellVisualLine,
+    shellVisualMode,
+    shellVisualMove,
+    shellVisualOtherEnd,
+    shellVisualParts,
+    shellVisualWholePart,
+    shellVisualWords,
     shellVoiceAskingDesktop,
     shellVoiceAskingMac,
     shellVoiceClose,
@@ -153984,6 +154348,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandCardsPreviousTab": [],
     "commandCardsPreviousTabWords": [],
     "commandCardsQuestionWords": [],
+    "commandCardsSelectWords": [],
+    "commandCardsSelectWordsWords": [],
     "commandCardsShowActivity": [],
     "commandCardsShowActivityWords": [],
     "commandCardsShowBrowser": [],
@@ -155378,6 +155744,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseTheseAreTheLastProjects": [],
     "refuseThisCardAsksNoQuestions": [],
     "refuseThisCardCannotBeFound": [],
+    "refuseThisCardHasNoBodyToSelect": [],
     "refuseThisCardHasNoButtons": [],
     "refuseThisCardHasNoChangeLinks": [],
     "refuseThisCardHasNoDoneOrGot": [],
@@ -157578,6 +157945,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "shellUpdateInstalled": ["version"],
     "shellUpdateSource": ["branch"],
     "shellUpdateStable": [],
+    "shellVisualEnds": [],
+    "shellVisualLabel": [],
+    "shellVisualLeave": [],
+    "shellVisualLine": [],
+    "shellVisualMode": [],
+    "shellVisualMove": [],
+    "shellVisualOtherEnd": [],
+    "shellVisualParts": [],
+    "shellVisualWholePart": [],
+    "shellVisualWords": [],
     "shellVoiceAskingDesktop": [],
     "shellVoiceAskingMac": [],
     "shellVoiceClose": [],
@@ -158512,6 +158889,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       },
       get searchWords() {
         return searchWords(commandCardsFindWords());
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: []
+    },
+    // Vim's visual mode in the shown card's body (docs/keyboard.md, "Selecting words by keys").
+    "cards.select-words": {
+      get label() {
+        return commandCardsSelectWords();
+      },
+      get searchWords() {
+        return searchWords(commandCardsSelectWordsWords());
       },
       scope: "window",
       runs: "shell",
@@ -162087,9 +162478,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       document: string(),
       target: frameAnnotationTargetSchema,
       box: frameBoxSchema,
-      focus: boolean()
+      focus: boolean(),
+      /** Picked by keys in visual mode: after Queue, focus goes back to the words, not Point at. */
+      keys: boolean().optional()
     }),
     object({ fm: fmMarker, type: literal("point-exit"), document: string() }),
+    /** Visual mode ended in the frame (docs/keyboard.md, "Selecting words by keys"). */
+    object({ fm: fmMarker, type: literal("visual-exit"), document: string() }),
+    /** Visual mode's moving end is now here, in the document, for the host to keep in sight. */
+    object({
+      fm: fmMarker,
+      type: literal("visual-moved"),
+      document: string(),
+      top: number().finite().nonnegative().max(1e6),
+      height: number().finite().nonnegative().max(1e6)
+    }),
     object({ fm: fmMarker, type: literal("selection-cleared"), document: string() }),
     object({ fm: fmMarker, type: literal("pointer-down"), document: string() }),
     object({
@@ -162311,7 +162714,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       CSS.highlights.set('inf-point-queued', new Highlight(...queued));
     }
   }
-  function pickAnnotation(el, span, focusComment) {
+  // keys: picked by keys in visual mode, so the host gives focus back to the words after Queue.
+  function pickAnnotation(el, span, focusComment, keys) {
     if (!el) return;
     var range = span ? annotationRange(el, span) : null;
     if (span && !range) return;
@@ -162320,7 +162724,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     var note = { start: Number(el.getAttribute('data-inf-target')), kind: span ? 'text' : ({P:'paragraph',PRE:'code',BLOCKQUOTE:'quote',LI:'list item',DT:'list item',DD:'list item',TR:'table row',FIGURE:'figure',IMG:'picture',PICTURE:'picture',SVG:'drawing',CANVAS:'drawing',FIELDSET:'question',LABEL:'question',H1:'heading',H2:'heading',H3:'heading',H4:'heading',H5:'heading',H6:'heading'})[el.tagName] || 'question', excerpt: text.slice(0,240) };
     if (span) note.span = span;
     annotation.current = note; paintAnnotations();
-    post({ type: 'annotate', document: documentId, target: note, focus: focusComment !== false, box: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } });
+    post({ type: 'annotate', document: documentId, target: note, focus: focusComment !== false, keys: keys === true, box: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } });
   }
   document.addEventListener('pointermove', function(event) {
     // A picked part stays lit while its note editor is open; a click on another part still picks it.
@@ -162352,7 +162756,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (!el) return;
     event.preventDefault(); event.stopImmediatePropagation(); pickAnnotation(el);
   }, true);
-  function selectedAnnotation(focusComment) {
+  function selectedAnnotation(focusComment, keys) {
     if (!annotation.enabled) return false;
     var selection = window.getSelection();
     if (!selection || selection.isCollapsed || !selection.rangeCount) return false;
@@ -162365,7 +162769,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     var span = {start:start,end:prefix.toString().length};
     if (last !== el) span.endPart = Number(last.getAttribute('data-inf-target'));
     annotation.offered = focusComment !== true;
-    pickAnnotation(el, span, focusComment === true);
+    pickAnnotation(el, span, focusComment === true, keys);
     return true;
   }
   document.addEventListener('pointerup', function() { selectedAnnotation(); });
@@ -162468,7 +162872,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(function (type) { listen.call(part, type, track, true); });
   };`;
   const FRAME_FIND_SCRIPT = `
-  var finding = { seq: 0, nodes: [], starts: [] };
+  // current: the current match's range, where visual mode starts and n moves its end (FRAME_VISUAL_SCRIPT).
+  var finding = { seq: 0, nodes: [], starts: [], current: null };
   var FIND_SKIP = "script,style,textarea,select,option,noscript,template";
   var FIND_BLOCK = "p,li,dt,dd,td,th,pre,h1,h2,h3,h4,h5,h6,summary,figcaption,blockquote,legend,label,caption,text,foreignObject,div,section,article,aside,header,footer,nav,main,figure,details,fieldset,table,tr,ul,ol,dl,button";
   function findShown(element) {
@@ -162502,7 +162907,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       text += node.data;
       if (text.length > ${FRAME_FIND_TEXT_MAX}) break;
     }
-    finding = { seq: seq, nodes: nodes, starts: starts };
+    // The last match holds until this read's mark replaces it, so v started meanwhile still starts on it.
+    finding = { seq: seq, nodes: nodes, starts: starts, current: finding.current, currentSpan: finding.currentSpan };
     post({ type: "find-text", seq: seq, text: text.slice(0, ${FRAME_FIND_TEXT_MAX}) });
   }
   function findRanges(spans) {
@@ -162529,7 +162935,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     if (globalThis.CSS && CSS.highlights) { CSS.highlights.delete("inf-find"); CSS.highlights.delete("inf-find-current"); }
   }
   function markFind(data) {
-    if (!Array.isArray(data.spans) || !data.spans.length) { clearFind(); finding = { seq: 0, nodes: [], starts: [] }; post({ type: "found", seq: data.seq, mark: data.mark }); return; }
+    if (!Array.isArray(data.spans) || !data.spans.length) { clearFind(); finding = { seq: 0, nodes: [], starts: [], current: null }; post({ type: "found", seq: data.seq, mark: data.mark }); return; }
     if (data.seq !== finding.seq) { post({ type: "found", seq: data.seq, mark: data.mark }); return; }
     // The matches of one read are resolved and drawn once, in one pass; a
     // step to another match only moves the current one, drawn above them.
@@ -162548,7 +162954,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       lit.priority = 1;
       CSS.highlights.set("inf-find-current", lit);
     }
+    // The window reads the find again, with the same match, when the host
+    // updates the page or the card's presentation draws again (cardFind.ts):
+    // only a step to another match moves visual mode's end.
+    var stepped = String(data.spans[data.current]) !== finding.currentSpan;
+    finding.current = current;
+    finding.currentSpan = current ? String(data.spans[data.current]) : null;
     if (!current) { post({ type: "found", seq: data.seq, mark: data.mark }); return; }
+    if (visual.on && stepped) visualToMatch(current);
     var opened = false, ancestor = current.startContainer.parentElement;
     while (ancestor) { if (ancestor.tagName === "DETAILS" && !ancestor.open) { ancestor.open = true; opened = true; } ancestor = ancestor.parentElement; }
     if (opened) resize();
@@ -163628,6 +164041,8 @@ ${FRAME_TAG_SCRIPT}
   var MOVES = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Home: 0, End: 0, PageUp: 0, PageDown: 0, Escape: 0 };
   function pressMove(key) {
     if (typeof key !== "string" || !Object.prototype.hasOwnProperty.call(MOVES, key) || !document.hasFocus()) return;
+    // Visual mode moves the selection's moving end instead (FRAME_VISUAL_SCRIPT).
+    if (visual.on) { visualMove(key); return; }
     var target = document.activeElement || document.body;
     if (!target) return;
     var init = { key: key, code: key, bubbles: true, cancelable: true, composed: true };
@@ -164397,6 +164812,277 @@ ${FRAME_TAG_SCRIPT}
     }
   };
 `;
+  const FRAME_VISUAL_SCRIPT = `
+  var visual = { on: false, vim: false, page: 400, a: null, c: null, caret: null, kept: null };
+  var VISUAL_ANY = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Home: "first", End: "last", PageUp: "page-up", PageDown: "page-down" };
+  var VISUAL_VIM = { w: "word", b: "back", e: "end", "0": "line-start", "$": "line-end", "{": "part-back", "}": "part", o: "swap" };
+  var VISUAL_PARTS = "p,li,dt,dd,pre,blockquote,h1,h2,h3,h4,h5,h6,figcaption,summary,td,th,legend,label";
+  function visualWords() {
+    var walk = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+    var node, text = "", nodes = [], starts = [], block = null, shown = new Map();
+    while ((node = walk.nextNode())) {
+      var element = node.parentElement;
+      if (!element || !node.data) continue;
+      var ok = shown.get(element);
+      if (ok === undefined) { ok = findShown(element) && element.getClientRects().length > 0; shown.set(element, ok); }
+      if (!ok) continue;
+      var at = element.closest(FIND_BLOCK);
+      if (nodes.length && at !== block) text += "\\n";
+      block = at;
+      nodes.push(node);
+      starts.push(text.length);
+      text += node.data;
+    }
+    return { text: text, nodes: nodes, starts: starts };
+  }
+  function visualHas(words, i) {
+    for (var k = 0; k < words.nodes.length; k++) {
+      if (i < words.starts[k]) return false;
+      if (i < words.starts[k] + words.nodes[k].data.length) return true;
+    }
+    return false;
+  }
+  // The nearest character at or after i (step 1), or at or before it (step -1).
+  function visualChar(words, i, step) {
+    for (var at = i; at >= 0 && at < words.text.length; at += step) if (visualHas(words, at)) return at;
+    return null;
+  }
+  function visualPoint(words, i) {
+    for (var k = 0; k < words.nodes.length; k++) {
+      var end = words.starts[k] + words.nodes[k].data.length;
+      if (i >= words.starts[k] && i <= end) return { node: words.nodes[k], offset: i - words.starts[k] };
+    }
+    return null;
+  }
+  // The index a DOM boundary falls at: in a text node read, or the first read after it.
+  function visualIndex(words, node, offset) {
+    var k = words.nodes.indexOf(node);
+    if (k >= 0) return words.starts[k] + Math.min(offset, node.data.length);
+    var range = document.createRange();
+    try { range.setStart(node, offset); } catch (e) { return null; }
+    for (k = 0; k < words.nodes.length; k++) if (range.comparePoint(words.nodes[k], 0) >= 0) return words.starts[k];
+    return words.text.length;
+  }
+  function visualAfter(words, i) {
+    var code = words.text.charCodeAt(i);
+    return code >= 0xd800 && code <= 0xdbff ? i + 2 : i + 1;
+  }
+  function visualIndexOf(words, point) {
+    return point && point.node.isConnected ? visualIndex(words, point.node, point.offset) : null;
+  }
+  function visualSegments(words) {
+    var out = [];
+    if (globalThis.Intl && Intl.Segmenter) {
+      var segments = new Intl.Segmenter(undefined, { granularity: "word" }).segment(words.text);
+      for (var part of segments) if (/\\S/.test(part.segment)) out.push([part.index, part.index + part.segment.length]);
+    } else {
+      var run = /\\S+/g, found;
+      while ((found = run.exec(words.text))) out.push([found.index, found.index + found[0].length]);
+    }
+    return out;
+  }
+  function visualLineMove(words, i, direction, granularity) {
+    var point = visualPoint(words, i), selection = window.getSelection();
+    if (!point || !selection) return null;
+    selection.collapse(point.node, point.offset);
+    selection.modify("move", direction, granularity);
+    return visualIndex(words, selection.focusNode, selection.focusOffset);
+  }
+  function visualCharBox(words, i) {
+    var start = visualPoint(words, i), end = visualPoint(words, visualAfter(words, i));
+    if (!start || !end) return null;
+    var range = document.createRange();
+    range.setStart(start.node, start.offset); range.setEnd(end.node, end.offset);
+    var rects = range.getClientRects();
+    return rects.length ? rects[rects.length - 1] : range.getBoundingClientRect();
+  }
+  function visualPartStarts(words) {
+    var parts = annotationParts();
+    if (!parts.length) parts = Array.from(document.body.querySelectorAll(VISUAL_PARTS)).filter(function (el) { return el.getClientRects().length; });
+    var starts = [];
+    parts.forEach(function (el) {
+      var range = document.createRange(); range.selectNodeContents(el);
+      var at = visualChar(words, visualIndex(words, range.startContainer, range.startOffset), 1);
+      if (at !== null && starts.indexOf(at) < 0) starts.push(at);
+    });
+    return starts.sort(function (x, y) { return x - y; });
+  }
+  function visualMoveTo(words, c, how) {
+    var first = visualChar(words, 0, 1), last = visualChar(words, words.text.length - 1, -1), to = null, i;
+    if (how === "left") to = visualChar(words, c - 1, -1);
+    else if (how === "right") to = visualChar(words, visualAfter(words, c), 1);
+    else if (how === "first") to = first;
+    else if (how === "last") to = last;
+    else if (how === "up" || how === "down") {
+      var moved = visualLineMove(words, c, how === "up" ? "backward" : "forward", "line");
+      to = moved === null ? null : visualChar(words, moved, 1);
+      if (to === null) to = how === "up" ? first : last;
+    } else if (how === "page-up" || how === "page-down") {
+      var from = visualCharBox(words, c), at = c;
+      for (i = 0; i < 400; i++) {
+        var next = visualLineMove(words, at, how === "page-up" ? "backward" : "forward", "line");
+        next = next === null ? null : visualChar(words, next, how === "page-up" ? 1 : 1);
+        if (next === null || next === at) break;
+        at = next;
+        var box = visualCharBox(words, at);
+        if (from && box && Math.abs(box.top - from.top) >= visual.page) break;
+      }
+      to = at;
+    } else if (how === "line-start") {
+      var start = visualLineMove(words, c, "backward", "lineboundary");
+      to = start === null ? null : visualChar(words, start, 1);
+    } else if (how === "line-end") {
+      var end = visualLineMove(words, visualAfter(words, c), "forward", "lineboundary");
+      to = end === null ? null : visualChar(words, end - 1, -1);
+    } else if (how === "word" || how === "back" || how === "end") {
+      var segments = visualSegments(words);
+      for (i = 0; i < segments.length; i++) {
+        if (how === "word" && segments[i][0] > c) { to = segments[i][0]; break; }
+        if (how === "end" && segments[i][1] - 1 > c) { to = segments[i][1] - 1; break; }
+        if (how === "back" && segments[i][0] < c) to = segments[i][0];
+      }
+      if (to === null) to = how === "back" ? first : last;
+      else to = visualChar(words, to, how === "end" ? -1 : 1);
+    } else if (how === "part" || how === "part-back") {
+      var parts = visualPartStarts(words);
+      for (i = 0; i < parts.length; i++) {
+        if (how === "part" && parts[i] > c) { to = parts[i]; break; }
+        if (how === "part-back" && parts[i] < c) to = parts[i];
+      }
+      if (to === null) to = how === "part" ? last : first;
+    }
+    return to === null ? c : to;
+  }
+  // The selection drawn from the two characters, each inside it, its moving end at c.
+  function visualDraw(words, a, c) {
+    var selection = window.getSelection();
+    var base = visualPoint(words, c >= a ? a : visualAfter(words, a));
+    var extent = visualPoint(words, c >= a ? visualAfter(words, c) : c);
+    if (!selection || !base || !extent) return false;
+    selection.setBaseAndExtent(base.node, base.offset, extent.node, extent.offset);
+    visual.a = visualPoint(words, a); visual.c = visualPoint(words, c);
+    var box = visualCharBox(words, c);
+    if (!visual.caret) {
+      visual.caret = document.createElement("div");
+      visual.caret.setAttribute("data-inf-visual-caret", "");
+      visual.caret.setAttribute("aria-hidden", "true");
+      document.documentElement.appendChild(visual.caret);
+    }
+    if (box) {
+      var style = visual.caret.style;
+      style.left = (c >= a ? box.right : box.left - 2) + window.scrollX + "px";
+      style.top = box.top + window.scrollY + "px";
+      style.height = box.height + "px";
+      post({ type: "visual-moved", top: Math.max(0, box.top + window.scrollY), height: Math.max(0, box.height) });
+    }
+    selectedAnnotation();
+    return true;
+  }
+  // Words an earlier mode left selected are not the pointer's: v starts on the find match or the words in view instead.
+  function visualKeptStill(range) {
+    var kept = visual.kept;
+    return !!kept && kept.compareBoundaryPoints(Range.START_TO_START, range) === 0 && kept.compareBoundaryPoints(Range.END_TO_END, range) === 0;
+  }
+  function visualStart(data) {
+    var words = visualWords(), a = null, c = null;
+    var selection = window.getSelection();
+    var lit = annotation.mode && annotation.current && !annotation.current.span ? document.querySelector('[data-inf-target="' + annotation.current.start + '"]') : null;
+    if (lit) {
+      var part = document.createRange(); part.selectNodeContents(lit);
+      a = c = visualChar(words, visualIndex(words, part.startContainer, part.startOffset), 1);
+      // Point at hands over to the words: it ends as its own Escape ends it.
+      annotation.mode = false; annotation.current = null; paintAnnotations();
+      post({ type: "point-exit" });
+    } else if (selection && selection.rangeCount && document.body && document.body.contains(selection.anchorNode) && !visualKeptStill(selection.getRangeAt(0))) {
+      var range = selection.getRangeAt(0);
+      var low = visualChar(words, visualIndex(words, range.startContainer, range.startOffset), 1);
+      var high = selection.isCollapsed ? low : visualChar(words, visualIndex(words, range.endContainer, range.endOffset) - 1, -1);
+      var backward = !selection.isCollapsed && selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+      a = backward ? high : low; c = backward ? low : high;
+    } else if (finding.current && finding.current.startContainer.isConnected) {
+      a = visualChar(words, visualIndex(words, finding.current.startContainer, finding.current.startOffset), 1);
+      c = visualChar(words, visualIndex(words, finding.current.endContainer, finding.current.endOffset) - 1, -1);
+    } else {
+      var top = Number(data.top) || 0;
+      for (var i = 0; i < words.text.length && a === null; i++) {
+        if (!visualHas(words, i) || !/\\S/.test(words.text[i])) continue;
+        var box = visualCharBox(words, i);
+        if (box && box.bottom > top) a = c = i;
+      }
+    }
+    if (a === null || c === null) { post({ type: "visual-exit" }); return; }
+    visual.on = true; visual.vim = data.vim === true;
+    visual.page = Number(data.page) > 0 ? Number(data.page) : 400;
+    if (document.activeElement === document.body || !document.activeElement) { document.body.tabIndex = -1; document.body.focus({ preventScroll: true }); }
+    visualDraw(words, a, c);
+  }
+  // keep: the selection stays drawn, as when / opens find or the note popover opens.
+  function visualEnd(keep, tell) {
+    if (!visual.on) return;
+    visual.on = false; visual.a = null; visual.c = null;
+    if (visual.caret) { visual.caret.remove(); visual.caret = null; }
+    var selection = window.getSelection();
+    visual.kept = keep && selection && selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+    if (!keep) {
+      window.getSelection()?.removeAllRanges();
+      if (annotation.current && annotation.current.span) { annotation.current = null; paintAnnotations(); }
+    }
+    if (tell) post({ type: "visual-exit" });
+  }
+  // n and N in visual mode: the moving end jumps to the new current match's last character.
+  function visualToMatch(range) {
+    var words = visualWords();
+    var a = visualIndexOf(words, visual.a);
+    var c = visualChar(words, visualIndex(words, range.endContainer, range.endOffset) - 1, -1);
+    if (a === null || c === null) return;
+    visualDraw(words, a, c);
+  }
+  // V: Point at lights the part holding the moving end, and the mode ends there.
+  function visualToPart() {
+    var point = visual.c, el = point && point.node.isConnected ? annotationPart(point.node, true) : null;
+    visualEnd(false, true);
+    if (!el) return;
+    annotation.index = annotationParts().indexOf(el);
+    annotation.current = { start: Number(el.getAttribute("data-inf-target")) };
+    paintAnnotations();
+    el.scrollIntoView({ block: "nearest" });
+  }
+  function visualAct(how) {
+    var words = visualWords();
+    var a = visualIndexOf(words, visual.a), c = visualIndexOf(words, visual.c);
+    if (a === null || c === null || !visualHas(words, a) || !visualHas(words, c)) { visualEnd(false, true); return; }
+    if (how === "swap") visualDraw(words, c, a);
+    else visualDraw(words, a, visualMoveTo(words, c, how));
+  }
+  // A movement command's key from the host, while the mode is on (pressMove).
+  function visualMove(key) {
+    if (key === "Escape") visualEnd(false, true);
+    else if (VISUAL_ANY[key]) visualAct(VISUAL_ANY[key]);
+  }
+  window.addEventListener("keydown", function (event) {
+    if (!visual.on || !event.isTrusted || event.isComposing || event.composedPath().some(typingControl)) return;
+    var key = event.key, bare = !event.metaKey && !event.ctrlKey && !event.altKey, how = null;
+    if (key === "Escape" || (event.ctrlKey && !event.metaKey && !event.altKey && (key === "[" || event.code === "BracketLeft"))) how = "leave";
+    else if (bare && VISUAL_ANY[key]) how = VISUAL_ANY[key];
+    else if (bare && key === "y") how = "copy";
+    else if (bare && visual.vim && Object.prototype.hasOwnProperty.call(VISUAL_VIM, key)) how = VISUAL_VIM[key];
+    else if (bare && !event.shiftKey && (key === "Enter" || key === "Tab") && annotation.enabled) how = "annotate";
+    if (!how) return;
+    // The bridge's own press and interaction listeners come after this one: say both before the key stops here.
+    framePressed(event); post({ type: "interaction" });
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (how === "leave") { if (!event.repeat) visualEnd(false, true); }
+    else if (how === "copy") { if (!event.repeat) { document.execCommand("copy"); visualEnd(false, true); } }
+    else if (how === "annotate") { if (!event.repeat && selectedAnnotation(true, true)) visualEnd(true, true); }
+    else visualAct(how);
+  }, true);
+  // Leaving the body ends the mode, with the words still selected: find, the popover, command search.
+  window.addEventListener("blur", function () { visualEnd(true, true); });
+  document.addEventListener("pointerdown", function (event) { if (event.isTrusted) { visualEnd(true, true); visual.kept = null; } }, true);
+  var visualStyle = document.createElement("style");
+  visualStyle.textContent = "[data-inf-visual-caret]{position:absolute;width:2px;border-radius:1px;background:var(--accent);pointer-events:none;z-index:2147483647}";
+  document.head.appendChild(visualStyle);
+`;
   function transferReadValue(previous, next) {
     const reuse = [];
     const compact = (before, after, key) => {
@@ -164449,6 +165135,7 @@ ${FRAME_TAG_SCRIPT}
   var WRITTEN_MAX = ${CARD_WRITTEN_MAX};
   ${FRAME_ANNOTATION_SCRIPT}
   ${FRAME_FIND_SCRIPT}
+  ${FRAME_VISUAL_SCRIPT}
   var nextId = 1;
   var pending = {};
   var subscriptions = {};
@@ -164769,11 +165456,17 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       pressMove(data.key);
     } else if (data.type === "annotation") {
       if (data.document !== documentId) return;
+      // Point at turned on in visual mode (V) lights the part holding the moving end, after the rest below.
+      var pointFromVisual = visual.on && data.mode === true && !annotation.mode;
       annotation.enabled = true; annotation.mode = data.mode === true;
       annotation.queued = data.queued || []; annotation.current = data.current || null;
       paintAnnotations();
       if (data.focus) { window.getSelection()?.removeAllRanges(); document.body.tabIndex = -1; document.body.focus(); }
       else if (data.clear) window.getSelection()?.removeAllRanges();
+      if (pointFromVisual) visualToPart();
+    } else if (data.type === "visual") {
+      if (data.document !== documentId) return;
+      if (data.on === true) visualStart(data); else visualEnd(false, true);
     } else if (data.type === "annotate-selection") {
       // The phone's own Annotate in the selection's menu: the words selected now open the popover with its comment ready.
       if (data.document === documentId) selectedAnnotation(true);
@@ -164841,6 +165534,8 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
     } else if (data.type === "activate") {
       activate();
     } else if (data.type === "markup") {
+      // A new revision ends visual mode, since the words it moved through are gone.
+      visualEnd(false, true);
       if (typeof data.html === "string") refreshMarkup(data.html);
     } else if (data.type === "theme") {
       theme = data.theme;
@@ -165168,13 +165863,15 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("pointerdown", function () {
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
   }, true);
-  window.addEventListener("keydown", function (event) {
+  // Visual mode's key listener, ahead of this one, says the press itself (FRAME_VISUAL_SCRIPT).
+  function framePressed(event) {
     if (apply(repeatOf, event, [])) return;
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
-  }, true);
+  }
+  window.addEventListener("keydown", framePressed, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-kSE7+V7ge6tRnTycIMMt7HDJe+/KTK7jiIbRfsE44PE=";
+  const FRAME_BRIDGE_SHA256 = "sha256-39FUu7g/Ndm64J5sgsPqU+QzyYd2RfT+l4QQHUAg0uk=";
   const APP_FRAME_SCHEME = "app-frame";
   const FRAME_LIB_HOST = "lib";
   const FRAME_LIB_BOOT = "boot.mjs";
@@ -175301,10 +175998,16 @@ ${FRAME_KEYBOARD_SCRIPT}
           return;
         case "annotate":
           if (this.spec.onAnnotation && this.spec.revision?.starts.includes(message.target.start) && (message.target.span?.endPart === void 0 || message.target.span.endPart >= message.target.start && this.spec.revision.starts.includes(message.target.span.endPart)))
-            this.spec.onAnnotation(message.target, message.box, message.focus);
+            this.spec.onAnnotation(message.target, message.box, message.focus, message.keys === true);
           return;
         case "point-exit":
           this.spec.onPointExit?.();
+          return;
+        case "visual-exit":
+          this.spec.onVisualExit?.();
+          return;
+        case "visual-moved":
+          this.spec.onVisualMoved?.({ top: message.top, height: message.height });
           return;
         case "selection-cleared":
           this.spec.onSelectionCleared?.();
@@ -175624,6 +176327,20 @@ ${FRAME_KEYBOARD_SCRIPT}
     returnFocus() {
       if (this.disposed || !this.ready) return;
       this.port.post({ fm: V, type: "focus" });
+    }
+    /**
+     * Starts visual mode in the body, or ends it with its selection cleared
+     * (docs/keyboard.md, "Selecting words by keys"). Only the host starts it.
+     */
+    visual(start) {
+      if (this.disposed || !this.ready || !this.documentId) return;
+      this.port.post({
+        fm: V,
+        type: "visual",
+        document: this.documentId,
+        on: start !== null,
+        ...start ?? {}
+      });
     }
     /** A movement command's key: the bridge presses it on the element focused inside. */
     move(key) {

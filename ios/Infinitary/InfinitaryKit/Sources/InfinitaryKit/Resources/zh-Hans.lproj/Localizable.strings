@@ -918,6 +918,8 @@
 "commandCardsPreviousTab" = "上一个标签页";
 "commandCardsPreviousTabWords" = "任务, 标签页";
 "commandCardsQuestionWords" = "决定, 选择, 选项, 回答, 跳转";
+"commandCardsSelectWords" = "选择卡片中的文字";
+"commandCardsSelectWordsWords" = "可视, vim, 选择, 高亮, 拷贝, 批注";
 "commandCardsShowActivity" = "显示动态";
 "commandCardsShowActivityWords" = "任务, 记录, 标签页, 时间线, 历史";
 "commandCardsShowBrowser" = "显示浏览器";
@@ -3315,6 +3317,7 @@
 "refuseTheseAreTheLastProjects" = "这已是最后一组项目";
 "refuseThisCardAsksNoQuestions" = "这张卡片没有提问";
 "refuseThisCardCannotBeFound" = "只能在卡片、过去的卡片或任务记录中查找文字";
+"refuseThisCardHasNoBodyToSelect" = "此卡片没有可选择文字的正文";
 "refuseThisCardHasNoButtons" = "这张卡片没有按钮";
 "refuseThisCardHasNoChangeLinks" = "这张卡片没有改动链接";
 "refuseThisCardHasNoDoneOrGot" = "这张卡片没有“完成”或“知道了”";
@@ -5464,6 +5467,16 @@
 "shellUpdateInstalled" = "你的版本是 %1$@";
 "shellUpdateSource" = "来自 %1$@ 的更新";
 "shellUpdateStable" = "稳定版更新";
+"shellVisualEnds" = "开头和结尾";
+"shellVisualLabel" = "可视模式按键";
+"shellVisualLeave" = "退出";
+"shellVisualLine" = "行首和行尾";
+"shellVisualMode" = "可视";
+"shellVisualMove" = "移动";
+"shellVisualOtherEnd" = "另一端";
+"shellVisualParts" = "部分";
+"shellVisualWholePart" = "整个部分";
+"shellVisualWords" = "单词";
 "shellVoiceAskingDesktop" = "你的桌面正在询问是否允许 Infinitary 使用麦克风。你说的话会在这台电脑上转为文字，且绝不会被保存。";
 "shellVoiceAskingMac" = "macOS 正在询问是否允许 Infinitary 使用麦克风。你说的话会在这台电脑上转为文字，且绝不会被保存。";
 "shellVoiceClose" = "关闭";

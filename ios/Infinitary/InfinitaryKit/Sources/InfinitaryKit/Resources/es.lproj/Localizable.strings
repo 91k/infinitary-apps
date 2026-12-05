@@ -918,6 +918,8 @@
 "commandCardsPreviousTab" = "Pestaña anterior";
 "commandCardsPreviousTabWords" = "tarea, pestaña";
 "commandCardsQuestionWords" = "decisión, elegir, opción, respuesta, saltar";
+"commandCardsSelectWords" = "Seleccionar palabras en la tarjeta";
+"commandCardsSelectWordsWords" = "visual, vim, seleccionar, resaltar, copiar, anotar";
 "commandCardsShowActivity" = "Mostrar actividad";
 "commandCardsShowActivityWords" = "tarea, registro, pestaña, cronología, historial";
 "commandCardsShowBrowser" = "Mostrar navegador";
@@ -3315,6 +3317,7 @@
 "refuseTheseAreTheLastProjects" = "Estos son los últimos proyectos";
 "refuseThisCardAsksNoQuestions" = "Esta tarjeta no hace preguntas";
 "refuseThisCardCannotBeFound" = "Las palabras se buscan en una tarjeta, una tarjeta anterior o el registro de una tarea";
+"refuseThisCardHasNoBodyToSelect" = "Esta tarjeta no tiene un cuerpo donde seleccionar palabras";
 "refuseThisCardHasNoButtons" = "Esta tarjeta no tiene botones";
 "refuseThisCardHasNoChangeLinks" = "Esta tarjeta no tiene enlaces de cambios";
 "refuseThisCardHasNoDoneOrGot" = "Esta tarjeta no tiene Hecho ni Entendido";
@@ -5464,6 +5467,16 @@
 "shellUpdateInstalled" = "Tienes la versión %1$@";
 "shellUpdateSource" = "Actualizaciones desde %1$@";
 "shellUpdateStable" = "Actualizaciones estables";
+"shellVisualEnds" = "Inicio y fin";
+"shellVisualLabel" = "Teclas del modo visual";
+"shellVisualLeave" = "Salir";
+"shellVisualLine" = "Inicio y fin de línea";
+"shellVisualMode" = "Visual";
+"shellVisualMove" = "Mover";
+"shellVisualOtherEnd" = "Otro extremo";
+"shellVisualParts" = "Partes";
+"shellVisualWholePart" = "Parte entera";
+"shellVisualWords" = "Palabras";
 "shellVoiceAskingDesktop" = "Tu escritorio está preguntando si Infinitary puede usar el micrófono. Lo que dices se convierte en texto en esta computadora y nunca se guarda.";
 "shellVoiceAskingMac" = "macOS está preguntando si Infinitary puede usar el micrófono. Lo que dices se convierte en texto en esta computadora y nunca se guarda.";
 "shellVoiceClose" = "Cerrar";

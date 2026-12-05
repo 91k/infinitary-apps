@@ -918,6 +918,8 @@
 "commandCardsPreviousTab" = "Onglet précédent";
 "commandCardsPreviousTabWords" = "tâche, onglet";
 "commandCardsQuestionWords" = "décision, choisir, option, réponse, sauter";
+"commandCardsSelectWords" = "Sélectionner des mots dans la carte";
+"commandCardsSelectWordsWords" = "visuel, vim, sélectionner, surligner, copier, annoter";
 "commandCardsShowActivity" = "Afficher Activité";
 "commandCardsShowActivityWords" = "tâche, fiche, onglet, chronologie, historique";
 "commandCardsShowBrowser" = "Afficher Navigateur";
@@ -3315,6 +3317,7 @@
 "refuseTheseAreTheLastProjects" = "Ce sont les derniers projets";
 "refuseThisCardAsksNoQuestions" = "Cette carte ne pose aucune question";
 "refuseThisCardCannotBeFound" = "Les mots se recherchent dans une carte, une carte passée ou le dossier d’une tâche";
+"refuseThisCardHasNoBodyToSelect" = "Cette carte n’a pas de corps où sélectionner des mots";
 "refuseThisCardHasNoButtons" = "Cette carte n’a pas de boutons";
 "refuseThisCardHasNoChangeLinks" = "Cette carte n’a pas de liens de modification";
 "refuseThisCardHasNoDoneOrGot" = "Cette carte n’a ni Terminé ni Compris";
@@ -5464,6 +5467,16 @@
 "shellUpdateInstalled" = "Version installée : %1$@";
 "shellUpdateSource" = "Mises à jour depuis %1$@";
 "shellUpdateStable" = "Mises à jour stables";
+"shellVisualEnds" = "Début et fin";
+"shellVisualLabel" = "Touches du mode visuel";
+"shellVisualLeave" = "Quitter";
+"shellVisualLine" = "Début et fin de ligne";
+"shellVisualMode" = "Visuel";
+"shellVisualMove" = "Déplacer";
+"shellVisualOtherEnd" = "Autre extrémité";
+"shellVisualParts" = "Parties";
+"shellVisualWholePart" = "Partie entière";
+"shellVisualWords" = "Mots";
 "shellVoiceAskingDesktop" = "Votre bureau demande si Infinitary peut utiliser le micro. Ce que vous dites devient du texte sur cet ordinateur et n’est jamais conservé.";
 "shellVoiceAskingMac" = "macOS demande si Infinitary peut utiliser le micro. Ce que vous dites devient du texte sur cet ordinateur et n’est jamais conservé.";
 "shellVoiceClose" = "Fermer";

@@ -129,6 +129,22 @@ describe("each preset", () => {
         expect(presetKeys(preset, id)).toEqual(DEFAULT_BINDINGS[id]);
   });
 
+  // INF-9001's plan: in Vim and tmux, v picks words in the shown card and ⇧V
+  // is Point at beside ⇧⌘A, outside a text field; the other presets keep theirs.
+  it("gives Vim and tmux v and ⇧V for picking words in a card, and no other preset", () => {
+    for (const preset of ["vim", "tmux"] as const) {
+      const bindings = resolveBindings(presetKeymap(preset), panels);
+      expect(keysOf(bindings, "cards.select-words")).toEqual([{ key: "v", when: "not-typing" }]);
+      expect(keysOf(bindings, "cards.point-at")).toEqual([
+        { key: "v", shift: true, when: "not-typing" },
+        ...DEFAULT_BINDINGS["cards.point-at"],
+      ]);
+    }
+    for (const preset of ["emacs", "vscode", "legacy"] as const)
+      for (const id of ["cards.select-words", "cards.point-at"] as const)
+        expect(presetKeys(preset, id)).toEqual(DEFAULT_BINDINGS[id]);
+  });
+
   it("Legacy is the catalog's own keys", () => {
     for (const id of COMMAND_IDS) expect(presetKeys("legacy", id)).toEqual(DEFAULT_BINDINGS[id]);
   });

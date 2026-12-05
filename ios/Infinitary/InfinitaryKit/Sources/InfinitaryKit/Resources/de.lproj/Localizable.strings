@@ -918,6 +918,8 @@
 "commandCardsPreviousTab" = "Vorheriger Tab";
 "commandCardsPreviousTabWords" = "Aufgabe, Tab";
 "commandCardsQuestionWords" = "Entscheidung, wählen, Option, Antwort, springen";
+"commandCardsSelectWords" = "Wörter in der Karte auswählen";
+"commandCardsSelectWordsWords" = "visuell, vim, auswählen, markieren, kopieren, anmerken";
 "commandCardsShowActivity" = "Aktivität anzeigen";
 "commandCardsShowActivityWords" = "Aufgabe, Protokoll, Tab, Zeitachse, Verlauf";
 "commandCardsShowBrowser" = "Browser anzeigen";
@@ -3315,6 +3317,7 @@
 "refuseTheseAreTheLastProjects" = "Das sind die letzten Projekte";
 "refuseThisCardAsksNoQuestions" = "Diese Karte stellt keine Fragen";
 "refuseThisCardCannotBeFound" = "Wörter werden in einer Karte, einer früheren Karte oder der Akte einer Aufgabe gefunden";
+"refuseThisCardHasNoBodyToSelect" = "Diese Karte hat keinen Inhalt, in dem sich Wörter auswählen lassen";
 "refuseThisCardHasNoButtons" = "Diese Karte hat keine Tasten";
 "refuseThisCardHasNoChangeLinks" = "Diese Karte hat keine Änderungslinks";
 "refuseThisCardHasNoDoneOrGot" = "Diese Karte hat kein „Fertig“ oder „Verstanden“";
@@ -5464,6 +5467,16 @@
 "shellUpdateInstalled" = "Du hast %1$@";
 "shellUpdateSource" = "Updates von %1$@";
 "shellUpdateStable" = "Stabile Updates";
+"shellVisualEnds" = "Anfang und Ende";
+"shellVisualLabel" = "Tasten im visuellen Modus";
+"shellVisualLeave" = "Verlassen";
+"shellVisualLine" = "Zeilenanfang und -ende";
+"shellVisualMode" = "Visuell";
+"shellVisualMove" = "Bewegen";
+"shellVisualOtherEnd" = "Anderes Ende";
+"shellVisualParts" = "Teile";
+"shellVisualWholePart" = "Ganzer Teil";
+"shellVisualWords" = "Wörter";
 "shellVoiceAskingDesktop" = "Dein Desktop fragt, ob Infinitary das Mikrofon verwenden darf. Was du sagst, wird auf diesem Computer zu Text und nie gespeichert.";
 "shellVoiceAskingMac" = "macOS fragt, ob Infinitary das Mikrofon verwenden darf. Was du sagst, wird auf diesem Computer zu Text und nie gespeichert.";
 "shellVoiceClose" = "Schließen";

@@ -81,7 +81,8 @@ const cmdK = (second: KeyChord): KeyBinding => pair(cmd("k"), second);
  * Vim: every ⌘ key of today stays, listed after Vim's own so a hint names
  * Vim's, and while the person is not typing h j k
  * l move, g starts a "go to", : searches commands, / finds in the shown card
- * or, with none shown, a task, n and N step through its matches, and Ctrl+W
+ * or, with none shown, a task, n and N step through its matches, v and V
+ * select words and point at a part in it, and Ctrl+W
  * moves between the window's parts. Anywhere, Ctrl+N and Ctrl+P move down
  * and up, Ctrl+[ cancels and Ctrl+Tab steps through a card's tabs. While
  * typing, Ctrl+W, U, K and Y keep editing text.
@@ -123,6 +124,10 @@ const VIM: PresetTable = {
   "cards.find-or-task": [bare("/")],
   "cards.find-next": withLegacy("cards.find-next", bare("n")),
   "cards.find-previous": withLegacy("cards.find-previous", bare("n", { shift: true })),
+  // Vim's visual mode: v selects words in the shown card, and V points at a
+  // whole part, as Vim's linewise visual mode takes whole lines.
+  "cards.select-words": [bare("v")],
+  "cards.point-at": withLegacy("cards.point-at", bare("v", { shift: true })),
   "settings.open": withLegacy("settings.open", go("s")),
   "settings.keyboard": [bare("?")],
   "project-focus.open": withLegacy("project-focus.open", go("p")),

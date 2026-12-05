@@ -58,6 +58,8 @@
   "commandCardsPreviousTab": "Onglet précédent",
   "commandCardsPreviousTabWords": "tâche, onglet",
   "commandCardsQuestionWords": "décision, choisir, option, réponse, sauter",
+  "commandCardsSelectWords": "Sélectionner des mots dans la carte",
+  "commandCardsSelectWordsWords": "visuel, vim, sélectionner, surligner, copier, annoter",
   "commandCardsShowActivity": "Afficher Activité",
   "commandCardsShowActivityWords": "tâche, fiche, onglet, chronologie, historique",
   "commandCardsShowBrowser": "Afficher Navigateur",

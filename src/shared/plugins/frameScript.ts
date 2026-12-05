@@ -21,6 +21,7 @@ import { FRAME_LINK_SCRIPT } from "./frameLinkScript";
 import { FRAME_PICTURE_SCRIPT } from "./framePictureScript";
 import { FRAME_PRESS_SCRIPT } from "./framePressScript";
 import { FRAME_SOUND_SCRIPT } from "./frameSoundScript";
+import { FRAME_VISUAL_SCRIPT } from "./frameVisualScript";
 import { READ_VALUE_DECODER } from "./readTransfer";
 
 /**
@@ -203,6 +204,7 @@ export const FRAME_BRIDGE_SCRIPT = `(function () {
   var WRITTEN_MAX = ${CARD_WRITTEN_MAX};
   ${FRAME_ANNOTATION_SCRIPT}
   ${FRAME_FIND_SCRIPT}
+  ${FRAME_VISUAL_SCRIPT}
   var nextId = 1;
   var pending = {};
   var subscriptions = {};
@@ -523,11 +525,17 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       pressMove(data.key);
     } else if (data.type === "annotation") {
       if (data.document !== documentId) return;
+      // Point at turned on in visual mode (V) lights the part holding the moving end, after the rest below.
+      var pointFromVisual = visual.on && data.mode === true && !annotation.mode;
       annotation.enabled = true; annotation.mode = data.mode === true;
       annotation.queued = data.queued || []; annotation.current = data.current || null;
       paintAnnotations();
       if (data.focus) { window.getSelection()?.removeAllRanges(); document.body.tabIndex = -1; document.body.focus(); }
       else if (data.clear) window.getSelection()?.removeAllRanges();
+      if (pointFromVisual) visualToPart();
+    } else if (data.type === "visual") {
+      if (data.document !== documentId) return;
+      if (data.on === true) visualStart(data); else visualEnd(false, true);
     } else if (data.type === "annotate-selection") {
       // The phone's own Annotate in the selection's menu: the words selected now open the popover with its comment ready.
       if (data.document === documentId) selectedAnnotation(true);
@@ -595,6 +603,8 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
     } else if (data.type === "activate") {
       activate();
     } else if (data.type === "markup") {
+      // A new revision ends visual mode, since the words it moved through are gone.
+      visualEnd(false, true);
       if (typeof data.html === "string") refreshMarkup(data.html);
     } else if (data.type === "theme") {
       theme = data.theme;
@@ -923,10 +933,12 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("pointerdown", function () {
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
   }, true);
-  window.addEventListener("keydown", function (event) {
+  // Visual mode's key listener, ahead of this one, says the press itself (FRAME_VISUAL_SCRIPT).
+  function framePressed(event) {
     if (apply(repeatOf, event, [])) return;
     host.postMessage({ fm: VERSION, type: "pressed", document: documentId }, "*");
-  }, true);
+  }
+  window.addEventListener("keydown", framePressed, true);
   post({ type: "ready", reuseReads: true });
 })();`;
 
@@ -935,4 +947,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-kSE7+V7ge6tRnTycIMMt7HDJe+/KTK7jiIbRfsE44PE=";
+export const FRAME_BRIDGE_SHA256 = "sha256-39FUu7g/Ndm64J5sgsPqU+QzyYd2RfT+l4QQHUAg0uk=";

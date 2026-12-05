@@ -183,6 +183,13 @@ describe("command search's list", () => {
         keys: undefined,
         refusal: null,
       },
+      // INF-9001's plan: picking words by keys, with no key in Legacy.
+      {
+        id: "cards.select-words",
+        label: "Select words in the card",
+        keys: undefined,
+        refusal: null,
+      },
       // The approved desktop annotation plan makes Point at a searchable keyboard command.
       {
         id: "cards.point-at",
@@ -237,6 +244,7 @@ describe("command search's list", () => {
       ["cards.maximize", undefined],
       ["cards.find", "⌘F"],
       ["cards.find-or-task", undefined],
+      ["cards.select-words", undefined],
       ["cards.point-at", keyHint("cards.point-at", bindings)],
       ["cards.thread", "⌘\\"],
       ["cards.sound", undefined],

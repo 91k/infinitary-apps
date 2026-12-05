@@ -58,6 +58,8 @@
   "commandCardsPreviousTab": "上一個分頁",
   "commandCardsPreviousTabWords": "任務, 分頁",
   "commandCardsQuestionWords": "決定, 選擇, 選項, 回答, 跳轉",
+  "commandCardsSelectWords": "選取卡片中的文字",
+  "commandCardsSelectWordsWords": "可視, vim, 選取, 醒目, 拷貝, 加註",
   "commandCardsShowActivity": "顯示動態",
   "commandCardsShowActivityWords": "任務, 紀錄, 分頁, 時間軸, 歷史",
   "commandCardsShowBrowser": "顯示瀏覽器",

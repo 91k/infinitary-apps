@@ -58,6 +58,8 @@
   "commandCardsPreviousTab": "이전 탭",
   "commandCardsPreviousTabWords": "작업, 탭",
   "commandCardsQuestionWords": "결정, 선택, 옵션, 답, 이동",
+  "commandCardsSelectWords": "카드에서 단어 선택",
+  "commandCardsSelectWordsWords": "비주얼, vim, 선택, 강조, 복사, 주석",
   "commandCardsShowActivity": "활동 보기",
   "commandCardsShowActivityWords": "작업, 기록, 탭, 타임라인, 내역",
   "commandCardsShowBrowser": "브라우저 보기",

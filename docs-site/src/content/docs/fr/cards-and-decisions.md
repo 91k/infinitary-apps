@@ -13,7 +13,7 @@ source:
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
-    "35aa66e84f9138ba"
+    "b9793be4c8133e9c"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -122,6 +122,13 @@ Vous pouvez aussi sélectionner des mots dans la carte et appuyer sur **Annoter*
 Juste à côté, **Copier** copie les mots sélectionnés en entier, comme ⌘C (Ctrl+C sous Linux et Windows).
 Un clic droit sur des mots sélectionnés dans la fenêtre principale d’Infinitary ouvre un menu avec **Copier** ; dans un champ de texte, il propose aussi **Couper**, **Coller** et **Tout sélectionner**.
 Une page web dans l’onglet Navigateur d’une tâche, une image ouverte et le graphe des connaissances gardent leur propre clic droit.
+
+Vous pouvez aussi sélectionner des mots au clavier, comme dans le mode visuel de Vim.
+Avec les touches Vim ou Tmux, appuyez sur `v` sur une carte ; avec d’autres touches, cherchez **Sélectionner des mots dans la carte** dans les commandes.
+La sélection commence là où vous avez cliqué ou sur les mots sélectionnés avec le pointeur, sinon sur la correspondance trouvée, sinon sur les premiers mots visibles.
+Les flèches l’étendent, et avec Vim ou Tmux aussi `w`, `b` et `e` par mot, `0` et `$` jusqu’aux bouts d’une ligne, `{` et `}` par partie, et `o` pour échanger ses bouts.
+Appuyez sur Entrée pour écrire une note sur les mots, sur `y` pour les copier ou sur Échap pour arrêter.
+Pendant que vous sélectionnez, une bande en bas de la fenêtre liste les touches, et `V` (Maj+V) désigne plutôt la partie entière.
 
 Chaque note attend dans le fil, marquée **Non envoyée**, avec **Modifier** et **Retirer**.
 **Désigner** se désactive après chaque note : appuyez de nouveau dessus pour la partie suivante.

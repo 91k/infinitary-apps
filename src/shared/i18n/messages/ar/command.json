@@ -58,6 +58,8 @@
   "commandCardsPreviousTab": "علامة التبويب السابقة",
   "commandCardsPreviousTabWords": "مهمة, علامة تبويب",
   "commandCardsQuestionWords": "قرار, اختيار, خيار, إجابة, انتقال",
+  "commandCardsSelectWords": "تحديد كلمات في البطاقة",
+  "commandCardsSelectWordsWords": "مرئي، vim، تحديد، تمييز، نسخ، ملاحظة",
   "commandCardsShowActivity": "عرض النشاط",
   "commandCardsShowActivityWords": "مهمة, سجل, علامة تبويب, خط زمني, تاريخ",
   "commandCardsShowBrowser": "عرض المتصفح",

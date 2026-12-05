@@ -1735,6 +1735,8 @@ public enum PhoneMessages {
     public static func `integrationsClientFileNotTaken`(`name`: String) -> String { PhoneWords.format("integrationsClientFileNotTaken", [`name`]) }
     public static func `integrationsConfirmKeeps`(`asker`: String) -> String { PhoneWords.format("integrationsConfirmKeeps", [`asker`]) }
     public static func `integrationsConfirmNotNow`() -> String { PhoneWords.format("integrationsConfirmNotNow", []) }
+    public static func `integrationsConfirmSendAllowed`(`action`: String, `asker`: String) -> String { PhoneWords.format("integrationsConfirmSendAllowed", [`action`, `asker`]) }
+    public static func `integrationsConfirmSendAsks`(`action`: String, `asker`: String) -> String { PhoneWords.format("integrationsConfirmSendAsks", [`action`, `asker`]) }
     public static func `integrationsConfirmStepLine`(`action`: String, `asker`: String, `step`: String) -> String { PhoneWords.format("integrationsConfirmStepLine", [`action`, `asker`, `step`]) }
     public static func `integrationsConfirmStepTitle`(`action`: String, `asker`: String, `step`: String) -> String { PhoneWords.format("integrationsConfirmStepTitle", [`action`, `asker`, `step`]) }
     public static func `integrationsConfirmTitle`(`action`: String, `asker`: String) -> String { PhoneWords.format("integrationsConfirmTitle", [`action`, `asker`]) }
@@ -4381,6 +4383,10 @@ public enum PhoneMessages {
     public static func `settingsIntegrationsPauseDetail`() -> String { PhoneWords.format("settingsIntegrationsPauseDetail", []) }
     public static func `settingsIntegrationsPaused`() -> String { PhoneWords.format("settingsIntegrationsPaused", []) }
     public static func `settingsIntegrationsPlace`() -> String { PhoneWords.format("settingsIntegrationsPlace", []) }
+    public static func `settingsIntegrationsPlaceKept`(`asker`: String) -> String { PhoneWords.format("settingsIntegrationsPlaceKept", [`asker`]) }
+    public static func `settingsIntegrationsPlaceKeptAllowed`(`asker`: String, `choice`: String, `date`: String) -> String { PhoneWords.format("settingsIntegrationsPlaceKeptAllowed", [`asker`, `choice`, `date`]) }
+    public static func `settingsIntegrationsPlaceKeptAsks`(`asker`: String, `choice`: String, `date`: String) -> String { PhoneWords.format("settingsIntegrationsPlaceKeptAsks", [`asker`, `choice`, `date`]) }
+    public static func `settingsIntegrationsPlaceKeptOff`(`asker`: String, `choice`: String, `date`: String) -> String { PhoneWords.format("settingsIntegrationsPlaceKeptOff", [`asker`, `choice`, `date`]) }
     public static func `settingsIntegrationsPlaceRemove`() -> String { PhoneWords.format("settingsIntegrationsPlaceRemove", []) }
     public static func `settingsIntegrationsPlaceRemoveLabel`(`place`: String) -> String { PhoneWords.format("settingsIntegrationsPlaceRemoveLabel", [`place`]) }
     public static func `settingsIntegrationsQuiet`() -> String { PhoneWords.format("settingsIntegrationsQuiet", []) }
@@ -7661,6 +7667,8 @@ extension PhoneWords {
         "integrationsClientFileNotTaken": ["name"],
         "integrationsConfirmKeeps": ["asker"],
         "integrationsConfirmNotNow": [],
+        "integrationsConfirmSendAllowed": ["action", "asker"],
+        "integrationsConfirmSendAsks": ["action", "asker"],
         "integrationsConfirmStepLine": ["action", "asker", "step"],
         "integrationsConfirmStepTitle": ["action", "asker", "step"],
         "integrationsConfirmTitle": ["action", "asker"],
@@ -10307,6 +10315,10 @@ extension PhoneWords {
         "settingsIntegrationsPauseDetail": [],
         "settingsIntegrationsPaused": [],
         "settingsIntegrationsPlace": [],
+        "settingsIntegrationsPlaceKept": ["asker"],
+        "settingsIntegrationsPlaceKeptAllowed": ["asker", "choice", "date"],
+        "settingsIntegrationsPlaceKeptAsks": ["asker", "choice", "date"],
+        "settingsIntegrationsPlaceKeptOff": ["asker", "choice", "date"],
         "settingsIntegrationsPlaceRemove": [],
         "settingsIntegrationsPlaceRemoveLabel": ["place"],
         "settingsIntegrationsQuiet": [],

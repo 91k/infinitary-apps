@@ -6,6 +6,7 @@ import {
   type IntegrationApprovalChoice,
   type IntegrationKind,
   type IntegrationPlacesView,
+  type IntegrationRule,
   type IntegrationSettingsPatch,
   type IntegrationSignInConsent,
   type IntegrationsView,
@@ -40,6 +41,7 @@ import { eventShown, eventView } from "./eventViews";
 import { undeletableWords } from "./firstmateWithheld";
 import { type AskedCall, confirmAgain, keepAsk, keepConfirm, withRan } from "./keptAsks";
 import { FIRSTMATE_READER } from "./outsideReads";
+import { IntegrationPlaceKeeps } from "./placeKeeps";
 import {
   READER_INTEGRATION_ANSWER_MAX,
   READER_INTEGRATION_FENCE,
@@ -129,9 +131,11 @@ export class IntegrationsService {
 
   private readonly yeses: IntegrationYeses;
   private readonly names: IntegrationConnectionNames;
+  private readonly keeps: IntegrationPlaceKeeps;
 
   constructor(private readonly options: IntegrationsServiceOptions) {
     this.yeses = new IntegrationYeses(options.store, options.asks, options.now ?? Date.now);
+    this.keeps = new IntegrationPlaceKeeps(options.store, options.now ?? Date.now);
     this.names = new IntegrationConnectionNames(options.bindings, options.store, () => this.rows());
   }
 
@@ -352,7 +356,8 @@ export class IntegrationsService {
           ...this.asked(caller, at.row, at.view.name, at.spec, parsed),
           reason: caller.kind === "panel" ? this.panelUse(caller.panel, row)?.why : reason,
         },
-        answer.confirm,
+        // No card of the app's own came before this call (INF-9048).
+        { ...answer.confirm, unasked: true },
         this.options.asks,
       );
     this.panelRead(caller, row, view.name, action, answer.refused ? answer.text : null);
@@ -671,7 +676,10 @@ export class IntegrationsService {
       if (!this.yeses.keepPlace(row.ref, spec, scope, ask.card ?? `integration-ask-${ask.id}`))
         return done({ kind: "refused", why: PLACE_TOO_LONG });
       this.changed();
-    } else if (choice === "always") this.grant(row, spec, true);
+    } else if (choice === "always") {
+      this.grant(row, spec, true);
+      this.options.ruleChanged?.();
+    }
     // Allow for the rest of this task is kept before the call runs, as Always allow is.
     const allowance =
       choice === "task" && caller.kind === "task"
@@ -682,6 +690,8 @@ export class IntegrationsService {
       ask.confirm && picked !== undefined
         ? { state: ask.confirm.state, choice: picked }
         : undefined;
+    // An Always choice is kept as it leaves for the place, whatever the call then answers (INF-9048).
+    if (picked !== undefined && this.keeps.keep(row.ref, ask, picked)) this.changed();
     const { answer, unknown } = await this.run(
       row,
       view.name,
@@ -1028,6 +1038,17 @@ Do not repeat this call; read ${name} to check what happened first.`
     this.changed();
   }
 
+  /**
+   * The captain's rule now for `action` of the connection `id`, while it is
+   * still the connection `ref` names; undefined once it is gone or replaced.
+   */
+  actionRule(id: string, ref: string | undefined, action: string): IntegrationRule | undefined {
+    const row = this.rows().find((entry) => entry.connection.id === id);
+    const spec = row?.connection.actions.find((entry) => entry.name === action);
+    if (!row || !spec || ref === undefined || row.ref !== ref) return undefined;
+    return integrationRule(this.allowed(row, spec), !row.settings.off?.includes(spec.name));
+  }
+
   /** Captain-only action-catalog setting, separate from agents' rename/pause changes. */
   setRule(id: string, action: string, allowed: boolean, expected?: string): IntegrationsView {
     const row = this.byId(id);
@@ -1035,6 +1056,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     const spec = row.connection.actions.find((entry) => entry.name === action);
     if (!spec) throw new IntegrationRefusal(`${this.viewOf(row).name} has no action ${action}.`);
     this.grant(row, spec, allowed);
+    this.options.ruleChanged?.();
     return this.view();
   }
 
@@ -1191,7 +1213,9 @@ Do not repeat this call; read ${name} to check what happened first.`
     for (const spec of after.connection.actions)
       if (this.allowed(after, spec)) this.grant(after, spec, false);
     this.yeses.forgetConnection(after.ref);
-    return this.changed();
+    const view = this.changed();
+    this.options.ruleChanged?.();
+    return view;
   }
 
   /**
@@ -1539,7 +1563,10 @@ Do not repeat this call; read ${name} to check what happened first.`
     if (Object.keys(next).length > 0) all[id] = next;
     else delete all[id];
     this.options.store.write(all);
-    return this.changed();
+    const view = this.changed();
+    // Only once the switch is saved, since a redrawn question reads it (`actionRule`).
+    if (patch.actions) this.options.ruleChanged?.();
+    return view;
   }
 
   /**
@@ -1611,6 +1638,7 @@ Do not repeat this call; read ${name} to check what happened first.`
     this.names.repairNames(rows, settings);
     reconcileRows(this.options.store, rows);
     this.yeses.prune(rows.map(yesRow));
+    this.keeps.prune(rows.map((row) => row.ref));
     return rows;
   }
 
@@ -1631,12 +1659,14 @@ Do not repeat this call; read ${name} to check what happened first.`
       ...(row.binding.client ? { client: row.binding.client() } : {}),
       actions: row.connection.actions.map((spec) => {
         const enabled = !row.settings.off?.includes(spec.name);
+        const kept = this.keeps.keptFor(row.ref, spec.name);
         return {
           name: spec.name,
           label: spec.label,
           effect: spec.effect,
           enabled,
           rule: integrationRule(this.allowed(row, spec), enabled),
+          ...(kept ? { placeKept: { asker: kept.asker, label: kept.label, at: kept.at } } : {}),
         };
       }),
       ...(row.connection.events?.length ? { events: row.connection.events.map(eventView) } : {}),

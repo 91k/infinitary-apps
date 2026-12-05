@@ -1665,6 +1665,8 @@
 "integrationsClientFileNotTaken" = "%1$@ nimmt in dieser Version von Infinitary keine Client-Datei an.";
 "integrationsConfirmKeeps" = "Eine Immer-Auswahl speichert %1$@, nicht Infinitary.";
 "integrationsConfirmNotNow" = "Nicht jetzt";
+"integrationsConfirmSendAllowed" = "„%1$@“ ist in deinen Einstellungen „Immer erlaubt“. Eine Immer-Auswahl hier lässt also jedes ohne Frage los. %2$@ speichert sie, nicht Infinitary.";
+"integrationsConfirmSendAsks" = "Solange deine Einstellung für „%1$@“ „Fragt dich“ ist, fragt dich Infinitary weiterhin vor jedem, den du nicht schon anders erlaubt hast. Eine Immer-Auswahl hier beendet die Frage von %2$@ bei jedem, sodass die schon erlaubten dann ohne Frage gehen. %2$@ speichert sie, nicht Infinitary.";
 "integrationsConfirmStepLine" = "Diese Frage betrifft %3$@, einen Lesezugriff, den „%1$@“ braucht. Dein Klick beantwortet sie, dann geht „%1$@“ weiter, und %2$@ fragt vor dem nächsten Schritt vielleicht noch einmal.";
 "integrationsConfirmStepTitle" = "%2$@ fragt vor %3$@ nach, einem Schritt von „%1$@“";
 "integrationsConfirmTitle" = "%2$@ fragt vor „%1$@“ nach";
@@ -4202,6 +4204,10 @@
 "settingsIntegrationsPauseDetail" = "Niemand erreicht es, bis du es fortsetzt";
 "settingsIntegrationsPaused" = "pausiert";
 "settingsIntegrationsPlace" = "Hier immer erlaubt";
+"settingsIntegrationsPlaceKept" = "Gespeichert von %1$@";
+"settingsIntegrationsPlaceKeptAllowed" = "%1$@ fragt nicht mehr nach: Du hast am %3$@ „%2$@“ gewählt. Solange dies „Immer erlaubt“ ist, geht jedes ohne Frage los.";
+"settingsIntegrationsPlaceKeptAsks" = "%1$@ fragt nicht mehr nach: Du hast am %3$@ „%2$@“ gewählt. Solange dies „Fragt dich“ ist, fragt dich Infinitary weiterhin vor jedem, den du nicht schon anders erlaubt hast.";
+"settingsIntegrationsPlaceKeptOff" = "%1$@ fragt nicht mehr nach: Du hast am %3$@ „%2$@“ gewählt.";
 "settingsIntegrationsPlaceRemove" = "Entfernen";
 "settingsIntegrationsPlaceRemoveLabel" = "„Hier immer erlauben“ für %1$@ entfernen";
 "settingsIntegrationsQuiet" = "Noch nichts verbunden.";

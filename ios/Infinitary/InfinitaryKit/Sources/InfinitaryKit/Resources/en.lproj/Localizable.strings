@@ -1665,6 +1665,8 @@
 "integrationsClientFileNotTaken" = "%1$@ takes no client file in this version of Infinitary.";
 "integrationsConfirmKeeps" = "An Always choice is kept by %1$@, not by Infinitary.";
 "integrationsConfirmNotNow" = "Not now";
+"integrationsConfirmSendAllowed" = "“%1$@” is Always allowed in your settings, so an Always choice here lets each one go with no question. %2$@ keeps it, not Infinitary.";
+"integrationsConfirmSendAsks" = "While your setting for “%1$@” is Asks you, Infinitary still asks you before each one you have not allowed another way. An Always choice here stops %2$@’s question on every one, so those you already allowed then go with no question. %2$@ keeps it, not Infinitary.";
 "integrationsConfirmStepLine" = "This question is about %3$@, a read that “%1$@” needs. Your click answers it, then “%1$@” goes on, and %2$@ may ask again before its next step.";
 "integrationsConfirmStepTitle" = "%2$@ asks before %3$@, a step of “%1$@”";
 "integrationsConfirmTitle" = "%2$@ asks before “%1$@”";
@@ -4202,6 +4204,10 @@
 "settingsIntegrationsPauseDetail" = "Nobody reaches it until you resume it";
 "settingsIntegrationsPaused" = "paused";
 "settingsIntegrationsPlace" = "Always allowed here";
+"settingsIntegrationsPlaceKept" = "Kept by %1$@";
+"settingsIntegrationsPlaceKeptAllowed" = "%1$@ stopped asking: you chose “%2$@” on %3$@. While this is Always allowed, each one goes with no question.";
+"settingsIntegrationsPlaceKeptAsks" = "%1$@ stopped asking: you chose “%2$@” on %3$@. While this is Asks you, Infinitary still asks you before each one you have not already allowed another way.";
+"settingsIntegrationsPlaceKeptOff" = "%1$@ stopped asking: you chose “%2$@” on %3$@.";
 "settingsIntegrationsPlaceRemove" = "Remove";
 "settingsIntegrationsPlaceRemoveLabel" = "Remove Always allow here for %1$@";
 "settingsIntegrationsQuiet" = "Nothing connected yet.";

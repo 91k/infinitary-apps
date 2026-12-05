@@ -1665,6 +1665,8 @@
 "integrationsClientFileNotTaken" = "%1$@ no acepta archivos de cliente en esta versión de Infinitary.";
 "integrationsConfirmKeeps" = "Una opción de «siempre» la guarda %1$@, no Infinitary.";
 "integrationsConfirmNotNow" = "Ahora no";
+"integrationsConfirmSendAllowed" = "«%1$@» está en «Siempre permitida» en tus ajustes, así que una opción de «siempre» aquí deja salir cada uno sin ninguna pregunta. La guarda %2$@, no Infinitary.";
+"integrationsConfirmSendAsks" = "Mientras tu ajuste para «%1$@» sea «Te pregunta», Infinitary te sigue preguntando antes de cada uno que no hayas permitido ya de otra forma. Una opción de «siempre» aquí quita la pregunta de %2$@ en todos, así que los ya permitidos se envían sin pregunta. La guarda %2$@, no Infinitary.";
 "integrationsConfirmStepLine" = "Esta pregunta es sobre %3$@, una lectura que «%1$@» necesita. Tu clic la responde; después «%1$@» continúa, y %2$@ puede volver a preguntar antes de su siguiente paso.";
 "integrationsConfirmStepTitle" = "%2$@ pregunta antes de %3$@, un paso de «%1$@»";
 "integrationsConfirmTitle" = "%2$@ pregunta antes de «%1$@»";
@@ -4202,6 +4204,10 @@
 "settingsIntegrationsPauseDetail" = "Nadie accede hasta que la reanudes";
 "settingsIntegrationsPaused" = "en pausa";
 "settingsIntegrationsPlace" = "Siempre permitida aquí";
+"settingsIntegrationsPlaceKept" = "Guardado por %1$@";
+"settingsIntegrationsPlaceKeptAllowed" = "%1$@ dejó de preguntar: elegiste «%2$@» el %3$@. Mientras esto sea «Siempre permitida», cada uno sale sin ninguna pregunta.";
+"settingsIntegrationsPlaceKeptAsks" = "%1$@ dejó de preguntar: elegiste «%2$@» el %3$@. Mientras esto sea «Te pregunta», Infinitary te sigue preguntando antes de cada uno que no hayas permitido ya de otra forma.";
+"settingsIntegrationsPlaceKeptOff" = "%1$@ dejó de preguntar: elegiste «%2$@» el %3$@.";
 "settingsIntegrationsPlaceRemove" = "Quitar";
 "settingsIntegrationsPlaceRemoveLabel" = "Quitar «Permitir siempre aquí» para %1$@";
 "settingsIntegrationsQuiet" = "Todavía no hay nada conectado.";

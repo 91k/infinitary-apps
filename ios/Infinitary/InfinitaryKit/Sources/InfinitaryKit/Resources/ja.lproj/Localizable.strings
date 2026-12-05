@@ -1665,6 +1665,8 @@
 "integrationsClientFileNotTaken" = "このバージョンの Infinitary では、%1$@ はクライアント ファイルを受け付けません。";
 "integrationsConfirmKeeps" = "「常に」の選択は Infinitary ではなく %1$@ が保持します。";
 "integrationsConfirmNotNow" = "今はしない";
+"integrationsConfirmSendAllowed" = "設定で「%1$@」は「常に許可」です。ここで「常に」を選ぶと、以後は確認なしで実行されます。その選択は Infinitary ではなく %2$@ が保持します。";
+"integrationsConfirmSendAsks" = "「%1$@」の設定が「確認する」のあいだ、ほかの方法でまだ許可していないものは Infinitary が毎回確認します。ここで「常に」を選ぶと %2$@ の確認はすべて止まるため、すでに許可したものは確認なしで実行されます。その選択は Infinitary ではなく %2$@ が保持します。";
 "integrationsConfirmStepLine" = "この確認は「%1$@」に必要な読み取り %3$@ についてです。クリックで回答すると「%1$@」が続行し、次の手順の前に %2$@ がもう一度確認することがあります。";
 "integrationsConfirmStepTitle" = "%2$@ が %3$@（「%1$@」の一手順）の前に確認しています";
 "integrationsConfirmTitle" = "%2$@ が「%1$@」の前に確認しています";
@@ -4202,6 +4204,10 @@
 "settingsIntegrationsPauseDetail" = "再開するまで誰もアクセスできません";
 "settingsIntegrationsPaused" = "一時停止中";
 "settingsIntegrationsPlace" = "ここでは常に許可";
+"settingsIntegrationsPlaceKept" = "%1$@ が保持";
+"settingsIntegrationsPlaceKeptAllowed" = "%1$@ は確認しなくなりました（%3$@ に「%2$@」を選択）。これが「常に許可」のあいだは、確認なしで実行されます。";
+"settingsIntegrationsPlaceKeptAsks" = "%1$@ は確認しなくなりました（%3$@ に「%2$@」を選択）。これが「確認する」のあいだ、ほかの方法でまだ許可していないものは、Infinitary が毎回確認します。";
+"settingsIntegrationsPlaceKeptOff" = "%1$@ は確認しなくなりました（%3$@ に「%2$@」を選択）。";
 "settingsIntegrationsPlaceRemove" = "削除";
 "settingsIntegrationsPlaceRemoveLabel" = "%1$@ の「ここでは常に許可」を削除";
 "settingsIntegrationsQuiet" = "まだ何も接続されていません。";

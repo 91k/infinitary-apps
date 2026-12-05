@@ -750,6 +750,67 @@ describe("per-action approval (INF-950)", () => {
     expect((await crew.call("Notes", "add_note", { text: "Not allowed" })).refused).toBe("refused");
   });
 
+  // INF-9048: a place's question up on a card is drawn again when the
+  // action's rule changes, so its default follows the setting; the redraw
+  // reads the rule, so it must find the change already saved.
+  it("tells a rule change only once the new rule and switch are saved", () => {
+    const f = fixture();
+    const seen: (string | undefined)[] = [];
+    const service: IntegrationsService = new IntegrationsService({
+      ...f.options,
+      ruleChanged: () => {
+        const ref = f.store.connections()["mcp-notes"]?.ref;
+        seen.push(service.actionRule("mcp-notes", ref, "add_note"));
+      },
+    });
+    service.view();
+    service.setRule("mcp-notes", "add_note", true);
+    service.configure("mcp-notes", { actions: { add_note: false } });
+    service.configure("mcp-notes", { actions: { add_note: true } });
+    service.configure("mcp-notes", { name: "Home notes" });
+    expect(seen).toEqual(["allow", "never", "ask"]);
+  });
+
+  // The captain's answer on INF-9048's review: "Keep Allow once when Infinitary did not ask
+  // about that send". The place's question says whether the app's own card came before it.
+  it("marks a place's question about a call that ran with no card of the app's own, and no other", async () => {
+    const f = fixture();
+    const service = f.open();
+    const confirm = {
+      message: "Add a note to the list?",
+      options: [
+        { value: "ALLOW_ONCE", label: "Allow once" },
+        { value: "ALLOW_TOOL_ALWAYS", label: "Always allow this tool" },
+      ],
+      state: "approval-add_note-1",
+      tool: "add_note",
+    };
+    vi.mocked(f.binding.call).mockResolvedValue({ text: "", confirm });
+    const tasks = service.forTask("task-1");
+
+    await tasks.call(
+      "Notes",
+      "add_note",
+      { text: "Water the ferns" },
+      undefined,
+      "The captain asked",
+    );
+    await service.sendAsk("task-1", f.latest().id, "once");
+    expect(f.latest().confirm).toEqual(confirm);
+
+    service.setRule("mcp-notes", "add_note", true);
+    await tasks.call(
+      "Notes",
+      "add_note",
+      { text: "Water the ferns" },
+      undefined,
+      "The captain asked",
+    );
+    expect(f.latest().confirm).toEqual({ ...confirm, unasked: true });
+    await service.sendAsk("task-1", f.latest().id, "once", "ALLOW_ONCE");
+    expect(f.latest().confirm).toEqual({ ...confirm, unasked: true });
+  });
+
   it("reports an unknown outward outcome honestly even when Always allow skips the card", async () => {
     const f = fixture();
     const service = f.open();

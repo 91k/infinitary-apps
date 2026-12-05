@@ -86,6 +86,11 @@ export type IntegrationsServiceOptions = {
   openAllowances?: () => readonly OpenTaskAllowances[];
   /** The whole view, after every change (`inf:integrations`). */
   push?: (view: IntegrationsView) => void;
+  /**
+   * The captain changed an action's rule: a place's question up on a card
+   * reads it, so its card is drawn again (`IntegrationAsks.redrawQuestions`).
+   */
+  ruleChanged?: () => void;
 };
 
 /**

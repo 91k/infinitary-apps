@@ -6,6 +6,7 @@ import {
   allowFieldOf,
   INTEGRATION_ASK_WORDS,
   type IntegrationApprovalChoice,
+  type IntegrationRule,
   integrationApprovalLabel,
   integrationApprovalsButtonLines,
   integrationApprovalsTitle,
@@ -233,6 +234,11 @@ export type ApprovalCardOptions = {
   joined?: ReadonlySet<string>;
   /** How many asks wait on cards behind this one (`moreWaitingFold`). */
   more?: number;
+  /**
+   * The captain's rule for the asked action now, as Settings shows it; a
+   * place's question about a send reads it (`integrationConfirmCard`).
+   */
+  actionRule?: IntegrationRule;
 };
 
 /**

@@ -5,7 +5,7 @@ import type { CheckChangeInput } from "@shared/checkRepair";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import type { ComputerReach } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
-import type { IntegrationApprovalChoice } from "@shared/integrations";
+import type { IntegrationApprovalChoice, IntegrationRule } from "@shared/integrations";
 import type { LoadRun } from "@shared/load";
 import type { RepoView } from "@shared/repos";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
@@ -744,6 +744,16 @@ export type CrewSupervisorOptions = {
     forTask: (taskId: string) => TaskIntegrations;
     /** An unsafe data reader's reach, which its typed tools call (`IntegrationsService.forReader`). */
     forReader?: (taskId: string) => TaskIntegrations;
+    /**
+     * The captain's rule now for an action of the connection an ask names,
+     * by its id and reference; undefined once that connection is gone or
+     * replaced (`IntegrationsService.actionRule`).
+     */
+    actionRule?: (
+      id: string,
+      connection: string | undefined,
+      action: string,
+    ) => IntegrationRule | undefined;
   };
   /**
    * Metadata and exact requests, never values or authority; and a task's uses

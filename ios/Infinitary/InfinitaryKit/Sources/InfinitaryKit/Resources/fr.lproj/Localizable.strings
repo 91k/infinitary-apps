@@ -1665,6 +1665,8 @@
 "integrationsClientFileNotTaken" = "%1$@ n’accepte pas de fichier de client dans cette version d’Infinitary.";
 "integrationsConfirmKeeps" = "Un choix « toujours » est gardé par %1$@, pas par Infinitary.";
 "integrationsConfirmNotNow" = "Pas maintenant";
+"integrationsConfirmSendAllowed" = "« %1$@ » est « Toujours autorisée » dans vos réglages : un choix « toujours » ici laisse partir chacun sans aucune question. %2$@ le garde, pas Infinitary.";
+"integrationsConfirmSendAsks" = "Tant que votre réglage pour « %1$@ » est « Vous demande », Infinitary vous demande toujours avant chacun que vous n’avez pas déjà autorisé autrement. Un choix « toujours » ici arrête la question de %2$@ pour chacun : ceux déjà autorisés partent alors sans question. %2$@ le garde, pas Infinitary.";
 "integrationsConfirmStepLine" = "Cette question porte sur %3$@, une lecture dont « %1$@ » a besoin. Votre clic y répond, puis « %1$@ » continue, et %2$@ peut redemander avant son étape suivante.";
 "integrationsConfirmStepTitle" = "%2$@ demande avant %3$@, une étape de « %1$@ »";
 "integrationsConfirmTitle" = "%2$@ demande avant « %1$@ »";
@@ -4202,6 +4204,10 @@
 "settingsIntegrationsPauseDetail" = "Personne n’y accède tant que vous ne la reprenez pas";
 "settingsIntegrationsPaused" = "en pause";
 "settingsIntegrationsPlace" = "Toujours autorisée ici";
+"settingsIntegrationsPlaceKept" = "Gardé par %1$@";
+"settingsIntegrationsPlaceKeptAllowed" = "%1$@ ne demande plus : vous avez choisi « %2$@ » le %3$@. Tant que ce réglage est « Toujours autorisée », chacun part sans aucune question.";
+"settingsIntegrationsPlaceKeptAsks" = "%1$@ ne demande plus : vous avez choisi « %2$@ » le %3$@. Tant que ce réglage est « Vous demande », Infinitary vous demande toujours avant chacun que vous n’avez pas déjà autorisé autrement.";
+"settingsIntegrationsPlaceKeptOff" = "%1$@ ne demande plus : vous avez choisi « %2$@ » le %3$@.";
 "settingsIntegrationsPlaceRemove" = "Retirer";
 "settingsIntegrationsPlaceRemoveLabel" = "Retirer « Toujours autoriser ici » pour %1$@";
 "settingsIntegrationsQuiet" = "Rien n’est encore connecté.";

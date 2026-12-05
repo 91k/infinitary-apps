@@ -62,7 +62,7 @@ import {
   googleNextWords,
   useGoogleReturnCheck,
 } from "./GoogleClientSetup";
-import { ActionPlaces, TaskYeses } from "./IntegrationPlaces";
+import { ActionPlaceKept, ActionPlaces, TaskYeses } from "./IntegrationPlaces";
 import { McpCommandEditor } from "./McpCommandEditor";
 import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
@@ -1298,6 +1298,7 @@ function IntegrationActions({
                 onChange={(enabled) => onAction(action.name, enabled)}
               />
             </li>
+            <ActionPlaceKept action={action} />
             <ActionPlaces
               integration={integration}
               action={action.name}

@@ -1665,6 +1665,8 @@
 "integrationsClientFileNotTaken" = "此版本的 Infinitary 中，%1$@ 不接受客户端文件。";
 "integrationsConfirmKeeps" = "“始终”类选择由 %1$@ 保存，而不是 Infinitary。";
 "integrationsConfirmNotNow" = "暂不";
+"integrationsConfirmSendAllowed" = "在你的设置中，“%1$@”是“始终允许”，所以在这里选择“始终”后，每次都会不经询问直接进行。这个选择由 %2$@ 保存，而不是 Infinitary。";
+"integrationsConfirmSendAsks" = "只要你对“%1$@”的设置是“询问你”，凡是你尚未以其他方式允许的，Infinitary 仍会每次询问你。在这里选择“始终”会停止 %2$@ 对每一次的询问，因此你已允许的那些将不再有任何询问。这个选择由 %2$@ 保存，而不是 Infinitary。";
 "integrationsConfirmStepLine" = "这个问题是关于 %3$@ 的，这是“%1$@”需要的一次读取。你的点击会回答它，然后“%1$@”继续进行，%2$@ 可能会在下一步前再次询问。";
 "integrationsConfirmStepTitle" = "%2$@ 在 %3$@（“%1$@”的一个步骤）前询问你";
 "integrationsConfirmTitle" = "%2$@ 在“%1$@”前询问你";
@@ -4202,6 +4204,10 @@
 "settingsIntegrationsPauseDetail" = "在你继续之前，谁都无法使用它";
 "settingsIntegrationsPaused" = "已暂停";
 "settingsIntegrationsPlace" = "在这里始终允许";
+"settingsIntegrationsPlaceKept" = "由 %1$@ 保存";
+"settingsIntegrationsPlaceKeptAllowed" = "%1$@ 已不再询问：你在 %3$@ 选择了“%2$@”。只要这里是“始终允许”，每次都会不经询问直接进行。";
+"settingsIntegrationsPlaceKeptAsks" = "%1$@ 已不再询问：你在 %3$@ 选择了“%2$@”。只要这里是“询问你”，凡是你尚未以其他方式允许的，Infinitary 仍会每次询问你。";
+"settingsIntegrationsPlaceKeptOff" = "%1$@ 已不再询问：你在 %3$@ 选择了“%2$@”。";
 "settingsIntegrationsPlaceRemove" = "移除";
 "settingsIntegrationsPlaceRemoveLabel" = "移除 %1$@ 的“在这里始终允许”";
 "settingsIntegrationsQuiet" = "还没有连接任何内容。";

@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "此版本的 Infinitary 中，{name} 不接受用戶端檔案。",
   "integrationsConfirmKeeps": "「一律」類選擇由 {asker} 保存，而不是 Infinitary。",
   "integrationsConfirmNotNow": "暫時不要",
+  "integrationsConfirmSendAllowed": "在你的設定中，「{action}」是「一律允許」，所以在這裡選擇「一律」後，每次都會不經詢問直接進行。這個選擇由 {asker} 保存，而不是 Infinitary。",
+  "integrationsConfirmSendAsks": "只要你對「{action}」的設定是「詢問你」，凡是你尚未以其他方式允許的，Infinitary 仍會每次詢問你。在這裡選擇「一律」會停止 {asker} 對每一次的詢問，因此你已允許的那些將不再有任何詢問。這個選擇由 {asker} 保存，而不是 Infinitary。",
   "integrationsConfirmStepLine": "這個問題是關於 {step} 的，這是「{action}」需要的一次讀取。你的點擊會回答它，然後「{action}」繼續進行，{asker} 可能會在下一步前再次詢問。",
   "integrationsConfirmStepTitle": "{asker} 在 {step}（「{action}」的一個步驟）前詢問你",
   "integrationsConfirmTitle": "{asker} 在「{action}」前詢問你",

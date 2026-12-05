@@ -1665,6 +1665,8 @@
 "integrationsClientFileNotTaken" = "لا يقبل %1$@ ملف عميل في هذا الإصدار من Infinitary.";
 "integrationsConfirmKeeps" = "يحتفظ %1$@ بأي خيار «دائمًا»، لا Infinitary.";
 "integrationsConfirmNotNow" = "ليس الآن";
+"integrationsConfirmSendAllowed" = "«%1$@» مسموح دائمًا في إعداداتك، لذا فإن خيار «دائمًا» هنا يترك كل واحدة تمضي دون أي سؤال. يحتفظ %2$@ بهذا الخيار، لا Infinitary.";
+"integrationsConfirmSendAsks" = "ما دام إعدادك لـ«%1$@» هو «يسألك»، يظل Infinitary يسألك قبل كل واحدة لم تسمح بها بطريقة أخرى. خيار «دائمًا» هنا يوقف سؤال %2$@ عن كل واحدة، فتمضي التي سمحت بها من قبل بلا أي سؤال. يحتفظ %2$@ بهذا الخيار، لا Infinitary.";
 "integrationsConfirmStepLine" = "هذا السؤال عن %3$@، وهي قراءة يحتاجها «%1$@». نقرتك تجيب عنه، ثم يكمل «%1$@»، وقد يسأل %2$@ مرة أخرى قبل خطوته التالية.";
 "integrationsConfirmStepTitle" = "يسأل %2$@ قبل %3$@، وهي خطوة من «%1$@»";
 "integrationsConfirmTitle" = "يسأل %2$@ قبل «%1$@»";
@@ -4202,6 +4204,10 @@
 "settingsIntegrationsPauseDetail" = "لا يصل إليه أحد حتى تستأنفه";
 "settingsIntegrationsPaused" = "متوقف مؤقتًا";
 "settingsIntegrationsPlace" = "مسموح دائمًا هنا";
+"settingsIntegrationsPlaceKept" = "يحتفظ به %1$@";
+"settingsIntegrationsPlaceKeptAllowed" = "توقف %1$@ عن السؤال: اخترت «%2$@» في %3$@. ما دام هذا «مسموح دائمًا»، تمضي كل واحدة دون أي سؤال.";
+"settingsIntegrationsPlaceKeptAsks" = "توقف %1$@ عن السؤال: اخترت «%2$@» في %3$@. ما دام هذا «يسألك»، يظل Infinitary يسألك قبل كل واحدة لم تسمح بها من قبل بطريقة أخرى.";
+"settingsIntegrationsPlaceKeptOff" = "توقف %1$@ عن السؤال: اخترت «%2$@» في %3$@.";
 "settingsIntegrationsPlaceRemove" = "إزالة";
 "settingsIntegrationsPlaceRemoveLabel" = "إزالة «السماح دائمًا هنا» لـ %1$@";
 "settingsIntegrationsQuiet" = "لا شيء متصل بعد.";

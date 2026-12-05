@@ -568,14 +568,21 @@ export class TaskProtocol {
    * A push from nothing - the first, or the one after rows vanished
    * wholesale - reads every row the board shows, and on a long record's
    * week that one stretch held the main thread past the freeze line; the
-   * main thread takes its other work between the parts. What is written
+   * main thread takes its other work between the parts, and the rows are
+   * read and viewed a page per part (`BOARD_PAGE_ROWS`). What is written
    * meanwhile is touched as ever, so the pushed board brings those rows up
    * to date as any later read does, and a read that cannot wait finishes
    * the parts at once (`warmed`).
    */
   private warm(): void {
     const cards = this.options.cards.snapshot();
-    const parts = rebuildParts(this.reads, this.now() - BOARD_RECENT_MS, minimizedOf(cards), cards);
+    const parts = rebuildParts(
+      this.reads,
+      this.now() - BOARD_RECENT_MS,
+      minimizedOf(cards),
+      cards,
+      this.options.boardPage,
+    );
     const warming: Warming = { parts, held: new Map(), cancel: () => {} };
     this.warming = warming;
     this.rebuildAll = false;

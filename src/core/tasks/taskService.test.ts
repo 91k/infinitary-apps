@@ -12,7 +12,6 @@ import type { WorkShape } from "../../shared/routingPolicy";
 import { initOverflowDir, MESSAGE_EXCERPT_LIMIT } from "../overflow";
 import { KeptTaskRecords } from "../storage/keptTaskRecords";
 import { savedDeliveryReader } from "../storage/taskDeliveryFields";
-import type { TaskRecord } from "../storage/taskRecords";
 import { seedProject } from "../workspace/seedProject";
 import { condenseActivity } from "./recordActivity";
 import { reportEntryOf } from "./reportEntry";
@@ -1228,12 +1227,12 @@ describe("reading many tasks (INF-940)", () => {
       status: "active",
     });
 
-    const reads: [string, () => TaskRecord[], string[]][] = [
+    const reads: [string, () => readonly { id: string }[], string[]][] = [
       ["list", () => tasks.list(), ["stepped", "plan", "scratch", "piece", "shipped"]],
       ["listLive", () => tasks.listLive(), ["stepped", "plan", "scratch", "piece"]],
       [
-        "listLiveOrClosedSince",
-        () => tasks.listLiveOrClosedSince(closedAt),
+        "liveOrClosedSinceIds",
+        () => tasks.liveOrClosedSinceIds(closedAt).map((id) => ({ id })),
         ["stepped", "plan", "scratch", "piece", "shipped"],
       ],
       [
@@ -1244,7 +1243,7 @@ describe("reading many tasks (INF-940)", () => {
       ["children", () => tasks.graph.children(plan.id), ["stepped", "piece"]],
     ];
     for (const [name, read, oldestFirst] of reads) {
-      let rows: TaskRecord[] = [];
+      let rows: readonly { id: string }[] = [];
       // Each read runs cold, building every record from its statements.
       KeptTaskRecords.of(db).forgetAll();
       const ran = statementsRun(db, () => {

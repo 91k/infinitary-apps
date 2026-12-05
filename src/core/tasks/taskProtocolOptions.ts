@@ -126,4 +126,6 @@ export type TaskProtocolOptions = {
    * turn (`setImmediate` by default) and answers how to call it off.
    */
   nextTurn?: (run: () => void) => () => void;
+  /** How many rows a board from nothing reads or views on one turn (`BOARD_PAGE_ROWS` by default). */
+  boardPage?: number;
 };

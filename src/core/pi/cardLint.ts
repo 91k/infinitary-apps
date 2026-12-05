@@ -695,6 +695,12 @@ export type CardLintContext = {
    * Absent = the boundary cannot see the crew, so the rule does not apply.
    */
   crewmateOwesCompletion?: (taskId: string) => boolean;
+  /**
+   * Whether the running turn read a message the captain typed in the main
+   * message box, not under a card (INF-8950 finding 5). Absent = the
+   * boundary cannot see the turn, so no card answers a message.
+   */
+  readTypedMessage?: () => boolean;
 };
 
 /**
@@ -752,10 +758,23 @@ export function crewmateOwesCompletionRefusal(taskId: string): string {
  * A ceiling: the WI-12 steer-not-answer refusal - the crewmate's card is
  * revised, not re-answered. It compensates for a first mate that answered a
  * crewmate's card beside it, and is marked as one so a later audit can ask
- * whether the instruction now holds without it.
+ * whether the instruction now holds without it. A card that answers a
+ * message the captain typed in the main message box is not that: their
+ * question went to the first mate, not to the crewmate's card, and an answer
+ * pushed into that card's thread went unseen twice on 2026-12-03 (INF-8950
+ * finding 5). `typed` names the way through when the turn read such a
+ * message, so the retry passes the one value that lets it through.
  */
-export function steerNotAnswerRefusal(taskId: string, card: { id: string; title: string }): string {
-  return `task ${taskId} already has its crewmate's card "${card.title}" (${card.id}) on screen: write on that card instead of a second one beside it. Read it with tasks card, then emit_card with id ${card.id}: with its expected_revision to revise it, or with reply alone to answer in its thread. Steer the crewmate with steer_crewmate when the work is its to do.`;
+export function steerNotAnswerRefusal(
+  taskId: string,
+  card: { id: string; title: string },
+  typed = false,
+): string {
+  const answer = typed
+    ? // i18n-exempt: a refusal served to the first mate model alone, which stays English
+      " When this card answers the message the captain typed to you, send it again with answering true instead."
+    : "";
+  return `task ${taskId} already has its crewmate's card "${card.title}" (${card.id}) on screen: write on that card instead of a second one beside it. Read it with tasks card, then emit_card with id ${card.id}: with its expected_revision to revise it, or with reply alone to answer in its thread. Steer the crewmate with steer_crewmate when the work is its to do.${answer}`;
 }
 
 /**
@@ -802,7 +821,11 @@ export function lintFirstmateCard(card: EmittedCard, context: CardLintContext): 
   // the crewmate's own card never reaches this lint (docs/card-threads.md,
   // "Shared cards").
   // A card names its tasks in `related` too (INF-2714), so each of those is
-  // read the same way as its own task.
+  // read the same way as its own task. A card declared answering in a turn
+  // that read a message the captain typed in the main message box answers
+  // that message, so it passes (INF-8950 finding 5).
+  const typed = context.readTypedMessage?.() === true;
+  const answersTyped = typed && card.answering === true;
   const spokenOf = [...new Set([card.taskId, ...(card.relatedTaskIds ?? [])])].filter(
     (taskId): taskId is string => Boolean(taskId),
   );
@@ -813,7 +836,8 @@ export function lintFirstmateCard(card: EmittedCard, context: CardLintContext): 
     const revising =
       card.id !== undefined &&
       context.isOpenFirstmateCard?.(context.resolveCardId(card.id), card.taskId ?? taskId) === true;
-    if (crewCard && !revising) return steerNotAnswerRefusal(taskId, crewCard);
+    if (crewCard && !revising && !answersTyped)
+      return steerNotAnswerRefusal(taskId, crewCard, typed);
   }
 
   // A settle effect is dispatched by the host against the card's task_id:

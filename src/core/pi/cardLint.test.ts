@@ -1315,6 +1315,32 @@ describe("lintFirstmateCard", () => {
     );
   });
 
+  // INF-8950 finding 5: an answer to a message the captain typed to the first
+  // mate is its own card, beside the crewmate's.
+  it("WI-12: lets a card declared answering through when the turn read a message typed in the main input", () => {
+    const crew = { id: "card-t58-3", title: "PR 58 is ready" };
+    const typedTurn = context({
+      openCrewmateCard: (taskId) => (taskId === "t58" ? crew : undefined),
+      readTypedMessage: () => true,
+    });
+    const answer = note({
+      relatedTaskIds: ["t58"],
+      title: "PR 58 waits",
+      body: "<p>It waits.</p>",
+    });
+    expect(lintFirstmateCard({ ...answer, answering: true }, typedTurn)).toBeUndefined();
+    expect(lintFirstmateCard(answer, typedTurn)).toBe(steerNotAnswerRefusal("t58", crew, true));
+    expect(steerNotAnswerRefusal("t58", crew, true)).toContain("answering true");
+    const quietTurn = context({
+      openCrewmateCard: (taskId) => (taskId === "t58" ? crew : undefined),
+      readTypedMessage: () => false,
+    });
+    expect(lintFirstmateCard({ ...answer, answering: true }, quietTurn)).toBe(
+      steerNotAnswerRefusal("t58", crew),
+    );
+    expect(steerNotAnswerRefusal("t58", crew)).not.toContain("answering");
+  });
+
   it("v3.6: refuses a merge card while the task's own crewmate still owes its merge card (INF-2744)", () => {
     // The Sep 19 defect this exists for: after each of four reviews passed,
     // the Firstmate steered the crewmate to emit its completion card AND

@@ -455,6 +455,67 @@ describe("FirstmateAgent answer delivery", () => {
     expect(states(f)).toEqual(["unresolved"]);
   });
 
+  // INF-8950 finding 5: twice on 2026-12-03 the captain asked the first mate
+  // about a task whose crewmate had a card up, the answer card was refused,
+  // and the answer went unseen in that card's thread. A card declared
+  // answering a message typed in the main input now shows as its own card.
+  it("shows an answering card beside a crewmate's card when it answers a message typed in the main input (INF-8950)", async () => {
+    const f = setup({
+      silent: true,
+      seedTasks: [{ id: "t58", title: "Check if PR 58 merged", status: "idle" }],
+      seedCards: [crewCard("card-t58-1", "t58", "PR 58 is ready to merge", "Merge it?")],
+    });
+    vi.advanceTimersByTime(1_000);
+    await f.agent.converse("what happened to the PR 58 work we started last night?");
+    const tools = toolsOf(f.specs);
+    const answer = {
+      title: "PR 58 waits for your merge",
+      body: "<p>The crewmate finished it; its merge card is up.</p>",
+      related: ["t58"],
+    };
+    // Without the declaration the refusal names the value that passes.
+    await expect(tools.get("emit_card")?.execute("c1", answer)).rejects.toThrow(
+      /emit_card with id card-t58-1.*send it again with answering true instead\./,
+    );
+    const shown = await tools.get("emit_card")?.execute("c2", { ...answer, answering: true });
+    expect(shown?.content[0]?.text).toContain("Card shown");
+    await finish(f);
+
+    expect(states(f)).toEqual(["covered"]);
+    expect(retries(f)).toEqual([]);
+    expect(f.supervisor.cards.snapshot().map((card) => card.title)).toEqual(
+      expect.arrayContaining(["PR 58 is ready to merge", "PR 58 waits for your merge"]),
+    );
+  });
+
+  it("still refuses an answering card beside a crewmate's card in a turn that read no captain message (INF-8950)", async () => {
+    const f = setup({
+      silent: true,
+      seedTasks: [{ id: "t58", title: "Check if PR 58 merged", status: "idle" }],
+      seedCards: [crewCard("card-t58-1", "t58", "PR 58 is ready to merge", "Merge it?")],
+    });
+    // A crewmate's report wakes the first mate, and no captain message is read.
+    notifyProse(
+      f.db,
+      f.agent,
+      '[fm-op] crewmate 2 reported on task t58 "Check if PR 58 merged": ready to merge.',
+      "crewmate-report",
+      "t58",
+    );
+    await tick();
+    const refused = toolsOf(f.specs)
+      .get("emit_card")
+      ?.execute("c1", {
+        title: "PR 58 is safe",
+        body: "<p>Yes.</p>",
+        related: ["t58"],
+        answering: true,
+      });
+    await expect(refused).rejects.toThrow(/emit_card with id card-t58-1/);
+    await expect(refused).rejects.not.toThrow(/answering true/);
+    expect(f.supervisor.cards.snapshot()).toHaveLength(1);
+  });
+
   // A question the captain typed in someone else's card's thread is read
   // there: the first mate's line in that thread answers it, named or not.
   it("ends a message typed under someone else's card with the first mate's line in that thread", async () => {

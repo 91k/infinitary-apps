@@ -20,6 +20,7 @@ import { findOwnTheme, noOwnTheme } from "@shared/ownColorThemes";
 import type { KeySystem } from "@shared/platform";
 import { type ReadName, readCatalog } from "@shared/reads";
 import { DEFAULT_USAGE_QUERY, USAGE_TASK_PAGE } from "@shared/usage";
+import { DEFAULT_USAGE_WRAPPED_QUERY } from "@shared/usageWrapped";
 import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
 import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
@@ -127,6 +128,7 @@ export const APP_READS = {
   "usage.summary": fromCatalog("usage.summary", DEFAULT_USAGE_QUERY),
   "usage.tasks": fromCatalog("usage.tasks", { ...DEFAULT_USAGE_QUERY, limit: USAGE_TASK_PAGE }),
   "usage.taskCosts": fromCatalog("usage.taskCosts", { period: DEFAULT_USAGE_QUERY.period }),
+  "usage.wrapped": fromCatalog("usage.wrapped", DEFAULT_USAGE_WRAPPED_QUERY),
   "automation.history": fromCatalog("automation.history"),
   "automation.kept": fromCatalog("automation.kept"),
   [AUTOMATION_RULE_READ]: {

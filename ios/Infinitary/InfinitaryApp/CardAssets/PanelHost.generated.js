@@ -169686,6 +169686,64 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** Finished tasks from one window before `since`, oldest closed first. */
     tasks: array(usageTaskCostSchema)
   });
+  const USAGE_WRAPPED_PERIODS = ["year", "30d", "all"];
+  const usageWrappedQuerySchema = strictObject({
+    period: _enum(USAGE_WRAPPED_PERIODS)
+  });
+  const WRAPPED_POLL_MS = 10 * 6e4;
+  const usageWrappedModelSchema = object({
+    provider: string().nullable(),
+    providerName: string().nullable(),
+    model: string(),
+    /** The model by the name every surface gives it, or its id. */
+    name: string(),
+    /** Its whole percent of crew time; the models' shares add up to 100. */
+    share: number().int().min(0).max(100)
+  });
+  object({
+    query: usageWrappedQuerySchema,
+    /** The first local day the period covers; null for all time with nothing recorded. */
+    since: number().nullable(),
+    /** When it was read: today is partial until it ends. */
+    at: number(),
+    /**
+     * The first and last local day (YYYY-MM-DD) in the period with a ledger
+     * record or a finished task, so a short record can draw its own days;
+     * absent when the period has neither.
+     */
+    firstDay: string().optional(),
+    lastDay: string().optional(),
+    /** Tasks finished in the period, by Usage's own rule (`UsageSummary.finished`). */
+    finished: number().int().positive().optional(),
+    /** Changes whose receipt says they merged in the period. */
+    merged: number().int().positive().optional(),
+    /**
+     * Cards the captain answered with one of the choices they offered, where
+     * one choice was recommended: `kept` took the recommendation as offered,
+     * `changed` chose another or changed an answer to one of its questions.
+     */
+    decisions: object({
+      made: number().int().positive(),
+      kept: number().int().nonnegative(),
+      changed: number().int().nonnegative()
+    }).optional(),
+    /** The weekday with the most finished tasks, 0 for Sunday through 6 for Saturday. */
+    bestDay: number().int().min(0).max(6).optional(),
+    /** Every model with recorded crew time, most first. */
+    models: array(usageWrappedModelSchema),
+    /** Tokens across every category any record reported. */
+    tokens: number().nonnegative().optional(),
+    /** Usage's own known estimate in US dollars over the priced records; never repriced. */
+    cost: number().nonnegative().optional(),
+    /** Estimated crew time in milliseconds (`CREW_GAP_MS`). */
+    crewMs: number().positive().optional(),
+    /** The most tasks with a model response in one `PEAK_CREW_WINDOW_MS` window. */
+    peakCrew: number().int().positive().optional(),
+    /** The most days in a row with a finished task. */
+    longestRunDays: number().int().positive().optional(),
+    /** Every local day of the period, oldest first, with how many tasks finished on it. */
+    days: array(object({ date: string(), finished: number().int().nonnegative() }))
+  });
   function entry(definition) {
     return definition;
   }
@@ -169886,6 +169944,20 @@ ${FRAME_KEYBOARD_SCRIPT}
       },
       // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
       description: "Each task finished in a period, and in the week before it, with what it and its reviews spent in tokens and estimated dollars."
+    }),
+    // Usage's Wrapped numbers also count answered cards and merged changes,
+    // so a card's answer re-reads them too.
+    "usage.wrapped": entry({
+      channel: "inf:usage:wrapped",
+      args: usageWrappedQuerySchema,
+      toRequest: (args) => [args],
+      // Read on open and on a period change, then slowly: it scans the period's
+      // ledger records and resolved cards (tests/helpers/statementWalks.ts), too
+      // much to repeat after every response, and a picture to post needs no
+      // up-to-the-minute count.
+      invalidate: { pollMs: WRAPPED_POLL_MS },
+      // i18n-exempt: served only to the first mate, as the read's description (src/core/pi/appReads.ts).
+      description: "What the crew did over a period (this year, the last 30 days or all time), counts and measures only: tasks finished, changes merged, decisions the captain made and how many kept or changed the recommended choice, the weekday with most tasks finished, each model's whole-percent share of crew time, tokens, the estimated dollars Usage shows, estimated crew time, the most tasks working at once, the longest run of days with a finished task, and tasks finished each day. A number with nothing recorded is absent."
     }),
     // The captain's own panels, as the app has them mounted right now
     // (talk-to-personalize Step 5). Observe's Panels group: not a session -

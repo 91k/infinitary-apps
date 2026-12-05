@@ -52,6 +52,28 @@ export const ONE_TIME_CALLERS: Record<string, string> = {
  * why the walk is acceptable.
  */
 export const WALKS: Record<string, { walks: string[]; reason: string }> = {
+  "SELECT COUNT(*) AS n FROM changes WHERE json_extract(receipt_json, '$.outcome') = 'merged' AND (@from IS NULL OR COALESCE(json_extract(receipt_json, '$.at'), updated_at) >= @from)":
+    {
+      walks: ["SCAN changes"],
+      reason:
+        "Usage's Wrapped counts merged changes when Wrapped opens and every ten minutes while it is open: one row per change, and the merge's date lives only in the receipt",
+    },
+  "WITH gaps AS ( SELECT provider, model, at - LAG(at) OVER (PARTITION BY task_id ORDER BY at, id) AS gap FROM usage_events WHERE @from IS NULL OR at >= @from ) SELECT provider, model, SUM(MIN(gap, @cap)) AS ms FROM gaps WHERE gap IS NOT NULL GROUP BY provider, model":
+    {
+      walks: ["SCAN usage_events USING INDEX usage_events_task", "USE TEMP B-TREE FOR GROUP BY"],
+      reason:
+        "Usage's Wrapped crew time, read in the record process when Wrapped opens and every ten minutes while it is open: the time between a task's responses is in no daily total, so it reads each ledger record of the period once, in the task index's order",
+    },
+  "SELECT MAX(n) AS peak FROM ( SELECT COUNT(DISTINCT e.task_id) AS n FROM usage_events e JOIN tasks t ON t.id = e.task_id WHERE e.task_id <> @firstmate AND (@from IS NULL OR e.at >= @from) GROUP BY e.at / CAST(@window AS INTEGER) )":
+    {
+      walks: [
+        "SCAN e USING COVERING INDEX usage_events_task",
+        "USE TEMP B-TREE FOR GROUP BY",
+        "USE TEMP B-TREE FOR count(DISTINCT)",
+      ],
+      reason:
+        "Usage's Wrapped peak crew, read in the record process when Wrapped opens and every ten minutes while it is open: which tasks answered in the same five minutes is in no daily total, so it reads each ledger record of the period once from the covering index",
+    },
   "WITH RECURSIVE facts AS ( SELECT t.id, t.parent_id, t.project_id, p.name AS project, t.status, t.kind AS task_kind, t.assignee, t.started_at, t.closed_at, CASE WHEN json_extract(c.value_json, '$.deliverable') = 'operation' THEN 'operation' ELSE json_extract(r.value_json, '$.kind') END AS work_kind FROM tasks t LEFT JOIN projects p ON p.id = t.project_id LEFT JOIN task_contracts c ON c.task_id = t.id LEFT JOIN task_routing_requests r ON r.task_id = t.id ), reviewing(id) AS ( SELECT id FROM facts WHERE work_kind = 'review' UNION SELECT f.id FROM facts f JOIN reviewing ON f.parent_id = reviewing.id ), finished AS ( SELECT * FROM facts WHERE status = 'done' AND task_kind <> 'operation' AND assignee IS NOT NULL AND started_at IS NOT NULL AND closed_at IS NOT NULL AND (@reach IS NULL OR closed_at >= @reach) AND id NOT IN (SELECT id FROM reviewing) ), counted(id, owner) AS ( SELECT id, id FROM finished UNION SELECT f.id, counted.owner FROM facts f JOIN counted ON f.parent_id = counted.id WHERE counted.id <> counted.owner OR f.work_kind = 'review' ), spent AS ( SELECT counted.owner, SUM(d.counted) AS counted, SUM(d.input + d.output + d.cache_read + d.cache_write) AS tokens, SUM(d.cost) AS cost FROM counted JOIN usage_days d ON d.task_id = counted.id GROUP BY counted.owner ) SELECT finished.closed_at, finished.project_id, finished.project, finished.work_kind, spent.counted, spent.tokens, spent.cost FROM finished LEFT JOIN spent ON spent.owner = finished.id ORDER BY finished.closed_at, finished.id":
     {
       walks: ["SCAN t", "USE TEMP B-TREE FOR GROUP BY", "USE TEMP B-TREE FOR ORDER BY"],

@@ -536,6 +536,7 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `usageSummary` = "inf:usage:summary"
     case `usageTaskCosts` = "inf:usage:task-costs"
     case `usageTasks` = "inf:usage:tasks"
+    case `usageWrapped` = "inf:usage:wrapped"
     public var changes: Bool {
         switch self { case .pluginsAskAgain, .pluginsAskFirstmate, .pluginsDb, .pluginsFetch, .pluginsIntegrations, .pluginsInvoke, .pluginsRetry, .pluginsUpdate: true; default: false }
     }

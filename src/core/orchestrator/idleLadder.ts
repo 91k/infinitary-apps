@@ -1,5 +1,4 @@
 import type { CutOffClass } from "@shared/authFailure";
-import type { BatchRecord } from "@shared/batches";
 import { type Card, cardWord } from "@shared/cards";
 import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
@@ -172,13 +171,14 @@ export type AccountServeability = {
 const ACCOUNT_WAKE_REF = "";
 
 /** What the ladder needs from the supervisor that composes it. */
-export type IdleLadderHost = {
+export type IdleLadderHost = Pick<
+  import("./idleDependencySteers").DependencySteersHost,
+  "batchOf" | "stackDisposition"
+> & {
   /** The host's one clock (the ticker's). */
   now: () => number;
   tasks: TaskService;
   inbox: InboxStore;
-  /** A project's batch record, where it keeps one (`DependencySteersHost.batchOf`). */
-  batchOf?: (repoId: string) => BatchRecord | undefined;
   /** Guidance on the task's lane a turn will serve, inside its bound (`CrewFacts.servesTurn`). */
   servesTurn(taskId: string, now: number): boolean;
   runtime(taskId: string):

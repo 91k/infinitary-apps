@@ -583,8 +583,8 @@ function inTurn(
   return turn;
 }
 
-function asChange(member: BatchMember): BatchChange {
-  const { commit: _commit, ...change } = member;
+export function asChange(member: BatchMember): BatchChange {
+  const { commit: _commit, appliedParent: _parent, ...change } = member;
   return change;
 }
 
@@ -1071,7 +1071,10 @@ export function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
  * one instruction for this version, so a batch formed meanwhile never sends
  * it a second, contradicting target.
  */
-function mainTold(record: BatchRecord, change: Pick<BatchChange, "taskId" | "head">): boolean {
+export function mainTold(
+  record: BatchRecord,
+  change: Pick<BatchChange, "taskId" | "head">,
+): boolean {
   const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
   return told?.practice === true && told.members.length === 0 && told.head === change.head;
 }

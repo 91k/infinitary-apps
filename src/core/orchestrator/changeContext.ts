@@ -437,7 +437,7 @@ export class ChangeContext {
     forge: Forge,
     head = branch,
     fixOf?: string,
-  ): Promise<{ dir: string; heldBase?: string }> {
+  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string }> {
     const repoId = task?.repoId;
     const dir = this.projectDir(repoId, task?.repoDir);
     if (this.options.validateRange) {
@@ -477,7 +477,7 @@ export class ChangeContext {
       );
     const base = found?.held ?? (await this.defaultRangeBase(dir, task, forge, head));
     await requireNamedRange(dir, base, head, this.options.namingRule?.() ?? null);
-    return { dir, ...(found?.held ? { heldBase: found.held } : {}) };
+    return { dir, rangeBase: base, ...(found?.held ? { heldBase: found.held } : {}) };
   }
 
   /**

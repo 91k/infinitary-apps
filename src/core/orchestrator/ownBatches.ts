@@ -4,7 +4,7 @@ import type { Said } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
 import type { NamingRule } from "@shared/runbooks";
 import { Batches, type BatchesOptions } from "../batches/batches";
-import { forgeLocationOf, type WorkflowRun } from "../forge";
+import type { WorkflowRun } from "../forge";
 import type { InboxStore } from "../storage/inboxStore";
 import type { MergeAuthorization, TaskRecord } from "../storage/taskRecords";
 import { TaskGraph } from "../tasks/taskGraph";
@@ -23,25 +23,8 @@ import {
   taskPull,
 } from "./mergeAuthorization";
 import type { PullComments } from "./pullComments";
+import { approvedWhere, stackReplayFor } from "./stackApproval";
 import { TICK_PERIOD_MS, type Ticker } from "./ticker";
-
-/**
- * Whether a kept approval was given at the project's current address, or at a
- * former one the project has since moved from.
- */
-export function approvedWhere(
-  kept: Pick<MergeAuthorization, "target">,
-  repo: RepoView,
-): true | "former-address" {
-  const location = forgeLocationOf(repo);
-  const { target } = kept;
-  return target.repoId === repo.id &&
-    target.host === location.host &&
-    target.owner === location.owner &&
-    target.name === location.name
-    ? true
-    : "former-address";
-}
 
 /** Keep one batch's closes from running back to back in the same event-loop turn. */
 export async function settleBatchMembers(
@@ -139,6 +122,11 @@ export function createOwnBatches(owners: {
     approved: (taskId, head, repo) => {
       const kept = approval(taskId, head);
       return kept ? approvedWhere(kept, repo) : false;
+    },
+    stackReplay: (repo, child, parent) => {
+      const current = owners.repos.get(repo.id);
+      if (!current) return undefined;
+      return stackReplayFor(tasks, current, child, parent);
     },
     rebuildApproval: (change, repo) => {
       const record = tasks.get(change.taskId);

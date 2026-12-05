@@ -49,6 +49,23 @@ export const batchChangeSchema = z.object({
    * never left out, until that task's work is merged or ahead of it.
    */
   after: z.string().optional(),
+  /** The exact candidate and its host-read boundary at admission; older entries cannot substitute a parent. */
+  admission: z
+    .object({
+      approval: z.string(),
+      base: z.string(),
+      parent: z
+        .object({
+          child: z.string(),
+          task: z.string(),
+          branch: z.string(),
+          permission: z.string(),
+          head: z.string(),
+          base: z.string(),
+        })
+        .optional(),
+    })
+    .optional(),
   /** Declared the held batch's fix: it joins that batch and ends the hold. */
   fix: z.literal(true).optional(),
   /**
@@ -96,6 +113,8 @@ export type BatchCredit = z.infer<typeof batchCreditSchema>;
  * and for an outside pull request, whose own commits keep their names.
  */
 export const batchMemberSchema = batchChangeSchema.extend({
+  /** Current approved parent whose verified replay let this member keep its earlier boundary. */
+  appliedParent: z.string().optional(),
   commit: z.string(),
   credit: batchCreditSchema.optional(),
 });

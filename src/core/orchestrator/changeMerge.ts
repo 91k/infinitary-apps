@@ -64,6 +64,7 @@ import {
 import { heldPullReview } from "./pullReviews";
 import { carryPassedReview, taskChangeReader } from "./reviewCarry";
 import { sendForReview } from "./reviewDraftSend";
+import { admittedStack } from "./stackApproval";
 import { taskContributesUpstream } from "./workShape";
 
 export type { MergeBoundary, MergeGuard, MergeStop, PrOutcome } from "./mergeOutcome";
@@ -681,7 +682,7 @@ export class ChangeMerge {
     try {
       const record = this.options.tasks.get(taskId);
       if (record && !record.delivery?.presentation) await this.context.branchHome(record);
-      const { dir, heldBase } = await this.context.checkRange(
+      const { dir, heldBase, rangeBase } = await this.context.checkRange(
         record,
         change.branch,
         forge,
@@ -756,7 +757,19 @@ export class ChangeMerge {
           text: `Cannot merge: ${withdrawn}${withdrawn.endsWith(".") ? "" : "."}`,
           stop: "withdrawn",
         };
+      const admitted =
+        !stacked && !heldBase && rangeBase
+          ? admittedStack(
+              this.options.tasks,
+              this.options.tasks.get(taskId),
+              repo,
+              change.branch,
+              change.headSha,
+              rangeBase,
+            )
+          : undefined;
       await batches.enqueue(repo.id, {
+        ...(admitted ? { admission: admitted } : {}),
         taskId,
         branch: change.branch,
         head: change.headSha,

@@ -19,6 +19,7 @@ import { Batches } from "./batches";
 import * as git from "./combine";
 import { clashesEnded, combined, standing, toldRebuild } from "./line";
 import { BatchRebuilds } from "./rebuild";
+import type { StackReplay } from "./stackReplay";
 
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
@@ -37,7 +38,7 @@ function required<T>(value: T | undefined): T {
 
 // Intent: approved INF-9122 part 1 requires exact-delta reconciliation across membership moves,
 // with historical bases preserved and no admission from revoked or stale reads.
-async function excluded() {
+async function excluded(replays = new Map<string, StackReplay>()) {
   const at = host();
   const branch = "infinitary-batch/meter";
   const approved = (candidate: BatchChange) => ({ ...candidate, approval: candidate.taskId });
@@ -75,6 +76,7 @@ async function excluded() {
   const save = (_id: string, next: ReturnType<typeof record>) =>
     required(repos.recordBatch(id, next)?.batch);
   const merged = new Map<string, string>();
+  const parentBases = new Map<string, git.MergedBase>();
   const changedOn = (taskId: string) => merged.get(taskId);
   const combine = (changes: BatchChange[]) =>
     git.combine({
@@ -84,6 +86,7 @@ async function excluded() {
       at: AT,
       merged: changedOn,
       mergedWith: changedOn,
+      stackReplay: (child) => replays.get(child.head),
     });
   const first = await combine([parent, blocked, report]);
   const firstRecord = combined(EMPTY_BATCH_RECORD, first, { branch, at: AT, origin: at.bare });
@@ -102,6 +105,9 @@ async function excluded() {
         ? { id: item.taskId, generation: 1 }
         : undefined,
     live: () => true,
+    forgeFor: createForgeResolver({}),
+    mergedBase: (item) => parentBases.get(item.taskId),
+    stackReplay: (_repo, child) => replays.get(child.head),
     merged: changedOn,
     taskNote: () => {},
     rebuild: ({ told, cancelled }) =>
@@ -120,7 +126,6 @@ async function excluded() {
     approved: (task, head) => approvals.get(task) === head,
     live: () => true,
     repos,
-    forgeFor: createForgeResolver({}),
     naming: () => null,
     runsNoChecks: () => false,
     story: async () => undefined,
@@ -146,6 +151,7 @@ async function excluded() {
     approvals,
     db,
     repos,
+    parentBases,
     stopped,
     exactUnavailable,
     merged,
@@ -165,6 +171,56 @@ async function excluded() {
     settled,
     scheduler,
   };
+}
+
+async function excludedStack() {
+  const replays = new Map<string, StackReplay>();
+  const home = await excluded(replays);
+  const own = change(home.at, {
+    taskId: "report-currency",
+    title: "fix(report): include the invoice currency",
+    from: home.parent.head,
+    approvedAt: 6_000,
+    files: { "src/report.ts": "export const rows = ['date', 'total', 'currency'];\n" },
+  });
+  const child = {
+    ...own,
+    approval: "report-currency",
+    after: home.parent.taskId,
+    base: home.parent.branch,
+    admission: {
+      approval: "report-currency",
+      base: home.parent.head,
+      parent: {
+        child: own.head,
+        task: home.parent.taskId,
+        branch: home.parent.branch,
+        head: home.parent.head,
+        base: home.first.base,
+        permission: home.parent.approval,
+      },
+    },
+  };
+  const dial = change(home.at, {
+    taskId: "dial",
+    title: "feat: add a dial",
+    approvedAt: 1_000,
+    files: { "src/dial.ts": "export const dial = true;\n" },
+  });
+  run(home.at.work, "push", "origin", `${dial.head}:refs/heads/main`);
+  const parent = change(home.at, PARSER);
+  replays.set(child.head, {
+    original: { head: home.parent.head, base: home.first.base },
+    steps: [{ head: parent.head, base: dial.head }],
+  });
+  home.approvals.set(parent.taskId, parent.head);
+  home.approvals.set(child.taskId, child.head);
+  const blocked = await home.move([parent, home.report, child]);
+  expect(blocked.leftOut).toMatchObject([
+    { change: { head: child.head }, ahead: home.report.taskId },
+  ]);
+  home.save(home.repo.id, toldRebuild(home.record(), child, AT).record);
+  return { home, replays, parent, child, blocked };
 }
 
 describe("reconciling an already-directed exclusion", () => {
@@ -258,6 +314,82 @@ describe("reconciling an already-directed exclusion", () => {
     expect(standing(home.record(), child.taskId, child.head)).toBeUndefined();
     expect(home.settled).toContainEqual([child.taskId]);
     expect(home.wakes).toEqual([]);
+  });
+
+  // The approved host-apply plan keeps the original child approval when its intervening blocker leaves.
+  it("retires the excluded child’s rebuild after its rebased parent loses the blocking member", async () => {
+    const { home, parent, child } = await excludedStack();
+    await home.move([parent]);
+    await home.reload().reconcileExcluded(home.repo);
+    await home.reload().reconcileExcluded(home.repo);
+    expect(home.record().rebuilds?.find((entry) => entry.taskId === child.taskId)).toMatchObject({
+      head: child.head,
+      retired: true,
+      restoredApproval: child.approval,
+    });
+    expect(home.stopped.filter((id) => id === child.taskId)).toEqual([child.taskId]);
+    expect(standing(home.record(), child.taskId, child.head)).toBeUndefined();
+    expect(run(home.at.bare, "rev-parse", child.branch)).toBe(child.head);
+  });
+
+  // The final exclusion decision must still have the same proof after its last asynchronous read.
+  it("keeps the exclusion when the replay evidence changes during the last branch read", async () => {
+    const { home, parent, child, replays } = await excludedStack();
+    await home.move([parent]);
+    const prior = home.record();
+    const read = git.readBatchBranches;
+    vi.spyOn(git, "readBatchBranches").mockImplementation(async (input) => {
+      const heads = await read(input);
+      if (input.branches.includes(child.branch)) replays.delete(child.head);
+      return heads;
+    });
+    await home.reload().reconcileExcluded(home.repo);
+    expect(home.record().leftOut.find((item) => item.taskId === child.taskId)).toEqual(
+      prior.leftOut.find((item) => item.taskId === child.taskId),
+    );
+    expect(home.record().rebuilds?.find((item) => item.taskId === child.taskId)).toEqual(
+      prior.rebuilds?.find((item) => item.taskId === child.taskId),
+    );
+    expect(home.settled.flat()).not.toContain(child.taskId);
+  });
+
+  // A separately landed parent restores the receipt boundary, never an empty or assumed branch name.
+  it("names the actual default branch when the excluded child's parent lands separately", async () => {
+    const { home, parent, child, blocked } = await excludedStack();
+    const landed = required(blocked.members.find((member) => member.head === parent.head)).commit;
+    run(home.at.home, "push", "origin", `${landed}:refs/heads/main`);
+    await home.move([home.report]);
+    const tip = change(home.at, {
+      taskId: "date-format-docs",
+      title: "docs(report): document invoice dates",
+      from: landed,
+      approvedAt: 7_000,
+      files: { "docs/dates.md": "Reports use the date printed on the invoice.\n" },
+    }).head;
+    run(home.at.work, "push", "origin", `${tip}:refs/heads/trunk`);
+    run(home.at.bare, "symbolic-ref", "HEAD", "refs/heads/trunk");
+    home.merged.set(parent.taskId, parent.head);
+    home.parentBases.set(child.taskId, { versions: [home.parent.head], landed });
+    await home.reload().reconcileExcluded(home.repo);
+    const reason = home.record().leftOut.find((item) => item.taskId === child.taskId)?.reason;
+    expect(reason).toContain(`parent merged separately at ${landed}`);
+    expect(reason).toContain(`fetch trunk and bring only the commits after ${home.parent.head}`);
+    await home.reload().reconcileExcluded(home.repo);
+    expect(home.wakes.filter((wake) => wake.taskId === child.taskId)).toEqual([
+      { taskId: child.taskId, on: tip },
+    ]);
+    expect(home.record().rebuilds?.find((told) => told.taskId === child.taskId)).toMatchObject({
+      branch: "trunk",
+      on: tip,
+      members: [],
+      practice: true,
+    });
+    expect(standing(home.record(), child.taskId, child.head)).toEqual({
+      state: "left-out",
+      reason,
+    });
+    expect(home.stopped).not.toContain(child.taskId);
+    expect(run(home.at.bare, "rev-parse", child.branch)).toBe(child.head);
   });
 
   it("gives a single usable target after member changes and only replaces unavailable SHA-only targets", async () => {

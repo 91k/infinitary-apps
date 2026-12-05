@@ -8,7 +8,15 @@ import {
 } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
 import { describe, expect, it, vi } from "vitest";
-import { AT, change, type Host, host, run, write } from "../../../tests/helpers/combineHost";
+import {
+  AT,
+  change,
+  type Host,
+  host,
+  PARSER,
+  run,
+  write,
+} from "../../../tests/helpers/combineHost";
 import type { Forge } from "../forge/forge";
 import { type CombineInput, combine, LEFT_OUT_WORDS, PRACTICE_REF_PREFIX } from "./combine";
 import { combined, toldRebuild } from "./line";
@@ -114,6 +122,24 @@ function practiceAt(
 }
 
 describe("a practice combine of the changes waiting in line", () => {
+  // Independent default-branch clashes need both instructions in one pass, not another combine per tell.
+  it("tells both independent clashes in one practice and reuses that reading", async () => {
+    const at = host();
+    const parser = change(at, PARSER);
+    const reportChange = report(at, "task-fees", "'date', 'total', 'fee'", 2000);
+    run(at.work, "checkout", "--quiet", "-B", "main", "origin/main");
+    write(at.work, "src/parser.ts", "export const parse = Date.parse;\n");
+    write(at.work, SHARED, "export const rows = ['date', 'net'];\n");
+    run(at.work, "commit", "-qam", "feat(report): show net by timestamp");
+    run(at.work, "push", "--quiet", "origin", "HEAD:refs/heads/main");
+    const reads: CombineInput[] = [];
+    const home = practiceAt(at, { line: [parser, reportChange] }, reads);
+    await home.run();
+    expect(home.told.map((entry) => entry.taskId)).toEqual([parser.taskId, reportChange.taskId]);
+    await home.run();
+    expect(reads).toHaveLength(1);
+  });
+
   it("tells the later of two waiting changes that clash to rebuild on the practice version just ahead, once, and carries its rebuilt version right behind", async () => {
     const at = host();
     const first = report(at, "task-first", "'date', 'total', 'tax'", 1_000);

@@ -662,6 +662,7 @@ export type CrewSupervisorOptions = {
    * means a run watch's wakes name no batch.
    */
   readRunBatch?: (taskId: string, run: WorkflowRun) => RunBatchFacts | undefined;
+  stackDisposition?: import("../batches/batches").Batches["stackDisposition"];
   /**
    * Extra work on the shared 60s tick. Credential-health is the fourth
    * rider (quiet watchdog, R1 gates, inbox ladder, then this): proactive

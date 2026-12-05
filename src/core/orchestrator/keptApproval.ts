@@ -35,6 +35,7 @@ import { readingBasesOf } from "./reviewCarry";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
 import type { SettleLocks } from "./settleLocks";
 import { changeName } from "./settleWords";
+import { originalStackBase } from "./stackApproval";
 
 /**
  * The captain's click on a merge card's offer, as the click handler read it
@@ -554,6 +555,10 @@ export class KeptApproval {
     const offerId = approval.offerId;
     if (!offer || !offerId || !record.repoId || !record.branch) return undefined;
     const { baseline } = offer;
+    const stackBase =
+      repo && !review && !pull?.review
+        ? originalStackBase(this.host.tasks, record, repo, baseline.headSha)
+        : undefined;
     const boundReview = review ?? (pull?.review?.repoId ? pull.review : undefined);
     return {
       version: 1,
@@ -583,6 +588,7 @@ export class KeptApproval {
       ...(boundReview ? { review: boundReview } : {}),
       ...(declared.after ? { after: declared.after } : {}),
       approvedHead: baseline.headSha,
+      ...(stackBase ? { stackBase } : {}),
       ...(record.delivery?.versionReadings?.[baseline.headSha]
         ? { changeReading: record.delivery.versionReadings[baseline.headSha] }
         : {}),

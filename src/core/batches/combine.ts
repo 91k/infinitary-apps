@@ -11,13 +11,20 @@ import {
 import { OUTSIDE_PULL_REQUEST_TRAILER } from "../releaseNotes/catalog";
 import { resolveCommitName } from "../workspace/commitName";
 import {
-  APP_GIT_IDENTITY,
   generatedPaths,
   git,
   gitFailure,
   nearestAncestor,
   REMOTE_TIMEOUT_MS,
 } from "../workspace/git";
+import {
+  mergedTree,
+  rebased,
+  type StackReplay,
+  stackRefsStand,
+  unread,
+  verifiedStackReplay,
+} from "./stackReplay";
 
 /**
  * The combine of batches of your own (docs/forge.md, "Batches of your
@@ -36,9 +43,6 @@ const STACK_REF = "refs/infinitary/batch/stack";
 const BUILT_REF = "refs/infinitary/batch/built-on";
 const GENERATED_REF = "refs/infinitary/batch/generated";
 
-/** Git's exit code for a merge it could not finish cleanly. */
-const CONFLICT = 1;
-
 /**
  * How a fetch or push goes where the project lives: git never waits on a
  * terminal nobody sees, and a remote that stops answering ends the call,
@@ -48,16 +52,6 @@ const network = (timeoutMs = REMOTE_TIMEOUT_MS) => ({
   env: { GIT_TERMINAL_PROMPT: "0" },
   timeoutMs,
 });
-
-/**
- * A branch that cannot be fetched reads as gone. A fetch the time limit
- * ended says nothing about the branch, so it fails the call instead: the
- * next pass reads again, and no change is left out for a slow remote.
- */
-function unread(caught: unknown): null {
-  if ((caught as { killed?: unknown }).killed === true) throw caught;
-  return null;
-}
 
 export type CombineInput = {
   /** The project's folder at home. */
@@ -71,6 +65,10 @@ export type CombineInput = {
   mergeCommits?: boolean;
   /** The changes to combine, in approval order. */
   changes: readonly BatchChange[];
+  /** Members already incorporated into `onto` by the open batch during practice. */
+  priorMembers?: readonly BatchMember[];
+  defaultTip?: string;
+  stackReplay?: (child: BatchChange, parent: BatchChange) => StackReplay | undefined;
   /** The commits' date (epoch ms). */
   at: number;
   /** Versions a requested retry must not reuse. */
@@ -148,6 +146,8 @@ export type Combined = {
      * answers it (docs/forge.md, "A change rebuilt on an open batch").
      */
     clash?: true;
+    stackFrom?: string;
+    stackMain?: { branch: string; head: string };
     /** An outside pull request left out once merge commits are not allowed (`BatchLeftOut.alone`). */
     alone?: true;
   }[];
@@ -208,6 +208,9 @@ export const LEFT_OUT_WORDS = {
   behindBase: (head: string) =>
     `it does not build on ${head}, the approved version of the change it was built on that the batch carries or merged, so the batch would carry that change's earlier work that was not approved with it; bring your branch onto ${head} and show a new version`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
+  stackMerged: (old: string, branch: string, landed: string) =>
+    `the parent merged separately at ${landed}; fetch ${branch} and bring only the commits after ${old} onto the fetched default branch, then check and push the rebuilt change`,
+  // i18n-exempt: served to the crewmate as a left-out reason
   baseUnread: (head: string) =>
     `it does not build on ${head}, the approved version of the change it was built on that merged, and the commit that merged that change cannot be read here, so the batch cannot tell your branch's own work from that change's; bring your branch onto ${head} and show a new version`,
 } as const;
@@ -235,12 +238,13 @@ export async function combine(input: CombineInput): Promise<Combined> {
   ]);
   let head = input.probe?.head ?? base;
   const members: BatchMember[] = [...(input.probe?.members ?? [])];
+  const preceding = () => [...(input.priorMembers ?? []), ...members];
   const leftOut: Combined["leftOut"] = [];
   const waiting: BatchChange[] = [];
   for (let change of input.changes) {
     // A change built on another's approved version comes right behind it, or waits in line for it.
     const ahead = change.after
-      ? members.find((member) => member.taskId === change.after)
+      ? preceding().find((member) => member.taskId === change.after)
       : undefined;
     const builtOn = ahead?.head ?? (change.after ? input.merged?.(change.after) : undefined);
     const unmerged = change.after && !builtOn ? input.unmergedBase?.(change) : undefined;
@@ -291,7 +295,30 @@ export async function combine(input: CombineInput): Promise<Combined> {
     // Built on another task's approved version: where it holds the version carried ahead of it
     // or merged, only its own difference from that version goes, since the default branch may
     // hold that task's work as a rewritten commit later commits changed (INF-6854).
-    const based = builtOn ? await baseOf(input, change, builtOn, !ahead) : undefined;
+    let based = builtOn ? await baseOf(input, change, builtOn, !ahead) : undefined;
+    let stackFrom: string | undefined;
+    if (
+      based === "behind" &&
+      ahead &&
+      change.admission &&
+      !change.fix &&
+      !change.heldBase &&
+      !change.onBatch &&
+      change.admission.base !== ahead.head
+    ) {
+      const replay = input.stackReplay?.(change, ahead);
+      if (
+        replay &&
+        replay.original.head === change.admission?.base &&
+        replay.steps.at(-1)?.head === ahead.head &&
+        (await verifiedStackReplay(input.repoDir, change.head, replay, input.defaultTip ?? base)) &&
+        (await stackRefsStand(input.repoDir, origin, [...preceding(), change], input.timeoutMs)) &&
+        JSON.stringify(input.stackReplay?.(change, ahead)) === JSON.stringify(replay)
+      ) {
+        stackFrom = replay.original.head;
+        based = "own";
+      }
+    }
     // Rebuilt on an open batch's version: it goes right behind the changes that version
     // carries, as its own difference from it, and never with work that is not approved.
     const onBatch = change.onBatch;
@@ -335,7 +362,21 @@ export async function combine(input: CombineInput): Promise<Combined> {
       continue;
     }
     if (based === "behind" || based === "unread") {
-      leftOut.push({ change, reason: behindWords(based, builtOn as string) });
+      const old = change.admission?.parent;
+      const landed = !ahead && input.mergedBase?.(change)?.landed;
+      const main = input.defaultTip ?? base;
+      if (
+        old &&
+        landed &&
+        (await contains(input.repoDir, main, landed)) &&
+        (await contains(input.repoDir, change.head, old.head))
+      ) {
+        leftOut.push({
+          change,
+          reason: LEFT_OUT_WORDS.stackMerged(old.head, input.defaultBranch, landed),
+          stackMain: { branch: input.defaultBranch, head: main },
+        });
+      } else leftOut.push({ change, reason: behindWords(based, builtOn as string) });
       continue;
     }
     // The stacked branch's version it was verified against, whose commits are not this change's own.
@@ -363,7 +404,7 @@ export async function combine(input: CombineInput): Promise<Combined> {
     // The version is verified now, whether its difference applies or not: it goes with the
     // fix, left out or joined, so its repair keeps it (`fixBases`).
     if (heldOn) change = { ...change, heldBase: heldOn };
-    const from = heldOn ?? (based === "own" ? builtOn : undefined);
+    const from = heldOn ?? stackFrom ?? (based === "own" ? builtOn : undefined);
     const tree = from
       ? await mergedTree(input.repoDir, await rebased(input.repoDir, head, from), change.head)
       : await mergedTree(input.repoDir, head, change.head);
@@ -373,15 +414,17 @@ export async function combine(input: CombineInput): Promise<Combined> {
     }
     if (tree === null) {
       const clash = await clashAhead(input.repoDir, base, members, change.head, from);
+      const own = stackFrom ? { stackFrom } : {};
       leftOut.push(
         clash
           ? {
               change,
+              ...own,
               reason: LEFT_OUT_WORDS.ahead(clash.title),
               ahead: clash.taskId,
               clash: true,
             }
-          : { change, reason: LEFT_OUT_WORDS.conflict, clash: true },
+          : { change, ...own, reason: LEFT_OUT_WORDS.conflict, clash: true },
       );
       continue;
     }
@@ -390,12 +433,17 @@ export async function combine(input: CombineInput): Promise<Combined> {
       continue;
     }
     const credit = await changeCredit(input.repoDir, base, change.head, [
-      builtOn,
+      stackFrom ?? builtOn,
       heldOn,
       stackedOn,
     ]);
     head = await commit(input.repoDir, tree, head, change, input.at, credit);
-    members.push({ ...change, commit: head, ...(credit ? { credit } : {}) });
+    members.push({
+      ...change,
+      commit: head,
+      ...(stackFrom ? { appliedParent: builtOn } : {}),
+      ...(credit ? { credit } : {}),
+    });
   }
   const last = members.at(-1);
   if (last && input.excludeHeads?.includes(head)) {
@@ -419,7 +467,7 @@ export async function combine(input: CombineInput): Promise<Combined> {
   return { base, head, members, leftOut, ...(waiting.length ? { waiting } : {}) };
 }
 
-/** Read both published refs in one remote advertisement after a candidate probe. */
+/** A single advertisement keeps a probe from mixing branch versions from different reads. */
 export async function readBatchBranches(input: {
   repoDir: string;
   remote?: string;
@@ -675,24 +723,6 @@ export async function readable(repoDir: string, version: string): Promise<boolea
 }
 
 /**
- * A commit with `ours`'s tree whose only parent is `base`, so merging a
- * branch built on `base` onto it applies just that branch's difference from
- * `base`, as a cherry-pick does: their merge base is `base` itself. It needs
- * no newer git than `merge-tree --write-tree` does.
- */
-async function rebased(repoDir: string, ours: string, base: string): Promise<string> {
-  return git(repoDir, [
-    ...APP_GIT_IDENTITY,
-    "commit-tree",
-    `${ours}^{tree}`,
-    "-p",
-    base,
-    "-m",
-    "batch",
-  ]);
-}
-
-/**
  * The version of `branch` where the project lives when `head` already holds
  * everything it carries: merging the branch onto it changes nothing.
  * Undefined when it does not, or when the branch cannot be read, which is not
@@ -756,15 +786,6 @@ export async function mergedBaseIn(
   merged: string | undefined,
 ): Promise<string | undefined> {
   return merged && (await contains(repoDir, head, merged)) ? merged : undefined;
-}
-
-async function mergedTree(repoDir: string, ours: string, theirs: string): Promise<string | null> {
-  try {
-    return await git(repoDir, ["merge-tree", "--write-tree", "--no-messages", ours, theirs]);
-  } catch (caught) {
-    if ((caught as { code?: unknown }).code === CONFLICT) return null;
-    throw caught;
-  }
 }
 
 /**

@@ -16277,6 +16277,19 @@ ${events}` : prompt;
      * never left out, until that task's work is merged or ahead of it.
      */
     after: string().optional(),
+    /** The exact candidate and its host-read boundary at admission; older entries cannot substitute a parent. */
+    admission: object({
+      approval: string(),
+      base: string(),
+      parent: object({
+        child: string(),
+        task: string(),
+        branch: string(),
+        permission: string(),
+        head: string(),
+        base: string()
+      }).optional()
+    }).optional(),
     /** Declared the held batch's fix: it joins that batch and ends the hold. */
     fix: literal(true).optional(),
     /**
@@ -16305,6 +16318,8 @@ ${events}` : prompt;
     coAuthors: array(creditPersonSchema)
   });
   const batchMemberSchema = batchChangeSchema.extend({
+    /** Current approved parent whose verified replay let this member keep its earlier boundary. */
+    appliedParent: string().optional(),
     commit: string(),
     credit: batchCreditSchema.optional()
   });

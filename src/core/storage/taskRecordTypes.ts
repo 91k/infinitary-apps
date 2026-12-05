@@ -289,6 +289,10 @@ export type MergeAuthorization = {
   };
   /** The head the captain approved: the one the merge card's checks read. */
   approvedHead: string;
+  /** The admitted parent change at this click; absent on older approvals or an unverified base. */
+  stackBase?: NonNullable<
+    NonNullable<import("@shared/batches").BatchChange["admission"]>["parent"]
+  >;
   /** The reviewed pull request a merge card named; its snapshot survives review-list eviction. */
   review?: MergeReview;
   /**

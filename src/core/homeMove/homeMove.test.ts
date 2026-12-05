@@ -938,6 +938,51 @@ describe("moving the first mate to a computer that runs work", () => {
     );
   });
 
+  // A record file written after the stop's list was made (INF-9142's reproduction):
+  // the list says one size, the copy that crosses holds more.
+  it("moves a conversation that grew after the stop's list was made, carrying the bytes that crossed", async () => {
+    const old = oldHome();
+    mkdirSync(join(old.userData, "knowledge"), { recursive: true });
+    const notes = join(old.userData, "knowledge", "notes.md");
+    const growing = join(old.userData, "crewmates", "task-1", "sessions", "growing.jsonl");
+    writeFileSync(notes, "# Notes\n");
+    writeFileSync(growing, '{"turn":1}\n');
+    const to = destination();
+    let stopped = false;
+    let grewAtStop = false;
+    const { outgoing, progress, handOvers } = move(old, to, {
+      // The stop changes both files, so both cross again and the list holds the conversation's size at the stop.
+      quiesce: async () => {
+        writeFileSync(notes, "# Notes\n- the footer\n");
+        writeFileSync(growing, '{"turn":1}\n{"turn":2}\n');
+        stopped = true;
+      },
+      // While the notes, listed before the conversation, cross at the stop, the conversation grows again.
+      ask: async (_id, channel, args) => {
+        if (channel === HOME_RECEIVE_ORDER && stopped && !grewAtStop) {
+          const [{ path }] = args as [{ path: string }];
+          if (path === "knowledge/notes.md") {
+            writeFileSync(growing, '{"turn":1}\n{"turn":2}\n{"turn":3}\n');
+            grewAtStop = true;
+          }
+        }
+        const answer = await to.incoming.answer(
+          channel as HomeMoveOrderChannel,
+          JSON.parse(JSON.stringify(args)),
+        );
+        return JSON.parse(JSON.stringify(answer));
+      },
+    });
+    await outgoing.start("mini");
+    expect(await finished(progress)).toMatchObject({ stage: "moved" });
+    expect(grewAtStop).toBe(true);
+    expect(handOvers).toEqual([expect.objectContaining({ name: "Mac mini" })]);
+    expect(to.started).toEqual([to.homeData]);
+    expect(
+      readFileSync(join(to.homeData, "crewmates", "task-1", "sessions", "growing.jsonl"), "utf8"),
+    ).toBe('{"turn":1}\n{"turn":2}\n{"turn":3}\n');
+  });
+
   it("raises the new home's real sign-in cards only for what is missing, counting a host sign-in it cannot read now as present", () => {
     const to = destination();
     keepSignInsToAsk(to.homeData, "MacBook Pro", {

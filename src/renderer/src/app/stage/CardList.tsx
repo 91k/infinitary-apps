@@ -8,7 +8,7 @@ import { taskKeyIndex } from "../../cards/taskLinks";
 import { cardKindChip } from "../../design/cards/ResponseCard";
 import { Badge, type BadgeTone } from "../../design/core/Badge";
 import { IconButton } from "../../design/core/IconButton";
-import { isHeldEntry, type StackEntry } from "../stack";
+import { isHeldEntry, pagedIndex, type StackEntry } from "../stack";
 
 /**
  * The card list (design skill CardStack, "The list view"): the entries the
@@ -122,14 +122,17 @@ export function CardList({
     row?.scrollIntoView({ block: "nearest" });
   }, [litIndex]);
 
+  // ↓ and ↑ go round past either end, as the pager's arrows do (INF-4541),
+  // so neither they nor a key given Move down or Move up, which presses
+  // them, dead-ends on the first or last row.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
     const last = entries.length - 1;
     const to =
       event.key === "ArrowDown"
-        ? Math.min(last, litIndex + 1)
+        ? pagedIndex(litIndex, entries.length, 1)
         : event.key === "ArrowUp"
-          ? Math.max(0, litIndex - 1)
+          ? pagedIndex(litIndex, entries.length, -1)
           : event.key === "Home"
             ? 0
             : event.key === "End"

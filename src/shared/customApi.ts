@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { allowanceReaderCommandSchema } from "./allowanceReader";
 import { HERE } from "./deviceNames";
 import { formatNumber } from "./i18n/format.ts";
 
@@ -224,6 +225,12 @@ export const customApiInputSchema = z.object({
   tokenCommand: z
     .object({ command: z.string().min(1), refreshSeconds: z.number().int().positive() })
     .optional(),
+  /**
+   * An allowance reader (docs/custom-api.md, "An allowance reader"): a command
+   * that asks the hub how much allowance is left, approved by the same Save
+   * as the token command it needs. Changing it checks no model.
+   */
+  allowanceReader: allowanceReaderCommandSchema.optional(),
   /** Absent in connections saved before FI3-974. */
   headers: z.array(customHeaderInputSchema).max(CUSTOM_API_MAX_HEADERS).default([]),
   approvedDestination: z.string().max(4096),
@@ -354,6 +361,7 @@ export const customApiViewSchema = z.object({
     .object({ command: z.string(), refreshSeconds: z.number().int().positive() })
     .optional(),
   tokenCommandFailed: z.boolean().optional(),
+  allowanceReader: z.string().optional(),
   noKey: z.boolean(),
   /** A secret header's value is never returned. */
   headers: z

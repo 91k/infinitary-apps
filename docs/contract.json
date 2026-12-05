@@ -18907,6 +18907,9 @@
                           "tokenCommandFailed": {
                             "type": "boolean"
                           },
+                          "allowanceReader": {
+                            "type": "string"
+                          },
                           "noKey": {
                             "type": "boolean"
                           },
@@ -20454,6 +20457,11 @@
                   "refreshSeconds"
                 ]
               },
+              "allowanceReader": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
               "headers": {
                 "default": [],
                 "maxItems": 20,
@@ -20992,6 +21000,9 @@
               },
               "tokenCommandFailed": {
                 "type": "boolean"
+              },
+              "allowanceReader": {
+                "type": "string"
               },
               "noKey": {
                 "type": "boolean"
@@ -21548,6 +21559,9 @@
           },
           "tokenCommandFailed": {
             "type": "boolean"
+          },
+          "allowanceReader": {
+            "type": "string"
           },
           "noKey": {
             "type": "boolean"
@@ -22111,6 +22125,9 @@
           "tokenCommandFailed": {
             "type": "boolean"
           },
+          "allowanceReader": {
+            "type": "string"
+          },
           "noKey": {
             "type": "boolean"
           },
@@ -22567,6 +22584,9 @@
           },
           "tokenCommandFailed": {
             "type": "boolean"
+          },
+          "allowanceReader": {
+            "type": "string"
           },
           "noKey": {
             "type": "boolean"
@@ -34081,6 +34101,11 @@
                   "refreshSeconds"
                 ]
               },
+              "allowanceReader": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
               "headers": {
                 "default": [],
                 "maxItems": 20,
@@ -34620,6 +34645,9 @@
               "tokenCommandFailed": {
                 "type": "boolean"
               },
+              "allowanceReader": {
+                "type": "string"
+              },
               "noKey": {
                 "type": "boolean"
               },
@@ -35155,6 +35183,11 @@
                   "refreshSeconds"
                 ]
               },
+              "allowanceReader": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
               "headers": {
                 "default": [],
                 "maxItems": 20,
@@ -35504,6 +35537,9 @@
           },
           "tokenCommandFailed": {
             "type": "boolean"
+          },
+          "allowanceReader": {
+            "type": "string"
           },
           "noKey": {
             "type": "boolean"
@@ -35957,6 +35993,9 @@
           },
           "tokenCommandFailed": {
             "type": "boolean"
+          },
+          "allowanceReader": {
+            "type": "string"
           },
           "noKey": {
             "type": "boolean"
@@ -36499,6 +36538,9 @@
           "tokenCommandFailed": {
             "type": "boolean"
           },
+          "allowanceReader": {
+            "type": "string"
+          },
           "noKey": {
             "type": "boolean"
           },
@@ -36948,6 +36990,9 @@
           },
           "tokenCommandFailed": {
             "type": "boolean"
+          },
+          "allowanceReader": {
+            "type": "string"
           },
           "noKey": {
             "type": "boolean"
@@ -38083,6 +38128,9 @@
             },
             "tokenCommandFailed": {
               "type": "boolean"
+            },
+            "allowanceReader": {
+              "type": "string"
             },
             "noKey": {
               "type": "boolean"
@@ -118425,6 +118473,9 @@
                     "tokenCommandFailed": {
                       "type": "boolean"
                     },
+                    "allowanceReader": {
+                      "type": "string"
+                    },
                     "noKey": {
                       "type": "boolean"
                     },
@@ -135914,6 +135965,9 @@
                           "tokenCommandFailed": {
                             "type": "boolean"
                           },
+                          "allowanceReader": {
+                            "type": "string"
+                          },
                           "noKey": {
                             "type": "boolean"
                           },
@@ -137835,6 +137889,9 @@
                           },
                           "tokenCommandFailed": {
                             "type": "boolean"
+                          },
+                          "allowanceReader": {
+                            "type": "string"
                           },
                           "noKey": {
                             "type": "boolean"
@@ -142505,6 +142562,9 @@
                   "tokenCommandFailed": {
                     "type": "boolean"
                   },
+                  "allowanceReader": {
+                    "type": "string"
+                  },
                   "noKey": {
                     "type": "boolean"
                   },
@@ -143748,6 +143808,11 @@
                     "refreshSeconds"
                   ]
                 },
+                "allowanceReader": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
                 "headers": {
                   "default": [],
                   "maxItems": 20,
@@ -144287,6 +144352,9 @@
                 },
                 "tokenCommandFailed": {
                   "type": "boolean"
+                },
+                "allowanceReader": {
+                  "type": "string"
                 },
                 "noKey": {
                   "type": "boolean"
@@ -144837,6 +144905,9 @@
             "tokenCommandFailed": {
               "type": "boolean"
             },
+            "allowanceReader": {
+              "type": "string"
+            },
             "noKey": {
               "type": "boolean"
             },
@@ -145380,6 +145451,9 @@
             "tokenCommandFailed": {
               "type": "boolean"
             },
+            "allowanceReader": {
+              "type": "string"
+            },
             "noKey": {
               "type": "boolean"
             },
@@ -145829,6 +145903,9 @@
             },
             "tokenCommandFailed": {
               "type": "boolean"
+            },
+            "allowanceReader": {
+              "type": "string"
             },
             "noKey": {
               "type": "boolean"

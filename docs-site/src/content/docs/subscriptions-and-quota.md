@@ -90,7 +90,7 @@ Rest the pointer on a meter to see when it resets.
 - A Codex account that holds [saved resets](#saved-codex-resets) says how many under its meters.
 
 **Refresh**, at the top of the list, reads every allowance again.
-Infinitary does not read an allowance for OpenRouter or a custom API, and the row says so.
+Infinitary does not read an allowance for OpenRouter, or for a custom API without an allowance reader, and the row says so.
 Amazon Bedrock is billed by use on your AWS account; its row shows this month’s estimate from work Infinitary recorded.
 
 ### Claude Code access through a hub
@@ -206,6 +206,16 @@ When your server's model list names a model's reasoning levels, its line says **
 Choose **Model's own · nothing sent** to skip discovery. If you choose it or Save finds nothing, Infinitary sends no reasoning setting.
 The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
 If **Save** sees the model reason anyway, its line shows **Reasons on its own**.
+
+### A custom API's allowance
+
+When a custom API connects with **Connect with → Token command**, it can also have an **Allowance reader**: a command that asks the server how much allowance is left and prints it as the same JSON as [a Claude Code access reader](#claude-code-access-through-a-hub).
+The field sits under the token command, and **See the JSON format** opens that JSON.
+**Save** shows the whole reader beside the token command and approves both; changing only the reader checks no model again.
+Infinitary then runs it every five minutes, and the connection shows what it read, how old the reading is, and a **Reader** tag.
+Your crew then weighs that connection's models by the allowance left, as it does a subscription's.
+When the server refuses work as too many requests, Infinitary runs the reader at once, and an allowance it reads at 0% pauses the connection until that allowance resets.
+Without a reader, the connection's allowance stays unknown.
 
 ### Connections from a file
 

@@ -1,5 +1,5 @@
 ---
-source: 09e37cd660f9bfc4
+source: aa52cabcec41f85d
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -91,7 +91,7 @@ Laissez le pointeur sur une jauge pour voir quand elle se réinitialise.
 - Un compte Codex qui détient des [réinitialisations enregistrées](#saved-codex-resets) en indique le nombre sous ses jauges.
 
 **Actualiser**, en haut de la liste, relit chaque allocation.
-Infinitary ne lit pas d’allocation pour OpenRouter ni pour une API personnalisée, et la ligne le dit.
+Infinitary ne lit pas d’allocation pour OpenRouter ni pour une API personnalisée sans lecteur d’allocation, et la ligne le dit.
 Amazon Bedrock est facturé à l’usage sur votre compte AWS ; sa ligne affiche l’estimation de ce mois-ci d’après le travail qu’Infinitary a enregistré.
 
 ### Accès Claude Code via un hub {#claude-code-access-through-a-hub}
@@ -207,6 +207,16 @@ Si la liste des modèles de votre serveur indique les niveaux de raisonnement d�
 Choisissez **Celui du modèle · rien n’est envoyé** pour ignorer la détection. Avec ce choix ou si rien n’est trouvé, Infinitary n’envoie aucun réglage.
 Le tableau **Modèles** affiche alors son raisonnement comme **Celui du modèle** : le modèle raisonne, ou non, selon son serveur.
 Si **Enregistrer** voit le modèle raisonner malgré tout, sa ligne affiche **Raisonne de lui-même**.
+
+### L’allocation d’une API personnalisée {#a-custom-apis-allowance}
+
+Quand une API personnalisée se connecte avec **Se connecter avec → Commande de jeton**, elle peut aussi avoir un **Lecteur d’allocation** : une commande qui demande au serveur combien d’allocation il reste et l’affiche dans le même JSON qu’[un lecteur pour l’accès Claude Code](#claude-code-access-through-a-hub).
+Le champ se trouve sous la commande de jeton, et **Voir le format JSON** ouvre ce JSON.
+**Enregistrer** affiche le lecteur entier à côté de la commande de jeton et approuve les deux ; modifier seulement le lecteur ne revérifie aucun modèle.
+Infinitary l’exécute ensuite toutes les cinq minutes, et la connexion affiche ce qu’il a lu, l’âge de cette lecture et une étiquette **Lecteur**.
+Votre équipage pèse alors les modèles de cette connexion selon l’allocation restante, comme pour un abonnement.
+Quand le serveur refuse du travail pour cause de trop de requêtes, Infinitary exécute le lecteur aussitôt, et une allocation qu’il lit à 0 % met la connexion en pause jusqu’à ce que cette allocation se renouvelle.
+Sans lecteur, l’allocation de la connexion reste inconnue.
 
 ### Connexions depuis un fichier {#connections-from-a-file}
 

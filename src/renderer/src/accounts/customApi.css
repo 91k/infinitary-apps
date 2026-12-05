@@ -377,6 +377,27 @@
   color: var(--warn);
   border-color: var(--warn);
 }
+/* What a connection's allowance reader read (docs/custom-api.md, "An allowance reader"). */
+.fm-custom-allowance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-4);
+}
+.fm-custom-allowance-note {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+.fm-custom-allowance-note[data-tone="danger"] {
+  color: var(--danger);
+}
+.fm-custom-allowance-note[data-tone="warn"] {
+  color: var(--warn);
+}
+.fm-custom-allowance-note[data-tone="ok"] {
+  color: var(--ok);
+}
 .fm-custom-acts {
   margin-inline-start: auto;
   display: flex;

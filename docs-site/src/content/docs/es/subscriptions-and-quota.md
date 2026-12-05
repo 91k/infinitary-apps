@@ -1,5 +1,5 @@
 ---
-source: 09e37cd660f9bfc4
+source: aa52cabcec41f85d
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -91,7 +91,7 @@ Deja el puntero sobre un medidor para ver cuándo se renueva.
 - Una cuenta de Codex que tiene [restablecimientos guardados](#saved-codex-resets) dice cuántos debajo de sus medidores.
 
 **Actualizar**, en la parte superior de la lista, vuelve a leer todas las asignaciones.
-Infinitary no lee una asignación para OpenRouter ni para una API personalizada, y la fila lo dice.
+Infinitary no lee una asignación para OpenRouter ni para una API personalizada sin lector de asignación, y la fila lo dice.
 Amazon Bedrock se factura por uso en tu cuenta de AWS; su fila muestra la estimación de este mes a partir del trabajo que registró Infinitary.
 
 ### Acceso de Claude Code a través de un hub {#claude-code-access-through-a-hub}
@@ -207,6 +207,16 @@ Si la lista de modelos de tu servidor indica los niveles de razonamiento de un m
 Elige **El del modelo · no se envía nada** para saltar la detección. Si lo eliges o no se encuentra ningún ajuste, Infinitary no envía ninguno.
 El tablero **Modelos** muestra entonces su razonamiento como **El del modelo**: el modelo razona, o no, según decida su servidor.
 Si **Guardar** ve que el modelo razona de todos modos, su línea muestra **Razona por su cuenta**.
+
+### La asignación de una API personalizada {#a-custom-apis-allowance}
+
+Cuando una API personalizada se conecta con **Conectar con → Comando de token**, también puede tener un **Lector de asignación**: un comando que pregunta al servidor cuánta asignación queda y la muestra en el mismo JSON que [un lector del acceso de Claude Code](#claude-code-access-through-a-hub).
+El campo está debajo del comando de token, y **Ver el formato JSON** abre ese JSON.
+**Guardar** muestra el lector completo junto al comando de token y aprueba los dos; cambiar solo el lector no vuelve a comprobar ningún modelo.
+Infinitary lo ejecuta luego cada cinco minutos, y la conexión muestra lo que leyó, qué tan antigua es esa lectura y una etiqueta **Lector**.
+Tu tripulación pondera entonces los modelos de esa conexión según la asignación restante, como con una suscripción.
+Cuando el servidor rechaza trabajo por demasiadas solicitudes, Infinitary ejecuta el lector enseguida, y una asignación que lee al 0 % pausa la conexión hasta que esa asignación se renueve.
+Sin lector, la asignación de la conexión sigue siendo desconocida.
 
 ### Conexiones desde un archivo {#connections-from-a-file}
 

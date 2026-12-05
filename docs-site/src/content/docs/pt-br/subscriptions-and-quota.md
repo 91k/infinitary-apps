@@ -1,5 +1,5 @@
 ---
-source: 09e37cd660f9bfc4
+source: aa52cabcec41f85d
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -91,7 +91,7 @@ Deixe o ponteiro sobre um medidor para ver quando ele renova.
 - Uma conta do Codex que tem [redefinições salvas](#saved-codex-resets) diz quantas, abaixo dos medidores dela.
 
 **Atualizar**, no topo da lista, lê todas as franquias de novo.
-O Infinitary não lê a franquia do OpenRouter nem de uma API personalizada, e a linha avisa isso.
+O Infinitary não lê a franquia do OpenRouter nem de uma API personalizada sem leitor de franquia, e a linha avisa isso.
 O Amazon Bedrock é cobrado pelo uso na sua conta da AWS; a linha dele mostra a estimativa deste mês a partir do trabalho que o Infinitary registrou.
 
 ### Acesso ao Claude Code por um hub {#claude-code-access-through-a-hub}
@@ -207,6 +207,16 @@ Se a lista de modelos do seu servidor indicar os níveis de raciocínio de um mo
 Escolha **Padrão do modelo · nada é enviado** para pular a detecção. Nesse caso, ou se nada for encontrado, o Infinitary não envia configuração de raciocínio.
 O quadro **Modelos** mostra então o raciocínio dele como **Padrão do modelo**: o modelo raciocina, ou não, conforme o servidor decide.
 Se **Salvar** vir o modelo raciocinar mesmo assim, a linha dele mostra **Raciocina por conta própria**.
+
+### A franquia de uma API personalizada {#a-custom-apis-allowance}
+
+Quando uma API personalizada se conecta com **Conectar com → Comando de token**, ela também pode ter um **Leitor de franquia**: um comando que pergunta ao servidor quanto resta da franquia e mostra isso no mesmo JSON que [um leitor do acesso ao Claude Code](#claude-code-access-through-a-hub).
+O campo fica abaixo do comando de token, e **Ver o formato JSON** abre esse JSON.
+**Salvar** mostra o leitor inteiro ao lado do comando de token e aprova os dois; mudar só o leitor não verifica nenhum modelo de novo.
+O Infinitary passa a executá-lo a cada cinco minutos, e a conexão mostra o que ele leu, a idade dessa leitura e uma etiqueta **Leitor**.
+Sua tripulação então pesa os modelos dessa conexão pela franquia que resta, como faz com uma assinatura.
+Quando o servidor recusa trabalho por excesso de solicitações, o Infinitary executa o leitor na hora, e uma franquia lida em 0% pausa a conexão até que essa franquia seja renovada.
+Sem leitor, a franquia da conexão continua desconhecida.
 
 ### Conexões de um arquivo {#connections-from-a-file}
 

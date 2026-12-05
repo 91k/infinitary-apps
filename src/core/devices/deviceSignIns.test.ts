@@ -111,6 +111,42 @@ describe("a computer's sign-ins view", () => {
       signIns.dispose();
     }
   });
+  // INF-8894's approved plan, part 2: an older computer would drop a custom
+  // connection's allowance reader and save the connection without it.
+  it("forwards an allowance reader only to a computer listing that change", async () => {
+    const changes: string[] = [];
+    const ask = vi.fn(async () => ({ listed: [] }));
+    const signIns = new DeviceSignIns({
+      devices: () => [MINI],
+      work: {
+        ask,
+        onWorkDevice: () => () => {},
+        inReach: () => true,
+        version: () => ({ contract: PROTOCOL_VERSION, takesWork: true, changes: [...changes] }),
+      },
+      emit: () => {},
+      broadcastEvent: () => {},
+    });
+    try {
+      const tokenCommand = { command: "company-token --audience claude", refreshSeconds: 300 };
+      const withReader = [{ tokenCommand, allowanceReader: "~/bin/hub-allowance" }];
+      await expect(
+        signIns.custom(MINI.id, "inf:sign-ins:custom-connect", withReader),
+      ).rejects.toThrow("before saving an allowance reader");
+      expect(ask).not.toHaveBeenCalled();
+      await expect(
+        signIns.custom(MINI.id, "inf:sign-ins:custom-connect", [{ tokenCommand }]),
+      ).resolves.toEqual({ listed: [] });
+      changes.push("custom-allowance-reader");
+      await expect(
+        signIns.custom(MINI.id, "inf:sign-ins:custom-connect", withReader),
+      ).resolves.toEqual({ listed: [] });
+      expect(ask).toHaveBeenLastCalledWith(MINI.id, "inf:sign-ins:custom-connect", withReader);
+      expect(ask).toHaveBeenCalledTimes(2);
+    } finally {
+      signIns.dispose();
+    }
+  });
   // INF-8364's plan, part 2: a computer from before refuses a second model check while one
   // runs, so the home sends it one at a time; a computer with the change takes them at once.
   it("sends a computer's custom model checks one at a time unless it lists the change", async () => {

@@ -79,6 +79,8 @@ const HOME_RESET = contractChange("home-reset");
 const PICTURE_SETS = contractChange("message-picture-sets");
 /** A project's name and tags changed from here (`paired-project-edits.md`). */
 const PAIRED_PROJECT_EDITS = contractChange("paired-project-edits");
+/** A home that keeps a custom connection's allowance reader (`custom-allowance-reader.md`). */
+const CUSTOM_ALLOWANCE_READER = contractChange("custom-allowance-reader");
 /** Settings -> Secrets from a view (`secrets-from-a-view.md`). */
 const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
 const PAIRED_SECRET_COPY = contractChange("paired-secret-copy");
@@ -736,6 +738,13 @@ export class ViewBackend {
       !this.homeHas("custom-token-command")
     )
       throw new Error(`Update Infinitary on ${HOME.the} before saving a token command.`);
+    if (
+      commandInput &&
+      typeof commandInput === "object" &&
+      "allowanceReader" in commandInput &&
+      !listsChange(this.link.state().homeChanges, CUSTOM_ALLOWANCE_READER)
+    )
+      throw new Error(`Update Infinitary on ${HOME.the} before saving an allowance reader.`);
     if (
       (channel === "inf:projects:rename" || channel === "inf:projects:tags") &&
       !listsChange(this.link.state().homeChanges, PAIRED_PROJECT_EDITS)

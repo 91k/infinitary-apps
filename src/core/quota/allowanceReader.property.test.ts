@@ -10,6 +10,7 @@ import { claudeAvailableModels } from "../claude/claudeModels";
 import { absentKeychain } from "../host";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
+import { vault as customVault, fixture, input } from "../pi/customApiAccountsFixture";
 import { parseAllowanceReading } from "./allowanceReader";
 import { startHomeQuota } from "./homeQuota";
 
@@ -18,14 +19,19 @@ import { startHomeQuota } from "./homeQuota";
 // 1. Unknown is never zero: whatever a reader prints, the row shows a window
 //    only with the percent the reader printed for it, and output in any other
 //    shape shows no window at all.
-// 2. After a 429 on Claude Code access, the account is held only on a reading
+// 2. After a 429 on Claude Code access or on a custom connection (its
+//    gateway's 429 as its transport translates it), the account is held only on a reading
 //    the reader took after the refusal, that read a window at 0% left with
 //    its reset ahead, and only until the latest such reset; a reading taken
 //    before it, kept or still running, never holds it.
 // Each case of rule 1 is a seeded printed output, valid or broken one way;
 // each case of rule 2 is a seeded sequence of hub answers, readings, runs
 // left running across a refusal, refusals and clock moves, applied to the
-// real allowance with the reader stood in; the rule is checked after every step.
+// real allowance with the reader stood in, once over a Claude Code access
+// account and once over a custom connection saved with its token command
+// against a stand-in gateway; the rule is checked after every step. The
+// translation from the gateway's 429 to the refusal is
+// customAllowanceReader.integration.test.ts's.
 
 const SEED = 0x8894;
 const PRINT_CASES = 2_000;
@@ -278,13 +284,10 @@ function seedAccessAccount(accountsDir: string) {
   );
 }
 
-/**
- * The real allowance over one Claude Code access account whose reader is a
- * stand-in: each run waits until the case lets it end, then reads the hub's
- * answer as it stands at that moment.
- */
-function world() {
-  const root = scratchDir("allowance-reader-order-");
+/** The account a case refuses: Claude Code access, or a custom connection on a stand-in gateway. */
+type Holder = { kind: "access" } | { kind: "custom"; baseUrl: string };
+
+function accessVault(root: string) {
   const paths = appPathsFor(root);
   seedAccessAccount(paths.accountsDir);
   const claude = new ClaudeAuthBackend({
@@ -298,6 +301,33 @@ function world() {
     modelsForAccount: ({ providerId }) =>
       providerId === "anthropic-claude" ? claudeAvailableModels() : [],
   });
+  return { vault, accountId: ACCOUNT };
+}
+
+/** A custom connection saved as Settings saves one: token command, reader, one checked model. */
+async function customHolder(baseUrl: string) {
+  const { vault } = customVault();
+  const draft = vault.customPrepare({
+    ...input(baseUrl),
+    label: "Team hub",
+    key: "",
+    tokenCommand: { command: "printf hub-token-0001", refreshSeconds: 300 },
+    allowanceReader: COMMAND,
+  });
+  await vault.customCheck(draft.draftId ?? "", "operator-model");
+  const account = await vault.customSave(draft.draftId ?? "", false);
+  return { vault, accountId: account.id };
+}
+
+/**
+ * The real allowance over one account whose reader is a stand-in: each run
+ * waits until the case lets it end, then reads the hub's answer as it stands
+ * at that moment.
+ */
+async function world(holder: Holder) {
+  const root = scratchDir("allowance-reader-order-");
+  const { vault, accountId } =
+    holder.kind === "access" ? accessVault(root) : await customHolder(holder.baseUrl);
   let hub: Answer = { kind: "reading", windows: [] };
   const runs: { at: number; end: () => void; answer?: Answer }[] = [];
   const served = { read: () => undefined, retryDeferred: async () => {} } as never;
@@ -332,6 +362,7 @@ function world() {
   });
   return {
     vault,
+    accountId,
     allowance,
     quota: homeQuota.quota,
     runs,
@@ -342,7 +373,7 @@ function world() {
 }
 
 /** Lets every run started so far end, one after another, until `work` settles. */
-async function drain(w: ReturnType<typeof world>, work: Promise<unknown>): Promise<void> {
+async function drain(w: Awaited<ReturnType<typeof world>>, work: Promise<unknown>): Promise<void> {
   let done = false;
   void work.finally(() => {
     done = true;
@@ -365,16 +396,16 @@ describe("rule 2: a 429 holds the account only on a reading taken after it", () 
     vi.useRealTimers();
   });
 
-  it(`holds over ${ORDER_CASES} seeded sequences of ${STEPS} steps`, async () => {
+  async function holds(holder: Holder) {
     const next = random(SEED ^ 0x429);
     for (let i = 0; i < ORDER_CASES; i++) {
       vi.setSystemTime(START);
-      const w = world();
+      const w = await world(holder);
       const steps = Array.from({ length: STEPS }, () => stepOf(next));
       let leftRunning: Promise<unknown> | undefined;
       for (const [index, step] of steps.entries()) {
         const where = `case ${i} step ${index}: ${JSON.stringify(steps.slice(0, index + 1))}`;
-        const before = w.vault.cutOff(ACCOUNT);
+        const before = w.vault.cutOff(w.accountId);
         if (step.kind === "hub") w.setHub(step.answer);
         else if (step.kind === "tick") vi.setSystemTime(Date.now() + step.advance);
         else if (step.kind === "read") await drain(w, w.quota.refresh(step.reason));
@@ -387,7 +418,7 @@ describe("rule 2: a 429 holds the account only on a reading taken after it", () 
           const refusedAt = Date.now();
           await drain(
             w,
-            w.allowance.limitRefused(ACCOUNT, () => w.quota.latest()),
+            w.allowance.limitRefused(w.accountId, () => w.quota.latest()),
           );
           // The reading the refusal may hold on: a run that started after it.
           const after = w.runs.slice(runsBefore);
@@ -397,7 +428,7 @@ describe("rule 2: a 429 holds the account only on a reading taken after it", () 
           const resetsAt = read?.answer
             ? expectedHold(read.answer, read.at, Date.now())
             : undefined;
-          const held = w.vault.cutOff(ACCOUNT);
+          const held = w.vault.cutOff(w.accountId);
           if (resetsAt !== undefined) {
             expect(held, where).toMatchObject({ class: "no_headroom", resetsAt });
             continue;
@@ -411,10 +442,22 @@ describe("rule 2: a 429 holds the account only on a reading taken after it", () 
           leftRunning = undefined;
         }
         // No step but a refusal makes a hold.
-        const held = w.vault.cutOff(ACCOUNT);
+        const held = w.vault.cutOff(w.accountId);
         if (held) expect(held.resetsAt, where).toBe(before?.resetsAt);
       }
       if (leftRunning) await drain(w, leftRunning);
     }
+  }
+
+  it(`holds a Claude Code access account over ${ORDER_CASES} seeded sequences of ${STEPS} steps`, async () => {
+    await holds({ kind: "access" });
+  });
+
+  // Integration (docs/test-cohorts.md): each case's Save runs the token command in a shell.
+  it(`holds a custom connection over ${ORDER_CASES} seeded sequences of ${STEPS} steps`, {
+    timeout: 15_000,
+  }, async () => {
+    const api = await fixture();
+    await holds({ kind: "custom", baseUrl: api.baseUrl });
   });
 });

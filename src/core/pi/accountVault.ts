@@ -188,6 +188,7 @@ export class AccountVault {
   /** Who hears a cut-off recorded or cleared (`onCutOffChange`). */
   private readonly cutOffListeners = new Set<(accountId: string) => void>();
   private readonly loginListeners = new Set<(accountId: string) => void>();
+  private readonly readerListeners = new Set<(accountId: string) => void>();
   /** A failed sign-in's second sweep, once its backend's own work settles. */
   private readonly sweeping = new Set<Promise<void>>();
   /** The sign-in running now for each provider that keeps one login. */
@@ -555,9 +556,12 @@ export class AccountVault {
       const release = await this.options.holdSeat?.(account.id);
       const label = this.pi.custom.draftLabel(draftId);
       try {
+        const reader = this.pi.custom.allowanceReader(account.id);
         await this.pi.custom.save(draftId, this.refFor(account), paused);
         account.label = label;
         this.saveRegistry();
+        if (this.pi.custom.allowanceReader(account.id) !== reader)
+          for (const listener of this.readerListeners) queueMicrotask(() => listener(account.id));
         await this.status(account.id, { refresh: true });
         // Warm-up skipped the runtime while the models were unchecked; the
         // checked replacement is what makes them offered.
@@ -586,6 +590,8 @@ export class AccountVault {
       await this.pi.custom.save(draftId, ref, paused);
       this.registry.accounts.push(account);
       this.saveRegistry();
+      if (this.pi.custom.allowanceReader(id))
+        for (const listener of this.readerListeners) queueMicrotask(() => listener(id));
       await this.status(id, { refresh: true });
       if (!paused) await this.runtimeFor(id);
       return { ...account };
@@ -1395,9 +1401,27 @@ export class AccountVault {
     this.saveRegistry();
   }
 
-  /** The account's allowance reader, if the person saved one. */
+  /**
+   * The account's allowance reader, if the person saved one: a Claude
+   * account's on its registry row, a custom connection's with its token
+   * command in its private record (docs/custom-api.md, "An allowance reader").
+   */
   allowanceReader(accountId: string): string | undefined {
-    return this.get(accountId)?.allowanceReader;
+    const account = this.get(accountId);
+    if (!account) return undefined;
+    if (isCustomApiProvider(account.providerId)) return this.pi.custom.allowanceReader(accountId);
+    return account.allowanceReader;
+  }
+
+  /** A custom connection's Save changed or removed its allowance reader. */
+  onAllowanceReaderChange(listener: (accountId: string) => void): () => void {
+    this.readerListeners.add(listener);
+    return () => this.readerListeners.delete(listener);
+  }
+
+  /** A turn on a custom connection was refused with a 429 (`CustomApiAccountOwner.onLimitRefused`). */
+  onCustomLimitRefused(listener: (accountId: string) => void): () => void {
+    return this.pi.custom.onLimitRefused(listener);
   }
 
   /**

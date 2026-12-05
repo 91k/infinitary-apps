@@ -249,6 +249,9 @@
 "accountsCustomApiRateLimit" = "Le serveur limite les requêtes en ce moment. Patientez un instant, puis appuyez de nouveau sur Enregistrer.";
 "accountsCustomApiReaching" = "Connexion au serveur…";
 "accountsCustomApiReadFailed" = "Impossible de lire cette connexion.";
+"accountsCustomApiReader" = "Lecteur d’allocation";
+"accountsCustomApiReaderApproval" = "Enregistrer approuve aussi cette commande. Infinitary l’exécute toutes les cinq minutes pour lire l’allocation restante. La modifier redemande l’approbation et ne vérifie aucun modèle.";
+"accountsCustomApiReaderHint" = "Une commande qui affiche en JSON combien d’allocation il reste à cette connexion. Sans elle, son allocation reste inconnue.";
 "accountsCustomApiReady" = "%1$@ est prête";
 "accountsCustomApiReasoning" = "Profil de raisonnement";
 "accountsCustomApiReasoningDetail" = "Comment l’enregistrement transmet le raisonnement";

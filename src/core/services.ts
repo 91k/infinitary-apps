@@ -1459,6 +1459,8 @@ export async function createServices(
   // (docs/quota.md "A changed login"). Health and allowance share the
   // same store reader; there is no separate focus-time identity check.
   vault.onLoginChange((accountId) => homeQuota.forgetLogin(accountId));
+  vault.onAllowanceReaderChange((accountId) => homeQuota.readerChanged(accountId));
+  vault.onCustomLimitRefused((accountId) => homeQuota.limitRefused(accountId));
   // So is one a computer that runs work names on its own sign-ins; its
   // setup card reads them too, and a task waiting for a sign-in there
   // starts now rather than at the next tick.

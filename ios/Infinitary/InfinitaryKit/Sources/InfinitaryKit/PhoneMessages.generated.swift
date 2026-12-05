@@ -257,6 +257,9 @@ public enum PhoneMessages {
     public static func `accountsCustomApiRateLimit`() -> String { PhoneWords.format("accountsCustomApiRateLimit", []) }
     public static func `accountsCustomApiReaching`() -> String { PhoneWords.format("accountsCustomApiReaching", []) }
     public static func `accountsCustomApiReadFailed`() -> String { PhoneWords.format("accountsCustomApiReadFailed", []) }
+    public static func `accountsCustomApiReader`() -> String { PhoneWords.format("accountsCustomApiReader", []) }
+    public static func `accountsCustomApiReaderApproval`() -> String { PhoneWords.format("accountsCustomApiReaderApproval", []) }
+    public static func `accountsCustomApiReaderHint`() -> String { PhoneWords.format("accountsCustomApiReaderHint", []) }
     public static func `accountsCustomApiReady`(`name`: String) -> String { PhoneWords.format("accountsCustomApiReady", [`name`]) }
     public static func `accountsCustomApiReasoning`() -> String { PhoneWords.format("accountsCustomApiReasoning", []) }
     public static func `accountsCustomApiReasoningDetail`() -> String { PhoneWords.format("accountsCustomApiReasoningDetail", []) }
@@ -6190,6 +6193,9 @@ extension PhoneWords {
         "accountsCustomApiRateLimit": [],
         "accountsCustomApiReaching": [],
         "accountsCustomApiReadFailed": [],
+        "accountsCustomApiReader": [],
+        "accountsCustomApiReaderApproval": [],
+        "accountsCustomApiReaderHint": [],
         "accountsCustomApiReady": ["name"],
         "accountsCustomApiReasoning": [],
         "accountsCustomApiReasoningDetail": [],

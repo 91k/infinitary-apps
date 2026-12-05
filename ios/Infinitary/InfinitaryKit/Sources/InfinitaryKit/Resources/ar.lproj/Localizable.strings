@@ -249,6 +249,9 @@
 "accountsCustomApiRateLimit" = "يحدّ الخادم من الطلبات الآن. انتظر لحظة، ثم اضغط «حفظ» مرة أخرى.";
 "accountsCustomApiReaching" = "جارٍ الوصول إلى الخادم…";
 "accountsCustomApiReadFailed" = "تعذّرت قراءة هذا الاتصال.";
+"accountsCustomApiReader" = "قارئ الرصيد";
+"accountsCustomApiReaderApproval" = "يوافق «حفظ» على هذا الأمر أيضًا. يشغّله Infinitary كل خمس دقائق لقراءة الرصيد المتبقي. تغييره يطلب الموافقة من جديد ولا يفحص أي نموذج.";
+"accountsCustomApiReaderHint" = "أمر يطبع بصيغة JSON مقدار الرصيد المتبقي لهذا الاتصال. من دونه يبقى رصيده غير معروف.";
 "accountsCustomApiReady" = "%1$@ جاهز";
 "accountsCustomApiReasoning" = "ملف الاستدلال";
 "accountsCustomApiReasoningDetail" = "كيف يرسل الحفظ إعداد الاستدلال";

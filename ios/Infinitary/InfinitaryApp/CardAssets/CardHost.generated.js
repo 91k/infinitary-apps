@@ -13616,6 +13616,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Could not read this connection.`;
   }
+  function accountsCustomApiReader() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قارئ الرصيد`;
+      case "de":
+        return `Kontingent-Leser`;
+      case "es":
+        return `Lector de asignación`;
+      case "fr":
+        return `Lecteur d’allocation`;
+      case "ja":
+        return `利用枠リーダー`;
+      case "ko":
+        return `한도 리더`;
+      case "pt-BR":
+        return `Leitor de franquia`;
+      case "zh-Hans":
+        return `额度读取器`;
+      case "zh-Hant":
+        return `額度讀取器`;
+      case "en-XA":
+        return `[Åļļöŵáñçé ŕéáðéŕ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Allowance reader‬`;
+    }
+    return `Allowance reader`;
+  }
+  function accountsCustomApiReaderApproval() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يوافق «حفظ» على هذا الأمر أيضًا. يشغّله Infinitary كل خمس دقائق لقراءة الرصيد المتبقي. تغييره يطلب الموافقة من جديد ولا يفحص أي نموذج.`;
+      case "de":
+        return `Speichern genehmigt auch diesen Befehl. Infinitary führt ihn alle fünf Minuten aus, um das übrige Kontingent zu lesen. Eine Änderung fragt erneut und prüft kein Modell.`;
+      case "es":
+        return `Guardar también aprueba este comando. Infinitary lo ejecuta cada cinco minutos para leer la asignación restante. Cambiarlo vuelve a pedir aprobación y no comprueba ningún modelo.`;
+      case "fr":
+        return `Enregistrer approuve aussi cette commande. Infinitary l’exécute toutes les cinq minutes pour lire l’allocation restante. La modifier redemande l’approbation et ne vérifie aucun modèle.`;
+      case "ja":
+        return `「保存」でこのコマンドも承認されます。Infinitary は残りの利用枠を読むため5分ごとに実行します。変更すると再度確認しますが、モデルは確認しません。`;
+      case "ko":
+        return `저장하면 이 명령도 승인돼요. Infinitary는 남은 한도를 읽으려고 5분마다 실행해요. 바꾸면 다시 확인을 받지만 모델은 확인하지 않아요.`;
+      case "pt-BR":
+        return `Salvar também aprova este comando. O Infinitary o executa a cada cinco minutos para ler a franquia restante. Alterá-lo pede aprovação de novo e não verifica nenhum modelo.`;
+      case "zh-Hans":
+        return `保存也会批准此命令。Infinitary 每五分钟运行一次，读取剩余额度。更改它会再次请求批准，但不检查任何模型。`;
+      case "zh-Hant":
+        return `儲存也會核准這個指令。Infinitary 每五分鐘執行一次，讀取剩餘額度。變更它會再次請求核准，但不檢查任何模型。`;
+      case "en-XA":
+        return `[Šáṽé áļšö áþþŕöṽéš ţĥîš çöɱɱáñð. Îñƒîñîţáŕý ŕûñš îţ éṽéŕý ƒîṽé ɱîñûţéš ţö ŕéáð ţĥé áļļöŵáñçé ļéƒţ. Çĥáñĝîñĝ îţ ášķš áĝáîñ áñð çĥéçķš ñö ɱöðéļ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Save also approves this command. Infinitary runs it every five minutes to read the allowance left. Changing it asks again and checks no model.‬`;
+    }
+    return `Save also approves this command. Infinitary runs it every five minutes to read the allowance left. Changing it asks again and checks no model.`;
+  }
+  function accountsCustomApiReaderHint() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أمر يطبع بصيغة JSON مقدار الرصيد المتبقي لهذا الاتصال. من دونه يبقى رصيده غير معروف.`;
+      case "de":
+        return `Ein Befehl, der als JSON ausgibt, wie viel Kontingent diese Verbindung noch hat. Ohne ihn bleibt ihr Kontingent unbekannt.`;
+      case "es":
+        return `Un comando que muestra como JSON cuánta asignación le queda a esta conexión. Sin él, su asignación sigue siendo desconocida.`;
+      case "fr":
+        return `Une commande qui affiche en JSON combien d’allocation il reste à cette connexion. Sans elle, son allocation reste inconnue.`;
+      case "ja":
+        return `この接続の残りの利用枠を JSON で出力するコマンドです。設定しない場合、利用枠は不明のままです。`;
+      case "ko":
+        return `이 연결에 남은 한도를 JSON으로 출력하는 명령이에요. 없으면 한도는 알 수 없는 상태로 남아요.`;
+      case "pt-BR":
+        return `Um comando que mostra em JSON quanto resta da franquia desta conexão. Sem ele, a franquia continua desconhecida.`;
+      case "zh-Hans":
+        return `一条命令，以 JSON 输出此连接剩余多少额度。不设置时，其额度仍为未知。`;
+      case "zh-Hant":
+        return `一個指令，以 JSON 輸出這個連線剩餘多少額度。不設定時，其額度仍為未知。`;
+      case "en-XA":
+        return `[Å çöɱɱáñð ţĥáţ þŕîñţš ĥöŵ ɱûçĥ áļļöŵáñçé ţĥîš çöññéçţîöñ ĥáš ļéƒţ, áš ĴŠÖÑ. Ŵîţĥöûţ öñé, îţš áļļöŵáñçé šţáýš ûñķñöŵñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A command that prints how much allowance this connection has left, as JSON. Without one, its allowance stays unknown.‬`;
+    }
+    return `A command that prints how much allowance this connection has left, as JSON. Without one, its allowance stays unknown.`;
+  }
   function accountsCustomApiReady(input2) {
     const name = input2.name;
     switch (currentLanguage()) {
@@ -145337,6 +145418,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiRateLimit,
     accountsCustomApiReaching,
     accountsCustomApiReadFailed,
+    accountsCustomApiReader,
+    accountsCustomApiReaderApproval,
+    accountsCustomApiReaderHint,
     accountsCustomApiReady,
     accountsCustomApiReasoning,
     accountsCustomApiReasoningDetail,
@@ -150049,6 +150133,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiRateLimit": [],
     "accountsCustomApiReaching": [],
     "accountsCustomApiReadFailed": [],
+    "accountsCustomApiReader": [],
+    "accountsCustomApiReaderApproval": [],
+    "accountsCustomApiReaderHint": [],
     "accountsCustomApiReady": ["name"],
     "accountsCustomApiReasoning": [],
     "accountsCustomApiReasoningDetail": [],
@@ -169383,6 +169470,12 @@ ${startersHtml()}`;
     noKey: boolean(),
     /** Settings-approved shell command; only its stdout token stays in memory. */
     tokenCommand: object({ command: string().min(1), refreshSeconds: number().int().positive() }).optional(),
+    /**
+     * An allowance reader (docs/custom-api.md, "An allowance reader"): a command
+     * that asks the hub how much allowance is left, approved by the same Save
+     * as the token command it needs. Changing it checks no model.
+     */
+    allowanceReader: allowanceReaderCommandSchema.optional(),
     /** Absent in connections saved before FI3-974. */
     headers: array(customHeaderInputSchema).max(CUSTOM_API_MAX_HEADERS).default([]),
     approvedDestination: string().max(4096),
@@ -169466,6 +169559,7 @@ ${startersHtml()}`;
     keyPresent: boolean(),
     tokenCommand: object({ command: string(), refreshSeconds: number().int().positive() }).optional(),
     tokenCommandFailed: boolean().optional(),
+    allowanceReader: string().optional(),
     noKey: boolean(),
     /** A secret header's value is never returned. */
     headers: array(object({ name: string(), secret: boolean(), value: string().optional() })).default([]),

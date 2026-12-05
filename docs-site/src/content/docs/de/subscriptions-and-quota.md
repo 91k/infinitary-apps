@@ -1,5 +1,5 @@
 ---
-source: 09e37cd660f9bfc4
+source: aa52cabcec41f85d
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -91,7 +91,7 @@ Halt den Zeiger auf eine Anzeige, um zu sehen, wann sie zurückgesetzt wird.
 - Ein Codex-Konto mit [gespeicherten Resets](#saved-codex-resets) sagt unter seinen Anzeigen, wie viele es hat.
 
 **Aktualisieren** oben in der Liste liest jedes Kontingent erneut.
-Infinitary liest kein Kontingent für OpenRouter oder eine eigene API, und die Zeile sagt das.
+Infinitary liest kein Kontingent für OpenRouter oder eine eigene API ohne Kontingent-Leser, und die Zeile sagt das.
 Amazon Bedrock wird nach Nutzung über dein AWS-Konto abgerechnet; seine Zeile zeigt die Schätzung dieses Monats aus der Arbeit, die Infinitary erfasst hat.
 
 ### Claude-Code-Zugang über einen Hub {#claude-code-access-through-a-hub}
@@ -207,6 +207,16 @@ Nennt die Modellliste deines Servers die Denkaufwand-Stufen eines Modells, zeigt
 Mit **Modellstandard · nichts gesendet** überspringst du die Suche. Bei dieser Wahl oder ohne Treffer sendet Infinitary keine Einstellung.
 Die **Modelltafel** zeigt seinen Denkaufwand dann als **Modellstandard**: Ob und wie viel das Modell denkt, entscheidet sein Server.
 Sieht **Speichern** das Modell trotzdem denken, zeigt seine Zeile **Denkt von sich aus**.
+
+### Das Kontingent einer eigenen API {#a-custom-apis-allowance}
+
+Wenn sich eine eigene API über **Verbinden mit → Token-Befehl** verbindet, kann sie auch einen **Kontingent-Leser** haben: einen Befehl, der den Server fragt, wie viel Kontingent übrig ist, und es im selben JSON ausgibt wie [ein Leser für den Claude-Code-Zugang](#claude-code-access-through-a-hub).
+Das Feld steht unter dem Token-Befehl, und **JSON-Format ansehen** öffnet dieses JSON.
+**Speichern** zeigt den ganzen Leser neben dem Token-Befehl und genehmigt beide; wenn du nur den Leser änderst, wird kein Modell erneut geprüft.
+Infinitary führt ihn dann alle fünf Minuten aus, und die Verbindung zeigt, was er gelesen hat, wie alt dieser Stand ist, und eine Marke **Leser**.
+Deine Crew gewichtet die Modelle dieser Verbindung dann nach dem übrigen Kontingent, wie bei einem Abo.
+Wenn der Server Arbeit wegen zu vieler Anfragen ablehnt, führt Infinitary den Leser sofort aus, und ein Kontingent, das er mit 0 % abliest, pausiert die Verbindung, bis dieses Kontingent zurückgesetzt wird.
+Ohne Leser bleibt das Kontingent der Verbindung unbekannt.
 
 ### Verbindungen aus einer Datei {#connections-from-a-file}
 

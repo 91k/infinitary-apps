@@ -73,7 +73,7 @@ function emptyQuotaText(status: QuotaProviderView["status"]): string {
 }
 
 /** How old a carried-forward reading is, in the words a person would use. */
-function measuredAgeText(measuredAt: number, now: number): string {
+export function measuredAgeText(measuredAt: number, now: number): string {
   const minutes = Math.floor((now - measuredAt) / 60_000);
   if (minutes < 1) return m.settingsSubscriptionsAsOfJustNow();
   if (minutes < 60) return m.settingsSubscriptionsAsOfMinutes({ minutes: String(minutes) });
@@ -157,8 +157,10 @@ function rowKind(account: AccountView, row: QuotaProviderView | undefined): RowK
   if (!account.connected) return "disconnected";
   // A sensed provider with no snapshot row yet is waiting on its first
   // read - not a provider Infinitary never reads. OpenRouter and other
-  // unsensed providers stay `no_row` (the existing sentence).
-  if (!row) return isSensedProvider(account.providerId) ? "pending" : "no_row";
+  // unsensed providers stay `no_row` (the existing sentence), unless an
+  // allowance reader the person saved reads them.
+  if (!row)
+    return isSensedProvider(account.providerId) || account.allowanceReader ? "pending" : "no_row";
   if (row.stale) return "stale";
   if (row.status === "ok") return row.windows.length > 0 ? "ok" : "no_data";
   return row.status;

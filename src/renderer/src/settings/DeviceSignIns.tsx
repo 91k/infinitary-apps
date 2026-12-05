@@ -22,7 +22,8 @@ import {
   ProviderChips,
 } from "../accounts/ConnectChips";
 import { RemoteCustomConnection, useHomeCustomDefinitions } from "../accounts/CustomApiConnections";
-import { CustomApiDialog, CustomApiForm, deviceCustomClient } from "../accounts/CustomApiForm";
+import { CustomApiDialog, CustomApiForm } from "../accounts/CustomApiForm";
+import { deviceCustomClient } from "../accounts/customApiClient";
 import "../accounts/customApi.css";
 import { useShellStore } from "../app/store";
 import type { RowMenuItem } from "../design";
@@ -259,6 +260,11 @@ export function DeviceSignInGroups({
         const customClient = deviceCustomClient(device.deviceId);
         const quotaRow = (account: AccountView) =>
           device.signIns?.quota?.providers.find((row) => row.accountId === account.id);
+        const customAccount = (accountId: string | undefined) => {
+          const account = device.signIns?.accounts?.find((entry) => entry.id === accountId);
+          const row = account && quotaRow(account);
+          return { ...(account ? { account } : {}), ...(row ? { quotaRow: row } : {}) };
+        };
         const aside = (anchor: string | undefined) => {
           const flow = flowOf(anchor);
           return flow ? (
@@ -417,6 +423,7 @@ export function DeviceSignInGroups({
                 <RemoteCustomConnection
                   key={view.accountId}
                   view={view}
+                  {...customAccount(view.accountId)}
                   replaced={
                     view.home?.state === "changed" &&
                     views.some(

@@ -249,6 +249,9 @@
 "accountsCustomApiRateLimit" = "O servidor está limitando as solicitações agora. Aguarde um momento e clique em Salvar de novo.";
 "accountsCustomApiReaching" = "Acessando o servidor…";
 "accountsCustomApiReadFailed" = "Não foi possível ler esta conexão.";
+"accountsCustomApiReader" = "Leitor de franquia";
+"accountsCustomApiReaderApproval" = "Salvar também aprova este comando. O Infinitary o executa a cada cinco minutos para ler a franquia restante. Alterá-lo pede aprovação de novo e não verifica nenhum modelo.";
+"accountsCustomApiReaderHint" = "Um comando que mostra em JSON quanto resta da franquia desta conexão. Sem ele, a franquia continua desconhecida.";
 "accountsCustomApiReady" = "%1$@ está pronta";
 "accountsCustomApiReasoning" = "Perfil de raciocínio";
 "accountsCustomApiReasoningDetail" = "Como o raciocínio é enviado ao salvar";

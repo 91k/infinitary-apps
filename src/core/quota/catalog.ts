@@ -1,3 +1,4 @@
+import { isCustomApiProvider } from "@shared/customApi";
 import type { CatalogModelView, ModelsCatalogView, QuotaProviderView } from "@shared/quota";
 import { allowanceProviderOf, answersOnCredits } from "@shared/quota";
 import {
@@ -277,6 +278,15 @@ export function markCredits(
   };
 }
 
+/**
+ * The allowance row id a served provider's rows carry: its quota provider's,
+ * or a custom connection's own provider id, whose only rows are its
+ * allowance reader's (docs/custom-api.md, "An allowance reader").
+ */
+export function allowanceRowProviderOf(provider: string): string | undefined {
+  return allowanceProviderOf(provider) ?? (isCustomApiProvider(provider) ? provider : undefined);
+}
+
 export function buildModelsCatalog(
   models: QuotaCatalogModel[],
   providers: QuotaProviderView[],
@@ -292,8 +302,11 @@ export function buildModelsCatalog(
     byQuotaId.set(provider.provider, rows);
   }
   const catalog: CatalogModelView[] = models.flatMap((model) => {
-    const quotaId = allowanceProviderOf(model.provider);
+    const quotaId = allowanceRowProviderOf(model.provider);
     if (!quotaId) return [];
+    // A custom connection's model has a row only while its reader is set;
+    // without one it stays a model no allowance is read for (docs/routing.md).
+    if (isCustomApiProvider(quotaId) && !byQuotaId.has(quotaId)) return [];
     // When a held reading was measured is a routing record's fact, not the catalog's.
     const { heldReadingAt: _held, ...effective } = effectiveAcrossAccounts(
       byQuotaId.get(quotaId) ?? [],

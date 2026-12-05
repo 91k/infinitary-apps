@@ -454,6 +454,98 @@ describe("computerPool", () => {
     ).toBeUndefined();
   });
 
+  // A work computer's custom connection with an allowance reader (docs/custom-api.md,
+  // "An allowance reader"): routing reads the room that computer's reader read,
+  // and a connection with no reading, or a reader that read nothing, stays unknown, never 0%.
+  it("ranks a computer's custom connection by the reading its allowance reader took there, and leaves one with no reading or a failed reader unknown", () => {
+    const provider = "fm-custom-0123456789abcdef";
+    const hub = account("acct_hub", provider, { kind: "api_key" });
+    const view = {
+      accountId: "acct_hub",
+      label: "Team hub",
+      baseUrl: "https://hub.example.test/v1",
+      mode: "public" as const,
+      protocol: "openai-completions" as const,
+      keyPresent: false,
+      noKey: false,
+      headers: [],
+      enabled: true,
+      allowStorageDefault: false,
+      certificates: [],
+      tokenCommand: { command: "~/bin/company-token", refreshSeconds: 300 },
+      allowanceReader: "~/bin/hub-allowance",
+      models: [
+        {
+          id: "hub-model",
+          context: 200_000,
+          output: 4096,
+          checked: true,
+          state: "checked" as const,
+        },
+      ],
+    };
+    const served = [{ accountId: "acct_hub", models: [{ provider, id: "hub-model" }] }];
+    const read = said([hub], {
+      generatedAt: new Date(NOW).toISOString(),
+      fetchedAt: NOW,
+      providers: [
+        {
+          provider,
+          label: "Team hub",
+          accountId: "acct_hub",
+          status: "ok",
+          stale: false,
+          measuredAt: NOW,
+          windows: [{ id: "seven_day", label: "weekly", percentRemaining: 62 }],
+        },
+      ],
+    });
+    read.custom = [view];
+    read.served = served;
+    const unread = said([hub]);
+    unread.custom = [view];
+    unread.served = served;
+    // What that computer sends home when its reader printed no reading (`readerOutcome`).
+    const failed = said([hub], {
+      generatedAt: new Date(NOW).toISOString(),
+      fetchedAt: NOW,
+      providers: [
+        {
+          provider,
+          label: "Team hub",
+          accountId: "acct_hub",
+          status: "unavailable",
+          stale: false,
+          reason: "reader_unreadable",
+          windows: [],
+        },
+      ],
+    });
+    failed.custom = [view];
+    failed.served = served;
+    for (const pool of [
+      computerPool("Work computer", read, CATALOG, NOW),
+      actualComputerPool("Work computer", read, CATALOG, NOW),
+    ])
+      expect(pool?.catalog).toMatchObject([
+        { provider, id: "hub-model", effectivePercentRemaining: 62 },
+      ]);
+    for (const pool of [
+      computerPool("Work computer", unread, CATALOG, NOW),
+      actualComputerPool("Work computer", unread, CATALOG, NOW),
+    ]) {
+      expect(pool?.available).toEqual([{ provider, id: "hub-model" }]);
+      expect(pool?.catalog).toEqual([]);
+    }
+    for (const pool of [
+      computerPool("Work computer", failed, CATALOG, NOW),
+      actualComputerPool("Work computer", failed, CATALOG, NOW),
+    ])
+      expect(pool?.catalog.map((model) => model.effectivePercentRemaining ?? "unknown")).toEqual([
+        "unknown",
+      ]);
+  });
+
   it("takes a computer's own list for a provider this Mac's catalog lacks", () => {
     const signIns = said([account("acct_or", "openrouter", { kind: "api_key" })]);
     signIns.served = [

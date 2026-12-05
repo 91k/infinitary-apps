@@ -222,6 +222,23 @@ export async function startComputerAccounts(
     return reading;
   };
 
+  // A custom connection's allowance reader, as the home's own
+  // (docs/custom-api.md, "An allowance reader"): a Save that changes it reads
+  // afresh without the last reader's windows, and a turn its hub refused
+  // with a 429 asks it at once.
+  vault.onAllowanceReaderChange((accountId) => {
+    sensor.forget(accountId);
+    if (latest)
+      latest = {
+        ...latest,
+        providers: latest.providers.filter((row) => row.accountId !== accountId),
+      };
+    void readAllowance("account-changed");
+  });
+  vault.onCustomLimitRefused((accountId) => {
+    void sensor.limitRefused(accountId, stamped).then(() => readAllowance("pushed"));
+  });
+
   let timers: NodeJS.Timeout[] = [];
   if (options.clock !== false) {
     timers = [

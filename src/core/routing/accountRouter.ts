@@ -1,7 +1,11 @@
 import type { QuotaSnapshotView } from "@shared/quota";
 import { compareRunOutRoom } from "@shared/quotaSignals";
-import { quotaEntryForPiProvider } from "../quota/auth";
-import { effectiveFromProvider, heldReadingNote, spentScopes } from "../quota/catalog";
+import {
+  allowanceRowProviderOf,
+  effectiveFromProvider,
+  heldReadingNote,
+  spentScopes,
+} from "../quota/catalog";
 import type { DecisionStore } from "../storage/decisionStore";
 import { type AccountCandidate, isExhausted, type PlanSide, selectAccount } from "./accountPolicy";
 import type { PlacedWorkData, PlacedWorkScores } from "./placedWork";
@@ -513,7 +517,7 @@ export class AccountSelector {
   ): AccountCandidate[] {
     const snapshot = this.options.quota.latest();
     const rows = placed?.readings ?? snapshot?.providers;
-    const quotaId = quotaEntryForPiProvider(piProviderId)?.quotaId;
+    const quotaId = allowanceRowProviderOf(piProviderId);
     const now = this.options.now?.() ?? Date.now();
     // Every account is scored against one read of the placed work.
     const placedWork = this.options.placedWork;

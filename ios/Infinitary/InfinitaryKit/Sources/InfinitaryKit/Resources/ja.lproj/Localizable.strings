@@ -249,6 +249,9 @@
 "accountsCustomApiRateLimit" = "サーバーが現在リクエストを制限しています。少し待ってから、もう一度「保存」を押してください。";
 "accountsCustomApiReaching" = "サーバーに接続中…";
 "accountsCustomApiReadFailed" = "この接続を読み取れませんでした。";
+"accountsCustomApiReader" = "利用枠リーダー";
+"accountsCustomApiReaderApproval" = "「保存」でこのコマンドも承認されます。Infinitary は残りの利用枠を読むため5分ごとに実行します。変更すると再度確認しますが、モデルは確認しません。";
+"accountsCustomApiReaderHint" = "この接続の残りの利用枠を JSON で出力するコマンドです。設定しない場合、利用枠は不明のままです。";
 "accountsCustomApiReady" = "%1$@ の準備ができました";
 "accountsCustomApiReasoning" = "推論プロファイル";
 "accountsCustomApiReasoningDetail" = "保存時の推論設定の送信方法";

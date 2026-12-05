@@ -135,6 +135,7 @@ Its Gemini weekly limit is kept as a `seven_day` pushed reading and drawn like C
 ## An allowance reader
 
 Claude Code access a company set up (`docs/claude-client.md`, "Access a company set up") bills wherever its hub bills, so the sensor cannot read its allowance and the row is not measured.
+A custom connection on a token command takes the same reader, saved in its connection form; its reading is read, shown and held as below (`docs/custom-api.md`, "An allowance reader").
 An allowance reader is a command the person gives the account that asks their hub how much is left and prints one reading as JSON (`src/shared/allowanceReader.ts`, `src/core/quota/allowanceReader.ts`):
 
 ```json
@@ -179,7 +180,7 @@ An allowance reader is a command the person gives the account that asks their hu
   A reading with room, no reading, or no reader leaves the turn an ordinary failure.
   A later reading with more left ends the hold, as any reading does (`AccountVault.noteReading`).
 - **Tests.**
-  `allowanceReader.integration.test.ts` runs real commands and the home's allowance over a stand-in hub; `allowanceReader.property.test.ts` checks that a printed output is read as the windows it names or as no reading, and that a refusal holds exactly when a reading taken after it shows a spent window, over seeded outputs and sequences.
+  `allowanceReader.integration.test.ts` runs real commands and the home's allowance over a stand-in hub; `allowanceReader.property.test.ts` checks that a printed output is read as the windows it names or as no reading, and that a refusal on Claude Code access or a custom connection holds exactly when a reading taken after it shows a spent window, over seeded outputs and sequences.
 
 ## Typed cut-offs
 

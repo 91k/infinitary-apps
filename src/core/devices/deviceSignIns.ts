@@ -59,6 +59,8 @@ import type { WorkDevices } from "../placed/workDevices";
 const COMPUTER_KEEP_GOING = contractChange("computer-keep-going");
 /** A computer that runs an allowance reader for its own accounts (`allowance-reader.md`). */
 const ALLOWANCE_READER = contractChange("allowance-reader");
+/** A computer that keeps a custom connection's allowance reader (`custom-allowance-reader.md`). */
+const CUSTOM_ALLOWANCE_READER = contractChange("custom-allowance-reader");
 /** Using a computer's own account's saved Codex reset there (`use-saved-reset.md`). */
 const USE_SAVED_RESET = contractChange("use-saved-reset");
 /** A computer that takes Use saved resets on their own for its own accounts (`auto-saved-resets.md`). */
@@ -439,6 +441,15 @@ export class DeviceSignIns {
       !hasSince16(version?.contract, version?.changes, "custom-token-command")
     )
       throw new Error(`Update Infinitary on ${who} before saving a token command.`);
+    // An older computer would drop the reader and save the connection without it.
+    if (
+      channel === "inf:sign-ins:custom-connect" &&
+      args[0] &&
+      typeof args[0] === "object" &&
+      "allowanceReader" in args[0] &&
+      !listsChange(version?.changes, CUSTOM_ALLOWANCE_READER)
+    )
+      throw new Error(`Update Infinitary on ${who} before saving an allowance reader.`);
     // An older computer would drop the link and save a connection that never follows this one.
     if (
       channel === "inf:sign-ins:custom-connect" &&

@@ -5,6 +5,7 @@ import {
 } from "@shared/allowanceReader";
 import type { CutOff } from "@shared/authFailure";
 import { REFRESH_TOKEN_LAPSED } from "@shared/credentialHealth";
+import { isCustomApiProvider } from "@shared/customApi";
 import * as m from "@shared/i18n/messages.generated";
 import {
   KEYCHAIN_VALUE_FAILURE_THERE,
@@ -23,7 +24,7 @@ import { PlanWatch } from "../models/planWatch";
 import type { AppPaths } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
 import { type AllowanceReaderRun, runAllowanceReader } from "../quota/allowanceReader";
-import { type ManagedAuth, quotaEntryForPiProvider } from "../quota/auth";
+import { type ManagedAuth, type QuotaAccountRef, quotaEntryForPiProvider } from "../quota/auth";
 import { managedFromClaudeStore } from "../quota/claudeAuthResolve";
 import { CreditsWatch } from "../quota/creditsSwitch";
 import {
@@ -146,7 +147,9 @@ export type OwnAllowance = {
   checkReader: (command: string) => Promise<AllowanceReaderCheck>;
   /**
    * A turn on Claude Code access failed with a 429 and no typed cut-off
-   * (`ClaudeTurnFailure.limitRefused`): with an allowance reader set, it is
+   * (`ClaudeTurnFailure.limitRefused`), or a custom connection's gateway
+   * answered a turn with a 429 its transport translated (docs/custom-api.md,
+   * "An allowance reader"): with an allowance reader set, it is
    * asked at once, and a reading taken after the refusal that shows a
    * window spent with its reset ahead holds the account until that reset
    * (`readerHold`). Otherwise the turn stays an ordinary failure.
@@ -280,6 +283,15 @@ export function ownAllowance(
     accountId: string,
     asked?: { allowPrompt?: boolean },
   ): Promise<ManagedAuth | undefined> => {
+    // A custom connection is listed only with a reader, whose reading is its row.
+    const custom = customReaderOf(vault, accountId);
+    if (custom) {
+      unread.set(
+        accountId,
+        readerOutcome(await readerRead(accountId, custom, asked?.allowPrompt === true)),
+      );
+      return undefined;
+    }
     const dir = claudeFolderOf(vault, accountId, claude.configDir);
     if (dir === undefined) return vault.resolveForQuota(accountId);
     // Access set up for Claude Code serves no subscription allowance, and
@@ -320,8 +332,18 @@ export function ownAllowance(
       return createQuotaFetcher({
         auth: {
           accounts: () =>
-            vault.list().flatMap((account) => {
+            vault.list().flatMap((account): QuotaAccountRef[] => {
               if (!account.enabled) return [];
+              if (customReaderOf(vault, account.id))
+                return [
+                  {
+                    accountId: account.id,
+                    accountLabel: account.label,
+                    quotaId: account.providerId as `fm-custom-${string}`,
+                    piId: account.providerId,
+                    providerLabel: account.label,
+                  },
+                ];
               const entry = quotaEntryForPiProvider(account.providerId);
               if (!entry?.sensed) return [];
               return [
@@ -398,8 +420,14 @@ export function ownAllowance(
     limitRefused: async (accountId, latest, refusal) => {
       const refusedAt = now();
       const command = vault.allowanceReader(accountId);
-      if (!command || claudeFolderOf(vault, accountId, () => "") === undefined) return;
-      if (!(await claude.access())) return;
+      if (!command) return;
+      const provider = vault.get(accountId)?.providerId;
+      // A custom connection's refusal is its own hub's; a Claude account's
+      // counts only while it is on Claude Code access, whose hub sets it.
+      if (!provider || !isCustomApiProvider(provider)) {
+        if (claudeFolderOf(vault, accountId, () => "") === undefined) return;
+        if (!(await claude.access())) return;
+      }
       const read = await readerRead(accountId, command, true);
       const hold = readerHold(read, refusedAt, now());
       if (hold)
@@ -501,6 +529,17 @@ export function claudeFolderOf(
     return undefined;
   const binding = vault.binding(accountId);
   return binding.via === "own-folder" ? binding.configDir : terminal();
+}
+
+/**
+ * A custom connection's allowance reader, when it is one and has one
+ * (docs/custom-api.md, "An allowance reader"); nothing for any other account.
+ */
+function customReaderOf(vault: AccountVault, accountId: string): string | undefined {
+  const providerId = vault.get(accountId)?.providerId;
+  return providerId && isCustomApiProvider(providerId)
+    ? vault.allowanceReader(accountId)
+    : undefined;
 }
 
 /** The row's line when an allowance reader gave no reading this time, by why. */

@@ -11,6 +11,8 @@ type Model = CustomApiInput["models"][number];
 type Edit = Omit<CustomApiInput, "replaceAccountId" | "sourceDraftId">;
 
 const KEY = "opaque-synthetic-secret";
+/** Allowance readers as a person would save them: a script in their home folder. */
+const READERS = ["~/bin/hub-allowance", "~/bin/hub-allowance --team"] as const;
 const SAVED_MODELS: Model[] = [
   { id: "alpha", context: 65536, output: 1024 },
   { id: "beta", context: 65536, output: 1024, name: "Beta" },
@@ -55,10 +57,15 @@ function routeSent(edit: Edit): string {
     edit.headers.map((header) => [header.name, header.secret, header.secret ? "" : header.value]),
   ]);
 }
-/** Everything a person typed into the connection's name and model lines. */
+/**
+ * Everything a person typed into the connection's name, allowance reader and
+ * model lines. The reader is no part of a check (docs/custom-api.md, "An
+ * allowance reader"): changing it asks again and checks no model.
+ */
 function typed(edit: Edit): string {
   return JSON.stringify([
     edit.label,
+    edit.allowanceReader ?? null,
     edit.models.map((model) => [lineSent(model), model.name ?? null, model.cost ?? null]),
   ]);
 }
@@ -82,8 +89,8 @@ function seeded(seed: number) {
  * One edit a person could make in the form to `from`: often nothing at all,
  * otherwise a few of the changes Edit offers - a model's size, reasoning,
  * cache or pictures setting, its name or prices, adding or removing a model,
- * the connection's name, key, token command, no-key choice, header values,
- * address, protocol or storage choice.
+ * the connection's name, key, token command, allowance reader, no-key choice,
+ * header values, address, protocol or storage choice.
  */
 function anEdit(
   from: Edit,
@@ -94,6 +101,12 @@ function anEdit(
   const edit: Edit = structuredClone(from);
   if (random.chance(0.3)) return edit;
   const few = (p: number) => random.chance(p);
+  // A person who edits only the reader of a connection that has one.
+  if (from.tokenCommand && from.allowanceReader !== undefined && few(0.25)) {
+    if (edit.allowanceReader === READERS[0]) edit.allowanceReader = READERS[1];
+    else edit.allowanceReader = READERS[0];
+    return edit;
+  }
   edit.models = edit.models
     .filter(() => !few(0.12))
     .map((model) => {
@@ -147,6 +160,13 @@ function anEdit(
         refreshSeconds: 300,
       };
     else delete edit.tokenCommand;
+  }
+  // A reader runs only beside a token command; the form offers it nowhere else.
+  if (!edit.tokenCommand) delete edit.allowanceReader;
+  else if (few(0.3)) {
+    const reader = random.pick([undefined, ...READERS]);
+    if (reader) edit.allowanceReader = reader;
+    else delete edit.allowanceReader;
   }
   if (few(0.1))
     edit.headers = edit.headers.map((header) =>
@@ -210,33 +230,32 @@ function expected(saved: Edit | undefined, saves: Edit[]): Map<string, boolean> 
   return retry ? new Map(now.models.map((model) => [model.id, false])) : counts;
 }
 
-it("counts a model's saved check after an edit exactly when its line and the connection's checked settings are unchanged (300 Saves, about half retried from their draft, seed 8364)", async () => {
-  const api = await fixture();
+/**
+ * Saves `saved` against `api`, then tries 300 Saves from it, about half retried from their
+ * draft, each built by `anEdit` from `seed`, and holds each prepared Save's
+ * checks to `expected`. Answers how many Saves it tried.
+ */
+async function keptChecks(
+  api: Awaited<ReturnType<typeof fixture>>,
+  saved: Edit,
+  seed: number,
+  readerOnly?: () => void,
+): Promise<number> {
   const world = vault();
-  const savedBaseUrl = api.baseUrl;
-  const altBaseUrl = `${new URL(api.baseUrl).origin}/alternate/v1`;
-  const saved: Edit = {
-    ...input(savedBaseUrl, "openai-responses"),
-    label: "Team gateway",
-    headers: [
-      { name: "X-Org-Id", value: "org-a", secret: false },
-      { name: "X-Gateway-Token", value: "secret-one", secret: true },
-    ],
-    allowStorageDefault: true,
-    storageApproved: true,
-    models: SAVED_MODELS,
-  };
+  const savedBaseUrl = saved.baseUrl;
+  const altBaseUrl = `${new URL(saved.baseUrl).origin}/alternate/v1`;
   const first = world.vault.customPrepare(structuredClone(saved));
-  for (const model of SAVED_MODELS) await world.vault.customCheck(first.draftId ?? "", model.id);
+  for (const model of saved.models) await world.vault.customCheck(first.draftId ?? "", model.id);
   const account = await world.vault.customSave(first.draftId ?? "", false);
   const sent = api.requests.length;
-  const random = seeded(8364);
+  const random = seeded(seed);
   const checkedOf = (view: { models: { id: string; checked: boolean }[] }) =>
     new Map(view.models.map((model) => [model.id, model.checked]));
   let tried = 0;
   for (let round = 0; round < 300; round++) {
     // A Save from the saved connection, then, half the time, a retry from that Save's draft.
     const edit = anEdit(saved, altBaseUrl, savedBaseUrl, random);
+    if (readerOnly && onlyReaderChanged(saved, edit)) readerOnly();
     const fromSaved = edit.baseUrl === savedBaseUrl ? saved : undefined;
     const view = world.vault.customPrepare({
       ...structuredClone(edit),
@@ -249,6 +268,7 @@ it("counts a model's saved check after an edit exactly when its line and the con
       continue;
     }
     const retry = anEdit(edit, altBaseUrl, savedBaseUrl, random);
+    if (readerOnly && onlyReaderChanged(edit, retry)) readerOnly();
     // A retry builds on its draft at that draft's address, else on the saved
     // connection at its own.
     const want =
@@ -264,9 +284,52 @@ it("counts a model's saved check after an edit exactly when its line and the con
     tried++;
     world.vault.customCancel(again.draftId ?? "");
   }
-  expect(tried).toBeGreaterThan(400);
   // Preparing a Save sends nothing; only its checks reach the server.
   expect(api.requests).toHaveLength(sent);
+  return tried;
+}
+
+/** Whether `to` differs from `from` in its allowance reader alone. */
+function onlyReaderChanged(from: Edit, to: Edit): boolean {
+  return (
+    (from.allowanceReader ?? null) !== (to.allowanceReader ?? null) &&
+    JSON.stringify({ ...from, allowanceReader: null }) ===
+      JSON.stringify({ ...to, allowanceReader: null })
+  );
+}
+
+it("counts a model's saved check after an edit exactly when its line and the connection's checked settings are unchanged (300 Saves, about half retried from their draft, seed 8364)", async () => {
+  const api = await fixture();
+  const saved: Edit = {
+    ...input(api.baseUrl, "openai-responses"),
+    label: "Team gateway",
+    headers: [
+      { name: "X-Org-Id", value: "org-a", secret: false },
+      { name: "X-Gateway-Token", value: "secret-one", secret: true },
+    ],
+    allowStorageDefault: true,
+    storageApproved: true,
+    models: SAVED_MODELS,
+  };
+  expect(await keptChecks(api, saved, 8364)).toBeGreaterThan(400);
+});
+
+// INF-8894's plan, part 2: an allowance reader on a connection with a token
+// command; changing only the reader asks again and checks no model.
+it("counts a token command connection's saved checks the same way while its allowance reader changes (300 Saves, about half retried from their draft, seed 8894)", async () => {
+  const api = await fixture();
+  const saved: Edit = {
+    ...input(api.baseUrl, "openai-completions"),
+    label: "Team hub",
+    key: "",
+    tokenCommand: { command: "printf token-one", refreshSeconds: 300 },
+    allowanceReader: READERS[0],
+    headers: [{ name: "X-Org-Id", value: "org-a", secret: false }],
+    models: SAVED_MODELS,
+  };
+  let readerOnly = 0;
+  expect(await keptChecks(api, saved, 8894, () => readerOnly++)).toBeGreaterThan(400);
+  expect(readerOnly).toBeGreaterThan(20);
 });
 
 it("keeps the reasoning a failed Save's check discovered when Save retries from that draft", async () => {

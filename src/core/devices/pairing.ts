@@ -205,7 +205,13 @@ export class DevicePairing implements PairedDevices {
     this.leaveWithWork = options.leaveWithWork ?? (() => false);
     const write = (file: string, value: unknown) => this.writeFile(file, value);
     const problem = (text: string) => this.onProblem(text);
-    this.phonePushRecords = new PairingPushRecords(this.dir, () => this.now(), write, problem);
+    this.phonePushRecords = new PairingPushRecords(
+      this.dir,
+      () => this.now(),
+      write,
+      problem,
+      options.computer,
+    );
     this.names = new PairingNames(this.dir, write, problem);
     this.hostTrust = new PairingHostTrust(this.dir, write, problem);
     this.whereFound = new PairingAddresses({

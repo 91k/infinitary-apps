@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { userInfo } from "node:os";
+import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
 import type { BuildIdentity } from "@shared/buildIdentity";
 import { CONNECTION_PORT } from "@shared/connection";
@@ -47,6 +47,7 @@ import {
 import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
 import { LoadLine } from "../placed/loadLine";
 import type { PlacedSessions } from "../placed/placedSessions";
+import { physicalComputerId } from "../placed/placementFacts";
 import { readProcesses } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
 import { WorkDevices } from "../placed/workDevices";
@@ -294,8 +295,10 @@ export async function startHomeDevices(options: {
         ownSid = null;
       },
     );
+  const computer = (await physicalComputerId()) ?? (hostname() || null);
   const devices = new DevicePairing({
     dir: paths.devicesDir,
+    computer,
     ownSid: () => ownSid,
     // Dev/e2e may keep the connection to loopback at a port of its own
     // (tests/e2e/launch.ts): with no private address in view, a link names

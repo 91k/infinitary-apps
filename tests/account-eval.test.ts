@@ -66,6 +66,7 @@ import { mockModelsJson } from "./e2e/mockModels.ts";
 import { startMockProvider } from "./e2e/mockProvider.ts";
 import {
   boxedClaudeFactory,
+  disposableClaudeFolder,
   disposablePiAccounts,
   options,
   scriptedEndpoint,
@@ -577,6 +578,7 @@ describe("account evaluation stop reasons", () => {
       registryHash: () => "unchanged-disposable-registry",
       scratch: () => scratchDir("eval-case-"),
       crewClient: () => true,
+      crewFolder: disposableClaudeFolder(root),
       factory: boxedClaudeFactory(root, Number(new URL(api.url).port)),
     };
     const dry = await runEvaluation(opts, deps);
@@ -673,12 +675,13 @@ describe("a live Claude run stays under the Claude crewmate's client", () => {
       module: { ...approvalEvaluation, cases: [first, second] },
       scratch: () => scratchDir("eval-case-"),
       registryHash: () => "unchanged-disposable-registry",
-      factory: (role: unknown, dir: string, clock: Ticker) => {
+      factory: (role: AccountModel, dir: string, clock: Ticker, folder?: string) => {
         connects++;
-        return boxed(role, dir, clock);
+        return boxed(role, dir, clock, folder);
       },
       // The crewmate's client ends while the first model request is in flight.
       crewClient: () => api.requests() === 0,
+      crewFolder: disposableClaudeFolder(root),
     };
     const dry = await runEvaluation(opts, deps);
     const result = await runEvaluation(
@@ -746,6 +749,7 @@ it.each(
       factory: backend === "pi" ? undefined : boxedClaudeFactory(root, port),
       // The run stands in for one started from a Claude crewmate's shell.
       crewClient: () => true,
+      crewFolder: disposableClaudeFolder(root),
     };
     const dry = await runEvaluation(opts, deps);
     const result = await runEvaluation(
@@ -863,8 +867,9 @@ describe("Claude evaluation usage artifacts", () => {
         registryHash: () => "unchanged-disposable-registry",
         scratch: () => scratchDir("eval-case-"),
         crewClient: () => true,
-        factory: async (role: unknown, dir: string, clock: Ticker) => {
-          const connected = await boxed(role, dir, clock);
+        crewFolder: disposableClaudeFolder(root),
+        factory: async (role: AccountModel, dir: string, clock: Ticker, folder?: string) => {
+          const connected = await boxed(role, dir, clock, folder);
           if (!missing) return connected;
           const factory = connected.factory;
           return {
@@ -1013,6 +1018,7 @@ describe("Claude evaluation usage artifacts", () => {
       registryHash: () => "unchanged-disposable-registry",
       scratch: () => scratchDir("eval-case-"),
       crewClient: () => true,
+      crewFolder: disposableClaudeFolder(root),
       factory: boxedClaudeFactory(root, Number(new URL(api.url).port)),
     };
     const dry = await runEvaluation(opts, deps);

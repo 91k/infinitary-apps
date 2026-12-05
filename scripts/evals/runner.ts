@@ -136,11 +136,15 @@ export type Deps = {
     role: AccountModel,
     dir: string,
     clock: Ticker,
+    /** A Claude role's account folder (`claudeRoleFolders`), where its sessions open. */
+    folder?: string,
   ) => Promise<{ factory: SessionFactory; binding: SessionBinding }>;
   registryHash?: () => string;
   scratch?: () => string;
   /** Whether the run still runs under the Claude crewmate's client (`claudeCrewClient`). */
   crewClient?: () => boolean;
+  /** The Claude folder that client runs in (`claudeCrewFolder`). */
+  crewFolder?: string;
 };
 
 function processParents(): Map<number, number> {
@@ -190,6 +194,41 @@ export function claudeCrewClient(
     return false;
   };
 }
+/**
+ * The Claude folder the crewmate's client runs in: the account folder the app names to it, or the
+ * Terminal's `~/.claude`, which the app names by leaving the variable unset (`claudeEnvFor`).
+ */
+export function claudeCrewFolder(env: NodeJS.ProcessEnv = process.env): string {
+  return env.CLAUDE_CONFIG_DIR?.trim() || defaultClaudeConfigDir(env);
+}
+/**
+ * The folder each Claude role opens its sessions in: its named account's own, or the Terminal's
+ * `~/.claude` for an account connected before accounts had folders (`claudeStoreDirOf`), so the
+ * allowance spent is the account's the captain approved on the sheet. The running app leases only the
+ * folder of the crewmate's client, for that client's life, so a role whose folder is any other is
+ * refused: there the app's own renewal could run beside the evaluation's clients over a single-use
+ * refresh token.
+ */
+export function claudeRoleFolders(
+  userData: string,
+  roles: Record<Role, AccountModel>,
+  crewFolder: string,
+): Partial<Record<Role, string>> {
+  const vault = evaluationVault(userData);
+  const folders: Partial<Record<Role, string>> = {};
+  for (const role of ["firstmate", "builder"] as const) {
+    const named = roles[role];
+    if (named.backend !== "claude") continue;
+    const account = vault.get(named.accountId);
+    if (!account || !account.enabled || account.providerId !== named.provider || account.cutOff)
+      throw new Error("Account no longer matches the approved run sheet");
+    const folder = claudeStoreDirOf(vault, named.accountId);
+    if (folder === undefined || resolve(folder) !== resolve(crewFolder))
+      throw new Error("A Claude role must name the account the Claude crewmate's client runs on");
+    folders[role] = folder;
+  }
+  return folders;
+}
 /** Why a live Claude run stopped once it no longer ran under the crewmate's client. */
 export const CLIENT_ENDED = "Claude crewmate client ended";
 
@@ -223,7 +262,8 @@ export function artifact(value: unknown): string {
 function write(out: string, name: string, value: unknown): void {
   writeFileSync(join(out, name), artifact(value));
 }
-export function readOnlyVault(vault: Pick<AccountVault, "list" | "get" | "runtimeFor" | "binding">) {
+/** `binding` names a Claude account's folder, never a credential. */
+export function readOnlyVault<V extends object>(vault: V): V {
   return new Proxy(vault, {
     get(target, property) {
       if (!["list", "get", "runtimeFor", "binding"].includes(String(property)))
@@ -237,7 +277,7 @@ export function readOnlyVault(vault: Pick<AccountVault, "list" | "get" | "runtim
  * The account store read-only, with the Claude backend production binds through, so a Claude
  * account resolves to its own folder (docs/claude-client.md, "Each Claude account's own folder").
  */
-function evaluationVault(userData: string) {
+function evaluationVault(userData: string): AccountVault {
   const paths = appPathsFor(userData);
   return readOnlyVault(
     AccountVault.create(paths, {
@@ -494,6 +534,10 @@ export async function runEvaluation(
   const underClient = deps.crewClient ?? claudeCrewClient();
   if (options.live && claude && (!options.claudeCrewTurn || !underClient()))
     throw new Error("Claude live evaluation must run under the Claude crewmate's own client");
+  const folders =
+    options.live && claude
+      ? claudeRoleFolders(userData, options.roles, deps.crewFolder ?? claudeCrewFolder())
+      : {};
   mkdirSync(out, { recursive: true });
   if (existsSync(join(out, "run-started.json")))
     throw new Error(
@@ -580,9 +624,11 @@ export async function runEvaluation(
           // Until the client reports usage, an attempted case has unknown consumption.
           caseUsage = tokenUsage(undefined);
           tokensReserved += reserve;
+          const role = options.roles[test.role];
+          const folder = folders[test.role];
           const connect = deps.factory
-            ? await deps.factory(options.roles[test.role], dir, clock)
-            : await productionFactory(options.roles[test.role], userData, dir, clock);
+            ? await deps.factory(role, dir, clock, folder)
+            : await productionFactory(role, userData, dir, clock, folder);
           const executeHost = host;
           const tools = host.spec.tools.map(
             (tool): BoundTool => ({
@@ -879,32 +925,40 @@ export function claudeAccountFolder(userData: string, accountId: string): string
   const account = vault.get(accountId);
   if (!account || !account.enabled || account.providerId !== "anthropic-claude" || account.cutOff)
     throw new Error("Account is missing, disabled, cut off, or not a Claude account");
-  return claudeStoreDirOf(vault as unknown as AccountVault, accountId) ?? defaultClaudeConfigDir();
+  return claudeStoreDirOf(vault, accountId) ?? defaultClaudeConfigDir();
 }
 
 export function evaluationClaudeEnv(base: NodeJS.ProcessEnv = hostEnv()): NodeJS.ProcessEnv {
   return { ...base, CLAUDE_CODE_MAX_RETRIES: String(LIMITS.retries) };
 }
 
-async function productionFactory(role: AccountModel, userData: string, dir: string, clock: Ticker) {
+/** A Claude role's production sessions, opened in its account's folder (`claudeRoleFolders`). */
+export function claudeConnection(
+  role: AccountModel,
+  folder: string,
+  clock: Ticker,
+  env: () => NodeJS.ProcessEnv = evaluationClaudeEnv,
+): { factory: SessionFactory; binding: SessionBinding } {
+  return {
+    factory: createClaudeSessionFactory({ configDir: folder, clock, env }),
+    binding: { backend: "claude", accountId: role.accountId },
+  };
+}
+
+async function productionFactory(
+  role: AccountModel,
+  userData: string,
+  dir: string,
+  clock: Ticker,
+  folder: string | undefined,
+): Promise<{ factory: SessionFactory; binding: SessionBinding }> {
   const vault = evaluationVault(userData);
   const account = vault.get(role.accountId);
   if (!account || !account.enabled || account.providerId !== role.provider || account.cutOff)
     throw new Error("Account no longer matches the approved run sheet");
   if (role.backend === "claude") {
-    // As production binds a Claude session (services.ts): the account's own folder, else the
-    // Terminal's login.
-    const configDir =
-      claudeStoreDirOf(vault as unknown as AccountVault, role.accountId) ?? defaultClaudeConfigDir();
-    return {
-      factory: createClaudeSessionFactory({
-        configDir,
-        configDirOf: () => configDir,
-        clock,
-        env: evaluationClaudeEnv,
-      }),
-      binding: { backend: "claude", accountId: role.accountId } as SessionBinding,
-    };
+    if (folder === undefined) throw new Error("A Claude role opens only in its account's folder");
+    return claudeConnection(role, folder, clock);
   }
   return {
     factory: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }),

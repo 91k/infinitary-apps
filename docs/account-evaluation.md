@@ -23,7 +23,8 @@ It names the committed version, both accounts/models, nine first mate checks and
 It binds approval to a unique run and output folder.
 No model calls, sign-in probes, login commands or credential reads occur in this mode.
 
-After the captain approves that sheet, a Claude crewmate runs it from its own shell and holds its turn until the run exits (see "The Claude crewmate's client"):
+After the captain approves that sheet, a Claude crewmate runs it from its own shell and holds its turn until the run exits (see "The Claude crewmate's client").
+A sheet with a Claude role names, for that role, the Claude account that crewmate runs on, so the account the captain approves is the one spent:
 
 ```sh
 pnpm eval:accounts --out /tmp/approval-eval \
@@ -179,8 +180,10 @@ The same run-sheet approval and Claude-client requirements apply, with the unuse
 
 ## The Claude crewmate's client
 
-The running app holds the machine's Claude store for a Claude crewmate's client from its start to its exit (the session lease in `docs/claude-client.md`), so the app's own renewal never runs beside the evaluation's Claude clients over a single-use refresh token.
+The running app holds the Claude folder of a Claude crewmate's client from the client's start to its exit (the session lease in `docs/claude-client.md`), so the app's own renewal never runs beside the evaluation's Claude clients over a single-use refresh token.
 A live run with a Claude role therefore runs under that client, and the runner checks it rather than trusting the caller (`claudeCrewClient` in `scripts/evals/runner.ts`).
+The app leases no other folder for that client, so each Claude role must name the account the client runs on: the account whose own folder the shell's `CLAUDE_CONFIG_DIR` names (`ownFolderFor` names the folder after the account), or, when that is unset, the account still on the Terminal's `~/.claude` (`claudeCrewFolder`, `claudeRoleFolders`).
+A role naming any other account, or an account that is disabled, belongs to another provider or has a standing cut-off, is refused before `run-started.json` is written, so the approval is not spent.
 The client names itself to every command it runs (`CLAUDE_PID`) and passes on the app's own label (`CLAUDE_CODE_ENTRYPOINT=infinitary`, `INFINITARY_ENTRYPOINT` in `src/core/claude/claudeCli.ts`), which a person's terminal session (`cli`) and another program's SDK client (`sdk-ts`) do not carry.
 Before the run uses the sheet, at each case's start, at each model request and on every tick of the run's clock, that client must be one of the run's ancestors in the process table.
 A run that is not under it is refused before `run-started.json` is written, so the approval is not spent.
@@ -196,12 +199,12 @@ The Claude crewmate keeps the run inside its turn:
 
 ## Sign-in boundary
 
-- Claude uses production `createClaudeSessionFactory`, production environment stripping and `settingSources: []`, in the folder production binds the named account to: its own folder when the profile's account registry gives it one (`claudeStoreDirOf`), else `defaultClaudeConfigDir()` (`docs/claude-client.md`, "Each Claude account's own folder").
+- Claude uses production `createClaudeSessionFactory`, production environment stripping and `settingSources: []`, in the folder production binds the named account to: its own folder when the profile's account registry gives it one (`claudeStoreDirOf`), else, for an account connected before accounts had folders, the Terminal's `~/.claude` (`docs/claude-client.md`, "Each Claude account's own folder").
   Name the app profile that holds the account with `--user-data`; a disabled or cut-off account is refused before its session opens.
   The client owns its sign-in; no sign-in, login probe, Keychain command or credential copy runs.
-- Pi and Claude use the profile's `AccountVault.list/get/runtimeFor/binding` only.
+- The runner reads the profile's `AccountVault` through `list`, `get`, `runtimeFor` and `binding` only; `binding` names a Claude account's folder, never a credential.
   A proxy refuses every other vault operation.
-  Production runtimes own refreshes in their existing account stores.
+- Pi opens each session on the account's production runtime (`AccountVault.runtimeFor`), which owns refreshes in the account's existing store.
   No environment secret or command-line secret is set.
 - Registry bytes are hashed before and after.
   If the running app itself changes account metadata, the evaluation becomes invalid too; never restore an older registry over the app's newer one.
@@ -283,7 +286,7 @@ Every module stays outside production imports.
 ## No-cost proof
 
 ```sh
-pnpm exec vitest run tests/account-eval.test.ts tests/account-eval-usage.test.ts tests/eval-auth-turn-taking.test.ts
+pnpm exec vitest run tests/account-eval.test.ts tests/account-eval-claude-account.test.ts tests/account-eval-usage.test.ts tests/eval-auth-turn-taking.test.ts
 ```
 
 The complete twelve-case path runs on the e2e mock Pi provider and the mock Claude client, with disposable HOME and local fake endpoints.
@@ -296,6 +299,7 @@ A basis edit is judged by the task the record now names, whether the tool stored
 A scripted local endpoint asks for a settle, which the evaluation refuses, and the case and `usage.json` keep `tool refusal or failure` after the cut turn reports its failure.
 Another puts up a live planner's own plan card with one action, which the card tool refuses, then the card with a second action: on the production Pi session and on Claude's own client the model is told the card tool's words, as an error result on Claude, its second card stays up and the case ends normally, and on Pi the next case still runs.
 The crewmate-client proofs find the client among the run's ancestors in the real process table and nowhere else, let go of a run the system adopted away from it, refuse a Claude run outside a crewmate's client without writing `run-started.json`, and stop a mock Claude run whose client ends during its first request at that request, opening no later case.
+`tests/account-eval-claude-account.test.ts` checks every Claude role's folder on disposable account records, for each account kind, standing, client folder and role layout, refuses a run naming another account than the client's without writing `run-started.json`, and runs a mock Claude case whose transcript lands in its named account's own folder and none in the Terminal's.
 The two-process proof never uses real auth.
 No UI changed, so no desktop end-to-end lane is needed; replay's callers and gate cover its shared wiring extraction.
 

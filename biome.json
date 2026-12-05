@@ -573,6 +573,7 @@
         "!tests/bench-attempt.test.ts",
         "!tests/eval-auth-turn-taking.test.ts",
         "!tests/account-eval.test.ts",
+        "!tests/account-eval-claude-account.test.ts",
         "!tests/stall-recovery-eval.test.ts",
         "!tests/careful-live-eval.test.ts",
         "!tests/plan-steps-eval.test.ts",

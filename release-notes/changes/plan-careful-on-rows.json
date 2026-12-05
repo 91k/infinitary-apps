@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "plan-careful-on-rows",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A plan asks careful review on each part, apart from its choices",
+      "body": "A plan card split into parts now shows a careful review tick on each part's row, ticked where the planner recommends one and saying why. Careful review no longer appears as one more option beside other approaches, so you can pick any approach and still have it reviewed carefully.",
+      "picture": {
+        "dark": "plan-careful-on-rows-dark.webp",
+        "light": "plan-careful-on-rows-light.webp",
+        "alt": "A plan card's list of when each part starts, with a careful review tick under each part and the recommended one ticked with its reason."
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

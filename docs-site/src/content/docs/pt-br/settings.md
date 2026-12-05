@@ -1,5 +1,21 @@
 ---
-source: f07505723c04a6f8
+source:
+  start:
+    "7c080db9059e33bf"
+  "#the-sections":
+    "acc8f324980df860"
+  "#general":
+    "dc60d6e31ea377f5"
+  "#appearance":
+    "0e34aa04ee4bdd66"
+  "#fonts":
+    "1aabbfb466bd221d"
+  "#language":
+    "c06f4dfe109a9ae2"
+  "#sound":
+    "50df0b99c18074e5"
+  "#runbooks":
+    "c087bb55ce4698c1"
 title: Ajustes
 description: O que cada seção dos Ajustes contém, com Geral e Aparência explicadas aqui e um link para as demais.
 ---
@@ -10,17 +26,17 @@ As setas para cima e para baixo passam de uma para outra, e Escape ou **Voltar**
 
 Você também pode pedir ao seu imediato para mudar um ajuste por você, como “mude para o tema claro” ou “ative a música ambiente”.
 
-<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Ajustes abertos em Geral: as doze seções à esquerda, de Geral a Dispositivos, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Excluir dados das tarefas e Redefinir o Infinitary." width="1040" height="661" />
-<img class="picture-light" src="/pictures/settings-light.webp" alt="Ajustes abertos em Geral: as doze seções à esquerda, de Geral a Dispositivos, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Excluir dados das tarefas e Redefinir o Infinitary." width="1040" height="661" />
+<img class="picture-dark" src="/pictures/settings-dark.webp" alt="Ajustes abertos em Geral: as seções à esquerda, de Geral a Dispositivos com Observar abaixo, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Manter os arquivos de trabalho de uma tarefa fechada, Excluir dados das tarefas e Redefinir o Infinitary." width="1100" height="764" />
+<img class="picture-light" src="/pictures/settings-light.webp" alt="Ajustes abertos em Geral: as seções à esquerda, de Geral a Dispositivos com Observar abaixo, e as linhas Abrir ao fazer login, Mostrar no Dock, avisos, Ditado, Seus painéis, Manter os arquivos de trabalho de uma tarefa fechada, Excluir dados das tarefas e Redefinir o Infinitary." width="1100" height="764" />
 
 ## As seções {#the-sections}
 
 | Seção | O que contém | Mais |
 | --- | --- | --- |
-| **Geral** | Abrir ao fazer login, avisos, ditado, seus painéis, Compartilhamento e a versão que você usa | [Abaixo](#general) |
+| **Geral** | Abrir ao fazer login, avisos, ditado, seus painéis, por quanto tempo os arquivos de trabalho de uma tarefa fechada ficam, Compartilhamento e a versão que você usa | [Abaixo](#general) |
 | **Aparência** | Tamanho, cartões, tema, fontes, idioma e música ambiente | [Abaixo](#appearance) |
-| **Painéis** | Onde cada painel fica nas laterais da janela, e quais aparecem | [Painéis](/pt-br/panels/#arrange-your-panels) |
-| **Teclado** | Seu conjunto de teclas e as teclas de cada comando | [Teclado](/pt-br/keyboard/) |
+| **Painéis** | Onde cada painel fica nas laterais da janela, quais aparecem, e remover os seus | [Painéis](/pt-br/panels/#arrange-your-panels) |
+| **Teclado** | Seu conjunto de teclas e as teclas de cada comando e **Mostrar a dica de tecla quando o campo de entrada estiver sem foco** | [Teclado](/pt-br/keyboard/) |
 | **Projetos** | Seus projetos e, para cada um, o cuidado, como ele mescla e onde ele roda | [Projetos](/pt-br/projects/) |
 | **Inteligência** | Suas assinaturas de IA, o modelo do seu imediato, os modelos que sua tripulação usa e um limite de gastos | [Assinaturas e franquia](/pt-br/subscriptions-and-quota/) |
 | **Manuais** | Orientações que seu imediato segue em cada tipo de trabalho, inclusive as suas | [Manuais](/pt-br/runbooks/) |
@@ -42,7 +58,14 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
   Desligado, ele deixa a tecla e o microfone para outros apps.
   Veja [O imediato](/pt-br/the-first-mate/#talk-instead-of-typing).
 - **Seus painéis** tira do ar todos os painéis que seu imediato criou para você, e os que você adicionou, até você ligá-lo de novo.
-- **Excluir dados das tarefas** remove todas as tarefas, com a cópia de trabalho, as notas e os cartões de cada uma, e o conhecimento que sua tripulação registrou.
+- **Manter os arquivos de trabalho de uma tarefa fechada** define por quanto tempo as evidências, a pasta temporária e os rascunhos de um tripulante ficam depois que a tarefa fecha: **Uma semana**, **30 dias**, **90 dias**, **Um ano** ou **Até eu removê-los**.
+  Um tempo maior os move para uma pasta de arquivos de trabalho mantidos, separada do registro da tarefa, e os exclui quando o tempo acaba.
+  **Abrir pasta** mostra os arquivos, e **Remover** exclui todos depois de uma pergunta; um tempo menor diz de quantas tarefas exclui arquivos e pergunta antes.
+  Em um computador que executa o trabalho, eles vão para uma pasta de arquivos de trabalho mantidos nesse computador, e a linha mostra quanto cada computador mantém.
+  Um computador com uma versão mais antiga continua apagando a pasta temporária de uma tarefa quando ela fecha, e deixa os outros arquivos onde estão até o tempo acabar.
+  Alguns arquivos saem pela própria regra, seja qual for a escolha: arquivos do Google depois de 30 dias, a cópia de trabalho de uma tarefa quando ela fecha e os arquivos que o Infinitary cria para si.
+  Outros estão fora do alcance do Infinitary: os arquivos dos próprios programas de IA, os rascunhos que eles deixam na pasta temporária do seu computador, o que os provedores de IA guardam, os logs no host do seu projeto e seus backups.
+- **Excluir dados das tarefas** remove todas as tarefas, com a cópia de trabalho, as notas, os cartões e os arquivos de trabalho mantidos de cada uma, e o conhecimento que sua tripulação registrou.
   Seus projetos, logins e ajustes ficam.
   Pressione **Excluir** e depois **Confirmar exclusão**.
 - **Redefinir o Infinitary** deixa o Infinitary neste computador como estava logo depois de instalado.
@@ -58,6 +81,9 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 Em um computador que controla seu imediato de outro lugar, Geral também lista **Logins em sites**: os sites em que você fez login no [navegador de uma tarefa](/pt-br/the-crews-browser/#signed-in-sites) ali.
 No computador em que seu imediato vive, eles ficam em **Sites com login** em **Segredos**.
+
+Você pode remover um painel seu ou adicionado pela lista sem reativar os painéis, mesmo no modo de segurança.
+Com **Seus painéis** desativado, a lista aparece abaixo do interruptor em **Ajustes → Geral**. Escolha **Remover** ao lado do painel e confirme.
 
 ## Aparência {#appearance}
 
@@ -101,7 +127,7 @@ Ela acompanha a tripulação e soa um sininho quando algo espera por você.
 Ela fica desligada até você ligá-la.
 
 - **Estilo** escolhe a música, entre dez estilos de quatro tipos: **Espaço**, **Piratas**, **Náutico** e **Ilha**.
-  Ele começa em **Sono criogênico**.
+  Ele começa em **Infinitary**.
 - **Sua própria música** tem **Descrever a sua**, que começa uma mensagem para o seu imediato.
   Descreva a música que você quer, e seu imediato a escreve como um estilo, listado em **Seus**, em **Estilo**.
   **Remover** aparece enquanto um dos seus próprios estilos está escolhido, e o tira da lista.

@@ -154,7 +154,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
         ref: "refs/heads/main",
       },
       // The watch runs only while a submitted version arms it.
-      vars: { APP_STORE_REVIEW_VERSION: "1.0.0" },
+      needs: { "submitted-version": { ...pass, outputs: { version: "1.0.0" } } },
     },
   },
   {
@@ -166,7 +166,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
         repository: releaseConfig.repository,
         ref: "refs/heads/main",
       },
-      vars: { APP_STORE_REVIEW_VERSION: "1.0.0" },
+      needs: { "submitted-version": { ...pass, outputs: { version: "1.0.0" } } },
     },
   },
   // The App Store step's read-only preflight (app-store-preflight.yml, docs/ios.md "The preflight").
@@ -300,6 +300,11 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  {
+    file: "wsl.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
   // INF-3759's plan, pieces 2 and 3: a pushed task branch runs a pull
   // request's one job, named for the push.
   { file: "ci.yml", trigger: "Branch push", scenario: { github: { event_name: "push" } } },
@@ -420,6 +425,24 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  {
+    file: "contributor-stop.yml",
+    trigger: "Pull request",
+    scenario: {
+      github: {
+        event_name: "workflow_run",
+        repository: "infinitary-labs/infinitary-apps",
+        event: {
+          workflow_run: {
+            path: ".github/workflows/contributors.yml",
+            event: "pull_request",
+            head_repository: { full_name: "contributor/infinitary-apps" },
+          },
+        },
+      },
+      needs: { watch: { outputs: { failed: "true" } } },
+    },
+  },
   // The failed-check note (failed-checks.yml, docs/public-ci.md "Outside
   // contributors"): a check workflow finishing for an outside pull request,
   // and a dry run started by hand.
@@ -469,6 +492,25 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     file: "unplaced-jobs.yml",
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
+  },
+  // The Mac placement probe (mac-placement-probe.yml, docs/testing.md "A
+  // probe of a job GitHub never placed"): requested by hand, or by a push of
+  // its own branch, with GitHub never placing a leg so its retry runs.
+  {
+    file: "mac-placement-probe.yml",
+    trigger: "Manual request",
+    scenario: {
+      github: { event_name: "workflow_dispatch" },
+      needs: { read: { result: "success", outputs: { retry: "true" } } },
+    },
+  },
+  {
+    file: "mac-placement-probe.yml",
+    trigger: "Branch push",
+    scenario: {
+      github: { event_name: "push", ref: "refs/heads/tmp/mac-placement-probe" },
+      needs: { read: { result: "success", outputs: { retry: "true" } } },
+    },
   },
   // The Careful review check (careful-review-check.yml, docs/public-ci.md
   // "The Careful review check"): an outside pull request, and a run started by hand.
@@ -571,6 +613,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
       "batch-checks.yml",
       "linux-startup.yml",
       "mac-installer.yml",
+      "mac-placement-probe-leg.yml",
       "mac-update.yml",
     ]);
     const files = workflows.filter((file) => !called.has(file));
@@ -602,6 +645,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
       "batch-checks.yml",
       "linux-startup.yml",
       "mac-installer.yml",
+      "mac-placement-probe-leg.yml",
       "mac-update.yml",
     ]);
   });
@@ -643,6 +687,7 @@ describe("CI job names (INF-2410 scheme A, trigger first)", () => {
     (_label, { file, trigger, scenario }) => {
       const names = runJobNames(file, scenario);
       expect(names.length).toBeGreaterThan(0);
+      if (file === "app-store-watch.yml") expect(names).toHaveLength(2);
       expect(TRIGGERS).toContain(trigger);
       for (const name of names) {
         for (const level of name.split(" / ")) {

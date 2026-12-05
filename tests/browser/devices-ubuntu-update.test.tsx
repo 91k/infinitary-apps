@@ -56,7 +56,7 @@ test("Ubuntu updates from the row and card keep their worker selected through th
     await expect.poll(() => bridge.requests("inf:devices:update")).toHaveLength(index + 1);
     expect(bridge.requests("inf:devices:update").at(-1)).toEqual([
       worker.id,
-      { packageFallback: true },
+      { packageFallback: true, connection: true },
     ]);
     const other = await shown('[data-device-select="studio"]');
     await userEvent.click(other);

@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "drop-superseded-step-cards",
+      "kind": "fix",
+      "area": "cards",
+      "title": "The first mate can take down superseded step cards",
+      "body": "When you ask the first mate to take a step card down, you do not need to press Decline yourself. If another task carries the work, any waiting tasks follow it. The first mate does not mark the step confirmed.",
+      "noPicture": "The fix removes the existing step card from the stack without changing how any card is drawn.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

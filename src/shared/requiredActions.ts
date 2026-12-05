@@ -1,6 +1,13 @@
 import { z } from "zod";
 import type { PlanChain } from "./planParts";
 
+const whyOnlyYou = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[^\r\n\u2028\u2029]+$/);
+
 /** Display-only obligations, never executable instructions or permission to run them. */
 export const requiredActionSchema = z.object({
   id: z
@@ -12,6 +19,7 @@ export const requiredActionSchema = z.object({
   target: z.string().min(1).max(200),
   title: z.string().min(1).max(200),
   consequence: z.string().min(1).max(500),
+  whyOnlyYou: whyOnlyYou.optional(),
   instructions: z.array(z.string().min(1).max(2000)).min(1).max(20),
   criterion: z.string().min(1).max(1000),
   prerequisites: z.array(z.string().min(1).max(64)).max(50),
@@ -25,16 +33,19 @@ export const requiredActionSchema = z.object({
   ]),
 });
 export const requiredActionsSchema = z.array(requiredActionSchema).max(20);
+// Kept cards and offers predate the reason; only authors of new steps must supply it.
+const newRequiredActionSchema = requiredActionSchema.extend({ whyOnlyYou });
+export const newRequiredActionsSchema = z.array(newRequiredActionSchema).max(20);
 /**
  * What a card's author declares: a step with no prerequisites may leave them out, as a plan's
  * step for the captain does before any of the plan's tasks exist (docs/required-actions.md).
  */
+const declarationPrerequisites = requiredActionSchema.shape.prerequisites.default([]);
 export const declaredRequiredActionsSchema = z
-  .array(
-    requiredActionSchema.extend({
-      prerequisites: requiredActionSchema.shape.prerequisites.default([]),
-    }),
-  )
+  .array(newRequiredActionSchema.extend({ prerequisites: declarationPrerequisites }))
+  .max(20);
+export const copiedRequiredActionsSchema = z
+  .array(requiredActionSchema.extend({ prerequisites: declarationPrerequisites }))
   .max(20);
 export type RequiredAction = z.infer<typeof requiredActionSchema>;
 

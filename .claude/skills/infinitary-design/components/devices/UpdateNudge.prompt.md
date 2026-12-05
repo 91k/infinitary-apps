@@ -20,7 +20,12 @@ While it still takes work it says "It still takes work.
 Updating keeps the two in step."
 Second paragraph: how Update it reaches it, over Remote Login with your own SSH key, over your network, or on this computer's own Infinitary for another user on this computer; its running work stops for a moment and goes on after.
 A Linux computer added by its address adds "On Ubuntu, installing its package may ask for the password of its account there."
-A joined Linux computer that keeps no copy of its own reads "It keeps no copy of Infinitary for this connection to replace.
+A joined Linux computer that takes the package install order reads "It runs Infinitary's Ubuntu package.
+Update it asks for the password of its account there, here in Devices, then installs the new package over this connection, with no Remote Login."
+One that keeps no copy of its own and takes no install order, whose package line is known, adds a paragraph with the line in mono; Devices holds its Copy.
+When its work names its package kind, such as an rpm, the line is that package's and the paragraph reads "This line updates it there by hand:".
+When its older work names no kind, the line is a guess at Infinitary's Ubuntu package, and the paragraph reads "If it runs Infinitary's Ubuntu package, this line updates it there by hand:".
+Any other joined Linux computer that keeps no copy of its own reads "It keeps no copy of Infinitary for this connection to replace.
 If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Devices updates that package over Remote Login.
 Remote Login may ask for the password of its account there.
 Otherwise, update Infinitary on that computer."

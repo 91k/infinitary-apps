@@ -5,6 +5,7 @@ import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
+import { readingScrollTop } from "../../src/renderer/src/cards/cardKeys";
 import type { Card, CardObservation } from "../../src/shared/cards";
 import { scratchDir } from "../helpers/scratchDirs";
 import { INLINE_PNG } from "./crewCards";
@@ -14,7 +15,15 @@ import { launchApp } from "./launch";
 import { pressPointer, resizeWindow } from "./layout";
 import { promptInput } from "./prompt";
 import { keySummary, linkedTaskKeys, recordCard } from "./rails";
-import { expectNoCard, SHOWN_ENTRY, showCard, shownCard, shownEntry } from "./stack";
+import {
+  cardLeave,
+  cardReply,
+  expectNoCard,
+  SHOWN_ENTRY,
+  showCard,
+  shownCard,
+  shownEntry,
+} from "./stack";
 import {
   commandSearch,
   focusedRegion,
@@ -220,6 +229,86 @@ async function expectDraftKept(page: Page): Promise<void> {
   await expect(prompt).toHaveValue(DRAFT);
   expect(await prompt.evaluate((field: HTMLTextAreaElement) => field.selectionStart)).toBe(CARET);
 }
+
+// INF-7877 part 1: page the card without taking the keys or draft away from the writer.
+test("page keys read the shown card from either draft, and keep their native job without it", async () => {
+  const userDataDir = scratchDir("infinitary-card-page-keys-");
+  seed(userDataDir, (key) => [decisionCard(key)]);
+  const launched = await launchApp({ userDataDir, withMockProvider: true });
+  try {
+    const { app, page } = launched;
+    await resizeWindow(app, page, { width: 1280, height: 820 });
+    await showCard(page, TITLE);
+    const body = shownEntry(page).locator("[data-card-body]");
+    const draft = [
+      "Confirm the launch window with support.",
+      "Review the migration with the on-call engineer.",
+      "Check whether the rollback script needs a new flag.",
+      "Add a link to the deployment logs.",
+      "Record the release owner and backup.",
+      "Share the checklist with the team.",
+      "Update the support handoff before the release.",
+      "Check the announcement with the documentation team.",
+      "Verify the last backup can be restored.",
+      "Keep the next window free for rollback if needed.",
+    ].join("\n");
+    const main = promptInput(page);
+    for (const field of [main, cardReply(page).field]) {
+      await field.fill(draft);
+      await field.evaluate(
+        (element: HTMLTextAreaElement, at) => element.setSelectionRange(at, at),
+        CARET,
+      );
+      // Use the viewport after typing: a multi-line reply can change the body’s height.
+      const box = await body.evaluate((element) => ({
+        top: element.scrollTop,
+        height: element.clientHeight,
+        scrollHeight: element.scrollHeight,
+      }));
+      const nextPage = readingScrollTop("PageDown", false, box);
+      expect(nextPage).toBeGreaterThan(0);
+      for (const [key, expectedTop] of [
+        ["PageDown", nextPage],
+        ["PageUp", 0],
+        ["PageUp", 0],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect.poll(() => cardScroll(page)).toBe(expectedTop);
+        await expect(field).toBeFocused();
+        await expect(field).toHaveValue(draft);
+        expect(
+          await field.evaluate((element: HTMLTextAreaElement) => [
+            element.selectionStart,
+            element.selectionEnd,
+          ]),
+        ).toEqual([CARET, CARET]);
+      }
+    }
+    await cardLeave(page).click();
+    await expect(shownEntry(page)).toHaveCount(0);
+    await focusOn(main);
+    // Native Page Down need not move the caret on macOS; the app must leave its default alone.
+    await main.evaluate((field) => {
+      document.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.target === field && event.key === "PageDown") {
+            field.setAttribute(
+              "data-native-page-press",
+              String(event.isTrusted && !event.defaultPrevented),
+            );
+          }
+        },
+        { once: true },
+      );
+    });
+    await pressKey(main, "PageDown");
+    await expect(main).toHaveAttribute("data-native-page-press", "true");
+    await expect(main).toHaveValue(draft);
+  } finally {
+    await launched.close();
+  }
+});
 
 test("a card is read, answered and chosen from the keyboard, through the click's own checks", async () => {
   test.setTimeout(120_000);

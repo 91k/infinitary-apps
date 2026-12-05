@@ -239,7 +239,7 @@ export function customStatedCapabilities(
           { ...chatPolicy, supportsReasoningEffort: true }
         : responsesPolicy;
   const capabilities: CustomCapabilities = {
-    profile: STATED_PROFILE,
+    profile: stated.discovered ? `discovered:${stated.discovered}` : STATED_PROFILE,
     reasoning: true,
     ...(stated.thinkingLevelMap ? { thinkingLevelMap: { ...stated.thinkingLevelMap } } : {}),
     compat: { ...base, ...stated.compat } as CustomCapabilities["compat"],

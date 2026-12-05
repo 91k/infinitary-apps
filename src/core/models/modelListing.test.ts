@@ -144,9 +144,8 @@ describe("what a live check fails on", () => {
   });
 
   // INF-3678: pi.dev's overlay began serving claude-fable-5.2 for Copilot
-  // and the live probe failed a merge batch on the 5.1 starter, which the
-  // pinned Pi catalog still bounds. These are Copilot's ids as that overlay
-  // served them.
+  // and the live probe failed a merge batch on the 5.1 starter. These are
+  // Copilot's ids as that overlay served them.
   it("holds Copilot's Fable 5.1 starter back from the overlay's Fable 5.2 with its reason", () => {
     const served = [
       "claude-fable-5",
@@ -187,6 +186,22 @@ describe("what a live check fails on", () => {
     expect(checkCatalog({ providerId: "github-copilot", served }).failures).toEqual([]);
     // The hold names only that starter: Opus and Sonnet are already current.
     expect(Object.keys(HELD_BACK["github-copilot"] ?? {})).toEqual(["claude-fable-5.1"]);
+  });
+
+  // The Gemini models a Google AI plan's Antigravity offered on a live sign-in
+  // check (INF-8670); the three Gemini 4 starters follow the captain's words
+  // on INF-9032.
+  it("passes Antigravity's offer with its three Gemini 4 starters, the Orchestrators listed off", () => {
+    const served = [
+      "gemini-4-neon",
+      "gemini-4-carbon",
+      "gemini-4-hydrogen",
+      "gemini-pro-orchestrator-neon",
+      "gemini-pro-orchestrator",
+      "gemini-pro-orchestrator-argon",
+    ];
+    expect(checkCatalog({ providerId: "google-antigravity", served }).failures).toEqual([]);
+    expect([...listedIds("google-antigravity", served)].sort()).toEqual([...served].sort());
   });
 
   it("names a tracked id the catalog no longer serves", () => {

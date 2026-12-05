@@ -6,7 +6,7 @@ import { COMPUTER, HERE } from "./deviceNames";
 import { inLanguage } from "./i18n/current.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
-import { updateWorkSchema } from "./update";
+import { updateLetGoSchema, updateWorkSchema } from "./update";
 import { deviceWorkSetupSchema } from "./workSetup";
 
 /**
@@ -633,7 +633,17 @@ export function reachAfterStart(
 export const deviceViewSchema = z.strictObject({
   id: z.string().min(1).max(64),
   kind: deviceKindSchema,
+  /**
+   * The name every place shows: the one the person chose for it
+   * (docs/devices.md, "A name the person chooses"), or its own.
+   */
   name: deviceNameSchema,
+  /**
+   * The device's own name, only while the person chose another (`name`):
+   * either word still selects it (`deviceNamed`). A view that does not list
+   * `device-saved-names` is sent the list without it.
+   */
+  ownName: deviceNameSchema.optional(),
   /** When it joined, in milliseconds since the epoch. */
   pairedAt: z.number().int().nonnegative(),
   /**
@@ -705,6 +715,12 @@ export const deviceViewSchema = z.strictObject({
    */
   updateWork: updateWorkSchema.optional(),
   /**
+   * Its last update's save passed its limit and the update was let go
+   * (docs/devices.md, "Saving work before an update"), naming the tasks still
+   * running there then: its row offers Update now, until it is updated again.
+   */
+  updateLetGo: updateLetGoSchema.optional(),
+  /**
    * The home follows its update now (docs/devices.md, "Updating"): from its
    * crew's pause until the update ends, while it was heard from in the last
    * `UPDATE_RETURN_MS`. Every place that names it says updating rather than
@@ -731,6 +747,31 @@ export const deviceViewSchema = z.strictObject({
    * `system-package-hello` is sent the list without it.
    */
   systemPackage: z.union([z.literal(true), z.literal("maybe")]).optional(),
+  /** The joined Linux worker runs the AppImage kept for its home. */
+  keepsOwnCopy: z.literal(true).optional(),
+  /**
+   * Its system package takes the package install order over its connection
+   * (`package-install-order`; docs/devices.md, "Updating a package over the
+   * connection"): Update asks its account's password in its row and installs
+   * this Mac's version there, with no Remote Login. Said beside
+   * `systemPackage: true`. A view that does not list the change is sent the
+   * list without it.
+   */
+  packageOrder: z.literal(true).optional(),
+  /**
+   * The one line that updates its package by hand there, for this Mac's
+   * version and its package kind, beside `systemPackage` where it does not
+   * take the package install order and this Mac knows its published
+   * package. A view that does not list `package-install-order` is sent the
+   * list without it.
+   */
+  packageLine: z.string().min(1).max(2048).optional(),
+  /**
+   * `packageLine` is a guess: its hello is older than the package kind's
+   * and names none, so the line updates Infinitary's Ubuntu package, which
+   * it may not run. Sent beside `packageLine` alone.
+   */
+  packageLineUbuntu: z.literal(true).optional(),
   /**
    * Out of reach, and this Mac's address changed since it was last in
    * reach: it still looks for this Mac where it found it then, until it
@@ -1214,6 +1255,18 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      * change), so Settings → General offers that row (docs/reset.md).
      */
     homeResets: z.literal(true).optional(),
+    /**
+     * The first mate takes a whole set of pictures in one message (the
+     * `message-picture-sets` contract change), so a message from this Mac may
+     * carry more than four (docs/composer.md, "Paste and limits").
+     */
+    pictureSets: z.literal(true).optional(),
+    /**
+     * The first mate's computer names each browser sign-in's attempt (the
+     * `integration-sign-in-attempts` contract change), so Settings →
+     * Integrations may cancel or reopen one attempt alone (docs/integrations.md).
+     */
+    signInAttempts: z.literal(true).optional(),
     heardAt: z.number().int().nonnegative().nullable(),
     caughtUp: z.number().int().nonnegative(),
     /**
@@ -1260,6 +1313,12 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      * waits for an update there (docs/view.md, "A first mate on an older version").
      */
     devicesNeedUpdateThere: z.literal(true).optional(),
+    /**
+     * The first mate there does not answer Settings -> Secrets from a view
+     * (the `secrets-from-a-view` contract change), so Secrets says to update
+     * Infinitary there (docs/view.md, "Settings on a view").
+     */
+    secretsNeedUpdateThere: z.literal(true).optional(),
     /**
      * This Mac keeps a copy of the first mate's record and the first mate
      * is out of reach: Take over, with what it is based on (docs/devices.md,
@@ -1383,17 +1442,67 @@ export function namesInWords(names: readonly string[]): string {
 
 /**
  * How the home names a device (design skill `components/devices/DevicesTab`):
- * another Mac by its own name, another macOS user on this Mac as "Running
- * as Builder".
+ * by the name the person chose for it, else another Mac by its own name and
+ * another macOS user on this Mac as "Running as Builder".
  */
 export function deviceLabel(device: {
   name: string;
+  ownName?: string | undefined;
   user?: string | undefined;
   onThisMac?: boolean | undefined;
 }): string {
+  if (device.ownName !== undefined) return device.name;
   return device.onThisMac && device.user
     ? `Running as ${userDisplayName(device.user)}`
     : device.name;
+}
+
+/**
+ * The first mate's own computer by its own name, as its system gives it, and
+ * the name the person chose for it, absent while none is (docs/devices.md,
+ * "A name the person chooses"). Its row in Settings -> Devices reads it for
+ * Rename, since the device list holds only the other devices.
+ */
+export const ownComputerNamesSchema = z.strictObject({
+  name: z.string().min(1).max(256),
+  chosen: deviceNameSchema.optional(),
+});
+export type OwnComputerNames = z.infer<typeof ownComputerNamesSchema>;
+
+/**
+ * The crew's and the files command's word besides its chosen name for a
+ * renamed computer, as its place named it before (`signInPlace`): its own
+ * name or, for another user on this Mac, that user, never this Mac's name,
+ * which selects the home there. Runs on takes the own name (`ownName`).
+ * Undefined while the person chose no name.
+ */
+export function ownPlaceWord(
+  device:
+    | { ownName?: string | undefined; user?: string | undefined; onThisMac?: boolean | undefined }
+    | undefined,
+): string | undefined {
+  if (device?.ownName === undefined) return undefined;
+  return device.onThisMac && device.user ? userDisplayName(device.user) : device.ownName;
+}
+
+/** The device's own name, whatever the person chose to call it. */
+export function ownNameOf(device: { name: string; ownName?: string | undefined }): string {
+  return device.ownName ?? device.name;
+}
+
+/**
+ * Whether `asked` names this device: the name it shows or its own, in any
+ * case, so a person's word and the computer's own both select it.
+ */
+export function deviceNamed(
+  device: { name: string; ownName?: string | undefined },
+  asked: string,
+): boolean {
+  const wanted = asked.trim().toLowerCase();
+  return (
+    device.name.toLowerCase() === wanted ||
+    (device.ownName !== undefined && device.ownName.toLowerCase() === wanted)
+  );
 }
 
 function appVersionLine(device: { system?: DeviceSystem | undefined }, version: DeviceAppVersion) {
@@ -1430,12 +1539,15 @@ export const deviceWords = {
    * What Settings -> Devices says of a computer on another version of
    * Firstmate (design skill `components/devices/DevicesTab`, "Another
    * version"): which version it has, whether it still takes work, and for
-   * one that may run its system package, the routes Match's update order takes.
+   * one that may run its system package, the routes Match's update order takes:
+   * over the connection with its account's password when it takes the
+   * package install order (`packageOrder`).
    */
   otherVersion(
     other: DeviceOtherVersion,
     itself = false,
     systemPackage?: DeviceView["systemPackage"],
+    packageOrder?: DeviceView["packageOrder"],
   ): string {
     if (other.source) {
       const has = m.devicesSourceOtherBuild({ commit: shortCommit(other.source.commit) });
@@ -1455,6 +1567,7 @@ export const deviceWords = {
     // Match on one too old for the update order makes the command to run
     // there instead, whatever installed it: the routes below are the order's.
     if (other.updateBy !== "connection") return said;
+    if (packageOrder) return `${said} ${m.devicesPackageOrderMatch()}`;
     if (systemPackage === true) return `${said} ${m.devicesPackageOnlyMatch()}`;
     return systemPackage === "maybe" ? `${said} ${m.devicesPackageMaybeMatch()}` : said;
   },
@@ -1516,7 +1629,6 @@ export const LINK_SAY = {
   phone: [
     `Your first mate stays on ${HERE.this}. Your phone shows its cards and Activity.`,
     "Scan the code inside Infinitary on your phone, or paste this link there.",
-    "For now the phone app comes from TestFlight, only to people asked to test it; it is not in the App Store yet.",
   ],
 } as const;
 

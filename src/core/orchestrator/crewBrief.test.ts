@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import type { AttachmentRef } from "@shared/attachments";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
@@ -578,5 +578,42 @@ describe("CrewSupervisor: the captain's pictures ride the crewmate's brief", () 
     expect(brief).toMatch(/- mock\.jpg: .+\n- before-again\.png: .+$/m);
     expect(brief).not.toContain("before.png:");
     expect(crewmate.promptImageCalls[0]).toEqual([jpegImage, pngImage]);
+  });
+
+  // INF-8051's review: a brief splits its pictures as a steer does, the first four riding and
+  // the rest named by path, and a copy that is gone on either side is counted, never named.
+  it("splits a brief's six pictures as a steer does, counting a gone copy on each side", async () => {
+    vi.useRealTimers();
+    const crewmate = fakeCrewmate();
+    const { supervisor, tasks } = setup(crewmate);
+    const build = supervisor.intake.plan({ title: "Build the panel", intent: intentOf("build") });
+    // Six screenshots, each its own bytes.
+    const shots = Array.from({ length: 6 }, (_, i) => ({
+      mimeType: "image/png" as const,
+      data: Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), randomBytes(64)]).toString(
+        "base64",
+      ),
+      name: `screen-${i + 1}.png`,
+    }));
+    tasks.capture.openAsk({ id: "six", text: "six", attachments: keepImages(randomUUID(), shots) });
+    tasks.capture.attachAsk("six", build.id, "tool:update_task");
+    const kept = tasks.capture.getAsk("six")?.attachments ?? [];
+    for (const gone of [kept[1], kept[5]]) rmSync(attachmentPath(gone as AttachmentRef));
+
+    await supervisor.starts.startQueuedNow(build.key);
+    await vi.waitFor(() => expect(crewmate.promptCalls.length).toBeGreaterThan(0));
+    const brief = crewmate.promptCalls[0] ?? "";
+    expect(brief).toContain(
+      "Pictures: the captain attached 6 pictures to the messages this task came from.\nThe first 3 pictures ride with this brief; 1 more did not fit in one turn.\n2 pictures could not be found among the app's copies.",
+    );
+    expect(crewmate.promptImageCalls[0]).toEqual(
+      [shots[0], shots[2], shots[3]].map((shot) => ({
+        mimeType: shot?.mimeType,
+        data: shot?.data,
+      })),
+    );
+    for (const shot of [shots[0], shots[2], shots[3], shots[4]])
+      expect(brief).toMatch(new RegExp(`^- ${shot?.name.replace(".", "\\.")}: .+$`, "m"));
+    for (const shot of [shots[1], shots[5]]) expect(brief).not.toContain(`- ${shot?.name}:`);
   });
 });

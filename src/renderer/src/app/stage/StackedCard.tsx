@@ -10,7 +10,6 @@ import {
   cardMetaWords,
   cardTakesReplies,
   firstmateOwnCard,
-  isPlayableBody,
   MERGE_CLOSES_MARK,
   splitMergeClosesLine,
 } from "@shared/cards";
@@ -33,8 +32,9 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { PointAtButton } from "../../cards/AnnotationControls";
 import { AskedLine } from "../../cards/AskedLine";
-import { afterMergeStrip, stepsWaitForMerge } from "../../cards/afterMergeStrip";
+import { afterMergeParts } from "../../cards/afterMergeStrip";
 import { pressQueuedNote } from "../../cards/annotationBridge";
 import { answersLine } from "../../cards/answersLine";
 import { bridgeActionIds } from "../../cards/bridgeActions";
@@ -97,20 +97,16 @@ function pickedCount(answers: FrameAnswers | undefined): number {
   );
 }
 
-function footerAnswers(answers: FrameAnswers, preview: boolean): string {
-  const answered = preview ? answers.answered : pickedCount(answers);
-  return answersLine(
-    {
-      answered,
-      of: answers.of,
-      changed: answers.changed,
-      // The required questions still without an answer, and the questions
-      // left to their Default (INF-4425).
-      unanswered: answers.of - answers.answered,
-      defaults: answers.defaults ?? 0,
-    },
-    preview,
-  );
+function footerAnswers(answers: FrameAnswers): string {
+  return answersLine({
+    answered: pickedCount(answers),
+    of: answers.of,
+    changed: answers.changed,
+    // The required questions still without an answer, and the questions
+    // left to their Default (INF-4425).
+    unanswered: answers.of - answers.answered,
+    defaults: answers.defaults ?? 0,
+  });
 }
 
 export type StackedCardProps = {
@@ -143,6 +139,11 @@ export type StackedCardProps = {
   chatOpens?: () => void;
   /** The in-place rung: the body becomes the thread behind a segmented control. */
   inPlaceThread?: boolean;
+  /**
+   * Whether its head draws Point at: wherever the card's field is drawn, under
+   * it or at its thread's foot (the captain's ask, INF-9039).
+   */
+  pointAt?: boolean;
   /** Whether its head draws the size and leave buttons (ResponseCard's `corner`). */
   corner?: boolean;
   threadWorking?: boolean;
@@ -181,6 +182,7 @@ export function StackedCard({
   reply,
   chatOpens,
   inPlaceThread = false,
+  pointAt = false,
   corner = true,
   threadWorking = false,
   choicesIn = null,
@@ -263,6 +265,15 @@ export function StackedCard({
   const threadLoaded = useShellStore((s) => s.threadsLoaded[card.id] === true);
   const bodyPending = cardTakesReplies(card) && !threadLoaded;
   const showThread = inPlaceThread && showing === "thread";
+  const forgetStepReading = useCallback(() => {
+    heldAnswers.current = null;
+    if (!admitted.current) return;
+    const reading = useShellStore.getState().cardAnswers[card.id];
+    if (reading?.steps !== undefined) setCardAnswers(card.id, { ...reading, steps: undefined });
+  }, [card.id, setCardAnswers]);
+  useLayoutEffect(() => {
+    if (bodyPending || showThread) forgetStepReading();
+  }, [bodyPending, showThread, forgetStepReading]);
   // A line that arrives after the thread's first read - the captain's own
   // reply, or its author's answer - turns an in-place thread into view, as
   // it opens a collapsed one beside the card (`applyThread`): left on the
@@ -308,11 +319,8 @@ export function StackedCard({
   // answer (the captain's Q2 A); a non-closing one sends what there is.
   const unanswered = asking && answers.answered < answers.of;
   const closeRef = useRef<HTMLButtonElement>(null);
-  // Moving between the body's questions (docs/keyboard.md, "Moving between
-  // a card's questions"): a playable preview's settings are its own
-  // controls', so only a decision's questions are stepped through. A body
-  // that only brings a style sheet is a decision (INF-5452).
-  const stepping = !isPlayableBody(card.body);
+  const steps = bodyPending || showThread ? 0 : (answers?.steps ?? 0);
+  const stepping = steps > 0;
   const questionRef = useRef<StepQuestions | null>(null);
   const bodyElement = useRef<HTMLDivElement | null>(null);
   const placeRef = useCardReadingPlace(card.id, active);
@@ -383,8 +391,34 @@ export function StackedCard({
       : null;
   // The line at the left, before the choices: the hold's or what goes with them.
   const footLine = filesFirst || carriedLine !== null;
+  // Chat ends the choices wherever the card's field is drawn: under the card's
+  // own field, or in the thread's slot under its field (INF-924, INF-9039).
+  const chat =
+    chatOpens !== undefined ? (
+      <ChatButton key="chat" cardId={card.id} onOpen={chatOpens} />
+    ) : reply !== undefined || choicesIn ? (
+      <ChatButton key="chat" cardId={card.id} collect={collect} />
+    ) : null;
+  // Under the thread's narrow field the buttons wrap as one row, and the
+  // default and Chat never part: they share the last line at its trailing edge.
+  const withChat = (lastGroup: boolean, buttons: React.ReactNode[]): React.ReactNode[] => {
+    if (!chat || !lastGroup) return buttons;
+    const last = buttons.at(-1);
+    if (!choicesIn || last === undefined) return [...buttons, chat];
+    return [
+      ...buttons.slice(0, -1),
+      <span
+        key="default-and-chat"
+        data-card-default-and-chat=""
+        style={{ display: "flex", gap: "var(--space-2)", maxWidth: "100%" }}
+      >
+        {last}
+        {chat}
+      </span>,
+    ];
+  };
   const footer =
-    card.actions.length > 0 || reply !== undefined || noteDone || notesFirst ? (
+    card.actions.length > 0 || chat || noteDone || notesFirst ? (
       <>
         {foot?.words && (
           <span
@@ -416,8 +450,8 @@ export function StackedCard({
             }}
           >
             <QuestionStepper
-              words={footerAnswers(answers, false)}
-              questions={answers.of}
+              words={footerAnswers(answers)}
+              questions={steps}
               onStep={(step, unpicked) =>
                 void stepQuestions({ step, unpicked, wrap: true, restart: false, keyboard: false })
               }
@@ -438,7 +472,7 @@ export function StackedCard({
               whiteSpace: "nowrap",
             }}
           >
-            {footerAnswers(answers, !stepping)}
+            {footerAnswers(answers)}
           </span>
         )}
         {filesFirst && (card.actions.length > 0 || noteDone) && (
@@ -474,12 +508,12 @@ export function StackedCard({
             // Each group stays on one row: a narrow card moves the choices
             // down together, never the default alone (design skill
             // ResponseCard footer rule). Under an open thread's field the
-            // column is too narrow for that, so a group wraps there, the
-            // default staying last at the trailing edge, and no label breaks.
+            // column is too narrow for that, so the groups give their buttons
+            // to the slot's one wrapping row (`withChat`), and no label breaks.
             <div
               key={group.key}
               style={{
-                display: "flex",
+                display: choicesIn ? "contents" : "flex",
                 gap: "var(--space-2)",
                 flexWrap: choicesIn ? "wrap" : "nowrap",
                 justifyContent: "flex-end",
@@ -487,121 +521,121 @@ export function StackedCard({
                 maxWidth: "100%",
               }}
             >
-              {group.actions.map((action) => {
-                const at = choiceIndex.get(action.id);
-                const choiceKey = at === undefined ? undefined : choiceKeys[at];
-                const answering =
-                  action.effect?.kind === "host" &&
-                  action.effect.op === "confirm-required-action" &&
-                  card.awaiting === "answer";
-                const actionOff = answering ? m.shellCardMateAnswering() : offWords;
-                return (
-                  <Button
-                    key={action.id}
-                    // Where Go to the card's buttons lands (docs/keyboard.md).
-                    data-card-action-default={action.default ? "" : undefined}
-                    // `cards.decline` presses the decision's way to say no (INF-3108).
-                    data-card-declines={action.declines ? "" : undefined}
-                    data-card-choice={at !== undefined && at < choiceKeys.length ? at : undefined}
-                    aria-keyshortcuts={choiceKey?.keys ? choiceKey["aria-keyshortcuts"] : undefined}
-                    data-key-command={choiceKey?.["data-key-command"]}
-                    // The key sits inside the button at the size its label gives it.
-                    keys={choiceKey?.keys}
-                    variant={footerVariant(action)}
-                    style={{
-                      minWidth: choicesIn ? undefined : 0,
-                      maxWidth: "100%",
-                      flexShrink: 1,
-                      whiteSpace: "normal",
-                      overflowWrap: choicesIn ? "break-word" : "anywhere",
-                      ...(unanswered && action.default
-                        ? {
-                            background: "var(--bg-2)",
-                            color: "var(--fg-3)",
-                            borderColor: "var(--line-1)",
-                          }
-                        : {}),
-                    }}
-                    pending={pending?.actionId === action.id}
-                    disabled={Boolean(pending)}
-                    off={actionOff !== null || filesFirst}
-                    note={
-                      noticeCovers
-                        ? undefined
-                        : (actionOff ??
-                          (filesFirst ? pendingReplyWords : thereWords(action)) ??
-                          undefined)
-                    }
-                    // The notice shows the reason in place of the label; a
-                    // screen reader on the button still hears it.
-                    aria-description={actionOff ?? undefined}
-                    aria-disabled={unanswered && action.default ? true : undefined}
-                    // The offer this footer belongs to rides the click, read now.
-                    onClick={(event) => {
-                      if (unanswered && action.default) {
-                        void collect(true);
-                        return;
+              {withChat(index === all.length - 1, [
+                ...group.actions.map((action) => {
+                  const at = choiceIndex.get(action.id);
+                  const choiceKey = at === undefined ? undefined : choiceKeys[at];
+                  const answering =
+                    action.effect?.kind === "host" &&
+                    action.effect.op === "confirm-required-action" &&
+                    card.awaiting === "answer";
+                  const actionOff = answering ? m.shellCardMateAnswering() : offWords;
+                  return (
+                    <Button
+                      key={action.id}
+                      // Where Go to the card's buttons lands (docs/keyboard.md).
+                      data-card-action-default={action.default ? "" : undefined}
+                      // `cards.decline` presses the decision's way to say no (INF-3108).
+                      data-card-declines={action.declines ? "" : undefined}
+                      data-card-choice={at !== undefined && at < choiceKeys.length ? at : undefined}
+                      aria-keyshortcuts={
+                        choiceKey?.keys ? choiceKey["aria-keyshortcuts"] : undefined
                       }
-                      // A press that closed an open note's editor only queued it (INF-3786).
-                      if (pressQueuedNote()) return;
-                      // What pressed it rides the click, read now (./pressInput).
-                      const input = pressInputOf(event.nativeEvent, event.currentTarget);
-                      void onAction(action.id, "chrome", undefined, collect, card, input);
-                    }}
-                  >
-                    {wordedCardText(action.label, card.body)}
-                  </Button>
-                );
-              })}
-              {noteDone && (
-                <Button
-                  variant="primary"
-                  data-card-action-default=""
-                  data-card-choice={0}
-                  // `cards.done` presses it, whichever word it carries.
-                  data-answer-done-control=""
-                  data-note-done={noteDone.closesTask ? "done" : "got-it"}
-                  aria-keyshortcuts={
-                    choiceKeys[0]?.keys ? choiceKeys[0]["aria-keyshortcuts"] : undefined
-                  }
-                  keys={choiceKeys[0]?.keys}
-                  data-key-command={choiceKeys[0]?.["data-key-command"]}
-                  pending={pending?.actionId === NOTE_DONE_ACTION_ID}
-                  disabled={Boolean(pending)}
-                  // The button stays pressable so a press that queues an open note lands
-                  // (INF-3786); against an older home a file, picture or queued note goes as a
-                  // reply first, and the press is held.
-                  off={offWords !== null}
-                  note={
-                    noticeCovers
-                      ? undefined
-                      : (offWords ?? (filesFirst ? pendingReplyWords : noteDone.restWords))
-                  }
-                  aria-description={offWords ?? undefined}
-                  onClick={(event) => {
-                    if (pressQueuedNote()) return;
-                    if (
-                      !carries &&
-                      (useShellStore.getState().replyNotes[card.id]?.length || filesFirst)
-                    )
-                      return;
-                    void pressNote(
-                      card.id,
-                      card,
-                      pressInputOf(event.nativeEvent, event.currentTarget),
-                    );
-                  }}
-                >
-                  {noteDone.label}
-                </Button>
-              )}
-              {/* Chat after the choices, at the right edge (INF-924). */}
-              {index === all.length - 1 && chatOpens !== undefined && (
-                <ChatButton cardId={card.id} onOpen={chatOpens} />
-              )}
-              {index === all.length - 1 && reply !== undefined && chatOpens === undefined && (
-                <ChatButton cardId={card.id} collect={collect} />
-              )}
+                      data-key-command={choiceKey?.["data-key-command"]}
+                      // The key sits inside the button at the size its label gives it.
+                      keys={choiceKey?.keys}
+                      variant={footerVariant(action)}
+                      style={{
+                        minWidth: choicesIn ? undefined : 0,
+                        maxWidth: "100%",
+                        flexShrink: 1,
+                        whiteSpace: "normal",
+                        overflowWrap: choicesIn ? "break-word" : "anywhere",
+                        ...(unanswered && action.default
+                          ? {
+                              background: "var(--bg-2)",
+                              color: "var(--fg-3)",
+                              borderColor: "var(--line-1)",
+                            }
+                          : {}),
+                      }}
+                      pending={pending?.actionId === action.id}
+                      disabled={Boolean(pending)}
+                      off={actionOff !== null || filesFirst}
+                      note={
+                        noticeCovers
+                          ? undefined
+                          : (actionOff ??
+                            (filesFirst ? pendingReplyWords : thereWords(action)) ??
+                            undefined)
+                      }
+                      // The notice shows the reason in place of the label; a
+                      // screen reader on the button still hears it.
+                      aria-description={actionOff ?? undefined}
+                      aria-disabled={unanswered && action.default ? true : undefined}
+                      // The offer this footer belongs to rides the click, read now.
+                      onClick={(event) => {
+                        if (unanswered && action.default) {
+                          void collect(true);
+                          return;
+                        }
+                        // A press that closed an open note's editor only queued it (INF-3786).
+                        if (pressQueuedNote()) return;
+                        // What pressed it rides the click, read now (./pressInput).
+                        const input = pressInputOf(event.nativeEvent, event.currentTarget);
+                        void onAction(action.id, "chrome", undefined, collect, card, input);
+                      }}
+                    >
+                      {wordedCardText(action.label, card.body)}
+                    </Button>
+                  );
+                }),
+                ...(noteDone
+                  ? [
+                      <Button
+                        key="note-done"
+                        variant="primary"
+                        data-card-action-default=""
+                        data-card-choice={0}
+                        // `cards.done` presses it, whichever word it carries.
+                        data-answer-done-control=""
+                        data-note-done={noteDone.closesTask ? "done" : "got-it"}
+                        aria-keyshortcuts={
+                          choiceKeys[0]?.keys ? choiceKeys[0]["aria-keyshortcuts"] : undefined
+                        }
+                        keys={choiceKeys[0]?.keys}
+                        data-key-command={choiceKeys[0]?.["data-key-command"]}
+                        pending={pending?.actionId === NOTE_DONE_ACTION_ID}
+                        disabled={Boolean(pending)}
+                        // The button stays pressable so a press that queues an open note lands
+                        // (INF-3786); against an older home a file, picture or queued note goes as a
+                        // reply first, and the press is held.
+                        off={offWords !== null}
+                        note={
+                          noticeCovers
+                            ? undefined
+                            : (offWords ?? (filesFirst ? pendingReplyWords : noteDone.restWords))
+                        }
+                        aria-description={offWords ?? undefined}
+                        onClick={(event) => {
+                          if (pressQueuedNote()) return;
+                          if (
+                            !carries &&
+                            (useShellStore.getState().replyNotes[card.id]?.length || filesFirst)
+                          )
+                            return;
+                          void pressNote(
+                            card.id,
+                            card,
+                            pressInputOf(event.nativeEvent, event.currentTarget),
+                          );
+                        }}
+                      >
+                        {noteDone.label}
+                      </Button>,
+                    ]
+                  : []),
+              ])}
             </div>
           ),
         )}
@@ -653,6 +687,15 @@ export function StackedCard({
         }
         closeRef={closeRef}
         corner={corner}
+        pointAt={
+          pointAt && !bare ? (
+            <PointAtButton
+              cardId={card.id}
+              // The in-place thread hides the body Point at picks from: it shows the card first.
+              onPoint={inPlaceThread ? () => setShowing("card") : undefined}
+            />
+          ) : undefined
+        }
         actions={choicesIn ? undefined : footer}
         comment={reply}
         aside={
@@ -730,8 +773,7 @@ export function StackedCard({
         ) : (
           <HtmlCardBody
             cardId={cardTakesReplies(card) ? card.id : undefined}
-            // What happens after the merge leads the body and scrolls away with it (INF-3149).
-            lead={afterMergeStrip(card.requiredActions, card.afterMerge, stepsWaitForMerge(card))}
+            {...afterMergeParts(card)}
             body={body}
             reveal={bodyEntrance.reveal}
             onDrawn={() => {
@@ -776,11 +818,11 @@ export function StackedCard({
             }}
             form={{
               fill: () => useShellStore.getState().cardAnswers[card.id]?.answers,
+              onDocumentChange: forgetStepReading,
               onAnswers: (reading) => {
                 if (admitted.current) setCardAnswers(card.id, reading);
                 else heldAnswers.current = reading;
               },
-              ...(stepping ? {} : { preview: true as const }),
             }}
             collectRef={collectRef}
             questionRef={questionRef}

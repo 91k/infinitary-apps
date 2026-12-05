@@ -29,6 +29,8 @@ import {
 } from "../../shared/runbooks";
 import { skillFolders } from "../session/projectResources";
 import type { SettingsStore } from "../storage/settingsStore";
+import { type CardSectionDefinition, readCardSections } from "./cardSections";
+import { type ReaderOfferDefinition, readReaderOffers } from "./readerOffers";
 import { checkRunbookFiles } from "./runbookFiles";
 
 type Entry = {
@@ -116,6 +118,9 @@ export class Runbooks {
         const manifest = runbookManifestSchema.parse(
           JSON.parse(readFileSync(join(dir, "runbook.json"), "utf8")),
         );
+        // A built-in's sections are checked once here: a bad one fails every test that starts the app.
+        readCardSections(dir, manifest);
+        readReaderOffers(dir, manifest);
         return { manifest, dir, source: "builtin" as const };
       });
     const order = new Map<string, number>(BUILTIN_RUNBOOK_ORDER.map((id, index) => [id, index]));
@@ -138,6 +143,15 @@ export class Runbooks {
   private changed(): void {
     for (const listener of this.listeners) listener();
   }
+  /** Layout outlives a runbook switch, but bundled guidance contributes no panels. */
+  ownsPanelLayout(id: string): boolean {
+    return this.entries.some(
+      ({ manifest, source }) =>
+        source !== "builtin" &&
+        manifest.panels?.some((folder) => runbookPanelId(manifest, folder) === id),
+    );
+  }
+
   /**
    * The panels the runbooks you made or added show while they are on
    * (docs/runbooks.md, "Panels"), in runbook then manifest order. A built-in
@@ -387,8 +401,18 @@ export class Runbooks {
     sha: string;
     /** The host wakes asked for by the runbooks whose crew sections the facts select. */
     wakes: string[];
+    /** The card sections the selected crew sections ask for, each as the ids any one of which answers it. */
+    sectionAsks: string[][];
   } {
     const active = this.active(facts.project);
+    const asks = active.flatMap((entry) =>
+      crewSectionsOf(entry.manifest).flatMap((section) =>
+        runbookMatches(section.when, facts)
+          ? (section.asks ?? []).map((ask) => (typeof ask === "string" ? [ask] : ask))
+          : [],
+      ),
+    );
+    const sectionAsks = [...new Map(asks.map((ask) => [ask.join("\n"), ask])).values()];
     const wakes = active.flatMap((entry) =>
       crewSectionsOf(entry.manifest).some((section) => runbookMatches(section.when, facts))
         ? (entry.manifest.wakes ?? [])
@@ -404,6 +428,7 @@ export class Runbooks {
       skills,
       sha: createHash("sha256").update(JSON.stringify({ text, skills })).digest("hex"),
       wakes: [...new Set(wakes)],
+      sectionAsks,
     };
   }
   /**
@@ -445,6 +470,78 @@ export class Runbooks {
   wakes(): Set<string> {
     return new Set(this.active().flatMap((entry) => entry.manifest.wakes ?? []));
   }
+  /**
+   * The card section a runbook that is on declares under this id for the
+   * project (docs/runbooks.md, "Card sections"), read now, so an edited
+   * runbook fills the next story; undefined when none does or its files
+   * cannot be read.
+   */
+  cardSection(
+    id: string,
+    project?: string,
+  ): (CardSectionDefinition & { rank: number }) | undefined {
+    for (const [rank, entry] of this.active(project).entries()) {
+      if (!entry.manifest.cardSections?.some((section) => section.id === id)) continue;
+      try {
+        const found = readCardSections(entry.dir, entry.manifest).find(
+          (section) => section.declaration.id === id,
+        );
+        return found && { ...found, rank };
+      } catch (error) {
+        console.warn(`Could not read the card sections of runbook ${entry.manifest.id}`, error);
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+  /**
+   * The reader offer a runbook that is on declares under this id for the
+   * project (docs/runbooks.md, "Reader offers"), read now, so an edited
+   * runbook shapes the next row; undefined when none does or its files
+   * cannot be read.
+   */
+  readerOffer(id: string, project?: string): ReaderOfferDefinition | undefined {
+    for (const entry of this.active(project)) {
+      if (!entry.manifest.readerOffers?.some((offer) => offer.id === id)) continue;
+      return this.offersOf(entry).find((offer) => offer.declaration.id === id);
+    }
+    return undefined;
+  }
+
+  /** Every reader offer id the runbooks that are on declare for the project, first declaration first. */
+  readerOfferIds(project?: string): string[] {
+    return [
+      ...new Set(
+        this.active(project).flatMap((entry) =>
+          (entry.manifest.readerOffers ?? []).map((offer) => offer.id),
+        ),
+      ),
+    ];
+  }
+
+  /**
+   * A built-in runbook's reader offer whether or not it is on: a row kept
+   * before offers were declared named only how it starts, and reads as the
+   * built-in offer of that id (docs/saved-data-compatibility.md, "Reader offers").
+   */
+  builtinReaderOffer(id: string): ReaderOfferDefinition | undefined {
+    for (const entry of this.bundled) {
+      const found = this.offersOf(entry).find((offer) => offer.declaration.id === id);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  private offersOf(entry: Entry): ReaderOfferDefinition[] {
+    if (!entry.manifest.readerOffers?.length) return [];
+    try {
+      return readReaderOffers(entry.dir, entry.manifest);
+    } catch (error) {
+      console.warn(`Could not read the reader offers of runbook ${entry.manifest.id}`, error);
+      return [];
+    }
+  }
+
   naming(): NamingRule | null {
     return this.active().find((entry) => entry.manifest.naming)?.manifest.naming ?? null;
   }
@@ -474,6 +571,8 @@ const OFFER_NAMES: Record<RunbookOffer, string> = {
   "batched-pull-requests": "batched pull requests",
   // i18n-exempt: no project chooses a disk look, so `offerInUse` never names it
   "cleanup-look": "a look for disk space to free",
+  // i18n-exempt: no project chooses the watch, so `offerInUse` never names it
+  "fseventsd-watch": "the file change service watch",
 };
 
 /** Why a runbook stays on: the projects named still use what it offers. */

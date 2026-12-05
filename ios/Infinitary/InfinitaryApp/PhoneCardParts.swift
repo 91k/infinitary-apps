@@ -108,11 +108,11 @@ private struct PhoneRiskSheet: View {
     }
 }
 
-/// INF-3149, the captain's direction C, as the Mac's AfterMergeStrip: what happens after the merge, at the top of the
-/// card's body where it scrolls away. The captain's own actions come first under a lead in the warning color, then the
-/// steps the crew starts on its own, each with its goal, what it waits for and who does it. A card with neither draws
-/// nothing. A card that merges nothing, such as a plan, leads its steps for the captain with the words that say no
-/// merge comes first (docs/required-actions.md, "A plan's steps").
+/// INF-3149, the captain's direction C, as the Mac's AfterMergeStrip: what happens after the merge, inside the card's
+/// scroller, below a merge card's body (INF-8391). The captain's own actions come first under a lead in the warning
+/// color, then the steps the crew starts on its own, each with its goal, what it waits for and who does it. A card with
+/// neither draws nothing. A card that merges nothing, such as a plan, leads its body with its steps for the captain, in
+/// the words that say no merge comes first (docs/required-actions.md, "A plan's steps").
 struct PhoneAfterMerge: View {
     let actions: [PhoneJSON]
     let steps: [PhoneJSON]
@@ -124,7 +124,10 @@ struct PhoneAfterMerge: View {
                 if !actions.isEmpty {
                     group(merges ? PhoneCardWords.requiredActionsLead : PhoneCardWords.captainStepsLead, color: PhoneTheme.warning, id: "card-required-actions") {
                         ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
-                            entry("\(action["title"].text ?? "") · \(action["target"].text ?? "")", [action["consequence"].text ?? ""])
+                            entry("\(action["title"].text ?? "") · \(action["target"].text ?? "")", [
+                                action["consequence"].text,
+                                action["whyOnlyYou"].text.map { PhoneMessages.cardWhyOnlyYou(reason: $0) },
+                            ].compactMap { $0 })
                         }
                     }
                 }
@@ -424,11 +427,15 @@ private struct PhoneThreadMessage: View {
                     Text(time).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted)
                 }
             }
-            if !(message["text"].text ?? "").isEmpty || message["notes"].list.isEmpty {
-                Text(Self.linkedWords(message["text"].text ?? "")).textSelection(.enabled)
+            let sent = who == "captain" ? PhoneSentPictures(message["sent"]) : nil
+            let files = who == "captain" ? PhoneSentFile.list(message["files"]) : []
+            let words = PhoneSentLine.words(message)
+            if !words.isEmpty || (message["notes"].list.isEmpty && sent == nil && files.isEmpty) {
+                Text(Self.linkedWords(words)).textSelection(.enabled)
                     .foregroundStyle(who == "host" ? PhoneTheme.secondary : PhoneTheme.text)
             }
             if !message["notes"].list.isEmpty { PhoneThreadNotes(notes: message["notes"].list, onReveal: onNote) }
+            PhoneSentRows(sent: sent, files: files)
             let contributor = PhoneCardWords.contributor(
                 host: who == "host",
                 label: message["contributor"]["label"].text,

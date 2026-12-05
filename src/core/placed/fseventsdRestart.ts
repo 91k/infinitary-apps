@@ -1,0 +1,195 @@
+import { execFile } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
+import { promisify } from "node:util";
+import {
+  FSEVENTSD_NOTICE_BYTES,
+  type FseventsdAutoOffResult,
+  type FseventsdReading,
+  type FseventsdRestartResult,
+} from "@shared/resources";
+import { hostEnv } from "../hostEnv";
+import { hostPlatform } from "../platform";
+import {
+  autoRestartInstall,
+  autoRestartOff,
+  readAutoRestart,
+  shippedHelper,
+  withAutomaticRestart,
+} from "./fseventsdAutoRestart";
+import { FSEVENTSD_PATH, fseventsdFixture, readFseventsd } from "./fseventsdReading";
+import { footprintOver, quote } from "./fseventsdShell";
+
+const exec = promisify(execFile);
+// i18n-exempt: AppleScript calls the system-owned prompt.
+const OS_AUTHORIZATION = `on run argv
+  do shell script (item 1 of argv) with administrator privileges
+end run`;
+
+export function sameFseventsd(
+  a: Pick<FseventsdReading, "pid" | "started">,
+  b: Pick<FseventsdReading, "pid" | "started">,
+): boolean {
+  return a.pid === b.pid && a.started === b.started;
+}
+
+const macRestartTools = {
+  ps: "/bin/ps",
+  top: "/usr/bin/top",
+  sample: "/usr/bin/sample",
+  signal: "/bin/kill",
+  sleep: "/bin/sleep",
+  log: "/usr/bin/log",
+  sampleDirectory: "/private/var/tmp/infinitary-fseventsd.XXXXXXXX",
+};
+
+/** The same fixed operation is used by Terminal and by macOS authorization. */
+export function fseventsdRestartCommand(
+  reading: Pick<FseventsdReading, "pid" | "started">,
+  tools = macRestartTools,
+  nativeResult = false,
+): string {
+  const { pid, started } = reading;
+  if (
+    !Number.isInteger(pid) ||
+    pid < 2 ||
+    pid > 2 ** 31 - 1 ||
+    !Number.isInteger(started) ||
+    started <= 0 ||
+    started > 8.64e15
+  )
+    throw new Error("Invalid fseventsd identity");
+  const [weekday, day, month, year, time] = new Date(started).toUTCString().split(" ");
+  const stamp = `${weekday?.slice(0, -1)} ${month} ${Number(day)} ${time} ${year} 1 0 ${FSEVENTSD_PATH}`;
+  // Only explicit pre-signal branches can acknowledge that nothing was stopped.
+  // i18n-exempt: shell code emits a typed response token for the native caller.
+  const changed = nativeResult ? "printf %s changed; exit 0" : "exit 2";
+  // i18n-exempt: shell code emits a typed response token for the native caller.
+  const failed = nativeResult ? "printf %s failed; exit 0" : "exit 3";
+  // Verify the system executable, owner, parent and birth both before and after the sample.
+  // i18n-exempt: a machine-readable command for the system shell, including the Terminal fallback.
+  const script = [
+    "export LC_ALL=C TZ=UTC",
+    `check() { [ "$(${quote(tools.ps)} -ww -p ${pid} -o lstart=,ppid=,uid=,comm= | /usr/bin/awk '{$1=$1; print}')" = ${quote(stamp)} ]; }`,
+    footprintOver(tools.top, String(pid), FSEVENTSD_NOTICE_BYTES),
+    `check && footprint >/dev/null || { ${changed}; }`,
+    "umask 077",
+    `dir=$(/usr/bin/mktemp -d ${quote(tools.sampleDirectory)}) || { ${failed}; }`,
+    `${quote(tools.sample)} ${pid} 10 10 -file "$dir/fseventsd.sample.txt" >/dev/null 2>&1 && [ -s "$dir/fseventsd.sample.txt" ] || { ${failed}; }`,
+    // SIGUSR1 makes fseventsd log its client list: each client's pid, path count, events and bytes held.
+    // It follows the sample so the sample survives a copy without that handler, which the signal would end.
+    // A failed list never holds up the restart.
+    `start=$(/bin/date '+%Y-%m-%d %H:%M:%S')`,
+    `{ ${quote(tools.signal)} -USR1 ${pid} && ${quote(tools.sleep)} 10 && ${quote(tools.log)} show --start "$start" --info --debug --style compact --predicate 'processID == ${pid}' > "$dir/fseventsd.clients.txt"; } >/dev/null 2>&1`,
+    `bytes=$(footprint) && check || { ${changed}; }`,
+    `${quote(tools.signal)} -TERM ${pid} && printf '%s' "$bytes"`,
+  ].join("; ");
+  return `/bin/sh -c ${quote(script)}`;
+}
+
+/**
+ * Where a restart order runs, as every computer answers it. A run isolated
+ * from this Mac's resources (a test or probe) never reaches the real
+ * fseventsd: it fails unless a fixture stands in for it.
+ */
+export type FseventsdRun = {
+  isolated: boolean;
+  fixture?: string;
+  /** A directed validation run shows the native prompt even over a fixture. */
+  fixturePrompt?: boolean;
+};
+
+/** An isolated run with no fixture: no order and no prompt reaches this Mac's fseventsd. */
+export function reachesNoFseventsd(run: FseventsdRun): boolean {
+  return run.isolated && !run.fixture;
+}
+
+function refusedRun(run: FseventsdRun): boolean {
+  return hostPlatform() !== "darwin" || reachesNoFseventsd(run);
+}
+
+export async function requestFseventsdRestart(
+  expected: Pick<FseventsdReading, "pid" | "started">,
+  run: FseventsdRun,
+  /** The app's own automatic-restart helper, when the order also turns the job on. */
+  automaticHelper?: string,
+): Promise<FseventsdRestartResult> {
+  if (refusedRun(run)) return "failed";
+  const { fixture, fixturePrompt = false } = run;
+  const current = await (fixture ? fseventsdFixture(fixture)() : readFseventsd());
+  if (
+    !current ||
+    !sameFseventsd(current, expected) ||
+    current.footprintBytes <= FSEVENTSD_NOTICE_BYTES
+  )
+    return "changed";
+  try {
+    // The isolated operation never signals; only a directed validation run uses the native prompt.
+    // i18n-exempt: the AppleScript authorization clause is syntax, not displayed text.
+    const script =
+      fixture && !fixturePrompt
+        ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
+        : OS_AUTHORIZATION;
+    const restart = fixture
+      ? `/usr/bin/printf %s ${current.footprintBytes}`
+      : fseventsdRestartCommand(current, macRestartTools, true);
+    const command =
+      automaticHelper && !fixture
+        ? withAutomaticRestart(restart, autoRestartInstall(await shippedHelper(automaticHelper)))
+        : restart;
+    const { stdout } = await exec("/usr/bin/osascript", ["-e", script, command], {
+      env: hostEnv(),
+      maxBuffer: 32_768,
+    });
+    const result = stdout.trim();
+    if (result === "changed" || result === "failed") return result;
+    const footprintBytes = Number(result);
+    return Number.isSafeInteger(footprintBytes) && footprintBytes > FSEVENTSD_NOTICE_BYTES
+      ? { status: "requested", footprintBytes }
+      : "unknown";
+  } catch (error) {
+    return cancelledPrompt(error) ? "cancelled" : "unknown";
+  }
+}
+
+function cancelledPrompt(error: unknown): boolean {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "stderr" in error &&
+      /\(-128\)\s*$/.test(String(error.stderr)),
+  );
+}
+
+/**
+ * Removes the Mac's automatic restart job behind its own administrator
+ * prompt, then reads the job back: only a reading of off answers off.
+ */
+export async function requestAutoRestartOff(
+  /** The app's own helper, which the read-back compares root's copy with. */
+  helperSource: string,
+  run: FseventsdRun,
+): Promise<FseventsdAutoOffResult> {
+  if (refusedRun(run)) return "failed";
+  const { fixture, fixturePrompt = false } = run;
+  try {
+    // i18n-exempt: the AppleScript authorization clause is syntax, not displayed text.
+    const script =
+      fixture && !fixturePrompt
+        ? OS_AUTHORIZATION.replace(" with administrator privileges", "")
+        : OS_AUTHORIZATION;
+    await exec("/usr/bin/osascript", ["-e", script, fixture ? "/usr/bin/true" : autoRestartOff()], {
+      env: hostEnv(),
+      maxBuffer: 32_768,
+    });
+  } catch (error) {
+    return cancelledPrompt(error) ? "cancelled" : "failed";
+  }
+  if (fixture) {
+    // The isolated stand-in removes nothing: the fixture's reading is what turns off.
+    const reading = JSON.parse(await readFile(fixture, "utf8")) as Record<string, unknown>;
+    await writeFile(fixture, JSON.stringify({ ...reading, automatic: { on: false } }));
+    return "off";
+  }
+  const state = await readAutoRestart(helperSource).catch(() => undefined);
+  return state && !state.on ? "off" : "failed";
+}

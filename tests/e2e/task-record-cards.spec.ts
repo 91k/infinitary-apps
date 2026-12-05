@@ -18,7 +18,14 @@ import {
   recordFrame,
   showRecordTab,
 } from "./rails";
-import { expectNoCard, focusFrameAfterStage, noteDone, shownCard, shownEntry } from "./stack";
+import {
+  expectNoCard,
+  focusFrameAfterStage,
+  noteDone,
+  shownCard,
+  shownEntry,
+  stageAtRest,
+} from "./stack";
 import { boardFrameElement, boardTile, focusedTileKey } from "./taskBoard";
 import { pressKey, runFromSearch } from "./windowKeys";
 
@@ -118,6 +125,8 @@ test("a closed task's record lists its cards newest first and opens one as the r
     // the window outside every page gives the window the keys back.
     await page.mouse.click(20, 100);
     await expect(past).toBeVisible();
+    // Escape hides a past card only once it has come forward (docs/keyboard.md).
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(past).toHaveCount(0);
   } finally {

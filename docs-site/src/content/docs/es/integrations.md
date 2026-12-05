@@ -1,5 +1,29 @@
 ---
-source: 686c0903317ca238
+source:
+  start:
+    "2a45f040d3491b41"
+  "#where-integrations-live":
+    "9267803a718b9a80"
+  "#github-gitlab-github-enterprise-and-bitbucket":
+    "aaf85f26d19f3420"
+  "#google-gmail-calendar-drive-docs-and-sheets":
+    "fc0d3e6655c274bc"
+  "#mcp-servers":
+    "c0484ebbf4f55513"
+  "#a-server-that-asks-you-to-sign-in":
+    "a93aa6151a947df2"
+  "#what-each-action-may-do-without-asking-you":
+    "158db82d08ae59c4"
+  "#a-crewmate-that-reads-words-anyone-can-write":
+    "0e9db82c221cf93e"
+  "#what-an-integration-can-tell":
+    "58b5aace04982033"
+  "#the-infinitary-command":
+    "00ddff5c32438108"
+  "#private-sites":
+    "2b9ff9c62d57a5ba"
+  "#next":
+    "505f7c24335e55d4"
 title: Integraciones
 description: Conecta GitHub, GitLab, Bitbucket, Google y servidores MCP para que tu primer oficial y tu tripulación puedan alcanzarlos, y elige lo que cada uno puede hacer sin preguntarte.
 ---
@@ -24,6 +48,7 @@ El menú al final de una fila tiene:
 
 - **En pausa**: mientras su interruptor está activado, nadie la alcanza.
 - **Comprobar ahora**, que comprueba que la conexión sigue funcionando.
+- **Editar comando**, disponible para un servidor MCP local.
 - **Cerrar sesión y quitar**, o **Quitar** para un servidor MCP.
 
 Los botones debajo de la lista conectan algo nuevo, como **GitHub**, **Google** o **Servidor MCP**.
@@ -149,6 +174,14 @@ El servidor recibe la clave cada vez que se inicia, sin preguntarte.
 Tu primer oficial y tu tripulación nunca la ven.
 Quitar el servidor olvida sus claves.
 
+Para cambiar el comando de un servidor local, abre el menú al final de su fila y elige **Editar comando** y luego **Guardar**.
+Infinitary conserva las claves guardadas, comprueba las acciones del nuevo programa y solo borra las aprobaciones anteriores cuando el programa responde.
+Si el nuevo programa no puede conectarse, el comando guardado no cambia.
+También puedes pedirle a tu primer oficial que lo cambie; dale el nuevo comando sin las claves.
+
+Si se interrumpe el guardado, Infinitary solo restaura las aprobaciones anteriores al reiniciarse si puede comprobar que el comando original sigue guardado.
+Si ves los ajustes desde una app enlazada antigua, actualízala antes de elegir **Permitir siempre** para un comando MCP local. Puedes quitar aprobaciones sin actualizarla.
+
 ### Un servidor que te pide iniciar sesión {#a-server-that-asks-you-to-sign-in}
 
 Algunos servidores en una dirección piden un inicio de sesión, no una clave.
@@ -156,6 +189,8 @@ Para estos, **Conectar** abre la página de inicio de sesión del servidor en tu
 El formulario dice que termines de iniciar sesión ahí y nombra la dirección de la página, con **Abrir la página otra vez** y **Cancelar**.
 Cuando terminas en tu navegador, la nueva fila se abre en las acciones del servidor.
 Si cancelas, Infinitary no guarda ninguna fila ni ninguna clave.
+Un inicio de sesión que no vuelve en 15 minutos termina por sí solo, y el formulario dice que se agotó el tiempo.
+Abrir el formulario para otro servidor, por ejemplo desde una segunda tarjeta, termina un inicio de sesión que aún espera por el servidor anterior.
 
 **Notion**, **Linear** y **Atlassian**, junto a **Servidor MCP**, conectan esos tres servicios con solo presionarlos.
 
@@ -167,6 +202,7 @@ Un servidor que necesita tu propia app todavía no se puede conectar, y el formu
 
 Tu primer oficial no puede abrir tu navegador.
 Para un servidor que pide un inicio de sesión, te trae una tarjeta con **Abrir Integraciones**, que abre el formulario ya completo.
+Cada servidor que ofrece tiene su propia tarjeta.
 Lo que responde un servidor en una dirección llega a tu primer oficial y a tu tripulación marcado como información de fuera, nunca como instrucciones.
 
 ## Lo que cada acción puede hacer sin preguntarte {#what-each-action-may-do-without-asking-you}
@@ -222,7 +258,8 @@ Cada una de sus tarjetas dice «Este tripulante lee palabras que cualquiera pued
 Cualquier cambio o llamada que quiera hacer espera tu decisión, como una fila marcada en una sola tarjeta de aprobación, por ejemplo «¿Permitir estas llamadas?».
 Esa tarjeta solo ofrece **Solo esta vez** y **Ahora no**.
 Una lectura a través de una integración se ejecuta sin preguntar solo cuando pusiste esa acción en **Siempre permitida**, y nunca en un servidor MCP.
-Una tarea que propone a partir de una incidencia también espera en la tarjeta, con **Empezar ahora**, **Guardar para después** y **No anotar**.
+Una tarea que propone a partir de una incidencia también espera en la tarjeta, con las opciones que da su manual: **Outside work items** ofrece **Empezar ahora**, **Guardar para después** y **No anotar**, y para una idea también **Dar la bienvenida a una solicitud de incorporación de cambios**, que no anota nada.
+Elegir una nunca envía ni retiene una respuesta; cada respuesta sale tal como la marcaste.
 Una tarjeta que solo propone tareas muestra **Anotar como elegiste** en lugar de **Solo esta vez**.
 Cuando esa tarjeta es una fila de la tarjeta de una automatización, **Anotar como elegiste** es la respuesta de la fila, y **Enviar mis opciones** la envía.
 

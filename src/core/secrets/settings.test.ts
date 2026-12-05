@@ -689,7 +689,7 @@ describe("trusted Secrets settings", () => {
     expect(asked).toMatchObject({
       about: { kind: "forget", ref: INPUT.ref },
       title: SECRET_QUESTION_WORDS.forgetTitle(INPUT.label),
-      lines: [...SECRET_QUESTION_WORDS.forgetLines],
+      lines: SECRET_QUESTION_WORDS.forgetLines(),
       confirm: { label: SECRET_QUESTION_WORDS.forget },
       keep: { label: SECRET_QUESTION_WORDS.keepSecret },
     });

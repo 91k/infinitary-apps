@@ -1,9 +1,11 @@
 import { z } from "zod";
 import type { ActionLine, HandoverOffer } from "./actions";
 import { offersAddressChange, offersHomeMove, offersStandby } from "./deviceActs";
-import { COMPUTER, HERE } from "./deviceNames";
+import { COMPUTER, HERE, HOME } from "./deviceNames";
 import { GITHUB_HOST } from "./deviceSetup";
 import { type DeviceView, deviceRunsWork, deviceWords } from "./devices";
+import { inLanguage } from "./i18n/current.ts";
+import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
 import { KEPT_ITEM_PREFIX, type KeptJobsView } from "./keptJobs";
 import { SECRET_COPY_SECONDS, SECRET_ROW_ITEM, SECRETS_AREAS, SECRETS_WORDS } from "./secrets";
@@ -84,10 +86,10 @@ const SECRETS_PAGES = SECRETS_AREAS.map((area) => area.value) as [
 ];
 
 const SECRETS_PAGE_SAYS: Record<(typeof SECRETS_PAGES)[number], string> = {
-  decisions: "It lists the decisions you saved on secret requests, and removes one.",
-  phone: "It lists the phones that approve secret requests, and stops one approving.",
+  decisions: `It lists the decisions you saved on secret requests. Removing one happens on ${HOME.the}.`,
+  phone: `It lists the phones that approve secret requests. Stopping one approving happens on ${HOME.the}.`,
   history: "It lists each use of a secret, and exports or deletes that history.",
-  copy: "It saves the Secrets to recovery files, or restores them from those files.",
+  copy: `It saves the Secrets to recovery files, or restores them from those files, on ${HOME.the}.`,
 };
 
 /** A secret's row card's id part: its name in lower case, letters and digits joined by dashes. */
@@ -348,7 +350,7 @@ export const handoverLines = {
           ? [m.settingsSecretsRowOfferSays({ seconds: String(SECRET_COPY_SECONDS) })]
           : [
               SECRETS_PAGE_SAYS[page as (typeof SECRETS_PAGES)[number]],
-              `It opens in Settings → Secrets, under ${SECRETS_WORDS.management}. What you do there stays yours.`,
+              `It opens in Settings → Secrets, under ${inLanguage(SOURCE_LANGUAGE, () => SECRETS_WORDS.management)}. What you do there stays yours.`,
             ],
         label: "Open Secrets",
         decline: "Not now",

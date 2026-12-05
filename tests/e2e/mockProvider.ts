@@ -152,6 +152,8 @@ export const REVIEWED_TIER_PROMPT_MARKER = "ship at the reviewed tier";
  * characters.
  */
 export const AUTONOMY_ASK_MARKER = "merge it yourself";
+/** A spawn whose work the first mate declares a fix, so kind-scoped runbook guidance is served. */
+export const FIX_KIND_MARKER = "declared as a fix";
 /** "merge the task <title>" -> settle_task merge-pr, so a held merge is observable. */
 export const MERGE_PROMPT_MARKER = "merge the task ";
 /** The follow-up `scenarios/fileFollowup.ts` files; the kind classifier sorts it as research. */
@@ -184,6 +186,27 @@ export const FM_SEAT_STEER_WORD = "and check the anchor chain";
 export const FM_SEAT_STEERED_TITLE = "Anchor chain checked";
 
 /**
+ * Anthropic's answer to a request on a subscription whose session allowance
+ * is spent until `resetsAt`: a 429 with the plan-window headers the client
+ * reads its rate-limit reading from.
+ */
+export function spentPlanRefusal(resetsAt: number) {
+  const reset = String(Math.floor(resetsAt / 1000));
+  return {
+    status: 429,
+    error: { type: "rate_limit_error", message: "rate limited" },
+    headers: {
+      "anthropic-ratelimit-unified-status": "rejected",
+      "anthropic-ratelimit-unified-reset": reset,
+      "anthropic-ratelimit-unified-5h-status": "rejected",
+      "anthropic-ratelimit-unified-5h-reset": reset,
+      "anthropic-ratelimit-unified-5h-utilization": "1.0",
+      "anthropic-ratelimit-unified-representative-claim": "five_hour",
+    },
+  };
+}
+
+/**
  * A Claude seat cut off (`cutClaudeSeat`): the typed refusal every
  * Firstmate request the Claude client makes meets, per class - the
  * vendor's 401, a 429 on a spent plan with its reset, or its 403
@@ -191,7 +214,11 @@ export const FM_SEAT_STEERED_TITLE = "Anchor chain checked";
  */
 type ClaudeSeatCut =
   | { class: "signed_out" }
-  | { class: "no_headroom"; resetsAt: number }
+  /**
+   * `once`: only the next request meets the spent plan, the way one
+   * account runs out while the account the seat moves to serves.
+   */
+  | { class: "no_headroom"; resetsAt: number; once?: boolean }
   | { class: "refused" };
 
 /**
@@ -414,7 +441,13 @@ export type ScenarioRequest = {
 export type ScenarioAnswer = (
   | { calls: ScriptedCall[] }
   | { text: string }
-  | { refusal: { status: number; error: { type: string; message: string } } }
+  | {
+      refusal: {
+        status: number;
+        error: { type: string; message: string };
+        headers?: Record<string, string>;
+      };
+    }
   | { held: true }
   | { threadHeld: ScriptedCall[] }
 ) & { afterMs?: number };
@@ -779,7 +812,13 @@ export async function startMockProvider(
             else if ("threadHeld" in answer) {
               const calls = answer.threadHeld;
               heldThreadAnswers.push(() => streamToolCalls(calls));
-            } else writeAnthropicError(res, answer.refusal.status, answer.refusal.error);
+            } else
+              writeAnthropicError(
+                res,
+                answer.refusal.status,
+                answer.refusal.error,
+                answer.refusal.headers,
+              );
           };
           if ("afterMs" in answer && answer.afterMs) setTimeout(now, answer.afterMs);
           else now();
@@ -861,20 +900,9 @@ export async function startMockProvider(
               message: "invalid x-api-key",
             });
           } else if (seatCut.class === "no_headroom") {
-            const reset = String(Math.floor(seatCut.resetsAt / 1000));
-            writeAnthropicError(
-              res,
-              429,
-              { type: "rate_limit_error", message: "rate limited" },
-              {
-                "anthropic-ratelimit-unified-status": "rejected",
-                "anthropic-ratelimit-unified-reset": reset,
-                "anthropic-ratelimit-unified-5h-status": "rejected",
-                "anthropic-ratelimit-unified-5h-reset": reset,
-                "anthropic-ratelimit-unified-5h-utilization": "1.0",
-                "anthropic-ratelimit-unified-representative-claim": "five_hour",
-              },
-            );
+            const { status, error, headers } = spentPlanRefusal(seatCut.resetsAt);
+            if (seatCut.once) seatCut = null;
+            writeAnthropicError(res, status, error, headers);
           } else {
             writeAnthropicError(res, 403, {
               type: "permission_error",
@@ -1184,6 +1212,7 @@ export async function startMockProvider(
                   // Both ride the work-shape group (contract v4.12).
                   shape: {
                     ...(title.includes(AUTONOMY_ASK_MARKER) ? { autonomy_ask: true } : {}),
+                    ...(title.includes(FIX_KIND_MARKER) ? { kind: "fix" } : {}),
                     ...(title.includes(UNSAFE_DATA_READER_MARKER) ||
                     title.includes(UNSAFE_DATA_READER_CHANGE_MARKER) ||
                     title.includes(UNSAFE_DATA_READER_ALONE_MARKER)

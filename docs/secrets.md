@@ -74,6 +74,7 @@ Each app flavor uses its own custody name, so the local dev bundle and an isolat
 On a Mac every Electron signed with the local development identity shares one designated requirement, so an Always Allow the person gives `pnpm dev` on the release root lets every such build on that Mac read it.
 Every adapter reports what the platform answered (`value`, `absent`, `locked` or `unavailable`) and never falls back to a file, an environment variable or another store.
 Each adapter can also remove a slot's item, which only Reset Infinitary asks (`docs/reset.md`), answering `removed`, `absent`, `locked` or `unavailable`.
+The standby lock's custody, under its own name, uses a third slot, `post-quantum`, for its ML-KEM half (`docs/devices.md`, "The post-quantum half").
 
 On macOS, [`../src/main/host/darwinSecretCustody.ts`](../src/main/host/darwinSecretCustody.ts) keeps each slot as a generic password item in one keychain file it opens by its path, through Security.framework in the app's own process.
 The app aims it at the account's own login keychain, and a check at a scratch keychain file it made.
@@ -162,7 +163,7 @@ Each value is a record under the selected Secrets home's `values/` directory, se
 The existing home is `<userData>/secrets`; a recovered home is `<userData>/secrets/recovered/<generation>`, selected only by its native custody item.
 Each record's metadata carries a check under a separate derived key, so a relabelled or re-versioned file is left out rather than shown or repaired.
 Adding or replacing a value writes a private temporary file, syncs it, renames it over the old record and syncs the folder, and raises the version.
-There is no reveal: the owner opens a value only to deliver it to an approved recipient, or to the home computer's clipboard on the person's Copy value ("Copying a value").
+There is no reveal: the owner opens a value only to deliver it to an approved recipient, or for the person's Copy value ("Copying a value").
 The protected owner serializes replacements and compares both the displayed version and an opaque revision derived from the exact sealed record before writing.
 The Settings form and a Forget offer carry that revision, so removing and re-adding the same reference cannot make an old form or offer apply to its replacement.
 The revision is derived when metadata is read, without changing existing records' authenticated encoding.
@@ -195,12 +196,12 @@ A person calls a rule a saved decision, and makes one only on a use's approval c
 
 `SecretsSettings` in `src/core/secrets/settings.ts` is the app's Settings/controller interface, constructed without access when the host supplies no Secrets capability.
 The core dispatcher composes its routes from `src/core/secrets/handlers.ts`, retaining request validation and authority checks in the dispatcher before calling the controller.
-Home-only channels serve its metadata and captain controls; the native export dialog writes metadata history through the private-file owner.
+Its channels serve its metadata and captain controls to every window that controls the first mate, and the controller checks which window asked for each action ("From a window on another computer"); the native export dialog writes metadata history through the private-file owner on the computer the window is on.
 Settings → Secrets is built around keeping a secret; deciding a use happens on the exact-use card.
 The Protected secrets section counts the secrets when storage is available, and a badge appears only when storage is locked, unavailable or needs recovery.
 Where storage needs recovery, the notice says Infinitary can no longer read what this computer keeps and offers Recovery options, which opens Backup and restore, and Start over ("Starting over").
 A line under its buttons says what Start over clears and that it cannot be undone, because a platform's own confirmation may not say: Linux's polkit shows only the installed policy's message.
-A waiting request shows as one line naming its secrets, with Review request, which brings the exact-use card forward without replacing its live choices.
+A waiting request shows as one line naming its secrets, with Review request, which brings the exact-use card forward in that window alone without replacing its live choices, and Cancel request, which cancels that use.
 While confirmation is in progress, Review request does not open another card.
 Searchable rows lead with each secret's name and its place (the optional environment) in quiet text, and say which task last asked for it and when, or that it is waiting, in use or not used yet.
 The view's `lastTask` carries that task's title: the controller reads it from the task its own coordinator saw, or from the task a crewmate's intent names in the history (`taskIntent`), so it survives a restart; a request no task made, or by a task the home no longer knows, names only when.
@@ -243,17 +244,17 @@ Remove only proposes a change, and native confirmation covers the exact proposed
 
 ### Copying a value
 
-Copy value on a secret's row puts its value on the home computer's clipboard, and only that computer's: it is the one way a person reads a saved value back.
+Copy value on a secret's row puts its value on the clipboard of the computer where the person confirms the copy: it is the one way a person reads a saved value back.
 It covers the person's own secrets and a server's key; a sign-in's hidden entry ("App sign-ins") offers none, and the owner refuses one.
-Each press asks the computer's own confirmation (Touch ID or the password on a Mac, Windows Hello or its password, polkit on Linux); on a Mac and a Windows PC its dialog names the secret, while polkit shows only its installed policy's message.
+At the first mate's computer, each press asks that computer's own confirmation (Touch ID or the password on a Mac, Windows Hello or its password, polkit on Linux); on a Mac and a Windows PC its dialog names the secret, while polkit shows only its installed policy's message.
 A copy never rides an earlier confirmation, a saved decision or a phone approval.
 Where this computer cannot confirm, the button is off with a line saying why (the view's `copy` `no-confirmation`).
 The owner (`ProtectedSecrets.copyValue`) checks the row's version and revision before and after the confirmation, journals the copy as requested, approved and consumed before it opens the value, and refuses when the journal cannot be written.
-It hands the opened value to the host's writer and zero-fills it after; no answer, view or saved file holds it.
+For a home copy, it hands the opened value to the host's writer and zero-fills it afterward; no answer, view or saved file holds it.
 A writer that throws ends the use `unknown`, since the clipboard may have changed, and one that writes nothing ends it `unavailable`.
 The row then says until when it stays (the view's `copied`), with Clear now; the controller clears it after `SECRET_COPY_SECONDS` (90), on Clear now and when the app quits, and only while the clipboard still holds this copy, so something the person copied since stays.
 A second copy replaces the first and starts the time again; a copy that fails to write leaves the first one's clear in place.
-The row's status says Copied by you and when, and the history lists the copy as Copied by you, with no program or reason.
+For a home copy, the row's status says Copied by you and when, and the history lists the copy as Copied by you, with no program or reason.
 
 The host's writer (`HostCapabilities.secrets.clipboard`, `src/core/secrets/clipboard.ts`) is composed in `src/main/host/electronHost.ts`, for a run on the person's own data folder only.
 On macOS (`darwinSecretClipboard.ts`) it writes through NSPasteboard for this Mac alone (`NSPasteboardContentsCurrentHostOnly`), so Universal Clipboard never carries it, with the nspasteboard.org Concealed and Transient markers that clipboard history tools skip; the clear compares the pasteboard's change count.
@@ -262,18 +263,45 @@ On Linux (`linuxSecretClipboard.ts`) it writes through Electron's clipboard, whi
 A value that is not UTF-8 text writes nothing on any of them.
 What the person pastes it into can keep it; the clipboard's time limits only how long it waits there.
 
+In a paired Mac window set up to approve, each copy needs that Mac's own Touch ID, without password or watch fallback.
+The home makes a single-use challenge for the shown version and revision, verifies it against the current key enrolled for that pairing, and journals the copy before opening the value.
+Only the signed request's reply carries the value, over the paired connection to the requesting Mac's main process; there is no renderer or command reply with the value.
+That Mac uses its concealed, current-host-only writer, not the home clipboard, and owns the 90-second clear and Clear now.
+The row records when the copy was authorized.
+Use history says Copy authorized on and names the Mac that signed the copy.
+The journal's completion records the home preparing the reply, not confirmation that the value reached the Mac's clipboard.
+A paired window without Touch ID, enrollment, or a home that supports signed copy cannot copy there.
+
 ### Asking in place
 
 Forget on a secret's row, Remove on a saved decision, Stop approvals on an approving device and Delete history ask on the row they are about, never on a card, so the window stays on Settings.
 The row's buttons turn into the question: its title, its sentences, Keep and the danger answer, as Remove project asks in Settings → Projects (`SecretQuestion.tsx`).
 Keep takes focus once the answers are ready, even if a change notification shows the question before the request finishes, so Enter never confirms by default.
 The controller still makes a one-time pass for each answer, as it does for a card, and carries the open question on the view (`question`, `secretQuestionSchema`): what it is about, its words and both passes.
-The page answers with the `answer` action on the home-only `inf:secrets:action`, naming the pass; the controller spends it once and runs that answer, checking the secret's exact version and revision, or the authority revision, as the card did.
+The page answers with the `answer` action on `inf:secrets:action`, naming the pass; the controller spends it once and runs that answer, checking the secret's exact version and revision, or the authority revision, as the card did.
 A pass the controller did not make, one already spent, one from before a restore, Start over or restart, and a card's offer sent as an answer do nothing; a question's pass sent as card chrome does nothing either.
-One question is open at a time: starting another Secrets action drops it and its passes, and so does closing its row or area or leaving Settings, which answers Keep.
-Remove and Stop approvals still ask the system to confirm after the answer and save nothing when it is cancelled or fails; Forget and Delete history never asked it.
+One question is open at a time in each window: starting another Secrets action there drops it and its passes, and so does closing its row or area or leaving Settings, which answers Keep.
+Remove and Stop approvals ask the system to confirm after the answer and save nothing when it is cancelled or fails; Forget and Delete history never ask it.
+When the first mate cannot confirm locally, its row starts a handoff to a reachable approving Mac that negotiated signed removals.
+That Mac shows the confirmation on its Secrets page, outside the originating row; if it already has a question, the handoff does not start and leaves that question intact.
 Keep returns focus to the button that asked; after Forget, focus moves to the next secret, or Add secret when none is left.
-A paired phone never sees these questions: only this computer's window reads the Secrets view.
+Each window that controls the first mate asks its own: the view it reads carries only the question that window asked, and only that window can spend its passes (`askingWindow`, `src/core/secrets/fromAWindow.ts`).
+A paired phone never sees these questions: it has no Secrets page.
+
+### From a window on another computer
+
+Settings → Secrets opens in every window that controls the first mate, at the same bar as on the first mate's computer: the list and its search, Add secret, Replace, Forget, End access, Review request and Cancel request on a waiting request, Use history, Delete history, and Export history, which saves on the computer the window is on.
+`inf:secrets:shown`, `inf:secrets:view`, `inf:secrets:entry`, `inf:secrets:action` and `inf:secrets:history` reach views (the contract change `secrets-from-a-view`), and `SecretsSettings` checks which window asked through the connection's `askingView`, never a value the window sends.
+The connection answers those five only to a computer's window that lists the change: a phone keeps its own approval requests and is refused them, as an older window is.
+The window hears `inf:secrets:changed` as the first mate's computer does, and reads the page again each time its link comes back, since a change made while the link was down sends nothing.
+The controller refuses, from another window, what only the first mate's own window does (`ONLY_IN_ITS_OWN_WINDOW`): Unlock, which shows that computer's system dialog; unsigned Copy value and Clear now, which otherwise use that computer's clipboard; Backup, Restore and Start over; and a phone's Approves secret uses, which can add authority.
+Each answers with one status line naming the first mate's computer and changes nothing, and the window's page shows those buttons off with the same line.
+Add secret from another window never sets storage up: setting it up asks that computer's own system, so it answers with the same line until Secrets is set up there.
+Typed values cross only inside the request, as on the first mate's computer, and nothing logs them.
+The question open on a row and the status line under the list are kept for each window, so a Forget asked in one window never shows, or answers, in another.
+Each secret or use-history change a window on another computer makes - adding, replacing or forgetting a secret, ending access, cancelling a waiting use and deleting history - adds one feed line naming that computer and the secret (`secretChangeLine`), and End access from there writes no Activity line of its own beside it; a change from the first mate's own window adds no such line.
+A window whose first mate's computer does not list the change shows the Secrets tab with one line saying to update Infinitary there and sends none of the five requests (`secretsNeedUpdateThere`, `viewBackend.ts`).
+The first mate's card for a page or a row of Secrets opens it in the window it was pressed in; an older window still refuses it there.
 
 ### Asking to keep a secret
 
@@ -390,7 +418,7 @@ The skill holds the rules - never run a command that prints a value, never open 
 ### Saved decisions
 
 The approval card's answers are Only this time, Allow for this task (only on this computer, for a task's ask), Always allow (Allow for 10 minutes for an eligible read instead) and Not now, drawn as Not now, the lasting allow, Allow for this task, then Only this time, so the refusal stands apart from the allows.
-A computer that cannot confirm the person (`canConfirm` false, such as a headless start or a Linux install without the polkit action) offers no allow it cannot carry out, read when the card goes up (`SecretAllowsWhere` in `approvalCard.ts`).
+A computer that cannot confirm the person (`canConfirm` false, such as a headless start, a Linux install without the polkit action, or a Linux session polkit refuses) offers no allow it cannot carry out, read when the card goes up (`SecretAllowsWhere` in `approvalCard.ts`).
 With an enrolled phone or Mac, the card keeps Only this time and Not now, because that device signs Only this time from the card's own actions, and its fine print says to allow once from a phone or Mac that approves secret uses; a press of Only this time in this computer's own window asks the system nothing and brings the card back with that same line.
 With no enrolled device, a fresh use raises no card at all ("On a computer that cannot confirm you"); a card already up when the computer stops confirming offers only Not now, and a line in place of the allows says this computer cannot confirm the person and that on Linux the .deb or .rpm package installs that confirmation where an AppImage cannot.
 `LocalApprovals.confirmEach` itself never asks the system to confirm while it answers that it cannot.
@@ -473,6 +501,7 @@ An app service keeps its own keys here as hidden entries, through `SecretsSettin
 `SecretsSettings` serves these, and the brokers it registers ("Brokered uses and bounded reads"), through `SecretAppServices` (`appServices.ts`).
 A hidden entry is written with `discoverable: false`: Settings → Secrets lists it by its label, while the crew's catalog, a task's request and a program launch never reach it.
 `keepHidden` writes under a reference the service names, or a fresh one no entry, rule or history names; it never replaces an entry the captain added, and it zero-fills the value it was handed.
+A fresh reference, from `keepHidden` or `reference`, stays reserved until its entry is written, and its write lands only where no entry stands, so two keeps under one label at the same moment get two references, and a secret saved meanwhile under the picked one sends the keep to the next.
 With `forProgram` it marks a key the service hands a program it starts ("Programs that keep running"), and `programKeys` lists those references, so the service can forget one no saved setting names.
 It forgets one only after reading every saved setting whole: a damaged file, or one a newer build wrote, names nothing the service can see, so it forgets nothing.
 `forgetHidden` forgets only a hidden entry.
@@ -538,10 +567,10 @@ The base variables add what a Windows program needs to start and find its folder
 ## On a computer that cannot confirm you
 
 A computer that keeps Secrets but cannot confirm the person, with no phone or Mac set up to approve secret uses, can allow no new crewmate's use; a saved Allow and a task's own allowance still run (INF-7715's plan, the captain's pick "Keep it for your sign-ins; turn off the crew's part and say why").
-Such a computer is a Linux AppImage install, a NixOS install only in a user profile, a Linux system without polkit, or a start outside the logged-in session; the typed fact is `secretAllowsWhere` (`approvalCard.ts`), which answers `nowhere`, `elsewhere` with an enrolled phone or Mac, or `here`.
+Such a computer is a Linux AppImage install, a NixOS install only in a user profile, a Linux system without polkit, a Linux package install whose app runs in a session polkit refuses (a remote desktop, an SSH start or a session in the background), or a start outside the logged-in session; the typed fact is `secretAllowsWhere` (`approvalCard.ts`), which answers `nowhere`, `elsewhere` with an enrolled phone or Mac, or `here`.
 Secrets stays on there, because its storage also keeps the app's own sign-ins, which need no confirmation ("App sign-ins"); only the crew's part turns off, and each answer reads the fact when it is asked.
 
-- Settings -> Secrets leads with a notice that no new secret use can be allowed on this computer, that saved Allows still run, and the way out, chosen by how the app was installed (`install` on the view, `secretsInstall` in `wiring.ts`): an AppImage or an install Infinitary cannot name names the .deb, .rpm and Arch packages, a NixOS user profile names the system configuration, a deb, rpm or Arch install says to reinstall it or start polkit, and any other run says to start from the person's own desktop session.
+- Settings -> Secrets leads with a notice that no new secret use can be allowed on this computer, that saved Allows still run, and the way out, chosen by how the app was installed (`install` on the view, `secretsInstall` in `wiring.ts`): an AppImage or an install Infinitary cannot name names the .deb, .rpm and Arch packages, a NixOS user profile names the system configuration, a deb, rpm or Arch install says to start it from the desktop session at that computer, where polkit can ask, and where it already runs there to reinstall it or start polkit, and any other run says to start from the person's own desktop session.
   Add secret and Move from another tool, in Settings and as a command (`secretsMoveRefusal`; the window's store reads the fact from `inf:secrets:shown`'s `crewOff`, again on each Secrets change), are off with a note, the controller keeps no new secret (`put`), and the custody line says what is kept is for the sign-ins in Integrations; replacing and forgetting a kept secret still work.
 - The crew's `check` answers `confirmation` for a run only the captain's card could allow (`ProtectedSecrets.check`, given the asking task, refuses exactly what `offerUse` would); a run a saved decision allows still answers `allow` and runs, and one the task's own allowance covers, matched by `allowanceFor` against the checked program's digest, answers as before.
   `prepare` refuses such a use with the typed `UseRefused`, so `inject` answers `unavailable` with `reason: "confirmation"` on its receipt, the crew hears the same reason, and no card goes up.
@@ -549,7 +578,9 @@ Secrets stays on there, because its storage also keeps the app's own sign-ins, w
 - A new ask to keep a secret, from a crewmate, a computer that runs work or the first mate's `ask_secret`, and a new bring answer `unavailable` with words to say so in a report (`SECRET_ASK_WORDS.cannotConfirm`, `SECRET_BRING_WORDS.cannotConfirm`), and raise no card; asking again for one already waiting answers that it waits, since its card can still finish.
 - Settings -> Devices turns off Approves secret uses with the same note, and Remove on a saved decision and Stop approvals are off too, because each saves under this computer's own confirmation; a phone's offered key raises no code card (`enroll`).
 
-With an enrolled phone or Mac, such as one a move carried over, every use can still be allowed once from that device: Settings names it in a quieter line, and Add secret, Move from another tool and the crew's asks stay on, while Remove, Stop approvals and Approves secret uses stay off, since each saves under this computer's own confirmation.
+With an enrolled phone or Mac, such as one a move carried over, every use can still be allowed once from that device: Settings names it in a quieter line, and Add secret, Move from another tool and the crew's asks stay on, while Approves secret uses stays off.
+If an enrolled Mac window can confirm the person, Remove and Stop approvals in this computer’s Secrets settings ask on the row, then direct the person to that Mac’s Secrets page to confirm.
+Without an enrolled Mac window they stay off.
 The use card that offers only Not now ("Saved decisions") remains for a computer that stops confirming while a card waits.
 
 ## On a computer that runs work
@@ -575,6 +606,7 @@ Each line carries a check chained to the line before it, so a forged or edited l
 Consumption is written before the recipient starts; a journal that cannot be written refuses the launch.
 At the next start, a use consumed with no recorded end is `unknown`, because its effect may have happened, and a use still waiting is `invalidated`.
 The app opens Secrets once as it starts (`SecretsSettings.resumeUses`), as the Settings page does, which reads custody without any dialog; the uses that opening ended (`UseJournal.cutOff`) are told to their tasks then, each once, rather than at the task's next Secrets read.
+A Settings refresh reads the journal history once and uses that snapshot to supply details for restored receipts.
 Where custody is locked at start, they are told when it next opens.
 The same intent ID then answers its earlier receipt instead of running again, so a restart never replays a use.
 Private folders a previous process left are removed at start.
@@ -586,6 +618,8 @@ A human Allow needs the operating system to confirm the person now, for that one
 On macOS, [`../src/main/host/darwinFreshAuthentication.ts`](../src/main/host/darwinFreshAuthentication.ts) asks LocalAuthentication's device-owner policy (Touch ID, a paired watch or the login password) through a new context every time.
 On Linux, [`../src/main/host/linuxFreshAuthentication.ts`](../src/main/host/linuxFreshAuthentication.ts) asks polkit for the action `app.infinitary.secrets.approve`, whose policy is meant to keep no confirmation (`auth_self`).
 Only `pkcheck`'s exit 0 confirms, and `pkcheck` and `pkaction` run only from a root-owned system folder with an environment of their own, so a program on the person's search path cannot answer in polkit's place.
+The computer counts as able to confirm (`available`) only where `pkaction` lists the action and a `pkcheck` for this process without `--allow-user-interaction`, which shows no dialog, answers exit 2 (a password would confirm it) or 0; the policy's `no` for a remote, SSH, inactive or session-less process answers exit 1, so such a start reads as unable to confirm rather than offering allows that come back unconfirmed.
+That dialog-less check cannot see whether a desktop authentication agent is running, so a local session with no agent still offers allows.
 The trusted app card names the exact use; the native dialog uses the installed policy's fixed message because polkit refuses request details from an ordinary app process.
 The app does not acquire root privileges or grant itself action-owner authority to supply those details.
 The [Linux packages](linux-packages.md#secrets-confirmation) carry the polkit policy, whose active-session default is `auth_self`, with inactive and other sessions refused.
@@ -618,9 +652,23 @@ A paired view reaches this through three channels, each answered in `SecretsSett
 - `inf:secrets:enroll` offers a device's key.
   It raises a host card only while Secrets is set up and open and the key is a P-256 key the home does not already hold for that device, or the key it holds offered from a paired phone it has not linked that key to.
 - `inf:secrets:decide` carries one signed Allow or one Deny.
+  A signed Allow that moves the use to executing closes its approval card on every view without waiting for the program to finish.
 
-A computer that controls a first mate asks these three, `inf:secrets:bring` with the picked rows and any signed decision ("Bringing secrets from another tool"), and `inf:secrets:keep`, which carries the values typed on an ask's card with its one-time pass ("Asking to keep a secret"), and no other Secrets request (the other Secrets channels' `reach` is `home`, `docs/view.md`, "What the window asks").
-Secrets settings, entry, rehearsal, history, permissions and recovery stay on the home, and its Secrets tab and command are not offered there.
+A computer that controls a first mate asks these three, `inf:secrets:bring` with the picked rows and any signed decision ("Bringing secrets from another tool"), `inf:secrets:keep`, which carries the values typed on an ask's card with its one-time pass ("Asking to keep a secret"), and Settings → Secrets' own requests ("From a window on another computer"); a use's rehearsal stays on the home (`docs/view.md`, "What the window asks").
+Unlock, recovery, Start over and enrolling new approvers stay on the home.
+
+### Signed removals
+
+In Settings → Secrets, an enrolled Mac window offers Remove on saved decisions and Stop approvals on approving devices even when the first mate's computer cannot confirm locally.
+Keep has focus first; confirming asks the Mac window's own Touch ID or password.
+Windows, Linux and Mac windows without a current approval key leave both buttons off.
+When the first mate cannot confirm locally, confirming the question in its own window hands it to the named approving Mac’s Secrets page, where it asks again with Keep focused.
+The other window receives only that question, not the first mate window’s regular Settings questions.
+
+The home holds the exact next authority revision with the row's one-time question and offers its digest and a random challenge for 300 seconds (`signed-secret-removals`).
+The Mac signs the home, its device and generation, request, digest, nonce and expiry using the same signed format as a use, with a separate authority request and challenge store.
+The home checks the revision and its current approval key for that paired window, spends the code once and saves under the authority writer's lock.
+The proposal can remove one decision or device, never add or edit one; stale or cancelled attempts change nothing.
 
 Enrollment is the captain's on this computer.
 It is set up where the phone is listed: Settings → Devices shows a switch, Approves secret uses, on each paired phone's row while Secrets are set up and open (`PhoneApprovals.tsx`).
@@ -628,7 +676,8 @@ Turning it on (`ask-phone`) asks that phone, and only that one, to offer its key
 The row then says it waits for the phone, then that the phone offered its key, with Compare codes, which shows the card.
 Turning it off before the card is confirmed (`cancel-phone`) stops asking and takes the card down; turning it off once the phone approves asks Stop approvals under the switch ("Asking in place").
 The asking is process-local, like the cards it leads to, and enrolls nothing by itself.
-The home records the paired device whose request offered the key (`paired` on the enrolled device, named by the connection through `askingView`), so the switch reads on for that phone's row; it is a name, never authority.
+The home records the paired device whose request offered the key (`paired` on the enrolled device, named by the connection through `askingView`), so the switch reads on for that device’s row.
+For signed removals that binding limits eligible keys to the authenticated paired window; pairing is not a substitute for the enrolled key.
 The same key offered again from a paired phone the home has not linked it to, such as a key enrolled before the home recorded which phone it came from, raises the same card, and confirming it links the key at the next generation.
 The card shows eight digits from SHA-256 of the offered key (`approvalCode`), which the phone computes from its own key and shows in its Settings; the captain compares them, and only Confirm and allow on this computer, with this computer's fresh confirmation, saves the device into the authority file at its next generation.
 The phone's own copy of that card says to do it on the computer.

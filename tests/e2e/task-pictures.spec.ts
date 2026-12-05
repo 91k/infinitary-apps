@@ -149,3 +149,48 @@ test("a picture on a message that files a task reaches its crewmate after a rela
   expect(dirname(copy ?? "")).toBe(await taskHandoverDir(launched, title));
   expect(readFileSync(copy ?? "").toString("base64")).toBe(PASTE_PICTURE_PNG_BASE64);
 });
+
+// biome-ignore lint/correctness/noEmptyPattern: Playwright requires a destructured fixture signature.
+test("a message of nine pictures rides four to the first mate and hands its crewmate all nine", async ({}, testInfo) => {
+  // A whole set in one message (docs/composer.md, "Paste and limits"; INF-7874's plan, part 1).
+  launched = await launchApp({ scenarios: [fileTask], withMockProvider: true });
+  const { page } = launched;
+  await expect(promptInput(page)).toBeEnabled({ timeout: 30_000 });
+  const title = "match the spacing across all of these screens";
+  const folder = scratchDir("infinitary-task-pictures-set-");
+  const nine = Array.from({ length: 9 }, (_, i) => {
+    const png = encodePng(12, 12, () => [20 * i, 120, 255 - 20 * i]);
+    const path = join(folder, `screen-${i + 1}.png`);
+    writeFileSync(path, png);
+    return { path, base64: png.toString("base64") };
+  });
+  await dropFiles(
+    page,
+    shell(page),
+    nine.map((picture) => picture.path),
+  );
+  await expect(shell(page).locator("[data-voice-input-attachment]")).toHaveCount(9);
+  await send(page, `${SPAWN_PROMPT_MARKER} ${title}`);
+
+  const body = await servedBrief(launched, title);
+  writeFileSync(testInfo.outputPath("set-brief.json"), body);
+  // The brief rides the first four and names a copy of every one in the task's folder.
+  for (const picture of nine.slice(0, 4)) expect(body).toContain(picture.base64);
+  for (const picture of nine.slice(4)) expect(body).not.toContain(picture.base64);
+  const copies = namedCopies(briefWords(body));
+  expect(copies).toHaveLength(9);
+  const handoverDir = await taskHandoverDir(launched, title);
+  for (const copy of copies) expect(dirname(copy)).toBe(handoverDir);
+  expect(copies.map((copy) => readFileSync(copy).toString("base64")).sort()).toEqual(
+    nine.map((picture) => picture.base64).sort(),
+  );
+
+  // The first mate's own request rode the first four and one line on the other five.
+  const firstmate = (launched.mockProvider?.requestBodies() ?? []).find(
+    (each) => !each.includes("You are a crewmate") && each.includes(title),
+  );
+  writeFileSync(testInfo.outputPath("set-firstmate.json"), firstmate ?? "");
+  for (const picture of nine.slice(0, 4)) expect(firstmate).toContain(picture.base64);
+  for (const picture of nine.slice(4)) expect(firstmate).not.toContain(picture.base64);
+  expect(firstmate).toContain("5 more pictures came with this message than reached you.");
+});

@@ -2,8 +2,9 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AttachmentRef } from "@shared/attachments";
 import { alreadyAllowedWords } from "@shared/captainAllowances";
-import { TURN_IMAGES_MAX, type TurnImage } from "@shared/cards";
+import type { TurnImage } from "@shared/cards";
 import { inheritedOverrideWords } from "@shared/holds";
+import { ridingAndMore } from "@shared/pictureSets";
 import type { Rigor } from "@shared/rigor";
 import type { RunbookFacts } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
@@ -21,9 +22,9 @@ import { sha256OfFile } from "../tasks/handoverFiles";
 import { TaskGraph } from "../tasks/taskGraph";
 import type { TaskService } from "../tasks/taskService";
 import { checkedOutRefFor } from "../workspace/workspaceService";
-import { folderTagReader, linkedIssuesSection } from "./buildRows";
 import type { CardService } from "./cardService";
 import { otherCheckedOutBranch } from "./checkedOutHead";
+import { programsWithheld } from "./crewmatePrograms";
 import { type CrewmateProcedureFacts, crewmateProcedureFor } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import {
@@ -41,13 +42,21 @@ import {
   renderOperationShapeSection,
   renderPicturesSection,
   renderProgramPartSection,
+  renderProgramsWithheldLine,
   renderResultShapeSection,
   renderReviewedPlanSection,
   renderRigorSection,
   UNSAFE_DATA_READER_WORDS,
+  withApprovalWords,
   withoutOriginReadLine,
 } from "./intentBrief";
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
+import {
+  HANDOVER_UPDATE_REFUSAL,
+  handOverPicture,
+  handOverRead,
+  handoverHost,
+} from "./pictureHandover";
 import { renderSideEffectSection } from "./sideEffectBrief";
 import {
   basisFacts,
@@ -168,40 +177,37 @@ export class CrewBrief {
     const sources = briefSources(tasks, taskId, basis);
     const refs = briefPictureRefs(tasks, sources, extra);
     const files = [...sources.flatMap((id) => tasks.capture.messageFiles(id)), ...extraFiles];
-    const here = this.host.machineOf(taskId) === LOCAL_MACHINE_ID;
-    const machines = this.options.machines;
-    if (
-      !here &&
-      (refs.length || files.length) &&
-      (!machines?.sourceFile || !machines.takesHandover?.(this.host.machineOf(taskId)))
-    )
-      throw new Error(
-        "Update Infinitary on the work computer before it can receive this message’s attachments.",
-      );
-    const deliver = async (path: string, name: string, sha256: string) =>
-      (await this.host.deliverHandover(taskId, path, name, sha256)).path;
+    const host = handoverHost(
+      this.host.machineOf(taskId),
+      this.options.machines,
+      (path, name, sha256) =>
+        this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
+    );
+    if (!host.receives && (refs.length || files.length)) throw new Error(HANDOVER_UPDATE_REFUSAL);
+    const deliver = host.deliver;
     const facts: BriefPictures = { riding: [], more: [], missing: 0 };
     const riding: AttachmentRef[] = [];
     const images: TurnImage[] = [];
-    for (const ref of refs) {
-      let image: TurnImage | undefined;
+    // The first pictures ride, split as a steer's are (`ridingAndMore`), each read and a copy
+    // delivered; each one past them is only delivered. Every delivered copy is verified against
+    // the digest its message recorded.
+    const split = ridingAndMore(refs);
+    for (const ref of split.riding) {
+      let read: TurnImage[];
       try {
-        [image] = loadImages([ref]);
+        read = loadImages([ref]);
       } catch {
         facts.missing += 1;
         continue;
       }
-      const named = {
-        name: ref.name,
-        path: await deliver(attachmentPath(ref), ref.name, ref.sha256),
-      };
-      if (image && riding.length < TURN_IMAGES_MAX) {
-        riding.push(ref);
-        images.push(image);
-        facts.riding.push(named);
-      } else {
-        facts.more.push(named);
-      }
+      riding.push(ref);
+      images.push(...read);
+      facts.riding.push(await handOverRead(host, ref));
+    }
+    for (const ref of split.more) {
+      const named = await handOverPicture(host, ref);
+      if (named) facts.more.push(named);
+      else facts.missing += 1;
     }
     return {
       section: [
@@ -280,13 +286,6 @@ export class CrewBrief {
     }
     if (record?.shape?.unsafe_data_reader) {
       sections.push([UNSAFE_DATA_READER_WORDS]);
-      const folder = record.repoId ? this.options.repos.get(record.repoId)?.path : undefined;
-      const linked = await linkedIssuesSection(
-        this.options.tasks,
-        record,
-        folder ? folderTagReader(folder) : undefined,
-      );
-      if (linked) sections.push([linked]);
     }
     if (deliverable === "operation") sections.push([renderOperationShapeSection()]);
     // The waits' closes are read now, at the start they cleared for.
@@ -321,6 +320,11 @@ export class CrewBrief {
       sections.push([
         renderProgramPartSection({ key: program.key || program.id, title: program.title }),
       ]);
+    const withheld =
+      record && !program && record.shape?.kind !== "review" && !record.shape?.unsafe_data_reader
+        ? programsWithheld(this.options, record)
+        : undefined;
+    if (withheld) sections.push([renderProgramsWithheldLine(withheld)]);
     const branchFrom =
       fromSource && record?.shape?.branch_from
         ? branchFromSource(this.options.tasks, record.shape.branch_from, record.repoId, record.id)
@@ -376,14 +380,22 @@ export class CrewBrief {
         sections.push([CONTRIBUTION_DELIVERY_WORDS]);
       }
       const basis = basisFacts(this.options, this.host.cards, record);
-      if (basis)
+      if (basis) {
+        const builder = record?.shape?.kind !== "review";
+        const facts = await this.withCardFile(taskId, basis);
+        const withWords =
+          builder && record?.intent && facts.carried
+            ? withApprovalWords(base, record.intent.userWords, facts.carried)
+            : base;
         sections.push(
           basisSectionParts(
-            await this.withCardFile(taskId, basis),
+            withWords === base ? facts : { ...facts, carried: undefined },
             "basis",
-            record?.shape?.kind !== "review",
+            builder,
           ),
         );
+        base = withWords;
+      }
       // A review's basis is the builder it reads; the task that builder is
       // built on, such as its plan, may settle a finding (INF-6608).
       const reviewed =
@@ -638,8 +650,9 @@ export class CrewBrief {
    * The rigor a dispatch ships at (delivery rigor phase 2; derivation
    * revised by the captain 2026-09-19), derived by the host from facts it
    * holds - the posture, the captain's words on care, and the repository's
-   * own standing rigor (`repos.rigor`, the column set by talking since
-   * phase 3; null = derive) - and stamped on the shape so the record and a
+   * own standing rigor (the rigor its applied `.infinitary/settings.json`
+   * sets, else `repos.rigor`, the column set by talking since phase 3;
+   * null = derive) - and stamped on the shape so the record and a
    * re-dispatch carry it. Neither the intelligence tier nor an escalation
    * moves it: rejecting a result routes a stronger model, never more
    * ceremony. A shape that already names one keeps it: a pre-phase-2 row
@@ -700,7 +713,7 @@ export class CrewBrief {
   /**
    * The closed facts the runbook selectors read for a task (docs/runbooks.md,
    * "Typed crew reach"): its kind, place, delivery, care, backend, project
-   * and whether it is a side-effect task.
+   * and whether it is a side-effect task or an unsafe data reader.
    */
   runbookFacts(taskId: string, procedure: CrewmateProcedureFacts, backend: string): RunbookFacts {
     const record = this.options.tasks.get(taskId);
@@ -713,6 +726,7 @@ export class CrewBrief {
       backend,
       ...(record?.repoId ? { project: record.repoId } : {}),
       sideEffect: record?.shape?.side_effect === true,
+      reader: record?.shape?.unsafe_data_reader === true,
     };
   }
 

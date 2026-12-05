@@ -1,4 +1,4 @@
-import { CONVERSE_TEXT_MAX_CHARS, TURN_IMAGE_MAX_BYTES, TURN_IMAGES_MAX } from "@shared/cards";
+import { CONVERSE_TEXT_MAX_CHARS, TURN_IMAGE_MAX_BYTES } from "@shared/cards";
 import { COMPOSER_NOTICE_WORDS } from "@shared/composer";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -77,25 +77,36 @@ test("nothing typed or pasted in the message box disappears without being sent",
     expect(notices()).toHaveLength(0);
   }
 
-  // A fifth pasted picture is refused while the other four stay and send.
+  // Where the first mate lives a message takes a whole set (docs/composer.md, "Paste and limits"):
+  // nine pictures stay and send, and one past 25 MB together is refused while the rest stay.
   {
     pastePictures(
       field(),
       png,
-      Array.from({ length: TURN_IMAGES_MAX + 1 }, (_, i) => ({ name: `shot-${i + 1}.png` })),
+      Array.from({ length: 9 }, (_, i) => ({ name: `shot-${i + 1}.png` })),
     );
-    await expect.poll(() => chips().length).toBe(TURN_IMAGES_MAX);
-    const notice = () => document.querySelector('[data-composer-notice="pictures-max"]');
-    await expect.poll(() => notice()?.textContent).toContain(COMPOSER_NOTICE_WORDS["pictures-max"]);
-    pastePictures(field(), png, [{ name: "shot-6.png" }]);
-    await expect.poll(() => chips().length).toBe(TURN_IMAGES_MAX);
-    const marker = "composer-safety four pictures";
+    await expect.poll(() => chips().length).toBe(9);
+    const notice = () => document.querySelector('[data-composer-notice="pictures-budget"]');
+    expect(notice()).toBeNull();
+    // Five of 4.5 MB fit beside the nine small ones (22.5 MB and a little); a sixth does not.
+    const large = 4.5 * 1024 * 1024;
+    pastePictures(
+      field(),
+      png,
+      Array.from({ length: 6 }, (_, i) => ({ name: `large-${i + 1}.png`, bytes: large })),
+    );
+    await expect.poll(() => chips().length).toBe(14);
+    await expect
+      .poll(() => notice()?.textContent)
+      .toContain(COMPOSER_NOTICE_WORDS["pictures-budget"]);
+    const marker = "composer-safety a whole set of pictures";
     await sendAndAwait(bridge, marker);
     expect(chips()).toHaveLength(0);
     const [turn] = turnsWith(bridge, marker);
     const images = typeof turn === "object" ? (turn.images ?? []) : [];
-    expect(images.map((image) => image.data)).toEqual(
-      Array.from({ length: TURN_IMAGES_MAX }, () => base64(png)),
+    expect(images).toHaveLength(14);
+    expect(images.slice(0, 9).map((image) => image.data)).toEqual(
+      Array.from({ length: 9 }, () => base64(png)),
     );
   }
 

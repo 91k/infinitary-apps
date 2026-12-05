@@ -7,7 +7,15 @@ import {
   pinnedPastWeek,
 } from "@infinitary/ui";
 import * as m from "./messages.generated";
-import { carriesTag, NO_TAG, restingLast, type TagFilter, tagProjectOf } from "./rows";
+import {
+  backlogOrder,
+  carriesTag,
+  failedStartCount,
+  NO_TAG,
+  restingLast,
+  type TagFilter,
+  tagProjectOf,
+} from "./rows";
 
 /**
  * What the task board lists and where (docs/task-board.md; the design
@@ -120,13 +128,17 @@ export function boardLaneOf(task: PanelTaskRow, at: number): BoardLane | null {
 }
 
 /**
- * A tile's one dim word: blocked or held open work first, urgent work at the
- * top priority, a crew filing's origin, then the parent of a child standing
+ * A tile's one dim word: blocked or held open work first, then open work
+ * assigned to the first mate, urgent work at the top priority, a crew filing's origin, then the parent of a child standing
  * alone.
  */
 export function tileWordOf(task: PanelTaskRow, partOf: string | null): string {
   if (task.status === "open" && task.flags.blocked) return "blocked";
   if (task.status === "open" && task.flags.held) return "held";
+  // The list row's first-mate word (`wordOf`), so a tile says whose task it
+  // is (the captain's answer on INF-8452's review: "Show it under Working,
+  // marked first mate, Start off").
+  if (task.status === "open" && task.firstmate) return m.nowPanelRowFirstmate();
   if (task.priority === 0 && (task.status === "open" || task.status === "active")) return "urgent";
   if (task.status === "open" && task.foundOn)
     return m.nowPanelBoardTileFoundOn({ key: task.foundOn });
@@ -143,7 +155,7 @@ function matches(task: PanelTaskRow, filter: BoardFilter): boolean {
 
 /**
  * Tiles per lane, every lane present: by priority then oldest first, Done
- * and Dropped newest first, a child under its parent when both share a
+ * and Dropped newest first, Backlog's failed starts first (`backlogOrder`), a child under its parent when both share a
  * column.
  */
 export function boardTilesOf(
@@ -168,7 +180,9 @@ export function boardTilesOf(
     tasks.sort((a, b) =>
       lane === "landed" || lane === "dropped"
         ? (b.closedAt ?? 0) - (a.closedAt ?? 0)
-        : a.priority - b.priority || a.createdAt - b.createdAt,
+        : lane === "backlog"
+          ? backlogOrder(a, b)
+          : a.priority - b.priority || a.createdAt - b.createdAt,
     );
     // Only a column nests; Waiting on you and Dropped list each tile alone.
     const nests = (BOARD_COLUMNS as readonly BoardLane[]).includes(lane);
@@ -295,6 +309,11 @@ export function boardCountOf(tiles: ReadonlyMap<BoardLane, readonly BoardTile[]>
     (sum, lane) => sum + (tiles.get(lane)?.length ?? 0),
     0,
   );
+}
+
+/** Backlog tasks whose last start failed, for its "· N could not start". */
+export function failedInBacklog(tiles: ReadonlyMap<BoardLane, readonly BoardTile[]>): number {
+  return failedStartCount((tiles.get("backlog") ?? []).map((tile) => tile.task));
 }
 
 /** Crew filings in the backlog the captain has not opened, for its "· N new". */

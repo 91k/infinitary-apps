@@ -1,10 +1,13 @@
 import {
   type ComputerLoadReading,
   LOAD_ORDER,
+  type LoadRun,
   type LoadSnapshot,
+  loadRunsKey,
   loadSnapshotSchema,
 } from "@shared/load";
 import { RESOURCE_MAX_AGE_MS, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
+import type { BoundJob } from "../orchestrator/jobWakes";
 import type { LoadLine } from "./loadLine";
 import type { WorkDevices } from "./workDevices";
 
@@ -32,6 +35,11 @@ export class ComputerLoads {
   private readonly generations = new Map<string, number>();
   private readonly unsubscribe: () => void;
   private readonly asking = new Map<string, Promise<unknown>>();
+  /** Orders sent and the newest one whose reply was kept, per computer: an older reply never replaces a newer one. */
+  private readonly sent = new Map<string, number>();
+  private readonly kept = new Map<string, number>();
+  /** Who waits for a reply to an order sent after the one numbered `after`. */
+  private readonly waiting = new Map<string, { after: number; resolve: () => void }[]>();
   private stopped = false;
   private localSnapshot: LoadSnapshot | undefined;
 
@@ -40,6 +48,8 @@ export class ComputerLoads {
       local: Pick<LoadLine, "snapshot" | "reconsider" | "taskIds">;
       work: Pick<WorkDevices, "ask" | "inReach" | "takesCurrentWork" | "onWorkDevice">;
       overrides: (computerId: string) => string[];
+      /** Tasks whose move off this computer waits: their waiting runs leave its line. */
+      moving: (computerId: string) => string[];
       changed?: () => void;
       now?: () => number;
     },
@@ -90,6 +100,44 @@ export class ComputerLoads {
     };
   }
 
+  /** A task's run waiting in that computer's line, from a fresh reading only; its age is the owner's. */
+  waitingRun(taskId: string, computerId: string | null): LoadRun | undefined {
+    const reading = this.read(computerId);
+    return reading?.status === "fresh"
+      ? reading.runs.find((run) => run.taskId === taskId && run.state === "waiting")
+      : undefined;
+  }
+
+  oldestLineJob(
+    taskId: string,
+    computer: { id: string | null; label: string },
+    now: number,
+  ): BoundJob | undefined {
+    const run = this.oldestTaskRun(taskId, computer.id);
+    if (!run) return undefined;
+    return {
+      jobId: `load:${computer.id ?? "home"}:${run.id}`,
+      // i18n-exempt: A description for the model, not a shell command.
+      command: `heavy run on ${computer.label}`,
+      startedAt: now - run.ageMs,
+      lineState: run.state,
+    };
+  }
+
+  private oldestTaskRun(
+    taskId: string,
+    computerId: string | null,
+  ): (LoadRun & { ageMs: number }) | undefined {
+    const reading = this.read(computerId);
+    if (reading?.status !== "fresh") return undefined;
+    let oldest: (LoadRun & { ageMs: number }) | undefined;
+    for (const run of reading.runs) {
+      if (run.taskId !== taskId || run.ageMs === undefined) continue;
+      if (!oldest || run.ageMs > oldest.ageMs) oldest = { ...run, ageMs: run.ageMs };
+    }
+    return oldest;
+  }
+
   hasTask(taskId: string, computerId: string | null): boolean {
     if (computerId === null) {
       const tasks = this.localTasks ?? new Set(this.options.local.taskIds());
@@ -105,24 +153,36 @@ export class ComputerLoads {
     return this.options.work.takesCurrentWork(computerId);
   }
 
-  /** Called by the existing two-second resource feed, not a second sampling loop. */
-  async refresh(computerId: string | null): Promise<void> {
-    if (this.stopped) return;
+  /**
+   * Called by the existing two-second resource feed, not a second sampling loop.
+   * Resolves true once this order's reply is kept.
+   */
+  async refresh(computerId: string | null, now = false): Promise<boolean> {
+    if (this.stopped) return false;
     if (computerId === null) {
       this.projection?.delete(null);
       this.localTasks = undefined;
       this.options.local.reconsider();
-      return;
+      return true;
     }
     const { work } = this.options;
-    if (!work.inReach(computerId) || !this.supports(computerId) || this.asking.has(computerId))
-      return;
+    if (
+      !work.inReach(computerId) ||
+      !this.supports(computerId) ||
+      (!now && this.asking.has(computerId))
+    )
+      return false;
     const generation = this.generations.get(computerId) ?? 0;
+    const order = (this.sent.get(computerId) ?? 0) + 1;
+    this.sent.set(computerId, order);
     const at = this.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const request = work.ask(computerId, LOAD_ORDER, [
-        { overrides: this.options.overrides(computerId) },
+        {
+          overrides: this.options.overrides(computerId),
+          moving: this.options.moving(computerId),
+        },
       ]);
       this.asking.set(computerId, request);
       void request.then(
@@ -143,25 +203,74 @@ export class ComputerLoads {
           timer.unref();
         }),
       ]);
-      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return;
+      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return false;
+      if (order < (this.kept.get(computerId) ?? 0)) return true;
       const snapshot = loadSnapshotSchema.parse(raw);
+      this.kept.set(computerId, order);
+      const waiters = this.waiting.get(computerId) ?? [];
+      this.waiting.set(
+        computerId,
+        waiters.filter((waiter) => {
+          if (order <= waiter.after) return true;
+          waiter.resolve();
+          return false;
+        }),
+      );
       const before = this.held.get(computerId);
       const known = this.now() - at <= RESOURCE_READ_TIMEOUT_MS;
       this.held.set(computerId, { snapshot, at, known });
       this.projection?.delete(computerId);
-      if (before?.known !== known || JSON.stringify(before.snapshot) !== JSON.stringify(snapshot))
+      // A run's age moves on every reading; only runs that moved change the presentation.
+      if (
+        before?.known !== known ||
+        loadRunsKey(before.snapshot.runs) !== loadRunsKey(snapshot.runs)
+      )
         this.options.changed?.();
+      return true;
     } catch {
-      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return;
+      if (this.stopped || generation !== (this.generations.get(computerId) ?? 0)) return false;
+      // A newer order answers for this computer, so this failure cannot hide a run it reports.
+      if (order < (this.sent.get(computerId) ?? 0)) return false;
       const held = this.held.get(computerId);
       if (held?.known) {
         held.known = false;
         this.projection?.delete(computerId);
         this.options.changed?.();
       }
+      return false;
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  /**
+   * Sends the order now, beside any already on its way, and resolves true once
+   * that line answered it: from then its claims follow the changed moving list.
+   * A claim the line answered before this order arrived followed the old one.
+   */
+  resend(computerId: string | null): Promise<boolean> {
+    return this.refresh(computerId, true);
+  }
+
+  /**
+   * Tells that computer's line a move off it was asked or cancelled.
+   * `confirmed` is whether the order sent now was answered; `applied`
+   * resolves once that order or a later one was, which the two-second feed
+   * keeps sending while the computer is in reach.
+   */
+  confirm(computerId: string | null): { confirmed: Promise<boolean>; applied: Promise<void> } {
+    if (computerId === null) {
+      void this.refresh(null);
+      return { confirmed: Promise.resolve(true), applied: Promise.resolve() };
+    }
+    let resolve = () => {};
+    const applied = new Promise<void>((done) => {
+      resolve = done;
+    });
+    // Registered before sending, so only a reply to this order or a later one counts.
+    const after = this.sent.get(computerId) ?? 0;
+    this.waiting.set(computerId, [...(this.waiting.get(computerId) ?? []), { after, resolve }]);
+    return { confirmed: this.resend(computerId), applied };
   }
 
   dispose(): void {

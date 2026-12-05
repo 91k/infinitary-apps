@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "journeys-wait-for-card-arrival",
+      "reason": "Test-only: four journeys (the Continue writing hint, warned answer keys, the record stack and the browser hand-over) wait for a shown card, record or browser view to finish its incoming move before a card command such as Maximize, an answer key, Escape or the reply key, since card commands now wait for that move; nothing in the app changes."
+    }
+  ]
+}

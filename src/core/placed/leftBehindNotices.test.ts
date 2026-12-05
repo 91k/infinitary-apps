@@ -18,7 +18,7 @@ import {
   LineBlocked,
   leftBehindReader,
 } from "./leftBehindNotices";
-import { ResourcePressure } from "./resourcePressure";
+import { MEMORY_WARNING_HOLD_MS, ResourcePressure } from "./resourcePressure";
 
 // The Nov 3 shape INF-2570 found by hand: a finished task's booking still
 // counted as running on the Mac mini while runs waited behind it.
@@ -220,6 +220,14 @@ describe("a computer's list as the home reads it", () => {
 });
 
 describe("the pressure notice carries the computer's list", () => {
+  // INF-8213: a warning opens once warning readings have held the hold time.
+  const clock = { now: 0 };
+  const held = (pressure: ResourcePressure) => {
+    pressure.observe(view([], "warning", null));
+    clock.now += MEMORY_WARNING_HOLD_MS;
+    pressure.observe(view([], "warning", null));
+  };
+
   it("adds what finished tasks left, and leaves an empty list out", async () => {
     const wakes: TypedWake[] = [];
     let list = {
@@ -229,11 +237,12 @@ describe("the pressure notice carries the computer's list", () => {
     };
     const pressure = new ResourcePressure({
       taskKey: (id) => id,
+      now: () => clock.now,
       leftBehind: async () => list,
       notify: (wake) => wakes.push(wake),
       activity: () => {},
     });
-    pressure.observe(view([], "warning", null));
+    held(pressure);
     await settle();
     expect(wakes[0]?.facts).toMatchObject({
       kind: "resource-pressure",
@@ -243,11 +252,12 @@ describe("the pressure notice carries the computer's list", () => {
     list = { stops: [], programs: [], runs: [] };
     const quiet = new ResourcePressure({
       taskKey: (id) => id,
+      now: () => clock.now,
       leftBehind: async () => list,
       notify: (wake) => wakes.push(wake),
       activity: () => {},
     });
-    quiet.observe(view([], "warning", null));
+    held(quiet);
     await settle();
     expect(wakes[1]?.facts).not.toHaveProperty("leftBehind");
   });
@@ -270,6 +280,7 @@ describe("the pressure notice carries the computer's list", () => {
     };
     const pressure = new ResourcePressure({
       taskKey: (id) => id,
+      now: () => clock.now,
       leftovers: () => (resolved ? [] : [recorded]),
       leftBehind: async () => {
         resolved = true;
@@ -278,7 +289,7 @@ describe("the pressure notice carries the computer's list", () => {
       notify: (wake) => wakes.push(wake),
       activity: (fact) => lines.push(fact.text),
     });
-    pressure.observe(view([], "warning", null));
+    held(pressure);
     await settle();
     expect(wakes[0]?.facts).not.toHaveProperty("recordedLeftovers");
     expect(lines.join("\n")).not.toContain("scratch macOS machine");

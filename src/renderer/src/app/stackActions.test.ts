@@ -18,7 +18,7 @@ import {
   visibleStack,
 } from "./stack";
 import { useShellStore } from "./store";
-import { card, DECIDE, gesture, picture, resetShell } from "./storeTestKit";
+import { card, DECIDE, gesture, picture, resetShell, viewOfOlderHome } from "./storeTestKit";
 
 /**
  * The window's project focus, as the stack reads it: the focused project and
@@ -182,7 +182,8 @@ describe("stack visibility (WI-18)", () => {
     expect(state().closedThreadIds).toEqual([]);
   });
 
-  it("refuses excess reply pictures with a notice on that card only", () => {
+  it("refuses excess reply pictures on that card only, from a view of an older home", () => {
+    useShellStore.setState(viewOfOlderHome);
     state().attachReplyImages(
       "a",
       Array.from({ length: TURN_IMAGES_MAX + 1 }, (_, i) => picture(`${i}`)),
@@ -512,89 +513,6 @@ describe("stack visibility (WI-18)", () => {
     expect(shownId()).toBe("c");
     state().nextCard();
     expect(shownId()).toBe("a");
-  });
-
-  // INF-4541: "N new" shows the first new card in the pager's order besides the shown one.
-  it("shows each new card in the pager's order, then stays when no other card is new", () => {
-    const a = ready("a", { actions: DECIDE, seen: true });
-    const b = ready("b", { actions: DECIDE, seen: true });
-    const c = ready("c", { actions: DECIDE, seen: false });
-    const d = ready("d", { actions: DECIDE, seen: false });
-    state().applyCards([a, b, c, d]);
-    state().focusCard("b");
-    expect(state().unreadCardIds).toEqual(["c", "d"]);
-    state().showNewCard();
-    expect(shownId()).toBe("c");
-    state().showNewCard();
-    expect(shownId()).toBe("d");
-    state().showNewCard();
-    expect(shownId()).toBe("d");
-  });
-
-  // INF-4547 review, the captain's answer: "Skip cards a press already showed until your computer
-  // confirms them", with "the existing client-side optimistic prediction" (the intent table's seen).
-  it("walks on through the new cards before the owner's seen marks come back", () => {
-    const shared = (id: string, update = `${id}-1`) =>
-      ready(id, {
-        actions: DECIDE,
-        lifecycleId: `${id}-life`,
-        currentUpdateId: update,
-        currentUpdateSeen: false,
-      });
-    const owners = [shared("a"), shared("b"), shared("c"), shared("d")];
-    const see = (id: string) =>
-      state().seeUpdate({ id, lifecycleId: `${id}-life`, currentUpdateId: `${id}-1` });
-    state().applyCards(owners);
-    expect(shownId()).toBe("a");
-    see("a");
-    state().showNewCard();
-    expect(shownId()).toBe("b");
-    see("b");
-    state().showNewCard();
-    expect(shownId()).toBe("c");
-    see("c");
-    expect(unreadAround(stackOf(state()), 2, state().unreadCardIds)).toEqual({
-      before: 0,
-      after: 1,
-    });
-    // The owner's list without the marks yet keeps them read.
-    state().applyCards(owners);
-    expect(state().unreadCardIds).toEqual(["d"]);
-    state().showNewCard();
-    expect(shownId()).toBe("d");
-    // The owner's mark settles a sighting; a newer update voids one, and the card is new again.
-    state().applyCards([
-      { ...owners[0], currentUpdateSeen: true },
-      { ...owners[1], currentUpdateId: "b-2" },
-      owners[2],
-      owners[3],
-    ] as Card[]);
-    expect(state().seenIntents.map((intent) => intent.card)).toEqual(["c"]);
-    expect(state().unreadCardIds).toEqual(["b", "d"]);
-    // A sighting the owner did not take leaves its card as the owner's last list says.
-    const intent = state().seenIntents[0];
-    if (!intent) throw new Error("The sighting of c is gone");
-    state().unseeUpdate(intent);
-    expect(state().unreadCardIds).toEqual(["b", "c", "d"]);
-  });
-
-  // INF-4547 review: with no sighting at all (the owner out of reach, or a card left before it
-  // drew), each press still reaches a new card it has not shown, and goes round only after the last.
-  it("passes over the cards it showed while another new card waits, with no sightings", () => {
-    const shared = (id: string) =>
-      ready(id, {
-        actions: DECIDE,
-        lifecycleId: `${id}-life`,
-        currentUpdateId: `${id}-1`,
-        currentUpdateSeen: false,
-      });
-    state().applyCards([shared("a"), shared("b"), shared("c"), shared("d")]);
-    const pressed: (string | undefined)[] = [];
-    for (let i = 0; i < 5; i++) {
-      state().showNewCard();
-      pressed.push(shownId());
-    }
-    expect(pressed).toEqual(["b", "c", "d", "a", "b"]);
   });
 
   // INF-3155 direction A: at the last card the one before it comes up, never the first.

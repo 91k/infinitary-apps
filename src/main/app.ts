@@ -5,6 +5,7 @@ import { homedir, tmpdir, userInfo } from "node:os";
 import { basename, join } from "node:path";
 import { openCommandDoor } from "@core/axi/commandDoor";
 import { startConnection } from "@core/connection/connection";
+import { changesWithout } from "@core/connection/contractChanges";
 import type { LocalDoorRun } from "@core/connection/localDoor";
 import { ownComputerName } from "@core/devices/computerName";
 import { homeFinder } from "@core/devices/findHome";
@@ -82,14 +83,19 @@ import {
   startAtLoginFor,
 } from "./host/electronHost";
 import { createElectronKeychainFile, readElectronKeychainStatus } from "./host/electronKeychain";
-import { nativeApprover, nativeSecrets, nativeStandbyLock } from "./host/nativeSecrets";
+import {
+  nativeApprover,
+  nativeApproverForView,
+  nativeSecrets,
+  nativeStandbyLock,
+} from "./host/nativeSecrets";
 import { openWindowStandIn } from "./host/openWindowStandIn";
 import { broadcast, registerIpc } from "./ipc";
 import { followWindowCommands, moveCommands, shellCommands } from "./keyboard";
 import { KeyReminderStore } from "./keyReminders";
 import { deferCoreDisposal } from "./lifecycle";
 import { answerStartupAsks, STARTUP_ASK_BUTTONS, startupAsks } from "./linuxStartup";
-import { startOwnDisplay } from "./ownDisplay";
+import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading, followPresence, presenceWatch } from "./presence";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
 import { followRendererRecovery } from "./rendererRecovery";
@@ -120,7 +126,7 @@ import {
   runEnvironment,
   startedByAgent,
 } from "./runEnvironment";
-import { handOverInRun, type RunHandOver, STOP_SIGNALS } from "./runHandOver";
+import { handOverInRun, type RunHandOver } from "./runHandOver";
 import { bundleOf, openNewCopy, openWindowOnReopen } from "./runReopen";
 import { readRunSettings } from "./runSettings";
 import { readRunStatus } from "./runStatus";
@@ -135,6 +141,7 @@ import {
 } from "./security/rendererSource";
 import { Shell } from "./shell";
 import { ownStartEntry } from "./startAtBootContext";
+import { onStopSignals, STOP_SIGNALS } from "./stopSignals";
 import { showTrayIcon } from "./trayIcon";
 import {
   chooseUserDataDir,
@@ -314,8 +321,8 @@ function createMainWindow(
       run: (action) => (action === "quit" ? app.quit() : win.close()),
     },
     (id) => keyReminders?.pressed(id, shell.keymap.bindings()),
+    () => keyReminders?.letterCommandRan(),
   );
-
   win.once("ready-to-show", () => {
     // E2E runs (isolated userData) stay hidden: the tests only need the
     // page, DOM, and IPC, and a flashing window disrupts the desktop.
@@ -502,21 +509,20 @@ export async function startApp(
     // On Linux a run draws its hidden pages - a task's browser, a card's
     // demo checked before it goes up - on a display of its own, which
     // outlives any desktop session, as the work mode does (./ownDisplay.ts).
-    ownDisplay = Boolean(
-      await startOwnDisplay({
-        platform: hostPlatform(),
-        env: process.env,
-        chromiumPlatform: app.commandLine.getSwitchValue("ozone-platform"),
-        dataDir: app.getPath("userData"),
-      }),
-    );
+    const own = await startOwnDisplay({
+      platform: hostPlatform(),
+      env: process.env,
+      chromiumPlatform: app.commandLine.getSwitchValue("ozone-platform"),
+      dataDir: app.getPath("userData"),
+    });
+    ownDisplay = own.kind === "started";
     if (
       !ownDisplay &&
       hostPlatform() === "linux" &&
       !process.env.DISPLAY &&
       !process.env.WAYLAND_DISPLAY
     ) {
-      endRun(1, RUN_WORDS.needsDisplay);
+      endRun(1, own.kind === "xvfb-failed" ? xvfbFailedWords(own) : RUN_WORDS.needsDisplay);
       return;
     }
   }
@@ -869,7 +875,7 @@ export async function startApp(
         stopping = true;
         app.quit();
       };
-      const onStopSignal = (signal: (typeof STOP_SIGNALS)[number]) => () => {
+      onStopSignals((signal) => {
         if (stopping) return;
         runEnd = {
           reason: "signal",
@@ -877,16 +883,14 @@ export async function startApp(
           lines: [`Infinitary stopped after ${signal}.`],
         };
         stopRun();
-      };
-      const stopListeners = STOP_SIGNALS.map((signal) => [signal, onStopSignal(signal)] as const);
-      for (const [signal, listener] of stopListeners) process.on(signal, listener);
+      });
       // Once ready, Electron puts its own handler for these signals in the system's place, which
       // quits as a quit does: a run on a Mac never heard its stop as a stop, and one asked while its
       // first mate started ended as if it controlled another computer. Node asks the system for a
       // signal again only when its first listener comes, so every listener (signal-exit's too) is
       // taken off and put back, in its order, after Electron's: the signal comes here again.
       void app.whenReady().then(() => {
-        for (const [signal] of stopListeners) {
+        for (const signal of STOP_SIGNALS) {
           // Raw, so a listener added once stays one that runs once.
           const listeners = process.rawListeners(signal) as (() => void)[];
           process.removeAllListeners(signal);
@@ -997,6 +1001,7 @@ export async function startApp(
           packaged: app.isPackaged,
           searchPath: hostPath(),
           sandboxOff: app.commandLine.hasSwitch("no-sandbox"),
+          appImage: !!process.env.APPIMAGE,
         }),
         async (question) => {
           if (windowless) {
@@ -1168,6 +1173,7 @@ export async function startApp(
         frameLib,
         keychainProcessPath: join(mainDir, "keychainProcessMain.js"),
         sqlProcessPath: join(mainDir, "sqlProcess.js"),
+        diskVolumeProcessPath: join(mainDir, "diskVolumeProcess.js"),
         recordProcessPath: join(mainDir, "recordProcess.js"),
         axiProcessPath: join(mainDir, "axiProcess.js"),
         programProcessPath: join(mainDir, "programProcess.js"),
@@ -1228,6 +1234,8 @@ export async function startApp(
       const standInViewFloor = isDev
         ? Number.parseInt(settingFrom(process.env, "VIEW_FLOOR")?.trim() ?? "", 10)
         : Number.NaN;
+      // ...and contract changes its welcome leaves out (docs/view.md); a packaged app ignores it.
+      const changes = changesWithout(isDev && settingFrom(process.env, "CONTRACT_CHANGES_WITHOUT"));
       // ...and Infinitary's spelling of channel names, so two development
       // runs rehearse a home and a device on two sides of the rename
       // (docs/connection.md, "Two spellings"); a packaged app ignores it.
@@ -1401,7 +1409,8 @@ export async function startApp(
             // Where devices find this computer: every address a link may carry.
             address: () => core.services.devices.listenHosts(),
             port: core.services.devices.port,
-            name: () => nameNow,
+            // The name the person chose for this computer, read on each welcome (docs/devices.md, "A name the person chooses").
+            name: () => core.services.devices.names.own() ?? nameNow,
             // What a command on another Mac gets from this one, and what a
             // computer that names its system gets (docs/devices.md).
             app: () => core.services.appBundle(),
@@ -1410,6 +1419,7 @@ export async function startApp(
             source: () => core.services.homeSource(),
             ...(standInContract ? { protocolVersion: standInContract } : {}),
             ...(Number.isInteger(standInViewFloor) ? { viewFloor: standInViewFloor } : {}),
+            ...(changes ? { changes } : {}),
             ...(standInSpelling ? { speaks: standInSpelling } : {}),
             ...(commandDoor ? { command: commandDoor.serve } : {}),
           });
@@ -1456,17 +1466,8 @@ export async function startApp(
           if (isAllowedOpenExternalUrl(url)) await host.openExternal(url);
         },
         ...(standInReturnHost ? { returnHost: standInReturnHost } : {}),
-        // A Mac viewing another computer may approve its Secrets uses with its
-        // own key and Touch ID (docs/secrets.md, "Remote decisions"). A start
-        // that brings its own Secrets custody and confirmation, as a check's
-        // does, approves with those, and with its own approval custody where
-        // it brings one, the one a move from here made its key in.
-        approver: () => {
-          const own = capabilities.secrets;
-          return own?.authentication
-            ? { custody: own.approver ?? own.custody, authentication: own.authentication }
-            : nativeApprover({ platform: hostPlatform(), choice: userDataChoice });
-        },
+        approver: () => nativeApproverForView(capabilities.secrets, userDataChoice),
+        ...(host.secrets?.clipboard ? { secretClipboard: host.secrets.clipboard } : {}),
         // A Windows PC that keeps a copy confirms Take over with its own
         // Windows Hello or Windows password, as its Secrets confirm a use; it
         // approves no other computer's Secrets uses (docs/devices.md, "Taking over").
@@ -1485,7 +1486,7 @@ export async function startApp(
           // that first mate to save its crew's work, and holds it saved meanwhile.
           ...(besideRun && host.macUpdates
             ? {
-                work: crewWorkHeldThere((step) => shell.dispatch("inf:update:hold", [step])),
+                work: crewWorkHeldThere((...args) => shell.dispatch("inf:update:hold", args)),
               }
             : {}),
         }),

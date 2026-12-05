@@ -1,5 +1,29 @@
 ---
-source: b8b844ef6b9ec3e0
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "cc3828ce37f8d3cb"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: Lo que puedes pedir
 description: Los tipos de pedidos que asumen tu primer oficial y tu tripulación, con un ejemplo de cada uno y lo que vuelve.
 ---
@@ -90,7 +114,8 @@ Primero juega al juego, y luego trae una nota con una imagen y un botón **Abrir
 
 «Mi computadora va lenta. ¿Puedes revisar qué dejaron en marcha las tareas terminadas?»
 
-Cuando una computadora avisa que está sobrecargada, tu primer oficial ofrece esta revisión en una tarjeta.
+Cuando una computadora avisa que está sobrecargada, tu primer oficial ofrece esta revisión en una tarjeta mientras el manual **Computer cleanup** esté activado.
+Empieza desactivado en una instalación nueva, y puedes activarlo en [Manuales](/es/runbooks/).
 La revisión solo lee.
 Enumera lo que cada tarea terminada dejó en marcha, y otros programas con lo que costaría detenerlos.
 Solo detiene los que eliges, y usa la asignación de tu plan.

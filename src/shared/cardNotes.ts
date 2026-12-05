@@ -180,7 +180,11 @@ export function pointedAtLines(notes: readonly CardNote[]): string[] {
         : "";
       const place = note.place ? `, ${placeWords(note.place, marks[index])}` : "";
       const where = page ? page.under : `, body line ${note.line}`;
-      return `- ${note.kind} ${JSON.stringify(note.excerpt)}${page?.address ?? ""}${span}${place}${where}: ${note.comment || EMPTY_NOTE}`;
+      // i18n-exempt: served only to a model
+      const comment = note.comment
+        ? `, the captain wrote: ${JSON.stringify(note.comment)}`
+        : `: ${EMPTY_NOTE}`;
+      return `- ${note.kind} ${JSON.stringify(note.excerpt)}${page?.address ?? ""}${span}${place}${where}${comment}`;
     }),
     ...(marks.some((mark) => mark !== undefined) ? [MARKED_PICTURES_LINE] : []),
   ];

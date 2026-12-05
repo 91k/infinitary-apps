@@ -1,5 +1,6 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
+import { CONNECTION_MAX_FRAME_BYTES } from "@shared/connection";
 import { HERE } from "@shared/deviceNames";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { Reasoning } from "@shared/reasoning";
@@ -12,12 +13,14 @@ import type {
 } from "@shared/work";
 import { claudeModelName } from "../claude/claudeModels";
 import { DeviceOutOfReachError } from "../connection/connection";
+import { orderFrameBytes } from "../connection/orderFrame";
 import { crewmateResume } from "../orchestrator/crewSession";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import {
   type ControlProfile,
   type ModelSession,
   type SessionBackend,
+  type SessionCompaction,
   type SessionEvent,
   type SessionImage,
   type SessionRenewal,
@@ -26,6 +29,7 @@ import {
   type ThinkingLevel,
 } from "../session/session";
 import type { CrewmateToolDelegate } from "../session/tools";
+import { UseOnRefusal } from "./crewMachines";
 
 /**
  * The home's stand-in for a crewmate's conversation held on a computer that
@@ -53,6 +57,8 @@ export type PlacedSessionLink = {
   readonly callbacks: CrewmateToolDelegate | undefined;
   /** Asks the computer one order; refused with `DeviceOutOfReachError` while it is out of reach. */
   order<C extends WorkOrderChannel>(channel: C, args: unknown): Promise<WorkOrderResponse<C>>;
+  /** The home's summary rule as it is now, which each prompt carries (`summary-point.md`). */
+  compaction?(): SessionCompaction | undefined;
   inReach(): boolean;
   /** The computer lists the idle form of the detach order (`idle-let-go.md`). */
   takesIdleLetGo(): boolean;
@@ -68,7 +74,9 @@ export type PlacedSessionLink = {
 type Asked = {
   orderId: string;
   turn: number | undefined;
-  resolve: () => void;
+  unread: boolean;
+  sha: string;
+  resolve: (read: undefined | "unread") => void;
   reject: (error: Error) => void;
 };
 
@@ -78,6 +86,36 @@ type Waiting = {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
 };
+
+/**
+ * Room a prompt's frame keeps past what `promptOverflow` measures, as it always has: the
+ * connection's request id is measured at its longest and an older computer's spelling of the
+ * channel is shorter, so this is margin rather than a measured field.
+ */
+const ORDER_ADDED_BYTES = 4 * 1024;
+
+/**
+ * A prompt order as the home sends it to a computer that runs work, and with no summary rule a
+ * steer order: one writer for the order sent and for one weighed without a session
+ * (`candidateFrameBytes`).
+ */
+export function promptOrderArgs(
+  orderId: string,
+  task: string,
+  text: string,
+  images: readonly SessionImage[] | undefined,
+  compaction: SessionCompaction | undefined,
+) {
+  return [
+    {
+      orderId,
+      task,
+      text,
+      ...(images?.length ? { images } : {}),
+      ...(compaction ? { compaction } : {}),
+    },
+  ];
+}
 
 const ENDED_TEXT = `This conversation was let go on ${HERE.this}.`;
 
@@ -104,6 +142,8 @@ export class PlacedSession implements ModelSession {
   /** The newest turn that ended there. */
   private lastEnded = 0;
   private undelivered: string[] = [];
+  private heardFailure: string | undefined;
+  private unreadPrompt = false;
   /** Orders the computer could not be reached for, asked again in order once it is back. */
   private waiting: Waiting[] = [];
   /** What runs once its first listener heard what it said before. */
@@ -186,15 +226,31 @@ export class PlacedSession implements ModelSession {
     };
   }
 
-  prompt(text: string, images?: SessionImage[], order?: string): Promise<void> {
+  readonly answersPrompts = true as const;
+
+  async prompt(text: string, images?: SessionImage[], order?: string): Promise<void> {
+    await this.promptOrJoin(text, images, order);
+  }
+
+  promptOrJoin(
+    text: string,
+    images?: SessionImage[],
+    order?: string,
+  ): Promise<undefined | "unread"> {
     if (this.disposed) return Promise.reject(new Error(ENDED_TEXT));
     const orderId = order ?? `prompt:${randomUUID()}`;
-    return new Promise<void>((resolve, reject) => {
-      const asked: Asked = { orderId, turn: undefined, resolve, reject };
+    return new Promise<undefined | "unread">((resolve, reject) => {
+      this.unreadPrompt = false;
+      const asked: Asked = {
+        orderId,
+        turn: undefined,
+        unread: this.link.backend === "claude",
+        sha: createHash("sha256").update(text).digest("hex"),
+        resolve,
+        reject,
+      };
       this.prompts.set(orderId, asked);
-      this.send("inf:session:prompt", [
-        { orderId, task: this.link.task, text, ...(images?.length ? { images } : {}) },
-      ]).then(
+      this.send("inf:session:prompt", this.promptArgs(orderId, text, images)).then(
         ({ turn }) => {
           if (this.prompts.get(orderId) !== asked) return;
           asked.turn = turn;
@@ -202,7 +258,7 @@ export class PlacedSession implements ModelSession {
           // the computer answered it as it was.
           if (turn <= this.lastEnded && this.running?.turn !== turn) {
             this.prompts.delete(orderId);
-            resolve();
+            resolve(undefined);
             return;
           }
           if (!this.running) this.running = { turn, orderId, adopted: false, seen: false };
@@ -216,16 +272,23 @@ export class PlacedSession implements ModelSession {
     });
   }
 
+  promptOverflow(text: string, images?: SessionImage[], order?: string): number {
+    const args = this.promptArgs(order ?? `prompt:${randomUUID()}`, text, images);
+    return (
+      orderFrameBytes("inf:session:prompt", args) + ORDER_ADDED_BYTES - CONNECTION_MAX_FRAME_BYTES
+    );
+  }
+
+  private promptArgs(orderId: string, text: string, images?: SessionImage[]) {
+    return promptOrderArgs(orderId, this.link.task, text, images, this.link.compaction?.());
+  }
+
   async steer(text: string, images?: SessionImage[], order?: string): Promise<void> {
     if (this.disposed) throw new Error(ENDED_TEXT);
-    const asked = this.send("inf:session:steer", [
-      {
-        orderId: order ?? `steer:${randomUUID()}`,
-        task: this.link.task,
-        text,
-        ...(images?.length ? { images } : {}),
-      },
-    ]).then(({ delivered }) => {
+    const asked = this.send(
+      "inf:session:steer",
+      promptOrderArgs(order ?? `steer:${randomUUID()}`, this.link.task, text, images, undefined),
+    ).then(({ delivered }) => {
       // No turn ran there to take them: the words are left over, newest
       // last, and the turn's end here gives them back.
       if (!delivered) this.undelivered.push(text);
@@ -236,6 +299,10 @@ export class PlacedSession implements ModelSession {
     } finally {
       this.steering.delete(asked);
     }
+  }
+
+  hasUnreadPrompt(): boolean {
+    return this.unreadPrompt || [...this.prompts.values()].some((prompt) => prompt.unread);
   }
 
   takeUndeliveredSteers(): string[] {
@@ -260,15 +327,28 @@ export class PlacedSession implements ModelSession {
 
   async abort(failure?: string): Promise<void> {
     if (this.disposed) return;
+    const promptOrderId = this.running?.orderId ?? this.prompts.keys().next().value;
     const asked = this.send("inf:session:abort", [
-      { orderId: `abort:${randomUUID()}`, task: this.link.task, ...(failure ? { failure } : {}) },
+      {
+        orderId: `abort:${randomUUID()}`,
+        task: this.link.task,
+        ...(failure ? { failure } : {}),
+        ...(promptOrderId ? { promptOrderId } : {}),
+      },
     ]);
     // Out of reach, it goes once the computer is back; nothing here waits for that.
     if (!this.link.inReach()) {
       void asked.catch(() => undefined);
       return;
     }
-    await asked;
+    const { promptUnread } = await asked;
+    if (promptUnread !== undefined) {
+      this.unreadPrompt = promptUnread;
+      if (promptOrderId) {
+        const prompt = this.prompts.get(promptOrderId);
+        if (prompt) prompt.unread = promptUnread;
+      }
+    }
   }
 
   async detach(): Promise<void> {
@@ -300,7 +380,7 @@ export class PlacedSession implements ModelSession {
     this.unheard = [];
     this.link.released(this);
     // Whoever waits on a turn here stops waiting; the turn goes on there.
-    for (const asked of this.prompts.values()) asked.resolve();
+    for (const asked of this.prompts.values()) asked.resolve(undefined);
     this.prompts.clear();
     for (const waiting of this.waiting.splice(0)) waiting.reject(new Error(ENDED_TEXT));
     // Idle there, its client lets go too, and the record's copy takes its
@@ -328,6 +408,15 @@ export class PlacedSession implements ModelSession {
       case "turn_ended":
         await this.ended(event);
         return;
+      case "input_read":
+        for (const asked of this.prompts.values())
+          if (asked.sha === event.textSha256) asked.unread = false;
+        this.emit(event);
+        return;
+      case "turn_failed":
+        this.heardFailure = event.error;
+        this.emit(event);
+        return;
       case "background_work_changed":
         this.emit({
           type: "background_work_changed",
@@ -341,6 +430,9 @@ export class PlacedSession implements ModelSession {
         return;
       case "continuation_ended": {
         this.continuing = undefined;
+        // A prompt that joined this continuation finishes with its numbered
+        // turn, which also returns any input the client did not read.
+        if (this.running?.seen) return;
         const { interrupted, ...ended } = event;
         this.emit(interrupted ? { ...ended, error: this.link.interrupted(false) } : ended);
         return;
@@ -415,16 +507,18 @@ export class PlacedSession implements ModelSession {
    * its own answer.
    */
   async endedThere(): Promise<void> {
-    if (this.continuing) {
-      this.continuing = undefined;
-      this.emit({ type: "continuation_ended", unheard: true });
-    }
     const running = this.running;
-    if (running?.seen)
+    const continuing = this.continuing;
+    if (running?.seen) {
       await this.ended(
         { type: "turn_ended", turn: running.turn, outcome: "interrupted", undelivered: [] },
         true,
       );
+      if (this.continuing === continuing) this.continuing = undefined;
+    } else if (continuing) {
+      this.continuing = undefined;
+      this.emit({ type: "continuation_ended", unheard: true });
+    }
   }
 
   /**
@@ -470,6 +564,12 @@ export class PlacedSession implements ModelSession {
     event: Extract<PlacedEvent, { type: "turn_ended" }>,
     unheard = false,
   ): Promise<void> {
+    // A bare interruption leaves stranded rows to catch-up, not the provider retry lane.
+    if (event.orderId && !this.running && (event.outcome !== "interrupted" || event.failure))
+      this.started(event.turn, event.orderId);
+    const knownFailure = event.failure?.error ?? this.heardFailure;
+    if (event.failure && this.heardFailure !== event.failure.error) this.emit(event.failure);
+    this.heardFailure = undefined;
     if (event.state) this.state = event.state;
     // What the turn there never took in, then the steers that came after it ended.
     this.undelivered = [...event.undelivered, ...this.undelivered];
@@ -493,13 +593,27 @@ export class PlacedSession implements ModelSession {
       this.prompts.delete(asked.orderId);
       if (event.outcome === "failed") {
         // An update's save there stopped it before its model took it: its words go again.
-        asked.reject(event.unstarted ? new StoppedBeforeStartError() : new Error(error));
+        asked.reject(
+          event.leftOut
+            ? new UseOnRefusal(this.link.task)
+            : event.unstarted
+              ? new StoppedBeforeStartError()
+              : new Error(error),
+        );
         return;
       }
-      // A turn cut off by a quit there is its task's failed turn, whose words go again.
-      if (event.outcome === "interrupted")
-        this.emit({ type: "turn_failed", taskId: this.link.task, error: error as string });
-      asked.resolve();
+      // A turn a stop or crash there cut is cut as the home's own quit cuts
+      // one (`cut`); one whose end never arrived is its task's failed turn.
+      // Either way its words go again.
+      if (event.outcome === "interrupted" && knownFailure === undefined)
+        this.emit({
+          type: "turn_failed",
+          taskId: this.link.task,
+          error: error as string,
+          ...(unheard ? {} : { cut: true as const }),
+        });
+      this.unreadPrompt = event.promptUnread === true;
+      asked.resolve(this.unreadPrompt ? "unread" : undefined);
       return;
     }
     const report = this.continuing === "report";
@@ -507,8 +621,14 @@ export class PlacedSession implements ModelSession {
     if (running?.adopted || report)
       this.emit(
         unheard
-          ? { type: "continuation_ended", unheard: true }
-          : { type: "continuation_ended", ...(error !== undefined ? { error } : {}) },
+          ? { type: "continuation_ended", unheard: true, promptUnread: true }
+          : event.leftOut
+            ? { type: "continuation_ended", leftOut: true, promptUnread: true }
+            : {
+                type: "continuation_ended",
+                ...(error !== undefined && knownFailure === undefined ? { error } : {}),
+                ...(event.promptUnread ? { promptUnread: true } : {}),
+              },
       );
   }
 
@@ -556,6 +676,7 @@ export function working(entry: PlacedRosterTask): boolean {
 }
 
 export function metCutOff(event: PlacedEvent): boolean {
+  if (event.type === "turn_ended") return event.failure?.cutOff !== undefined;
   return (
     (event.type === "turn_failed" || event.type === "continuation_ended") &&
     "cutOff" in event &&

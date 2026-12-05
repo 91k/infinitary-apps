@@ -5,7 +5,8 @@ import type { CheckChangeInput } from "@shared/checkRepair";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import type { ComputerReach } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
-import type { IntegrationApprovalChoice } from "@shared/integrations";
+import type { IntegrationApprovalChoice, IntegrationRule } from "@shared/integrations";
+import type { LoadRun } from "@shared/load";
 import type { RepoView } from "@shared/repos";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import type {
@@ -42,10 +43,12 @@ import type { KindClassifier } from "../routing/kindClassifier";
 import type { Router } from "../routing/router";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SecretsCommand } from "../secrets/requests";
+import type { JobEnds } from "../session/conversationRules";
 import type { SessionBinding, SessionFactories, SessionSpec, TaskShell } from "../session/session";
 import type { DeclaredCardInput, SecretUsesElsewhere } from "../session/tools";
 import type { CardStore } from "../storage/cardStore";
 import type { InboxStore } from "../storage/inboxStore";
+import type { ScheduleRecord } from "../storage/scheduleStore";
 import type { TaskService } from "../tasks/taskService";
 import type { WebReadInput } from "../web/publicPage";
 import type { CommitName } from "../workspace/commitName";
@@ -59,6 +62,7 @@ import type { RunBatchFacts } from "./deliveryWakes";
 import type { WriteAskSent } from "./githubGateway";
 import type { AccountServeability } from "./idleLadder";
 import type { PersonalBriefFacts } from "./intentBrief";
+import type { BoundJob } from "./jobWakes";
 import type { MainBranchReading } from "./mainCheckWake";
 import type { MergedStory } from "./mergedStory";
 import type { ProjectFilter } from "./projectFilter";
@@ -70,6 +74,13 @@ import type { TypedWake, WakeFacts } from "./wakes";
 export type ResumeAccount = {
   accountId?: string;
   changed: boolean;
+  /**
+   * No account binds because Use on leaves the task's project out of every
+   * account that serves its model (`AccountSelector.servesProject`), so the
+   * reopen waits; unset for a provider no account serves, which opens on
+   * its own runtime.
+   */
+  leftOut?: true;
   record?(): void;
   selected?(): void;
 };
@@ -137,6 +148,8 @@ export type FirstmateHooks = {
     projectFilter?: ProjectFilter | null,
     /** The copies of `images` the reply kept, which the message names instead of copying again. */
     kept?: AttachmentRef[],
+    /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+    captainPlace?: import("../devices/captainPlaces").CaptainInputPlace,
   ) => void;
   /**
    * Rebind Firstmate to another provider (the rung-2 ladder move), or to
@@ -173,50 +186,80 @@ export type FirstmateHooks = {
 
 /** The account-selection surface the supervisor consumes (AccountSelector). */
 export type AccountAttachment = {
-  /** `crew` names the routed model, so its accounts rank in that model's scope (INF-1714). */
+  /**
+   * `crew` names the routed model, so its accounts rank in that model's
+   * scope (INF-1714). `deviceId` names the computer that runs work the task
+   * starts on (absent or null, this Mac): that computer's own account is
+   * chosen by the same rule and its comparison recorded, by its id there.
+   */
   selectForSpawn(
     taskId: string,
     piProviderId: string,
     crew?: { model: string },
+    deviceId?: string | null,
   ): string | undefined | Promise<string | undefined>;
   /**
    * `selectForSpawn` with its writes kept apart (`AccountSelector.pickForSpawn`):
    * a move writes the decision in its own transaction and marks the account
-   * selected once that committed. Absent on a stand-in, which a move then
-   * asks `selectForSpawn`.
+   * selected once that committed, on the computer the task runs on (absent
+   * or null, this Mac). Absent on a stand-in, which a move then asks
+   * `selectForSpawn`.
    */
   pickForSpawn?(
     taskId: string,
     piProviderId: string,
     crew?: { model: string; passing?: readonly string[] },
+    deviceId?: string | null,
   ): Promise<{ accountId?: string; record(): void; selected(): void }>;
   /**
-   * The account a resume binds: the recorded one while healthy, else a
-   * serving sibling, its decision written by `record` and the account marked
-   * selected by `selected` only once the resumed conversation is accepted.
+   * The account a resume binds, on the computer the task runs on (absent or
+   * null, this Mac): the recorded one while healthy and serving `model`,
+   * else a serving sibling there, its decision written by `record` and the
+   * account marked selected by `selected` only once the resumed
+   * conversation is accepted (`AccountSelector.reselectForResume`).
    */
   reselectForResume(
     taskId: string,
     accountId: string | null,
+    model?: { provider: string; id: string },
+    deviceId?: string | null,
   ): ResumeAccount | Promise<ResumeAccount>;
-  labelOf(accountId: string): string | undefined;
-  /** Where a Claude account's access comes from when it is not a subscription. */
+  /** An account's label, on the computer the task runs on (absent or null, this Mac). */
+  labelOf(accountId: string, deviceId?: string | null): string | undefined;
+  /**
+   * Where a Claude account's access comes from when it is not a
+   * subscription: one of this Mac's by its id, a computer's by its key there.
+   */
   accessOf?(accountId: string): ClaudeAccessSource | undefined;
   /**
-   * What a pick reads of this Mac's accounts, as one comparable string - each
-   * account, whether it is on, connected or withheld, and the models it
-   * lists - so a wait for a model tries again once one could serve.
+   * What a pick reads of the accounts on the computer the task runs on
+   * (absent or null, this Mac), as one comparable string - each account,
+   * whether it is on, connected, withheld or spent, and the models it lists
+   * - so a wait for a model tries again once one could serve.
    */
-  servingState?(): string;
+  servingState?(deviceId?: string | null): string;
   /**
-   * Whether the account serves the model now - on, connected, withheld by
-   * nothing, and listing it, or listing nothing while no sibling's list
-   * names it - so a conversation bound to it opens on that model.
+   * Whether the account serves the model for the task now - its Use on
+   * allows the task's project, and it is on, connected, withheld by
+   * nothing, and listing it, or listing nothing while no allowed sibling's
+   * list names it - so a conversation bound to it opens on that model.
    */
-  serves?(accountId: string, model: { provider: string; id: string }): boolean;
+  serves?(accountId: string, model: { provider: string; id: string }, taskId: string): boolean;
+  /**
+   * Whether the account's Use on allows the task's project (`usedOn`): one of
+   * this Mac's by its id, or a computer's own by its key (`accountKey`), read
+   * from what that computer last said. Every move onto an account asks it.
+   */
+  allowsTask?(accountId: string, taskId: string): boolean;
 };
 
 export type CrewSupervisorOptions = {
+  /**
+   * The rules a repository's own files declare, for a merge card's line on
+   * what merging changes (docs/project-files.md, "On a merge card"), which
+   * names each by its name. Absent, the line names each rule by its key.
+   */
+  fileRules?: (repoId: string) => readonly Pick<ScheduleRecord, "name" | "source">[];
   /**
    * The cancellable timer the home's limit on crewmate requests runs on
    * (`RequestLimit`), for deterministic checks. Absent, `setTimeout`.
@@ -402,11 +445,12 @@ export type CrewSupervisorOptions = {
   }) => void;
   paths: AppPaths;
   /**
-   * Whether a quota-reset gate's scope has headroom again (R1). Refs are a
-   * quota provider id or `bucket:<intelligence>`; absent means such gates
-   * never clear on their own.
+   * Whether a quota-reset gate's scope has headroom again (R1), on the
+   * computer the task runs on (null, this Mac). Refs are a quota provider
+   * id or `bucket:<intelligence>`; absent means such gates never clear on
+   * their own.
    */
-  quotaGateCleared?: (ref: string) => boolean;
+  quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   /**
    * Whether a quota-reset ref names a real scope. Absent means refs are
    * accepted unchecked (tests); wired in the composition root beside
@@ -417,6 +461,29 @@ export type CrewSupervisorOptions = {
   /** A task's running background jobs count as liveness (R2 + P4). */
   hasRunningJobs?: (taskId: string) => boolean;
   /**
+   * The app's job ends, over its saved job rows (`JobStore`), so a Claude
+   * client's background tasks outlive a crash. Absent, the crew keeps its
+   * client tasks' rows in memory.
+   */
+  jobEnds?: JobEnds;
+  /**
+   * The task's first run waiting in its computer's heavy-run line, from a
+   * fresh reading of that line (docs/heavy-runs.md). Absent means none is told.
+   */
+  lineRun?: (taskId: string) => LoadRun | undefined;
+  /**
+   * Tells the heavy-run line of a computer (its device id, or this-mac) that
+   * a move off it was asked or cancelled (ComputerLoads.confirm): `confirmed`
+   * says whether that line answered the changed order, and `applied`
+   * resolves once it answered that order or a later one (docs/heavy-runs.md,
+   * "A task that moves"). Absent in tests, where every change counts as
+   * applied at once.
+   */
+  moveChangedLine?: (computerId: string) => {
+    confirmed: Promise<boolean>;
+    applied: Promise<void>;
+  };
+  /**
    * A task's longest-running background job (the job registry's), for the
    * bound on jobs as proof of life (docs/report-sort.md). Absent means a
    * running job counts as moving however old it is (tests).
@@ -424,6 +491,7 @@ export type CrewSupervisorOptions = {
   oldestRunningJob?: (
     taskId: string,
   ) => { jobId: string; command: string; startedAt: number } | undefined;
+  oldestLineJob?: (taskId: string, now: number) => BoundJob | undefined;
   /** Kills a task's background jobs when the task ends (R2). */
   killJobs?: (taskId: string) => void;
   /** What a closed task left running here, stopped at its close (docs/leftover-programs.md). */
@@ -596,6 +664,7 @@ export type CrewSupervisorOptions = {
    * means a run watch's wakes name no batch.
    */
   readRunBatch?: (taskId: string, run: WorkflowRun) => RunBatchFacts | undefined;
+  stackDisposition?: import("../batches/batches").Batches["stackDisposition"];
   /**
    * Extra work on the shared 60s tick. Credential-health is the fourth
    * rider (quiet watchdog, R1 gates, inbox ladder, then this): proactive
@@ -633,9 +702,9 @@ export type CrewSupervisorOptions = {
    */
   personal?: PersonalLiveDelegate;
   /** The host's decoder for crewmates' demo recordings (`HostCapabilities.mediaProbe`). */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /** The host's loader for crewmates' project fonts (`HostCapabilities.typefaceProbe`). */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /** The computer's declared-run owner and its advertised command capability. */
   load?: {
     forTask: (taskId: string) => import("../placed/loadLine").TaskLoad;
@@ -684,6 +753,16 @@ export type CrewSupervisorOptions = {
     forTask: (taskId: string) => TaskIntegrations;
     /** An unsafe data reader's reach, which its typed tools call (`IntegrationsService.forReader`). */
     forReader?: (taskId: string) => TaskIntegrations;
+    /**
+     * The captain's rule now for an action of the connection an ask names,
+     * by its id and reference; undefined once that connection is gone or
+     * replaced (`IntegrationsService.actionRule`).
+     */
+    actionRule?: (
+      id: string,
+      connection: string | undefined,
+      action: string,
+    ) => IntegrationRule | undefined;
   };
   /**
    * Metadata and exact requests, never values or authority; and a task's uses

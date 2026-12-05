@@ -9,11 +9,11 @@ Infinitary
 
 ## Subtitle
 
-Your AI crew, from your phone
+Your own AI studio
 
 ## Promotional text
 
-Answer your first mate's cards, start and steer tasks, and follow your crew's work on your computer from anywhere. Try the sample first, with no computer needed.
+Run agents at extreme velocity. Answer your first mate's cards, start tasks and follow your crew from anywhere. Try the sample, no computer needed.
 
 ## Keywords
 

@@ -57,6 +57,7 @@ The built-in engine names that page by the request's initiator, the document the
 A popup to such a server is refused, since only the page itself moves.
 Two ways around the page check remain, by the captain's choice to keep sign-ins working in every engine: any page's own move may be a form's POST, so a website can send a program on this Mac a blind request by moving there, and in Google Chrome or Edge a live socket to a reached origin passes the guard from any page of that browser, or of any browser in the kept profile, since the guard never knows which page asked.
 Everything else is refused: another server on this Mac by any other way, an address on a private network, a website over plain http or ws that is not listed, a file, an app scheme.
+While the captain holds the page, a public website they allowed with Open over http goes through over plain http too, by the page's own move or from that website's own page ("Open over http" below).
 Google Chrome's request pausing never sees a websocket open, so there its websockets are judged by the connection guard alone: one to this Mac reaches only an origin the crewmate opened or a page's move reached, and one to a public website is carried to the address the guard checked, over wss or plain ws alike.
 
 An address is only what it names, and a public name can resolve to a private address, or change to one between a check and a connection.
@@ -66,7 +67,7 @@ It dials only the answers it checked, in the order the name server gave them, an
 A name that is not listed with public and private answers connects through its public ones alone; its private answers are skipped and never dialed.
 A name with no answer it may dial is refused at the connection, before anything reaches it, and named in the next answer.
 The guard carries `CONNECT` tunnels, and the page's own TLS runs end to end through them; it neither reads nor ends it.
-It also forwards a plain http request for a listed name, or for a host and port on this Mac's loopback its browser registered, its own sign-in and hop headers taken off, to the address it checked; any other plain request is refused.
+It also forwards a plain http request for a listed name, for a host and port on this Mac's loopback its browser registered, or for a public website's host and port the captain allowed with Open over http, its own sign-in and hop headers taken off, to the address it checked - for the allowed website a public answer alone; any other plain request is refused.
 A server that drops the connection, or a registered port on this Mac with nothing listening, drops the browser's request too, so the page reads a failed request, never an answer the server did not give.
 The built-in engine never sends loopback through the guard: the browser resolves those names to this Mac itself, never through a name server, and the policy above has already checked their origins.
 Installed engines send loopback through the guard too, because its request pausing never sees a websocket open ("Installed browser engines"): the guard dials this Mac's loopback, never through a name server, only for a host and port its browser registered (`local`), and refuses every other as this computer's.
@@ -104,6 +105,7 @@ The browser's open fact carries it as `blocked`: `local` for another server on i
 The view says so in Infinitary's words in the line under its row (`blockedWords`, `src/shared/taskBrowser.ts`), after a line that nothing answers and before a stale card's words: for a program on the browser's computer, while the captain holds the page, `Infinitary blocked <site>, a program on the browser's computer. Return control, and the crewmate can let the page reach it.` When the captain returns control on such a page, the crewmate's first look names it after the line saying control came back (`blockedPageWords`, `src/core/browser/pageNotices.ts`): its host and port alone, since the rest of the address may carry a sign-in's code, why it is refused, and what to do.
 For a program on this computer that is to open the program's address with `infinitary-browser-axi open`, which lets the task's pages reach it, then go `back`, which loads the refused page again with its whole address; if that does not finish, the crewmate asks the captain to sign in again.
 What the page asked for while the captain held it stays his ("Taking control"); only the page it rests on is told.
+While the captain holds a page that rests on a website over plain http, the line reads `Infinitary blocked <site>, a website over plain http, which anyone on the network between can read or change.` and offers Open over http ("Open over http" below).
 
 ## Private sites
 
@@ -358,7 +360,8 @@ The captain's own view shows the whole address.
 The captain opens a task's browser from the Browser line in its record's facts, under Progress: the site, who is driving or what stopped it, then `Open`.
 `Open` brings the task's browser view to the front of the stack in the record's place, a shell-held entry like the record (`TaskBrowserView`, `src/renderer/src/cards/`), one entry per task between the two.
 The view is the Browser tab of the task's card, whose tab strip shows Info and a Browser tab for each page (`docs/task-card-tabs.md`).
-Its top is the record's own (`RecordPaneChrome`): the status pill, the task's key, the size control and Hide in the card's corner, the title and the strip, so Hide stays where it is on every card; the browser's own row of Back, Forward, Reload, the status line, the control button and More sits under it.
+Its top is the record's own (`RecordPaneChrome`): the status pill, the task's key, the size control and Hide in the card's corner, the title and the strip, so Hide stays where it is on every card; the browser's own row of Back, Forward, Reload, the address field, Point at and More sits under it.
+The address field holds, in order, the control button, the address and what the crewmate just did ("Typing an address" below).
 A stopped browser has no row: the top names the task over the stopped panel.
 While it is shown the captain's words reach the first mate with the task as their hint, as a shown record's do; Hide or Esc puts it away and the browser keeps running.
 
@@ -370,6 +373,11 @@ Every command, page move and stop emits a `task_browser` event, which re-reads t
 
 Who is driving is read off the task's work posture, the same typed fact as the record's pill (`browserDriverOf`): the crewmate drives while its turn runs, and once the turn ends nobody does and the page stays as it was left.
 Back, Forward and Reload are shown and marked off while the captain watches, since navigation belongs to whoever has control and watching is not control ("Taking control" below): each stays a Tab stop whose label says who drives (`docs/keyboard.md`, "Facts shown on rest").
+
+The control button sits at the address field's start and carries the status dot: Take control while the captain watches, as the primary button while the crewmate waits for the captain's help, Return control while the captain holds the page, and Close page on a page the captain's own click opened.
+While the crewmate's current action finishes, that place shows the busy dot and `finishing the crewmate's current action…`, with no button.
+The button is a Tab stop of its own before the address, and its accessible name and label on rest say who holds the page, such as `You have control. Return control`; pressing it never focuses the address.
+After it the field draws the page's host in mono, the rest of its address quieter, so the host never gives way, then what the crewmate did last, or why it paused for the captain's help.
 
 The page reaches the view as pictures, never as itself.
 While a view watches (`inf:browser:watch`, a core request every view may ask), the host streams the hidden page's own pictures over the browser's protocol - one when watching starts and one each time the page changes - and sends each to that viewer alone on `inf:browser:frame`; the view draws the newest on a canvas, fitted to its width or at the page's own size.
@@ -471,7 +479,7 @@ A card from another task arrives in the stack as usual, and while a request stan
 ### Pointing at a page
 
 Feedback on a running build is about a place on its page, so the captain's Point at marks one there as it marks a picture (`docs/card-threads.md`, "Pointing at a place").
-Point at sits in the row before the control button, with the card's own key (`cards.point-at`), and is offered while a browser is open and a note has somewhere to leave from: a card docked beside the page or the Crewmate column, on a home that lists the `card-note-places` change.
+Point at sits in the row after the address field, which holds the control button at its start, with the card's own key (`cards.point-at`), and is offered while a browser is open and a note has somewhere to leave from: a card docked beside the page or the Crewmate column, on a home that lists the `card-note-places` change.
 It works while the captain watches and while the captain has control.
 
 Turning it on holds the newest picture of the page still (`useWatchedPage`'s `hold`, `usePagePointAt` in `src/renderer/src/cards/BrowserPointAt.tsx`): pictures that arrive meanwhile wait, and the newest is drawn when Point at ends.
@@ -541,7 +549,39 @@ While the captain holds it:
 - the captain's pointer, wheel and keys on the view's picture go to the page through `inf:browser:input`, a core request every view may ask, which the core answers only for the captain's own browser (`TaskBrowsers.captainInput`), as the browser protocol's own input at the page's own pixels; the editing keys of the window's own system (⌘ on a Mac, Ctrl on Linux, where Ctrl+Y redoes too) go as the page's editing commands whatever system the page runs on, paste with the words on the captain's own clipboard ("Paste" below), copy lands on the captain's own clipboard ("Copy" below), a pointer moved with a button held drags with that button, and Back, Forward and Reload move the captain's page;
 - nothing records any of it: no timeline line, no fact, no notice, no event, and nothing the IPC layer keeps;
 - what the page says - refused requests, errors, dialogs, popups and its moves - is kept for nobody, so the crewmate never hears of the captain's time;
-- the browser never stops for being unused, and its fact carries `control: "captain"`, which the record's Browser line reads as `you have control` and the view's row as `you have control · the crewmate cannot see this page`, tinted violet.
+- the browser never stops for being unused, and its fact carries `control: "captain"`, which the record's Browser line reads as `you have control`; the view's row is tinted violet, Return control's dot is violet, and the notice under the row starts `The crewmate cannot see this page.`;
+- the captain may type or paste an address in the address field and open it ("Typing an address" below).
+
+### Typing an address
+
+The address field (`TaskBrowserAddress`, `src/renderer/src/cards/`) is read-only while the captain watches, marked off with its reason as Back is, and a click selects the whole address for copying.
+While the captain holds the page, a click, Tab or Go to the browser's address (⌥⌘L on a Mac, `browser.address`) focuses it with the address selected, so typing or pasting replaces it. ⌘L stays Go to the main message, so a browser's ⌘L, ⌘V, Enter never sends a sign-in link to the first mate.
+Enter opens what the field holds; Escape puts the page's address back and hands the keys back to the page.
+The field offers no suggestions and no history, and nothing but the page's computer sees what is typed.
+
+Enter sends `{ kind: "open", url }` on `inf:browser:input`, answered only for the captain's own browser (`CaptainInput`, `src/core/browser/captainInput.ts`) and recorded nowhere, as every other input of the captain's is.
+For a page another computer runs, the home sends it on only to a computer with the change `browser-typed-address`, and otherwise answers that the computer needs an update.
+`captainAddress` (`src/core/browser/destinations.ts`) reads what was typed as a person's browser reads it: a name on this computer (`localhost:5173`, `127.0.0.1:8080/app`) gets http, a name with a dot or a listed private site's name gets https, and a public website written with http is tried over https.
+Words with a space, a single word that names nothing, and an address of another scheme (`javascript:`, `file:`) open nothing: the line under the row says to type a web address, and no search service sees them.
+What it reads is judged by the crew's own open check (`checkOpenable`) with the private sites list as it stands, so the captain's address reaches exactly what a crewmate's open reaches ("Where a page may go").
+A refusal is the line under the row in Infinitary's words, naming the host alone, never the rest of the address, which may carry a sign-in's code.
+An address on this computer joins the browser's `reached` origins, as a page's own move there would, so only a page at that origin reaches it; it never joins the origins a crewmate opened, which every later page reaches.
+The page then loads in the current page, and the field shows its address once the page moves.
+When the field read a public website as https - written with http or with no scheme - and that load fails, the line says the site did not answer over https and offers Open over http for the address as typed (`upgraded` from `captainAddress`; an address written with https is offered nothing).
+
+### Open over http
+
+The captain may open a public website over plain http, as an ordinary browser does after trying https, but only by a click while holding the page.
+The line under the row offers Open over http when a typed address did not answer over https, or when the page the captain holds rests on a website over plain http; the button sends `{ kind: "http", url }` on `inf:browser:input`, answered only for the captain's own browser (`CaptainInput.openHttp`) and recorded nowhere.
+For a page another computer runs, the home sends it on only to a computer with the change `browser-open-over-http`, and otherwise answers that the computer needs an update.
+`captainHttp` (`src/core/browser/destinations.ts`) reads the address over http: a name on this computer joins `reached` as a typed one does, a listed private site needs nothing more, and an address written out on a private network is refused as before.
+A public website's host and port then join the browser's `insecure` set, and the page loads over http.
+The allowance lets that origin through `decidePageRequest` over http for a top-level move and for requests from a page at that same origin; every other page's background requests, popups and the crew's opens keep their rules, and nothing joins the origins a crewmate opened.
+The connection guard carries plain http for that host and port to the name's public answers alone, so a name that leads to this computer or a private network is refused before anything is dialed.
+The guard's private refusal of a host during the captain's own load is kept in memory alone (`heldPrivate`), so a name whose only answers are on a private network, such as an intranet name not on the list, answers the typed open and the click with the private-address words that point to Settings, never a blank page or an http offer.
+Return control and the browser's stop empty the set and end the guard's connections it carried (`TaskBrowsers.endHttp`), and nothing keeps the allowance anywhere.
+A page the captain opened over http may still show what it loaded then, but from the return the browser refuses that site's requests and any move to it, and the crewmate's first look says the captain opened it over plain http and the browser now refuses it (`blockedPageWords`, `src/core/browser/pageNotices.ts`).
+While the page is on a website over plain http that is off this computer, the address field reads `Not secure` before the host (`notSecureAddress`, `src/shared/taskBrowser.ts`).
 
 ### Paste
 
@@ -621,6 +661,7 @@ Where the page would keep under 720 pixels beside it, as on the narrowest window
 The captain's choice holds over the window's width while the request is up (`requestColumns` in the shell); focus goes to what undoes the move unless the page holds the keyboard, which keeps it.
 A view opened another way, such as from the record's Browser line, docks the task's open request the same way.
 The card's choices, its door and its size and leave buttons stay off the column: the page beside it is the door, and Return control is its closing choice.
+Its head keeps Point at alone at its top right, for the card's words beside the page (`docs/card-threads.md`, "Pointing at a card"), and Chat sits alone at the right edge of a row under the field.
 The click that opened the page answers nothing, so the shell keeps the card in its list (`src/renderer/src/app/cardActions.ts`), and after Hide the stack shows the request again, its line saying the page is the captain's.
 A reply from that field rides the card's thread lane as any reply does, and its steer tells the crewmate the captain holds its browser and wrote from beside the page (`browserHeld` on `thread-reply`), so it answers from what it knows and revises the card if its steps should change.
 The crewmate may revise the request under the same id while the captain holds the browser (`CardBrowserActions.holdsRequest`); the revision redraws in the column and pauses nothing again, and a new request stays refused. ⇧⌘L (`focus.card-reply`) goes from the page to the column's field, and Go to the browser page (`browser.page`) goes back.
@@ -906,6 +947,7 @@ It also holds the three reasons the built-in engine opens instead, with stand-in
 `findChrome.test.ts`, `cdpPipe.test.ts` and `engineChoice.test.ts` hold where Chrome is looked for, the pipe putting each message back whole however it is read, and the switch with each fallback's reason.
 The task browser journeys run on either engine, chosen by `journeys.yml`'s `browser_engine` input: they read a task's page through `tests/e2e/taskBrowser.ts`, which asks Electron for a built-in page and, for a Chrome one, the Chrome engine's own list of its pages (`ChromeEngine.pages`), which a source build keeps on `globalThis` under `infinitary.taskBrowser.chromeEngines` and a packaged app never publishes.
 `addresses.test.ts` holds which addresses are public, however they are written, and each address's kind, and `connectionGuard.test.ts` the guard against a stand-in site on loopback: only its own browser's sign-in is answered, a public name tunnels to the one address it checked and is resolved once, a name that leads only to this Mac or a private network is refused before any connection with each answer's kind, a name with public and private answers tunnels to its public one alone, and one whose public answer does not respond reports what it skipped, a private address written out is refused unresolved, this Mac's loopback is carried, unresolved, only to a host and port its browser registered, and a request to a registered port with nothing listening dropped, a server that drops the connection dropping the browser's request too, a name not found and a server that does not answer are told apart, and closing ends its tunnels.
+For Open over http, `destinations.test.ts` holds which typed addresses are offered it, what `captainHttp` reads, and every request in a grid of pages and allowances changing only an allowed origin's own top-level move and its same-origin requests; `connectionGuard.test.ts` holds an allowed host and port carried to its public answer alone, a name with only private answers refused before any connection, every answer list up to three long never dialing a private one, and Return control ending a connection it carried; `taskBrowsers.handoff.test.ts` holds the offer and the allowance ending at Return control, and `tests/e2e/task-browser-handoff.spec.ts` the captain's click letting a held page through while a name that leads only to this computer is never dialed, and the same link stopping again after Return control.
 It also holds a name whose every address the network has no route to told apart from one whose server refused.
 It also holds a listed name and a name under a listed suffix tunnelling to their private answers while the suffix's bare name is refused, a listed name whose answers no task browser reaches refused, a plain http request for a listed name forwarded to its checked address without the guard's sign-in, a plain request without the sign-in refused before any lookup, a listed name's open tunnel ended once the name is removed while a public one stays, and a Remove that lands mid-dial refused.
 `privateSites.test.ts` holds the list's file, what an entry may be and each change being heard, `destinations.test.ts` a listed site opening over http and https from any page and never by its address, and `taskBrowsers.reading.test.ts` a crewmate opening a listed site, its pages reaching it, an unreadable list keeping the last read, and a Remove refusing its pages at once and asking the guard to end its connections; `placedCallbacks.test.ts` holds the home's answer to a computer that runs work, `placedBrowsers.test.ts` the home sending each change to a computer with an open browser, and again when one is back in reach, and only logging an older one's refusal, and whether the captain's window is on that computer with each take and input, and an ask's answer refused for an older one, `actions.test.ts` the Allow card, and `cardActions.test.ts` its click landing on Integrations.

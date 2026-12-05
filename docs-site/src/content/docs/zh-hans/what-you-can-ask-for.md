@@ -1,5 +1,29 @@
 ---
-source: b8b844ef6b9ec3e0
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "cc3828ce37f8d3cb"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: 你可以请求什么
 description: 你的大副和船员们能接手的各类请求，每类附一个例子，以及会带回什么。
 ---
@@ -90,7 +114,8 @@ description: 你的大副和船员们能接手的各类请求，每类附一个�
 
 “我的电脑运行很慢。你能看看已完成的任务还留下了什么在运行吗？”
 
-当一台电脑提示自己不堪重负时，大副会在一张卡片上提出做这项查看。
+在 **电脑清理** 操作手册开启期间，当一台电脑提示自己不堪重负时，大副会在一张卡片上提出做这项查看。
+新安装时它是关闭的，你可以在[操作手册](/zh-hans/runbooks/)中开启它。
 这项查看只读取信息。
 它会列出每个已完成的任务留下了什么在运行，以及其他程序和停止它们的代价。
 它只停止你选中的那些，并且会使用你的套餐额度。

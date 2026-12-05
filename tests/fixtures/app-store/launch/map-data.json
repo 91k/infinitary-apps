@@ -1,0 +1,373 @@
+{
+  "maps": {
+    "": {
+      "name": "Sprigwell Seeds",
+      "about": "Sells seed packets online and ships them.",
+      "groups": [
+        {
+          "name": "Storefront",
+          "why": "Runs in the shopper's browser"
+        },
+        {
+          "name": "Back office",
+          "why": "Runs on the server"
+        }
+      ],
+      "parts": [
+        {
+          "name": "pages",
+          "path": "web/pages",
+          "about": "What shoppers see",
+          "group": "Storefront"
+        },
+        {
+          "name": "cart",
+          "path": "web/cart",
+          "about": "The basket and checkout",
+          "group": "Storefront"
+        },
+        {
+          "name": "account",
+          "path": "web/account",
+          "about": "Orders and returns",
+          "group": "Storefront"
+        },
+        {
+          "name": "api",
+          "path": "server/api",
+          "about": "Answers the browser",
+          "group": "Back office"
+        },
+        {
+          "name": "orders",
+          "path": "server/orders",
+          "about": "Takes an order from placed to delivered",
+          "group": "Back office"
+        },
+        {
+          "name": "catalog",
+          "path": "server/catalog",
+          "about": "Seeds, packets and prices",
+          "group": "Back office"
+        },
+        {
+          "name": "emails",
+          "path": "server/emails",
+          "about": "Receipts and labels",
+          "group": "Back office"
+        }
+      ],
+      "outside": [
+        {
+          "name": "card payments",
+          "about": "The payment provider's service"
+        },
+        {
+          "name": "carrier",
+          "about": "The parcel service"
+        },
+        {
+          "name": "database",
+          "about": "Orders and the catalog"
+        }
+      ],
+      "links": [
+        {
+          "from": "pages",
+          "to": "api",
+          "why": "reads the catalog"
+        },
+        {
+          "from": "cart",
+          "to": "api",
+          "why": "places an order"
+        },
+        {
+          "from": "account",
+          "to": "api",
+          "why": "reads orders, starts returns"
+        },
+        {
+          "from": "api",
+          "to": "orders",
+          "why": "starts, looks up and returns orders"
+        },
+        {
+          "from": "api",
+          "to": "catalog",
+          "why": "lists seeds"
+        },
+        {
+          "from": "orders",
+          "to": "card payments",
+          "why": "charges and refunds"
+        },
+        {
+          "from": "orders",
+          "to": "carrier",
+          "why": "books parcels and return labels"
+        },
+        {
+          "from": "orders",
+          "to": "emails",
+          "why": "sends receipts and return labels"
+        },
+        {
+          "from": "orders",
+          "to": "database",
+          "why": "keeps orders"
+        },
+        {
+          "from": "catalog",
+          "to": "database",
+          "why": "keeps seeds"
+        }
+      ],
+      "machines": [
+        {
+          "name": "an order",
+          "in": "orders",
+          "about": "One shopper's purchase",
+          "states": ["placed", "paid", "shipped", "delivered", "return asked", "refunded"],
+          "moves": [
+            {
+              "from": "placed",
+              "to": "paid",
+              "why": "the charge clears",
+              "by": "card payments"
+            },
+            {
+              "from": "paid",
+              "to": "shipped",
+              "why": "a label is printed",
+              "by": "orders"
+            },
+            {
+              "from": "shipped",
+              "to": "delivered",
+              "why": "the carrier scans it",
+              "by": "carrier"
+            },
+            {
+              "from": "delivered",
+              "to": "return asked",
+              "why": "the shopper asks within 30 days",
+              "by": "api"
+            },
+            {
+              "from": "return asked",
+              "to": "refunded",
+              "why": "the parcel comes back",
+              "by": "card payments"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "counts": {
+    "web/pages": {
+      "files": 24,
+      "lines": 3120
+    },
+    "web/cart": {
+      "files": 11,
+      "lines": 1480
+    },
+    "web/account": {
+      "files": 9,
+      "lines": 1210
+    },
+    "server/api": {
+      "files": 18,
+      "lines": 2240
+    },
+    "server/orders": {
+      "files": 14,
+      "lines": 2630
+    },
+    "server/catalog": {
+      "files": 10,
+      "lines": 1390
+    },
+    "server/emails": {
+      "files": 7,
+      "lines": 640
+    }
+  },
+  "compare": [
+    {
+      "label": "This pull request",
+      "files": [
+        ["web/account/OrderPage.tsx", "~", 38, 6],
+        ["web/account/ReturnForm.tsx", "+", 112, 0],
+        ["server/api/returns.ts", "+", 74, 0],
+        ["server/orders/order.ts", "~", 41, 9],
+        ["server/orders/refund.ts", "+", 63, 0],
+        ["server/orders/order.test.ts", "~", 96, 2],
+        ["server/emails/returnLabel.ts", "+", 48, 0],
+        [".architecture.json", "~", 14, 4]
+      ],
+      "was": {
+        "": {
+          "name": "Sprigwell Seeds",
+          "about": "Sells seed packets online and ships them.",
+          "groups": [
+            {
+              "name": "Storefront",
+              "why": "Runs in the shopper's browser"
+            },
+            {
+              "name": "Back office",
+              "why": "Runs on the server"
+            }
+          ],
+          "parts": [
+            {
+              "name": "pages",
+              "path": "web/pages",
+              "about": "What shoppers see",
+              "group": "Storefront"
+            },
+            {
+              "name": "cart",
+              "path": "web/cart",
+              "about": "The basket and checkout",
+              "group": "Storefront"
+            },
+            {
+              "name": "account",
+              "path": "web/account",
+              "about": "Past orders",
+              "group": "Storefront"
+            },
+            {
+              "name": "api",
+              "path": "server/api",
+              "about": "Answers the browser",
+              "group": "Back office"
+            },
+            {
+              "name": "orders",
+              "path": "server/orders",
+              "about": "Takes an order from placed to delivered",
+              "group": "Back office"
+            },
+            {
+              "name": "catalog",
+              "path": "server/catalog",
+              "about": "Seeds, packets and prices",
+              "group": "Back office"
+            },
+            {
+              "name": "emails",
+              "path": "server/emails",
+              "about": "Receipts and labels",
+              "group": "Back office"
+            }
+          ],
+          "outside": [
+            {
+              "name": "card payments",
+              "about": "The payment provider's service"
+            },
+            {
+              "name": "carrier",
+              "about": "The parcel service"
+            },
+            {
+              "name": "database",
+              "about": "Orders and the catalog"
+            }
+          ],
+          "links": [
+            {
+              "from": "pages",
+              "to": "api",
+              "why": "reads the catalog"
+            },
+            {
+              "from": "cart",
+              "to": "api",
+              "why": "places an order"
+            },
+            {
+              "from": "account",
+              "to": "api",
+              "why": "reads orders"
+            },
+            {
+              "from": "api",
+              "to": "orders",
+              "why": "starts and looks up orders"
+            },
+            {
+              "from": "api",
+              "to": "catalog",
+              "why": "lists seeds"
+            },
+            {
+              "from": "orders",
+              "to": "card payments",
+              "why": "charges"
+            },
+            {
+              "from": "orders",
+              "to": "carrier",
+              "why": "books parcels"
+            },
+            {
+              "from": "orders",
+              "to": "emails",
+              "why": "sends receipts"
+            },
+            {
+              "from": "orders",
+              "to": "database",
+              "why": "keeps orders"
+            },
+            {
+              "from": "catalog",
+              "to": "database",
+              "why": "keeps seeds"
+            }
+          ],
+          "machines": [
+            {
+              "name": "an order",
+              "in": "orders",
+              "about": "One shopper's purchase",
+              "states": ["placed", "paid", "shipped", "delivered"],
+              "moves": [
+                {
+                  "from": "placed",
+                  "to": "paid",
+                  "why": "the charge clears",
+                  "by": "card payments"
+                },
+                {
+                  "from": "paid",
+                  "to": "shipped",
+                  "why": "a label is printed",
+                  "by": "orders"
+                },
+                {
+                  "from": "shipped",
+                  "to": "delivered",
+                  "why": "the carrier scans it",
+                  "by": "carrier"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "names": {},
+      "untraced": []
+    }
+  ],
+  "open": {
+    "at": "an order",
+    "changes": 0
+  }
+}

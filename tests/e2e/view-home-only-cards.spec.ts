@@ -1,7 +1,10 @@
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { joinHome } from "../../src/core/helper/join";
 import type { Card } from "../../src/shared/cards";
 import * as m from "../../src/shared/i18n/messages.generated";
-import { SECRETS_AREAS } from "../../src/shared/secrets";
+import { scratchDir } from "../helpers/scratchDirs";
+import { BUILDER } from "./deviceFixtures";
 import { handoverCard, offeredCard } from "./handoverCards";
 import { askFirstmate } from "./lastTurn";
 import { type LaunchedApp, launchApp } from "./launch";
@@ -16,24 +19,36 @@ import { pressKey } from "./windowKeys";
  * mate refuses the click itself when a window sends it anyway, as a window
  * from before this change does. The data: the first mate's computer and a
  * second app joined to it as a view, both on this Mac with their own data,
- * and the card for a page of Secrets. The completion signal is the card
- * still up on both, with the words on the view's card and the refusal's own.
+ * a computer that runs work joined to the first mate and never started, and
+ * the card that offers to keep a copy of the first mate there. The
+ * completion signal is the card still up on both, with the words on the
+ * view's card and the refusal's own. Secrets' own cards open in a window
+ * that controls the first mate (`secrets-window.spec.ts`).
  */
 
 test("a card for the first mate's own computer stays up on a Mac that controls it, from its button or a window that sends the click anyway", async () => {
   test.setTimeout(120_000);
   const pro = await launchApp({
     withMockProvider: true,
-    env: { INFINITARY_DEVICE_NAME: "MacBook Pro" },
+    env: { INFINITARY_DEVICE_NAME: "MacBook Pro", INFINITARY_JOINS_FROM_ANOTHER_MAC: "1" },
   });
   let air: LaunchedApp | undefined;
   try {
-    const area = SECRETS_AREAS[2];
-    const offer = offeredCard("secrets-page", { page: area.value }, null);
+    const work = await pro.page.evaluate(() => window.infinitary.devices.invite({ kind: "work" }));
+    const joined = await joinHome({
+      text: work.link,
+      dataDir: join(scratchDir("infinitary-home-only-work-"), "work"),
+      io: { say: () => {}, ask: async () => "yes" },
+      device: { name: "Mac mini", user: BUILDER },
+      timeoutMs: 5_000,
+    });
+    if (!joined.ok) throw new Error(joined.reason);
+    const value = { deviceId: joined.grant.deviceId };
+    const devices = await pro.page.evaluate(() => window.infinitary.devices.list());
+    const offer = offeredCard("standby-keep", value, devices, { standbys: [] });
     await askFirstmate(
       pro.page,
-      APP_CATALOG_PROMPT_MARKER +
-        JSON.stringify({ action: "secrets-page", value: { page: area.value } }),
+      APP_CATALOG_PROMPT_MARKER + JSON.stringify({ action: "standby-keep", value }),
     );
     await handoverCard(pro.page, offer);
     const invite = await pro.page.evaluate(() => window.infinitary.devices.invite({ kind: "mac" }));

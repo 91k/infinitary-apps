@@ -9,6 +9,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { claudeClientSpawn } from "../claude/claudeClientProcess";
 import { hostEnv } from "../hostEnv";
 import { JobManager } from "../jobs/jobManager";
+import type { DiskTaskFolders } from "./diskFolders";
 import {
   ProcessAttribution,
   type ProcessReading,
@@ -210,13 +211,13 @@ describe("live task process observation", () => {
     const orphan = Number(printed.trim());
     expect(Number.isSafeInteger(orphan) && orphan > 0).toBe(true);
     try {
-      const sample = (taskFolders?: () => { taskId: string; folders: string[] }[]) =>
+      const sample = (taskFolders?: () => DiskTaskFolders[]) =>
         new ResourceSampler({
           processes: readProcesses,
           memory: () => ({ totalBytes: totalmem(), freeBytes: freemem() }),
-          ...(taskFolders ? { taskFolders } : {}),
+          ...(taskFolders ? { disk: { roots: [], tasks: taskFolders } } : {}),
         }).read();
-      const shares = async (taskFolders?: () => { taskId: string; folders: string[] }[]) => {
+      const shares = async (taskFolders?: () => DiskTaskFolders[]) => {
         const observation = await sample(taskFolders);
         if (observation.status !== "sampled" || observation.processes?.status !== "sampled")
           throw new Error("Process observation unavailable");
@@ -224,7 +225,15 @@ describe("live task process observation", () => {
       };
       const unclaimed = await shares();
       expect(unclaimed.tasks.find((task) => task.taskId === "running-task")).toBeUndefined();
-      const claimed = await shares(() => [{ taskId: "running-task", folders: [work] }]);
+      const claimed = await shares(() => [
+        {
+          taskId: "running-task",
+          root: work,
+          work,
+          temp: join(work, "temp"),
+          evidence: join(work, "evidence"),
+        },
+      ]);
       const task = claimed.tasks.find((share) => share.taskId === "running-task");
       console.info("Left-behind program share", JSON.stringify(task));
       expect(task?.processCount).toBe(1);

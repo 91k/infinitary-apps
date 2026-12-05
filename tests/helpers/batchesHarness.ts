@@ -145,10 +145,16 @@ function standInHost(ways: MergeWays) {
     unconfirmNext: undefined as { task?: string } | undefined,
     /** The merge references whose merge the host says failed. */
     refusedTasks: new Set<string>(),
+    /** Each cancel of a closed pull request's running checks the host took, by number and version. */
+    cancels: [] as { number: number; head: string; state: "open" | "closed" }[],
+    /** The host's words for refusing to cancel a pull request's running checks. */
+    cancelRefusal: undefined as string | undefined,
     /** The host's words for refusing to close a pull request, as Bitbucket may while it merges one. */
     closeRefusal: undefined as string | undefined,
     /** Something that happens as the host is asked to close a pull request. */
     duringClose: undefined as (() => void) | undefined,
+    /** The host does not answer a pull request's reading, as when GitHub answers 502. */
+    pullUnreadable: false,
     /** The connection drops as the next pull request opens: its answer is lost, and so is every read after. */
     loseNextOpen: false,
     offline: false,
@@ -301,6 +307,7 @@ function standInHost(ways: MergeWays) {
       host.rewrites.push({ number: pull.number, ...(title ? { title } : {}) });
     },
     pull: async (number: number): Promise<ForgePull> => {
+      if (host.pullUnreadable) throw new ForgeError("transient", "GitHub answered 502.");
       const pull = synced(host.pulls.get(number) as StandInPull);
       return {
         number,
@@ -358,6 +365,15 @@ function standInHost(ways: MergeWays) {
     },
     deleteBranch: async (branch: string) => {
       host.branches.delete(branch);
+    },
+    cancelChecks: async (change: ForgeChange) => {
+      if (host.cancelRefusal) throw new ForgeError("refused", host.cancelRefusal);
+      const pull = host.pulls.get(change.number as number);
+      host.cancels.push({
+        number: change.number as number,
+        head: change.headSha,
+        state: pull?.state ?? "open",
+      });
     },
     ownComments: async (number: number, marker: string) =>
       (host.comments.get(number) ?? [])

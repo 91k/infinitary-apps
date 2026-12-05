@@ -1,5 +1,29 @@
 ---
-source: 6298f79a1d1c8bf2
+source:
+  start:
+    "989446edf4bba757"
+  "#what-you-need":
+    "2e2285e2ad1b8840"
+  "#1-install-infinitary":
+    "de7d5e706eee195a"
+  "#2-start-it":
+    "06c78753821318b5"
+  "#3-let-your-other-computer-in":
+    "c72bf6daf023e320"
+  "#4-make-a-link":
+    "fc29f647be5f206e"
+  "#5-join-from-your-other-computer":
+    "f6f020334a5a6d56"
+  "#6-connect-a-subscription":
+    "303332e2e33e7a8c"
+  "#if-your-other-computer-already-has-a-first-mate":
+    "aea009c1af082418"
+  "#update-it":
+    "46c844f4a66cc1c1"
+  "#stop-it":
+    "410b23e22dddaa67"
+  "#when-something-goes-wrong":
+    "c13851b777e93360"
 title: 沒有螢幕的電腦
 description: 在 Linux 伺服器或其他沒人坐在前面的電腦上用指令啟動 Infinitary，讓大副住在那裡，再從你的 Mac、Linux 電腦或 Windows PC 控制它。
 ---

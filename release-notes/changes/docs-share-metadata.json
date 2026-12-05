@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "docs-share-metadata",
+      "reason": "Public docs link previews and crawler metadata change; the app does not."
+    }
+  ]
+}

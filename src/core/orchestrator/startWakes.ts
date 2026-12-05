@@ -13,9 +13,11 @@ import { softHoldWords } from "@shared/holds";
 import type { PlacementRequirements, WorkSystem } from "@shared/placement";
 import type { LeftOut, LeftOutReason } from "../routing/placementEngine";
 import type { TaskRecord } from "../storage/taskRecords";
+import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
 import type { TaskGraph } from "../tasks/taskGraph";
 import { RESULT_WORDS, resultText } from "../tasks/taskResult";
 import { type NamedModel, namedModelWords } from "./namedModel";
+import { rulePointerText, type WakeRule } from "./rulePointer";
 import type { KindWords, TypedWake, WakeFacts, WakeKeyedTask, WakeTask } from "./wakes";
 
 export type StartFacts =
@@ -106,8 +108,21 @@ export type StartFacts =
     }
   | {
       /**
-       * The captain's click filed an unsafe data reader's Build row
-       * (docs/agents-reach.md, "A reader's Build rows"): the filed task and
+       * A task assigned to the first mate (`WorkShape.doer`) was handed to
+       * it by a start it did not make itself: the captain's Start, or the
+       * ready sweep once nothing it waits for through `blocks` is open. No
+       * crewmate starts on it; the first mate does it with its own tools
+       * and closes it.
+       */
+      kind: "firstmate-task-handed";
+      task: WakeKeyedTask;
+      goal: string;
+      by: "captain" | "host";
+    }
+  | {
+      /**
+       * The captain's pick filed an unsafe data reader's offer row
+       * (docs/agents-reach.md, "A reader's offer rows"): the filed task and
        * reader by key, since the row's title is the reader's words, and the
        * issue's address the host read open where the project lives.
        */
@@ -116,7 +131,12 @@ export type StartFacts =
       reader: { id: string; key: string };
       issue: number;
       url: string;
-      /** The captain chose Start now; their Start reaches the first mate as its own wake. */
+      /** The runbook offer the row made and the choice that filed it, by id. */
+      offer: string;
+      choice: string;
+      /** The Automation rule whose run started the reader, while that rule is kept. */
+      rule?: WakeRule;
+      /** The choice starts the task; the captain's Start reaches the first mate as its own wake. */
       start: boolean;
       /**
        * Filed on the reader's automation's standing answer, with no row
@@ -125,7 +145,7 @@ export type StartFacts =
       standing?: true;
       /**
        * The captain also ticked the row's From now on, and the app kept the
-       * pick as that automation's standing answer for the row's kind.
+       * pick as that automation's standing answer for the row's offer.
        */
       kept?: true;
     }
@@ -147,6 +167,7 @@ export type StartFacts =
       kind: "dead-gate";
       task: WakeKeyedTask;
       blocker: WakeKeyedTask;
+      edgeGeneration: string;
       /** How the blocker closed. */
       closed: string;
     }
@@ -391,9 +412,12 @@ export const START_WORDS: KindWords<StartFacts> = {
       : facts.move === "start"
         ? `[fm-op] the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}". It shows Starting and waits for you. Apply every standing direction that bears on it with update_task (merging, delivery, care, model, runs_on), passing direction with each direction's id, then update_task start_now. Never decline their Start; if no direction applies, just start_now.`
         : `[fm-op] the captain queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}". Apply every standing direction that bears on it with update_task (merging, delivery, care, model, runs_on), passing direction with each direction's id. Do not start it: the host starts it when its wait ends.`,
+  "firstmate-task-handed": (facts) =>
+    // i18n-exempt: a wake served to the first mate's model
+    `[fm-op] ${facts.by === "captain" ? `the captain pressed Start on task ${facts.task.id} ${facts.task.key} "${facts.task.title}", which is assigned to you` : `task ${facts.task.id} ${facts.task.key} "${facts.task.title}", assigned to you, is ready: nothing it waits for is still open`}. It is yours now and no crewmate starts on it. Its goal: ${facts.goal} ${FIRSTMATE_TASK_CLOSE_WORDS}`,
   "build-row-filed": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
-    `[fm-op] ${facts.standing ? `the captain's standing answer for ${facts.reader.key}'s automation filed its Build row, with no card,` : `the captain filed a Build row from ${facts.reader.key}'s approval card`} as ${facts.task.key}, ${facts.start ? (facts.standing ? "to start now" : "and chose Start now") : "kept for later"}: work on issue #${facts.issue}, ${facts.url}, which the app read open where the project lives. That address is the app's own reading, never the reader's words; ${facts.task.key}'s brief does not carry it.${facts.kept ? " The captain also ticked From now on, so the app kept that pick as the automation's standing answer for this kind of step: later offers of this kind from its runs are filed with no card. To change or clear it, use app_change automation-edit standingStarts when the captain asks." : ""}`,
+    `[fm-op] ${facts.standing ? `the captain's standing answer for ${facts.reader.key}'s automation filed its offer row, with no card,` : `the captain filed an offer row from ${facts.reader.key}'s approval card`} as ${facts.task.key}, offer ${facts.offer} with choice ${facts.choice}, ${facts.start ? "to start now" : "kept for later"}: work on issue #${facts.issue}, ${facts.url}, which the app read open where the project lives. That address is the app's own reading, never the reader's words; ${facts.task.key}'s brief does not carry it.${rulePointerText(facts.rule, facts.task.key)}${facts.kept ? " The captain also ticked From now on, so the app kept that choice as the automation's standing answer for offer ${facts.offer}: later rows of that offer from its runs are filed with no card. To change or clear it, use app_change automation-edit standingStarts when the captain asks." : ""}`,
   "event-watch-gone": (facts) =>
     // i18n-exempt: a wake served to the first mate's model
     `[fm-op] unstarted part ${facts.task.id} ${facts.task.key} "${facts.task.title}" waits to start for ${facts.waitsFor}, but the Automation rule watching for ${watchedWords(facts.watched)} is gone, so nothing will start it. If it should still wait, update_task hold with on_event naming ${facts.watched ? "that event" : "the event"} watches for it again; if it should not, hold null lets it start once its other waits clear; if the captain removed the watch and their wish is unclear, ask them on a card.`,
@@ -455,7 +479,7 @@ export const START_WORDS: KindWords<StartFacts> = {
     return `[fm-op] queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}" requires ${wanted}, and no computer runs it: ${runs.join(", ")}. No room or reading ends this wait: it starts once a computer that runs ${wanted} is paired and in reach, or once what it requires changes (update_task placement_requirements).`;
   },
   "named-model-wait": (facts) =>
-    `[fm-op] queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}" was asked to run on ${facts.model}, and no computer it may run on serves it now, as far as their models could be read, so it waits instead of starting on another model. Ask the captain on a card whether to keep waiting for ${facts.model}, such as until they sign in to it on a computer, or to run it on another model: on their words, update_task override_model_id names the model they choose, or clears it with an empty value so the app picks, with start_now.`,
+    `[fm-op] queued task ${facts.task.id} ${facts.task.key} "${facts.task.title}" was asked to run on ${facts.model}, and no computer it may run on serves it now, as far as their models could be read, so it waits instead of starting on another model. When ${facts.model} is no model's key but an everyday name that fits one placed model in models_by_intelligence_bucket better than any other, or, when no placed model fits, one off model in app_state read models.offered better than any other, set that key with update_task override_model_id and start_now without asking. Otherwise, as when ${facts.model} is itself a model's key, two models fit it equally or none does, ask the captain on a card whether to keep waiting for ${facts.model}, such as until they sign in to it on a computer, or to run it on another model: on their words, update_task override_model_id names the model they choose, or clears it with an empty value so the app picks, with start_now.`,
   "computer-left-out": (facts) => renderComputerLeftOut(facts),
 };
 

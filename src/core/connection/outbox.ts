@@ -28,6 +28,14 @@ export type OutboxOptions = {
   now?: () => number;
 };
 
+/**
+ * The longest credential order written whole (`sendSecretOrder`), whatever
+ * the pacing's piece is then: a password of `PACKAGE_ORDER_PASSWORD_MAX`
+ * characters, each of which JSON may write as six bytes (`\u0001`), and the
+ * order around it fit with room to spare.
+ */
+export const SECRET_ORDER_MAX_BYTES = 16 * 1024;
+
 /** `first` marks the piece a frame begins with: the frames behind one being written start there. */
 type Piece = {
   data: Buffer;
@@ -101,6 +109,39 @@ export class Outbox {
   /** Sends an order that joined through `whenClear`, its bytes counted in `waitingOrder` too. */
   sendOrder(text: string, done?: (error?: Error) => void): void {
     this.write(text, true, done);
+  }
+
+  /**
+   * Sends an order that carries a credential from `data`, which the outbox
+   * owns from here: the frame goes to the socket whole and at once, never
+   * into the queue, so the credential never waits here behind the window or
+   * a slow device. Only a frame that joined through `whenClear` and is at
+   * most `SECRET_ORDER_MAX_BYTES` can: any other is refused with false, and
+   * `done` is not called.
+   * `data` is zeroed once the socket wrote it, or at once when it was not sent.
+   */
+  sendSecretOrder(data: Buffer, done?: (error?: Error) => void): boolean {
+    if (this.queue.length || data.length > SECRET_ORDER_MAX_BYTES) {
+      data.fill(0);
+      return false;
+    }
+    if (this.ws.readyState !== WebSocket.OPEN || this.ended) {
+      data.fill(0);
+      const error = new Error(
+        this.ended ? "The connection is closing." : "The connection is closed.",
+      );
+      if (done) queueMicrotask(() => done(error));
+      return true;
+    }
+    this.writingFrom ??= this.now();
+    this.ws.send(data, { binary: false, fin: true }, (error?: Error) => {
+      data.fill(0);
+      done?.(error);
+    });
+    this.written += data.length;
+    // Named at once, so the device answers for it as for any piece.
+    this.mark();
+    return true;
   }
 
   private write(text: string, order: boolean, done?: (error?: Error) => void): void {

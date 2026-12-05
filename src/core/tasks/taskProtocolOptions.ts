@@ -62,7 +62,12 @@ export type TaskProtocolOptions = {
    * (`CrewTranscripts`; docs/task-card-tabs.md, "The Crewmate tab").
    */
   transcript?: {
-    of(record: TaskRecord, events: readonly TaskEvent[], closed: boolean): CrewTranscript;
+    of(
+      record: TaskRecord,
+      events: readonly TaskEvent[],
+      closed: boolean,
+      servedBrief: (receipt: TaskEvent) => string,
+    ): CrewTranscript;
     result(record: TaskRecord, ref: string): CrewResultText | null;
     picture(record: TaskRecord, ref: string): CrewPicture | null;
   };
@@ -121,4 +126,6 @@ export type TaskProtocolOptions = {
    * turn (`setImmediate` by default) and answers how to call it off.
    */
   nextTurn?: (run: () => void) => () => void;
+  /** How many rows a board from nothing reads or views on one turn (`BOARD_PAGE_ROWS` by default). */
+  boardPage?: number;
 };

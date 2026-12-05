@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "update-save-limit",
+      "kind": "improvement",
+      "title": "An update waits at most 30 minutes for running work, then offers Update now",
+      "body": "Before an update, Infinitary lets running work finish so nothing is lost. A task that never finished could hold the update for hours. Now the wait ends after 30 minutes: the update is let go, your work carries on, and the update panel says which work still ran. Update now then updates without waiting, and the stopped work carries on after the restart. Your other computers get the same limit, with Update now on their row in Devices.",
+      "area": "updates",
+      "picture": {
+        "dark": "update-save-limit-dark.webp",
+        "light": "update-save-limit-light.webp",
+        "alt": "The Stable updates panel says the update was let go because Release notes still ran after 30 minutes, with an Update now button"
+      },
+      "docsSite": [
+        "update-and-remove"
+      ],
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

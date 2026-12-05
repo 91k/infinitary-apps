@@ -2,6 +2,7 @@ import { PlacedWorkScores } from "../routing/placedWork";
 import type { AppDatabase } from "../storage/db";
 import { registerTaskSearch, selectClosedTasks, selectTasks } from "../storage/taskSelection";
 import { RECORDED_USAGE_NAMES, UsageStore } from "../storage/usageStore";
+import { usageWrapped } from "../storage/usageWrapped";
 import type { RecordAnswer, RecordChild, RecordParent, RecordRead } from "./protocol";
 
 /** Owns the reader's scoring state and one committed work snapshot per incoming batch. */
@@ -82,6 +83,11 @@ export class RecordReadEngine {
         return this.usage.tasks(request.input.query, { now: request.input.now });
       case "usageTaskCosts":
         return this.usage.taskCosts(request.input.query, { now: request.input.now });
+      case "usageWrapped":
+        return usageWrapped(this.usage, request.input.query, {
+          now: request.input.now,
+          names: RECORDED_USAGE_NAMES,
+        });
     }
   }
 }

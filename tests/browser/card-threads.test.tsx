@@ -1,4 +1,4 @@
-import { TURN_IMAGE_MAX_BYTES, TURN_IMAGES_MAX } from "@shared/cards";
+import { TURN_IMAGE_MAX_BYTES } from "@shared/cards";
 import { COMPOSER_NOTICE_WORDS, type ComposerNotice } from "@shared/composer";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -33,7 +33,7 @@ const replyNotice = (kind: ComposerNotice) =>
     `${SHOWN_ENTRY} [data-card-reply] [data-composer-notice="${kind}"]`,
   );
 
-test("a card reply refuses pictures past the shared limits with the shared notice, and takes multiple lines", async () => {
+test("a card reply takes a whole set of pictures, refuses one past the shared size with the shared notice, and takes multiple lines", async () => {
   const bridge = fakeBridge(subscribed(await seededHome({ title: TITLE, actions: ACTIONS })));
   bridge.answer("inf:cards:seen-update", { ok: true });
   await openSize();
@@ -41,30 +41,27 @@ test("a card reply refuses pictures past the shared limits with the shared notic
   await expect.element(page.getByRole("region", { name: TITLE, exact: true })).toBeVisible();
   const png = await picturePng();
 
-  // Section: a card reply refuses pictures beyond the shared limit and shows the shared notice.
+  // Section: a card reply takes a whole set where the first mate lives (docs/composer.md, "Paste and
+  // limits"), and refuses a picture past the shared size with the shared notice.
+  const SET = 9;
   pastePictures(
     replyField(),
     png,
-    Array.from({ length: TURN_IMAGES_MAX + 1 }, (_, i) => ({ name: `reply-${i}.png` })),
+    Array.from({ length: SET }, (_, i) => ({ name: `reply-${i}.png` })),
   );
-  await expect.poll(() => replyPictures().length).toBe(TURN_IMAGES_MAX);
-  await expect
-    .poll(() => replyNotice("pictures-max")?.textContent)
-    .toContain(COMPOSER_NOTICE_WORDS["pictures-max"]);
-  await expect.element(replyNotice("pictures-max") as HTMLElement).toBeVisible();
-  pastePictures(replyField(), png, [{ name: "extra.png" }]);
-  await expect.poll(() => replyPictures().length).toBe(TURN_IMAGES_MAX);
+  await expect.poll(() => replyPictures().length).toBe(SET);
+  expect(replyNotice("pictures-budget")).toBeNull();
   pastePictures(replyField(), png, [{ name: "oversized.png", bytes: TURN_IMAGE_MAX_BYTES + 1 }]);
   await expect
     .poll(() => replyNotice("picture-too-big")?.textContent)
     .toContain(COMPOSER_NOTICE_WORDS["picture-too-big"]);
   await expect.element(replyNotice("picture-too-big") as HTMLElement).toBeVisible();
-  expect(replyPictures()).toHaveLength(TURN_IMAGES_MAX);
+  expect(replyPictures()).toHaveLength(SET);
 
   // The next section starts from an empty reply row, as on a card just shown.
   await userEvent.click(replyNotice("picture-too-big")?.querySelector("button") as HTMLElement);
   await expect.poll(() => replyNotice("picture-too-big")).toBeNull();
-  for (let i = 0; i < TURN_IMAGES_MAX; i++)
+  for (let i = 0; i < SET; i++)
     await userEvent.click(page.getByRole("button", { name: `Remove reply-${i}.png`, exact: true }));
   await expect.poll(() => replyPictures().length).toBe(0);
 

@@ -4,6 +4,7 @@ import type { FontChoices, FontSlot } from "@shared/fonts";
 import type { SavedOwnTheme } from "@shared/ownColorThemes";
 import {
   type Appearance,
+  type CardView,
   type CrewGrouping,
   DEFAULT_AMBIENT_STYLE,
   DEFAULT_AMBIENT_VOLUME,
@@ -13,7 +14,9 @@ import {
   type UiSize,
 } from "@shared/preferences";
 import { DEFAULT_USAGE_UNIT, type UsageUnit } from "@shared/usage";
+import type { UsageWrappedSaved } from "@shared/wrappedPicture";
 import { SettingSave } from "../settings/settingSave";
+import { LIST_LEAST, stackOf } from "./stack";
 import type { ShellGet, ShellSet, ShellState } from "./store";
 
 /** One appearance choice, named as the control that writes it. */
@@ -52,6 +55,8 @@ export type AppearanceSlice = {
   showCrewModelNames: boolean;
   /** How the crew animation groups the crew (docs/crew-orbits.md, "Grouping by project"). */
   crewGrouping: CrewGrouping;
+  /** Whether the main stage shows the stack or the list of its cards (docs/renderer.md, "The list view"). */
+  cardView: CardView;
   /**
    * Whether the ambient music plays, and how loud, 0-100 (docs/ambient-music.md):
    * one on/off for the sound button, its key and Settings' switch.
@@ -68,6 +73,8 @@ export type AppearanceSlice = {
   ambientOwnStyles: SavedOwnStyle[];
   /** How Settings → Usage shows every amount, remembered by the core (docs/usage.md). */
   usageUnit: UsageUnit;
+  /** The Wrapped view's last options as saved, or null before any (docs/usage.md, "Wrapped"). */
+  usageWrapped: UsageWrappedSaved | null;
   /**
    * The language the captain chose in Settings → Appearance, or null to
    * follow the computer (docs/i18n.md, "The language choice").
@@ -94,6 +101,7 @@ export type AppearanceSlice = {
   setWashStrength: (strength: number) => void;
   setShowCrewModelNames: (shown: boolean) => void;
   setCrewGrouping: (grouping: CrewGrouping) => void;
+  setCardView: (view: CardView) => void;
   setAmbientMusic: (on: boolean) => void;
   setAmbientPlaysWhenAway: (plays: boolean) => void;
   setAmbientVolume: (volume: number) => void;
@@ -101,6 +109,7 @@ export type AppearanceSlice = {
   /** Removes one of the person's own styles; the default plays if it was playing. */
   removeAmbientOwnStyle: (id: string) => void;
   setUsageUnit: (unit: UsageUnit) => void;
+  setUsageWrapped: (choices: UsageWrappedSaved) => void;
 };
 
 /** The window's state for a saved look. Idempotent, so an echo of its own write is a no-op. */
@@ -116,18 +125,23 @@ function lookOf(s: ShellState, appearance: Appearance): Partial<ShellState> {
     washStrength: appearance.washStrength ?? DEFAULT_APPEARANCE.washStrength ?? 0,
     showCrewModelNames: appearance.showCrewModelNames ?? true,
     crewGrouping: appearance.crewGrouping ?? "computer",
+    cardView: appearance.cardView ?? "stack",
     ambientMusic: appearance.ambientMusic ?? false,
     ambientPlaysWhenAway: appearance.ambientPlaysWhenAway ?? false,
     ambientVolume: appearance.ambientVolume ?? DEFAULT_AMBIENT_VOLUME,
     ambientStyle: appearance.ambientStyle ?? DEFAULT_AMBIENT_STYLE,
     ambientOwnStyles: appearance.ambientOwnStyles ?? NO_OWN_STYLES,
     usageUnit: appearance.usageUnit ?? DEFAULT_USAGE_UNIT,
+    usageWrapped: appearance.usageWrapped ?? null,
     language: appearance.language ?? null,
     fonts: appearance.fonts ?? NO_FONTS,
   } satisfies Partial<ShellState>;
   return Object.fromEntries(
     Object.entries(look).filter(([key, value]) =>
-      key === "fonts" || key === "ambientOwnStyles" || key === "ownColorThemes"
+      key === "fonts" ||
+      key === "ambientOwnStyles" ||
+      key === "ownColorThemes" ||
+      key === "usageWrapped"
         ? JSON.stringify(s[key]) !== JSON.stringify(value)
         : s[key as keyof typeof look] !== value,
     ),
@@ -192,12 +206,14 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
         washStrength: s.washStrength,
         showCrewModelNames: s.showCrewModelNames,
         crewGrouping: s.crewGrouping,
+        cardView: s.cardView,
         ambientMusic: s.ambientMusic,
         ambientPlaysWhenAway: s.ambientPlaysWhenAway,
         ambientVolume: s.ambientVolume,
         ambientStyle: s.ambientStyle,
         ambientOwnStyles: s.ambientOwnStyles,
         usageUnit: s.usageUnit,
+        ...(s.usageWrapped ? { usageWrapped: s.usageWrapped } : {}),
         ...(s.language ? { language: s.language } : {}),
         ...(Object.keys(s.fonts).length > 0 ? { fonts: s.fonts } : {}),
       };
@@ -218,12 +234,14 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     washStrength: DEFAULT_APPEARANCE.washStrength ?? 0,
     showCrewModelNames: DEFAULT_APPEARANCE.showCrewModelNames ?? true,
     crewGrouping: "computer",
+    cardView: "stack",
     ambientMusic: false,
     ambientPlaysWhenAway: false,
     ambientVolume: DEFAULT_AMBIENT_VOLUME,
     ambientStyle: DEFAULT_AMBIENT_STYLE,
     ambientOwnStyles: NO_OWN_STYLES,
     usageUnit: DEFAULT_USAGE_UNIT,
+    usageWrapped: null,
     language: null,
     fonts: NO_FONTS,
     appearanceError: null,
@@ -282,6 +300,12 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
       set({ crewGrouping });
       saveAppearance("crewGrouping", { crewGrouping });
     },
+    // A switch to the list shows it, whatever was open in front of it.
+    setCardView: (cardView) => {
+      // A lone entry stays open in front of the list (`LIST_LEAST`).
+      set((s) => ({ cardView, listOpen: stackOf(s).length < LIST_LEAST }));
+      saveAppearance("cardView", { cardView });
+    },
     setAmbientMusic: (ambientMusic) => {
       set({ ambientMusic });
       saveAppearance("ambientMusic", { ambientMusic });
@@ -308,6 +332,10 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     setUsageUnit: (usageUnit) => {
       set({ usageUnit });
       saveAppearance("usageUnit", { usageUnit });
+    },
+    setUsageWrapped: (usageWrapped) => {
+      set({ usageWrapped });
+      saveAppearance("usageWrapped", { usageWrapped });
     },
     // Following the computer is a look with no language: the core removes
     // the saved choice (src/core/storage/settingsStore.ts).

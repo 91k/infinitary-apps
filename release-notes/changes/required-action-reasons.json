@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "required-action-reasons",
+      "kind": "improvement",
+      "area": "cards",
+      "title": "A step for you explains why the crew cannot do it",
+      "body": "When a new plan or merge needs something only you can do, its card explains what the crew lacks. The step repeats that reason on its own card.",
+      "picture": {
+        "dark": "required-action-reasons-dark.webp",
+        "light": "required-action-reasons-light.webp",
+        "alt": "A plan card lists a confirmation step and explains that its code is sent to your phone."
+      },
+      "docsSite": ["cards-and-decisions"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

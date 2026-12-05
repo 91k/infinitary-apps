@@ -1,5 +1,29 @@
 ---
-source: b8b844ef6b9ec3e0
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "cc3828ce37f8d3cb"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: 你可以請它做什麼
 description: 大副和船員會接下的各種請求，每種附上一個例子，以及會帶回什麼。
 ---
@@ -90,7 +114,8 @@ description: 大副和船員會接下的各種請求，每種附上一個例子�
 
 「我的電腦變得很慢。可以幫我看看已完成的任務留下了哪些還在執行的東西嗎？」
 
-當電腦警告負荷過重時，大副會用卡片提議做這項檢視。
+在 **電腦清理** 作業手冊開啟期間，當電腦警告負荷過重時，大副會用卡片提議做這項檢視。
+新安裝時它是關閉的，你可以在 [作業手冊](/zh-hant/runbooks/) 中開啟它。
 這項檢視只會讀取。
 它會列出每項已完成的任務留下了哪些還在執行的東西，以及其他程式和停止它們的代價。
 它只會停止你挑選的項目，而且會使用你的方案額度。

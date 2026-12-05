@@ -89,7 +89,8 @@ It plays the game first, then brings a note with a picture and an **Open** butto
 
 "My computer is running slow. Can you check what finished tasks left running?"
 
-When a computer warns that it is under strain, your first mate offers this look on a card.
+When a computer warns that it is under strain, your first mate offers this look on a card while the **Computer cleanup** runbook is on.
+It starts off on a new install, and you can turn it on in [Runbooks](/runbooks/).
 The look only reads.
 It lists what each finished task left running, and other programs with what stopping them would cost.
 It stops only the ones you pick, and it uses your plan's allowance.

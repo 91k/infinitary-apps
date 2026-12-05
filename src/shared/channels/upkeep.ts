@@ -2,12 +2,14 @@ import { z } from "zod";
 import { decisionModelIdSchema, decisionsSettingsSchema, decisionsViewSchema } from "../decisions";
 import { decisionUseRequestSchema } from "../decisionUses";
 import { homeUpdateSchema } from "../homeUpdate";
+import { keptFilesComputersSchema, keptFilesLengthSchema, keptFilesViewSchema } from "../keptFiles";
 import { releaseNotesViewSchema, shownReleaseNoteSchema } from "../releaseTracking";
 import { resetScopeSchema } from "../reset";
 import { keptOutsideDataSchema, outsideDataDeletedSchema } from "../savedOutsideData";
 import {
   presenceSettingsSchema,
   updateChannelSchema,
+  updateInstallOptionsSchema,
   updateInstallResultSchema,
   updateStatusSchema,
 } from "../update";
@@ -90,12 +92,13 @@ export const upkeepChannels = {
   // Installs the offered version where the app installs its own updates (a
   // deb, an rpm or an AppImage on Linux), then starts it; answers only when
   // it could not (docs/alpha.md "Updates on Linux"). An app controlling
-  // another computer installs its own, never the other's.
+  // another computer installs its own, never the other's. `now` is Update
+  // now, after a save let the update go: running work is cut, not waited for.
   "inf:update:install": {
     effect: "change",
     surface: "core",
     reach: "home",
-    request: z.tuple([]),
+    request: z.tuple([updateInstallOptionsSchema.optional()]),
     response: updateInstallResultSchema,
   },
   // Update later (docs/alpha.md, "Saving work before an update"): lets an
@@ -132,11 +135,12 @@ export const upkeepChannels = {
     request: z.tuple([]),
     response: homeUpdateSchema,
   },
+  // `now` is Update now, once the home's save let its update go (`update-save-limit.md`).
   "inf:home-update:install": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([updateInstallOptionsSchema.optional()]),
     response: homeUpdateSchema,
   },
   "inf:home-update:later": {
@@ -258,5 +262,46 @@ export const upkeepChannels = {
     reach: "views",
     request: z.tuple([]),
     response: outsideDataDeletedSchema,
+  },
+  /**
+   * Keep a closed task's working files (docs/task-retention.md, "Keeping
+   * working files longer"): the chosen length, what the Kept working files
+   * folder holds, and how many tasks' kept files each length would delete
+   * now. The folder is on the first mate's computer.
+   */
+  "inf:retention:kept-files:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: keptFilesViewSchema,
+  },
+  /** Saves the length; a shorter one deletes at once the kept files whose time it ends. */
+  "inf:retention:kept-files:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([keptFilesLengthSchema]),
+    response: keptFilesViewSchema,
+  },
+  /** Deletes every kept working file for good. */
+  "inf:retention:kept-files:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: keptFilesViewSchema,
+  },
+  /**
+   * What each computer keeps in bytes and tasks: the first mate's computer
+   * first, then each computer that runs work keeping any, as its last
+   * answer said (`kept-files-there.md`).
+   */
+  "inf:retention:kept-files:computers": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: keptFilesComputersSchema,
   },
 } as const satisfies Record<string, ChannelDeclaration>;

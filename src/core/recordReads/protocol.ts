@@ -6,6 +6,7 @@ import type {
   UsageTasks,
   UsageTasksQuery,
 } from "@shared/usage";
+import type { UsageWrapped, UsageWrappedQuery } from "@shared/usageWrapped";
 import type { PlacedWorkAnswer, PlacedWorkRead } from "../routing/placedWork";
 import type {
   ClosedTaskSearch,
@@ -20,14 +21,16 @@ export type RecordRead =
   | { kind: "placed"; input: PlacedWorkRead }
   | { kind: "usageSummary"; input: { query: UsageQuery; now: number } }
   | { kind: "usageTasks"; input: { query: UsageTasksQuery; now: number } }
-  | { kind: "usageTaskCosts"; input: { query: UsageTaskCostsQuery; now: number } };
+  | { kind: "usageTaskCosts"; input: { query: UsageTaskCostsQuery; now: number } }
+  | { kind: "usageWrapped"; input: { query: UsageWrappedQuery; now: number } };
 export type RecordAnswer =
   | TaskSelection
   | ClosedTaskSearch
   | PlacedWorkAnswer
   | UsageSummary
   | UsageTasks
-  | UsageTaskCosts;
+  | UsageTaskCosts
+  | UsageWrapped;
 export type RecordParent =
   | { type: "open"; path: string }
   | { type: "batch"; reads: { id: number; request: RecordRead }[] };

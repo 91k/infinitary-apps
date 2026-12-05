@@ -1,11 +1,7 @@
 name: App Store watch
 
-# Watches Apple's review of the version app-store.yml last submitted, which it names in the APP_STORE_REVIEW_VERSION
-# variable (docs/ios.md, "App Store releases"). Every four hours it reads App Store Connect through the shared tool,
-# GET only; an approval, a rejection or a review it cannot read opens one public issue per version and outcome. The
-# issue names the outcome, and a rejection's also the version and which items Apple rejected; Apple's own words stay in
-# App Store Connect. Until a version is submitted the variable is missing or names none, and the job, which holds the
-# release secrets, skips.
+# Finds the newest submitted version from the public journal before opening the release environment.
+# Then reads Apple's review through the shared tool (docs/ios.md, "App Store releases").
 
 on:
   schedule:
@@ -20,9 +16,71 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  submitted-version:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Manual request' || 'Every four hours' }} · Find the submitted App Store version
+    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: read
+    outputs:
+      version: ${{ steps.journal.outputs.version }}
+    steps:
+      - name: Read the submission journal
+        id: journal
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const trusted = ({ user }) => user?.login === 'github-actions[bot]' && user.type === 'Bot';
+            const record = /^<!-- infinitary-app-store-submission:v1:([0-9a-f]{64}):record -->$/m;
+            const versionPattern = /^[0-9]+(?:\.[0-9]+){1,2}$/u;
+            const last = new Map();
+            const rest = github.rest.issues;
+            for await (const { data: issues } of github.paginate.iterator(rest.listForRepo, {
+              ...context.repo, state: 'all', per_page: 100,
+            })) {
+              for (const issue of issues) {
+                if (issue.pull_request || !trusted(issue)) continue;
+                const hash = issue.body?.match(record)?.[1];
+                if (!hash) continue;
+                const header = `<!-- infinitary-app-store-submission:v1:${hash}:event -->\n\n\`\`\`json\n`;
+                for await (const { data: comments } of github.paginate.iterator(rest.listComments, {
+                  ...context.repo, issue_number: issue.number, per_page: 100,
+                })) {
+                  for (const comment of comments) {
+                    if (!trusted(comment) || !comment.body?.startsWith(header)) continue;
+                    const body = comment.body.trimEnd();
+                    if (!body.endsWith('\n```')) throw new Error(`Invalid journal event in issue #${issue.number}`);
+                    const event = JSON.parse(body.slice(header.length, -4));
+                    if (event?.schemaVersion !== 1 || typeof event.kind !== 'string' ||
+                        typeof event.version !== 'string' || event.version.length > 32 || !versionPattern.test(event.version) ||
+                        !Number.isSafeInteger(comment.id)) throw new Error(`Invalid journal event in issue #${issue.number}`);
+                    if (!['submission_started', 'submission_completed', 'submission_failed'].includes(event.kind)) continue;
+                    // A changed listing record can give the same version a new issue. Order events across both issues.
+                    const previous = last.get(event.version);
+                    if (!previous || comment.id > previous.id) last.set(event.version, { id: comment.id, kind: event.kind });
+                  }
+                }
+              }
+            }
+            const eligible = [...last].filter(([, event]) => event.kind === 'submission_completed');
+            const compareVersions = (a, b) => {
+              const left = a.split('.').map(BigInt);
+              const right = b.split('.').map(BigInt);
+              for (let i = 0; i < 3; i++) {
+                const difference = (right[i] ?? 0n) - (left[i] ?? 0n);
+                if (difference !== 0n) return difference > 0n ? 1 : -1;
+              }
+              return last.get(b).id - last.get(a).id;
+            };
+            const version = eligible.map(([version]) => version).sort(compareVersions)[0] ?? '';
+            core.info(version ? `Watching App Store version ${version}` : 'No completed App Store submission to watch');
+            core.setOutput('version', version);
+
   watch:
     name: ${{ github.event_name == 'workflow_dispatch' && 'Manual request' || 'Every four hours' }} · Read Apple's review
-    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main' && vars.APP_STORE_REVIEW_VERSION != '' && vars.APP_STORE_REVIEW_VERSION != 'none'
+    needs: submitted-version
+    if: github.repository == 'infinitary-labs/infinitary-apps' && github.ref == 'refs/heads/main' && needs.submitted-version.outputs.version != ''
     environment: ios-release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -36,19 +94,28 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
+      - name: Check the release environment holds the deploy key
+        env:
+          DEPLOY_KEY_SET: ${{ secrets.APP_REVIEW_SUBMIT_DEPLOY_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$DEPLOY_KEY_SET" != true ]; then
+            echo "::error::Add APP_REVIEW_SUBMIT_DEPLOY_KEY, a read-only deploy key of kunchenguid/app-review-submit, to the ios-release environment's secrets"
+            exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: kunchenguid/app-review-submit
           # The same tool commit app-store.yml pins.
-          ref: 07d62a87696a272b9a34e543f2d7c1b1ab8d90e5
+          ref: 0444ea63b9f3918798e55ea8c548e885f0282ee4
           path: .app-review-submit
-          token: ${{ secrets.APP_REVIEW_SUBMIT_READ_TOKEN }}
+          ssh-key: ${{ secrets.APP_REVIEW_SUBMIT_DEPLOY_KEY }}
           persist-credentials: false
       - name: Read Apple's review of the submitted version
         env:
           APP_REVIEW_CONFIG: ${{ github.workspace }}/packaging/app-store/app-review.config.json
           GITHUB_TOKEN: ${{ github.token }}
-          APP_STORE_REVIEW_VERSION: ${{ vars.APP_STORE_REVIEW_VERSION }}
+          APP_STORE_REVIEW_VERSION: ${{ needs.submitted-version.outputs.version }}
           COMPANY_KEY_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_KEY_ID }}
           COMPANY_ISSUER_ID: ${{ secrets.COMPANY_APP_STORE_CONNECT_ISSUER_ID }}
           COMPANY_API_KEY: ${{ secrets.COMPANY_APP_STORE_CONNECT_API_KEY }}

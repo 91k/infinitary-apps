@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "tasks-summary-whole-parts",
+      "kind": "fix",
+      "title": "The collapsed Tasks header says what could not start in full",
+      "body": "On a narrow rail the collapsed Tasks header used to cut its counts short, so a task whose start failed read as \"1 could …\". The header now shows whole counts only, the tasks that could not start before the working ones, and resting on it or tabbing to it shows every count. Those tasks also come first in Backlog, on the board, in the Tasks panel and on the phone, and the board's Backlog button counts them.",
+      "area": "tasks",
+      "picture": {
+        "dark": "tasks-summary-whole-parts-dark.webp",
+        "light": "tasks-summary-whole-parts-light.webp",
+        "alt": "The collapsed Tasks header on a narrow rail reading \"1 could not start\", with a label under it showing every count: 0 waiting, 1 could not start, 14 working."
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

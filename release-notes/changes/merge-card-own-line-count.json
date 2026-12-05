@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "merge-card-own-line-count",
+      "kind": "fix",
+      "area": "cards",
+      "title": "Merge cards count only the offered change's lines",
+      "body": "The count leaves out the batch a branch was rebuilt on. Git also aligns regenerated files more accurately, so unchanged lines do not inflate the count.",
+      "picture": {
+        "dark": "merge-card-own-line-count-dark.webp",
+        "light": "merge-card-own-line-count-light.webp",
+        "alt": "The merge card footer shows one added line above Merge in the next batch"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

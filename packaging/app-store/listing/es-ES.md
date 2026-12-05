@@ -8,11 +8,11 @@ Infinitary
 
 ## Subtitle
 
-Tu tripulación de IA, a mano
+Tu propio estudio de IA
 
 ## Promotional text
 
-Responde las tarjetas de tu primer oficial, inicia y dirige tareas, y sigue el trabajo de tu tripulación en tu computadora desde cualquier lugar. Prueba antes el ejemplo.
+Ejecuta agentes a velocidad extrema. Responde las tarjetas de tu primer oficial, inicia tareas, sigue a tu tripulación desde donde sea. Prueba el ejemplo sin computadora.
 
 ## Keywords
 

@@ -406,3 +406,11 @@ A page's own script can see the highlights and the opened section, and so can le
 An authored script can post its own `find-text` or `found`: the window takes each only for the read and mark it asked for, by document, number and mark, so a forged answer changes at most that card's own count or scroll, never another card's.
 The window never acts on a box beyond scrolling the card's one scroller.
 The messages add no frame permission, network access or host action declaration; sandbox tokens and CSP sources stay unchanged, and the bridge hash is repinned with its script.
+
+## Selecting words by keys
+
+Selecting words by keys (`docs/keyboard.md`, "Selecting words by keys") is started only by the window's `visual` message, which the bridge takes only from its parent, so a card's own script cannot start it by posting to itself.
+While it is on, the bridge moves the selection or acts on it only for a trusted, non-composing press outside typing controls, or for the window's own `move`; a script's made-up `KeyboardEvent` does nothing. y copies with the document's own copy command inside that trusted press, so a page's script cannot copy through the mode, and the window's copy command is never asked to copy on the frame's word.
+The bridge's `visual-exit` and `visual-moved` messages only end the window's strip and scroll the card's scrollers to a box, as `found` does; a forged one changes at most that card's own strip or scroll.
+The `annotate` message's `keys` flag only moves focus back to that card's body after Queue, instead of to Point at.
+The messages add no frame permission, network access or host action declaration; sandbox tokens and CSP sources stay unchanged, and the bridge hash is repinned with its script.

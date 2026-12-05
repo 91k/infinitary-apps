@@ -1,4 +1,9 @@
-import { type AttachmentRef, attachmentRefSchema } from "@shared/attachments";
+import {
+  type AttachmentRef,
+  attachmentRefSchema,
+  sentFilesOf,
+  wordsWithFiles,
+} from "@shared/attachments";
 import { type LastTurn, type LastTurnReply, lastTurnReplySchema } from "@shared/lastTurn";
 import { THROUGH_THE_COMMAND, type Through } from "@shared/through";
 import {
@@ -8,6 +13,7 @@ import {
 } from "../orchestrator/answerDelivery";
 import type { MessageFile } from "../overflow";
 import type { AppDatabase } from "./db";
+import { askFiles } from "./sentFiles";
 import { prepared } from "./statements";
 
 /**
@@ -93,9 +99,28 @@ export type AskRecord = {
   correctionOf?: string;
 };
 
-/** Captain-facing words; model readers keep the original text and its full target detail. */
-export function askReceipt(ask: Pick<AskRecord, "text" | "deliveryFacts">): string {
-  return ask.deliveryFacts.receipt ?? ask.text;
+/**
+ * The saved facts, or null when they hold nothing. A receipt, even an empty
+ * one, is kept through every write: it is what the captain is shown in place
+ * of the model's text, so dropping it would show the preview again.
+ */
+function factsJson(facts: DeliveryFacts): string | null {
+  return facts.entries.length > 0 || facts.retryOf || facts.receipt !== undefined
+    ? JSON.stringify(facts)
+    : null;
+}
+
+/**
+ * Captain-facing words; model readers keep the original text and its full
+ * target detail. A message that sent text files names them after its
+ * receipt, never their previews, so a reader that draws no file row still
+ * shows what was sent (docs/composer.md, "Files you sent").
+ */
+export function askReceipt(
+  ask: Pick<AskRecord, "text" | "deliveryFacts"> & { messageFiles?: readonly { name: string }[] },
+): string {
+  const receipt = ask.deliveryFacts.receipt;
+  return receipt === undefined ? ask.text : wordsWithFiles(receipt, ask.messageFiles ?? []);
 }
 
 type Row = {
@@ -265,11 +290,7 @@ export class AskStore {
         ask.attachedAt,
         ask.turnState,
         ask.delivery,
-        ask.deliveryFacts.entries.length > 0 ||
-          ask.deliveryFacts.retryOf ||
-          ask.deliveryFacts.receipt !== undefined
-          ? JSON.stringify(ask.deliveryFacts)
-          : null,
+        factsJson(ask.deliveryFacts),
         ask.noticeCardId,
         ask.followed ? 1 : null,
         ask.continues,
@@ -334,7 +355,7 @@ export class AskStore {
     }
     this.db
       .prepare("UPDATE captain_asks SET delivery = ?, delivery_facts = ? WHERE id = ?")
-      .run(delivery, facts.entries.length > 0 || facts.retryOf ? JSON.stringify(facts) : null, id);
+      .run(delivery, factsJson(facts), id);
   }
 
   setNoticeCard(id: string, cardId: string): void {
@@ -380,6 +401,28 @@ export class AskStore {
 
   setCrewmateAsked(id: string, at: number): void {
     this.db.prepare("UPDATE captain_asks SET crewmate_asked_at = ? WHERE id = ?").run(at, id);
+  }
+
+  /** The captain message typed under a card at a given thread line (`captain_asks_typed`). */
+  getTypedUnder(cardId: string, line: number): AskRecord | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT * FROM captain_asks WHERE typed_card_id = ? AND typed_line = ? ORDER BY at, rowid LIMIT 1",
+      )
+      .get(cardId, line) as Row | undefined;
+    return row ? fromRow(row) : undefined;
+  }
+
+  /** A captain reply's own text and time in a card's thread, when no ask row names it. */
+  cardReply(cardId: string, line: number): { text: string; at: number } | undefined {
+    const row = this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown to a person
+        "SELECT COALESCE(captain_text, text) AS text, at FROM card_messages WHERE card_id = ? AND id = ? AND who = 'captain'",
+      )
+      .get(cardId, line) as { text: string; at: number } | undefined;
+    return row ? { text: row.text, at: row.at } : undefined;
   }
 
   /**
@@ -450,25 +493,46 @@ export class AskStore {
   lastTurn(): LastTurn | null {
     type Saved = Pick<
       Row,
-      "id" | "at" | "text" | "reply" | "delivery_facts" | "through" | "taken_back_at"
-    >;
+      | "id"
+      | "at"
+      | "text"
+      | "reply"
+      | "delivery_facts"
+      | "through"
+      | "taken_back_at"
+      | "images_json"
+    > & { typed: string | null };
     const [row, before] = this.db
       .prepare(
-        "SELECT id, at, text, reply, delivery_facts, through, taken_back_at FROM captain_asks WHERE at <= (SELECT MAX(at) FROM captain_asks) ORDER BY at DESC, rowid DESC LIMIT 2",
+        // A card reply's typed words live on the card line it wrote (`typed`).
+        // i18n-exempt: SQL, never shown to a person
+        `SELECT a.id, a.at, a.text, a.reply, a.delivery_facts, a.through, a.taken_back_at, a.images_json,
+           COALESCE(a.captain_text, (SELECT m.captain_text FROM card_messages AS m
+             WHERE m.id = a.typed_line AND m.card_id = a.typed_card_id AND m.who = 'captain')) AS typed
+         FROM captain_asks AS a WHERE a.at <= (SELECT MAX(at) FROM captain_asks) ORDER BY a.at DESC, a.rowid DESC LIMIT 2`,
       )
       .all() as Saved[];
     if (!row) return null;
-    const round = (saved: Saved) => ({
-      askId: saved.id,
-      sentAt: saved.at,
-      ...(typeof saved.taken_back_at === "number" ? { takenBack: true as const } : {}),
-      you: askReceipt({
-        text: saved.text,
-        deliveryFacts: parseDeliveryFacts(saved.delivery_facts),
-      }),
-      reply: replyOf(saved.reply),
-      ...(saved.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
-    });
+    const round = (saved: Saved) => {
+      const deliveryFacts = parseDeliveryFacts(saved.delivery_facts);
+      // A text file's preview stays the Firstmate's: the line shows their own
+      // words, when they are known, and names the file beside them.
+      const words = deliveryFacts.receipt ?? saved.typed ?? undefined;
+      const files = words === undefined ? undefined : sentFilesOf(askFiles(saved.images_json));
+      return {
+        askId: saved.id,
+        sentAt: saved.at,
+        ...(typeof saved.taken_back_at === "number" ? { takenBack: true as const } : {}),
+        you: askReceipt({
+          text: saved.text,
+          deliveryFacts,
+          messageFiles: askFiles(saved.images_json),
+        }),
+        ...(files && words !== undefined ? { files, words } : {}),
+        reply: replyOf(saved.reply),
+        ...(saved.through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
+      };
+    };
     return { ...round(row), previous: before ? round(before) : null };
   }
 

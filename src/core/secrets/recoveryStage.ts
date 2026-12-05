@@ -5,7 +5,13 @@ import { type ApprovalDevice, ProtectedAuthority } from "./authority";
 import { type CustodySlot, RootKeys, type SecretCustody } from "./custody";
 import { type JournalSnapshot, UseJournal } from "./journal";
 import type { RecoveryContents } from "./recoveryArchive";
-import { commitSecretHome, type HomeCommit, type HomeWitness } from "./recoveryHome";
+import {
+  commitSecretHome,
+  type HomeCommit,
+  type HomeWitness,
+  hasSecretHomeRecords,
+  openSecretHome,
+} from "./recoveryHome";
 import { SecretVault } from "./vault";
 
 /** A private staging capability, never serialized or supplied by a caller's data. */
@@ -139,5 +145,26 @@ export async function stageRecovery(
   } catch {
     await dispose();
     throw new Error("Recovery staging could not be completed.");
+  }
+}
+
+/** Authority may be damaged while the root still authenticates the local journal. */
+export async function openRecoveryHistory(
+  dir: string,
+  custody: SecretCustody,
+  now: () => number,
+): Promise<JournalSnapshot | "locked" | "unavailable"> {
+  const home = await openSecretHome(dir, custody);
+  if (typeof home === "string") return home === "lost" ? { entries: [], recovered: [] } : home;
+  const keys = await RootKeys.open(home.custody, {
+    initialize: false,
+    hasRecords: await hasSecretHomeRecords(dir),
+  });
+  if (typeof keys === "string")
+    return keys === "lost" || keys === "uninitialized" ? { entries: [], recovered: [] } : keys;
+  try {
+    return await (await UseJournal.open(home.dir, keys, now)).snapshot();
+  } finally {
+    keys.destroy();
   }
 }

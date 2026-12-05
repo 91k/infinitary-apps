@@ -1,5 +1,29 @@
 ---
-source: b36cddf31c037a39
+source:
+  start:
+    "9562339faafa13f8"
+  "#your-work-goes-to-the-provider-you-chose":
+    "d55dc74bf411fb34"
+  "#your-projects-go-where-they-live":
+    "47d8b40919f72ac5"
+  "#your-other-computers-and-your-phone":
+    "e58b76ef31690fec"
+  "#integrations-you-connect":
+    "dd7b886dec3befd4"
+  "#your-companys-usage-reporting":
+    "7e3bbdd67c387beb"
+  "#your-own-usage-reporting":
+    "713d7c8295a794cf"
+  "#update-checks":
+    "dc02838934dd39d1"
+  "#dictation":
+    "50cb335e9e7c664b"
+  "#diagnostics-the-one-switch-that-sends-to-us":
+    "dc4c93e934515f49"
+  "#feedback-you-send":
+    "76ea584a5bb6d80a"
+  "#secrets":
+    "26a4b6c8e6cbe564"
 title: Lo que sale de tu computadora
 description: Lo que envía Infinitary, adónde va, y el único interruptor que nos envía algo a nosotros.
 ---
@@ -118,6 +142,7 @@ Consulta [Obtener ayuda](/es/get-help/#send-feedback-from-the-app).
 
 ## Secretos {#secrets}
 
-Los valores que guardas en Configuración → **Secretos** se quedan en tu computadora.
+Los valores que guardas en Configuración → **Secretos** se quedan en la computadora donde vive tu primer oficial.
+Un valor que escribes en **Secretos** en otra de tus computadoras va a esa computadora una vez, cifrado por tu propia conexión con ella, y la computadora donde lo escribiste no guarda ninguna copia.
 Cada valor va directamente a Secretos: Infinitary nunca vuelve a mostrarlo, y ni el primer oficial ni la tripulación lo reciben.
 Consulta [Secretos](/es/secrets/).

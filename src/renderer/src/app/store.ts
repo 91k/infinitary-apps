@@ -24,6 +24,7 @@ import {
 } from "../plugins/point/settingsPlace";
 import { appReadExecutor, readBoardWithoutClosed } from "../plugins/reads/appExecutor";
 import { resyncReads } from "../plugins/reads/resync";
+import type { AccountArrival } from "../settings/accountArrival";
 import { detectVoiceSupport } from "../voice/voiceInput";
 import { recognizerPlace } from "../voice/whisperClient";
 import { type AppearanceSlice, appearanceSlice } from "./appearance";
@@ -53,6 +54,10 @@ export type ShellView = "home" | "settings";
 /** The window's own state: where it is, what it read from the core, and its boot. */
 type ShellCore = {
   view: ShellView;
+  /** The stage entry that has finished appearing, or null while none can take card commands. */
+  readyCardId: string | null;
+  /** This window is the card overlay and its outer entrance has not finished. */
+  cardOverlayArriving: boolean;
   /** The Firstmate agent is mid-turn: the character thinks while no entry is on the stack. */
   firstmateBusy: boolean;
   /** The Firstmate agent is shortening its conversation: the character's cinch. */
@@ -114,8 +119,13 @@ type ShellCore = {
    * once by that section.
    */
   settingsItem: { section: string; item: string } | null;
-  /** One-step restore: Subscriptions starts sign-in for this account. */
-  pendingRestoreAccountId: string | null;
+  /**
+   * A card asking for a model account's sign-in: Settings -> Intelligence
+   * lands on that account's row, or its provider's Add account chip, in the
+   * group of the computer it names, and starts the sign-in there
+   * (`AccountGroup`).
+   */
+  accountArrival: AccountArrival | null;
   /**
    * A card's Use a saved reset that needs Codex to sign in first: the
    * account's row starts the use on arrival, by the account's key.
@@ -142,11 +152,6 @@ type ShellCore = {
    * card (docs/task-browser.md, "Private sites"), then forgets.
    */
   pendingPrivateSite: string | null;
-  /**
-   * A sign-in on a computer that runs work to start on arrival in Settings
-   * -> Intelligence (docs/helper.md, "Its own sign-ins").
-   */
-  pendingDeviceSignIn: { deviceId: string; providerId: string } | null;
   /** A computer's own sign-in where projects live that Settings -> Projects starts on arrival. */
   pendingDeviceForgeSignIn: { deviceId: string; host: string } | null;
   /**
@@ -208,15 +213,15 @@ type ShellCore = {
   setView: (view: ShellView) => void;
   /** Command search is open over the window (docs/keyboard.md). */
   commandSearchOpen: boolean;
-  setCommandSearchOpen: (open: boolean) => void;
+  commandSearchCardsOnly: boolean;
+  setCommandSearchOpen: (open: boolean, cardsOnly?: boolean) => void;
   clearSettingsSection: () => void;
   clearSettingsItem: () => void;
-  clearPendingRestore: () => void;
+  clearAccountArrival: () => void;
   clearPendingUseSavedReset: () => void;
   clearPendingUseSavedResets: () => void;
   clearPendingForgeSignIn: () => void;
   clearPendingDeviceArrival: () => void;
-  clearPendingDeviceSignIn: () => void;
   clearPendingDeviceForgeSignIn: () => void;
   applyEvent: (event: FmEvent) => void;
 };
@@ -308,6 +313,8 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   ...voiceSlice(set, get),
   ...cardSlice(set, get),
   view: "home",
+  readyCardId: null,
+  cardOverlayArriving: false,
   firstmateBusy: false,
   firstmateFolding: false,
   firstmateFoldStarts: 0,
@@ -325,13 +332,12 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   bootCardId: null,
   settingsSection: null,
   settingsItem: null,
-  pendingRestoreAccountId: null,
+  accountArrival: null,
   pendingUseSavedReset: null,
   pendingUseSavedResets: null,
   pendingForgeSignIn: null,
   pendingDeviceArrival: null,
   pendingPrivateSite: null,
-  pendingDeviceSignIn: null,
   pendingDeviceForgeSignIn: null,
   thisMac: null,
   rereadThrough: -1,
@@ -557,15 +563,19 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   },
   setView: (view) => set({ view }),
   commandSearchOpen: false,
-  setCommandSearchOpen: (commandSearchOpen) => set({ commandSearchOpen }),
+  commandSearchCardsOnly: false,
+  setCommandSearchOpen: (commandSearchOpen, cardsOnly) =>
+    set({
+      commandSearchOpen,
+      ...(cardsOnly === undefined ? {} : { commandSearchCardsOnly: cardsOnly }),
+    }),
   clearSettingsSection: () => set({ settingsSection: null }),
   clearSettingsItem: () => set({ settingsItem: null }),
-  clearPendingRestore: () => set({ pendingRestoreAccountId: null }),
+  clearAccountArrival: () => set({ accountArrival: null }),
   clearPendingUseSavedReset: () => set({ pendingUseSavedReset: null }),
   clearPendingUseSavedResets: () => set({ pendingUseSavedResets: null }),
   clearPendingForgeSignIn: () => set({ pendingForgeSignIn: null }),
   clearPendingDeviceArrival: () => set({ pendingDeviceArrival: null }),
-  clearPendingDeviceSignIn: () => set({ pendingDeviceSignIn: null }),
   clearPendingDeviceForgeSignIn: () => set({ pendingDeviceForgeSignIn: null }),
   applyEvent: (event) => {
     // The shared show-card door (inf:cards:show-past): Firstmate's pointing
@@ -638,6 +648,9 @@ export const useShellStore = create<ShellState>()((set, get) => ({
           ...(event.through ? { through: event.through } : {}),
           ...(event.askId !== undefined ? { askId: event.askId } : {}),
           ...(event.sentAt !== undefined ? { sentAt: event.sentAt } : {}),
+          ...(event.files && event.words !== undefined
+            ? { files: event.files, words: event.words }
+            : {}),
           previous: s.lastTurn ? olderRound(s.lastTurn) : null,
         },
         lastTurnSeq: s.lastTurnSeq + 1,
@@ -692,3 +705,10 @@ export const useShellStore = create<ShellState>()((set, get) => ({
 useShellStore.subscribe((state, previous) =>
   mirrorCardAnswers(state.cardAnswers, previous.cardAnswers),
 );
+
+// A card's landed sign-in lives only while Settings stays open (INF-8749):
+// one left for a computer that never reported starts nothing on a later visit.
+useShellStore.subscribe((state, previous) => {
+  if (previous.view === "settings" && state.view !== "settings" && state.accountArrival)
+    useShellStore.setState({ accountArrival: null });
+});

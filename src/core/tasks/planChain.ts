@@ -86,6 +86,24 @@ export function needWaitsForMerge(
 }
 
 /**
+ * Why a new declaration's merged need cannot stand, or undefined: each one
+ * says in `why` what outside the part's working copy must see the merge. The
+ * host judges no reason, only that one is given, and a chain saved before
+ * it was asked for files as it was, so emit_card and start_plan's changes
+ * check it, never the saved chain.
+ */
+export function mergedNeedRefusal(
+  parts: readonly { id: string; needs?: readonly PlanNeed[] | undefined }[],
+): string | undefined {
+  for (const part of parts)
+    for (const need of part.needs ?? [])
+      if (need.moment === "merged" && !need.why)
+        // i18n-exempt: served only to the model that declared or files the chain
+        return `part ${part.id} needs ${need.on} merged without a why. Approved, the default, covers a need on that work's code, files or generated output: its approved version holds them, and on batched pull requests the part starts on that version and merges behind it. Give merged only when something outside the part's working copy must see that work merged or released, such as a release, a deploy or a workflow that runs only from the default branch, and say what in why; otherwise give approved.`;
+  return undefined;
+}
+
+/**
  * Why a declaration cannot stand, or undefined: every id once, every need
  * on a part, a step or another existing task (never the plan or its
  * ancestors), every step's part prerequisite a part, every project known,
@@ -183,7 +201,19 @@ export function splitPlanDeclaration(
     if (onParts.length) stepNeeds[action.id] = onParts;
     return { ...action, prerequisites: action.prerequisites.filter((ref) => !partIds.has(ref)) };
   });
-  return { actions: kept, chain: { parts: [...parts], stepNeeds } };
+  const chain: PlanChain = { parts: [...parts], stepNeeds };
+  if (drawsCarefulTicks(parts)) chain.rowTicks = true;
+  return { actions: kept, chain };
+}
+
+/**
+ * Whether a plan card's strip draws a careful review tick on each part's
+ * row: on every card that declares parts, one included, since a plan of one
+ * part is the captain's only place to ask for a careful build of it
+ * (INF-9056, the captain: "one part still needs to offer that option").
+ */
+export function drawsCarefulTicks(parts: readonly PlanPart[]): boolean {
+  return parts.length > 0;
 }
 
 /** The plan's parts a step waits on; the tasks it names stay on the action's prerequisites. */
@@ -214,6 +244,9 @@ export function resolvePlan(
   changes: readonly PlanChange[],
   answers: readonly CardAnswer[],
 ): ResolvedPlan | { refused: string } {
+  // Needs a change gives are new words, so they say why as a new card's do.
+  const unsaid = mergedNeedRefusal(changes);
+  if (unsaid) return { refused: unsaid };
   const parts = new Map(chain.parts.map((part) => [part.id, { ...part }]));
   const steps = new Map(actions.map((action) => [action.id, action]));
   const dropped = new Map<string, string>();
@@ -274,7 +307,13 @@ export function resolvePlan(
         ? seen.has(need.on)
           ? []
           : carried(needsOf(need.on), new Set([...seen, need.on])).map((kept) =>
-              need.moment === "merged" ? { ...kept, moment: "merged" as const } : kept,
+              need.moment === "merged"
+                ? {
+                    ...kept,
+                    moment: "merged" as const,
+                    ...(kept.why || !need.why ? {} : { why: need.why }),
+                  }
+                : kept,
             )
         : [need];
       for (const kept of through) {
@@ -328,33 +367,23 @@ export function partsInOrder(parts: readonly PlanPart[]): PlanPart[] {
   return ordered;
 }
 
+/** The answer name of the careful review ticks the app draws on a plan card's part rows. */
+export const CAREFUL_TICKS_NAME = "careful";
+
 /**
- * The careful-review answer: the first of the captain's answers whose every
- * value is one of the plan's part ids, as the plan card's careful question
- * names them, and each part whose own `when` answer holds one of its
- * `careful` values. A question a part's `when` names is never read as the
- * careful list, even when its values are part ids. None ticked means none.
+ * The careful-review answer: on a chain whose card drew the app's ticks on
+ * its part rows (`rowTicks`) it is their answer alone, empty when the
+ * captain cleared every tick, so no technical answer is ever read as careful
+ * review (INF-7994). A chain without ticks, such as one of one part kept
+ * before such a card drew its tick (INF-9056), has none: chains saved before
+ * the ticks took the tick reading once (`stampPlanChainTicks`).
  */
 export function carefulFromAnswers(
-  parts: readonly PlanPart[],
+  { rowTicks }: Pick<PlanChain, "rowTicks">,
   answers: readonly CardAnswer[],
 ): string[] {
-  const ids = new Set(parts.map((part) => part.id));
-  const gating = new Set(parts.flatMap((part) => (part.when ? [part.when.question] : [])));
-  const listed =
-    answers.find(
-      (answer) =>
-        !gating.has(answer.name) &&
-        answer.values.length > 0 &&
-        answer.values.every((value) => ids.has(value)),
-    )?.values ?? [];
-  const ownAnswer = parts.filter((part) => {
-    const careful = part.when?.careful;
-    if (!careful?.length) return false;
-    const answer = answers.find((entry) => entry.name === part.when?.question);
-    return answer?.values.some((value) => careful.includes(value)) ?? false;
-  });
-  return [...new Set([...listed, ...ownAnswer.map((part) => part.id)])];
+  if (!rowTicks) return [];
+  return [...new Set(answers.find((answer) => answer.name === CAREFUL_TICKS_NAME)?.values ?? [])];
 }
 
 /** One part as plan() files it, by the ids its needs already resolved to. */
@@ -440,9 +469,7 @@ export function startPlan(
   );
   if (refusal) return { refused: refusal };
   const partIds = new Set(resolved.parts.map((part) => part.id));
-  const careful = input.careful
-    ? [...input.careful]
-    : carefulFromAnswers(chain.parts, input.answers);
+  const careful = input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers);
   const unknownCareful = careful.find((id) => !chain.parts.some((part) => part.id === id));
   if (unknownCareful)
     // i18n-exempt: served only to the model that declared or files the chain
@@ -480,7 +507,7 @@ export function startPlan(
               // i18n-exempt: served only to the model that declared or files the chain
               stepIds.has(need.on)
                 ? `the captain's step ${need.on}`
-                : `${partIds.has(need.on) ? `part ${need.on}` : need.on} ${waitsForMerge(need) ? "merged" : "approved"}`,
+                : `${partIds.has(need.on) ? `part ${need.on}` : need.on} ${waitsForMerge(need) ? "merged" : "approved"}${need.moment === "merged" && need.why ? ` (${need.why})` : ""}`,
             ),
             // i18n-exempt: served only to the model that declared or files the chain
             ...(part.waits_for ? [`the outside event: ${part.waits_for.why}`] : []),

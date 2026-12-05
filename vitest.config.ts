@@ -45,7 +45,12 @@ for (const file of PROBE_FILES) {
 
 // Module mocks, process-state writers and cold-cache fixture guards retain isolation.
 const isolatedUnit = [
+  // Sets Node's process-wide TLS key exchange default.
+  "src/main/hybridKeyExchange.test.ts",
   "src/core/selfSource/resolveAsync.test.ts",
+  // Stands in for a runtime without ML-KEM by mocking node:crypto, which a
+  // shared worker may already hold through another file's import.
+  "src/core/standby/noKem.test.ts",
   // Stands in for a failing disk by mocking node:fs and ./identity, which a
   // shared worker may already hold through another file's import.
   "src/core/devices/joinedHome.test.ts",
@@ -61,6 +66,9 @@ const isolatedUnit = [
   "src/core/claude/claudeClassifierSession.test.ts",
   "src/core/claude/claudeFirstmateSession.test.ts",
   // Importing the Claude SDK writes a process environment variable.
+  "src/core/claude/claudeFolderMove.test.ts",
+  // Importing the Claude SDK writes a process environment variable.
+  "src/core/claude/claudeFileEvents.test.ts",
   "src/core/claude/claudeIdleReattach.test.ts",
   "src/core/claude/claudeModelCatalog.test.ts",
   // Importing the Claude SDK writes a process environment variable.
@@ -85,9 +93,16 @@ const isolatedUnit = [
   "src/core/helper/stoppingLink.test.ts",
   "src/core/helper/signIns.forges.test.ts",
   "src/core/helper/signIns.test.ts",
+  // Importing the Claude SDK through signIns.ts writes a process environment variable.
+  "src/core/helper/signIns.rows.test.ts",
+  // Importing the Claude SDK through conversations.ts writes a process environment variable.
+  "src/core/helper/conversations.bindHere.test.ts",
   "src/core/models/accountStore.test.ts",
   "src/core/models/catalogReaders.test.ts",
   "src/core/orchestrator/localOrchestrator.test.ts",
+  // Both mock the allowance HTTP client (`src/core/quota/http`).
+  "src/core/orchestrator/firstmateSpentAttempt.test.ts",
+  "src/core/quota/homeQuota.test.ts",
   // It counts card bodies read through a module mock of the card words reader (INF-3909).
   "src/core/tasks/taskTimeline.test.ts",
   "src/core/pi/accountVault.test.ts",
@@ -169,12 +184,18 @@ const isolatedUnit = [
   "tests/helpers/claudeSeatHarness.test.ts",
   // It loads the Claude SDK through the Claude tool server it serves an answer from.
   "src/core/session/answerFiles.test.ts",
+  // It loads the Claude SDK through the eval runner's Claude session factory.
+  "tests/before-after-pictures-eval.test.ts",
   // It wraps node:fs's listing to remove an entry the way a running app does.
   "tests/e2e/savedText.test.ts",
   // Its node:fs/promises mock must reach FileReach, which fileRouter.test.ts loads unmocked.
   "src/core/files/fileReach.test.ts",
   // Its hash mock must reach StandbyPeers even if another test loaded it unmocked.
   "src/core/standby/peers.test.ts",
+  // Its smaller frame must reach the modules that weigh orders, which other files load unmocked.
+  "src/core/orchestrator/crewSteer.frameEnvelope.test.ts",
+  // Its utilityQos mock must reach the seat, and the first mate's harness loads the Claude SDK.
+  "src/core/orchestrator/firstmateRunout.test.ts",
 ];
 
 // The in-memory cohorts share one group, so one count: a worker per core but

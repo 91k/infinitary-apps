@@ -1,5 +1,29 @@
 ---
-source: b36cddf31c037a39
+source:
+  start:
+    "9562339faafa13f8"
+  "#your-work-goes-to-the-provider-you-chose":
+    "d55dc74bf411fb34"
+  "#your-projects-go-where-they-live":
+    "47d8b40919f72ac5"
+  "#your-other-computers-and-your-phone":
+    "e58b76ef31690fec"
+  "#integrations-you-connect":
+    "dd7b886dec3befd4"
+  "#your-companys-usage-reporting":
+    "7e3bbdd67c387beb"
+  "#your-own-usage-reporting":
+    "713d7c8295a794cf"
+  "#update-checks":
+    "dc02838934dd39d1"
+  "#dictation":
+    "50cb335e9e7c664b"
+  "#diagnostics-the-one-switch-that-sends-to-us":
+    "dc4c93e934515f49"
+  "#feedback-you-send":
+    "76ea584a5bb6d80a"
+  "#secrets":
+    "26a4b6c8e6cbe564"
 title: 哪些内容会离开你的电脑
 description: Infinitary 会发送什么、发送到哪里，以及唯一一个会向我们发送内容的开关。
 ---
@@ -118,6 +142,7 @@ Infinitary 每隔几个小时会从发布版本的地方检查是否有新版本
 
 ## 机密 {#secrets}
 
-你保存在设置 → “**机密**”中的值会留在你的电脑上。
+你保存在设置 → “**机密**”中的值会留在大副所在的那台电脑上。
+你在其他电脑的“**机密**”中输入的值，会通过你与那台电脑之间自己的加密连接发送一次，输入它的电脑不会保留副本。
 每个值都直接进入机密：Infinitary 不会再次显示它，大副和船员们也都拿不到它。
 请参阅[机密](/zh-hans/secrets/)。

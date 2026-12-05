@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { afterMergeShownListSchema } from "./afterMerge.ts";
-import { attachmentRefSchema, sentPicturesSchema } from "./attachments.ts";
+import { attachmentRefSchema, sentLineFields, sentPicturesSchema } from "./attachments.ts";
 import {
   cardEffectSchema,
   forgeSignInOnSchema,
@@ -19,6 +19,7 @@ import { deviceMakeSchema } from "./deviceArrival.ts";
 import { cardEndedSchema } from "./endedCard.ts";
 import { servedNumber } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { pastCarriedSchema } from "./pastCarried.ts";
 import { putOffUntilSchema } from "./putOff.ts";
 import { requiredActionsSchema } from "./requiredActions.ts";
 import { rigorSchema } from "./rigor.ts";
@@ -104,10 +105,12 @@ export function isPreviewBody(body: string): boolean {
 }
 
 /**
- * Whether a body is a playable preview, running controls of its own: its
- * form controls are settings, so its footer counts them answered, tags no
- * Default, steps through none, and the question lint lets it be. A style
- * sheet alone asks questions as every decision does (INF-5452).
+ * Whether a body is a playable preview, running controls of its own: a press
+ * on one of its drawings opens nothing, and a drawing opens as a picture only
+ * when the body's own script asks with `inf.picture`. It decides nothing
+ * about questions: a named control is a question
+ * on every card (INF-8777). A style sheet alone does not make a body
+ * playable (INF-5452).
  */
 export function isPlayableBody(body: string): boolean {
   return bodyShape(body).playable;
@@ -1193,6 +1196,7 @@ export const cardMessageSchema = z.strictObject({
   through: throughSchema.optional(),
   /** On a captain's line: the pictures it sent, each read with `inf:pictures:sent`. */
   sent: sentPicturesSchema.optional(),
+  ...sentLineFields,
 });
 export type CardMessage = z.infer<typeof cardMessageSchema>;
 
@@ -1247,6 +1251,8 @@ export const pastCardSchema = z.strictObject({
   afterMerge: afterMergeShownListSchema.optional(),
   /** The risk assessment of the version shown, which a past card draws as its live one did. */
   risk: riskAssessmentSchema.optional(),
+  /** The card's latest version's files for the captain (`past-card-files`), matching `inf:cards:file`. */
+  files: z.array(cardFileSchema).min(1).optional(),
   ending: z.strictObject({
     how: z.enum(PAST_ENDINGS),
     at: z.number(),
@@ -1256,19 +1262,8 @@ export const pastCardSchema = z.strictObject({
     by: z.enum(["captain", "firstmate", "crewmate", "host", "frame"]).optional(),
   }),
   answers: cardAnswersSchema,
-  /**
-   * What the card's field sent with the closing choice besides its words
-   * (`choice-attachments`): the notes as a sent reply draws them, and the
-   * pictures by name. Absent when it sent nothing else.
-   */
-  carried: z
-    .strictObject({
-      notes: cardNotesSchema.optional(),
-      pictures: z.array(z.string().max(120)).optional(),
-      /** The same pictures, each read with `inf:pictures:sent`, when the captain made the choice. */
-      sent: sentPicturesSchema.optional(),
-    })
-    .optional(),
+  /** What went with the closing choice besides its words; absent when it sent nothing else. */
+  carried: pastCarriedSchema.optional(),
   messages: z.array(cardMessageSchema),
 });
 export type PastCard = z.infer<typeof pastCardSchema>;
@@ -1472,12 +1467,17 @@ export const shellEffectSchema = z.object({
   add: z.string().optional(),
   /** Settings -> Devices updates Firstmate on this computer, added by its address, on arrival. */
   update: z.string().optional(),
+  updateNow: z.string().optional(), // Update now; an older view only opens Devices.
   /** Settings -> General adds this private site for task browsers on arrival; the add checks it again. */
   privateSite: z.string().optional(),
   /** Settings -> Intelligence starts this sign-in on that computer on arrival. */
   signInOn: signInOnSchema.optional(),
   /** Settings -> Projects starts that computer's own sign-in where projects live on arrival. */
   forgeSignInOn: forgeSignInOnSchema.optional(),
+  /**
+   * Settings -> Intelligence starts this provider's new account sign-in here on arrival, under Add account (`add-account-on-arrival`); an older view opens the tab.
+   */
+  addAccount: z.string().min(1).max(256).optional(),
   ...settingsPlaceShape,
 });
 export type ShellEffect = z.infer<typeof shellEffectSchema>;
@@ -1664,7 +1664,9 @@ export const choiceCarriedRecordSchema = z.strictObject({
     .string()
     .max(64 * 1024)
     .optional(),
-  pictures: z.array(attachmentRefSchema).max(TURN_IMAGES_MAX).optional(),
+  pictures: z.array(attachmentRefSchema).optional(),
+  /** The text files in `files` by name and size alone, drawn as rows; absent from a choice saved before. */
+  sentFiles: sentLineFields.files,
 });
 export type ChoiceCarriedRecord = z.infer<typeof choiceCarriedRecordSchema>;
 

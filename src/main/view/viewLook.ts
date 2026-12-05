@@ -100,13 +100,30 @@ export class ViewLook implements PreferenceSource {
     };
   }
 
+  /**
+   * The controlling window's own save, kept only here: a failed write
+   * throws and leaves the saved look in place, so Settings says why and
+   * shows the saved look again.
+   */
   setAppearance(appearance: Appearance): Appearance {
+    const folded = foldAmbientPause(appearance);
+    this.keep({ ...this.own(), appearance: folded });
+    return folded;
+  }
+
+  setLayout(layout: Layout): Layout {
+    this.keep({ ...this.own(), layout });
+    return layout;
+  }
+
+  /** The beside window's copy of a look its first mate just kept, which a failed write leaves in place. */
+  followAppearance(appearance: Appearance): Appearance {
     const folded = foldAmbientPause(appearance);
     this.save({ ...this.own(), appearance: folded });
     return folded;
   }
 
-  setLayout(layout: Layout): Layout {
+  followLayout(layout: Layout): Layout {
     this.save({ ...this.own(), layout });
     return layout;
   }
@@ -133,6 +150,12 @@ export class ViewLook implements PreferenceSource {
     return this.look?.keyboard === undefined
       ? { appearance, layout }
       : { appearance, layout, keyboard: this.look.keyboard };
+  }
+
+  private keep(look: OwnLook): void {
+    this.store.setLook(look);
+    this.look = look;
+    this.tell();
   }
 
   private save(look: OwnLook): void {

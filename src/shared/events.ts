@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { machineLoginOutcomeSchema } from "./accounts";
+import { sentLineFields } from "./attachments";
 import { CUT_OFF_CLASSES } from "./authFailure";
 import { deviceKindSchema, foundToolsSchema } from "./devices";
 import { emoteWords, FIRSTMATE_EMOTES } from "./emotes";
@@ -170,6 +171,49 @@ export type TaskStatus = z.infer<typeof taskStatusSchema>;
  */
 export const feedRunSchema = z.object({ id: z.string(), withdrawn: z.boolean().optional() });
 
+export const turnFailedSchema = z.object({
+  type: z.literal("turn_failed"),
+  taskId: z.string(),
+  error: z.string(),
+  /**
+   * The typed cut-off behind the failure, when the backend reported one
+   * in its own fields (docs/quota.md "Typed cut-offs"). Absent on an
+   * ordinary failure, and on every failure from a backend that reports
+   * prose only.
+   */
+  cutOff: cutOffSchema.optional(),
+  /** The backend exhausted its own context-length recovery. */
+  contextOverflow: z.literal(true).optional(),
+  /**
+   * The model refused the conversation (the API's `stop_reason`
+   * `refusal`), with the provider's category when it named one. Absent
+   * from a backend that reports prose only, and on an older side.
+   */
+  refused: z.object({ category: z.string().optional() }).optional(),
+  /**
+   * A Claude Code policy turned the client's permission bypass off, so a
+   * crewmate's commands and edits would each wait for a yes nobody can
+   * give: the turn stopped before its work (docs/claude-client.md, "A
+   * policy that turns bypass off"). Absent on an older side.
+   */
+  bypassWithheld: z.literal(true).optional(),
+  /**
+   * The computer that ran the turn stopped or crashed before it ended, as
+   * the home's own quit cuts one: no provider failed it, so its messages go
+   * again with their attempt given back (`InboxStore.releaseCut`). Set by
+   * the home on a conversation held on another computer (`cut-turn.md`).
+   */
+  cut: z.literal(true).optional(),
+  /**
+   * The Firstmate's seat paused on this cut-off: its pause line and card
+   * speak for the failure. Absent when the cut-off paused nothing (a
+   * spent allowance with no known reset), which is an ordinary failure.
+   */
+  paused: z.boolean().optional(),
+  crewmate: z.string().optional(),
+  title: z.string().optional(),
+});
+
 export const fmEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("task_started"),
@@ -207,41 +251,7 @@ export const fmEventSchema = z.discriminatedUnion("type", [
    * throwing, so without this event the failure would be invisible). The
    * supervisor enriches crewmate ones with the crewmate name and task title.
    */
-  z.object({
-    type: z.literal("turn_failed"),
-    taskId: z.string(),
-    error: z.string(),
-    /**
-     * The typed cut-off behind the failure, when the backend reported one
-     * in its own fields (docs/quota.md "Typed cut-offs"). Absent on an
-     * ordinary failure, and on every failure from a backend that reports
-     * prose only.
-     */
-    cutOff: cutOffSchema.optional(),
-    /** The backend exhausted its own context-length recovery. */
-    contextOverflow: z.literal(true).optional(),
-    /**
-     * The model refused the conversation (the API's `stop_reason`
-     * `refusal`), with the provider's category when it named one. Absent
-     * from a backend that reports prose only, and on an older side.
-     */
-    refused: z.object({ category: z.string().optional() }).optional(),
-    /**
-     * A Claude Code policy turned the client's permission bypass off, so a
-     * crewmate's commands and edits would each wait for a yes nobody can
-     * give: the turn stopped before its work (docs/claude-client.md, "A
-     * policy that turns bypass off"). Absent on an older side.
-     */
-    bypassWithheld: z.literal(true).optional(),
-    /**
-     * The Firstmate's seat paused on this cut-off: its pause line and card
-     * speak for the failure. Absent when the cut-off paused nothing (a
-     * spent allowance with no known reset), which is an ordinary failure.
-     */
-    paused: z.boolean().optional(),
-    crewmate: z.string().optional(),
-    title: z.string().optional(),
-  }),
+  turnFailedSchema,
   z.object({
     type: z.literal("task_finished"),
     taskId: z.string(),
@@ -304,7 +314,9 @@ export const fmEventSchema = z.discriminatedUnion("type", [
   }),
   /**
    * A project's batch changed (docs/forge.md, "Batches of your own"): the
-   * changes in line, the open batch or its hold. Settings reads the project
+   * changes in line, the open batch or its hold; or the default branch moved
+   * past a settings change waiting for Apply (docs/project-files.md,
+   * "Settings"), so the commit Apply takes moved. Settings reads the project
    * again; no feed line.
    */
   z.object({
@@ -312,9 +324,10 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     repoId: z.string(),
   }),
   /**
-   * A project's open batch's checks read differently, or went with the
-   * batch (docs/forge.md, "The Batches panel"): the Batches panel reads it
-   * again; no feed line. The reading is kept in memory, never on the record.
+   * A project's open batch's checks reading or waiting-line practice snapshot
+   * read differently, or went with the batch (docs/forge.md, "The Batches panel"):
+   * the Batches panel reads it again; no feed line. Both readings are kept in
+   * memory, never on the record.
    */
   z.object({
     type: z.literal("batch_checks"),
@@ -591,6 +604,12 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     askId: z.string().optional(),
     /** When the core accepted the message, in ms since the epoch. Absent from an older core. */
     sentAt: z.number().optional(),
+    /**
+     * The text files it sent and the captain's own words, as the last turn
+     * reads them back (`LastTurn`'s `files` and `words`); `text` names the
+     * files for a view that draws no row. Absent from an older core.
+     */
+    ...sentLineFields,
   }),
   /**
    * The Firstmate's reply line to the captain's last message, sent as the

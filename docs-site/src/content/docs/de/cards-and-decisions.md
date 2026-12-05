@@ -1,5 +1,33 @@
 ---
-source: a9506feb69afa985
+source:
+  start:
+    "9d7e569be61670c2"
+  "#the-stack":
+    "708592d99e378612"
+  "#the-list":
+    "14ed0ede60e3adc8"
+  "#notes-and-decisions":
+    "2df084835111aaa8"
+  "#answering-a-decision":
+    "f8589edcef5be450"
+  "#the-reply-field-and-the-thread":
+    "f631f5ce0887530a"
+  "#pointing-at-part-of-a-card":
+    "b9793be4c8133e9c"
+  "#pointing-at-a-picture":
+    "fcd6ef23f15f740f"
+  "#putting-a-card-aside":
+    "0f0199e57c015636"
+  "#finding-words-in-a-card":
+    "b8d71a7e044ef381"
+  "#links-in-a-card":
+    "258c94a7e72b5fe8"
+  "#merge-cards":
+    "ab5bbeeb4528aa03"
+  "#things-only-you-can-do":
+    "57e2669030332ef6"
+  "#past-cards":
+    "b775d81ff78d7033"
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -16,8 +44,22 @@ Eine neue Karte kommt an, ohne die zur Seite zu schieben, die du gerade liest.
 - **Nächste Karte anzeigen**: ⇧⌘] (Ctrl+Shift+] unter Linux und Windows).
 - **Vorherige Karte anzeigen**: ⇧⌘[ (Ctrl+Shift+[ unter Linux und Windows).
 
+Um eine Karte direkt zu finden, öffne die Befehlssuche mit ⌘K (Ctrl+K unter Linux und Windows) und tippe einen Teil ihres Titels, Projektnamens oder Aufgabenschlüssels ein.
+Wähle die Karte unter **Karten** aus und drücke Enter, um sie nach vorne zu holen, auch wenn du sie beiseitegelegt hast oder der Projektfokus sie zurückhält.
+Wähle in der Befehlssuche **Zu einer Karte wechseln**, um alle offenen Karten ohne Filter aufzulisten.
+
 Eine Aufgabe mit einer Karte, die auf dich wartet, steht in „Aufgaben“ unter „Wartet auf dich“.
 Die Tasten auf dieser Seite sind die Standardtasten; [Tastatur](/de/keyboard/) listet jede Taste auf, für jeden Tastensatz, den du wählen kannst.
+
+## Die Liste {#the-list}
+
+Um alle wartenden Karten auf einmal zu sehen, drücke **Liste** links neben den Kartennummern oder ⇧⌘U (Ctrl+Shift+U unter Linux und Windows).
+Jede Karte wird zu einer Zeile, in derselben Reihenfolge wie der Stapel, mit ihrer Art, ihrem Aufgabenschlüssel, ihrem Titel und wann sie ankam; ein Punkt markiert eine Karte, die du noch nicht gelesen hast.
+Drücke eine Zeile oder geh mit ↑ und ↓ zu ihr und drücke Enter, um ihre Karte zu öffnen.
+Sobald du die Karte beantwortest oder beiseitelegst, kommt die Liste zurück, mit der nächsten Karte ausgewählt; Esc oder **Zurück zur Liste** kehrt zurück, ohne zu antworten.
+Unter dem Mauszeiger bietet eine Zeile **Beiseitelegen** an, und eine Notiz zusätzlich ihr eigenes Häkchen, sodass du sie erledigen kannst, ohne sie zu öffnen.
+Karten, die du beiseitegelegt hast, liegen zusammengeklappt am Ende der Liste.
+Drücke **Stapel**, um wieder eine Karte nach der anderen zu sehen; die App merkt sich deine Wahl.
 
 ## Notizen und Entscheidungen {#notes-and-decisions}
 
@@ -61,6 +103,7 @@ Eine Antwort unter einer Karte, die erscheint, während dein erster Offizier aus
 Eine Antwort geht an den, der die Karte geschrieben hat.
 Auf einer Karte, die Infinitary selbst zeigt, geht eine Antwort an das Crewmitglied, das sie angefragt hat, sonst an deinen ersten Offizier.
 Die erste Antwort öffnet neben der Karte einen Verlauf, und der Verfasser antwortet dort.
+Das Feld und die Knöpfe der Karte wandern an den Fuß des Verlaufs, und **Chat** bleibt der letzte, nach der Hauptwahl.
 Ändert der Verfasser die Karte als Antwort, wird die Karte an Ort und Stelle überarbeitet, und der Verlauf sagt das.
 Um den Verlauf wieder in die Karte einzuklappen, drück ⌘\ (Ctrl+\ unter Linux und Windows).
 
@@ -71,7 +114,7 @@ Ein Crewmitglied zeichnet seine Karte einmal neu, wenn es fertig ist.
 
 Um zu sagen, um welchen Teil einer Karte es dir geht, zeig darauf.
 
-1. Drück **Zeigen auf**, den Zeiger neben dem Antwortfeld, oder ⇧⌘A (Ctrl+Shift+A unter Linux und Windows).
+1. Drück **Zeigen auf**, den Zeiger oben rechts auf der Karte, vor der Lupe, oder ⇧⌘A (Ctrl+Shift+A unter Linux und Windows).
 2. Klick auf einen Teil der Karte, oder geh mit den Pfeiltasten dorthin und drück Enter.
 3. Schreib einen Kommentar, oder lass ihn leer, und drück **Vormerken**.
 
@@ -79,6 +122,13 @@ Du kannst auch Worte in der Karte markieren und darunter **Anmerken** drücken.
 Daneben steht **Kopieren**, das die markierten Worte vollständig kopiert, wie ⌘C (Ctrl+C unter Linux und Windows).
 Ein Rechtsklick auf markierte Worte im Hauptfenster von Infinitary öffnet ein Menü mit **Kopieren**, in einem Textfeld auch mit **Ausschneiden**, **Einsetzen** und **Alles auswählen**.
 Eine Webseite im Browser-Tab einer Aufgabe, ein geöffnetes Bild und der Wissensgraph behalten ihren eigenen Rechtsklick.
+
+Du kannst Worte auch mit der Tastatur markieren, wie im visuellen Modus von Vim.
+Mit den Vim- oder Tmux-Tasten drückst du `v` auf einer Karte; mit anderen Tasten suchst du in den Befehlen nach **Wörter in der Karte auswählen**.
+Die Auswahl beginnt dort, wo du geklickt hast, oder bei Worten, die du mit dem Zeiger markiert hast, sonst beim gefundenen Treffer, sonst bei den ersten sichtbaren Worten.
+Die Pfeiltasten erweitern sie, mit Vim oder Tmux auch `w`, `b` und `e` wortweise, `0` und `$` bis zu den Enden einer Zeile, `{` und `}` absatzweise und `o`, das ihre Enden tauscht.
+Drücke die Eingabetaste, um eine Notiz zu den Worten zu schreiben, `y`, um sie zu kopieren, oder Escape, um aufzuhören.
+Während du markierst, nennt ein Streifen unten im Fenster die Tasten, und `V` (Umschalt+V) zeigt stattdessen auf den ganzen Teil.
 
 Jede Notiz wartet im Verlauf, mit **Nicht gesendet** gekennzeichnet, mit **Bearbeiten** und **Entfernen**.
 **Zeigen auf** schaltet sich nach jeder Notiz aus, drück es also für den nächsten Teil noch einmal.
@@ -96,7 +146,7 @@ Drück dort **Zeigen auf**, um eine Stelle im Bild zu markieren.
 
 Jede Markierung bekommt eine Nummer, und ihre Notiz wartet im Verlauf mit einer kleinen Kopie des Bildes.
 Wenn du sendest, bekommt der Verfasser das Bild mit allen eingezeichneten Markierungen.
-Eine Antwort trägt bis zu vier Bilder.
+Eine Antwort trägt Bilder bis zu 25 MB zusammen.
 
 ## Eine Karte beiseitelegen {#putting-a-card-aside}
 
@@ -120,6 +170,8 @@ Ein Zähler wie „2 von 7“ sagt, bei welchem Treffer du bist.
 - **Nächster Treffer**: Enter oder ⌘G (Ctrl+G unter Linux und Windows).
 - **Vorheriger Treffer**: Shift+Enter oder ⇧⌘G (Ctrl+Shift+G unter Linux und Windows).
 - **Suche schließen**: Esc.
+
+Mit den Vim- oder Tmux-Tasten öffnet / die Suche in der angezeigten Karte, Enter verlässt das Feld zur Karte, die Treffer bleiben hervorgehoben, und N und Shift+N springen zum nächsten und vorherigen Treffer.
 
 Die Suche geht durch die ganze Karte: ihren Titel, ihren Text, ihre eingeklappten Abschnitte und ihren Verlauf.
 Ein eingeklappter Abschnitt öffnet sich, wenn der Treffer darin liegt.
@@ -158,17 +210,24 @@ Eine Datei in der Änderung stammt aus der angebotenen Version, und die Zeile sa
 
 **Die Schaltflächen.**
 **Pull Request zusammenführen** führt ihn zusammen, **Sorgfältig prüfen** bittet zuerst um ein unabhängiges Review, und **Verwerfen** gibt die Arbeit auf.
+Wenn der Host des Projekts noch das Review einer Person braucht, heißt die Schaltfläche **Zusammenführen, sobald genehmigt**: Dein Klick bleibt bestehen, die Aufgabe wartet auf die genannten Reviewer, und die Änderung wird zusammengeführt, sobald sie zustimmen. Wenn GitHub deiner Anmeldung erlaubt, ohne das Review zusammenzuführen, bleibt die Schaltfläche **Pull Request zusammenführen**, die Zeile **Genehmigung** sagt, dass deine Anmeldung ohne sie zusammenführen darf, und dein Klick führt sofort zusammen.
+Wenn das Zusammenführen in einem Projekt ein Review braucht, öffnet sich sein Pull Request als Entwurf, und die Schaltfläche lautet **Zum Review senden**: Dein Klick markiert ihn als bereit für die Reviewer, die die Karte nennt, oder die Karte sagt, wer zustimmen darf, wenn der Host niemanden fragt, und die Änderung wird zusammengeführt, sobald sie genehmigt ist.
 Unter [Deine erste Aufgabe](/de/your-first-task/) steht, was jede Schaltfläche tut, während die Überprüfungen laufen oder nachdem sie fehlgeschlagen sind.
 
 ## Dinge, die nur du tun kannst {#things-only-you-can-do}
 
 Manchmal braucht eine Änderung nach dem Zusammenführen etwas, das nur du tun kannst, etwa eine App auf einem anderen Computer zu aktualisieren.
-Die Karte zum Zusammenführen listet es dann ganz oben auf, unter „Nach dem Zusammenführen musst du …“, mit dem, was passiert, wenn du wartest.
+Die Karte zum Zusammenführen listet es dann nach der Beschreibung der Änderung auf, unter „Nach dem Zusammenführen musst du …“, mit dem, was passiert, wenn du wartest.
 Auch ein Plan kann so einen Schritt brauchen, etwa einen Kauf oder eine Anfrage in deinem Namen.
-Seine Karte listet ihn ganz oben auf, unter „Schritte, die nur du erledigen kannst“, und sobald du den Plan genehmigst, warten die Teile, die den Schritt brauchen, auf ihn.
-Darunter zeigt ein Plan in Teilen „Wann jeder Teil und Schritt startet“: wann jeder Teil startet, etwa sobald du den Plan freigibst oder sobald ein früherer Teil zusammengeführt ist, und wann dich die Karte jedes Schritts fragt.
+Seine Karte listet ihn unter „Schritte, die nur du erledigen kannst“ auf, und sobald du den Plan genehmigst, warten die Teile, die den Schritt brauchen, auf ihn.
+Ein Plan in Teilen zeigt „Wann jeder Teil und Schritt startet“ als Diagramm nach seinem eigenen Text und seinen Fragen, mit diesen Schritten direkt danach; jeder andere Plan listet seine Schritte ganz oben auf.
+Im Diagramm ist jeder Teil und Schritt ein Balken dort, wo er startet, etwa sobald du den Plan freigibst oder sobald ein früherer Teil zusammengeführt ist, mit einer gestrichelten Linie von allem, worauf er wartet.
+Jeder Balken ist gleich lang: Die App kennt die Reihenfolge, in der Teile starten, nicht wie lange einer dauert.
+Eine Legende unter dem Diagramm nennt jede Markierung, die es zeichnet, und das Häkchen für ein sorgfältiges Review eines Teils steht in seiner Zeile.
+Wenn jeder Teil und Schritt startet, sobald du den Plan freigibst, listet die Karte sie ohne Diagramm auf, jeweils mit seinem Start, seiner Bedingung und seinem Häkchen für ein sorgfältiges Review.
 Die Karte eines Schritts kommt erst, wenn die Crew die Arbeit erledigt hat, die der Schritt braucht.
 
+Die Karte, die den Schritt ankündigt, und die Karte des Schritts selbst erklären, warum die Crew ihn nicht für dich erledigen kann.
 Nachdem du die Änderung zusammengeführt oder den Plan genehmigt hast, kommt jedes davon als eigene Karte zurück.
 Tu, was sie sagt, und drück dann ihre Schaltfläche zur Bestätigung.
 Hat es nicht funktioniert, füg in ihr Feld ein, was du gesehen hast, und wähl **Es ist fehlgeschlagen**, und dein erster Offizier sorgt für eine Lösung.
@@ -179,4 +238,5 @@ Hat es nicht funktioniert, füg in ihr Feld ein, was du gesehen hast, und wähl 
 
 Eine Karte, die du beantwortet hast, bleibt erhalten.
 Öffne ihre Aufgabe und wähl den Tab **Karten**, um sie noch einmal zu lesen, zusammen mit dem, was du gewählt hast.
+Wenn die Karte Dateien enthielt, erscheinen sie wieder darunter mit **Sichern** (oder **Öffnen**, sobald gesichert) und **Alle sichern**, wenn fünf oder mehr eingeklappt sind, jeweils aus der neuesten Version der Karte; nichts wird kopiert, bis du darauf drückst.
 Auch [die ganze Unterhaltung](/de/the-first-mate/#the-whole-conversation) listet in ihrer Ansicht **Karten** die Karten, die du beantwortet hast.

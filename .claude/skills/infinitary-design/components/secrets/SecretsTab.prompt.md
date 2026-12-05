@@ -22,12 +22,13 @@ A request waiting for an answer is one line naming its secrets, with Review requ
 ## Secret rows and secure entry
 
 A search field searches names, places and the task that last used each secret, beside Add secret.
-Each row leads with the secret's name and its place (the optional environment) in quiet mono text, and ends with what last happened, in muted words: Used today by Deploy the site, Used Nov 3, Copied by you on Nov 3, Not used yet, Waiting for your answer or In use now.
+Each row leads with the secret's name and its place (the optional environment) in quiet mono text, and ends with what last happened, in muted words: Used today by Deploy the site, Used Nov 3, Copied by you on Nov 3, Copy authorized on Nov 3, Not used yet, Waiting for your answer or In use now.
 The task is named by its own title; a request no task made names only when.
 A request timestamp is never called proof that a value was used.
 A reference appears only when another secret has the same name and place; the row never shows a saved version or a raw timestamp.
 Opening a row offers Copy value, Replace, Forget and that secret's saved decisions, Copy value first.
 Copy value asks for fresh system confirmation on each press, then puts the value on this computer's clipboard; it never shows the value on the page.
+In a paired window it is off unless the window is an enrolled Mac with Touch ID and its home supports signed copy; Use history then names the Mac.
 Where this computer cannot confirm, it is off, with a note saying so.
 After a copy, the opened row ends with one muted line, Copied.
 It leaves the clipboard at 3:04:05 PM., with the seconds, beside a small secondary Clear now; on Linux the line adds that a clipboard history tool may still keep it.
@@ -59,7 +60,8 @@ A task's allowance shows on its secret's row while it lasts, one muted line, sh 
 Remove asks on that decision's row, quoting that sentence, with Keep it and Remove decision, and Remove decision needs fresh system confirmation; a click alone grants nothing.
 The page has no rule editor, dropdowns or program rehearsal form: a decision is made only on a request's approval card, and the crew checks a run before asking.
 Approving devices lists each enrolled phone or Mac with the code compared when it enrolled, beside Stop approvals; with none, it says "No phone or Mac approves uses." and to turn on Approves secret uses beside it in Settings → Devices, where approvals are set up (`components/devices/DevicesTab`, "Approving secret uses").
-Use history reports metadata, storage use and export, with explicit deletion asked in place, Delete Secrets history? with Keep history and Delete history, and no automatic retention cutoff; each record names its secrets, state, time, reason and recipient, except a copy, which reads Copied by you with no reason or recipient.
+Use history reports metadata, storage use and export, with explicit deletion asked in place, Delete Secrets history? with Keep history and Delete history, and no automatic retention cutoff; each record names its secrets, state, time, reason and recipient, except a copy, which has no program or reason.
+A home copy reads Copied by you; a paired copy reads Copy authorized on and names the authorizing Mac, not whether the clipboard write happened.
 History labels imported records as recovered history, with their source and recovery time under a disclosure, never as live approvals.
 Backup and restore uses native file choices; a separately held recovery key never enters a card, a conversation or an agent-readable reply.
 It says in short sentences that the copy and the key are kept apart, that there is no key reset, and that restoring replaces values, clears saved decisions, phone approvals and temporary access, and keeps history.

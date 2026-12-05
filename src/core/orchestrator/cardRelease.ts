@@ -5,7 +5,7 @@ import type {
   CardObservationSource,
   CardThread,
 } from "@shared/cards";
-import { cardWord, mergeEffectOf } from "@shared/cards";
+import { cardWord, mergeEffectOf, onStage } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import type { CardEvidence } from "./cardEvidence";
 import type { CardAuthorRef, CardServiceHost, CloseOut } from "./cardStackTypes";
@@ -204,6 +204,30 @@ export class CardRelease {
       ...(before ? { heldFor: before } : {}),
     });
     return true;
+  }
+
+  /**
+   * A card was shown (`show-card`): a crewmate's write that waits for its
+   * close-out reaches the stage now, run as the per-card idle close-out so
+   * its revision lines reach the thread too. That is a new card held off the
+   * stage (INF-8284: a crewmate that raises a card mid-turn may not close out
+   * for a long time), or a crewmate's edit of a card already on the stage
+   * that the stage still draws at its earlier version (the captain's choice
+   * on INF-8285's review, so a mid-turn step revised in place shows). A
+   * story note still waits for its merge. A card on the stage in a wait of
+   * its own - one the captain replied under, a reworked merge card among
+   * them - keeps waiting for its crewmate's turn end (INF-926, INF-797).
+   */
+  shown(cardId: string): void {
+    const card = this.cards.get(cardId);
+    if (card?.author !== "crewmate") return;
+    const held = onStage(card)
+      ? card.awaiting === undefined && this.stage.of(card).shown !== undefined
+      : card.awaiting === "close-out";
+    if (!held) return;
+    const released: string[] = [];
+    this.releaseWrites(card, "idle", released);
+    this.broadcastReleased(released);
   }
 
   /** Keep a reworked merge card off the stage for what holds it. */

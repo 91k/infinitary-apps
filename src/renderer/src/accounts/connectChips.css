@@ -218,3 +218,36 @@
   font-size: var(--text-sm);
   color: var(--danger);
 }
+
+/* One sign-in's step, here or on a computer that runs work (`SignInStep.tsx`). */
+.fm-sign-in-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fm-sign-in-step[data-sign-in-there] {
+  padding-top: var(--space-3);
+}
+
+/* A prompt panel inside the step takes the step's own padding. */
+.fm-sign-in-step .fm-connect-aside {
+  padding: 0;
+}
+
+.fm-sign-in-step-title {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--fg-1);
+}
+
+.fm-sign-in-step-line {
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+}
+
+.fm-sign-in-step-note {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}

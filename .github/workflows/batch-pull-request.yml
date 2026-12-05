@@ -38,6 +38,7 @@ jobs:
     permissions:
       contents: write
       actions: read
+      checks: read
     uses: ./.github/workflows/batch-checks.yml
     with:
       trigger: Merge batch

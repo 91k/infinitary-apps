@@ -51,7 +51,10 @@ Every choice still closes the card immediately; nothing keeps its page running w
 The card's body and scroll stay the same elements as the thread opens: only the surface's columns change.
 Its field moves from above the card's buttons to the thread's foot and keeps the focus through the send and the move, so a second reply is typed straight away (`docs/composer.md`, "The card reply row").
 The card's buttons move with it, under the field: `StackedCard` draws them into the thread column's reply slot (`choicesIn`), so a button plainly carries the field's words, and its keys and Go to the card's buttons still find them there.
+Chat comes with them and ends their row after the default, as on a card alone, and the field's row keeps only the field, with Add files inside it at its left end (the captain, INF-9039: "i wonder why the chat button is not on the right side of the close button?").
+The slot is narrower than the card, so its buttons wrap as one row, the default and Chat together on the last line at the trailing edge.
 A card with a secret's masked fields keeps its buttons under them instead (`EntryView.chatFirst`), so Save sits with the fields it sends and never under the thread's plain field; words left in the thread's field still go with a press.
+With no buttons under the thread's field, Chat sits alone at the right edge of a row under it, as on a card with no buttons, and so it does in a request docked beside a task's browser page.
 The field is the card's one place to write (`docs/card-authoring.md`, "The card's one field"): Enter or Chat sends its words as the reply, and words left in it when the captain clicks a button go with that choice instead.
 The author's answer redraws it at the close-out - see "When a card reaches the stage".
 A refused reply moves nothing and keeps the draft.
@@ -80,10 +83,12 @@ Three facts carry the answer to the agent that might ask again, and one refusal 
 Captain-approved on a board in two rounds on 2026-09-27 ("ship it", verdict "Ship it as recommended"; the decided design is sections 0, 6 and R2 of `fm3000-card-return-closeout-r1/design-excerpt.md`).
 **One rule for every crewmate card** (the captain's Q1 A and Q5 A): a crewmate's card - new, revised, or answered in its thread - reaches the stage at the crewmate's CLOSE-OUT after its last write.
 A new card's close-out is its next `report`, or its idle (its resumable turn ending), whichever comes first.
+A crewmate's card rules say so, and tell it to report right after a card it raises mid-turn that the captain needs now (INF-8284).
+Showing a card is its arrival too: `show-card` (`inf:cards:show`, `CardService.showOpenCard`) on a new card held off the stage for its close-out, or on a card already on the stage that the stage still draws at an earlier version while its crewmate's edit waits (the captain's choice on INF-8285's review), brings the newest write up at once with its revision lines, recorded as an idle close-out, unless it is a story note waiting for its merge; a card on the stage in a wait of its own, one the captain replied under or a reworked merge card, keeps its wait.
 Two exceptions wait for something other than their crewmate.
 The story note of a task that merges on its own stays in its close-out wait until the merge has a result, and shows once with its merged or close line (INF-2533; `docs/card-authoring.md`, "Work that closed without the captain's click").
 A merge card the captain replied under whose change moved to a newer version stays in its close-out wait until that version's checks end ("A reworked merge card" below).
-A card the stage has already shown in its lifecycle - one the captain replied under, put aside, or is reading while its crewmate revises it - waits for its crewmate's idle, so it comes back or redraws once, with the last write, never at a report while its crewmate works on (INF-926; INF-797: "it should come back when the crewmate's turn is finished").
+A card the stage has already shown in its lifecycle - one the captain replied under, put aside, or is reading while its crewmate revises it - waits for its crewmate's idle, so it comes back or redraws once, with the last write, never at a report while its crewmate works on (INF-926; INF-797: "it should come back when the crewmate's turn is finished"), and `show-card` brings a held edit up early only on a card in no wait of its own.
 Cancellation and terminal session failure close the task and retire all its open cards, including hidden replies and pending revisions, without releasing them onto the stage.
 Card rows, revisions and threads remain on the record; they do not return after restart.
 A recoverable provider-failed turn or interruption is still an idle boundary, not a task close.
@@ -183,6 +188,7 @@ Every message the card was shown for takes it as its answer, where `close_card` 
 The captain never reads an outdated merge card as if it were current (INF-4031).
 When a push or another pull request leaves an open merge card behind, the app revises that card in place: it takes Merge off and writes one line at the top saying a newer version is coming, with no author turn and no thread message.
 Commits the crewmate made past the card's version without pushing them hold the card the same way, and its line says the crewmate must push them and show the card again (INF-7438).
+The line follows its reason while Merge stays off: once those commits are pushed it says a newer version is coming instead.
 The card keeps its place, its thread and its other choices.
 When a published story at the new version exists, the app redraws the same card from it and Merge returns; otherwise the card's author is woken once and its next merge card revises the same card.
 The rules and the click are in `docs/delivery-rigor.md`, "A card behind its change".
@@ -190,22 +196,24 @@ The rules and the click are in `docs/delivery-rigor.md`, "A card behind its chan
 ## A reworked merge card
 
 INF-6241, the captain's words on INF-6224: "ideally, i want it to come back only after the update has been made, new checks passed, and the card content is already updated".
-A crewmate's merge card for its task's own change, answered under a captain's reply, stays in its close-out wait while its crewmate still works on it, and then while its change is at a newer version than the one the card showed and a fact below holds (`reworkHold` in `reworkHold.ts`, `StageHold.forChecks`):
+A crewmate's merge card for its task's own change, answered under a captain's reply, stays in its close-out wait while its crewmate still works on it, while its working copy holds commits past the card's version that were never pushed, and then while its change is at a newer version than the one the card showed and a fact below holds (`reworkHold` in `reworkHold.ts`, `StageHold.forChecks`):
 
 - `job`: a background job of the crewmate's runs;
 - `turn`: the crewmate's turn is running;
 - `read`: the change has not been read since the crewmate's turn and background jobs ended, so a push from its shell is not known yet; the hold starts that read at once (`CheckWatcher.readAfterTurn`), which starts no second read while one is out;
+- `tip`: the working copy's checked-out tip holds commits past the version where the project lives that were never pushed (`TaskDelivery.unpushed`), and that tip is not the version the card shows (INF-8206); the reading comes from the working copy on this computer or from the computer the task runs on, and a read that computer cannot answer keeps the last reading;
 - `checks`: a check watch or a run watch stands on the task;
 - `wake`: a wake waits for the crewmate on a lane that can deliver it.
 
 `job` and `turn` hold before the version is compared: a push may still come from that work, and a read taken while it runs can miss it, so only the read after that work ends decides whether the change moved.
 The job hold ends at the background-job bound (`JOB_BOUND_MS`, two hours), as the idle ladder's does: past it, a card with no newer version returns while the job still runs.
+The `tip` hold ends at the same bound counted from the captain's reply, so a crewmate that never pushes cannot keep the card away for good; past it, the card returns with Merge held for the unpushed commits.
 
 The version the card showed is the offer the stage last showed (`CardStore.lastAvailableOffer`); a revision written while the card is held, which INF-834 still takes while checks run, reaches the stage only with its return.
-While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying a newer version was pushed ("A merge card behind its change"), and the fact strip reading the new version's checks.
+While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying why ("A merge card behind its change"), which follows its reason while it holds: commits never pushed under the `tip` hold, then a newer version pushed once the push lands, and the fact strip reading the new version's checks.
 A held card the captain put aside stays aside while it is held, whether he put it aside before its author's answer or between later turns, a restart included: the close-out reads the hold before it brings the card back, and saves a card the stage kept aside (`StageHold.aside`) as aside again; only a restart between its author's line and that turn's end brings it back, as above.
 `CardService.recheckHeld` returns the card once nothing holds it - after a record change, after the read, and on every tick - once, unread, with no crewmate turn needed; its `card_raised` event carries `heldFor`, the fact that last held it, and the task's timeline carries one note once the record shows the newer version with its checks watched, never for the crewmate's work or the read alone.
-A reply that pushed nothing returns once the crewmate's turn and background jobs end, within one read of the change; when that reply committed without pushing, the card returns with Merge held for the unpushed commits.
+A reply that changed nothing returns once the crewmate's turn and background jobs end, within one read of the change; one that committed without pushing stays away until the push, or until the `tip` hold's bound (INF-8206, the captain's words on INF-8100: "the card would come back before the card content was even updated, and before the change is actually ready for me to review").
 A wake the lane cannot deliver holds nothing: a held account, a lane stuck at its provider, a computer out of reach or waiting for its update.
 A project with no checks, or only checks a person starts, arms no watch, so the card returns when the crewmate's turn and background jobs end.
 A failed read holds nothing.
@@ -346,6 +354,7 @@ An accepted reply to a crewmate owns copies of its pictures (`src/core/attachmen
 Only a row an older build wrote says its pictures were dropped (`ATTACHMENTS_DROPPED_NOTE`).
 The thread line names what rode along (`[attached 1 picture: name]`).
 Its line names the same kept copies, which a view reads back by that line (`docs/composer.md`, "Pictures you sent").
+The thread draws them small under the captain's words instead of that line, each opening in the picture viewer, and a long paste or a text file as a row with its name and size instead of its preview (`docs/composer.md`, "Files you sent").
 
 `inf:cards:reply` takes the same union converse does (words, or `{ text?, images? }`).
 An image-only reply is stored as `"sent a picture"`.
@@ -467,9 +476,9 @@ The phone's card back keeps the same rule, with the same words.
 ## Ready decisions and choice admission
 
 Task waiting follows the version the stage shows, not the durable head (`docs/task-record.md`, "Ready waiting is a presentation projection").
-New crewmate cards still release at report or idle, whichever comes first; report can release a decision while its author keeps working.
+New crewmate cards still release at report or idle, whichever comes first, or when `show-card` shows them; report can release a decision while its author keeps working.
 A reply hides it at once.
-Acknowledgement or an unreleased revision does not redraw it, and neither does a later report: the crewmate's turn end does (INF-926).
+Acknowledgement or an unreleased revision does not redraw it, and neither does a later report: the crewmate's turn end does (INF-926), or `show-card` on a card in no wait of its own ("When a card reaches the stage").
 An unanswered reply keeps its send-time visibility across restart; restart releases close-out.
 These release and durable-gate policies are unchanged.
 
@@ -627,8 +636,9 @@ A desktop view below major 14 that does not name `shared-cards` gets thread line
 
 ### Pointing at a card
 
-On desktop cards that take replies, the cursor icon at the left of the input row or Point at in command search enters whole-part selection.
-The shared icon button sits outside the bordered field, centred on its last line as the reply grows, and shows Point at with its command key on rest, without a native tooltip.
+On desktop cards that take replies, Point at in the card's head, or in command search, enters whole-part selection.
+It is the head's first icon button, before find, maximize and minimize, with the outline pointer arrow, and shows Point at with its command key on rest, without a native tooltip; it stays while the find field is open (the captain's ask, INF-9039).
+It shows wherever the card's field does: on a card alone, with its thread open, in the in-place thread, where a press first shows the card, and on an ended card still taking a reply; a request docked beside a task's browser page has no corner, so Point at sits alone at its head's right end (`docs/task-browser.md`, "The request beside the page").
 The choices row keeps the queued-note count visible while notes wait.
 Its default key is ⇧⌘A (Ctrl+Shift+A on Linux).
 Arrow keys move through the body parts, Enter opens an annotation popover, and Escape leaves Point at.
@@ -636,6 +646,7 @@ With Point at off, selecting text shows two small buttons under the words, Copy 
 Copy shows the copy key (⌘C, or Ctrl+C on Windows and Linux) and copies the selected words whole, through the window's own copy command on the card's frame, the one the key runs (`inf:window:copy`); a press on it leaves the frame's focus and selection in place, never writes the note's shortened excerpt, and reads Copied for a moment.
 Words in a choice's label can be selected and annotated like any other words, and the note is a text note on the choice's question: dragging across them leaves the choice as it was, while a click on them, a double-click's first click included, still picks it.
 Annotate shows ⏎ as its key: a click on it, or Enter or Tab in the frame while the words are selected, opens the popover with the caret in its comment.
+Words can be selected by keys alone with Select words in the card, v in Vim and tmux, and the buttons follow them as they grow (`docs/keyboard.md`, "Selecting words by keys"); ⇧V there points at the part holding them.
 The buttons leave when a press in the card or the window clears the selection, and on Escape.
 With Point at on, selecting text or clicking a part opens the popover at once, with the caret in its comment.
 Point at turns off once it has picked a part or words, on the keyboard as with the pointer: the picked part stays lit and its popover open, and pointing at another part means turning Point at on again.
@@ -650,7 +661,7 @@ Picking another part with Point at on does the same before the new part opens; C
 A press outside never sends, and a card choice clicked in that press stays held because a note now waits.
 With Point at off, a click on queued words, or on a part with a queued note, opens that note's popover holding its comment; links, buttons and form fields keep their own click, and dragging still selects.
 The popover on a queued note adds Remove at the start of its button row, apart from Cancel and Queue.
-Queuing a note clears the frame's selection, and after Queue, Remove or a press outside that lands nowhere, keyboard focus returns to the card's Point at.
+Queuing a note clears the frame's selection, and after Queue, Remove or a press outside that lands nowhere, keyboard focus returns to the card's Point at; for words selected by keys, after Queue, Cancel or Remove it returns to the words in the card instead (`docs/keyboard.md`, "Selecting words by keys").
 This temporary host comment box is the annotation exception to the one-field rule, not another field an author creates.
 Queuing the first note opens the existing thread, where notes show Not sent with Edit and Remove in its scroller.
 While notes wait, Chat reads Send 1 note or Send N notes as the primary button; it or Enter in the ordinary reply field sends them together as one reply.
@@ -695,7 +706,8 @@ A note whose picture a revision replaced reads “This part is no longer in the 
 On send, the author reads the Pointed at line with the mark's number and place, as `mark 1, box 40,133 47×18 in the 1280×800 picture`, then one sentence saying each numbered mark is drawn on an attached picture, and to go by each line's place when none is attached.
 The reply carries one picture per marked picture, the picture at its own size with its numbered marks drawn in, on the reply's own picture path beside any the captain attached.
 The window draws that picture at the moment of sending, from the picture as it was marked: a card's own picture is asked of the core by its minted name (`inf:cards:picture`), since the frame's copy belongs to another origin.
-A message carries at most `TURN_IMAGES_MAX` pictures, so once the queued marks fill it, Point at on a picture not yet marked is off and says why, and a reply whose attached pictures would pass it is refused in words before anything is sent.
+A message takes pictures up to 25 MB together (`docs/composer.md`, "Paste and limits"), and a marked picture's size is known only once it is drawn: a reply whose attached and marked pictures pass it is refused in words at the send, and the field gets everything back.
+From a view whose home has not listed `message-picture-sets`, a message still carries at most `TURN_IMAGES_MAX`, so once the queued marks fill it, Point at on a picture not yet marked is off and says why.
 The card's frame still never receives the captain's comments, and no marked picture is made or kept before the send.
 
 A queued note's place follows the card's draft to every other window and across a restart, as its words do (`docs/card-authoring.md`, "Unsent picks follow you"), and the viewer there draws the mark from the note alone.

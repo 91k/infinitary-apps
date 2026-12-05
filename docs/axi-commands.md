@@ -44,11 +44,14 @@ The app's quit stops every running command process and removes the keys; a heavy
 ## The command process
 
 axi-sdk-js writes `process.exitCode` and reads `process.argv`, so each command runs in a process of its own, never the app's: the host starts one per request (`src/core/axi/axiProcess.ts`, a utility process in the app through `HostCapabilities.axiProcess`, a plain `fork` in tests).
+The load wrapper's own `claim` and `receipt` are the one exception: the host answers them itself with `answerTaskAxiCommand` (`src/core/axi/cli.ts`), which runs the same command table and prints the same words and exit codes without the SDK's dispatcher, because waiting runs ask often and a process per ask cost the processors the line was waiting for (INF-8835).
+Their help, and every other command, still runs in a command process.
 It runs `runTaskAxiCli` (`src/core/axi/cli.ts`) over the command's table with what the shell passed, its home view naming the path the shell ran it from, and sends back what the command printed and its exit code.
 The table reaches the task's tool only through one call per operation, which the app answers against the tool it granted that task: for the browser, `CrewmateBrowser`'s `navigate`, `inspect`, `act`, `capture`, `close` and `pages`, and never a picture's bytes.
 The Node fork stops accepting replies as soon as it is told to stop, and a failed IPC write stops the child through the same exit path instead of raising an uncaught error in the parent.
-A command process that has not answered in a minute is stopped.
+A command process that has not answered in a minute is stopped, and a claim or receipt the host answers itself gets the same minute.
 An interrupted native load claim returns `CLAIM_UNAVAILABLE` with the existing reading cadence, letting its waiting wrapper keep the same process group and ask again; other commands still fail without retry permission.
+A claim the host is holding ends that way at once when its task's key is revoked or the app quits.
 Its output goes to the app alone, never to the app's log.
 
 ## A shell's limit
@@ -67,7 +70,7 @@ A shell whose command reaches the app only after its limit is already a backgrou
 
 ## The runtime
 
-`runTaskAxiCli` (`src/core/axi/cli.ts`) is the shared runtime, built on `axi-sdk-js` 0.1.13, and runs only in the command process.
+`runTaskAxiCli` (`src/core/axi/cli.ts`) is the shared runtime, built on `axi-sdk-js` 0.1.13, and runs only in the command process; `answerTaskAxiCommand` answers one listed command of a table with the same parsing and words, for the load wrapper's claims and receipts in the app.
 Each tool supplies its name, purpose, version, home callback and command table, and each command its usage, description, accepted flags and callback.
 A flag is either a switch or consumes a value; unknown, repeated and missing-value flags refuse before connecting.
 `--` ends flag parsing so subsequent text is content, including literal `--help`.
@@ -83,7 +86,7 @@ The home grants it to local tasks with a command process and to every computer t
 Its bare invocation reads the task's declarations.
 Its `run --processors <number> --memory-mib <number> -- <program> [arguments]` path dispatches to the native Bash wrapper before the generic request path, so the program retains the caller's streams and environment.
 The wrapper's `claim` requests carry only its process identity, demand and optional outer hold.
-A claim timeout, command-process startup failure or premature exit does not end the wrapper's group or discard its queue position.
+A claim timeout does not end the wrapper's group or discard its queue position.
 The common launcher also distinguishes a claim's transport timeout from a channel refusal; only that idempotent operation may repeat before launch after its answer was lost.
 The host may still finish a timed-out claim, so recovery always asks with the same identity and requires a fresh admission reply before executing the program.
 A separate `receipt` operation records the exact living payload identity after launch; only that receipt can repeat after launch through `RECEIPT_UNAVAILABLE`.
@@ -181,7 +184,7 @@ It follows the captain's AXI principles: TOON on stdout, `--json` on every comma
 Bare, it shows `bin`, `description`, the open cards, the task lanes' counts, the working tasks, the crew's counts and each provider's allowance, then the next commands.
 Its nouns are the window's own reads: `card` (list, show one as plain words with its buttons and questions, its thread), `task` (list by lane, show, search, the crewmate's record), `activity`, `allowance`, `project`, `automation` and `knowledge`.
 Its changes are the window's own buttons, as the captain: `say <words>` sends the captain's words to the first mate as from the window's input, with `--card`, `--task` and `--project` naming what they look at and `--file` adding a text file, and answers at once; `--wait` waits up to `--for` seconds (45 by default, at most 50) for the first mate's reply line beside those words and prints it with any card the first mate showed or revised meanwhile.
-`card act <id> <button>` presses a card's button; `card show` prints an open card's `version`, and `--version` sends it back as the press's offer and lifecycle, which the app checks exactly as it checks a window's press (`docs/card-evidence.md`), so a button whose answer the app binds to the offer shown, such as an approval of a crewmate's held calls, refuses a press on a card redrawn since; a press with no version sends none, which an approval of a crewmate's held calls refuses, as it does a Not now that would refuse a write waiting on another card; with `--answer name=value` (repeated) answering the body's questions and `anything_else=<words>` the card's own field; `card reply <id> <words>` writes in its thread, and `card close <id>` closes it.
+`card act <id> <button>` presses a card's button; `card show` prints an open card's `version`, and `--version` sends it back as the press's offer and lifecycle, which the app checks exactly as it checks a window's press (`docs/card-evidence.md`), so a button whose answer the app binds to the offer shown, such as an approval of a crewmate's held calls, refuses a press on a card redrawn since; a press with no version sends none, which an approval of a crewmate's held calls refuses; with `--answer name=value` (repeated) answering the body's questions and `anything_else=<words>` the card's own field; a checkbox question takes one `--answer` per box it ticks, and `name=` alone leaves every box unticked, as the window sends a question emptied by hand, so `--answer inf-allow-<ask>=` leaves that row of an approval card unticked; a value the question does not offer, or `name=` beside a tick, exits 2 before anything is sent, except under a question with a Something else row, which takes words of your own; `card reply <id> <words>` writes in its thread, and `card close <id>` closes it.
 `task steer <key> <words>` and `task interrupt <key>` are the Crewmate tab's, and `task start|stop|continue|drop|queue|unqueue <key>` the record's and the board's buttons; a drop sends what the record's review lists and names the tasks waiting on it or underway.
 Nothing to do is an answer with exit 0 that says so: a closed card closed again answers `closed: already`, a stopped task stopped again `stopped: already`, a running one started again `started: already`.
 A button the card does not have, an unknown question or a verb the noun does not know exits 2 naming the valid ones; the app's own refusal prints its words with exit 1.

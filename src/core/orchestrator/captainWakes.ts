@@ -13,13 +13,19 @@ import { type CardNote, pointedAtLines } from "@shared/cardNotes";
 import { attachmentWords } from "@shared/attachments";
 import { cardAnswerLines, REPLY_SETTINGS_HEAD } from "@shared/cardAnswerLines";
 import { DECLINE_ACTION_ID, NOTE_GOT_IT_LABEL } from "@shared/cardLeave";
-import type { CardAnswer, CardEffect, ChoiceCarriedRecord } from "@shared/cards";
+import {
+  type CardAnswer,
+  type CardEffect,
+  type ChoiceCarriedRecord,
+  TURN_IMAGES_MAX,
+} from "@shared/cards";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { ProjectSetupOutcome } from "@shared/projectSetup";
 import { SAVED_SIGN_IN_FAILED_WORDS, UNKNOWN_OUTCOME_WORDS } from "@shared/taskBrowser";
 import type { Through } from "@shared/through";
 import type { WriteAskOutcome } from "@shared/writeAsk";
 import { browserCommand } from "../browser/commandWords";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
 import { appCardThreadPreamble } from "../prompts/appCardThread";
 import { browserSlotFreeWords } from "../prompts/browserSlotFree";
@@ -36,6 +42,7 @@ import {
   CARRIED_WITH_CHOICE_LEAD,
 } from "../prompts/choiceCarried";
 import { pageUnansweredWords } from "../prompts/pageUnanswered";
+import { morePicturesOnChoiceHint } from "./handedPictures";
 import { readerSavedLine, withReaderDataReminder } from "./readerData";
 import type { KindWords, TypedWake, WakeFacts, WakeLane } from "./wakes";
 
@@ -86,6 +93,11 @@ export type CaptainFacts =
        * with one computer, from a script, and on older rows.
        */
       from?: string;
+      /**
+       * The structured place the captain chose from, for the first mate's
+       * `captain_at` line; absent with one computer, from a script, and on older rows.
+       */
+      place?: CaptainInputPlace;
       /**
        * The choice was a request card's open-browser action, and the browser
        * the card named was gone (docs/task-browser.md, "Asking for help"): it
@@ -186,6 +198,12 @@ export type CaptainFacts =
       words: string;
       answers?: CardAnswer[];
       notes?: CardNote[];
+      /**
+       * The text files that rode the message, as the crewmate reads them: each one's name, its
+       * start and where its full copy is. Kept apart from the captain's words, which overrides and
+       * the record cite as theirs, so a file's content is never quoted as something they typed.
+       */
+      files?: string;
       /** The computer or phone whose window they wrote from, as `card-choice` names it. */
       from?: string;
       /**
@@ -212,6 +230,12 @@ export type CaptainFacts =
       captainText?: string;
       /** The notes on the task's running page that left with the line (docs/task-browser.md, "Pointing at a page"). */
       notes?: CardNote[];
+      /**
+       * The text files that rode the message, as the crewmate reads them: each one's name, its
+       * start and where its full copy is. Kept apart from the captain's words, which overrides and
+       * the record cite as theirs, so a file's content is never quoted as something they typed.
+       */
+      files?: string;
     }
   | {
       /**
@@ -411,8 +435,14 @@ export type WakeChoice = {
  * reads it: the files as a reply carries them, each note with where it
  * points, and the pictures by name. Served to a model, so English.
  */
-export function carriedText(carried: ChoiceCarriedRecord | undefined): string {
+export function carriedText(
+  carried: ChoiceCarriedRecord | undefined,
+  reader: "firstmate" | "crewmate" = "crewmate",
+): string {
   const lines = carriedLines(carried);
+  // The first mate is served only the first pictures (`rowAttachments`); a crewmate gets the rest by path.
+  const more = (carried?.pictures?.length ?? 0) - TURN_IMAGES_MAX;
+  if (reader === "firstmate" && more > 0) lines.push(morePicturesOnChoiceHint(more));
   return lines.length ? `\n${CARRIED_WITH_CHOICE_LEAD}\n${lines.join("\n")}` : "";
 }
 
@@ -601,12 +631,15 @@ export const THREAD_BROWSER_HELD =
 
 export const THREAD_APP_CARD_PREAMBLE = appCardThreadPreamble(THIS_CARD_RELAY);
 
+/** The line after which a captain's message to a crewmate carries their words, then what rode them. */
+export const CAPTAIN_WORDS_HEAD = "The captain's words, verbatim:";
+
 export function threadReplyLead(facts: Extract<WakeFacts, { kind: "thread-reply" }>): string {
   return [
     facts.appCard ? THREAD_APP_CARD_PREAMBLE : THREAD_STEER_PREAMBLE,
     ...(facts.browserHeld ? [THREAD_BROWSER_HELD] : []),
     `Card "${facts.card.title}" (${facts.card.id}).${facts.card.messageId !== undefined ? ` This is the captain's message ${facts.card.messageId}${facts.card.lifecycle ? ` in lifecycle ${facts.card.lifecycle}` : ""}; a line on this card answers it only when it names it in answers_message.` : ""}${fromText(facts.from, "wrote it")}`,
-    "The captain's words, verbatim:",
+    CAPTAIN_WORDS_HEAD,
   ].join("\n");
 }
 
@@ -623,8 +656,19 @@ export const CREWMATE_TAB_STEER_LEAD = [
   "Treat it as their direct guidance: do what their words need, and answer through your work and your next report, never with an acknowledgement or a card about having read it.",
   "Putting the change in, discarding it, a stronger model, or unrelated work is not yours: report the captain's words verbatim with needs_firstmate, so the first mate runs it.",
   standingWordsRelay("the Crewmate tab"),
-  "The captain's words, verbatim:",
+  CAPTAIN_WORDS_HEAD,
 ].join("\n");
+
+/**
+ * The first line of each message that carries the captain's words to a crewmate: from the
+ * Crewmate tab, or under a card of theirs or of the app's. A prompt that opens with a brief has
+ * the brief end before any of them, and their files after.
+ */
+export const CAPTAIN_MESSAGE_OPENINGS: readonly string[] = [
+  CREWMATE_TAB_STEER_LEAD,
+  THREAD_STEER_PREAMBLE,
+  THREAD_APP_CARD_PREAMBLE,
+].map((lead) => lead.split("\n")[0] ?? lead);
 
 /** How the answer-delivery retry's wake opens; a scripted stand-in recognizes the retry by it. */
 export const ANSWER_MISSING_OPENING = "Nothing took effect after the captain's message";
@@ -718,7 +762,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
           arguments: { key: facts.handoff.task.key || facts.handoff.task.id },
         },
         next: `This receipt is not the plan. For any choice that files, starts or saves work, use read to recover the full report, closing offer and submitted answers before acting. Judge the choice by meaning, not its label: ${APPROVE_AND_BUILD}, ${START_THE_NEXT_STEP} and ${SAVE_AND_DEFER} are examples, not an allowlist. Routine acknowledgements and choices that abandon work (for example, ${ABANDON}) need no read. Follow HANDOFF: reuse an existing successor for authorized work, save deferred work unstarted, and keep design-only and later gates.`,
-      })}${carriedText(facts.carried)}`,
+      })}${carriedText(facts.carried, "firstmate")}`,
     );
   },
   "card-choice": (facts) => {
@@ -728,7 +772,7 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
       const about = `card "${facts.card.title}"${facts.card.id ? ` (${facts.card.id})` : ""}${facts.card.taskId ? ` on task ${facts.card.taskId}` : ""}`;
       return facts.source === "frame"
         ? `[fm-op] a script chose "${facts.choice.label}" (${facts.choice.id}) on ${about}.${valueText(facts.choice)}${answersText(facts.choice, facts.source)}`
-        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried)}`;
+        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried, "firstmate")}`;
     }
     if (facts.browserGone) return renderBrowserGone(facts);
     return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;
@@ -743,12 +787,16 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
     `The captain answered the app’s project change card “${facts.title}”: ${facts.outcome}.${facts.reason ? ` ${facts.reason}` : ""} Read the current project values before starting work. This is an outcome, not permission for another change.`,
   "project-setup": (facts) => renderProjectSetup(facts),
   "device-add": (facts) => renderDeviceAdd(facts),
-  "crewmate-tab-line": (facts) => [CREWMATE_TAB_STEER_LEAD, crewmateTabLine(facts)].join("\n"),
+  "crewmate-tab-line": (facts) =>
+    [CREWMATE_TAB_STEER_LEAD, crewmateTabLine(facts), ...(facts.files ? [facts.files] : [])].join(
+      "\n",
+    ),
   "thread-reply": (facts) =>
     [
       threadReplyLead(facts),
       facts.words,
       ...pointedAtLines(facts.notes ?? []),
+      ...(facts.files ? [facts.files] : []),
       ...(facts.answers?.length ? [REPLY_SETTINGS_HEAD, ...cardAnswerLines(facts.answers)] : []),
     ].join("\n"),
   "browser-returned": (facts) => renderBrowserReturned(facts),

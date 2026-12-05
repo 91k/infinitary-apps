@@ -62,6 +62,18 @@ export type IntegrationActionSpec = {
   effect: IntegrationEffect;
   /** What it does and how to call it, for the first mate and the crew. */
   description: string;
+  /**
+   * What the place offers for this action right now (an MCP server's
+   * resource addresses), read by the crew after `description`. No yes binds
+   * it (`actionSignature`), so a change in what is on offer keeps them.
+   */
+  offers?: string;
+  /**
+   * The description an earlier build gave this action, worked out from what
+   * the place offers now: a yes kept under it carries over to `description`
+   * (`signatureHolds`), so rewording the action's own text asks nothing again.
+   */
+  earlier?: string;
   /** Its input, checked before the call; its JSON Schema is what `show` lists. */
   input: z.ZodType;
   /**
@@ -157,6 +169,7 @@ export type IntegrationConnection = {
   name?: string;
   /** What it runs, for Settings alone (`IntegrationView.runs`). */
   runs?: string;
+  canEditRuns?: true;
   actions: readonly IntegrationActionSpec[];
   events?: readonly IntegrationEventSpec[];
   /** The inbox's door, for Settings alone (`IntegrationView.door`). */
@@ -203,7 +216,15 @@ export type IntegrationAnswer = {
  * A place's question for the person about one call: its words, its question
  * line, its choices, and the state to answer it with. `asker` is the
  * service within the place that asks, such as Gmail within Google, which
- * the card names as the one asking.
+ * the card names as the one asking. `step` names the call asked about when
+ * it only reads, as a step of an action that changes or sends something,
+ * such as Sheets' get_spreadsheet within "Create a Google Sheet". `tool`
+ * names the call asked about by the place's own name, step or not; absent
+ * on a question kept before it was named. `unasked` marks a question
+ * about a call that ran with no card of the app's own, under a standing
+ * yes or inside an allowed job, so the app did not ask before it. `ran` is
+ * words for the crew naming what the action already changed before the
+ * place asked, which the crew hears with every outcome of the question.
  */
 export type IntegrationConfirm = {
   message: string;
@@ -211,6 +232,10 @@ export type IntegrationConfirm = {
   options: { value: string; label: string }[];
   state: string;
   asker?: string;
+  step?: string;
+  tool?: string;
+  unasked?: true;
+  ran?: string;
 };
 
 /** The captain's pick for a place's question, with the state the question came with. */
@@ -294,9 +319,12 @@ export type IntegrationBinding = {
   /**
    * Sign in where the person signs in in their own browser (Google's
    * loopback sign-in) and answer the connection's id once it comes back;
-   * throws words when it cannot, and ends when `signal` aborts.
+   * throws words when it cannot, and ends when `signal` aborts. `settle`
+   * takes the wait for good before the sign-in is saved or a failure undoes
+   * what it would replace, so nothing ends it after; false when it had
+   * already ended.
    */
-  signIn?: (signal: AbortSignal) => Promise<string>;
+  signIn?: (signal: AbortSignal, settle: () => boolean) => Promise<string>;
   /**
    * The client a kind signs in as, when it signs in as the person's own
    * (Google's): whether one is kept, and what the place said of it and of
@@ -310,6 +338,8 @@ export type IntegrationBinding = {
   keepClientFile?: (text: string) => Promise<void>;
   /** Ask the place who the person is now, and keep its answer as the health. */
   check: (id: string) => Promise<void>;
+  /** Discover the replacement before handing its synchronous publish to the service. */
+  editRuns?: (id: string, runs: string, commit: (save: () => void) => void) => Promise<void>;
   /** Forget the connection's sign-in, and tell the place to forget it where it can. */
   remove: (id: string) => void | Promise<void>;
   /** Refresh action facts before the service checks a grant (MCP can change tools). */

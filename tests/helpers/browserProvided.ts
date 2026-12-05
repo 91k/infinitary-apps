@@ -1,6 +1,10 @@
+import type { Card } from "@shared/cards";
+import type { DeviceView } from "@shared/devices";
+import type { HomeUpdate } from "@shared/homeUpdate";
 import type { PushPayload } from "@shared/ipc";
 import type { SecretsView } from "@shared/secrets";
 import type { TaskBoard } from "@shared/tasks";
+import type { UpdateInstallOptions } from "@shared/update";
 import type { WriteAsk } from "@shared/writeAsk";
 
 /** A Secrets use card's inputs, as the core's card builder takes them. */
@@ -93,7 +97,12 @@ declare module "vitest/browser" {
       argument?: unknown,
     ): Promise<unknown>;
     holdTouchInFrame(frame: string, selector: string, holdMs: number): Promise<void>;
-    dragAcrossWordsInFrame(title: string, selector: string, words: string): Promise<void>;
+    dragAcrossWordsInFrame(
+      title: string,
+      selector: string,
+      words: string,
+      overshootPx?: number,
+    ): Promise<void>;
     clickWordsInFrame(title: string, selector: string, words: string): Promise<void>;
     clearCookies(): Promise<void>;
     collectGarbage(): Promise<void>;
@@ -105,5 +114,37 @@ declare module "vitest/browser" {
     holdBootLine(milliseconds: number): Promise<void>;
     readerApprovalCardBody(asks: WriteAsk[], joined: string[]): Promise<string>;
     secretUseCardBody(card: SecretUseCard, offers?: "once" | "none"): Promise<string>;
+    homeUpdateInstall(
+      options?: UpdateInstallOptions,
+    ): Promise<{ update: HomeUpdate; windowAsked: Record<string, unknown>[] }>;
+    letGoCardTrace(
+      op: "start",
+      kind: "release" | "source",
+    ): Promise<{ deviceId: string; card: Card }>;
+    letGoCardTrace(op: "act", ...args: unknown[]): Promise<unknown>;
+    letGoCardTrace(op: "devices"): Promise<DeviceView[]>;
+    letGoCardTrace(op: "update", ...args: unknown[]): Promise<unknown>;
+    letGoCardTrace(op: "observed"): Promise<{
+      saves: (boolean | null)[];
+      given: string | string[] | null;
+      behind: boolean;
+      cardUp: boolean;
+    }>;
+    letGoCardTrace(op: "end"): Promise<void>;
+    ubuntuNowTrace(op: "start"): Promise<{ deviceId: string; password: string }>;
+    ubuntuNowTrace(op: "devices"): Promise<DeviceView[]>;
+    ubuntuNowTrace(op: "update", ...args: unknown[]): Promise<unknown>;
+    ubuntuNowTrace(op: "limit" | "drop" | "release" | "end"): Promise<void>;
+    ubuntuNowTrace(op: "observed"): Promise<{
+      orders: number;
+      saveOrders: number;
+      installed: boolean;
+      app: string | null;
+      requests: number;
+      rows: string[];
+      outcome: string | null;
+      carriedOn: boolean;
+      holding: boolean;
+    }>;
   }
 }

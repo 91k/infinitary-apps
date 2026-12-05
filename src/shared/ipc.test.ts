@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONVERSE_TEXT_MAX_CHARS, TURN_IMAGES_MAX } from "./cards";
+import { CONVERSE_TEXT_MAX_CHARS } from "./cards";
 import {
   CHANGE_PRESENTATIONS_SINCE,
   contractAccess,
@@ -27,6 +27,21 @@ import {
   VIEW_INVOKE_CHANNELS,
   WORK_INVOKE_CHANNELS,
 } from "./ipc";
+
+// INF-7970: Settings Secrets and signed copy use the paired transport; rehearsal stays home.
+const pairedSecretsChannels = [
+  "inf:secrets:action",
+  "inf:secrets:approvals",
+  "inf:secrets:bring",
+  "inf:secrets:decide",
+  "inf:secrets:enroll",
+  "inf:secrets:entry",
+  "inf:secrets:history",
+  "inf:secrets:keep",
+  "inf:secrets:paired-copy",
+  "inf:secrets:shown",
+  "inf:secrets:view",
+];
 
 describe("ipc contract", () => {
   // INF-2022: adding exact-update acknowledgements must not change the existing two-argument request.
@@ -89,9 +104,46 @@ describe("ipc contract", () => {
     expect(parseInvokeRequest("inf:converse", [at])).toEqual([at]);
     expect(() => parseInvokeRequest("inf:converse", [`${at}x`])).toThrow();
     expect(() => parseInvokeRequest("inf:converse", [{ text: `${at}x` }])).toThrow();
-    const full = Array.from({ length: TURN_IMAGES_MAX }, () => image);
-    expect(parseInvokeRequest("inf:converse", [{ images: full }])).toEqual([{ images: full }]);
-    expect(() => parseInvokeRequest("inf:converse", [{ images: [...full, image] }])).toThrow();
+    // A message takes a whole set, up to 25 MB of pictures together (docs/composer.md, "Paste and limits").
+    const nine = Array.from({ length: 9 }, () => image);
+    expect(parseInvokeRequest("inf:converse", [{ images: nine }])).toEqual([{ images: nine }]);
+    const large = { mimeType: "image/png" as const, data: "A".repeat(6 * 1024 * 1024) };
+    const fits = Array.from({ length: 5 }, () => large);
+    expect(parseInvokeRequest("inf:converse", [{ images: fits }])).toEqual([{ images: fits }]);
+    expect(() => parseInvokeRequest("inf:converse", [{ images: [...fits, large] }])).toThrow();
+  });
+
+  // The main message lent to the card overlay and handed back (docs/card-overlay.md, "The message
+  // box") holds what the main box holds: a whole set, within the same 25 MB.
+  it("lends a whole set of pictures to the card overlay and takes it back, within the budget", () => {
+    const large = Buffer.alloc(4.5 * 1024 * 1024).toString("base64");
+    const picture = (i: number, data: string) => ({
+      id: `picture-${i}`,
+      mimeType: "image/png" as const,
+      data,
+      name: `screen-${i + 1}.png`,
+      preview: `data:image/png;base64,${data.slice(0, 16)}`,
+    });
+    const draftOf = (attachments: ReturnType<typeof picture>[]) => ({
+      ask: 1,
+      draft: {
+        text: "Match all of these",
+        pastes: [],
+        attachments,
+        lastSent: null,
+        replacing: null,
+      },
+    });
+    const nine = draftOf(Array.from({ length: 9 }, (_, i) => picture(i, "iVBORw0KGgo=")));
+    // Five of 4.5 MB fit; a sixth takes them to 27 MB.
+    const five = draftOf(Array.from({ length: 5 }, (_, i) => picture(i, large)));
+    const six = draftOf(Array.from({ length: 6 }, (_, i) => picture(i, large)));
+    for (const channel of ["inf:composer:lent", "inf:overlay:hand-back"] as const) {
+      const request = invokeContract[channel].request;
+      expect(request.parse([nine])).toEqual([nine]);
+      expect(request.parse([five])).toEqual([five]);
+      expect(request.safeParse([six]).success).toBe(false);
+    }
   });
 
   it("allows four file pastes in turns and replies but refuses a fifth or oversized UTF-8 text", () => {
@@ -277,11 +329,14 @@ describe("ipc contract", () => {
       "inf:app:choose-file",
       "inf:app:choose-folder",
       "inf:app:open-external",
+      "inf:app:open-kept-files",
       "inf:app:open-runbook-folder",
       "inf:app:quit",
       // Reset Infinitary quits this program and starts it again (docs/reset.md).
       "inf:app:reset",
       "inf:app:restart-command",
+      // Wrapped's save sheet, on the window the person pressed Save picture in (docs/usage.md).
+      "inf:app:save-picture",
       "inf:app:start-here",
       "inf:app:stop-command",
       "inf:cards:open-saved-file",
@@ -318,9 +373,11 @@ describe("ipc contract", () => {
       "inf:files:choose",
       "inf:files:inspect",
       "inf:frames:alive",
+      "inf:frames:focused",
       "inf:frames:mount",
       "inf:frames:unmount",
       "inf:keyboard:keymap",
+      "inf:keyboard:letter-ran",
       "inf:keyboard:offer",
       "inf:keyboard:panels",
       "inf:keyboard:record",
@@ -409,6 +466,8 @@ describe("ipc contract", () => {
       expect("reach" in invokeContract[channel], channel).toBe(false);
     expect([...VIEW_INVOKE_CHANNELS].sort()).toEqual([
       "inf:accounts:add",
+      "inf:accounts:allowance-reader",
+      "inf:accounts:allowance-reader-check",
       "inf:accounts:custom:address",
       "inf:accounts:custom:cancel",
       "inf:accounts:custom:check",
@@ -429,6 +488,7 @@ describe("ipc contract", () => {
       "inf:accounts:rename",
       "inf:accounts:set-enabled",
       "inf:accounts:sign-in",
+      "inf:accounts:use-on",
       "inf:accounts:use-saved-reset",
       "inf:accounts:use-saved-resets",
       "inf:app:first-run",
@@ -438,6 +498,7 @@ describe("ipc contract", () => {
       "inf:auth:cancel",
       "inf:auth:prompt-reply",
       "inf:auth:providers",
+      "inf:automation:apply",
       "inf:automation:delete",
       "inf:automation:history",
       "inf:automation:kept",
@@ -528,8 +589,10 @@ describe("ipc contract", () => {
       "inf:devices:keep",
       "inf:devices:list",
       "inf:devices:nearby",
+      "inf:devices:own-name",
       "inf:devices:push",
       "inf:devices:remove",
+      "inf:devices:rename",
       "inf:devices:restart",
       "inf:devices:runs-on",
       "inf:devices:shown",
@@ -592,6 +655,7 @@ describe("ipc contract", () => {
       "inf:knowledge:refs",
       "inf:knowledge:uses",
       "inf:models:available",
+      "inf:models:check",
       "inf:models:reasoning:set",
       "inf:models:slots",
       "inf:models:slots:reset",
@@ -613,6 +677,7 @@ describe("ipc contract", () => {
       "inf:plugins:library",
       "inf:plugins:personal:list",
       "inf:plugins:personal:mounts",
+      "inf:plugins:remove",
       "inf:plugins:retry",
       "inf:plugins:update",
       "inf:projects:list",
@@ -625,7 +690,9 @@ describe("ipc contract", () => {
       "inf:quota:opened",
       "inf:quota:refresh",
       "inf:quota:snapshot",
+      "inf:repos:apply-file-settings",
       "inf:repos:batch-answer",
+      "inf:repos:batch-control",
       "inf:repos:configure",
       "inf:repos:folder",
       "inf:repos:folder:set",
@@ -635,13 +702,13 @@ describe("ipc contract", () => {
       "inf:repos:remove",
       "inf:repos:setup",
       "inf:retention:delete-outside",
+      "inf:retention:kept-files:computers",
+      "inf:retention:kept-files:get",
+      "inf:retention:kept-files:remove",
+      "inf:retention:kept-files:set",
       "inf:retention:purge",
       "inf:retention:scope",
-      "inf:secrets:approvals",
-      "inf:secrets:bring",
-      "inf:secrets:decide",
-      "inf:secrets:enroll",
-      "inf:secrets:keep",
+      ...pairedSecretsChannels,
       "inf:settings:appearance:get",
       "inf:settings:cost-limit:get",
       "inf:settings:cost-limit:set",
@@ -710,6 +777,7 @@ describe("ipc contract", () => {
       "inf:usage:summary",
       "inf:usage:task-costs",
       "inf:usage:tasks",
+      "inf:usage:wrapped",
       "inf:view:answer",
       "inf:window:front",
       "inf:window:someone-here",
@@ -793,7 +861,7 @@ describe("ipc contract", () => {
     const views = new Set<string>(VIEW_INVOKE_CHANNELS);
     expect(stays.length).toBeGreaterThan(0);
     for (const channel of stays) expect(views.has(channel), channel).toBe(false);
-    for (const prefix of ["inf:voice:status", "inf:secrets:view"])
+    for (const prefix of ["inf:voice:status", "inf:secrets:rehearse"])
       expect(stays.filter((channel) => channel === prefix)).toEqual([prefix]);
     for (const channel of [
       "inf:browser:watch",
@@ -818,18 +886,16 @@ describe("ipc contract", () => {
   });
 
   // INF-1109's accepted Secrets boundary (docs/secrets.md, "Remote decisions"): a view asks only
-  // the Secrets requests every paired view asks, whatever started its first mate.
-  it("keeps Secrets on the first mate's computer", () => {
+  // the Secrets requests every paired view asks, whatever started its first mate. INF-7970's
+  // approved plan, part 1, adds Settings -> Secrets ("From a window on another computer"); a use's
+  // rehearsal stays on the first mate's computer.
+  it("keeps a Secrets use's rehearsal on the first mate's computer", () => {
     const secrets = CORE_INVOKE_CHANNELS.filter((channel) => channel.startsWith("inf:secrets:"));
     const home = secrets.filter((channel) => invokeContract[channel].reach === "home");
     expect(home.length).toBeGreaterThan(0);
     for (const channel of home) expect(isViewInvokeChannel(channel), channel).toBe(false);
     expect(secrets.filter((one) => invokeContract[one].reach === "views").sort()).toEqual([
-      "inf:secrets:approvals",
-      "inf:secrets:bring",
-      "inf:secrets:decide",
-      "inf:secrets:enroll",
-      "inf:secrets:keep",
+      ...pairedSecretsChannels,
     ]);
   });
 });

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crew-supervisor-split",
+      "reason": "Internal: the supervisor's review reads and story-note reads move into their own modules; nothing a person sees changes."
+    }
+  ]
+}

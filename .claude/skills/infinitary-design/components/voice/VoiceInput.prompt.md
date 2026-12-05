@@ -60,6 +60,7 @@ A line typed under the first mate's own card is also a message: its row keeps th
 While the first mate works and a lone card row is the newest round, the row starts with the first mate's 14 px mark, ember and spinning as a reply's, at the line's start with no words, so the row stays 22 px.
 On a card round the card's title is the round's button: it opens the conversation at that round, as every press on the strip does, and the card opens from its tile there; it takes a Tab stop and the focus ring, and lifts to `--fg-1` with its round.
 Putting a card aside, a card taken down and a choice its author or its script made are not rounds.
+The phone draws the same row at its own sizes (INF-8555's plan, `docs/ios.md` "Talk and tasks"): the card mark at 14 pt scaled with the text in the title's colour, the name beside the bubble at the trailing edge, the row's first 24 pt kept for the first mate's mark, and the bubble up to 55% of the row with no cap on the name.
 No quotation marks: the side says who said it.
 A message of pictures alone reads "A picture".
 The reply is the first mate's closing sentence, about 40 characters saying what took effect (INF-772), and the app's own words, such as a card's title or "Started:" with the task's title, when it wrote none.
@@ -87,6 +88,8 @@ Cmd+Enter (Ctrl+Enter) always sends.
 Inside an open ``` code block - an odd number of fence lines before the caret; `~~~` and a mid-line ``` do not count - Enter adds a line.
 An Enter that confirms an input-method candidate (Japanese, Chinese, Korean) neither sends nor adds a line.
 Up or Ctrl+P in an empty input (no words, no chips) brings back the last message sent, words and chips, in memory only; with anything in the input, either moves the caret.
+On desktop, Page Up and Page Down from the main message or a card’s reply scroll the shown card body one screen, keeping the draft, caret and focus; if no eligible card is shown, the field keeps its native keys.
+Keyboard settings can change these keys.
 Shell keys work beside the Mac's own: Ctrl+U removes to the line's start, Ctrl+K to its end, Ctrl+W the word before the caret, and Ctrl+Y types back what they removed.
 The Mac's other Control keys (Ctrl+A, Ctrl+E and the rest) and every Cmd and Option key keep their usual meaning.
 Tab is never captured.
@@ -158,4 +161,4 @@ Sent file previews and pointers are plain text in records and threads; full file
 When the installed keys include a key used only when not typing, the unfocused empty main message shows "press [Go to the main message key] to write a message" through its existing placeholder.
 While speech is being transcribed, "transcribing what you said" (or the narrow form "transcribing") takes precedence over that return-key hint, even while the message is unfocused.
 The focused message, the first-launch gate and a map without such keys keep their existing hints.
-There is no mode indicator.
+When a letter can run a shortcut and the field holds a draft, the [Continue writing hint](../core/TypingMark.prompt.md) sits at the far end of the field; an empty field shows only its placeholder.

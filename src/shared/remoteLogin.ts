@@ -340,6 +340,18 @@ export const remoteLoginPasswordQuestionSchema = z.strictObject({
   wrong: z.literal(true).optional(),
   for: z.enum(["install", "update"]).optional(),
   deviceId: z.string().min(1).max(64).optional(),
+  /**
+   * The update sends the password to that computer over its connection
+   * (`package-install-order`), not over Remote Login: `address` is then its
+   * name, which the question's words name.
+   */
+  connection: z.literal(true).optional(),
+  /**
+   * A password asked again past the update's save: its answer sends this
+   * back (`continues`), and cuts again with no wait only past a save Update
+   * now cut, never for an Update now the row offers since.
+   */
+  continues: z.string().min(1).max(64).optional(),
 });
 
 /**
@@ -388,6 +400,19 @@ export const packageUpdateAddressQuestionSchema = z.strictObject({
   address: remoteLoginAddressSchema.optional(),
   /** Why the address tried on its own was refused, said above it so it can be corrected. */
   lines: z.array(z.string().max(1024)).max(4).optional(),
+  /**
+   * The one line that updates the package there by hand, for this Mac's
+   * version and that computer's package kind (`package-install-order`):
+   * shown with Copy beside the address, for a computer Remote Login does
+   * not reach.
+   */
+  line: z.string().min(1).max(2048).optional(),
+  /**
+   * `line` is a guess at Infinitary's Ubuntu package, for a computer whose
+   * hello names no package kind (`DeviceView.packageLineUbuntu`). Sent
+   * beside `line` alone, so the two are always shown together.
+   */
+  lineUbuntu: z.literal(true).optional(),
 });
 export type PackageUpdateAddressQuestion = z.infer<typeof packageUpdateAddressQuestionSchema>;
 
@@ -396,6 +421,20 @@ export const remoteLoginUpdateOptionsSchema = z.strictObject({
   address: remoteLoginAddressSchema.optional(),
   confirm: z.string().min(1).max(160).optional(),
   packageFallback: z.literal(true).optional(),
+  /**
+   * The view can ask that computer's password for its package and send it
+   * over the connection (`package-install-order`); the home asks it only of
+   * a computer that takes the package install order.
+   */
+  connection: z.literal(true).optional(),
+  /**
+   * Update now (docs/devices.md, "Saving work before an update"): its crew's
+   * running turns are cut from here, as for a computer that does not save its
+   * own work, instead of waiting for them.
+   */
+  now: z.literal(true).optional(),
+  /** The answer to the password question asked again that named it (`continues` on that question). */
+  continues: z.string().min(1).max(64).optional(),
 });
 export type RemoteLoginUpdateOptions = z.infer<typeof remoteLoginUpdateOptionsSchema>;
 
@@ -735,14 +774,14 @@ export const remoteLoginWords = {
    * replace: the package route where the package is Ubuntu's, with its
    * password, or an update there.
    */
-  packageCopyMissing: (name: string): [string, string] => [
+  packageCopyMissing: (name: string, retry = false): [string, string] => [
     m.devicesPackageOnly({ device: name }),
-    m.devicesPackageOnlyUpdate(),
+    retry ? m.devicesPackageOnlyRetry() : m.devicesPackageOnlyUpdate(),
   ],
   /** `packageCopyMissing` as saved facts, for the feed and the card to word in each reader's language. */
-  packageCopyMissingSaid: (name: string): [Said, Said] => [
+  packageCopyMissingSaid: (name: string, retry = false): [Said, Said] => [
     said("devicesPackageOnly", { device: name }),
-    said("devicesPackageOnlyUpdate"),
+    retry ? said("devicesPackageOnlyRetry") : said("devicesPackageOnlyUpdate"),
   ],
 
   stillOnVersion: (device: Named, app?: string) =>

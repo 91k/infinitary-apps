@@ -197,7 +197,7 @@ describe("a computer that runs work on another version of Firstmate", () => {
       const updating = at.computers.update(at.deviceId);
       await expect
         .poll(() => at.view()?.updateWork)
-        .toEqual({ state: "saving", tasks: ["Fix the footer"] });
+        .toEqual({ state: "saving", tasks: ["Fix the footer"], until: expect.any(Number) });
       // Its crew paused for the update: it reads updating while its work is saved, until let go.
       expect(at.view()?.updating).toBe(true);
       expect(at.computers.updateLater(at.deviceId)).toBe(true);

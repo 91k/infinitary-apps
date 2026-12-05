@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { secretBringInputSchema, secretBringSchema } from "../secretBring";
 import {
+  pairedCopyAnswerSchema,
+  pairedCopyInputSchema,
   secretActionSchema,
   secretApprovalsInputSchema,
   secretApprovalsSchema,
@@ -16,7 +18,11 @@ import {
 } from "../secrets";
 import type { ChannelDeclaration } from "./common";
 
-/** Protected Secrets management stays on the home; only explicit paired approvals and an ask's Keep travel. */
+/**
+ * Secrets requests. Settings -> Secrets reaches every window that controls the
+ * first mate (`secrets-from-a-view.md`); `SecretsSettings` checks which window
+ * asked for each action, and a use's rehearsal stays on the home.
+ */
 export const secretsChannels = {
   // A phone's approvals (docs/secrets.md, "Remote decisions"): a paired view asks, and only
   // an enrolled key's signature or the captain's confirmation on the home changes anything.
@@ -70,28 +76,36 @@ export const secretsChannels = {
   "inf:secrets:shown": {
     effect: "read",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([]),
     response: z.object({ shown: z.boolean(), crewOff: z.boolean().optional() }),
   },
   "inf:secrets:view": {
     effect: "read",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([]),
     response: secretsViewSchema,
   },
   "inf:secrets:entry": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([secretEntryInputSchema]),
     response: secretsViewSchema,
+  },
+  // The only value-bearing reply; never served to renderer IPC or command callers.
+  "inf:secrets:paired-copy": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([pairedCopyInputSchema]),
+    response: pairedCopyAnswerSchema,
   },
   "inf:secrets:action": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([secretActionSchema]),
     response: secretsViewSchema,
   },
@@ -105,7 +119,7 @@ export const secretsChannels = {
   "inf:secrets:history": {
     effect: "read",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([]),
     response: z.string().nullable(),
   },

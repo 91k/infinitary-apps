@@ -1,11 +1,6 @@
 import { cardAnswerLines, replyWithSettings } from "@shared/cardAnswerLines";
 import { cardPictureFiles } from "@shared/cardPictures";
-import {
-  type CardAnswer,
-  cardAnswersSchema,
-  cardMessageText,
-  choiceCarriedRecordSchema,
-} from "@shared/cards";
+import { type CardAnswer, cardAnswersSchema, cardMessageText } from "@shared/cards";
 import { type ContributionRoute, contributesUpstream } from "@shared/contributions";
 import { softHoldWords } from "@shared/holds";
 import { deliveryForRecord, opensPullRequest, ownsBatches, type RepoView } from "@shared/repos";
@@ -256,9 +251,6 @@ export function workShape(
       ...(unsafeDataReader ? { unsafe_data_reader: true } : {}),
       ...(inFolder ? { in_place: { folder: true as const } } : {}),
       ...(ask?.skipped_plan_because ? { skipped_plan_because: ask.skipped_plan_because } : {}),
-      ...(inherited?.issue
-        ? { issue: { number: inherited.issue.number, url: inherited.issue.url } }
-        : {}),
       escalate_from: escalation.stamp.from,
       escalation: escalation.stamp,
     };
@@ -279,21 +271,11 @@ export function workShape(
     ...(ask?.runs_on_ask?.trim() ? { runs_on_ask: ask.runs_on_ask.trim() } : {}),
     ...(ask?.placement_requirements ? { placement_requirements: ask.placement_requirements } : {}),
     ...(ask?.internal_step ? { internal_step: true } : {}),
+    ...(ask?.doer ? { doer: ask.doer } : {}),
     ...(ask?.unsafe_data_reader ? { unsafe_data_reader: true } : {}),
     ...(ask?.in_folder ? { in_place: { folder: true as const } } : {}),
     ...(ask?.skipped_plan_because ? { skipped_plan_because: ask.skipped_plan_because } : {}),
-    ...issueFromBasis(tasks, basis),
   };
-}
-
-/**
- * The outside issue a task built on another carries (docs/agents-reach.md,
- * "A reader's Build rows"): its basis's issue, a fact for the intake round
- * that closes nothing by itself.
- */
-function issueFromBasis(tasks: TaskService, basis: string | undefined): Pick<WorkShape, "issue"> {
-  const issue = basis ? tasks.resolve(basis)?.shape?.issue : undefined;
-  return issue ? { issue: { number: issue.number, url: issue.url } } : {};
 }
 
 /**
@@ -546,24 +528,9 @@ export function sourceFacts(
   const answers = latest ? cardAnswerLines(authorWords(latest)) : undefined;
   // What the captain's field sent with the closing choice (`choice-attachments.md`):
   // its notes and files as words here, its pictures among the brief's own.
-  const closing = card
-    ? options.cardStore
-        .observations(card.id)
-        .filter((event) => event.kind === "action" && event.actor === "captain")
-        .at(-1)
-    : undefined;
-  const carriedRecord = choiceCarriedRecordSchema.safeParse(
-    (closing?.payload as { carried?: unknown } | undefined)?.carried,
-  );
-  // The record and the thread keep the first mate's copy of a cut file; a
-  // builder opens the file, so its brief reads the crewmate's copy.
-  const carried = carriedRecord.success
-    ? carriedLines({
-        ...carriedRecord.data,
-        ...(carriedRecord.data.files
-          ? { files: withoutFirstmateHint(carriedRecord.data.files) }
-          : {}),
-      })
+  const sent = resolution?.carried;
+  const carried = sent
+    ? carriedLines({ ...sent, ...(sent.files ? { files: withoutFirstmateHint(sent.files) } : {}) })
     : [];
   const result = options.tasks.latestResult(basis.id);
   const unmarkedBody = offer?.body ?? card?.body;
@@ -573,7 +540,7 @@ export function sourceFacts(
   return {
     key: basis.key || basis.id,
     taskId: basis.id,
-    title: servedTaskTitle(basis, options.tasks.graph.discoveredOrigins(basis.id), "line"),
+    title: servedTaskTitle(basis, options.tasks.graph, "line"),
     ...(basis.intent?.userWords ? { userWords: basis.intent.userWords } : {}),
     ...(basis.outcome ? { outcome: basis.outcome } : {}),
     ...(result ? { result: result.value } : {}),
@@ -682,8 +649,8 @@ export function handOffShape(
 
 /**
  * The hidden ref a task's unlanded work was saved on when its working
- * copy went, read off the timeline's save note (`retireWorktreeOf`); none
- * when nothing was saved - an answer task, or work that was all in.
+ * copy went, read off the timeline's save note (`retireClosedCopy`); none
+ * when nothing was saved, its work all merged.
  */
 function keptRefOf(tasks: TaskService, taskId: string): string | undefined {
   const saves = tasks

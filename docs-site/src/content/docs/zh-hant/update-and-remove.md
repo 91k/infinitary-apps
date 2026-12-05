@@ -1,5 +1,27 @@
 ---
-source: ef5bb091529f56f5
+source:
+  start:
+    "78e6646d23bafc62"
+  "#when-a-new-version-is-out":
+    "d311cf916f598c83"
+  "#a-mac-copy-from-the-downloads-page":
+    "048dfa5f7ca32722"
+  "#a-mac-copy-from-homebrew":
+    "c6ad36d0920072a7"
+  "#linux":
+    "584a86dc05deeb51"
+  "#windows":
+    "87eab9a58ad7fddf"
+  "#stable-or-alpha":
+    "0f0cd436ad84740e"
+  "#your-other-computers-and-your-phone":
+    "f2fb39e7bda5cea6"
+  "#remove-infinitary":
+    "6e29f8f528dc984c"
+  "#what-deletes-your-saved-work":
+    "349e8a9a01aed78c"
+  "#reset-infinitary":
+    "a7ac295a17a2ec48"
 title: 更新與移除 Infinitary
 description: 每種安裝方式如何取得新的穩定版，以及如何移除 Infinitary 並保留你保存的工作。
 ---
@@ -32,6 +54,9 @@ Infinitary 每隔幾小時會檢查一次有沒有新的穩定版。
 
 在它等待執行中的工作時，**稍後更新** 會讓這次更新先擱著，等你再次選擇它。
 你的工作會照常進行。
+
+如果 30 分鐘後仍有工作在執行，Infinitary 會自動放棄這次更新，並說明哪些工作仍在執行。
+之後 **立即更新** 會不等待直接更新：執行中的工作就地停下，重新啟動後繼續。
 
 如果 Infinitary 沒能完成重新啟動，按鈕會顯示 **重新啟動**。
 等執行中的工作停下來後，再按一次。
@@ -71,6 +96,13 @@ Homebrew 替換 Infinitary 時會先結束它，所以完成後請再打開 Infi
 3. Infinitary 會關閉，由安裝程式替換它，接著新版本的 Infinitary 會再次打開。
 
 如果安裝無法完成，什麼都不會改變，船員的工作也會繼續進行。
+
+## 穩定版或 Alpha 版 {#stable-or-alpha}
+
+在從下載頁取得的 Mac 副本、Windows，以及用 .deb 或 .rpm 套件或 AppImage 安裝的 Linux 上，設定 → **一般** 的 **版本** 底下有一列 **更新管道**。
+**穩定版** 跟隨已發布的版本，**Alpha 版** 也包含早期版本。
+切換管道絕不會安裝較舊的版本：如果你用的 Alpha 版比最新的穩定版還新，**穩定版** 會等下一個穩定版。
+來自 Homebrew、Arch、Omarchy 或 NixOS 的副本會跟隨其套件安裝的管道。
 
 ## 你的其他電腦和手機 {#your-other-computers-and-your-phone}
 

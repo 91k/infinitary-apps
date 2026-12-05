@@ -32,7 +32,7 @@
  * summary, and reruns nothing.
  */
 
-import { isBatchPullRun } from "./batch-pull.mjs";
+import { batchMacReplacements, isBatchPullRun } from "./batch-pull.mjs";
 
 /** How GitHub's own annotation on a job no hosted runner took begins. */
 export const NEVER_PLACED = "The job was not acquired by Runner of type hosted";
@@ -75,7 +75,8 @@ export async function unplacedJobs({ github, owner, repo, runId, attempt }) {
     attempt_number: attempt,
     per_page: 100,
   });
-  const ended = jobs.filter((job) => !(job.status === "completed" && PASSED.has(job.conclusion)));
+  const replaced = batchMacReplacements(jobs, attempt);
+  const ended = jobs.filter((job) => !replaced.has(job.id) && !(job.status === "completed" && PASSED.has(job.conclusion)));
   const unplaced = [];
   const others = [];
   for (const job of ended) {

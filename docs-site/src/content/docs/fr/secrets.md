@@ -1,5 +1,35 @@
 ---
-source: 121c4c47432e95b1
+source:
+  start:
+    "db66a3082a8aaf6b"
+  "#where-your-secrets-live":
+    "a552c09e0a418aab"
+  "#keep-a-secret":
+    "b7dcb4bb45ef7e5d"
+  "#when-a-crewmate-needs-one-you-have-not-kept":
+    "2d0a0e30b49fc07e"
+  "#copy-a-value":
+    "1cc54d3483dc7550"
+  "#allow-a-use":
+    "fa2b398d3cc45f71"
+  "#saved-decisions":
+    "764dcaf5f8b2a097"
+  "#approve-from-your-phone":
+    "71b70beb032bd45f"
+  "#move-secrets-from-another-tool":
+    "f14128723a3f230e"
+  "#keys-for-your-integrations":
+    "c72fde7454e5ffb9"
+  "#use-history-and-backups":
+    "b44ee82ee559b556"
+  "#when-your-computer-cannot-confirm-you":
+    "ee654e7301e13374"
+  "#when-secrets-cannot-open":
+    "60edd3e493c98b74"
+  "#signed-in-sites":
+    "3555cb855578838e"
+  "#when-your-first-mate-moves":
+    "eb30b42b53a84d06"
 title: Secrets
 description: Gardez les mots de passe et les clés dont votre équipage a besoin, autorisez chaque utilisation sur une carte et voyez ce qui les a utilisés.
 ---
@@ -22,7 +52,12 @@ Sur un Mac, la ligne sous la liste indique « Conservés sur cet ordinateur. Vo
 Sous Linux et Windows, elle indique que votre équipage ne les utilise qu’avec votre approbation, mais que tout programme que vous exécutez peut y accéder tant que le stockage de secrets de votre système est déverrouillé.
 
 Les secrets restent sur l’ordinateur où vit votre second.
-Un ordinateur qui contrôle votre second depuis ailleurs n’a pas de section Secrets à lui.
+Sur un ordinateur qui contrôle votre second depuis ailleurs, **Réglages**, puis **Secrets** affiche les mêmes secrets.
+Vous pouvez y ajouter, remplacer et oublier un secret, mettre fin à un accès, examiner ou annuler une demande en attente, et exporter ou supprimer l’**Historique d’utilisation**.
+**Déverrouiller ou revérifier**, **Sauvegarde et restauration**, **Tout recommencer** et configurer les appareils qui approuvent restent sur l’ordinateur où vit votre second.
+**Copier la valeur** fonctionne aussi dans une fenêtre Mac liée et configurée pour approuver, après confirmation avec Touch ID sur ce Mac.
+Dans une fenêtre liée d’un Mac déjà configuré pour approuver, vous pouvez retirer une décision enregistrée ou arrêter les approbations d’un appareil avec Touch ID ou le mot de passe de ce Mac.
+Les changements de secrets, d’accès ou d’historique apparaissent dans **Activité**, avec le nom de l’ordinateur.
 
 ## Garder un secret {#keep-a-secret}
 
@@ -35,7 +70,7 @@ Un ordinateur qui contrôle votre second depuis ailleurs n’a pas de section Se
 La valeur reste masquée après l’enregistrement.
 Seule une utilisation que vous autorisez la reçoit, sauf si vous la copiez vous-même.
 Ouvrez la ligne d’un secret pour [copier sa valeur](#copy-a-value), la **Remplacer** ou l’**Oublier**.
-Oublier le retire de cet ordinateur, mais ne désactive pas la clé là où elle a été créée.
+Oublier le retire de l’ordinateur où vit votre second, mais ne désactive pas la clé là où elle a été créée.
 
 ### Quand un équipier en a besoin d’un que vous n’avez pas gardé {#when-a-crewmate-needs-one-you-have-not-kept}
 
@@ -53,9 +88,10 @@ Ne tapez un secret que dans un champ dessiné par Infinitary, jamais dans le cha
 ## Copier une valeur {#copy-a-value}
 
 Quand vous avez vous-même besoin d’une valeur, par exemple pour coller une clé dans un site web, ouvrez la ligne du secret et choisissez **Copier la valeur**.
-Chaque fois, votre ordinateur vous demande de confirmer que c’est vous : sur un Mac avec Touch ID ou votre mot de passe, sous Linux avec votre mot de passe, et sous Windows avec Windows Hello ou votre mot de passe Windows.
+Sur l’ordinateur du second, macOS accepte Touch ID ou votre mot de passe, Linux demande votre mot de passe et Windows accepte Windows Hello ou votre mot de passe Windows.
+Dans une fenêtre Mac liée et configurée pour approuver, Touch ID est requis sur ce Mac ; un mot de passe ne confirme pas cette copie.
 
-La valeur va dans le presse-papiers de cet ordinateur, et d’aucun autre.
+La valeur va uniquement dans le presse-papiers de l’ordinateur où vous avez confirmé la copie.
 Sur un Mac et sous Windows, elle ne part pas vers vos autres appareils.
 Sous Linux, un outil d’historique du presse-papiers peut tout de même la garder, et la ligne le dit.
 
@@ -63,7 +99,7 @@ La ligne indique alors « Copiée. Elle quitte le presse-papiers à » suivi d
 Infinitary l’efface du presse-papiers à ce moment-là, ou quand vous choisissez **Effacer maintenant**, ou quand vous quittez Infinitary.
 Si vous avez copié autre chose entre-temps, il ne touche pas à votre presse-papiers.
 
-La ligne du secret indique ensuite **Copiée par vous** et quand, et [Historique d’utilisation](#use-history-and-backups) liste la copie de la même façon.
+Sur l’ordinateur du second, la ligne du secret et l’[historique d’utilisation](#use-history-and-backups) indiquent **Copiée par vous**. Sur un Mac lié, la ligne indique quand vous avez autorisé la copie et l’historique nomme le Mac qui l’a autorisée, sans confirmer que la valeur est arrivée dans son presse-papiers.
 Quand votre ordinateur ne peut pas confirmer que c’est vous, le bouton est désactivé et la ligne dit pourquoi.
 
 Votre second ne copie jamais de valeur.
@@ -174,7 +210,9 @@ Là, Secrets garde toujours les connexions d’**Intégrations**, mais aucune no
 Un avis en haut de la section Secrets le dit, et comment changer cela, par exemple en installant le paquet .deb, .rpm ou Arch.
 **Ajouter un secret** et **Importer d’un autre outil** sont désactivés, tout comme **Approuve l’utilisation des secrets** dans Réglages → **Appareils**, **Retirer** dans **Décisions enregistrées** et **Arrêter les approbations**.
 Une utilisation que vous avez enregistrée avec **Toujours autoriser** s’exécute toujours.
-Si un téléphone ou un Mac approuve déjà l’utilisation des secrets, la section le nomme : autorisez chaque utilisation une fois depuis celui-ci, et **Ajouter un secret** et **Importer d’un autre outil** restent activés, tandis que les décisions enregistrées et les appareils qui approuvent ne changent que sur un ordinateur qui peut confirmer que c’est vous.
+Si un téléphone ou un Mac approuve déjà l’utilisation des secrets, la section le nomme : autorisez chaque utilisation une fois depuis celui-ci, et **Ajouter un secret** et **Importer d’un autre outil** restent activés.
+Si une fenêtre liée d’un Mac peut déjà approuver, Retirer et Arrêter les approbations sont de nouveau disponibles dans les réglages Secrets du second.
+Répondez à la question, puis ouvrez Secrets sur le Mac nommé et confirmez avec son Touch ID ou son mot de passe.
 
 ## Quand Secrets ne peut pas s’ouvrir {#when-secrets-cannot-open}
 

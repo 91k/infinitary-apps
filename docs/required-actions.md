@@ -6,13 +6,18 @@ Work the fleet can carry out after the merge is an after-merge step on the chang
 A newly authored merge card declares `required_actions`, including `[]` when there are none.
 Old saved cards without the declaration remain historical unknowns.
 The declaration is display-only: it grants no execution permission.
+Each new action includes `whyOnlyYou`, a line of up to 100 characters naming what the crew lacks.
+The app checks the line's shape, not whether the author is right about ownership.
+Before filing a step, the author checks the available tools and access, and asks for consent rather than handing over the work when consent is all the crew lacks.
+Independent change reviewers read the builder's proposed steps and report any the crew could cover.
+Saved actions without the line still read as before.
 
 ## Before merging
 
-The host draws “After merging, you need to…” at the top of the merge card's body, inside its scroller, so it scrolls away as the captain reads on (design skill `components/cards/ResponseCard.prompt.md`); its lead takes the warning color.
-Each action names its imperative, target and consequence of waiting, every one written out; none is folded or truncated.
+The host draws “After merging, you need to…” at the end of the merge card's body, inside its scroller, so the captain reads it after the change itself and just above Merge (design skill `components/cards/ResponseCard.prompt.md`); its lead takes the warning color.
+Each action names its imperative, target, consequence of waiting and why only the captain can do it, every one written out; none is folded or truncated.
 The crew's after-merge steps follow in the same strip ("After-merge steps", `docs/task-graph.md`).
-The phone draws the same strip at the top of the card's body (`docs/ios.md`).
+The phone draws the same strip under the card's body (`docs/ios.md`).
 The source task keeps the declaration and offered version before the merge.
 A captain click carries the declaration from the version the captain actually chose, including when a newer revision is not yet shown.
 
@@ -41,6 +46,9 @@ A plan can hold a step only the captain can do, such as a purchase, a new accoun
 A plan card declares such steps in `required_actions`, the same shape a merge card uses, and only the steps the captain alone can give: the plan's author names each one, and the app never judges whose a step is.
 The crewmate's card on an answer task keeps the declaration on the plan as its `requiredActionOffer` and starts nothing (`keepPlanSteps`); a revision of that card replaces the declaration with its own, and one that declares none takes the steps back, so the first mate starts only what the approved card showed.
 The card's strip leads them with "Steps only you can do", on the phone too, since no merge comes first; a card with a merge button, or the risk chart a merge card keeps once its buttons go, leads them with the merge's words (`stepsWaitForMerge`).
+On a plan card that declares parts, the host draws them in the body instead, right after when each part and step starts (`planStepsPanel`), and the Mac's and the phone's strip leave them out for a body that holds them (`planStepsInBody`, `PhoneCard.captainSteps`).
+A desktop view or a phone whose hello does not list the `plan-steps-in-body` change draws its own strip whatever the body holds, so the home sends it the body without that panel, in the card list and in a shown or past card (`legacyCardSnapshot`, `pastCardFor`, `withoutPlanStepsPanel`).
+A plan card that ended on the stack asks for nothing, so its body drops the panel too (`endedView`), while the saved card keeps it.
 
 Whether the captain's choice approved the plan is the first mate's reading (`docs/orchestrator-contract.md`), so its `update_task start_plan` on the plan's key starts them, with the plan's parts, in one write (`docs/task-graph.md`, "An approved plan's chain"), activating the kept declaration as `activateRequiredActions` does a merged one.
 Each step becomes its own `operation` task with its own card, as a merge's required action does; a second call answers the same tasks and files nothing new, and a `sharedId` the first mate's own required action names joins the same task, so a step never goes up twice.
@@ -48,6 +56,7 @@ A step's prerequisites may name the plan's parts, which the same write files fir
 A step's card goes up only once the first mate's turn that started it has ended (`holdStepsForTurn`), and every task blocking it is done (`captainActionReady`); a card already shown when a later link arrives comes back down until that work is done (`holdRequiredAction`), and activating the step again drops only a prerequisite the replaced declaration named, never a link made since.
 A plan saved for later starts its steps only when the captain starts its saved build, with the first mate's `start_plan` (`docs/task-graph.md`, "An approved plan's chain"), and an abandoned one never does; only a plan, an answer task, takes the call, and a change's required actions still wait for its merge.
 
+A step's own card repeats why only the captain can do it.
 A step's card names the open work that waits on it, one catalog line each (`cardRequiredActionWaits`), and the gate sweep redraws the shown card's body when that work changes, since the pieces are filed after the step's card went up.
 Work that waits only on a step reads as waiting on the captain, as work they stopped does (`waitsOnStopped`, `docs/report-sort.md`), so the first mate is not woken to start it.
 
@@ -74,8 +83,10 @@ Chat still sends a reply without choosing an action.
 While the thread awaits the first mate's answer, manual confirmation is paused; the action stays outstanding and Not now remains available.
 The first mate uses `emit_card` with the same id, `task_id` and `reply` for help or status; the host writes only the thread line, keeping the app-owned instructions and confirmation controls intact.
 An answer does not complete the action or run the captain's instructions.
-Conversational cancellation uses the existing explicit drop with a reason.
-An explicit drop records cancellation separately and does not complete dependents.
+When the captain asks to take a step card down, or another task does its work, the first mate uses `update_task` with `drop` and a reason.
+With `replaced_by`, the step closes as dropped and superseded, its action is cancelled, its card comes down, and live waits move to the replacement.
+Without a replacement, a drop cancels the step without completing it or releasing its dependents.
+`settle_task` done cannot confirm a required action, even on the captain’s words.
 `update_task correct_required_action` reopens a mistaken confirmation while preserving its history; it does not reverse work already continued.
 Ordinary crewmate continuation tasks remain separate.
 

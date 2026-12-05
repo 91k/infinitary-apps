@@ -1,3 +1,4 @@
+import { usedOn } from "@shared/accountUseOn";
 import {
   allowanceSpent,
   bandOf,
@@ -24,8 +25,9 @@ import type { ChargeFact } from "./placedWork";
  *   headroom the unknowns rotate round-robin (least recently selected
  *   first) so no single account is silently exhausted.
  * - Only concrete contradictory evidence drops a candidate: disabled by the
- *   user, a store known to have lost its credential, or an account withheld
- *   by a fact beside its credential (no client, a standing cut-off).
+ *   user, a store known to have lost its credential, an account withheld
+ *   by a fact beside its credential (no client, a standing cut-off), or
+ *   one whose Use on leaves out the work's project.
  *   `connected: undefined` (not yet checked) keeps the account eligible.
  * - The pinned account always wins while it is healthy.
  * - `protect` implements the one-pool asymmetric rule: the Firstmate
@@ -65,12 +67,16 @@ export type AccountCandidate = {
   lastsThroughReset?: boolean;
   /** The band of the unadjusted reading, beside a placed-work-adjusted score. */
   band?: SpendBand;
+  /** Ranked on a held Claude row's last reading (`routingRow`), measured then. */
+  heldReadingAt?: number;
   /**
    * Its allowance is spent and it keeps going on credits (INF-4104 piece
    * 2): eligible, but only after every account with included allowance.
    */
   onCredits?: boolean;
   charge?: ChargeFact;
+  /** Use on (`src/shared/accountUseOn.ts`): the projects it may serve; absent is All projects. */
+  useOn?: readonly string[];
 };
 
 export type AccountSelectionInput = {
@@ -86,6 +92,11 @@ export type AccountSelectionInput = {
    * model; absent, the decision models keep the three spend groups.
    */
   bands?: boolean;
+  /**
+   * The project the work is in. Null or absent is work tied to no project,
+   * which only an account on All projects serves (`usedOn`).
+   */
+  project?: string | null;
 };
 
 export type AccountSelectionDecision = {
@@ -96,6 +107,14 @@ export type AccountSelectionDecision = {
   /** The provider's account pin chose it. */
   pinned?: true;
 };
+
+/** An account whose Use on leaves out the work's project, which nothing may pick. */
+export function leftOut(
+  candidate: Pick<AccountCandidate, "useOn">,
+  project?: string | null,
+): boolean {
+  return !usedOn(candidate.useOn, project ?? null);
+}
 
 /** Headroom within this many points counts as a tie for tiebreak purposes. */
 const TIE_DELTA = 3;
@@ -135,6 +154,8 @@ function statusOf(
   if (!candidate.enabled) return "skipped: disabled";
   if (candidate.connected === false) return "skipped: needs sign in";
   if (candidate.withheld) return `skipped: withheld (${candidate.withheld})`;
+  // i18n-exempt: a record word the decision is searched by, never shown as is.
+  if (leftOut(candidate, input.project)) return "skipped: not used on this project";
   if (isExhausted(candidate)) return "skipped: exhausted";
   if (candidate.accountId === input.protect?.accountId)
     return "skipped: reserved for the first mate";
@@ -155,6 +176,11 @@ function choose(input: AccountSelectionInput): Omit<AccountSelectionDecision, "c
     }
     if (candidate.withheld) {
       reasons.push(`skipped ${candidate.label}: withheld (${candidate.withheld})`);
+      continue;
+    }
+    if (leftOut(candidate, input.project)) {
+      // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
+      reasons.push(`skipped ${candidate.label}: its Use on leaves out this project`);
       continue;
     }
     eligible.push(candidate);

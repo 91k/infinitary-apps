@@ -330,6 +330,7 @@ describe("saved change publication", () => {
       target: "The work computer",
       title: "Update Infinitary",
       consequence: "The new story needs the matching app version.",
+      whyOnlyYou: "The work computer is disconnected and the crew cannot reach its updater.",
       instructions: ["Install the matching app."],
       criterion: "The computer shows the new version.",
       prerequisites: [],
@@ -758,7 +759,9 @@ describe("saved change publication", () => {
         { ...at.draft, views: [] },
         { taskId: TASK, worktree: at.worktree, dir: at.media },
       ),
-    ).rejects.toThrow(/no-picture reason/);
+    ).rejects.toThrow(
+      /needs Before and After pictures of each view a person sees change.*only a change no person sees gives a no-picture reason/,
+    );
     const noPicture = await stageChangePresentation(
       {
         ...at.draft,

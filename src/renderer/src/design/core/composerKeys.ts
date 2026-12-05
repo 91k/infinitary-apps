@@ -69,8 +69,7 @@ export type ShellEdit = "kill-line-before" | "kill-line-after" | "kill-word-befo
 
 export type ShellKill = Exclude<ShellEdit, "yank">;
 
-/** What a message field does for a key it owns: a shell edit, or bringing back the last message. */
-export type MessageKey = ShellEdit | "recall";
+export type MessageKey = ShellEdit | "recall" | "scroll-card-down" | "scroll-card-up";
 
 /** Which message field heard the key: the main message, or a card's reply. */
 export type MessageField = NonNullable<KeyContext["field"]>;
@@ -81,12 +80,14 @@ const MESSAGE_KEYS: Partial<Readonly<Record<CommandId, MessageKey>>> = {
   "message.delete-word-before": "kill-word-before",
   "message.put-back-deleted": "yank",
   "message.recall": "recall",
+  "message.scroll-card-down": "scroll-card-down",
+  "message.scroll-card-up": "scroll-card-up",
 };
 
 /**
  * What a keydown asks of a message field, through the app's keyboard
- * commands (`src/shared/keyboard.ts`, docs/keyboard.md): a shell edit, in
- * either field, or - in the main message only - recall, which by default is
+ * commands (`src/shared/keyboard.ts`, docs/keyboard.md): a shell edit or
+ * card scroll in either field, or recall in the main message only. Recall is
  * Up or Ctrl+P (a shell's previous line) with nothing else held. Never
  * during an input method's composition, which uses Control keys of its own;
  * a held recall key brings back the message once and then moves the caret.

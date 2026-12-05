@@ -186,7 +186,7 @@ struct PhoneCards<Content: View>: View {
                 let shown = place.slot == 0
                 if let entry = card.panelEntryID, let panels {
                     PhonePanelCardPane(entryID: entry, model: panels, shown: shown,
-                                       visible: shown && !moving && messageContext.cardsVisible)
+                                       visible: shown && !moving && messageContext.cardsVisible, row: row)
                         .modifier(PhoneCardRowPlace(row: row, slot: place.slot))
                 } else if !place.built {
                     PhoneCardRowEdge(row: row)
@@ -220,7 +220,7 @@ struct PhoneCards<Content: View>: View {
         .clipShape(PhoneCardRowClip(room: PhoneTheme.space4))
         .overlay(alignment: .topLeading) {
             if let probe = PhoneCardRowProbe.shared {
-                PhoneCardRowProbeReading(probe: probe, beside: bodies.drawn(rowCards.filter { $0.slot != 0 }.map(\.card)))
+                PhoneCardRowProbeReading(probe: probe, beside: bodies.drawn(rowCards.filter { $0.slot != 0 }.map(\.card)), row: row)
             }
         }
         // A finger that touches the row while it glides takes it where the count already points.
@@ -796,10 +796,7 @@ struct PhoneCardPane: View {
     var takesNotes: Bool { takesReply && session.cardNotes && host.failure == nil }
     /// The task the card is about, which leads its head as its door to the task's record.
     /// A first mate card is its own (INF-2714) and leads with no task's key.
-    var task: PhoneTask? {
-        guard !card.isFirstmateOwn, let id = card.value["taskId"].text ?? card.reviewTaskId else { return nil }
-        return session.board?.tasks.first { $0.id == id }
-    }
+    var task: PhoneCardTask? { PhoneCardTask.taskID(card).flatMap(session.cardTask) }
     var working: Bool { card.working(firstmateBusy: session.firstmateBusy, taskActivity: task?.activity) }
     var asking: Bool { !card.isPast && (host.reading["of"].numeric ?? 0) > 0 }
     /// A closing choice waits until every required question has an answer (the captain's Q2 A on the Mac).
@@ -846,6 +843,21 @@ struct PhoneCardPane: View {
 
     /// INF-6136: the bar stays on an upright phone or with the choices at the foot; else the whole card scrolls (docs/ios.md).
     var barStays: Bool { pinsFrame || !phoneOnItsSide(verticalSize) }
+
+    /// The face's height from its parts: the bar when it stays, the scroller at its content's height up to the room the
+    /// stage leaves it, and the foot when pinned. The plain edges beside the shown card take this, not `surfaceHeight`:
+    /// once the choices move into the scroller, the face reports its height at the scroller's old content height, and
+    /// SwiftUI drops its next report, at the height it then draws at, as a second update in the same frame; each part's
+    /// own reading still arrives.
+    var faceHeight: CGFloat {
+        let bar = barStays ? barHeight : 0
+        let foot = hasFoot && pinsFrame ? footHeight : 0
+        let room = max(0, paneHeight - bar - foot)
+        return bar + foot + (contentHeight > 0 ? min(contentHeight, room) : room)
+    }
+
+    /// The height the edges beside this card take while it is the shown card, the back's while it shows; nil beside it.
+    var edgeHeight: CGFloat? { shown ? (showsBack ? backHeight : faceHeight) : nil }
 
     var measuredBar: some View {
         bar.fixedSize(horizontal: false, vertical: true)
@@ -939,12 +951,20 @@ struct PhoneCardPane: View {
             if let request = host.expansion { CardDiagramCover(host: host, request: request, session: session) }
         }
         .photosPicker(isPresented: $libraryOpen, selection: $photoSelection,
-                      maxSelectionCount: max(1, PhoneLimits.images - photos.count), matching: .images)
+                      maxSelectionCount: PhonePictureBudget.selectionLimit(held: photos.map(\.data.count), sets: session.homeTakesPictureSets),
+                      matching: .images)
         .task(id: photoSelection) { await loadPhotos() }
         .fullScreenCover(isPresented: $cameraOpen) {
             PhoneCamera { image in
-                do { photos.append(try PhonePhoto(bytes: image.jpegData(compressionQuality: 0.95) ?? Data())) }
-                catch { problem = error.localizedDescription }
+                do {
+                    let photo = try PhonePhoto(bytes: image.jpegData(compressionQuality: 0.95) ?? Data())
+                    let sets = session.homeTakesPictureSets
+                    guard PhonePictureBudget.takes(photo.data.count, held: photos.map(\.data.count), sets: sets) else {
+                        problem = phonePicturesBudgetWords(sets: sets, failed: PhoneMessages.phoneCardsPhotoNotAdded())
+                        return
+                    }
+                    photos.append(photo)
+                } catch { problem = error.localizedDescription }
             }.ignoresSafeArea()
         }
     }
@@ -1122,9 +1142,14 @@ struct PhoneCardPane: View {
         .phoneCardSurface()
         // card-frame while its choices stay at its foot; else the scroller's name, which journeys read as choices that scroll.
         .accessibilityElement(children: .contain).accessibilityIdentifier(pinsFrame ? "card-frame" : "card-scroll")
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { surfaceHeight = $0; if shown { row.height = $0 } }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { surfaceHeight = $0 }
         // INF-3296's phone piece: the body lights what Point at, the queue and the open note say.
         .onChange(of: noteState) { host.annotates = takesNotes && shown; syncNotes() }
+        // The edges beside the shown card stand at its height. A page turn only makes a built side card the shown one, its
+        // height unchanged, so the card that becomes shown sets them too, not only a change of its height. SwiftUI runs this
+        // action once a frame and drops a second change in the same frame, as when the choices move into the scroller and
+        // the scroller's content height then arrives, so the edges take the height read once the frame's updates are done.
+        .onChange(of: edgeHeight, initial: true) { DispatchQueue.main.async { if let height = edgeHeight { row.height = height } } }
     }
     var noteState: [PhoneJSON] { [.bool(pointAt), .array(notes), pick?.note ?? .null, .bool(takesNotes)] }
 
@@ -1213,7 +1238,7 @@ struct PhoneCardPane: View {
         return Button { turnOver(back: true) } label: {
             HStack(spacing: PhoneTheme.space2) {
                 Text(PhoneCardWords.threadWho[who] ?? who).font(PhoneFont.mono).foregroundStyle(PhoneCardThread.color(who))
-                Text(last?["text"].text ?? "").font(PhoneFont.caption).lineLimit(1)
+                Text(last.map(PhoneSentLine.cue) ?? "").font(PhoneFont.caption).lineLimit(1)
                     .foregroundStyle(who == "host" ? PhoneTheme.muted : PhoneTheme.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(state).font(PhoneFont.mono).foregroundStyle(unread > 0 && !working ? PhoneTheme.accent : PhoneTheme.muted)
@@ -1340,16 +1365,17 @@ struct PhoneCardPane: View {
             if card.isPast {
                 Text(ending).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("past-ending")
             }
-            // INF-3149, the captain's direction C: what happens after the merge leads the body and scrolls away with it.
-            PhoneAfterMerge(
-                actions: card.value["requiredActions"].list, steps: card.value["afterMerge"].list,
-                // The Mac's stepsWaitForMerge: a merge button, or the risk only a merge card carries, which it keeps once
-                // its buttons go (the app merging on its own, a past card).
-                merges: card.value["risk"] != .null || card.actions.contains { action in
-                    let effect = action["effect"]
-                    return effect["kind"].text == "merge" || effect["kind"].text == "request_merge"
-                        || (effect["kind"].text == "settle" && effect["mode"].text == "merge")
-                })
+            // INF-3149, the captain's direction C: what happens after the merge scrolls with the body. The Mac's
+            // stepsWaitForMerge: a merge button, or the risk only a merge card carries, which it keeps once its buttons
+            // go (the app merging on its own, a past card).
+            let merges = card.value["risk"] != .null || card.actions.contains { action in
+                let effect = action["effect"]
+                return effect["kind"].text == "merge" || effect["kind"].text == "request_merge"
+                    || (effect["kind"].text == "settle" && effect["mode"].text == "merge")
+            }
+            let afterMerge = PhoneAfterMerge(actions: card.captainSteps(merges: merges), steps: card.value["afterMerge"].list, merges: merges)
+            // The Mac's afterMergeParts: a card that merges nothing leads its body with the steps only the captain can do.
+            if !merges { afterMerge }
             if let failure = host.failure {
                 Text(failure).foregroundStyle(PhoneTheme.secondary)
                 if host.reading["of"].numeric != nil {
@@ -1383,6 +1409,9 @@ struct PhoneCardPane: View {
                     }
                 }
             }
+            // INF-8391, the captain's "it should be close to the bottom": a merge card's strip follows the change's own
+            // account, as the Mac's ends its body.
+            if merges { afterMerge }
             if let notice = host.notice { Text(notice).foregroundStyle(PhoneTheme.warning).accessibilityIdentifier("card-notice") }
             if card.value["attachment"] != .null {
                 PhoneBrowserStrip(attachment: card.value["attachment"], session: session) { host.notice = PhoneMessages.phoneCardsDoThisOn(computer: session.mac.name) }
@@ -1390,8 +1419,8 @@ struct PhoneCardPane: View {
             if !card.isPast, CardSound.shared.clip?.cardID == card.id {
                 CardSoundStrip(sound: CardSound.shared)
             }
-            // INF-7850 part 2: a card's files, each with Open; a past card draws none, as on the desktop.
-            if !card.isPast, case let files = PhoneCardFile.list(card.value["files"]), !files.isEmpty {
+            // A card's files, open or past, each with Open, from its latest version (INF-9315 part 1).
+            if case let files = PhoneCardFile.list(card.value["files"]), !files.isEmpty {
                 PhoneCardFileRows(cardID: card.id, files: files, session: session)
             }
             // A computer from before every note had its button still sends only an answer's Done here.

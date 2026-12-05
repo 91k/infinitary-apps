@@ -115,7 +115,12 @@ describe("matching a computer to this computer's source", () => {
     },
   });
 
-  function sourceHome(allowed: boolean, device: DeviceView = mini, refusal?: string) {
+  function sourceHome(
+    allowed: boolean,
+    device: DeviceView = mini,
+    refusal?: string,
+    letGo?: string[],
+  ) {
     const raised = new Map<string, { title: string; body: string; actions: unknown[] }>();
     const chosen = new Map<string, string>();
     const updates: string[] = [];
@@ -128,6 +133,11 @@ describe("matching a computer to this computer's source", () => {
       update: async (deviceId) => {
         updates.push(deviceId);
         if (refusal) throw new Error(refusal);
+        // A match the save's limit let go replaces nothing: the build stays, and its row says why.
+        if (letGo) {
+          listed = { ...device, updateLetGo: { tasks: letGo } };
+          return listed;
+        }
         const { otherVersion: _matched, ...matched } = device;
         listed = matched;
         return listed;
@@ -203,6 +213,26 @@ describe("matching a computer to this computer's source", () => {
       expect.objectContaining({
         id: `update@source:${COMMIT}`,
         label: m.devicesSourceCardMatchAgain(),
+      }),
+      expect.objectContaining({ id: `not-now@source:${COMMIT}` }),
+    ]);
+  });
+
+  // INF-7992's approved plan: an update by itself its save let go gets the card offering Update now.
+  it("offers Update now, which waits for nothing, once the save's limit let an allowed match go", async () => {
+    const h = sourceHome(true, mini, undefined, ["Fix the footer"]);
+    h.nudge.refresh("mac-mini");
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(h.updates).toEqual(["mac-mini"]);
+    const card = h.raised.get(deviceUpdateCardId("mac-mini"));
+    expect(card?.body).toContain(
+      m.devicesUpdateLetGoRow({ tasks: "Fix the footer", minutes: "30" }),
+    );
+    expect(card?.actions).toEqual([
+      expect.objectContaining({
+        id: `update@source:${COMMIT}`,
+        label: "Update now",
+        effect: { kind: "open", target: "devices", updateNow: "mac-mini" },
       }),
       expect.objectContaining({ id: `not-now@source:${COMMIT}` }),
     ]);

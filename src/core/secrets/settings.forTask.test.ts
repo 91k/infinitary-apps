@@ -6,6 +6,8 @@ import { SECRET_APPROVAL_CARD_WORDS, SECRETS_WORDS } from "@shared/secrets";
 import { describe, expect, it, vi } from "vitest";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { asAView } from "../askedFromAView";
+import type { SecretChangeElsewhere } from "./fromAWindow";
 import { ProtectedSecrets } from "./protected";
 import type { RecoveryFiles } from "./recoveryArchive";
 import { SECRET_REQUEST_LIFETIME_MS } from "./requests";
@@ -37,6 +39,7 @@ function fixture() {
   const withdrawn: string[] = [];
   const reasons = new Map<string, string | undefined>();
   const closed: string[] = [];
+  const elsewhere: SecretChangeElsewhere[] = [];
   let now = 1000;
   let confirms = 0;
   let changes = 0;
@@ -82,6 +85,9 @@ function fixture() {
       changed: () => {
         changes += 1;
       },
+      changedElsewhere: (change) => {
+        elsewhere.push(change);
+      },
       taskOpen: (task) => !closed.includes(task),
       taskTitle: (task) => (task === TASK ? "Upload the release build" : task),
       now: () => now,
@@ -118,6 +124,7 @@ function fixture() {
     withdrawn,
     reasons,
     closed,
+    elsewhere,
     put,
     click,
     state,
@@ -341,6 +348,25 @@ describe("Allow for this task", () => {
     const [kept] = (await f.settings.view()).allowances ?? [];
     await f.settings.action({ kind: "end-allowance", id: kept?.id ?? "" });
     await asks("after-end");
+  });
+
+  // INF-7970's plan, part 1 (docs/secrets.md, "From a window on another computer"): End access
+  // on a task's allowance pressed in a window on another computer ends it with one feed line.
+  it("ends an allowance from a window on another computer with one feed line naming its secret", async () => {
+    const f = fixture();
+    const w = await work();
+    await f.put("release-key");
+    const asked = await run(f, w, "before-end", ["/bin/sh", w.script("upload.sh")]);
+    await f.click(SECRETS_WORDS.task);
+    await f.settled(asked.request);
+    const [kept] = (await f.settings.view()).allowances ?? [];
+    await asAView(() => f.settings.action({ kind: "end-allowance", id: kept?.id ?? "" }), {
+      view: "paired-macbook-air",
+    });
+    expect((await f.settings.view()).allowances ?? []).toEqual([]);
+    expect(f.elsewhere).toEqual([
+      { window: "paired-macbook-air", kind: "ended", secret: "Release key" },
+    ]);
   });
 
   it("lasts when another secret is written, such as a sign-in renewing its token", async () => {

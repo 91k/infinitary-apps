@@ -21,7 +21,12 @@ On a Mac, the line under the list reads "Kept on this computer. Your crew uses t
 On Linux and Windows, it says your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.
 
 Secrets stay on the computer where your first mate lives.
-A computer that controls your first mate from elsewhere has no Secrets section of its own.
+On a computer that controls your first mate from elsewhere, **Settings**, then **Secrets** shows the same secrets.
+There you can add, replace and forget a secret, end access, review or cancel a waiting request, and export or delete **Use history**.
+**Unlock or check again**, **Backup and restore**, **Start over** and setting up approving devices stay on the computer where your first mate lives.
+**Copy value** also works in a linked Mac window set up to approve, after that Mac’s Touch ID.
+A linked Mac window already set up to approve can remove a saved decision or stop a device’s approvals with that Mac’s Touch ID or password.
+Changes to secrets, access and use history from another computer show in **Activity**, naming that computer.
 
 ## Keep a secret
 
@@ -34,7 +39,7 @@ A computer that controls your first mate from elsewhere has no Secrets section o
 The value stays hidden after saving.
 Only a use you allow receives it, unless you copy it yourself.
 Open a secret's row to [copy its value](#copy-a-value), **Replace** it or **Forget** it.
-Forget removes it from this computer, but it does not turn the key off where it was made.
+Forget removes it from the computer where your first mate lives, but it does not turn the key off where it was made.
 
 ### When a crewmate needs one you have not kept
 
@@ -52,9 +57,10 @@ Type a secret only into a field Infinitary draws, never into a card's reply fiel
 ## Copy a value
 
 When you need a value yourself, such as to paste a key into a website, open the secret's row and choose **Copy value**.
-Each time, your computer asks you to confirm it is you: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
+At the first mate’s computer, macOS accepts Touch ID or your password, Linux asks for your password, and Windows accepts Windows Hello or your Windows password.
+In a linked Mac window set up to approve, the Mac you are using requires its own Touch ID; a password does not approve that copy.
 
-The value goes onto this computer's clipboard, and no other.
+The value goes only onto the clipboard of the computer where you confirmed the copy.
 On a Mac and on Windows, it does not travel to your other devices.
 On Linux, a clipboard history tool may still keep it, and the row says so.
 
@@ -62,7 +68,7 @@ The row then says "Copied. It leaves the clipboard at" a time, 90 seconds after 
 Infinitary clears it then, or when you choose **Clear now**, or when you quit Infinitary.
 If you have copied something else since, it leaves your clipboard alone.
 
-The secret's row then says **Copied by you** and when, and [Use history](#use-history-and-backups) lists the copy the same way.
+At the first mate’s computer, the secret's row and [Use history](#use-history-and-backups) say **Copied by you**. For a linked Mac, the row records when you authorized the copy, and Use history names the Mac that authorized it, not whether the value reached its clipboard.
 Where your computer cannot confirm it is you, the button is off and the row says why.
 
 Your first mate never copies a value.
@@ -173,7 +179,9 @@ There, Secrets still keeps the sign-ins in **Integrations**, but no new use by y
 A notice at the top of the Secrets section says so, and how to change it, such as installing the .deb, .rpm or Arch package.
 **Add secret** and **Move from another tool** are off, and so are **Approves secret uses** in Settings → **Devices**, **Remove** in **Saved decisions** and **Stop approvals**.
 A use you saved with **Always allow** still runs.
-If a phone or Mac already approves secret uses, the section names it: allow each use once from there, and **Add secret** and **Move from another tool** stay on, while saved decisions and approving devices change only on a computer that can confirm you.
+If a phone or Mac already approves secret uses, the section names it: allow each use once from there, and **Add secret** and **Move from another tool** stay on.
+If a linked Mac window is already set up to approve, **Remove** and **Stop approvals** are available again in the first mate’s **Secrets** settings.
+After answering the question there, open **Secrets** on the named Mac and confirm with its own Touch ID or password.
 
 ## When Secrets cannot open
 

@@ -119,7 +119,7 @@ export const SKIP_RULES_DESCRIPTION = [
  * a crewmate writes them; the card draws them, so no prose repeats them.
  */
 export const AFTER_MERGE_STORY_RULE =
-  "Optional afterMerge: work started once this merges, not repeated in prose; task: an unstarted task's key; doer firstmate for a change in the app itself (Automation, settings, directions): it files no task. When shipping a slice, holds names tasks waiting on yours (tasks key, blocked tasks) that still need the step's work: they wait for the step, not this merge. uses names what a step needs the captain's yes to use (resource, check, possible cost or change): their merge click allows it, so the step does not ask again; a merge the app makes alone allows nothing.";
+  "Optional afterMerge: work started once this merges, not repeated in prose; task: an unstarted task's key; doer firstmate for a change in the app itself (Automation, settings, directions): it files a task assigned to the first mate, which may name blockedBy. When shipping a slice, holds names tasks waiting on yours (tasks key, blocked tasks) that still need the step's work: they wait for the step, not this merge. uses names what a step needs the captain's yes to use (resource, check, possible cost or change): their merge click allows it, so the step does not ask again; a merge the app makes alone allows nothing.";
 
 /**
  * INF-3749's free-form part, as the captain amended it: "a freeform
@@ -138,8 +138,10 @@ export const STORY_FILES_RULE =
 
 export const PREPARE_CHANGE_STORY_DESCRIPTION = [
   "why one sentence; whatChanged 1 to 5 one-clause bullets of what a person gains; before and after one sentence each with measured numbers; checked 1 to 6 observed {check, result} facts outside recorded scenarios. With live validation, give one public validationRows [{id, scenario, evidence}] per scenario; the app supplies results and counts. Kept files open only on the merge card, never upload.",
+  "Optional sections, up to 8, add to the merge card: {id, data} for a section your guidance names, data an object matching its runbook's schema, or your own {title, place why|what-changed|before-after|checked|how-it-was-checked|heading, order?, body, text}: body an HTML file read as whatChangedPart is, text 1 to 20 lines for the pull request.",
   WHAT_CHANGED_PART_RULE,
   STORY_FILES_RULE,
+  "For each requiredActions entry, whyOnlyYou names what the crew lacks in one line of at most 100 characters. Check available access and tools first. Keep crew work in afterMerge and ask only for consent when that is all you lack.",
   "base, head and each captureHead are full 40-character commit ids from git rev-parse, never short; a later revision keeps the first base and each kept view's Before media.",
   "Before media name base, After media head; another version needs applicability and is kept, not displayed. Kind new has no Before.",
   "layout adjacent needs exactly two media in each shown state.",

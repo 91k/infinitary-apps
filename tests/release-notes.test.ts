@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { commitMessage } from "../scripts/batch-regenerate.ts";
 import { stableReleases } from "../scripts/docs-site-whats-new.ts";
 import { run } from "../scripts/release-notes";
+import { stableChanges } from "../scripts/x-announcement-draft.ts";
 import { webpBytes } from "./helpers/images";
 import { scratchDir } from "./helpers/scratchDirs";
 
@@ -1408,4 +1409,29 @@ describe("the post-merge signed installer source", () => {
     rmSync(join(f.dir, ".git", "objects", tagTree.slice(0, 2), tagTree.slice(2)));
     expect(() => select(f, main)).toThrow(/git diff .* failed/);
   });
+});
+
+// INF-8001: count merged-change files since the previous stable, not since the alpha.
+it("counts new notes and exclusions since the previous stable, not the alpha", () => {
+  const f = new Fixture();
+  const notes = "release-notes/changes";
+  const fixture = (id: string) =>
+    readFileSync(
+      join(import.meta.dirname, "fixtures/release-announce", notes, `${id}.json`),
+      "utf8",
+    );
+  const existing = `${notes}/feedback-command.json`;
+  f.commit("Previous stable", { [existing]: fixture("feedback-command") });
+  f.tag("0.8.7");
+  f.commit("A highlight ships in alpha", {
+    [`${notes}/tradeoff-chart-on-any-card.json`]: fixture("tradeoff-chart-on-any-card"),
+  });
+  f.tag("0.8.8-alpha.35");
+  const exclusion = `${notes}/discord-release-announcer.json`;
+  f.commit("Stable adds an exclusion and edits an existing note", {
+    [exclusion]: readFileSync(join(import.meta.dirname, "..", exclusion), "utf8"),
+    [existing]: JSON.stringify(JSON.parse(fixture("feedback-command"))),
+  });
+  f.tag("0.8.8");
+  expect(stableChanges(f.dir, "0.8.8")).toEqual({ previous: "0.8.7", total: 2 });
 });

@@ -201,6 +201,7 @@ export default defineConfig({
       favicon: "/favicon.svg",
       customCss: ["./src/styles/infinitary.css"],
       components: {
+        Head: "./src/components/Head.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
         FallbackContentNotice: "./src/components/FallbackContentNotice.astro",
       },

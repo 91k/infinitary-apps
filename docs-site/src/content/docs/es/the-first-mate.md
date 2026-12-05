@@ -1,5 +1,27 @@
 ---
-source: 1cfc8b1c01326a70
+source:
+  start:
+    "92b4fe206b063c18"
+  "#what-your-first-mate-does":
+    "445bb8c333154838"
+  "#what-it-leaves-to-the-crew":
+    "b5449effe754d86b"
+  "#talking-to-your-first-mate":
+    "112ae9108f936249"
+  "#take-back-a-message":
+    "582900af3a0f234f"
+  "#add-pictures-and-files":
+    "0e262ac8b7be877a"
+  "#talk-instead-of-typing":
+    "78d2c6a8f9f154f6"
+  "#answer-it-on-a-card":
+    "82d07dfd17f22414"
+  "#the-whole-conversation":
+    "263cf06d77e02559"
+  "#choosing-its-model":
+    "72df05391e84e110"
+  "#keep-its-computer-on":
+    "08c683de7b7b2fe4"
 title: El primer oficial
 description: Quién es tu primer oficial, qué hace y qué no hace, cómo hablarle y cómo elegir el modelo con el que responde.
 ---
@@ -26,7 +48,7 @@ Consulta [Tareas y tripulantes](/es/tasks-and-crewmates/).
 
 Escribe en el cuadro de mensaje de la parte inferior de la ventana y envíalo.
 Tus dos últimos mensajes y las respuestas cortas de tu primer oficial se quedan justo encima del cuadro.
-Una respuesta que diste en una tarjeta también aparece ahí.
+Una respuesta que diste en una tarjeta también aparece ahí, junto a una pequeña marca de tarjeta y el título de la tarjeta.
 El más antiguo de los dos se desvanece después de unos segundos.
 Presiona esas líneas para leer [toda la conversación](#the-whole-conversation).
 
@@ -38,6 +60,11 @@ Algunas cosas ayudan:
   Presiona ↑ en un cuadro de mensaje vacío.
 - **Pegar mucho texto.**
   Un texto largo pegado se convierte en una ficha de archivo en el cuadro, y va completo con tu mensaje.
+  Una vez enviado, aparece bajo tus palabras como **Texto pegado** con su tamaño, no con su texto completo.
+- **Ver las imágenes que enviaste.**
+  Cada imagen aparece pequeña bajo tus palabras, en la conversación, en el hilo de una tarjeta y en la pestaña **Tripulante** de una tarea.
+  Haz clic en ella, o pulsa Tab para llegar a ella y Enter, para verla más grande; las flechas recorren las demás, y Esc la cierra.
+  Una imagen cuya copia guardada ya no está lo dice.
 
 ### Retirar un mensaje {#take-back-a-message}
 
@@ -53,7 +80,8 @@ Mantén pulsado el mensaje para **Revertir tu último mensaje** o **Editar tu ú
 ### Agregar imágenes y archivos {#add-pictures-and-files}
 
 Arrastra archivos al cuadro de mensaje, o presiona **Agregar archivos**.
-Las imágenes y los archivos de texto van con tu mensaje, hasta cuatro de cada tipo.
+Las imágenes van con tu mensaje hasta 25 MB en total, 5 MB cada una, y los archivos de texto hasta cuatro.
+El primer oficial ve las primeras cuatro imágenes; un tripulante que inicie o dirija desde tu mensaje las recibe todas.
 Para otros tipos de archivo, como un PDF, el cuadro agrega como texto la ubicación del archivo en tu computadora, para que un tripulante pueda abrirlo ahí.
 
 ### Hablar en lugar de escribir {#talk-instead-of-typing}

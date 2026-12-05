@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "validation-diagnostic-effects",
+      "reason": "Careful reviews can now clear one exact diagnostic run for a finding they keep open, so a crewmate can gather the evidence that answers it; consent, code clearance, proof acceptance and merges are unchanged, and nothing a person sees in the app changes."
+    }
+  ]
+}

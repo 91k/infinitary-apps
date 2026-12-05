@@ -53,3 +53,19 @@ export const checkedOutSchema = z.object({
 });
 
 export type CheckedOut = z.infer<typeof checkedOutSchema>;
+
+/** How many of a working copy's unpushed commits one reading names by id. */
+export const UNPUSHED_LIMIT = 50;
+
+/**
+ * The commits a working copy's checkout holds past the version the home
+ * says was pushed (INF-7438, INF-8206): `head` is the checked-out tip,
+ * `commits` the newest of the commits it is ahead by, at most
+ * `UNPUSHED_LIMIT` (`working-copy-unpushed.md`).
+ */
+export const unpushedSchema = z.object({
+  head: commitSchema,
+  commits: z.array(commitSchema).min(1).max(UNPUSHED_LIMIT),
+});
+
+export type Unpushed = z.infer<typeof unpushedSchema>;

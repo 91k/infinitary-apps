@@ -19,6 +19,7 @@ import {
   deviceRunsWork,
   installedThere,
   installItThereWords,
+  ownNameOf,
   servedAwayWord,
 } from "@shared/devices";
 import { refusalLines } from "@shared/deviceUpdateNudge";
@@ -46,6 +47,7 @@ import {
 } from "@shared/workSetup";
 import {
   downloadOrders,
+  packageCopyCheck,
   SOURCE_BUILDS_CHANGE,
   type SourceBuildStep,
   sourceOrders,
@@ -53,6 +55,7 @@ import {
   type UpdateDownload,
   updateOrders,
   WORK_DOWNLOAD_ORDER,
+  WORK_PACKAGE_COPY_CHECK,
   WORK_PROGRESS_ORDER,
   WORK_SOURCE_ORDER,
   WORK_UPDATE_ORDER,
@@ -75,8 +78,16 @@ import {
   downloadsThere,
   onHomeRelease,
 } from "./computerVersions";
+import { ComputerWorkSaves, UpdateLetGo } from "./computerWorkSaves";
+import { installPackageOverConnection, PackageLines } from "./packageOverConnection";
 import { RemoteLoginRefusedError, type SaveBeforeUpdate } from "./remoteLogin";
-import { mayKeepNoCopy, systemPackageFact } from "./systemPackage";
+import {
+  canKeepOwnCopy,
+  mayKeepNoCopy,
+  packageRouteFact,
+  systemPackageFact,
+  takesPackageOrder,
+} from "./systemPackage";
 
 /**
  * Your devices as Settings -> Devices lists them, and Remove for a computer
@@ -133,30 +144,20 @@ const SOURCE_FAILED_WORDS: Record<SourceBuildStep, (device: string) => string> =
 /** A commit as a copy that did not start is kept: a version is never this. */
 const COMMIT = /^[a-f0-9]{40,64}$/;
 
-/**
- * Nothing there was replaced once its crew's work was saved: Update later let
- * it go, or it already ran this Mac's version (`caughtUp`).
- */
-class UpdateLetGo extends Error {
-  constructor(readonly caughtUp = false) {
-    // i18n-exempt: an internal signal the update route catches, never shown; its feed line is the catalog's.
-    super("The update was let go before anything was replaced.");
-    this.name = "UpdateLetGo";
-  }
-}
-
 export class Computers {
   /** Removals under way, with the projects each computer ran when it began. */
   private readonly removing = new Map<string, Removing>();
   /** Computers out of reach whose tasks are being carried on, with where they go (`carryOn`). */
   private readonly carrying = new Map<string, string>();
   private readonly updating = new Set<string>();
+  /** The line that updates Infinitary's system package by hand, once looked up. */
+  private readonly packageLines = new PackageLines(
+    (chip, kind) => this.options.packageLine?.(chip, kind) ?? Promise.resolve(null),
+    () => this.options.now(),
+    () => this.changed(),
+  );
   private readonly restarts: ComputerRestarts;
-  /**
-   * Computers whose crew's work is being saved before their update, each
-   * with Update later's control and the tasks it waits for (`saveWork`).
-   */
-  private readonly saving = new Map<string, { controller: AbortController; tasks: string[] }>();
+  private readonly workSaves: ComputerWorkSaves;
   /**
    * Each update whose crew paused, by device id, until it ends: when that
    * computer or its update was last heard from (`updatingOf`), and how to
@@ -175,6 +176,13 @@ export class Computers {
   private said = "";
 
   constructor(private readonly options: ComputersOptions) {
+    this.workSaves = new ComputerWorkSaves({
+      ...options,
+      timer: schedule,
+      changed: () => this.changed(),
+      restarting: (deviceId) => this.restarts.has(deviceId),
+      updating: (deviceId) => this.updating.has(deviceId),
+    });
     this.restarts = new ComputerRestarts({
       ...options,
       added: (deviceId) => options.pairing.list().find((entry) => entry.id === deviceId),
@@ -187,7 +195,9 @@ export class Computers {
       follow: (deviceId) => this.follow(deviceId),
       unfollow: (deviceId) => this.unfollow(deviceId),
       heard: (deviceId) => this.heard(deviceId),
-      saveWork: (device, limitMs) => this.saveWork(device, undefined, { limitMs }),
+      // A restart goes on at its limit; only Restart later lets it go.
+      saveWork: async (device, limitMs) =>
+        (await this.workSaves.save(device, undefined, { limitMs, atLimit: "go-on" })) !== "later",
       waitForHello: (run) => (options.schedule ?? schedule)(this.quietMs(), run),
     });
     options.pairing.subscribe(() => this.changed());
@@ -277,7 +287,7 @@ export class Computers {
         .filter(
           (other) =>
             other.id !== device.id &&
-            other.name === device.name &&
+            ownNameOf(other) === ownNameOf(device) &&
             device.user !== undefined &&
             other.user === device.user &&
             other.pairedAt < device.pairedAt &&
@@ -293,6 +303,7 @@ export class Computers {
         // On this computer's version, its work's version is said as it is.
         ...(version?.app && !otherVersion ? { workVersion: version.app } : {}),
         ...systemPackageFact(device, version),
+        ...packageRouteFact(device, version, () => this.packageLines.lineOf(device, version)),
         ...(app ? { appVersion: app } : {}),
         ...(seenAt !== undefined ? { seenAt } : {}),
         ...(connectedAt !== undefined ? { connectedAt } : {}),
@@ -317,7 +328,10 @@ export class Computers {
           ? { carriesOn: movable }
           : {}),
         ...(carrying ? { carrying } : {}),
-        ...this.updateWorkOf(device.id, resuming),
+        ...this.workSaves.workOf(device.id, resuming, {
+          behind: !!otherVersion,
+          target: this.homeTarget(),
+        }),
         ...(ssh ? { ssh } : {}),
         // A Mac that also controls this Firstmate says so while Firstmate is open there.
         ...(deviceControls(device.kind) ? { controlling: work.controlling(device.id) } : {}),
@@ -396,19 +410,24 @@ export class Computers {
     // A joined computer that reached this Mac's release while its package route's
     // question was open is done, even while a restart runs there from another window.
     const oneTime = !device.remoteLogin && options?.address !== undefined;
-    const caughtUp = () =>
-      oneTime && onHomeRelease(device, this.options.work.version(deviceId), this.options);
+    const onRelease = () =>
+      onHomeRelease(device, this.options.work.version(deviceId), this.options);
+    const caughtUp = () => oneTime && onRelease();
     if (caughtUp()) return this.ranThisVersion(device);
     const doing = this.restarts.has(deviceId) ? "restarted" : "updated";
     if (this.updating.has(deviceId) || this.restarts.has(deviceId))
       throw new Error(`${deviceLabel(device)} is being ${doing} already.`);
+    // Update now: its save, past every question this update asks first, cuts the
+    // running turns only for the target whose save its limit let go (`ComputerWorkSaves.save`).
+    const target = this.homeTarget();
+    const now = options?.now === true;
     // This Mac's commit, built there from its source over the connection (docs/devices.md,
     // "Matching the home's build"), whichever way it was added: a home run from source has
     // no release for Remote Login. Only an address the order names takes that route.
     if (!options?.address) {
       const version = this.options.work.version(deviceId);
       const other = version ? compareOtherVersion(device, version, this.options) : undefined;
-      if (other?.source) return this.matchSource(device, other.source.commit);
+      if (other?.source) return this.matchSource(device, other.source.commit, now);
     }
     if (device.remoteLogin || options?.address) {
       const update = this.options.updateOverRemoteLogin;
@@ -417,15 +436,21 @@ export class Computers {
       // question. A joined computer on this Mac's release, as its return is read, is left
       // alone: its save ends, nothing is installed there.
       const stillNeeded = () => {
-        if (caughtUp()) throw new UpdateLetGo(true);
+        if (caughtUp()) throw new UpdateLetGo("caught-up");
+      };
+      // Read on this Mac's release as its save starts or ends - after a release of
+      // the last save there it waited for too - it needs no update, and nothing there is cut.
+      const needed = () => {
+        if (onRelease()) throw new UpdateLetGo("caught-up");
       };
       let paused = false;
       const pause: SaveBeforeUpdate = async (lost) => {
-        stillNeeded();
+        needed();
         paused = true;
         this.follow(deviceId);
-        if (!(await this.saveWork(device, lost, { caughtUp }))) throw new UpdateLetGo();
-        stillNeeded();
+        const saved = await this.workSaves.save(device, lost, { caughtUp: onRelease, now, target });
+        if (saved !== "saved") throw new UpdateLetGo(saved);
+        needed();
       };
       const back = oneTime ? this.backOnThisVersion(device, true) : null;
       this.updating.add(deviceId);
@@ -438,8 +463,8 @@ export class Computers {
           if (caught instanceof RemoteLoginRefusedError && caughtUp())
             return this.ranThisVersion(device);
           if (!(caught instanceof UpdateLetGo)) throw caught;
-          if (caught.caughtUp) return this.ranThisVersion(device);
-          this.sayLetGo(device);
+          if (caught.why === "caught-up") return this.ranThisVersion(device);
+          this.workSaves.sayLetGo(device, caught.why);
           return this.viewOf(deviceId) ?? device;
         }
         if ("asks" in updated) return updated;
@@ -455,82 +480,92 @@ export class Computers {
         if (paused) this.options.resumeTasks?.(deviceId);
       }
     }
+    if (
+      options?.connection &&
+      takesPackageOrder(device, this.options.work.version(deviceId), !!options.password)
+    )
+      return this.packageOverConnection(device, options.password, now, options.continues);
     const packageWorker = mayKeepNoCopy(device, this.options.work.version(deviceId));
     const fallback = options?.packageFallback === true && packageWorker;
-    const answer = await this.updateOverConnection(device, { fallback, packageWorker });
+    const answer = await this.updateOverConnection(device, { fallback, packageWorker, now });
     if (answer !== "package-address") return answer;
+    // The probe can change after the hello. Only an explicit update can ask for a password.
+    if (options?.connection && takesPackageOrder(device, this.options.work.version(deviceId), true))
+      return this.packageOverConnection(device, options.password, now, options.continues);
     const peer = this.options.pairing.packageUpdatePeer(deviceId);
     const address =
       device.packageUpdateAt ??
       (peer && device.user
         ? parseRemoteLoginAddress(`${device.user}@${peer.includes(":") ? `[${peer}]` : peer}`)
         : null);
-    if (!address) return { asks: "package-address" };
+    const known = this.packageLines.lineOf(device, this.options.work.version(deviceId));
+    const line = known ? { line: known.line, ...(known.ubuntu ? { lineUbuntu: true } : {}) } : {};
+    if (!address) return { asks: "package-address", ...line };
     try {
-      return await this.update(deviceId, { address });
+      return await this.update(deviceId, { address, ...(now ? { now: true } : {}) });
     } catch (error) {
       // Any refusal of the address tried on its own - unreachable, or another
       // account, worker or package there - opens it prefilled with why, to correct.
       // An install that may already have run keeps its warning, with nothing to try again.
       if (error instanceof RemoteLoginRefusedError && !error.uncertain)
-        return { asks: "package-address", address, lines: [...error.lines] };
+        return {
+          asks: "package-address",
+          address,
+          lines: [...error.lines],
+          ...line,
+        };
       throw error;
     }
   }
 
-  /**
-   * Its crew's work is saved before anything there stops (docs/devices.md,
-   * "Saving work before an update"): once the computer's own save says what
-   * it waits for, its row says Saving work, naming those tasks, and offers
-   * Update later. One whose turns are cut instead says nothing of it. False
-   * once Update later let the update go first. A save that could not finish
-   * - the computer went out of reach and did not come back - is `lost`'s refusal.
-   * With `limitMs`, a save still running then is let go, even one that never hears its stop.
-   */
-  private async saveWork(
+  /** The package route over the connection, on this list's own steps (`installPackageOverConnection`). */
+  private packageOverConnection(
     device: DeviceView,
-    lost?: () => never,
-    { limitMs, caughtUp }: { limitMs?: number; caughtUp?: () => boolean } = {},
-  ): Promise<boolean> {
-    const pause = this.options.pauseTasks;
-    if (!pause) return true;
-    const own = { controller: new AbortController(), tasks: [] as string[] };
-    let open = true;
-    let stopLimit = () => {};
-    const limit = new Promise<"timed-out">((resolve) => {
-      if (limitMs === undefined) return;
-      stopLimit = (this.options.schedule ?? schedule)(limitMs, () => {
-        own.controller.abort();
-        resolve("timed-out");
-      });
-    });
-    try {
-      const saving = pause(device.id, {
-        ...(caughtUp ? { caughtUp } : {}),
-        signal: own.controller.signal,
-        waiting: (tasks) => {
-          if (!open || own.controller.signal.aborted) return;
-          own.tasks = tasks;
-          this.saving.set(device.id, own);
-          this.changed();
+    password: string | undefined,
+    now: boolean,
+    continues: string | undefined,
+  ) {
+    const current = () => this.runsThisVersion(device);
+    return installPackageOverConnection(
+      {
+        device,
+        work: this.options.work,
+        deb: async (chip) => (await this.options.packageDeb?.(chip)) ?? { refusal: "cannot-send" },
+        lines: this.packageLines,
+        countEveryMs: this.options.countEveryMs ?? COUNT_EVERY_MS,
+        sayUpdate: (event) => this.sayUpdate(event),
+        refused: (refusal, lines, facts, uncertain = false) => {
+          this.sayRefusal(device, lines, facts);
+          throw new RemoteLoginRefusedError(refusal, lines, lines.join(" "), uncertain);
         },
-      });
-      const outcome = await Promise.race([saving, limit]);
-      if (outcome === "timed-out") saving.catch(() => {});
-      return outcome === "saved" || outcome === "timed-out";
-    } catch (caught) {
-      console.warn(`[devices] could not save the work on ${deviceLabel(device)}:`, caught);
-      if (caughtUp?.()) return true;
-      if (lost) return lost();
-      throw caught;
-    } finally {
-      stopLimit();
-      open = false;
-      if (this.saving.get(device.id) === own) {
-        this.saving.delete(device.id);
-        this.changed();
-      }
-    }
+        current,
+        ranThisVersion: () => this.ranThisVersion(device),
+        view: () => this.viewOf(device.id) ?? device,
+        begin: () => {
+          if (this.updating.has(device.id))
+            throw new Error(`${deviceLabel(device)} is being updated already.`);
+          this.updating.add(device.id);
+          this.follow(device.id);
+        },
+        saveWork: (lost) =>
+          this.workSaves.save(device, lost, {
+            caughtUp: current,
+            now,
+            target: this.homeTarget(),
+            answering: continues,
+          }),
+        sayLetGo: (why) => this.workSaves.sayLetGo(device, why),
+        askAgain: () => this.workSaves.askAgain(device.id),
+        end: (paused) => {
+          this.updating.delete(device.id);
+          this.unfollow(device.id);
+          if (paused) this.options.resumeTasks?.(device.id);
+        },
+        back: (unchanged) => this.backOnThisVersion(device, false, unchanged),
+        notConfirmed: () => this.updateNotConfirmed(device),
+      },
+      password,
+    );
   }
 
   /** Restart (docs/devices.md, "Restarting"): `ComputerRestarts.restart`. */
@@ -548,40 +583,7 @@ export class Computers {
    * there is replaced and its work carries on. False when none is being saved.
    */
   updateLater(deviceId: string): boolean {
-    const saving = this.saving.get(deviceId);
-    if (!saving) return false;
-    saving.controller.abort();
-    this.saving.delete(deviceId);
-    this.changed();
-    return true;
-  }
-
-  /** The update was let go before anything there stopped: the feed says so, once. */
-  private sayLetGo(device: DeviceView): void {
-    this.options.emitUpdate?.({
-      type: "device_update",
-      deviceId: device.id,
-      name: deviceLabel(device),
-      stage: "done",
-      text: m.devicesUpdateLetGo({ device: deviceLabel(device) }),
-      tone: "info",
-    });
-  }
-
-  /**
-   * What the crew's work is doing around the computer's update, for its row:
-   * saving before it, naming the tasks it waits for, or resuming after it
-   * until each turn it stopped has started again.
-   */
-  private updateWorkOf(
-    deviceId: string,
-    resuming: ReadonlyMap<string, readonly string[]>,
-  ): Pick<DeviceView, "updateWork"> {
-    const saving = this.saving.get(deviceId);
-    if (saving) return { updateWork: { state: "saving", tasks: saving.tasks } };
-    if (this.updating.has(deviceId)) return {};
-    const tasks = resuming.get(deviceId) ?? [];
-    return tasks.length > 0 ? { updateWork: { state: "resuming", tasks: [...tasks] } } : {};
+    return this.workSaves.later(deviceId);
   }
 
   /**
@@ -888,7 +890,7 @@ export class Computers {
    */
   private async updateOverConnection(
     device: DeviceView,
-    { fallback, packageWorker }: { fallback: boolean; packageWorker: boolean },
+    { fallback, packageWorker, now }: { fallback: boolean; packageWorker: boolean; now: boolean },
   ): Promise<DeviceView | "package-address"> {
     const { work } = this.options;
     const label = deviceLabel(device);
@@ -915,11 +917,11 @@ export class Computers {
       this.sayRefusal(device, lines, facts);
       throw new RemoteLoginRefusedError(refusal, lines, lines.join(" "));
     };
-    const packageMissing = (): never =>
+    const packageMissing = (retry = false): never =>
       refused(
         "failed",
-        remoteLoginWords.packageCopyMissing(label),
-        remoteLoginWords.packageCopyMissingSaid(label),
+        remoteLoginWords.packageCopyMissing(label, retry),
+        remoteLoginWords.packageCopyMissingSaid(label, retry),
       );
     const refuse = (refusal: RemoteLoginRefusal): never =>
       refused(
@@ -930,9 +932,15 @@ export class Computers {
     if (!version) return refuse("out-of-reach");
     if (!compareOtherVersion(device, version, this.options)) return refuse("current");
     if (!takesUpdate(version.contract)) return refuse("not-updatable");
-    // The update order cannot replace a system package there, so nothing is
-    // saved or asked of it first: the package route, or the refusal that names it.
-    if (packageWorker && version.systemPackage) {
+    // Refuse before pausing if the worker needs a package install.
+    const keptCopyRoute = packageWorker && version.systemPackage && canKeepOwnCopy(version);
+    const packageAfterSave = (): "package-address" => {
+      // The kept-copy attempt has already saved work; it cannot ask for a password now.
+      if (keptCopyRoute)
+        return packageMissing(takesPackageOrder(device, work.version(device.id), true));
+      return fallback ? "package-address" : packageMissing();
+    };
+    if (packageWorker && version.systemPackage && !keptCopyRoute) {
       if (fallback) return "package-address";
       return packageMissing();
     }
@@ -951,13 +959,31 @@ export class Computers {
       }
       return false;
     });
+    let followed = false;
     try {
+      if (keptCopyRoute) {
+        let eligible: boolean;
+        try {
+          eligible = packageCopyCheck.response.parse(
+            await work.ask(device.id, WORK_PACKAGE_COPY_CHECK, [], { anyVersion: true }),
+          );
+        } catch (error) {
+          return refuse(error instanceof DeviceOutOfReachError ? "out-of-reach" : "failed");
+        }
+        if (!eligible) return fallback ? "package-address" : packageMissing();
+      }
       say("updating", remoteLoginWords.updating(device));
       // Its crew's work is saved before anything there stops, and carries on after; from its pause it reads updating.
       this.follow(device.id);
+      followed = true;
       const caughtUp = () => this.runsThisVersion(device);
-      if (!(await this.saveWork(device, () => refuse("out-of-reach"), { caughtUp }))) {
-        this.sayLetGo(device);
+      const saved = await this.workSaves.save(device, () => refuse("out-of-reach"), {
+        caughtUp,
+        now,
+        target: this.homeTarget(),
+      });
+      if (saved !== "saved") {
+        this.workSaves.sayLetGo(device, saved);
         return this.viewOf(device.id) ?? device;
       }
       if (this.runsThisVersion(device)) return this.ranThisVersion(device);
@@ -1037,10 +1063,7 @@ export class Computers {
       }
       // A late answer from an older connection gives way to a newer one on this Mac's version.
       if (this.runsThisVersion(device)) return this.ranThisVersion(device);
-      if (answer.needsPackage) {
-        if (fallback) return "package-address";
-        return packageMissing();
-      }
+      if (answer.needsPackage) return packageAfterSave();
       if (!answer.restarts) {
         say("done", remoteLoginWords.updatedByHand(device));
         return this.viewOf(device.id) ?? device;
@@ -1048,17 +1071,17 @@ export class Computers {
       start();
       if (await back.came()) say("done", remoteLoginWords.updated(device, "running"));
       else if (this.runsThisVersion(device)) return this.ranThisVersion(device);
-      else if (legacyPackage && !sentBytes) {
-        if (fallback) return "package-address";
-        return packageMissing();
-      } else if (work.version(device.id)) say("done", this.updateNotConfirmed(device), "warn");
+      else if (legacyPackage && !sentBytes) return packageAfterSave();
+      else if (work.version(device.id)) say("done", this.updateNotConfirmed(device), "warn");
       else for (const line of remoteLoginWords.notBack(device)) say("done", line, "warn");
       return this.viewOf(device.id) ?? device;
     } finally {
       back.cancel();
       this.updating.delete(device.id);
-      this.unfollow(device.id);
-      this.options.resumeTasks?.(device.id);
+      if (followed) {
+        this.unfollow(device.id);
+        this.options.resumeTasks?.(device.id);
+      }
     }
   }
 
@@ -1072,7 +1095,7 @@ export class Computers {
    * there and is said with its own words. Answers it on the list once it
    * runs this Mac's commit, or rejects with the refusal's two lines.
    */
-  private async matchSource(device: DeviceView, commit: string): Promise<DeviceView> {
+  private async matchSource(device: DeviceView, commit: string, now = false): Promise<DeviceView> {
     const { work } = this.options;
     const label = deviceLabel(device);
     const say = (
@@ -1143,10 +1166,20 @@ export class Computers {
             doing: "update",
           }),
         );
-      if (!(await this.saveWork(device, lost))) {
-        this.sayLetGo(device);
+      // On this commit as its save starts or ends - after a release of the last
+      // save there it waited for too - it needs no build, and nothing there is cut.
+      const caughtUp = () => this.runsThisVersion(device);
+      if (caughtUp()) return this.ranThisVersion(device);
+      const saved = await this.workSaves.save(device, lost, {
+        caughtUp,
+        now,
+        target: this.homeTarget(),
+      });
+      if (saved !== "saved") {
+        this.workSaves.sayLetGo(device, saved);
         return this.viewOf(device.id) ?? device;
       }
+      if (caughtUp()) return this.ranThisVersion(device);
       step("fetching");
       const everyMs = this.options.countEveryMs ?? COUNT_EVERY_MS;
       const ask = async () => {

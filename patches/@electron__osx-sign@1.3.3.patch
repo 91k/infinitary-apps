@@ -1,0 +1,90 @@
+diff --git a/dist/cjs/util.js b/dist/cjs/util.js
+index 77e64b56872bc65bcb0f60ecfbec84eb3da02c6f..d1cef044cd6f5341953fc868e2b8f5a0a98f94c0 100644
+--- a/dist/cjs/util.js
++++ b/dist/cjs/util.js	
+@@ -98,14 +98,37 @@ async function detectElectronPlatform(opts) {
+     }
+ }
+ exports.detectElectronPlatform = detectElectronPlatform;
++// isbinaryfile holds a file open from its open to its close. Started all at
++// once, as the walk below starts one for every file of the bundle, libuv's
++// pool runs the queued opens ahead of the reads and closes behind them, so the
++// process holds about as many files open as the bundle has and fails with
++// EMFILE past its limit. Checks take turns instead, at most this many at once
++// whatever the bundle holds, far below macOS's default limit of 256 files.
++const MAX_BINARY_CHECKS = 64;
++let binaryChecks = 0;
++const waitingChecks = [];
+ /**
+  * This function returns a promise resolving the file path if file binary.
+  */
+ async function getFilePathIfBinary(filePath) {
+-    if (await (0, isbinaryfile_1.isBinaryFile)(filePath)) {
+-        return filePath;
++    if (binaryChecks < MAX_BINARY_CHECKS)
++        binaryChecks++;
++    else
++        await new Promise((resolve) => waitingChecks.push(resolve));
++    try {
++        if (await (0, isbinaryfile_1.isBinaryFile)(filePath)) {
++            return filePath;
++        }
++        return null;
++    }
++    finally {
++        // A finished check hands its turn straight to the next waiting one.
++        const next = waitingChecks.shift();
++        if (next)
++            next();
++        else
++            binaryChecks--;
+     }
+-    return null;
+ }
+ /**
+  * This function returns a promise validating opts.app, the application to be signed or flattened.
+diff --git a/dist/esm/util.js b/dist/esm/util.js
+index d3f66d54b1a88e7410d78affe17de87302db02a3..027b1e6eed595ac4a697e15059716b159b392e10 100644
+--- a/dist/esm/util.js
++++ b/dist/esm/util.js	
+@@ -64,14 +64,37 @@ export async function detectElectronPlatform(opts) {
+         return 'mas';
+     }
+ }
++// isbinaryfile holds a file open from its open to its close. Started all at
++// once, as the walk below starts one for every file of the bundle, libuv's
++// pool runs the queued opens ahead of the reads and closes behind them, so the
++// process holds about as many files open as the bundle has and fails with
++// EMFILE past its limit. Checks take turns instead, at most this many at once
++// whatever the bundle holds, far below macOS's default limit of 256 files.
++const MAX_BINARY_CHECKS = 64;
++let binaryChecks = 0;
++const waitingChecks = [];
+ /**
+  * This function returns a promise resolving the file path if file binary.
+  */
+ async function getFilePathIfBinary(filePath) {
+-    if (await isBinaryFile(filePath)) {
+-        return filePath;
++    if (binaryChecks < MAX_BINARY_CHECKS)
++        binaryChecks++;
++    else
++        await new Promise((resolve) => waitingChecks.push(resolve));
++    try {
++        if (await isBinaryFile(filePath)) {
++            return filePath;
++        }
++        return null;
++    }
++    finally {
++        // A finished check hands its turn straight to the next waiting one.
++        const next = waitingChecks.shift();
++        if (next)
++            next();
++        else
++            binaryChecks--;
+     }
+-    return null;
+ }
+ /**
+  * This function returns a promise validating opts.app, the application to be signed or flattened.

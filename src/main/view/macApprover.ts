@@ -2,9 +2,13 @@ import { createPrivateKey, randomUUID, sign } from "node:crypto";
 import type { CoreInvokeChannel } from "@shared/ipc";
 import type { SecretBringAnswer, SecretBringInput } from "@shared/secretBring";
 import {
+  pairedCopyAnswerSchema,
+  SECRET_COPY_WORDS,
   SECRET_MAC_WORDS,
+  type SecretAction,
   type SecretApprovals,
   type SecretDecision,
+  type SecretsView,
   secretUseAnswerOf,
 } from "@shared/secrets";
 import { escapeCardText } from "../../core/orchestrator/cardText";
@@ -24,6 +28,7 @@ export type MacApproverHost = {
   custody: SecretCustody;
   /** Touch ID or this Mac's password, asked before each signature. */
   authentication: FreshAuthentication;
+  touchId?: FreshAuthentication;
 };
 
 export type MacApproverOptions = {
@@ -302,6 +307,122 @@ export class MacApprover {
         },
       },
     };
+  }
+
+  async canSignRemoval(view: SecretsView, paired: string): Promise<boolean> {
+    const native = this.approver();
+    if (!native || view.availability !== "available") return false;
+    const held = await this.key(false).catch(() => undefined);
+    if (
+      !held ||
+      !view.devices.some(({ device, paired: from }) => device === held.device && from === paired)
+    )
+      return false;
+    return this.approves && (await native.authentication.available().catch(() => false));
+  }
+
+  async answerRemoval(
+    input: Extract<SecretAction, { kind: "answer" }>,
+  ): Promise<SecretsView | undefined> {
+    const view = (await this.options.invoke("inf:secrets:view", [])) as SecretsView;
+    const question = view.question;
+    if (!question?.removal || question.confirm.pass !== input.pass) return undefined;
+    const native = this.approver();
+    const held = native ? await this.key(false).catch(() => undefined) : undefined;
+    const device = view.devices.find(({ device }) => device === held?.device);
+    const { home, digest, nonce, expires, request } = question.removal;
+    if (!held || !native || !device || view.home !== home)
+      return { ...view, message: this.notApproving(this.options.home()) };
+    const reason =
+      question.about.kind === "rule"
+        ? [question.title, question.lines[0]].filter(Boolean).join("\n")
+        : question.title;
+    const confirmed = await native.authentication.confirm(reason).catch(() => false);
+    // An unsigned answer closes this removal question without saving. The home
+    // owns the resulting status so a simultaneous refresh cannot erase it.
+    if (!confirmed) return undefined;
+    const fields = { home, digest, nonce, expires, request, generation: device.generation };
+    return (await this.options.invoke("inf:secrets:action", [
+      {
+        kind: "answer",
+        pass: input.pass,
+        proof: {
+          kind: "remote",
+          device: held.device,
+          generation: device.generation,
+          nonce,
+          signature: this.sign(held, fields),
+        },
+      },
+    ])) as SecretsView;
+  }
+
+  async canCopy(view: SecretsView, paired: string): Promise<boolean> {
+    const touchId = this.approver()?.touchId;
+    if (!touchId || view.availability !== "available" || !this.approves) return false;
+    const held = await this.key(false).catch(() => undefined);
+    return (
+      !!held &&
+      view.devices.some(({ device, paired: from }) => device === held.device && from === paired) &&
+      (await touchId.available().catch(() => false))
+    );
+  }
+
+  async copy(
+    input: Extract<SecretAction, { kind: "copy" }>,
+    view: SecretsView,
+    paired: string,
+    write: (value: Buffer) => Promise<string | null>,
+  ): Promise<string | null> {
+    const touchId = this.approver()?.touchId;
+    const held = await this.key(false).catch(() => undefined);
+    const device = view.devices.find(
+      ({ device, paired: from }) => device === held?.device && from === paired,
+    );
+    if (!held || !device || !touchId) return SECRET_COPY_WORDS.unavailable;
+    const { ref, version, revision } = input;
+    const row = { ref, version, revision };
+    const ask = async (proof?: {
+      kind: "remote";
+      device: string;
+      generation: number;
+      nonce: string;
+      signature: string;
+    }) =>
+      pairedCopyAnswerSchema.parse(
+        await this.options.invoke("inf:secrets:paired-copy", [{ ...row, ...(proof && { proof }) }]),
+      );
+    const challenge = await ask();
+    if (challenge.state !== "confirm")
+      return challenge.state === "copied"
+        ? SECRET_COPY_WORDS.unavailable
+        : SECRET_COPY_WORDS[challenge.state];
+    if (challenge.home !== view.home || challenge.expires <= Date.now())
+      return SECRET_COPY_WORDS.changed;
+    const confirmed = await touchId
+      .confirm(SECRET_COPY_WORDS.reason(challenge.label))
+      .catch(() => false);
+    if (!confirmed) return SECRET_COPY_WORDS.refused;
+    if (challenge.expires <= Date.now()) return SECRET_COPY_WORDS.changed;
+    const { home, request, digest, nonce, expires } = challenge;
+    const { generation } = device;
+    const answer = await ask({
+      kind: "remote",
+      device: held.device,
+      generation,
+      nonce,
+      signature: this.sign(held, { home, request, digest, nonce, expires, generation }),
+    });
+    if (answer.state !== "copied")
+      return answer.state === "confirm"
+        ? SECRET_COPY_WORDS.unavailable
+        : SECRET_COPY_WORDS[answer.state];
+    const value = Buffer.from(answer.value, "base64");
+    try {
+      return await write(value);
+    } finally {
+      value.fill(0);
+    }
   }
 
   /** This Mac's signature over one decision: ECDSA P-256, DER, base64, as the home verifies it. */

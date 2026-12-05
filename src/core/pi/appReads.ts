@@ -1,5 +1,7 @@
+import type { ActionActor } from "@shared/actions";
 import { findOwnStyle, noOwnStyle } from "@shared/ambientOwn";
 import { automationSpecSchema } from "@shared/automation";
+import { deviceNamed } from "@shared/devices";
 import type { CoreInvokeChannel, InvokeRequest } from "@shared/ipc";
 import {
   type AnyCommandId,
@@ -16,12 +18,15 @@ import {
   type SavedKeymap,
   type SavedKeymapRead,
 } from "@shared/keymap";
+import { offModelsOf } from "@shared/modelSlots";
 import { findOwnTheme, noOwnTheme } from "@shared/ownColorThemes";
 import type { KeySystem } from "@shared/platform";
 import { type ReadName, readCatalog } from "@shared/reads";
 import { DEFAULT_USAGE_QUERY, USAGE_TASK_PAGE } from "@shared/usage";
+import { DEFAULT_USAGE_WRAPPED_QUERY } from "@shared/usageWrapped";
 import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
+import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
 import type { Runbooks } from "../runbooks/runbooks";
 
 /**
@@ -51,7 +56,45 @@ export type ReadHost = {
   installedKeys?: () => KeymapSnapshot | null;
   /** The runbooks, which `runbooks.crew` reads; absent with none connected. */
   runbooks?: Pick<Runbooks, "crewPart">;
+  /** The first mate actor for a window ask when a read names another computer. */
+  actor?: () => Extract<ActionActor, { kind: "firstmate" }>;
 };
+
+/**
+ * Resolves a computer name or id to the controlling computer whose window
+ * the first mate asks (docs/view.md, "What the first mate asks of a window").
+ */
+export async function windowComputer(
+  dispatch: CoreDispatch,
+  computer: string,
+): Promise<{ deviceId: string; name: string }> {
+  const macs = (await dispatch("inf:devices:list", [])).filter(
+    (device) => device.kind === "mac" || device.kind === "view",
+  );
+  const wanted = computer.trim().toLowerCase();
+  const byId = macs.find((device) => device.id === computer);
+  const byName = macs.filter((device) => deviceNamed(device, wanted));
+  if (!byId && byName.length > 1)
+    throw new Error(`More than one Mac is named ${computer}; name it by its id.`);
+  const found = byId ?? byName[0];
+  if (!found)
+    throw new Error(
+      `No Mac that controls this one is named ${computer}. Leave computer out for this computer${macs.length ? `, or name one of ${macs.map((device) => device.name).join(", ")}` : ""}.`,
+    );
+  return { deviceId: found.id, name: found.name };
+}
+
+/** Reads appearance from this computer, or from the named computer's window. */
+async function readAppearance(
+  dispatch: CoreDispatch,
+  computer: string | undefined,
+  host: ReadHost,
+) {
+  if (computer === undefined) return dispatch("inf:settings:appearance:get", []);
+  if (!host.actor) throw new Error("This seat cannot ask another computer's window.");
+  const window = await windowComputer(dispatch, computer);
+  return dispatch("inf:settings:appearance:get", [], { ...host.actor(), window });
+}
 
 function fromCatalog(name: ReadName, defaults?: Record<string, unknown>): AppRead {
   const entry = readCatalog[name];
@@ -81,8 +124,42 @@ function overChannel<C extends CoreInvokeChannel>(
 }
 
 const deviceArgs = z.strictObject({ id: z.string().min(1).max(64) });
-const ownStyleArgs = z.strictObject({ name: z.string().min(1).max(40) });
+const ownStyleArgs = z.strictObject({
+  name: z.string().min(1).max(40),
+  computer: z.string().min(1).max(120).optional(),
+});
 const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(80) });
+const ruleArgs = z.strictObject({ id: z.string().min(1).max(200) });
+const offeredArgs = z.strictObject({ text: z.string().min(1).max(80).optional() });
+/** A provider can offer hundreds of models by name; past this the answer asks for words. */
+const OFFERED_ROWS = 100;
+
+/**
+ * The offered models in no level, listed and by-name alike, as Settings'
+ * slot board reads them. The text narrows to rows holding every one of its
+ * words; which row a person meant stays the first mate's judgment.
+ */
+async function offeredModels(dispatch: CoreDispatch, args: unknown): Promise<unknown> {
+  const { text } = offeredArgs.parse(args);
+  const words = (text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = offModelsOf(await dispatch("inf:models:slots", [])).filter((row) => {
+    const haystack = `${row.provider}/${row.id} ${row.label} ${row.providerLabel}`.toLowerCase();
+    return words.every((word) => haystack.includes(word));
+  });
+  return {
+    total: rows.length,
+    models: rows.slice(0, OFFERED_ROWS).map((row) => ({
+      key: `${row.provider}/${row.id}`,
+      name: row.label,
+      provider: row.providerLabel,
+      ...(row.place ? { computer: row.place } : {}),
+    })),
+    ...(rows.length > OFFERED_ROWS
+      ? // i18n-exempt: served to the first mate, a model, never shown
+        { more: `${rows.length - OFFERED_ROWS} more; narrow them with text` }
+      : {}),
+  };
+}
 
 /**
  * The keys each command has now, as Keyboard settings lists them. With a
@@ -125,8 +202,32 @@ export const APP_READS = {
   "usage.summary": fromCatalog("usage.summary", DEFAULT_USAGE_QUERY),
   "usage.tasks": fromCatalog("usage.tasks", { ...DEFAULT_USAGE_QUERY, limit: USAGE_TASK_PAGE }),
   "usage.taskCosts": fromCatalog("usage.taskCosts", { period: DEFAULT_USAGE_QUERY.period }),
+  "usage.wrapped": fromCatalog("usage.wrapped", DEFAULT_USAGE_WRAPPED_QUERY),
   "automation.history": fromCatalog("automation.history"),
   "automation.kept": fromCatalog("automation.kept"),
+  [AUTOMATION_RULE_READ]: {
+    // i18n-exempt: served to the first mate, a model, never shown
+    about:
+      "One automation rule whole, by its id: its name, state, schedule, project and whole prompt, which your context cuts short. Read it when a wake points to the rule whose run led to a task and its prompt is not in your context whole.",
+    args: ruleArgs,
+    run: async (dispatch, args) => {
+      const { id } = ruleArgs.parse(args);
+      const list = await dispatch("inf:automation:list", []);
+      const rule = list.rules.find((entry) => entry.id === id);
+      if (rule) return rule;
+      // An unreadable list keeps only the rules last read, so a rule missing
+      // from it may still be there: say why, never that it is gone.
+      if (list.state === "unavailable") throw new Error(list.reason);
+      throw new Error(`No automation rule has the id "${id}": it may have been deleted.`);
+    },
+  },
+  "models.offered": {
+    // i18n-exempt: served to the first mate, a model, never shown
+    about:
+      "Every offered model in no level, which still runs when a task names it: key, name, provider, and computer when not this one. text keeps rows holding each of its words.",
+    args: offeredArgs,
+    run: (dispatch, args) => offeredModels(dispatch, args),
+  },
   "update.status": fromCatalog("update.status"),
   "computers.resources": fromCatalog("computers.resources"),
   "automation.preview": overChannel(
@@ -138,11 +239,11 @@ export const APP_READS = {
   "ambient.own-style": {
     // i18n-exempt: served to the first mate, a model, never shown
     about:
-      "One of the person's own ambient styles, whole, by its name or id, as the ambient-own-style line's current value names them: read it before saving it changed.",
+      "One of the person's own ambient styles, whole, by its name or id, as the ambient-own-style line's current value names them: read it before saving it changed. Pass computer (by name or id) to read a style saved on another computer's window.",
     args: ownStyleArgs,
-    run: async (dispatch, args) => {
-      const { name } = ownStyleArgs.parse(args);
-      const saved = (await dispatch("inf:settings:appearance:get", [])).ambientOwnStyles ?? [];
+    run: async (dispatch, args, host) => {
+      const { name, computer } = ownStyleArgs.parse(args);
+      const saved = (await readAppearance(dispatch, computer, host)).ambientOwnStyles ?? [];
       const style = findOwnStyle(saved, name);
       if (!style) throw new Error(noOwnStyle(name, saved));
       return style;
@@ -151,11 +252,11 @@ export const APP_READS = {
   "theme.own-theme": {
     // i18n-exempt: served to the first mate, a model, never shown
     about:
-      "One of the person's own color themes, whole, by its name or id, as the own-theme line's current value names them: its name and six colors, as asked. Read it before saving it changed.",
+      "One of the person's own color themes, whole, by its name or id, as the own-theme line's current value names them: its name and six colors, as asked. Read it before saving it changed. Pass computer (by name or id) to read a theme saved on another computer's window.",
     args: ownStyleArgs,
-    run: async (dispatch, args) => {
-      const { name } = ownStyleArgs.parse(args);
-      const saved = (await dispatch("inf:settings:appearance:get", [])).ownColorThemes ?? [];
+    run: async (dispatch, args, host) => {
+      const { name, computer } = ownStyleArgs.parse(args);
+      const saved = (await readAppearance(dispatch, computer, host)).ownColorThemes ?? [];
       const theme = findOwnTheme(saved, name);
       if (!theme) throw new Error(noOwnTheme(name, saved));
       return theme;

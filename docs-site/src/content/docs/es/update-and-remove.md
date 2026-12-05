@@ -1,5 +1,27 @@
 ---
-source: ef5bb091529f56f5
+source:
+  start:
+    "78e6646d23bafc62"
+  "#when-a-new-version-is-out":
+    "d311cf916f598c83"
+  "#a-mac-copy-from-the-downloads-page":
+    "048dfa5f7ca32722"
+  "#a-mac-copy-from-homebrew":
+    "c6ad36d0920072a7"
+  "#linux":
+    "584a86dc05deeb51"
+  "#windows":
+    "87eab9a58ad7fddf"
+  "#stable-or-alpha":
+    "0f0cd436ad84740e"
+  "#your-other-computers-and-your-phone":
+    "f2fb39e7bda5cea6"
+  "#remove-infinitary":
+    "6e29f8f528dc984c"
+  "#what-deletes-your-saved-work":
+    "349e8a9a01aed78c"
+  "#reset-infinitary":
+    "a7ac295a17a2ec48"
 title: Actualizar y quitar Infinitary
 description: Cómo recibe cada tipo de instalación una nueva versión estable, y cómo quitar Infinitary conservando tu trabajo guardado.
 ---
@@ -32,6 +54,9 @@ Lo que hay que hacer a continuación depende de cómo instalaste Infinitary.
 
 Mientras espera al trabajo en curso, **Actualizar más tarde** deja la actualización para cuando vuelvas a elegirla.
 Tu trabajo sigue adelante.
+
+Si después de 30 minutos sigue habiendo trabajo en curso, Infinitary deja pasar la actualización por sí solo y dice qué trabajo seguía en curso.
+**Actualizar ahora** actualiza entonces sin esperar: el trabajo en curso se detiene donde está y continúa después del reinicio.
 
 Si Infinitary no pudo terminar de reiniciarse, el botón dice **Reiniciar**.
 Vuelve a presionarlo cuando se detenga tu trabajo en curso.
@@ -71,6 +96,13 @@ El aviso muestra entonces un comando que instala la misma versión a mano.
 3. Infinitary se cierra, el instalador lo reemplaza e Infinitary vuelve a abrirse en la nueva versión.
 
 Si la instalación no puede terminar, no cambia nada y el trabajo de tu tripulación sigue adelante.
+
+## Estable o alfa {#stable-or-alpha}
+
+Configuración → **General** tiene una fila **Canal de actualización** en **Versión** en una copia de Mac de la página de descargas, en Windows y en Linux desde el paquete .deb o .rpm o una AppImage.
+**Estable** sigue las versiones publicadas, y **Alfa** incluye versiones tempranas.
+Cambiar de canal nunca instala una versión más antigua: en una alfa más nueva que la última estable, **Estable** espera a la siguiente estable.
+Una copia de Homebrew, Arch, Omarchy o NixOS sigue el canal que instaló su paquete.
 
 ## Tus otras computadoras y tu teléfono {#your-other-computers-and-your-phone}
 

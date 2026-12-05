@@ -130,6 +130,10 @@ if [ -r "/proc/$$/winpid" ]; then
 fi
 last=
 retryDelay=
+# Set once the crewmate was told the run waits, so its start is told too.
+queued=
+# The five-minute step of the wait last shown, so a long quiet wait still says how long it has waited.
+toldStep=
 while :; do
   parent=()
   if [ -n "${INFINITARY_LOAD_HOLD:-}" ]; then parent=(--parent "$INFINITARY_LOAD_HOLD"); fi
@@ -144,12 +148,15 @@ while :; do
   hold=
   delay=
   failure=
-  # The room the first in line waits for changes with every reading; only the
-  # rest of the answer decides whether the crewmate is shown it again.
+  waited=
+  # The room the first in line waits for and the minutes waited change with
+  # readings and time; only the rest of the answer decides whether the
+  # crewmate is shown it again.
   shown=
   while IFS=' ' read -r key value; do
-    case $key in free: | processors: | memoryMiB:) ;; *) shown+="$key $value"$'\n' ;; esac
+    case $key in free: | processors: | memoryMiB: | waitedMinutes:) ;; *) shown+="$key $value"$'\n' ;; esac
     case $key in
+      waitedMinutes:) waited=$value ;;
       state:) state=$value ;;
       hold:) hold=$value ;;
       retrySeconds:) delay=$value ;;
@@ -160,7 +167,7 @@ while :; do
     # Only the claim's typed interruption is recoverable. Keep this group and
     # its declaration; a late host reply cannot launch the payload from here.
     if [ "$failure" != CLAIM_UNAVAILABLE ]; then printf '%s\n' "$answer" >&2; exit "$code"; fi
-    if [ "$shown" != "$last" ]; then printf '%s\n' "$answer" >&2; last=$shown; fi
+    if [ "$shown" != "$last" ]; then printf '%s\n' "$answer" >&2; last=$shown; queued=1; fi
     if [ -n "$delay" ]; then retryDelay=$delay; fi
     # A first transport timeout has already waited out curl's bound and may
     # not yet have received the app's cadence. Later polls reuse that cadence.
@@ -174,6 +181,16 @@ while :; do
     running)
       [ -n "$hold" ] || invalid 'The app answered without the run’s hold.'
       if [ -n "${INFINITARY_LOAD_HOLD:-}" ]; then exec -- "$@"; fi
+      # A crewmate reading the last line would otherwise still see waiting and
+      # poll a run that already started, or even ended.
+      if [ -n "$queued" ]; then
+        case $waited in
+          ''|*[!0-9]*) printf 'state: running; the program starts now\n' >&2 ;;
+          0) printf 'state: running after less than a minute in line; the program starts now\n' >&2 ;;
+          1) printf 'state: running after 1 minute in line; the program starts now\n' >&2 ;;
+          *) printf 'state: running after %s minutes in line; the program starts now\n' "$waited" >&2 ;;
+        esac
+      fi
       export INFINITARY_LOAD_HOLD=$hold
       # Windows has no native supervisor or launch receipt: the program runs
       # in this job as this leader's child. Git Bash's exec of one of its own
@@ -186,7 +203,17 @@ while :; do
       exec "$supervisor" "$0" "$hold" "$@"
       ;;
     waiting)
-      if [ "$shown" != "$last" ]; then printf '%s\n' "$answer" >&2; last=$shown; fi
+      step=
+      case $waited in ''|*[!0-9]*) ;; *) step=$((waited / 5)) ;; esac
+      if [ "$shown" != "$last" ]; then
+        printf '%s\n' "$answer" >&2
+        last=$shown
+        queued=1
+        toldStep=$step
+      elif [ -n "$step" ] && [ "$step" != "$toldStep" ]; then
+        printf 'waitedMinutes: %s\n' "$waited" >&2
+        toldStep=$step
+      fi
       case $delay in ''|*[!0-9]*|0) invalid 'The app answered without its reading cadence.' ;; esac
       retryDelay=$delay
       sleep "$delay"

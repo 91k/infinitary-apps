@@ -202,6 +202,11 @@ describe("the audience rule (INF-2142's approved plan)", () => {
       "the captain's words to you",
       "A project living only on this computer sends nothing",
       "Set a story's publishable only after reading it once as that stranger.",
+      // INF-8275's approved plan: the app's own words stay out, and a person who must act is named by handle (the captain's pick).
+      "Write for a stranger who never used this app",
+      "such as captain, first mate, crewmate, crew, card, task and merge card, unless the project's own documents use them",
+      "give the ask as the need itself, and a later step by what it is and when",
+      "name them by their handle where the project lives, such as @name, which notifies them, and call them they.",
     ])
       expect(PUBLIC_WRITING, part).toContain(part);
     // A story carries no clock time, while cards, replies and reports keep them.

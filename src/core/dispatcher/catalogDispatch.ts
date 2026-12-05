@@ -388,6 +388,8 @@ export function createCatalogDispatch({
           ? `Changed ${repo.name}: ${descriptions.join("; ")}.`
           : undefined;
         trail(name, { repo, ...(description ? { description } : {}) }, actor);
+      } else if (name === "project-file-apply") {
+        trail(name, { repo: result }, actor);
       } else if (name === "project-name" || name === "project-move") {
         trail(name, result as Record<string, unknown>, actor);
       } else if (name === "project-batch-answer") {

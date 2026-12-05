@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "not-typing-mark",
+      "kind": "feature",
+      "title": "See the key to continue writing",
+      "body": "After your first single-letter shortcut, the message box shows Continue writing with the key to return to the message. On a maximized card, the mark appears in the reply instead. You can turn it off in Keyboard settings.",
+      "area": "message-box",
+      "picture": {
+        "dark": "not-typing-mark-dark.webp",
+        "light": "not-typing-mark-light.webp",
+        "alt": "A message draft with Continue writing and the I key at the far end of the field."
+      },
+      "docsSite": ["settings"],
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

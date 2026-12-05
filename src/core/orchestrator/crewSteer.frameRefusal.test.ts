@@ -10,7 +10,7 @@
 import { FIRST_SPELLING } from "@shared/codeNames";
 import { CONNECTION_MAX_FRAME_BYTES } from "@shared/connection";
 import type { SummaryPoint } from "@shared/summaryPoint";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -42,6 +42,12 @@ import { conversationRestartWake } from "./turnWakes";
 import { guidanceMarkOf, guidanceOf, laneTurnText, RESTART_REPLAY_NOTE, renderWake } from "./wakes";
 
 fakeCrewTimersEachTest();
+// Each case spies on its own supervisor's approvals, and a spy left in place keeps the object it
+// replaced a method on: here the whole case, with every frame-sized order it relayed, for every
+// later file its shared worker runs.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("a line its computer's link refused as longer than one frame", () => {
   // A Crewmate tab line carries at most four pictures and 4,000 characters, which always fit one

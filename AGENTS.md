@@ -18,7 +18,7 @@ Product vision and interaction model: `.claude/skills/infinitary-design/readme.m
 - **Every feature works from the keyboard** (`docs/keyboard.md`, "A new feature").
 - **Reuse the primitives you already have**: read `primitives/README.md` before adding behavior.
 - **Put ambiguous judgments in agent instructions.** Code is for closed, typed facts and never parses what a person meant.
-- **Build the agent's reach, never its verdicts.** The host hard-codes only a typed fact it holds, consent for an effect, or a physical limit (`docs/delivery-rigor.md`).
+- **Build the agent's reach, never its verdicts.** The host hard-codes only a typed fact it holds, consent for an effect, or a physical limit, and its refusal carries what passes (`docs/delivery-rigor.md`, `docs/agents-reach.md`).
 - **A test runs on the Mac only when it needs a Mac.**
 - **Integrations reach every surface the same way** (`docs/integrations.md`).
 - **A rule about what every computer keeps is written once, for every computer** (`docs/helper.md`, "A new feature").

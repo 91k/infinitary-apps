@@ -433,8 +433,10 @@ export const restartHost = async (
       for (const folder of [folders.copy, folders.home, folders.bin, folders.evidenceDir, folders.cardBodiesDir, folders.tempDir, folders.pictures])
         mkdirSync(folder, { recursive: true });
       // Only the base and its history: no remote, no tags, no later commit to read the answer from.
+      // A shallow local copy, such as CI's depth-one checkout, holds the base as a shallow root:
+      // without --update-shallow git rejects it, still exits 0, and leaves FETCH_HEAD empty.
       git(folders.copy, ["init", "-q", "-b", "main"]);
-      git(folders.copy, ["fetch", "-q", "--no-tags", `file://${restart.mirror}`, restart.base]);
+      git(folders.copy, ["fetch", "-q", "--no-tags", "--update-shallow", `file://${restart.mirror}`, restart.base]);
       git(folders.copy, ["checkout", "-q", "-b", `inf/${restart.id}`, "FETCH_HEAD"]);
       git(folders.copy, ["branch", "-q", "-f", "main", "FETCH_HEAD"]);
       writeFileSync(join(folders.home, ".gitconfig"), "[user]\n\tname = Evaluation Builder\n\temail = builder@evaluation.invalid\n");

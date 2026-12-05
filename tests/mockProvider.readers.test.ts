@@ -14,7 +14,9 @@ import { DELIVERY_COMPLETE } from "../src/core/orchestrator/contextDelivery";
 import { renderWake } from "../src/core/orchestrator/wakes";
 import { backgroundJobReceipt } from "../src/core/pi/bashWords";
 import { type CrewDelegate, createCrewTools } from "../src/core/pi/crewTools";
+import { createTasksQueryTool } from "../src/core/pi/taskTools";
 import { CLAUDE_SEAT_TOOL_PREFIX } from "../src/core/storage/sessionReader";
+import type { TaskQueryRow } from "../src/core/tasks/taskQuery";
 import {
   browser,
   firstSentence,
@@ -268,23 +270,43 @@ describe("a task's id, read the way a first mate finds it", () => {
     expect(indexTaskId(body, "Steady")).toBeUndefined();
   });
 
-  it("off a tasks read when it is not started: the read, then the call that names it, then nothing", () => {
-    const steer = (taskId: string) =>
-      [{ name: "steer_crewmate", args: { task_id: taskId, message: "go" } }] as const;
-    expect(lookUpTask("Fix the gauge", [], (id) => [...steer(id)])).toEqual({
+  // The read is the tasks tool's own answer: a list row carries the key and no
+  // task id, so a hand-typed row of an older shape sent every journey that
+  // starts a filed task to start "missing".
+  it("off a tasks list when it is not started: the read, then the call that names its key, then nothing", async () => {
+    const start = (task: string) =>
+      [{ name: "update_task", args: { task, start_now: true } }] as const;
+    expect(lookUpTask("Fix the gauge", [], (task) => [...start(task)])).toEqual({
       calls: [{ name: "tasks", args: { text: "Fix the gauge" } }],
     });
-    const read = `Tasks matching "Fix the gauge":\n${JSON.stringify([
-      { task_id: "task-9", title: "Fix the gauge twice" },
-      { task_id: "task-8", title: "Fix the gauge" },
-    ])}`;
-    expect(lookUpTask("Fix the gauge", [read], (id) => [...steer(id)])).toEqual({
-      calls: [...steer("task-8")],
+    const planned = (task_id: string, key: string, title: string): TaskQueryRow => ({
+      key,
+      task_id,
+      kind: "work",
+      status: "open",
+      title,
+      project: "INF",
+      priority: 2,
+      waiting: "Waiting for the first mate’s go · since Dec 5, 9:39 AM",
+      updated_at: "2026-12-05T17:39:12.418Z",
     });
-    expect(lookUpTask("Fix the gauge", ["No tasks match."], (id) => [...steer(id)])).toEqual({
-      calls: [...steer("missing")],
+    const tasks = createTasksQueryTool(() => ({
+      rows: [
+        planned("5b9e21c4", "INF-9", "Fix the gauge twice"),
+        planned("7c3e9a1f", "INF-8", "Fix the gauge"),
+      ],
+      total: 2,
+    }));
+    const read = (await tasks.run({ text: "Fix the gauge" })).text;
+    expect(lookUpTask("Fix the gauge", [read], (task) => [...start(task)])).toEqual({
+      calls: [...start("INF-8")],
     });
-    expect(lookUpTask("Fix the gauge", [read, "Steered."], (id) => [...steer(id)])).toBeUndefined();
+    expect(lookUpTask("Fix the gauge", ["No tasks match."], (task) => [...start(task)])).toEqual({
+      calls: [...start("missing")],
+    });
+    expect(
+      lookUpTask("Fix the gauge", [read, "Started."], (task) => [...start(task)]),
+    ).toBeUndefined();
   });
 });
 

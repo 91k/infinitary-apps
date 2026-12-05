@@ -15,6 +15,7 @@ import {
 } from "../../src/core/orchestrator/reportWakes";
 import { renderWake } from "../../src/core/orchestrator/wakes";
 import { CLAUDE_SEAT_TOOL_PREFIX } from "../../src/core/storage/sessionReader";
+import type { TaskListRow } from "../../src/core/tasks/taskQuery";
 import { type CheckSnapshot, checkSnapshotSchema } from "../../src/shared/checkSnapshot";
 import type { ScriptedCall } from "../helpers/scriptedCalls";
 
@@ -564,29 +565,27 @@ export function indexTaskId(body: string, title: string): string | undefined {
   return contextCrew(body).find((entry) => entry.title === title)?.task_id;
 }
 
-/** A task's id off a `tasks` read's result, by its exact title. */
-function queriedTaskId(result: string | undefined, title: string): string | undefined {
+/** A task's key off a `tasks` list's result, by its exact title. */
+function queriedTaskKey(result: string | undefined, title: string): string | undefined {
   const start = result?.indexOf("[") ?? -1;
   if (!result || start < 0) return undefined;
   const end = result.lastIndexOf("]");
-  const rows = JSON.parse(result.slice(start, end + 1)) as Array<{
-    task_id: string;
-    title: string;
-  }>;
-  return rows.find((row) => row.title === title)?.task_id;
+  const rows = JSON.parse(result.slice(start, end + 1)) as TaskListRow[];
+  return rows.find((row) => row.title === title)?.key;
 }
 
 /**
  * Unstarted work is not in the context (INF-1712): the first mate reads it
- * with `tasks` by its title, then makes the call that names it. Undefined
- * once both went out; the caller's later moves count two results more.
+ * with `tasks` by its title, then makes the call that names it by the key a
+ * list row carries. Undefined once both went out; the caller's later moves
+ * count two results more.
  */
 export function lookUpTask(
   title: string,
   results: string[],
-  then: (taskId: string) => ScriptedCall[],
+  then: (task: string) => ScriptedCall[],
 ): { calls: ScriptedCall[] } | undefined {
   if (results.length === 0) return { calls: [{ name: "tasks", args: { text: title } }] };
-  if (results.length === 1) return { calls: then(queriedTaskId(results[0], title) ?? "missing") };
+  if (results.length === 1) return { calls: then(queriedTaskKey(results[0], title) ?? "missing") };
   return undefined;
 }

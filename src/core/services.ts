@@ -104,6 +104,7 @@ import { SharingService } from "./sharing/sharingService";
 import { SqlService } from "./sql/sqlService";
 import { SettledBeforeAct } from "./standby/settled";
 import { readStandIns } from "./standIns";
+import { StartTimings } from "./startTimings";
 import { ActivityStore } from "./storage/activityStore";
 import { type CardResolution, CardStore } from "./storage/cardStore";
 import { assertSavedDataCompatible, openCheckedDatabase } from "./storage/db";
@@ -147,9 +148,11 @@ export async function createServices(
   // `accepted`: told once the saved data is accepted, before anything starts; it may throw to start nothing.
   options: { computerLanguage?: string; paused?: boolean; accepted?: () => void } = {},
 ): Promise<CoreServices> {
+  const startTimings = new StartTimings();
   const paths = appPathsFor(host.app.userDataDir);
   // Refuse before account warming, shell probes, counters or any service writes.
   assertSavedDataCompatible(paths.userData);
+  startTimings.mark("saved-data-check");
   options.accepted?.();
   // A message-length cap that truncates spills its full text here (2026-09-04
   // captain decision) rather than just dropping it - wire the app-scoped dir
@@ -208,11 +211,16 @@ export async function createServices(
     claude: { access: () => claudeBackend.access(), keychain: host.keychain, mayAsk: true },
   });
   const { vault, served, refreshCatalogs, checkAccount, readStale, antigravity } = own;
+  startTimings.mark("pi-accounts");
   await vault.warm();
+  startTimings.mark("account-warm");
   await loginPath;
+  startTimings.mark("shell-path");
   const claudeLoginFolders = () => claudeLoginFoldersOf(vault);
   // Checked at the top of this start, before anything could write to it.
-  const db = openCheckedDatabase(paths.userData);
+  // Optional query index builds run after startCore returns (INF-9443, INF-9464).
+  const db = openCheckedDatabase(paths.userData, undefined, { deferQueryIndexes: true });
+  startTimings.mark("database-open");
   // The one decision ledger (P6): routing, account and whose-turn sort rows,
   // one writer.
   const ledger = new DecisionStore(db);
@@ -259,6 +267,7 @@ export async function createServices(
             .map((repo) => repo.name)
         : [],
   );
+  startTimings.mark("settings-runbooks");
   const repos = new RepoRegistry(db, paths.fleetDir, {
     settings,
     appDataDir: paths.userData,
@@ -279,6 +288,7 @@ export async function createServices(
   });
   // Someone already batching keeps the runbook on after the update that started it off.
   runbooks.keepOffersInUse();
+  startTimings.mark("projects");
   // The app's own sign-ins and forges where projects live (docs/forge.md).
   // The wait before an act that cannot be taken back, which the copies on
   // other computers follow while they run (docs/devices.md, "Before an act
@@ -293,6 +303,7 @@ export async function createServices(
     push: (view) => emit("inf:forges", view),
     beforeAct,
   });
+  startTimings.mark("forges");
   const forgeSignIns = forges.signIns;
   const forgeFor = forges.forgeFor;
   knownForgeHosts = () => forgeSignIns.knownHosts();
@@ -528,6 +539,7 @@ export async function createServices(
   // A clean copy `pnpm dev`'s starter started names its commit (docs/alpha.md, "Updates from source").
   const starterDir = host.app.packaged ? undefined : settingFrom(process.env, DEV_STARTER_SETTING);
   const starter = starterDir ? readStarterSession(starterDir.trim()) : null;
+  startTimings.mark("stores-quota");
   // The home's devices, each named where they are taken apart below (docs/devices.md).
   const homeDevices = await startHomeDevices({
     host,
@@ -544,6 +556,7 @@ export async function createServices(
     // The build this Mac runs, which each computer is matched to (docs/devices.md, "Matching the home's build").
     ...(starter ? { homeBuild: starterBuild(starter) } : {}),
   });
+  startTimings.mark("devices");
   const {
     work: workDevices,
     loadLine,
@@ -733,6 +746,7 @@ export async function createServices(
     emit,
   });
   const { personal, panelMounts } = homePersonal;
+  startTimings.mark("personal-workspace");
   // The decision models (decisions/homeDecisions.ts): typed, bounded questions for any module.
   const questionModels = {
     availableModels: () => decisionServedModels(),
@@ -788,6 +802,7 @@ export async function createServices(
     browsers,
   });
   if (browsers) taskFacts.browser = (taskId) => browsers.fact(taskId);
+  startTimings.mark("task-channel");
   // Files on the captain's other computers, for every crewmate (docs/files.md).
   const files = startHomeFiles({
     paths,
@@ -1005,6 +1020,7 @@ export async function createServices(
     preferences,
     tasks,
   });
+  startTimings.mark("crew-plugins");
   const { projectContributions, projectSetups, projectChanges, teamQueueLeft } = startHomeProjects({
     repos,
     tasks,
@@ -1103,6 +1119,7 @@ export async function createServices(
     onSeat: (seat) => firstmateForSeat?.setLocalOrchestrator(seat),
   });
   const localSeat = await localOrchestrator.boot();
+  startTimings.mark("local-orchestrator");
   // Persistent cron prompts (R3) wake the first mate through the inbox, late-bound as it is built
   // below; the scheduler follows each delivery's row, and runbooks bring the heartbeat's rule.
   let notifyFirstmate: (wake: TypedWake, origin: "scheduled") => number | null = () => null;
@@ -1489,6 +1506,8 @@ export async function createServices(
       broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
     ),
   });
+  startTimings.mark("firstmate-wiring");
+  startTimings.finish();
   return {
     paths,
     someoneHere,

@@ -8,12 +8,23 @@ import type {
 } from "@shared/usage";
 import type { UsageWrapped, UsageWrappedQuery } from "@shared/usageWrapped";
 import type { PlacedWorkAnswer, PlacedWorkRead } from "../routing/placedWork";
+import type { WarmableTable } from "../storage/queryIndexes";
 import type {
   ClosedTaskSearch,
   ClosedTaskSearchInput,
   TaskSelection,
   TaskSelectionInput,
 } from "../storage/taskSelection";
+
+export type WarmTableInput = {
+  table: WarmableTable;
+  afterRowid: number;
+  limit: number;
+};
+
+export type WarmTableAnswer = {
+  nextRowid: number | null;
+};
 
 export type RecordRead =
   | { kind: "tasks"; input: TaskSelectionInput }
@@ -22,7 +33,8 @@ export type RecordRead =
   | { kind: "usageSummary"; input: { query: UsageQuery; now: number } }
   | { kind: "usageTasks"; input: { query: UsageTasksQuery; now: number } }
   | { kind: "usageTaskCosts"; input: { query: UsageTaskCostsQuery; now: number } }
-  | { kind: "usageWrapped"; input: { query: UsageWrappedQuery; now: number } };
+  | { kind: "usageWrapped"; input: { query: UsageWrappedQuery; now: number } }
+  | { kind: "warmTable"; input: WarmTableInput };
 export type RecordAnswer =
   | TaskSelection
   | ClosedTaskSearch
@@ -30,7 +42,8 @@ export type RecordAnswer =
   | UsageSummary
   | UsageTasks
   | UsageTaskCosts
-  | UsageWrapped;
+  | UsageWrapped
+  | WarmTableAnswer;
 export type RecordParent =
   | { type: "open"; path: string }
   | { type: "batch"; reads: { id: number; request: RecordRead }[] };

@@ -1,5 +1,6 @@
 import type { AppDatabase } from "./db";
 import { feedGroups } from "./feedProjection";
+import { indexedBy } from "./indexReadiness";
 import { runTaskIds } from "./runTasks";
 import { prepared } from "./statements";
 import { COMPACTION_CANDIDATE } from "./taskEventCompaction";
@@ -512,7 +513,7 @@ export class TaskEventStore {
   latestRestartObservation(taskId: string): Pick<TaskEvent, "at" | "text"> | undefined {
     return this.db
       .prepare(
-        `SELECT at, text FROM task_events INDEXED BY task_events_restart_outcome
+        `SELECT at, text FROM task_events ${indexedBy(this.db, "task_events_restart_outcome")}
          WHERE task_id = ? AND kind = 'note'
          AND CASE WHEN json_valid(data_json) THEN json_type(data_json, '$.restartOutcome') END = 'object'
          ORDER BY at DESC, id DESC LIMIT 1`,
@@ -524,7 +525,7 @@ export class TaskEventStore {
   leftoverNotes(computerId: string | null): TaskEvent[] {
     const rows = this.db
       .prepare(
-        `SELECT * FROM task_events INDEXED BY task_events_leftovers
+        `SELECT * FROM task_events ${indexedBy(this.db, "task_events_leftovers")}
        WHERE kind = 'note'
        AND CASE WHEN json_valid(data_json) THEN json_extract(data_json, '$.leftoversUnresolved') END = 1
        AND json_extract(data_json, '$.leftoversComputerId') IS ?
@@ -662,7 +663,7 @@ export class TaskEventStore {
     const row = prepared(
       this.db,
       // Without the hint, SQLite can prefer the full timeline index on a record without statistics.
-      `SELECT * FROM task_events INDEXED BY task_events_stop_line
+      `SELECT * FROM task_events ${indexedBy(this.db, "task_events_stop_line")}
        WHERE task_id = ? AND ${STOP_LINE} ORDER BY at DESC, id DESC LIMIT 1`,
     ).get(taskId) as Row | undefined;
     return row ? fromRow(row) : undefined;
@@ -828,7 +829,7 @@ export class TaskEventStore {
   listOriginEvents(taskId: string): TaskEvent[] {
     const rows = prepared(
       this.db,
-      `SELECT * FROM task_events INDEXED BY task_events_origin
+      `SELECT * FROM task_events ${indexedBy(this.db, "task_events_origin")}
        WHERE task_id = ? AND ${ORIGIN_EVENT} ORDER BY at, id`,
     ).all(taskId) as Row[];
     return rows.map(fromRow);

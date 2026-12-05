@@ -45,7 +45,7 @@ import {
   takesWork,
 } from "@shared/contractFeatures";
 import { COMPUTER, HOME } from "@shared/deviceNames";
-import { type DeviceRole, deviceMayBe, deviceNameSchema } from "@shared/devices";
+import { type DeviceRole, deviceMayBe, deviceNameSchema, isPhone } from "@shared/devices";
 import { type FmEvent, isStreamedEvent } from "@shared/events";
 import { HOME_MOVE_START_HERE, HOME_MOVED_LIVE } from "@shared/homeMove";
 import {
@@ -681,7 +681,10 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       client.role = role;
       // A replay that would weigh more than what a reload reads first reloads instead.
       const replay = replayFor(role, hello);
-      const phone = role === "view" && hello.system === "ios";
+      // Phone class comes from the kept pairing record, never a later hello's claim;
+      // a device paired before systems were kept fixes its class on its first hello.
+      const phone =
+        role === "view" && isPhone({ system: devices.systemOf(client.device.id) ?? hello.system });
       const reload = replay ? reloadBytes(phone) : undefined;
       const missed =
         replay && (reload === undefined || replayBytes(replay) <= reload) ? replay : null;

@@ -620,7 +620,18 @@ export class DevicePairing implements PairedDevices {
     return true;
   }
 
-  /** Keeps what a device said it is; true when that changed what is kept. */
+  /** The system kept for this device, if any. */
+  systemOf(deviceId: string): DeviceSystem | undefined {
+    return this.systems.get(deviceId)?.system;
+  }
+
+  /**
+   * Keeps what a device said it is; true when that changed what is kept.
+   * Whether a device is a phone is fixed by the first system it declares
+   * (at pairing, or at its first hello for a device paired before systems
+   * were kept): a later word that would move it into or out of phone is
+   * refused and logged.
+   */
   private keepSystem(
     deviceId: string,
     said: {
@@ -632,7 +643,24 @@ export class DevicePairing implements PairedDevices {
     if (this.unreadable || this.systemsUnreadable) return false;
     if (!this.entries.some((entry) => entry.id === deviceId)) return false;
     const kept = this.systems.get(deviceId);
-    const next: SystemRecord = { ...kept, ...said };
+    let nextSystem = said.system ?? kept?.system;
+    if (
+      kept?.system !== undefined &&
+      said.system !== undefined &&
+      isPhone(kept) !== isPhone({ system: said.system })
+    ) {
+      // i18n-exempt: a log line, never shown
+      this.onProblem(
+        `device ${deviceId} said ${said.system} after ${kept.system}; keeping ${kept.system}`,
+      );
+      nextSystem = kept.system;
+    }
+    const next: SystemRecord = {
+      ...kept,
+      ...(said.chip !== undefined ? { chip: said.chip } : {}),
+      ...(said.automaticStartup !== undefined ? { automaticStartup: said.automaticStartup } : {}),
+      ...(nextSystem !== undefined ? { system: nextSystem } : {}),
+    };
     if (
       kept?.system === next.system &&
       kept?.chip === next.chip &&

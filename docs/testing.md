@@ -647,6 +647,11 @@ The trade: a break that others' changes bring into a branch file the rebase did 
 
 ## A local heavy run's place
 
+Run a check directly only when you know before launch that the whole invocation needs little CPU and memory, such as `git diff --check` or an incremental check whose narrow scope and warm inputs are already known.
+Reserve for installs, cold or large typechecks, builds, browser suites and commands that chain or select those steps, even when a check uses just one process.
+Reserve for `pnpm check:changed`: if a gate decides after launch between no work, a narrow check and a full check, its possible full run still needs a place.
+A rebase alone does not make a check light, carry journey proof or waive test repeats.
+
 A local `pnpm test:phone` gate and every local `playwright test` run, repeats included, take a place before their heavy work: the gate before it builds, a journey run in the e2e global setup before any test starts (`scripts/heavy-run-place.ts`).
 Inside CI the job already holds its runner's place and asks for none.
 With `BORROWED_PLACE` set, the run says it rides that borrowed place and does not ask the load line; the virtual Mac's measured load is not declared again.

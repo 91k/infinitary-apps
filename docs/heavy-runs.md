@@ -2,7 +2,8 @@
 
 The accepted load design (INF-1621 piece 2) puts heavy programs in one admission line on the computer that runs them.
 It does not put crewmates in a load queue or change task placement.
-The caller judges and declares the entire run's processor and memory needs; the app neither estimates a request nor enforces a running process's use.
+The caller runs work directly only when it knows before launch that the whole run needs little CPU and memory.
+For heavy or possibly heavy work, the caller judges and declares the entire run's processor and memory needs before launch, independent of process count; the app neither estimates a request nor enforces a running process's use.
 `LoadLine` (`src/core/placed/loadLine.ts`) is the one writer of declarations, admission and saved group ownership on each computer.
 The home owns its local line and each work computer owns its own line.
 

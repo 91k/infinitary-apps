@@ -467,6 +467,7 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   The host's own startup note names its hero pictures through the same checks (`keepPictureFile`), kept by content under the reserved owner `release-notes` (`docs/release-notes.md` "Its pictures").
   The frame scheme's `images` host serves exactly those names (`src/main/frames/frameProtocol.ts`), so no picture's bytes ride the body, SQLite or the `inf:cards` push, and the card row records each picture's id, alt, size and group (`cards.pictures`).
   A `data:` picture and any other URL are left as written; the frame loads the first and nothing else.
+  A scheme is two characters or more, so a Windows path such as `C:\...\evidence\shot.png` is a path the rules above judge, never a URL left as written, which the frame would show blank with no refusal (INF-9011).
   The first mate has no working copy, so a path in one of its cards is refused.
 - **Groups.**
   Several `<img>` inside `<figure class="inf-pictures">` are one group, laid out by the frame stylesheet alone (`FRAME_BASE_STYLE`): the first leads under the plain `img` rule (never past the body's width; over 360 px tall, shrunk to fit 360 px and letterboxed on `--bg-1`, whole), the rest are 88 x 60 thumbnails cropped to their top, five shown and a mono `+N` tile counting the rest, and the author's `<figcaption>` is the group's caption.

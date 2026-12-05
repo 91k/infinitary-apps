@@ -144,9 +144,8 @@ describe("what a live check fails on", () => {
   });
 
   // INF-3678: pi.dev's overlay began serving claude-fable-5.2 for Copilot
-  // and the live probe failed a merge batch on the 5.1 starter, which the
-  // pinned Pi catalog still bounds. These are Copilot's ids as that overlay
-  // served them.
+  // and the live probe failed a merge batch on the 5.1 starter. These are
+  // Copilot's ids as that overlay served them.
   it("holds Copilot's Fable 5.1 starter back from the overlay's Fable 5.2 with its reason", () => {
     const served = [
       "claude-fable-5",

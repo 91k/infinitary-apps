@@ -93,6 +93,7 @@ Anything else prints how to use it and exits 2.
 Ctrl-C or a stop signal quits the app; the command ends first, says so, and the app exits with its code.
 That holds once it loaded its own sign-ins too: the work mode listens for SIGINT, SIGTERM and SIGHUP itself from its start, so a module that listens later (Pi's sign-in store, through signal-exit) never ends the process by the signal instead (`src/main/work.ts`).
 A stop tells its conversations first, then closes the link to the home, so the home stops reading this computer as in reach at once and every request still waiting on it is refused, a change already sent as one that may be done; then everything here lets go and writes what it holds, for at most `HELPER_LET_GO_MS` (`src/core/helper/run.ts`), after which the run ends with what is left, so a crewmate's tool call or program that ignores the stop never keeps the process alive.
+Once the stop began, sign-ins and conversations that had not loaded yet never load: an order or a conversation that asks for them is refused, so nothing writes into the work folder after the stop let go, even after a removal took it away.
 
 ## Joining
 

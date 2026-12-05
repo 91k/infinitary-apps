@@ -1,4 +1,5 @@
 import { existsSync, renameSync, statSync } from "node:fs";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { speaksChangePresentations, speaksKnowledge, speaksSeed } from "@shared/contractFeatures";
 import { COMPUTER, HERE, PLACE_SAID } from "@shared/deviceNames";
 import { awayWord, type ComputerReach, ownPlaceWord } from "@shared/devices";
@@ -6,6 +7,7 @@ import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
 import type { InvokeRequest, InvokeResponse, WorkInvokeChannel } from "@shared/ipc";
 import type { KeptFilesKeep } from "@shared/keptFiles";
+import { catalogEntry } from "@shared/providers";
 import { type ComputerSignIns, signInPlace } from "@shared/signIns";
 import {
   type PlacedEventRecord,
@@ -18,6 +20,7 @@ import {
   workOrders,
 } from "@shared/work";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
+import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import { DeviceOutOfReachError, type WorkDeviceContact } from "../connection/connection";
 import {
   ComputerBehindError,
@@ -84,6 +87,7 @@ import {
   loadPlaced,
   newDevice,
   type Placed,
+  recordedOn,
 } from "./placedState";
 import { NO_PLACED_TASK, type PlacedWork } from "./placedWork";
 import { RecordCopy } from "./recordCopy";
@@ -371,7 +375,14 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   factories(machine: string): SessionFactories | undefined {
     const claude = this.factory(machine, "claude");
-    return { pi: this.factory(machine, "pi") as SessionFactory, ...(claude ? { claude } : {}) };
+    const antigravity = this.listsChange(machine, ANTIGRAVITY_ON_COMPUTERS)
+      ? this.factory(machine, "antigravity")
+      : undefined;
+    return {
+      pi: this.factory(machine, "pi") as SessionFactory,
+      ...(claude ? { claude } : {}),
+      ...(antigravity ? { antigravity } : {}),
+    };
   }
 
   folders(machine: string, taskId: string): ReturnType<typeof placedTaskFolders> | undefined {
@@ -1156,7 +1167,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     // Each entry's computer and close, in one read: a computer keeps every
     // task's folder for a while, thousands of them, and composing each
     // held the main thread a third of a second at every contact (INF-3040).
-    const records = this.recordedOn(roster.tasks);
+    const records = recordedOn(this.options.tasks, roster.tasks);
     for (const entry of roster.tasks) {
       const record = records.get(entry.task);
       if (record?.deviceId !== device.id) {
@@ -1519,7 +1530,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       void this.readRoster(device.id)
         .then((roster) => {
           if (this.stoppingCopies) return;
-          const records = this.recordedOn(roster.tasks);
+          const records = recordedOn(this.options.tasks, roster.tasks);
           for (const entry of roster.tasks)
             if (records.get(entry.task)?.deviceId !== device.id)
               void this.copies.retireLeftover(
@@ -1669,12 +1680,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     void closing.then(() => this.closing.delete(closing));
   }
 
-  /** Each roster entry's record, by task, read for its computer and close alone. */
-  private recordedOn(entries: readonly { task: string }[]): Map<string, TaskRetentionFields> {
-    const ids = entries.map((entry) => entry.task);
-    return new Map(this.options.tasks.retentionFields(ids).map((record) => [record.id, record]));
-  }
-
   /** What the computer holds now, read whole. */
   private async readRoster(deviceId: string): Promise<WorkOrderResponse<"inf:session:roster">> {
     const device = this.device(deviceId);
@@ -1769,7 +1774,12 @@ function refuseUnheld(
   backend: SessionBackend,
   spec: SessionSpec,
 ): asserts spec is HeldSpec {
-  const name = backend === "pi" ? "A Pi session" : "A Claude session";
+  const name =
+    backend === "pi"
+      ? "A Pi session"
+      : backend === "claude"
+        ? "A Claude session"
+        : (catalogEntry(ANTIGRAVITY_PROVIDER_ID)?.name ?? backend);
   if (spec.machine !== deviceId)
     throw new Error(`${name} held on another computer cannot run on machine ${spec.machine}.`);
   if (spec.binding.backend !== backend)

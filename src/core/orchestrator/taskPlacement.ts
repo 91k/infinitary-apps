@@ -1,3 +1,4 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOffClass } from "@shared/authFailure";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { isCustomApiProvider } from "@shared/customApi";
@@ -15,6 +16,7 @@ import {
 } from "@shared/deviceSetup";
 import { noNewWorkDayLine, noNewWorkWaitLine } from "@shared/deviceUpdateNudge";
 import { GITHUB_COM } from "@shared/forge";
+import * as m from "@shared/i18n/messages.generated";
 import { type Said, said, saidLine } from "@shared/i18n/said";
 import { offeringKey } from "@shared/modelSlots";
 import {
@@ -31,6 +33,7 @@ import type { WorkShape } from "@shared/routingPolicy";
 import { RUNS_ON_SOURCE_WORDS, type TaskRunsOn } from "@shared/taskPolicies";
 import type { TaskPlace } from "@shared/tasks";
 import { resolveWorkComputer } from "@shared/workComputer";
+import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import type { RouteOptions, RouteResult, Router } from "../routing/router";
 import type { PiModelRef } from "../routing/routingEngine";
 import { LOCAL_MACHINE_ID, type SessionBinding } from "../session/session";
@@ -248,11 +251,20 @@ export class TaskPlacement {
     selectedAccount?: string,
     model?: { provider: string; id: string },
     taskId?: string,
+    reattach = false,
   ): Promise<SessionBinding> {
     if (!provider) return this.options.bind(undefined, undefined);
-    const pool = selectedAccount
-      ? undefined
-      : await this.options.machines?.served(machine, false, taskId);
+    const antigravity = backendForProvider(provider) === "antigravity";
+    if (antigravity) {
+      if (!this.options.machines?.listsChange?.(machine, ANTIGRAVITY_ON_COMPUTERS))
+        throw new Error(m.accountsConnectUpdateThere());
+      if (reattach)
+        return { backend: "antigravity", accountId: selectedAccount ?? ANTIGRAVITY_PROVIDER_ID };
+    }
+    const pool =
+      selectedAccount && !antigravity
+        ? undefined
+        : await this.options.machines?.served(machine, false, taskId);
     const there =
       selectedAccount ??
       (model?.provider === provider ? pool?.modelAccounts?.get(offeringKey(model)) : undefined) ??
@@ -263,10 +275,16 @@ export class TaskPlacement {
       );
     if (backendForProvider(provider) === "claude")
       return { backend: "claude", accountId: there ?? "claude" };
-    // Antigravity runs only on the computer it is signed in on
-    // (docs/antigravity-client.md); a computer that runs work holds none.
-    if (backendForProvider(provider) === "antigravity")
-      throw new Error("This computer cannot run Antigravity conversations.");
+    if (antigravity) {
+      const own = pool?.accounts.get(provider);
+      if (!own)
+        throw new Error(
+          m.accountsAntigravitySignedOut({
+            here: this.options.machines?.nameOf?.(machine) ?? COMPUTER.one,
+          }),
+        );
+      return { backend: "antigravity", accountId: own };
+    }
     // Only the control-plane runtime is needed here. The provider's checked
     // connection belongs to that computer, and is resolved by bindHere there.
     const binding = await this.options.bind(undefined, undefined);

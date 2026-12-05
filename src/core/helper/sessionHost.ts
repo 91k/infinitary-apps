@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
-import { basename, isAbsolute, join, relative, sep } from "node:path";
+import { basename, join } from "node:path";
 import type { CutOff } from "@shared/authFailure";
 import { hearsClientJobEnds } from "@shared/contractFeatures";
 import { crewSpeedSchema } from "@shared/crewSpeed";
 import { HOME } from "@shared/deviceNames";
+import * as m from "@shared/i18n/messages.generated";
 import { invokeContract, type WorkInvokeChannel } from "@shared/ipc";
 import {
   isWorkOrderChannel,
-  PLACED_EVENTS_MAX_PER_REQUEST,
   type PlacedEvent,
   type PlacedEventRecord,
   type PlacedSpec,
@@ -27,6 +27,11 @@ import {
   placedSecretUseAnswerSchema,
 } from "@shared/workSecrets";
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
+import {
+  ANTIGRAVITY_ON_COMPUTERS,
+  checkAntigravitySave,
+  eventsForHome,
+} from "../antigravity/placedContract";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import {
@@ -43,7 +48,6 @@ import {
   dueIn,
   dueRule,
   keptWrites,
-  rewriteDueOutsideData,
   type TaskIntegrations,
 } from "../integrations";
 import type { JobExit } from "../jobs/jobManager";
@@ -91,6 +95,7 @@ import { type CommitName, withCommitName } from "../workspace/commitName";
 import { keepOrdered, type PersonalCopy } from "./personalCopy";
 import type { PlacedTaskState, PlacedTasks } from "./placedTasks";
 import { SecretUsesThere } from "./secretUses";
+import { recordName, rewriteSessionRecords } from "./sessionRecordFiles";
 import {
   filesCommand,
   integrationsCommand,
@@ -296,7 +301,7 @@ type Held = {
    * message (`summary-point.md`); unset keeps the app's own rule.
    */
   compaction?: SessionCompaction | undefined;
-  backend: Exclude<SessionBackend, "antigravity"> | null;
+  backend: SessionBackend | null;
   /** The version of the home's personal set the open conversation read, when it read one. */
   personal?: PersonalVersion | undefined;
   /** Lets the version folder the open conversation reads go once it ends (`PersonalCopy.forHome`). */
@@ -568,8 +573,10 @@ export class SessionHost {
     request: WorkOrderRequest<C>,
   ): Promise<WorkOrderResponse<C>> {
     if (channel === "inf:session:roster") return this.roster() as WorkOrderResponse<C>;
-    if (channel === WORK_SAVE_ORDER)
+    if (channel === WORK_SAVE_ORDER) {
+      if (!this.homeTakesAntigravity()) checkAntigravitySave(this.held.values());
       return this.updates.saveForUpdate() as Promise<WorkOrderResponse<C>>;
+    }
     if (channel === WORK_RELEASE_ORDER)
       return this.updates.releaseUpdate() as Promise<WorkOrderResponse<C>>;
     if (channel === "inf:session:personal")
@@ -740,6 +747,10 @@ export class SessionHost {
     this.options.tasks.applied(held.task, orderId, answer);
   }
 
+  private homeTakesAntigravity(): boolean {
+    return listsChange(this.options.homeChanges?.(), ANTIGRAVITY_ON_COMPUTERS);
+  }
+
   private roster(): WorkOrderResponse<"inf:session:roster"> {
     const open = [...this.held.values()].filter((held) => held.session).map((held) => held.task);
     const copies = this.options.copies;
@@ -752,11 +763,14 @@ export class SessionHost {
       ...(personal ? { personal } : {}),
       tasks: [...tasks].sort().map((task) => {
         const held = this.hold(task);
-        const state = held.session ? this.stateOf(held) : undefined;
+        const state =
+          held.session && (held.backend !== "antigravity" || this.homeTakesAntigravity())
+            ? this.stateOf(held)
+            : undefined;
         const account = held.account ?? held.state.account;
         return {
           task,
-          open: held.session !== null,
+          open: state !== undefined,
           closed: held.state.closed,
           ...(held.state.running
             ? { running: { turn: held.state.running.turn, orderId: held.state.running.orderId } }
@@ -789,6 +803,13 @@ export class SessionHost {
   ): Promise<PlacedState | undefined> {
     if (held.state.closed)
       throw new Error("This task's conversation was closed here, so it opens no more.");
+    if (
+      (spec.binding.backend === "antigravity" || held.backend === "antigravity") &&
+      !this.homeTakesAntigravity()
+    ) {
+      if (reattach) return undefined;
+      throw new Error(m.commandHomeUpdate());
+    }
     const sourceFacts = sourceContext(await this.options.source?.(), spec.homeSource);
     if (this.stopped) throw new Error("This computer is stopping.");
     held.speed = spec.speed === true;
@@ -827,10 +848,6 @@ export class SessionHost {
     let state: PlacedState | undefined;
     const opening = (async () => {
       const binding = await this.options.bind(spec.binding, spec.model);
-      // Antigravity crewmates run only on the computer the person signed in
-      // on so far (src/core/antigravity/); a computer that runs work holds none.
-      if (binding.backend === "antigravity")
-        throw new Error("This computer cannot run Antigravity conversations.");
       const factory = this.options.factories[binding.backend];
       if (!factory) throw new Error(`This computer holds no ${binding.backend} conversations.`);
       if (this.options.copies && !this.options.copies.has(held.task))
@@ -1115,16 +1132,7 @@ export class SessionHost {
         ? { spec: held.spec, resume: crewmateResumeToken(session.resume()), renewal: held.renewal }
         : undefined;
     if (session) await this.releaseConversation(held);
-    const changed: string[] = [];
-    let replaced = 0;
-    for (const found of due) {
-      const count = rewriteDueOutsideData(found, rule, asked.legacy);
-      if (count === 0) continue;
-      replaced += count;
-      const name = relative(folders.sessions, found.file);
-      if (name && !name.startsWith("..") && !isAbsolute(name))
-        changed.push(name.split(sep).join("/"));
-    }
+    const { changed, replaced } = rewriteSessionRecords(folders.sessions, due, rule, asked.legacy);
     let state: PlacedState | undefined;
     // The home opens it again itself, after routing it (`reattach-only-open.md`).
     if (reopen && asked.holdReopen) {
@@ -1621,10 +1629,7 @@ export class SessionHost {
   /** Sends the next events the home does not have, one request at a time. */
   private pump(held: Held): void {
     if (held.sending || held.refused || held.removed || this.stopped || !this.live) return;
-    const from = Math.max(held.through, held.state.kept);
-    const batch = held.outbox
-      .filter((record) => record.seq > from)
-      .slice(0, PLACED_EVENTS_MAX_PER_REQUEST);
+    const batch = eventsForHome(held, this.homeTakesAntigravity());
     if (batch.length === 0) {
       this.settleFlushes(held);
       return;
@@ -1722,14 +1727,6 @@ export class SessionHost {
       else held.flushes.push(flush);
     }
   }
-}
-
-/** A record's path under its task's `sessions` folder, slash-separated; none outside it. */
-function recordName(sessions: string, path: string | undefined): string | undefined {
-  if (!path) return undefined;
-  const name = relative(sessions, path);
-  if (!name || name.startsWith("..") || isAbsolute(name)) return undefined;
-  return name.split(sep).join("/");
 }
 
 function messageOf(error: unknown): string {

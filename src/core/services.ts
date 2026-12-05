@@ -20,7 +20,6 @@ import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
 import { startClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
 import { createOwnAccounts } from "./accounts/ownAccounts";
 import { providerViewsOf } from "./accounts/providerViews";
-import { AntigravityHome } from "./antigravity/antigravityHome";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
 import { openTaskChannel, startTaskBrowsers } from "./browser/homeTaskBrowsers";
@@ -205,7 +204,6 @@ export async function createServices(
   void loginPath.then(() => primeClaudeExecutable());
   const renewalRecord = paths.claudeRenewalRecordPath;
   const claudeBackend = new ClaudeAuthBackend({ keychain: host.keychain, renewalRecord });
-  const antigravity = new AntigravityHome({}, { clientVersion: host.app.version });
   // A sign-in or sign-out first holds the Firstmate's seat off the account
   // it rewrites (W1 S9); late-bound because the agent is built below.
   let holdSeat: ((accountId: string) => Promise<() => void>) | undefined;
@@ -215,10 +213,10 @@ export async function createServices(
   // the record exists below.
   const own = createOwnAccounts({
     paths,
+    clientVersion: host.app.version,
     store: {
       pi: piBackend,
-      backends: [claudeBackend, antigravity.backend],
-      antigravityOffers: antigravity.offers,
+      backends: [claudeBackend],
       holdSeat: async (accountId) => (await holdSeat?.(accountId)) ?? (() => {}),
       signOutCodex: (home) => signOutCodexHome(home, host.app.version),
       packaged: host.app.packaged,
@@ -230,7 +228,7 @@ export async function createServices(
     },
     claude: { access: () => claudeBackend.access(), keychain: host.keychain, mayAsk: true },
   });
-  const { vault, served, refreshCatalogs, checkAccount, readStale } = own;
+  const { vault, served, refreshCatalogs, checkAccount, readStale, antigravity } = own;
   await vault.warm();
   await loginPath;
   const claudeLoginFolders = () => claudeLoginFoldersOf(vault);

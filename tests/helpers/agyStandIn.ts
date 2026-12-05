@@ -146,6 +146,10 @@ export type AgyScenario = {
    * that is not the method's shape.
    */
   malformedAt?: string;
+  /** The contract runner scripts a later turn after this process is already running. */
+  watchTurns?: boolean;
+  /** The contract runner verifies that its provider processes have exited. */
+  recordProcess?: boolean;
   /** Each prompt's steps, in order across every process the log holds. */
   turns: AgyStep[][];
 };
@@ -155,19 +159,22 @@ type Http = { type: string; name: string; url: string; headers: { name: string; 
 
 const [scenarioPath, logPath, ...rest] = process.argv.slice(2);
 if (!scenarioPath || !logPath) throw new Error("usage: agyStandIn.ts <scenario.json> <log.jsonl>");
+const fixturePath = scenarioPath;
 const flag = (name: string) => {
   const at = rest.indexOf(name);
   return at >= 0 ? rest[at + 1] : undefined;
 };
 const geminiDir = flag("--gemini-dir");
 const agentName = flag("--agent");
-const scenario = JSON.parse(readFileSync(scenarioPath, "utf8")) as AgyScenario;
+const scenario = JSON.parse(readFileSync(fixturePath, "utf8")) as AgyScenario;
 const models = scenario.models ?? [{ id: "gemini-3-pro", name: "Gemini 3 Pro" }];
 let currentModel = scenario.currentModel ?? models[0]?.id ?? "";
 
 function log(entry: Record<string, unknown>): void {
   appendFileSync(logPath as string, `${JSON.stringify(entry)}\n`);
 }
+
+if (scenario.recordProcess) log({ pid: process.pid });
 
 /** The tool server the program's own folder names, as the program reads it. */
 function configuredServer(): Http | undefined {
@@ -651,7 +658,10 @@ async function handle(message: Message): Promise<void> {
           return;
         }
       }
-      const steps = scenario.turns[promptCount] ?? [{ say: "Nothing more scripted." }];
+      const turns = scenario.watchTurns
+        ? (JSON.parse(readFileSync(fixturePath, "utf8")) as AgyScenario).turns
+        : scenario.turns;
+      const steps = turns[promptCount] ?? [{ say: "Nothing more scripted." }];
       promptCount += 1;
       if (running && scenario.refuseSteers === "after-end") {
         log({ refusedSteer: message.id });

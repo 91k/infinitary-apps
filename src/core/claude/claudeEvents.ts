@@ -102,6 +102,12 @@ export type ClaudeTurnFailure = {
    * all the same; the account's allowance reader is asked whether it is.
    */
   limitRefused?: true;
+  /**
+   * The client found no login before it asked the API
+   * (`ClaudeOutcome.loginMissing`): an ordinary failure, and the account's
+   * store is read again to say whether the login is really gone.
+   */
+  loginMissing?: true;
 };
 
 /** A model's refusal of a conversation, with the provider's category when it named one. */
@@ -291,6 +297,7 @@ function turnFailure(
       ? `The turn stopped before it finished (${subtype}).`
       : STOPPED_EARLY_TEXT);
   if (outcome.kind === "cut-off") return { error, cutOff: outcome.cutOff };
+  if (outcome.loginMissing) return { error, loginMissing: true };
   if (message.api_error_status === 429) return { error, limitRefused: true };
   if (message.terminal_reason === "prompt_too_long") return { error, contextOverflow: true };
   if (outputCapped) return { error, outputCapped: true };

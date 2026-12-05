@@ -1,3 +1,5 @@
+import type { CutOff } from "@shared/authFailure";
+import { checkMissingLogin } from "../accounts/loginMissing";
 import type { AntigravityHome } from "../antigravity/antigravityHome";
 import { accessFlagSettings, readClaudeAccess } from "../claude/claudeAccess";
 import { claudeReportingDeps } from "../claude/claudeCostPolicy";
@@ -34,6 +36,7 @@ export function startHomeSessionFactories({
   loginFolders,
   recordClaudeRateLimit,
   onLimitRefused,
+  noteCutOff,
   addBypassCard,
 }: {
   paths: Pick<AppPaths, "piAgentDir" | "firstmateAntigravityDir">;
@@ -48,6 +51,8 @@ export function startHomeSessionFactories({
     Parameters<typeof createClaudeSessionFactory>[0]["onRateLimit"]
   >;
   onLimitRefused: NonNullable<Parameters<typeof createClaudeSessionFactory>[0]["onLimitRefused"]>;
+  /** The home's one rule for a typed cut-off a session met (`HomeQuota.noteCutOff`). */
+  noteCutOff: (accountId: string, cutOff: CutOff) => void;
   /** Late-bound: the crew whose stack holds the card is built after the factories. */
   addBypassCard: () => void;
 }): SessionFactories {
@@ -70,6 +75,11 @@ export function startHomeSessionFactories({
         onRateLimit: recordClaudeRateLimit,
         onLimitRefused,
         onServed: (accountId) => vault.noteAccepted(accountId),
+        onLoginMissing: (accountId) => {
+          void checkMissingLogin(vault, accountId, noteCutOff).catch((error: unknown) =>
+            console.warn(`[claude-session] a missing login was not checked: ${String(error)}`),
+          );
+        },
         onBypassWithheld: addBypassCard,
         log: (line) => console.warn(`[claude-session] ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),

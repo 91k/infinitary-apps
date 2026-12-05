@@ -105,6 +105,11 @@ export type ClaudeSessionDeps = {
    */
   onLimitRefused?: (accountId: string) => void;
   /**
+   * A turn on the account failed because the client found no login there
+   * (`ClaudeTurnFailure.loginMissing`): the account's store is read again.
+   */
+  onLoginMissing?: (accountId: string) => void;
+  /**
    * The client reported a permission mode other than bypass at start: a
    * Claude Code policy turned bypass off for this account's sessions
    * (`ClaudeRollingSession.notePermissionMode`).

@@ -9,6 +9,7 @@ import * as m from "@shared/i18n/messages.generated";
 import type { WorkInvokeChannel } from "@shared/ipc";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { PlacedSpec } from "@shared/work";
+import { checkMissingLogin } from "../accounts/loginMissing";
 import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/session";
 import {
   accessFlagSettings,
@@ -405,6 +406,20 @@ export async function startConversations(options: {
         // A 429 on Claude Code access asks this computer's allowance reader for the account.
         onLimitRefused: (accountId) => {
           void options.signedIn?.()?.then((accounts) => accounts.limitRefused?.(accountId));
+        },
+        onLoginMissing: (accountId) => {
+          const loaded = options.signedIn?.();
+          if (!loaded) return;
+          void loaded
+            .then((accounts) =>
+              checkMissingLogin(accounts.vault, accountId, (id, cutOff) =>
+                accounts.noteCutOff(id, cutOff),
+              ),
+            )
+            .catch((error: unknown) =>
+              // i18n-exempt: a line in this computer's own log, read in English like its others
+              log(`a missing login on ${accountId} was not checked: ${messageOf(error)}`),
+            );
         },
         log: (line) => log(`claude: ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),

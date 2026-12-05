@@ -205,7 +205,7 @@ function scriptedClaude() {
       void Promise.resolve().then(() => {
         if (playing.kind === "signed_out") {
           emit({ type: "assistant", message: { content: [] }, error: "authentication_failed" });
-          emit(result("Invalid API key - Please run /login", true));
+          emit({ ...result("Invalid API key - Please run /login", true), api_error_status: 401 });
         } else if (playing.kind === "no_headroom") {
           started(emit);
           emit({

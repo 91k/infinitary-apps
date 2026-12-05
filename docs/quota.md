@@ -204,8 +204,12 @@ W1 S3, the Claude-seat plan's section 4.2.
 A cut-off - a provider that stops serving an account - is expected input, never an error path, and it is classified in ONE place from typed fields only: `classifyClaudeSignal` in `src/shared/authFailure.ts`, beside `isAuthFailureMessage`, which stays the classifier for Pi and for rows recorded as prose.
 Three product-neutral classes ride `turn_failed.cutOff` (`src/shared/events.ts`), so no provider's vocabulary crosses the event seam:
 
-- `signed_out`: a result with `api_error_status: 401`, or the assistant's `authentication_failed` with no status beside it.
+- `signed_out`: a result with `api_error_status: 401`.
   The client labels every 401 and 403 `authentication_failed`, and a 403 is also a firewall's block page in front of the API, which no sign-in changes; so `authentication_failed` beside a 403 is an ordinary failed turn, never "sign in again".
+  `authentication_failed` with no status at all is the client's own lookup finding no login before it sends any request ("Not logged in"), and a store it cannot reach answers the same way, as when macOS refuses its Keychain lookup.
+  So that turn is an ordinary failed turn marked `loginMissing` (`ClaudeTurnFailure.loginMissing`), and the account's store is read again (`checkMissingLogin` in `src/core/accounts/loginMissing.ts`, through the session's `onLoginMissing` on every computer).
+  Only a store that holds no login records `signed_out`, by that computer's own cut-off rule (`noteCutOff`); one that still holds it, or cannot be read, keeps what that read says, connected or degraded (`docs/claude-client.md`).
+  The real client reports a 401 with its status even when its words say "Not logged in", so the words decide nothing.
 - `refused`: `oauth_org_not_allowed` or `billing_error`; a bare `api_error_status: 403` is not a refusal.
   The client types Anthropic's "Credit balance is too low" as `billing_error` and nothing else, so that refusal carries `credits` (`CutOff.credits`): the vault keeps it on the account's hold, and the Subscriptions row says the credit balance is too low rather than that the sign-in is refused.
 - `no_headroom`: a pushed rate-limit `status: "rejected"` in the same failed turn, with `rate_limit` or no typed error at all; it carries that reading's `resetsAt` (epoch ms).

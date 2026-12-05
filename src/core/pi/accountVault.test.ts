@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
+import type { CutOff } from "@shared/authFailure";
 import { CLAUDE_CLIENT_MISSING_TEXT } from "@shared/claudeClient";
 import { HERE } from "@shared/deviceNames";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
@@ -21,6 +22,7 @@ import type {
   RenewReason,
 } from "../accounts/credentialHealth";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
+import { checkMissingLogin } from "../accounts/loginMissing";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
 import { createNormalizerState, fmEventsFromClaudeMessage } from "../claude/claudeEvents";
 import { claudeAvailableModels } from "../claude/claudeModels";
@@ -1349,6 +1351,54 @@ describe("a typed cut-off on the account", () => {
     world.facts.health = { state: "healthy", authType: "oauth" };
     world.facts.stamp = { ...world.facts.stamp, written: "file:2" };
     await vault.health(id, { refresh: true });
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.servesSync(id)).toBe(true);
+  });
+
+  it("reads the store again when the client finds no login, and records a sign-out only where the store holds none", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const record = (accountId: string, cutOff: CutOff) => vault.noteCutOff(accountId, cutOff);
+    const heard: string[] = [];
+    vault.onCutOffChange((accountId) => heard.push(accountId));
+
+    // The client could not reach its store: macOS refused its Keychain lookup.
+    world.facts.health = { state: "degraded", reason: "keychain_unavailable" };
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.connectedSync(id)).toBe(true);
+    expect(await vault.health(id)).toMatchObject({
+      state: "degraded",
+      reason: "keychain_unavailable",
+    });
+    const [degraded] = await vault.views();
+    expect(degraded).toMatchObject({ connected: true });
+    expect(degraded?.needsReauth).toBeUndefined();
+    expect(degraded?.cutOff).toBeUndefined();
+
+    // The store still holds the login: nothing to record.
+    world.facts.health = { state: "healthy", authType: "oauth" };
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.servesSync(id)).toBe(true);
+    expect(heard).toEqual([]);
+
+    // The store holds no login at all: that is the lost sign-in.
+    world.facts.health = { state: "unsigned" };
+    world.facts.stamp = {};
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)?.class).toBe("signed_out");
+    expect(vault.connectedSync(id)).toBe(false);
+    expect(heard).toEqual([id]);
+  });
+
+  it("asks nothing of an account it does not hold when a client finds no login", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const record = vi.fn();
+    await checkMissingLogin(vault, "acct_gone", record);
+    expect(record).not.toHaveBeenCalled();
+    expect(vault.cutOff("acct_gone")).toBeUndefined();
     expect(vault.cutOff(id)).toBeUndefined();
     expect(vault.servesSync(id)).toBe(true);
   });

@@ -154,6 +154,8 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     Connect asks the client before it treats a lookup miss as a sign-out, on the store lease it already holds, and reads the store again after the wait.
     The row's Sign in over a store that holds or may hold a login runs the client's login without that question, since Anthropic already refused the login there.
     Live sessions renew their own access tokens, and an unreadable store is degraded, never a sign-out.
+    A session's own "Not logged in", the client's `authentication_failed` with no HTTP status, is the same kind of claim as the client probe's: the client never asked the API, and it says the same when it cannot reach the Keychain.
+    So that turn fails as an ordinary failure, and the account's store is read again (`checkMissingLogin`, `src/core/accounts/loginMissing.ts`): only an absent store records the sign-out (`docs/quota.md`, "Typed cut-offs").
     With no live session, an Anthropic rejection asks the idle client its own usage read once, then rereads; no changed credential means stale, not a claimed recovery.
 - **A crewmate's tools come from one spec (primitives P7, contract v4.12).**
   Every app-owned crewmate tool - `emit_card`, `close_card`, `file_followup`, `note_progress`, `report`, `reply`, `tasks`, `lint_panel`, `place_panel`, `capture_panel`, `open_change`, `check_change`, `read_workflow`, `download_artifact`, `github_read` and `github_write` - is ONE entry (name, description, typebox parameters, run) in `CREWMATE_TOOLS` (`src/core/pi/crewmateTaskTools.ts`; the entry type and the rest of the runtime-neutral spec are `src/core/session/tools.ts`).

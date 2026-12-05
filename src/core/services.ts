@@ -520,6 +520,7 @@ export async function createServices(
     loginFolders: claudeLoginFolders,
     recordClaudeRateLimit: (accountId, reading) => recordClaudeRateLimit(accountId, reading),
     onLimitRefused: (accountId) => homeQuota.limitRefused(accountId),
+    noteCutOff,
     addBypassCard: () => supervisor.cards.hostCards.addClaudeBypassCard(),
   });
   // A clean copy `pnpm dev`'s starter started names its commit (docs/alpha.md, "Updates from source").

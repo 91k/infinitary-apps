@@ -11,7 +11,9 @@ import { INFINITARY_ENTRYPOINT } from "../../src/core/claude/claudeCli.ts";
 import { defaultClaudeConfigDir } from "../../src/core/claude/claudeQuota.ts";
 import { createClaudeSessionFactory } from "../../src/core/claude/session.ts";
 import { appPathsFor } from "../../src/core/paths.ts";
+import { ClaudeAuthBackend } from "../../src/core/claude/claudeAuth.ts";
 import { AccountVault } from "../../src/core/pi/accountVault.ts";
+import { claudeStoreDirOf } from "../../src/core/quota/homeQuota.ts";
 import { PiAccountBackend } from "../../src/core/pi/piAccountBackend.ts";
 import { toolsFingerprint } from "../../src/core/pi/piResources.ts";
 import { createPiSessionFactory } from "../../src/core/pi/session.ts";
@@ -106,6 +108,12 @@ export type EvaluationModule = {
   firstmateCalls?: number;
   /** Longer working turns retain the same global call/input ceilings. */
   builderCalls?: number;
+  /**
+   * A module whose round runs many cases on one sheet raises the run's call and input-token
+   * ceilings; the sheet states both before the captain approves it.
+   */
+  runCalls?: number;
+  runInputTokens?: number;
 };
 export const approvalEvaluation: EvaluationModule = {
   name: "approval-handoff",
@@ -215,26 +223,35 @@ export function artifact(value: unknown): string {
 function write(out: string, name: string, value: unknown): void {
   writeFileSync(join(out, name), artifact(value));
 }
-export function readOnlyVault(vault: Pick<AccountVault, "list" | "get" | "runtimeFor">) {
+export function readOnlyVault(vault: Pick<AccountVault, "list" | "get" | "runtimeFor" | "binding">) {
   return new Proxy(vault, {
     get(target, property) {
-      if (!["list", "get", "runtimeFor"].includes(String(property)))
+      if (!["list", "get", "runtimeFor", "binding"].includes(String(property)))
         throw new Error("Evaluation cannot change account metadata");
       const method = Reflect.get(target, property);
       return typeof method === "function" ? method.bind(target) : method;
     },
   });
 }
+/**
+ * The account store read-only, with the Claude backend production binds through, so a Claude
+ * account resolves to its own folder (docs/claude-client.md, "Each Claude account's own folder").
+ */
+function evaluationVault(userData: string) {
+  const paths = appPathsFor(userData);
+  return readOnlyVault(
+    AccountVault.create(paths, {
+      pi: new PiAccountBackend({ modelsPath: paths.modelsPath }),
+      backends: [new ClaudeAuthBackend()],
+    }),
+  );
+}
 export function accountModels(
   userData: string,
   firstmate?: { accountId: string; provider: string; model: string },
   builder?: { accountId: string; provider: string; model: string },
 ): Record<Role, AccountModel> {
-  const vault = readOnlyVault(
-    AccountVault.create(appPathsFor(userData), {
-      pi: new PiAccountBackend({ modelsPath: appPathsFor(userData).modelsPath }),
-    }),
-  );
+  const vault = evaluationVault(userData);
   if (!firstmate) {
     // No app migrations, PRAGMAs, or writes: exactly the two permitted settings rows.
     const db = new Database(join(userData, "firstmate.db"), {
@@ -301,6 +318,17 @@ export function promptBytes(host: EvalHost): number {
 export function boundedToolText(text: string, bytes: number): string {
   return Buffer.byteLength(text) <= bytes ? text : text.slice(0, Math.floor(bytes / 4));
 }
+/**
+ * A picture's share of a request's tool-result allowance, counted in the tokens Claude bills for
+ * it (width x height / 750), since the reservation counts one byte as one token. A picture that is
+ * not a PNG counts its whole encoded size.
+ */
+export function imageCost(image: { data: string; mimeType: string }): number {
+  const bytes = Buffer.from(image.data, "base64");
+  return image.mimeType === "image/png" && bytes.length >= 24
+    ? Math.ceil((bytes.readUInt32BE(16) * bytes.readUInt32BE(20)) / 750)
+    : bytes.length;
+}
 /** A whole case's input for `calls` requests, including the output and tool results each adds. */
 export function reservation(bytes: number, calls: number, limits: Limits = LIMITS): number {
   return (
@@ -341,6 +369,8 @@ export function planAllowances(
 export function evaluationLimits(evaluation: EvaluationModule): Limits {
   return {
     ...LIMITS,
+    calls: evaluation.runCalls ?? LIMITS.calls,
+    inputTokens: evaluation.runInputTokens ?? LIMITS.inputTokens,
     toolResultBytes: evaluation.toolResultBytes ?? LIMITS.toolResultBytes,
     firstmateCalls: evaluation.firstmateCalls ?? LIMITS.firstmateCalls,
     builderCalls: evaluation.builderCalls ?? LIMITS.builderCalls,
@@ -368,9 +398,19 @@ export async function runEvaluation(
   if (
     !Number.isSafeInteger(limits.builderCalls) ||
     limits.builderCalls < 1 ||
-    limits.builderCalls > 12
+    // A builder that looks at each picture it captures, as the picture evaluation's do, needs more
+    // requests than one that only reads and reports.
+    limits.builderCalls > 16
   )
     throw new Error("Invalid builder call allowance");
+  if (!Number.isSafeInteger(limits.calls) || limits.calls < 1 || limits.calls > 2_000)
+    throw new Error("Invalid run call ceiling");
+  if (
+    !Number.isSafeInteger(limits.inputTokens) ||
+    limits.inputTokens < 1 ||
+    limits.inputTokens > 500_000_000
+  )
+    throw new Error("Invalid run input-token ceiling");
   const ids = evaluation.cases.map((test) => test.id);
   if (
     !ids.length ||
@@ -492,7 +532,13 @@ export async function runEvaluation(
       let session: ModelSession | undefined;
       let unsubscribe: (() => void) | undefined;
       const calls: EvalCall[] = [];
-      const results: { name: string; text: string; servedText: string; result: string }[] = [];
+      const results: {
+        name: string;
+        text: string;
+        servedText: string;
+        result: string;
+        servedImages?: number;
+      }[] = [];
       const frames: unknown[] = [];
       const turnUsages: TokenUsage[] = [];
       const usageSource = options.roles[test.role].backend === "claude" ? "turn_end" : "native";
@@ -544,6 +590,7 @@ export async function runEvaluation(
               run: async (args) => {
                 let result: EvalCall["result"] = "success";
                 let text = "";
+                let images: ToolOutput["images"];
                 let hostText: string | undefined;
                 // The app's tools refuse a call by throwing, as the card tool refuses a card
                 // (`CardRefusedError`), and each runtime hands the message back to the model as an
@@ -574,6 +621,13 @@ export async function runEvaluation(
                     }
                     text = boundedToolText(hostText, resultBytesLeft);
                     resultBytesLeft -= Buffer.byteLength(text);
+                    // A tool's pictures reach the model as the app serves them, while they fit.
+                    images = answer?.images?.filter((image) => {
+                      const cost = imageCost(image);
+                      if (cost > resultBytesLeft) return false;
+                      resultBytesLeft -= cost;
+                      return true;
+                    });
                     // The throwaway host verifies typed effects, never parses refusal prose.
                     result = answer ? executeHost.effect(tool.name, args, answer) : "refused";
                   }
@@ -588,7 +642,13 @@ export async function runEvaluation(
                   result,
                   request: requestCount,
                 });
-                results.push({ name: tool.name, text: hostText ?? text, servedText: text, result });
+                results.push({
+                  name: tool.name,
+                  text: hostText ?? text,
+                  servedText: text,
+                  result,
+                  ...(images?.length ? { servedImages: images.length } : {}),
+                });
                 if (refusedByApp) throw new Error(text);
                 if (result !== "success") {
                   bounded = "tool refusal or failure";
@@ -597,7 +657,7 @@ export async function runEvaluation(
                     ?.abort("Evaluation stopped on a tool refusal or failure")
                     .catch(() => {});
                 }
-                return { text };
+                return images?.length ? { text, images } : { text };
               },
             }),
           );
@@ -623,7 +683,7 @@ export async function runEvaluation(
             if (event.type === "turn_end") turnUsages.push(turnUsage(event.usage));
             if (event.type === "request_started") {
               requestsBegun++;
-              if (callsUsed >= LIMITS.calls || requestCount >= maxTurns) {
+              if (callsUsed >= limits.calls || requestCount >= maxTurns) {
                 bounded = "model call limit";
                 stop = bounded;
                 void session?.abort("Evaluation model call limit reached").catch(() => {});
@@ -813,27 +873,39 @@ export async function runEvaluation(
   return { sheet, sheetHash, responses };
 }
 
+/** The account's own Claude folder, for a run that drives the client directly (the refusal replay). */
+export function claudeAccountFolder(userData: string, accountId: string): string {
+  const vault = evaluationVault(userData);
+  const account = vault.get(accountId);
+  if (!account || !account.enabled || account.providerId !== "anthropic-claude" || account.cutOff)
+    throw new Error("Account is missing, disabled, cut off, or not a Claude account");
+  return claudeStoreDirOf(vault as unknown as AccountVault, accountId) ?? defaultClaudeConfigDir();
+}
+
 export function evaluationClaudeEnv(base: NodeJS.ProcessEnv = hostEnv()): NodeJS.ProcessEnv {
   return { ...base, CLAUDE_CODE_MAX_RETRIES: String(LIMITS.retries) };
 }
 
 async function productionFactory(role: AccountModel, userData: string, dir: string, clock: Ticker) {
-  if (role.backend === "claude")
+  const vault = evaluationVault(userData);
+  const account = vault.get(role.accountId);
+  if (!account || !account.enabled || account.providerId !== role.provider || account.cutOff)
+    throw new Error("Account no longer matches the approved run sheet");
+  if (role.backend === "claude") {
+    // As production binds a Claude session (services.ts): the account's own folder, else the
+    // Terminal's login.
+    const configDir =
+      claudeStoreDirOf(vault as unknown as AccountVault, role.accountId) ?? defaultClaudeConfigDir();
     return {
       factory: createClaudeSessionFactory({
-        configDir: defaultClaudeConfigDir(),
+        configDir,
+        configDirOf: () => configDir,
         clock,
         env: evaluationClaudeEnv,
       }),
       binding: { backend: "claude", accountId: role.accountId } as SessionBinding,
     };
-  const paths = appPathsFor(userData);
-  const vault = readOnlyVault(
-    AccountVault.create(paths, { pi: new PiAccountBackend({ modelsPath: paths.modelsPath }) }),
-  );
-  const account = vault.get(role.accountId);
-  if (!account || !account.enabled || account.providerId !== role.provider || account.cutOff)
-    throw new Error("Account no longer matches the approved run sheet");
+  }
   return {
     factory: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }),
     binding: {

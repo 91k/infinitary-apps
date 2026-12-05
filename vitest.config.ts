@@ -184,6 +184,8 @@ const isolatedUnit = [
   "tests/helpers/claudeSeatHarness.test.ts",
   // It loads the Claude SDK through the Claude tool server it serves an answer from.
   "src/core/session/answerFiles.test.ts",
+  // It loads the Claude SDK through the eval runner's Claude session factory.
+  "tests/before-after-pictures-eval.test.ts",
   // It wraps node:fs's listing to remove an entry the way a running app does.
   "tests/e2e/savedText.test.ts",
   // Its node:fs/promises mock must reach FileReach, which fileRouter.test.ts loads unmocked.

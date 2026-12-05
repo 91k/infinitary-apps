@@ -182,6 +182,9 @@ describe("account evaluation approval and isolation", () => {
       runtimeFor: async () => {
         throw new Error("No account");
       },
+      binding: () => {
+        throw new Error("No account");
+      },
     });
     expect(vault.list()).toEqual([]);
     expect(() => Reflect.get(vault, "noteCutOff")).toThrow("cannot change");

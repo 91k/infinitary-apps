@@ -15,6 +15,7 @@ import {
   presentationDestinationSchema,
 } from "./presentationDestination";
 import { newRequiredActionsSchema, requiredActionsSchema } from "./requiredActions";
+import { NO_MEDIA_REFUSAL } from "./storyRefusal";
 
 /** INF-132: one explicit story, not a scraper for arbitrary card HTML. */
 const words = z.string().trim().min(1).max(4000);
@@ -457,8 +458,7 @@ function evidenceRelations(
   // A map's change view draws the project's parts, not a screen people use,
   // so a change with nothing to see still says why beside it.
   const screens = draft.views.filter((view) => view.map === undefined);
-  if (screens.length === 0 && !draft.noPicture)
-    issue("A story without media needs a no-picture reason.");
+  if (screens.length === 0 && !draft.noPicture) issue(NO_MEDIA_REFUSAL);
   if (screens.length > 0 && draft.noPicture) issue("Use views or a no-picture account, not both.");
   // The map part draws into fixed element ids, so one card holds one map.
   if (draft.views.length - screens.length > 1) issue("A story holds at most one map view.");

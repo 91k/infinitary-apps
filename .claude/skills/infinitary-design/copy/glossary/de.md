@@ -37,6 +37,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | borderless (a game's display mode) | randlos | As games name it in their display settings. |
 | branch | Branch | Masculine; "main branch" is "Hauptbranch". |
 | bring up to date | auf den neuesten Stand bringen | Replaces rebase and conflict; "kollidiert mit neuerer Arbeit" says what happened. |
+| builder (the crewmate whose change a review reads) | Ersteller | The crewmate whose change a review reads; "der Anbieter des Erstellers". |
 | built in place | direkt im Ordner gebaut | Says where the work happened without "in place" jargon. |
 | Calendar, Drive, Docs, Sheets (Google's products) | Kalender, Drive, Docs, Tabellen | Google's own German names; Gmail stays Gmail. |
 | call (one request an integration action sends) | Aufruf | Masculine; "{place} hat den Aufruf gestoppt". |

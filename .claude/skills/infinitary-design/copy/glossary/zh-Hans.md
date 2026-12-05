@@ -33,6 +33,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | borderless (a game's display mode) | 无边框 | As games name it in their display settings. |
 | branch | 分支 | |
 | bring up to date | 更新到最新 | Used instead of rebase and conflict where the app speaks. |
+| builder (the crewmate whose change a review reads) | 构建者 | The crewmate whose change a review reads; 服务商 as in 构建者的服务商. |
 | built in place | 就地构建 | |
 | Calendar, Drive, Docs, Sheets (Google's products) | 日历、云端硬盘、文档、表格 | Google's own Simplified Chinese names; Gmail stays Gmail. |
 | call (one request an integration action sends) | 调用 | “停止了这次调用”. |

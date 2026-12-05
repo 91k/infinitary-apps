@@ -606,6 +606,14 @@ export class Router {
               floorPercent: CREW_NEAR_FLOOR_PERCENT,
               computer: pool?.place ?? "home",
               ...(decision.turns ? { turns: true as const } : {}),
+              ...(decision.reviewer
+                ? {
+                    reviewer: {
+                      outcome: decision.reviewer.outcome,
+                      passedOver: `${decision.reviewer.passedOver.provider}/${decision.reviewer.passedOver.id}`,
+                    },
+                  }
+                : {}),
             },
           }
         : {}),

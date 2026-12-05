@@ -69242,6 +69242,9 @@
               "elsewhere": {
                 "type": "boolean"
               },
+              "kept": {
+                "type": "boolean"
+              },
               "named": {
                 "type": "boolean"
               },
@@ -69314,6 +69317,10 @@
                     },
                     "resetsAtMs": {
                       "type": "number"
+                    },
+                    "passedOver": {
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "required": [
@@ -69325,6 +69332,13 @@
               "turns": {
                 "type": "boolean",
                 "const": true
+              },
+              "reviewer": {
+                "type": "string",
+                "enum": [
+                  "kept",
+                  "away"
+                ]
               }
             },
             "required": [

@@ -32,6 +32,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | borderless (a game's display mode) | 테두리 없음 | As games name it in their display settings. |
 | branch | 분기 | GitHub's Korean docs say 분기; the main branch is 기본 분기 |
 | bring up to date | 최신 상태로 맞추다 | Replaces rebase and conflict; "conflicts with newer work" is 더 새로운 작업과 겹쳐요 |
+| builder (the crewmate whose change a review reads) | 빌더 | The crewmate whose change a review reads; 빌더의 제공자. |
 | built in place | 그 자리에서 만듦 | |
 | Calendar, Drive, Docs, Sheets (Google's products) | 캘린더, 드라이브, 문서, 스프레드시트 | Google's own Korean names; Gmail stays Gmail. |
 | call (one request an integration action sends) | 호출 | "호출을 중지". |

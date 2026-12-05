@@ -37,6 +37,7 @@ Numbers reach the messages as digits from the runtime, a unit follows the number
 | borderless (a game's display mode) | بلا حدود | As games name it in their display settings. |
 | branch | فرع | "الفرع الرئيسي" for the main branch. |
 | bring up to date | تحديثه بآخر التغييرات | Said in place of rebase; neither rebase nor conflict is named as a term. |
+| builder (the crewmate whose change a review reads) | من بنى التغيير | The crewmate whose change a review reads; "مزوّد من بنى التغيير". |
 | Calendar, Drive, Docs, Sheets (Google's products) | التقويم، Drive، المستندات، جداول البيانات | Google's own Arabic names, short in a list; Gmail stays Gmail. |
 | call (one request an integration action sends) | استدعاء | Plural "استدعاءات"; "أوقف {place} الاستدعاء". |
 | captain | القبطان | The word a ship's crew uses; masculine default, addressed as "أيها القبطان". |

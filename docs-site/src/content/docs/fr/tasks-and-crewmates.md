@@ -20,6 +20,8 @@ source:
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
     "808a9743d8084b73"
+  "#which-model-reviews":
+    "aafa49e9940f1417"
   "#asking-before-merging":
     "253f96cb080d6559"
   "#a-step-that-waits-on-work":
@@ -190,6 +192,22 @@ L'information **Revue** de la tâche indique alors « mêmes fichiers que cette 
 Un envoi qui met la tâche à jour avec sa branche principale garde la revue du code quand le changement lui-même se lit de la même façon, et le relecteur juge si la preuve tient toujours.
 Un envoi qui reconstruit le changement sur d'autres changements approuvés fusionnés avec lui garde la revue du code de la même façon : seules comptent les lignes propres au changement, et les fichiers que le projet marque comme générés sont laissés de côté.
 Un envoi qui modifie des fichiers reçoit une revue de ce qui a changé, et le membre d'équipage relance les vérifications que ce changement touche.
+
+### Quel modèle fait la revue {#which-model-reviews}
+
+Une revue indépendante tourne sur un modèle d’un autre fournisseur que celui qui a construit le changement, au même niveau, pour qu’une autre famille de modèles le lise.
+Si aucun autre fournisseur auquel vous êtes connecté n’a de modèle à ce niveau, la revue tourne chez le fournisseur du constructeur.
+
+Votre allocation est la seule exception.
+Quand il reste 10 % ou moins à chaque modèle des autres fournisseurs à ce niveau, ou qu’il consomme des crédits, et que le fournisseur du constructeur y a un modèle avec plus de 10 % restant, la revue reste chez le fournisseur du constructeur.
+Un modèle d’un autre fournisseur dont l’allocation n’a pas encore été lue prend toujours la revue.
+
+Le **Why this model** de la tâche dit quel modèle fait la revue et nomme celui qui a été écarté.
+
+Pour choisir vous-même le modèle, dites-le à votre second :
+
+- « Fais la revue de mes changements avec » et le nom du modèle : votre second le garde comme une consigne permanente pour les revues suivantes, utilisée tant que ce modèle peut prendre la revue.
+- « Déplace » la clé d’une revue « vers » un modèle : votre second déplace cette revue en cours.
 
 ## Demander avant de fusionner {#asking-before-merging}
 

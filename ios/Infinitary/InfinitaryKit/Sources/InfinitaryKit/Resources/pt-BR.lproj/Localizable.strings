@@ -2069,6 +2069,11 @@
 "mergedWithBatchWhereItLives" = "Mesclada com o lote %1$@ onde o projeto fica";
 "mergesNext" = "o app mescla assim que as verificações passarem.";
 "mergesOnItsOwn" = "Mescla por conta própria";
+"modelChoiceReviewAway" = "A revisão foi para um provedor diferente do de quem construiu a mudança, deixando de lado %1$@, que tinha mais franquia sobrando.";
+"modelChoiceReviewKept" = "%2$@, o modelo do outro provedor neste nível, tinha %1$@%% ou menos restante, então a revisão ficou no provedor de quem construiu a mudança.";
+"modelChoiceReviewKeptCredits" = "%1$@, o modelo do outro provedor neste nível, tinha esgotado a franquia e gastaria créditos, então a revisão ficou no provedor de quem construiu a mudança.";
+"modelReasonReviewKept" = "Revisando %1$@ no provedor de quem construiu a mudança";
+"modelReasonReviewKeptUnnamed" = "Revisando no provedor de quem construiu a mudança";
 "noticeAskInProject" = "%1$@ · %2$@";
 "noticeReadyToMerge" = "Pronto para mesclar";
 "noticeReply" = "Resposta";

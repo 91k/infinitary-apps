@@ -30,6 +30,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | branch | branch | GitHub's Portuguese docs keep "branch"; masculine ("o branch principal"). |
 | bring up to date | atualizar | Replaces rebase and conflict; "não foi possível atualizá-la". |
 | browser | navegador | |
+| builder (the crewmate whose change a review reads) | quem construiu a mudança | The crewmate whose change a review reads; "o provedor de quem construiu a mudança". |
 | built in place | feito no local | |
 | Calendar, Drive, Docs, Sheets (Google's products) | Agenda, Drive, Documentos, Planilhas | Google's own Brazilian names; Gmail stays Gmail. |
 | call (one request an integration action sends) | chamada | "O {place} parou a chamada". |

@@ -2069,6 +2069,11 @@
 "mergedWithBatchWhereItLives" = "Fusionnée avec le lot %1$@ là où le projet est hébergé";
 "mergesNext" = "l’app la fusionne dès que ses vérifications réussissent.";
 "mergesOnItsOwn" = "Fusionne seul";
+"modelChoiceReviewAway" = "La revue est allée à un autre fournisseur que celui du constructeur, en écartant %1$@, qui avait plus d’allocation disponible.";
+"modelChoiceReviewKept" = "Il restait %1$@ %% ou moins à %2$@, le modèle de l’autre fournisseur à ce niveau, donc la revue est restée chez le fournisseur du constructeur.";
+"modelChoiceReviewKeptCredits" = "%1$@, le modèle de l’autre fournisseur à ce niveau, avait épuisé son allocation et aurait consommé des crédits, donc la revue est restée chez le fournisseur du constructeur.";
+"modelReasonReviewKept" = "Revue de %1$@ chez le fournisseur du constructeur";
+"modelReasonReviewKeptUnnamed" = "Revue chez le fournisseur du constructeur";
 "noticeAskInProject" = "%1$@ · %2$@";
 "noticeReadyToMerge" = "Prêt à fusionner";
 "noticeReply" = "Réponse";

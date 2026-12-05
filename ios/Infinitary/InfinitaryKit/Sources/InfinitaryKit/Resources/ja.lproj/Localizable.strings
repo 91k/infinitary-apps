@@ -2069,6 +2069,11 @@
 "mergedWithBatchWhereItLives" = "プロジェクトの保管先で一括プルリクエスト %1$@ と一緒にマージしました";
 "mergesNext" = "チェックに合格すると、アプリがマージします。";
 "mergesOnItsOwn" = "自動でマージ";
+"modelChoiceReviewAway" = "レビューはビルダーとは別のプロバイダーに回しました。利用枠に余裕のある %1$@ は選んでいません。";
+"modelChoiceReviewKept" = "このレベルにあるもう一方のプロバイダーのモデル %2$@ は残りが %1$@%% 以下だったため、レビューはビルダーのプロバイダーのままにしました。";
+"modelChoiceReviewKeptCredits" = "このレベルにあるもう一方のプロバイダーのモデル %1$@ は利用枠を使い切っていてクレジットを消費するため、レビューはビルダーのプロバイダーのままにしました。";
+"modelReasonReviewKept" = "ビルダーのプロバイダーで %1$@ をレビュー";
+"modelReasonReviewKeptUnnamed" = "ビルダーのプロバイダーでレビュー";
 "noticeAskInProject" = "%1$@ · %2$@";
 "noticeReadyToMerge" = "マージの準備完了";
 "noticeReply" = "返信";

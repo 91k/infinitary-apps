@@ -1,5 +1,5 @@
 import { type DecisionAnswer, decisionAnswerSchema } from "@shared/decisions";
-import type { CrewDecidedBy } from "@shared/modelChoice";
+import type { CrewDecidedBy, ReviewerOutcomeKind } from "@shared/modelChoice";
 import type { SpendBand } from "@shared/quotaSignals";
 import { z } from "zod";
 import type { WakeFacts } from "../orchestrator/wakes";
@@ -152,6 +152,12 @@ export type SelectionFacts = {
   computer: string;
   /** Models with no allowance reading took turns for it (INF-3782). */
   turns?: true;
+  /**
+   * The reviewer placement changed which model a review got (INF-9161):
+   * it stayed on the builder's provider (`kept`) or left it (`away`),
+   * passing over `passedOver`, as `provider/id`.
+   */
+  reviewer?: { outcome: ReviewerOutcomeKind; passedOver: string };
 };
 
 /**

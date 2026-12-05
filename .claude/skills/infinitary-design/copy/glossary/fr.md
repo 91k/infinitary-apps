@@ -33,6 +33,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | borderless (a game's display mode) | sans bordure | As games name it in their display settings. |
 | branch | branche | |
 | bring up to date | mettre à jour | "l’aura mise à jour"; never "rebaser" and never "conflit". |
+| builder (the crewmate whose change a review reads) | constructeur | The crewmate whose change a review reads; "le fournisseur du constructeur". |
 | built in place | construit sur place | |
 | Calendar, Drive, Docs, Sheets (Google's products) | Agenda, Drive, Docs, Sheets | Google's own French names; Gmail stays Gmail. |
 | call (one request an integration action sends) | appel | Masculine; "{place} a arrêté l’appel". |

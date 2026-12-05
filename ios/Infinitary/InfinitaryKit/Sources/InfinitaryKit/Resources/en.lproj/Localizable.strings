@@ -2069,6 +2069,11 @@
 "mergedWithBatchWhereItLives" = "Merged with batch %1$@ where the project lives";
 "mergesNext" = "the app merges it once its checks pass.";
 "mergesOnItsOwn" = "Merges on its own";
+"modelChoiceReviewAway" = "The review went to a provider other than the builder's, passing over %1$@, which had more allowance to spare.";
+"modelChoiceReviewKept" = "%2$@, the other provider's model at this level, had %1$@%% or less left, so the review stayed on the builder's provider.";
+"modelChoiceReviewKeptCredits" = "%1$@, the other provider's model at this level, had used up its allowance and would have spent credits, so the review stayed on the builder's provider.";
+"modelReasonReviewKept" = "Reviewing %1$@ on the builder's provider";
+"modelReasonReviewKeptUnnamed" = "Reviewing on the builder's provider";
 "noticeAskInProject" = "%1$@ · %2$@";
 "noticeReadyToMerge" = "Ready to merge";
 "noticeReply" = "Reply";

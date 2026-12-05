@@ -164,6 +164,22 @@ A push that brings the task up to date with its main branch keeps the code revie
 A push that rebuilds the change on other approved changes merging with it keeps the code review the same way: only the change's own lines count, and files the project marks as generated are left out.
 A push that changes files gets a review of what changed, and the crewmate runs again the checks that change reaches.
 
+### Which model reviews
+
+An independent review runs on a model from another provider than the one that built the change, at the same level, so a second family of models reads it.
+When no other provider you signed in to has a model at that level, the review runs on the builder's provider.
+
+Your allowance is the one exception.
+When every other provider's model at that level has 10% or less left, or is spending credits, and the builder's provider has a model there with more than 10% left, the review stays on the builder's provider.
+Another provider's model whose allowance has not been read yet still takes the review.
+
+The task's **Why this model** says which model reviews and names the one it passed over.
+
+To choose the model yourself, tell your first mate:
+
+- "Review my changes with" and the model's name: your first mate keeps it as a standing direction for later reviews, used while that model can take the review.
+- "Move" a review's key "to" a model: your first mate moves that one running review.
+
 ## Asking before merging
 
 Each project either asks before merging or merges on its own.

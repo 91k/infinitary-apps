@@ -20,6 +20,8 @@ source:
     "ef3bd6c097ab587b"
   "#when-a-new-review-runs":
     "808a9743d8084b73"
+  "#which-model-reviews":
+    "aafa49e9940f1417"
   "#asking-before-merging":
     "253f96cb080d6559"
   "#a-step-that-waits-on-work":
@@ -190,6 +192,22 @@ O dado **Revisão** da tarefa mostra então “mesmos arquivos desta versão”.
 Um envio que atualiza a tarefa com o ramo principal mantém a revisão do código quando a mudança em si é lida da mesma forma, e quem revisa julga se a prova ainda vale.
 Um envio que refaz a mudança sobre outras mudanças aprovadas que entram junto com ela mantém a revisão do código do mesmo jeito: só contam as linhas da própria mudança, e ficam de fora os arquivos que o projeto marca como gerados.
 Um envio que muda arquivos recebe uma revisão do que mudou, e o tripulante roda de novo as verificações que essa mudança alcança.
+
+### Qual modelo revisa {#which-model-reviews}
+
+Uma revisão independente roda em um modelo de um provedor diferente do que construiu a mudança, no mesmo nível, para que outra família de modelos a leia.
+Quando nenhum outro provedor em que você entrou tem um modelo nesse nível, a revisão roda no provedor de quem construiu a mudança.
+
+Sua franquia é a única exceção.
+Quando todo modelo dos outros provedores nesse nível tem 10% ou menos restante, ou está gastando créditos, e o provedor de quem construiu a mudança tem ali um modelo com mais de 10%, a revisão fica nesse provedor.
+Um modelo de outro provedor cuja franquia ainda não foi lida continua fazendo a revisão.
+
+O **Why this model** da tarefa diz qual modelo revisa e nomeia o que ficou de lado.
+
+Para escolher você mesmo o modelo, diga ao seu imediato:
+
+- "Revise minhas mudanças com" e o nome do modelo: seu imediato guarda isso como uma orientação permanente para as próximas revisões, usada enquanto esse modelo puder fazer a revisão.
+- "Mova" a chave de uma revisão "para" um modelo: seu imediato move aquela revisão em andamento.
 
 ## Perguntar antes de mesclar {#asking-before-merging}
 

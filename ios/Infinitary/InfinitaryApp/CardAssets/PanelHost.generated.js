@@ -59829,6 +59829,146 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Merges on its own`;
   }
+  function modelChoiceReviewAway(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `ذهبت المراجعة إلى مزوّد غير مزوّد من بنى التغيير، وتُرك ${model} مع أن رصيده المتبقي كان أكبر.`;
+      case "de":
+        return `Das Review ging an einen anderen Anbieter als den des Erstellers; ${model} wurde übergangen, obwohl es mehr Kontingent übrig hatte.`;
+      case "es":
+        return `La revisión fue a un proveedor distinto del de quien construyó el cambio, dejando de lado ${model}, que tenía más asignación de sobra.`;
+      case "fr":
+        return `La revue est allée à un autre fournisseur que celui du constructeur, en écartant ${model}, qui avait plus d’allocation disponible.`;
+      case "ja":
+        return `レビューはビルダーとは別のプロバイダーに回しました。利用枠に余裕のある ${model} は選んでいません。`;
+      case "ko":
+        return `검토는 빌더와 다른 제공자에게 맡겼어요. 사용 한도가 더 남은 ${model}은(는) 고르지 않았어요.`;
+      case "pt-BR":
+        return `A revisão foi para um provedor diferente do de quem construiu a mudança, deixando de lado ${model}, que tinha mais franquia sobrando.`;
+      case "zh-Hans":
+        return `审查交给了构建者以外的服务商，没有选 ${model}，尽管它的剩余额度更多。`;
+      case "zh-Hant":
+        return `審查交給了建置者以外的供應商，沒有選 ${model}，儘管它剩餘的額度更多。`;
+      case "en-XA":
+        return `[Ţĥé ŕéṽîéŵ ŵéñţ ţö á þŕöṽîðéŕ öţĥéŕ ţĥáñ ţĥé ƀûîļðéŕ'š, þáššîñĝ öṽéŕ ${model}, ŵĥîçĥ ĥáð ɱöŕé áļļöŵáñçé ţö šþáŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The review went to a provider other than the builder's, passing over ‬${model}‮, which had more allowance to spare.‬`;
+    }
+    return `The review went to a provider other than the builder's, passing over ${model}, which had more allowance to spare.`;
+  }
+  function modelChoiceReviewKept(input2) {
+    const floor = input2.floor;
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يبقَ لـ ${model}، نموذج المزوّد الآخر في هذا المستوى، إلا ${floor}% أو أقل، لذا بقيت المراجعة لدى مزوّد من بنى التغيير.`;
+      case "de":
+        return `${model}, das Modell des anderen Anbieters auf dieser Stufe, hatte noch ${floor} % oder weniger, deshalb blieb das Review beim Anbieter des Erstellers.`;
+      case "es":
+        return `A ${model}, el modelo del otro proveedor en este nivel, le quedaba un ${floor}% o menos, así que la revisión se quedó en el proveedor de quien construyó el cambio.`;
+      case "fr":
+        return `Il restait ${floor} % ou moins à ${model}, le modèle de l’autre fournisseur à ce niveau, donc la revue est restée chez le fournisseur du constructeur.`;
+      case "ja":
+        return `このレベルにあるもう一方のプロバイダーのモデル ${model} は残りが ${floor}% 以下だったため、レビューはビルダーのプロバイダーのままにしました。`;
+      case "ko":
+        return `이 수준에 있는 다른 제공자의 모델 ${model}은(는) 남은 한도가 ${floor}% 이하라서, 검토는 빌더의 제공자에 남았어요.`;
+      case "pt-BR":
+        return `${model}, o modelo do outro provedor neste nível, tinha ${floor}% ou menos restante, então a revisão ficou no provedor de quem construiu a mudança.`;
+      case "zh-Hans":
+        return `${model} 是这个级别上另一家服务商的模型，剩余额度只有 ${floor}% 或更少，所以审查留在了构建者的服务商。`;
+      case "zh-Hant":
+        return `${model} 是這個等級上另一家供應商的模型，剩餘額度只有 ${floor}% 或更少，所以審查留在建置者的供應商。`;
+      case "en-XA":
+        return `[${model}, ţĥé öţĥéŕ þŕöṽîðéŕ'š ɱöðéļ áţ ţĥîš ļéṽéļ, ĥáð ${floor}% öŕ ļéšš ļéƒţ, šö ţĥé ŕéṽîéŵ šţáýéð öñ ţĥé ƀûîļðéŕ'š þŕöṽîðéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮, the other provider's model at this level, had ‬${floor}‮% or less left, so the review stayed on the builder's provider.‬`;
+    }
+    return `${model}, the other provider's model at this level, had ${floor}% or less left, so the review stayed on the builder's provider.`;
+  }
+  function modelChoiceReviewKeptCredits(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استنفد ${model}، نموذج المزوّد الآخر في هذا المستوى، رصيده وكان سيستهلك الاعتمادات، لذا بقيت المراجعة لدى مزوّد من بنى التغيير.`;
+      case "de":
+        return `${model}, das Modell des anderen Anbieters auf dieser Stufe, hatte sein Kontingent aufgebraucht und hätte Guthaben verbraucht, deshalb blieb das Review beim Anbieter des Erstellers.`;
+      case "es":
+        return `${model}, el modelo del otro proveedor en este nivel, había agotado su asignación y habría gastado créditos, así que la revisión se quedó en el proveedor de quien construyó el cambio.`;
+      case "fr":
+        return `${model}, le modèle de l’autre fournisseur à ce niveau, avait épuisé son allocation et aurait consommé des crédits, donc la revue est restée chez le fournisseur du constructeur.`;
+      case "ja":
+        return `このレベルにあるもう一方のプロバイダーのモデル ${model} は利用枠を使い切っていてクレジットを消費するため、レビューはビルダーのプロバイダーのままにしました。`;
+      case "ko":
+        return `이 수준에 있는 다른 제공자의 모델 ${model}은(는) 한도를 다 써서 크레딧을 쓰게 되므로, 검토는 빌더의 제공자에 남았어요.`;
+      case "pt-BR":
+        return `${model}, o modelo do outro provedor neste nível, tinha esgotado a franquia e gastaria créditos, então a revisão ficou no provedor de quem construiu a mudança.`;
+      case "zh-Hans":
+        return `${model} 是这个级别上另一家服务商的模型，额度已用完，会消耗点数，所以审查留在了构建者的服务商。`;
+      case "zh-Hant":
+        return `${model} 是這個等級上另一家供應商的模型，額度已用完，會使用點數，所以審查留在建置者的供應商。`;
+      case "en-XA":
+        return `[${model}, ţĥé öţĥéŕ þŕöṽîðéŕ'š ɱöðéļ áţ ţĥîš ļéṽéļ, ĥáð ûšéð ûþ îţš áļļöŵáñçé áñð ŵöûļð ĥáṽé šþéñţ çŕéðîţš, šö ţĥé ŕéṽîéŵ šţáýéð öñ ţĥé ƀûîļðéŕ'š þŕöṽîðéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮, the other provider's model at this level, had used up its allowance and would have spent credits, so the review stayed on the builder's provider.‬`;
+    }
+    return `${model}, the other provider's model at this level, had used up its allowance and would have spent credits, so the review stayed on the builder's provider.`;
+  }
+  function modelReasonReviewKept(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `مراجعة ${task} لدى مزوّد من بنى التغيير`;
+      case "de":
+        return `Review von ${task} beim Anbieter des Erstellers`;
+      case "es":
+        return `Revisando ${task} en el proveedor de quien construyó el cambio`;
+      case "fr":
+        return `Revue de ${task} chez le fournisseur du constructeur`;
+      case "ja":
+        return `ビルダーのプロバイダーで ${task} をレビュー`;
+      case "ko":
+        return `빌더의 제공자에서 ${task} 검토`;
+      case "pt-BR":
+        return `Revisando ${task} no provedor de quem construiu a mudança`;
+      case "zh-Hans":
+        return `在构建者的服务商上审查 ${task}`;
+      case "zh-Hant":
+        return `在建置者的供應商上審查 ${task}`;
+      case "en-XA":
+        return `[Ŕéṽîéŵîñĝ ${task} öñ ţĥé ƀûîļðéŕ'š þŕöṽîðéŕ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reviewing ‬${task}‮ on the builder's provider‬`;
+    }
+    return `Reviewing ${task} on the builder's provider`;
+  }
+  function modelReasonReviewKeptUnnamed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المراجعة لدى مزوّد من بنى التغيير`;
+      case "de":
+        return `Review beim Anbieter des Erstellers`;
+      case "es":
+        return `Revisando en el proveedor de quien construyó el cambio`;
+      case "fr":
+        return `Revue chez le fournisseur du constructeur`;
+      case "ja":
+        return `ビルダーのプロバイダーでレビュー`;
+      case "ko":
+        return `빌더의 제공자에서 검토`;
+      case "pt-BR":
+        return `Revisando no provedor de quem construiu a mudança`;
+      case "zh-Hans":
+        return `在构建者的服务商上审查`;
+      case "zh-Hant":
+        return `在建置者的供應商上審查`;
+      case "en-XA":
+        return `[Ŕéṽîéŵîñĝ öñ ţĥé ƀûîļðéŕ'š þŕöṽîðéŕ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Reviewing on the builder's provider‬`;
+    }
+    return `Reviewing on the builder's provider`;
+  }
   function noticeAskInProject(input2) {
     const ask2 = input2.ask;
     const project = input2.project;
@@ -150475,6 +150615,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergedWithBatchWhereItLives,
     mergesNext,
     mergesOnItsOwn,
+    modelChoiceReviewAway,
+    modelChoiceReviewKept,
+    modelChoiceReviewKeptCredits,
+    modelReasonReviewKept,
+    modelReasonReviewKeptUnnamed,
     noticeAskInProject,
     noticeReadyToMerge,
     noticeReply,
@@ -155301,6 +155446,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergedWithBatchWhereItLives": ["change"],
     "mergesNext": [],
     "mergesOnItsOwn": [],
+    "modelChoiceReviewAway": ["model"],
+    "modelChoiceReviewKept": ["floor", "model"],
+    "modelChoiceReviewKeptCredits": ["model"],
+    "modelReasonReviewKept": ["task"],
+    "modelReasonReviewKeptUnnamed": [],
     "noticeAskInProject": ["ask", "project"],
     "noticeReadyToMerge": [],
     "noticeReply": [],
@@ -171971,6 +172121,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     "runway-order",
     "only-candidate"
   ]);
+  const reviewerOutcomeSchema = _enum(["kept", "away"]);
   const modelChoiceCandidateSchema = object({
     /** The model as `provider/id`, named through the one model-name lookup. */
     model: string(),
@@ -171989,7 +172140,9 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** The most allowance, in percentage points, unfinished work was estimated to use. */
     placedWorkPoints: number().optional(),
     measuredAt: number().optional(),
-    resetsAtMs: number().optional()
+    resetsAtMs: number().optional(),
+    /** The model the reviewer placement passed over (`ModelChoice.reviewer`). */
+    passedOver: literal(true).optional()
   });
   const modelChoiceSchema = object({
     decidedBy: crewDecidedBySchema,
@@ -172000,7 +172153,12 @@ ${FRAME_KEYBOARD_SCRIPT}
      * Set when models with no allowance reading took turns for the choice
      * (INF-3782): the picked one was the one picked least recently.
      */
-    turns: literal(true).optional()
+    turns: literal(true).optional(),
+    /**
+     * Set when the reviewer placement changed which model a review got
+     * (INF-9161); the candidate it passed over carries `passedOver`.
+     */
+    reviewer: reviewerOutcomeSchema.optional()
   });
   const folderRefreshCauseSchema = _enum([
     "missing",
@@ -172496,6 +172654,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     reviewOf: string().optional(),
     /** R9: another provider than the builder's serves the review. */
     elsewhere: boolean().optional(),
+    /**
+     * R9: the review stayed on the builder's provider because every other
+     * provider's model at its level was at or below the near-floor or on
+     * credits (INF-9161).
+     */
+    kept: boolean().optional(),
     /** R0: the served model is the one the captain named. */
     named: boolean().optional(),
     /** The served model is pinned in Settings, which outranks every slot. */

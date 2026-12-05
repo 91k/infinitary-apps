@@ -2069,6 +2069,11 @@
 "mergedWithBatchWhereItLives" = "프로젝트가 있는 곳에서 일괄 끌어오기 요청 %1$@와 함께 병합됨";
 "mergesNext" = "검사를 통과하면 앱이 병합해요.";
 "mergesOnItsOwn" = "알아서 병합";
+"modelChoiceReviewAway" = "검토는 빌더와 다른 제공자에게 맡겼어요. 사용 한도가 더 남은 %1$@은(는) 고르지 않았어요.";
+"modelChoiceReviewKept" = "이 수준에 있는 다른 제공자의 모델 %2$@은(는) 남은 한도가 %1$@%% 이하라서, 검토는 빌더의 제공자에 남았어요.";
+"modelChoiceReviewKeptCredits" = "이 수준에 있는 다른 제공자의 모델 %1$@은(는) 한도를 다 써서 크레딧을 쓰게 되므로, 검토는 빌더의 제공자에 남았어요.";
+"modelReasonReviewKept" = "빌더의 제공자에서 %1$@ 검토";
+"modelReasonReviewKeptUnnamed" = "빌더의 제공자에서 검토";
 "noticeAskInProject" = "%1$@ · %2$@";
 "noticeReadyToMerge" = "병합 준비 완료";
 "noticeReply" = "답장";

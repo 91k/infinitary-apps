@@ -81,6 +81,9 @@ const CUSTOM_CHECKS_AT_ONCE = contractChange("custom-checks-at-once");
 /** A computer that signs in to GitLab and GitHub Enterprise from here (`computer-forge-servers.md`). */
 const COMPUTER_FORGE_SERVERS = contractChange("computer-forge-servers");
 
+/** A computer that accepts a GitHub Copilot Enterprise host on `inf:sign-ins:start` (`computer-sign-in-enterprise-host.md`). */
+const SIGN_IN_ENTERPRISE_HOST = contractChange("computer-sign-in-enterprise-host");
+
 type Running = DeviceSignInFlow & {
   /** The person's word for a project host ("GitHub"). */
   readonly name?: string;
@@ -260,6 +263,7 @@ export class DeviceSignIns {
     providerId: string,
     type: "oauth" | "api_key",
     accountId?: string,
+    enterpriseHost?: string,
   ): Promise<{ signInId: string }> {
     const device = this.computer(deviceId);
     const words = signInPlace({ ...device, onThisMac: device.onThisMac === true });
@@ -273,10 +277,23 @@ export class DeviceSignIns {
       ...(accountId ? { accountId } : {}),
     });
     try {
+      if (
+        enterpriseHost !== undefined &&
+        !listsChange(this.options.work.version(deviceId)?.changes, SIGN_IN_ENTERPRISE_HOST)
+      )
+        throw new Error(
+          `Update Infinitary on ${words.who} to sign in with GitHub Enterprise there.`,
+        );
       if (!this.options.work.inReach(deviceId))
         throw new Error(`${words.who} is out of reach, so no sign-in started.`);
       await this.options.work.ask(deviceId, "inf:sign-ins:start", [
-        { signInId, providerId, type, ...(accountId ? { accountId } : {}) },
+        {
+          signInId,
+          providerId,
+          type,
+          ...(accountId ? { accountId } : {}),
+          ...(enterpriseHost ? { enterpriseHost } : {}),
+        },
       ]);
     } catch (error) {
       this.end(signInId, {
@@ -287,6 +304,34 @@ export class DeviceSignIns {
       throw reachable(error, words.who);
     }
     return { signInId };
+  }
+
+  /** Signs an existing account on that computer in again, reading its provider and auth kind from its last report. */
+  async signInAccount(deviceId: string, accountId: string): Promise<{ signInId: string }> {
+    this.computer(deviceId);
+    const account = this.said
+      .get(deviceId)
+      ?.signIns?.accounts.find((entry) => entry.id === accountId);
+    if (!account)
+      throw new Error(
+        `${this.who(deviceId)} has no account with that id. Look in Settings → Intelligence.`,
+      );
+    return this.start(
+      deviceId,
+      account.providerId,
+      account.kind === "api_key" ? "api_key" : "oauth",
+      accountId,
+    );
+  }
+
+  /** Cancels every running or ended forge sign-in flow on that computer. */
+  async cancelForge(deviceId: string): Promise<{ ok: true }> {
+    this.computer(deviceId);
+    const ids = [...this.running.values()]
+      .filter((flow) => flow.deviceId === deviceId && flow.target === "forge")
+      .map((flow) => flow.signInId);
+    for (const id of ids) await this.cancel(id);
+    return { ok: true };
   }
 
   /**
@@ -965,6 +1010,11 @@ export class DeviceSignIns {
     // Its rows come back whole before this resolves, so a trail reads them.
     await this.refresh(deviceId);
     return { ok: true };
+  }
+
+  /** The work computer that owns a tracked sign-in flow, or null when none is tracked. */
+  deviceIdFor(signInId: string): string | null {
+    return this.running.get(signInId)?.deviceId ?? null;
   }
 
   /**

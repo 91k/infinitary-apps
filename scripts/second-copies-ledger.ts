@@ -27,7 +27,6 @@ export const LEDGER: Ledger = {
     "src/core/codex/autoSavedResets.ts": [merges("computer-port", 2)],
     "src/core/codex/savedResets.ts": [merges("computer-port", 1)],
     "src/core/dispatcher.ts": [
-      merges("sign-in-channels", 3),
       stands("one record", "a project's Runs on names the computer its work runs on, null for the home", 1),
     ],
     "src/core/files/fileRouter.ts": [stands("owns", FILES_THERE, 4)],
@@ -130,8 +129,13 @@ export const LEDGER: Ledger = {
     "src/renderer/src/settings/DevicesTab.tsx": [stands("link", DEVICES, 1)],
     "src/renderer/src/settings/DeviceTopology.tsx": [stands("link", DEVICES, 1)],
     "src/renderer/src/settings/HomeMove.tsx": [stands("one record", "moving the home moves the one record to another computer", 1)],
-    "src/shared/actions.ts": [merges("sign-in-channels", 6)],
-    "src/shared/savedResetActions.ts": [merges("sign-in-channels", 2)],
+    "src/shared/actions.ts": [
+      stands(
+        "owns",
+        "another computer's project sign-ins are checked there rather than in this computer's own list",
+        1,
+      ),
+    ],
     "src/shared/settingsActs.ts": [stands("link", DEVICES, 1)],
     "src/shared/taskWaits.ts": [stands("link", OUT_OF_REACH, 1)],
     "src/shared/workComputer.ts": [merges("computer-port", 1)],
@@ -266,15 +270,6 @@ export const LEDGER: Ledger = {
       ],
     },
 
-    // Settings, channels and views.
-    "sign-in-channels": {
-      merges: "sign-in-channels",
-      sides: [
-        { path: "src/shared/channels/signIns.ts", name: "signInChannels" },
-        { path: "src/shared/channels/devices.ts", name: "deviceChannels" },
-        { path: "src/core/dispatcher/deviceCustomHandlers.ts", name: "deviceCustomHandlers" },
-      ],
-    },
   },
 
   nameOnly: {

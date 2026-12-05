@@ -1,7 +1,7 @@
 import type { Card } from "@shared/cards";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { ComputerSignIns, SignInPlace } from "@shared/signIns";
-import type { Computer } from "../computers/computers";
+import type { ComputerSignInsSide } from "../computers/computers";
 import { creditsOfferCard, creditsOfferCardId } from "../orchestrator/hostCards";
 import {
   type CreditsOffer,
@@ -19,7 +19,7 @@ import {
  */
 export type CreditsCardsOptions = {
   /** Each computer's own accounts, where the switch is saved (`ComputerPort`). */
-  at: (deviceId: string | null) => Pick<Computer, "signIns">;
+  at: (deviceId: string | null) => { signIns: Pick<ComputerSignInsSide, "said" | "fresh" | "set"> };
   /** Whether this Mac's own account's switch is on, held by a refusal or not. */
   onHere: (accountId: string) => boolean;
   /** This Mac's newest allowance reading. */

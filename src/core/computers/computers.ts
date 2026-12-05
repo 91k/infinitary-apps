@@ -1,10 +1,29 @@
+import type { AccountView } from "@shared/accounts";
 import type { AllowanceReaderCheck } from "@shared/allowanceReader";
+import type {
+  CustomApiAddress,
+  CustomApiConnectInput,
+  CustomApiConnectResult,
+  CustomApiReview,
+  CustomApiView,
+  CustomCapabilityProfile,
+  CustomListedModel,
+  CustomNetworkMode,
+} from "@shared/customApi";
 import type { ComputerReach } from "@shared/devices";
 import type { KnownForgeHost } from "@shared/forge";
+import type {
+  ForgeBrowserSignIn,
+  ForgeCliSignInResult,
+  ForgeKeySignIn,
+  ForgeKeySignInResult,
+  ForgeSignInFlow,
+} from "@shared/forges";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { NamingRule } from "@shared/runbooks";
 import type { ComputerSignIns, SignInPlace } from "@shared/signIns";
 import type { ContractChangeName } from "../connection/contractChanges";
+import type { AuthInteractionBridge } from "../pi/piAuth";
 import type { TaskRecord } from "../storage/taskRecords";
 import { copyKeeper } from "../workspace/copyKeeper";
 import { REMOTE_TIMEOUT_MS } from "../workspace/git";
@@ -71,6 +90,51 @@ export type SignInsNow = {
   allowance: QuotaSnapshotView | null;
 };
 
+/** Interactive sign-in bridge supplied by the dispatcher for home-side account sign-ins. */
+export type SignInBridge = {
+  stoppable: <T>(run: (bridge: AuthInteractionBridge) => Promise<T>) => Promise<T>;
+  claudeSignInEnded?: (accountId: string) => void;
+};
+
+/** Home-side prompt-reply and cancel callbacks held by the dispatcher for running sign-ins. */
+export type SignInFlowBridge = {
+  answer: (promptId: string, value: string | null) => { ok: true };
+  cancel: () => { ok: true };
+};
+
+/** Custom API connection setup and recheck on one computer. */
+export type ComputerCustomSide = {
+  profiles: () => Promise<CustomCapabilityProfile[]> | CustomCapabilityProfile[];
+  review: (
+    baseUrl: string,
+    mode: CustomNetworkMode,
+    pem?: string,
+  ) => Promise<CustomApiReview> | CustomApiReview;
+  address: (baseUrl: string) => Promise<CustomApiAddress> | CustomApiAddress;
+  connect: (input: CustomApiConnectInput) => Promise<CustomApiConnectResult>;
+  check: (draftId: string, modelId: string) => Promise<CustomApiView>;
+  discover: (draftId: string) => Promise<CustomListedModel[]>;
+  cancel: (draftId: string) => Promise<{ ok: true }> | { ok: true };
+  save: (
+    draftId: string,
+    paused: boolean,
+    after?: { reapplyCustomFile?: () => void },
+  ) => Promise<CustomApiView>;
+  recheck: (accountId: string) => Promise<CustomApiView>;
+};
+
+/** Project-host sign-ins on one computer. */
+export type ComputerForgesSide = {
+  signIn: (host: string) => Promise<ForgeSignInFlow | { signInId: string }> | ForgeSignInFlow;
+  signInBrowser: (
+    input: ForgeBrowserSignIn,
+  ) => Promise<ForgeSignInFlow | { signInId: string }> | ForgeSignInFlow;
+  signInKey: (input: ForgeKeySignIn) => Promise<ForgeKeySignInResult>;
+  signInCli: (address: string) => Promise<ForgeCliSignInResult>;
+  cancel: () => Promise<void> | void;
+  signOut: (host: string) => Promise<void> | void;
+};
+
 /** A computer's own sign-ins, read and changed from the home. */
 export type ComputerSignInsSide = {
   /**
@@ -98,6 +162,32 @@ export type ComputerSignInsSide = {
   set: (change: AccountChange) => Promise<void>;
   /** Check now: runs an allowance reader's command once there and answers what it read, saving nothing. */
   checkReader: (command: string) => Promise<AllowanceReaderCheck>;
+  /** Adds a new account on that computer (`AccountView` at home, `{ signInId }` on a work computer). */
+  add: (
+    providerId: string,
+    type: "oauth" | "api_key",
+    options: { enterpriseHost?: string },
+    bridge: SignInBridge,
+  ) => Promise<AccountView | { signInId: string }>;
+  /** Signs an existing account in again (`AccountView` at home, `{ signInId }` on a work computer). */
+  signIn: (
+    accountId: string,
+    options: { another?: true },
+    bridge: SignInBridge,
+  ) => Promise<AccountView | { signInId: string }>;
+  /** Answers a waiting sign-in prompt on that computer (`signInId` identifies a remote flow). */
+  answer: (
+    promptId: string,
+    value: string | null,
+    bridge: SignInFlowBridge,
+    signInId?: string,
+  ) => Promise<{ ok: true }> | { ok: true };
+  /** Cancels running sign-in flows on that computer (`signInId` identifies a remote flow). */
+  cancel: (bridge: SignInFlowBridge, signInId?: string) => Promise<{ ok: true }> | { ok: true };
+  /** Custom API connection setup, checks and recheck on that computer. */
+  readonly custom: ComputerCustomSide;
+  /** Project-host sign-ins, cancellation and sign-out on that computer. */
+  readonly forges: ComputerForgesSide;
 };
 
 export type Computer = {
@@ -117,11 +207,23 @@ export class ComputerPort {
   constructor(
     private readonly home: Computer,
     private readonly there: (deviceId: string) => Computer,
+    private readonly signInDevice: (signInId: string) => string | null,
   ) {}
 
   /** The home for null, or the computer that runs work with that id. */
   at(deviceId: string | null): Computer {
     return deviceId === null ? this.home : this.there(deviceId);
+  }
+
+  /**
+   * The computer owning a sign-in flow: the home when no remote `signInId`
+   * is given, that flow's work computer when tracked, or null when the
+   * remote flow is unknown.
+   */
+  forSignIn(signInId: string | undefined): Computer | null {
+    if (signInId === undefined) return this.home;
+    const deviceId = this.signInDevice(signInId);
+    return deviceId === null ? null : this.at(deviceId);
   }
 }
 
@@ -153,7 +255,9 @@ export function computerPortOf(
   home: HomeComputerOptions,
   there: Omit<DeviceComputerOptions, "now">,
 ) {
-  return new ComputerPort(homeComputer(home), (deviceId) =>
-    deviceComputer({ ...there, now: home.now }, deviceId),
+  return new ComputerPort(
+    homeComputer(home),
+    (deviceId) => deviceComputer({ ...there, now: home.now }, deviceId),
+    (signInId) => there.signIns.deviceIdFor(signInId),
   );
 }

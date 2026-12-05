@@ -70,6 +70,44 @@ export function deviceComputer(options: DeviceComputerOptions, deviceId: string)
         await setThere(signIns, deviceId, change);
       },
       checkReader: (command) => signIns.checkAllowanceReader(deviceId, command),
+      add: (providerId, type, addOptions) =>
+        signIns.start(deviceId, providerId, type, undefined, addOptions.enterpriseHost),
+      signIn: (accountId) => signIns.signInAccount(deviceId, accountId),
+      answer: (promptId, value, _bridge, signInId) => {
+        if (!signInId) throw new Error("That sign-in is no longer running.");
+        return signIns.answer(signInId, promptId, value);
+      },
+      cancel: (_bridge, signInId) => {
+        if (!signInId) return { ok: true as const };
+        return signIns.cancel(signInId);
+      },
+      custom: {
+        profiles: () => signIns.custom(deviceId, "inf:sign-ins:custom-profiles", []),
+        review: (baseUrl, mode, pem) =>
+          signIns.custom(deviceId, "inf:sign-ins:custom-review", [baseUrl, mode, pem]),
+        address: (baseUrl) => signIns.custom(deviceId, "inf:sign-ins:custom-address", [baseUrl]),
+        connect: (input) => signIns.custom(deviceId, "inf:sign-ins:custom-connect", [input]),
+        check: (draftId, modelId) =>
+          signIns.custom(deviceId, "inf:sign-ins:custom-check", [draftId, modelId]),
+        discover: (draftId) => signIns.custom(deviceId, "inf:sign-ins:custom-discover", [draftId]),
+        cancel: (draftId) => signIns.custom(deviceId, "inf:sign-ins:custom-cancel", [draftId]),
+        save: (draftId, paused) =>
+          signIns.custom(deviceId, "inf:sign-ins:custom-save", [draftId, paused]),
+        recheck: (accountId) =>
+          signIns.custom(deviceId, "inf:sign-ins:custom-recheck", [accountId]),
+      },
+      forges: {
+        signIn: (host) => signIns.startForge(deviceId, host),
+        signInBrowser: (input) => signIns.forgeBrowser(deviceId, input),
+        signInKey: (input) => signIns.forgeWithKey(deviceId, input),
+        signInCli: (address) => signIns.forgeWithCli(deviceId, address),
+        cancel: async () => {
+          await signIns.cancelForge(deviceId);
+        },
+        signOut: async (host) => {
+          await signIns.signOutForge(deviceId, host);
+        },
+      },
     },
     copies: options.copies.copiesOn(deviceId),
   };

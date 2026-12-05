@@ -77,26 +77,26 @@ function computerActions(
   useOnProjects: readonly (UseOnProject & { archived: boolean })[],
 ): AccountActions {
   const { deviceId } = device;
-  const start = (providerId: string, type: "oauth" | "api_key", accountId?: string) =>
-    window.infinitary.devices.signIn(deviceId, providerId, type, accountId);
   const stop = (flow: SignInView) => {
     const own = flowOf(flow);
-    if (own) void window.infinitary.devices.cancelSignIn(own.signInId).catch(() => {});
+    if (own) void window.infinitary.auth.cancel(own.signInId).catch(() => {});
   };
   return {
-    signIn: (account) =>
-      start(account.providerId, account.kind === "api_key" ? "api_key" : "oauth", account.id),
-    add: (provider, type) => start(provider.id, type),
+    signIn: (account) => window.infinitary.accounts.signIn(account.id, { deviceId }),
+    add: (provider, type) => window.infinitary.accounts.add(provider.id, type, { deviceId }),
     answer: (flow, value) => {
       const own = flowOf(flow);
       if (!own?.prompt) return;
-      void window.infinitary.devices
-        .answerSignIn(own.signInId, own.prompt.promptId, value)
+      void window.infinitary.auth
+        .replyPrompt(own.prompt.promptId, value, own.signInId)
         .catch(() => {});
     },
     cancel: stop,
     close: stop,
-    newCode: (flow) => start(flow.providerId, "oauth", flow.accountId),
+    newCode: (flow) =>
+      flow.accountId
+        ? window.infinitary.accounts.signIn(flow.accountId, { deviceId })
+        : window.infinitary.accounts.add(flow.providerId, "oauth", { deviceId }),
     rename: (account, label) => window.infinitary.accounts.rename(account.id, label, deviceId),
     setEnabled: (account, enabled) =>
       window.infinitary.accounts.setEnabled(account.id, enabled, deviceId),
@@ -108,7 +108,7 @@ function computerActions(
       ),
     keepGoing: (account) =>
       window.infinitary.accounts.keepGoing(account.id, !account.keepGoingOnCredits, deviceId),
-    remove: (account) => window.infinitary.devices.signOut(deviceId, account.id),
+    remove: (account) => window.infinitary.accounts.remove(account.id, deviceId),
     savedReset: (account) => applySavedReset(deviceId, account.id),
     savedResets: (account) =>
       applyAutoResets(deviceId, account.id, account.useSavedResets !== true),
@@ -274,7 +274,7 @@ export function ComputerAccountGroups({
                     client={customClient}
                     place={placeWords}
                     onDisconnect={(accountId) =>
-                      window.infinitary.devices.signOut(device.deviceId, accountId)
+                      window.infinitary.accounts.remove(accountId, device.deviceId)
                     }
                     onSetEnabled={(accountId, enabled) =>
                       window.infinitary.accounts.setEnabled(accountId, enabled, device.deviceId)

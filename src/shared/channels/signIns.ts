@@ -43,11 +43,14 @@ import {
 } from "../integrations";
 import { providerViewSchema } from "../providers";
 import { savedResetResultSchema, useSavedResetOptionsSchema } from "../savedResets";
+import { signInIdSchema } from "../signIns";
 import { type ChannelDeclaration, okSchema } from "./common";
 
 /** Sign-ins: subscriptions and their accounts, custom API connections, where projects live, and integrations. */
 /** The computer that runs work a change is for; absent, it is this Mac's own. */
 const DEVICE = z.string().min(1).max(64).optional();
+/** Returned when starting a sign-in on a computer that runs work; steps arrive as `inf:devices:sign-in`. */
+const signInStartedSchema = z.object({ signInId: signInIdSchema });
 
 export const signInChannels = {
   "inf:auth:providers": {
@@ -61,17 +64,17 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string(), z.string().nullable()]),
+    request: z.tuple([z.string(), z.string().nullable(), signInIdSchema.optional()]),
     response: okSchema,
   },
   // Stops every sign-in this Mac's window started and is still waiting on,
-  // wherever it waits: a prompt, a browser, or a code being polled. The
-  // stopped add or sign-in rejects, and nothing is added (INF-838).
+  // wherever it waits: a prompt, a browser, or a code being polled. With
+  // `signInId`, stops that running sign-in on a computer that runs work.
   "inf:auth:cancel": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([signInIdSchema.optional()]),
     response: okSchema,
   },
   // The account broker: N accounts per provider, each an isolated store.
@@ -81,14 +84,19 @@ export const signInChannels = {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([DEVICE]),
     response: z.array(customCapabilityProfileSchema),
   },
   "inf:accounts:custom:review": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string(), customNetworkModeSchema, z.string().optional()]),
+    request: z.tuple([
+      z.string(),
+      customNetworkModeSchema,
+      z.string().nullable().optional(),
+      DEVICE,
+    ]),
     response: customApiReviewSchema,
   },
   // The address's canonical form and the network its name points to now; DNS only.
@@ -96,7 +104,7 @@ export const signInChannels = {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().max(4096)]),
+    request: z.tuple([z.string().max(4096), DEVICE]),
     response: customApiAddressSchema,
   },
   // Save's and Fetch's one step: the network read, a draft and the server's
@@ -105,7 +113,7 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([customApiConnectInputSchema]),
+    request: z.tuple([customApiConnectInputSchema, DEVICE]),
     response: customApiConnectResultSchema,
   },
   "inf:accounts:custom:prepare": {
@@ -119,28 +127,28 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string(), z.string()]),
+    request: z.tuple([z.string(), z.string(), DEVICE]),
     response: customApiViewSchema,
   },
   "inf:accounts:custom:discover": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string()]),
+    request: z.tuple([z.string(), DEVICE]),
     response: z.array(customListedModelSchema),
   },
   "inf:accounts:custom:cancel": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string()]),
+    request: z.tuple([z.string(), DEVICE]),
     response: okSchema,
   },
   "inf:accounts:custom:save": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string(), z.boolean()]),
+    request: z.tuple([z.string(), z.boolean(), DEVICE]),
     response: customApiViewSchema,
   },
   // A saved connection's one fresh check, once its saved checks no longer
@@ -149,7 +157,7 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string()]),
+    request: z.tuple([z.string(), DEVICE]),
     response: customApiViewSchema,
   },
   // The connection file this computer reads custom connections from, as last read.
@@ -182,8 +190,9 @@ export const signInChannels = {
     request: z.tuple([]),
     response: z.array(accountViewSchema),
   },
-  // The third part is the GitHub Enterprise host a Copilot sign-in goes to,
-  // as typed; absent is github.com (INF-838).
+  // The third part carries the GitHub Enterprise host a Copilot sign-in goes
+  // to (absent is github.com, INF-838) and/or `deviceId` for a computer that
+  // runs work (`computer-sign-in-channels`).
   "inf:accounts:add": {
     effect: "change",
     surface: "core",
@@ -191,19 +200,32 @@ export const signInChannels = {
     request: z.tuple([
       z.string(),
       z.enum(["oauth", "api_key"]),
-      z.strictObject({ enterpriseHost: z.string().min(1).max(253) }).optional(),
+      z
+        .strictObject({
+          enterpriseHost: z.string().min(1).max(253).optional(),
+          deviceId: DEVICE,
+        })
+        .optional(),
     ]),
-    response: accountViewSchema,
+    response: z.union([accountViewSchema, signInStartedSchema]),
   },
-  // The second part asks for another account of the provider's: Antigravity's
-  // "Sign in with another Google account" runs the program's own sign-in at
-  // once (`antigravity-another-sign-in`).
+  // The second part asks for another account of the provider's (`another`,
+  // `antigravity-another-sign-in`) and/or `deviceId` for a computer that runs
+  // work (`computer-sign-in-channels`).
   "inf:accounts:sign-in": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string(), z.strictObject({ another: z.literal(true) }).optional()]),
-    response: accountViewSchema,
+    request: z.tuple([
+      z.string(),
+      z
+        .strictObject({
+          another: z.literal(true).optional(),
+          deviceId: DEVICE,
+        })
+        .optional(),
+    ]),
+    response: z.union([accountViewSchema, signInStartedSchema]),
   },
   // A last element names the computer that runs work whose own account it
   // is (`computer-account-settings`): the change is made and saved there.
@@ -330,16 +352,16 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(253)]),
-    response: forgeSignInFlowSchema,
+    request: z.tuple([z.string().min(1).max(253), DEVICE]),
+    response: z.union([forgeSignInFlowSchema, signInStartedSchema]),
   },
   // A public application registered on the chosen host; no application secret.
   "inf:forges:sign-in-browser": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([forgeBrowserSignInSchema]),
-    response: forgeSignInFlowSchema,
+    request: z.tuple([forgeBrowserSignInSchema, DEVICE]),
+    response: z.union([forgeSignInFlowSchema, signInStartedSchema]),
   },
   // A host on the person's own server (GitHub Enterprise) signs in with a
   // key the person made there: this request hands it to the core once,
@@ -349,7 +371,7 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([forgeKeySignInSchema]),
+    request: z.tuple([forgeKeySignInSchema, DEVICE]),
     response: forgeKeySignInResultSchema,
   },
   // A GitHub host signed in through the person's own GitHub CLI: the core
@@ -360,14 +382,14 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(2000)]),
+    request: z.tuple([z.string().min(1).max(2000), DEVICE]),
     response: forgeCliSignInResultSchema,
   },
   "inf:forges:cancel": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([DEVICE]),
     response: forgesViewSchema,
   },
   // A second element signs a computer that runs work out of its own sign-in

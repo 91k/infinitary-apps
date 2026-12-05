@@ -169655,7 +169655,8 @@ ${FRAME_KEYBOARD_SCRIPT}
           signInId: signInIdSchema,
           providerId: string().min(1).max(256),
           type: _enum(["oauth", "api_key"]),
-          accountId: string().min(1).max(256).optional()
+          accountId: string().min(1).max(256).optional(),
+          enterpriseHost: string().min(1).max(253).optional()
         })
       ])
     },

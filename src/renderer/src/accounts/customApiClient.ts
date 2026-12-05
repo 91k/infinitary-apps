@@ -31,14 +31,14 @@ export const hereClient: CustomApiClient = {
 
 /** The calls the form makes on a computer that runs work: they ask it there, through the home. */
 export function deviceCustomClient(deviceId: string): CustomApiClient {
-  const custom = window.infinitary.devices.custom;
+  const custom = window.infinitary.accounts.custom;
   return {
     profiles: () => custom.profiles(deviceId),
-    address: (baseUrl) => custom.address(deviceId, baseUrl),
-    connect: (input) => custom.connect(deviceId, input),
-    check: (draftId, modelId) => custom.check(deviceId, draftId, modelId),
-    save: (draftId, paused) => custom.save(deviceId, draftId, paused),
-    cancel: (draftId) => custom.cancel(deviceId, draftId),
-    review: (baseUrl, mode, pem) => custom.review(deviceId, baseUrl, mode, pem),
+    address: (baseUrl) => custom.address(baseUrl, deviceId),
+    connect: (input) => custom.connect(input, deviceId),
+    check: (draftId, modelId) => custom.check(draftId, modelId, deviceId),
+    save: (draftId, paused) => custom.save(draftId, paused, deviceId),
+    cancel: (draftId) => custom.cancel(draftId, deviceId),
+    review: (baseUrl, mode, pem) => custom.review(baseUrl, mode, pem, deviceId),
   };
 }

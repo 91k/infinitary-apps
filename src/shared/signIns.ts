@@ -261,6 +261,7 @@ export const signInOrders = {
         providerId: z.string().min(1).max(256),
         type: z.enum(["oauth", "api_key"]),
         accountId: z.string().min(1).max(256).optional(),
+        enterpriseHost: z.string().min(1).max(253).optional(),
       }),
     ]),
     response: okSchema,

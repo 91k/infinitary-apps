@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { ComputerSignIns } from "@shared/signIns";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AccountBackend, statusFromHealth } from "../../src/core/accounts/accountBackend";
 import type { Computer } from "../../src/core/computers/computers";
 import { createAccountStore } from "../../src/core/models/accountStore";
@@ -19,10 +19,24 @@ import { scratchDir } from "./scratchDirs";
  * provider.
  */
 
+export type LoginFlowControl = {
+  /** Makes the next Claude login wait on `bridge.prompt` and record the answer or cancellation. */
+  holdNextPrompt: () => {
+    promptId: string;
+    prompted: Promise<void>;
+    answered: Promise<string>;
+    cancelled: Promise<boolean>;
+  };
+};
+
 export type ComputerWorld = {
   computer: Computer;
   /** The store the computer's own sign-ins live in. */
   vault: AccountVault;
+  /** Controls the next Claude login so answer and cancel can be tested against a live flow. */
+  loginControl: LoginFlowControl;
+  /** Number of times forge cancellation ran on that computer. */
+  forgeCancels?: () => number;
   /** Takes the computer out of reach; absent for one that never leaves it (the home). */
   drop?: () => void;
   close: () => Promise<void> | void;
@@ -34,16 +48,39 @@ export const LISTED = (): readonly string[] => ["claude-listed"];
 /** The two accounts each world's store holds, as `ownStore` makes them. */
 export type OwnAccounts = { claude: string; second: string };
 
+type HeldLoginPrompt = {
+  promptId: string;
+  markPrompted: () => void;
+  resolveAnswered: (value: string) => void;
+  resolveCancelled: (cancelled: boolean) => void;
+};
+
 /**
  * A Claude login that reads healthy, with no keychain and no network, on the
  * Terminal's login: its health says so as its binding does, as the real
  * backend reads both from one folder (`ClaudeAuth.subscriptionHealth`).
  */
-function claudeStandIn(): AccountBackend {
+function claudeStandIn(takeHeld: () => HeldLoginPrompt | null): AccountBackend {
   return {
     id: "claude",
     authTypes: () => ["oauth"],
-    login: async () => {},
+    login: async ({ bridge }) => {
+      const held = takeHeld();
+      if (!held) return;
+      held.markPrompted();
+      try {
+        const value = await bridge.prompt({
+          promptId: held.promptId,
+          providerId: CLAUDE_PROVIDER_ID,
+          kind: "text",
+          message: "Paste code",
+        });
+        held.resolveAnswered(value);
+      } catch (error) {
+        held.resolveCancelled(true);
+        throw error;
+      }
+    },
     logout: async () => undefined,
     health: async () => ({
       state: "healthy",
@@ -61,12 +98,40 @@ function claudeStandIn(): AccountBackend {
 /** A computer's own store, signed in to Claude twice. */
 export async function ownStore(
   prefix: string,
-): Promise<{ vault: AccountVault; accounts: OwnAccounts }> {
+): Promise<{ vault: AccountVault; accounts: OwnAccounts; loginControl: LoginFlowControl }> {
   const dataDir = scratchDir(prefix);
+  let held: HeldLoginPrompt | null = null;
+  let promptSeq = 0;
+  const loginControl: LoginFlowControl = {
+    holdNextPrompt: () => {
+      promptSeq += 1;
+      const promptId = `contract-prompt-${promptSeq}`;
+      let markPrompted = () => {};
+      let resolveAnswered = (_value: string) => {};
+      let resolveCancelled = (_cancelled: boolean) => {};
+      const prompted = new Promise<void>((resolve) => {
+        markPrompted = resolve;
+      });
+      const answered = new Promise<string>((resolve) => {
+        resolveAnswered = resolve;
+      });
+      const cancelled = new Promise<boolean>((resolve) => {
+        resolveCancelled = resolve;
+      });
+      held = { promptId, markPrompted, resolveAnswered, resolveCancelled };
+      return { promptId, prompted, answered, cancelled };
+    },
+  };
   const { vault } = createAccountStore(
     { accountsDir: join(dataDir, "accounts") },
     {
-      backends: [claudeStandIn()],
+      backends: [
+        claudeStandIn(() => {
+          const next = held;
+          held = null;
+          return next;
+        }),
+      ],
       packaged: false,
       claudeConfigDir: () => join(dataDir, "claude-config"),
       rail: "home",
@@ -79,7 +144,7 @@ export async function ownStore(
   };
   const claude = await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
   const second = await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
-  return { vault, accounts: { claude: claude.id, second: second.id } };
+  return { vault, accounts: { claude: claude.id, second: second.id }, loginControl };
 }
 
 /**
@@ -248,8 +313,134 @@ export function computerContract(
       await expect(
         w.computer.signIns.set({ kind: "rename", accountId: accounts.second, label: "Away" }),
       ).rejects.toThrow("is out of reach, so nothing was sent.");
+      await expect(w.computer.signIns.custom.profiles()).rejects.toThrow(
+        "is out of reach, so nothing was sent.",
+      );
       expect(await w.computer.signIns.fresh()).toEqual(before);
       expect(w.vault.get(accounts.second)?.label).not.toBe("Away");
+    });
+
+    it("serves custom connection profiles matching the computer's vault and cancels a draft", async () => {
+      const { world: w } = await world();
+      const profiles = await w.computer.signIns.custom.profiles();
+      expect(profiles).toEqual(w.vault.customProfiles());
+      expect(profiles.length).toBeGreaterThan(0);
+      const cancelSpy = vi.spyOn(w.vault, "customCancel");
+      expect(await w.computer.signIns.custom.cancel("draft-1")).toEqual({ ok: true });
+      expect(cancelSpy).toHaveBeenCalledWith("draft-1");
+    });
+
+    it("adds an account into the computer's store, signs in again, answers/cancels flows and refuses unknown accounts", async () => {
+      const { world: w, accounts } = await world();
+      await w.computer.signIns.fresh();
+      const pendingPrompts = new Map<
+        string,
+        { resolve: (value: string) => void; reject: (error: Error) => void }
+      >();
+      const controllers = new Set<AbortController>();
+      const bridge = {
+        stoppable: async <T>(
+          run: (b: {
+            prompt: (prompt: { promptId: string }) => Promise<string>;
+            notify: () => void;
+            openExternal: () => Promise<void>;
+            signal: AbortSignal;
+          }) => Promise<T>,
+        ) => {
+          const controller = new AbortController();
+          controllers.add(controller);
+          try {
+            return await run({
+              prompt: (prompt) =>
+                new Promise<string>((resolve, reject) => {
+                  pendingPrompts.set(prompt.promptId, { resolve, reject });
+                }),
+              notify: () => {},
+              openExternal: async () => {},
+              signal: controller.signal,
+            });
+          } finally {
+            controllers.delete(controller);
+          }
+        },
+      };
+
+      const beforeCount = (await w.vault.views()).length;
+      const added = await w.computer.signIns.add(CLAUDE_PROVIDER_ID, "oauth", {}, bridge);
+      expect("id" in added || "signInId" in added).toBe(true);
+      await vi.waitFor(async () => {
+        expect((await w.vault.views()).length).toBe(beforeCount + 1);
+      });
+      const afterAdd = await w.computer.signIns.fresh();
+      expect(afterAdd?.signIns.accounts.length).toBe(beforeCount + 1);
+
+      const reauthed = await w.computer.signIns.signIn(accounts.claude, {}, bridge);
+      expect("id" in reauthed || "signInId" in reauthed).toBe(true);
+
+      await expect(w.computer.signIns.signIn("acct-nobody", {}, bridge)).rejects.toThrow(
+        /no account|not found|unknown account/i,
+      );
+
+      const flowBridge = {
+        answer: (promptId: string, value: string | null) => {
+          const pending = pendingPrompts.get(promptId);
+          if (pending) {
+            pendingPrompts.delete(promptId);
+            if (value === null) pending.reject(new Error("Sign in cancelled"));
+            else pending.resolve(value);
+          }
+          return { ok: true as const };
+        },
+        cancel: () => {
+          for (const controller of controllers) controller.abort();
+          for (const [id, pending] of pendingPrompts) {
+            pendingPrompts.delete(id);
+            pending.reject(new Error("Sign in cancelled"));
+          }
+          return { ok: true as const };
+        },
+      };
+
+      const heldAnswer = w.loginControl.holdNextPrompt();
+      const adding = w.computer.signIns.add(CLAUDE_PROVIDER_ID, "oauth", {}, bridge);
+      await heldAnswer.prompted;
+      const answerSignInId = pendingPrompts.has(heldAnswer.promptId)
+        ? undefined
+        : await adding.then((result) => ("signInId" in result ? result.signInId : undefined));
+      await vi.waitFor(async () => {
+        expect(
+          await w.computer.signIns.answer(
+            heldAnswer.promptId,
+            "secret-code",
+            flowBridge,
+            answerSignInId,
+          ),
+        ).toEqual({ ok: true });
+      });
+      expect(await heldAnswer.answered).toBe("secret-code");
+      await adding;
+
+      const heldCancel = w.loginControl.holdNextPrompt();
+      const cancelling = w.computer.signIns.add(CLAUDE_PROVIDER_ID, "oauth", {}, bridge);
+      await heldCancel.prompted;
+      const cancelSignInId = pendingPrompts.has(heldCancel.promptId)
+        ? undefined
+        : await cancelling.then((result) => ("signInId" in result ? result.signInId : undefined));
+      expect(await w.computer.signIns.cancel(flowBridge, cancelSignInId)).toEqual({ ok: true });
+      expect(await heldCancel.cancelled).toBe(true);
+      await cancelling.catch(() => {});
+    });
+
+    it("cancels a forge sign-in on that computer through the port", async () => {
+      const { world: w } = await world();
+      await w.computer.signIns.fresh();
+      await w.computer.signIns.forges.signIn("github.com");
+      await w.computer.signIns.forges.cancel();
+      if (w.forgeCancels) {
+        await vi.waitFor(() => {
+          expect(w.forgeCancels?.()).toBe(1);
+        });
+      }
     });
   });
 }

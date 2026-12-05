@@ -35527,11 +35527,15 @@
                 "type": "null"
               }
             ]
+          },
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
           }
         ],
         "items": false,
         "minItems": 2,
-        "maxItems": 2
+        "maxItems": 3
       },
       "response": {
         "type": "object",
@@ -35551,8 +35555,14 @@
       "reach": "views",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "type": "object",
@@ -35572,8 +35582,15 @@
       "reach": "views",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "type": "array",
@@ -35633,12 +35650,24 @@
             ]
           },
           {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 2,
-        "maxItems": 3
+        "maxItems": 4
       },
       "response": {
         "type": "object",
@@ -35695,11 +35724,16 @@
           {
             "type": "string",
             "maxLength": 4096
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",
@@ -36316,11 +36350,16 @@
               "storageApproved",
               "models"
             ]
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",
@@ -37680,11 +37719,16 @@
           },
           {
             "type": "string"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 2,
-        "maxItems": 2
+        "maxItems": 3
       },
       "response": {
         "type": "object",
@@ -38137,11 +38181,16 @@
         "prefixItems": [
           {
             "type": "string"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "array",
@@ -38198,11 +38247,16 @@
         "prefixItems": [
           {
             "type": "string"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",
@@ -38228,11 +38282,16 @@
           },
           {
             "type": "boolean"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 2,
-        "maxItems": 2
+        "maxItems": 3
       },
       "response": {
         "type": "object",
@@ -38685,11 +38744,16 @@
         "prefixItems": [
           {
             "type": "string"
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "type": "object",
@@ -40480,11 +40544,13 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 253
+              },
+              "deviceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
-            "required": [
-              "enterpriseHost"
-            ],
             "additionalProperties": false
           }
         ],
@@ -40493,163 +40559,179 @@
         "maxItems": 3
       },
       "response": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "providerId": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "subscription_oauth",
-              "api_key"
-            ]
-          },
-          "label": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "connected": {
-            "type": "boolean"
-          },
-          "needsReauth": {
-            "type": "boolean"
-          },
-          "pinned": {
-            "type": "boolean"
-          },
-          "keepGoingOnCredits": {
-            "type": "boolean"
-          },
-          "allowanceReader": {
-            "type": "string"
-          },
-          "useSavedResets": {
-            "type": "boolean"
-          },
-          "useOn": {
-            "minItems": 1,
-            "maxItems": 200,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
-          },
-          "createdAt": {
-            "type": "number"
-          },
-          "lastConnectedAt": {
-            "type": "number"
-          },
-          "identity": {
-            "type": "string"
-          },
-          "plan": {
-            "type": "string"
-          },
-          "organization": {
-            "type": "string"
-          },
-          "claudeLogin": {
-            "type": "string",
-            "enum": [
-              "own-folder",
-              "terminal"
-            ]
-          },
-          "planSide": {
-            "type": "string",
-            "enum": [
-              "work",
-              "personal"
-            ]
-          },
-          "access": {
-            "type": "string",
-            "enum": [
-              "organization",
-              "claude-settings"
-            ]
-          },
-          "gateway": {
-            "type": "string",
-            "enum": [
-              "organization",
-              "claude-settings"
-            ]
-          },
-          "sentThrough": {
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "cutOff": {
+        "anyOf": [
+          {
             "type": "object",
             "properties": {
-              "class": {
+              "id": {
+                "type": "string"
+              },
+              "providerId": {
+                "type": "string"
+              },
+              "kind": {
                 "type": "string",
                 "enum": [
-                  "signed_out",
-                  "no_headroom",
-                  "refused"
+                  "subscription_oauth",
+                  "api_key"
                 ]
               },
-              "since": {
+              "label": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "needsReauth": {
+                "type": "boolean"
+              },
+              "pinned": {
+                "type": "boolean"
+              },
+              "keepGoingOnCredits": {
+                "type": "boolean"
+              },
+              "allowanceReader": {
+                "type": "string"
+              },
+              "useSavedResets": {
+                "type": "boolean"
+              },
+              "useOn": {
+                "minItems": 1,
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "createdAt": {
                 "type": "number"
               },
-              "resetsAt": {
+              "lastConnectedAt": {
                 "type": "number"
               },
-              "credits": {
-                "type": "boolean",
-                "const": true
+              "identity": {
+                "type": "string"
+              },
+              "plan": {
+                "type": "string"
+              },
+              "organization": {
+                "type": "string"
+              },
+              "claudeLogin": {
+                "type": "string",
+                "enum": [
+                  "own-folder",
+                  "terminal"
+                ]
+              },
+              "planSide": {
+                "type": "string",
+                "enum": [
+                  "work",
+                  "personal"
+                ]
+              },
+              "access": {
+                "type": "string",
+                "enum": [
+                  "organization",
+                  "claude-settings"
+                ]
+              },
+              "gateway": {
+                "type": "string",
+                "enum": [
+                  "organization",
+                  "claude-settings"
+                ]
+              },
+              "sentThrough": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "cutOff": {
+                "type": "object",
+                "properties": {
+                  "class": {
+                    "type": "string",
+                    "enum": [
+                      "signed_out",
+                      "no_headroom",
+                      "refused"
+                    ]
+                  },
+                  "since": {
+                    "type": "number"
+                  },
+                  "resetsAt": {
+                    "type": "number"
+                  },
+                  "credits": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "class",
+                  "since"
+                ]
+              },
+              "modelHolds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "since": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "since",
+                    "resetsAt"
+                  ]
+                }
               }
             },
             "required": [
-              "class",
-              "since"
+              "id",
+              "providerId",
+              "kind",
+              "label",
+              "enabled",
+              "connected",
+              "pinned",
+              "createdAt"
             ]
           },
-          "modelHolds": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "since": {
-                  "type": "number"
-                },
-                "resetsAt": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "model",
-                "since",
-                "resetsAt"
-              ]
-            }
+          {
+            "type": "object",
+            "properties": {
+              "signInId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              }
+            },
+            "required": [
+              "signInId"
+            ]
           }
-        },
-        "required": [
-          "id",
-          "providerId",
-          "kind",
-          "label",
-          "enabled",
-          "connected",
-          "pinned",
-          "createdAt"
         ]
       }
     },
@@ -40668,11 +40750,13 @@
               "another": {
                 "type": "boolean",
                 "const": true
+              },
+              "deviceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
-            "required": [
-              "another"
-            ],
             "additionalProperties": false
           }
         ],
@@ -40681,163 +40765,179 @@
         "maxItems": 2
       },
       "response": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "providerId": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "subscription_oauth",
-              "api_key"
-            ]
-          },
-          "label": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "connected": {
-            "type": "boolean"
-          },
-          "needsReauth": {
-            "type": "boolean"
-          },
-          "pinned": {
-            "type": "boolean"
-          },
-          "keepGoingOnCredits": {
-            "type": "boolean"
-          },
-          "allowanceReader": {
-            "type": "string"
-          },
-          "useSavedResets": {
-            "type": "boolean"
-          },
-          "useOn": {
-            "minItems": 1,
-            "maxItems": 200,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            }
-          },
-          "createdAt": {
-            "type": "number"
-          },
-          "lastConnectedAt": {
-            "type": "number"
-          },
-          "identity": {
-            "type": "string"
-          },
-          "plan": {
-            "type": "string"
-          },
-          "organization": {
-            "type": "string"
-          },
-          "claudeLogin": {
-            "type": "string",
-            "enum": [
-              "own-folder",
-              "terminal"
-            ]
-          },
-          "planSide": {
-            "type": "string",
-            "enum": [
-              "work",
-              "personal"
-            ]
-          },
-          "access": {
-            "type": "string",
-            "enum": [
-              "organization",
-              "claude-settings"
-            ]
-          },
-          "gateway": {
-            "type": "string",
-            "enum": [
-              "organization",
-              "claude-settings"
-            ]
-          },
-          "sentThrough": {
-            "type": "string"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "cutOff": {
+        "anyOf": [
+          {
             "type": "object",
             "properties": {
-              "class": {
+              "id": {
+                "type": "string"
+              },
+              "providerId": {
+                "type": "string"
+              },
+              "kind": {
                 "type": "string",
                 "enum": [
-                  "signed_out",
-                  "no_headroom",
-                  "refused"
+                  "subscription_oauth",
+                  "api_key"
                 ]
               },
-              "since": {
+              "label": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "needsReauth": {
+                "type": "boolean"
+              },
+              "pinned": {
+                "type": "boolean"
+              },
+              "keepGoingOnCredits": {
+                "type": "boolean"
+              },
+              "allowanceReader": {
+                "type": "string"
+              },
+              "useSavedResets": {
+                "type": "boolean"
+              },
+              "useOn": {
+                "minItems": 1,
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "createdAt": {
                 "type": "number"
               },
-              "resetsAt": {
+              "lastConnectedAt": {
                 "type": "number"
               },
-              "credits": {
-                "type": "boolean",
-                "const": true
+              "identity": {
+                "type": "string"
+              },
+              "plan": {
+                "type": "string"
+              },
+              "organization": {
+                "type": "string"
+              },
+              "claudeLogin": {
+                "type": "string",
+                "enum": [
+                  "own-folder",
+                  "terminal"
+                ]
+              },
+              "planSide": {
+                "type": "string",
+                "enum": [
+                  "work",
+                  "personal"
+                ]
+              },
+              "access": {
+                "type": "string",
+                "enum": [
+                  "organization",
+                  "claude-settings"
+                ]
+              },
+              "gateway": {
+                "type": "string",
+                "enum": [
+                  "organization",
+                  "claude-settings"
+                ]
+              },
+              "sentThrough": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "cutOff": {
+                "type": "object",
+                "properties": {
+                  "class": {
+                    "type": "string",
+                    "enum": [
+                      "signed_out",
+                      "no_headroom",
+                      "refused"
+                    ]
+                  },
+                  "since": {
+                    "type": "number"
+                  },
+                  "resetsAt": {
+                    "type": "number"
+                  },
+                  "credits": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "required": [
+                  "class",
+                  "since"
+                ]
+              },
+              "modelHolds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "since": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "since",
+                    "resetsAt"
+                  ]
+                }
               }
             },
             "required": [
-              "class",
-              "since"
+              "id",
+              "providerId",
+              "kind",
+              "label",
+              "enabled",
+              "connected",
+              "pinned",
+              "createdAt"
             ]
           },
-          "modelHolds": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "string"
-                },
-                "since": {
-                  "type": "number"
-                },
-                "resetsAt": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "model",
-                "since",
-                "resetsAt"
-              ]
-            }
+          {
+            "type": "object",
+            "properties": {
+              "signInId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              }
+            },
+            "required": [
+              "signInId"
+            ]
           }
-        },
-        "required": [
-          "id",
-          "providerId",
-          "kind",
-          "label",
-          "enabled",
-          "connected",
-          "pinned",
-          "createdAt"
         ]
       }
     },
@@ -41714,40 +41814,61 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 253
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 253
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253
+              },
+              "userCode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "verificationUri": {
+                "type": "string",
+                "format": "uri"
+              },
+              "expiresAt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "host",
+              "userCode",
+              "verificationUri",
+              "expiresAt"
+            ]
           },
-          "userCode": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 32
-          },
-          "verificationUri": {
-            "type": "string",
-            "format": "uri"
-          },
-          "expiresAt": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+          {
+            "type": "object",
+            "properties": {
+              "signInId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              }
+            },
+            "required": [
+              "signInId"
+            ]
           }
-        },
-        "required": [
-          "host",
-          "userCode",
-          "verificationUri",
-          "expiresAt"
         ]
       }
     },
@@ -41781,40 +41902,61 @@
               "applicationId"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 253
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253
+              },
+              "userCode": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "verificationUri": {
+                "type": "string",
+                "format": "uri"
+              },
+              "expiresAt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "host",
+              "userCode",
+              "verificationUri",
+              "expiresAt"
+            ]
           },
-          "userCode": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 32
-          },
-          "verificationUri": {
-            "type": "string",
-            "format": "uri"
-          },
-          "expiresAt": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+          {
+            "type": "object",
+            "properties": {
+              "signInId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              }
+            },
+            "required": [
+              "signInId"
+            ]
           }
-        },
-        "required": [
-          "host",
-          "userCode",
-          "verificationUri",
-          "expiresAt"
         ]
       }
     },
@@ -41849,11 +41991,16 @@
               "key"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "oneOf": [
@@ -41924,11 +42071,16 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "oneOf": [
@@ -41994,8 +42146,15 @@
       "reach": "views",
       "request": {
         "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
         "items": false,
-        "maxItems": 0
+        "maxItems": 1
       },
       "response": {
         "type": "object",
@@ -145232,6 +145391,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 256
+                },
+                "enterpriseHost": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 253
                 }
               },
               "required": [

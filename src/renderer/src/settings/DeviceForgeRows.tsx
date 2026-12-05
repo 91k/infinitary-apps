@@ -147,7 +147,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
         return;
       }
       setForm(null);
-      void window.infinitary.devices.forgeSignIn(row.deviceId, row.host).catch(() => {});
+      void window.infinitary.forges.signIn(row.host, row.deviceId).catch(() => {});
     },
     [devices],
   );
@@ -196,7 +196,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
   }, [pending, rows, devices, signIn]);
 
   const stop = (flow: DeviceSignInFlow) => {
-    void window.infinitary.devices.cancelSignIn(flow.signInId).catch(() => {});
+    void window.infinitary.auth.cancel(flow.signInId).catch(() => {});
   };
 
   /** The form for a server sign-in on that computer, under its row or its chips. */
@@ -218,8 +218,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
           onCancel={close}
           computer={{
             who: place.who,
-            start: (input) =>
-              window.infinitary.devices.forgeSignInWithBrowser(open.deviceId, input),
+            start: (input) => window.infinitary.forges.signInWithBrowser(input, open.deviceId),
           }}
         />
       );
@@ -236,8 +235,8 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
         computer={{
           who: place.who,
           where: place.where,
-          signIn: (input) => window.infinitary.devices.forgeSignInWithKey(open.deviceId, input),
-          cli: (host) => window.infinitary.devices.forgeSignInWithCli(open.deviceId, host),
+          signIn: (input) => window.infinitary.forges.signInWithKey(input, open.deviceId),
+          cli: (host) => window.infinitary.forges.signInWithCli(host, open.deviceId),
         }}
       />
     );
@@ -292,9 +291,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
                     signInOff={!flows ? REMOTE_SIGN_IN_UPDATE_NOTE : undefined}
                     onSignIn={() => signIn(row)}
                     onSignOut={() =>
-                      void window.infinitary.devices
-                        .forgeSignOut(row.deviceId, row.host)
-                        .catch(() => {})
+                      void window.infinitary.forges.signOut(row.host, row.deviceId).catch(() => {})
                     }
                   />
                   {!flows && <SignInNeedsUpdate />}
@@ -319,7 +316,7 @@ export function DeviceForgeRows({ onAny }: { onAny?: (any: boolean) => void } = 
                             address={row.host}
                             where={row.place.where}
                             ask={() =>
-                              window.infinitary.devices.forgeSignInWithCli(row.deviceId, row.host)
+                              window.infinitary.forges.signInWithCli(row.host, row.deviceId)
                             }
                             onDone={() => stop(flow)}
                           />
@@ -448,8 +445,8 @@ function DeviceForgeRowLine({
               onClick={() => {
                 setChecking(true);
                 setProblem("");
-                void window.infinitary.devices
-                  .forgeSignInWithCli(row.deviceId, row.host)
+                void window.infinitary.forges
+                  .signInWithCli(row.host, row.deviceId)
                   .then((result) => {
                     if (!result.ok)
                       setProblem(forgeCliProblemText(result.problem, result.host, row.place.where));

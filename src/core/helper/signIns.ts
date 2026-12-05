@@ -445,7 +445,15 @@ export class SignInHost {
         if (accountId) {
           if (!vault.get(accountId)) throw new Error("This computer has no account with that id.");
           await vault.signIn(accountId, bridge);
-        } else accountId = (await vault.add(start.providerId, start.type, bridge)).id;
+        } else
+          accountId = (
+            await vault.add(
+              start.providerId,
+              start.type,
+              bridge,
+              start.enterpriseHost ? { enterpriseHost: start.enterpriseHost } : {},
+            )
+          ).id;
         return { kind: "ended", outcome: "signed-in", accountId };
       },
       async (ended) => {

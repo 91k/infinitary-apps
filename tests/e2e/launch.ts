@@ -120,6 +120,30 @@ export function packagedEntry(appDir = builtAppDir(), devFlavor = false, version
 }
 
 /**
+ * A test-only main entry that removes Playwright's
+ * `BoundaryEventDispatchTracksNodeRemoval` override (microsoft/playwright#38568)
+ * so Chromium dispatches pointer boundary events on node removal as the
+ * installed app does.
+ */
+export function shippedChromiumEntry(appDir = builtAppDir()): string {
+  const entry = join(scratchDir("infinitary-shipped-chromium-entry-"), "entry.mjs");
+  writeFileSync(
+    entry,
+    `
+    import { app } from "electron";
+    const kept = app.commandLine
+      .getSwitchValue("disable-features")
+      .split(",")
+      .filter((feature) => feature && feature !== "BoundaryEventDispatchTracksNodeRemoval");
+    app.commandLine.appendSwitch("disable-features", kept.join(","));
+    app.setAppPath(${JSON.stringify(appDir)});
+    await import(${JSON.stringify(pathToFileURL(join(appDir, "out/main/index.js")).href)});
+  `,
+  );
+  return entry;
+}
+
+/**
  * The app's one-minute tick shortened to two seconds, for a journey that
  * waits on one of its passes - a redelivery after a restart, a check's
  * reread, a placement sweep (docs/architecture.md, "One clock"). A spec

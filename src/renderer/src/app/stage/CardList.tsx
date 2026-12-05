@@ -9,6 +9,7 @@ import { cardKindChip } from "../../design/cards/ResponseCard";
 import { Badge, type BadgeTone } from "../../design/core/Badge";
 import { IconButton } from "../../design/core/IconButton";
 import { isHeldEntry, pagedIndex, type StackEntry } from "../stack";
+import "./cardList.css";
 
 /**
  * The card list (design skill CardStack, "The list view"): the entries the
@@ -265,14 +266,10 @@ function useCardRow(card: Card): RowFacts {
   };
 }
 
-/** The lit row as command search lights its row; the pointer's row a quieter fill. */
-const rowFill = (lit: boolean, hover: boolean) =>
-  lit ? "var(--accent-dim)" : hover ? "color-mix(in srgb, var(--fg-1) 5%, transparent)" : undefined;
-
 /** The kind chip's column fits the widest chip, so every row's key and title line up. */
 const CHIP_WIDTH = 104;
 
-const rowGrid = (fill: string | undefined): React.CSSProperties => ({
+const rowGrid: React.CSSProperties = {
   display: "grid",
   gridTemplateColumns: `6px ${CHIP_WIDTH}px 72px minmax(0, 1fr) ${QUICK_WIDTH}px`,
   alignItems: "center",
@@ -280,9 +277,8 @@ const rowGrid = (fill: string | undefined): React.CSSProperties => ({
   height: ROW_HEIGHT,
   padding: "0 var(--space-3) 0 var(--space-4)",
   cursor: "pointer",
-  background: fill,
   transition: "background-color var(--dur-fast) var(--ease-out)",
-});
+};
 
 const ellipsis: React.CSSProperties = {
   overflow: "hidden",
@@ -309,7 +305,6 @@ function ListRow({
   onPutAside: () => void;
   onDone: (card: Card) => void;
 }) {
-  const [hover, setHover] = useState(false);
   const held = isHeldEntry(entry);
   const card = useCardRow(entry);
   const heading = held ? heldHeading(entry) : null;
@@ -336,9 +331,7 @@ function ListRow({
       data-list-row-new={newCard ? "" : undefined}
       data-list-row-lit={lit ? "" : undefined}
       onClick={onPress}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-      style={rowGrid(rowFill(lit, hover))}
+      style={rowGrid}
     >
       <span
         aria-hidden="true"
@@ -403,8 +396,6 @@ function ListRow({
               fontSize: "var(--text-xs)",
               color: "var(--fg-3)",
               fontVariantNumeric: "tabular-nums",
-              opacity: hover ? 0 : 1,
-              transition: "opacity var(--dur-fast) var(--ease-out)",
             }}
           >
             {arrived(entry.createdAt)}
@@ -417,8 +408,6 @@ function ListRow({
           style={{
             display: "inline-flex",
             gap: 4,
-            opacity: hover ? 1 : 0,
-            transition: "opacity var(--dur-fast) var(--ease-out)",
           }}
         >
           {done && (
@@ -464,7 +453,7 @@ function AsideRow({ card, onPress }: { card: Card; onPress: () => void }) {
         all: "unset",
         boxSizing: "border-box",
         width: "100%",
-        ...rowGrid(undefined),
+        ...rowGrid,
         opacity: 0.72,
       }}
     >

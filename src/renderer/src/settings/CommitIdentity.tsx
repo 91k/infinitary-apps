@@ -20,11 +20,10 @@ export function CommitIdentity({
   const revision = connection.identityRevision;
   if (saved === undefined || !revision) return null;
   const parsed = commitIdentitySchema.safeParse({ name, email });
-  async function save(value: typeof pair) {
+  const save = async (value: typeof pair) => {
     setBusy(true);
     setError(false);
     try {
-      if (!revision) return;
       await window.infinitary.forges.setCommitIdentity(connection.host, value, revision, deviceId);
       setName(value?.name ?? "");
       setEmail(value?.email ?? "");
@@ -33,16 +32,18 @@ export function CommitIdentity({
     } finally {
       setBusy(false);
     }
-  }
+  };
   return (
-    <details className="fm-connect-aside fm-forges-aside">
-      <summary>
-        {m.settingsForgeCommitIdentity()}:{" "}
-        {saved === "unreadable"
-          ? m.settingsForgeCommitUnreadable()
-          : pair
-            ? `${pair.name} <${pair.email}>`
-            : m.settingsForgeCommitDefault()}
+    <details className="fm-connect-aside fm-forges-aside" data-commit-identity={connection.host}>
+      <summary data-commit-identity-summary="">
+        {m.settingsForgeCommitIdentitySummary({
+          identity:
+            saved === "unreadable"
+              ? m.settingsForgeCommitUnreadable()
+              : pair
+                ? `${pair.name} <${pair.email}>`
+                : m.settingsForgeCommitDefault(),
+        })}
       </summary>
       <form
         className="fm-forges-identity-fields"

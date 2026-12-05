@@ -4318,7 +4318,7 @@ public enum PhoneMessages {
     public static func `settingsForgeCodeExpired`() -> String { PhoneWords.format("settingsForgeCodeExpired", []) }
     public static func `settingsForgeCommitDefault`() -> String { PhoneWords.format("settingsForgeCommitDefault", []) }
     public static func `settingsForgeCommitEmail`() -> String { PhoneWords.format("settingsForgeCommitEmail", []) }
-    public static func `settingsForgeCommitIdentity`() -> String { PhoneWords.format("settingsForgeCommitIdentity", []) }
+    public static func `settingsForgeCommitIdentitySummary`(`identity`: String) -> String { PhoneWords.format("settingsForgeCommitIdentitySummary", [`identity`]) }
     public static func `settingsForgeCommitSaveFailed`() -> String { PhoneWords.format("settingsForgeCommitSaveFailed", []) }
     public static func `settingsForgeCommitUnreadable`() -> String { PhoneWords.format("settingsForgeCommitUnreadable", []) }
     public static func `settingsForgeConnecting`() -> String { PhoneWords.format("settingsForgeConnecting", []) }
@@ -10388,7 +10388,7 @@ extension PhoneWords {
         "settingsForgeCodeExpired": [],
         "settingsForgeCommitDefault": [],
         "settingsForgeCommitEmail": [],
-        "settingsForgeCommitIdentity": [],
+        "settingsForgeCommitIdentitySummary": ["identity"],
         "settingsForgeCommitSaveFailed": [],
         "settingsForgeCommitUnreadable": [],
         "settingsForgeConnecting": [],

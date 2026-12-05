@@ -97942,32 +97942,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Email`;
   }
-  function settingsForgeCommitIdentity() {
+  function settingsForgeCommitIdentitySummary(input2) {
+    const identity = input2.identity;
     switch (currentLanguage()) {
       case "ar":
-        return `هوية الالتزام`;
+        return `هوية الالتزام: ${identity}`;
       case "de":
-        return `Commit-Identität`;
+        return `Commit-Identität: ${identity}`;
       case "es":
-        return `Identidad de los commits`;
+        return `Identidad de los commits: ${identity}`;
       case "fr":
-        return `Identité des commits`;
+        return `Identité des commits : ${identity}`;
       case "ja":
-        return `コミットの作成者情報`;
+        return `コミットの作成者情報：${identity}`;
       case "ko":
-        return `커밋 작성자 정보`;
+        return `커밋 작성자 정보: ${identity}`;
       case "pt-BR":
-        return `Identidade dos commits`;
+        return `Identidade dos commits: ${identity}`;
       case "zh-Hans":
-        return `提交身份`;
+        return `提交身份：${identity}`;
       case "zh-Hant":
-        return `提交身分`;
+        return `提交身分：${identity}`;
       case "en-XA":
-        return `[Çöɱɱîţ îðéñţîţý ~~~~~]`;
+        return `[Çöɱɱîţ îðéñţîţý: ${identity} ~~~~~~]`;
       case "ar-XB":
-        return `‮Commit identity‬`;
+        return `‮Commit identity: ‬${identity}`;
     }
-    return `Commit identity`;
+    return `Commit identity: ${identity}`;
   }
   function settingsForgeCommitSaveFailed() {
     switch (currentLanguage()) {
@@ -151820,7 +151821,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsForgeCodeExpired,
     settingsForgeCommitDefault,
     settingsForgeCommitEmail,
-    settingsForgeCommitIdentity,
+    settingsForgeCommitIdentitySummary,
     settingsForgeCommitSaveFailed,
     settingsForgeCommitUnreadable,
     settingsForgeConnecting,
@@ -156656,7 +156657,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsForgeCodeExpired": [],
     "settingsForgeCommitDefault": [],
     "settingsForgeCommitEmail": [],
-    "settingsForgeCommitIdentity": [],
+    "settingsForgeCommitIdentitySummary": ["identity"],
     "settingsForgeCommitSaveFailed": [],
     "settingsForgeCommitUnreadable": [],
     "settingsForgeConnecting": [],

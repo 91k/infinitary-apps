@@ -4141,7 +4141,7 @@
 "settingsForgeCodeExpired" = "انتهت صلاحية الرمز.";
 "settingsForgeCommitDefault" = "استخدام إعدادات Git";
 "settingsForgeCommitEmail" = "البريد الإلكتروني";
-"settingsForgeCommitIdentity" = "هوية الالتزام";
+"settingsForgeCommitIdentitySummary" = "هوية الالتزام: %1$@";
 "settingsForgeCommitSaveFailed" = "تعذر حفظ هوية الالتزام.";
 "settingsForgeCommitUnreadable" = "تعذرت قراءة الهوية المحفوظة";
 "settingsForgeConnecting" = "جارٍ الاتصال...";

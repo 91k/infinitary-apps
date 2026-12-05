@@ -572,10 +572,11 @@ export function IntegrationsTab() {
         {connected.map((integration) => {
           const client = integration.kind === "google" ? googleState : undefined;
           const forge =
-            (integration.host || integration.kind === "github") &&
-            forges.signIns.find(
-              (row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST),
-            );
+            integration.host || integration.kind === "github"
+              ? forges.signIns.find(
+                  (row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST),
+                )
+              : undefined;
           return (
             <div key={integration.id}>
               <IntegrationRow
@@ -591,13 +592,7 @@ export function IntegrationsTab() {
                       ? () => beginSignIn(integration.kind)
                       : openSetup
                 }
-                way={
-                  integration.kind === "github" || integration.host
-                    ? forges.signIns.find(
-                        (row) => row.host === (integration.host ?? INTEGRATIONS_SIGN_IN_HOST),
-                      )?.way
-                    : undefined
-                }
+                way={forge?.way}
                 clientChecking={client !== undefined && googleReturn.checking}
                 open={open === integration.id}
                 busy={

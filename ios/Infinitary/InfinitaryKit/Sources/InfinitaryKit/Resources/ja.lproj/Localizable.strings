@@ -4141,7 +4141,7 @@
 "settingsForgeCodeExpired" = "コードの期限が切れました。";
 "settingsForgeCommitDefault" = "Git の設定を使用";
 "settingsForgeCommitEmail" = "メールアドレス";
-"settingsForgeCommitIdentity" = "コミットの作成者情報";
+"settingsForgeCommitIdentitySummary" = "コミットの作成者情報：%1$@";
 "settingsForgeCommitSaveFailed" = "コミットの作成者情報を保存できませんでした。";
 "settingsForgeCommitUnreadable" = "保存済みの作成者情報を読み取れません";
 "settingsForgeConnecting" = "接続中...";

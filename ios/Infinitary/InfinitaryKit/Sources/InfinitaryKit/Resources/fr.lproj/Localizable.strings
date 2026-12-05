@@ -4141,7 +4141,7 @@
 "settingsForgeCodeExpired" = "Le code a expiré.";
 "settingsForgeCommitDefault" = "Utiliser les réglages de Git";
 "settingsForgeCommitEmail" = "Adresse e-mail";
-"settingsForgeCommitIdentity" = "Identité des commits";
+"settingsForgeCommitIdentitySummary" = "Identité des commits : %1$@";
 "settingsForgeCommitSaveFailed" = "Impossible d’enregistrer l’identité des commits.";
 "settingsForgeCommitUnreadable" = "Identité enregistrée illisible";
 "settingsForgeConnecting" = "Connexion...";

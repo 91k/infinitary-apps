@@ -76,12 +76,6 @@ export function integrationsBrief(view: IntegrationsView): Record<string, unknow
   }));
 }
 
-/**
- * The integrations' lines of the action catalog (docs/integrations.md, "How
- * the first mate reaches them"): Settings -> Integrations and app_change
- * write through them alike. A sign-in is always the captain's hands;
- * removal forgets one only on the captain's own words.
- */
 type ConnectionRow = Pick<ForgesView["signIns"][number], "host" | "identityRevision">;
 
 function identityConnections(rows: readonly ConnectionRow[]) {
@@ -97,6 +91,12 @@ export function projectSignInFacts(rows: readonly ConnectionRow[] = []) {
   };
 }
 
+/**
+ * The integrations' lines of the action catalog (docs/integrations.md, "How
+ * the first mate reaches them"): Settings -> Integrations and app_change
+ * write through them alike. A sign-in is always the captain's hands;
+ * removal forgets one only on the captain's own words.
+ */
 export const integrationLines = {
   "integration-add": {
     area: "integrations",
@@ -314,6 +314,9 @@ export const integrationLines = {
       hosts: identityConnections((c as ForgesView)?.signIns ?? []),
     }),
     trailOf: (args) => ({ host: args[0] }),
-    done: (v) => `${m.settingsForgeCommitIdentity()}: ${v.host}`,
+    done: (v) =>
+      v.identity
+        ? `Set the commit identity for ${v.host}`
+        : `${v.host} commits with Git's settings`,
   },
 } as const satisfies Record<string, ActionLine>;

@@ -3391,7 +3391,7 @@
   {"said":{"m":"settingsForgeCodeExpired"},"words":"The code expired."},
   {"said":{"m":"settingsForgeCommitDefault"},"words":"Use Git’s settings"},
   {"said":{"m":"settingsForgeCommitEmail"},"words":"Email"},
-  {"said":{"m":"settingsForgeCommitIdentity"},"words":"Commit identity"},
+  {"said":{"m":"settingsForgeCommitIdentitySummary","a":{"identity":"‹identity›"}},"words":"Commit identity: ‹identity›"},
   {"said":{"m":"settingsForgeCommitSaveFailed"},"words":"Could not save the commit identity."},
   {"said":{"m":"settingsForgeCommitUnreadable"},"words":"Cannot read saved identity"},
   {"said":{"m":"settingsForgeConnecting"},"words":"Connecting..."},

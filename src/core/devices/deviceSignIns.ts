@@ -32,6 +32,7 @@ import {
 import { savedUseOn } from "../../shared/accountUseOn";
 import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import { accountWords } from "../codex/savedResets";
+import { FORGE_COMMIT_IDENTITY } from "../connection/cardCompatibility";
 import { DeviceOutOfReachError, type WorkDeviceContact } from "../connection/connection";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import type { CoreEventSink } from "../events";
@@ -1002,12 +1003,7 @@ export class DeviceSignIns {
     revision: string,
   ): Promise<void> {
     this.computer(deviceId);
-    if (
-      !listsChange(
-        this.options.work.version(deviceId)?.changes,
-        contractChange("forge-commit-identity"),
-      )
-    )
+    if (!listsChange(this.options.work.version(deviceId)?.changes, FORGE_COMMIT_IDENTITY))
       throw new Error(`${this.who(deviceId)} needs an update before it can set a commit identity.`);
     await this.options.work.ask(deviceId, "inf:sign-ins:commit-identity", [
       host,

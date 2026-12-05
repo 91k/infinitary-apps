@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#the-list":
-    "14ed0ede60e3adc8"
+    "adef35602062c970"
   "#notes-and-decisions":
     "2df084835111aaa8"
   "#answering-a-decision":
@@ -54,7 +54,7 @@ As teclas desta página são as padrão; [Teclado](/pt-br/keyboard/) lista todas
 ## A lista {#the-list}
 
 Para ver todos os cartões em espera de uma vez, pressione **Lista** à esquerda dos números dos cartões, ou ⇧⌘U (Ctrl+Shift+U no Linux e no Windows).
-Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tarefa, o título e quando chegou; um ponto marca um cartão que você ainda não leu.
+Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tarefa, o título e quando chegou; um ponto azul marca um cartão que você ainda não leu, e um ponto laranja marca um cujo tripulante está trabalhando agora (substituindo o ponto azul enquanto o título continua claro e em negrito).
 Pressione uma linha, ou vá até ela com ↑ e ↓ e pressione Enter, para abrir o cartão.
 Depois que você responde ou deixa o cartão de lado, a lista volta com o próximo cartão selecionado; Esc ou **Voltar à lista** volta sem responder.
 Sob o ponteiro, uma linha oferece **Deixar de lado**, e uma nota oferece também a própria marca, para você resolvê-la sem abrir.

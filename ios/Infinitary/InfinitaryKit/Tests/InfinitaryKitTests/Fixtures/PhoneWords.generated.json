@@ -5035,6 +5035,7 @@
   {"said":{"m":"uiCardListLabel"},"words":"Cards waiting on you"},
   {"said":{"m":"uiCardListShow"},"words":"List"},
   {"said":{"m":"uiCardListStack"},"words":"Stack"},
+  {"said":{"m":"uiCardListWorking"},"words":"Crewmate working"},
   {"said":{"m":"uiCardMaximize"},"words":"Maximize card"},
   {"said":{"m":"uiCardNextQuestion"},"words":"Next question"},
   {"said":{"m":"uiCardPreviousQuestion"},"words":"Previous question"},

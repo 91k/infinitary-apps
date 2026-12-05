@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#the-list":
-    "14ed0ede60e3adc8"
+    "adef35602062c970"
   "#notes-and-decisions":
     "2df084835111aaa8"
   "#answering-a-decision":
@@ -54,7 +54,7 @@ Les touches de cette page sont les touches standard ; [Clavier](/fr/keyboard/)
 ## La liste {#the-list}
 
 Pour voir toutes les cartes en attente d’un coup, appuie sur **Liste** à gauche des numéros de carte, ou sur ⇧⌘U (Ctrl+Shift+U sous Linux et Windows).
-Chaque carte devient une ligne, dans le même ordre que la pile, avec son type, la clé de sa tâche, son titre et son heure d’arrivée ; un point signale une carte que tu n’as pas lue.
+Chaque carte devient une ligne, dans le même ordre que la pile, avec son type, la clé de sa tâche, son titre et son heure d’arrivée ; un point bleu signale une carte que tu n’as pas lue, et un point orange signale une carte dont l’équipier travaille en ce moment (il remplace le point bleu tandis que le titre reste vif et en gras).
 Appuie sur une ligne, ou va dessus avec ↑ et ↓ puis appuie sur Entrée, pour ouvrir sa carte.
 Une fois la carte répondue ou mise de côté, la liste revient avec la carte suivante sélectionnée ; Échap ou **Revenir à la liste** y retourne sans répondre.
 Sous le pointeur, une ligne propose **Mettre de côté**, et une note propose aussi sa propre coche, pour la traiter sans l’ouvrir.

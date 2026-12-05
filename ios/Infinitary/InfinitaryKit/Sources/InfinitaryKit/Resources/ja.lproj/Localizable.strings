@@ -5645,6 +5645,7 @@
 "uiCardListLabel" = "対応を待つカード";
 "uiCardListShow" = "リスト";
 "uiCardListStack" = "スタック";
+"uiCardListWorking" = "乗組員が作業中";
 "uiCardMaximize" = "カードを最大化";
 "uiCardNextQuestion" = "次の質問";
 "uiCardPreviousQuestion" = "前の質問";

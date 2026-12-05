@@ -106,7 +106,7 @@ import {
   unpreparable,
   type ViewFacts,
 } from "./entryView";
-import { entryWorking } from "./entryWorking";
+import { entryCrewmateWorking, entryWorking } from "./entryWorking";
 import type { StackedCardProps } from "./StackedCard";
 
 /** Depth's one move: the stack's page duration, for its scale and its fade alike. */
@@ -1143,6 +1143,11 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
         cardsPutAside({ cards, letThroughCardIds, letThroughFocus, goingAsideCardIds }),
       )
     : null;
+  const workingIds = lines
+    ? [...lines.entries, ...lines.aside]
+        .filter((entry) => entryCrewmateWorking(entry, crewActivity))
+        .map((entry) => entry.id)
+    : [];
   // The switch beside the pager, named for where a press goes. It shows
   // wherever the pager does, and on an entry open in front of the list.
   // With one entry waiting both views show it open, and the switch hides with the pager.
@@ -1251,6 +1256,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
                 aside={lines.aside}
                 lit={index}
                 unreadIds={unreadCardIds}
+                workingIds={workingIds}
                 width={listWidth}
                 resting={listing}
                 onLight={lightListRow}

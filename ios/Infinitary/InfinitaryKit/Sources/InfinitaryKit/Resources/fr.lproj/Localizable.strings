@@ -5645,6 +5645,7 @@
 "uiCardListLabel" = "Cartes qui vous attendent";
 "uiCardListShow" = "Liste";
 "uiCardListStack" = "Pile";
+"uiCardListWorking" = "Équipier au travail";
 "uiCardMaximize" = "Agrandir la carte";
 "uiCardNextQuestion" = "Question suivante";
 "uiCardPreviousQuestion" = "Question précédente";

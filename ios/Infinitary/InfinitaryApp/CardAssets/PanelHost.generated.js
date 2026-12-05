@@ -142540,6 +142540,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stack`;
   }
+  function uiCardListWorking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فرد الطاقم يعمل`;
+      case "de":
+        return `Crewmitglied arbeitet`;
+      case "es":
+        return `Tripulante trabajando`;
+      case "fr":
+        return `Équipier au travail`;
+      case "ja":
+        return `乗組員が作業中`;
+      case "ko":
+        return `선원이 작업 중`;
+      case "pt-BR":
+        return `Tripulante trabalhando`;
+      case "zh-Hans":
+        return `船员正在工作`;
+      case "zh-Hant":
+        return `船員正在工作`;
+      case "en-XA":
+        return `[Çŕéŵɱáţé ŵöŕķîñĝ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Crewmate working‬`;
+    }
+    return `Crewmate working`;
+  }
   function uiCardMaximize() {
     switch (currentLanguage()) {
       case "ar":
@@ -154467,6 +154494,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uiCardListLabel,
     uiCardListShow,
     uiCardListStack,
+    uiCardListWorking,
     uiCardMaximize,
     uiCardNextQuestion,
     uiCardPreviousQuestion,
@@ -159335,6 +159363,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "uiCardListLabel": [],
     "uiCardListShow": [],
     "uiCardListStack": [],
+    "uiCardListWorking": [],
     "uiCardMaximize": [],
     "uiCardNextQuestion": [],
     "uiCardPreviousQuestion": [],

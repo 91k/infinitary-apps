@@ -25,7 +25,7 @@ The keys on this page are the standard ones; [Keyboard](/keyboard/) lists every 
 ## The list
 
 To see every waiting card at once, press **List** to the left of the card numbers, or ⇧⌘U (Ctrl+Shift+U on Linux and Windows).
-Each card becomes one row, in the same order as the stack, with its kind, its task key, its title and when it arrived; a dot marks a card you have not read.
+Each card becomes one row, in the same order as the stack, with its kind, its task key, its title and when it arrived; a blue dot marks a card you have not read, and an orange dot marks one whose crewmate is working now (replacing the blue dot while its title stays bright and bold).
 Press a row, or move to it with ↑ and ↓ and press Enter, to open its card.
 Once you answer or put the card aside, the list comes back with the next card selected; Esc or **Back to list** returns without answering.
 Under the pointer, a row offers **Put aside**, and a note also offers its own check, so you can handle it without opening it.

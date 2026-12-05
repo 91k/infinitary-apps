@@ -8,6 +8,8 @@ import { taskKeyIndex } from "../../cards/taskLinks";
 import { cardKindChip } from "../../design/cards/ResponseCard";
 import { Badge, type BadgeTone } from "../../design/core/Badge";
 import { IconButton } from "../../design/core/IconButton";
+import { useRestLabel } from "../../design/core/restLabel";
+import { StatusDot } from "../../design/core/StatusDot";
 import { isHeldEntry, pagedIndex, type StackEntry } from "../stack";
 import "./cardList.css";
 
@@ -23,6 +25,7 @@ export type CardListProps = {
   aside: readonly Card[];
   lit: number;
   unreadIds: readonly string[];
+  workingIds?: readonly string[];
   width: number;
   /** The list itself is in front, no entry open over it: it takes the keyboard and the pointer. */
   resting: boolean;
@@ -83,11 +86,42 @@ const icon = (path: React.ReactNode) => (
   </svg>
 );
 
+export type RowMark = "working" | "unread" | "none";
+
+/** Which dot a row's left cell draws (INF-9455): working wins over unread. */
+export function rowMark(working: boolean, unread: boolean): RowMark {
+  if (working) return "working";
+  if (unread) return "unread";
+  return "none";
+}
+
+function WorkingDot({ id }: { id: string }) {
+  const label = m.uiCardListWorking();
+  const rest = useRestLabel(label, { fact: true });
+  return (
+    <span
+      id={id}
+      data-list-row-dot="working"
+      {...rest}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: 6,
+        height: 6,
+      }}
+    >
+      <StatusDot tone="busy" label={label} nativeTitle={false} />
+    </span>
+  );
+}
+
 export function CardList({
   entries,
   aside,
   lit,
   unreadIds,
+  workingIds = [],
   width,
   resting,
   onLight,
@@ -194,6 +228,7 @@ export function CardList({
               index={index}
               lit={index === litIndex}
               fresh={unreadIds.includes(entry.id)}
+              working={workingIds.includes(entry.id)}
               onPress={() => onOpen(index)}
               onPutAside={() => onPutAside(entry)}
               onDone={onDone}
@@ -239,7 +274,12 @@ export function CardList({
             </button>
             {asideOpen &&
               aside.map((card) => (
-                <AsideRow key={card.id} card={card} onPress={() => onBringBack(card)} />
+                <AsideRow
+                  key={card.id}
+                  card={card}
+                  working={workingIds.includes(card.id)}
+                  onPress={() => onBringBack(card)}
+                />
               ))}
           </div>
         )}
@@ -292,6 +332,7 @@ function ListRow({
   index,
   lit,
   fresh,
+  working,
   onPress,
   onPutAside,
   onDone,
@@ -301,6 +342,7 @@ function ListRow({
   index: number;
   lit: boolean;
   fresh: boolean;
+  working: boolean;
   onPress: () => void;
   onPutAside: () => void;
   onDone: (card: Card) => void;
@@ -311,6 +353,8 @@ function ListRow({
   const done = held ? undefined : doneOf(entry);
   const facts = heading ?? card;
   const newCard = fresh && !held;
+  const mark = rowMark(working, newCard);
+  const workingId = `${id}-working`;
   // The row's minus is the entry's own corner: a held view's Hide, a card's
   // corner words as its head draws them (an ended card's minus closes it).
   const leave = held
@@ -326,22 +370,29 @@ function ListRow({
       role="option"
       tabIndex={-1}
       aria-selected={lit}
+      aria-describedby={mark === "working" ? workingId : undefined}
       data-list-index={index}
       data-list-row-id={entry.id}
       data-list-row-new={newCard ? "" : undefined}
+      data-list-row-working={working ? "" : undefined}
       data-list-row-lit={lit ? "" : undefined}
       onClick={onPress}
       style={rowGrid}
     >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 6,
-          height: 6,
-          borderRadius: "50%",
-          background: newCard ? "var(--accent)" : "transparent",
-        }}
-      />
+      {mark === "working" ? (
+        <WorkingDot id={workingId} />
+      ) : (
+        <span
+          aria-hidden="true"
+          data-list-row-dot={mark === "unread" ? "unread" : undefined}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: "50%",
+            background: mark === "unread" ? "var(--accent)" : "transparent",
+          }}
+        />
+      )}
       <span style={{ display: "inline-flex" }}>
         {!held && (
           <Badge tone={card.chip.tone} dot>
@@ -442,12 +493,23 @@ function ListRow({
   );
 }
 
-function AsideRow({ card, onPress }: { card: Card; onPress: () => void }) {
+function AsideRow({
+  card,
+  working,
+  onPress,
+}: {
+  card: Card;
+  working: boolean;
+  onPress: () => void;
+}) {
   const row = useCardRow(card);
+  const workingId = useId();
   return (
     <button
       type="button"
       data-list-aside-row={card.id}
+      data-list-row-working={working ? "" : undefined}
+      aria-describedby={working ? workingId : undefined}
       onClick={onPress}
       style={{
         all: "unset",
@@ -457,7 +519,7 @@ function AsideRow({ card, onPress }: { card: Card; onPress: () => void }) {
         opacity: 0.72,
       }}
     >
-      <span />
+      {working ? <WorkingDot id={workingId} /> : <span />}
       <span style={{ display: "inline-flex" }}>
         <Badge tone={row.chip.tone} dot>
           {row.chip.label}

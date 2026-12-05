@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AttachmentRef } from "@shared/attachments";
 import { formatDateTime } from "@shared/i18n/format";
-import { validationAssignment } from "@shared/liveValidation";
+import { latestValidationRun, validationAssignment } from "@shared/liveValidation";
 import type { InterruptEventData } from "@shared/provenance";
 import { deliveryFor, type RepoDelivery, type RepoView } from "@shared/repos";
 import {
@@ -45,7 +45,12 @@ import {
   renderReviewBrief,
   type SpawnIntent,
 } from "./intentBrief";
-import { storeFilesTree } from "./reviewCarry";
+import {
+  acceptedValidationOf,
+  carryPassedReview,
+  storeFilesTree,
+  taskChangeReader,
+} from "./reviewCarry";
 import { reviewPick, reviewPickLine } from "./reviewPick";
 import type { Reviews } from "./reviews";
 import type { SettleOwners } from "./settleOwners";
@@ -271,6 +276,7 @@ export class TaskIntake {
         {
           ...input,
           behind: true,
+          passAnswers: true,
           ...(input.shape.override_model_id?.trim()
             ? { named: input.shape.override_model_id.trim() }
             : {}),
@@ -469,6 +475,41 @@ export class TaskIntake {
   }
 
   /**
+   * The answer to a review ask on a version a passed review already covers
+   * (INF-8988): the same version, the same files, or the same change reading
+   * measured from its own base (`carryPassedReview`), which is recorded.
+   * Undefined when no pass covers it, or when a live proof run is recorded
+   * and not accepted at this version: only a review at this version can
+   * judge that the earlier run still reaches it.
+   */
+  private async passCovering(
+    builder: TaskRecord,
+    head: string,
+    reading: string | undefined,
+  ): Promise<string | undefined> {
+    const reviewed =
+      builder.delivery?.reviewVerdict === "pass" ? builder.delivery.reviewSha : undefined;
+    if (!reviewed) return undefined;
+    const read = taskChangeReader(this.options, builder);
+    const covered = await carryPassedReview({
+      tasks: this.options.tasks,
+      taskId: builder.id,
+      record: builder,
+      repoDir: builder.repoDir,
+      head,
+      // The version was just read where it lives, from its own base.
+      read: (dir, sha) => (sha === head && reading ? Promise.resolve(reading) : read(dir, sha)),
+    });
+    const delivery = this.options.tasks.get(builder.id)?.delivery;
+    const proofOwed =
+      latestValidationRun(delivery?.liveValidation) !== undefined &&
+      !acceptedValidationOf(delivery, head).ready;
+    if (!covered || proofOwed) return undefined;
+    const handle = builder.key || builder.id;
+    return `The passed review at ${reviewed.slice(0, 7)} already covers ${handle}'s version ${head.slice(0, 7)}: the same change, measured from the version it was built on. No review started; carry on with its delivery as a reviewed change.`;
+  }
+
+  /**
    * Commission the independent reviewer of a task's change (delivery rigor
    * phase 2; a review at any care since INF-1875). Every refusal is a loud
    * tool error before a row exists: the builder must be crewmate work that
@@ -496,6 +537,11 @@ export class TaskIntake {
       behind?: boolean;
       /** The model the first mate's words named, told beside the one that took it (FI3-444). */
       named?: string;
+      /**
+       * The first mate's ask: a version a passed review already covers is
+       * answered with that pass and no review starts (INF-8988).
+       */
+      passAnswers?: boolean;
     },
     reviewOf: string,
   ): Promise<{
@@ -524,6 +570,10 @@ export class TaskIntake {
     // out and its evidence, including unpublished repairs to an existing PR.
     const facts = await this.host.reviews.reviewFacts(builder);
     const { headSha, prUrl } = facts;
+    if (input.passAnswers) {
+      const pass = await this.passCovering(builder, headSha, facts.changeReading);
+      if (pass) throw new Error(`${NOTHING_SPAWNED} ${pass}`);
+    }
     const open = this.host.openReviewOf(builder.id);
     if (open) {
       throw new Error(

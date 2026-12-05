@@ -1,5 +1,5 @@
 ---
-source: 1697944468ddfaa0
+source: eaa6b9f8798d6265
 title: Tareas y tripulantes
 description: Qué es una tarea, cómo pasa de pendiente a terminada, dónde seguirla y cómo orientar al tripulante que la hace.
 ---
@@ -162,6 +162,7 @@ En Cuidadoso, la revisión independiente y la prueba cubren la versión que leye
 Un envío posterior conserva las dos cuando sus archivos son los mismos, como un envío que solo cambia el texto de los commits, los reordena o los combina.
 El dato **Revisión** de la tarea dice entonces «mismos archivos que esta versión».
 Un envío que pone la tarea al día con su rama principal conserva la revisión del código cuando el cambio en sí se lee igual, y quien revisa juzga si la prueba sigue valiendo.
+Un envío que reconstruye el cambio sobre otros cambios aprobados que se fusionan con él conserva la revisión del código de la misma forma: solo cuentan las líneas propias del cambio, y quedan fuera los archivos que el proyecto marca como generados.
 Un envío que cambia archivos recibe una revisión de lo que cambió, y el tripulante vuelve a ejecutar las comprobaciones a las que llega ese cambio.
 
 ## Preguntar antes de fusionar {#asking-before-merging}

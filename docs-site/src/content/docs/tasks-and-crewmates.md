@@ -161,6 +161,7 @@ At Careful, the independent review and the proof cover the version they read.
 A later push keeps both when its files are the same, such as a push that only rewords, reorders or squashes commits.
 The task's **Review** fact then reads "same files as this version".
 A push that brings the task up to date with its main branch keeps the code review when the change itself reads the same, and the reviewer judges whether the proof still holds.
+A push that rebuilds the change on other approved changes merging with it keeps the code review the same way: only the change's own lines count, and files the project marks as generated are left out.
 A push that changes files gets a review of what changed, and the crewmate runs again the checks that change reaches.
 
 ## Asking before merging

@@ -1251,6 +1251,10 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         reviewSha: "fedcba9876543210fedcba9876543210fedcba98",
         reviewedAt: Date.now() - 60_000,
       });
+      // Each version reads as its own change here, so a pass covers only its own version.
+      vi.mocked(workspace.reviewChangeReading).mockImplementation(async (_dir, sha) =>
+        sha.padEnd(64, "0"),
+      );
       vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);
       const { taskId: reviewId } = await supervisor.intake.commission({
         title: "Review",

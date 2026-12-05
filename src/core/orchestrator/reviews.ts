@@ -50,7 +50,7 @@ import {
   standingAuthorization,
 } from "./mergeAuthorization";
 import type { ReviewVerdictFacts } from "./reportWakes";
-import { reviewCoversHead, sameFilesOf } from "./reviewCarry";
+import { readingBasesOf, reviewCoversHead, sameFilesOf } from "./reviewCarry";
 import { earlierHistory, isCaptainAnswer, reviewHistory } from "./reviewHistory";
 import { type ReviewPick, reviewPick, reviewPickLine } from "./reviewPick";
 import type { SettleOwners } from "./settleOwners";
@@ -122,6 +122,8 @@ export class Reviews {
     let builtOnHead: string | undefined;
     // The default branch read in place of origin's, named only where that computer read one.
     let base: string | undefined;
+    // The reading measures from the batch or practice version a rebuild was built on (INF-8988).
+    const readingBases = readingBasesOf(this.options.repos, builder);
     if (device) {
       const folders = machines?.folders(device, builder.id);
       if (!machines?.ready(device, builder.id) || !folders)
@@ -134,6 +136,8 @@ export class Reviews {
         builder.id,
         await checkedOutHead(this.options, builder),
         builtOn?.head,
+        readingBases,
+        true,
       );
       ({ headSha, changedFiles, changeReading, filesTree } = read);
       // Named only where that computer read from it: an older one reads from the default branch.
@@ -163,8 +167,12 @@ export class Reviews {
           )
         : null;
       changeReading = headSha
-        ? ((await this.options.workspace.reviewChangeReading(builder.repoDir, headSha)) ??
-          undefined)
+        ? ((await this.options.workspace.reviewChangeReading(
+            builder.repoDir,
+            headSha,
+            undefined,
+            readingBases,
+          )) ?? undefined)
         : undefined;
       filesTree = headSha
         ? ((await this.options.workspace.filesTree(builder.repoDir, headSha)) ?? undefined)

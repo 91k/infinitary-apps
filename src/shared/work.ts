@@ -1202,8 +1202,13 @@ export const workOrders = {
         headSha: commitSchema.optional(),
         /** The approved version a part started on (`built_on`), read from while the head builds on it. */
         builtOn: commitSchema.optional(),
-        /** Recorded batch commits to consider as the starting point for line counts only. */
+        /** Recorded batch commits to consider as the starting point for the line count and the change reading. */
         batchBases: z.array(commitSchema).optional(),
+        /**
+         * The reading is compared with another: bring the default branch up
+         * to date first when it may be stale. Absent, read as last fetched.
+         */
+        freshReading: z.boolean().optional(),
       }),
     ]),
     response: z.object({
@@ -1230,8 +1235,10 @@ export const workOrders = {
         })
         .optional(),
       /**
-       * The change reading at that commit (INF-148). Absent from a computer
-       * on an older contract, which then cannot carry a passed review.
+       * The change reading at that commit (INF-148), measured from the
+       * nearest of `batchBases` it builds on (INF-8988). Absent from a
+       * computer on an older contract, whose versions the home reads where
+       * they come home.
        */
       changeReading: z
         .string()

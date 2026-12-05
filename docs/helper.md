@@ -1140,10 +1140,11 @@ This placement applies in every build, without a development gate.
 - **Code to read.**
   `reviewFacts` asks the builder's computer for its committed head, complete changed-file list, change reading and files' tree id (`inf:working-copy:revision`).
   The head is the commit its working copy has checked out, which that computer names first (`inf:working-copy:status`); one that names no checkout answers its task branch's head.
-  The reading and the tree id are optional: a computer on an older contract omits them, and a pass from that computer does not carry by them.
-  The list, the reading and the counted lines are measured from the default branch the clone's `origin` names, except for a task whose own remote names another address, as one that followed its project to a new address does (`WorkspaceService.routedReviewBase`).
+  The reading and the tree id are optional: a computer on an older contract omits them, and the home then reads the reading in its own folder when the version is there, or the pass does not carry by it.
+  The list is measured from the default branch the clone's `origin` names, and the counted lines and the reading from the nearest batch version the home names with the ask that the version holds, else from that default branch (`docs/delivery-rigor.md`, "The review"), except for a task whose own remote names another address, as one that followed its project to a new address does (`WorkspaceService.routedReviewBase`).
   That task's computer fetches the new address's declared default branch into the task remote's own tracking ref, never `origin`'s, and answers its full ref as `base`; the brief names that ref in place of the default branch, so the reviewer's own diff reads the same base.
   The clone's `origin` and every other task's remote stay as they were.
+  An ask whose reading the home compares with another says so (`freshReading`), and the computer brings its default branch up to date first when its last-read tip is part of the version; a read for a line count alone never fetches.
   An unreadable address falls back to the default branch that computer last fetched from it; with none, the read refuses rather than measuring against the former project.
   A computer on an older contract names no `base` and measures from `origin`'s default branch.
   An open pull request does not replace that head: the review reads the builder's committed version, which must exist on that computer.

@@ -24,9 +24,9 @@ import {
   GITLAB_PRIVATE_MEDIA_REFUSAL,
 } from "../forge";
 import type { MergeAuthorization } from "../storage/taskRecords";
+import { readChangeReading } from "../workspace/changeReading";
 import { git } from "../workspace/git";
 import { seedProject } from "../workspace/seedProject";
-import { readChangeReading } from "../workspace/workspaceService";
 import { BATCH_OPEN_WORDS } from "./changePublication";
 import { reviewCoversHead } from "./reviewCarry";
 

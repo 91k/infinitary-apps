@@ -62,7 +62,7 @@ import {
   savedRequestAtRepo,
 } from "./publicationRepo";
 import { heldPullReview } from "./pullReviews";
-import { carryPassedReview } from "./reviewCarry";
+import { carryPassedReview, taskChangeReader } from "./reviewCarry";
 import { sendForReview } from "./reviewDraftSend";
 import { taskContributesUpstream } from "./workShape";
 
@@ -405,6 +405,7 @@ export class ChangeMerge {
           record: fresh,
           repoDir: dir,
           head: change.headSha,
+          read: taskChangeReader(this.options, fresh),
         });
       }
       // A merge the host runs on the captain's kept approval goes only where
@@ -728,6 +729,7 @@ export class ChangeMerge {
           record: fresh,
           repoDir: dir,
           head: change.headSha,
+          read: taskChangeReader(this.options, fresh),
         });
       // A pull request stacked on another branch: the combine carries it
       // only once that branch's work is already in.

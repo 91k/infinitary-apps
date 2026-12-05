@@ -1253,6 +1253,30 @@ export function changeLineBatchBases(
 }
 
 /**
+ * Every recorded batch or practice version a version of `taskId` may be
+ * built on, for its change reading (`readChangeReading`): the versions its
+ * crewmate was told to rebuild on, the open batch's, and each boundary
+ * `changeLineBatchBases` gives its versions in line and its declared fix.
+ * The reading takes the nearest one each version builds on, so one list
+ * serves the reviewed version and every later one.
+ */
+export function readingBatchBases(record: BatchRecord, taskId: string): string[] {
+  const heads = [...record.line, ...(record.open?.members ?? [])]
+    .filter((change) => change.taskId === taskId)
+    .map((change) => change.head);
+  // A declared fix reads from the held version it is carried from, whatever its head.
+  const fix = record.fixes?.includes(taskId) ? (record.fixHeads?.[taskId] ?? "") : undefined;
+  return [
+    ...new Set([
+      ...rebuildVersions(record, taskId),
+      ...[...heads, ...(fix === undefined ? [] : [fix])].flatMap((head) =>
+        changeLineBatchBases(record, taskId, head),
+      ),
+    ]),
+  ];
+}
+
+/**
  * The batch version a repair declared as its new base, as the line carries
  * it (`BatchChange.onBatch`): the version its crewmate was told to rebuild
  * on, or the open batch's version as it is now, with the changes that

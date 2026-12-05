@@ -47,7 +47,7 @@ import { type PersonalBriefFacts, renderFollowupBrief } from "./intentBrief";
 import { checkBackReceipt } from "./jobWakes";
 import { READER_DATA_LABEL, readerDataAnswer, readerDataLine } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
-import { carryPassedReview } from "./reviewCarry";
+import { carryPassedReview, taskChangeReader } from "./reviewCarry";
 import { carryTakenOverReview } from "./takeoverCarry";
 
 /** What the report intake reaches of the supervisor beyond its options. */
@@ -273,6 +273,7 @@ export class ReportIntake {
       record,
       repoDir: record.repoDir,
       head,
+      read: taskChangeReader(this.options, record),
     });
     return head;
   }

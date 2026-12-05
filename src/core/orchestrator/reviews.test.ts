@@ -33,7 +33,7 @@ import type { CrewMachines } from "../placed/crewMachines";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { taskFeedLine } from "../tasks/taskFeed";
-import { readChangeReading } from "../workspace/workspaceService";
+import { readChangeReading } from "../workspace/changeReading";
 import type { CrewmateSpec } from "./crewSession";
 import { BUILDER_HANDOFF_WORDS, REVIEW_FIX_RULES, renderRigorSection } from "./intentBrief";
 import { REVIEW_CARD_RULES, REVIEW_HANDOFF_NEXT } from "./reportWakes";
@@ -413,6 +413,10 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
           shape: { review_of: builderId },
         });
 
+      // Each version reads as its own change here, so a pass covers only its own version.
+      vi.mocked(workspace.reviewChangeReading).mockImplementation(async (_dir, sha) =>
+        sha.padEnd(64, "0"),
+      );
       // The first review has no earlier pass: it reads the whole change.
       vi.mocked(workspace.branchHead).mockResolvedValue(passed);
       // INF-125: this empty-branch lifecycle fixture has no running product,
@@ -1643,7 +1647,7 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(opened?.prompt).toContain("src/meter.test.ts");
       // The approved version goes with the read; a computer that answers none read from the
       // default branch, so the brief claims no narrower scope.
-      expect(revisionArgs).toContainEqual(["mini", builderId, undefined, APPROVED]);
+      expect(revisionArgs).toContainEqual(["mini", builderId, undefined, APPROVED, [], true]);
       expect(opened?.prompt).toContain(`git diff <default>...${HEAD}`);
       expect(opened?.prompt).not.toContain(APPROVED);
       expect(opened?.prompt).toContain(`/mini/${builderId}/proof-${file}`);

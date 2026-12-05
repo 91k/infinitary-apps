@@ -313,8 +313,10 @@ export type CrewMachines = {
     headSha?: string,
     /** The approved version the task started on, read from there while its head builds on it. */
     builtOn?: string,
-    /** Recorded batch versions, for the line count only. */
+    /** Recorded batch versions, for the line count and the change reading. */
     batchBases?: readonly string[],
+    /** The reading is compared with another, so the default branch is brought up to date first. */
+    freshReading?: boolean,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">>;
   /**
    * Whether the computer takes a task with no project (`speaksSeed`); absent

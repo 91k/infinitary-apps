@@ -1,5 +1,5 @@
 ---
-source: 1697944468ddfaa0
+source: eaa6b9f8798d6265
 title: Tâches et équipiers
 description: Ce qu’est une tâche, comment elle passe de la réserve à terminée, où la suivre et comment orienter l’équipier qui s’en charge.
 ---
@@ -162,6 +162,7 @@ En Minutieux, la revue indépendante et la preuve couvrent la version qu'elles o
 Un envoi ultérieur garde les deux quand ses fichiers sont les mêmes, par exemple un envoi qui ne fait que reformuler, réordonner ou regrouper des commits.
 L'information **Revue** de la tâche indique alors « mêmes fichiers que cette version ».
 Un envoi qui met la tâche à jour avec sa branche principale garde la revue du code quand le changement lui-même se lit de la même façon, et le relecteur juge si la preuve tient toujours.
+Un envoi qui reconstruit le changement sur d'autres changements approuvés fusionnés avec lui garde la revue du code de la même façon : seules comptent les lignes propres au changement, et les fichiers que le projet marque comme générés sont laissés de côté.
 Un envoi qui modifie des fichiers reçoit une revue de ce qui a changé, et le membre d'équipage relance les vérifications que ce changement touche.
 
 ## Demander avant de fusionner {#asking-before-merging}

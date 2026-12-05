@@ -305,6 +305,7 @@ export class PlacedCopies {
     headSha?: string,
     builtOn?: string,
     batchBases?: readonly string[],
+    freshReading?: boolean,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
     return this.ask(deviceId, "inf:working-copy:revision", [
       {
@@ -312,6 +313,7 @@ export class PlacedCopies {
         ...(headSha ? { headSha } : {}),
         ...(builtOn ? { builtOn } : {}),
         ...(batchBases?.length ? { batchBases: [...batchBases] } : {}),
+        ...(freshReading ? { freshReading } : {}),
       },
     ]);
   }

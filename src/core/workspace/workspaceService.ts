@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -18,6 +18,13 @@ import { hostEnv } from "../hostEnv";
 import type { AppPaths } from "../paths";
 import { projectFolderChanges } from "../projectFiles/readFolder";
 import { atUtilityQos } from "../utilityQos";
+import {
+  defaultBranchName,
+  isAncestor,
+  readChangeReading,
+  resolveCommit,
+  reviewDiffBase,
+} from "./changeReading";
 import { forgeAuthRequired } from "./forgeAuth";
 import {
   APP_GIT_EMAIL,
@@ -438,18 +445,35 @@ export class WorkspaceService {
   }
 
   /**
-   * The change's own lines at a commit, as a sha256.
-   * Same base as `reviewChangedFiles`. Null when the commit is not here.
-   * A pure update onto newer main keeps the reading; an edited line,
-   * dropped line, added change or spacing change does not (INF-148).
+   * The change's own lines at a commit, as a sha256 (`readChangeReading`).
+   * Null when the commit is not here. A pure update onto newer main or a
+   * rebuild on a batch keeps the reading; an edited line, dropped line,
+   * added change or spacing change does not (INF-148, INF-8988). `origin`'s
+   * default branch is fetched when the reading needs it; a routed one
+   * (`routedReviewBase`) was fetched when it was named.
    */
   async reviewChangeReading(
     repoDir: string,
     headSha: string,
     /** As `reviewChangedFiles`'s. */
     defaultBranch?: string,
+    /** As `ChangeReadingBase.batchBases`. */
+    batchBases: readonly string[] = [],
+    /**
+     * Bring the default branch up to date first when it may be stale, for a
+     * reading compared with another; a read that only shows it skips the fetch.
+     */
+    fresh = true,
   ): Promise<string | null> {
-    return readChangeReading(repoDir, headSha, defaultBranch);
+    return readChangeReading(repoDir, headSha, {
+      ...(defaultBranch ? { defaultBranch } : {}),
+      batchBases,
+      ...(defaultBranch || !fresh
+        ? {}
+        : {
+            refresh: async () => this.fetchDefaultBranch(repoDir, await defaultBranchName(repoDir)),
+          }),
+    });
   }
 
   /** The commit's git tree id (`readFilesTree`); null when the commit is not here. */
@@ -1505,70 +1529,6 @@ async function deleteTree(dir: string): Promise<void> {
 }
 
 /**
- * The ref a review diff is measured from: the default branch read in place
- * of `origin`'s when one is named (`routedReviewBase`), else `origin`'s
- * fetched default branch, else the local one.
- */
-async function reviewDiffBase(repoDir: string, defaultBranch?: string): Promise<string> {
-  if (defaultBranch) return defaultBranch;
-  const name = await defaultBranchName(repoDir);
-  const remote = `refs/remotes/origin/${name}`;
-  return (await resolveCommit(repoDir, remote)) ? remote : `refs/heads/${name}`;
-}
-
-/**
- * The change reading (INF-148, the captain's words: a passed review should
- * not start over only because main moved). The three-dot diff of the
- * commit against the review base, with one line of context, hunk positions
- * and blob ids removed, and spaces kept exact. A line moved beside the
- * same neighbors still counts as the same change. A main edit right next
- * to the change asks for a fresh review. Spawned through `git()`, which
- * uses hostEnv.
- */
-export async function readChangeReading(
-  repoDir: string,
-  headSha: string,
-  /** The default branch read in place of `origin`'s (`routedReviewBase`). */
-  defaultBranch?: string,
-): Promise<string | null> {
-  if (!(await resolveCommit(repoDir, headSha))) return null;
-  const base = await reviewDiffBase(repoDir, defaultBranch);
-  let diff: string;
-  try {
-    diff = await git(
-      repoDir,
-      [
-        "diff",
-        "-U1",
-        "--ignore-submodules=none",
-        "--no-color",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--no-renames",
-        "--binary",
-        "--diff-algorithm=myers",
-        "--src-prefix=a/",
-        "--dst-prefix=b/",
-        `${base}...${headSha}`,
-      ],
-      { trim: false },
-    );
-  } catch {
-    return null;
-  }
-  return createHash("sha256").update(normalizeChangeDiff(diff)).digest("hex");
-}
-
-/** Drop blob-id lines and reduce each hunk header to `@@`, leaving every other byte. */
-export function normalizeChangeDiff(diff: string): string {
-  return diff
-    .split("\n")
-    .filter((line) => !/^index [0-9a-f]+\.\.[0-9a-f]+/.test(line))
-    .map((line) => (line.startsWith("@@ ") ? "@@" : line))
-    .join("\n");
-}
-
-/**
  * The branch a local merge lands in (`landTaskWork`): the default branch
  * (`defaultBranchName`) when it is a local branch here, else the checked-out
  * branch, as for a clone whose remote default was never checked out; empty
@@ -1578,55 +1538,6 @@ export async function landingBranch(repoDir: string): Promise<string> {
   const named = await defaultBranchName(repoDir);
   if (await resolveCommit(repoDir, `refs/heads/${named}`)) return named;
   return git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "");
-}
-
-/**
- * The branch a new task starts from: `origin`'s declared default when git
- * knows it, else `main` or `master` where either exists, else whatever the
- * repository has checked out.
- */
-async function defaultBranchName(repo: string): Promise<string> {
-  try {
-    const head = await git(repo, [
-      "symbolic-ref",
-      "--quiet",
-      "--short",
-      "refs/remotes/origin/HEAD",
-    ]);
-    if (head.startsWith("origin/")) return head.slice("origin/".length);
-  } catch {
-    // origin/HEAD is only set by a clone; many repositories never have it.
-  }
-  for (const name of ["main", "master"]) {
-    if (
-      (await resolveCommit(repo, `refs/remotes/origin/${name}`)) ||
-      (await resolveCommit(repo, `refs/heads/${name}`))
-    ) {
-      return name;
-    }
-  }
-  try {
-    return await git(repo, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
-  } catch {
-    return "main";
-  }
-}
-
-async function resolveCommit(repo: string, ref: string): Promise<string | null> {
-  try {
-    return (await git(repo, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])) || null;
-  } catch {
-    return null;
-  }
-}
-
-async function isAncestor(repo: string, ancestor: string, descendant: string): Promise<boolean> {
-  try {
-    await git(repo, ["merge-base", "--is-ancestor", ancestor, descendant]);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function isMatchingWorktree(cwd: string, branch: string): Promise<boolean> {

@@ -31,6 +31,7 @@ import {
   taskPull,
 } from "./mergeAuthorization";
 import { publicationRepo } from "./publicationRepo";
+import { readingBasesOf } from "./reviewCarry";
 import type { SettleOutcome, SettleServiceHost } from "./settleHost";
 import type { SettleLocks } from "./settleLocks";
 import { changeName } from "./settleWords";
@@ -1133,7 +1134,13 @@ export class KeptApproval {
       const repo = fresh.repoId ? this.host.repos.get(fresh.repoId) : undefined;
       const dir = home ?? repo?.path ?? fresh.repoDir;
       if (!dir) return;
-      const reading = await read.call(this.host.workspace, dir, authorization.approvedHead);
+      const reading = await read.call(
+        this.host.workspace,
+        dir,
+        authorization.approvedHead,
+        undefined,
+        readingBasesOf(this.host.repos, fresh),
+      );
       if (!reading) return;
       const current = standingAuthorization(this.host.tasks.get(taskId)?.delivery);
       if (

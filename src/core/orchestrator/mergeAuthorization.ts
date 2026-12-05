@@ -711,6 +711,11 @@ export type LineageQuestion = {
    * (`approvedChangeBase`); absent, it is read from where it leaves `newBase`.
    */
   builtOn?: string[];
+  /**
+   * Reads both versions' change readings as every carry gate does
+   * (`taskChangeReader`); absent, they are read in the folder as last fetched.
+   */
+  read?: (dir: string, sha: string) => Promise<string | null>;
 };
 
 const filled = (value: unknown): value is string =>

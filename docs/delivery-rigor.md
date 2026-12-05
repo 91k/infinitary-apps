@@ -320,6 +320,8 @@ Since FI3-566 (cut C) those instructions sit where each step arises: the first m
    Its brief gives the reviewer `git range-diff` between the two versions, keeps the complete checklist to compare path by path, and says a path whose change reads the same was reviewed at the pass.
    The review task records that version as `passedHead`, so each later turn of that review, a re-review after findings included, keeps the same scope.
    A review commissioned at the very version an earlier review passed is the proof read (INF-2672): its brief says the code passed there and asks it to read only the live proof.
+   A review asked for on a version a pass already covers by its change reading starts nothing: the ask is refused with the pass that covers it, and the version's reading is stored as carried (INF-8988).
+   It still starts when a live proof run is recorded and not accepted at that version, since only a review there can judge that the earlier run still reaches it.
    The builder's committed head must be available on the builder's computer before the reviewer can start at that commit.
    A bounded follow-up coverage turn is not implied.
    It judges over-engineering by the code the change leaves, never the size of the diff (INF-2645): anything left that the user's goal could do without - unneeded code, state or options, a second copy of something the project has, code left without a use, a new subsystem existing primitives could support, a test likely to fail on intentional changes rather than regressions, or a symptom patch where removing code would fix the root cause - is a warning that blocks, and a small tidy-up stays info.
@@ -342,12 +344,16 @@ Since FI3-566 (cut C) those instructions sit where each step arises: the first m
    The kept merge reads no review; its story refresh compares the stored readings for the attestation and does not read the branch again.
    A carry recorded before the reading was stored with the version still covers its head.
    The reading keeps one neighboring line and drops where the lines sit.
+   It measures the version from the base it was built on: the nearest batch or practice version the task was told to rebuild on, or its line's open batch, that the version holds; otherwise where it meets the default branch, fetched first when this folder's copy is not past it (`readChangeReading`, `readingBatchBases`).
+   A batch version already on the default branch under the version is not its base, and the default branch's meeting point is.
+   So a rebuild on a batch version reads only its own lines, never its neighbors' changes in the batch, and a version built on a newer default branch than this folder last fetched reads the same as one built on the older.
+   A file the base's `.gitattributes` marks `linguist-generated` is left out of the reading, never the version's own marks, while the sources it is generated from stay in.
    A main edit right next to the change asks for a fresh review, because that neighbor is part of the reading.
    A line moved beside the same neighbors still counts as the same change, and the pass carries.
    A move that changes those neighbors asks for a fresh review, and so does any edited line, added change, dropped line, spacing change, or a version the app cannot read.
    A main edit farther from the change does not.
    The checks still run on every version and must pass before a merge.
-   A pass recorded before the reading was stored carries the same way when its reviewed commit is still on this Mac and the task is not placed.
+   A pass recorded before the reading was stored carries the same way when its reviewed commit can still be read: in this folder, or for a placed task on the computer holding it.
    A takeover carries an earlier task's pass when its committed version is the very commit that review read (INF-6536 finding 3; `carryTakenOverReview`, `takeoverCarry.ts`).
    The earlier tasks are the work it was handed, read the way a yes carries ("What the captain already allowed" below, `sameWorkLineage`).
    Only the identical commit carries: a takeover one commit past the reviewed version carries nothing and needs its own review, as any new commit does.

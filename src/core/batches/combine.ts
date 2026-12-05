@@ -1,5 +1,3 @@
-import { rm } from "node:fs/promises";
-import { resolve } from "node:path";
 import {
   type BatchChange,
   type BatchCredit,
@@ -14,6 +12,7 @@ import { OUTSIDE_PULL_REQUEST_TRAILER } from "../releaseNotes/catalog";
 import { resolveCommitName } from "../workspace/commitName";
 import {
   APP_GIT_IDENTITY,
+  generatedPaths,
   git,
   gitFailure,
   nearestAncestor,
@@ -36,13 +35,6 @@ const HEAD_REF = "refs/infinitary/batch/head";
 const STACK_REF = "refs/infinitary/batch/stack";
 const BUILT_REF = "refs/infinitary/batch/built-on";
 const GENERATED_REF = "refs/infinitary/batch/generated";
-
-/**
- * The attribute a project marks its generated files with in `.gitattributes`,
- * as GitHub reads it to fold their differences away: the one fact that lets a
- * commit the project's own checks pushed onto a batch stand as its version.
- */
-const GENERATED_ATTRIBUTE = "linguist-generated";
 
 /** Git's exit code for a merge it could not finish cleanly. */
 const CONFLICT = 1;
@@ -1144,38 +1136,14 @@ export async function generatedOnTop(input: {
   return written;
 }
 
-/**
- * Whether the project marks every one of `files` generated, by the
- * `.gitattributes` the commit `at` holds: read through an index of that
- * commit alone, kept in the folder's git directory, so no file of the
- * folder and not its own index moves.
- */
+/** Whether the project marks every one of `files` generated, by the `.gitattributes` the commit `at` holds. */
 async function allGenerated(
   repoDir: string,
   at: string,
   files: readonly string[],
 ): Promise<boolean> {
-  const index = resolve(
-    repoDir,
-    await git(repoDir, ["rev-parse", "--git-path", "infinitary-batch-generated.index"]),
-  );
-  const env = { GIT_INDEX_FILE: index };
-  try {
-    await git(repoDir, ["read-tree", at], { env });
-    const answer = (
-      await git(repoDir, ["check-attr", "-z", "--cached", GENERATED_ATTRIBUTE, "--", ...files], {
-        env,
-        trim: false,
-      })
-    ).split("\0");
-    // Each file answers its path, the attribute and its value.
-    const values = answer.filter((_, place) => place % 3 === 2);
-    return (
-      values.length === files.length && values.every((value) => value === "set" || value === "true")
-    );
-  } finally {
-    await rm(index, { force: true });
-  }
+  const generated = await generatedPaths(repoDir, at, files);
+  return files.every((file) => generated.has(file));
 }
 
 /**

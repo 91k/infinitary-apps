@@ -156,6 +156,12 @@ export type IntegrationListen = {
   atOnce?: boolean;
   /** Paused in Settings → Integrations: it answers no look until resumed. */
   paused?: boolean;
+  /**
+   * The first mate's model cannot read this integration (`undeletableWords`):
+   * a look for the first mate is refused until the captain picks another
+   * model, however often it is tried.
+   */
+  withheldFromFirstmate?: true;
 };
 
 /** A refusal the catalog line's caller reads as the reason. */

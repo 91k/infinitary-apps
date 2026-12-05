@@ -97,6 +97,8 @@ export function setupWithFlagship(options: {
   savedResetsSpent?: (accountId: string) => void;
   /** Each Pi seat attach waits for this, as a real one waits on its runtime. */
   attachReady?: () => Promise<void>;
+  /** The automations the first mate's seat reads at a move. */
+  scheduler?: Parameters<typeof createTrackedAgent>[0]["scheduler"];
 }) {
   const paths = appPathsFor(scratchDir("infinitary-agent-"));
   const db: HarnessDatabase = options.db ?? openInMemoryDatabase();
@@ -227,6 +229,7 @@ export function setupWithFlagship(options: {
     flagship,
     ...(options.recheckAllowance ? { recheckAllowance: options.recheckAllowance } : {}),
     ...(options.savedResetsSpent ? { savedResetsSpent: options.savedResetsSpent } : {}),
+    ...(options.scheduler ? { scheduler: options.scheduler } : {}),
     availableModels: () => options.availableModels ?? [{ provider: "openai-codex", id: "gpt-5.5" }],
     quotaModels: () => (options.catalog ? { generatedAt: "", models: options.catalog } : undefined),
     quotaLine: () => "quota",

@@ -262,6 +262,12 @@ The first mate hears of it once, in an `automation-looks-failing` wake naming th
 The wake's `once` names the rule's revision and place, so a restart, which starts the count again, tells nothing new about a rule that has neither changed nor moved.
 Pausing, editing, deleting or signing out ends the row.
 
+A look refused because the first mate's model cannot read its integration is a fixed fact, not an outage that may pass: a first mate on Antigravity reads no kind kept for a while, such as Google ([Antigravity](antigravity-client.md)).
+The integrations mark such an event `withheldFromFirstmate` when they list it, and a rule whose looks reach the first mate (not a hold's rule, whose task reads them) shows as failing at its first refused look, and the first mate is told at once.
+That wake says no wait mends it and asks the first mate to offer the captain another model or a clock rule that starts a crewmate on a model that can read it.
+When the first mate moves, the first message after the move (`seat-moved`) names each turned-on rule its new model cannot serve (`Scheduler.unservedByFirstmate`), with the same offer; a session renewed on the same model names none.
+The first mate tells the captain once, so a refused look that follows the move adds nothing it already said.
+
 ### The event screen
 
 An event rule may say what it waits for, in words (`waitsFor` on the event spec): the first mate passes `event_waits_for` to `schedule_prompt`, and Settings' Setup shows it as an Only if field in the When group.

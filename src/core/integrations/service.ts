@@ -313,6 +313,7 @@ export class IntegrationsService {
       ...(spec.checkFilter ? { checkFilter: spec.checkFilter } : {}),
       ...(spec.atOnce ? { atOnce: true } : {}),
       ...(row.settings.paused ? { paused: true } : {}),
+      ...(this.withheldFromFirstmate(row) ? { withheldFromFirstmate: true as const } : {}),
     };
   }
 

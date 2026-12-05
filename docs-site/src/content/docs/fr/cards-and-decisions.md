@@ -1,5 +1,33 @@
 ---
-source: 0faf54e44803c281
+source:
+  start:
+    "9d7e569be61670c2"
+  "#the-stack":
+    "708592d99e378612"
+  "#the-list":
+    "14ed0ede60e3adc8"
+  "#notes-and-decisions":
+    "2df084835111aaa8"
+  "#answering-a-decision":
+    "f8589edcef5be450"
+  "#the-reply-field-and-the-thread":
+    "f631f5ce0887530a"
+  "#pointing-at-part-of-a-card":
+    "35aa66e84f9138ba"
+  "#pointing-at-a-picture":
+    "fcd6ef23f15f740f"
+  "#putting-a-card-aside":
+    "0f0199e57c015636"
+  "#finding-words-in-a-card":
+    "b8d71a7e044ef381"
+  "#links-in-a-card":
+    "258c94a7e72b5fe8"
+  "#merge-cards":
+    "ab5bbeeb4528aa03"
+  "#things-only-you-can-do":
+    "57e2669030332ef6"
+  "#past-cards":
+    "b12b6f2d6a96a319"
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---

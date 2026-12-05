@@ -1,5 +1,25 @@
 ---
-source: 9f0853ba795d77ac
+source:
+  start:
+    "363a59988a0fbe60"
+  "#where-runbooks-live":
+    "aa84e75e33b67321"
+  "#turn-a-runbook-on-or-off":
+    "4a743c64bda75e82"
+  "#the-built-in-runbooks":
+    "a707d4a19ed01725"
+  "#read-a-runbook":
+    "24bd42779c54ae45"
+  "#make-your-own":
+    "e8f69a71c316a9d6"
+  "#make-a-built-in-runbook-yours":
+    "33383ed4e56637b8"
+  "#add-a-runbook-someone-shared":
+    "6959af2be494a9d1"
+  "#from-another-computer":
+    "3dcf50c7e7a414fe"
+  "#use-the-keyboard":
+    "5a468dbc69944e02"
 title: 런북
 description: 일등항해사와 선원들이 일의 종류마다 따르는 글로 된 안내와, 그것을 켜고 끄고, 읽고, 직접 만들거나 추가하는 방법이에요.
 ---

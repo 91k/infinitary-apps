@@ -1,5 +1,31 @@
 ---
-source: 2f7263374f0ddb33
+source:
+  start:
+    "09458f6a717028f5"
+  "#where-automations-live":
+    "4d752cdec814c83c"
+  "#make-an-automation":
+    "84dbb4621596ed55"
+  "#when-it-runs":
+    "b5d239e3eb4521b1"
+  "#turn-it-on":
+    "daad71929ed133a3"
+  "#pause-change-or-delete":
+    "efd7220e4a5e77e2"
+  "#automations-from-a-projects-files":
+    "6d32cdeb12e0cfbb"
+  "#when-infinitary-is-closed":
+    "75c517d6a88b9a2d"
+  "#history":
+    "2bf386bd4c89b88d"
+  "#what-its-tasks-bring-you":
+    "d3bb156750640d67"
+  "#notes":
+    "5f18c1eb44373f41"
+  "#kept-running":
+    "09b619aef95c8a72"
+  "#the-automation-panel":
+    "1b9072414d50d0fb"
 title: 자동화
 description: 정해진 일정에, 또는 무언가 일어날 때 실행되는 메시지를 일등항해사에게 주고, 설정에서 일시 정지하거나 바꾸거나 다시 읽어 보세요.
 ---

@@ -1,5 +1,45 @@
 ---
-source: 4caecd4faa9c6dc2
+source:
+  start:
+    "d12644a3b9a4eb38"
+  "#add-a-subscription":
+    "ef953b053cf8d858"
+  "#name-your-accounts":
+    "d61ab5e07429961c"
+  "#more-than-one-claude-subscription":
+    "f59529d3c49e89f4"
+  "#your-google-ai-plan-through-antigravity":
+    "4e05643403a23f26"
+  "#read-your-plans-allowance":
+    "768b25fe184bdda6"
+  "#claude-code-access-through-a-hub":
+    "d07234a332419e52"
+  "#amazon-bedrock-through-your-organization":
+    "7018e53e6dc805ec"
+  "#choose-which-account-does-what":
+    "c71000b051e4af11"
+  "#new-models":
+    "b1f2cf4c64080fe7"
+  "#when-an-allowance-runs-out":
+    "16dffff33b0481de"
+  "#saved-codex-resets":
+    "3df18a1eafaf612a"
+  "#sign-in-again":
+    "8db1c0aa66b73938"
+  "#custom-api":
+    "77daca82a3b2677b"
+  "#reasoning-on-your-own-server":
+    "28f6c279b125e597"
+  "#a-custom-apis-allowance":
+    "cb66cde74bd78cbc"
+  "#connections-from-a-file":
+    "db93c0184ee2b71b"
+  "#on-your-other-computers":
+    "4687a2d45ad0cb59"
+  "#usage":
+    "0009a8c122a35cd2"
+  "#long-conversations":
+    "929a6d93f00adcc5"
 title: الاشتراكات والرصيد
 description: كيف تضيف اشتراكاتك في الذكاء الاصطناعي، وتعرف كم بقي من رصيد باقتك، وماذا يفعل طاقمك حين ينفد.
 ---

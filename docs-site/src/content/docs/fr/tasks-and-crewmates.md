@@ -1,5 +1,31 @@
 ---
-source: eaa6b9f8798d6265
+source:
+  start:
+    "806201a37b5f0720"
+  "#where-a-task-stands":
+    "dd7d3b13d856fb59"
+  "#the-mark-beside-each-task":
+    "5aef6f4313035048"
+  "#the-task-board":
+    "dcf26d19e2edd05a"
+  "#a-tasks-card":
+    "f3501052d94b114e"
+  "#a-task-split-into-parts":
+    "426aecd18febc4fa"
+  "#tags":
+    "98285e6f6a3a52b1"
+  "#steering-a-crewmate":
+    "1d3f51a22bed8474"
+  "#rigor":
+    "ef3bd6c097ab587b"
+  "#when-a-new-review-runs":
+    "808a9743d8084b73"
+  "#asking-before-merging":
+    "253f96cb080d6559"
+  "#a-step-that-waits-on-work":
+    "0b054ac81962355a"
+  "#closing-a-task":
+    "7c8ffc068dacebfc"
 title: Tâches et équipiers
 description: Ce qu’est une tâche, comment elle passe de la réserve à terminée, où la suivre et comment orienter l’équipier qui s’en charge.
 ---

@@ -1,5 +1,29 @@
 ---
-source: 5fa4be1c984f6ef1
+source:
+  start:
+    "ffd055e0083c7e6c"
+  "#add-a-project":
+    "ca32eb548c326b3b"
+  "#your-github-gitlab-or-bitbucket-sign-in":
+    "b100558eb59d9466"
+  "#several-repositories-in-one-project":
+    "32a59e372a5d527f"
+  "#move-a-repository-to-another-project":
+    "c8f36ce7b626de8d"
+  "#tags":
+    "6943174dfe3fb49d"
+  "#working-copies":
+    "d41ec02a271c0d74"
+  "#focus-on-one-project":
+    "905424f3ec9139a0"
+  "#how-changes-reach-your-project":
+    "2c5f70a9243bb01d"
+  "#settings-from-a-projects-files":
+    "411b92cca3d5d56c"
+  "#remove-a-project":
+    "075fb61057ceb150"
+  "#next":
+    "064e29330dd32907"
 title: 專案
 description: 如何把專案加入 Infinitary、在一個專案裡放進多個存放庫、為專案建立標籤、讓視窗聚焦在一個專案、選擇變更的合併方式，以及移除專案。
 ---

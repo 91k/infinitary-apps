@@ -1,5 +1,31 @@
 ---
-source: 2f7263374f0ddb33
+source:
+  start:
+    "09458f6a717028f5"
+  "#where-automations-live":
+    "4d752cdec814c83c"
+  "#make-an-automation":
+    "84dbb4621596ed55"
+  "#when-it-runs":
+    "b5d239e3eb4521b1"
+  "#turn-it-on":
+    "daad71929ed133a3"
+  "#pause-change-or-delete":
+    "efd7220e4a5e77e2"
+  "#automations-from-a-projects-files":
+    "6d32cdeb12e0cfbb"
+  "#when-infinitary-is-closed":
+    "75c517d6a88b9a2d"
+  "#history":
+    "2bf386bd4c89b88d"
+  "#what-its-tasks-bring-you":
+    "d3bb156750640d67"
+  "#notes":
+    "5f18c1eb44373f41"
+  "#kept-running":
+    "09b619aef95c8a72"
+  "#the-automation-panel":
+    "1b9072414d50d0fb"
 title: 自动化
 description: 给你的大副一条按计划或在某事发生时运行的提示，并在设置中暂停、更改或回看其中任何一项。
 ---

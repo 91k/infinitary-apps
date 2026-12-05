@@ -1,5 +1,19 @@
 ---
-source: a8b219259223cb54
+source:
+  start:
+    "36cb9da5d82b7fde"
+  "#the-apps-own-panels":
+    "34f3e368de2569f9"
+  "#arrange-your-panels":
+    "03bec221a1bf3117"
+  "#remove-a-panel":
+    "2ff4bf3ec6a9225b"
+  "#use-the-keyboard":
+    "8f105bc859d03d84"
+  "#panels-your-first-mate-builds-for-you":
+    "9364095e5ee5a5d7"
+  "#turn-your-panels-off":
+    "eb9704164cae1067"
 title: 패널
 description: 패널은 창의 왼쪽과 오른쪽에 있으며, 작업, 선원들의 활동, 그리고 일등항해사에게 만들어 달라고 한 무엇이든 보여 줘요.
 ---

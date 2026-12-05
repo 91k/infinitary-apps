@@ -1,5 +1,19 @@
 ---
-source: e2741e4d23f81a07
+source:
+  start:
+    "c66c3127740a6480"
+  "#on-a-mac":
+    "41e34bebe6aafab9"
+  "#on-linux":
+    "67db898d794e6a05"
+  "#on-windows":
+    "58efc96df0345ded"
+  "#on-iphone-and-ipad":
+    "37bf114272f9b390"
+  "#what-you-need":
+    "1312599f340cffbd"
+  "#your-first-launch":
+    "fb31037e15ecc404"
 title: 설치
 description: Mac, Linux 또는 Windows용 Infinitary 안정 버전을 내려받거나, iPhone과 iPad용을 App Store에서 받으세요.
 ---

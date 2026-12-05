@@ -1,5 +1,21 @@
 ---
-source: d2dff7065eba9216
+source:
+  start:
+    "7c080db9059e33bf"
+  "#the-sections":
+    "acc8f324980df860"
+  "#general":
+    "dc60d6e31ea377f5"
+  "#appearance":
+    "0e34aa04ee4bdd66"
+  "#fonts":
+    "1aabbfb466bd221d"
+  "#language":
+    "c06f4dfe109a9ae2"
+  "#sound":
+    "50df0b99c18074e5"
+  "#runbooks":
+    "c087bb55ce4698c1"
 title: 설정
 description: 설정의 각 항목에 무엇이 있는지 알려 주고, 일반과 모양은 여기서 설명하며 나머지는 링크로 안내해요.
 ---

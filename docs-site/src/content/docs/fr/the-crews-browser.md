@@ -1,5 +1,27 @@
 ---
-source: 7cf9b3d72c425e5a
+source:
+  start:
+    "0c94c7b0c508c877"
+  "#a-tasks-own-browser":
+    "4ae29374ba9b3d6c"
+  "#watch-it-work":
+    "5c437ad4a0b07294"
+  "#take-control":
+    "a748e98542207ac8"
+  "#point-at-a-place-on-the-page":
+    "510b7d8da72dba9b"
+  "#when-a-page-needs-you":
+    "00899ce5117f2c30"
+  "#signed-in-sites":
+    "9238972fb5a402e0"
+  "#private-sites":
+    "06be0830f254c7a1"
+  "#purchases-and-bookings-are-yours":
+    "9ddf67213f52de9a"
+  "#files-and-downloads":
+    "e5a532ba7dfc59d5"
+  "#on-your-other-computers":
+    "74cb53fc5e7c75ef"
 title: Le navigateur de l’équipage
 description: Un équipier peut ouvrir des sites web dans son propre navigateur pour sa tâche. Regardez-le, prenez le contrôle quand une page a besoin de vous, et décidez lesquelles de vos connexions les tâches suivantes peuvent utiliser.
 ---

@@ -1,5 +1,33 @@
 ---
-source: 522dd558cf5c2308
+source:
+  start:
+    "f7e8a7ed6ca46fe3"
+  "#the-computer-where-your-first-mate-lives":
+    "4b2f3b5445024d6a"
+  "#add-a-computer":
+    "8957e4e89d89c750"
+  "#control-your-first-mate-from-another-computer":
+    "89c460788a967e51"
+  "#rename-a-computer":
+    "b1feef273d5da84f"
+  "#a-computer-that-runs-work":
+    "356750b387362295"
+  "#disk-space-on-a-computer-that-runs-work":
+    "3f75e051c41b4c21"
+  "#move-a-task-to-another-computer":
+    "459a5044ad06307a"
+  "#files-on-another-computer":
+    "d6e1536f63b7c2d1"
+  "#move-your-first-mate":
+    "5f6f7c66559a76f4"
+  "#keep-a-copy-on-another-computer":
+    "f1c10ea3e6bea4e4"
+  "#take-over":
+    "61da125faf22be56"
+  "#if-the-lost-computer-comes-back":
+    "1e3636cfd5fa6a15"
+  "#how-computers-find-each-other":
+    "f5243383ae11e415"
 title: Deine anderen Computer
 description: Füge deine anderen Computer hinzu, damit du deinen ersten Offizier von jedem aus steuern kannst, sie die Arbeit deiner Projekte ausführen lassen kannst und eine Kopie behältst, die übernehmen kann.
 ---

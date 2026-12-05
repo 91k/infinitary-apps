@@ -138123,6 +138123,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting on ${on} · which waits on ${end}`;
   }
+  function taskWaitNotStarted(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${task} (لم تبدأ)`;
+      case "de":
+        return `${task} (nicht gestartet)`;
+      case "es":
+        return `${task} (sin iniciar)`;
+      case "fr":
+        return `${task} (non démarrée)`;
+      case "ja":
+        return `${task}(未開始)`;
+      case "ko":
+        return `${task} (시작 안 함)`;
+      case "pt-BR":
+        return `${task} (não iniciada)`;
+      case "zh-Hans":
+        return `${task}（未开始）`;
+      case "zh-Hant":
+        return `${task}（尚未開始）`;
+      case "en-XA":
+        return `[${task} (ñöţ šţáŕţéð) ~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ (not started)‬`;
+    }
+    return `${task} (not started)`;
+  }
   function taskWaitOn(input2) {
     const on = input2.on;
     switch (currentLanguage()) {
@@ -149537,6 +149565,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskWaitChainUntil,
     taskWaitChainUpdate,
     taskWaitChainVia,
+    taskWaitNotStarted,
     taskWaitOn,
     taskWaitOnUntil,
     taskWaitOnUpdate,
@@ -154248,6 +154277,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskWaitChainUntil": ["end", "on", "time"],
     "taskWaitChainUpdate": ["end", "on"],
     "taskWaitChainVia": ["end", "on"],
+    "taskWaitNotStarted": ["task"],
     "taskWaitOn": ["on"],
     "taskWaitOnUntil": ["on", "time"],
     "taskWaitOnUpdate": ["on"],

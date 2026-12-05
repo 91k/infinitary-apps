@@ -92,6 +92,7 @@
   "taskWaitChainUntil": "{on} 待ち · {end} は {time} まで待機",
   "taskWaitChainUpdate": "{on} 待ち · {end} はアプリのアップデート待ち",
   "taskWaitChainVia": "{on} 待ち · その先は {end} 待ち",
+  "taskWaitNotStarted": "{task}(未開始)",
   "taskWaitOn": "{on} 待ち",
   "taskWaitOnUntil": "{on} 待ち · {time} まで待機",
   "taskWaitOnUpdate": "{on} 待ち · アプリのアップデート待ち"

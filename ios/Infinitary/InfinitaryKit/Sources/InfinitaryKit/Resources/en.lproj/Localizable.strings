@@ -5500,6 +5500,7 @@
 "taskWaitChainUntil" = "Waiting on %2$@ · %1$@ waits until %3$@";
 "taskWaitChainUpdate" = "Waiting on %2$@ · %1$@ waits for an app update";
 "taskWaitChainVia" = "Waiting on %2$@ · which waits on %1$@";
+"taskWaitNotStarted" = "%1$@ (not started)";
 "taskWaitOn" = "Waiting on %1$@";
 "taskWaitOnUntil" = "Waiting on %1$@ · it waits until %2$@";
 "taskWaitOnUpdate" = "Waiting on %1$@ · it waits for an app update";

@@ -5500,6 +5500,7 @@
 "taskWaitChainUntil" = "بانتظار %2$@ · %1$@ ينتظر حتى %3$@";
 "taskWaitChainUpdate" = "بانتظار %2$@ · %1$@ ينتظر تحديث التطبيق";
 "taskWaitChainVia" = "بانتظار %2$@ · الذي ينتظر %1$@";
+"taskWaitNotStarted" = "%1$@ (لم تبدأ)";
 "taskWaitOn" = "بانتظار %1$@";
 "taskWaitOnUntil" = "بانتظار %1$@ · الذي ينتظر حتى %2$@";
 "taskWaitOnUpdate" = "بانتظار %1$@ · الذي ينتظر تحديث التطبيق";

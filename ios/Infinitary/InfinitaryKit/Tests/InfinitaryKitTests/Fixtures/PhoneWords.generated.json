@@ -4879,6 +4879,7 @@
   {"said":{"m":"taskWaitChainUntil","a":{"end":"‹end›","on":"‹on›","time":"‹time›"}},"words":"Waiting on ‹on› · ‹end› waits until ‹time›"},
   {"said":{"m":"taskWaitChainUpdate","a":{"end":"‹end›","on":"‹on›"}},"words":"Waiting on ‹on› · ‹end› waits for an app update"},
   {"said":{"m":"taskWaitChainVia","a":{"end":"‹end›","on":"‹on›"}},"words":"Waiting on ‹on› · which waits on ‹end›"},
+  {"said":{"m":"taskWaitNotStarted","a":{"task":"‹task›"}},"words":"‹task› (not started)"},
   {"said":{"m":"taskWaitOn","a":{"on":"‹on›"}},"words":"Waiting on ‹on›"},
   {"said":{"m":"taskWaitOnUntil","a":{"on":"‹on›","time":"‹time›"}},"words":"Waiting on ‹on› · it waits until ‹time›"},
   {"said":{"m":"taskWaitOnUpdate","a":{"on":"‹on›"}},"words":"Waiting on ‹on› · it waits for an app update"},

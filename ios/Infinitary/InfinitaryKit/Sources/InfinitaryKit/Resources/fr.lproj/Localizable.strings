@@ -5500,6 +5500,7 @@
 "taskWaitChainUntil" = "Attend %2$@ · %1$@ attend jusqu’à %3$@";
 "taskWaitChainUpdate" = "Attend %2$@ · %1$@ attend une mise à jour de l’app";
 "taskWaitChainVia" = "Attend %2$@ · qui attend %1$@";
+"taskWaitNotStarted" = "%1$@ (non démarrée)";
 "taskWaitOn" = "Attend %1$@";
 "taskWaitOnUntil" = "Attend %1$@ · qui attend jusqu’à %2$@";
 "taskWaitOnUpdate" = "Attend %1$@ · qui attend une mise à jour de l’app";

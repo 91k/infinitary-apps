@@ -5500,6 +5500,7 @@
 "taskWaitChainUntil" = "%2$@ 待ち · %1$@ は %3$@ まで待機";
 "taskWaitChainUpdate" = "%2$@ 待ち · %1$@ はアプリのアップデート待ち";
 "taskWaitChainVia" = "%2$@ 待ち · その先は %1$@ 待ち";
+"taskWaitNotStarted" = "%1$@(未開始)";
 "taskWaitOn" = "%1$@ 待ち";
 "taskWaitOnUntil" = "%1$@ 待ち · %2$@ まで待機";
 "taskWaitOnUpdate" = "%1$@ 待ち · アプリのアップデート待ち";

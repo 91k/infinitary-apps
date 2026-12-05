@@ -43,6 +43,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { standingDependencyWaits } from "../tasks/dependencyWaits";
 import { FIRSTMATE_TASK_CLOSE_WORDS, liveFirstmateTasks } from "../tasks/firstmateTasks";
 import { type TaskCardClick, TaskService } from "../tasks/taskService";
+import { waitedTaskWords } from "../tasks/taskWaits";
 import { cardEmitter } from "./cardEmit";
 import { firstmateSignOffRefusal } from "./cardSignOff";
 import type { ThreadOwed } from "./cardThreads";
@@ -1249,9 +1250,8 @@ export class FirstmateContext {
     if (record.status === "open" && record.kind === "work") {
       const waiting = tasks.graph.waitingOn(record.id);
       if (waiting.length > 0) {
-        const dead = waiting.some((blocker) => blocker.status === "dropped");
         parts.push(
-          `blocked by ${waiting.map((blocker) => blocker.key || blocker.id).join(", ")}${dead ? " (dropped)" : ""}`,
+          `blocked by ${inLanguage(SOURCE_LANGUAGE, () => waiting.map(waitedTaskWords).join(", "))}`,
         );
       } else if (!record.gate && record.startPolicy === "on-request" && !container) {
         parts.push("on request");

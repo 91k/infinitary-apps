@@ -450,6 +450,7 @@ Done, dropped and discarded work stays in graph/timeline history, not in the rec
 With no live blockers, that banner disappears.
 The baseline wait (FI3-250) holds no edge to its close, but the task waits on that work all the same.
 The tasks reader's open rows also name a dropped blocker, so the agent can resolve it.
+Every line that names a task another one waits on - a queued task's wait line, its Tasks row and board tile, the tasks reader and the context's index row - marks a dropped one `(dropped)` and an open one with nothing running yet `(not started)`, since neither ends by itself (`waitedTaskWords`).
 
 This is not a change to the start policy: a dropped edge still prevents an open task from dispatching until the first mate resolves it.
 Such a record says it needs attention rather than claiming closed work is still underway, and Start stays disabled without naming the closed task as a live blocker.
@@ -458,7 +459,7 @@ Closed blockers do not hold an active task's close.
 
 ## Context block
 
-Index rows carry the graph in a few words: `[under SCR-1; blocked by SCR-3]`, `[found on SCR-1; on request]`, `[cannot merge until SCR-4 closes]` for active work, `blocked by X (dropped)`.
+Index rows carry the graph in a few words: `[under SCR-1; blocked by SCR-3]`, `[found on SCR-1; on request]`, `[cannot merge until SCR-4 closes]` for active work, `blocked by X (dropped)`, `blocked by Y (not started)`.
 `crew_status` says `starts on request` for a planned row.
 
 Task refs in tool text are keys; ids stay the join column.

@@ -5500,6 +5500,7 @@
 "taskWaitChainUntil" = "Aguardando %2$@ · %1$@ aguarda até %3$@";
 "taskWaitChainUpdate" = "Aguardando %2$@ · %1$@ aguarda uma atualização do app";
 "taskWaitChainVia" = "Aguardando %2$@ · que aguarda %1$@";
+"taskWaitNotStarted" = "%1$@ (não iniciada)";
 "taskWaitOn" = "Aguardando %1$@";
 "taskWaitOnUntil" = "Aguardando %1$@ · que aguarda até %2$@";
 "taskWaitOnUpdate" = "Aguardando %1$@ · que aguarda uma atualização do app";

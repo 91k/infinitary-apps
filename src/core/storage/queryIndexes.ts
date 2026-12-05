@@ -143,6 +143,8 @@ export function createQueryIndexes(db: AppDatabase): void {
       ON task_placement_requests (json_type(value_json, '$.computer_move'));
     CREATE INDEX IF NOT EXISTS task_placement_requests_start_at_approval
       ON task_placement_requests (json_type(value_json, '$.start_at_approval'));
+    CREATE INDEX IF NOT EXISTS task_placement_requests_side_effect
+      ON task_placement_requests (json_type(value_json, '$.side_effect'));
     DROP INDEX IF EXISTS task_contracts_issue;
   `);
 }

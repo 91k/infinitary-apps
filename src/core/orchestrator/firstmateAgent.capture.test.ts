@@ -1157,7 +1157,7 @@ describe("FirstmateAgent capture", () => {
     expect(nextOf(second)).toBeUndefined();
     // Each page still parses as a task read, as a crewmate's paging reads it.
     const read = new Set(
-      [first, second].flatMap((text) => readTaskQueryText(text ?? "").map((row) => row.task_id)),
+      [first, second].flatMap((text) => readTaskQueryText(text ?? "").map((row) => row.key)),
     );
     expect(read.size).toBe(15);
     expect(second).not.toContain("Late work");

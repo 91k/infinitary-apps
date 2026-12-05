@@ -824,7 +824,7 @@ A stable build links none, and the body reads as written.
 
 A pull request a body names by its number is a link to its page, written `<a class="inf-mono" href="its page">PR #N</a>` (FI3-1307, the captain's "i feel that should be a consistent experience whenever we render a PR number").
 The rule is the author's: `CARD_AUTHORING` tells both personas to write the link, and the host reads no number out of a body.
-The page comes from a tool's answer, never a guess: a task's is the `change` on its `tasks` row (`docs/task-record.md`, "Pull requests in the record"), and a crewmate also has its own in the `open_change` and `check_change` answers and any other's in a `github_read` answer.
+The page comes from a tool's answer, never a guess: a task's is the `change` on its by-key `tasks` read (`docs/task-record.md`, "Pull requests in the record"), and a crewmate also has its own in the `open_change` and `check_change` answers and any other's in a `github_read` answer.
 A number whose page no answer gave stays plain mono, and a title holds no link.
 The frame stylesheet draws a link in mono as every pull request link the app draws (`a.inf-mono`): `--accent`, underlined only while the pointer rests on it, with the focus ring, and a click opens the page through the safe opener above.
 How often recorded cards follow it is scored by hand (`pr_link_share`, `docs/replay-harness.md`), never linted.

@@ -42,6 +42,12 @@ export type TaskQueryInput = {
   text?: string;
   /** Children of this task (key or id). */
   parent?: string;
+  /**
+   * true: only side-effect tasks, such as the ones waiting to send an
+   * outside action when work ends; false: none of them. Typed, so a reader
+   * finds every waiting task without a text search over long goals (INF-9156).
+   */
+  side_effect?: boolean;
   limit?: number;
   /** Row pagination for a crewmate collecting a complete task list. */
   skip?: number;
@@ -316,6 +322,28 @@ export function builtOnRows(tasks: TaskService, id: string): TaskQueryBuiltOn[] 
   });
 }
 
+/**
+ * A row of the `tasks` tool's list answer: who it is, where it stands and
+ * why it closed. A full row with its goal and policies runs to kilobytes,
+ * and a runtime that cuts long tool answers kept the start and end of a
+ * 15-row list and dropped the middle rows, so a search for every waiting
+ * task missed most of them (INF-9156). Everything else is one by-key read away.
+ */
+export type TaskListRow = Pick<
+  TaskQueryRow,
+  "key" | "status" | "title" | "waiting" | "closed_reason"
+>;
+
+export function taskListRow(row: TaskQueryRow): TaskListRow {
+  return {
+    key: row.key,
+    status: row.status,
+    title: row.title,
+    ...(row.waiting ? { waiting: row.waiting } : {}),
+    ...(row.closed_reason ? { closed_reason: row.closed_reason } : {}),
+  };
+}
+
 export const TASK_QUERY_DEFAULT_LIMIT = 30;
 export const TASK_QUERY_MAX_LIMIT = 100;
 
@@ -337,45 +365,27 @@ export async function queryTasksAsync(
 ): Promise<ReturnType<typeof queryTasks>> {
   const [tasks, input, , , , reach] = args;
   const result = await selectAndQuery(...args);
-  return reach?.projectFolder
-    ? { ...result, rows: await withFirstTags(tasks, result.rows, reach.projectFolder, input) }
-    : result;
+  // Only a key read shows first_tag: a list row is compact, so a list's git reads would be thrown away.
+  const row = input.key ? result.rows[0] : undefined;
+  if (!row || !reach?.projectFolder) return result;
+  return { ...result, rows: [await withFirstTag(tasks, row, reach.projectFolder, input.tag)] };
 }
 
-/** Rows read in parallel, a few git reads at a time: a list holds up to 100. */
-const FIRST_TAG_READS_AT_ONCE = 8;
-
-async function withFirstTags(
+async function withFirstTag(
   tasks: TaskService,
-  rows: TaskQueryRow[],
+  row: TaskQueryRow,
   projectFolder: (repoId: string) => string | undefined,
-  input: TaskQueryInput,
-): Promise<TaskQueryRow[]> {
-  const pattern = input.key && input.tag ? new RegExp(input.tag) : undefined;
-  const repos = new Map(
-    tasks
-      .getMany(rows.map((row) => row.task_id))
-      .filter(isMergedOrLanded)
-      .map((record) => [record.id, record.repoId]),
-  );
-  const merged = rows.filter((row) => repos.has(row.task_id));
-  if (merged.length === 0) return rows;
-  const found = new Map<string, string | null>();
-  for (let at = 0; at < merged.length; at += FIRST_TAG_READS_AT_ONCE) {
-    await Promise.all(
-      merged.slice(at, at + FIRST_TAG_READS_AT_ONCE).map(async (row) => {
-        const repoId = repos.get(row.task_id);
-        const folder = repoId ? projectFolder(repoId) : undefined;
-        found.set(
-          row.task_id,
-          folder && row.merge_commit ? await firstTag(folder, row.merge_commit, pattern) : null,
-        );
-      }),
-    );
-  }
-  return rows.map((row) =>
-    found.has(row.task_id) ? { ...row, first_tag: found.get(row.task_id) ?? null } : row,
-  );
+  tag: string | undefined,
+): Promise<TaskQueryRow> {
+  const record = tasks.get(row.task_id);
+  if (!record || !isMergedOrLanded(record)) return row;
+  const folder = record.repoId ? projectFolder(record.repoId) : undefined;
+  const pattern = tag ? new RegExp(tag) : undefined;
+  return {
+    ...row,
+    first_tag:
+      folder && row.merge_commit ? await firstTag(folder, row.merge_commit, pattern) : null,
+  };
 }
 
 function isMergedOrLanded(record: TaskRecord): boolean {
@@ -398,6 +408,7 @@ async function selectAndQuery(
     ...(parent ? { parentId: parent.id } : {}),
     status: input.status,
     text: input.text,
+    ...(input.side_effect !== undefined ? { side_effect: input.side_effect } : {}),
     snapshot: input.snapshot,
     limit: Math.max(1, Math.min(input.limit ?? TASK_QUERY_DEFAULT_LIMIT, TASK_QUERY_MAX_LIMIT)),
     skip: Math.max(0, Math.floor(input.skip ?? 0)),
@@ -452,6 +463,7 @@ export function queryTasks(
         ...(parent ? { parentId: parent.id } : {}),
         status: input.status,
         text: input.text,
+        ...(input.side_effect !== undefined ? { side_effect: input.side_effect } : {}),
         snapshot: input.snapshot,
         limit,
         skip: Math.max(0, Math.floor(input.skip ?? 0)),
@@ -460,6 +472,11 @@ export function queryTasks(
     ? [one]
         .filter((record) => !project || record.projectId === project.id)
         .filter((record) => matchesStatus(record, input.status))
+        .filter(
+          (record) =>
+            input.side_effect === undefined ||
+            (record.shape?.side_effect === true) === input.side_effect,
+        )
         .filter(
           (record) =>
             !needle ||

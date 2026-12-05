@@ -734,8 +734,9 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
     expect(readTaskQueryText(rows).find((row) => row.key === impl?.key)?.waiting).toBe(
       queryTasks(tasks, { key: impl?.id }, () => undefined).rows[0]?.waiting,
     );
-    expect(rows).toContain('"parent": "SCR-1"');
-    expect(rows).toContain('"children": "1 open of 1"');
+    // A list row is compact (INF-9156); the parent and children are a key read away.
+    expect(await text("tasks", { key: "SCR-2" })).toContain('"parent": "SCR-1"');
+    expect(await text("tasks", { key: "SCR-1" })).toContain('"children": "1 open of 1"');
     expect(await text("tasks", { key: "SCR-2" })).toContain('"title": "Build it"');
     expect(await text("tasks", { project: "NOPE" })).toBe("No tasks match.");
 
@@ -916,7 +917,9 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
     ).toBe(`Updated ${second.key}: starts at ${first.key}'s approval, waits for ${first.key}.`);
     expect(await read()).toMatchObject({ blocked_by: [first.key], start_at_approval: first.key });
     const listed = readTaskQueryText(await text("tasks", { status: "open" }));
-    expect(listed.find((row) => row.key === second.key)?.start_at_approval).toBe(first.key);
+    const waiting = (await read())?.waiting;
+    expect(waiting).toContain(first.key);
+    expect(listed.find((row) => row.key === second.key)?.waiting).toBe(waiting);
 
     // A task it does not wait on is refused in filing's words, and nothing changes.
     const before = tasks.get(second.id);

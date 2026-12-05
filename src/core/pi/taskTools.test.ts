@@ -18,7 +18,6 @@ import {
   parseTasksQueryText,
   renderTaskOverview,
   renderTasksFieldPage,
-  renderTasksQueryResult,
   TASK_QUERY_PAGE_CHARACTERS,
   TASKS_QUERY_TOOL,
   type TaskToolsDelegate,
@@ -530,7 +529,7 @@ it.each([false, true])(
         (id) => cards.resolvedSince(0, 1, () => true, id)[0],
       );
       const original = structuredClone(result.rows);
-      const text = renderTasksQueryResult(result);
+      const text = renderTaskOverview(result);
       expect(text).not.toContain("$ref");
       expect(text).not.toContain("$text");
       const reads = [text];
@@ -602,31 +601,6 @@ it("names a key read's long fields and keeps its short ones", async () => {
   const brief = await pageTaskField((args) => tool.run(args), "182c1d82", "brief");
   expect(brief).toHaveLength(1);
   expect(parseTasksFieldPage(brief[0]!)?.text).toBe(rows[0].brief);
-});
-
-// INF-133 F2: captain chose byte-for-byte compatibility for every read that already fits.
-// A by-key read is an overview since INF-8684 fix 3, so this holds for the query renderer
-// that lists use; the next test holds it for a by-key record with no long field.
-it("leaves fitting query reads byte for byte as before, including repeated report text", () => {
-  const db = openInMemoryDatabase();
-  try {
-    const tasks = new TaskService({ db });
-    const task = tasks.create({
-      id: "welcome",
-      title: "Immediate welcome",
-      prompt: "Finish the welcome plan.",
-      repoId: null,
-    });
-    tasks.turns.recordReport(task.id, {
-      text: readFileSync("tests/fixtures/approval-handoff/welcome-spec.md", "utf8"),
-    });
-    const result = queryTasks(tasks, { key: task.key }, () => undefined);
-    const original = `1 of 1 matching task:\n${JSON.stringify(result.rows, null, 2)}`;
-    expect(original.length).toBeLessThan(CLAUDE_MCP_UNCONDITIONAL_TEXT_CHARACTERS);
-    expect(renderTasksQueryResult(result)).toBe(original);
-  } finally {
-    db.close();
-  }
 });
 
 // INF-133 F2 narrowed by INF-8684 fix 3: a by-key record whose fields are each 1,000

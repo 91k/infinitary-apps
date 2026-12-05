@@ -54,8 +54,8 @@ import { createPiSessionFactory } from "../src/core/pi/session.ts";
 import {
   assembleTasksReads,
   parseTasksQueryText,
+  renderTaskOverview,
   renderTasksFieldPage,
-  renderTasksQueryResult,
   TASK_QUERY_PAGE_CHARACTERS,
 } from "../src/core/pi/taskTools.ts";
 import type { SessionBinding, SessionSpec } from "../src/core/session/session.ts";
@@ -1221,7 +1221,7 @@ it("keeps the accepted plan off the index and serves the entire native read with
       readFileSync("tests/fixtures/accepted-plan/inf64.json", "utf8"),
     ).body;
     expect(differingOffer.resolution!.offer!.body).not.toBe(differingOffer.card);
-    const rendered = renderTasksQueryResult({ rows: [differingOffer], total: 1 });
+    const rendered = renderTaskOverview({ rows: [differingOffer], total: 1 });
     const renderedReads = [rendered];
     for (const omitted of parseTasksQueryText(rendered).omitted) {
       let offset = 1;

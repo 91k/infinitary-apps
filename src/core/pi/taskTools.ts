@@ -22,7 +22,13 @@ import {
 import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskStartPolicy, TaskStatus } from "../storage/taskRecords";
 import { parsePlanChanges } from "../tasks/planChain";
-import type { TaskQueryInput, TaskQueryProject, TaskQueryRow } from "../tasks/taskQuery";
+import {
+  type TaskListRow,
+  type TaskQueryInput,
+  type TaskQueryProject,
+  type TaskQueryRow,
+  taskListRow,
+} from "../tasks/taskQuery";
 import { CONSTRAINTS_PARAM, PLACEMENT_REQUIREMENTS_PARAM, RESULT_SCHEMA_PARAM } from "./crewTools";
 
 /**
@@ -903,8 +909,8 @@ export const TASKS_QUERY_TOOL_NAME = "tasks";
  * over Pi and over Claude's tool server alike.
  */
 export const TASKS_QUERY_TOOL_DESCRIPTION = [
-  "Beyond context: key/task_id, kind/status/title/project, parent/blockers/blocked tasks/children, ready/wait; no bodies.",
-  "Filters: project/status/key/id/title/goal/parent.",
+  "Beyond context: a list row is key, status, title, waiting line and closing reason; a key read gives the rest.",
+  "Filters: project/status/key/id/title/goal/parent/side_effect.",
   "Key reads: reports with their whole asks, cards, choices, brief, checks/reviews, sessions, earlier attempt. Timeline and exact sources only with field: timeline.",
   "Resolution is facts; HANDOFF governs authorization.",
   "A key read is an overview: long fields are named with their length, one field read away; card_words is the newest card's words, card its markup.",
@@ -921,9 +927,6 @@ export const TASKS_QUERY_TOOL_DESCRIPTION = [
  * itself and never goes to a file (`serveAnswerFiles`).
  */
 export const TASK_QUERY_PAGE_CHARACTERS = ANSWER_WHOLE_MAX_CHARACTERS;
-
-const PAGE_NOTE =
-  "This record does not fit one read. Read remaining fields before acting; nextOffset continues.";
 
 /**
  * INF-8684 fix 3: a by-key read keeps each field up to this many characters
@@ -976,10 +979,10 @@ export function taskFieldBody(value: unknown): { as: FieldAs; text: string } {
 function renderOversizedRow(
   head: string,
   row: TaskQueryRow,
-  note = PAGE_NOTE,
-  longest = Number.POSITIVE_INFINITY,
-  keeps: ReadonlySet<string> = new Set(),
-  roles: FieldRoles = {},
+  note: string,
+  longest: number,
+  keeps: ReadonlySet<string>,
+  roles: FieldRoles,
 ): string {
   const omitted: OmittedField[] = [];
   const kept: Record<string, unknown> = { ...row };
@@ -1017,15 +1020,15 @@ export function renderProjectsResult(projects: readonly TaskQueryProject[]): str
   return `Each project's folder is on ${HOME.the}:\n${JSON.stringify(projects, null, 2)}`;
 }
 
-/** The query result as tool text. A read that fits is unchanged. A longer one pages. */
-export function renderTasksQueryResult(result: { rows: TaskQueryRow[]; total: number }): string {
+/**
+ * A list as tool text: each row's key, status, title, waiting line and
+ * closing reason (`taskListRow`), so a page of the largest limit still fits.
+ */
+export function renderTasksList(result: { rows: TaskQueryRow[]; total: number }): string {
   if (result.rows.length === 0) return "No tasks match.";
-  const head = resultHeading(result.rows.length, result.total);
-  const original = head + JSON.stringify(result.rows, null, 2);
-  // INF-133 F2: fitting reads retain their exact format on every provider.
-  if (fitsPage(original)) return original;
-  if (result.rows.length !== 1) return head + LIST_NOTE;
-  return renderOversizedRow(head, result.rows[0]!);
+  const rows: TaskListRow[] = result.rows.map(taskListRow);
+  const text = resultHeading(rows.length, result.total) + JSON.stringify(rows, null, 2);
+  return fitsPage(text) ? text : resultHeading(rows.length, result.total) + LIST_NOTE;
 }
 
 /** A by-key read: the row's short fields, and each longer one named with its length. */
@@ -1156,7 +1159,7 @@ export function parseTasksQueryText(text: string): ParsedTasksQuery {
   const notes = text.slice(0, jsonAt).split("\n").slice(1);
   const omitted: OmittedField[] = [];
   for (const line of notes) {
-    if (!line || line === PAGE_NOTE || line === OVERVIEW_NOTE) continue;
+    if (!line || line === OVERVIEW_NOTE) continue;
     const match = OMITTED_FIELD.exec(line);
     if (!match) throw new Error("A task read note must name a field");
     omitted.push({ field: match[1]!, as: match[2] as FieldAs, length: Number(match[3]) });
@@ -1231,6 +1234,12 @@ const TASKS_QUERY_PARAMETERS = {
     }),
   ),
   parent: Type.Optional(Type.String({ description: "List the children of this task" })),
+  side_effect: Type.Optional(
+    Type.Boolean({
+      description:
+        "true lists only side-effect tasks, which wait to act when work ends; false none",
+    }),
+  ),
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
   card: Type.Optional(Type.String()),
 };
@@ -1330,6 +1339,7 @@ function tasksQueryRun(
         ...(params.status ? { status: params.status as TaskStatus | "live" | "closed" } : {}),
         ...(params.text ? { text: params.text } : {}),
         ...(params.parent ? { parent: params.parent } : {}),
+        ...(params.side_effect !== undefined ? { side_effect: params.side_effect } : {}),
       };
       if (params.next !== undefined) {
         // Capture the cut before any await: a concurrent read may replace
@@ -1342,7 +1352,7 @@ function tasksQueryRun(
           ids.length > 0
             ? await callWithSignal(onQueryTasks, [{ ...cut.filters, ids }], signal)
             : { rows: [], total: 0 };
-        const text = renderTasksQueryResult({ rows: page.rows, total: cut.order.length });
+        const text = renderTasksList({ rows: page.rows, total: cut.order.length });
         const after = at.skip + ids.length;
         return {
           text:
@@ -1366,7 +1376,7 @@ function tasksQueryRun(
         ],
         signal,
       );
-      const text = renderTasksQueryResult(first);
+      const text = renderTasksList(first);
       const after = skip + first.rows.length;
       if (!first.order || first.order.length <= after) {
         cuts.delete(query);
@@ -1404,6 +1414,7 @@ function tasksQueryRun(
               ...(params.tag !== undefined ? { tag: params.tag } : {}),
               ...(params.text ? { text: params.text } : {}),
               ...(params.parent ? { parent: params.parent } : {}),
+              ...(params.side_effect !== undefined ? { side_effect: params.side_effect } : {}),
               ...(params.limit !== undefined ? { limit: params.limit } : {}),
               ...(params.skip !== undefined ? { skip: params.skip } : {}),
               ...(params.projects ? { projects: true } : {}),
@@ -1424,7 +1435,7 @@ function tasksQueryRun(
       return { text };
     }
     return {
-      text: params.key ? renderTaskOverview(result) : renderTasksQueryResult(result),
+      text: renderTaskOverview(result),
     };
   };
 }

@@ -76,6 +76,8 @@ const FOLLOWUP_OFFER = contractChange("followup-offer");
 const REPORT_WAITS_ON = contractChange("report-waits-on");
 /** A tasks query's `tag` filter reaches a home only once it reads it. */
 const TASKS_TAG = contractChange("tasks-tag");
+/** A tasks query's `side_effect` filter reaches a home only once it reads it. */
+const TASKS_SIDE_EFFECT = contractChange("tasks-side-effect");
 /** A reword of a waiting write (`github-write-replaces.md`). */
 const GITHUB_WRITE_REPLACES = contractChange("github-write-replaces");
 const PLACED_REPLACES_REFUSAL =
@@ -249,6 +251,15 @@ export function toolCallbacks(
         // i18n-exempt: served to the crewmate as a tool error
         throw new Error(
           `${HOME.the} runs an older Infinitary that cannot filter first_tag by tag.`,
+        );
+      // An older home drops the side_effect filter and would list every task.
+      if (
+        input.side_effect !== undefined &&
+        !listsChange(options.homeChanges?.() ?? null, TASKS_SIDE_EFFECT)
+      )
+        // i18n-exempt: served to the crewmate as a tool error
+        throw new Error(
+          `${HOME.the} runs an older Infinitary that cannot list tasks by side_effect.`,
         );
       return (
         forwarded.onQueryTasks?.(input, signal) ??

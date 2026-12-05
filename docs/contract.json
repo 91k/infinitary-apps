@@ -107417,6 +107417,9 @@
                   },
                   "tag": {
                     "type": "string"
+                  },
+                  "side_effect": {
+                    "type": "boolean"
                   }
                 }
               }

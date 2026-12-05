@@ -182,27 +182,6 @@ export const LEDGER: Ledger = {
         { path: "src/shared/deviceSetup.ts", name: "deviceForgeSignInTitle" },
       ],
     },
-    "keep-going-on-credits": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/quota/homeQuota.ts", name: "setKeepGoingOnCredits" },
-        { path: "src/core/helper/signIns.ts", name: "inf:sign-ins:keep-going" },
-      ],
-    },
-    "cut-off-record": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/quota/spentAllowance.ts", name: "recordCutOff" },
-        { path: "src/core/helper/conversations.ts", name: "noteCutOff" },
-      ],
-    },
-    "allowance-sensors": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/quota/homeQuota.ts", name: "resolveQuotaAuth" },
-        { path: "src/core/helper/accounts.ts", name: "claudeUnread" },
-      ],
-    },
     "secret-brings": {
       stands: "owns",
       why: "the secrets a bring reads live on the computer that holds them, which reads them there and delivers them home once",
@@ -304,46 +283,8 @@ export const LEDGER: Ledger = {
         { path: "src/core/helper/workingCopies.ts", name: "checkPushOrigin" },
       ],
     },
-    "git-hosts": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/forge/signIns.ts", name: "forgeGitHosts" },
-        { path: "src/core/helper/forges.ts", name: "hosts" },
-      ],
-    },
-    "chunked-receive": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/placed/placedCallbacks.ts", name: "writePiece" },
-        { path: "src/core/placed/placedCopies.ts", name: "download" },
-        { path: "src/core/helper/workingCopies.ts", name: "The workspace's pieces run past its size." },
-        { path: "src/core/helper/placedTasks.ts", name: "Buffer.from(piece.data, \"base64\")" },
-      ],
-    },
-    "keyed-serial-queue": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/placed/placedCopies.ts", name: "inTurn" },
-        { path: "src/core/helper/workingCopies.ts", name: "serial" },
-      ],
-    },
 
     // Start, update, resources and main wiring.
-    "secret-intent": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/secrets/requests.ts", name: "This intent already names a different operation." },
-        { path: "src/core/secrets/elsewhere.ts", name: "This intent already names a different operation." },
-        { path: "src/core/helper/secretUses.ts", name: "This intent already names a different operation." },
-      ],
-    },
-    "fseventsd-guard": {
-      merges: "shared-build",
-      sides: [
-        { path: "src/core/placed/homeFseventsd.ts", name: "!standIns.fseventsdFixture) return \"failed\"" },
-        { path: "src/core/helper/run.ts", name: "!fileEventsFixture) return \"failed\"" },
-      ],
-    },
     "checked-download": {
       stands: "captain",
       why: "the shell steps serve every Mac download, a Mac added by its address or a pasted join command with no copy of the app yet and a Mac that runs work updating itself; the in-app one serves the home's Linux and Windows updates. The captain chose to keep both rather than build one declared step both render",

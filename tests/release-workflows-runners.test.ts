@@ -12,7 +12,7 @@ import {
   laneFiles,
   readJourneyTimings,
 } from "../scripts/journey-groups.ts";
-import { FAR_LINUX_JOURNEYS } from "./e2e/lanes.ts";
+import { FAR_LINUX_JOURNEYS, RENDERER_SUITES } from "./e2e/lanes.ts";
 import {
   journeysRun,
   loadYamlFile,
@@ -316,8 +316,8 @@ describe("each Mac job's kind", () => {
     );
   });
 
-  // An internal batch leaves one hosted Mac free without dropping the native job's share of the journeys.
-  it("runs four hosted groups and the fifth group's files on the split Mac in the batch", () => {
+  // The batch speedup moves one more group to split Macs and leaves only pure renderer coverage to Linux.
+  it("runs every application file once across three hosted and two split Mac jobs, also on allocation retry", () => {
     const vars = {
       MAC_QUEUES: JSON.stringify({
         native: "macos-15",
@@ -329,11 +329,15 @@ describe("each Mac job's kind", () => {
       jobs: Record<string, { with: Record<string, string> }>;
     };
     const verify = jobs("verify.yml").lane!;
-    for (const call of ["sweep", "mac-retry"]) {
-      const passed = batch.jobs[call]!.with;
+    const groups = new Map<string, string[]>();
+    for (const retry of [undefined, "parallel-1", "parallel-2", "parallel-3"]) {
+      const passed = batch.jobs[retry ? "mac-retry" : "sweep"]!.with;
+      const needs = { "read-mac-retry": { outputs: { lanes: JSON.stringify([retry]) } } };
       const inputs = {
         mac_runner: workflowValue(passed.mac_runner!, { vars }),
         hosted_group_runner: workflowValue(passed.hosted_group_runner!, { vars }),
+        batch_retry_lanes:
+          passed.batch_retry_lanes && workflowValue(passed.batch_retry_lanes, { needs }),
       };
       const lanes = workflowValue(String(verify.strategy?.matrix?.lane), {
         inputs,
@@ -346,18 +350,33 @@ describe("each Mac job's kind", () => {
         ]),
       );
       const hosted = lanes.filter((lane) => placed[lane] === "macos-15");
-      expect(hosted).toEqual(["parallel-1", "parallel-2", "parallel-3", "parallel-4"]);
-      expect(placed.mac).toBe("mini-mac-release-split");
-      if (call === "mac-retry") continue;
+      expect(hosted).toEqual(retry ? [retry] : ["parallel-1", "parallel-2", "parallel-3"]);
+      if (!retry) {
+        expect(placed["parallel-4"]).toBe("mini-mac-release-split");
+        expect(placed.mac).toBe("mini-mac-release-split");
+      } else expect(lanes).toEqual([retry]);
       const step = verify.steps?.find((step) => step.id === "e2e");
       const hostedGroupRunner = workflowString(step?.env?.HOSTED_GROUP_RUNNER ?? "", { inputs });
-      const files = [...hosted, "mac"].flatMap((lane) =>
-        journeysRun(lane, { cores: "4", hosted: hosted.includes(lane), hostedGroupRunner })
-          .split(" ")
-          .filter((word) => word.startsWith("/tests/")),
-      );
-      expect(files.toSorted()).toEqual(laneFiles("parallel").map(fileArgument).toSorted());
+      for (const lane of lanes.filter((lane) => lane === "mac" || lane.startsWith("parallel-"))) {
+        const args = journeysRun(lane, {
+          cores: "4",
+          hosted: hosted.includes(lane),
+          hostedGroupRunner,
+        }).split(" ");
+        const files = args.filter((word) => word.startsWith("/tests/"));
+        if (files.length)
+          expect(args.filter((word) => word.startsWith("--project="))).toEqual([
+            "--project=application",
+          ]);
+        if (retry) expect(files).toEqual(groups.get(lane));
+        else groups.set(lane, files);
+      }
     }
+    const renderer = RENDERER_SUITES.map((name) => name.replace("**/", "tests/e2e/"));
+    const application = laneFiles("parallel")
+      .filter((file) => !file.startsWith("tests/renderer/") && !renderer.includes(file))
+      .map(fileArgument);
+    expect([...groups.values()].flat().toSorted()).toEqual(application.toSorted());
   });
 
   // INF-5571's approved plan, part 5: a publishing release's signed installer

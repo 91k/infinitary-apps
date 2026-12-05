@@ -62,7 +62,7 @@ on:
         required: false
         type: string
       hosted_group_runner:
-        description: Run the native job's share of the five hosted journey groups on this Mac instead
+        description: Run the batch native job and fourth parallel group on this split Mac
         type: string
       # Only a call takes it: main.yml and release.yml set it, and a request
       # keeps LINUX_RUNNER (docs/testing.md, "A release's hosted machines").
@@ -379,8 +379,8 @@ jobs:
     # native kind first, GitHub's Mac once MAC_QUEUES names it, even in a
     # batch or a release that names its own queue for the desktop lanes; a
     # request's native_runner comes before it. The batch's hosted_group_runner
-    # places only the native job on the split queue.
-    runs-on: ${{ matrix.lane == 'linux-checks' && (inputs.hosted && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').checks || vars.LINUX_RUNNER || 'ubuntu-24.04') || matrix.lane == 'mac' && inputs.hosted_group_runner || startsWith(matrix.lane, 'desktop-') && (inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15') || inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15' }}
+    # places the native job and fourth parallel group on the split queue.
+    runs-on: ${{ matrix.lane == 'linux-checks' && (inputs.hosted && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').checks || vars.LINUX_RUNNER || 'ubuntu-24.04') || (matrix.lane == 'mac' || matrix.lane == 'parallel-4') && inputs.hosted_group_runner || startsWith(matrix.lane, 'desktop-') && (inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15') || inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15' }}
     # Every crewmate works under "Application Support". The gate here does
     # too, so a check that only fails from a path with a space fails here
     # instead of only in a working copy (FI3-152).
@@ -574,9 +574,9 @@ jobs:
           fi
           if [ "${LANE#desktop-}" != "$LANE" ]; then
             node scripts/journey-groups.ts --platform "$platform" --lane desktop --group "${LANE#desktop-}/2" -- --no-deps --project=desktop "$workers"
+          elif [ -n "$HOSTED_GROUP_RUNNER" ]; then
+            node scripts/journey-groups.ts --batch-mac "$LANE" -- --no-deps --project=application "$workers" --pass-with-no-tests
           else
-            # All five groups use the same partition, even when the native job runs on a split Mac.
-            if [ "$LANE" = mac ] && [ -n "$HOSTED_GROUP_RUNNER" ]; then platform=mac-hosted; fi
             parallel=1
             [ "$LANE" = parallel ] || [ "$platform" = mac ] || parallel=4
             case "$LANE" in

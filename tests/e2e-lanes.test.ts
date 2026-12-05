@@ -9,7 +9,13 @@ import { scratchDir } from "./helpers/scratchDirs";
 
 type Suite = {
   title?: string;
-  specs?: { file: string; line: number; title: string; tests: { projectName: string }[] }[];
+  specs?: {
+    file: string;
+    tags: string[];
+    line: number;
+    title: string;
+    tests: { projectName: string }[];
+  }[];
   suites?: Suite[];
 };
 
@@ -27,12 +33,19 @@ it("collects every spec once, isolates app boundaries and serializes voice, pain
   function visit(suite: Suite, ancestors: string[] = []) {
     const path = [...ancestors, suite.title ?? ""];
     for (const spec of suite.specs ?? []) {
-      for (const test of spec.tests)
+      for (const test of spec.tests) {
+        // The mixed Mac batch leaves these two projects to Linux; Mac-required cases must stay in a Mac lane.
+        if (["styles", "renderer"].includes(test.projectName))
+          expect(
+            spec.tags.map((tag) => `@${tag}`),
+            spec.file,
+          ).not.toContain(MAC_ONLY_TAG);
         collected.push({
           key: `${path.join("/")}:${spec.file}:${spec.line}:${spec.title}`,
           file: spec.file,
           lane: test.projectName,
         });
+      }
     }
     for (const child of suite.suites ?? []) visit(child, path);
   }

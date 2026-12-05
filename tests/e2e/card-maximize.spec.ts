@@ -9,6 +9,7 @@ import {
   PUT_ASIDE_LABEL,
   RESTORE_LABEL,
 } from "../../src/renderer/src/design/cards/cardSizeWords";
+import { POINT_AT } from "../../src/shared/cardNotes";
 import type { Card } from "../../src/shared/cards";
 import { scratchDir } from "../helpers/scratchDirs";
 import { ANY_CARD_BODY_SELECTOR, cardBody } from "./frames";
@@ -185,12 +186,17 @@ test("a card maximizes into the window and comes back with its page, answers, re
       // Find in this card's magnifying glass stands just before Maximize.
       await page.keyboard.press("Shift+Tab");
       await expect(sizeControl(page, FIND_LABEL)).toBeFocused();
+      // Point at leads a replyable card's head, before Find (INF-9039).
+      await page.keyboard.press("Shift+Tab");
+      await expect(sizeControl(page, POINT_AT)).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect
         .poll(() =>
           page.evaluate(() => document.activeElement?.closest("[data-card-pager]") !== null),
         )
         .toBe(true);
+      await page.keyboard.press("Tab");
+      await expect(sizeControl(page, POINT_AT)).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(sizeControl(page, FIND_LABEL)).toBeFocused();
       await page.keyboard.press("Tab");

@@ -12,6 +12,7 @@ import { AUTOMATIC_COMPUTER, PLACEMENT_FACTS_ORDER } from "@shared/placement";
 import { RESOURCE_ORDER, type ResourceObservation } from "@shared/resources";
 import type { ComputerSignIns } from "@shared/signIns";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { fakeCrewmate, intentOf, setup } from "../../../tests/helpers/crewHarness";
 import {
   orderPolicyOnlyRoute,
@@ -254,6 +255,7 @@ async function commission(paired: boolean) {
     emit: () => {},
   });
   placement = new AutomaticPlacement({
+    selectors: () => computerSelectors(() => null),
     tasks: ctx.tasks,
     resources: feed,
     work,

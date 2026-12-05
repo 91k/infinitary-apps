@@ -1,4 +1,4 @@
-import { type Slot, slotSchema } from "@shared/modelSlots";
+import { findNamedOffering, offeringKey, type Slot, slotSchema } from "@shared/modelSlots";
 import { providerFencesReaders } from "@shared/providers";
 import {
   type CatalogModelView,
@@ -59,6 +59,13 @@ export type RouteResult = {
   rule: RuleId;
   /** Why a review's preferred model did not take the turn (`RoutingDecision.preferPassed`). */
   preferPassed?: string;
+  /**
+   * Set when the task named a model (rule R0): whether this choice is the
+   * offering routing resolved the name to (`findNamedOffering`). Callers read
+   * this instead of matching the name against the choice again, since one
+   * name can be a whole key on one provider and an own id on another.
+   */
+  named?: boolean;
 };
 
 /** A model a withheld account would serve, with why it is withheld (`AccountVault.withheldModels`). */
@@ -96,9 +103,10 @@ export type RoutePreview = {
   /**
    * The model the captain named for the task (rule R0), as named, and
    * whether this routing serves it: Automatic places such a task only where
-   * it is served, or waits and asks (`evaluatePlacement`).
+   * it is served, or waits and asks (`evaluatePlacement`). `exact` says it is
+   * served as the whole provider/model key, not as another model's own id.
    */
-  named?: { model: string; served: boolean };
+  named?: { model: string; served: boolean; exact: boolean };
   requiresReasoningWait: boolean;
   /** Every candidate weighed, with its score and reading; saved with the decision. */
   candidates?: RoutingCandidateFact[];
@@ -383,13 +391,7 @@ export class Router {
       levels && only ? { ...levels, models: levels.models.filter((model) => only(model)) } : levels;
     const tier = tierFor(shape);
     const modelId = tier.pin;
-    const askPin = modelId
-      ? available.find((model) =>
-          modelId.includes("/")
-            ? `${model.provider}/${model.id}` === modelId
-            : model.id === modelId,
-        )
-      : undefined;
+    const askPin = modelId ? findNamedOffering(modelId, available) : undefined;
     // R0's tier is whichever slot the named model sits in; a model in no
     // slot (off, but still pinnable) leaves the engine's medium default.
     const bucket = tier.bucket ?? (askPin ? this.slotOf(askPin) : undefined);
@@ -502,14 +504,16 @@ export class Router {
       decision.choice !== undefined && servedModelKey(decision.choice) === servedModelKey(pin);
     const pinned = pins.findIndex(matches);
     const offset = modelId ? 1 : 0;
-    const preferenceRank =
-      askPin && matches(askPin)
-        ? 0
-        : pinned >= 0
-          ? offset + pinned
-          : offset +
-            pins.length +
-            fallbackRank(decision.bucket, decision.servedBucket ?? decision.bucket);
+    const servesNamed = Boolean(askPin && matches(askPin));
+    if (modelId) result.named = servesNamed;
+    const exact = Boolean(servesNamed && askPin && offeringKey(askPin) === modelId);
+    const preferenceRank = servesNamed
+      ? 0
+      : pinned >= 0
+        ? offset + pinned
+        : offset +
+          pins.length +
+          fallbackRank(decision.bucket, decision.servedBucket ?? decision.bucket);
     return {
       result,
       accountId: decision.choice
@@ -521,7 +525,7 @@ export class Router {
         : undefined,
       reasons: decision.reasons,
       preferenceRank,
-      ...(modelId ? { named: { model: modelId, served: Boolean(askPin && matches(askPin)) } } : {}),
+      ...(modelId ? { named: { model: modelId, served: servesNamed, exact } } : {}),
       requiresReasoningWait: requiresReasoningWait(shape, result),
       ...spentAtLevel(decision, options.pool),
       ...creditsAtLevel(decision, catalog as RankedModel[], options.pool),
@@ -702,6 +706,16 @@ export class Router {
   /** Every slot a named model is placed at (`ModelSlots.namedSlots`); empty with no slot record. */
   namedSlots(model: string): Slot[] {
     return this.options.slots?.namedSlots(model) ?? [];
+  }
+
+  /** The offerings a named model reaches in the slot record (`ModelSlots.namedOfferings`). */
+  namedOfferings(model: string): string[] {
+    return this.options.slots?.namedOfferings(model) ?? [];
+  }
+
+  /** The slots one resolved offering sits in; empty with no slot record or when it is off. */
+  slotsOf(ref: PiModelRef): Slot[] {
+    return this.options.slots?.slotsOf(ref) ?? [];
   }
 
   /**

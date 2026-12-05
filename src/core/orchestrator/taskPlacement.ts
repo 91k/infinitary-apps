@@ -18,7 +18,7 @@ import { GITHUB_COM } from "@shared/forge";
 import { forgeSignInCardId } from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import { type Said, said, saidLine } from "@shared/i18n/said";
-import { offeringKey } from "@shared/modelSlots";
+import { findNamedOffering, namesOffering, offeringKey } from "@shared/modelSlots";
 import {
   AUTOMATIC_COMPUTER,
   AUTOMATIC_WORD,
@@ -44,7 +44,6 @@ import type { CardService } from "./cardService";
 import type { PlacementRecord, TaskRuntime } from "./crewRuntime";
 import type { CrewmateComputers } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
-import { routesNamed } from "./namedModel";
 
 /** How long a project's next task waits for its computer before the feed says so again. */
 export const PLACED_WAIT_DAY_MS = 24 * 60 * 60 * 1000;
@@ -171,14 +170,14 @@ export class TaskPlacement {
   ): PiModelRef | undefined {
     if ((machine !== null && machine !== LOCAL_MACHINE_ID) || !routed || routed.choice)
       return undefined;
-    return this.options.accountlessModels?.().find((model) => routesNamed(named, model));
+    return findNamedOffering(named, this.options.accountlessModels?.() ?? []);
   }
 
   servesNamed(named: string, machine: string | null, routed: RouteResult | undefined): boolean {
-    return (
-      routesNamed(named, routed?.choice) ||
-      this.accountlessNamed(named, machine, routed) !== undefined
-    );
+    // Routing's own answer, when it gave one, since one name can be a whole
+    // key on one provider and an own id on another.
+    const served = routed?.named ?? (routed?.choice ? namesOffering(named, routed.choice) : false);
+    return served || this.accountlessNamed(named, machine, routed) !== undefined;
   }
 
   /**

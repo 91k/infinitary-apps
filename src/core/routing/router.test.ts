@@ -597,12 +597,98 @@ describe("Router", () => {
     expect(router.preview("build it", override("claude-fable-5"), placed)?.named).toEqual({
       model: "claude-fable-5",
       served: true,
+      exact: false,
     });
     expect(router.preview("build it", override("claude-nobody-offers"), placed)?.named).toEqual({
       model: "claude-nobody-offers",
       served: false,
+      exact: false,
     });
     expect(router.preview("build it", UNCLEAR, placed)?.named).toBeUndefined();
+  });
+
+  // Outside issue #227: a custom connection keeps its server's ids, so a model
+  // named by its own id may hold a slash and must still start.
+  it("serves a named model by its own id even when that id holds a slash", () => {
+    const db = openInMemoryDatabase();
+    const router = new Router({
+      decisions: new DecisionStore(db),
+      settings: new SettingsStore(db),
+      quota: fakeQuota({ generatedAt: "now", models: [] }),
+      availableModels: () => [
+        { provider: "fm-custom-0123456789abcdef", id: "claude/claude-haiku-5-5" },
+        { provider: "anthropic-claude", id: "claude-fable-5" },
+      ],
+    });
+    const placed = { placed: { work: [], samples: [], charges: {} } };
+    for (const name of [
+      "claude/claude-haiku-5-5",
+      "fm-custom-0123456789abcdef/claude/claude-haiku-5-5",
+    ]) {
+      const preview = router.preview("build it", override(name), placed);
+      // Only the whole key is served exactly; the own id is served as that model's own id.
+      expect(preview?.named).toEqual({ model: name, served: true, exact: name.startsWith("fm-") });
+      expect(preview?.result.choice).toMatchObject({
+        provider: "fm-custom-0123456789abcdef",
+        id: "claude/claude-haiku-5-5",
+      });
+    }
+  });
+
+  // Outside issue #227 review. Rule: a named model resolves to the offering whose whole
+  // provider/model key is the name when one is available, otherwise to one whose own id is
+  // the name, whatever order the available models come in. Bounded check: every ordered list
+  // of up to three distinct offerings drawn from six, against every name below.
+  it("resolves a named model whole key first, then own id, for every list of up to three offerings", () => {
+    const A = "fm-custom-aaaaaaaaaaaaaaaa";
+    const B = "fm-custom-bbbbbbbbbbbbbbbb";
+    const ids = ["m", `${A}/m`, `${B}/m`];
+    const offerings = [A, B].flatMap((provider) => ids.map((id) => ({ provider, id })));
+    const names = ["m", `${A}/m`, `${B}/m`, `${A}/${A}/m`, `${B}/${A}/m`, "absent"];
+    const lists: (typeof offerings)[] = [[]];
+    for (let size = 1; size <= 3; size += 1)
+      for (const list of lists.filter((one) => one.length === size - 1))
+        for (const next of offerings) if (!list.includes(next)) lists.push([...list, next]);
+    expect(lists).toHaveLength(1 + 6 + 30 + 120);
+    const placed = { placed: { work: [], samples: [], charges: {} } };
+    for (const list of lists) {
+      const router = new Router({
+        decisions: new DecisionStore(openInMemoryDatabase()),
+        settings: new SettingsStore(openInMemoryDatabase()),
+        quota: fakeQuota({ generatedAt: "now", models: [] }),
+        availableModels: () => list,
+      });
+      for (const name of names) {
+        const preview = router.preview("build it", override(name), placed);
+        const whole = list.find((model) => `${model.provider}/${model.id}` === name);
+        const own = list.some((model) => model.id === name);
+        const facts = JSON.stringify({ list, name });
+        expect(preview?.named?.served, facts).toBe(whole !== undefined || own);
+        if (whole) expect(preview?.result.choice, facts).toEqual(whole);
+        else if (own) expect(preview?.result.choice?.id, facts).toBe(name);
+      }
+    }
+  });
+
+  // A custom connection's server may name its models provider-first
+  // (anthropic-claude/claude-fable-5): a whole key still names the provider
+  // it spells, as it did before own ids with a slash matched.
+  it("picks a whole provider/model key over a model whose own id is that same text", () => {
+    const db = openInMemoryDatabase();
+    const router = new Router({
+      decisions: new DecisionStore(db),
+      settings: new SettingsStore(db),
+      quota: fakeQuota({ generatedAt: "now", models: [] }),
+      availableModels: () => [
+        { provider: "fm-custom-0123456789abcdef", id: "anthropic-claude/claude-fable-5" },
+        { provider: "anthropic-claude", id: "claude-fable-5" },
+      ],
+    });
+    const placed = { placed: { work: [], samples: [], charges: {} } };
+    expect(
+      router.preview("build it", override("anthropic-claude/claude-fable-5"), placed)?.result
+        .choice,
+    ).toMatchObject({ provider: "anthropic-claude", id: "claude-fable-5" });
   });
 
   it("records a capability skip with the def's own numbers", () => {

@@ -1221,9 +1221,12 @@ describe("the task graph (R1)", () => {
     // runtime, here a models.json provider serving one model.
     const crewmate = fakeCrewmate();
     const served = { provider: "fm-mock", id: "mock-1" };
+    // Listed first, a custom server's model whose own id is the whole key named
+    // below: the whole key still wins (outside issue #227).
+    const collision = { provider: "fm-custom-0123456789abcdef", id: "fm-mock/mock-1" };
     const { supervisor, tasks, sessionSpecs } = setup(crewmate, {
       routeResult: { bucket: "high", rule: "R0" },
-      accountlessModels: () => [served],
+      accountlessModels: () => [collision, served],
     });
     const missing = supervisor.intake.plan({ title: "Trim the log", intent: intentOf("trim it") });
     tasks.updateFields(missing.id, { model: "fm-mock/mock-9" }, "firstmate");

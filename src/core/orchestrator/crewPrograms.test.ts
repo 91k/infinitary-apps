@@ -336,6 +336,90 @@ describe("programs (INF-799 piece 2)", () => {
       expect(other.tasks.graph.children(other.program.id)).toEqual([]);
     });
 
+    // Outside issue #227 review: a custom server's model whose own id is a whole key
+    // (fm-custom-.../openrouter/meter-9) is another offering than that key. The captain's
+    // pick of the key consents to that key alone, and the key keeps its own levels.
+    it("refuses a part naming another provider's premium model whose own id is the captain's key, and starts one naming the key", async () => {
+      const custom = "fm-custom-0123456789abcdef";
+      const collision = { provider: custom, id: "openrouter/meter-9" };
+      const collisionLevels = (model: { provider: string; id: string }) =>
+        model.provider === custom ? (["premium"] as const) : slotsFor(model);
+      const extras = {
+        realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+          catalogLessRouter(db, [usual, named, premium, collision], {
+            slotsFor: collisionLevels,
+          }),
+      };
+      const other = await programHarness(
+        `await task("Investigate the meter.", { model: "${custom}/openrouter/meter-9" }); return "checked";`,
+        1,
+        { extras, captainModel: "openrouter/meter-9" },
+      );
+      await vi.waitFor(
+        () => expect(other.tasks.get(other.program.id)?.status).toBe("dropped"),
+        PROGRAM_WAIT,
+      );
+      expect(other.tasks.graph.children(other.program.id)).toEqual([]);
+      expect(other.ops.join(" ")).toContain(
+        `names ${custom}/openrouter/meter-9, which is placed at premium`,
+      );
+      // The key meter-1 sits at low beside a premium custom model whose own id is that key.
+      const lowCollision = { provider: custom, id: "openrouter/meter-1" };
+      const keyed = await programHarness(
+        `await task("Read the meter.", { model: "openrouter/meter-1" }); return "read";`,
+        1,
+        {
+          extras: {
+            realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+              catalogLessRouter(db, [usual, named, lowCollision], { slotsFor: collisionLevels }),
+          },
+          model: named,
+        },
+      );
+      const part = await keyed.part(0);
+      expect(
+        new DecisionStore(keyed.db).routing({ taskIds: [part.id], chosen: true }).at(-1),
+      ).toMatchObject({ rule: "R0", provider: named.provider, model: named.id, named: true });
+      expect(keyed.sessionSpecs.find((spec) => spec.owner === part.id)?.model).toEqual(named);
+      await keyed.report(0, "Read it.");
+      await vi.waitFor(
+        () => expect(keyed.tasks.get(keyed.program.id)?.status).toBe("done"),
+        PROGRAM_WAIT,
+      );
+    });
+
+    // Outside issue #227 review: an own id two providers serve reaches both offerings, and the
+    // captain's pick of one key consents to that offering alone. The part is filed, since its
+    // name also reaches the consented offering, and the session waits when routing would open
+    // it on the other.
+    it("never opens a part on a premium offering the captain's pick does not reach, though its name reaches one that does", async () => {
+      const custom = { provider: "fm-custom-0123456789abcdef", id: premium.id };
+      const h = await programHarness(
+        `await task("Investigate the meter.", { model: "meter-9" }); return "checked";`,
+        1,
+        {
+          extras: {
+            realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+              catalogLessRouter(db, [usual, custom, premium], { slotsFor }),
+          },
+          captainModel: "openrouter/meter-9",
+        },
+      );
+      const filed = await vi.waitFor(() => {
+        const found = h.tasks.graph.children(h.program.id)[0];
+        if (!found) throw new Error("the part is not filed yet");
+        return found;
+      }, PROGRAM_WAIT);
+      await h.supervisor.starts.startQueuedNow(filed.key);
+      await tick();
+      const part = h.tasks.get(filed.id);
+      expect(part?.shape?.placement_wait).toMatchObject({
+        kind: "model",
+        words: englishOf(said("placePremiumModelWait", { model: "meter-9" })),
+      });
+      expect(h.sessionSpecs.filter((spec) => spec.owner === filed.id)).toEqual([]);
+    });
+
     it("never starts a waiting part whose model was moved to premium without the program's premium ask", async () => {
       // Filed while no computer serves its model, so it waits; then the
       // captain signs in to it and places it at premium.
@@ -426,6 +510,54 @@ describe("programs (INF-799 piece 2)", () => {
         const shape = opened[1]?.shape;
         expect(shape?.turns === "rolling" && shape.record.resume).toBeUndefined();
       }, PROGRAM_WAIT);
+    });
+
+    // Outside issue #227 review: a running part's fresh conversation is checked on the offering
+    // it would open, so the captain's pick of another provider's key with the same own id does not
+    // let a restart open it once the captain places it at premium.
+    it("keeps a part's context restart waiting when its own offering moves to premium and the captain's pick reaches only another", async () => {
+      // Another provider's model with the same own id; a custom connection's model cannot
+      // open a fresh conversation in this harness, which has no such connection.
+      const other = { provider: "github-copilot", id: premium.id };
+      const levels = new Map<string, readonly ("premium" | "high" | "medium" | "low")[]>([
+        [`${other.provider}/${other.id}`, ["low"]],
+      ]);
+      const h = await programHarness(
+        `await task("Investigate the meter.", { model: "meter-9" }); return "checked";`,
+        1,
+        {
+          extras: {
+            realRouter: (db: Parameters<typeof catalogLessRouter>[0]) =>
+              catalogLessRouter(db, [usual, other, premium], {
+                slotsFor: (model) => levels.get(`${model.provider}/${model.id}`) ?? slotsFor(model),
+              }),
+          },
+          model: other,
+          captainModel: "openrouter/meter-9",
+        },
+      );
+      const part = await h.part(0);
+      const opened = () => h.sessionSpecs.filter((spec) => spec.owner === part.id);
+      expect(opened().map((spec) => spec.model)).toEqual([other]);
+      levels.set(`${other.provider}/${other.id}`, ["premium"]);
+      h.sessions[0]?.emit({
+        type: "turn_failed",
+        taskId: part.id,
+        error: "This request exceeds the context window.",
+        contextOverflow: true,
+      });
+      h.sessions[0]?.emit({ type: "turn_end", taskId: part.id });
+      h.sessions[0]?.finishPrompt();
+      await tick();
+      expect(opened()).toHaveLength(1);
+      expect(h.tasks.get(part.id)?.status).toBe("active");
+      // Back below premium, the lane's next pass opens the waiting restart fresh on it.
+      levels.set(`${other.provider}/${other.id}`, ["low"]);
+      await h.supervisor.watch.sweepInbox(Date.now());
+      await vi.waitFor(
+        () => expect(opened().map((spec) => spec.model)).toEqual([other, other]),
+        PROGRAM_WAIT,
+      );
     });
 
     it("opens no new conversation for a part whose model sits at premium without the program's premium ask, by resume or a computer's reopen", async () => {

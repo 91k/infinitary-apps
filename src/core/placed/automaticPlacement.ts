@@ -4,6 +4,7 @@ import { speaksSince } from "@shared/contractFeatures";
 import { chipWords, HERE, SYSTEM_WORDS } from "@shared/deviceNames";
 import { type ComputerReach, type DeviceView, deviceLabel, deviceRunsWork } from "@shared/devices";
 import { forgeOf, forgePlace, type KnownForgeHost } from "@shared/forge";
+import { namesOffering, offeringKey } from "@shared/modelSlots";
 import {
   PLACEMENT_FACT_MAX_AGE_MS,
   PLACEMENT_FACTS_ORDER,
@@ -256,8 +257,20 @@ export class AutomaticPlacement {
           taskId: record.id,
         });
         // The computer it chose no longer serves the model the captain named:
-        // it waits there for it, as a new start waits, and never swaps.
-        if (preview?.named && !preview.named.served)
+        // it waits there for it, as a new start waits, and never swaps. That
+        // includes a computer that lost the named whole key and now serves
+        // only another model whose own id is that text. Only such an own-id
+        // match can be a swap: the name's exact whole key is the model named,
+        // whatever was committed, and a committed model the name no longer
+        // reaches was renamed (`update_task`); either starts there. The
+        // snapshot keeps the model, not the name it was committed under.
+        const committed = existing.snapshot.model;
+        const swapped =
+          preview?.result.choice !== undefined &&
+          !preview.named?.exact &&
+          offeringKey(preview.result.choice) !== offeringKey(committed) &&
+          namesOffering(preview.named?.model ?? "", committed);
+        if (preview?.named && (!preview.named.served || swapped))
           return {
             wait: { kind: "model", words: placementNamedModelWait(preview.named.model) },
             namedUnserved: preview.named.model,

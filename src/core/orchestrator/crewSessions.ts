@@ -116,8 +116,12 @@ export class CrewSessions {
     return this.releasing.values();
   }
 
-  /** The model a part's script named that now sits at premium without its program's ask (`namedPremiumUnasked`). */
-  premiumUnasked(taskId: string): string | undefined {
+  /**
+   * The model a part's script named that now sits at premium without its
+   * program's ask (`namedPremiumUnasked`), judged on `opens` when a session
+   * is about to open on that offering, otherwise on the name alone.
+   */
+  premiumUnasked(taskId: string, opens?: PiModelRef): string | undefined {
     const record = this.core.options.tasks.get(taskId);
     const shape = record?.shape;
     const program = record?.parentId ? this.core.options.tasks.get(record.parentId) : undefined;
@@ -126,6 +130,7 @@ export class CrewSessions {
       { model: shape?.program_part?.model, override_model_id: shape?.override_model_id?.trim() },
       program,
       programCaptainModel(this.core.options.tasks, program),
+      opens,
     );
   }
 
@@ -133,15 +138,11 @@ export class CrewSessions {
    * The wait a new conversation on `model` takes instead of opening, when
    * it is a part's named model now at premium without its program's ask
    * (INF-7694). Read at the factory's open, by a start and a fresh reopen.
+   * Without a model in the spec its backend picks one, so the name decides.
    */
   premiumWaitAt(taskId: string, model: PiModelRef | undefined): PlacementWait | undefined {
-    const premium = this.premiumUnasked(taskId);
-    if (!premium) return undefined;
-    // Without a model in the spec its backend picks one, so the name decides.
-    const at = model
-      ? this.core.options.router?.namedSlots(`${model.provider}/${model.id}`)
-      : ["premium"];
-    return at?.includes("premium") ? placementPremiumModelWait(premium) : undefined;
+    const premium = this.premiumUnasked(taskId, model);
+    return premium ? placementPremiumModelWait(premium) : undefined;
   }
 
   /**

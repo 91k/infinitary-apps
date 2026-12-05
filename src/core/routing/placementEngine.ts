@@ -262,6 +262,13 @@ export function evaluatePlacement(input: {
       score: null,
     };
   });
+  // A name that is the whole key on one computer and only another model's
+  // own id on another names the key: the own-id computer is not serving
+  // the named model, so neither ranking nor a pick ever starts it there.
+  if (evaluations.some((candidate) => candidate.model?.named?.exact))
+    for (const candidate of evaluations)
+      if (candidate.model?.named?.served && !candidate.model.named.exact)
+        candidate.rejections.push("model-unavailable");
   // Preserve the best model preference among compatible, fresh computers BEFORE
   // looking at admission space. A busy requested model waits, never silently
   // downgrades to an idle computer. Stale/unknown/incompatible computers cannot win.

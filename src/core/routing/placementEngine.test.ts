@@ -9,6 +9,10 @@ import {
 } from "@shared/placement";
 import { describe, expect, it } from "vitest";
 import { memoryUsedBytes } from "../placed/memoryUsed";
+import type { QuotaService } from "../quota/quotaService";
+import { openInMemoryDatabase } from "../storage/db";
+import { DecisionStore } from "../storage/decisionStore";
+import { SettingsStore } from "../storage/settingsStore";
 import {
   evaluatePlacement,
   floorHold,
@@ -18,7 +22,7 @@ import {
   resolvePlacementRequirements,
   signInHold,
 } from "./placementEngine";
-import type { RoutePreview, RouteResult } from "./router";
+import { type RoutePreview, type RouteResult, Router } from "./router";
 
 /** INF-396: a hand-built reading takes its figure from the core function, never a typed number. */
 function figured(candidate: PlacementCandidate): PlacementCandidate {
@@ -790,12 +794,12 @@ describe("a model the captain named", () => {
       bucket: "premium",
       rule: "R0",
     },
-    named: { model: fable, served: true },
+    named: { model: fable, served: true, exact: false },
   };
   const substitutes: RoutePreview = {
     ...opus,
     preferenceRank: 1,
-    named: { model: fable, served: false },
+    named: { model: fable, served: false, exact: false },
   };
   const macMini: PlacementCandidate = {
     ...thisMac,
@@ -803,6 +807,62 @@ describe("a model the captain named", () => {
     physicalComputerId: "b".repeat(64),
     model: substitutes,
   };
+
+  // Outside issue #227 review: a name that is a whole key on one computer and only another
+  // provider's model's own id on another names the key, so the own-id computer never takes the
+  // task, whichever is listed first, and neither does a decision model's pick of it.
+  it("starts where the named whole key is served over a computer whose model only has that text as its own id", () => {
+    const named = "anthropic-claude/claude-fable-5";
+    const previewOn = (models: { provider: string; id: string }[]) =>
+      new Router({
+        decisions: new DecisionStore(openInMemoryDatabase()),
+        settings: new SettingsStore(openInMemoryDatabase()),
+        quota: {
+          latestModels: () => ({ generatedAt: "now", models: [] }),
+          latest: () => undefined,
+        } as unknown as QuotaService,
+        availableModels: () => models,
+      }).preview(
+        "build it",
+        { kind: "unclear", kind_source: "none", override_model_id: named },
+        { placed: { work: [], samples: [], charges: {} } },
+      ) ?? null;
+    const exact = previewOn([{ provider: "anthropic-claude", id: "claude-fable-5" }]);
+    const collision = previewOn([{ provider: "fm-custom-0123456789abcdef", id: named }]);
+    expect([exact?.named?.served, collision?.named?.served]).toEqual([true, true]);
+    for (const [first, second] of [
+      [exact, collision],
+      [collision, exact],
+    ]) {
+      const decision = evaluatePlacement({
+        requirements,
+        candidates: [
+          { ...thisMac, model: first ?? null },
+          { ...macMini, model: second ?? null },
+        ],
+        reservations: [],
+      });
+      const chosen = decision.candidates.find(
+        (row) => row.computerId === decision.chosen?.computerId,
+      );
+      expect(chosen?.model?.result.choice).toEqual({
+        provider: "anthropic-claude",
+        id: "claude-fable-5",
+      });
+    }
+    const picked = evaluatePlacement({
+      requirements,
+      candidates: [
+        { ...thisMac, model: exact },
+        { ...macMini, model: collision },
+      ],
+      reservations: [],
+      pick: { computerId: "mac-mini", mode: "start" },
+    });
+    expect(picked.picked).toBeUndefined();
+    expect(picked.chosen?.computerId).toBeNull();
+    expect(picked.candidates[1]?.rejections).toContain("model-unavailable");
+  });
 
   it("never starts on a computer that would run another model, even when the decision model picks it", () => {
     const decision = evaluatePlacement({

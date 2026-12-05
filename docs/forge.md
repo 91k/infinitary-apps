@@ -623,6 +623,8 @@ On a GitLab project the same two tools reach GitLab's API (below); they keep the
   GitHub's REST API answers an issue, a comment or a run with the words its authors wrote beside its facts, whatever the request asks, so the host asks for the answer as before and keeps the fields before the answer reaches the task, a saved answer file or an unsafe data reader's fence.
   A task can so read the facts about an item strangers write to without their words ever reaching it, as an outside intake send task does (`docs/outside-intake.md`, "The send task").
   A refusal's body stays whole, since it is the host's own words on why; the answer's note names each field nothing matched; and an empty list, or a path with an empty part, is refused before anything is sent.
+  The fields are kept before the answer is measured against the 256 KiB cap ("Caps", below), so an answer whose whole body passes the cap is served at the asked page once what it keeps fits, with the host's own next page, and is paged by the size of its kept items when they still pass.
+  Each host's client hands the gateway an oversized answer with its status and paging headers (`OversizedAnswer.answer`, `src/core/forge/api.ts`) for this.
   A computer that runs work sends `fields` only to a home that lists the `github-read-fields` change (`src/shared/contract-changes/`) and refuses the read otherwise, since an older home drops the field and answers whole.
   `src/core/forge/providers/github/gatewayFields.test.ts` holds it over a stand-in of GitHub whose issue carries a stranger's planted words.
 - **Merges and the default branch use the merge card.**
@@ -636,7 +638,7 @@ On a GitLab project the same two tools reach GitLab's API (below); they keep the
   This is not a workflow-specific exception or a filename allowlist.
 - **Caps.**
   A JSON request body is 256 KiB, one answer 256 KiB (never cut), a JSON call times out at 30 s, and a task may make 200 calls per app run.
-  A read whose answer passes 256 KiB is paged rather than refused when its answer is one list: the gateway holds the answer whole up to 100 times the cap, finds the largest page of that list that fits, and reads it again at that `per_page` (`smallerPage`, `src/core/forge/api.ts`).
+  A read whose answer passes 256 KiB, after the fields it names are kept, is paged rather than refused when its answer is one list: the gateway holds the answer whole up to 100 times the cap, finds the largest page of that list that fits, and reads it again at that `per_page` (`smallerPage`, `src/core/forge/api.ts`).
   The smaller page keeps the asked page's place: its size divides the items before it, so its `page` starts at the same item, and the host's own link names the next page at that size.
   A read that names no `per_page` asked for the host's default page size (`ForgeApi.defaultPerPage`: 30 on GitHub, 20 on GitLab).
   Each try is one of the task's calls, and each smaller try asks for fewer items, so the tries end.

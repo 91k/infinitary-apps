@@ -1387,11 +1387,10 @@ export class GitHubForge implements Forge {
         "GitHub answered with a redirect, which the gateway does not follow.",
       );
     }
-    const bytes = await gatewayAnswerBytes(response);
     const remaining = response.headers.get("x-ratelimit-remaining");
     const reset = Number(response.headers.get("x-ratelimit-reset"));
     const retryAfter = Number(response.headers.get("retry-after"));
-    return {
+    const answerOf = (body: string): ForgeApiResponse => ({
       status: response.status,
       requestId: response.headers.get("x-github-request-id"),
       rateLimit:
@@ -1404,8 +1403,9 @@ export class GitHubForge implements Forge {
             },
       retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
       link: response.headers.get("link"),
-      body: new TextDecoder().decode(bytes),
-    };
+      body,
+    });
+    return answerOf(new TextDecoder().decode(await gatewayAnswerBytes(response, answerOf)));
   }
 
   /**

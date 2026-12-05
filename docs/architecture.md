@@ -112,7 +112,7 @@ Its model is one fixed user-visible setting with a subscription-derived default,
 
 **One model session for three roles** (captain-approved design `fm3000-one-session-three-roles-s1`, 2026-09-27; built in eight steps).
 Every model session the app opens - the first mate's seat, each crewmate, and the decision model's question - is one backend-neutral `ModelSession`, opened by a `SessionFactory` from a `SessionSpec` (`src/core/session/session.ts`, which imports no backend runtime).
-Pi and Claude are its two implementations, each behind its own fence (`src/core/pi/session.ts`, `src/core/claude/session.ts`), and the composition root builds the one pair every role opens on (`sessionFactories` in `src/core/services.ts`).
+Pi and Claude are its two implementations, each behind its own fence (`src/core/pi/session.ts`, `src/core/claude/session.ts`), and the composition root builds the one pair every role opens on through `startHomeSessionFactories` (`src/core/session/homeSessionFactories.ts`).
 **The roles are presets, not modes**: a small function beside each role's owner fills the spec - `seatSessionSpec` (`src/core/orchestrator/seat.ts`), `crewmateSessionSpec` (`src/core/orchestrator/crewSession.ts`), `questionSessionSpec` (`src/core/session/questionSession.ts`) - and a factory never sees a role name.
 What a role owns stays with it (the seat's account and pause ladder, the crewmate's routing and worktree, the question's walk); what is shared is neutral: the account to binding step (`SessionBinder`, `src/core/session/binding.ts`), admission (`admits`), the runaway time bounds on the host's one clock (`BoundsWatcher`, `src/core/session/bounds.ts`), and the one tool spec (`src/core/session/tools.ts`).
 One behavioral suite (`tests/helpers/sessionContract.ts`) runs every role's cases with identical assertions on real Pi, on a scripted Claude client and on the real Claude client boxed against a stub API.
@@ -623,7 +623,7 @@ Phases 0-8 were implemented: Pi, then Claude Max, then Cursor; Cursor was remove
   The ladder: sibling rebind (feed line) → cross-provider decision card (a model change always asks) → paused with its class's card while the durable inbox holds turns, for every cut-off class, not only a spent allowance (§16.8).
   The rebind is contract-tested against real Pi (`firstmateSession.rebind.contract.test.ts`).
 - **Backend admission** (`admits` in `src/core/session/session.ts`): every session factory declares a `ControlProfile`; the first mate seat needs native steer; followup-queue backends serve crewmates only; `steer: none` is not representable.
-  Pi and Claude serve every role, and Antigravity serves crewmates and the seat but not the one-shot roles (`sessionFactories` in `src/core/services.ts`).
+  Pi and Claude serve every role, and Antigravity serves crewmates and the seat but not the one-shot roles (`startHomeSessionFactories` in `src/core/session/homeSessionFactories.ts`).
 - **Product surface**: the Subscriptions tab shows provider groups of labeled accounts with per-account meters - and never the word "harness" (e2e-asserted).
 
 ### 16.1 The Claude Max backend (phase 7)
@@ -634,7 +634,7 @@ A Claude subscription is reachable only through Claude's own client - its OAuth 
 - **Two seams, not one abstraction per vendor.**
   `AccountBackend` (`src/core/accounts/accountBackend.ts`) owns what happens *inside* one store (login, logout, `health()`, `renew()`, `status()` as a projection of health, `binding()`); the vault still owns the matrix.
   The `SessionBinder` (`src/core/session/binding.ts`) turns an account into a binding by its provider's backend, and the binding's backend picks the session factory from `sessionFactories`.
-  Adding a backend requires registering its `SessionFactory` in `src/core/services.ts` and adding a `PROVIDER_CATALOG` entry.
+  Adding a backend requires registering its `SessionFactory` in `startHomeSessionFactories` (`src/core/session/homeSessionFactories.ts`) and adding a `PROVIDER_CATALOG` entry.
   Shared call sites branch on the backend where session behavior differs.
   For example, `crewmateResume` in `src/core/orchestrator/crewSession.ts` reads a Pi session file, a Claude session ID, or a prefixed Antigravity conversation ID.
 - **The catalog carries the routing.**
@@ -1012,7 +1012,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 - A provider is served by the backend its `PROVIDER_CATALOG` entry names (`src/shared/providers.ts`), and may only serve the `roles` it lists.
   Claude Max rides its own first-party client because Pi's Anthropic OAuth is refused for third-party clients, serves both roles since rev-9 (it was `crewmate`-only before), and signs each Claude account in through the client into its own Claude Code folder (§16.1, amended 2026-12-01: `binding()` is `{ via: "own-folder", configDir }`, `CLAUDE_CONFIG_DIR` names that folder; an account connected before then keeps `{ via: "default-login" }` on the bare Keychain item until one sign-in moves it; the same Claude account never connects twice); the bare `anthropic` Pi provider is still not offered, and leftover Anthropic auth/sessions must not crash the app.
   Cursor was removed (on 2026-09-24, under the 2026-09-24 standing product principle in `docs/principles.md`): a stored account for a retired id is skipped on load (`isRetiredProvider`), its files stay, and a task that ran on Cursor is never resumed into another transport (`CrewSessions.retiredProviderOf`).
-  A backend is a catalog entry plus a registration in `src/core/services.ts` - see `docs/architecture.md` section 16.1.
+  A backend is a catalog entry plus a registration in `src/core/session/homeSessionFactories.ts` - see `docs/architecture.md` section 16.1.
 - Crewmate isolation is social (system prompt + git worktree), not a filesystem jail.
   The first mate's turns are steer-only (`inf:converse` steers when busy; no `inf:firstmate:abort`).
   Both are captain KEEP calls; see `docs/architecture.md` §4 and §2.

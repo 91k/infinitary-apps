@@ -123,7 +123,7 @@ The digest holds, for each listed item:
 - problem, version, steps, and what was seen against what was expected, in the reader's own words;
 - any error text as a quoted literal;
 - each measurement, named measured or estimated;
-- for a pull request: newest version (full commit id), required statuses, counted lines (without generated files or translation catalogs), file paths, check files, waiting or failed runs by id, the failed-check note (`<!-- failed-checks ... -->`), and its reading of `STRATEGY.md` with evidence from the change;
+- for a pull request: newest version (full commit id), required statuses, counted lines (without generated files or translations), file paths, check files, waiting or failed runs by id, the failed-check note (`<!-- failed-checks ... -->`), and its reading of `STRATEGY.md` with evidence from the change;
 - odd signs from "What is odd" that only the item's words show.
 
 It also counts listing reads, all reads used, items listed and items left for a later round.
@@ -353,7 +353,7 @@ The reply says only what the evaluation's typed result and the build's record sa
 The round offers the maintainer a pull request's runs only when it passes all five:
 
 1. Its two required statuses pass on its newest version.
-2. It changes at most 2,100 lines, not counting generated files (`*.generated.*`, `pnpm-lock.yaml`, `CHANGELOG.md`, `docs/contract.json`, snapshots) or translation catalogs.
+2. It changes at most 2,100 lines, not counting generated files (`*.generated.*`, `pnpm-lock.yaml`, `CHANGELOG.md`, `docs/contract.json`, snapshots) or translations (the language catalogs under `src/shared/i18n/messages/`, translated docs pages under `docs-site/src/content/docs/`, and the phone's generated string files under `ios/`).
 3. It fits `STRATEGY.md`: the round judges each section as fits, goes against or cannot tell, with evidence from the change itself, never from its description alone.
 4. It fixes a problem the round can confirm, and no other open issue or pull request covers it.
 5. It carries no `edits checks` label ("Outside contributors" in `docs/public-ci.md`).

@@ -173,7 +173,7 @@
 "accountsCustomApiFileUnused" = "Não usado aqui: %1$@";
 "accountsCustomApiFilterModels" = "Filtrar modelos";
 "accountsCustomApiFindReasoning" = "Detectar ao verificar";
-"accountsCustomApiFindReasoningHint" = "A detecção compara respostas para ver se o raciocínio começa ou para. Pode enviar até quatro solicitações curtas por modelo antes de verificar os níveis encontrados.";
+"accountsCustomApiFindReasoningHint" = "A detecção compara respostas para ver se o raciocínio começa ou para, e testa os níveis que o servidor lista. Pode enviar até quatro solicitações curtas por modelo antes de verificar cada nível encontrado.";
 "accountsCustomApiFirstMate" = "Imediato";
 "accountsCustomApiFootHint" = "Salvar envia %1$@ para este endereço e depois verifica cada modelo. Pode usar alguns tokens.";
 "accountsCustomApiFullAddress" = "Digite o endereço completo, começando com https:// ou http://, sem consulta nem dados de login.";
@@ -293,6 +293,8 @@
 "accountsCustomApiSentToken" = "o token";
 "accountsCustomApiSeparate" = "Um endereço diferente salva uma conexão separada. A original continua até você desconectá-la.";
 "accountsCustomApiServer" = "O servidor não conseguiu concluir a solicitação. Tente de novo daqui a pouco.";
+"accountsCustomApiServerListsLevels" = "O servidor lista %1$@";
+"accountsCustomApiServerRefusedLevels" = "Não oferecido: o servidor recusou %1$@";
 "accountsCustomApiShownCount" = "%2$@ de %1$@";
 "accountsCustomApiStatusChecked" = "Verificada";
 "accountsCustomApiStatusNotChecked" = "Não verificada";

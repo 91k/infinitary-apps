@@ -15288,10 +15288,17 @@ ${events}` : prompt;
     "responses",
     "messages"
   ]);
+  const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
+  const customListedLevelSchema = _enum(CUSTOM_LISTED_LEVELS);
   const customStatedReasoningSchema = object({
     discovered: customReasoningWaySchema.optional(),
     thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
-    compat: record(string().max(64), union([boolean(), string().max(64)])).optional()
+    compat: record(string().max(64), union([boolean(), string().max(64)])).optional(),
+    /**
+     * Levels the server's list named that its check refused, on a way Find
+     * found from that list: each maps to null, and the line names them.
+     */
+    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional()
   });
   const customModelInputSchema = object({
     id: string().min(1).max(256),
@@ -15388,7 +15395,12 @@ ${events}` : prompt;
     context: number().int().positive().optional(),
     output: number().int().positive().optional(),
     /** The server says this model takes no chat turn; the form shows it unpickable. */
-    notChat: literal(true).optional()
+    notChat: literal(true).optional(),
+    /**
+     * The reasoning levels the server's list names for it, in Pi's order: a
+     * suggestion Find tries and Save's check proves, never an offered level.
+     */
+    reasoningLevels: array(customListedLevelSchema).min(1).max(CUSTOM_LISTED_LEVELS.length).optional()
   });
   const customCertificateViewSchema = object({
     subject: string(),

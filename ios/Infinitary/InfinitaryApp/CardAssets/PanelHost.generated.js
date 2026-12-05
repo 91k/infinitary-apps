@@ -11662,29 +11662,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function accountsCustomApiFindReasoningHint() {
     switch (currentLanguage()) {
       case "ar":
-        return `يقارن البحث الردود ليرى ما إذا كان الاستدلال يبدأ أم يتوقف. قد يرسل حتى أربعة طلبات اختبار قصيرة لكل نموذج قبل التحقق من المستويات.`;
+        return `يقارن البحث الردود ليرى ما إذا كان الاستدلال يبدأ أم يتوقف، ويجرّب المستويات التي يسردها الخادم. قد يرسل حتى أربعة طلبات اختبار قصيرة لكل نموذج قبل التحقق من كل مستوى.`;
       case "de":
-        return `Die Suche vergleicht Antworten und prüft, ob das Denken beginnt oder aufhört. Vor der Prüfung der Stufen sind bis zu vier kurze Anfragen pro Modell möglich.`;
+        return `Die Suche vergleicht Antworten und prüft, ob das Denken beginnt oder aufhört, und probiert die Stufen, die der Server nennt. Vor der Prüfung jeder gefundenen Stufe sind bis zu vier kurze Anfragen pro Modell möglich.`;
       case "es":
-        return `La detección compara respuestas para ver si el razonamiento empieza o se detiene. Puede enviar hasta cuatro solicitudes breves por modelo antes de comprobar los niveles encontrados.`;
+        return `La detección compara respuestas para ver si el razonamiento empieza o se detiene, y prueba los niveles que indica el servidor. Puede enviar hasta cuatro solicitudes breves por modelo antes de comprobar cada nivel encontrado.`;
       case "fr":
-        return `La détection compare les réponses pour voir si le raisonnement commence ou s’arrête. Elle peut envoyer jusqu’à quatre requêtes courtes par modèle avant de vérifier les niveaux trouvés.`;
+        return `La détection compare les réponses pour voir si le raisonnement commence ou s’arrête, et essaie les niveaux que le serveur liste. Elle peut envoyer jusqu’à quatre requêtes courtes par modèle avant de vérifier chaque niveau trouvé.`;
       case "ja":
-        return `検出では応答を比較し、推論が始まるか止まるかを確認します。見つけたレベルの確認前に、モデルごとに最大4件の短いリクエストを送る場合があります。`;
+        return `検出では応答を比較し、推論が始まるか止まるかを確認し、サーバーが一覧に示すレベルを試します。見つけた各レベルの確認前に、モデルごとに最大4件の短いリクエストを送る場合があります。`;
       case "ko":
-        return `탐색은 응답을 비교해 추론이 시작되거나 멈추는지 확인해요. 찾은 수준을 확인하기 전에 모델마다 짧은 요청을 최대 4개 보낼 수 있어요.`;
+        return `탐색은 응답을 비교해 추론이 시작되거나 멈추는지 확인하고, 서버가 목록에 올린 수준을 시도해요. 찾은 각 수준을 확인하기 전에 모델마다 짧은 요청을 최대 4개 보낼 수 있어요.`;
       case "pt-BR":
-        return `A detecção compara respostas para ver se o raciocínio começa ou para. Pode enviar até quatro solicitações curtas por modelo antes de verificar os níveis encontrados.`;
+        return `A detecção compara respostas para ver se o raciocínio começa ou para, e testa os níveis que o servidor lista. Pode enviar até quatro solicitações curtas por modelo antes de verificar cada nível encontrado.`;
       case "zh-Hans":
-        return `查找会比较回复，观察推理是否开始或停止。检查找到的级别前，每个模型最多可能收到四次简短的测试请求。`;
+        return `查找会比较回复，观察推理是否开始或停止，并尝试服务器列出的级别。检查找到的每个级别前，每个模型最多可能收到四次简短的测试请求。`;
       case "zh-Hant":
-        return `尋找會比較回覆，觀察推理是否開始或停止。檢查找到的等級前，每個模型最多可能收到四次簡短的測試請求。`;
+        return `尋找會比較回覆，觀察推理是否開始或停止，並嘗試伺服器列出的等級。檢查找到的每個等級前，每個模型最多可能收到四次簡短的測試請求。`;
       case "en-XA":
-        return `[Ƒîñð çöɱþáŕéš ŕéþļîéš ţö šéé îƒ ŕéášöñîñĝ šţáŕţš öŕ šţöþš. Îţ çáñ šéñð ûþ ţö ƒöûŕ šĥöŕţ ţéšţ ŕéǫûéšţš þéŕ ɱöðéļ ƀéƒöŕé çĥéçķîñĝ ţĥé ļéṽéļš îţ ƒîñðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ƒîñð çöɱþáŕéš ŕéþļîéš ţö šéé îƒ ŕéášöñîñĝ šţáŕţš öŕ šţöþš, áñð ţŕîéš ţĥé ļéṽéļš ţĥé šéŕṽéŕ ļîšţš. Îţ çáñ šéñð ûþ ţö ƒöûŕ šĥöŕţ ţéšţ ŕéǫûéšţš þéŕ ɱöðéļ ƀéƒöŕé çĥéçķîñĝ éáçĥ ļéṽéļ îţ ƒîñðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Find compares replies to see if reasoning starts or stops. It can send up to four short test requests per model before checking the levels it finds.‬`;
+        return `‮Find compares replies to see if reasoning starts or stops, and tries the levels the server lists. It can send up to four short test requests per model before checking each level it finds.‬`;
     }
-    return `Find compares replies to see if reasoning starts or stops. It can send up to four short test requests per model before checking the levels it finds.`;
+    return `Find compares replies to see if reasoning starts or stops, and tries the levels the server lists. It can send up to four short test requests per model before checking each level it finds.`;
   }
   function accountsCustomApiFirstMate() {
     switch (currentLanguage()) {
@@ -15312,6 +15312,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮The server could not complete the request. Try again in a moment.‬`;
     }
     return `The server could not complete the request. Try again in a moment.`;
+  }
+  function accountsCustomApiServerListsLevels(input2) {
+    const levels = input2.levels;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسرد الخادم ${levels}`;
+      case "de":
+        return `Server nennt ${levels}`;
+      case "es":
+        return `El servidor indica ${levels}`;
+      case "fr":
+        return `Le serveur liste ${levels}`;
+      case "ja":
+        return `サーバーの一覧: ${levels}`;
+      case "ko":
+        return `서버 목록: ${levels}`;
+      case "pt-BR":
+        return `O servidor lista ${levels}`;
+      case "zh-Hans":
+        return `服务器列出 ${levels}`;
+      case "zh-Hant":
+        return `伺服器列出 ${levels}`;
+      case "en-XA":
+        return `[Šéŕṽéŕ ļîšţš ${levels} ~~~~~]`;
+      case "ar-XB":
+        return `‮Server lists ‬${levels}`;
+    }
+    return `Server lists ${levels}`;
+  }
+  function accountsCustomApiServerRefusedLevels(input2) {
+    const levels = input2.levels;
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير متاح: رفض الخادم ${levels}`;
+      case "de":
+        return `Nicht angeboten: Der Server hat ${levels} abgelehnt`;
+      case "es":
+        return `No se ofrece: el servidor rechazó ${levels}`;
+      case "fr":
+        return `Non proposé : le serveur a refusé ${levels}`;
+      case "ja":
+        return `提供しません: サーバーが${levels}を拒否しました`;
+      case "ko":
+        return `제공하지 않음: 서버가 ${levels}을(를) 거부했어요`;
+      case "pt-BR":
+        return `Não oferecido: o servidor recusou ${levels}`;
+      case "zh-Hans":
+        return `未提供：服务器拒绝了 ${levels}`;
+      case "zh-Hant":
+        return `未提供：伺服器拒絕了 ${levels}`;
+      case "en-XA":
+        return `[Ñöţ öƒƒéŕéð: ţĥé šéŕṽéŕ ŕéƒûšéð ${levels} ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not offered: the server refused ‬${levels}`;
+    }
+    return `Not offered: the server refused ${levels}`;
   }
   function accountsCustomApiShownCount(input2) {
     const count = input2.count;
@@ -144636,6 +144692,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiSentToken,
     accountsCustomApiSeparate,
     accountsCustomApiServer,
+    accountsCustomApiServerListsLevels,
+    accountsCustomApiServerRefusedLevels,
     accountsCustomApiShownCount,
     accountsCustomApiStatusChecked,
     accountsCustomApiStatusNotChecked,
@@ -149313,6 +149371,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiSentToken": [],
     "accountsCustomApiSeparate": [],
     "accountsCustomApiServer": [],
+    "accountsCustomApiServerListsLevels": ["levels"],
+    "accountsCustomApiServerRefusedLevels": ["levels"],
     "accountsCustomApiShownCount": ["count", "shown"],
     "accountsCustomApiStatusChecked": [],
     "accountsCustomApiStatusNotChecked": [],
@@ -163831,10 +163891,17 @@ ${FRAME_KEYBOARD_SCRIPT}
     "responses",
     "messages"
   ]);
+  const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
+  const customListedLevelSchema = _enum(CUSTOM_LISTED_LEVELS);
   const customStatedReasoningSchema = object({
     discovered: customReasoningWaySchema.optional(),
     thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
-    compat: record(string().max(64), union([boolean(), string().max(64)])).optional()
+    compat: record(string().max(64), union([boolean(), string().max(64)])).optional(),
+    /**
+     * Levels the server's list named that its check refused, on a way Find
+     * found from that list: each maps to null, and the line names them.
+     */
+    refused: array(customListedLevelSchema).max(CUSTOM_LISTED_LEVELS.length).optional()
   });
   const customModelInputSchema = object({
     id: string().min(1).max(256),
@@ -163931,7 +163998,12 @@ ${FRAME_KEYBOARD_SCRIPT}
     context: number().int().positive().optional(),
     output: number().int().positive().optional(),
     /** The server says this model takes no chat turn; the form shows it unpickable. */
-    notChat: literal(true).optional()
+    notChat: literal(true).optional(),
+    /**
+     * The reasoning levels the server's list names for it, in Pi's order: a
+     * suggestion Find tries and Save's check proves, never an offered level.
+     */
+    reasoningLevels: array(customListedLevelSchema).min(1).max(CUSTOM_LISTED_LEVELS.length).optional()
   });
   const customCertificateViewSchema = object({
     subject: string(),

@@ -11,6 +11,7 @@ import {
   type CustomApiInput,
   type CustomApiReview,
   type CustomApiView,
+  type CustomListedLevel,
   type CustomListedModel,
   customApiConnectInputSchema,
   customApiInputSchema,
@@ -82,6 +83,12 @@ type Draft = Stored & {
   failures: Map<string, CustomApiError>;
   /** The models whose check is in flight; several run at once (`runCustomChecks`). */
   checking: Set<string>;
+  /**
+   * The reasoning levels this draft's last reading of the server's list named,
+   * by model: what Find tries on a level field. A model the list did not name,
+   * or a draft that read no list, has none.
+   */
+  listedLevels?: Map<string, CustomListedLevel[]>;
   /**
    * The checks an unchanged Save set aside to check every model again. Fetch
    * prepares a draft too, so until this draft runs a check, the next Save from
@@ -217,6 +224,11 @@ export class CustomApiAccountOwner {
       if (this.drafts.get(draft.id) !== draft) throw new CustomApiError("cancelled");
       // Only a blank limit is filled, and a line with a blank limit holds no check that counts.
       draft.input.models = withListedLimits(draft.input.models, listed);
+      draft.listedLevels = new Map(
+        listed.flatMap((entry) =>
+          entry.reasoningLevels ? [[entry.id, entry.reasoningLevels]] : [],
+        ),
+      );
       if (draft.home) draft.home.listed = new Set(listed.map((entry) => entry.id));
       return { view: this.viewStored(draft, false, undefined, draft), listed };
     } catch (error) {
@@ -462,8 +474,9 @@ export class CustomApiAccountOwner {
         !draft.input.file &&
         !draft.input.home &&
         !customExactProfile(customCapabilityProfiles(this.catalog()), candidate.protocol, modelId);
+      const listedLevels = findReasoning ? draft.listedLevels?.get(modelId) : undefined;
       const { discoveredReasoning, ...proof } = await checkCustomApiModel(
-        { ...candidate, findReasoning },
+        { ...candidate, findReasoning, ...(listedLevels ? { listedLevels } : {}) },
         draft.abort.signal,
       );
       if (this.drafts.get(draftId) !== draft || draft.abort.signal.aborted)

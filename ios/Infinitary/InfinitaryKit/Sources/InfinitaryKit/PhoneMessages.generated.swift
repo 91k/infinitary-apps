@@ -304,6 +304,8 @@ public enum PhoneMessages {
     public static func `accountsCustomApiSentToken`() -> String { PhoneWords.format("accountsCustomApiSentToken", []) }
     public static func `accountsCustomApiSeparate`() -> String { PhoneWords.format("accountsCustomApiSeparate", []) }
     public static func `accountsCustomApiServer`() -> String { PhoneWords.format("accountsCustomApiServer", []) }
+    public static func `accountsCustomApiServerListsLevels`(`levels`: String) -> String { PhoneWords.format("accountsCustomApiServerListsLevels", [`levels`]) }
+    public static func `accountsCustomApiServerRefusedLevels`(`levels`: String) -> String { PhoneWords.format("accountsCustomApiServerRefusedLevels", [`levels`]) }
     public static func `accountsCustomApiShownCount`(`count`: String, `shown`: String) -> String { PhoneWords.format("accountsCustomApiShownCount", [`count`, `shown`]) }
     public static func `accountsCustomApiStatusChecked`() -> String { PhoneWords.format("accountsCustomApiStatusChecked", []) }
     public static func `accountsCustomApiStatusNotChecked`() -> String { PhoneWords.format("accountsCustomApiStatusNotChecked", []) }
@@ -6202,6 +6204,8 @@ extension PhoneWords {
         "accountsCustomApiSentToken": [],
         "accountsCustomApiSeparate": [],
         "accountsCustomApiServer": [],
+        "accountsCustomApiServerListsLevels": ["levels"],
+        "accountsCustomApiServerRefusedLevels": ["levels"],
         "accountsCustomApiShownCount": ["count", "shown"],
         "accountsCustomApiStatusChecked": [],
         "accountsCustomApiStatusNotChecked": [],

@@ -182,6 +182,7 @@ You then choose on the **Models** board whether your crew uses these models.
 When no **Reasoning profile** fits a model, leave **Find when checking** selected to let Save look for a setting the server follows.
 Save keeps a setting only after it observes a change in the model's reasoning and checks the levels the setting offers. It can make up to four extra short discovery requests per model; a paid server may charge for them.
 When Save finds a setting, the model's line says **Follows your reasoning level**, or **Reasoning on at every level** when the server only has a switch.
+When your server's model list names a model's reasoning levels, its line says **Server lists** and those levels, and Save tries exactly those, **Extra high** and **Max** included, at two short requests each. The model then offers only the listed levels the server accepted; a level the server refused is named on the line after **Not offered: the server refused**.
 Choose **Model's own · nothing sent** to skip discovery. If you choose it or Save finds nothing, Infinitary sends no reasoning setting.
 The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
 If **Save** sees the model reason anyway, its line shows **Reasons on its own**.

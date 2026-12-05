@@ -173,7 +173,7 @@
 "accountsCustomApiFileUnused" = "Hier nicht verwendet: %1$@";
 "accountsCustomApiFilterModels" = "Modelle filtern";
 "accountsCustomApiFindReasoning" = "Beim Prüfen ermitteln";
-"accountsCustomApiFindReasoningHint" = "Die Suche vergleicht Antworten und prüft, ob das Denken beginnt oder aufhört. Vor der Prüfung der Stufen sind bis zu vier kurze Anfragen pro Modell möglich.";
+"accountsCustomApiFindReasoningHint" = "Die Suche vergleicht Antworten und prüft, ob das Denken beginnt oder aufhört, und probiert die Stufen, die der Server nennt. Vor der Prüfung jeder gefundenen Stufe sind bis zu vier kurze Anfragen pro Modell möglich.";
 "accountsCustomApiFirstMate" = "Erster Offizier";
 "accountsCustomApiFootHint" = "Speichern sendet %1$@ an diese Adresse und prüft dann jedes Modell. Das kann ein paar Tokens verbrauchen.";
 "accountsCustomApiFullAddress" = "Gib die vollständige Adresse ein, beginnend mit https:// oder http://, ohne Abfrage oder Anmeldedaten darin.";
@@ -293,6 +293,8 @@
 "accountsCustomApiSentToken" = "das Token";
 "accountsCustomApiSeparate" = "Eine andere Adresse speichert eine eigene Verbindung. Die ursprüngliche bleibt, bis du sie trennst.";
 "accountsCustomApiServer" = "Der Server konnte die Anfrage nicht abschließen. Versuch es gleich noch einmal.";
+"accountsCustomApiServerListsLevels" = "Server nennt %1$@";
+"accountsCustomApiServerRefusedLevels" = "Nicht angeboten: Der Server hat %1$@ abgelehnt";
 "accountsCustomApiShownCount" = "%2$@ von %1$@";
 "accountsCustomApiStatusChecked" = "Geprüft";
 "accountsCustomApiStatusNotChecked" = "Nicht geprüft";

@@ -173,7 +173,7 @@
 "accountsCustomApiFileUnused" = "Non utilisé ici : %1$@";
 "accountsCustomApiFilterModels" = "Filtrer les modèles";
 "accountsCustomApiFindReasoning" = "Détecter lors de la vérification";
-"accountsCustomApiFindReasoningHint" = "La détection compare les réponses pour voir si le raisonnement commence ou s’arrête. Elle peut envoyer jusqu’à quatre requêtes courtes par modèle avant de vérifier les niveaux trouvés.";
+"accountsCustomApiFindReasoningHint" = "La détection compare les réponses pour voir si le raisonnement commence ou s’arrête, et essaie les niveaux que le serveur liste. Elle peut envoyer jusqu’à quatre requêtes courtes par modèle avant de vérifier chaque niveau trouvé.";
 "accountsCustomApiFirstMate" = "Second";
 "accountsCustomApiFootHint" = "Enregistrer envoie %1$@ à cette adresse, puis vérifie chaque modèle. Quelques jetons peuvent être consommés.";
 "accountsCustomApiFullAddress" = "Saisissez l’adresse complète, commençant par https:// ou http://, sans requête ni identifiants.";
@@ -293,6 +293,8 @@
 "accountsCustomApiSentToken" = "le jeton";
 "accountsCustomApiSeparate" = "Une adresse différente enregistre une connexion distincte. L’originale reste jusqu’à ce que vous la déconnectiez.";
 "accountsCustomApiServer" = "Le serveur n’a pas pu traiter la requête. Réessayez dans un instant.";
+"accountsCustomApiServerListsLevels" = "Le serveur liste %1$@";
+"accountsCustomApiServerRefusedLevels" = "Non proposé : le serveur a refusé %1$@";
 "accountsCustomApiShownCount" = "%2$@ sur %1$@";
 "accountsCustomApiStatusChecked" = "Vérifiée";
 "accountsCustomApiStatusNotChecked" = "Non vérifiée";

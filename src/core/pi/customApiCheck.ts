@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import type { AssistantMessage, Message, Tool, ToolCall } from "@earendil-works/pi-ai";
 import { normalizeContext } from "@earendil-works/pi-ai/utils/transcript";
-import type {
-  CustomListedModel,
-  CustomReasoningWay,
-  CustomStatedReasoning,
+import {
+  CUSTOM_LISTED_LEVELS,
+  type CustomListedLevel,
+  type CustomListedModel,
+  type CustomReasoningWay,
+  type CustomStatedReasoning,
+  customReasoningSwitch,
 } from "@shared/customApi";
 import {
   approvedCustomApiCertificates,
@@ -48,17 +51,29 @@ function waysFor(protocol: CustomApiProtocol): readonly CustomReasoningWay[] {
   return protocol === "openai-responses" ? ["responses"] : ["messages"];
 }
 
-function statedWay(way: CustomReasoningWay): CustomStatedReasoning {
+/**
+ * The way's reasoning as Find keeps it. A level field (effort, Responses,
+ * Messages) sends each level the server's list named by its own name and no
+ * other; without a list, or on a switch that only turns reasoning on or off,
+ * it offers Low, Medium and High. Off stays "none" either way: it is how a
+ * probe asks a model that reasons unasked to stop.
+ */
+function statedWay(
+  way: CustomReasoningWay,
+  listed?: readonly CustomListedLevel[],
+): CustomStatedReasoning {
+  const named = (level: CustomListedLevel, fixed: string | null) =>
+    listed && !customReasoningSwitch(way) ? (listed.includes(level) ? level : null) : fixed;
   return {
     discovered: way,
     thinkingLevelMap: {
       off: "none",
-      minimal: null,
-      low: "low",
-      medium: "medium",
-      high: "high",
-      xhigh: null,
-      max: null,
+      minimal: named("minimal", null),
+      low: named("low", "low"),
+      medium: named("medium", "medium"),
+      high: named("high", "high"),
+      xhigh: named("xhigh", null),
+      max: named("max", null),
     },
     compat:
       way === "messages"
@@ -89,6 +104,12 @@ export type CustomConnectionCandidate = CustomApiTransportOptions & {
   storage: CustomResponsesPolicy;
   capabilities?: CustomCapabilities;
   findReasoning?: boolean;
+  /**
+   * The levels the server's list names for this model, which Find tries on a
+   * level field instead of Low, Medium and High. Never part of the fingerprint:
+   * the reasoning Find keeps from them is.
+   */
+  listedLevels?: readonly CustomListedLevel[];
   cacheRetention?: "none" | "short" | "long";
   /** A connection file says the model reads no pictures: the check sends none. */
   textOnly?: boolean;
@@ -222,6 +243,7 @@ export async function checkCustomApiModel(
     limits: { ...candidate.limits },
     storage: { ...candidate.storage },
     ...(candidate.capabilities ? { capabilities: structuredClone(candidate.capabilities) } : {}),
+    ...(candidate.listedLevels ? { listedLevels: [...candidate.listedLevels] } : {}),
     ...(candidate.certificates
       ? {
           certificates: {
@@ -275,13 +297,19 @@ export async function checkCustomApiModel(
       });
       return { reply, reasoningSent };
     };
+    /**
+     * The check proper. With `listed`, it checks each listed level instead of
+     * the offered ones, and a level the server refuses goes into `refused`
+     * rather than failing the check, unless every one is refused.
+     */
     const run = async (
       capabilities: CustomCapabilities | undefined,
       firstReply?: Awaited<ReturnType<typeof send>>,
       runSignal = cancellation,
+      listed?: { levels: readonly CustomListedLevel[]; refused: CustomListedLevel[] },
     ): Promise<CustomModelProof> => {
       const base = generation(capabilities);
-      const levels = piReasoningCapabilities(customPiModel(base))?.levels ?? [];
+      const levels = listed?.levels ?? piReasoningCapabilities(customPiModel(base))?.levels ?? [];
       let reasonsOnItsOwn = false;
       const observe = ({ reply, reasoningSent }: Awaited<ReturnType<typeof send>>) => {
         if (!reasoningSent && reasoned(reply)) reasonsOnItsOwn = true;
@@ -296,7 +324,7 @@ export async function checkCustomApiModel(
           ? observe(await send({ ...input, maxOutput: roomToReason }, runSignal))
           : reply;
       };
-      for (const reasoning of levels.length ? levels : [undefined]) {
+      const checkLevel = async (reasoning: CustomListedLevel | undefined) => {
         const first = await ask({ ...base, reasoning, context }, firstReply);
         firstReply = undefined;
         const calls = first.content.filter((part): part is ToolCall => part.type === "toolCall");
@@ -334,7 +362,17 @@ export async function checkCustomApiModel(
         )
           throw new CustomApiError("incompatible");
         if (runSignal.aborted) throw new CustomApiError(signal?.aborted ? "cancelled" : "timeout");
+      };
+      for (const reasoning of levels.length ? levels : [undefined]) {
+        try {
+          await checkLevel(reasoning);
+        } catch (error) {
+          if (!listed || !reasoning || runSignal.aborted || !refusesLevel(error)) throw error;
+          listed.refused.push(reasoning);
+        }
       }
+      if (listed && listed.refused.length === levels.length)
+        throw new CustomApiError("incompatible");
       let readsPictures = false;
       if (!captured.textOnly)
         try {
@@ -413,21 +451,50 @@ export async function checkCustomApiModel(
     const discovery = bounded(DISCOVERY_TOTAL_MS);
     for (const way of waysFor(captured.protocol)) {
       if (discovery.aborted) break;
-      const stated = statedWay(way);
+      const listed = customReasoningSwitch(way) ? undefined : captured.listedLevels;
+      const stated = statedWay(way, listed);
       const capabilities = customStatedCapabilities(captured.protocol, stated);
       const probeSignal = AbortSignal.any([discovery, AbortSignal.timeout(DISCOVERY_PROBE_MS)]);
       try {
         const { reply, reasoningSent } = await send(
           {
             ...generation(capabilities),
-            reasoning: baselineReasoned ? undefined : "high",
+            reasoning: baselineReasoned
+              ? undefined
+              : !listed || listed.includes("high")
+                ? "high"
+                : listed.at(-1),
             context,
           },
           probeSignal,
         );
         if (!reasoningSent || reasoned(reply) === baselineReasoned) continue;
         if (baselineReasoned && reply.stopReason === "length") continue;
-        return { ...(await run(capabilities, undefined, discovery)), discoveredReasoning: stated };
+        // A found way's levels get a new 60 seconds, not what probing left:
+        // five listed levels at two requests each, with room to reason.
+        const refused: CustomListedLevel[] = [];
+        const proof = await run(
+          capabilities,
+          undefined,
+          bounded(CHECK_DEADLINE_MS),
+          listed ? { levels: listed, refused } : undefined,
+        );
+        if (!refused.length) return { ...proof, discoveredReasoning: stated };
+        const kept: CustomStatedReasoning = {
+          ...stated,
+          thinkingLevelMap: {
+            ...stated.thinkingLevelMap,
+            ...Object.fromEntries(refused.map((level) => [level, null])),
+          },
+          refused,
+        };
+        // The proof is bound to the levels kept: each one it maps was checked.
+        const keptCapabilities = customStatedCapabilities(captured.protocol, kept);
+        return {
+          ...proof,
+          fingerprint: customModelFingerprint({ ...captured, capabilities: keptCapabilities }),
+          discoveredReasoning: kept,
+        };
       } catch {
         // A refused probe or failed level check does not rule out other ways or the fallback.
       }
@@ -538,21 +605,65 @@ export async function listCustomApiModels(
       let output = listedLimit(entry as Record<string, unknown>, LISTED_OUTPUT);
       // An output limit that leaves no room for input is not a usable limit.
       if (context !== undefined && output !== undefined && output >= context) output = undefined;
+      const reasoningLevels = listedReasoningLevels(entry as Record<string, unknown>);
       models.set(id, {
         id,
         ...(context !== undefined ? { context } : {}),
         ...(output !== undefined ? { output } : {}),
         ...(listedNotChat(entry as Record<string, unknown>) ? { notChat: true as const } : {}),
+        ...(reasoningLevels ? { reasoningLevels } : {}),
       });
     }
     // Deliberately discard endpoints, executable settings, headers, prices and
-    // other capabilities. Only IDs, stated limits and the not-a-chat-model mark
-    // are kept, and a listing cannot check or activate a model.
+    // other capabilities. Only IDs, stated limits, the not-a-chat-model mark and
+    // the named reasoning levels are kept, and a listing cannot check or
+    // activate a model: listed levels are only what Find tries.
     transport.assertSafeOutput([...models.keys()]);
     return [...models.values()];
   } catch (error) {
     throw error instanceof CustomApiError ? error : new CustomApiError("malformed");
   }
+}
+
+/**
+ * A listed level the server turned down: a 4xx refusal of the request, or a
+ * reply that did not do what the check asked at that level. A timeout, rate
+ * limit, network or server failure says nothing about the level.
+ */
+function refusesLevel(error: unknown): boolean {
+  if (!(error instanceof CustomApiError)) return false;
+  if (error.category === "incompatible") return true;
+  return error.category === "server" && (error.status ?? 0) >= 400 && (error.status ?? 0) < 500;
+}
+
+/**
+ * The reasoning levels one entry of a server's model list names, from the five
+ * shapes lists publish them in: OpenRouter's `reasoning.supported_efforts`,
+ * OpenCode and models.dev's `capabilities.reasoning.effort`, the Anthropic
+ * Models API's `capabilities.effort.<level>.supported`, GitHub Copilot's
+ * `capabilities.supports.reasoning_effort` and a flat `reasoning_levels`. Only
+ * Pi's levels count, in Pi's order; none, off and unknown names say nothing.
+ */
+function listedReasoningLevels(entry: Record<string, unknown>): CustomListedLevel[] | undefined {
+  const named = new Set<unknown>();
+  const add = (value: unknown) => {
+    if (Array.isArray(value)) for (const level of value) named.add(level);
+  };
+  add(objectOf(entry.reasoning)?.supported_efforts);
+  const capabilities = objectOf(entry.capabilities);
+  add(objectOf(capabilities?.reasoning)?.effort);
+  for (const [level, value] of Object.entries(objectOf(capabilities?.effort) ?? {}))
+    if (objectOf(value)?.supported === true) named.add(level);
+  add(objectOf(capabilities?.supports)?.reasoning_effort);
+  add(entry.reasoning_levels);
+  const levels = CUSTOM_LISTED_LEVELS.filter((level) => named.has(level));
+  return levels.length ? levels : undefined;
+}
+
+function objectOf(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 /**

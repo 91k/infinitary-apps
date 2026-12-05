@@ -57,6 +57,7 @@ export function startHomeClaudeCards({
       }),
     cards: supervisor.cards.hostCards,
     ticker,
+    readFacts: (read) => tasks.readProjection(read),
   });
   tasks.onChange(cards.tasksChanged);
   return cards;

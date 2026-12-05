@@ -93,6 +93,12 @@ export function startClaudeAccountCards(deps: {
   couldNotMove: (taskId: string, fromLabel: string, error: unknown) => void;
   cards: ClaudeAccountCardsOptions["cards"];
   ticker: Pick<Ticker, "register">;
+  /**
+   * Runs one sync inside one read projection of the task record and the
+   * facts it composes, the computers' sign-ins among them
+   * (`TaskService.readProjection`); absent, each read goes to its store.
+   */
+  readFacts?: <T>(read: () => T) => T;
 }): {
   sync: () => void;
   signInEnded: (accountKey: string) => void;
@@ -161,9 +167,15 @@ export function startClaudeAccountCards(deps: {
       }
     return ids.filter((computer) => deps.computers().at(computer).signIns.now() !== null).map(at);
   };
+  const readFacts = deps.readFacts ?? (<T>(read: () => T): T => read());
+  // A sync asks a computer's selector about each task on a spent account,
+  // and each of its account lookups reads that computer's last report anew,
+  // narrowing it against the kept models in settings: one projection over
+  // the sync narrows each report once (docs/claude-client.md, "On a
+  // computer that runs work").
   const guarded = (run: () => void) => {
     try {
-      run();
+      readFacts(run);
     } catch (error) {
       console.warn("[claude-cards] could not sync:", error);
     }

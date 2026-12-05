@@ -302,8 +302,8 @@ export async function combine(input: CombineInput): Promise<Combined> {
       ahead &&
       change.admission &&
       !change.fix &&
-      !change.heldBase &&
       !change.onBatch &&
+      !change.heldBase &&
       change.admission.base !== ahead.head
     ) {
       const replay = input.stackReplay?.(change, ahead);
@@ -331,7 +331,7 @@ export async function combine(input: CombineInput): Promise<Combined> {
         continue;
       }
       const standsAhead = (carried: { taskId: string; head: string }) =>
-        members.some(
+        preceding().some(
           (member) => member.taskId === carried.taskId && member.head === carried.head,
         ) || input.mergedWith?.(carried.taskId) === carried.head;
       if (!onBatch.members.every(standsAhead)) {
@@ -343,22 +343,61 @@ export async function combine(input: CombineInput): Promise<Combined> {
         leftOut.push({ change, reason: LEFT_OUT_WORDS.batchLost(onBatch.head), clash: true });
         continue;
       }
+      // Mixed-base child: when the branch descends from an older batch and then its verified
+      // approved parent (onBatch.head -> parent -> change.head), apply only the child's own
+      // difference from that parent while keeping onBatch.members as carrier constraints above.
+      const candidateParent = based === "own" ? builtOn : undefined;
+      const authoredFrom =
+        candidateParent &&
+        candidateParent !== onBatch.head &&
+        (await contains(input.repoDir, candidateParent, onBatch.head)) &&
+        (await contains(input.repoDir, change.head, candidateParent))
+          ? candidateParent
+          : undefined;
+      const from = authoredFrom ?? onBatch.head;
       const own = await mergedTree(
         input.repoDir,
-        await rebased(input.repoDir, head, onBatch.head),
+        await rebased(input.repoDir, head, from),
         change.head,
       );
       if (own === null) {
-        leftOut.push({ change, reason: LEFT_OUT_WORDS.batchClash(onBatch.head), clash: true });
+        if (authoredFrom) {
+          const clash = await clashAhead(input.repoDir, base, members, change.head, authoredFrom);
+          leftOut.push(
+            clash
+              ? {
+                  change,
+                  stackFrom: authoredFrom,
+                  reason: LEFT_OUT_WORDS.ahead(clash.title),
+                  ahead: clash.taskId,
+                  clash: true,
+                }
+              : {
+                  change,
+                  stackFrom: authoredFrom,
+                  reason: LEFT_OUT_WORDS.batchClash(authoredFrom),
+                  clash: true,
+                },
+          );
+        } else {
+          leftOut.push({ change, reason: LEFT_OUT_WORDS.batchClash(onBatch.head), clash: true });
+        }
         continue;
       }
       if (own === (await git(input.repoDir, ["rev-parse", `${head}^{tree}`]))) {
         leftOut.push({ change, reason: LEFT_OUT_WORDS.nothing });
         continue;
       }
-      const credit = await changeCredit(input.repoDir, base, change.head, [onBatch.head]);
+      const credit = await changeCredit(input.repoDir, base, change.head, [
+        onBatch.head,
+        authoredFrom,
+      ]);
       head = await commit(input.repoDir, own, head, change, input.at, credit);
-      members.push({ ...change, commit: head, ...(credit ? { credit } : {}) });
+      members.push({
+        ...change,
+        commit: head,
+        ...(credit ? { credit } : {}),
+      });
       continue;
     }
     if (based === "behind" || based === "unread") {
@@ -414,7 +453,8 @@ export async function combine(input: CombineInput): Promise<Combined> {
     }
     if (tree === null) {
       const clash = await clashAhead(input.repoDir, base, members, change.head, from);
-      const own = stackFrom ? { stackFrom } : {};
+      const ownFrom = stackFrom ?? (based === "own" && ahead && builtOn ? builtOn : undefined);
+      const own = ownFrom ? { stackFrom: ownFrom } : {};
       leftOut.push(
         clash
           ? {

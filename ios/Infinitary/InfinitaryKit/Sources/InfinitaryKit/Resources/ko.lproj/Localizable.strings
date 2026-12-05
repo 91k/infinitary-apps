@@ -443,6 +443,8 @@
 "batchesPanelPausedFor" = "일시 정지 %1$@";
 "batchesPanelPausedHeading" = "새 일괄 끌어오기 요청 일시 정지됨";
 "batchesPanelPausedLine" = "%1$@에 새 일괄 끌어오기 요청을 일시 정지했어요.";
+"batchesPanelPracticeHeldNote" = "보류된 #%1$@의 스냅샷에서 확인했습니다. 대기 중인 변경은 복구에 포함되지 않습니다.";
+"batchesPanelPracticeOnHeld" = "보류 스냅샷 기준";
 "batchesPanelRepairing" = "복구 중 %1$@";
 "batchesPanelRerunPassed" = "다시 실행해서 통과";
 "batchesPanelResume" = "재개";
@@ -462,10 +464,17 @@
 "batchesPanelWaitingHeading" = "대기 중";
 "batchesPanelWaitsAfter" = "%1$@의 병합을 먼저 기다려요";
 "batchesPanelWaitsBatch" = "#%1$@ 다음 일괄 끌어오기 요청에 들어가요";
+"batchesPanelWaitsFits" = "다음 배치에 적합합니다";
+"batchesPanelWaitsFitsAfter" = "%1$@ 바로 뒤에서 다음 배치에 적합합니다";
 "batchesPanelWaitsFix" = "보류된 일괄 끌어오기 요청에 수정으로 들어가요";
 "batchesPanelWaitsGap" = "%1$@에 다음 일괄 끌어오기 요청에 들어가요";
 "batchesPanelWaitsNow" = "다음 일괄 끌어오기 요청에 들어가요";
 "batchesPanelWaitsPaused" = "새 일괄 끌어오기 요청을 시작하거나 재개하면 다음 일괄 끌어오기 요청에 들어가요";
+"batchesPanelWaitsPracticed" = "%1$@. %2$@";
+"batchesPanelWaitsRebuilding" = "다음 배치를 위해 재구성 중";
+"batchesPanelWaitsRebuildingAhead" = "다음 배치를 위해 재구성 중 (%1$@와 충돌)";
+"batchesPanelWaitsRepair" = "재구성 전 이전 복구를 기다리는 중";
+"batchesPanelWaitsRepairAhead" = "재구성 전 %1$@의 복구를 기다리는 중";
 "batchesPanelWhoApprove" = "%1$@이(가) 수정을 만들었어요. 승인을 기다려요.";
 "batchesPanelWhoCard" = "%1$@이(가) 카드에서 답을 기다려요.";
 "batchesPanelWhoFixing" = "%1$@이(가) 수정하고 있어요. 수정이 이 일괄 끌어오기 요청에 들어가고 검사가 다시 실행돼요.";

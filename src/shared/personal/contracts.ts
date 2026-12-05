@@ -548,8 +548,16 @@ export type PanelBatchRepo = {
   nextBatchAt: number | null;
   /** When the captain paused new batches, or null while they form; absent from a home before batch controls. */
   paused?: number | null;
+  /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
+  practiceOnHeld?: boolean;
   /** The approved changes waiting, in approval order. */
-  line: (PanelBatchTask & { at: number; afterKey: string | null; fix: boolean })[];
+  line: (PanelBatchTask & {
+    at: number;
+    afterKey: string | null;
+    fix: boolean;
+    practice?: "fits" | "rebuilding" | "waiting-repair";
+    practiceAheadKey?: string | null;
+  })[];
   open: {
     number: number | null;
     url: string | null;

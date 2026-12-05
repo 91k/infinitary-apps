@@ -578,6 +578,7 @@ function inTurn(
       if (taken.has(change) || waits(change)) continue;
       take(change);
       moved = true;
+      break;
     }
   }
   return turn;

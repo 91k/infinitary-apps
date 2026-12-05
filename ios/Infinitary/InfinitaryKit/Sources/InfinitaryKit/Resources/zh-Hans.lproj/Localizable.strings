@@ -443,6 +443,8 @@
 "batchesPanelPausedFor" = "已暂停 %1$@";
 "batchesPanelPausedHeading" = "新的一批已暂停";
 "batchesPanelPausedLine" = "你在 %1$@ 暂停了新的一批。";
+"batchesPanelPracticeHeldNote" = "已基于暂缓批次 #%1$@ 的快照预检。等待中的变更不会混入其修复。";
+"batchesPanelPracticeOnHeld" = "基于暂缓快照";
 "batchesPanelRepairing" = "修复中 %1$@";
 "batchesPanelRerunPassed" = "重新运行已通过";
 "batchesPanelResume" = "恢复";
@@ -462,10 +464,17 @@
 "batchesPanelWaitingHeading" = "等待中";
 "batchesPanelWaitsAfter" = "等 %1$@ 先合并";
 "batchesPanelWaitsBatch" = "加入 #%1$@ 之后的那一批";
+"batchesPanelWaitsFits" = "可直接进入下一批次";
+"batchesPanelWaitsFitsAfter" = "紧随 %1$@ 之后进入下一批次";
 "batchesPanelWaitsFix" = "作为修复加入暂缓的这批改动";
 "batchesPanelWaitsGap" = "%1$@ 加入下一批改动";
 "batchesPanelWaitsNow" = "加入下一批改动";
 "batchesPanelWaitsPaused" = "你开始或恢复新的一批后，加入下一批";
+"batchesPanelWaitsPracticed" = "%1$@。%2$@";
+"batchesPanelWaitsRebuilding" = "正在为下一批次重建";
+"batchesPanelWaitsRebuildingAhead" = "正在为下一批次重建（与 %1$@ 冲突）";
+"batchesPanelWaitsRepair" = "等待前序修复完成后再重建";
+"batchesPanelWaitsRepairAhead" = "等待 %1$@ 修复完成后再重建";
 "batchesPanelWhoApprove" = "%1$@ 做了一个修正，正在等你批准。";
 "batchesPanelWhoCard" = "%1$@ 在它的卡片上等你回答。";
 "batchesPanelWhoFixing" = "%1$@ 正在修正。修正会加入这批改动，检查会重新运行。";

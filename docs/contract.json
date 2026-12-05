@@ -10865,6 +10865,9 @@
                     }
                   ]
                 },
+                "practiceOnHeld": {
+                  "type": "boolean"
+                },
                 "line": {
                   "type": "array",
                   "items": {
@@ -10901,6 +10904,24 @@
                       },
                       "fix": {
                         "type": "boolean"
+                      },
+                      "practice": {
+                        "type": "string",
+                        "enum": [
+                          "fits",
+                          "rebuilding",
+                          "waiting-repair"
+                        ]
+                      },
+                      "practiceAheadKey": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [

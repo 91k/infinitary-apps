@@ -35,6 +35,7 @@ import {
   nextShort,
   nextTone,
   pausedFor,
+  practiceSummary,
   showsAny,
   stateOf,
   stateShort,
@@ -358,7 +359,11 @@ export default function BatchesPanel({
         stops.push(`chip:${id}:${member.taskId}`);
       if (repo.open.members.length > CHIPS_SHOWN) stops.push(`more:${id}`);
     }
-    if (repo.line.length > 0 || repo.paused != null) stops.push(`line:${id}`);
+    if (repo.line.length > 0 || repo.paused != null) {
+      stops.push(`line:${id}`);
+      for (const change of repo.line)
+        if (change.practice === "rebuilding") stops.push(`line-rebuild:${id}:${change.taskId}`);
+    }
     for (const which of can)
       if (which === "start-now" || which === "pause" || which === "resume")
         stops.push(`${which}:${id}`);
@@ -593,6 +598,38 @@ export default function BatchesPanel({
                     {m.batchesPanelPausedLine({ time: clock(repo.paused) })}
                   </p>
                 )}
+                {(() => {
+                  const summary = practiceSummary(repo);
+                  const rebuilding = repo.line.filter((change) => change.practice === "rebuilding");
+                  if (summary.length === 0 && rebuilding.length === 0) return null;
+                  return (
+                    <>
+                      {summary.length > 0 && (
+                        <div className="fm-batches-panel-detail" data-batches-line-practice="">
+                          <span>{summary.join(" · ")}</span>
+                        </div>
+                      )}
+                      {rebuilding.length > 0 && (
+                        <ul
+                          className="fm-batches-panel-chips"
+                          data-batches-line-rebuilding=""
+                          aria-label={m.batchesPanelPracticeRebuilding({ count: rebuilding.length })}
+                        >
+                          {rebuilding.map((change) => (
+                            <li key={change.taskId}>
+                              <Chip
+                                task={change}
+                                {...stopProps(`line-rebuild:${repo.repoId}:${change.taskId}`)}
+                                onOpen={openTask}
+                                onPeek={peek}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  );
+                })()}
                 {can.some((which) => which === "start-now" || which === "pause" || which === "resume") && (
                   <div className="fm-batches-panel-controls" data-batches-line-controls="">
                     {can.includes("start-now") && (

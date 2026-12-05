@@ -443,6 +443,8 @@
 "batchesPanelPausedFor" = "pausado há %1$@";
 "batchesPanelPausedHeading" = "Novos lotes pausados";
 "batchesPanelPausedLine" = "Você pausou novos lotes às %1$@.";
+"batchesPanelPracticeHeldNote" = "Verificado em um retrato do lote retido #%1$@. As mudanças em espera ficam fora do reparo.";
+"batchesPanelPracticeOnHeld" = "em retrato retido";
 "batchesPanelRepairing" = "em reparo há %1$@";
 "batchesPanelRerunPassed" = "passou ao rodar de novo";
 "batchesPanelResume" = "Retomar";
@@ -462,10 +464,17 @@
 "batchesPanelWaitingHeading" = "esperando";
 "batchesPanelWaitsAfter" = "Espera %1$@ ser mesclada primeiro";
 "batchesPanelWaitsBatch" = "Entra no lote depois do #%1$@";
+"batchesPanelWaitsFits" = "Encaixa no próximo lote";
+"batchesPanelWaitsFitsAfter" = "Encaixa no próximo lote logo atrás de %1$@";
 "batchesPanelWaitsFix" = "Entra no lote retido como sua correção";
 "batchesPanelWaitsGap" = "Entra no próximo lote às %1$@";
 "batchesPanelWaitsNow" = "Entra no próximo lote";
 "batchesPanelWaitsPaused" = "Entra no próximo lote quando você começar ou retomar novos lotes";
+"batchesPanelWaitsPracticed" = "%1$@. %2$@";
+"batchesPanelWaitsRebuilding" = "Reconstruindo para o próximo lote";
+"batchesPanelWaitsRebuildingAhead" = "Reconstruindo para o próximo lote (conflito com %1$@)";
+"batchesPanelWaitsRepair" = "Aguardando um reparo anterior antes de reconstruir";
+"batchesPanelWaitsRepairAhead" = "Aguardando o reparo de %1$@ antes de reconstruir";
 "batchesPanelWhoApprove" = "%1$@ fez uma correção. Ela aguarda sua aprovação.";
 "batchesPanelWhoCard" = "%1$@ aguarda sua resposta no cartão.";
 "batchesPanelWhoFixing" = "%1$@ está corrigindo. A correção entra neste lote e as verificações rodam de novo.";

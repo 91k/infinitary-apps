@@ -100,6 +100,20 @@
   "batchesPanelPausedFor": "일시 정지 {duration}",
   "batchesPanelPausedHeading": "새 일괄 끌어오기 요청 일시 정지됨",
   "batchesPanelPausedLine": "{time}에 새 일괄 끌어오기 요청을 일시 정지했어요.",
+  "batchesPanelPracticeFits": {
+    "plural": "count",
+    "other": "{count}개 적합"
+  },
+  "batchesPanelPracticeHeldNote": "보류된 #{number}의 스냅샷에서 확인했습니다. 대기 중인 변경은 복구에 포함되지 않습니다.",
+  "batchesPanelPracticeOnHeld": "보류 스냅샷 기준",
+  "batchesPanelPracticeRebuilding": {
+    "plural": "count",
+    "other": "{count}개 재구성 중"
+  },
+  "batchesPanelPracticeWaitingRepair": {
+    "plural": "count",
+    "other": "{count}개 복구 대기"
+  },
   "batchesPanelRepairing": "복구 중 {duration}",
   "batchesPanelRerunPassed": "다시 실행해서 통과",
   "batchesPanelResume": "재개",
@@ -131,10 +145,17 @@
   "batchesPanelWaitingHeading": "대기 중",
   "batchesPanelWaitsAfter": "{key}의 병합을 먼저 기다려요",
   "batchesPanelWaitsBatch": "#{number} 다음 일괄 끌어오기 요청에 들어가요",
+  "batchesPanelWaitsFits": "다음 배치에 적합합니다",
+  "batchesPanelWaitsFitsAfter": "{key} 바로 뒤에서 다음 배치에 적합합니다",
   "batchesPanelWaitsFix": "보류된 일괄 끌어오기 요청에 수정으로 들어가요",
   "batchesPanelWaitsGap": "{time}에 다음 일괄 끌어오기 요청에 들어가요",
   "batchesPanelWaitsNow": "다음 일괄 끌어오기 요청에 들어가요",
   "batchesPanelWaitsPaused": "새 일괄 끌어오기 요청을 시작하거나 재개하면 다음 일괄 끌어오기 요청에 들어가요",
+  "batchesPanelWaitsPracticed": "{practice}. {reason}",
+  "batchesPanelWaitsRebuilding": "다음 배치를 위해 재구성 중",
+  "batchesPanelWaitsRebuildingAhead": "다음 배치를 위해 재구성 중 ({key}와 충돌)",
+  "batchesPanelWaitsRepair": "재구성 전 이전 복구를 기다리는 중",
+  "batchesPanelWaitsRepairAhead": "재구성 전 {key}의 복구를 기다리는 중",
   "batchesPanelWhoApprove": "{key}이(가) 수정을 만들었어요. 승인을 기다려요.",
   "batchesPanelWhoCard": "{key}이(가) 카드에서 답을 기다려요.",
   "batchesPanelWhoFixing": "{key}이(가) 수정하고 있어요. 수정이 이 일괄 끌어오기 요청에 들어가고 검사가 다시 실행돼요.",

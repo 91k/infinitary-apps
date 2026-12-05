@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "905424f3ec9139a0"
   "#how-changes-reach-your-project":
-    "2c5f70a9243bb01d"
+    "55f015262c96ec01"
   "#settings-from-a-projects-files":
     "411b92cca3d5d56c"
   "#the-accounts-a-project-uses":
@@ -196,6 +196,7 @@ Sur un projet en demandes de tirage groupées, le panneau **Lots** vous laisse g
 **Arrêter** ferme le lot en cours de vérification après vous l’avoir demandé : ses modifications reviennent en tête de file, gardent leur approbation et attendent en pause jusqu’à ce que vous les lanciez.
 Ses vérifications encore en cours là où se trouve le projet sont annulées, sauf sur Bitbucket Data Center, dont les vérifications sont lancées par un autre service.
 **Réessayer** relance les vérifications d’un lot retenu.
+Pendant que des modifications attendent le prochain lot, le panneau **Lots** indique aussi combien s’accordent et lesquelles sont déjà en cours de reconstruction après un conflit, y compris lorsqu’elles sont vérifiées sur l’instantané d’un lot retenu sans mêler le travail en attente à sa réparation.
 
 **Demander avant de fusionner** décide qui fusionne.
 Il est activé pour un nouveau projet, si bien que le travail terminé attend votre feu vert.

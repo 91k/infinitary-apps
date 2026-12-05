@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "905424f3ec9139a0"
   "#how-changes-reach-your-project":
-    "2c5f70a9243bb01d"
+    "55f015262c96ec01"
   "#settings-from-a-projects-files":
     "411b92cca3d5d56c"
   "#the-accounts-a-project-uses":
@@ -196,6 +196,7 @@ En un proyecto con solicitudes de incorporación de cambios por lotes, el panel 
 **Detener** cierra el lote que se está comprobando después de preguntarte: sus cambios vuelven al principio de la fila, conservan su aprobación y esperan en pausa hasta que los empieces.
 Sus comprobaciones que siguen en marcha donde vive el proyecto se cancelan, salvo en Bitbucket Data Center, cuyas comprobaciones ejecuta otro servicio.
 **Volver a intentar** vuelve a ejecutar las comprobaciones de un lote retenido.
+Mientras los cambios esperan el siguiente lote, el panel **Lotes** también muestra cuántos encajan y cuáles ya se están reconstruyendo por un conflicto, incluso cuando se comprueban contra la instantánea de un lote retenido sin mezclar el trabajo en espera con su reparación.
 
 **Preguntar antes de fusionar** decide quién fusiona.
 Está activado para un proyecto nuevo, así que el trabajo terminado espera tu palabra.

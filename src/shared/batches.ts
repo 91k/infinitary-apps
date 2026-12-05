@@ -829,6 +829,8 @@ export const batchesViewSchema = z.object({
        * as `head` and `stopped` below: a home from before batch controls sends none.
        */
       paused: z.number().nullable().optional(),
+      /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
+      practiceOnHeld: z.boolean().optional(),
       line: z.array(
         batchTaskSchema.extend({
           at: z.number(),
@@ -836,6 +838,10 @@ export const batchesViewSchema = z.object({
           afterKey: z.string().nullable(),
           /** Declared the held batch's fix. */
           fix: z.boolean(),
+          /** Latest waiting-line practice result for this version, when known. */
+          practice: z.enum(["fits", "rebuilding", "waiting-repair"]).optional(),
+          /** Key of the change ahead it clashed with or waits on in practice, when known. */
+          practiceAheadKey: z.string().nullable().optional(),
         }),
       ),
       open: z

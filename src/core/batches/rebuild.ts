@@ -120,8 +120,8 @@ export class BatchRebuilds {
    * of batch versions; one that cannot be read now is read again next pass.
    */
   async markRebuilt(repo: RepoView, record: BatchRecord): Promise<BatchRecord> {
-    // A held batch's version is its repair's to build on: a version built on it is a fix,
-    // carried from the held version, never a change rebuilt on the batch.
+    // An unprompted build on a held batch's version is its repair's fix, carried from the held
+    // version; only a waiting change explicitly told a provisional practice ref is marked onBatch.
     const tried = this.triedAt(repo.id, record.open?.head ?? "");
     let next = record;
     for (const change of record.line) {

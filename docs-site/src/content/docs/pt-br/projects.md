@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "905424f3ec9139a0"
   "#how-changes-reach-your-project":
-    "2c5f70a9243bb01d"
+    "55f015262c96ec01"
   "#settings-from-a-projects-files":
     "411b92cca3d5d56c"
   "#the-accounts-a-project-uses":
@@ -196,6 +196,7 @@ Em um projeto com solicitações de pull em lote, o painel **Lotes** deixa você
 **Parar** fecha o lote em verificação depois de perguntar: as mudanças dele voltam para o começo da fila, mantêm a aprovação e esperam pausadas até você começá-las.
 As verificações dele ainda em andamento onde o projeto fica são canceladas, exceto no Bitbucket Data Center, cujas verificações outro serviço executa.
 **Tentar de novo** roda de novo as verificações de um lote retido.
+Enquanto as mudanças esperam o próximo lote, o painel **Lotes** também mostra quantas se encaixam e quais já estão sendo reconstruídas por conflito, inclusive quando verificadas contra o instantâneo de um lote retido sem misturar o trabalho em espera no reparo dele.
 
 **Perguntar antes de mesclar** decide quem mescla.
 Ele vem ligado em um projeto novo, então o trabalho terminado espera a sua palavra.

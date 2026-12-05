@@ -443,6 +443,8 @@
 "batchesPanelPausedFor" = "pausiert seit %1$@";
 "batchesPanelPausedHeading" = "Neue Bündel pausiert";
 "batchesPanelPausedLine" = "Du hast neue Bündel um %1$@ pausiert.";
+"batchesPanelPracticeHeldNote" = "Auf einem Schnappschuss von angehaltenem #%1$@ geprüft. Wartende Änderungen bleiben außerhalb der Reparatur.";
+"batchesPanelPracticeOnHeld" = "auf angehaltenem Stand";
 "batchesPanelRepairing" = "wird seit %1$@ repariert";
 "batchesPanelRerunPassed" = "Wiederholung bestanden";
 "batchesPanelResume" = "Fortsetzen";
@@ -462,10 +464,17 @@
 "batchesPanelWaitingHeading" = "wartend";
 "batchesPanelWaitsAfter" = "Wartet, bis %1$@ zuerst zusammengeführt ist";
 "batchesPanelWaitsBatch" = "Kommt ins Bündel nach #%1$@";
+"batchesPanelWaitsFits" = "Passt in den nächsten Batch";
+"batchesPanelWaitsFitsAfter" = "Passt in den nächsten Batch direkt hinter %1$@";
 "batchesPanelWaitsFix" = "Kommt als Korrektur ins angehaltene Bündel";
 "batchesPanelWaitsGap" = "Kommt um %1$@ ins nächste Bündel";
 "batchesPanelWaitsNow" = "Kommt ins nächste Bündel";
 "batchesPanelWaitsPaused" = "Kommt ins nächste Bündel, sobald du neue Bündel startest oder fortsetzt";
+"batchesPanelWaitsPracticed" = "%1$@. %2$@";
+"batchesPanelWaitsRebuilding" = "Wird für den nächsten Batch neu gebaut";
+"batchesPanelWaitsRebuildingAhead" = "Wird für den nächsten Batch neu gebaut (Konflikt mit %1$@)";
+"batchesPanelWaitsRepair" = "Wartet vor dem Neubau auf eine frühere Reparatur";
+"batchesPanelWaitsRepairAhead" = "Wartet vor dem Neubau auf die Reparatur von %1$@";
 "batchesPanelWhoApprove" = "%1$@ hat eine Korrektur erstellt. Sie wartet auf deine Bestätigung.";
 "batchesPanelWhoCard" = "%1$@ wartet auf deine Antwort auf seiner Karte.";
 "batchesPanelWhoFixing" = "%1$@ korrigiert es. Die Korrektur kommt in dieses Bündel, und die Überprüfungen laufen erneut.";

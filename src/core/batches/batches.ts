@@ -96,7 +96,7 @@ import {
   withBases,
   withdraw,
 } from "./line";
-import { BatchPractice } from "./practice";
+import { BatchPractice, type BatchPracticeSnapshot } from "./practice";
 import { BatchRebuilds, stacked } from "./rebuild";
 import { type StackDisposition, stackReady } from "./stackPractice";
 import { BatchStories, batchTitle, trialMark } from "./stories";
@@ -263,10 +263,7 @@ export type BatchesOptions = {
   trialFailed?: (failed: { repo: RepoView; open: OpenBatch; trial: BatchTrial }) => void;
   /** A line for the Activity feed, as a fact so it follows the language. */
   note: (fact: Said) => void;
-  /**
-   * The open batch's checks reading changed (`checksReading`): the Batches
-   * panel reads the project again. Absent, nobody hears it.
-   */
+  /** Open batch checks or waiting-line practice snapshot changed: the Batches panel reads again. */
   checksRead?: (repoId: string) => void;
   taskNote: (taskId: string, text: string) => void;
   combine?: (input: CombineInput) => Promise<Combined>;
@@ -333,6 +330,7 @@ export class Batches {
       save: (repoId, record) => this.save(repoId, record),
       stillAt: (repo) => this.stillAt(repo),
       tellOpen: (repoId, change, reason) => this.rebuilds.tellRebuild(repoId, change, reason),
+      onPracticed: (repoId) => this.options.checksRead?.(repoId),
     });
     this.stories = new BatchStories({ options, label: (repo, open) => this.label(repo, open) });
   }
@@ -359,6 +357,9 @@ export class Batches {
       ? reading
       : undefined;
   }
+  /** The waiting line's latest practice snapshot for `repoId`, when it still matches the record. */
+  practiceSnapshot = (repoId: string): BatchPracticeSnapshot | undefined =>
+    this.practice.snapshot(repoId, this.record(repoId));
 
   /** Keeps a pass's reading of the open batch's checks, and says so only when it changed. */
   private read(repoId: string, head: string, items: readonly CheckItem[]): void {

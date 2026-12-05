@@ -443,6 +443,8 @@
 "batchesPanelPausedFor" = "متوقفة مؤقتًا منذ %1$@";
 "batchesPanelPausedHeading" = "الدفعات الجديدة متوقفة مؤقتًا";
 "batchesPanelPausedLine" = "أوقفت الدفعات الجديدة مؤقتًا عند %1$@.";
+"batchesPanelPracticeHeldNote" = "تم التحقق على لقطة من الدفعة المعلّقة #%1$@. التغييرات المنتظرة تبقى خارج إصلاحها.";
+"batchesPanelPracticeOnHeld" = "على لقطة معلّقة";
 "batchesPanelRepairing" = "قيد الإصلاح منذ %1$@";
 "batchesPanelRerunPassed" = "نجحت إعادة التشغيل";
 "batchesPanelResume" = "استئناف";
@@ -462,10 +464,17 @@
 "batchesPanelWaitingHeading" = "منتظرة";
 "batchesPanelWaitsAfter" = "ينتظر دمج %1$@ أولًا";
 "batchesPanelWaitsBatch" = "ينضم إلى الدفعة التي بعد #%1$@";
+"batchesPanelWaitsFits" = "جاهز للدفعة التالية";
+"batchesPanelWaitsFitsAfter" = "جاهز للدفعة التالية مباشرة بعد %1$@";
 "batchesPanelWaitsFix" = "ينضم إلى الدفعة المعلّقة كإصلاح لها";
 "batchesPanelWaitsGap" = "ينضم إلى الدفعة التالية عند %1$@";
 "batchesPanelWaitsNow" = "ينضم إلى الدفعة التالية";
 "batchesPanelWaitsPaused" = "ينضم إلى الدفعة التالية حين تبدأ الدفعات الجديدة أو تستأنفها";
+"batchesPanelWaitsPracticed" = "%1$@. %2$@";
+"batchesPanelWaitsRebuilding" = "قيد إعادة البناء للدفعة التالية";
+"batchesPanelWaitsRebuildingAhead" = "قيد إعادة البناء للدفعة التالية (تعارض مع %1$@)";
+"batchesPanelWaitsRepair" = "بانتظار إصلاح سابق قبل إعادة البناء";
+"batchesPanelWaitsRepairAhead" = "بانتظار إصلاح %1$@ قبل إعادة البناء";
 "batchesPanelWhoApprove" = "أعدّ %1$@ تصحيحًا. ينتظر موافقتك.";
 "batchesPanelWhoCard" = "%1$@ ينتظر إجابتك على بطاقته.";
 "batchesPanelWhoFixing" = "%1$@ يصلحها. ينضم تصحيحه إلى هذه الدفعة وتعمل الفحوصات مجددًا.";

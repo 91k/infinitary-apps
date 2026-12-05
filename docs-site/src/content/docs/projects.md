@@ -169,6 +169,7 @@ On a project with batched pull requests, the **Batches** panel lets you run its 
 **Stop** closes the batch being checked after asking: its changes go back to the front of the line, keep their approval, and wait paused until you start them.
 Its checks still running where the project lives are cancelled, except on Bitbucket Data Center, whose checks another service runs.
 **Try again** runs a held batch's checks again.
+While changes wait for the next batch, the **Batches** panel also shows how many fit and which ones are already rebuilding for a conflict, including when checked against a held batch's snapshot without mixing waiting work into its repair.
 
 **Ask before merging** decides who merges.
 It is on for a new project, so finished work waits for your word.

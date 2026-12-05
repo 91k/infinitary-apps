@@ -14,11 +14,14 @@ export function stackPracticeKey(
 ) {
   const open = record.open;
   const entries = [...(open?.members ?? []), ...record.line];
-  const hasStack = entries.some((c) => c.admission?.parent);
   return JSON.stringify([
     open?.head,
     !!open?.stale,
-    !!open?.hold,
+    open?.hold?.head,
+    open?.hold?.reason,
+    open?.trial?.head,
+    open?.awaits,
+    open?.passed?.head,
     open?.members.length,
     record.rebuilds?.map((r) => [r.taskId, r.head, r.members, r.merged]),
     entries.map((c) => {
@@ -35,7 +38,7 @@ export function stackPracticeKey(
         c.fork,
         c.admission,
         c.onBatch,
-        hasStack && approved(c),
+        approved(c),
         parent && replay(c, parent),
       ];
     }),

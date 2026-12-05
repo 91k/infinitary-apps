@@ -16694,13 +16694,19 @@ ${events}` : prompt;
          * as `head` and `stopped` below: a home from before batch controls sends none.
          */
         paused: number().nullable().optional(),
+        /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
+        practiceOnHeld: boolean().optional(),
         line: array(
           batchTaskSchema.extend({
             at: number(),
             /** The task whose approved change it waits on, by key. */
             afterKey: string().nullable(),
             /** Declared the held batch's fix. */
-            fix: boolean()
+            fix: boolean(),
+            /** Latest waiting-line practice result for this version, when known. */
+            practice: _enum(["fits", "rebuilding", "waiting-repair"]).optional(),
+            /** Key of the change ahead it clashed with or waits on in practice, when known. */
+            practiceAheadKey: string().nullable().optional()
           })
         ),
         open: object({
@@ -20134,9 +20140,10 @@ ${events}` : prompt;
       repoId: string()
     }),
     /**
-     * A project's open batch's checks read differently, or went with the
-     * batch (docs/forge.md, "The Batches panel"): the Batches panel reads it
-     * again; no feed line. The reading is kept in memory, never on the record.
+     * A project's open batch's checks reading or waiting-line practice snapshot
+     * read differently, or went with the batch (docs/forge.md, "The Batches panel"):
+     * the Batches panel reads it again; no feed line. Both readings are kept in
+     * memory, never on the record.
      */
     object({
       type: literal("batch_checks"),

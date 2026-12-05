@@ -145,6 +145,32 @@ describe("batches.list", () => {
     ]);
   });
 
+  // Intent: INF-9159's captain ask to update the Batches panel: expose per-change waiting-line
+  // practice state and held-snapshot practice status cleanly on `batches.list`.
+  it("reports waiting-line practice results and held-snapshot status", () => {
+    const [repo] = batchesView({
+      ...sources([{ ...METER, batch: RECORD }]),
+      practice: () => ({
+        onto: HEAD,
+        held: true,
+        entries: [
+          {
+            taskId: "t-legend",
+            head: RECORD.line[0]?.head ?? "",
+            state: "rebuilding",
+            ahead: "t-export",
+          },
+        ],
+      }),
+    }).repos;
+    expect(repo?.practiceOnHeld).toBe(true);
+    expect(repo?.line[0]).toMatchObject({
+      taskId: "t-legend",
+      practice: "rebuilding",
+      practiceAheadKey: "MTR-14",
+    });
+  });
+
   // Intent: INF-6147's accepted plan, piece 1, with the captain's answer to its review (let the
   // first rebuild stand): a version told to rebuild while in line, whose batch merged first,
   // waits in no batch, so the panel lists it as left out with why and what it waits for.

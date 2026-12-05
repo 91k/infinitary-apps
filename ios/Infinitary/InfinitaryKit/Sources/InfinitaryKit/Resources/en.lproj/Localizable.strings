@@ -443,6 +443,8 @@
 "batchesPanelPausedFor" = "paused %1$@";
 "batchesPanelPausedHeading" = "New batches paused";
 "batchesPanelPausedLine" = "You paused new batches at %1$@.";
+"batchesPanelPracticeHeldNote" = "Checked on a snapshot of held #%1$@. Waiting changes stay out of its repair.";
+"batchesPanelPracticeOnHeld" = "on held snapshot";
 "batchesPanelRepairing" = "repairing %1$@";
 "batchesPanelRerunPassed" = "rerun passed";
 "batchesPanelResume" = "Resume";
@@ -462,10 +464,17 @@
 "batchesPanelWaitingHeading" = "waiting";
 "batchesPanelWaitsAfter" = "Waits for %1$@ to merge first";
 "batchesPanelWaitsBatch" = "Joins the batch after #%1$@";
+"batchesPanelWaitsFits" = "Fits for the next batch";
+"batchesPanelWaitsFitsAfter" = "Fits for the next batch right behind %1$@";
 "batchesPanelWaitsFix" = "Joins the held batch as its fix";
 "batchesPanelWaitsGap" = "Joins the next batch at %1$@";
 "batchesPanelWaitsNow" = "Joins the next batch";
 "batchesPanelWaitsPaused" = "Goes in the next batch once you start or resume new batches";
+"batchesPanelWaitsPracticed" = "%1$@. %2$@";
+"batchesPanelWaitsRebuilding" = "Rebuilding for the next batch";
+"batchesPanelWaitsRebuildingAhead" = "Rebuilding for the next batch (clashed with %1$@)";
+"batchesPanelWaitsRepair" = "Waiting for an earlier repair before rebuilding";
+"batchesPanelWaitsRepairAhead" = "Waiting for %1$@’s repair before rebuilding";
 "batchesPanelWhoApprove" = "%1$@ made a fix. It waits for your approval.";
 "batchesPanelWhoCard" = "%1$@ waits for your answer on its card.";
 "batchesPanelWhoFixing" = "%1$@ is fixing it. Its fix joins this batch and the checks run again.";

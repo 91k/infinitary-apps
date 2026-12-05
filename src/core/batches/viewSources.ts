@@ -19,6 +19,7 @@ export function batchesViewOf(services: {
     projectOf: (repoId) => services.repos.projectOf(repoId)?.id,
     place: (repo) => forgePlace(forgeOf(repo.origin)) ?? undefined,
     reading: (repoId) => services.batches.checksReading(repoId),
+    practice: (repoId) => services.batches.practiceSnapshot(repoId),
     ...batchTaskSources(services.tasks),
     now: Date.now(),
   });

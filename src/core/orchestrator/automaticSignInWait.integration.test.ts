@@ -9,11 +9,21 @@ import type { DeviceView } from "@shared/devices";
 import { forgeSignInCardId } from "@shared/forges";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { AUTOMATIC_COMPUTER, PLACEMENT_FACTS_ORDER } from "@shared/placement";
-import { RESOURCE_ORDER, type ResourceObservation } from "@shared/resources";
+import {
+  RESOURCE_ORDER,
+  RESOURCE_READ_TIMEOUT_MS,
+  type ResourceObservation,
+} from "@shared/resources";
 import type { ComputerSignIns } from "@shared/signIns";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { computerSelectors } from "../../../tests/helpers/accountSelectors";
+import {
+  type LoadClock,
+  requestDeadlinesOnLoadClock,
+  unitLoadClock,
+} from "../../../tests/helpers/budgets";
 import { fakeCrewmate, intentOf, setup } from "../../../tests/helpers/crewHarness";
+import { tickedLoadClock } from "../../../tests/helpers/loadClock";
 import {
   orderPolicyOnlyRoute,
   preparePolicyOnlyRoute,
@@ -29,6 +39,11 @@ import { thisDeviceSystem } from "../platform";
 import type { RoutePreview, Router } from "../routing/router";
 
 vi.setConfig({ testTimeout: 30_000 });
+// This file chains real git and is not about the utility-QoS clamp, so what
+// the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
+vi.mock("../utilityQos", async (importOriginal) =>
+  (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
+);
 
 /**
  * INF-9012, from a user's report: on a fresh install with no GitHub sign-in,
@@ -51,6 +66,7 @@ const HOST = "127.0.0.1";
 
 let tls: { key: string; cert: string };
 let server: Server | undefined;
+let nativeDeadlines: (() => void) | undefined;
 
 beforeAll(async () => {
   const dir = scratchDir("infinitary-signin-wait-tls-");
@@ -82,17 +98,27 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  nativeDeadlines?.();
+  nativeDeadlines = undefined;
   configureGitSignIn(undefined);
   vi.unstubAllEnvs();
   await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
   server = undefined;
 });
 
-/** A GitHub server that asks every reader to sign in, as GitHub asks of a private repository. */
-async function signInHost(): Promise<number> {
+/**
+ * A GitHub server that asks every reader to sign in, as GitHub asks of a
+ * private repository, answering its first reader only after `firstAnswerMs`.
+ */
+async function signInHost(firstAnswerMs = 0): Promise<number> {
+  let asked = 0;
   server = createServer(tls, (_req, res) => {
-    res.writeHead(401, { "WWW-Authenticate": 'Basic realm="GitHub"' });
-    res.end();
+    const refuse = () => {
+      res.writeHead(401, { "WWW-Authenticate": 'Basic realm="GitHub"' });
+      res.end();
+    };
+    if (asked++ === 0 && firstAnswerMs > 0) setTimeout(refuse, firstAnswerMs);
+    else refuse();
   });
   const listening = server;
   await new Promise<void>((resolve) => listening.listen(0, HOST, () => resolve()));
@@ -182,9 +208,21 @@ const signedInThere: ComputerSignIns = {
  * With `paired`, the Mac mini runs work too: it runs the system the project
  * declares, which this computer does not, and answers that the host refused
  * its own read for want of its own sign-in.
+ *
+ * The placement read's own limits count on `clock`, this worker's load clock
+ * unless a case gives its own, as a request to a stand-in server does
+ * (docs/test-cohorts.md, "Budgets"); `firstAnswerMs` is how long the host
+ * takes to answer the read.
  */
-async function commission(paired: boolean) {
-  const port = await signInHost();
+async function commission(
+  paired: boolean,
+  {
+    clock = unitLoadClock(),
+    firstAnswerMs = 0,
+  }: { clock?: LoadClock; firstAnswerMs?: number } = {},
+) {
+  nativeDeadlines = requestDeadlinesOnLoadClock(clock);
+  const port = await signInHost(firstAnswerMs);
   const origin = `https://${HOST}:${port}/acme/ledger.git`;
   const home = scratchDir("infinitary-signin-wait-home-");
   // git reads none of this computer's own settings, and trusts the stand-in host's certificate.
@@ -315,6 +353,42 @@ describe("an Automatic task for a project whose host asks for a sign-in this com
       );
       // Held on the sign-in, the ready sweep no longer compares it again.
       expect(tasks.graph.listReady().map((ready) => ready.id)).not.toContain(taskId);
+    } finally {
+      dispose();
+    }
+  });
+
+  /**
+   * INF-9188: on a Mac loaded by other runs, the case above failed 5 times
+   * in 115. The read's git ran past Automatic's 5 s limit on the wall clock,
+   * project access read unknown, and no sign-in wait came. Here other work
+   * holds the run through the whole read: its clock counts none of it, and
+   * the host answers only after that limit has passed on the wall clock.
+   */
+  it("waits on that sign-in when the run is held past the read's own limit", async () => {
+    // Never ticked: a clock that counts at most two ticks of any wait.
+    const held = tickedLoadClock(
+      () => performance.now(),
+      () => 1,
+    );
+    // Past the read's limit, and well inside the age its facts may have when
+    // the start commits to a computer (`PLACEMENT_FACT_MAX_AGE_MS`), which
+    // the wall clock still counts.
+    const firstAnswerMs = RESOURCE_READ_TIMEOUT_MS + 500;
+    const { tasks, cards, taskId, dispose } = await commission(false, {
+      clock: held,
+      firstAnswerMs,
+    });
+    try {
+      await vi.waitFor(() =>
+        expect(tasks.get(taskId)?.gate).toMatchObject({
+          kind: "captain",
+          ref: `forge-sign-in:${HOST}`,
+        }),
+      );
+      await vi.waitFor(() =>
+        expect(cards().map((card) => card.id)).toContain(forgeSignInCardId(HOST)),
+      );
     } finally {
       dispose();
     }

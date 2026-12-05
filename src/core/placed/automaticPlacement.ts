@@ -816,12 +816,17 @@ export class AutomaticPlacement {
     // At the limit this computer's read answers with what it has, a check
     // still waiting reading unknown on its own (`readPlacementFacts`); a
     // reader that does not answer then, and another computer's ask, read
-    // nothing.
-    const timer = setTimeout(() => {
+    // nothing. The limit comes from `AbortSignal.timeout`, so a unit test
+    // that reads a stand-in project host counts it on its load clock
+    // (`requestDeadlinesOnLoadClock`). Node keeps a timeout signal only
+    // while a listener holds it, so the listener stays until the read ends;
+    // its timer never holds the process open.
+    const limit = AbortSignal.timeout(RESOURCE_READ_TIMEOUT_MS);
+    const atLimit = () => {
       ending.abort();
       setTimeout(() => done(null), 0).unref();
-    }, RESOURCE_READ_TIMEOUT_MS);
-    timer.unref();
+    };
+    limit.addEventListener("abort", atLimit, { once: true });
     const held = { result, started: Infinity };
     this.reads.set(key, held);
     void reading
@@ -830,7 +835,7 @@ export class AutomaticPlacement {
         () => done(null),
       )
       .finally(() => {
-        clearTimeout(timer);
+        limit.removeEventListener("abort", atLimit);
         if (this.reads.get(key) === held) held.started = started;
       });
     return result;

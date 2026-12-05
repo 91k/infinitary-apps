@@ -10,7 +10,12 @@
  */
 
 import { HERE } from "@shared/deviceNames";
-import { deviceForgeGateRef, updateWaitLine } from "@shared/deviceSetup";
+import {
+  deviceForgeGateRef,
+  deviceForgeSignInCardId,
+  deviceForgeWaitLine,
+  updateWaitLine,
+} from "@shared/deviceSetup";
 import {
   noNewWorkDayLine,
   noNewWorkStartRefusal,
@@ -467,5 +472,56 @@ describe("where a task runs", () => {
     db.close();
     held.resolve();
     await expect(resuming).resolves.toBeUndefined();
+  });
+  // INF-9012 review: an Automatic task held on the Mac mini's own GitHub
+  // sign-in is not bound to it, so once it started on this computer its
+  // wait stayed recorded and the next wait for that sign-in, after the
+  // Mac mini signed in and its sign-in lapsed, raised no card.
+  it("raises a computer's GitHub card for the next wait after a task held on it started on this computer", async () => {
+    const { machines } = oneComputer();
+    const { supervisor, tasks, cards } = setup(fakeCrewmate(), { machines });
+    for (const id of ["t-first", "t-second"])
+      seedTask(tasks, { id, title: "website", prompt: "Fix the footer.", status: "queued" });
+    const first = tasks.get("t-first");
+    if (!first) throw new Error("t-first is seeded");
+    const forge = { kind: "forge", host: "github.com" } as const;
+    const card = deviceForgeSignInCardId("github.com", MINI);
+    supervisor.placement.sayPlacedWait(supervisor.placement.waitSubject(first), MINI, forge);
+    supervisor.placement.sayPlacedStarted("t-first");
+    await supervisor.placement.resumeDeviceForgeSignInTasks(MINI, "github.com");
+    await tick();
+    expect(cards().map((shown) => shown.id)).not.toContain(card);
+
+    const second = tasks.get("t-second");
+    if (!second) throw new Error("t-second is seeded");
+    supervisor.placement.sayPlacedWait(supervisor.placement.waitSubject(second), MINI, forge);
+    await tick();
+    expect(cards().map((shown) => shown.id)).toContain(card);
+  });
+
+  // INF-9012 review: the computer's sign-in resumes a task held on it, and
+  // that task starting there still says the wait's last line.
+  it("says a task held on a computer's own GitHub sign-in started there after that sign-in", async () => {
+    const { machines } = oneComputer();
+    const { supervisor, tasks, events } = setup(fakeCrewmate(), { machines });
+    seedTask(tasks, {
+      id: "t-held",
+      title: "website",
+      prompt: "Fix the footer.",
+      status: "queued",
+      deviceId: MINI,
+    });
+    const held = tasks.get("t-held");
+    if (!held) throw new Error("t-held is seeded");
+    supervisor.placement.sayPlacedWait(supervisor.placement.waitSubject(held), MINI, {
+      kind: "forge",
+      host: "github.com",
+    });
+    await supervisor.placement.resumeDeviceForgeSignInTasks(MINI, "github.com");
+    supervisor.placement.sayPlacedStarted("t-held");
+    expect(feed(events)).toEqual([
+      deviceForgeWaitLine("website's next task", MINI_NAME),
+      `website's next task started on ${MINI_NAME}.`,
+    ]);
   });
 });

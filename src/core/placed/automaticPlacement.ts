@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { speaksSince } from "@shared/contractFeatures";
 import { chipWords, HERE, SYSTEM_WORDS } from "@shared/deviceNames";
 import { type ComputerReach, type DeviceView, deviceLabel, deviceRunsWork } from "@shared/devices";
-import { forgeOf, type KnownForgeHost } from "@shared/forge";
+import { forgeOf, forgePlace, type KnownForgeHost } from "@shared/forge";
 import {
   PLACEMENT_FACT_MAX_AGE_MS,
   PLACEMENT_FACTS_ORDER,
@@ -35,6 +35,7 @@ import {
   pickable,
   resolvePlacementRequirements,
   type SystemUnserved,
+  signInHold,
   unservedSystems,
 } from "../routing/placementEngine";
 import type { RouteResult, Router } from "../routing/router";
@@ -89,6 +90,12 @@ export type AutomaticWait = {
    * serves now: the first mate asks the captain instead of a silent swap.
    */
   namedUnserved?: string;
+  /**
+   * The computer that would take it once signed in where the project lives
+   * (`signInHold`): the supervisor holds it on that sign-in and asks for it,
+   * as a start refused for it is held. `place` is the host in a person's words.
+   */
+  signIn?: { computerId: string | null; host: string; place: string };
   leftOut?: NamedLeftOut[];
 };
 
@@ -368,6 +375,7 @@ export class AutomaticPlacement {
           physicalComputerId: valid ? read.facts.physicalComputerId : null,
           tools: valid ? read.facts.tools : {},
           projectAccess: valid ? read.facts.projectAccess : "unknown",
+          ...(valid && read.facts.projectSignIn ? { projectSignIn: read.facts.projectSignIn } : {}),
           resources: live.computers.find((row) => row.computerId === computer.computerId)
             ?.reading ?? { status: "unknown", reason: "missing" },
           model,
@@ -401,6 +409,7 @@ export class AutomaticPlacement {
           if (!read || now < read.started || now - read.started > PLACEMENT_FACT_MAX_AGE_MS) {
             candidate.physicalComputerId = null;
             candidate.projectAccess = "unknown";
+            delete candidate.projectSignIn;
             candidate.model = null;
           }
         }
@@ -485,9 +494,14 @@ export class AutomaticPlacement {
             requirements.demand,
             namedUnserved,
           );
+          // A wait for the level is held on that level's reset alone.
+          const signIn = held ? undefined : signInHold(candidates, decision.candidates);
           wait = {
             wait: shown,
             ...(held ? { held } : {}),
+            ...(signIn
+              ? { signIn: { ...signIn, place: this.forgeWord(origin, signIn.host) } }
+              : {}),
             ...(unserved ? { unserved } : {}),
             ...(namedUnserved && shown.kind === "model" ? { namedUnserved } : {}),
             ...(leftOut.length ? { leftOut } : {}),
@@ -788,6 +802,7 @@ export class AutomaticPlacement {
         })
       : (this.options.localFacts ?? readPlacementFacts)(request, cwd, {
           signal: ending.signal,
+          knownForgeHosts: this.options.knownForgeHosts?.() ?? [],
         }).then((facts) => ({
           facts,
           started,
@@ -888,6 +903,12 @@ export class AutomaticPlacement {
         text: `${name} is not signed in to ${host}, where ${repo?.name ?? "its project"} lives.`,
       };
     return undefined;
+  }
+
+  /** "GitHub" for github.com, else the host's own address (`forgePlace`). */
+  private forgeWord(origin: string | undefined, host: string): string {
+    const where = origin ? forgeOf(origin, this.options.knownForgeHosts?.() ?? []) : undefined;
+    return (where?.host === host ? forgePlace(where) : undefined) ?? host;
   }
 
   private now(): number {

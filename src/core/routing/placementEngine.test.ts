@@ -16,6 +16,7 @@ import {
   type PlacementCandidate,
   type PlacementReservation,
   resolvePlacementRequirements,
+  signInHold,
 } from "./placementEngine";
 import type { RoutePreview, RouteResult } from "./router";
 
@@ -857,5 +858,72 @@ describe("a model the captain named", () => {
       fable,
     );
     expect(wait).toEqual({ kind: "model", words: placementNamedModelWait(fable) });
+  });
+});
+
+/**
+ * INF-9012: an Automatic task for a project whose host refused this
+ * computer's read for want of a sign-in waited with no card, since nothing
+ * read that refusal. The computer a task waits on for its own sign-in is one
+ * refused for that sign-in alone, this computer first.
+ */
+describe("signInHold when no computer took the task", () => {
+  const signedOut: PlacementCandidate = {
+    ...thisMac,
+    projectAccess: "unavailable",
+    projectSignIn: "github.com",
+  };
+  const linuxBox: PlacementCandidate = {
+    ...signedOut,
+    computerId: "linux-box",
+    system: "linux",
+    physicalComputerId: "c".repeat(64),
+  };
+  const hold = (candidates: PlacementCandidate[], project?: PlacementRequirements) => {
+    const requirements = resolvePlacementRequirements({
+      ...(project ? { project } : {}),
+      home: { system: "macos", chip: "arm64" },
+      workingCopy: true,
+    });
+    const decision = evaluatePlacement({ requirements, candidates, reservations: [] });
+    expect(decision.chosen).toBeUndefined();
+    return signInHold(candidates, decision.candidates);
+  };
+
+  it("waits on this computer's sign-in before another computer's", () => {
+    expect(hold([signedOut, linuxBox], { systems: ["macos", "linux"] })).toEqual({
+      computerId: null,
+      host: "github.com",
+    });
+  });
+
+  it("waits on another computer's own sign-in where this computer runs a system the project does not", () => {
+    expect(hold([signedOut, linuxBox], { systems: ["linux"] })).toEqual({
+      computerId: "linux-box",
+      host: "github.com",
+    });
+  });
+
+  it("waits on no sign-in while a signed-in computer waits only for room", () => {
+    const busyMini: PlacementCandidate = figured({
+      ...thisMac,
+      computerId: "mac-mini",
+      physicalComputerId: "b".repeat(64),
+      resources:
+        thisMac.resources.status === "fresh"
+          ? {
+              ...thisMac.resources,
+              observation: {
+                ...thisMac.resources.observation,
+                cpu: { logicalCpus: 10, idleFraction: 0 },
+              },
+            }
+          : thisMac.resources,
+    });
+    expect(hold([signedOut, busyMini])).toBeUndefined();
+  });
+
+  it("waits on no sign-in when the project answered unknown, as a slow host does", () => {
+    expect(hold([{ ...thisMac, projectAccess: "unknown" }])).toBeUndefined();
   });
 });

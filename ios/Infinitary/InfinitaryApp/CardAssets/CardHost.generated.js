@@ -169234,7 +169234,13 @@ ${startersHtml()}`;
      */
     physicalComputerId: string().regex(/^[a-f0-9]{64}$/).nullable(),
     tools: record(string(), factSchema),
-    projectAccess: factSchema
+    projectAccess: factSchema,
+    /**
+     * The host whose own sign-in this computer lacks for the project, read from
+     * git's typed refusal (`forgeAuthRequired`), with `projectAccess`
+     * unavailable. A home that predates it drops it and reads unavailable alone.
+     */
+    projectSignIn: string().min(1).max(255).optional()
   });
   placementFactsSchema.extend({
     /** Actual identities served by this computer's own accounts, never the home's catalog. */

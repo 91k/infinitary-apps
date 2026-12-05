@@ -915,10 +915,20 @@ export class TaskPlacement {
   /** A task started on the computer it waited for: the wait's last line. */
   sayPlacedStarted(taskId: string): void {
     const record = this.options.tasks.get(taskId);
-    const device = record?.deviceId;
-    if (!record || !device) return;
+    if (!record) return;
+    const device = record.deviceId;
     const subject = this.waitSubject(record);
-    if (!this.placedWaits.delete(`${subject.key}\n${device}`)) return;
+    // An Automatic task held on another computer's own sign-in is not bound
+    // to it: starting elsewhere ends that wait unsaid, so the next wait for
+    // that sign-in raises its card again.
+    for (const [key, wait] of [...this.placedWaits])
+      if (
+        wait.on === "forge" &&
+        key.startsWith(`${subject.key}\n`) &&
+        key !== `${subject.key}\n${device}`
+      )
+        this.placedWaits.delete(key);
+    if (!device || !this.placedWaits.delete(`${subject.key}\n${device}`)) return;
     const place = this.options.machines?.placeOf(device);
     if (!place) return;
     this.options.broadcastEvent({

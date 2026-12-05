@@ -137,6 +137,12 @@ export const placementFactsSchema = z.object({
     .nullable(),
   tools: z.record(z.string(), factSchema),
   projectAccess: factSchema,
+  /**
+   * The host whose own sign-in this computer lacks for the project, read from
+   * git's typed refusal (`forgeAuthRequired`), with `projectAccess`
+   * unavailable. A home that predates it drops it and reads unavailable alone.
+   */
+  projectSignIn: z.string().min(1).max(255).optional(),
 });
 export type PlacementFacts = z.infer<typeof placementFactsSchema>;
 export const placementFactsAnswerSchema = placementFactsSchema.extend({
@@ -278,7 +284,8 @@ export type PlacementWait = z.infer<typeof placementWaitSchema>;
 export const UNCOMPARED_WAIT: PlacementWait = { kind: "room", words: PLACEMENT_WAIT };
 
 const BUSY_REJECTIONS: readonly PlacementRejection[] = ["cpu-busy", "memory-busy"];
-const ROOM_REJECTIONS: readonly PlacementRejection[] = [
+/** The refusals that room on that computer, or a better model elsewhere, ends. */
+export const ROOM_REJECTIONS: readonly PlacementRejection[] = [
   ...BUSY_REJECTIONS,
   "model-preferred-elsewhere",
 ];

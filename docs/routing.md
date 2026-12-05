@@ -279,6 +279,7 @@ It also holds a premium ask that computer cannot serve on the premium reset, and
 ### Filtering, sharing and order
 
 Only in-reach, work-enabled computers with matching platform, known tools, project access, a model choice and fresh valid resources qualify.
+A computer whose project host refused its read for want of a sign-in the app makes reads project access unavailable, naming that host; when no computer qualifies, the task waits on that sign-in rather than on the comparison (`signInHold`, `docs/forge.md`).
 A preview with no choice still qualifies a computer whose caller declares a runtime default (`runtimeDefault`); `AutomaticPlacement` declares it for the home only, which starts such a task as a This computer task starts.
 No model choice without a runtime default, an absent preview, a premium/escalation downgrade, stale or missing resources, and an unreadable computer identity each carry a typed rejection.
 A wait in which some computer was refused for the downgrade alone (`model-floor`) and none waits only for room is a wait for the task's own tier (`placementFloorHold`).

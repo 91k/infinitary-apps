@@ -22,7 +22,7 @@ const log: DiskFile = {
   read: true,
   write: true,
 };
-const owner = { taskId: "installer", started: "Tue Dec  1 11:06:54 2026" };
+const taskId = "installer";
 
 function windowRun(
   free: readonly number[],
@@ -47,9 +47,9 @@ function windowRun(
           },
           ...(competingWriter ? [competingWriter] : []),
         ],
-        new Map([[writer.pid, owner]]),
+        new Map([[writer.pid, taskId]]),
       )
-      .map(({ pid }) => pid);
+      .map(({ path }) => path);
   });
 }
 
@@ -77,31 +77,33 @@ test("a fast disk fall does not pause a slower writer and steady low space never
   ];
   const unevenAllocation = windowRun(falling, fastWriter, allocationWithSparseExtension);
   expect(unevenAllocation.slice(0, 10).flat()).toEqual([]);
-  expect(unevenAllocation[10]).toEqual([14410]);
+  expect(unevenAllocation[10]).toEqual([log.path]);
   const qualified = windowRun(falling, fastWriter);
   expect(qualified.slice(0, 10).flat()).toEqual([]);
-  expect(qualified[10]).toEqual([14410]);
+  expect(qualified[10]).toEqual([log.path]);
 });
 
-// INF-7973 only pauses a named sole task writer.
-test("unnamed descriptors can veto a pause but cannot qualify for one", () => {
+// INF-9163: every program writing the file must be the same task's; a co-writer that is no task's vetoes.
+test("a co-writer that is no task's vetoes", () => {
   const falling = [10500, 10200, 9900, 9600, 9300, 9000, 8700, 8400, 8100, 7800, 7500];
   const fastWriter = [72, 372, 672, 972, 1272, 1572, 1872, 2172, 2472, 2772, 3072];
-  const unnamed = { ...log, program: "" };
-  expect(windowRun(falling, fastWriter, fastWriter, unnamed).flat()).toEqual([]);
+  const unowned = { ...log, pid: 14411, program: "tee", read: false };
+  expect(windowRun(falling, fastWriter, fastWriter, log, unowned).flat()).toEqual([]);
+  // The same co-writer only reading the file leaves every writer the task's.
   expect(
-    windowRun(falling, fastWriter, fastWriter, log, { ...unnamed, pid: 14411 }).flat(),
-  ).toEqual([]);
+    windowRun(falling, fastWriter, fastWriter, log, { ...unowned, write: false }).at(-1),
+  ).toEqual([log.path]);
 });
 
 /**
- * INF-7973's approved pause at the floor, as one rule: below the floor while
- * free space falls, the only program named for a pause is a task's own named
- * program that is its file's one writer, and only once two things hold over
- * the last two minutes: the file grew in length at every reading, and the
- * space allocated to it grew by enough that, kept up, it would alone use the
- * remaining space within 30 minutes. Length that grows without taking space
- * meets the first and never the second.
+ * INF-7973's approved pause at the floor, as INF-9163 restated it for shared
+ * output: below the floor while free space falls, the window names a file only
+ * when every program holding it open to write is the same live task's, and only
+ * once two things hold over the last two minutes: the file grew in length at
+ * every reading while it stayed that task's, and the space allocated to it grew
+ * by enough that, kept up, it would alone use the remaining space within 30
+ * minutes. Length that grows without taking space meets the first and never the
+ * second. Which programs hold it may change between readings.
  *
  * `ruleNames` restates that sentence over a whole generated history; the
  * window sees one reading at a time. Readings are whole MiB so the limit,
@@ -115,16 +117,15 @@ const READINGS = 40;
 const FLOOR_MIB = 10 * 1024;
 const SCAN_MS = 15_000;
 
+type Holder = { pid: number; write: boolean; owner: string | undefined };
 type Reading = {
   at: number;
   mount: string;
   free: number;
   size: number;
   allocated: number | undefined;
-  writes: boolean;
-  named: boolean;
-  alone: boolean;
-  owner: { taskId: string; started: string } | undefined;
+  task: string;
+  holders: Holder[];
 };
 
 /** A small deterministic generator (mulberry32): the same seed gives the same sequences. */
@@ -144,11 +145,13 @@ function generator(seed: number) {
 }
 
 /**
- * Scans 15 seconds apart starting on either side of the floor. `trouble` is
- * how often a reading breaks one part of the rule: a missed scan, free space
- * holding or recovering, a file that stalls, shrinks or grows without taking
- * space, a remount, a second writer, a read-only or unnamed descriptor, an
- * unmeasured allocation, or a program that is replaced or stops being a task's.
+ * Scans 15 seconds apart starting on either side of the floor, with one to four
+ * programs holding the file, as a load wrapper, its supervisor, a shell and a
+ * follower do. `trouble` is how often a reading breaks one part of the rule: a
+ * missed scan, free space holding or recovering, a file that stalls, shrinks or
+ * grows without taking space, a remount, an unmeasured allocation, a holder that
+ * only reads, a co-writer that is no task's or another task's, the task changing,
+ * or the bottom writer replaced by a new program.
  */
 function readings(random: ReturnType<typeof generator>, trouble: number): Reading[] {
   const history: Reading[] = [];
@@ -157,7 +160,7 @@ function readings(random: ReturnType<typeof generator>, trouble: number): Readin
   let free = 10_170 + 15 * random.int(12);
   let size = 72;
   let allocated = 72;
-  let born = 0;
+  let bottom = 14410;
   let task = 0;
   for (let index = 0; index < READINGS; index++) {
     at += random.chance(trouble / 2) ? 2 * SCAN_MS : SCAN_MS;
@@ -172,23 +175,36 @@ function readings(random: ReturnType<typeof generator>, trouble: number): Readin
       size += grown;
       if (!random.chance(trouble)) allocated += grown;
     }
-    if (random.chance(trouble / 4)) born++;
+    if (random.chance(trouble / 4)) bottom++;
     if (random.chance(trouble / 4)) task++;
+    const taskId = `task-${task}`;
+    const holders: Holder[] = [];
+    const count = 1 + random.int(4);
+    for (let holder = 0; holder < count; holder++)
+      holders.push({
+        pid: holder === count - 1 ? bottom : 14000 + holder,
+        write: holder === count - 1 || !random.chance(trouble / 2),
+        owner: random.chance(trouble / 2)
+          ? random.chance(0.5)
+            ? undefined
+            : `task-${task + 1}`
+          : taskId,
+      });
     history.push({
       at,
       mount: `mount-${mount}`,
       free,
       size,
       allocated: random.chance(trouble / 2) ? undefined : allocated,
-      writes: !random.chance(trouble / 2),
-      named: !random.chance(trouble / 2),
-      alone: !random.chance(trouble / 2),
-      owner: random.chance(trouble / 2)
-        ? undefined
-        : { taskId: `task-${task}`, started: `start-${born}` },
+      task: taskId,
+      holders,
     });
   }
   return history;
+}
+
+function everyWriterTheTasks(reading: Reading): boolean {
+  return reading.holders.every(({ write, owner }) => !write || owner === reading.task);
 }
 
 function ruleNames(history: readonly Reading[], now: Reading): "no" | "yes" | "at the limit" {
@@ -203,13 +219,10 @@ function ruleNames(history: readonly Reading[], now: Reading): "no" | "yes" | "a
       before.mount === reading.mount &&
       before.free < FLOOR_MIB &&
       reading.free < before.free;
-    const oneNamedTaskWriter =
-      reading.writes && reading.alone && reading.named && reading.owner !== undefined;
-    if (!fellBelowTheFloor || !oneNamedTaskWriter || reading.allocated === undefined) return "no";
-    const sameProgram =
-      reading.owner?.taskId === before.owner?.taskId &&
-      reading.owner?.started === before.owner?.started;
-    if (reading !== first && (!sameProgram || reading.size <= before.size)) return "no";
+    if (!fellBelowTheFloor || !everyWriterTheTasks(reading) || reading.allocated === undefined)
+      return "no";
+    if (reading !== first && (reading.task !== before.task || reading.size <= before.size))
+      return "no";
     before = reading;
   }
   const taken = ((now.allocated ?? 0) - (first.allocated ?? 0)) * 15;
@@ -217,7 +230,7 @@ function ruleNames(history: readonly Reading[], now: Reading): "no" | "yes" | "a
   return taken > now.free ? "yes" : "no";
 }
 
-test(`the window names a program for a pause exactly when the floor rule holds (${SEQUENCES} sequences of ${READINGS} readings, seed ${SEED})`, () => {
+test(`the window names a file for a pause exactly when the floor rule holds (${SEQUENCES} sequences of ${READINGS} readings, seed ${SEED})`, () => {
   const random = generator(SEED);
   const seen = { no: 0, yes: 0, "at the limit": 0 };
   let sequence = 0;
@@ -230,27 +243,25 @@ test(`the window names a program for a pause exactly when the floor rule holds (
         const falling = window.falling(reading.at, [
           { ...volume, mountIdentity: reading.mount, freeBytes: reading.free * MIB },
         ]);
-        const file: DiskFile = {
-          ...log,
-          program: reading.named ? log.program : "",
-          write: reading.writes,
-          sizeBytes: reading.size * MIB,
-          allocatedBytes: reading.allocated === undefined ? undefined : reading.allocated * MIB,
-        };
+        const files = reading.holders.map(
+          ({ pid, write }): DiskFile => ({
+            ...log,
+            pid,
+            write,
+            sizeBytes: reading.size * MIB,
+            allocatedBytes:
+              write && reading.allocated !== undefined ? reading.allocated * MIB : undefined,
+          }),
+        );
+        const owners = new Map<number, string>();
+        for (const { pid, owner } of reading.holders) if (owner) owners.set(pid, owner);
         const named = window
-          .observe(
-            reading.at,
-            falling,
-            reading.alone ? [file] : [file, { ...file, pid: log.pid + 1 }],
-            new Map<number, { taskId: string; started: string }>(
-              reading.owner ? [[log.pid, reading.owner]] : [],
-            ),
-          )
-          .map(({ pid }) => pid);
+          .observe(reading.at, falling, files, owners)
+          .map(({ path, taskId }) => ({ path, taskId }));
         const rule = ruleNames(history, reading);
         seen[rule]++;
         expect(named, `sequence ${sequence}, reading ${index}`).toEqual(
-          rule === "no" ? [] : [log.pid],
+          rule === "no" ? [] : [{ path: log.path, taskId: reading.task }],
         );
       }
     }

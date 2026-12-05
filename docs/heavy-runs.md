@@ -151,6 +151,7 @@ A missing reading is unknown, not clear.
 Rate and diagnosis history follow the mounted filesystem when a different work folder supplies its reading; an undelivered warning keeps its original cleanup location.
 While filling or low and falling, the computer compares open regular files every 30 seconds and uses the same process owners as the memory reading.
 It sends the task and root-relative file, program, size, growth and whether the writer also has it open to read.
+A file several programs hold open to write gives a row only when every writer agrees on its owner, one task’s folder or none, and the row names the writer the floor pause below would choose, one that also reads the file first.
 For an unowned writer, it sends only its program and growth.
 When open files explain less than half the fall, the computer compares its open tasks' temporary, evidence and working-copy folders a minute apart, with a time limit per task.
 The comparison uses allocated bytes where available; on Windows, logical folder growth is only a lead.
@@ -167,17 +168,22 @@ Starting and placing work and the heavy-run line do not depend on disk readings.
 
 On a Mac, the computer checks open writers every 15 seconds while free space falls below the 10 GiB floor, even when a helper loses its link to the home.
 A Linux computer pauses nothing: a program there can refuse to list its open files, which leaves the scan for other writers of the file incomplete.
-It pauses one attributable writer with `SIGSTOP` only when the same open file grows in length at every reading over at least two minutes.
+It follows each open file, by device and inode, and pauses its writers with `SIGSTOP` only when the file grows in length at every reading over at least two minutes.
 The file’s allocated growth over that window must also be fast enough to use the space left within 30 minutes.
-An ambiguous inode, incomplete writer scan, steady tight disk, brief burst, unowned writer, app process or model client does not qualify.
-An unnamed program cannot be paused, but its readable descriptors still count when checking whether another writer is the only one.
+Its length is the largest any program holding it reports, and which programs hold it may change between readings.
+Every program holding the file open to write must be the same open task’s throughout; a writer that is no task’s, or another task’s, clears the file’s history.
+The pause takes each running writer of the file that started no other running writer of it, walking the process table’s parents.
+Through `infinitary-load-axi` with the output redirected into a log, the wrapper’s shell, its supervisor and the payload’s shell hold the log too, but only the program below them, such as a follower relaying the log into itself, is paused.
+The computer rereads the file’s holders before the pause and pauses nothing when a writer is missing from the process table, or a chosen writer is unnamed, stopped, reborn, the app or one of its parents, or a protected root itself.
+A protected root, a Claude client or a page start’s shell, is never paused, but the commands it runs are paused like any task program.
+An ambiguous inode, incomplete writer scan, steady tight disk, brief burst or unowned writer does not qualify.
 The descriptor must match a file inside the owning task’s folders on the same mounted volume.
 Only the task-relative path is sent home.
-The local record keeps the birth stamp, process number, file and time.
+The local record keeps the birth stamp, process number, file and time, one record for each paused program.
 The home records one task and Activity line and sends one `:floor` wake, without the process number.
 The computer never continues a writer automatically, even when free space recovers.
 The owning crewmate can verify its identity and explicitly continue or end it in a local shell.
-After an explicit continuation, another pause needs a fresh two-minute window.
+After a pause, or an explicit continuation, another pause of the same file needs a fresh two-minute window.
 An ordinary end request alone does not let a stopped process exit.
 Closing the task checks the birth again, asks the writer to end, then continues it so it can exit.
 The computer drops the pause record after the writer is gone and keeps the notice until the home acknowledges it.

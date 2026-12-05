@@ -44,12 +44,17 @@ public enum PhoneMessages {
     public static func `accountsAntigravityWarningSignIn`() -> String { PhoneWords.format("accountsAntigravityWarningSignIn", []) }
     public static func `accountsAntigravityWarningSuspend`() -> String { PhoneWords.format("accountsAntigravityWarningSuspend", []) }
     public static func `accountsAntigravityWarningTitle`() -> String { PhoneWords.format("accountsAntigravityWarningTitle", []) }
+    public static func `accountsArrivalAway`(`computer`: String) -> String { PhoneWords.format("accountsArrivalAway", [`computer`]) }
+    public static func `accountsArrivalReconnecting`(`computer`: String) -> String { PhoneWords.format("accountsArrivalReconnecting", [`computer`]) }
     public static func `accountsClaudeAlreadyConnected`() -> String { PhoneWords.format("accountsClaudeAlreadyConnected", []) }
     public static func `accountsClaudeInstallFirst`() -> String { PhoneWords.format("accountsClaudeInstallFirst", []) }
     public static func `accountsClaudeLoginUnfinished`(`here`: String) -> String { PhoneWords.format("accountsClaudeLoginUnfinished", [`here`]) }
     public static func `accountsClaudeLoginUnreadable`(`here`: String) -> String { PhoneWords.format("accountsClaudeLoginUnreadable", [`here`]) }
     public static func `accountsClaudeLoginUnreadableReopen`(`here`: String) -> String { PhoneWords.format("accountsClaudeLoginUnreadableReopen", [`here`]) }
     public static func `accountsClaudeNotThisAccount`() -> String { PhoneWords.format("accountsClaudeNotThisAccount", []) }
+    public static func `accountsCodeStepCopyAndOpen`(`site`: String) -> String { PhoneWords.format("accountsCodeStepCopyAndOpen", [`site`]) }
+    public static func `accountsCodeStepEnter`(`site`: String) -> String { PhoneWords.format("accountsCodeStepEnter", [`site`]) }
+    public static func `accountsCodeStepWaiting`(`site`: String) -> String { PhoneWords.format("accountsCodeStepWaiting", [`site`]) }
     public static func `accountsConnectAddAnother`(`provider`: String) -> String { PhoneWords.format("accountsConnectAddAnother", [`provider`]) }
     public static func `accountsConnectAntigravityLoginOn`(`here`: String) -> String { PhoneWords.format("accountsConnectAntigravityLoginOn", [`here`]) }
     public static func `accountsConnectAntigravityLoginThere`() -> String { PhoneWords.format("accountsConnectAntigravityLoginThere", []) }
@@ -4175,13 +4180,11 @@ public enum PhoneMessages {
     public static func `settingsDevicesSettingUp`() -> String { PhoneWords.format("settingsDevicesSettingUp", []) }
     public static func `settingsDevicesShowProgress`() -> String { PhoneWords.format("settingsDevicesShowProgress", []) }
     public static func `settingsDevicesShownAsPart`(`name`: String) -> String { PhoneWords.format("settingsDevicesShownAsPart", [`name`]) }
-    public static func `settingsDevicesSignInsAddAccount`() -> String { PhoneWords.format("settingsDevicesSignInsAddAccount", []) }
     public static func `settingsDevicesSignInsAddressFor`(`who`: String) -> String { PhoneWords.format("settingsDevicesSignInsAddressFor", [`who`]) }
     public static func `settingsDevicesSignInsAsOf`(`time`: String) -> String { PhoneWords.format("settingsDevicesSignInsAsOf", [`time`]) }
     public static func `settingsDevicesSignInsClaudeCode`(`where`: String) -> String { PhoneWords.format("settingsDevicesSignInsClaudeCode", [`where`]) }
     public static func `settingsDevicesSignInsCodeFor`(`who`: String) -> String { PhoneWords.format("settingsDevicesSignInsCodeFor", [`who`]) }
     public static func `settingsDevicesSignInsCustomApi`(`where`: String) -> String { PhoneWords.format("settingsDevicesSignInsCustomApi", [`where`]) }
-    public static func `settingsDevicesSignInsDisconnect`() -> String { PhoneWords.format("settingsDevicesSignInsDisconnect", []) }
     public static func `settingsDevicesSignInsEnterCode`(`who`: String) -> String { PhoneWords.format("settingsDevicesSignInsEnterCode", [`who`]) }
     public static func `settingsDevicesSignInsFailed`(`provider`: String, `who`: String) -> String { PhoneWords.format("settingsDevicesSignInsFailed", [`provider`, `who`]) }
     public static func `settingsDevicesSignInsGoesOnce`(`home`: String, `who`: String) -> String { PhoneWords.format("settingsDevicesSignInsGoesOnce", [`home`, `who`]) }
@@ -4202,7 +4205,6 @@ public enum PhoneMessages {
     public static func `settingsDevicesSignInsSigningIn`(`provider`: String, `who`: String) -> String { PhoneWords.format("settingsDevicesSignInsSigningIn", [`provider`, `who`]) }
     public static func `settingsDevicesSignInsTitle`(`provider`: String, `where`: String) -> String { PhoneWords.format("settingsDevicesSignInsTitle", [`provider`, `where`]) }
     public static func `settingsDevicesSignInsUnanswered`(`home`: String, `who`: String) -> String { PhoneWords.format("settingsDevicesSignInsUnanswered", [`home`, `who`]) }
-    public static func `settingsDevicesSignInsWaiting`() -> String { PhoneWords.format("settingsDevicesSignInsWaiting", []) }
     public static func `settingsDevicesSignedInTo`(`names`: String) -> String { PhoneWords.format("settingsDevicesSignedInTo", [`names`]) }
     public static func `settingsDevicesStandbyAway`(`time`: String) -> String { PhoneWords.format("settingsDevicesStandbyAway", [`time`]) }
     public static func `settingsDevicesStandbyAwayNone`() -> String { PhoneWords.format("settingsDevicesStandbyAwayNone", []) }
@@ -4293,13 +4295,11 @@ public enum PhoneMessages {
     public static func `settingsForgeCodeExpired`() -> String { PhoneWords.format("settingsForgeCodeExpired", []) }
     public static func `settingsForgeConnecting`() -> String { PhoneWords.format("settingsForgeConnecting", []) }
     public static func `settingsForgeDeviceRole`() -> String { PhoneWords.format("settingsForgeDeviceRole", []) }
-    public static func `settingsForgeEnterCode`(`host`: String) -> String { PhoneWords.format("settingsForgeEnterCode", [`host`]) }
     public static func `settingsForgeKeyDataCenterScopes`() -> String { PhoneWords.format("settingsForgeKeyDataCenterScopes", []) }
     public static func `settingsForgeKeyNotDataCenter`(`host`: String) -> String { PhoneWords.format("settingsForgeKeyNotDataCenter", [`host`]) }
     public static func `settingsForgeMakeKey`(`host`: String) -> String { PhoneWords.format("settingsForgeMakeKey", [`host`]) }
     public static func `settingsForgeNewCode`() -> String { PhoneWords.format("settingsForgeNewCode", []) }
     public static func `settingsForgeNotSignedIn`(`host`: String) -> String { PhoneWords.format("settingsForgeNotSignedIn", [`host`]) }
-    public static func `settingsForgeOpenHost`(`host`: String) -> String { PhoneWords.format("settingsForgeOpenHost", [`host`]) }
     public static func `settingsForgeRowActions`(`host`: String, `where`: String) -> String { PhoneWords.format("settingsForgeRowActions", [`host`, `where`]) }
     public static func `settingsForgeServerOn`(`name`: String, `where`: String) -> String { PhoneWords.format("settingsForgeServerOn", [`name`, `where`]) }
     public static func `settingsForgeSignIn`() -> String { PhoneWords.format("settingsForgeSignIn", []) }
@@ -6002,12 +6002,17 @@ extension PhoneWords {
         "accountsAntigravityWarningSignIn": [],
         "accountsAntigravityWarningSuspend": [],
         "accountsAntigravityWarningTitle": [],
+        "accountsArrivalAway": ["computer"],
+        "accountsArrivalReconnecting": ["computer"],
         "accountsClaudeAlreadyConnected": [],
         "accountsClaudeInstallFirst": [],
         "accountsClaudeLoginUnfinished": ["here"],
         "accountsClaudeLoginUnreadable": ["here"],
         "accountsClaudeLoginUnreadableReopen": ["here"],
         "accountsClaudeNotThisAccount": [],
+        "accountsCodeStepCopyAndOpen": ["site"],
+        "accountsCodeStepEnter": ["site"],
+        "accountsCodeStepWaiting": ["site"],
         "accountsConnectAddAnother": ["provider"],
         "accountsConnectAntigravityLoginOn": ["here"],
         "accountsConnectAntigravityLoginThere": [],
@@ -10133,13 +10138,11 @@ extension PhoneWords {
         "settingsDevicesSettingUp": [],
         "settingsDevicesShowProgress": [],
         "settingsDevicesShownAsPart": ["name"],
-        "settingsDevicesSignInsAddAccount": [],
         "settingsDevicesSignInsAddressFor": ["who"],
         "settingsDevicesSignInsAsOf": ["time"],
         "settingsDevicesSignInsClaudeCode": ["where"],
         "settingsDevicesSignInsCodeFor": ["who"],
         "settingsDevicesSignInsCustomApi": ["where"],
-        "settingsDevicesSignInsDisconnect": [],
         "settingsDevicesSignInsEnterCode": ["who"],
         "settingsDevicesSignInsFailed": ["provider", "who"],
         "settingsDevicesSignInsGoesOnce": ["home", "who"],
@@ -10160,7 +10163,6 @@ extension PhoneWords {
         "settingsDevicesSignInsSigningIn": ["provider", "who"],
         "settingsDevicesSignInsTitle": ["provider", "where"],
         "settingsDevicesSignInsUnanswered": ["home", "who"],
-        "settingsDevicesSignInsWaiting": [],
         "settingsDevicesSignedInTo": ["names"],
         "settingsDevicesStandbyAway": ["time"],
         "settingsDevicesStandbyAwayNone": [],
@@ -10251,13 +10253,11 @@ extension PhoneWords {
         "settingsForgeCodeExpired": [],
         "settingsForgeConnecting": [],
         "settingsForgeDeviceRole": [],
-        "settingsForgeEnterCode": ["host"],
         "settingsForgeKeyDataCenterScopes": [],
         "settingsForgeKeyNotDataCenter": ["host"],
         "settingsForgeMakeKey": ["host"],
         "settingsForgeNewCode": [],
         "settingsForgeNotSignedIn": ["host"],
-        "settingsForgeOpenHost": ["host"],
         "settingsForgeRowActions": ["host", "where"],
         "settingsForgeServerOn": ["name", "where"],
         "settingsForgeSignIn": [],

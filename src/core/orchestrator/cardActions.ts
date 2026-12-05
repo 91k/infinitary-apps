@@ -1095,6 +1095,7 @@ export class CardActions {
             ...(effect.privateSite ? { privateSite: effect.privateSite } : {}),
             ...(effect.signInOn ? { signInOn: effect.signInOn } : {}),
             ...(effect.forgeSignInOn ? { forgeSignInOn: effect.forgeSignInOn } : {}),
+            ...(effect.addAccount ? { addAccount: effect.addAccount } : {}),
             ...(effect.section ? { section: effect.section } : {}),
             ...(effect.item ? { item: effect.item } : {}),
             ...(effect.phone ? { phone: effect.phone } : {}),

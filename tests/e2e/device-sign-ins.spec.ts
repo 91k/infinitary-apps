@@ -343,7 +343,7 @@ function scriptedClaude(terminalSignedIn = false, organization?: string) {
 async function signInClaudeThere(page: Page, deviceId: string) {
   const group = page.locator(`[data-device-sign-ins="${deviceId}"]`);
   await group.locator('[data-connect-provider="anthropic-claude"]').click();
-  const aside = group.locator('[data-device-sign-in-provider="anthropic-claude"]');
+  const aside = group.locator('[data-sign-in-step="anthropic-claude"]');
   await aside.getByLabel(`The code for ${PLACE.who}`).fill(CLAUDE_CODE);
   await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
   const row = group.locator('[data-account-row]:has-text("Claude")');
@@ -480,7 +480,7 @@ test("a computer signs in to its own subscriptions from Settings here, and nothi
 
   await group.locator('[data-connect-provider="openrouter"]').click();
   await group.getByRole("button", { name: "API key", exact: true }).click();
-  const aside = group.locator('[data-device-sign-in-provider="openrouter"]');
+  const aside = group.locator('[data-sign-in-step="openrouter"]');
   const send = aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true });
   await expect(send).toBeDisabled();
   // The captain's accepted row 6: the home owns the prompt, not this mounted tab.
@@ -518,8 +518,8 @@ test("a computer signs in to its own subscriptions from Settings here, and nothi
   );
   // Grok signs in either way, so it asks which first, as it does for this Mac.
   await group.getByRole("button", { name: "Sign in with your browser", exact: true }).click();
-  const grok = group.locator('[data-device-sign-in-provider="xai"]');
-  await expect(grok.locator("[data-device-sign-in-code]")).toHaveText("WXYZ-7731");
+  const grok = group.locator('[data-sign-in-step="xai"]');
+  await expect(grok.locator("[data-code-step-code]")).toHaveText("WXYZ-7731");
   await expect(group.locator("[data-account-row]")).toHaveCount(2);
 
   // Codex's page sends the browser back to this Mac, where the computer's
@@ -527,7 +527,7 @@ test("a computer signs in to its own subscriptions from Settings here, and nothi
   // here, and the allowance it reads there shows in its row.
   await recordOpens(app);
   await group.locator('[data-connect-provider="openai-codex"]').click();
-  const codex = group.locator('[data-device-sign-in-provider="openai-codex"]');
+  const codex = group.locator('[data-sign-in-step="openai-codex"]');
   await codex.getByRole("button", { name: /^Browser login/ }).click();
   await codex.getByRole("button", { name: "Open the link", exact: true }).click();
   await expect.poll(() => opened(app)).toHaveLength(1);
@@ -563,7 +563,7 @@ test("a computer signs in to Claude with the link opened here and the code it sh
   await openIntelligence(page);
   const group = page.locator(`[data-device-sign-ins="${deviceId}"]`);
   await group.locator('[data-connect-provider="anthropic-claude"]').click();
-  const aside = group.locator('[data-device-sign-in-provider="anthropic-claude"]');
+  const aside = group.locator('[data-sign-in-step="anthropic-claude"]');
   await expect(aside.getByRole("button", { name: "Open the link", exact: true })).toBeVisible();
   await aside.getByLabel(`The code for ${PLACE.who}`).fill(CLAUDE_CODE);
   await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
@@ -713,7 +713,7 @@ test("a computer's Claude account still on its Terminal login is asked once, nam
     await card.getByRole("button", { name: m.cardClaudeOwnFolderSignIn(), exact: true }).click();
     const aside = page
       .locator(`[data-device-sign-ins="${deviceId}"]`)
-      .locator('[data-device-sign-in-provider="anthropic-claude"]');
+      .locator('[data-sign-in-step="anthropic-claude"]');
     await expect(aside.getByLabel(`The code for ${PLACE.who}`)).toBeVisible();
     await expectNoCard(page, title);
     await aside.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -728,7 +728,7 @@ test("a computer's Claude account still on its Terminal login is asked once, nam
     await card.getByRole("button", { name: m.cardClaudeOwnFolderSignIn(), exact: true }).click();
     const aside = page
       .locator(`[data-device-sign-ins="${deviceId}"]`)
-      .locator('[data-device-sign-in-provider="anthropic-claude"]');
+      .locator('[data-sign-in-step="anthropic-claude"]');
     await aside.getByLabel(`The code for ${PLACE.who}`).fill(CLAUDE_CODE);
     await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
     await expect(aside).toHaveCount(0);
@@ -781,7 +781,7 @@ test("a computer's own account is preferred, renamed and paused by keys from its
   const group = page.locator(`[data-device-sign-ins="${deviceId}"]`);
   await group.locator('[data-connect-provider="openrouter"]').click();
   await group.getByRole("button", { name: "API key", exact: true }).click();
-  const aside = group.locator('[data-device-sign-in-provider="openrouter"]');
+  const aside = group.locator('[data-sign-in-step="openrouter"]');
   await aside.getByLabel(`The key for ${PLACE.who}`).fill(KEY);
   await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
   const row = group.locator('[data-account-row]:has-text("OpenRouter")');
@@ -849,13 +849,13 @@ test("a computer signs in to GitHub for its own clones and pushes from Settings 
   await expect(row).toHaveAttribute("data-forge-state", "none");
 
   await row.getByRole("button", { name: "Sign in", exact: true }).click();
-  const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-  await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+  const aside = page.locator('[data-sign-in-step="github.com"]');
+  await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   // The same row 6 guardrail for the other caller: a code stays available on return.
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await expect(aside).toHaveCount(0);
   await page.getByRole("tab", { name: INTEGRATIONS_WORDS.title, exact: true }).click();
-  await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+  await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   await expect(aside.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
   github.device.approve(COMPUTER_GITHUB);
   await expect(row).toHaveAttribute("data-forge-state", "ok");
@@ -945,8 +945,8 @@ test("the first mate's cards for a computer open its row or its GitHub sign-in, 
     await askFor("device-forge-sign-in", { deviceId });
     const card = await handoverCard(page, offer);
     await pressKey(card.getByRole("button", { name: offer.label, exact: true }), "Enter");
-    const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-    await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+    const aside = page.locator('[data-sign-in-step="github.com"]');
+    await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   });
 });
 
@@ -1034,8 +1034,8 @@ test("a computer signs in to GitHub through its own GitHub CLI from Settings -> 
   await expect(row).toHaveAttribute("data-forge-state", "none");
 
   await row.getByRole("button", { name: "Sign in", exact: true }).click();
-  const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-  await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+  const aside = page.locator('[data-sign-in-step="github.com"]');
+  await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   const line = page.locator(`[data-device-forge-cli="${deviceId}"]`);
   await expect(line).toContainText(forgeCliOffer(PLACE.where));
   expect(cli.calls()).toEqual([]);

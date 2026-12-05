@@ -1,4 +1,4 @@
-import { type AccountView, standingCutOff } from "@shared/accounts";
+import { type AccountView, asksOwnFolderSignIn, standingCutOff } from "@shared/accounts";
 import {
   CLAUDE_ACCESS_LABEL,
   CLAUDE_ACCESS_REASON,
@@ -228,6 +228,23 @@ export function rowView(
   row: QuotaProviderView | undefined,
   now: number,
 ): RowView {
+  return ownFolderSignIn(readRow(account, row, now), account);
+}
+
+/**
+ * A Claude subscription still on the Terminal's login keeps its own Sign in,
+ * by the rule that raises the once-more card (`asksOwnFolderSignIn`), so the
+ * row still offers it once the card is gone; its line already names the
+ * Terminal's login. An account the computer cannot run yet keeps that remedy
+ * instead.
+ */
+export function ownFolderSignIn(view: RowView, account: AccountView): RowView {
+  if (view.signIn || account.detail || !asksOwnFolderSignIn(account)) return view;
+  if (account.providerId !== CLAUDE_PROVIDER_ID) return view;
+  return { ...view, signIn: true };
+}
+
+function readRow(account: AccountView, row: QuotaProviderView | undefined, now: number): RowView {
   const kind = rowKind(account, row);
   // Prefer what the provider itself says about the account; fall back to the
   // quota sensor's view, and only then to the kind of credential. Never the

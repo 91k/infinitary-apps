@@ -2,7 +2,7 @@ import type { AuthNotice } from "@shared/providers";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
-import { AuthAside } from "../../src/renderer/src/accounts/ConnectChips";
+import { SignInStep } from "../../src/renderer/src/accounts/SignInStep";
 import { fakeBridge } from "./bridge";
 import { button, shown } from "./devicesTab";
 
@@ -31,12 +31,11 @@ test("a pending Grok browser sign-in offers Cancel, by click and by keyboard", a
   document.body.append(mount);
   const root = createRoot(mount);
   root.render(
-    <AuthAside
+    <SignInStep
       framed
-      notice={GROK_CODE}
-      promptValue=""
-      onPromptValue={() => {}}
-      onAnswerPrompt={() => {}}
+      flow={{ key: "grok", providerId: "xai", notice: GROK_CODE, link: GROK_CODE.url }}
+      providerName="Grok"
+      onAnswer={() => {}}
       onCancel={() => {
         cancelled += 1;
       }}
@@ -49,7 +48,7 @@ test("a pending Grok browser sign-in offers Cancel, by click and by keyboard", a
     await userEvent.click(cancel);
     expect(cancelled).toBe(1);
 
-    button(aside, "Open the sign-in page").focus();
+    button(aside, "Copy code and open accounts.x.ai").focus();
     await userEvent.tab();
     expect(document.activeElement).toBe(cancel);
     await userEvent.keyboard("{Enter}");

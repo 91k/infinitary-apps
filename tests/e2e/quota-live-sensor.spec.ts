@@ -670,7 +670,13 @@ test.describe("the real quota sensor, end to end", () => {
       .toMatchObject({ status: "ok", stale: true, reason: "credential_unavailable" });
     await expect(row).toContainText("70%");
     await expect(row).toContainText("alex.two@example.com");
-    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    // The incomplete rewrite signs nothing out: the row says neither a signed-out
+    // Claude row's words nor the first-run line. Its one Sign in is the move into
+    // a folder of its own that a switched-on row on the Terminal's login keeps
+    // (`asksOwnFolderSignIn`).
+    await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
+    await expect(row.getByText(SUBSCRIPTIONS_WORDS.claudeFirstRun)).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(1);
     await regionShot(row, test.info().outputPath("claude-unreadable-stale.png"));
   });
 
@@ -771,7 +777,9 @@ test.describe("the real quota sensor, end to end", () => {
       timeout: 20_000,
     });
     await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
-    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    // Its one Sign in is the Terminal login's move into a folder of its own
+    // (`asksOwnFolderSignIn`), never a sign-in the lapsed date asked for.
+    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(1);
     await expect(row.getByText(SUBSCRIPTIONS_WORDS.claudeFirstRun)).toHaveCount(0);
     expect(stub.seen).toContain("lapsed-token");
     expect(readNewestSnapshotRow(userDataDir, "claude")).toMatchObject({ status: "ok" });

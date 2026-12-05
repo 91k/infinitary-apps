@@ -7,7 +7,7 @@ source:
   "#name-your-accounts":
     "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "a9e8727a4b30bd9a"
+    "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -93,6 +93,7 @@ Claude 账户有所不同。
 在此之前就在那里连接的 Claude 账户会保留终端的登录，并在名称下方写明那台电脑的名称和 **上的 Claude 登录**。
 大副会在卡片上询问一次，请你再登录一次：点击 **登录**，打开链接并粘贴代码，这个账户就会在那里移入自己的文件夹。
 卡片会写明这个账户上次登录所属的组织；如果登录后账户仍在使用终端的登录，卡片会再次询问。
+如果你先把卡片放到一边，这个账户那一行仍保留自己的 **登录** 按钮。
 请参阅[运行工作的电脑](/zh-hans/your-other-computers/#a-computer-that-runs-work)。
 
 每个 Claude 账户都必须是你自己的订阅。

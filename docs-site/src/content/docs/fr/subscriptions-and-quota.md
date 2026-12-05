@@ -7,7 +7,7 @@ source:
   "#name-your-accounts":
     "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "a9e8727a4b30bd9a"
+    "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -93,6 +93,7 @@ Quand un compte là-bas épuise son quota en cours de tâche, ses tâches passen
 Un compte Claude connecté sur cet ordinateur avant cela garde la connexion du terminal, avec **connexion Claude de** et le nom de cet ordinateur sous son nom.
 Votre second vous demande une fois sur une carte de le connecter à nouveau : appuyez sur **Se connecter**, ouvrez le lien et collez le code, et le compte passe dans un dossier qui lui est propre sur cet ordinateur.
 La carte nomme l’organisation sous laquelle le compte s’est connecté la dernière fois, et redemande si une connexion laisse le compte sur la connexion du terminal.
+Si vous mettez la carte de côté avant, le compte garde son propre bouton **Se connecter** sur sa ligne.
 Voir [Un ordinateur qui exécute le travail](/fr/your-other-computers/#a-computer-that-runs-work).
 
 Chaque compte Claude doit être votre propre abonnement.

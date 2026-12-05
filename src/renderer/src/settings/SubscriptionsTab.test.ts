@@ -12,8 +12,9 @@ import * as m from "@shared/i18n/messages.generated";
 import type { QuotaProviderView } from "@shared/quota";
 import { KEYCHAIN_VALUE_FAILURE_DETAIL } from "@shared/quota";
 import { describe, expect, it } from "vitest";
+import { keepGoingItem } from "./AccountRow";
 import { offersKeepGoing } from "./accountRows";
-import { firstmateAccountChoices, keepGoingItem, rowView } from "./SubscriptionsTab";
+import { firstmateAccountChoices, rowView } from "./SubscriptionsTab";
 import { SUBSCRIPTIONS_WORDS } from "./subscriptionsWords";
 
 const account: AccountView = {
@@ -804,5 +805,40 @@ describe("Subscriptions rowView: saved resets", () => {
     expect(rowView(codex, reading("codex", { available: 0 }), now).savedResets).toBeUndefined();
     expect(rowView(codex, reading("codex", undefined), now).savedResets).toBeUndefined();
     expect(rowView(account, reading("claude", { available: 1 }), now).savedResets).toBeUndefined();
+  });
+});
+
+// INF-8749: a Claude row on the Terminal's login keeps its own Sign in by the
+// same condition that raises the once-more card, so it is still there once the
+// card is gone.
+describe("a Claude row still on the Terminal's login", () => {
+  const terminal: AccountView = {
+    ...account,
+    identity: "alex@example.com",
+    claudeLogin: "terminal",
+  };
+  it("offers its own Sign in beside its allowance, and its line names the Terminal's login", () => {
+    const view = rowView(
+      terminal,
+      {
+        provider: "claude",
+        label: "Claude",
+        accountId: terminal.id,
+        status: "ok",
+        stale: false,
+        windows: [{ id: "session", label: "5h", percentRemaining: 80 }],
+      },
+      Date.now(),
+    );
+    expect(view.signIn).toBe(true);
+    expect(view.meters).toHaveLength(1);
+    expect(view.sub).toContain("the Claude sign-in your terminal uses");
+  });
+
+  it("offers none once it has a folder of its own, while paused, or for access a company set up", () => {
+    const now = Date.now();
+    expect(rowView({ ...terminal, claudeLogin: "own-folder" }, undefined, now).signIn).toBeFalsy();
+    expect(rowView({ ...terminal, enabled: false }, undefined, now).signIn).toBeFalsy();
+    expect(rowView({ ...terminal, access: "organization" }, undefined, now).signIn).toBeFalsy();
   });
 });

@@ -537,7 +537,15 @@ export function firstmateMoveBackCard(input: {
  * turn through the gate like any card; an account's files its own row.
  * With `move`, its default moves the task to the model the app picked,
  * by that model's name (INF-849), `arg` being the task, the provider it
- * moves off and the model offered; Open settings stays beside it.
+ * moves off and the model offered.
+ *
+ * `restoreAccountId` is the account whose sign-in ended (its sentence is
+ * the title); `account` is the account the turn was served by. Either
+ * names the row the card's Sign in lands on - or Try again, for access set
+ * up for Claude Code, as the row's own button says - by its key
+ * (`accountKey` for a computer's own); a turn's Move stays the default
+ * beside it, and a lapsed account's card offers no move. A card
+ * with neither keeps Open settings, landing on Settings -> Intelligence.
  */
 export function authDecisionCard(
   id: string,
@@ -545,6 +553,7 @@ export function authDecisionCard(
   body: string,
   options?: {
     restoreAccountId?: string;
+    account?: string;
     taskId?: string;
     move?: { arg: string; modelName: string };
     /** Claude access set up for Claude Code was refused: renewed there, not signed in here. */
@@ -552,6 +561,9 @@ export function authDecisionCard(
   },
 ): HostCard {
   const restoreAccountId = options?.restoreAccountId;
+  const target = restoreAccountId ?? options?.account;
+  // A lapsed account's own card names that account and offers no move.
+  const move = restoreAccountId ? undefined : options?.move;
   return hostCard({
     id,
     ...(options?.taskId ? { taskId: options.taskId } : {}),
@@ -563,28 +575,28 @@ export function authDecisionCard(
     meta,
     body: restoreAccountId ? NEEDS_REAUTH_CONSEQUENCE : body,
     actions: [
-      ...(options?.move && !restoreAccountId
+      ...(move
         ? [
             {
               id: "move-task",
-              label: moveLabel(options.move.modelName),
+              label: moveLabel(move.modelName),
               variant: "primary" as const,
               default: true,
-              effect: { kind: "host" as const, op: "move-task" as const, arg: options.move.arg },
+              effect: { kind: "host" as const, op: "move-task" as const, arg: move.arg },
             },
           ]
         : []),
-      restoreAccountId
+      target
         ? {
             id: "sign-in",
-            label: "Sign in",
-            variant: "primary",
-            effect: restoreAccountEffect(restoreAccountId),
+            label: options?.access ? CLAUDE_ACCESS_TRY_AGAIN_LABEL : "Sign in",
+            variant: move ? "secondary" : "primary",
+            effect: restoreAccountEffect(target),
           }
         : {
             id: "open-settings",
             label: "Open settings",
-            variant: options?.move ? "secondary" : "primary",
+            variant: move ? "secondary" : "primary",
             // Sign-in lives on the Intelligence tab, so that is where the
             // card lands - never the General tab one click short of it.
             effect: { kind: "open", target: "subscriptions" },
@@ -770,8 +782,9 @@ export function firstmatePicturesCard(input: {
 /**
  * The card a moved first mate raises for one sign-in the old home had
  * (docs/devices.md, "What stays"): the move copied none, so it asks for each
- * here, landing on Subscriptions, or on Projects with that host's sign-in
- * started.
+ * here, landing on Subscriptions with that provider's new account's sign-in
+ * started under its Add account chips, or on Projects with that host's
+ * sign-in started.
  */
 export function signInAgainCard(
   id: string,
@@ -792,7 +805,7 @@ export function signInAgainCard(
         effect:
           signIn.kind === "forge"
             ? { kind: "open", target: "projects", signIn: signIn.id }
-            : { kind: "open", target: "subscriptions" },
+            : { kind: "open", target: "subscriptions", addAccount: signIn.id },
       },
     ],
   });

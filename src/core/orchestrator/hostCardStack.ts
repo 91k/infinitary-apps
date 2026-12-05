@@ -106,20 +106,14 @@ export class HostCardStack {
     this.takeDown(id, reason);
   }
 
-  /**
-   * An app-raised auth decision card (also used by the Firstmate agent). A
-   * crewmate's own sign-in card carries its task, so it holds that task's
-   * turn through the gate like any card; an account's files its own row.
-   * With `move`, its default moves the task to the model the app picked,
-   * by that model's name (INF-849), `arg` being the task, the provider it
-   * moves off and the model offered; Open settings stays beside it.
-   */
+  /** An app-raised auth decision card (`authDecisionCard`). */
   addAuthDecisionCard(
     id: string,
     meta: string,
     body: string,
     options?: {
       restoreAccountId?: string;
+      account?: string;
       taskId?: string;
       move?: { arg: string; modelName: string };
       access?: ClaudeAccessSource;

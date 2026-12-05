@@ -7,7 +7,7 @@ source:
   "#name-your-accounts":
     "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "a9e8727a4b30bd9a"
+    "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -93,6 +93,7 @@ Cuando una cuenta de allí se queda sin cuota a mitad de una tarea, las tareas q
 Una cuenta de Claude conectada ahí antes de esto conserva el inicio de sesión de la terminal, con **inicio de sesión de Claude de** y el nombre de esa computadora bajo su nombre.
 Tu primer oficial te pide una vez en una tarjeta que vuelvas a iniciar sesión con ella: pulsa **Iniciar sesión**, abre el enlace y pega el código, y la cuenta pasa a una carpeta propia ahí.
 La tarjeta nombra la organización con la que la cuenta inició sesión por última vez, y vuelve a preguntar si un inicio de sesión deja la cuenta con el inicio de sesión de la terminal.
+Si apartas la tarjeta antes, la cuenta conserva su propio **Iniciar sesión** en su fila ahí.
 Consulta [Una computadora que hace trabajo](/es/your-other-computers/#a-computer-that-runs-work).
 
 Cada cuenta de Claude debe ser tu propia suscripción.

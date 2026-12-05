@@ -46,6 +46,7 @@ import {
   RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
+import { orderedAccounts } from "../accounts/signInFlow";
 import { quotaMicroMeterLook } from "../design/quota/quotaMeterLook";
 import { accountsSummary, awayNote, clockOf, DEVICE_SIGN_INS_WORDS, rowView } from "./accountRows";
 import {
@@ -269,18 +270,12 @@ function accountRow(
 /** Settings → Intelligence on the phone: every account, grouped by the computer it is on. Read only. */
 export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
   const { accounts, snapshot, providers, devices, home, now } = input;
-  const order = new Map(providers.map((provider, index) => [provider.id, index]));
   const nameIn = (list: readonly ProviderView[]) => (id: string) =>
     list.find((provider) => provider.id === id)?.name ??
     providers.find((provider) => provider.id === id)?.name ??
     catalogEntry(id)?.name ??
     (isCustomApiProvider(id) ? m.settingsGeneralCustomApi() : id);
-  const ordered = [...accounts].sort(
-    (a, b) =>
-      (order.get(a.providerId) ?? Number.MAX_SAFE_INTEGER) -
-        (order.get(b.providerId) ?? Number.MAX_SAFE_INTEGER) || a.createdAt - b.createdAt,
-  );
-  const homeRows = ordered.map((account) =>
+  const homeRows = orderedAccounts(accounts, providers).map((account) =>
     accountRow(
       account,
       snapshot,
@@ -300,7 +295,10 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
     ...devices.map((device): PhoneAccountGroup => {
       const place = wordedPlace(signInPlace(device));
       const note = awayNote(device);
-      const rows = (device.signIns?.accounts ?? []).map((account) =>
+      const rows = orderedAccounts(
+        device.signIns?.accounts ?? [],
+        device.signIns?.providers ?? [],
+      ).map((account) =>
         accountRow(
           account,
           device.signIns?.quota,

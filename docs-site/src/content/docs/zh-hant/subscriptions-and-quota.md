@@ -7,7 +7,7 @@ source:
   "#name-your-accounts":
     "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "a9e8727a4b30bd9a"
+    "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -93,6 +93,7 @@ Claude 帳號不太一樣。
 在此之前就在那裡連接的 Claude 帳號會保留終端機的登入，並在名稱下方寫明那台電腦的名稱和 **上的 Claude 登入**。
 大副會在卡片上詢問一次，請你再登入一次：按 **登入**，打開連結並貼上代碼，這個帳號就會在那裡移入自己的資料夾。
 卡片會寫明這個帳號上次登入所屬的組織；如果登入後帳號仍在使用終端機的登入，卡片會再次詢問。
+如果你先把卡片放到一旁，這個帳號那一列仍保留自己的 **登入** 按鈕。
 請看[執行工作的電腦](/zh-hant/your-other-computers/#a-computer-that-runs-work)。
 
 每個 Claude 帳號都必須是你自己的訂閱方案。

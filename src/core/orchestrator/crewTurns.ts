@@ -1334,11 +1334,13 @@ export class CrewTurns {
     const record = this.core.options.tasks.get(task.id);
     if (!record || TaskService.isClosed(record) || this.core.tasks.get(task.id) !== task) return;
     const access = this.accessOf(task);
+    const account = this.core.ladder.accountOf(task.id);
+    const facts = { ...(account ? { account } : {}), ...(move ? { move } : {}) };
     this.core.cards.hostCards.addAuthDecisionCard(
       crewSignInCardId(task.id),
       task.title,
       this.signInCardBody(task),
-      { taskId: task.id, ...(move ? { move } : {}), ...(access ? { access } : {}) },
+      { taskId: task.id, ...facts, ...(access ? { access } : {}) },
     );
   }
 

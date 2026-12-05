@@ -1,3 +1,4 @@
+import { asksOwnFolderSignInOn } from "@shared/accounts";
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import {
@@ -138,11 +139,11 @@ export class ClaudeAccountCards {
   }
 
   private asksToMove(account: { id: string; enabled: boolean }): boolean {
-    return (
-      account.enabled &&
-      this.options.onTerminalLogin(account.id) &&
-      !this.options.onAccess(account.id)
-    );
+    return asksOwnFolderSignInOn({
+      enabled: account.enabled,
+      onTerminalLogin: this.options.onTerminalLogin(account.id),
+      onAccess: this.options.onAccess(account.id),
+    });
   }
 
   private syncSwitch(

@@ -7,7 +7,7 @@ source:
   "#name-your-accounts":
     "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "a9e8727a4b30bd9a"
+    "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -93,6 +93,7 @@ Claude 계정의 할당량이 떨어지면, 그 계정의 작업은 턴 사이�
 이전에 그곳에 연결한 Claude 계정은 터미널의 로그인을 계속 쓰고, 이름 아래에 그 컴퓨터 이름과 함께 **의 Claude 로그인**이라고 보여요.
 일등항해사가 카드로 한 번 다시 로그인해 달라고 물어요. **로그인**을 누르고 링크를 열어 코드를 붙여 넣으면, 계정이 그곳의 자기 폴더로 옮겨 가요.
 카드에는 그 계정이 마지막으로 로그인한 조직 이름이 나와요. 로그인한 뒤에도 계정이 터미널의 로그인을 쓰고 있으면 카드가 다시 물어요.
+카드를 먼저 치워 두어도, 계정의 행에 자기 **로그인** 버튼이 남아 있어요.
 [일을 실행하는 컴퓨터](/ko/your-other-computers/#a-computer-that-runs-work)를 보세요.
 
 각 Claude 계정은 본인의 구독이어야 해요.

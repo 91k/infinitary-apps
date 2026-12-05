@@ -32,6 +32,29 @@
   opacity: 0.55;
 }
 
+/* The row or Add account foot a sign-in card landed on: the accent tint and
+   a 2px accent edge on its leading side, as a selected Settings tab marks
+   itself, until focus or a press leaves it. Box-shadow keeps the grid still. */
+.fm-subs-row[data-arrived],
+.fm-subs-add[data-arrived] {
+  background: var(--accent-dim);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+[dir="rtl"] .fm-subs-row[data-arrived],
+[dir="rtl"] .fm-subs-add[data-arrived] {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+/* What a landed sign-in waits for: its computer's words, then Cancel. */
+.fm-arrival-wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  color: var(--fg-2);
+}
+
 .fm-subs-dot {
   display: inline-flex;
   align-items: center;

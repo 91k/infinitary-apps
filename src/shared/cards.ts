@@ -1472,6 +1472,10 @@ export const shellEffectSchema = z.object({
   signInOn: signInOnSchema.optional(),
   /** Settings -> Projects starts that computer's own sign-in where projects live on arrival. */
   forgeSignInOn: forgeSignInOnSchema.optional(),
+  /**
+   * Settings -> Intelligence starts this provider's new account sign-in here on arrival, under Add account (`add-account-on-arrival`); an older view opens the tab.
+   */
+  addAccount: z.string().min(1).max(256).optional(),
   ...settingsPlaceShape,
 });
 export type ShellEffect = z.infer<typeof shellEffectSchema>;

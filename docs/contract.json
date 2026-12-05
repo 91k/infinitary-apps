@@ -25261,6 +25261,11 @@
                               "host"
                             ]
                           },
+                          "addAccount": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          },
                           "section": {
                             "type": "string",
                             "minLength": 1,
@@ -26218,6 +26223,11 @@
                   "host"
                 ]
               },
+              "addAccount": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
               "section": {
                 "type": "string",
                 "minLength": 1,
@@ -26788,6 +26798,11 @@
                                 "deviceId",
                                 "host"
                               ]
+                            },
+                            "addAccount": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
                             },
                             "section": {
                               "type": "string",
@@ -105801,6 +105816,11 @@
                                     "host"
                                   ]
                                 },
+                                "addAccount": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256
+                                },
                                 "section": {
                                   "type": "string",
                                   "minLength": 1,
@@ -124171,6 +124191,11 @@
                               "deviceId",
                               "host"
                             ]
+                          },
+                          "addAccount": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
                           },
                           "section": {
                             "type": "string",

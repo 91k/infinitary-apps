@@ -54,7 +54,13 @@ import {
 import "./integrations.css";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { DeviceForgeRows } from "./DeviceForgeRows";
-import { forgeRowView, HostChip, plusIcon, SignInAside, useForgeHostSignIn } from "./ForgeSection";
+import {
+  ForgeSignInStep,
+  forgeRowView,
+  HostChip,
+  plusIcon,
+  useForgeHostSignIn,
+} from "./ForgeSection";
 import {
   GoogleClientSetup,
   type GoogleClientState,
@@ -471,7 +477,7 @@ export function IntegrationsTab() {
   const github = forges.signIns.find((row) => row.host === INTEGRATIONS_SIGN_IN_HOST);
   const flowHere = (forges.flow ?? forges.ended)?.host === INTEGRATIONS_SIGN_IN_HOST;
   const aside = flowHere && (
-    <SignInAside
+    <ForgeSignInStep
       view={{
         ...forges,
         hosts: [{ host: INTEGRATIONS_SIGN_IN_HOST, name: "GitHub" }, ...forges.hosts],

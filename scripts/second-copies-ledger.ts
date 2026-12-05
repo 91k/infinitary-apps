@@ -267,42 +267,6 @@ export const LEDGER: Ledger = {
     },
 
     // Settings, channels and views.
-    "account-list": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/settings/SubscriptionsTab.tsx", name: "renderRow={(row) =>" },
-        { path: "src/renderer/src/settings/DeviceSignIns.tsx", name: "DeviceSignInGroups" },
-      ],
-    },
-    "sign-in-aside": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/accounts/ConnectChips.tsx", name: "AuthAside" },
-        { path: "src/renderer/src/settings/ForgeSection.tsx", name: "SignInAside" },
-        { path: "src/renderer/src/settings/DeviceSignIns.tsx", name: "DeviceSignInAside" },
-      ],
-    },
-    "sign-in-flow-state": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/accounts/signInFlight.ts", name: "signInFlightSnapshot" },
-        { path: "src/shared/signIns.ts", name: "DeviceSignInFlow" },
-      ],
-    },
-    "custom-connection-block": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/accounts/CustomApiConnections.tsx", name: "CustomApiAccountsSection" },
-        { path: "src/renderer/src/accounts/CustomApiConnections.tsx", name: "RemoteCustomConnection" },
-      ],
-    },
-    "forge-row-view": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/settings/ForgeSection.tsx", name: "forgeRowView" },
-        { path: "src/renderer/src/settings/DeviceForgeRows.tsx", name: "deviceForgeRowView" },
-      ],
-    },
     "sign-in-channels": {
       merges: "sign-in-channels",
       sides: [

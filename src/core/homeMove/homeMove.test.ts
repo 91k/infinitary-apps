@@ -1029,8 +1029,11 @@ describe("moving the first mate to a computer that runs work", () => {
     expect(cards.get(`${SIGN_IN_AGAIN_CARD}provider-claude`)).toMatchObject({
       author: "host",
       title: expect.stringContaining("Claude"),
-      actions: [expect.objectContaining({ effect: { kind: "open", target: "subscriptions" } })],
     });
+    // It lands with Claude's new account's sign-in started (INF-8749's spec).
+    expect(cards.get(`${SIGN_IN_AGAIN_CARD}provider-claude`)?.actions.map((a) => a.effect)).toEqual(
+      [{ kind: "open", target: "subscriptions", addAccount: "claude" }],
+    );
     // Claude is signed in there: the next quota push takes its card down, and Codeberg's stays.
     accounts.push({ providerId: "claude" });
     for (const sink of sinks) sink("inf:quota", {} as never);

@@ -143,6 +143,34 @@ export const accountViewSchema = z.object({
 export type AccountView = z.infer<typeof accountViewSchema>;
 
 /**
+ * Whether a Claude subscription asks for the one sign-in that moves it off
+ * the Terminal's login into a Claude Code folder of its own
+ * (docs/claude-client.md, "Accounts connected before the update"): it is
+ * on, it still runs on the Terminal's login, and it is not access set up
+ * for Claude Code, which has no sign-in. The once-more card is raised by
+ * it, on this computer and on a computer that runs work, and the account's
+ * row keeps its own Sign in by it, so the row and the card never disagree.
+ */
+export function asksOwnFolderSignIn(
+  account: Pick<AccountView, "enabled" | "claudeLogin" | "access">,
+): boolean {
+  return asksOwnFolderSignInOn({
+    enabled: account.enabled,
+    onTerminalLogin: account.claudeLogin === "terminal",
+    onAccess: account.access !== undefined,
+  });
+}
+
+/** `asksOwnFolderSignIn` over the three facts, as the account cards read them through the computer port. */
+export function asksOwnFolderSignInOn(facts: {
+  enabled: boolean;
+  onTerminalLogin: boolean;
+  onAccess: boolean;
+}): boolean {
+  return facts.enabled && facts.onTerminalLogin && !facts.onAccess;
+}
+
+/**
  * The cut-off an account row says stands at `now`: a spent allowance stands
  * only until its reset, as the vault holds it (`AccountVault.cutOff`).
  */

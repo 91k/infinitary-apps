@@ -7813,6 +7813,62 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Use your Google AI plan`;
   }
+  function accountsArrivalAway(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${computer} خارج المتناول. يبدأ تسجيل الدخول عند عودته.`;
+      case "de":
+        return `${computer} ist außer Reichweite. Die Anmeldung beginnt, sobald es wieder da ist.`;
+      case "es":
+        return `${computer} está fuera de alcance. El inicio de sesión empezará cuando vuelva.`;
+      case "fr":
+        return `${computer} est hors de portée. La connexion commencera à son retour.`;
+      case "ja":
+        return `${computer} と連絡がつきません。戻りしだいサインインを始めます。`;
+      case "ko":
+        return `${computer}와(과) 연락이 닿지 않아요. 돌아오면 로그인을 시작해요.`;
+      case "pt-BR":
+        return `${computer} está fora de alcance. O login começa quando ele voltar.`;
+      case "zh-Hans":
+        return `${computer} 无法联系。它恢复后会开始登录。`;
+      case "zh-Hant":
+        return `${computer} 連絡不上。它恢復後會開始登入。`;
+      case "en-XA":
+        return `[${computer} îš öûţ öƒ ŕéáçĥ. Šîĝñîñĝ îñ šţáŕţš ŵĥéñ îţ îš ƀáçķ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ is out of reach. Signing in starts when it is back.‬`;
+    }
+    return `${computer} is out of reach. Signing in starts when it is back.`;
+  }
+  function accountsArrivalReconnecting(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${computer} يعيد الاتصال. يبدأ تسجيل الدخول عند عودته.`;
+      case "de":
+        return `${computer} verbindet sich neu. Die Anmeldung beginnt, sobald es wieder da ist.`;
+      case "es":
+        return `${computer} se está reconectando. El inicio de sesión empezará cuando vuelva.`;
+      case "fr":
+        return `${computer} se reconnecte. La connexion commencera à son retour.`;
+      case "ja":
+        return `${computer} は再接続中です。戻りしだいサインインを始めます。`;
+      case "ko":
+        return `${computer}이(가) 다시 연결하는 중이에요. 돌아오면 로그인을 시작해요.`;
+      case "pt-BR":
+        return `${computer} está se reconectando. O login começa quando ele voltar.`;
+      case "zh-Hans":
+        return `${computer} 正在重新连接。它恢复后会开始登录。`;
+      case "zh-Hant":
+        return `${computer} 正在重新連線。它恢復後會開始登入。`;
+      case "en-XA":
+        return `[${computer} îš ŕéçöññéçţîñĝ. Šîĝñîñĝ îñ šţáŕţš ŵĥéñ îţ îš ƀáçķ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ is reconnecting. Signing in starts when it is back.‬`;
+    }
+    return `${computer} is reconnecting. Signing in starts when it is back.`;
+  }
   function accountsClaudeAlreadyConnected() {
     switch (currentLanguage()) {
       case "ar":
@@ -7977,6 +8033,90 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮That is a different Claude account from the one this subscription had. Sign in to the same account, or disconnect this subscription and add the other account.‬`;
     }
     return `That is a different Claude account from the one this subscription had. Sign in to the same account, or disconnect this subscription and add the other account.`;
+  }
+  function accountsCodeStepCopyAndOpen(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نسخ الرمز وفتح ${site}`;
+      case "de":
+        return `Code kopieren und ${site} öffnen`;
+      case "es":
+        return `Copiar código y abrir ${site}`;
+      case "fr":
+        return `Copier le code et ouvrir ${site}`;
+      case "ja":
+        return `コードをコピーして ${site} を開く`;
+      case "ko":
+        return `코드 복사하고 ${site} 열기`;
+      case "pt-BR":
+        return `Copiar código e abrir ${site}`;
+      case "zh-Hans":
+        return `复制代码并打开 ${site}`;
+      case "zh-Hant":
+        return `複製代碼並開啟 ${site}`;
+      case "en-XA":
+        return `[Çöþý çöðé áñð öþéñ ${site} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Copy code and open ‬${site}`;
+    }
+    return `Copy code and open ${site}`;
+  }
+  function accountsCodeStepEnter(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل هذا الرمز على ${site}:`;
+      case "de":
+        return `Gib diesen Code auf ${site} ein:`;
+      case "es":
+        return `Escribe este código en ${site}:`;
+      case "fr":
+        return `Saisissez ce code sur ${site} :`;
+      case "ja":
+        return `${site} でこのコードを入力してください：`;
+      case "ko":
+        return `${site}에서 이 코드를 입력하세요:`;
+      case "pt-BR":
+        return `Digite este código no ${site}:`;
+      case "zh-Hans":
+        return `在 ${site} 上输入此代码：`;
+      case "zh-Hant":
+        return `在 ${site} 上輸入這組代碼：`;
+      case "en-XA":
+        return `[Éñţéŕ ţĥîš çöðé öñ ${site}: ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Enter this code on ‬${site}‮:‬`;
+    }
+    return `Enter this code on ${site}:`;
+  }
+  function accountsCodeStepWaiting(input2) {
+    const site = input2.site;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في انتظار ${site}...`;
+      case "de":
+        return `Warten auf ${site} ...`;
+      case "es":
+        return `Esperando a ${site}...`;
+      case "fr":
+        return `En attente de ${site}...`;
+      case "ja":
+        return `${site} を待っています...`;
+      case "ko":
+        return `${site}을(를) 기다리는 중...`;
+      case "pt-BR":
+        return `Esperando ${site}...`;
+      case "zh-Hans":
+        return `正在等待 ${site}...`;
+      case "zh-Hant":
+        return `正在等待 ${site}...`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ${site}... ~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for ‬${site}‮...‬`;
+    }
+    return `Waiting for ${site}...`;
   }
   function accountsConnectAddAnother(input2) {
     const provider = input2.provider;
@@ -94312,33 +94452,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `shown as ${name}`;
   }
-  function settingsDevicesSignInsAddAccount() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `إضافة حساب`;
-      case "de":
-        return `Konto hinzufügen`;
-      case "es":
-        return `Agregar cuenta`;
-      case "fr":
-        return `Ajouter un compte`;
-      case "ja":
-        return `アカウントを追加`;
-      case "ko":
-        return `계정 추가`;
-      case "pt-BR":
-        return `Adicionar conta`;
-      case "zh-Hans":
-        return `添加账户`;
-      case "zh-Hant":
-        return `加入帳號`;
-      case "en-XA":
-        return `[Åðð áççöûñţ ~~~~]`;
-      case "ar-XB":
-        return `‮Add account‬`;
-    }
-    return `Add account`;
-  }
   function settingsDevicesSignInsAddressFor(input2) {
     const who = input2.who;
     switch (currentLanguage()) {
@@ -94478,33 +94591,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Add a custom API ‬${where}`;
     }
     return `Add a custom API ${where}`;
-  }
-  function settingsDevicesSignInsDisconnect() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `قطع الاتصال`;
-      case "de":
-        return `Trennen`;
-      case "es":
-        return `Desconectar`;
-      case "fr":
-        return `Déconnecter`;
-      case "ja":
-        return `接続を解除`;
-      case "ko":
-        return `연결 해제`;
-      case "pt-BR":
-        return `Desconectar`;
-      case "zh-Hans":
-        return `断开连接`;
-      case "zh-Hant":
-        return `中斷連結`;
-      case "en-XA":
-        return `[Ðîšçöññéçţ ~~~~]`;
-      case "ar-XB":
-        return `‮Disconnect‬`;
-    }
-    return `Disconnect`;
   }
   function settingsDevicesSignInsEnterCode(input2) {
     const who = input2.who;
@@ -95064,33 +95150,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${who}‮ did not say what it is signed in to. It may need ‬${home}‮'s version of Infinitary.‬`;
     }
     return `${who} did not say what it is signed in to. It may need ${home}'s version of Infinitary.`;
-  }
-  function settingsDevicesSignInsWaiting() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `في انتظار أن تنتهي في المتصفح`;
-      case "de":
-        return `wartet darauf, dass du im Browser fertig wirst`;
-      case "es":
-        return `esperando a que termines en el navegador`;
-      case "fr":
-        return `en attente de la fin dans le navigateur`;
-      case "ja":
-        return `ブラウザでの完了を待っています`;
-      case "ko":
-        return `브라우저에서 마치기를 기다리는 중`;
-      case "pt-BR":
-        return `esperando você concluir no navegador`;
-      case "zh-Hans":
-        return `正在等你在浏览器中完成`;
-      case "zh-Hant":
-        return `正在等你在瀏覽器中完成`;
-      case "en-XA":
-        return `[ŵáîţîñĝ ƒöŕ ýöû ţö ƒîñîšĥ îñ ţĥé ƀŕöŵšéŕ ~~~~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮waiting for you to finish in the browser‬`;
-    }
-    return `waiting for you to finish in the browser`;
   }
   function settingsDevicesSignedInTo(input2) {
     const names = input2.names;
@@ -97826,34 +97885,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `clones and pushes its own work`;
   }
-  function settingsForgeEnterCode(input2) {
-    const host = input2.host;
-    switch (currentLanguage()) {
-      case "ar":
-        return `أدخل هذا الرمز على ${host}:`;
-      case "de":
-        return `Gib diesen Code auf ${host} ein:`;
-      case "es":
-        return `Escribe este código en ${host}:`;
-      case "fr":
-        return `Saisissez ce code sur ${host} :`;
-      case "ja":
-        return `${host} でこのコードを入力してください：`;
-      case "ko":
-        return `${host}에서 이 코드를 입력하세요:`;
-      case "pt-BR":
-        return `Digite este código no ${host}:`;
-      case "zh-Hans":
-        return `在 ${host} 上输入此代码：`;
-      case "zh-Hant":
-        return `在 ${host} 上輸入這組代碼：`;
-      case "en-XA":
-        return `[Éñţéŕ ţĥîš çöðé öñ ${host}: ~~~~~~~]`;
-      case "ar-XB":
-        return `‮Enter this code on ‬${host}‮:‬`;
-    }
-    return `Enter this code on ${host}:`;
-  }
   function settingsForgeKeyDataCenterScopes() {
     switch (currentLanguage()) {
       case "ar":
@@ -97991,34 +98022,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮not signed in to ‬${host}`;
     }
     return `not signed in to ${host}`;
-  }
-  function settingsForgeOpenHost(input2) {
-    const host = input2.host;
-    switch (currentLanguage()) {
-      case "ar":
-        return `فتح ${host}`;
-      case "de":
-        return `${host} öffnen`;
-      case "es":
-        return `Abrir ${host}`;
-      case "fr":
-        return `Ouvrir ${host}`;
-      case "ja":
-        return `${host} を開く`;
-      case "ko":
-        return `${host} 열기`;
-      case "pt-BR":
-        return `Abrir ${host}`;
-      case "zh-Hans":
-        return `打开 ${host}`;
-      case "zh-Hant":
-        return `開啟 ${host}`;
-      case "en-XA":
-        return `[Öþéñ ${host} ~~]`;
-      case "ar-XB":
-        return `‮Open ‬${host}`;
-    }
-    return `Open ${host}`;
   }
   function settingsForgeRowActions(input2) {
     const host = input2.host;
@@ -146093,12 +146096,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityWarningSignIn,
     accountsAntigravityWarningSuspend,
     accountsAntigravityWarningTitle,
+    accountsArrivalAway,
+    accountsArrivalReconnecting,
     accountsClaudeAlreadyConnected,
     accountsClaudeInstallFirst,
     accountsClaudeLoginUnfinished,
     accountsClaudeLoginUnreadable,
     accountsClaudeLoginUnreadableReopen,
     accountsClaudeNotThisAccount,
+    accountsCodeStepCopyAndOpen,
+    accountsCodeStepEnter,
+    accountsCodeStepWaiting,
     accountsConnectAddAnother,
     accountsConnectAntigravityLoginOn,
     accountsConnectAntigravityLoginThere,
@@ -149006,13 +149014,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesSettingUp,
     settingsDevicesShowProgress,
     settingsDevicesShownAsPart,
-    settingsDevicesSignInsAddAccount,
     settingsDevicesSignInsAddressFor,
     settingsDevicesSignInsAsOf,
     settingsDevicesSignInsClaudeCode,
     settingsDevicesSignInsCodeFor,
     settingsDevicesSignInsCustomApi,
-    settingsDevicesSignInsDisconnect,
     settingsDevicesSignInsEnterCode,
     settingsDevicesSignInsFailed,
     settingsDevicesSignInsGoesOnce,
@@ -149033,7 +149039,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesSignInsSigningIn,
     settingsDevicesSignInsTitle,
     settingsDevicesSignInsUnanswered,
-    settingsDevicesSignInsWaiting,
     settingsDevicesSignedInTo,
     settingsDevicesStandbyAway,
     settingsDevicesStandbyAwayNone,
@@ -149124,13 +149129,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsForgeCodeExpired,
     settingsForgeConnecting,
     settingsForgeDeviceRole,
-    settingsForgeEnterCode,
     settingsForgeKeyDataCenterScopes,
     settingsForgeKeyNotDataCenter,
     settingsForgeMakeKey,
     settingsForgeNewCode,
     settingsForgeNotSignedIn,
-    settingsForgeOpenHost,
     settingsForgeRowActions,
     settingsForgeServerOn,
     settingsForgeSignIn,
@@ -150830,12 +150833,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityWarningSignIn": [],
     "accountsAntigravityWarningSuspend": [],
     "accountsAntigravityWarningTitle": [],
+    "accountsArrivalAway": ["computer"],
+    "accountsArrivalReconnecting": ["computer"],
     "accountsClaudeAlreadyConnected": [],
     "accountsClaudeInstallFirst": [],
     "accountsClaudeLoginUnfinished": ["here"],
     "accountsClaudeLoginUnreadable": ["here"],
     "accountsClaudeLoginUnreadableReopen": ["here"],
     "accountsClaudeNotThisAccount": [],
+    "accountsCodeStepCopyAndOpen": ["site"],
+    "accountsCodeStepEnter": ["site"],
+    "accountsCodeStepWaiting": ["site"],
     "accountsConnectAddAnother": ["provider"],
     "accountsConnectAntigravityLoginOn": ["here"],
     "accountsConnectAntigravityLoginThere": [],
@@ -153743,13 +153751,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesSettingUp": [],
     "settingsDevicesShowProgress": [],
     "settingsDevicesShownAsPart": ["name"],
-    "settingsDevicesSignInsAddAccount": [],
     "settingsDevicesSignInsAddressFor": ["who"],
     "settingsDevicesSignInsAsOf": ["time"],
     "settingsDevicesSignInsClaudeCode": ["where"],
     "settingsDevicesSignInsCodeFor": ["who"],
     "settingsDevicesSignInsCustomApi": ["where"],
-    "settingsDevicesSignInsDisconnect": [],
     "settingsDevicesSignInsEnterCode": ["who"],
     "settingsDevicesSignInsFailed": ["provider", "who"],
     "settingsDevicesSignInsGoesOnce": ["home", "who"],
@@ -153770,7 +153776,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesSignInsSigningIn": ["provider", "who"],
     "settingsDevicesSignInsTitle": ["provider", "where"],
     "settingsDevicesSignInsUnanswered": ["home", "who"],
-    "settingsDevicesSignInsWaiting": [],
     "settingsDevicesSignedInTo": ["names"],
     "settingsDevicesStandbyAway": ["time"],
     "settingsDevicesStandbyAwayNone": [],
@@ -153861,13 +153866,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsForgeCodeExpired": [],
     "settingsForgeConnecting": [],
     "settingsForgeDeviceRole": [],
-    "settingsForgeEnterCode": ["host"],
     "settingsForgeKeyDataCenterScopes": [],
     "settingsForgeKeyNotDataCenter": ["host"],
     "settingsForgeMakeKey": ["host"],
     "settingsForgeNewCode": [],
     "settingsForgeNotSignedIn": ["host"],
-    "settingsForgeOpenHost": ["host"],
     "settingsForgeRowActions": ["host", "where"],
     "settingsForgeServerOn": ["name", "where"],
     "settingsForgeSignIn": [],
@@ -157861,6 +157864,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     privateSite: string().min(1).max(253).optional(),
     signInOn: signInOnSchema.optional(),
     forgeSignInOn: forgeSignInOnSchema.optional(),
+    // A provider whose new account's sign-in Settings -> Intelligence starts
+    // under its Add account chips on arrival (the contract change `add-account-on-arrival`).
+    addAccount: string().min(1).max(256).optional(),
     ...settingsPlaceShape
   });
   const TASK_LIFECYCLE_OPS = [
@@ -158818,6 +158824,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     signInOn: signInOnSchema.optional(),
     /** Settings -> Projects starts that computer's own sign-in where projects live on arrival. */
     forgeSignInOn: forgeSignInOnSchema.optional(),
+    /**
+     * Settings -> Intelligence starts this provider's new account sign-in here on arrival, under Add account (`add-account-on-arrival`); an older view opens the tab.
+     */
+    addAccount: string().min(1).max(256).optional(),
     ...settingsPlaceShape
   });
   const cardDisplaySchema = strictObject({

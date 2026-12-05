@@ -1,78 +1,44 @@
-import { ACCOUNT_LABEL_MAX, type AccountView, standingCutOff } from "@shared/accounts";
-import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
-import { isCustomApiProvider } from "@shared/customApi";
-import { hereAs } from "@shared/deviceNames";
+import type { AccountView } from "@shared/accounts";
 import * as m from "@shared/i18n/messages.generated";
 import type { AuthNotice, AuthPromptView, ProviderView } from "@shared/providers";
-import { CLAUDE_PROVIDER_ID, catalogEntry } from "@shared/providers";
-import {
-  allowanceProviderOf,
-  type PiModelRefView,
-  type QuotaProviderView,
-  type QuotaSnapshotView,
-  type RoutingSettings,
-  savedResetsNow,
+import { catalogEntry } from "@shared/providers";
+import type {
+  PiModelRefView,
+  QuotaProviderView,
+  QuotaSnapshotView,
+  RoutingSettings,
 } from "@shared/quota";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AuthAside,
-  AuthMethodChoice,
-  asksFirst,
-  CodeExpired,
-  connectMethods,
-  ProviderChips,
-  signInEnd,
-} from "../accounts/ConnectChips";
 import { CustomApiAccountsSection } from "../accounts/CustomApiConnections";
 import {
   answeredSignInPrompt,
   forgetSignInNotice,
   lastSignInNotice,
   runAccountAdd,
-  signInFlightSnapshot,
+  runningAdd,
   subscribeSignInFlight,
 } from "../accounts/signInFlight";
-import {
-  choicesForUseOn,
-  menuItemForUseOn,
-  savingUseOn,
-  type UseOnOffer,
-  UseOnPanel,
-  UseOnTag,
-  useUseOnProjects,
-} from "../accounts/UseOnPanel";
+import { codeRanOut, orderedAccounts, type SignInView } from "../accounts/signInFlow";
+import { choicesForUseOn, savingUseOn, useUseOnProjects } from "../accounts/UseOnPanel";
 import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
-import type { RowMenuItem } from "../design";
-import { Button, Input, QuotaMicroMeter, RowMenu, StatusDot, Switch } from "../design";
-import { useOverflowTitle } from "../design/core/overflowTitle";
-import { useRestLabel } from "../design/core/restLabel";
-import {
-  AllowanceReaderSheet,
-  offersReader,
-  type ReaderSheetActions,
-  readerItem,
-  useReaderSheet,
-} from "./AllowanceReaderSheet";
-import { clockOf, offersKeepGoing, rowView } from "./accountRows";
+import { Button, Switch } from "../design";
+import { type AccountActions, AccountGroup, LABEL_STYLE } from "./AccountGroup";
+import { HOME_GROUP } from "./accountArrival";
+import { clockOf, rowView } from "./accountRows";
 import { CostLimitRow } from "./CostLimitRow";
-import { DeviceSignInGroups } from "./DeviceSignIns";
+import { ComputerAccountGroups } from "./DeviceSignIns";
 import { FIRSTMATE_SELECT_STYLE, FirstmateModelRow, SettingRow } from "./GeneralTab";
 import { ModelsSection } from "./ModelsSection";
-import { checkModels, type ModelCheckLine, offersModelCheck, useModelChecks } from "./modelChecks";
+import { checkModels, offersModelCheck, useModelChecks } from "./modelChecks";
 import { SummaryPointRow } from "./SummaryPointRow";
 import { ROW_GAP, SECTION_GAP, SettingError } from "./settingRows";
-import {
-  CREDITS_SITE,
-  CREW_PREFERRED_MARK,
-  PERSONAL_RESOURCES_WORDS,
-  SUBSCRIPTIONS_WORDS,
-} from "./subscriptionsWords";
+import { PERSONAL_RESOURCES_WORDS } from "./subscriptionsWords";
 import { UsageConnectionRow } from "./UsageConnectionRow";
 import { useSettingSave } from "./useSettingSave";
 import "./subscriptions.css";
-import { useFirstMatePlace, useHereAs } from "../devices/useFirstMatePlace";
+import { useFirstMatePlace } from "../devices/useFirstMatePlace";
 
 /** The row rules live in `accountRows.ts`, which the phone runs too; this tab draws what they answer. */
 export { rowView };
@@ -100,13 +66,7 @@ export { rowView };
  * on this Mac"), not an error and not a blank meter (CD-1=B).
  */
 
-export const LABEL_STYLE = {
-  fontSize: "var(--text-xs)",
-  fontWeight: 500,
-  letterSpacing: "var(--tracking-label)",
-  textTransform: "uppercase",
-  color: "var(--fg-3)",
-} as const;
+export { LABEL_STYLE };
 
 /**
  * Intelligence tab board below the account list: Firstmate's own model (and
@@ -224,585 +184,6 @@ export function FirstmateAccountSelect({
 }
 
 /**
- * A mark beside an account's name (✱, firstmate) whose meaning is not
- * written out: a Tab stop of its own that shows its words on rest, the
- * pointer's or the keyboard's focus, and names itself with them
- * (docs/keyboard.md, "Facts shown on rest").
- */
-function AccountMark({
-  words,
-  style,
-  children,
-  ...data
-}: {
-  words: string;
-  style: React.CSSProperties;
-  children: React.ReactNode;
-} & Record<`data-${string}`, string>) {
-  const rest = useRestLabel(words, { fact: true });
-  return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a fact shown on rest is a stop of its own, so the keyboard reads it as the pointer does
-    <span role="img" aria-label={words} tabIndex={0} {...rest} {...data} style={style}>
-      {children}
-    </span>
-  );
-}
-
-/**
- * The row's Keep going on credits item (docs/quota.md "Keep going on
- * credits"): offered for a provider that sells credits past its allowance,
- * dim with the reason while the provider says they are off.
- */
-export function keepGoingItem(
-  account: AccountView,
-  quotaRow: QuotaProviderView | undefined,
-  onSelect: () => void,
-): RowMenuItem {
-  const provider = allowanceProviderOf(account.providerId);
-  const off = !account.keepGoingOnCredits && quotaRow?.credits?.state === "off";
-  return {
-    id: "keep-going",
-    label: m.settingsSubscriptionsMenuKeepGoing(),
-    checked: account.keepGoingOnCredits === true,
-    detail: off
-      ? provider === "codex"
-        ? m.settingsSubscriptionsMenuKeepGoingOffCodex({ site: CREDITS_SITE.codex ?? "" })
-        : m.settingsSubscriptionsMenuKeepGoingOffClaude({ site: CREDITS_SITE.claude ?? "" })
-      : m.settingsSubscriptionsMenuKeepGoingDetail(),
-    ...(off ? { disabled: true } : {}),
-    onSelect,
-  };
-}
-
-/**
- * The row's Use saved resets on their own item (docs/quota.md "Saved resets
- * on their own"): a switch for each Codex account, off until turned on;
- * `off` dims it, saying why, while that computer cannot take it yet.
- */
-export function autoResetsItem(
-  account: AccountView,
-  onSelect: () => void,
-  off?: string,
-): RowMenuItem {
-  return {
-    id: "use-saved-resets",
-    label: m.settingsSubscriptionsMenuUseResets(),
-    checked: account.useSavedResets === true,
-    detail: off ?? m.settingsSubscriptionsMenuUseResetsDetail(),
-    ...(off ? { disabled: true } : {}),
-    onSelect,
-  };
-}
-
-/**
- * The row's Use a saved reset item (docs/quota.md "Saved resets"): offered
- * while the account's reading says a saved reset would take effect now;
- * `off` dims it, saying why, while that computer cannot take it yet.
- */
-export function savedResetItem(
-  quotaRow: QuotaProviderView | undefined,
-  onSelect: () => void,
-  off?: string,
-): RowMenuItem | null {
-  if (savedResetsNow(quotaRow) === undefined) return null;
-  return {
-    id: "use-saved-reset",
-    label: m.settingsSubscriptionsMenuUseReset(),
-    detail: off ?? m.settingsSubscriptionsMenuUseResetDetail(),
-    ...(off ? { disabled: true } : {}),
-    onSelect,
-  };
-}
-
-/**
- * One account's own settings and its Rename (never for Claude, which follows
- * its own identity), the same on this Mac and on a computer that runs work:
- * Prefer for crew work and Paused are on/off settings, drawn as switches at
- * the menu's top (design skill RowMenu, "Settings"); Rename is an action.
- * `off` dims each, saying why, while that computer cannot take them yet.
- */
-export function accountSettingItems(
-  account: AccountView,
-  on: {
-    onTogglePin: () => void;
-    onStartRename: () => void;
-    onSetEnabled: (enabled: boolean) => void;
-  },
-  off?: string,
-): { prefer: RowMenuItem; paused: RowMenuItem; rename: RowMenuItem | null } {
-  const dim = off ? { detail: off, disabled: true } : {};
-  return {
-    prefer: {
-      id: "prefer",
-      label: m.settingsSubscriptionsMenuPrefer(),
-      checked: account.pinned,
-      trailing: (
-        <span style={{ color: "var(--accent)", fontFamily: "var(--font-mono)" }}>
-          {CREW_PREFERRED_MARK}
-        </span>
-      ),
-      onSelect: on.onTogglePin,
-      ...dim,
-    },
-    paused: {
-      id: "pause",
-      label: m.settingsMenuPaused(),
-      checked: !account.enabled,
-      onSelect: () => on.onSetEnabled(!account.enabled),
-      ...dim,
-    },
-    rename:
-      account.providerId === CLAUDE_PROVIDER_ID
-        ? null
-        : {
-            id: "rename",
-            label: m.settingsSubscriptionsMenuRename(),
-            onSelect: on.onStartRename,
-            ...dim,
-          },
-  };
-}
-
-/**
- * The account menu's order (design skill RowMenu, "Settings"): its on/off
- * settings first, a line, its actions, a line, and Disconnect last.
- */
-export function accountMenu(
-  settings: (RowMenuItem | null)[],
-  actions: (RowMenuItem | null)[],
-  last: RowMenuItem[],
-): RowMenuItem[] {
-  const present = (items: (RowMenuItem | null)[]) =>
-    items.filter((item): item is RowMenuItem => item !== null);
-  const groups = [present(settings), present(actions), last].filter((group) => group.length > 0);
-  return groups.flatMap((group, index) =>
-    index === 0 ? group : [{ separator: true } as const, ...group],
-  );
-}
-
-/** A row's mono tag beside its name: the first mate's account, or its allowance reader. */
-const TAG_STYLE: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: 10,
-  letterSpacing: "var(--tracking-label)",
-  textTransform: "uppercase",
-  color: "var(--fg-2)",
-  border: "1px solid var(--line-2)",
-  borderRadius: "var(--radius-s)",
-  padding: "1px 6px",
-  whiteSpace: "nowrap",
-  lineHeight: 1.4,
-};
-
-export function AccountRow({
-  account,
-  providerName,
-  quotaRow,
-  isFlagship,
-  hasModels,
-  renaming,
-  signingIn,
-  signInOff,
-  refreshing,
-  onStartRename,
-  onRename,
-  onCancelRename,
-  onTogglePin,
-  onKeepGoing,
-  onUseSavedReset,
-  onUseSavedResets,
-  onSetEnabled,
-  onDisconnect,
-  onSignIn,
-  onSignInAnother,
-  onRetry,
-  onShowModels,
-  onResetSlots,
-  onCheckModels,
-  modelCheck,
-  useOn,
-  menu,
-  place,
-  reader,
-}: {
-  account: AccountView;
-  providerName: string;
-  quotaRow?: QuotaProviderView;
-  isFlagship: boolean;
-  hasModels: boolean;
-  renaming: boolean;
-  signingIn: boolean;
-  signInOff?: string;
-  refreshing: boolean;
-  onStartRename: () => void;
-  onRename: (label: string) => void;
-  onCancelRename: () => void;
-  onTogglePin: () => void;
-  /** Turns its Keep going on credits switch (docs/quota.md); absent where the row offers none. */
-  onKeepGoing?: () => void;
-  /** Uses one of its saved resets through Codex (docs/codex-client.md); absent where the row offers none. */
-  onUseSavedReset?: () => void;
-  /** Turns its Use saved resets on their own switch (docs/quota.md); absent where the row offers none. */
-  onUseSavedResets?: () => void;
-  onSetEnabled: (enabled: boolean) => void;
-  onDisconnect: () => void;
-  onSignIn: () => void;
-  /**
-   * Signs in with another account of the provider's, skipping the sign-in
-   * its program already holds (Antigravity's "Sign in with another Google
-   * account"); absent where the row offers none.
-   */
-  onSignInAnother?: () => void;
-  /**
-   * Reads this account's allowance again, asking macOS when it must. Absent
-   * for an account on a computer that runs work, which never asks there:
-   * the row says why and offers no Retry.
-   */
-  onRetry?: () => void;
-  onShowModels: () => void;
-  onResetSlots: () => void;
-  /** Its Use on item and checklist (docs/subscriptions-tab.md, "Use on"); absent where the row offers none. */
-  useOn?: UseOnOffer;
-  /**
-   * Check for new models: this account's model list read now, with no model
-   * turn (docs/model-lists.md, "Checking one account now"); absent where the
-   * row offers none.
-   */
-  onCheckModels?: () => void;
-  /** How this account's last Check for new models stands, told under the row. */
-  modelCheck?: ModelCheckLine;
-  /**
-   * The row's menu in place of this Mac's own: an account on a computer that
-   * runs work offers only what that computer does with it. Given as a
-   * function, it is handed the row's own Use on item to place.
-   */
-  menu?: RowMenuItem[] | ((useOn: RowMenuItem | null) => RowMenuItem[]);
-  /**
-   * The computer that runs work this account is on, by the name its words
-   * give "this computer". Absent, the account is the first mate's computer's:
-   * this computer where it lives, its name on a computer that controls it.
-   */
-  place?: string;
-  /**
-   * Its allowance reader (docs/quota.md, "An allowance reader"), saved on
-   * the computer the account is on: absent where the row offers none.
-   */
-  reader?: ReaderSheetActions;
-}) {
-  const readerOpen = useReaderSheet((state) => state.open === account.id);
-  const [renameValue, setRenameValue] = useState(account.label);
-  const [resetArmed, setResetArmed] = useState(false);
-  const [useOnOpen, setUseOnOpen] = useState(false);
-  useEffect(() => {
-    if (renaming) setRenameValue(account.label);
-  }, [renaming, account.label]);
-  const here = useHereAs();
-  // On a computer that runs work, its terminal is not the person's: a row
-  // there names that computer's sign-in instead (below).
-  const terminalThere = place !== undefined && account.claudeLogin === "terminal";
-  const { claudeLogin: _terminal, ...withoutLogin } = account;
-  const view = rowView(terminalThere ? withoutLogin : account, quotaRow, Date.now());
-  // Its words say "this computer" of the computer the account is on.
-  if (view.stateText)
-    view.stateText = place === undefined ? here(view.stateText) : hereAs(view.stateText, place);
-  // On a computer that runs work, a Claude row on that computer's terminal
-  // sign-in says so: switching that sign-in switches the row. One in a folder
-  // of its own there, and every row here, says which login it uses
-  // (`claudeLogin`).
-  if (
-    account.providerId === CLAUDE_PROVIDER_ID &&
-    !account.access &&
-    place !== undefined &&
-    account.claudeLogin !== "own-folder"
-  ) {
-    view.sub = [view.sub, m.settingsSubscriptionsClaudeSignIn({ here: place })]
-      .filter(Boolean)
-      .join(" · ");
-  }
-  const repeated =
-    view.dotLabel === m.settingsSubscriptionsPaused() &&
-    view.verdict?.text === m.settingsSubscriptionsPaused()
-      ? view.verdict.text
-      : view.dotLabel === m.settingsSubscriptionsDotSignInAgain() && view.stateText
-        ? view.stateText
-        : undefined;
-  const repeatedFit = useOverflowTitle(repeated);
-
-  const own = accountSettingItems(account, { onTogglePin, onStartRename, onSetEnabled });
-  const useOnEntry = useOn
-    ? menuItemForUseOn(account.useOn, () => setUseOnOpen(true), useOn.off)
-    : null;
-  const items: RowMenuItem[] =
-    (typeof menu === "function" ? menu(useOnEntry) : menu) ??
-    accountMenu(
-      [
-        own.prefer,
-        useOnEntry,
-        onKeepGoing ? keepGoingItem(account, quotaRow, onKeepGoing) : null,
-        onUseSavedResets ? autoResetsItem(account, onUseSavedResets) : null,
-        own.paused,
-      ],
-      [
-        reader ? readerItem(account.id) : null,
-        onUseSavedReset ? savedResetItem(quotaRow, onUseSavedReset) : null,
-        onSignInAnother
-          ? {
-              id: "sign-in-another",
-              label: m.settingsSubscriptionsMenuSignInAnother(),
-              detail: m.settingsSubscriptionsMenuSignInAnotherDetail(),
-              onSelect: onSignInAnother,
-            }
-          : null,
-        own.rename,
-        onCheckModels
-          ? {
-              id: "check-models",
-              label: m.settingsSubscriptionsMenuCheckModels(),
-              detail: m.settingsSubscriptionsMenuCheckModelsDetail(),
-              onSelect: onCheckModels,
-            }
-          : null,
-        ...(hasModels
-          ? [
-              {
-                id: "models",
-                label: m.settingsSubscriptionsMenuModelSlots(),
-                onSelect: onShowModels,
-              },
-              {
-                id: "reset-slots",
-                label: m.settingsSubscriptionsMenuResetSlots(),
-                onSelect: () => setResetArmed(true),
-              },
-            ]
-          : []),
-      ],
-      [
-        {
-          id: "disconnect",
-          label: m.settingsSubscriptionsMenuDisconnect(),
-          tone: "danger",
-          onSelect: onDisconnect,
-        },
-      ],
-    );
-
-  return (
-    <>
-      <div
-        className="fm-subs-row"
-        data-account-row={account.id}
-        data-row-kind={view.kind}
-        data-hold={standingCutOff(account, Date.now())?.class}
-        data-paused={account.enabled ? undefined : "true"}
-      >
-        <span className="fm-subs-dot">
-          <StatusDot
-            tone={view.dot}
-            label={view.dotLabel}
-            nativeTitle={repeated ? repeatedFit.hidden : true}
-            focusable
-          />
-        </span>
-        <span className="fm-subs-prov">{providerName}</span>
-        <div className="fm-subs-who">
-          {renaming ? (
-            // Wraps inside its own column, so a cramped row stacks the
-            // buttons under the input instead of overlapping the meters.
-            <form
-              style={{ display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0 }}
-              onSubmit={(event: React.FormEvent) => {
-                event.preventDefault();
-                onRename(renameValue);
-              }}
-            >
-              <Input
-                value={renameValue}
-                onChange={(event) => setRenameValue(event.target.value)}
-                placeholder={m.settingsSubscriptionsRenamePlaceholder()}
-                maxLength={ACCOUNT_LABEL_MAX}
-                autoFocus
-                style={{ width: 140 }}
-              />
-              <Button variant="primary" size="sm" type="submit">
-                {m.settingsSubscriptionsRenameSave()}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={onCancelRename}>
-                {m.settingsSubscriptionsRenameCancel()}
-              </Button>
-            </form>
-          ) : (
-            <>
-              <span className="fm-subs-label">
-                <span className="fm-subs-name" data-account-name="">
-                  <span className="fm-subs-prov-inline">{providerName} · </span>
-                  {account.label}
-                </span>
-                {account.pinned && (
-                  <AccountMark
-                    words={SUBSCRIPTIONS_WORDS.crewPreferredMarkTitle}
-                    data-crew-preferred=""
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: "var(--text-sm)",
-                      color: "var(--accent)",
-                    }}
-                  >
-                    {CREW_PREFERRED_MARK}
-                  </AccountMark>
-                )}
-                {isFlagship && (
-                  <AccountMark
-                    words={SUBSCRIPTIONS_WORDS.firstmateAccountTagTitle}
-                    data-firstmate-account=""
-                    style={{ ...TAG_STYLE, color: "var(--accent)" }}
-                  >
-                    {SUBSCRIPTIONS_WORDS.firstmateAccountTag}
-                  </AccountMark>
-                )}
-                {view.reader && (
-                  <AccountMark
-                    words={m.settingsSubscriptionsReaderTagTitle()}
-                    data-reader-tag=""
-                    style={TAG_STYLE}
-                  >
-                    {m.settingsSubscriptionsReaderTag()}
-                  </AccountMark>
-                )}
-                {useOn && <UseOnTag useOn={account.useOn} projects={useOn.projects} />}
-              </span>
-              <span className="fm-subs-sub">{view.sub}</span>
-            </>
-          )}
-        </div>
-        <div className="fm-subs-flow">
-          {view.meters.map((meter) => (
-            <QuotaMicroMeter
-              key={meter.id}
-              label={meter.label}
-              {...(meter.percent !== undefined ? { percentRemaining: meter.percent } : {})}
-              pace={meter.pace}
-              {...(meter.resetText ? { resetText: meter.resetText } : {})}
-              {...(meter.clock !== undefined ? { clockPercent: meter.clock } : {})}
-              stale={view.kind === "stale"}
-            />
-          ))}
-          {view.verdict && (
-            <span
-              className="fm-subs-verdict"
-              data-tone={view.verdict.tone}
-              ref={repeated === view.verdict.text ? repeatedFit.ref : undefined}
-            >
-              {view.verdict.text}
-            </span>
-          )}
-          {view.credits && (
-            <span className="fm-subs-credits" data-credits="">
-              {view.credits}
-            </span>
-          )}
-          {view.savedResets && (
-            <span className="fm-subs-credits" data-saved-resets="">
-              {view.savedResets}
-            </span>
-          )}
-          {view.stateText ? (
-            <span
-              className="fm-subs-state"
-              data-tone={view.stateTone}
-              ref={repeated === view.stateText ? repeatedFit.ref : undefined}
-            >
-              {view.stateText}
-            </span>
-          ) : null}
-          {view.signIn && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onSignIn}
-              off={Boolean(signInOff)}
-              note={signInOff}
-              pending={signingIn}
-              pendingLabel={m.settingsSubscriptionsConnecting()}
-            >
-              {view.signInLabel ?? m.settingsSubscriptionsSignIn()}
-            </Button>
-          )}
-          {view.retry && onRetry && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onRetry}
-              pending={refreshing}
-              pendingLabel={m.settingsSubscriptionsRetrying()}
-            >
-              {m.settingsSubscriptionsRetry()}
-            </Button>
-          )}
-        </div>
-        <span className="fm-subs-menu">
-          <RowMenu
-            label={m.settingsSubscriptionsRowActions({ account: account.label })}
-            items={items}
-          />
-        </span>
-      </div>
-      {modelCheck && (
-        <div
-          className="fm-subs-model-check"
-          data-model-check={account.id}
-          data-outcome={modelCheck.state === "running" ? "running" : modelCheck.outcome}
-          role="status"
-        >
-          {modelCheck.state === "running"
-            ? m.settingsSubscriptionsModelCheckRunning()
-            : modelCheck.text}
-        </div>
-      )}
-      {useOnOpen && useOn && (
-        <UseOnPanel
-          account={account.label}
-          useOn={account.useOn}
-          offer={useOn}
-          onClose={() => setUseOnOpen(false)}
-        />
-      )}
-      {resetArmed && (
-        <div
-          className="fm-subs-reset-confirm"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            flexWrap: "wrap",
-            padding: "8px 18px 12px",
-            background: "var(--bg-1)",
-          }}
-        >
-          <span style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)", flex: 1, minWidth: 0 }}>
-            {m.settingsSubscriptionsResetSlotsNote()}
-          </span>
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => {
-              onResetSlots();
-              setResetArmed(false);
-            }}
-          >
-            {m.settingsSubscriptionsResetSlotsConfirm()}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setResetArmed(false)}>
-            {m.settingsSubscriptionsResetSlotsCancel()}
-          </Button>
-        </div>
-      )}
-      {readerOpen && reader && <AllowanceReaderSheet account={account} actions={reader} />}
-    </>
-  );
-}
-
-/**
  * Asks the allowance sensor to read now, after a sign-in or an add ended,
  * rather than at its next tick. A refused reading changes nothing: the row
  * keeps what it last read, the attempt already said how it ended, and the
@@ -824,8 +205,6 @@ export function SubscriptionsTab() {
   // The list is the saved state an account's edit returns to when refused.
   const accountsSave = useSettingSave(() => window.infinitary.accounts.list());
   const accounts = accountsSave.value ?? NO_ACCOUNTS;
-  // Which account the last edit was, so a refusal is told under its row.
-  const [editedAccountId, setEditedAccountId] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<QuotaSnapshotView | null>(null);
   const slotSave = useSettingSave(() => window.infinitary.models.slots());
   const decisionSave = useSettingSave(() => window.infinitary.models.decisions());
@@ -842,9 +221,9 @@ export function SubscriptionsTab() {
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [busyAccount, setBusyAccount] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<AuthPromptView | null>(null);
-  const [promptValue, setPromptValue] = useState("");
   const [notices, setNotices] = useState<Record<string, AuthNotice>>({});
-  const [renamingId, setRenamingId] = useState<string | null>(null);
+  // A new account to rename at once, unless its sign-in named it.
+  const [inviteRename, setInviteRename] = useState<string | null>(null);
   const [modelsOpen, setModelsOpen] = useState(true);
   const [modelsFocus, setModelsFocus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -852,7 +231,8 @@ export function SubscriptionsTab() {
   // that expired, beside the step it belongs to - the row signing in again,
   // or the "Add account" foot (INF-838). The person's own Cancel says nothing.
   const [signInEnded, setSignInEnded] = useState<{
-    anchor: { accountId: string } | { foot: string };
+    providerId: string;
+    accountId?: string;
     expired: boolean;
     text: string;
   } | null>(null);
@@ -907,10 +287,7 @@ export function SubscriptionsTab() {
       void accountsSave.refresh();
       void slotSave.refresh();
     });
-    const offPrompt = window.infinitary.auth.onPrompt((incoming) => {
-      setPrompt(incoming);
-      setPromptValue(incoming.kind === "text" ? (incoming.value ?? "") : "");
-    });
+    const offPrompt = window.infinitary.auth.onPrompt(setPrompt);
     const offNotice = window.infinitary.auth.onNotice((notice) => {
       setNotices((current) => ({ ...current, [notice.providerId]: notice }));
     });
@@ -938,37 +315,20 @@ export function SubscriptionsTab() {
     });
   }, []);
 
-  // A provider that signs in either way asks which first (the same choice
-  // the first-launch gate offers); one way goes at once.
-  const [methodChoice, setMethodChoice] = useState<ProviderView | null>(null);
-  const addAccount = (provider: ProviderView) => {
-    const methods = connectMethods(provider);
-    setSignInEnded(null);
-    if (asksFirst(provider)) {
-      setMethodChoice(provider);
-      return;
-    }
-    startAdd(provider, methods[0] ?? "api_key");
-  };
   // Reads only a ref and setters, so it never changes.
   const ended = useCallback(
-    (anchor: { accountId: string } | { foot: string }, providerId: string, caught: unknown) => {
-      const end = signInEnd({
-        cancelled: cancelled.current,
-        notice: lastSignInNotice(providerId),
-        now: Date.now(),
-      });
-      if (end === "cancelled") return;
+    (providerId: string, accountId: string | undefined, caught: unknown) => {
+      if (cancelled.current) return;
       setSignInEnded({
-        anchor,
-        expired: end === "expired",
+        providerId,
+        ...(accountId ? { accountId } : {}),
+        expired: codeRanOut(lastSignInNotice(providerId), Date.now()),
         text: caught instanceof Error ? caught.message : String(caught),
       });
     },
     [],
   );
   const startAdd = (provider: ProviderView, type: "oauth" | "api_key", host?: string) => {
-    setMethodChoice(null);
     setBusyProvider(provider.id);
     setSignInEnded(null);
     setEnterpriseHost(host);
@@ -985,9 +345,9 @@ export function SubscriptionsTab() {
         void window.infinitary.app.controlWindow("front").catch(() => {});
         // Invite a rename right away ("Personal", "Work #2" are editable),
         // unless the sign-in named the account itself.
-        if (!added.identity) setRenamingId(added.id);
+        if (!added.identity) setInviteRename(added.id);
       })
-      .catch((caught) => ended({ foot: provider.id }, provider.id, caught))
+      .catch((caught) => ended(provider.id, undefined, caught))
       .finally(() => {
         setBusyProvider(null);
         clearAuthFlow(provider.id);
@@ -1010,15 +370,15 @@ export function SubscriptionsTab() {
   useEffect(() => {
     let sawFlight = false;
     const apply = () => {
-      const snap = signInFlightSnapshot();
-      if (snap.providerId) {
+      const running = runningAdd();
+      if (running) {
         sawFlight = true;
-        setBusyProvider(snap.providerId);
-        const notice = snap.notice;
+        setBusyProvider(running.providerId);
+        const notice = running.notice;
         if (notice) {
           setNotices((current) => ({ ...current, [notice.providerId]: notice }));
         }
-        if (snap.prompt) setPrompt(snap.prompt);
+        if (running.prompt) setPrompt(running.prompt);
         return;
       }
       if (!sawFlight) return;
@@ -1042,7 +402,7 @@ export function SubscriptionsTab() {
         .then(() => {
           void window.infinitary.app.controlWindow("front").catch(() => {});
         })
-        .catch((caught) => ended({ accountId: account.id }, account.providerId, caught))
+        .catch((caught) => ended(account.providerId, account.id, caught))
         .finally(() => {
           setBusyAccount(null);
           clearAuthFlow(account.providerId);
@@ -1069,7 +429,7 @@ export function SubscriptionsTab() {
       forgetSignInNotice(account.providerId);
       void window.infinitary.accounts
         .redeemSavedReset(account.id, { signIn: true })
-        .catch((caught) => ended({ accountId: account.id }, account.providerId, caught))
+        .catch((caught) => ended(account.providerId, account.id, caught))
         .finally(() => {
           setBusyAccount(null);
           clearAuthFlow(account.providerId);
@@ -1089,7 +449,7 @@ export function SubscriptionsTab() {
       if (account.useSavedResets) {
         void window.infinitary.accounts
           .setUseSavedResets(account.id, false)
-          .catch((caught) => ended({ accountId: account.id }, account.providerId, caught))
+          .catch((caught) => ended(account.providerId, account.id, caught))
           .finally(() => void refresh());
         return;
       }
@@ -1099,7 +459,7 @@ export function SubscriptionsTab() {
       forgetSignInNotice(account.providerId);
       void window.infinitary.accounts
         .setUseSavedResets(account.id, true, { signIn: true })
-        .catch((caught) => ended({ accountId: account.id }, account.providerId, caught))
+        .catch((caught) => ended(account.providerId, account.id, caught))
         .finally(() => {
           setBusyAccount(null);
           clearAuthFlow(account.providerId);
@@ -1129,81 +489,31 @@ export function SubscriptionsTab() {
     applySavedReset(account);
   }, [pendingUseSavedReset, accounts, applySavedReset]);
 
-  const pendingRestoreAccountId = useShellStore((s) => s.pendingRestoreAccountId);
-  useEffect(() => {
-    if (!pendingRestoreAccountId) return;
-    const account = accounts.find((row) => row.id === pendingRestoreAccountId);
-    if (!account) return;
-    useShellStore.getState().clearPendingRestore();
-    signIn(account);
-  }, [pendingRestoreAccountId, accounts, signIn]);
-
   /**
-   * One edit of an account, then the list as saved: a refused edit says why
-   * under the account's row, and the row shows what is saved.
+   * One edit of an account, then the list as saved: the row shows what is
+   * saved, and a refused edit rejects with its words, which the group says
+   * under the account's row.
    */
-  const editAccount = (accountId: string, edit: () => Promise<unknown>) => {
-    setEditedAccountId(accountId);
-    return accountsSave
-      .save(async () => {
+  const editAccount = async (edit: () => Promise<unknown>) => {
+    let refusal: unknown;
+    const saved = await accountsSave.save(async () => {
+      try {
         await edit();
-        return window.infinitary.accounts.list();
-      })
-      .then(refresh);
-  };
-
-  const disconnect = (account: AccountView) => {
-    void editAccount(account.id, () => window.infinitary.accounts.remove(account.id));
+      } catch (caught) {
+        refusal = caught;
+        throw caught;
+      }
+      return window.infinitary.accounts.list();
+    });
+    refresh();
+    if (!saved) throw refusal ?? new Error(m.settingsSaveFailed());
   };
 
   const chooseFirstmateAccount = (accountId: string) => {
     void accountSave.save(() => window.infinitary.settings.setFirstmateAccount(accountId));
   };
 
-  const togglePin = (account: AccountView) => {
-    void editAccount(account.id, () =>
-      window.infinitary.accounts.pin(account.providerId, account.pinned ? null : account.id),
-    );
-  };
-
-  const keepGoing = (account: AccountView) => {
-    void editAccount(account.id, () =>
-      window.infinitary.accounts.keepGoing(account.id, !account.keepGoingOnCredits),
-    );
-  };
-
   const useOnProjects = useUseOnProjects();
-  const limitOf = (account: AccountView): UseOnOffer => ({
-    projects: choicesForUseOn(useOnProjects, account.useOn),
-    onSave: savingUseOn(
-      (projects) => window.infinitary.accounts.setUseOn(account.id, projects),
-      () => editAccount(account.id, async () => {}),
-    ),
-  });
-
-  const setEnabled = (account: AccountView, enabled: boolean) => {
-    void editAccount(account.id, () => window.infinitary.accounts.setEnabled(account.id, enabled));
-  };
-
-  const rename = (accountId: string, label: string) => {
-    const trimmed = label.trim();
-    if (!trimmed) {
-      setRenamingId(null);
-      return;
-    }
-    void editAccount(accountId, () => window.infinitary.accounts.rename(accountId, trimmed)).then(
-      () => setRenamingId(null),
-    );
-  };
-
-  // A change to a computer that runs work's own account: a refusal (out of
-  // reach, not updated) is said above the list, since its rows are that
-  // computer's word, not this Mac's saved state.
-  const thereSaid = (change: Promise<unknown>) =>
-    change.then(
-      () => setError(null),
-      (caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)),
-    );
 
   const answerPrompt = (value: string | null) => {
     if (!prompt) return;
@@ -1211,6 +521,92 @@ export function SubscriptionsTab() {
     void window.infinitary.auth.replyPrompt(prompt.promptId, value);
     answeredSignInPrompt(prompt.promptId);
     setPrompt(null);
+  };
+
+  const providerOf = (id: string) => providers.find((provider) => provider.id === id);
+  const accountOf = (id: string | undefined) => accounts.find((account) => account.id === id);
+  // This computer's own sign-in, under whatever started it: the row signing
+  // in again, or the Add account foot while the account is not listed yet
+  // (its id is minted before the row exists).
+  const flows: SignInView[] = [
+    ...new Set([...Object.keys(notices), ...(prompt ? [prompt.providerId] : [])]),
+  ].map((providerId) => {
+    const notice = notices[providerId];
+    const asked = prompt?.providerId === providerId ? prompt : undefined;
+    const accountId = asked?.accountId ?? notice?.accountId;
+    return {
+      key: `${providerId}:${asked?.promptId ?? ""}`,
+      providerId,
+      ...(accountId ? { accountId } : {}),
+      ...(notice ? { notice } : {}),
+      ...(asked ? { prompt: asked } : {}),
+    };
+  });
+  if (signInEnded)
+    flows.push({
+      key: `${signInEnded.providerId}:ended`,
+      providerId: signInEnded.providerId,
+      ...(signInEnded.accountId ? { accountId: signInEnded.accountId } : {}),
+      ended: {
+        outcome: "failed",
+        error: signInEnded.text,
+        ...(signInEnded.expired ? { expired: true } : {}),
+      },
+    });
+  const actions: AccountActions = {
+    signIn: async (account, options) => signIn(account, options),
+    add: async (provider, type) => {
+      setSignInEnded(null);
+      startAdd(provider, type);
+    },
+    answer: (_flow, value) => answerPrompt(value),
+    cancel: (flow) => (flow.prompt ? answerPrompt(null) : cancelSignIn()),
+    close: () => setSignInEnded(null),
+    newCode: async (flow) => {
+      const account = accountOf(flow.accountId);
+      const provider = providerOf(flow.providerId);
+      if (account) signIn(account);
+      else if (provider) startAdd(provider, "oauth", enterpriseHost);
+    },
+    rename: (account, label) =>
+      editAccount(() => window.infinitary.accounts.rename(account.id, label)),
+    setEnabled: (account, enabled) =>
+      editAccount(() => window.infinitary.accounts.setEnabled(account.id, enabled)),
+    pin: (account) =>
+      editAccount(() =>
+        window.infinitary.accounts.pin(account.providerId, account.pinned ? null : account.id),
+      ),
+    keepGoing: (account) =>
+      editAccount(() =>
+        window.infinitary.accounts.keepGoing(account.id, !account.keepGoingOnCredits),
+      ),
+    remove: (account) => editAccount(() => window.infinitary.accounts.remove(account.id)),
+    savedReset: applySavedReset,
+    savedResets: toggleAutoResets,
+    offerUseOn: (account) => ({
+      projects: choicesForUseOn(useOnProjects, account.useOn),
+      onSave: savingUseOn(
+        (projects) => window.infinitary.accounts.setUseOn(account.id, projects),
+        () => editAccount(async () => {}),
+      ),
+    }),
+    checkReader: (command) => window.infinitary.accounts.checkAllowanceReader(command),
+    saveReader: (account, command) =>
+      window.infinitary.accounts
+        .setAllowanceReader(account.id, command)
+        .then(() => accountsSave.refresh()),
+    enterprise: (flow) => {
+      const provider = providerOf(flow.providerId);
+      if (!provider || flow.ended || accountOf(flow.accountId)) return undefined;
+      if (!catalogEntry(provider.id)?.codeSignIn?.enterprise) return undefined;
+      return {
+        ...(enterpriseHost ? { host: enterpriseHost } : {}),
+        onUse: (host: string | null) => {
+          restart.current = { provider, host: host ?? undefined };
+          cancelSignIn();
+        },
+      };
+    },
   };
 
   const recheckKeys = useCommandKeys("allowance.recheck");
@@ -1235,98 +631,20 @@ export function SubscriptionsTab() {
       });
   };
 
-  const providerOrder = new Map(providers.map((provider, index) => [provider.id, index]));
   const providerName = (id: string) =>
     providers.find((provider) => provider.id === id)?.name ?? catalogEntry(id)?.name ?? id;
-  const ordered = [...accounts].sort(
-    (a, b) =>
-      (providerOrder.get(a.providerId) ?? Number.MAX_SAFE_INTEGER) -
-        (providerOrder.get(b.providerId) ?? Number.MAX_SAFE_INTEGER) || a.createdAt - b.createdAt,
-  );
   const quotaRowFor = (account: AccountView): QuotaProviderView | undefined =>
     snapshot?.providers.find((row) => row.accountId === account.id);
   const seatProvider =
-    seatModel?.provider ?? ordered.find((account) => account.id === flagshipAccountId)?.providerId;
-  const firstmateChoices = firstmateAccountChoices(ordered, seatProvider, quotaRowFor, Date.now());
+    seatModel?.provider ?? accounts.find((account) => account.id === flagshipAccountId)?.providerId;
+  const firstmateChoices = firstmateAccountChoices(
+    orderedAccounts(accounts, providers),
+    seatProvider,
+    quotaRowFor,
+    Date.now(),
+  );
   const hasModels = (providerId: string) =>
     slots?.models.some((model) => model.provider === providerId) ?? false;
-  // A sign-in's notice and prompt each land under whatever started them: the
-  // existing row signing in again, or the "Add account" foot when the account
-  // is not listed yet (its id is minted before the row exists).
-  const listed = (accountId: string | undefined) =>
-    accountId !== undefined && accounts.some((account) => account.id === accountId);
-  const asideFor = (anchor: { accountId: string } | { foot: string }) => {
-    const wanted = (id: string | undefined) =>
-      "accountId" in anchor ? id === anchor.accountId : !listed(id);
-    const notice = Object.values(notices).find(
-      (entry) =>
-        ("foot" in anchor ? entry.providerId === anchor.foot : true) && wanted(entry.accountId),
-    );
-    const anchoredPrompt =
-      prompt &&
-      ("foot" in anchor ? prompt.providerId === anchor.foot : true) &&
-      wanted(prompt.accountId)
-        ? prompt
-        : undefined;
-    const endedHere =
-      signInEnded &&
-      ("accountId" in anchor
-        ? "accountId" in signInEnded.anchor && signInEnded.anchor.accountId === anchor.accountId
-        : "foot" in signInEnded.anchor && signInEnded.anchor.foot === anchor.foot)
-        ? signInEnded
-        : null;
-    if (!notice && !anchoredPrompt) {
-      if (!endedHere) return null;
-      const retry = () => {
-        if ("accountId" in anchor) {
-          const account = accounts.find((row) => row.id === anchor.accountId);
-          if (account) signIn(account);
-          return;
-        }
-        const provider = providers.find((entry) => entry.id === anchor.foot);
-        if (provider) startAdd(provider, "oauth", enterpriseHost);
-      };
-      return endedHere.expired ? (
-        <CodeExpired
-          providerId={
-            "accountId" in anchor
-              ? (accounts.find((row) => row.id === anchor.accountId)?.providerId ?? "")
-              : anchor.foot
-          }
-          onNewCode={retry}
-          onClose={() => setSignInEnded(null)}
-        />
-      ) : (
-        <div className="fm-connect-aside">
-          <p role="alert" className="fm-code-step-error" data-settings-error="sign-in">
-            {endedHere.text}
-          </p>
-        </div>
-      );
-    }
-    const provider = "foot" in anchor ? providers.find((entry) => entry.id === anchor.foot) : null;
-    return (
-      <AuthAside
-        {...(notice ? { notice } : {})}
-        {...(anchoredPrompt ? { prompt: anchoredPrompt } : {})}
-        promptValue={promptValue}
-        onPromptValue={setPromptValue}
-        onAnswerPrompt={answerPrompt}
-        onCancel={cancelSignIn}
-        {...(provider && catalogEntry(provider.id)?.codeSignIn?.enterprise
-          ? {
-              enterprise: {
-                ...(enterpriseHost ? { host: enterpriseHost } : {}),
-                onUse: (host: string | null) => {
-                  restart.current = { provider, host: host ?? undefined };
-                  cancelSignIn();
-                },
-              },
-            }
-          : {})}
-      />
-    );
-  };
 
   return (
     <div data-subscriptions>
@@ -1372,186 +690,34 @@ export function SubscriptionsTab() {
           {place.This}
         </div>
       )}
-      <div
-        data-subscriptions-list
-        style={{
-          background: "var(--bg-1)",
-          border: "1px solid var(--line-1)",
-          borderRadius: "var(--radius-m)",
-          overflow: "hidden",
-        }}
-      >
-        {ordered
-          .filter((account) => !isCustomApiProvider(account.providerId))
-          .map((account) => {
-            const row = quotaRowFor(account);
-            return (
-              <div key={account.id}>
-                <AccountRow
-                  account={account}
-                  providerName={providerName(account.providerId)}
-                  {...(row ? { quotaRow: row } : {})}
-                  isFlagship={flagshipAccountId === account.id}
-                  hasModels={hasModels(account.providerId)}
-                  renaming={renamingId === account.id}
-                  signingIn={busyAccount === account.id}
-                  refreshing={refreshing}
-                  onStartRename={() => setRenamingId(account.id)}
-                  onRename={(label) => rename(account.id, label)}
-                  onCancelRename={() => setRenamingId(null)}
-                  onTogglePin={() => togglePin(account)}
-                  {...(offersKeepGoing(account) ? { onKeepGoing: () => keepGoing(account) } : {})}
-                  onUseSavedReset={() => applySavedReset(account)}
-                  {...(allowanceProviderOf(account.providerId) === "codex"
-                    ? { onUseSavedResets: () => toggleAutoResets(account) }
-                    : {})}
-                  onSetEnabled={(enabled) => setEnabled(account, enabled)}
-                  useOn={limitOf(account)}
-                  onDisconnect={() => disconnect(account)}
-                  onSignIn={() => signIn(account)}
-                  {...(account.providerId === ANTIGRAVITY_PROVIDER_ID
-                    ? { onSignInAnother: () => signIn(account, { another: true }) }
-                    : {})}
-                  onRetry={refreshQuota}
-                  onShowModels={() => {
-                    setModelsOpen(true);
-                    setModelsFocus(account.id);
-                  }}
-                  onResetSlots={() => {
-                    void slotSave.save(() =>
-                      window.infinitary.models.resetSlots(account.providerId),
-                    );
-                  }}
-                  {...(offersModelCheck(account)
-                    ? {
-                        onCheckModels: () => void checkModels(account),
-                      }
-                    : {})}
-                  {...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {})}
-                  {...(offersReader(account)
-                    ? {
-                        reader: {
-                          check: (command: string) =>
-                            window.infinitary.accounts.checkAllowanceReader(command),
-                          save: (command: string | null) =>
-                            window.infinitary.accounts
-                              .setAllowanceReader(account.id, command)
-                              .then(() => accountsSave.refresh()),
-                        },
-                      }
-                    : {})}
-                />
-                {editedAccountId === account.id && accountsSave.error ? (
-                  <div className="fm-connect-aside" data-account-error={account.id}>
-                    <SettingError error={accountsSave.error} />
-                  </div>
-                ) : null}
-                {asideFor({ accountId: account.id })}
-              </div>
-            );
-          })}
-        <div className="fm-subs-add">
-          <span style={LABEL_STYLE}>{m.settingsSubscriptionsAddAccount()}</span>
-          <ProviderChips
-            providers={providers}
-            accounts={accounts}
-            busyProviderId={busyProvider}
-            onConnect={addAccount}
-            variant="foot"
-          />
-        </div>
-        {methodChoice && (
-          <AuthMethodChoice
-            provider={methodChoice}
-            onPick={(type) => startAdd(methodChoice, type)}
-            onCancel={() => setMethodChoice(null)}
-          />
-        )}
-        {providers.map((provider) => (
-          <div key={provider.id}>{asideFor({ foot: provider.id })}</div>
-        ))}
-      </div>
-      <DeviceSignInGroups
-        providerName={providerName}
-        onGroups={setGrouped}
-        renderRow={(row) => (
-          <AccountRow
-            account={row.account}
-            providerName={row.providerName}
-            {...(row.quotaRow ? { quotaRow: row.quotaRow } : {})}
-            isFlagship={false}
-            hasModels={false}
-            renaming={renamingId === row.account.id}
-            signingIn={row.signingIn}
-            signInOff={row.signInOff}
-            refreshing={refreshing}
-            onStartRename={() => setRenamingId(row.account.id)}
-            onRename={(label) => {
-              const trimmed = label.trim();
-              if (!trimmed) {
-                setRenamingId(null);
-                return;
-              }
-              void thereSaid(row.settings.rename(trimmed)).then(() => setRenamingId(null));
-            }}
-            onCancelRename={() => setRenamingId(null)}
-            onTogglePin={() => void thereSaid(row.settings.togglePin())}
-            onSetEnabled={(enabled) => void thereSaid(row.settings.setEnabled(enabled))}
-            onDisconnect={() => {}}
-            onSignIn={row.onSignIn}
-            onShowModels={() => {}}
-            onResetSlots={() => {}}
-            useOn={row.useOn}
-            menu={(useOnEntry) => {
-              const own = accountSettingItems(
-                row.account,
-                {
-                  onTogglePin: () => void thereSaid(row.settings.togglePin()),
-                  onStartRename: () => setRenamingId(row.account.id),
-                  onSetEnabled: (enabled) => void thereSaid(row.settings.setEnabled(enabled)),
-                },
-                row.settings.updateNote,
-              );
-              return accountMenu(
-                [
-                  own.prefer,
-                  useOnEntry,
-                  row.keepGoing
-                    ? {
-                        ...keepGoingItem(row.account, row.quotaRow, row.keepGoing.onSelect),
-                        ...(row.keepGoing.updateNote
-                          ? { detail: row.keepGoing.updateNote, disabled: true }
-                          : {}),
-                      }
-                    : null,
-                  row.autoResets
-                    ? autoResetsItem(
-                        row.account,
-                        row.autoResets.onSelect,
-                        row.autoResets.updateNote,
-                      )
-                    : null,
-                  own.paused,
-                ],
-                [
-                  row.reader ? readerItem(row.account.id, row.reader.updateNote) : null,
-                  row.savedReset
-                    ? savedResetItem(
-                        row.quotaRow,
-                        row.savedReset.onSelect,
-                        row.savedReset.updateNote,
-                      )
-                    : null,
-                  own.rename,
-                ],
-                row.menu,
-              );
-            }}
-            place={row.place}
-            {...(row.reader && !row.reader.updateNote ? { reader: row.reader } : {})}
-          />
-        )}
+      <AccountGroup
+        group={HOME_GROUP}
+        accounts={accounts}
+        providers={providers}
+        quotaRow={quotaRowFor}
+        flows={flows}
+        busyProviderId={busyProvider}
+        busyAccountId={busyAccount}
+        actions={actions}
+        extras={(account) => ({
+          isFlagship: flagshipAccountId === account.id,
+          hasModels: hasModels(account.providerId),
+          refreshing,
+          onRetry: refreshQuota,
+          onShowModels: () => {
+            setModelsOpen(true);
+            setModelsFocus(account.id);
+          },
+          onResetSlots: () => {
+            void slotSave.save(() => window.infinitary.models.resetSlots(account.providerId));
+          },
+          ...(offersModelCheck(account) ? { onCheckModels: () => void checkModels(account) } : {}),
+          ...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {}),
+        })}
+        foot={{ providers }}
+        inviteRename={inviteRename}
       />
+      <ComputerAccountGroups onGroups={setGrouped} />
       <CustomApiAccountsSection />
       <IntelligenceBoard
         firstmateModel={
@@ -1643,10 +809,6 @@ export function SubscriptionsTab() {
           </>
         }
       />
-      {editedAccountId !== null && accountsSave.error && !listed(editedAccountId) ? (
-        // A disconnect that went through before failing has no row to stand under.
-        <SettingError error={accountsSave.error} surface="accounts" />
-      ) : null}
       <SettingError error={slotSave.error} surface="model-slots" />
       <SettingError error={decisionSave.error} surface="decisions" />
       {error && (

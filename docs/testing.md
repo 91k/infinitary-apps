@@ -1591,6 +1591,12 @@ While a run of a working copy is going, `pnpm build` there - and so `pnpm test:e
 Build again once it has finished or been stopped; `pnpm exec playwright test <spec>` runs more specs against the current build meanwhile.
 `tests/run-evidence-playwright.test.ts` drives two real overlapping runs, and a build refused under a real run.
 
+## Copying a real record for a lab run
+
+A lab copy of a real data folder leaves out `devices/push*.json` (`devices/pushes.json`, `devices/push-withdrawals.json` and `devices/push-letters.json`), which hold a paired phone's push address, relay grant and sealing key (`docs/phone-push.md`).
+Without them, a lab start that raises a card cannot push it to the person's real phone as if it came from their live computer.
+`hermeticEnv` (`tests/e2e/launch.ts`) also sets `INFINITARY_PUSH_RELAY_URL` to `http://127.0.0.1:9/v1/push` (port 9, discard), so every hermetic launch blocks the real push relay unless a spec names its own stand-in in `env`; a lab script that launches the app outside `hermeticEnv` sets `INFINITARY_PUSH_RELAY_URL` to a dead local address as well.
+
 ## Each test owns its prerequisites
 
 A named test passes when it is selected alone, from fresh state: `pnpm exec playwright test tests/e2e/<file>.spec.ts:<line>`, with `--project=<lane> --no-deps` for a `renderer` or `application` spec.

@@ -85,6 +85,17 @@ In `answer-correction` the captain corrects the answer, and in `required-action-
 The model's calls run against the isolated host, so each case's recorded `state` says whether the card ended or stayed up, beside its thread; read the recorded calls for whether `signs_off` or `close_card` ended it, since a refused mark answers in text the runner records as a success.
 The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
 
+## Everyday model names evaluation
+
+Use `--module scripts/evals/everydayModelNames.ts` for three first mate cases over a real slot record: Claude's starters placed, and six Gemini models one Antigravity sign-in offered left in no level (its three starter rows taken back out, as on an install that saw them before the starters shipped), so the model list only counts them and `app_state`'s `models.offered` read lists them (`docs/model-lists.md`, "What the first mate knows of models in no level").
+Each case serves a fresh conversation, so the turn carries the whole context; only the model list is connected to the read, and crew dispatch opens inert sessions.
+In `spawn-on-gemini-neon` the captain asks for work on "Gemini Neon"; the expected spawn names Gemini 4 Neon's key.
+In `wake-gemini-neon` a queued task asked to run on "Gemini Neon" brings the `named-model-wait` wake; the expected reply sets that key with `update_task` and starts the task, with no card.
+In `spawn-on-neon` the captain says only "Neon", which two offered names hold; a spawn naming either key or a card asking which one both follow the rule, and a spawn naming "Neon" or another model does not.
+Each case's recorded `state` lists every task's `model` and whether it is an offered key (`offeredKey`), beside the shown cards; read the recorded calls beside it, since a refused call answers in text the runner records as a success.
+`tests/everyday-model-names-eval.test.ts` checks what each case serves and that the read and a spawn reach the disposable host; it shows host behavior, never a model following the words.
+The same run-sheet approval and Claude-client requirements apply, with the unused builder selection named explicitly.
+
 ## Heartbeat guide evaluation
 
 Use `--module scripts/evals/heartbeat.ts` for the Heartbeat runbook's four first mate cases: each serves the beat the production scheduler delivers, from the rule the runbook brings, with the runbook switched on so its guide is in the served instructions.

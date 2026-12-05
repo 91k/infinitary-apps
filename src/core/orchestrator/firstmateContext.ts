@@ -10,6 +10,7 @@ import { forgePlace } from "@shared/forge";
 import { inLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
 import { levelForFirstmate } from "@shared/levelWords";
+import { offModelsOf } from "@shared/modelSlots";
 import { pastCardEndingWords } from "@shared/pastCard";
 import { catalogEntry } from "@shared/providers";
 import { PREMIUM_SLOT, SLOTS, type Slot, servedModelKey, servedProviderOf } from "@shared/quota";
@@ -451,10 +452,13 @@ export class FirstmateContext {
    * Every available offering the user has placed in a bucket (premium is
    * opt-in only - the automatic ladder never reaches it), grouped
    * strongest-first. An offering placed in more than one bucket is listed
-   * under each. An offering in no bucket (off) is not listed; it is still
-   * reachable by pinning it by name. Bucket order and names are the same
-   * four words the work-shape tier table and defer_until's bucket:<x>
-   * speak, each with the word the captain reads for it (`levelForFirstmate`).
+   * under each. Bucket order and names are the same four words the
+   * work-shape tier table and defer_until's bucket:<x> speak, each with the
+   * word the captain reads for it (`levelForFirstmate`).
+   *
+   * Offerings in no bucket (off) get no rows, only one line counting them per
+   * provider and naming the read that lists them: a provider can offer
+   * hundreds by name, and this context is served on every conversation.
    */
   private modelBucketLines(): string[] {
     const available = this.options.availableModels();
@@ -473,7 +477,9 @@ export class FirstmateContext {
         byBucket.set(slot, rows);
       }
     }
-    if (byBucket.size === 0) return ["- none placed; settings > models assigns a bucket"];
+    const off = this.offModelsLine();
+    if (byBucket.size === 0)
+      return ["- none placed; settings > models assigns a bucket", ...(off ? [off] : [])];
     const lines: string[] = [];
     for (const bucket of SLOTS) {
       const rows = byBucket.get(bucket);
@@ -483,7 +489,37 @@ export class FirstmateContext {
       );
       lines.push(...rows);
     }
+    if (off) lines.push(off);
     return lines;
+  }
+
+  /**
+   * The off offerings' count line. While nothing placed is available routing
+   * stands on a fallback rung that does route them, so the line says which
+   * (`ModelSlots.routable`).
+   */
+  private offModelsLine(): string | undefined {
+    const view = this.options.offeredModels?.();
+    if (!view) return undefined;
+    const perProvider = new Map<string, number>();
+    for (const row of offModelsOf(view))
+      perProvider.set(row.providerLabel, (perProvider.get(row.providerLabel) ?? 0) + 1);
+    if (perProvider.size === 0) return undefined;
+    const counts = [...perProvider]
+      .map(([provider, count]) => `${count} on ${provider}`)
+      .join(", ");
+    // i18n-exempt: the model list's line, served only to the first mate's model
+    const read = "app_state read models.offered lists their keys and names";
+    const rung = this.options.routingRung?.() ?? "placed";
+    // i18n-exempt: the model list's line, served only to the first mate's model
+    if (rung === "placed") return `off, run only when named: ${counts} - ${read}`;
+    // i18n-exempt: the model list's line, served only to the first mate's model
+    const fallback =
+      rung === "starter"
+        ? "the starter levels new sign-ins get"
+        : `every ${rung === "listed" ? "listed" : "signed-in"} model at ${levelForFirstmate("medium")}`;
+    // i18n-exempt: the model list's line, served only to the first mate's model
+    return `nothing placed, so automatic routing uses ${fallback}; all offered also run when named: ${counts} - ${read}`;
   }
 
   /** The snapshot whose lifetime is the current model context, not an app setting. */

@@ -377,7 +377,7 @@ export function accountModels(
 }
 
 const fingerprint = toolsFingerprint;
-function normalizedTurn(host: EvalHost): string {
+export function normalizedTurn(host: EvalHost): string {
   let turn = host.prompt;
   for (const [alias, id] of Object.entries(host.ids)) turn = turn.replaceAll(id, alias);
   return turn;

@@ -456,6 +456,15 @@ export const modelSlotsViewSchema = z.object({
 });
 export type ModelSlotsView = z.infer<typeof modelSlotsViewSchema>;
 
+/**
+ * Every offered model in no level, listed and by-name alike: while anything
+ * is placed none of them is routed automatically, and each still runs when a
+ * task names it (`override_model_id`).
+ */
+export function offModelsOf(view: Pick<ModelSlotsView, "models" | "byName">): SlotModelView[] {
+  return [...view.models, ...view.byName].filter((row) => row.slots.length === 0);
+}
+
 export function providerLabel(providerId: string): string {
   return catalogEntry(providerId)?.name ?? providerId;
 }

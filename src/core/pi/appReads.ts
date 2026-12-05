@@ -16,6 +16,7 @@ import {
   type SavedKeymap,
   type SavedKeymapRead,
 } from "@shared/keymap";
+import { offModelsOf } from "@shared/modelSlots";
 import { findOwnTheme, noOwnTheme } from "@shared/ownColorThemes";
 import type { KeySystem } from "@shared/platform";
 import { type ReadName, readCatalog } from "@shared/reads";
@@ -86,6 +87,36 @@ const deviceArgs = z.strictObject({ id: z.string().min(1).max(64) });
 const ownStyleArgs = z.strictObject({ name: z.string().min(1).max(40) });
 const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(80) });
 const ruleArgs = z.strictObject({ id: z.string().min(1).max(200) });
+const offeredArgs = z.strictObject({ text: z.string().min(1).max(80).optional() });
+/** A provider can offer hundreds of models by name; past this the answer asks for words. */
+const OFFERED_ROWS = 100;
+
+/**
+ * The offered models in no level, listed and by-name alike, as Settings'
+ * slot board reads them. The text narrows to rows holding every one of its
+ * words; which row a person meant stays the first mate's judgment.
+ */
+async function offeredModels(dispatch: CoreDispatch, args: unknown): Promise<unknown> {
+  const { text } = offeredArgs.parse(args);
+  const words = (text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = offModelsOf(await dispatch("inf:models:slots", [])).filter((row) => {
+    const haystack = `${row.provider}/${row.id} ${row.label} ${row.providerLabel}`.toLowerCase();
+    return words.every((word) => haystack.includes(word));
+  });
+  return {
+    total: rows.length,
+    models: rows.slice(0, OFFERED_ROWS).map((row) => ({
+      key: `${row.provider}/${row.id}`,
+      name: row.label,
+      provider: row.providerLabel,
+      ...(row.place ? { computer: row.place } : {}),
+    })),
+    ...(rows.length > OFFERED_ROWS
+      ? // i18n-exempt: served to the first mate, a model, never shown
+        { more: `${rows.length - OFFERED_ROWS} more; narrow them with text` }
+      : {}),
+  };
+}
 
 /**
  * The keys each command has now, as Keyboard settings lists them. With a
@@ -146,6 +177,13 @@ export const APP_READS = {
       if (list.state === "unavailable") throw new Error(list.reason);
       throw new Error(`No automation rule has the id "${id}": it may have been deleted.`);
     },
+  },
+  "models.offered": {
+    // i18n-exempt: served to the first mate, a model, never shown
+    about:
+      "Every offered model in no level, which still runs when a task names it: key, name, provider, and computer when not this one. text keeps rows holding each of its words.",
+    args: offeredArgs,
+    run: (dispatch, args) => offeredModels(dispatch, args),
   },
   "update.status": fromCatalog("update.status"),
   "computers.resources": fromCatalog("computers.resources"),

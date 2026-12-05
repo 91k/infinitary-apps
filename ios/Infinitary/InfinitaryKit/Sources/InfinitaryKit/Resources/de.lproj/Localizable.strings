@@ -1514,6 +1514,7 @@
 "feedReviewFindings" = "Das Review hat Punkte zum Beheben gefunden";
 "feedReviewPassed" = "Review bestanden";
 "feedReviewPassedRisk" = "Review bestanden, Risiko %1$@";
+"feedReviewSettlesRepair" = "Die Prüfung von %1$@ entscheidet auch, ob ihre Reparatur die von dir freigegebene Änderung beibehalten hat, daher startet keine eigene Prüfung";
 "feedReviewUpdated" = "Review aktualisiert";
 "feedRunProjectHereInstead" = "Um sie stattdessen %2$@ auszuführen, stell %3$@ so ein, dass es auf %1$@ läuft.";
 "feedRunTaskHereInstead" = "Um sie stattdessen %2$@ auszuführen, bitte deinen ersten Offizier, %3$@ auf %1$@ auszuführen.";

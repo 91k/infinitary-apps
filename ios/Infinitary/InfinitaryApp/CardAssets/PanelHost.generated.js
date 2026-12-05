@@ -50097,6 +50097,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Passed its review, ${risk} risk`;
   }
+  function feedReviewSettlesRepair(input2) {
+    const head2 = input2.head;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحسم مراجعة ${head2} أيضًا ما إذا كان إصلاحها قد أبقى التغيير الذي وافقت عليه، لذلك لا يبدأ فحص منفصل`;
+      case "de":
+        return `Die Prüfung von ${head2} entscheidet auch, ob ihre Reparatur die von dir freigegebene Änderung beibehalten hat, daher startet keine eigene Prüfung`;
+      case "es":
+        return `La revisión de ${head2} también decide si su reparación mantuvo el cambio que aprobaste, así que no empieza ninguna comprobación aparte`;
+      case "fr":
+        return `La relecture de ${head2} décide aussi si sa réparation a gardé la modification que vous avez approuvée, donc aucune vérification séparée ne démarre`;
+      case "ja":
+        return `${head2} のレビューが、その修復で承認済みの変更が保たれたかも判断するため、別のチェックは始まりません`;
+      case "ko":
+        return `${head2}의 리뷰가 그 수리가 승인한 변경을 그대로 지켰는지도 판단하므로 별도 확인은 시작하지 않습니다`;
+      case "pt-BR":
+        return `A revisão de ${head2} também decide se o reparo manteve a mudança que você aprovou, então nenhuma verificação separada começa`;
+      case "zh-Hans":
+        return `${head2} 的审查也会判断这次修复是否保留了你批准的更改，因此不会另行开始检查`;
+      case "zh-Hant":
+        return `${head2} 的審查也會判斷這次修復是否保留了你核准的變更，因此不會另行開始檢查`;
+      case "en-XA":
+        return `[Ţĥé ŕéṽîéŵ öƒ ${head2} áļšö ðéçîðéš ŵĥéţĥéŕ îţš ŕéþáîŕ ķéþţ ţĥé çĥáñĝé ýöû áþþŕöṽéð, šö ñö šéþáŕáţé çĥéçķ šţáŕţš ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The review of ‬${head2}‮ also decides whether its repair kept the change you approved, so no separate check starts‬`;
+    }
+    return `The review of ${head2} also decides whether its repair kept the change you approved, so no separate check starts`;
+  }
   function feedReviewUpdated() {
     switch (currentLanguage()) {
       case "ar":
@@ -145517,6 +145545,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     feedReviewFindings,
     feedReviewPassed,
     feedReviewPassedRisk,
+    feedReviewSettlesRepair,
     feedReviewUpdated,
     feedRunProjectHereInstead,
     feedRunTaskHereInstead,
@@ -150184,6 +150213,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "feedReviewFindings": [],
     "feedReviewPassed": [],
     "feedReviewPassedRisk": ["risk"],
+    "feedReviewSettlesRepair": ["head"],
     "feedReviewUpdated": [],
     "feedRunProjectHereInstead": ["computer", "here", "project"],
     "feedRunTaskHereInstead": ["computer", "here", "task"],

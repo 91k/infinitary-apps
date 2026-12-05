@@ -1608,6 +1608,7 @@
   {"said":{"m":"feedReviewFindings"},"words":"The review found things to fix"},
   {"said":{"m":"feedReviewPassed"},"words":"Passed its review"},
   {"said":{"m":"feedReviewPassedRisk","a":{"risk":"‹risk›"}},"words":"Passed its review, ‹risk› risk"},
+  {"said":{"m":"feedReviewSettlesRepair","a":{"head":"‹head›"}},"words":"The review of ‹head› also decides whether its repair kept the change you approved, so no separate check starts"},
   {"said":{"m":"feedReviewUpdated"},"words":"Review updated"},
   {"said":{"m":"feedRunProjectHereInstead","a":{"computer":"‹computer›","here":"‹here›","project":"‹project›"}},"words":"To run it ‹here› instead, set ‹project› to run on ‹computer›."},
   {"said":{"m":"feedRunTaskHereInstead","a":{"computer":"‹computer›","here":"‹here›","task":"‹task›"}},"words":"To run it ‹here› instead, ask your first mate to run ‹task› on ‹computer›."},

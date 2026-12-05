@@ -162,6 +162,12 @@ export type MergeRepairAssessment = {
   taskId: string;
   at: number;
   /**
+   * `taskId` is the Careful review of the repaired version, which settles
+   * the repair too (INF-8988 part 2), not a separate assessment: its
+   * `unstated` hands the repair to one.
+   */
+  review?: true;
+  /**
    * `unstated`: it reported without the impact line; `failed`: it could not
    * start or ended with no report. Rows before INF-493 say `conflict-only` for `none`.
    */
@@ -178,9 +184,9 @@ export type MergeRepairStep = MergeRepairDeclaration & {
    * An unknown repair's paths, read by the host when it was declared: those
    * the approved change touches against its own base and those the repaired
    * one touches against the newer base - what its independent assessment
-   * judges.
+   * judges - and that own base, the version the approved head was built on.
    */
-  paths?: { approved: string[]; repaired: string[] };
+  paths?: { approved: string[]; repaired: string[]; approvedBase?: string };
   /**
    * The repaired head's change reading, stored when the repair is recorded
    * (INF-416 G). Absent when that commit could not be read.

@@ -1514,6 +1514,7 @@
 "feedReviewFindings" = "The review found things to fix";
 "feedReviewPassed" = "Passed its review";
 "feedReviewPassedRisk" = "Passed its review, %1$@ risk";
+"feedReviewSettlesRepair" = "The review of %1$@ also decides whether its repair kept the change you approved, so no separate check starts";
 "feedReviewUpdated" = "Review updated";
 "feedRunProjectHereInstead" = "To run it %2$@ instead, set %3$@ to run on %1$@.";
 "feedRunTaskHereInstead" = "To run it %2$@ instead, ask your first mate to run %3$@ on %1$@.";

@@ -642,6 +642,8 @@ export class TaskIntake {
           validationAssignment: validationAssignment(builder.delivery?.liveValidation, headSha),
         });
         storeFilesTree(this.options.tasks, builder.id, headSha, facts.filesTree);
+        // A review assigned at a repair's version its crewmate declared unknown settles that repair.
+        if (facts.repair) this.host.reviews.claimRepair(builder.id, taskId, headSha);
       },
     );
     if (pick)

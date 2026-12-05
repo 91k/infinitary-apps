@@ -1514,6 +1514,7 @@
 "feedReviewFindings" = "La revue a trouvé des points à corriger";
 "feedReviewPassed" = "Revue réussie";
 "feedReviewPassedRisk" = "Revue réussie, risque %1$@";
+"feedReviewSettlesRepair" = "La relecture de %1$@ décide aussi si sa réparation a gardé la modification que vous avez approuvée, donc aucune vérification séparée ne démarre";
 "feedReviewUpdated" = "Revue mise à jour";
 "feedRunProjectHereInstead" = "Pour l’exécuter %2$@ à la place, réglez %3$@ pour qu’il s’exécute sur %1$@.";
 "feedRunTaskHereInstead" = "Pour l’exécuter %2$@ à la place, demandez à votre second d’exécuter %3$@ sur %1$@.";

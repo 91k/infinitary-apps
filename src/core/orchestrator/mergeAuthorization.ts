@@ -685,6 +685,8 @@ export type LineageFacts =
       toHeadHere: boolean;
       /** The declared base is in the repaired head. */
       baseInTo: boolean;
+      /** The version the approved head was built on, which its own difference is read from. */
+      approvedBase?: string;
       /** The paths the approved change touches, against its own base. */
       approvedPaths: string[];
       /** The paths the repaired change touches, against the newer base. */
@@ -702,13 +704,13 @@ export type LineageQuestion = {
   toHead: string;
   newBase: string;
   /**
-   * For a part built on another part's approved version, repaired onto that
-   * part's newer approved version: the versions of the part under it, newest
-   * first, the approved change's own base being the first the approved head
-   * builds on (docs/task-graph.md, "Following the part under it"). Absent,
-   * the approved change is read from where it leaves `newBase`.
+   * The versions the record says the approved change may have been built
+   * on (`approvedBaseCandidates`): the part under it and each batch or
+   * practice version it was rebuilt on. Its own base is the nearest of them
+   * the approved head holds and where it leaves `newBase`
+   * (`approvedChangeBase`); absent, it is read from where it leaves `newBase`.
    */
-  recordedBases?: string[];
+  builtOn?: string[];
 };
 
 const filled = (value: unknown): value is string =>
@@ -878,7 +880,11 @@ export function declareMergeRepair(
       {
         undecided: {
           ...step,
-          paths: { approved: facts.approvedPaths, repaired: facts.repairedPaths },
+          paths: {
+            approved: facts.approvedPaths,
+            repaired: facts.repairedPaths,
+            ...(facts.approvedBase ? { approvedBase: facts.approvedBase } : {}),
+          },
         },
         waiting: { on: "evidence", head: step.toHead, at: now },
       },
@@ -1155,7 +1161,7 @@ export function keptNote(
     case "repair":
       return `${kept} The pull request is past the version the approval covers (${head}), or the task's branch holds commits past it that were never pushed. Steer the crewmate to push any such commits and declare what changed. ${declare}`;
     case "evidence":
-      return `${kept} The crewmate declared its repair from ${head} unknown, so the host has an independent crewmate assess it once its turn ends: none keeps the approval and the host merges; any other answer ends it, and the host tells the crewmate to put up a new merge card. Nothing is needed from you.`;
+      return `${kept} The crewmate declared its repair from ${head} unknown, so an independent read decides it once its turn ends: on Careful work whose repaired version no passed review covers, that version's review answers it with its first line - start the review if none is open - and the host has a separate crewmate assess it only if the review leaves it unanswered within an hour; otherwise the host has that crewmate assess it at once. none keeps the approval and the host merges; any other answer ends it, and the host tells the crewmate to put up a new merge card.`;
     case "checks":
       return checks === "red"
         ? `${kept} For ${head}, the checks failed and the merge waits for a fix. The crewmate reads failed logs and fixes the cause; a changed version is declared as a repair.${batchNote ? ` ${batchNote}` : ""} ${declare}`

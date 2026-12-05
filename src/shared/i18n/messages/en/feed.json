@@ -123,6 +123,7 @@
   "feedReviewFindings": "The review found things to fix",
   "feedReviewPassed": "Passed its review",
   "feedReviewPassedRisk": "Passed its review, {risk} risk",
+  "feedReviewSettlesRepair": "The review of {head} also decides whether its repair kept the change you approved, so no separate check starts",
   "feedReviewUpdated": "Review updated",
   "feedRunProjectHereInstead": "To run it {here} instead, set {project} to run on {computer}.",
   "feedRunTaskHereInstead": "To run it {here} instead, ask your first mate to run {task} on {computer}.",

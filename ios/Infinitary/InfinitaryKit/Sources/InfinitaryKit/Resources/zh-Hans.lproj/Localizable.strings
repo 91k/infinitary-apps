@@ -1514,6 +1514,7 @@
 "feedReviewFindings" = "审查发现了需要修复的地方";
 "feedReviewPassed" = "已通过审查";
 "feedReviewPassedRisk" = "已通过审查，风险%1$@";
+"feedReviewSettlesRepair" = "%1$@ 的审查也会判断这次修复是否保留了你批准的更改，因此不会另行开始检查";
 "feedReviewUpdated" = "审查已更新";
 "feedRunProjectHereInstead" = "要改为%2$@运行，请把 %3$@ 设为运行于 %1$@。";
 "feedRunTaskHereInstead" = "要改为%2$@运行，请让你的大副在 %1$@ 上运行 %3$@。";

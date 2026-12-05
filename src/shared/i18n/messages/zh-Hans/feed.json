@@ -120,6 +120,7 @@
   "feedReviewFindings": "审查发现了需要修复的地方",
   "feedReviewPassed": "已通过审查",
   "feedReviewPassedRisk": "已通过审查，风险{risk}",
+  "feedReviewSettlesRepair": "{head} 的审查也会判断这次修复是否保留了你批准的更改，因此不会另行开始检查",
   "feedReviewUpdated": "审查已更新",
   "feedRunProjectHereInstead": "要改为{here}运行，请把 {project} 设为运行于 {computer}。",
   "feedRunTaskHereInstead": "要改为{here}运行，请让你的大副在 {computer} 上运行 {task}。",

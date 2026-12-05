@@ -6,7 +6,7 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { git } from "../workspace/git";
 import { fileManages } from "../workspace/repoFileSettings";
 import { readChangeReading } from "../workspace/workspaceService";
-import { approvedChangeBase, followBase, recordedBases } from "./baseFollow";
+import { approvedBaseCandidates, approvedChangeBase, followBase } from "./baseFollow";
 import type { ChangeChecks } from "./changeChecks";
 import {
   type ChangeContext,
@@ -246,7 +246,7 @@ export class CheckChangeTool {
       if ("said" in located) return located.said;
       const { record, dir } = located;
       const approvedHead = record.delivery?.mergeAuthorization?.approvedHead;
-      const recorded = recordedBases(this.options.tasks, record, conflictRepair.newBase);
+      const builtOn = approvedBaseCandidates(this.options.tasks, record, this.options.repos);
       await this.context.branchHome(record);
       const facts: LineageFacts =
         !approvedHead || !dir
@@ -256,7 +256,7 @@ export class CheckChangeTool {
               fromHead: conflictRepair.fromHead,
               toHead: conflictRepair.toHead,
               newBase: conflictRepair.newBase,
-              ...(recorded ? { recordedBases: recorded } : {}),
+              ...(builtOn.length ? { builtOn } : {}),
             }).catch(
               (caught: unknown): LineageFacts => ({
                 known: false,
@@ -542,8 +542,8 @@ export async function lineageFacts(dir: string, question: LineageQuestion): Prom
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
-  // A part built on another part's approved version is read from the version it was approved on.
-  const approvedBase = await approvedChangeBase(dir, approvedHead, newBase, question.recordedBases);
+  // Read from the version the approved head was built on, so a batch or a part under it is never counted.
+  const approvedBase = await approvedChangeBase(dir, approvedHead, newBase, question.builtOn);
   // The branch is already home. Store both versions' readings with the
   // repair so a kept merge compares stored facts and does not read again.
   const [approvedReading, repairedReading] = await Promise.all([
@@ -554,6 +554,7 @@ export async function lineageFacts(dir: string, question: LineageQuestion): Prom
     known: true,
     toHeadHere: true,
     baseInTo: await ancestor(newBase, toHead),
+    approvedBase,
     approvedPaths: await paths(approvedBase, approvedHead),
     repairedPaths: await paths(newBase, toHead),
     approvedReading,

@@ -123,6 +123,7 @@
   "feedReviewFindings": "Das Review hat Punkte zum Beheben gefunden",
   "feedReviewPassed": "Review bestanden",
   "feedReviewPassedRisk": "Review bestanden, Risiko {risk}",
+  "feedReviewSettlesRepair": "Die Prüfung von {head} entscheidet auch, ob ihre Reparatur die von dir freigegebene Änderung beibehalten hat, daher startet keine eigene Prüfung",
   "feedReviewUpdated": "Review aktualisiert",
   "feedRunProjectHereInstead": "Um sie stattdessen {here} auszuführen, stell {project} so ein, dass es auf {computer} läuft.",
   "feedRunTaskHereInstead": "Um sie stattdessen {here} auszuführen, bitte deinen ersten Offizier, {task} auf {computer} auszuführen.",

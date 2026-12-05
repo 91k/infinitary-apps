@@ -1233,6 +1233,12 @@ export type ReviewBriefFacts = {
   override?: Pick<HoldOverride, "words" | "holds" | "until">;
   /** Each yes the captain gave on the builder's work, recorded from their click (INF-3170 piece 2). */
   allowed?: readonly ServedAllowance[];
+  /**
+   * The repair this version is, when its crewmate declared it unknown under
+   * a kept merge approval and no separate assessment reads it: the review
+   * settles its impact too (INF-8988 part 2).
+   */
+  repair?: RepairAssessmentFacts;
 };
 
 /** The merge card behind a careful review, as the captain read it (INF-562). */
@@ -1287,10 +1293,10 @@ export type RepairAssessmentFacts = {
   toHead: string;
   newBase: string;
   /**
-   * For a change built on another task's approved version, repaired onto
-   * that task's newest approved version: the version the approved change
-   * was built on (docs/task-graph.md, "Following the part under it").
-   * Absent, the approved change is read from where it meets `newBase`.
+   * The version the approved head was built on, which the approved change
+   * is read from: the part under it, or a batch or practice version it was
+   * rebuilt on (`approvedChangeBase`). Absent, the approved change is read
+   * from where it meets `newBase`.
    */
   approvedBase?: string;
   /** Paths the approved change touches against its own base, and the repaired one against the base it sits on. */
@@ -1321,31 +1327,72 @@ function checklist(paths: RepairAssessmentFacts["paths"]): string[] {
  * captain approved, answered with the one line the host reads.
  */
 export function renderRepairAssessmentBrief(facts: RepairAssessmentFacts): string {
-  const approvedBase =
-    facts.approvedBase ?? `$(git merge-base ${facts.approvedHead} ${facts.newBase})`;
-  // i18n-exempt: served to the assessor in its brief, stays English
-  const sitsOn = facts.approvedBase
-    ? `onto ${facts.newBase}, the newest approved version of the change it was built on (the approved change was built on its version ${facts.approvedBase})`
-    : `on the default branch at ${facts.newBase}`;
   const words = facts.userWords?.trim();
   return [
     `Goal: assess whether a repair of "${facts.builderTitle}" kept the change the captain approved, and report one impact line.`,
     "The impact report is the whole deliverable of this internal assessment; emit no card.",
     ...(words ? ["", "The captain's words the change was built for, verbatim:", words] : []),
     "",
-    `${REPAIR_ASSESSMENT_BRIEF_OPENING}: change nothing, commit nothing, push nothing, run no tests. The captain approved merging ${facts.change} at ${facts.approvedHead}. Its crewmate then repaired it, from ${facts.fromHead} to ${facts.toHead}, ${sitsOn}. The crewmate could not tell whether that kept the approved work as it was, so you decide, independently of it. This repository's working copies share commits: the approved change is git diff ${approvedBase} ${facts.approvedHead}, the repaired one is git diff ${facts.newBase} ${facts.toHead}, and git range-diff ${approvedBase}..${facts.approvedHead} ${facts.newBase}..${facts.toHead} lines them up commit by commit.`,
+    `${REPAIR_ASSESSMENT_BRIEF_OPENING}: change nothing, commit nothing, push nothing, run no tests. ${repairStory(facts)} The crewmate could not tell whether that kept the approved work as it was, so you decide, independently of it. ${repairDiffs(facts)}`,
     "",
-    "none: the repaired change does what the approved one did, whatever the repair was - such as resolved conflicts, an interface newer work renamed adapted without changing behavior, or a reworded commit message - with the tests and documents it directly needs. changed-work: anything else - new or removed behavior, unrelated fixes, weakened tests or protections, or edits the repair did not need. Who wrote a commit, how few lines changed, or edits only in conflicted files prove nothing. If you cannot settle it within this one look, answer unknown: unknown never merges.",
+    REPAIR_IMPACT_RULE,
     "",
     "Every path either change touches - judge each one; a path only one of them touches is the first place to look:",
     ...checklist(facts.paths),
     "",
     "Open your report with exactly one line, impact: none|changed-work|unknown, then say in a few lines what you compared and why it decides. Your first report is your verdict: the host reads that line and closes this task.",
     "",
+    ...repairAccount(facts),
+  ].join("\n");
+}
+
+/**
+ * The repair a Careful review of its repaired version also settles (INF-8988
+ * part 2): the same facts and the same impact line an independent repair
+ * assessment answers, said once in the review's brief, so no second reader
+ * starts for the same version.
+ */
+export function repairImpactSection(facts: RepairAssessmentFacts): string[] {
+  // i18n-exempt: served to a crewmate reading a repair, stays English
+  return [
+    "",
+    `This version is also a repair of an approved change, so your review settles its impact: no separate assessment reads it. ${repairStory(facts)} The crewmate could not tell whether that kept the approved work as it was. ${repairDiffs(facts)}`,
+    REPAIR_IMPACT_RULE,
+    "Every path either change touches; a path only one of them touches is the first place to look:",
+    ...checklist(facts.paths),
+    "Open your report text with exactly one line, impact: none|changed-work|unknown, before anything else; the host reads that line from the report that carries your typed review at this head. It is separate from your typed review: findings in the code do not make the impact changed-work, and a repair that kept the approved work is none even when the code needs fixes.",
+    ...repairAccount(facts),
+  ];
+}
+
+// i18n-exempt: served to a crewmate reading a repair, stays English
+const REPAIR_IMPACT_RULE =
+  "none: the repaired change does what the approved one did, whatever the repair was - such as resolved conflicts, an interface newer work renamed adapted without changing behavior, or a reworded commit message - with the tests and documents it directly needs. changed-work: anything else - new or removed behavior, unrelated fixes, weakened tests or protections, or edits the repair did not need. Who wrote a commit, how few lines changed, or edits only in conflicted files prove nothing. If you cannot settle it within this one look, answer unknown: unknown never merges.";
+
+function repairStory(facts: RepairAssessmentFacts): string {
+  // i18n-exempt: served to a crewmate reading a repair, stays English
+  const builtOn = facts.approvedBase
+    ? ` The approved change was built on ${facts.approvedBase}, the version its own difference is read from.`
+    : "";
+  // i18n-exempt: served to a crewmate reading a repair, stays English
+  return `The captain approved merging ${facts.change} at ${facts.approvedHead}. Its crewmate then repaired it, from ${facts.fromHead} to ${facts.toHead}, on ${facts.newBase}.${builtOn}`;
+}
+
+function repairDiffs(facts: RepairAssessmentFacts): string {
+  // i18n-exempt: served to a crewmate reading a repair, stays English
+  const approvedBase =
+    facts.approvedBase ?? `$(git merge-base ${facts.approvedHead} ${facts.newBase})`;
+  // i18n-exempt: served to a crewmate reading a repair, stays English
+  return `This repository's working copies share commits: the approved change is git diff ${approvedBase} ${facts.approvedHead}, the repaired one is git diff ${facts.newBase} ${facts.toHead}, and git range-diff ${approvedBase}..${facts.approvedHead} ${facts.newBase}..${facts.toHead} lines them up commit by commit.`;
+}
+
+function repairAccount(facts: RepairAssessmentFacts): string[] {
+  // i18n-exempt: served to a crewmate reading a repair, stays English
+  return [
     "The crewmate's account of the repair:",
     `Evidence: ${facts.evidence}`,
     `Validation at ${facts.toHead}: ${facts.validation}`,
-  ].join("\n");
+  ];
 }
 
 /** The title of the task the host files for a folder a merge left behind (INF-549). */
@@ -1612,5 +1659,6 @@ export function renderReviewBrief(
     "Review any steps the builder hands to the captain, in the saved offer below or in the builder's report. Check what the crew can do with the access, tools and consent available. Report as a finding any manual step the crew can cover, even if it needs the captain's consent first.",
     ...(facts.requiredActions?.map((step) => `- ${JSON.stringify(step)}`) ?? []),
     `Delivery: ${DELIVERY_TEXT[delivery]}.`,
+    ...(facts.repair ? repairImpactSection(facts.repair) : []),
   ].join("\n");
 }

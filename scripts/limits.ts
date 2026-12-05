@@ -131,6 +131,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/antigravity/antigravityUsage.ts": {
     REPORT_OUTPUT_MAX_BYTES: physical("the read stops and counts as unreadable; the last reading is kept"),
   },
+  // The Antigravity program's own customization_token_budget default, read from the 1.5.23 program.
+  "src/core/antigravity/toolBudget.ts": {
+    AGY_CUSTOMIZATION_BUDGET: outside(
+      "a session whose tool list the program would cut refuses to open naming the tools, and a call of a cut tool stops the turn naming it; the app's tools are made smaller in a change",
+    ),
+  },
   "src/core/axi/commandDoor.ts": {
     WATCH_WAIT_CEILING_MS: physical(
       "watch answers what it has with its cursor; the next watch --after reads on",

@@ -29,6 +29,8 @@
   "accountsAntigravityStopped": "Antigravity wurde beendet.",
   "accountsAntigravityStoppedSaying": "Antigravity wurde beendet: {detail}",
   "accountsAntigravityTooOld": "Antigravity auf {here} ist zu alt für Infinitary. Aktualisiere es auf Version {version} oder neuer.",
+  "accountsAntigravityToolCut": "Antigravity auf {here} hat das Werkzeug {tool} von Infinitary weggelassen, um unter seinem Limit für Werkzeuge und Skills zu bleiben, deshalb hat Infinitary den Durchgang beendet. Antigravity-Skills oder -Workflows im Projekt können dieses Limit füllen: Entferne einige oder aktualisiere Infinitary und starte die Aufgabe dann neu.",
+  "accountsAntigravityToolsOverBudget": "Die Werkzeuge von Infinitary sind größer als das Limit von Antigravity für Werkzeuge und Skills, das {tools} weglassen würde, deshalb hat Infinitary Antigravity nicht gestartet. Aktualisiere Infinitary und starte die Aufgabe dann neu.",
   "accountsAntigravityTurnLimit": "Antigravity hat den Durchgang an seiner eigenen Grenze beendet ({reason}).",
   "accountsAntigravityTurnLimitUnknown": "ohne Angabe eines Grundes",
   "accountsAntigravityWarningAllowed": "Googles Bedingungen erlauben anderen Apps, Antigravity unverändert auszuführen, etwa als Subagent – so nutzt Infinitary es.",

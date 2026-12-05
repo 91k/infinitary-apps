@@ -29,6 +29,8 @@
   "accountsAntigravityStopped": "Antigravity가 멈췄어요.",
   "accountsAntigravityStoppedSaying": "Antigravity가 멈췄어요: {detail}",
   "accountsAntigravityTooOld": "{here}의 Antigravity가 너무 오래되어 Infinitary와 함께 쓸 수 없어요. {version} 이상으로 업데이트하세요.",
+  "accountsAntigravityToolCut": "{here}의 Antigravity가 도구와 스킬 한도에 맞추려고 Infinitary의 {tool} 도구를 뺐기 때문에 Infinitary가 이번 턴을 멈췄어요. 프로젝트에 있는 Antigravity 스킬이나 워크플로가 이 한도를 채우고 있을 수 있어요. 일부를 지우거나 Infinitary를 업데이트한 뒤 작업을 다시 시작하세요.",
+  "accountsAntigravityToolsOverBudget": "Infinitary 도구가 Antigravity의 도구와 스킬 한도보다 커서 {tools}이(가) 빠지게 되므로 Infinitary가 Antigravity를 시작하지 않았어요. Infinitary를 업데이트한 뒤 작업을 다시 시작하세요.",
   "accountsAntigravityTurnLimit": "Antigravity가 자체 한도에서 차례를 멈췄어요({reason}).",
   "accountsAntigravityTurnLimitUnknown": "이유 없음",
   "accountsAntigravityWarningAllowed": "Google 약관은 다른 앱이 Antigravity를 수정하지 않고 실행하는 것을 허용해요. 예를 들어 하위 에이전트로 쓰는 방식이고, Infinitary가 이렇게 사용해요.",

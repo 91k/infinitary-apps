@@ -29,6 +29,8 @@
 "accountsAntigravityStopped" = "Antigravity stopped.";
 "accountsAntigravityStoppedSaying" = "Antigravity stopped: %1$@";
 "accountsAntigravityTooOld" = "The Antigravity on %1$@ is too old to work with Infinitary. Update it to version %2$@ or later.";
+"accountsAntigravityToolCut" = "The Antigravity on %1$@ left out Infinitary's %2$@ tool to stay within its limit for tools and skills, so Infinitary stopped the turn. Antigravity skills or workflows in the project may fill that limit: remove some, or update Infinitary, then start the task again.";
+"accountsAntigravityToolsOverBudget" = "Infinitary's tools are larger than Antigravity's limit for tools and skills, which would leave out %1$@, so Infinitary did not start Antigravity. Update Infinitary, then start the task again.";
 "accountsAntigravityTurnLimit" = "Antigravity stopped the turn at its own limit (%1$@).";
 "accountsAntigravityTurnLimitUnknown" = "no reason given";
 "accountsAntigravityWarningAllowed" = "Google's terms allow other apps to run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.";

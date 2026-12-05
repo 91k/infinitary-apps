@@ -29,6 +29,8 @@
 "accountsAntigravityStopped" = "Antigravity se detuvo.";
 "accountsAntigravityStoppedSaying" = "Antigravity se detuvo: %1$@";
 "accountsAntigravityTooOld" = "El Antigravity de %1$@ es demasiado antiguo para funcionar con Infinitary. Actualízalo a la versión %2$@ o posterior.";
+"accountsAntigravityToolCut" = "El Antigravity de %1$@ dejó fuera la herramienta %2$@ de Infinitary para no pasarse de su límite de herramientas y habilidades, así que Infinitary detuvo el turno. Las habilidades o flujos de trabajo de Antigravity del proyecto pueden llenar ese límite: quita algunos o actualiza Infinitary y vuelve a iniciar la tarea.";
+"accountsAntigravityToolsOverBudget" = "Las herramientas de Infinitary superan el límite de Antigravity para herramientas y habilidades, que dejaría fuera %1$@, así que Infinitary no inició Antigravity. Actualiza Infinitary y vuelve a iniciar la tarea.";
 "accountsAntigravityTurnLimit" = "Antigravity detuvo el turno en su propio límite (%1$@).";
 "accountsAntigravityTurnLimitUnknown" = "sin motivo indicado";
 "accountsAntigravityWarningAllowed" = "Las condiciones de Google permiten que otras apps ejecuten Antigravity sin modificarlo, por ejemplo como subagente, que es como lo usa Infinitary.";

@@ -34,6 +34,8 @@ public enum PhoneMessages {
     public static func `accountsAntigravityStopped`() -> String { PhoneWords.format("accountsAntigravityStopped", []) }
     public static func `accountsAntigravityStoppedSaying`(`detail`: String) -> String { PhoneWords.format("accountsAntigravityStoppedSaying", [`detail`]) }
     public static func `accountsAntigravityTooOld`(`here`: String, `version`: String) -> String { PhoneWords.format("accountsAntigravityTooOld", [`here`, `version`]) }
+    public static func `accountsAntigravityToolCut`(`here`: String, `tool`: String) -> String { PhoneWords.format("accountsAntigravityToolCut", [`here`, `tool`]) }
+    public static func `accountsAntigravityToolsOverBudget`(`tools`: String) -> String { PhoneWords.format("accountsAntigravityToolsOverBudget", [`tools`]) }
     public static func `accountsAntigravityTurnLimit`(`reason`: String) -> String { PhoneWords.format("accountsAntigravityTurnLimit", [`reason`]) }
     public static func `accountsAntigravityTurnLimitUnknown`() -> String { PhoneWords.format("accountsAntigravityTurnLimitUnknown", []) }
     public static func `accountsAntigravityWarningAllowed`() -> String { PhoneWords.format("accountsAntigravityWarningAllowed", []) }
@@ -5990,6 +5992,8 @@ extension PhoneWords {
         "accountsAntigravityStopped": [],
         "accountsAntigravityStoppedSaying": ["detail"],
         "accountsAntigravityTooOld": ["here", "version"],
+        "accountsAntigravityToolCut": ["here", "tool"],
+        "accountsAntigravityToolsOverBudget": ["tools"],
         "accountsAntigravityTurnLimit": ["reason"],
         "accountsAntigravityTurnLimitUnknown": [],
         "accountsAntigravityWarningAllowed": [],

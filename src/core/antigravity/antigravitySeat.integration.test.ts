@@ -17,12 +17,7 @@ import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds
 import type { ModelSession, SessionEvent, SessionResume, SessionSpec } from "../session/session";
 import { type BoundTool, boundTool } from "../session/tools";
 import { AntigravityHome } from "./antigravityHome";
-import {
-  type AgyLaunch,
-  ANTIGRAVITY_PERSONAL_OFF,
-  ANTIGRAVITY_SEAT_AGENT,
-  ANTIGRAVITY_WORDS,
-} from "./antigravitySession";
+import { type AgyLaunch, ANTIGRAVITY_SEAT_AGENT, ANTIGRAVITY_WORDS } from "./antigravitySession";
 import { createAntigravitySessionFactory } from "./session";
 
 /**
@@ -212,14 +207,12 @@ describe("the first mate's seat on Antigravity", () => {
     expect(run.log()).toContainEqual({
       toolResult: { content: [{ type: "text", text: "Noted: Seat opened." }] },
     });
-    // The prompt carries the captain's served text, never the base prompt
-    // again nor what a crewmate is told about the person's own folder.
+    // The prompt carries the captain's served text, never the base prompt again.
     const [first] = run.prompts();
     expect(first).toEqual([`<instructions>\n${SERVED.text}\n</instructions>`, "Begin."]);
     // The agent was established before that: one opening prompt, cancelled unread.
     expect(run.sent()).toHaveLength(2);
     expect(run.openings()).toHaveLength(1);
-    expect(first?.join("\n")).not.toContain(ANTIGRAVITY_PERSONAL_OFF);
     expect(run.events).toContainEqual({
       type: "turn_end",
       taskId: "firstmate",
@@ -319,6 +312,25 @@ describe("the first mate's seat on Antigravity", () => {
       cutOff: { class: "no_headroom" },
     });
     expect(session.takeUndeliveredSteers()).toEqual(["Stop and say STEERED."]);
+  });
+
+  it("serves the seat's tools' field notes in its instructions, beside the captain's served text", async () => {
+    // Intent: review finding f-firstmate-field-guide-unguarded on INF-9194:
+    // the program's tool budget leaves the first mate's schemas bare, so each
+    // field's note reaches its model in the instructions instead.
+    const noted = boundTool({
+      name: "note_progress",
+      label: "Note progress",
+      description: "Put one line on the task's timeline.",
+      parameters: Type.Object({ text: Type.String({ description: "One line, sentence case." }) }),
+      run: ({ text }) => ({ text: `Noted: ${text}` }),
+    });
+    const run = setUp({ turns: [[{ say: "One." }, { usage: USAGE }]] }, undefined, [noted]);
+    const session = await run.start();
+    await session.prompt("Operate.");
+    const [first] = run.prompts();
+    expect(first?.[0]).toContain(SERVED.text);
+    expect(first?.[0]).toContain("note_progress\n- text: One line, sentence case.");
   });
 
   it("sets the thinking level each turn asks for before its prompt", async () => {

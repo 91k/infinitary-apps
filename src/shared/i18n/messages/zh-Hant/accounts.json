@@ -29,6 +29,8 @@
   "accountsAntigravityStopped": "Antigravity 已停止。",
   "accountsAntigravityStoppedSaying": "Antigravity 已停止：{detail}",
   "accountsAntigravityTooOld": "{here} 上的 Antigravity 版本太舊，無法與 Infinitary 搭配使用。請更新到 {version} 或更新版本。",
+  "accountsAntigravityToolCut": "{here} 上的 Antigravity 為了不超出它對工具和技能的上限，拿掉了 Infinitary 的 {tool} 工具，所以 Infinitary 停止了這一輪。專案裡的 Antigravity 技能或工作流程可能佔滿了這個上限：請移除一些或更新 Infinitary，然後重新開始任務。",
+  "accountsAntigravityToolsOverBudget": "Infinitary 的工具超出了 Antigravity 對工具和技能的上限，會拿掉 {tools}，所以 Infinitary 沒有啟動 Antigravity。請更新 Infinitary，然後重新開始任務。",
   "accountsAntigravityTurnLimit": "Antigravity 在自身限制處停止了這一輪（{reason}）。",
   "accountsAntigravityTurnLimitUnknown": "未提供原因",
   "accountsAntigravityWarningAllowed": "Google 的條款允許其他 App 原樣執行 Antigravity，例如作為子代理，Infinitary 就是這樣使用它。",

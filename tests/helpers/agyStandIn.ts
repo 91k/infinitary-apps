@@ -22,6 +22,12 @@
  * and no usage, then plays the next scripted turn's steps inside the
  * running turn, answering the steer's prompt at its end, as the program does.
  *
+ * It keeps the program's customization budget as the 1.5.23 program does
+ * (issue #324): every turn it counts the app's listed tools (UTF-8 bytes of
+ * name, description and schema / 3, up) beside the person's own skills,
+ * cuts the largest first, ties by name, until the rest fits, and answers a
+ * call of a cut tool "tool X is not enabled for server Y" without calling it.
+ *
  * Given its agent's commands, it names them as the program 1.5.20 does: as a
  * conversation reopens, or else at a conversation's first prompt, which it
  * then holds as the model's start would, answering a cancel that arrives
@@ -79,6 +85,10 @@ export type AgyScenario = {
    * program's own agent's when it fell back to it.
    */
   commands?: string[];
+  /** The customization budget in the program's estimated tokens; 20,000 when unset, as the program's. */
+  customizationBudget?: number;
+  /** The person's own skills the program loads beside the app's tools, each by its estimated size. */
+  skills?: { name: string; tokens: number }[];
   /** It says its commands changed without naming any list of them. */
   malformedCommands?: true;
   /** It plays a conversation's first prompt even when a cancel arrives first. */
@@ -335,6 +345,42 @@ async function listWhenOpened(sessionId: string): Promise<void> {
   }
 }
 
+/**
+ * The app's tools this turn cuts to fit the budget, and the server's name:
+ * the listed tools and the person's skills, largest first, ties by name.
+ */
+async function cutTools(sessionId: string): Promise<{ cut: string[]; server: string }> {
+  const server =
+    configuredServer() ?? servers.get(sessionId)?.find((candidate) => candidate.type === "http");
+  const client = await toolClient(sessionId);
+  try {
+    const listed = await client.listTools();
+    const items = [
+      ...listed.tools.map((tool) => ({
+        name: tool.name,
+        tokens: Math.ceil(
+          (Buffer.byteLength(tool.name) +
+            Buffer.byteLength(tool.description ?? "") +
+            Buffer.byteLength(JSON.stringify(tool.inputSchema))) /
+            3,
+        ),
+        tool: true,
+      })),
+      ...(scenario.skills ?? []).map((skill) => ({ ...skill, tool: false })),
+    ].sort((a, b) => b.tokens - a.tokens || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    let total = items.reduce((sum, item) => sum + item.tokens, 0);
+    const cut: string[] = [];
+    for (const item of items) {
+      if (total <= (scenario.customizationBudget ?? 20_000)) break;
+      if (item.tool) cut.push(item.name);
+      total -= item.tokens;
+    }
+    return { cut, server: server?.name ?? "" };
+  } finally {
+    await client.close();
+  }
+}
+
 async function callTool(sessionId: string, name: string, args: unknown): Promise<unknown> {
   const client = await toolClient(sessionId);
   try {
@@ -391,6 +437,25 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
         })) as { outcome?: { optionId?: string } };
         log({ permission: answer });
         if (answer.outcome?.optionId !== "allow") continue;
+      }
+      const budget = await cutTools(sessionId);
+      if (budget.cut.length > 0) log({ cutTools: budget.cut });
+      if (budget.cut.includes(step.tool.name)) {
+        update(sessionId, {
+          sessionUpdate: "tool_call_update",
+          toolCallId,
+          status: "failed",
+          content: [
+            {
+              type: "content",
+              content: {
+                type: "text",
+                text: `tool ${step.tool.name} is not enabled for server ${budget.server}`,
+              },
+            },
+          ],
+        });
+        continue;
       }
       const result = (await callTool(sessionId, step.tool.name, step.tool.args)) as {
         content?: { type: string; text?: string }[];

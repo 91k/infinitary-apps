@@ -29,6 +29,8 @@
   {"said":{"m":"accountsAntigravityStopped"},"words":"Antigravity stopped."},
   {"said":{"m":"accountsAntigravityStoppedSaying","a":{"detail":"‹detail›"}},"words":"Antigravity stopped: ‹detail›"},
   {"said":{"m":"accountsAntigravityTooOld","a":{"here":"‹here›","version":"‹version›"}},"words":"The Antigravity on ‹here› is too old to work with Infinitary. Update it to version ‹version› or later."},
+  {"said":{"m":"accountsAntigravityToolCut","a":{"here":"‹here›","tool":"‹tool›"}},"words":"The Antigravity on ‹here› left out Infinitary's ‹tool› tool to stay within its limit for tools and skills, so Infinitary stopped the turn. Antigravity skills or workflows in the project may fill that limit: remove some, or update Infinitary, then start the task again."},
+  {"said":{"m":"accountsAntigravityToolsOverBudget","a":{"tools":"‹tools›"}},"words":"Infinitary's tools are larger than Antigravity's limit for tools and skills, which would leave out ‹tools›, so Infinitary did not start Antigravity. Update Infinitary, then start the task again."},
   {"said":{"m":"accountsAntigravityTurnLimit","a":{"reason":"‹reason›"}},"words":"Antigravity stopped the turn at its own limit (‹reason›)."},
   {"said":{"m":"accountsAntigravityTurnLimitUnknown"},"words":"no reason given"},
   {"said":{"m":"accountsAntigravityWarningAllowed"},"words":"Google's terms allow other apps to run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it."},

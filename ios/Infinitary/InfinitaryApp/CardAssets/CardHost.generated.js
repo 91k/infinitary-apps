@@ -7320,6 +7320,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The Antigravity on ${here} is too old to work with Infinitary. Update it to version ${version2} or later.`;
   }
+  function accountsAntigravityToolCut(input2) {
+    const here = input2.here;
+    const tool = input2.tool;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استبعد Antigravity على ${here} أداة ${tool} من Infinitary ليبقى ضمن حده للأدوات والمهارات، لذلك أوقف Infinitary الدور. قد تملأ مهارات Antigravity أو مسارات عمله في المشروع هذا الحد: أزل بعضها أو حدّث Infinitary، ثم ابدأ المهمة من جديد.`;
+      case "de":
+        return `Antigravity auf ${here} hat das Werkzeug ${tool} von Infinitary weggelassen, um unter seinem Limit für Werkzeuge und Skills zu bleiben, deshalb hat Infinitary den Durchgang beendet. Antigravity-Skills oder -Workflows im Projekt können dieses Limit füllen: Entferne einige oder aktualisiere Infinitary und starte die Aufgabe dann neu.`;
+      case "es":
+        return `El Antigravity de ${here} dejó fuera la herramienta ${tool} de Infinitary para no pasarse de su límite de herramientas y habilidades, así que Infinitary detuvo el turno. Las habilidades o flujos de trabajo de Antigravity del proyecto pueden llenar ese límite: quita algunos o actualiza Infinitary y vuelve a iniciar la tarea.`;
+      case "fr":
+        return `L’Antigravity de ${here} a laissé de côté l’outil ${tool} d’Infinitary pour rester dans sa limite d’outils et de compétences, alors Infinitary a arrêté le tour. Des compétences ou des workflows Antigravity du projet peuvent remplir cette limite : retirez-en quelques-uns ou mettez à jour Infinitary, puis relancez la tâche.`;
+      case "ja":
+        return `${here} の Antigravity が、ツールとスキルの上限に収めるために Infinitary の ${tool} ツールを外したため、Infinitary はこのターンを止めました。プロジェクト内の Antigravity のスキルやワークフローがこの上限を埋めている可能性があります。いくつか外すか Infinitary を更新してから、タスクをもう一度開始してください。`;
+      case "ko":
+        return `${here}의 Antigravity가 도구와 스킬 한도에 맞추려고 Infinitary의 ${tool} 도구를 뺐기 때문에 Infinitary가 이번 턴을 멈췄어요. 프로젝트에 있는 Antigravity 스킬이나 워크플로가 이 한도를 채우고 있을 수 있어요. 일부를 지우거나 Infinitary를 업데이트한 뒤 작업을 다시 시작하세요.`;
+      case "pt-BR":
+        return `O Antigravity em ${here} deixou de fora a ferramenta ${tool} do Infinitary para ficar dentro do seu limite de ferramentas e habilidades, então o Infinitary parou o turno. Habilidades ou fluxos de trabalho do Antigravity no projeto podem ocupar esse limite: remova alguns ou atualize o Infinitary e inicie a tarefa de novo.`;
+      case "zh-Hans":
+        return `${here} 上的 Antigravity 为了不超出它对工具和技能的上限，去掉了 Infinitary 的 ${tool} 工具，所以 Infinitary 停止了这一轮。项目里的 Antigravity 技能或工作流可能占满了这个上限：请移除一些或更新 Infinitary，然后重新开始任务。`;
+      case "zh-Hant":
+        return `${here} 上的 Antigravity 為了不超出它對工具和技能的上限，拿掉了 Infinitary 的 ${tool} 工具，所以 Infinitary 停止了這一輪。專案裡的 Antigravity 技能或工作流程可能佔滿了這個上限：請移除一些或更新 Infinitary，然後重新開始任務。`;
+      case "en-XA":
+        return `[Ţĥé Åñţîĝŕáṽîţý öñ ${here} ļéƒţ öûţ Îñƒîñîţáŕý'š ${tool} ţööļ ţö šţáý ŵîţĥîñ îţš ļîɱîţ ƒöŕ ţööļš áñð šķîļļš, šö Îñƒîñîţáŕý šţöþþéð ţĥé ţûŕñ. Åñţîĝŕáṽîţý šķîļļš öŕ ŵöŕķƒļöŵš îñ ţĥé þŕöĵéçţ ɱáý ƒîļļ ţĥáţ ļîɱîţ: ŕéɱöṽé šöɱé, öŕ ûþðáţé Îñƒîñîţáŕý, ţĥéñ šţáŕţ ţĥé ţášķ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The Antigravity on ‬${here}‮ left out Infinitary's ‬${tool}‮ tool to stay within its limit for tools and skills, so Infinitary stopped the turn. Antigravity skills or workflows in the project may fill that limit: remove some, or update Infinitary, then start the task again.‬`;
+    }
+    return `The Antigravity on ${here} left out Infinitary's ${tool} tool to stay within its limit for tools and skills, so Infinitary stopped the turn. Antigravity skills or workflows in the project may fill that limit: remove some, or update Infinitary, then start the task again.`;
+  }
+  function accountsAntigravityToolsOverBudget(input2) {
+    const tools = input2.tools;
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدوات Infinitary أكبر من حد Antigravity للأدوات والمهارات، وهذا سيستبعد ${tools}، لذلك لم يشغّل Infinitary ‏Antigravity. حدّث Infinitary، ثم ابدأ المهمة من جديد.`;
+      case "de":
+        return `Die Werkzeuge von Infinitary sind größer als das Limit von Antigravity für Werkzeuge und Skills, das ${tools} weglassen würde, deshalb hat Infinitary Antigravity nicht gestartet. Aktualisiere Infinitary und starte die Aufgabe dann neu.`;
+      case "es":
+        return `Las herramientas de Infinitary superan el límite de Antigravity para herramientas y habilidades, que dejaría fuera ${tools}, así que Infinitary no inició Antigravity. Actualiza Infinitary y vuelve a iniciar la tarea.`;
+      case "fr":
+        return `Les outils d’Infinitary dépassent la limite d’Antigravity pour les outils et les compétences, qui laisserait de côté ${tools}, alors Infinitary n’a pas démarré Antigravity. Mettez à jour Infinitary, puis relancez la tâche.`;
+      case "ja":
+        return `Infinitary のツールが Antigravity のツールとスキルの上限を超えていて ${tools} が外れてしまうため、Infinitary は Antigravity を起動しませんでした。Infinitary を更新してから、タスクをもう一度開始してください。`;
+      case "ko":
+        return `Infinitary 도구가 Antigravity의 도구와 스킬 한도보다 커서 ${tools}이(가) 빠지게 되므로 Infinitary가 Antigravity를 시작하지 않았어요. Infinitary를 업데이트한 뒤 작업을 다시 시작하세요.`;
+      case "pt-BR":
+        return `As ferramentas do Infinitary passam do limite do Antigravity para ferramentas e habilidades, que deixaria de fora ${tools}, então o Infinitary não iniciou o Antigravity. Atualize o Infinitary e inicie a tarefa de novo.`;
+      case "zh-Hans":
+        return `Infinitary 的工具超出了 Antigravity 对工具和技能的上限，会去掉 ${tools}，所以 Infinitary 没有启动 Antigravity。请更新 Infinitary，然后重新开始任务。`;
+      case "zh-Hant":
+        return `Infinitary 的工具超出了 Antigravity 對工具和技能的上限，會拿掉 ${tools}，所以 Infinitary 沒有啟動 Antigravity。請更新 Infinitary，然後重新開始任務。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý'š ţööļš áŕé ļáŕĝéŕ ţĥáñ Åñţîĝŕáṽîţý'š ļîɱîţ ƒöŕ ţööļš áñð šķîļļš, ŵĥîçĥ ŵöûļð ļéáṽé öûţ ${tools}, šö Îñƒîñîţáŕý ðîð ñöţ šţáŕţ Åñţîĝŕáṽîţý. Ûþðáţé Îñƒîñîţáŕý, ţĥéñ šţáŕţ ţĥé ţášķ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary's tools are larger than Antigravity's limit for tools and skills, which would leave out ‬${tools}‮, so Infinitary did not start Antigravity. Update Infinitary, then start the task again.‬`;
+    }
+    return `Infinitary's tools are larger than Antigravity's limit for tools and skills, which would leave out ${tools}, so Infinitary did not start Antigravity. Update Infinitary, then start the task again.`;
+  }
   function accountsAntigravityTurnLimit(input2) {
     const reason = input2.reason;
     switch (currentLanguage()) {
@@ -145808,6 +145865,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityStopped,
     accountsAntigravityStoppedSaying,
     accountsAntigravityTooOld,
+    accountsAntigravityToolCut,
+    accountsAntigravityToolsOverBudget,
     accountsAntigravityTurnLimit,
     accountsAntigravityTurnLimitUnknown,
     accountsAntigravityWarningAllowed,
@@ -150543,6 +150602,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityStopped": [],
     "accountsAntigravityStoppedSaying": ["detail"],
     "accountsAntigravityTooOld": ["here", "version"],
+    "accountsAntigravityToolCut": ["here", "tool"],
+    "accountsAntigravityToolsOverBudget": ["tools"],
     "accountsAntigravityTurnLimit": ["reason"],
     "accountsAntigravityTurnLimitUnknown": [],
     "accountsAntigravityWarningAllowed": [],

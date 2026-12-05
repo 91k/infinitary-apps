@@ -29,6 +29,8 @@
   "accountsAntigravityStopped": "Antigravity が停止しました。",
   "accountsAntigravityStoppedSaying": "Antigravity が停止しました: {detail}",
   "accountsAntigravityTooOld": "{here} の Antigravity は古すぎて Infinitary で使えません。バージョン {version} 以降に更新してください。",
+  "accountsAntigravityToolCut": "{here} の Antigravity が、ツールとスキルの上限に収めるために Infinitary の {tool} ツールを外したため、Infinitary はこのターンを止めました。プロジェクト内の Antigravity のスキルやワークフローがこの上限を埋めている可能性があります。いくつか外すか Infinitary を更新してから、タスクをもう一度開始してください。",
+  "accountsAntigravityToolsOverBudget": "Infinitary のツールが Antigravity のツールとスキルの上限を超えていて {tools} が外れてしまうため、Infinitary は Antigravity を起動しませんでした。Infinitary を更新してから、タスクをもう一度開始してください。",
   "accountsAntigravityTurnLimit": "Antigravity が独自の上限でターンを止めました（{reason}）。",
   "accountsAntigravityTurnLimitUnknown": "理由なし",
   "accountsAntigravityWarningAllowed": "Google の規約では、ほかのアプリが Antigravity を改変せずに動かすこと（たとえばサブエージェントとして）が認められています。Infinitary はその方法で使います。",

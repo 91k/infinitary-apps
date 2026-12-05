@@ -29,6 +29,8 @@
 "accountsAntigravityStopped" = "توقّف Antigravity.";
 "accountsAntigravityStoppedSaying" = "توقّف Antigravity: %1$@";
 "accountsAntigravityTooOld" = "إصدار Antigravity على %1$@ قديم جدًا للعمل مع Infinitary. حدّثه إلى الإصدار %2$@ أو أحدث.";
+"accountsAntigravityToolCut" = "استبعد Antigravity على %1$@ أداة %2$@ من Infinitary ليبقى ضمن حده للأدوات والمهارات، لذلك أوقف Infinitary الدور. قد تملأ مهارات Antigravity أو مسارات عمله في المشروع هذا الحد: أزل بعضها أو حدّث Infinitary، ثم ابدأ المهمة من جديد.";
+"accountsAntigravityToolsOverBudget" = "أدوات Infinitary أكبر من حد Antigravity للأدوات والمهارات، وهذا سيستبعد %1$@، لذلك لم يشغّل Infinitary ‏Antigravity. حدّث Infinitary، ثم ابدأ المهمة من جديد.";
 "accountsAntigravityTurnLimit" = "أوقف Antigravity الدور عند حدّه الخاص (%1$@).";
 "accountsAntigravityTurnLimitUnknown" = "بلا سبب مذكور";
 "accountsAntigravityWarningAllowed" = "تسمح شروط Google للتطبيقات الأخرى بتشغيل Antigravity دون تعديل، مثلًا كوكيل فرعي، وهكذا يستخدمه Infinitary.";

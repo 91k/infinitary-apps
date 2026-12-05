@@ -344,6 +344,7 @@
         "!src/core/antigravity/antigravityOffers.integration.test.ts",
         "!src/core/antigravity/antigravityPlaced.integration.test.ts",
         "!src/core/antigravity/antigravitySession.integration.test.ts",
+        "!src/core/antigravity/antigravityTools.live.test.ts",
         "!src/core/claude/claudeSession.integration.test.ts",
         "!src/core/claude/claudeIdleReattach.integration.test.ts",
         "!src/core/claude/claudeIdleReattach.live.test.ts",

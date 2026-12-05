@@ -1849,14 +1849,6 @@ export async function startPhoneHome(
         case "POST scene-drift-card":
           result = await driftCard();
           break;
-        case "POST reader-card":
-        case "POST default-card":
-        case "POST plan-careful-card":
-        case "POST question-card":
-        case "POST preview-question-card":
-        case "POST preview-settings-card":
-          result = await CREW_CARD_FIXTURES[command ?? ""]?.(core);
-          break;
         // INF-6865: a long decision, card 2 of 3, which the crewmate revises in place while the captain reads it.
         case "POST revised-scroll-card":
           result = await raiseRevisedCard(core);
@@ -3392,7 +3384,8 @@ export async function startPhoneHome(
           break;
         // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part, the run card, the launch pictures and the new cards answer every other request.
         default:
-          result =
+          if (request.method === "POST") result = await CREW_CARD_FIXTURES[command ?? ""]?.(core);
+          result ??=
             (await google.answer(`${request.method} ${command}`)) ??
             (await phoneAppearanceCommand(core, `${request.method} ${command}`, takeOver)) ??
             (await phoneSecretBringCommand(core, task.id, root, `${request.method} ${command}`));

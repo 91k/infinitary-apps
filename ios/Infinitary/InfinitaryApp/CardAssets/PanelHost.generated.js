@@ -18404,35 +18404,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Done · closes ${key} as answered; the answer stays on its record`;
   }
-  function cardAnswersAnswered(input2) {
-    const answered2 = input2.answered;
-    const total = input2.total;
-    switch (currentLanguage()) {
-      case "ar":
-        return `أُجيب عن ${answered2} من ${total}`;
-      case "de":
-        return `${answered2} von ${total} beantwortet`;
-      case "es":
-        return `${answered2} de ${total} respondidas`;
-      case "fr":
-        return `${answered2} sur ${total} avec réponse`;
-      case "ja":
-        return `${answered2}/${total} 回答済み`;
-      case "ko":
-        return `${total}개 중 ${answered2}개 답함`;
-      case "pt-BR":
-        return `${answered2} de ${total} respondidas`;
-      case "zh-Hans":
-        return `已回答 ${answered2} / ${total}`;
-      case "zh-Hant":
-        return `已回答 ${answered2}/${total}`;
-      case "en-XA":
-        return `[${answered2} öƒ ${total} áñšŵéŕéð ~~~~~]`;
-      case "ar-XB":
-        return `${answered2}‮ of ‬${total}‮ answered‬`;
-    }
-    return `${answered2} of ${total} answered`;
-  }
   function cardAnswersChanged(input2) {
     const changed = input2.changed;
     const counted = input2.counted;
@@ -145528,7 +145499,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardAnnotationKeys,
     cardAnswerDone,
     cardAnswerDoneRest,
-    cardAnswersAnswered,
     cardAnswersChanged,
     cardAnswersDefaults,
     cardAnswersPicked,
@@ -150234,7 +150204,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardAnnotationKeys": ["sendKey"],
     "cardAnswerDone": [],
     "cardAnswerDoneRest": ["key"],
-    "cardAnswersAnswered": ["answered", "total"],
     "cardAnswersChanged": ["changed", "counted"],
     "cardAnswersDefaults": ["count", "counted"],
     "cardAnswersPicked": ["answered", "total"],
@@ -159267,11 +159236,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     event.preventDefault();
     options[(from + moves[event.key] + options.length) % options.length].focus();
   });`;
-  const FRAME_TAG_SCRIPT = `  // A question the captain may skip (INF-4425): not required, on a decision
-  // that is not a preview, with an option its author marked. A skip sends
-  // that option, so the app tags it Default rather than Recommended.
+  const FRAME_TAG_SCRIPT = `  // A question the captain may skip (INF-4425): not required, with an option
+  // its author marked, on every card whatever its shape (INF-8777). A skip
+  // sends that option, so the app tags it Default rather than Recommended.
   function skippable(group) {
-    return !form.preview && !group.required && !group.staged && tagged(group);
+    return !group.required && !group.staged && tagged(group);
   }
   // Nothing picked or written in it, and never changed by the captain: a
   // checkbox question emptied by hand is touched, and sends none.
@@ -161016,7 +160985,7 @@ ${FRAME_TAG_SCRIPT}
   var documentId = Date.now().toString(36) + Math.random().toString(36).slice(2);
   var capped = new WeakSet();
   var theme = document.documentElement.getAttribute("data-theme") || "dark";
-  var form = { on: false, locked: false, preview: false, fill: null, filling: false, applying: false, staged: {}, appliers: {}, waiting: {}, touched: {}, first: new WeakMap(), last: "", steps: undefined, fields: new WeakMap(), current: null };
+  var form = { on: false, locked: false, fill: null, filling: false, applying: false, staged: {}, appliers: {}, waiting: {}, touched: {}, first: new WeakMap(), last: "", steps: undefined, fields: new WeakMap(), current: null };
   var KEY_IN_TEXT = new RegExp(${JSON.stringify(`${TASK_KEY_IN_TEXT}|${KNOWLEDGE_ID_IN_TEXT}`)}, "g");
   var UNLINKED = "a, button, summary, input, select, option, textarea, script, style, svg, [role=button], [data-inf-action], [data-inf-draft], [contenteditable]";
   var ADDRESS_IN_TEXT = new RegExp(${JSON.stringify(URL_IN_TEXT)}, "gi");
@@ -161264,7 +161233,6 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
     } else if (data.type === "form") {
       form.fill = Array.isArray(data.fill) ? data.fill : null;
       form.locked = data.readOnly === true;
-      form.preview = data.preview === true;
       if (hold) hold.form = true;
       else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startForm);
       else startForm();
@@ -161727,7 +161695,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-Tf67BbYFbM6y472yAOOIWNwIpyjeFBXP89wOddmRpUE=";
+  const FRAME_BRIDGE_SHA256 = "sha256-kSE7+V7ge6tRnTycIMMt7HDJe+/KTK7jiIbRfsE44PE=";
   const APP_FRAME_SCHEME = "app-frame";
   const FRAME_LIB_HOST = "lib";
   const FRAME_LIB_BOOT = "boot.mjs";
@@ -171745,8 +171713,7 @@ ${FRAME_KEYBOARD_SCRIPT}
               fm: V,
               type: "form",
               fill: this.spec.form.fill() ?? null,
-              ...this.spec.form.readOnly ? { readOnly: true } : {},
-              ...this.spec.form.preview ? { preview: true } : {}
+              ...this.spec.form.readOnly ? { readOnly: true } : {}
             });
           }
           if (this.spec.width) this.port.post({ fm: V, type: "width", width: this.spec.width });

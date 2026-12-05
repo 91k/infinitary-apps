@@ -303,7 +303,9 @@ The split is by measured time ("Journey groups by measured time", below): the na
 The desktop lane's two groups (`desktop-1` and `desktop-2`, the jobs named `Desktop journeys (Mac; group N/2)`) are split the same way by the Mac times, with no job of their own work to count, and each runs `scripts/journey-groups.ts --lane desktop`; the lane's files still run one at a time inside each, since they need a quiet machine.
 A round therefore needs four Macs at once, and the desktop lane's time is half what one job took.
 On GitHub's own Macs (`macos-15`, three processors and 7 GB), which run the same journeys about three times slower, the parallel journeys job is four, `parallel-1` to `parallel-4`, the jobs named `Parallel journeys (Mac; group N/4)`: with the native job they are five groups of about equal time, balanced by GitHub's Mac's own measured times (`macHosted` and `macHostedJobs` in the record), and each takes every processor but one, since such a Mac runs its job alone (INF-6330's plan, option D).
-The `native` kind sends the native job and the parallel journeys there ("Each Mac job's kind and size"), while both desktop groups stay on the project's Macs; an outside contributor's run, all on GitHub's Macs, splits the same way.
+The `native` kind sends the parallel journeys there ("Each Mac job's kind and size").
+The batch runs the native job on its split Mac with the fifth group from that same hosted partition and the split Mac's worker count; other full checks keep the native job with the parallel groups.
+An outside contributor runs every group on GitHub's Macs.
 The journeys part of an alpha, with no native job, runs the whole parallel lanes in the parallel journeys job.
 Each passes `--no-deps`, so neither parallel group pulls in desktop, its lanes' teardown.
 Each gives Playwright half the job's cores, because a job on the real Mac shares one processor with the jobs beside it: with all of it, app launches starved past `firstWindow`'s 30 s while the other slot ran journeys too.
@@ -823,7 +825,8 @@ A version that already carries the trailer is not regenerated again, so its chec
 The release notes check counts that commit as no change of its own (`docs/release-notes.md`).
 The sweep is `verify.yml` with every journey and without the phone check, the whole check an alpha reuses: an alpha from a merge it checked runs no lane itself (the captain on INF-2508: "Keep every journey in the batch, and let an alpha reuse them").
 A sweep without every journey's complete set still lends its Linux checks and Mac lanes, and the alpha then runs every journey itself (INF-2480; `scripts/main-alpha-proof.mjs`).
-Its eight Linux test groups use `LINUX_RUNNER`, the PC-only queue, then hosted Ubuntu when unset; they do not use `LINUX_QUEUES.checks`, whose mixed fleet includes guests without Chromium dependencies; its other Linux jobs stay hosted and its Mac lanes use the `release_split` queue ("Each Mac job's kind and size").
+Its eight Linux test groups use `LINUX_RUNNER`, the PC-only queue, then hosted Ubuntu when unset; they do not use `LINUX_QUEUES.checks`, whose mixed fleet includes guests without Chromium dependencies; its other Linux jobs stay hosted.
+Its four parallel Mac groups use the `native` queue; the native job and the desktop groups use the `release_split` queue ("Each Mac job's kind and size").
 Beside it, the `critical-path` job runs the critical path on the same version on GitHub's hosted Linux ("The critical path"), so the batch's check runs it whatever part of the full check the sweep runs (the captain, on INF-2508: "the e2e journey + browser tests should all run during the sweep batch").
 The `startup` job runs the Linux automatic startup fixtures, `linux-startup.yml`, on the same version on GitHub's hosted Ubuntu, so they run before a merge (the captain's pick on INF-3052, "In the batch check, beside the critical-path journey").
 The `notes` job runs the release notes check, `node scripts/release-notes.ts batch`, and the phone contract flag on the same version on GitHub's hosted Ubuntu, measured from the main version the batch left: each change's commit must add its note or exclusion as the alpha counts it (`docs/release-notes.md`, "The release check"), so a held batch's fix, whose own check skipped both ("A pushed branch"), has its note read before it merges.
@@ -897,7 +900,7 @@ The post-run fallback for allocation-only failures still applies to runs that di
 
 ## A job GitHub never placed
 
-GitHub's own Macs run the native tests and parallel journeys of a batch and of an alpha cut (the `native` kind, "Each Mac job's kind and size"), and when GitHub finds no Mac for one of them it cancels the job itself after a wait of up to about forty minutes.
+GitHub's own Macs run a batch's parallel journeys and an alpha cut's native tests and parallel journeys (the `native` kind, "Each Mac job's kind and size"), and when GitHub finds no Mac for one of them it cancels the job itself after a wait of up to about forty minutes.
 Such a job ends with no runner and no step, and its check carries GitHub's own annotation, `The job was not acquired by Runner of type hosted even after multiple attempts`.
 The jobs API says `cancelled`, but the workflow's dependency result can be `abandoned`.
 The batch reads that dependency under `!cancelled()` and verifies the original job's runner, steps, hosted Mac label and annotation in the current attempt.
@@ -945,7 +948,7 @@ A later job can therefore retry in the same attempt and decide a verdict, yet ne
 GitHub lists a job that skipped under its name's unrendered expression, so the probe reads a skipped job's purpose after the trigger.
 No label makes GitHub refuse a job: a larger Mac or a retired image waits or is placed, and a larger Mac is billed by the minute, so a larger label is asked for only with the captain's yes.
 The probe meets a refusal only when GitHub is short of Macs, most likely soon after a batch's Mac job was never placed, and a run that meets none says so and shows nothing about one.
-Its Macs count among the five hosted Macs a batch's `native` jobs use, and only one probe runs at a time.
+Its Macs share the five hosted slots with a batch's four parallel jobs, and only one probe runs at a time.
 It holds only Actions and check reads, uses no secret beyond its own token, and runs on GitHub's own machines.
 `tests/mac-placement-probe.test.ts` runs the workflow's own steps on a recorded probe run whose called leg GitHub never placed, and on batch #91's recorded refusal for the paths that run did not take.
 
@@ -993,7 +996,7 @@ The cost is GitHub's per-minute bill for those jobs.
 
 `ios-release.yml`'s four Linux jobs, `resolve`, `preflight`, `availability` and `external`, name `ubuntu-24.04` for every dispatch, since each one checks or releases a phone build.
 A requested check and this project's own pull request keep `LINUX_RUNNER`: `hosted` is an input only a call takes, never a request's.
-An outside contributor's pull request runs on GitHub's machines whatever the variables say: `ci.yml`'s branch check and the docs site's check name `ubuntu-24.04` first for it, and `contributors.yml` calls `verify.yml` with `hosted: true` and `mac_runner: macos-15`, `linux-startup.yml`, and `journeys.yml` and `windows.yml` with `hosted: true` (`docs/public-ci.md`, "Outside contributors").
+An outside contributor's pull request runs on GitHub's machines whatever the variables say: `ci.yml`'s branch check and the docs site's check name `ubuntu-24.04` first for it, and `contributors.yml` calls `verify.yml` with `hosted: true` and both Mac runner inputs set to `macos-15`, `linux-startup.yml`, and `journeys.yml` and `windows.yml` with `hosted: true` (`docs/public-ci.md`, "Outside contributors").
 `tests/release-workflows-runners.test.ts` holds where each job starts with `LINUX_RUNNER` set and unset, publishing and in a dry run.
 
 ## Native phone checks
@@ -1211,12 +1214,13 @@ A task's own branch keeps its `inf/` name and its branch check at each push, sin
 A pull request from another person's copy of the project runs on GitHub's own machines only, never on the project's (the captain's choice on INF-5002; `docs/public-ci.md`, "Outside contributors").
 It runs the same branch check on hosted `ubuntu-24.04`, and the docs site's check when it touches the site.
 Before the captain's click nothing runs it on the project's own machines, so `contributors.yml` runs on it the tests the swept batch runs ("The swept batch"), on GitHub's machines (the captain's route on INF-3559); once approved it joins the swept batch (`docs/forge.md`, "An outside pull request in a batch").
-Its `sweep` job calls `verify.yml` with the batch's selection and `hosted: true`: the code checks, every Linux test group and every Linux journey on hosted Ubuntu, and the three Mac lanes with every journey on hosted `macos-15`, which `mac_runner` names ahead of `MAC_QUEUES` and `MAC_RUNNER`.
+Its `sweep` job calls `verify.yml` with the batch's selection and `hosted: true`: the code checks, every Linux test group and every Linux journey on hosted Ubuntu, and the three Mac lanes with every journey on hosted `macos-15`, which `mac_runner` and `native_runner` name ahead of `MAC_QUEUES` and `MAC_RUNNER`.
 Its `startup` job runs the Linux startup fixtures, and the branch check runs the critical path and the release notes check.
 Its `paths` job reads the merge commit against its base parent: the journey files it edits, and `scripts/windows-paths.ts`.
 A contributor cannot request a run, so its `journeys` job requests for them what a task branch requests for its own edited journeys ("What a task branch requests"): `journeys.yml` with `hosted: true`, the edited files and the base parent, which runs each three rounds and then by itself on hosted Ubuntu, and once on hosted `macos-15` (`mac_once`).
 When the change reaches the Windows installer, `windows.yml` with `hosted: true` builds it on hosted `windows-2025` and skips the fresh Windows 11 check.
-Unlike the batch, it confirms no failed test files again: the owner reads a failed run.
+Unlike the batch, it confirms no failed test files again.
+On a failed or timed-out job, the contributor stop ends the remaining calls in that attempt (`docs/public-ci.md`, "Outside contributors").
 GitHub's Macs are smaller than the project's, so the Mac lanes run slower there.
 The fresh Windows 11 check needs the project's own Windows PC, so for an outside change it waits for the next alpha's release check; the phone check, the signed installer checks, signing and TestFlight run only from `main`.
 The run shares GitHub's limit on jobs at once with the batch's hosted Linux jobs, so a busy outside run can make a batch wait.
@@ -1921,7 +1925,7 @@ Other jobs read `fromJSON(vars.MAC_QUEUES || '{}').<kind>` before their old labe
 | Kind | Jobs | Its queue places it |
 | --- | --- | --- |
 | `split` | `verify.yml`'s Mac lanes, the full Mac check: native tests, replay and package; parallel journeys; two desktop journeys groups | in a virtual Mac only |
-| `native` | `verify.yml`'s native tests, replay and package and its parallel journeys, ahead of `split` and of a batch's or release's `release_split` | GitHub's own `macos-15`, not the placement service |
+| `native` | `verify.yml`'s native tests, replay and package and its parallel journeys, ahead of `split` and of `release_split`, except for the batch's native job | GitHub's own `macos-15`, not the placement service |
 | `check` | none of its own: the full Mac check's lanes fall back to it after `split` and `journeys` | anywhere |
 | `journeys` | `journeys.yml`'s `affected-journeys` | anywhere |
 | `phone` | `phone.yml`'s `native-phone` | on any compute Mac's phone place |
@@ -1939,8 +1943,11 @@ The TestFlight job runs only for a release, so its `testflight` kind has no rele
 A dry run asks for the ordinary kinds, so a rehearsal never takes a release's place in line.
 `release.yml` hands `release_split` to `verify.yml` as its `mac_runner` input, `release_build` to `mac-installer.yml` and `release_light` to `mac-update.yml` as their `runner` input, and `verify.yml`'s Mac lanes read their kind only when that input is empty.
 The batch checks' sweep, the alpha's full check, hands `release_split` the same way.
-The `native` kind is the one kind whose queue is GitHub's, `macos-15`, free in a public project: its five jobs take GitHub's five Macs for about half an hour each and leave the project's Macs to the desktop journeys (INF-6330's plan, option D).
-Those lanes read it before `verify.yml`'s `mac_runner` input, so a batch and a release send them there too, while the desktop lanes keep the input's queue; a request's own `native_runner` input comes first, to measure another runner, such as `macos-15-intel`, before a switch.
+The `native` kind is the one kind whose queue is GitHub's, `macos-15`, free in a public project: a release's five jobs can take GitHub's five Macs and leave the project's Macs to the desktop journeys (INF-6330's plan, option D).
+Those lanes read it before `verify.yml`'s `mac_runner` input, while the desktop lanes keep the input's queue; a request's own `native_runner` input comes first, to measure another runner, such as `macos-15-intel`, before a switch.
+When `native` names a hosted Mac, the batch passes `hosted_group_runner` for its native job only: `release_split`, falling back to `split`.
+Its four parallel jobs still use the hosted queue and the five jobs keep the same file partition, including on an allocation retry.
+Without either split queue, the native job stays with the parallel jobs.
 A batch and an alpha cut each retry an eligible hosted Mac allocation cancellation on the same queue, once in the same attempt ("A job GitHub never placed").
 Removing `native` from `MAC_QUEUES` sends them back to `split` in one parallel journeys job.
 The full Mac check's lanes ask for `split`, then the `journeys` kind, whose queue already takes journeys-sized jobs, then `check`, then the old label, so until `MAC_QUEUES` names `split` they run where journeys run.

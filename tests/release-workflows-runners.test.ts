@@ -316,6 +316,50 @@ describe("each Mac job's kind", () => {
     );
   });
 
+  // An internal batch leaves one hosted Mac free without dropping the native job's share of the journeys.
+  it("runs four hosted groups and the fifth group's files on the split Mac in the batch", () => {
+    const vars = {
+      MAC_QUEUES: JSON.stringify({
+        native: "macos-15",
+        release_split: "mini-mac-release-split",
+        split: "mini-mac-split",
+      }),
+    };
+    const batch = loadYamlFile(".github/workflows/batch-checks.yml") as {
+      jobs: Record<string, { with: Record<string, string> }>;
+    };
+    const verify = jobs("verify.yml").lane!;
+    for (const call of ["sweep", "mac-retry"]) {
+      const passed = batch.jobs[call]!.with;
+      const inputs = {
+        mac_runner: workflowValue(passed.mac_runner!, { vars }),
+        hosted_group_runner: workflowValue(passed.hosted_group_runner!, { vars }),
+      };
+      const lanes = workflowValue(String(verify.strategy?.matrix?.lane), {
+        inputs,
+        vars,
+      }) as string[];
+      const placed = Object.fromEntries(
+        lanes.map((lane) => [
+          lane,
+          workflowValue(verify["runs-on"]!, { inputs, vars, matrix: { lane } }),
+        ]),
+      );
+      const hosted = lanes.filter((lane) => placed[lane] === "macos-15");
+      expect(hosted).toEqual(["parallel-1", "parallel-2", "parallel-3", "parallel-4"]);
+      expect(placed.mac).toBe("mini-mac-release-split");
+      if (call === "mac-retry") continue;
+      const step = verify.steps?.find((step) => step.id === "e2e");
+      const hostedGroupRunner = workflowString(step?.env?.HOSTED_GROUP_RUNNER ?? "", { inputs });
+      const files = [...hosted, "mac"].flatMap((lane) =>
+        journeysRun(lane, { cores: "4", hosted: hosted.includes(lane), hostedGroupRunner })
+          .split(" ")
+          .filter((word) => word.startsWith("/tests/")),
+      );
+      expect(files.toSorted()).toEqual(laneFiles("parallel").map(fileArgument).toSorted());
+    }
+  });
+
   // INF-5571's approved plan, part 5: a publishing release's signed installer
   // build asks for the release_build queue, which the placement service starts
   // before release_sign, so it no longer waits behind the signing job. A dry
@@ -541,6 +585,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // An outside contributor's pull request reads what its change reaches
     // on GitHub's machines alone (docs/public-ci.md, "Outside contributors").
     "contributors.yml:paths",
+    "contributor-stop.yml:watch",
+    "contributor-stop.yml:stop",
     // The contributor agreement check, which holds a write token for an
     // outside pull request (docs/public-ci.md, "Outside contributors").
     "contributor-agreement.yml:check",

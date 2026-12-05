@@ -21,7 +21,8 @@ Only the project's own batch branches reach it, never an outside fork's.
 An outside contributor's pull request takes hosted Ubuntu before any variable, so no variable can send it to the project's own machines ("Outside contributors").
 The existing private project keeps its variables until it is archived, since GitHub bills its hosted minutes.
 The Windows installer's unsigned build runs on hosted `windows-2025` whenever `WINDOWS_RUNNER` is unset (`docs/windows.md`, "The checks"); leave it unset.
-The full Mac check's native tests and parallel journeys run on GitHub's own Macs through `MAC_QUEUES`'s `native` kind, in five groups of about half an hour (`docs/testing.md`, "Each Mac job's kind and size"); its desktop journeys stay on the project's own Macs, since GitHub's three-processor Mac runs them about two and a half times slower.
+The batch runs four parallel journey groups on GitHub's Macs and the native tests, replay, package and desktop groups on the project's split Macs (`docs/testing.md`, "Each Mac job's kind and size").
+A release keeps the native job on GitHub's Macs.
 GitHub runs at most five of the project's Mac jobs at once, so a batch and an alpha whose Mac checks overlap wait for each other's, and an outside contributor's Mac lanes share the same five.
 The other Mac jobs, the fresh Windows 11 check, signing and TestFlight keep their runner variables and stay on the project's own machines.
 Use neutral runner registration names that identify platform and queue, not people or machines.
@@ -36,6 +37,12 @@ An outside contributor's pull request runs only on GitHub's hosted machines, wha
 - the tests the swept batch runs: the code checks, every Linux test group and journey and the Linux startup fixtures on hosted Ubuntu, and the three Mac lanes with every journey on hosted macOS;
 - each journey file the change edits three rounds and then by itself on hosted Ubuntu, and once on hosted macOS;
 - the Windows installer's build on hosted Windows, when the change reaches it.
+
+When a `contributors.yml` job fails or times out, `contributor-stop.yml` stops the remaining checks in that attempt, including queued Mac jobs.
+On each outside pull request attempt it reads the attempt and its jobs from hosted Ubuntu, without checking out code or taking write permission.
+It stops each reusable workflow call through its concurrency group, keyed by run, attempt and call.
+A completed attempt needs no stop; a rerun has its own groups.
+The failing job keeps its log for the failed-check note.
 
 Nothing from an outside change runs on the project's own machines before the captain's merge click.
 The click puts it in line for the swept batch, which carries it with its author's own commits under one merge commit, and GitHub reads its pull request merged once the batch merges (`docs/forge.md`, "An outside pull request in a batch").

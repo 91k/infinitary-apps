@@ -229,10 +229,8 @@ export const VERIFY_E2E_RUN = [
   'if [ "${LANE#desktop-}" != "$LANE" ]; then',
   '  node scripts/journey-groups.ts --platform "$platform" --lane desktop --group "${LANE#desktop-}/2" -- --no-deps --project=desktop "$workers"',
   "else",
-  "  # The parallel jobs' groups come first, in their order, and the",
-  "  # mac job's last. On GitHub's Macs the parallel jobs are four",
-  "  # (parallel-1 to parallel-4) and the mac job is there too, since",
-  "  # one runs-on label sends both; elsewhere one, parallel.",
+  "  # All five groups use the same partition, even when the native job runs on a split Mac.",
+  '  if [ "$LANE" = mac ] && [ -n "$HOSTED_GROUP_RUNNER" ]; then platform=mac-hosted; fi',
   "  parallel=1",
   '  [ "$LANE" = parallel ] || [ "$platform" = mac ] || parallel=4',
   '  case "$LANE" in',
@@ -619,7 +617,17 @@ export function signingOutputs(team: string): Record<string, string> {
  * a stand-in pnpm that only records them. */
 export function journeysRun(
   lane: string,
-  { cores, hosted = false, part = "" }: { cores?: string; hosted?: boolean; part?: string },
+  {
+    cores,
+    hosted = false,
+    part = "",
+    hostedGroupRunner = "",
+  }: {
+    cores?: string;
+    hosted?: boolean;
+    part?: string;
+    hostedGroupRunner?: string;
+  },
 ): string {
   const verify = loadYamlFile(".github/workflows/verify.yml") as {
     jobs: Record<string, { steps?: { id?: string; run?: string }[] }>;
@@ -642,6 +650,7 @@ export function journeysRun(
       INFINITARY_E2E_TAG: "",
       LANE: lane,
       PART: part,
+      HOSTED_GROUP_RUNNER: hostedGroupRunner,
       RUNNER_KIND: hosted ? "github-hosted" : "self-hosted",
       ...(cores === undefined ? {} : { RUNNER_UP_CORES: cores }),
     },

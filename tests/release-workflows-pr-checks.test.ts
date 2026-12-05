@@ -915,7 +915,7 @@ describe("public CI admission", () => {
       ),
     ),
     MAC_RUNNER: "mini-mac-any",
-    MAC_QUEUES: JSON.stringify({ journeys: "q-journeys", split: "q-split", light: "q-light" }),
+    MAC_QUEUES: '{"journeys":"q-journeys","split":"q-split","light":"q-light","native":"q-native"}',
     WINDOWS_RUNNER: "shell-pc-windows",
     WINDOWS_CLEAN_RUNNER: "shell-pc-win11",
   };
@@ -1046,25 +1046,22 @@ describe("public CI admission", () => {
     expect(reached.some((line) => line.includes("mac-installer.yml"))).toBe(false);
   });
 
-  // The captain's route on INF-3559: "GitHub's machines run your batch's
-  // tests, then you merge their pull request". The outside run calls each
-  // workflow the batch calls, its sweep with the batch's selection, and
-  // differs only in where it runs: the critical path runs among the sweep's
-  // every Linux journey and in the branch check, and no failed test is
-  // confirmed again, since the owner reads the run.
+  // Outside checks keep the batch selection, not its routing or confirmation:
+  // the branch check and full sweep already cover the critical path.
   it("runs the swept batch's selection on an outside pull request", () => {
     const batch = jobsOf(".github/workflows/batch-checks.yml");
     const contributors = jobsOf(".github/workflows/contributors.yml");
     const called = (jobs: Record<string, Job>) =>
       new Set(Object.values(jobs).flatMap((job) => (job.uses ? [job.uses] : [])));
-    const outside = called(contributors);
     for (const uses of called(batch))
       if (uses !== "./.github/workflows/source-journeys.yml")
-        expect(outside.has(uses), uses).toBe(true);
-    const selection = (job: Job | undefined) => {
-      const { trigger, ref, mac_runner, fleet_tests, confirm, ...rest } = job?.with ?? {};
-      return rest;
-    };
+        expect(called(contributors).has(uses), uses).toBe(true);
+    const routing =
+      "trigger ref mac_runner native_runner hosted_group_runner fleet_tests confirm".split(" ");
+    const selection = (job: Job | undefined) =>
+      Object.entries(job?.with ?? {})
+        .filter(([name]) => !routing.includes(name))
+        .sort();
     expect(selection(contributors.sweep)).toEqual(selection(batch.sweep));
     expect(contributors.sweep?.with?.mac_runner).toBe("macos-15");
   });

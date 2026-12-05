@@ -61,6 +61,9 @@ on:
         description: Optional Mac runner label for the native tests and parallel journeys alone, ahead of the native kind; unset keeps the project's runner
         required: false
         type: string
+      hosted_group_runner:
+        description: Run the native job's share of the five hosted journey groups on this Mac instead
+        type: string
       # Only a call takes it: main.yml and release.yml set it, and a request
       # keeps LINUX_RUNNER (docs/testing.md, "A release's hosted machines").
       hosted:
@@ -367,9 +370,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The parallel journeys are four jobs when the mac and parallel lanes
-        # run on GitHub's Macs, whose labels start macos-: the same label the
-        # runs-on below gives those lanes.
+        # The parallel runner sets the partition even when the batch puts the native job elsewhere.
         lane: ${{ fromJSON(inputs.batch_retry_lanes || format(inputs.part == 'journeys' && '[{0},"desktop-1","desktop-2"]' || inputs.mac_only && '["mac",{0},"desktop-1","desktop-2"]' || inputs.linux_only && '["linux-checks"]' || '["linux-checks","mac",{0},"desktop-1","desktop-2"]', startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"parallel-1","parallel-2","parallel-3","parallel-4"' || '"parallel"')) }}
     # Every Mac lane asks for the split kind, a size each Mac place can
     # take, so the lanes run side by side; until MAC_QUEUES names it, the
@@ -377,8 +378,9 @@ jobs:
     # "Each Mac job's kind and size"). The mac and parallel lanes ask for the
     # native kind first, GitHub's Mac once MAC_QUEUES names it, even in a
     # batch or a release that names its own queue for the desktop lanes; a
-    # request's native_runner comes before it, to measure a runner first.
-    runs-on: ${{ matrix.lane == 'linux-checks' && (inputs.hosted && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').checks || vars.LINUX_RUNNER || 'ubuntu-24.04') || startsWith(matrix.lane, 'desktop-') && (inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15') || inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15' }}
+    # request's native_runner comes before it. The batch's hosted_group_runner
+    # places only the native job on the split queue.
+    runs-on: ${{ matrix.lane == 'linux-checks' && (inputs.hosted && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').checks || vars.LINUX_RUNNER || 'ubuntu-24.04') || matrix.lane == 'mac' && inputs.hosted_group_runner || startsWith(matrix.lane, 'desktop-') && (inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15') || inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15' }}
     # Every crewmate works under "Application Support". The gate here does
     # too, so a check that only fails from a path with a space fails here
     # instead of only in a working copy (FI3-152).
@@ -573,10 +575,8 @@ jobs:
           if [ "${LANE#desktop-}" != "$LANE" ]; then
             node scripts/journey-groups.ts --platform "$platform" --lane desktop --group "${LANE#desktop-}/2" -- --no-deps --project=desktop "$workers"
           else
-            # The parallel jobs' groups come first, in their order, and the
-            # mac job's last. On GitHub's Macs the parallel jobs are four
-            # (parallel-1 to parallel-4) and the mac job is there too, since
-            # one runs-on label sends both; elsewhere one, parallel.
+            # All five groups use the same partition, even when the native job runs on a split Mac.
+            if [ "$LANE" = mac ] && [ -n "$HOSTED_GROUP_RUNNER" ]; then platform=mac-hosted; fi
             parallel=1
             [ "$LANE" = parallel ] || [ "$platform" = mac ] || parallel=4
             case "$LANE" in
@@ -599,6 +599,7 @@ jobs:
           LANE: ${{ matrix.lane }}
           PART: ${{ inputs.part }}
           RUNNER_KIND: ${{ runner.environment }}
+          HOSTED_GROUP_RUNNER: ${{ inputs.hosted_group_runner }}
           INFINITARY_E2E_TAG: ${{ !inputs.all_journeys && '@mac-only' || '' }}
           INFINITARY_E2E_RUN_MINUTES: 150
           PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/e2e-results.json

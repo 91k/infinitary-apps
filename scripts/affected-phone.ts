@@ -1065,8 +1065,9 @@ export function recordedBatchVersions(root: string, env: NodeJS.ProcessEnv = pro
 
 /**
  * A branch rebuilt on an open batch's version, as a held batch's repair is, starts at the newest version of a batch
- * branch, `infinitary-batch/<id>`, that it holds and that holds its merge point with its base, as
- * `.github/actions/change-base` finds it for the branch's own check. Built on no batch branch's current version, it
+ * branch, `infinitary-batch/<id>`, or of a practice version, `refs/infinitary/practice/<id>`, the batch line told it
+ * to rebuild on, that it holds and that holds its merge point with its base, as `.github/actions/change-base` finds it
+ * for the branch's own check. Built on no batch branch's current version, it
  * starts at the newest earlier version `earlier` names on its own first-parent line, as that step also finds one: a
  * batch combined again, regenerated or merged with new hashes leaves its earlier version on no batch branch, and a
  * branch's last passing version is usually built on one (INF-7643). The batch's other changes then count as none of
@@ -1084,6 +1085,9 @@ export function batchBase(
   } catch {
     return { base };
   }
+  try {
+    refs.push(...git(["for-each-ref", "--format=%(objectname)", "refs/infinitary/practice/"]).split("\n").filter(Boolean));
+  } catch { /* A clone that cannot list practice versions reads batch branches alone. */ }
   const holds = (older: string, newer: string) => {
     try { git(["merge-base", "--is-ancestor", older, newer]); return true; } catch { return false; }
   };
@@ -1230,7 +1234,7 @@ function main(): void {
   const earlier = recordedBatchVersions(root);
   const onBatch = batchBase(merged.base, values.head, git, earlier);
   const base = { base: onBatch.base, ignored: merged.ignored };
-  if (onBatch.batch) console.error(`This branch is built on the batch version ${onBatch.batch}; comparing with it.`);
+  if (onBatch.batch) console.error(`This branch is built on the batch or practice version ${onBatch.batch}; comparing with it.`);
   const range = `${base.base}...${values.head}`;
   let paths: string[] | undefined;
   try {

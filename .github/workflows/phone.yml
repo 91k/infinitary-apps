@@ -195,11 +195,48 @@ jobs:
             }
           fi
           printf 'Phone request: every_part=%s affected=%s parts=%s device=%s%s task=%s reason=%s\n' "$EVERY_PART" "$AFFECTED" "$PARTS" "${DEVICE:-every}" "${LAST_PASS:+ last_pass=$LAST_PASS}" "$TASK" "$REASON" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      # Fix 7 of a daily velocity review: the chooser reads main's whole history, the batch branches, the practice
+      # versions the batch line tells a change to rebuild on (refs/infinitary/practice/<id>, which no branch holds) and
+      # the requested commit, and a named base besides main. The other task branches, about a thousand, no step reads,
+      # and actions/checkout fetches every branch or a shallow history and takes no list of refs, so this step fetches
+      # once with plain git, as the branch check's checkout does (ci.yml).
+      - name: Check out the request with main, the batches and the practice versions
         if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == ''
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+        env:
+          TOKEN: ${{ github.token }}
+          BASE_REF: ${{ inputs.base }}
+        run: |
+          # A self-hosted machine may keep an earlier job's files here.
+          shopt -s dotglob
+          rm -rf -- ./*
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          # The token rides these fetches alone, never the saved config, so no later step reads it from the checkout.
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          # Three tries, as actions/checkout makes, for a fetch the network drops.
+          for try in 1 2 3; do
+            if git -c protocol.version=2 fetch --no-tags --no-recurse-submodules origin "$GITHUB_SHA" \
+              '+refs/heads/main:refs/remotes/origin/main' \
+              '+refs/heads/infinitary-batch/*:refs/remotes/origin/infinitary-batch/*' \
+              '+refs/infinitary/practice/*:refs/infinitary/practice/*'; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            sleep $((try * 10))
+          done
+          # A base other than main, such as a stacked branch's, by its branch name or its commit id. One that cannot
+          # be fetched is left to the chooser, which refuses it with the reason (readableBase).
+          name=${BASE_REF#refs/heads/}
+          name=${name#origin/}
+          if [[ "$name" =~ ^[0-9a-f]{40}$ ]]; then
+            git fetch --no-tags --quiet origin "$name" || true
+          elif [ -n "$name" ] && [ "$name" != main ]; then
+            git fetch --no-tags --quiet origin "+refs/heads/$name:refs/remotes/origin/$name" || true
+          fi
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          git checkout -q --force -B "$GITHUB_REF_NAME" "$GITHUB_SHA"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         if: github.event_name == 'workflow_dispatch' && !inputs.source_commit && !inputs.waits && !inputs.tools && inputs.evidence_run == ''
         with:

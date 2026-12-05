@@ -638,6 +638,7 @@
         "!tests/release-workflows-journey-suites.test.ts",
         "!tests/release-workflows-linux-actions.test.ts",
         "!tests/release-workflows-main-check.test.ts",
+        "!tests/release-workflows-change-base.test.ts",
         "!tests/release-workflows-pr-checks.test.ts",
         "!tests/release-workflows-rehearsal.test.ts",
         "!tests/release-workflows-resolve.test.ts",

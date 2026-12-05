@@ -652,6 +652,7 @@ export async function createServices(
         loginFolders: claudeLoginFolders,
         clock: ticker,
         onRateLimit: (accountId, reading) => recordClaudeRateLimit(accountId, reading),
+        onLimitRefused: (accountId) => homeQuota.limitRefused(accountId),
         onServed: (accountId) => vault.noteAccepted(accountId),
         onBypassWithheld: () => supervisor.cards.hostCards.addClaudeBypassCard(),
         log: (line) => console.warn(`[claude-session] ${line}`),
@@ -1491,7 +1492,7 @@ export async function createServices(
       forges: forgeSignIns,
       vault,
       homeQuota: {
-        quota,
+        ...homeQuota,
         setKeepGoingOnCredits: (accountId, on) => {
           own.allowance.setKeepGoingOnCredits(accountId, on, quota.latest());
           quota.restamp();

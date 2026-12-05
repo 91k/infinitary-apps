@@ -339,6 +339,10 @@ export async function startConversations(options: {
         onRateLimit: readOnRefusal((reason) => {
           void options.signedIn?.()?.then((accounts) => accounts.readAllowance(reason));
         }),
+        // A 429 on Claude Code access asks this computer's allowance reader for the account.
+        onLimitRefused: (accountId) => {
+          void options.signedIn?.()?.then((accounts) => accounts.limitRefused?.(accountId));
+        },
         log: (line) => log(`claude: ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),
         ...(options.placedClaudePolicy

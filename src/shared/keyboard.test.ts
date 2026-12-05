@@ -125,6 +125,7 @@ describe("the command catalog", () => {
       "crew-grouping.toggle", // INF-6955's plan: a command search entry with no default key.
       "usage.unit",
       "allowance.recheck",
+      "allowance.reader",
       "models.check",
       "devices.update-now", // INF-7992: Update now on Devices is chosen by name.
       "devices.try-again",
@@ -244,6 +245,7 @@ describe("the command catalog", () => {
       "crew-grouping.toggle",
       "usage.unit",
       "allowance.recheck",
+      "allowance.reader",
       "models.check",
       "devices.update-now",
       "devices.try-again",

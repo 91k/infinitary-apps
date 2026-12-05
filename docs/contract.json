@@ -18398,6 +18398,9 @@
                           "keepGoingOnCredits": {
                             "type": "boolean"
                           },
+                          "allowanceReader": {
+                            "type": "string"
+                          },
                           "useSavedResets": {
                             "type": "boolean"
                           },
@@ -19409,6 +19412,9 @@
               "type": "boolean"
             },
             "keepGoing": {
+              "type": "boolean"
+            },
+            "allowanceReader": {
               "type": "boolean"
             },
             "accountSettings": {
@@ -38505,6 +38511,9 @@
             "keepGoingOnCredits": {
               "type": "boolean"
             },
+            "allowanceReader": {
+              "type": "string"
+            },
             "useSavedResets": {
               "type": "boolean"
             },
@@ -38686,6 +38695,9 @@
           "keepGoingOnCredits": {
             "type": "boolean"
           },
+          "allowanceReader": {
+            "type": "string"
+          },
           "useSavedResets": {
             "type": "boolean"
           },
@@ -38857,6 +38869,9 @@
           },
           "keepGoingOnCredits": {
             "type": "boolean"
+          },
+          "allowanceReader": {
+            "type": "string"
           },
           "useSavedResets": {
             "type": "boolean"
@@ -39105,6 +39120,155 @@
         },
         "required": [
           "ok"
+        ]
+      }
+    },
+    "inf:accounts:allowance-reader": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 3
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
+    "inf:accounts:allowance-reader-check": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 2
+      },
+      "response": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": true
+              },
+              "windows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "percentRemaining": {
+                      "type": "number"
+                    },
+                    "pace": {
+                      "type": "string",
+                      "enum": [
+                        "ahead",
+                        "on_pace",
+                        "behind",
+                        "unknown"
+                      ]
+                    },
+                    "resetText": {
+                      "type": "string"
+                    },
+                    "resetsAtMs": {
+                      "type": "number"
+                    },
+                    "startsAtMs": {
+                      "type": "number"
+                    },
+                    "windowSeconds": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ]
+                }
+              },
+              "plan": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ok",
+              "windows"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "type": "boolean",
+                "const": false
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "reader_failed",
+                  "reader_timeout",
+                  "reader_unreadable"
+                ]
+              }
+            },
+            "required": [
+              "ok",
+              "reason"
+            ]
+          }
         ]
       }
     },
@@ -117502,6 +117666,9 @@
                     "keepGoingOnCredits": {
                       "type": "boolean"
                     },
+                    "allowanceReader": {
+                      "type": "string"
+                    },
                     "useSavedResets": {
                       "type": "boolean"
                     },
@@ -134972,6 +135139,9 @@
                           "keepGoingOnCredits": {
                             "type": "boolean"
                           },
+                          "allowanceReader": {
+                            "type": "string"
+                          },
                           "useSavedResets": {
                             "type": "boolean"
                           },
@@ -135985,6 +136155,9 @@
             "keepGoing": {
               "type": "boolean"
             },
+            "allowanceReader": {
+              "type": "boolean"
+            },
             "accountSettings": {
               "type": "boolean"
             },
@@ -136884,6 +137057,9 @@
                           },
                           "keepGoingOnCredits": {
                             "type": "boolean"
+                          },
+                          "allowanceReader": {
+                            "type": "string"
                           },
                           "useSavedResets": {
                             "type": "boolean"
@@ -141548,6 +141724,9 @@
                   "keepGoingOnCredits": {
                     "type": "boolean"
                   },
+                  "allowanceReader": {
+                    "type": "string"
+                  },
                   "useSavedResets": {
                     "type": "boolean"
                   },
@@ -146104,6 +146283,162 @@
           },
           "required": [
             "ok"
+          ]
+        }
+      },
+      "inf:sign-ins:allowance-reader": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "command": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "accountId",
+                "command"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "ok"
+          ]
+        }
+      },
+      "inf:sign-ins:allowance-reader-check": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                }
+              },
+              "required": [
+                "command"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "windows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "percentRemaining": {
+                        "type": "number"
+                      },
+                      "pace": {
+                        "type": "string",
+                        "enum": [
+                          "ahead",
+                          "on_pace",
+                          "behind",
+                          "unknown"
+                        ]
+                      },
+                      "resetText": {
+                        "type": "string"
+                      },
+                      "resetsAtMs": {
+                        "type": "number"
+                      },
+                      "startsAtMs": {
+                        "type": "number"
+                      },
+                      "windowSeconds": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ]
+                  }
+                },
+                "plan": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ok",
+                "windows"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean",
+                  "const": false
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "reader_failed",
+                    "reader_timeout",
+                    "reader_unreadable"
+                  ]
+                }
+              },
+              "required": [
+                "ok",
+                "reason"
+              ]
+            }
           ]
         }
       },

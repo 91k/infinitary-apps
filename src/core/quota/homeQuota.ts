@@ -1,3 +1,4 @@
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
 import { accountIdFromNeedsReauthCard, needsReauthCopy } from "@shared/credentialHealth";
@@ -54,6 +55,20 @@ export type HomeQuota = {
   recordClaudeRateLimit: (accountId: string, reading: ClaudeRateLimit) => void;
   /** A typed cut-off a session observed, recorded on its account (`recordCutOff`). */
   noteCutOff: (accountId: string, cutOff: CutOff) => void;
+  /**
+   * A Claude Code access turn failed with a 429 and no typed cut-off: the
+   * account's allowance reader, if it has one, is asked at once
+   * (`OwnAllowance.limitRefused`).
+   */
+  limitRefused: (accountId: string) => void;
+  /**
+   * Settings' Save or Remove of an allowance reader on one of this
+   * computer's own accounts (docs/quota.md, "An allowance reader"): saved
+   * on its registry row, and the allowance read with it at once.
+   */
+  setAllowanceReader: (accountId: string, command: string | null) => Promise<void>;
+  /** Check now: runs a command once here, saving nothing (`OwnAllowance.checkReader`). */
+  checkReader: (command: string) => Promise<AllowanceReaderCheck>;
   /** The first mate's one-line allowance digest (`quotaContextLine`). */
   contextLine: () => string;
   /**
@@ -317,6 +332,20 @@ export function startHomeQuota(options: {
           }),
         refresh: () => void quota.refresh("pushed"),
       }),
+    limitRefused: (accountId) =>
+      void allowance.limitRefused(accountId, () => quota.latest(), {
+        refuse: () => {},
+        refresh: () => void quota.refresh("pushed"),
+      }),
+    setAllowanceReader: async (accountId, command) => {
+      vault.setAllowanceReader(accountId, command ?? undefined);
+      allowance.forget(accountId);
+      // Forced but prompting nothing: this account's reader, whose last
+      // reading was just forgotten, runs at once; every other reading is
+      // taken as on an ordinary tick.
+      await quota.refresh("account-changed");
+    },
+    checkReader: (command) => allowance.checkReader(command),
     noteCredits: (snapshot) => {
       const { lines, ended } = allowance.noteCredits(snapshot);
       // A hold that ended lets the switch serve again now.

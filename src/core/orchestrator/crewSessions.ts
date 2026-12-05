@@ -12,6 +12,7 @@ import { type PlacementWait, placementPremiumModelWait } from "@shared/placement
 import type { InterruptEventData, TASK_CARD_VIA } from "@shared/provenance";
 import { isRetiredProvider } from "@shared/providers";
 import { isFolderRepair, levelDefaultReasoning } from "@shared/routingPolicy";
+import { planOf, type TaskPlan } from "@shared/taskPlan";
 import { contractChange } from "../connection/contractChanges";
 import { capWithOverflow } from "../overflow";
 import { crewmateHandoverDir, crewmateSessionsDir, crewmateTempDir } from "../paths";
@@ -458,7 +459,12 @@ export class CrewSessions {
     const saved = token
       ? this.savedConversation(task.id, this.core.facts.machineOf(task.id), token)
       : undefined;
-    return foldRecoveryText({ told, taskKey: task.key || task.id, ...(saved ? { saved } : {}) });
+    return foldRecoveryText({
+      told,
+      taskKey: task.key || task.id,
+      ...(saved ? { saved } : {}),
+      ...this.savedPlan(task.id),
+    });
   }
 
   /**
@@ -483,7 +489,18 @@ export class CrewSessions {
     });
     if (!told) return undefined;
     const saved = this.savedConversation(taskId, this.core.facts.machineOf(taskId), token);
-    return foldRecoveryText({ told, taskKey: record.key || taskId, ...(saved ? { saved } : {}) });
+    return foldRecoveryText({
+      told,
+      taskKey: record.key || taskId,
+      ...(saved ? { saved } : {}),
+      ...this.savedPlan(taskId),
+    });
+  }
+
+  /** The task's saved plan for its fold line, when it has one. */
+  private savedPlan(taskId: string): { plan?: { saved: TaskPlan; now: number } } {
+    const saved = planOf(this.core.options.tasks.timeline(taskId));
+    return saved ? { plan: { saved, now: this.core.now() } } : {};
   }
 
   /**

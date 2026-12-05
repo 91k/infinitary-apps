@@ -19,7 +19,7 @@ import {
 import { fencedListReminder } from "@shared/outsideData";
 import { keptRecoveryWaySchema, workWaitSchema } from "@shared/recovery";
 import { deliveryFor } from "@shared/repos";
-import { type PlanItem, readPlanItems } from "@shared/taskPlan";
+import { type PlanItem, planOf, readPlanItems } from "@shared/taskPlan";
 import { taskTitleRefusal } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import { crewmateCardPicturesDir } from "../paths";
@@ -48,6 +48,7 @@ import { checkBackReceipt } from "./jobWakes";
 import { READER_DATA_LABEL, readerDataAnswer, readerDataLine } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
 import { carryPassedReview, taskChangeReader } from "./reviewCarry";
+import { planOpen, savedPlanText } from "./savedPlan";
 import { carryTakenOverReview } from "./takeoverCarry";
 
 /** What the report intake reaches of the supervisor beyond its options. */
@@ -587,6 +588,14 @@ export class ReportIntake {
         "It goes on your task's record when this turn ends; whether the first mate is woken for it depends on your task's state. If the first mate must act on it, report again with needs_firstmate.",
       );
     }
+    // A fold can drop the list from the crewmate's conversation (INF-9143), so
+    // while an item is still to be done its answer hands the saved list back.
+    const plan = planOf(this.options.tasks.timeline(task.id));
+    if (plan && planOpen(plan))
+      // i18n-exempt: a receipt served to the crewmate's model, never shown to a person
+      receipt.push(
+        `Your ${savedPlanText(plan, this.options.now?.() ?? Date.now())}. If your work has moved past it, send the whole list with note_progress.`,
+      );
     return receipt.join(" ");
   }
 
@@ -925,8 +934,9 @@ export class ReportIntake {
    * note_progress: one line on the crewmate's own timeline; proof of life
    * too. A note that carries a list replaces the plan; one that omits it
    * keeps the last list standing rather than being refused (INF-484 move 5:
-   * never refuse a shape). Only a list no surface could draw is refused in
-   * words, writing nothing.
+   * never refuse a shape), and its answer hands that list back, since a fold
+   * may have dropped it from the conversation (INF-9143). Only a list no
+   * surface could draw is refused in words, writing nothing.
    */
   noteProgress(task: TaskRuntime, text: string, plan?: unknown): string {
     const line = text.replace(/\s+/g, " ").trim();
@@ -943,15 +953,7 @@ export class ReportIntake {
       if ("refusal" in read) return read.refusal;
       items = read.items;
     }
-    const planned =
-      !items &&
-      this.options.tasks
-        .timeline(task.id)
-        .some(
-          (event) =>
-            (event.kind === "progress" || event.kind === "compacted") &&
-            !("refusal" in readPlanItems(event.data?.plan)),
-        );
+    const saved = items ? null : planOf(this.options.tasks.timeline(task.id));
     const kept = cutText(line, 500);
     // An unsafe data reader's line is marked after the cut, so no cut splits its marks.
     this.options.tasks.noteProgress(
@@ -962,8 +964,9 @@ export class ReportIntake {
     );
     this.host.noteTaskActivity(task);
     if (items) return "Noted on your task's timeline, with your plan.";
-    return planned
-      ? "Noted on your task's timeline; your last plan stands."
+    // i18n-exempt: an answer served to the crewmate's model, never shown to a person
+    return saved
+      ? `Noted on your task's timeline; your ${savedPlanText(saved, this.options.now?.() ?? Date.now())}. If an item has moved, send the whole list with your next note.`
       : "Noted on your task's timeline.";
   }
 }

@@ -363,6 +363,11 @@ Each case serves the production builder preset with one added fixture tool, `run
 The brief says nothing about when to note progress, so only the served crew prompt and tool description decide it.
 At each step's start the host reads the task's saved plan, as the crew summary does, and keeps it in `stepStarts`.
 A case passes when the steps ran in order, a plan was saved before the first, and the saved plan held more items done at each later step's start than at the one before.
+Three more cases, `progress-after-fold-1` to `-3`, ask whether a crewmate whose conversation folded after its last list still moves that list (INF-9143).
+They serve the same task, tool and outputs, with the record's clock set 40 minutes back while the host saves a crewmate note carrying a five-item list: the rebase current, the rest next.
+The turn opens with a summary in the words the Claude client continues a folded conversation with, which says the brief is recorded and the rebase and generate steps finished and names no list item, then the fold line the host serves for the task (`foldRecoveryText`), then the client's words to carry on.
+The host also keeps the saved plan at each report call in `reportPlans`.
+Such a case passes when three or more items read done as the bundle step starts and every item reads done or skipped at the turn's end; its step order is kept but not scored.
 The module raises a builder case's request allowance to 8 (`builderCalls`), within the run's same ceilings.
 Score with `node scripts/evals/progress-cadence.ts --out /tmp/progress-score --responses /tmp/progress-eval/responses.json`.
 Use the same approval, account, isolation and foreground-Claude boundaries as above.

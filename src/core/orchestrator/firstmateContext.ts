@@ -62,6 +62,7 @@ import {
   servedTaskTitle,
   withReaderDataReminder,
 } from "./readerData";
+import { ageText } from "./savedPlan";
 import { scheduleText } from "./scheduler";
 
 /** The open messages the context block lists, newest first; open_work reads them all. */
@@ -1265,13 +1266,6 @@ function scheduleTextOf(record: ScheduleRecord): string {
   return record.state === "paused" || record.state === "draft"
     ? `${scheduleText(record.spec)} (${record.state})`
     : scheduleText(record.spec);
-}
-
-function ageText(ms: number): string {
-  const minutes = Math.floor(Math.max(0, ms) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  return `${Math.floor(minutes / 60)}h ago`;
 }
 
 /** The status word an index row shows: the record's, or its activity while active. */

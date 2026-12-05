@@ -292,6 +292,7 @@ describe("a crewmate's turn after its conversation folded into a summary", () =>
     return {
       crewmate,
       saved,
+      progress: (text: string, plan?: unknown) => h.specs[0]?.onProgress?.(text, plan),
       key: h.tasks.get(taskId)?.key ?? "",
       read: async () => {
         crewmate.emit({ type: "request_started" });
@@ -325,6 +326,20 @@ describe("a crewmate's turn after its conversation folded into a summary", () =>
     expect(told.indexOf(FOLDED)).toBeLessThan(told.indexOf("Report when the meter passes."));
     await read();
     expect(await steer("Open the pull request.")).not.toContain(FOLDED);
+  });
+
+  it("hands back the task's saved plan with the fold, since the summary may not hold it (INF-9143)", async () => {
+    const { crewmate, progress, read, steer } = await foldingTask();
+    await read();
+    progress("Briefed.", [
+      { label: "Fix the meter", short: "Fix", state: "current" },
+      { label: "Open the pull request", short: "PR", state: "next" },
+    ]);
+    crewmate.emit({ type: "context_compacted" });
+    const told = await steer("Report when the meter passes.");
+    expect(told).toContain(
+      ' Your saved plan, sent just now, reads 0 of 2 · Fix the meter: [{"label":"Fix the meter","short":"Fix","state":"current"},{"label":"Open the pull request","short":"PR","state":"next"}]. The summary may not hold it: if an item has moved, send the whole list with note_progress before you go on.',
+    );
   });
 
   it("tells it again when the turn that told it never reached the model, and for each later fold", async () => {

@@ -71,6 +71,7 @@ describe("the task browser's destinations", () => {
       "http://192.168.1.5/router",
       "https://10.0.0.2/",
       "https://169.254.169.254/latest",
+      "https://168.63.129.16/",
       "https://[fe80::1]/",
       "https://[::ffff:127.0.0.1]/",
     ]) {

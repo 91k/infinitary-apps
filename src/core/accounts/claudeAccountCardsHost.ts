@@ -5,7 +5,6 @@ import type { AccountSelectors } from "../computers/accountChoice";
 import type { Computer } from "../computers/computers";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
 import { accountKeyOn, accountOnKey } from "../placed/placedAccounts";
-import { waitingApart } from "../routing/projectSide";
 import type { TaskRecord } from "../storage/taskRecords";
 import { ClaudeAccountCards, type ClaudeAccountCardsOptions } from "./claudeAccountCards";
 import { ClaudeRunoutMoves } from "./claudeRunoutMoves";
@@ -28,15 +27,14 @@ function claudeAccountsAt(computers: ClaudeComputers, computer: string | null) {
 }
 
 /**
- * The same-side Claude account a task moves to by itself, by `accountKeyOn`, or
+ * The Claude account a task moves to by itself, by `accountKeyOn`, or
  * undefined while it stays: only off an account a spent allowance cut off,
  * only for a task served a Claude model, and only to another Claude
  * account of the same computer that the one run-out rule picks there
- * (`AccountSelector.runOutTarget` on that computer's selector): the same
- * plan side, the most room, and serving its model. Room only on the other
- * side is left to the switch card, which asks first. The run-out moves and
- * the first mate's cut-off wake read this one rule, so the wake never tells
- * the first mate a task waits that is moving.
+ * (`AccountSelector.runOutTarget` on that computer's selector): one whose
+ * Use on allows the task's project, with the most room, serving its model.
+ * The run-out moves and the first mate's cut-off wake read this one rule,
+ * so the wake never tells the first mate a task waits that is moving.
  */
 export function claudeRunOutTarget(deps: {
   computers: () => ClaudeComputers;
@@ -49,7 +47,13 @@ export function claudeRunOutTarget(deps: {
     if (!account?.spent) return undefined;
     const model = deps.servedModel(taskId);
     if (model?.provider !== CLAUDE_PROVIDER_ID) return undefined;
-    const to = deps.selectors().at(computer).runOutTarget(CLAUDE_PROVIDER_ID, accountId, model.id);
+    const selector = deps.selectors().at(computer);
+    const to = selector.runOutTarget(
+      CLAUDE_PROVIDER_ID,
+      accountId,
+      model.id,
+      selector.projectOf(taskId),
+    );
     return to ? accountKeyOn(computer, to) : undefined;
   };
 }
@@ -63,8 +67,8 @@ type ClaudeAccountsAt = { cards: ClaudeAccountCards; moves: ClaudeRunoutMoves };
  * `ClaudeRunoutMoves` for the home and for each computer that runs work,
  * each read through the computer port and synced each tick and when a
  * task changes: work on a spent Claude account moves by itself between
- * turns to a same-side account of the same computer, and only work that
- * cannot is offered on the switch card. A computer that has said nothing
+ * turns to another account of the same computer its project may use, and
+ * only work that cannot is offered on the switch card. A computer that has said nothing
  * of its sign-ins yet keeps what it had; one the home let go takes its
  * cards with it. A failed sync is logged, never thrown, so a card that
  * cannot be raised never stops the tick or the sign-in that asked for it.
@@ -73,8 +77,8 @@ export function startClaudeAccountCards(deps: {
   /** Every computer that runs work the home keeps, by its device id; the home is always there. */
   computerIds: () => readonly string[];
   computers: () => ClaudeComputers;
-  selectors: () => Pick<AccountSelectors, "at" | "waitsApartOn">;
-  tasks: { listActive: () => TaskRecord[]; listOpen: () => TaskRecord[] };
+  selectors: () => Pick<AccountSelectors, "at">;
+  tasks: { listActive: () => TaskRecord[] };
   /** The account a started task is bound to, by `accountKeyOn` on its own computer. */
   boundAccount: (record: TaskRecord) => string | undefined;
   /** The model a started task is served on (`Router.servedChoice`). */
@@ -126,21 +130,14 @@ export function startClaudeAccountCards(deps: {
       waitingOn: (key) =>
         startedOn(key)
           .filter((record) => !moves.movesByItself(record.id, key))
-          .map((record) => record.title),
-      waitingApart: (key) =>
-        waitingApart(
-          deps.tasks.listOpen().filter((record) => (record.deviceId ?? null) === computer),
-          (taskId, from) => deps.selectors().waitsApartOn(taskId, computer, from),
-          key,
-        ).map((record) => record.title),
-      roomElsewhere: (key) => {
-        const room = deps
+          .map((record) => ({ id: record.id, title: record.title, project: record.projectId })),
+      roomElsewhere: (key, project) => {
+        const to = deps
           .selectors()
           .at(computer)
-          .roomElsewhere(CLAUDE_PROVIDER_ID, accountOnKey(key).accountId);
-        return room ? { ...room, accountId: accountKeyOn(computer, room.accountId) } : undefined;
+          .roomElsewhere(CLAUDE_PROVIDER_ID, accountOnKey(key).accountId, project);
+        return to ? accountKeyOn(computer, to) : undefined;
       },
-      planSide: (key) => account(key)?.planSide,
       cards: deps.cards,
     });
     return { cards, moves };

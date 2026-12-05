@@ -34,6 +34,7 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CLAUDE_MODELS } from "../claude/claudeModels";
 import { Router } from "../routing/router";
+import { SCRATCH_PROJECT_ID } from "../storage/projectStore";
 import { SettingsStore } from "../storage/settingsStore";
 import { couldNotStartOf, seedTask } from "../tasks/seedTask";
 import { git } from "../workspace/git";
@@ -226,7 +227,9 @@ describe("a task that runs on a computer that runs work", () => {
     );
     // The computer was asked to bind its own account for that provider,
     // and no account of this Mac's serves the task.
-    expect(at.bound).toEqual([{ backend: "pi", provider: "xai", accountId: "acct_grok_there" }]);
+    expect(at.bound).toEqual([
+      { backend: "pi", provider: "xai", accountId: "acct_grok_there", project: SCRATCH_PROJECT_ID },
+    ]);
     expect(home.tasks.get("t-routed")?.accountId).toBeNull();
     expect(
       home.tasks.timeline("t-routed").find((event) => event.kind === "dispatched")?.text,
@@ -267,7 +270,12 @@ describe("a task that runs on a computer that runs work", () => {
     );
     await expect.poll(() => home.tasks.get("t-served")?.outcome).toBe("The footer is fixed.");
     expect(at.bound).toEqual([
-      { backend: "pi", provider: "openai-codex", accountId: "acct_codex_there" },
+      {
+        backend: "pi",
+        provider: "openai-codex",
+        accountId: "acct_codex_there",
+        project: SCRATCH_PROJECT_ID,
+      },
     ]);
   });
 
@@ -284,7 +292,12 @@ describe("a task that runs on a computer that runs work", () => {
     const [routed] = home.decisions.routing({ taskIds: ["t-account"], chosen: true });
     expect(routed).toMatchObject({ provider: "openai-codex", model: CODEX_MEDIUM_STARTER });
     expect(at.bound).toEqual([
-      { backend: "pi", provider: "openai-codex", accountId: "acct_codex_other" },
+      {
+        backend: "pi",
+        provider: "openai-codex",
+        accountId: "acct_codex_other",
+        project: SCRATCH_PROJECT_ID,
+      },
     ]);
   });
 
@@ -366,7 +379,12 @@ describe("a task that runs on a computer that runs work", () => {
     await at.start("t-resumed");
     await expect.poll(() => at.home().tasks.get("t-resumed")?.activity).toBe("idle");
     expect(at.bound).toEqual([
-      { backend: "pi", provider: "openai-codex", accountId: "acct_codex_other" },
+      {
+        backend: "pi",
+        provider: "openai-codex",
+        accountId: "acct_codex_other",
+        project: SCRATCH_PROJECT_ID,
+      },
     ]);
 
     // Neither side holds the conversation any more: this Mac resumes it from
@@ -452,7 +470,12 @@ describe("a task that runs on a computer that runs work", () => {
       `routed among ${who}'s own sign-ins (openrouter): 451 models`,
     );
     expect(at.bound).toEqual([
-      { backend: "pi", provider: "openrouter", accountId: "acct_or_there" },
+      {
+        backend: "pi",
+        provider: "openrouter",
+        accountId: "acct_or_there",
+        project: SCRATCH_PROJECT_ID,
+      },
     ]);
     expect(home.tasks.get("t-openrouter")?.accountId).toBeNull();
     expect(said(api.requests[requests])).toContain("Fix the footer.");
@@ -525,7 +548,14 @@ describe("a task that runs on a computer that runs work", () => {
     await expect.poll(() => home.tasks.get("t-none")?.status).toBe("active");
     await expect
       .poll(() => at.bound)
-      .toEqual([{ backend: "pi", provider: "xai", accountId: "acct_grok_there" }]);
+      .toEqual([
+        {
+          backend: "pi",
+          provider: "xai",
+          accountId: "acct_grok_there",
+          project: SCRATCH_PROJECT_ID,
+        },
+      ]);
     await expect
       .poll(() => feed(home))
       .toContain(`website's next task started ${home.placed.placeOf(at.deviceId).where}.`);

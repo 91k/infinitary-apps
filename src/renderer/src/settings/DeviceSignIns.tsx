@@ -24,6 +24,7 @@ import {
 import { RemoteCustomConnection, useHomeCustomDefinitions } from "../accounts/CustomApiConnections";
 import { CustomApiDialog, CustomApiForm } from "../accounts/CustomApiForm";
 import { deviceCustomClient } from "../accounts/customApiClient";
+import { choicesForUseOn, type UseOnOffer, useUseOnProjects } from "../accounts/UseOnPanel";
 import "../accounts/customApi.css";
 import { useShellStore } from "../app/store";
 import type { RowMenuItem } from "../design";
@@ -101,6 +102,11 @@ export type DeviceAccountRowProps = {
    */
   reader?: ReaderSheetActions & { updateNote?: string };
   /**
+   * Its Use on, saved on that computer (docs/subscriptions-tab.md, "Use
+   * on"); `off` dims it while that computer's Infinitary cannot take it yet.
+   */
+  useOn: UseOnOffer;
+  /**
    * Rename, Pause or Resume, and Prefer for crew work there, each saved on
    * that computer (docs/helper.md, "Its own sign-ins"). `updateNote` says
    * why they are dim while that computer's Infinitary cannot take them yet.
@@ -141,6 +147,7 @@ export function DeviceSignInGroups({
 }) {
   const home = useFirstMatePlace();
   const groups = useDeviceSignIns();
+  const useOnProjects = useUseOnProjects();
   // The home's own connections, read only while a computer has a connection approved from one of them.
   const homeDefinitions = useHomeCustomDefinitions(
     groups.some((device) => device.signIns?.custom?.some((view) => view.home)),
@@ -384,6 +391,16 @@ export function DeviceSignInGroups({
                             },
                           }
                         : {}),
+                      useOn: {
+                        projects: choicesForUseOn(useOnProjects, account.useOn),
+                        onSave: (projects) =>
+                          window.infinitary.accounts.setUseOn(
+                            account.id,
+                            projects,
+                            device.deviceId,
+                          ),
+                        ...(device.useOn ? {} : { off: m.settingsDevicesSignInsKeepGoingUpdate() }),
+                      },
                       settings: {
                         rename: (label) =>
                           window.infinitary.accounts.rename(account.id, label, device.deviceId),
@@ -443,6 +460,23 @@ export function DeviceSignInGroups({
                       .signOut(device.deviceId, accountId)
                       .catch(() => {})
                   }
+                  useOn={{
+                    current: device.signIns?.accounts.find((row) => row.id === view.accountId)
+                      ?.useOn,
+                    offer: {
+                      projects: choicesForUseOn(
+                        useOnProjects,
+                        device.signIns?.accounts.find((row) => row.id === view.accountId)?.useOn,
+                      ),
+                      onSave: (projects) =>
+                        window.infinitary.accounts.setUseOn(
+                          view.accountId ?? "",
+                          projects,
+                          device.deviceId,
+                        ),
+                      ...(device.useOn ? {} : { off: m.settingsDevicesSignInsKeepGoingUpdate() }),
+                    },
+                  }}
                   onSetEnabled={(accountId, enabled) =>
                     void window.infinitary.accounts
                       .setEnabled(accountId, enabled, device.deviceId)

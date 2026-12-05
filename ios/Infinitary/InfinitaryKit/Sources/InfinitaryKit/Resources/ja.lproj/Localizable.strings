@@ -587,14 +587,12 @@
 "cardClaudeOwnFolderTitle" = "%1$@ にもう一度サインインしてください";
 "cardClaudeOwnFolderTitleThere" = "%2$@ の %1$@ にもう一度サインインしてください";
 "cardClaudeOwnFolderWho" = "同じログインのままにするため、%2$@ の %1$@ としてサインインしてください。";
-"cardClaudeSwitchAcross" = "%1$@ は仕事用と個人用の別の種類のプランです。Infinitary はこれらを分けているので、あなたが選んだときだけ作業を移します。";
 "cardClaudeSwitchBody" = "%1$@ の利用枠を使い切ったため、この作業はリセットを待っています：";
 "cardClaudeSwitchKeepWaiting" = "このまま待つ";
 "cardClaudeSwitchMove" = "%1$@ に移す";
 "cardClaudeSwitchNothingWaits" = "待っている作業はもうありません";
+"cardClaudeSwitchOutdated" = "この移動の提案は古くなっているため、何も移動していません。新しいカードで移動をもう一度提案します。";
 "cardClaudeSwitchRoom" = "%1$@ には利用枠があります。それぞれの会話はそこで続きます。";
-"cardClaudeSwitchRoomStart" = "%1$@ には利用枠があります。それぞれのタスクはそこで始まります。";
-"cardClaudeSwitchStarting" = "この作業はまだ始まっていません。プロジェクトは %1$@ と同じ種類のプランで動いていて、今は空きがないため待っています：";
 "cardClaudeSwitchThere" = "この作業は%2$@実行されていて、%1$@ もそこでサインインしているため、作業はそのコンピュータに残ります。";
 "cardClaudeSwitchTitle" = "待機中の Claude の作業を %1$@ に移しますか？";
 "cardConsentChanges" = "変更";
@@ -1156,6 +1154,7 @@
 "crewmateSwitchElsewhere" = "%1$@ は別のコンピューターで実行されているため、そのコンピューターのアカウントのままです。";
 "crewmateSwitchMoving" = "%1$@ はすでに移動中です。";
 "crewmateSwitchNoModel" = "%1$@ には再開できるモデルがありません。";
+"crewmateSwitchNotForProject" = "%1$@ は今のアカウントのままです。そのアカウントの使用先にこのタスクのプロジェクトが入っていません。";
 "crewmateSwitchNotRunning" = "そのタスクは実行中ではありません。";
 "crewmateUndelivered" = "届かなかった";
 "crewmateUnreadable" = "この乗組員の会話を読み込めませんでした。";
@@ -2199,6 +2198,7 @@
 "panelChangeAccountPause" = "アカウントの一時停止と再開";
 "panelChangeAccountPrefer" = "最初に使うアカウント";
 "panelChangeAccountRename" = "アカウントの名前";
+"panelChangeAccountUseOn" = "アカウントを使うプロジェクト";
 "panelChangeAmbientAway" = "不在中の音楽";
 "panelChangeAmbientMusic" = "環境音楽";
 "panelChangeAmbientOwnStyle" = "自分の環境音楽スタイル";
@@ -3045,6 +3045,8 @@
 "placeRunningAs" = "%1$@ として実行";
 "placeTaskWait" = "「%1$@」: %2$@";
 "placeThisComputer" = "このコンピューター";
+"placeUseOnNoneHere" = "このコンピュータには、このプロジェクトの作業を実行できるアカウントがありません。設定 → インテリジェンス で、どれかのアカウントの使用先にこのプロジェクトを加えてください。";
+"placeUseOnWait" = "待機中: 使えるアカウントのうち %1$@ を実行できるものがありません。設定 → インテリジェンス で、どれかのアカウントの使用先に %1$@ を加えてください。";
 "planNeedEvent" = "%1$@が届く";
 "planNeedPartApproved" = "パート%1$@のマージが承認される";
 "planNeedPartDone" = "パート%1$@が完了する";
@@ -4443,6 +4445,12 @@
 "settingsPrivateSitesLead" = "タスクのブラウザーが開いてよい、オフィス、自宅、VPN のネットワーク上のサイトです。この一覧はすべてのコンピューターに適用されます。";
 "settingsPrivateSitesOpen" = "サイト";
 "settingsPrivateSitesTitle" = "プライベートサイト";
+"settingsProjectsAccounts" = "アカウント";
+"settingsProjectsAccountsDescription" = "このプロジェクトの作業に使えるアカウントです。アカウントの使用先は 設定 → インテリジェンス で変更します。";
+"settingsProjectsAccountsLine" = "アカウント: %1$@";
+"settingsProjectsAccountsName" = "%2$@ %1$@";
+"settingsProjectsAccountsNone" = "ありません。どれかのアカウントの使用先にこのプロジェクトが入るまで、作業は待機します。";
+"settingsProjectsAccountsThere" = "%1$@（%2$@）";
 "settingsProjectsAutonomyOff" = "完了した作業はあなたの承認を待ちます。";
 "settingsProjectsAutonomyOn" = "チェックに合格した作業は、確認なしでマージされることがあります。";
 "settingsProjectsAutonomyPersonal" = "その場で作成。チェックに合格した作業は、終わりしだい書き込まれます。";
@@ -4939,6 +4947,7 @@
 "settingsSubscriptionsMenuSignInAnother" = "別の Google アカウントでサインイン";
 "settingsSubscriptionsMenuSignInAnotherDetail" = "ターミナルの Antigravity が使うアカウントも切り替わります";
 "settingsSubscriptionsMenuStopUsingResets" = "保存済みのリセットの自動使用をやめる";
+"settingsSubscriptionsMenuUseOn" = "使用先";
 "settingsSubscriptionsMenuUseReset" = "保存済みのリセットを使う";
 "settingsSubscriptionsMenuUseResetDetail" = "Codex がサインインし、期限が最も近いものを使います";
 "settingsSubscriptionsMenuUseResets" = "保存済みのリセットを自動で使う";
@@ -4988,6 +4997,14 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "保留中";
 "settingsSubscriptionsSignedOutHoldText" = "もう一度サインインするまで作業は一時停止します。";
 "settingsSubscriptionsStale" = "古い情報";
+"settingsSubscriptionsUseOnAll" = "すべてのプロジェクト";
+"settingsSubscriptionsUseOnCancel" = "キャンセル";
+"settingsSubscriptionsUseOnLegend" = "%1$@ の使用先";
+"settingsSubscriptionsUseOnNone" = "プロジェクトを 1 つ以上選んでください";
+"settingsSubscriptionsUseOnProjects" = "プロジェクト";
+"settingsSubscriptionsUseOnSave" = "保存";
+"settingsSubscriptionsUseOnSelected" = "選んだプロジェクト";
+"settingsSubscriptionsUseOnTagTitle" = "%1$@ でのみ使用";
 "settingsSummaryPointAutomatic" = "自動";
 "settingsSummaryPointDescriptionAutomatic" = "一等航海士と乗組員は会話が %1$@ トークンに達すると要約します。それより手前で料金が上がるモデルでは、その前に要約します。";
 "settingsSummaryPointDescriptionModelLimit" = "一等航海士と乗組員は各モデルの上限の近くでだけ会話を要約します。上限は 100 万トークンになることもあります。";

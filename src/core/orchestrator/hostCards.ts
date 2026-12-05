@@ -920,49 +920,37 @@ export function claudeSwitchCardId(fromAccountId: string): string {
 }
 
 /** The switch op's argument: the account work leaves and the one it moves to. */
-export function claudeSwitchArg(from: string, to: string): string {
-  return `${from}:${to}`;
+export function claudeSwitchArg(from: string, to: string, tasks: readonly string[]): string {
+  return `${from}:${to}:${tasks.join(",")}`;
 }
 
 /**
  * The offer to move work waiting on a spent Claude account to another one
  * with allowance (docs/claude-client.md, "Moving work between Claude
- * accounts"): a running conversation moves by itself only to the same
- * side, so the captain's click is the move across. `starting` is work not yet started that
- * waits because its project's plan side, last run on `from`, has no room.
- * `across` says the two accounts sit on different sides, work and
- * personal, which the app keeps apart.
+ * accounts"): `tasks` names only work whose project `to`'s Use on allows,
+ * and the captain's click is the move.
  */
 export function claudeSwitchCard(input: {
   from: { id: string; label: string };
   to: { id: string; label: string };
-  tasks: string[];
-  starting?: string[];
-  across: boolean;
+  /** The work the card names, and the only work its click moves. */
+  tasks: readonly { id: string; title: string }[];
   /** Where a computer that runs work holds both accounts ("on Mac mini"); absent for this Mac's own. */
   where?: string;
 }): HostCard {
   const from = input.from.label;
   const to = input.to.label;
-  const list = (titles: string[]) =>
-    `<ul>${titles.map((title) => `<li>${escapeHtml(title)}</li>`).join("")}</ul>`;
-  const starting = input.starting ?? [];
   return hostCard({
     id: claudeSwitchCardId(input.from.id),
     title: m.cardClaudeSwitchTitle({ to }),
     meta: FIRSTMATE_CARD_META,
     body: [
-      ...(input.tasks.length > 0
-        ? [`<p>${escapeHtml(m.cardClaudeSwitchBody({ from }))}</p>`, list(input.tasks)]
-        : []),
-      ...(starting.length > 0
-        ? [`<p>${escapeHtml(m.cardClaudeSwitchStarting({ from }))}</p>`, list(starting)]
-        : []),
+      `<p>${escapeHtml(m.cardClaudeSwitchBody({ from }))}</p>`,
+      `<ul>${input.tasks.map((task) => `<li>${escapeHtml(task.title)}</li>`).join("")}</ul>`,
       ...(input.where !== undefined
         ? [`<p>${escapeHtml(m.cardClaudeSwitchThere({ where: input.where, to }))}</p>`]
         : []),
-      `<p>${escapeHtml(input.tasks.length > 0 ? m.cardClaudeSwitchRoom({ to }) : m.cardClaudeSwitchRoomStart({ to }))}</p>`,
-      ...(input.across ? [`<p>${escapeHtml(m.cardClaudeSwitchAcross({ to }))}</p>`] : []),
+      `<p>${escapeHtml(m.cardClaudeSwitchRoom({ to }))}</p>`,
     ].join(""),
     actions: [
       {
@@ -973,7 +961,11 @@ export function claudeSwitchCard(input: {
         effect: {
           kind: "host",
           op: "switch-claude-account",
-          arg: claudeSwitchArg(input.from.id, input.to.id),
+          arg: claudeSwitchArg(
+            input.from.id,
+            input.to.id,
+            input.tasks.map((task) => task.id),
+          ),
         },
       },
       {

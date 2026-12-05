@@ -587,14 +587,12 @@
 "cardClaudeOwnFolderTitle" = "سجّل الدخول إلى %1$@ مرة أخرى";
 "cardClaudeOwnFolderTitleThere" = "سجّل الدخول إلى %1$@ %2$@ مرة أخرى";
 "cardClaudeOwnFolderWho" = "سجّل الدخول باسم %1$@ في %2$@، ليبقى الحساب على تسجيل الدخول نفسه.";
-"cardClaudeSwitchAcross" = "%1$@ على نوع مختلف من الباقات، للعمل أو شخصية. يُبقي Infinitary هذين النوعين منفصلين، لذا لا ينقل العمل بينهما إلا عندما تختار ذلك.";
 "cardClaudeSwitchBody" = "نفدت حصة %1$@، لذا ينتظر هذا العمل إعادة تعيينها:";
 "cardClaudeSwitchKeepWaiting" = "متابعة الانتظار";
 "cardClaudeSwitchMove" = "النقل إلى %1$@";
 "cardClaudeSwitchNothingWaits" = "لم يعد هناك عمل ينتظره";
+"cardClaudeSwitchOutdated" = "عرض النقل هذا قديم، لذلك لم يُنقل شيء. بطاقة جديدة تعرض النقل مرة أخرى.";
 "cardClaudeSwitchRoom" = "لدى %1$@ حصة الآن. تستمر كل محادثة هناك.";
-"cardClaudeSwitchRoomStart" = "لدى %1$@ حصة الآن. تبدأ كل مهمة هناك.";
-"cardClaudeSwitchStarting" = "لم يبدأ هذا العمل بعد. يعمل مشروعه على نفس نوع الباقة الذي عليه %1$@، ولا متسع فيه الآن، لذا ينتظر:";
 "cardClaudeSwitchThere" = "يعمل هذا العمل %2$@، و%1$@ مسجّل الدخول هناك أيضًا، لذا يبقى العمل على ذلك الحاسوب.";
 "cardClaudeSwitchTitle" = "هل تنقل عمل Claude المنتظر إلى %1$@؟";
 "cardConsentChanges" = "يغيّر";
@@ -1156,6 +1154,7 @@
 "crewmateSwitchElsewhere" = "تعمل %1$@ على حاسوب آخر، لذا تحتفظ بحساب ذلك الحاسوب.";
 "crewmateSwitchMoving" = "يجري نقل %1$@ بالفعل.";
 "crewmateSwitchNoModel" = "ليس لدى %1$@ نموذج تُعاد فتحها عليه.";
+"crewmateSwitchNotForProject" = "تبقى %1$@ على حسابها: «الاستخدام في» لذلك الحساب لا يشمل مشروعها.";
 "crewmateSwitchNotRunning" = "تلك المهمة لا تعمل.";
 "crewmateUndelivered" = "لم يُسلَّم";
 "crewmateUnreadable" = "تعذّرت قراءة محادثة فرد الطاقم هذا.";
@@ -2199,6 +2198,7 @@
 "panelChangeAccountPause" = "إيقاف حساب مؤقتًا أو استئنافه";
 "panelChangeAccountPrefer" = "الحساب الذي يُستخدم أولًا";
 "panelChangeAccountRename" = "اسم حساب";
+"panelChangeAccountUseOn" = "المشاريع التي يُستخدم فيها الحساب";
 "panelChangeAmbientAway" = "الموسيقى أثناء غيابك";
 "panelChangeAmbientMusic" = "الموسيقى المحيطة";
 "panelChangeAmbientOwnStyle" = "أنماطك الخاصة من الموسيقى المحيطة";
@@ -3045,6 +3045,8 @@
 "placeRunningAs" = "التشغيل باسم %1$@";
 "placeTaskWait" = "«%1$@»: %2$@";
 "placeThisComputer" = "هذا الحاسوب";
+"placeUseOnNoneHere" = "لا يوجد حساب على هذا الكمبيوتر مسموح له بتشغيل عمل هذا المشروع. أضف المشروع إلى «الاستخدام في» لحساب من الإعدادات ← الذكاء.";
+"placeUseOnWait" = "في الانتظار: لا يوجد حساب يمكن استخدامه مسموح له بتشغيل %1$@. أضف %1$@ إلى «الاستخدام في» لحساب من الإعدادات ← الذكاء.";
 "planNeedEvent" = "وصول %1$@";
 "planNeedPartApproved" = "الموافقة على دمج الجزء %1$@";
 "planNeedPartDone" = "اكتمال الجزء %1$@";
@@ -4443,6 +4445,12 @@
 "settingsPrivateSitesLead" = "مواقع على شبكة مكتبك أو منزلك أو شبكتك الافتراضية الخاصة يجوز لمتصفحات المهام فتحها. تنطبق القائمة على كل حواسيبك.";
 "settingsPrivateSitesOpen" = "موقع";
 "settingsPrivateSitesTitle" = "المواقع الخاصة";
+"settingsProjectsAccounts" = "الحسابات";
+"settingsProjectsAccountsDescription" = "الحسابات التي يمكن أن يعمل عليها عمل هذا المشروع. غيّر «الاستخدام في» لحساب من الإعدادات ← الذكاء.";
+"settingsProjectsAccountsLine" = "الحسابات: %1$@";
+"settingsProjectsAccountsName" = "%2$@ %1$@";
+"settingsProjectsAccountsNone" = "لا شيء. ينتظر عمله حتى يشمل «الاستخدام في» لأحد الحسابات هذا المشروع.";
+"settingsProjectsAccountsThere" = "%1$@ %2$@";
 "settingsProjectsAutonomyOff" = "العمل المنتهي ينتظر كلمتك.";
 "settingsProjectsAutonomyOn" = "العمل الذي يجتاز الفحوصات قد يُدمج دون سؤالك.";
 "settingsProjectsAutonomyPersonal" = "يُبنى في مكانه. العمل الذي يجتاز الفحوصات يُكتب فور انتهائه.";
@@ -4939,6 +4947,7 @@
 "settingsSubscriptionsMenuSignInAnother" = "تسجيل الدخول بحساب Google آخر";
 "settingsSubscriptionsMenuSignInAnotherDetail" = "يبدّل أيضًا الحساب الذي يستخدمه Antigravity في الطرفية";
 "settingsSubscriptionsMenuStopUsingResets" = "إيقاف استخدام إعادات التعيين المحفوظة تلقائيًا";
+"settingsSubscriptionsMenuUseOn" = "الاستخدام في";
 "settingsSubscriptionsMenuUseReset" = "استخدم إعادة تعيين محفوظة";
 "settingsSubscriptionsMenuUseResetDetail" = "يسجّل Codex الدخول ويستخدم الأقرب انتهاءً";
 "settingsSubscriptionsMenuUseResets" = "استخدام إعادات التعيين المحفوظة تلقائيًا";
@@ -4988,6 +4997,14 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "معلّق";
 "settingsSubscriptionsSignedOutHoldText" = "العمل متوقف مؤقتًا حتى تسجّل الدخول مجددًا.";
 "settingsSubscriptionsStale" = "قديم";
+"settingsSubscriptionsUseOnAll" = "كل المشاريع";
+"settingsSubscriptionsUseOnCancel" = "إلغاء";
+"settingsSubscriptionsUseOnLegend" = "استخدام %1$@ في";
+"settingsSubscriptionsUseOnNone" = "اختر مشروعًا واحدًا على الأقل";
+"settingsSubscriptionsUseOnProjects" = "المشاريع";
+"settingsSubscriptionsUseOnSave" = "حفظ";
+"settingsSubscriptionsUseOnSelected" = "مشاريع مختارة";
+"settingsSubscriptionsUseOnTagTitle" = "يُستخدم فقط في %1$@";
 "settingsSummaryPointAutomatic" = "تلقائي";
 "settingsSummaryPointDescriptionAutomatic" = "يلخّص نائب القبطان والطاقم المحادثة عند %1$@ من الرموز، أو قبل ذلك حين يرفع النموذج سعره بعد نقطة أدنى.";
 "settingsSummaryPointDescriptionModelLimit" = "يلخّص نائب القبطان والطاقم المحادثة فقط قرب حدّ كل نموذج، وقد يبلغ مليون رمز.";

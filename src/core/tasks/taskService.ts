@@ -38,7 +38,6 @@ import type {
 } from "../storage/taskEventStore";
 import type {
   PartCounts,
-  ProjectRun,
   TaskActivity,
   TaskClosedReason,
   TaskDelivery,
@@ -620,11 +619,6 @@ export class TaskService {
 
   list(): TaskRecord[] {
     return this.writer.store.list();
-  }
-
-  /** A project's tasks that ran on an account or another computer, plan-side fields only (`TaskStore.ranInProject`). */
-  ranInProject(projectId: string): ProjectRun[] {
-    return this.writer.store.ranInProject(projectId);
   }
 
   /** Every row's id and status, without composing a record. */

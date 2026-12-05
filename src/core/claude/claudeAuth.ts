@@ -958,12 +958,7 @@ export class ClaudeAuthBackend implements AccountBackend {
       const identity = {
         ...(read.identity.label ? { label: read.identity.label } : {}),
         ...(read.identity.organization ? { organization: read.identity.organization } : {}),
-        ...(read.auth.subscriptionType
-          ? {
-              plan: planLabel(read.auth.subscriptionType),
-              side: planSide(read.auth.subscriptionType),
-            }
-          : {}),
+        ...(read.auth.subscriptionType ? { plan: planLabel(read.auth.subscriptionType) } : {}),
       };
       return {
         state: "healthy",
@@ -1025,7 +1020,7 @@ function parseJsonStatus(stdout: string): AccountStatus | undefined {
       ? {
           ...(email ? { label: email } : {}),
           ...(organization ? { organization } : {}),
-          ...(subscription ? { plan: planLabel(subscription), side: planSide(subscription) } : {}),
+          ...(subscription ? { plan: planLabel(subscription) } : {}),
         }
       : undefined;
   return {
@@ -1044,15 +1039,6 @@ function planLabel(subscriptionType: string): string {
     enterprise: "Enterprise",
   };
   return known[subscriptionType] ?? subscriptionType;
-}
-
-/**
- * Which side of the person's life a plan serves (docs/claude-client.md,
- * "Work and personal plans"): an organization's Team or Enterprise seat is
- * work, and every plan a person buys for themselves is personal.
- */
-function planSide(subscriptionType: string): "work" | "personal" {
-  return subscriptionType === "team" || subscriptionType === "enterprise" ? "work" : "personal";
 }
 
 /**

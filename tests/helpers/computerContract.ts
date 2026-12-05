@@ -170,12 +170,17 @@ export function computerContract(
         true,
       );
 
+      // The approved Use on setting (docs/subscriptions-tab.md, "Use on") goes through the port too.
+      await signIns.set({ kind: "use-on", accountId: accounts.claude, projects: ["acme-api"] });
+      expect(rowOf((await signIns.said())?.signIns, accounts.claude)?.useOn).toEqual(["acme-api"]);
+
       await signIns.set({ kind: "remove", accountId: accounts.second });
       expect(rowOf((await signIns.said())?.signIns, accounts.second)).toBeUndefined();
 
       // Saved where the account lives, not only in what was said.
       expect(w.vault.get(accounts.second)).toBeUndefined();
       expect(w.vault.get(accounts.claude)?.keepGoingOnCredits).toBe(true);
+      expect(w.vault.get(accounts.claude)?.useOn).toEqual(["acme-api"]);
     });
 
     it("saves an allowance reader where the account lives, shows it in the next said, and removes it", async () => {

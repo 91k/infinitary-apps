@@ -33,6 +33,15 @@ import {
   signInFlightSnapshot,
   subscribeSignInFlight,
 } from "../accounts/signInFlight";
+import {
+  choicesForUseOn,
+  menuItemForUseOn,
+  savingUseOn,
+  type UseOnOffer,
+  UseOnPanel,
+  UseOnTag,
+  useUseOnProjects,
+} from "../accounts/UseOnPanel";
 import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
 import type { RowMenuItem } from "../design";
@@ -411,6 +420,7 @@ export function AccountRow({
   onResetSlots,
   onCheckModels,
   modelCheck,
+  useOn,
   menu,
   place,
   reader,
@@ -451,6 +461,8 @@ export function AccountRow({
   onRetry?: () => void;
   onShowModels: () => void;
   onResetSlots: () => void;
+  /** Its Use on item and checklist (docs/subscriptions-tab.md, "Use on"); absent where the row offers none. */
+  useOn?: UseOnOffer;
   /**
    * Check for new models: this account's model list read now, with no model
    * turn (docs/model-lists.md, "Checking one account now"); absent where the
@@ -461,9 +473,10 @@ export function AccountRow({
   modelCheck?: ModelCheckLine;
   /**
    * The row's menu in place of this Mac's own: an account on a computer that
-   * runs work offers only what that computer does with it.
+   * runs work offers only what that computer does with it. Given as a
+   * function, it is handed the row's own Use on item to place.
    */
-  menu?: RowMenuItem[];
+  menu?: RowMenuItem[] | ((useOn: RowMenuItem | null) => RowMenuItem[]);
   /**
    * The computer that runs work this account is on, by the name its words
    * give "this computer". Absent, the account is the first mate's computer's:
@@ -479,6 +492,7 @@ export function AccountRow({
   const readerOpen = useReaderSheet((state) => state.open === account.id);
   const [renameValue, setRenameValue] = useState(account.label);
   const [resetArmed, setResetArmed] = useState(false);
+  const [useOnOpen, setUseOnOpen] = useState(false);
   useEffect(() => {
     if (renaming) setRenameValue(account.label);
   }, [renaming, account.label]);
@@ -515,11 +529,15 @@ export function AccountRow({
   const repeatedFit = useOverflowTitle(repeated);
 
   const own = accountSettingItems(account, { onTogglePin, onStartRename, onSetEnabled });
+  const useOnEntry = useOn
+    ? menuItemForUseOn(account.useOn, () => setUseOnOpen(true), useOn.off)
+    : null;
   const items: RowMenuItem[] =
-    menu ??
+    (typeof menu === "function" ? menu(useOnEntry) : menu) ??
     accountMenu(
       [
         own.prefer,
+        useOnEntry,
         onKeepGoing ? keepGoingItem(account, quotaRow, onKeepGoing) : null,
         onUseSavedResets ? autoResetsItem(account, onUseSavedResets) : null,
         own.paused,
@@ -651,6 +669,7 @@ export function AccountRow({
                     {m.settingsSubscriptionsReaderTag()}
                   </AccountMark>
                 )}
+                {useOn && <UseOnTag useOn={account.useOn} projects={useOn.projects} />}
               </span>
               <span className="fm-subs-sub">{view.sub}</span>
             </>
@@ -739,6 +758,14 @@ export function AccountRow({
             ? m.settingsSubscriptionsModelCheckRunning()
             : modelCheck.text}
         </div>
+      )}
+      {useOnOpen && useOn && (
+        <UseOnPanel
+          account={account.label}
+          useOn={account.useOn}
+          offer={useOn}
+          onClose={() => setUseOnOpen(false)}
+        />
       )}
       {resetArmed && (
         <div
@@ -1145,6 +1172,15 @@ export function SubscriptionsTab() {
     );
   };
 
+  const useOnProjects = useUseOnProjects();
+  const limitOf = (account: AccountView): UseOnOffer => ({
+    projects: choicesForUseOn(useOnProjects, account.useOn),
+    onSave: savingUseOn(
+      (projects) => window.infinitary.accounts.setUseOn(account.id, projects),
+      () => editAccount(account.id, async () => {}),
+    ),
+  });
+
   const setEnabled = (account: AccountView, enabled: boolean) => {
     void editAccount(account.id, () => window.infinitary.accounts.setEnabled(account.id, enabled));
   };
@@ -1370,6 +1406,7 @@ export function SubscriptionsTab() {
                     ? { onUseSavedResets: () => toggleAutoResets(account) }
                     : {})}
                   onSetEnabled={(enabled) => setEnabled(account, enabled)}
+                  useOn={limitOf(account)}
                   onDisconnect={() => disconnect(account)}
                   onSignIn={() => signIn(account)}
                   {...(account.providerId === ANTIGRAVITY_PROVIDER_ID
@@ -1464,7 +1501,8 @@ export function SubscriptionsTab() {
             onSignIn={row.onSignIn}
             onShowModels={() => {}}
             onResetSlots={() => {}}
-            menu={(() => {
+            useOn={row.useOn}
+            menu={(useOnEntry) => {
               const own = accountSettingItems(
                 row.account,
                 {
@@ -1477,6 +1515,7 @@ export function SubscriptionsTab() {
               return accountMenu(
                 [
                   own.prefer,
+                  useOnEntry,
                   row.keepGoing
                     ? {
                         ...keepGoingItem(row.account, row.quotaRow, row.keepGoing.onSelect),
@@ -1507,7 +1546,7 @@ export function SubscriptionsTab() {
                 ],
                 row.menu,
               );
-            })()}
+            }}
             place={row.place}
             {...(row.reader && !row.reader.updateNote ? { reader: row.reader } : {})}
           />

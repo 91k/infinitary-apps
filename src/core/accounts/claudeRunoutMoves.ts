@@ -4,17 +4,18 @@ import type { Said } from "@shared/i18n/said";
  * Crew work on a Claude account that ran out moves by itself
  * (docs/claude-client.md, "Moving work between Claude accounts"): once a
  * spent allowance cut the account off, each started task still bound to
- * it moves between turns to the same-side account with the most room, with
- * its conversation - the move the switch card's click makes. A task of this
+ * it moves between turns to the account with the most room whose Use on
+ * allows its project (docs/subscriptions-tab.md, "Use on"), with its
+ * conversation - the move the switch card's click makes. A task of this
  * Mac's moves among this Mac's accounts; a task on a computer that runs
  * work, among that computer's own. Only that cut-off starts a move: an
  * account that serves, whatever its spend priority, keeps its work, and
  * nothing moves back after a reset.
  *
  * A task mid-turn, or mid-move, is tried again at the next sync, so it
- * moves once its turn ends. A task with no same-side account to go to is
- * left to the switch card (`ClaudeAccountCards`),
- * which asks before crossing between work and personal.
+ * moves once its turn ends. A task with no allowed account to go to waits,
+ * and the switch card (`ClaudeAccountCards`) offers only an account its
+ * project allows.
  */
 export type ClaudeRunoutMovesOptions = {
   /** The Claude accounts of one place: this Mac's, or each computer's that runs work by its key. */
@@ -27,7 +28,7 @@ export type ClaudeRunoutMovesOptions = {
   spent: (accountId: string) => boolean;
   /** The started tasks still bound to the account. */
   tasksOn: (accountId: string) => { id: string }[];
-  /** The same-side account the task would move to (`claudeRunOutTarget`). */
+  /** The allowed account the task would move to (`claudeRunOutTarget`). */
   target: (taskId: string, fromAccountId: string) => string | undefined;
   /**
    * The move itself (`TaskMoves.switchAccount`): it refuses a task mid-turn
@@ -48,7 +49,7 @@ export class ClaudeRunoutMoves {
 
   constructor(private readonly options: ClaudeRunoutMovesOptions) {}
 
-  /** Whether a task on the spent account has a same-side account to move to by itself. */
+  /** Whether a task on the spent account has an allowed account to move to by itself. */
   movesByItself(taskId: string, fromAccountId: string): boolean {
     return this.options.target(taskId, fromAccountId) !== undefined;
   }

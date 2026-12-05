@@ -1079,7 +1079,7 @@ export class IdleLadder {
       this.recordAccountWake(
         tasks,
         wake,
-        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept, or moves by itself between turns to a same-side account with room; the first mate heard it once for the account.`,
+        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept, or moves by itself between turns to an account with room whose Use on allows its project; the first mate heard it once for the account.`,
         "provider-cut-off",
       );
     }

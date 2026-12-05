@@ -10223,6 +10223,119 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Recent tasks and each model's detail are in Settings → Usage on ${home}.`;
   }
+  function settingsProjectsAccountsLine(input) {
+    const accounts = input.accounts;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحسابات: ${accounts}`;
+      case "de":
+        return `Konten: ${accounts}`;
+      case "es":
+        return `Cuentas: ${accounts}`;
+      case "fr":
+        return `Comptes : ${accounts}`;
+      case "ja":
+        return `アカウント: ${accounts}`;
+      case "ko":
+        return `계정: ${accounts}`;
+      case "pt-BR":
+        return `Contas: ${accounts}`;
+      case "zh-Hans":
+        return `账户：${accounts}`;
+      case "zh-Hant":
+        return `帳號：${accounts}`;
+      case "en-XA":
+        return `[Åççöûñţš: ${accounts} ~~~~]`;
+      case "ar-XB":
+        return `‮Accounts: ‬${accounts}`;
+    }
+    return `Accounts: ${accounts}`;
+  }
+  function settingsProjectsAccountsName(input) {
+    const account = input.account;
+    const provider = input.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${provider} ${account}`;
+      case "de":
+        return `${provider} ${account}`;
+      case "es":
+        return `${provider} ${account}`;
+      case "fr":
+        return `${provider} ${account}`;
+      case "ja":
+        return `${provider} ${account}`;
+      case "ko":
+        return `${provider} ${account}`;
+      case "pt-BR":
+        return `${provider} ${account}`;
+      case "zh-Hans":
+        return `${provider} ${account}`;
+      case "zh-Hant":
+        return `${provider} ${account}`;
+      case "en-XA":
+        return `[${provider} ${account} ~]`;
+      case "ar-XB":
+        return `${provider}‮ ‬${account}`;
+    }
+    return `${provider} ${account}`;
+  }
+  function settingsProjectsAccountsNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا شيء. ينتظر عمله حتى يشمل «الاستخدام في» لأحد الحسابات هذا المشروع.`;
+      case "de":
+        return `Keines. Seine Arbeit wartet, bis „Verwenden für“ eines Kontos dieses Projekt enthält.`;
+      case "es":
+        return `Ninguna. Su trabajo espera hasta que el «Usar en» de una cuenta incluya este proyecto.`;
+      case "fr":
+        return `Aucun. Son travail attend qu’un compte inclue ce projet dans « Utiliser pour ».`;
+      case "ja":
+        return `ありません。どれかのアカウントの使用先にこのプロジェクトが入るまで、作業は待機します。`;
+      case "ko":
+        return `없습니다. 어떤 계정의 사용 범위에 이 프로젝트가 들어갈 때까지 작업이 기다립니다.`;
+      case "pt-BR":
+        return `Nenhuma. O trabalho espera até que o “Usar em” de uma conta inclua este projeto.`;
+      case "zh-Hans":
+        return `没有。在某个账户的“用于”包含此项目之前，它的工作会等待。`;
+      case "zh-Hant":
+        return `沒有。在某個帳號的「用於」包含這個專案之前，它的工作會等待。`;
+      case "en-XA":
+        return `[Ñöñé. Îţš ŵöŕķ ŵáîţš ûñţîļ áñ áççöûñţ'š Ûšé öñ îñçļûðéš ţĥîš þŕöĵéçţ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮None. Its work waits until an account's Use on includes this project.‬`;
+    }
+    return `None. Its work waits until an account's Use on includes this project.`;
+  }
+  function settingsProjectsAccountsThere(input) {
+    const account = input.account;
+    const where = input.where;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account} ${where}`;
+      case "de":
+        return `${account} ${where}`;
+      case "es":
+        return `${account} ${where}`;
+      case "fr":
+        return `${account} ${where}`;
+      case "ja":
+        return `${account}（${where}）`;
+      case "ko":
+        return `${account} (${where})`;
+      case "pt-BR":
+        return `${account} ${where}`;
+      case "zh-Hans":
+        return `${account}（${where}）`;
+      case "zh-Hant":
+        return `${account}（${where}）`;
+      case "en-XA":
+        return `[${account} ${where} ~]`;
+      case "ar-XB":
+        return `${account}‮ ‬${where}`;
+    }
+    return `${account} ${where}`;
+  }
   function settingsProjectsAutonomyOff() {
     switch (currentLanguage()) {
       case "ar":
@@ -13257,6 +13370,100 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮stale‬`;
     }
     return `stale`;
+  }
+  function settingsSubscriptionsUseOnCount(input) {
+    const count = formatNumber(input.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input.count)) {
+          case "zero":
+            return `${count} مشروع`;
+          case "one":
+            return `مشروع واحد`;
+          case "two":
+            return `مشروعان`;
+          case "few":
+            return `${count} مشاريع`;
+          case "many":
+            return `${count} مشروعًا`;
+          default:
+            return `${count} مشروع`;
+        }
+      case "de":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} Projekt`;
+          default:
+            return `${count} Projekte`;
+        }
+      case "es":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} proyecto`;
+          case "many":
+            return `${count} de proyectos`;
+          default:
+            return `${count} proyectos`;
+        }
+      case "fr":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} projet`;
+          case "many":
+            return `${count} de projets`;
+          default:
+            return `${count} projets`;
+        }
+      case "ja":
+        switch (pluralCategory(input.count)) {
+          default:
+            return `${count} 件のプロジェクト`;
+        }
+      case "ko":
+        switch (pluralCategory(input.count)) {
+          default:
+            return `프로젝트 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} projeto`;
+          case "many":
+            return `${count} de projetos`;
+          default:
+            return `${count} projetos`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input.count)) {
+          default:
+            return `${count} 个项目`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input.count)) {
+          default:
+            return `${count} 個專案`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input.count, "en")) {
+          case "one":
+            return `[${count} þŕöĵéçţ ~~~]`;
+          default:
+            return `[${count} þŕöĵéçţš ~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input.count, "en")) {
+          case "one":
+            return `${count}‮ project‬`;
+          default:
+            return `${count}‮ projects‬`;
+        }
+    }
+    switch (pluralCategory(input.count)) {
+      case "one":
+        return `${count} project`;
+      default:
+        return `${count} projects`;
+    }
   }
   function settingsUsageDailyHeading() {
     switch (currentLanguage()) {
@@ -17984,6 +18191,12 @@ ${events}` : prompt;
       ])
     }
   });
+  const USE_ON_MAX = 200;
+  const useOnSchema = array(string().min(1).max(128)).min(1).max(USE_ON_MAX);
+  function usedOn(useOn, projectId) {
+    if (useOn === void 0) return true;
+    return projectId !== null && useOn.includes(projectId);
+  }
   const CUT_OFF_CLASSES = ["signed_out", "no_headroom", "refused"];
   const CLAUDE_ACCESS_SOURCES = ["organization", "claude-settings"];
   const CLAUDE_ACCESS_LABEL = {
@@ -18036,6 +18249,11 @@ ${events}` : prompt;
      * use one of its saved resets without a click. Absent is off.
      */
     useSavedResets: boolean().optional(),
+    /**
+     * Use on (`src/shared/accountUseOn.ts`): the projects this account may
+     * serve, by id. Absent is All projects.
+     */
+    useOn: useOnSchema.optional(),
     createdAt: number(),
     lastConnectedAt: number().optional(),
     /**
@@ -18061,10 +18279,9 @@ ${events}` : prompt;
      */
     claudeLogin: _enum(["own-folder", "terminal"]).optional(),
     /**
-     * Whether a Claude subscription's plan is a work seat (Team or Enterprise)
-     * or a personal plan, as the account's own client last said
-     * (docs/claude-client.md, "Work and personal plans"). Absent while it has
-     * not said, and for other accounts.
+     * Retired (`account-use-on`): a Claude subscription's plan kind, which a
+     * side built before Use on may still send. Nothing reads it, and nothing
+     * sends it any more.
      */
     planSide: _enum(["work", "personal"]).optional(),
     /**
@@ -18603,6 +18820,18 @@ ${events}` : prompt;
       ])
     },
     /**
+     * Sets one of that computer's own accounts' Use on (docs/subscriptions-tab.md,
+     * "Use on"), saved only there, from the contract change `account-use-on`:
+     * the projects it may serve by the home's project ids, or null for All
+     * projects. Its rows reach the home as that computer's sign-ins, whole,
+     * and the home's routing reads the limit from them.
+     */
+    "inf:sign-ins:use-on": {
+      request: tuple([
+        object({ accountId: string().min(1).max(256), projects: useOnSchema.nullable() })
+      ])
+    },
+    /**
      * Check now in the allowance reader's sheet for one of that computer's
      * own accounts: runs the command once there and answers what it read,
      * saving nothing (the contract change `allowance-reader`).
@@ -18769,6 +18998,11 @@ ${events}` : prompt;
      * item stays dim.
      */
     autoSavedResets: boolean().optional(),
+    /**
+     * It takes Use on for its own accounts (the contract change
+     * `account-use-on`). Absent means it does not, so the item stays dim.
+     */
+    useOn: boolean().optional(),
     /** Active sign-ins and failures awaiting Done; absent on an older home. */
     flows: array(deviceSignInFlowSchema).optional()
   });
@@ -18972,7 +19206,7 @@ ${events}` : prompt;
     words: string(),
     /**
      * The words as a fact, worded where they are shown; `words` is its English
-     * (docs/i18n.md, "Saved facts"). Only the premium-model wait carries one yet.
+     * (docs/i18n.md, "Saved facts"). Only the premium-model and Use on waits carry one yet.
      */
     said: saidPartSchema.optional(),
     /** When this kind of placement wait began; unchanged by fresh resource readings. */
@@ -21171,6 +21405,25 @@ ${events}` : prompt;
   function reviewCanTurnOn(spec, dates) {
     return spec.kind === "event" || dates.length > 0;
   }
+  function projectAccountNames(own2, computers, projectId) {
+    const every = [
+      ...own2.map((account) => ({ account, where: void 0 })),
+      ...computers.flatMap(
+        (device) => (device.signIns?.accounts ?? []).map((account) => ({
+          account,
+          where: wordedPlace(signInPlace(device)).where
+        }))
+      )
+    ];
+    if (!every.some(({ account }) => account.useOn !== void 0)) return void 0;
+    return every.filter(({ account }) => account.enabled && usedOn(account.useOn, projectId)).map(({ account, where }) => {
+      const named = settingsProjectsAccountsName({
+        provider: catalogEntry(account.providerId)?.name ?? account.providerId,
+        account: account.label
+      });
+      return where ? settingsProjectsAccountsThere({ account: named, where }) : named;
+    });
+  }
   const PROJECT_COST_WORDS = {
     get title() {
       return settingsProjectsCostTitle();
@@ -21588,7 +21841,9 @@ ${events}` : prompt;
       dotLabel: view.dotLabel,
       marks: [
         ...account.pinned ? [CREW_PREFERRED_MARK] : [],
-        ...firstmate ? [SUBSCRIPTIONS_WORDS.firstmateAccountTag] : []
+        ...firstmate ? [SUBSCRIPTIONS_WORDS.firstmateAccountTag] : [],
+        // Use on's quiet tag, as the computer's row shows it: absent on All projects.
+        ...account.useOn ? [settingsSubscriptionsUseOnCount({ count: account.useOn.length })] : []
       ],
       meters: view.meters.map((meter) => {
         const look = quotaMicroMeterLook({
@@ -21982,6 +22237,10 @@ ${events}` : prompt;
             name: entry.project.name,
             line: `${entry.project.key} · ${settingsProjectsRepositoryCount({ count: entry.repos.length })}`
           });
+    const projectOf = /* @__PURE__ */ new Map();
+    for (const entry of entries)
+      for (const repo of entry.kind === "one" ? [entry.repo] : entry.repos)
+        if (entry.project) projectOf.set(repo.id, entry.project.id);
     const ordered = entries.flatMap((entry) => entry.kind === "one" ? [entry.repo] : entry.repos);
     const projects = ordered.map((repo) => {
       const group = groupOf.get(repo.id);
@@ -21989,6 +22248,8 @@ ${events}` : prompt;
       const computers = devices?.length || repo.kind === "project" && repo.origin ? devices ?? [] : null;
       const words = projectRowWords(repo, folder, computers ? runsOnWhere(repo, computers) : null);
       const cost = personal ? void 0 : costOf(repo.costLimit);
+      const projectId = projectOf.get(repo.id);
+      const accounts = personal || !projectId ? void 0 : projectAccountNames(input.accounts ?? [], devices ?? [], projectId);
       const rigorFromFile = repo.fileSettings?.settings.rigor !== void 0 ? repo.fileSettings.commit : void 0;
       return {
         id: repo.id,
@@ -22028,6 +22289,12 @@ ${events}` : prompt;
         },
         ...cost ? { cost } : {},
         notes: personal ? [] : [
+          ...accounts ? [
+            {
+              text: accounts.length > 0 ? settingsProjectsAccountsLine({ accounts: formatList(accounts) }) : settingsProjectsAccountsNone(),
+              warn: accounts.length === 0
+            }
+          ] : [],
           ...repo.batchesOffered !== false && repo.origin && repo.host && !hostTakesBatches(repo.host) ? [{ text: batchNoHostWords(), warn: false }] : []
         ]
       };

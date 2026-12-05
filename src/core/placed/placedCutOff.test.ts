@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { CutOff } from "@shared/authFailure";
 import type { Card } from "@shared/cards";
 import type { FmEvent } from "@shared/events";
+import { placementUseOnWait } from "@shared/placement";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { devicePlace } from "@shared/signIns";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -412,6 +413,8 @@ function startHome(options: {
   return {
     settings,
     accountOf: (deviceId: string, task: string) => placed.accountOf(deviceId, task),
+    /** Waits behind the branch an idle end brings here on its own, one task at a time. */
+    branchHome: (task: string) => placed.bringBranchHome(task),
     tasks,
     inbox,
     supervisor,
@@ -636,7 +639,7 @@ async function world(options: { api?: boolean } = {}) {
             ? { backend: "pi" as const, accountId: API_ACCOUNT, runtime: apiThere }
             : bindHere(binding, own),
         accounts: ownAccounts(
-          async () => ({ noteCutOff }),
+          async () => own,
           () => {},
         ),
         log: () => {},
@@ -1051,4 +1054,51 @@ describe("moving a crewmate off a spent subscription on another computer (INF-49
       await at.settle();
     },
   );
+});
+
+// The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"), on a
+// computer that runs work: a limit saved there that this home has not heard
+// yet stops the next turn there before any model takes it. The home lets that
+// conversation go and sends it nothing more, and the words reach the task once
+// that account allows its project again.
+describe("a Use on limit saved on another computer before this home hears of it", () => {
+  it("takes no turn there, lets the conversation go, and delivers the words once the account allows the project again", async () => {
+    const at = await world();
+    const { home } = at;
+    at.claude.play({ kind: "ok" });
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => home.tasks.get("t1")?.activity).toBe("idle");
+    expect(at.claude.turns).toHaveLength(1);
+    const prompts = vi.spyOn(SessionHost.prototype as never as { prompt: () => unknown }, "prompt");
+
+    // Saved on the Mac mini while what it tells this home stays held back.
+    const onTime = at.reportsLate();
+    at.computerVault.setUseOn(at.computerAccount, ["another-project"]);
+    await home.supervisor.steer.steerCrewmate("t1", "Also fix the header.", "captain");
+    await at.settle();
+    await at.ticks(5 * MINUTE);
+    // One prompt reached the Mac mini, which no model took, and none went again while excluded.
+    expect(prompts).toHaveBeenCalledTimes(1);
+    expect(at.claude.turns).toHaveLength(1);
+    expect(home.tasks.get("t1")?.activity).toBe("idle");
+    // Its reopen there, refused by the only account there for Use on, says this home's
+    // Use on wait once, naming the project.
+    const project = home.tasks.get("t1")?.projectId ?? "";
+    expect(project).not.toBe("");
+    expect(
+      feed(at).filter((line) => line === `"website footer": ${placementUseOnWait(project).words}`),
+    ).toHaveLength(1);
+
+    // Allowed there again: the words reach the task, once.
+    at.computerVault.setUseOn(at.computerAccount, null);
+    onTime();
+    await at.ticks(3 * MINUTE);
+    const header = at.claude.turns.filter((turn) => turn.text.includes("Also fix the header."));
+    expect(header).toHaveLength(1);
+    expect(header[0]?.kind).toBe("ok");
+    prompts.mockRestore();
+    await at.settle();
+    // That idle end's branch lands here before the home quits.
+    await home.branchHome("t1");
+  });
 });

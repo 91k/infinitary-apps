@@ -594,7 +594,7 @@ export async function createServices(
     // A task there binds the account the one account rule picks there.
     selectors: () => homeRouting.selectors,
   });
-  homeRouting.attachComputerSignIns(deviceSignIns, placed.accountOf.bind(placed));
+  homeRouting.attachComputerSignIns(deviceSignIns);
   /**
    * A crewmate's account to its binding: the account's own Pi runtime, or
    * the machine's Claude login, by the account's provider. Direct injection

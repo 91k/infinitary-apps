@@ -587,14 +587,12 @@
 "cardClaudeOwnFolderTitle" = "Entre em %1$@ mais uma vez";
 "cardClaudeOwnFolderTitleThere" = "Entre em %1$@ %2$@ mais uma vez";
 "cardClaudeOwnFolderWho" = "Entre como %1$@ em %2$@, para que a conta mantenha o mesmo login.";
-"cardClaudeSwitchAcross" = "%1$@ tem outro tipo de plano, de trabalho ou pessoal. O Infinitary os mantém separados e só move trabalho entre eles quando você escolhe.";
 "cardClaudeSwitchBody" = "%1$@ esgotou a franquia, então este trabalho espera ela ser redefinida:";
 "cardClaudeSwitchKeepWaiting" = "Continuar esperando";
 "cardClaudeSwitchMove" = "Mover para %1$@";
 "cardClaudeSwitchNothingWaits" = "Nada mais espera por ela";
+"cardClaudeSwitchOutdated" = "Esta oferta de mudança está desatualizada, então nada foi movido. Um novo cartão oferece a mudança outra vez.";
 "cardClaudeSwitchRoom" = "%1$@ tem franquia agora. Cada conversa continua lá.";
-"cardClaudeSwitchRoomStart" = "%1$@ tem franquia agora. Cada tarefa começa lá.";
-"cardClaudeSwitchStarting" = "Este trabalho ainda não começou. O projeto dele roda no mesmo tipo de plano que %1$@, que está sem espaço agora, então ele espera:";
 "cardClaudeSwitchThere" = "Este trabalho roda %2$@, e %1$@ também está conectada lá, então o trabalho fica nesse computador.";
 "cardClaudeSwitchTitle" = "Mover o trabalho do Claude em espera para %1$@?";
 "cardConsentChanges" = "Altera";
@@ -1156,6 +1154,7 @@
 "crewmateSwitchElsewhere" = "%1$@ roda em outro computador, então mantém a conta desse computador.";
 "crewmateSwitchMoving" = "%1$@ já está sendo movida.";
 "crewmateSwitchNoModel" = "%1$@ não tem um modelo para reabrir.";
+"crewmateSwitchNotForProject" = "%1$@ continua na conta dela: o “Usar em” daquela conta deixa o projeto dela de fora.";
 "crewmateSwitchNotRunning" = "Essa tarefa não está em andamento.";
 "crewmateUndelivered" = "não entregue";
 "crewmateUnreadable" = "Não foi possível ler a sessão deste tripulante.";
@@ -2199,6 +2198,7 @@
 "panelChangeAccountPause" = "Pausar ou retomar uma conta";
 "panelChangeAccountPrefer" = "Qual conta vai primeiro";
 "panelChangeAccountRename" = "O nome de uma conta";
+"panelChangeAccountUseOn" = "Em quais projetos uma conta é usada";
 "panelChangeAmbientAway" = "Música enquanto você está fora";
 "panelChangeAmbientMusic" = "Música ambiente";
 "panelChangeAmbientOwnStyle" = "Seus próprios estilos de música ambiente";
@@ -3045,6 +3045,8 @@
 "placeRunningAs" = "Rodando como %1$@";
 "placeTaskWait" = "“%1$@”: %2$@";
 "placeThisComputer" = "este computador";
+"placeUseOnNoneHere" = "Nenhuma conta deste computador pode rodar o trabalho deste projeto. Adicione o projeto ao “Usar em” de uma conta em Ajustes → Inteligência.";
+"placeUseOnWait" = "Aguardando: nenhuma conta que ela poderia usar pode rodar %1$@. Adicione %1$@ ao “Usar em” de uma conta em Ajustes → Inteligência.";
 "planNeedEvent" = "%1$@ chegar";
 "planNeedPartApproved" = "a parte %1$@ for aprovada para mesclagem";
 "planNeedPartDone" = "a parte %1$@ estiver concluída";
@@ -4443,6 +4445,12 @@
 "settingsPrivateSitesLead" = "Sites da rede do seu escritório, da sua casa ou da sua VPN que os navegadores das tarefas podem abrir. A lista vale em todos os seus computadores.";
 "settingsPrivateSitesOpen" = "Site";
 "settingsPrivateSitesTitle" = "Sites privados";
+"settingsProjectsAccounts" = "Contas";
+"settingsProjectsAccountsDescription" = "As contas em que o trabalho deste projeto pode rodar. Mude o “Usar em” de uma conta em Ajustes → Inteligência.";
+"settingsProjectsAccountsLine" = "Contas: %1$@";
+"settingsProjectsAccountsName" = "%2$@ %1$@";
+"settingsProjectsAccountsNone" = "Nenhuma. O trabalho espera até que o “Usar em” de uma conta inclua este projeto.";
+"settingsProjectsAccountsThere" = "%1$@ %2$@";
 "settingsProjectsAutonomyOff" = "O trabalho concluído espera sua palavra.";
 "settingsProjectsAutonomyOn" = "O trabalho que passa nas verificações pode ser mesclado sem perguntar a você.";
 "settingsProjectsAutonomyPersonal" = "Feito no local. O trabalho que passa nas verificações é gravado assim que fica pronto.";
@@ -4939,6 +4947,7 @@
 "settingsSubscriptionsMenuSignInAnother" = "Fazer login com outra conta do Google";
 "settingsSubscriptionsMenuSignInAnotherDetail" = "Também troca a conta que o Antigravity usa no seu terminal";
 "settingsSubscriptionsMenuStopUsingResets" = "Parar de usar redefinições salvas por conta própria";
+"settingsSubscriptionsMenuUseOn" = "Usar em";
 "settingsSubscriptionsMenuUseReset" = "Usar uma redefinição salva";
 "settingsSubscriptionsMenuUseResetDetail" = "O Codex faz login e usa a que vence primeiro";
 "settingsSubscriptionsMenuUseResets" = "Usar redefinições salvas por conta própria";
@@ -4988,6 +4997,14 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "em espera";
 "settingsSubscriptionsSignedOutHoldText" = "O trabalho está pausado até você fazer login de novo.";
 "settingsSubscriptionsStale" = "desatualizada";
+"settingsSubscriptionsUseOnAll" = "Todos os projetos";
+"settingsSubscriptionsUseOnCancel" = "Cancelar";
+"settingsSubscriptionsUseOnLegend" = "Usar %1$@ em";
+"settingsSubscriptionsUseOnNone" = "Escolha pelo menos um projeto";
+"settingsSubscriptionsUseOnProjects" = "Projetos";
+"settingsSubscriptionsUseOnSave" = "Salvar";
+"settingsSubscriptionsUseOnSelected" = "Projetos escolhidos";
+"settingsSubscriptionsUseOnTagTitle" = "Usada só em %1$@";
 "settingsSummaryPointAutomatic" = "Automático";
 "settingsSummaryPointDescriptionAutomatic" = "Seu imediato e a tripulação resumem uma conversa em %1$@ tokens, ou antes quando um modelo cobra mais a partir de um ponto mais baixo.";
 "settingsSummaryPointDescriptionModelLimit" = "Seu imediato e a tripulação só resumem uma conversa perto do limite de cada modelo, que pode chegar a um milhão de tokens.";

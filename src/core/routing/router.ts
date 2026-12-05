@@ -55,6 +55,13 @@ export type RouteResult = {
    * of blaming an allowance.
    */
   picturesUnread?: true;
+  /**
+   * Set when Use on (docs/subscriptions-tab.md, "Use on") alone keeps from
+   * the task every model it could take where it runs: the model it names, by
+   * the same match as its pin, or any model at all. A spent allowance or a
+   * model no account serves leaves it unset.
+   */
+  useOnOnly?: true;
   /** The policy row that asked for this tier (S2), for the record. */
   rule: RuleId;
   /** Why a review's preferred model did not take the turn (`RoutingDecision.preferPassed`). */
@@ -92,6 +99,8 @@ export type RoutingPool = {
   accounts?: ReadonlyMap<string, string>;
   /** Models the quota catalog does not list, admitted only by slot membership. */
   unowned?: PiModelRef[];
+  /** Models only accounts whose Use on leaves the task's project out serve there (`usedThere`). */
+  leftOut?: PiModelRef[];
 };
 
 /** A read-only evaluation: smaller rank preserves the stronger requested preference. */
@@ -163,9 +172,10 @@ export type RouteOptions = {
    */
   images?: boolean;
   /**
-   * The task routed for: a model is ranked by the account that task's
-   * project side would bind (`AccountSelector.sideOf`), the same one its
-   * pick binds.
+   * The task routed for: a model is offered unless every account that would
+   * serve it leaves that task's project out of its Use on
+   * (`AccountSelector.servesProject`); without it, only an account on All
+   * projects counts.
    */
   taskId?: string;
 };
@@ -205,6 +215,17 @@ export class Router {
        * allowance.
        */
       withheldModels?: () => WithheldModel[];
+      /**
+       * Whether Use on leaves the task's project an account of this Mac that
+       * serves the model (`AccountSelector.servesProject`): a model only
+       * accounts leaving the project out serve is not offered to the task.
+       */
+      servesProject?: (
+        piProviderId: string,
+        taskId?: string,
+        modelId?: string,
+        placed?: PlacedWorkData,
+      ) => boolean;
       /**
        * The account of this Mac a crewmate on that model would bind now
        * (`AccountSelector.crewAccount`): the model is ranked by its reading.
@@ -347,7 +368,18 @@ export class Router {
     // What the router may pick: the catalog only describes, so leaving a
     // provider out of what serves leaves it out of the pick.
     const without = options.withoutProvider;
-    const only = options.only;
+    // Use on: a computer's pool already leaves out accounts the task's
+    // project may not use (`usedThere`); this Mac's providers are read here.
+    const servesProject = options.pool ? undefined : this.options.servesProject;
+    const forTask = servesProject
+      ? (model: { provider: string; id: string }) =>
+          servesProject(servedProviderOf(model.provider), options.taskId, model.id, options.placed)
+      : undefined;
+    const asked = options.only;
+    const only =
+      asked && forTask
+        ? (model: { provider: string; id: string }) => asked(model) && forTask(model)
+        : (asked ?? forTask);
     const reader = shape.unsafe_data_reader === true;
     const kept = <T extends { provider: string; id: string }>(models: T[]): T[] =>
       models.filter(
@@ -384,6 +416,17 @@ export class Router {
       (model) => !without || model.provider !== without,
     );
     const available = kept(pooled);
+    // What Use on alone keeps from this task: the models it would route among but for that.
+    const leftOut = options.pool
+      ? kept(options.pool.leftOut ?? [])
+      : forTask
+        ? pooled.filter(
+            (model) =>
+              !forTask(model) &&
+              (!asked || asked(model)) &&
+              (!reader || providerFencesReaders(servedProviderOf(model.provider))),
+          )
+        : [];
     // The levels are read from the whole pool, so a model `only` passes over
     // never lets the starter map stand in; `only` then narrows what they hold.
     const levels = this.options.slots?.routable(pooled);
@@ -392,6 +435,9 @@ export class Router {
     const tier = tierFor(shape);
     const modelId = tier.pin;
     const askPin = modelId ? findNamedOffering(modelId, available) : undefined;
+    const useOnOnly = modelId
+      ? !askPin && findNamedOffering(modelId, leftOut) !== undefined
+      : available.length === 0 && leftOut.length > 0;
     // R0's tier is whichever slot the named model sits in; a model in no
     // slot (off, but still pinnable) leaves the engine's medium default.
     const bucket = tier.bucket ?? (askPin ? this.slotOf(askPin) : undefined);
@@ -438,12 +484,13 @@ export class Router {
       modelId,
       askPin,
       without,
+      useOnOnly,
       preferMissing: Boolean(shape.review_model && !prefer),
     };
   }
 
   private evaluate(prompt: string, shape: WorkShape, options: PreparedRouteOptions): RoutePreview {
-    const { input, pins, catalog, pool, tier, modelId, askPin, without, preferMissing } =
+    const { input, pins, catalog, pool, tier, modelId, askPin, without, useOnOnly, preferMissing } =
       this.inputFor(prompt, shape, options);
     const decision = route(input);
     if (preferMissing) {
@@ -497,6 +544,7 @@ export class Router {
       ...(picturesUnread ? { picturesUnread: true as const } : {}),
       ...(decision.choice ? { choice: decision.choice } : {}),
       ...(decision.preferPassed ? { preferPassed: decision.preferPassed } : {}),
+      ...(useOnOnly ? { useOnOnly: true as const } : {}),
     };
     // A named model first, then saved pins in their order, then the existing
     // slot ladder. Do not infer quality by parsing the reasons or model name.

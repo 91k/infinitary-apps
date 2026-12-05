@@ -64,6 +64,7 @@
   "crewmateSwitchElsewhere": "{task} は別のコンピューターで実行されているため、そのコンピューターのアカウントのままです。",
   "crewmateSwitchMoving": "{task} はすでに移動中です。",
   "crewmateSwitchNoModel": "{task} には再開できるモデルがありません。",
+  "crewmateSwitchNotForProject": "{task} は今のアカウントのままです。そのアカウントの使用先にこのタスクのプロジェクトが入っていません。",
   "crewmateSwitchNotRunning": "そのタスクは実行中ではありません。",
   "crewmateUndelivered": "届かなかった",
   "crewmateUnreadable": "この乗組員の会話を読み込めませんでした。",

@@ -504,6 +504,7 @@ export class CrewToolHooks {
             event.cutOff,
             event.unheard,
             event.promptUnread,
+            event.leftOut,
           );
           return;
         }

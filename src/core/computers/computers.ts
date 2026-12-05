@@ -39,6 +39,8 @@ export type AccountChange =
   | { kind: "keep-going"; accountId: string; on: boolean }
   /** Saves its allowance reader there, or removes it with null (docs/quota.md, "An allowance reader"). */
   | { kind: "allowance-reader"; accountId: string; command: string | null }
+  /** The projects it may serve, or null for All projects (docs/subscriptions-tab.md, "Use on"). */
+  | { kind: "use-on"; accountId: string; projects: string[] | null }
   /** Signs the computer out of the account; its row goes. */
   | { kind: "remove"; accountId: string };
 
@@ -60,8 +62,6 @@ export type AccountNow = {
   spent: boolean;
   /** The organization a Claude account's client last named. */
   organization?: string;
-  /** A Claude account's plan side, work or personal, as its client last said. */
-  planSide?: "work" | "personal";
 };
 
 /** A computer's own accounts and allowance reading as they stand now, read without asking it. */

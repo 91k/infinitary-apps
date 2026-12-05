@@ -97,7 +97,7 @@ export const LEDGER: Ledger = {
     ],
     "src/core/orchestrator/taskMoves.ts": [merges("computer-port", 1), stands("link", MOVES, 21)],
     "src/core/orchestrator/taskPlacement.ts": [
-      stands("owns", "a task routes among the sign-ins of the computer it runs on, which live there; this Mac's own need no pool", 2),
+      stands("owns", "a task routes among the sign-ins of the computer it runs on, which live there; this Mac's own need no pool", 1),
       stands("link", "a computer that has said nothing of its sign-ins cannot be routed for, so the start or review waits", 2),
       merges("computer-port", 2),
       stands("link", "placement chooses the computer a task runs on and waits for one out of reach", 9),

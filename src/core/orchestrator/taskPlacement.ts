@@ -226,11 +226,13 @@ export class TaskPlacement {
     prompt: string,
     shape: WorkShape,
     machine: string | null,
-    route: Pick<RouteOptions, "avoidProvider" | "images"> = {},
+    route: Pick<RouteOptions, "avoidProvider" | "images" | "taskId"> = {},
   ): Promise<ReturnType<Router["reviewerModels"]> | undefined> {
     const router = this.options.router;
     if (!router) return undefined;
-    const pool = machine ? await this.options.machines?.served(machine) : undefined;
+    const pool = machine
+      ? await this.options.machines?.served(machine, false, route.taskId)
+      : undefined;
     if (machine && !pool) return undefined;
     const options = await router.prepare({ ...route, ...(pool ? { pool } : {}) });
     return router.reviewerModels(prompt, shape, options);

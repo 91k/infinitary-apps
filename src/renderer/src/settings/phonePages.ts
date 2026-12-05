@@ -22,6 +22,7 @@ import {
 import { COST_LIMIT_DEFAULT_USD, type CostLimit } from "@shared/costLimit";
 import { isCustomApiProvider } from "@shared/customApi";
 import { hereAs } from "@shared/deviceNames";
+import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { IntegrationsView } from "@shared/integrations";
 import { catalogEntry, type ProviderView } from "@shared/providers";
@@ -61,6 +62,7 @@ import {
   runStateWords,
   runWords,
 } from "./automationWords";
+import { projectAccountNames } from "./projectAccountsWords";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import { projectEntries } from "./projectGroups";
 import {
@@ -164,7 +166,7 @@ export type PhoneAccountRow = {
   sub: string;
   dot: DotTone;
   dotLabel: string;
-  /** The marks beside its name, in the computer's order: crew work prefers it, the first mate runs on it. */
+  /** The marks beside its name, in the computer's order: crew work prefers it, the first mate runs on it, its Use on. */
   marks: string[];
   meters: PhoneMeter[];
   verdict?: { text: string; tone: "ok" | "danger" | "warn" | "neutral" };
@@ -225,6 +227,10 @@ function accountRow(
     marks: [
       ...(account.pinned ? [CREW_PREFERRED_MARK] : []),
       ...(firstmate ? [SUBSCRIPTIONS_WORDS.firstmateAccountTag] : []),
+      // Use on's quiet tag, as the computer's row shows it: absent on All projects.
+      ...(account.useOn
+        ? [m.settingsSubscriptionsUseOnCount({ count: account.useOn.length })]
+        : []),
     ],
     meters: view.meters.map((meter) => {
       const look = quotaMicroMeterLook({
@@ -863,6 +869,8 @@ export function projectsPage(input: {
   folder: string | null;
   /** The computers that run work, or null where the first mate offers no Devices. */
   devices: DeviceSignIns[] | null;
+  /** This computer's accounts, for the accounts each project may use; absent from an older phone. */
+  accounts?: AccountView[];
   home: string;
 }): PhoneProjects {
   const { repos, folder, devices, home } = input;
@@ -877,6 +885,10 @@ export function projectsPage(input: {
           name: entry.project.name,
           line: `${entry.project.key} · ${m.settingsProjectsRepositoryCount({ count: entry.repos.length })}`,
         });
+  const projectOf = new Map<string, string>();
+  for (const entry of entries)
+    for (const repo of entry.kind === "one" ? [entry.repo] : entry.repos)
+      if (entry.project) projectOf.set(repo.id, entry.project.id);
   const ordered = entries.flatMap((entry) => (entry.kind === "one" ? [entry.repo] : entry.repos));
   const projects = ordered.map((repo): PhoneProject => {
     const group = groupOf.get(repo.id);
@@ -887,6 +899,12 @@ export function projectsPage(input: {
     const words = projectRowWords(repo, folder, computers ? runsOnWhere(repo, computers) : null);
     const cost = personal ? undefined : costOf(repo.costLimit);
     // A rigor the repository's own settings.json sets changes only in that file, as on the computer.
+    // The project's Accounts row, read only, as the computer shows it once any account is limited.
+    const projectId = projectOf.get(repo.id);
+    const accounts =
+      personal || !projectId
+        ? undefined
+        : projectAccountNames(input.accounts ?? [], devices ?? [], projectId);
     const rigorFromFile =
       repo.fileSettings?.settings.rigor !== undefined ? repo.fileSettings.commit : undefined;
     return {
@@ -944,6 +962,17 @@ export function projectsPage(input: {
       notes: personal
         ? []
         : [
+            ...(accounts
+              ? [
+                  {
+                    text:
+                      accounts.length > 0
+                        ? m.settingsProjectsAccountsLine({ accounts: formatList(accounts) })
+                        : m.settingsProjectsAccountsNone(),
+                    warn: accounts.length === 0,
+                  },
+                ]
+              : []),
             ...(repo.batchesOffered !== false &&
             repo.origin &&
             repo.host &&

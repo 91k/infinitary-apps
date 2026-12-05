@@ -101,6 +101,7 @@ export const PANEL_CHANGES = {
   "account-rename": true,
   "account-pause": true,
   "account-prefer": true,
+  "account-use-on": true,
   "account-keep-going": ["consent", "Keep going on credits spends money past the plan"],
   "account-use-reset": ["consent", "Spends one of an account's saved resets"],
   "account-use-saved-resets": [

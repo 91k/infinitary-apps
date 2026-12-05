@@ -64,6 +64,7 @@
   "crewmateSwitchElsewhere": "{task} 在另一台电脑上运行，所以继续使用那台电脑的账户。",
   "crewmateSwitchMoving": "{task} 已经在移动中。",
   "crewmateSwitchNoModel": "{task} 没有可以重新打开的模型。",
+  "crewmateSwitchNotForProject": "{task} 留在原账户：那个账户的“用于”不包含它的项目。",
   "crewmateSwitchNotRunning": "那项任务没有在运行。",
   "crewmateUndelivered": "未送达",
   "crewmateUnreadable": "无法读取这名船员的对话。",

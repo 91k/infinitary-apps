@@ -587,14 +587,12 @@
 "cardClaudeOwnFolderTitle" = "%1$@에 한 번 더 로그인하세요";
 "cardClaudeOwnFolderTitleThere" = "%2$@ %1$@에 한 번 더 로그인하세요";
 "cardClaudeOwnFolderWho" = "계정이 같은 로그인을 유지하도록 %2$@의 %1$@(으)로 로그인하세요.";
-"cardClaudeSwitchAcross" = "%1$@은(는) 업무용 또는 개인용으로 요금제 종류가 달라요. Infinitary는 둘을 분리해 두기 때문에 선장님이 고를 때만 작업을 옮겨요.";
 "cardClaudeSwitchBody" = "%1$@의 사용 한도를 다 써서 이 작업은 재설정을 기다리고 있어요:";
 "cardClaudeSwitchKeepWaiting" = "계속 기다리기";
 "cardClaudeSwitchMove" = "%1$@(으)로 옮기기";
 "cardClaudeSwitchNothingWaits" = "이제 기다리는 작업이 없어요";
+"cardClaudeSwitchOutdated" = "이 이동 제안은 오래되어 아무것도 옮기지 않았습니다. 새 카드가 이동을 다시 제안합니다.";
 "cardClaudeSwitchRoom" = "%1$@에는 지금 사용 한도가 남아 있어요. 각 대화는 그곳에서 이어져요.";
-"cardClaudeSwitchRoomStart" = "%1$@에는 지금 사용 한도가 남아 있어요. 각 작업은 그곳에서 시작돼요.";
-"cardClaudeSwitchStarting" = "이 작업은 아직 시작하지 않았어요. 프로젝트가 %1$@과(와) 같은 종류의 요금제에서 실행되는데 지금은 여유가 없어서 기다리고 있어요:";
 "cardClaudeSwitchThere" = "이 작업은 %2$@ 실행되고 %1$@도 그곳에 로그인되어 있으므로 작업은 그 컴퓨터에 남습니다.";
 "cardClaudeSwitchTitle" = "기다리는 Claude 작업을 %1$@(으)로 옮길까요?";
 "cardConsentChanges" = "변경";
@@ -1156,6 +1154,7 @@
 "crewmateSwitchElsewhere" = "%1$@은(는) 다른 컴퓨터에서 실행되므로 그 컴퓨터의 계정을 그대로 써요.";
 "crewmateSwitchMoving" = "%1$@은(는) 이미 옮겨지는 중이에요.";
 "crewmateSwitchNoModel" = "%1$@을(를) 다시 열 모델이 없어요.";
+"crewmateSwitchNotForProject" = "%1$@은(는) 지금 계정에 그대로 있습니다. 그 계정의 사용 범위에 이 작업의 프로젝트가 없습니다.";
 "crewmateSwitchNotRunning" = "그 작업은 실행 중이 아니에요.";
 "crewmateUndelivered" = "전달되지 않음";
 "crewmateUnreadable" = "이 선원의 대화를 읽을 수 없었어요.";
@@ -2199,6 +2198,7 @@
 "panelChangeAccountPause" = "계정 일시 중지 또는 재개";
 "panelChangeAccountPrefer" = "먼저 쓸 계정";
 "panelChangeAccountRename" = "계정 이름";
+"panelChangeAccountUseOn" = "계정을 사용할 프로젝트";
 "panelChangeAmbientAway" = "자리를 비운 동안의 음악";
 "panelChangeAmbientMusic" = "배경 음악";
 "panelChangeAmbientOwnStyle" = "나만의 배경 음악 스타일";
@@ -3045,6 +3045,8 @@
 "placeRunningAs" = "%1$@(으)로 실행";
 "placeTaskWait" = "\"%1$@\": %2$@";
 "placeThisComputer" = "이 컴퓨터";
+"placeUseOnNoneHere" = "이 컴퓨터에는 이 프로젝트의 작업을 실행할 수 있는 계정이 없습니다. 설정 → 지능에서 계정의 사용 범위에 이 프로젝트를 추가하세요.";
+"placeUseOnWait" = "대기 중: 쓸 수 있는 계정 가운데 %1$@을(를) 실행할 수 있는 계정이 없습니다. 설정 → 지능에서 계정의 사용 범위에 %1$@을(를) 추가하세요.";
 "planNeedEvent" = "%1$@이(가) 오면";
 "planNeedPartApproved" = "%1$@번 부분의 병합이 승인되면";
 "planNeedPartDone" = "%1$@번 부분이 끝나면";
@@ -4443,6 +4445,12 @@
 "settingsPrivateSitesLead" = "작업 브라우저가 열 수 있는 사무실, 집, VPN 네트워크의 사이트예요. 이 목록은 내 모든 컴퓨터에 적용돼요.";
 "settingsPrivateSitesOpen" = "사이트";
 "settingsPrivateSitesTitle" = "비공개 사이트";
+"settingsProjectsAccounts" = "계정";
+"settingsProjectsAccountsDescription" = "이 프로젝트의 작업이 실행될 수 있는 계정입니다. 계정의 사용 범위는 설정 → 지능에서 바꿉니다.";
+"settingsProjectsAccountsLine" = "계정: %1$@";
+"settingsProjectsAccountsName" = "%2$@ %1$@";
+"settingsProjectsAccountsNone" = "없습니다. 어떤 계정의 사용 범위에 이 프로젝트가 들어갈 때까지 작업이 기다립니다.";
+"settingsProjectsAccountsThere" = "%1$@ (%2$@)";
 "settingsProjectsAutonomyOff" = "끝난 작업은 선장님의 말을 기다려요.";
 "settingsProjectsAutonomyOn" = "검사를 통과한 작업은 묻지 않고 병합될 수 있어요.";
 "settingsProjectsAutonomyPersonal" = "그 자리에서 만들어요. 검사를 통과한 작업은 끝나는 즉시 기록돼요.";
@@ -4941,6 +4949,7 @@
 "settingsSubscriptionsMenuSignInAnother" = "다른 Google 계정으로 로그인";
 "settingsSubscriptionsMenuSignInAnotherDetail" = "터미널의 Antigravity가 쓰는 계정도 바뀝니다";
 "settingsSubscriptionsMenuStopUsingResets" = "저장된 재설정 자동 사용 그만하기";
+"settingsSubscriptionsMenuUseOn" = "사용 범위";
 "settingsSubscriptionsMenuUseReset" = "저장된 재설정 사용";
 "settingsSubscriptionsMenuUseResetDetail" = "Codex가 로그인해 가장 먼저 만료되는 재설정을 사용해요";
 "settingsSubscriptionsMenuUseResets" = "저장된 재설정 자동 사용";
@@ -4990,6 +4999,14 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "보류 중";
 "settingsSubscriptionsSignedOutHoldText" = "다시 로그인할 때까지 작업이 일시 정지돼요.";
 "settingsSubscriptionsStale" = "오래됨";
+"settingsSubscriptionsUseOnAll" = "모든 프로젝트";
+"settingsSubscriptionsUseOnCancel" = "취소";
+"settingsSubscriptionsUseOnLegend" = "%1$@ 사용 범위";
+"settingsSubscriptionsUseOnNone" = "프로젝트를 하나 이상 고르세요";
+"settingsSubscriptionsUseOnProjects" = "프로젝트";
+"settingsSubscriptionsUseOnSave" = "저장";
+"settingsSubscriptionsUseOnSelected" = "선택한 프로젝트";
+"settingsSubscriptionsUseOnTagTitle" = "%1$@에만 사용";
 "settingsSummaryPointAutomatic" = "자동";
 "settingsSummaryPointDescriptionAutomatic" = "일등항해사와 선원들은 대화가 %1$@토큰에 이르면 요약해요. 더 낮은 지점부터 요금이 오르는 모델에서는 그 전에 요약해요.";
 "settingsSummaryPointDescriptionModelLimit" = "일등항해사와 선원들은 각 모델 자체 한도 가까이에서만 대화를 요약해요. 한도는 100만 토큰에 이를 수 있어요.";

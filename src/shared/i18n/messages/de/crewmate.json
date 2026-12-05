@@ -68,6 +68,7 @@
   "crewmateSwitchElsewhere": "{task} läuft auf einem anderen Computer und behält deshalb dessen Konto.",
   "crewmateSwitchMoving": "{task} wird bereits verschoben.",
   "crewmateSwitchNoModel": "{task} hat kein Modell, mit dem es wieder geöffnet werden kann.",
+  "crewmateSwitchNotForProject": "{task} bleibt bei seinem Konto: „Verwenden für“ jenes Kontos lässt sein Projekt aus.",
   "crewmateSwitchNotRunning": "Diese Aufgabe läuft nicht.",
   "crewmateUndelivered": "nie zugestellt",
   "crewmateUnreadable": "Die Unterhaltung dieses Crewmitglieds konnte nicht gelesen werden.",

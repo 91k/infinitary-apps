@@ -2,14 +2,13 @@ import { type AccountView, standingCutOff } from "@shared/accounts";
 import type { ComputerSignIns } from "@shared/signIns";
 import { CUT_OFF_REFUSED, CUT_OFF_SIGNED_OUT } from "../accounts/credentialHealth";
 import type { AccountAttachment } from "../orchestrator/crewSupervisorOptions";
-import { accountKey, parseAccountKey } from "../placed/placedAccounts";
+import { accountKey } from "../placed/placedAccounts";
 import {
   type AccountPool,
   AccountSelector,
   type AccountSelectorOptions,
 } from "../routing/accountRouter";
 import type { PoolChoice } from "../routing/computerPool";
-import type { RunAccount } from "../routing/projectSide";
 
 /**
  * Account choice for every computer by one rule (docs/quota.md, "Which
@@ -18,8 +17,7 @@ import type { RunAccount } from "../routing/projectSide";
  * `AccountSelector` and `selectAccount`, the home's over its vault and a
  * computer's over what it last said of its sign-ins (`reportedAccountPool`).
  * Only the home picks, so it keeps what a pick leaves behind - when each
- * account was last picked, and work the captain moved across - for every
- * computer's accounts alike.
+ * account was last picked - for every computer's accounts alike.
  */
 
 /**
@@ -50,7 +48,7 @@ export type ReportedAccounts = AccountPool &
 /**
  * A computer that runs work's accounts as the selector reads them, from
  * what it last said (`ComputerSignIns`): each row's on switch, sign-in,
- * pin and plan side; a missing or outdated client (the row's `detail`) and
+ * pin and Use on; a missing or outdated client (the row's `detail`) and
  * a standing refusal or lost sign-in withhold it, as the home's vault
  * withholds its own (`AccountVault.withheldReason`); a standing spent
  * allowance reads as no room (`heldSpent`), since the computer carries the
@@ -100,7 +98,7 @@ export function reportedAccountPool(
       return account !== undefined && standingCutOff(account, now())?.class === "no_headroom";
     },
     markSelected: (accountId) => marks.mark(accountKey(deviceId, accountId)),
-    planSideSync: (accountId) => row(accountId)?.planSide,
+    limitedToSync: (accountId) => row(accountId)?.useOn,
     quota: { latest: () => said()?.quota ?? undefined },
     accountModels: () => {
       // A computer too old to list what it serves lists nothing: every
@@ -114,54 +112,15 @@ export function reportedAccountPool(
   };
 }
 
-/**
- * A project run's account where it ran, for the one plan-side reader
- * (`projectSides`): the home's own by its id, a computer's by its key
- * there (`accountKey`), each side read live, since a sign-in can learn
- * its side.
- */
-export function runAccountWhere(
-  home: Pick<AccountPool, "planSideSync"> & {
-    get(accountId: string): { providerId: string } | undefined;
-  },
-  there: {
-    accountOf(deviceId: string, taskId: string): string | undefined;
-    said(deviceId: string): ComputerSignIns | null;
-  },
-) {
-  return (run: {
-    id: string;
-    accountId?: string | null;
-    deviceId?: string | null;
-  }): RunAccount | undefined => {
-    if (!run.deviceId) {
-      const providerId = run.accountId ? home.get(run.accountId)?.providerId : undefined;
-      return run.accountId && providerId
-        ? { account: run.accountId, providerId, side: home.planSideSync?.(run.accountId) }
-        : undefined;
-    }
-    const key = there.accountOf(run.deviceId, run.id);
-    const parsed = key ? parseAccountKey(key) : undefined;
-    const row = parsed
-      ? there.said(run.deviceId)?.accounts.find((account) => account.id === parsed.accountId)
-      : undefined;
-    return key && row
-      ? { account: key, providerId: row.providerId, side: row.planSide }
-      : undefined;
-  };
-}
-
 export type AccountSelectorsOptions = {
   /** The home's own selector, over its vault. */
   home: AccountSelector;
   /** What each computer that runs work last said of its sign-ins (`DeviceSignIns.lastSaid`). */
   said: (deviceId: string) => ComputerSignIns | null;
-  /** The one project-side reader (`projectSides`), whose accounts are keyed where they ran. */
-  projectSide: (taskId: string, piProviderId: string) => RunAccount | undefined;
+  /** The project a task is in (`AccountSelectorOptions.projectOf`), the same on every computer. */
+  projectOf: (taskId: string) => string | null;
   decisions: AccountSelectorOptions["decisions"];
   marks: SelectionMarks;
-  /** The crossing store the home's selector holds too (`AccountSelectorOptions.crossings`). */
-  crossings: Map<string, string>;
   now: () => number;
 };
 
@@ -204,28 +163,10 @@ export class AccountSelectors {
       // The first mate never runs on a computer that runs work.
       flagshipAccountId: () => null,
       decisions: this.options.decisions,
-      projectSide: (taskId, provider) => this.options.projectSide(taskId, provider)?.side,
-      crossings: this.options.crossings,
+      projectOf: this.options.projectOf,
       now: this.options.now,
       recordAs: { computer: deviceId, key: (accountId) => accountKey(deviceId, accountId) },
     });
-  }
-
-  /**
-   * Whether a task waits apart on `fromAccount` (`AccountSelector.waitsApartOn`),
-   * on the computer it runs on: the home's own account by its id, a
-   * computer's by its key there.
-   */
-  waitsApartOn(taskId: string, deviceId: string | null, fromAccount: string): boolean {
-    if (deviceId === null) return this.options.home.waitsApartOn(taskId, fromAccount);
-    const key = parseAccountKey(fromAccount);
-    return key?.deviceId === deviceId && this.at(deviceId).waitsApartOn(taskId, key.accountId);
-  }
-
-  /** The captain's switch card moved waiting work across (`AccountSelector.cross`), on any computer. */
-  cross(taskId: string, accountId: string): void {
-    const key = parseAccountKey(accountId);
-    this.options.crossings.set(taskId, key ? key.accountId : accountId);
   }
 }
 
@@ -251,7 +192,7 @@ export function selectorsAttachment(
       selectors.at(deviceId ?? null).reselectForResume(taskId, accountId, model),
     labelOf: (accountId, deviceId) => selectors.at(deviceId ?? null).labelOf(accountId),
     servingState: (deviceId) => selectors.at(deviceId ?? null).servingState(),
-    serves: (accountId, model) => home.servesNow(accountId, model),
+    serves: (accountId, model, taskId) => home.servesNow(accountId, model, home.projectOf(taskId)),
   };
 }
 

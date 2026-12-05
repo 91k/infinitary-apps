@@ -58,6 +58,7 @@ import { servedTaskTitle, withReaderDataReminder } from "./readerData";
 import { ReasoningHolds } from "./reasoningHolds";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
 import { computerLeftOutWake, namedModelWaitWake, systemWaitWake } from "./startWakes";
+import { heldForUseOn, heldWithNoModel } from "./useOnHold";
 import { withAttachmentsKept } from "./wakes";
 import {
   branchFromSource,
@@ -1374,15 +1375,13 @@ export class CrewStarts {
       if (this.core.disposed()) return;
       if (moved()) return this.dispatchOnce(taskId, options);
       if (!routed?.choice && signInWait()) return;
-      // A model the captain named runs only where it is served, never as
-      // another model in silence: the task waits, on this computer or the
-      // one it runs on as on Automatic, and the first mate hears it once.
+      // A named model runs only where served, never silently as another; the first mate hears once.
       const named = shape.override_model_id?.trim();
       if (routed && named && !this.core.placement.servesNamed(named, target, routed)) {
+        if (heldForUseOn(this.core, record, routed, ignoreAsk)) return;
         const wait = { kind: "model", words: placementNamedModelWait(named) } as const;
         this.core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait.words);
-        // The top of this attempt cleared the saved wait off Automatic, so the
-        // record read before it says whether this wait was already said.
+        // This attempt cleared Automatic's saved wait; the earlier record says if it was said.
         if (record.shape?.placement_wait?.words === wait.words)
           this.core.options.tasks.placement.setPlacementWait(taskId, record.shape.placement_wait);
         else this.core.placement.sayAutomaticWait(record, wait);
@@ -1399,6 +1398,7 @@ export class CrewStarts {
         this.core.facts.broadcastCrewCounts();
         return;
       }
+      if (heldWithNoModel(this.core, record, routed, ignoreAsk)) return;
       // A wait it said before, such as for the named model, is over.
       if (!selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       if (!ignoreAsk && routed && requiresReasoningWait(shape, routed)) {

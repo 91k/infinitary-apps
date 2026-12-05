@@ -64,6 +64,7 @@
   "crewmateSwitchElsewhere": "{task}은(는) 다른 컴퓨터에서 실행되므로 그 컴퓨터의 계정을 그대로 써요.",
   "crewmateSwitchMoving": "{task}은(는) 이미 옮겨지는 중이에요.",
   "crewmateSwitchNoModel": "{task}을(를) 다시 열 모델이 없어요.",
+  "crewmateSwitchNotForProject": "{task}은(는) 지금 계정에 그대로 있습니다. 그 계정의 사용 범위에 이 작업의 프로젝트가 없습니다.",
   "crewmateSwitchNotRunning": "그 작업은 실행 중이 아니에요.",
   "crewmateUndelivered": "전달되지 않음",
   "crewmateUnreadable": "이 선원의 대화를 읽을 수 없었어요.",

@@ -13,7 +13,7 @@ import { noteDoneOf } from "@shared/cardLeave";
 import { withAnythingElse } from "@shared/cards";
 import { HOME } from "@shared/deviceNames";
 import { fencedListReminder, fencedSpans } from "@shared/outsideData";
-import { placementNamedModelWait } from "@shared/placement";
+import { placementNamedModelWait, placementUseOnWait } from "@shared/placement";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { WorkShape } from "@shared/routingPolicy";
 import { describe, expect, it, vi } from "vitest";
@@ -29,6 +29,7 @@ import { deferred } from "../../../tests/helpers/deferred";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { crewmateEvidenceDir } from "../paths";
 import type { KindInput } from "../routing/kindClassifier";
+import type { RouteResult } from "../routing/router";
 import { FIRSTMATE_RECIPIENT, INBOX_DEDUPE_WINDOW_MS } from "../storage/inboxStore";
 import type { TaskEvent } from "../storage/taskEventStore";
 import { legacyStateOf, seedTask } from "../tasks/seedTask";
@@ -1214,6 +1215,68 @@ describe("the task graph (R1)", () => {
     await tick();
     expect(tasks.get(filed.id)?.status).toBe("active");
     expect(tasks.get(filed.id)?.shape?.placement_wait).toBeUndefined();
+  });
+
+  // The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"):
+  // a task whose routing finds Use on alone leaves it no model waits, naming
+  // its project, and starts on no other account.
+  it("waits naming its project, never starting, while routing finds Use on alone leaves it no model", async () => {
+    const crewmate = fakeCrewmate();
+    const routeResult: RouteResult = { bucket: "high", rule: "R8", useOnOnly: true };
+    const { supervisor, tasks, sessionSpecs, events } = setup(crewmate, { routeResult });
+    const filed = supervisor.intake.plan({ title: "Trim the log", intent: intentOf("trim it") });
+    const project = tasks.get(filed.id)?.projectId ?? "";
+    const said = () =>
+      events.flatMap((event) =>
+        event.type === "firstmate_note" && event.taskId === filed.id ? [event.text] : [],
+      );
+
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.status).toBe("open");
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).toBe(
+      placementUseOnWait(project).words,
+    );
+    expect(sessionSpecs).toEqual([]);
+    // Asked again, as the ready sweep asks, it still waits and Activity says it once.
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(sessionSpecs).toEqual([]);
+    expect(said()).toEqual([`"Trim the log": ${placementUseOnWait(project).words}`]);
+
+    // Routing no longer blames Use on, such as when an allowed account is only spent: its
+    // wait is not the Use on one.
+    delete routeResult.useOnOnly;
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).not.toBe(
+      placementUseOnWait(project).words,
+    );
+  });
+
+  // The same ask for a model the captain named: when Use on alone keeps it
+  // from the task, the wait names the project, not a missing sign-in.
+  it("waits naming its project for a named model Use on alone keeps from it, and for the model otherwise", async () => {
+    const crewmate = fakeCrewmate();
+    const named = "anthropic-claude/claude-opus-5-5";
+    const routeResult: RouteResult = { bucket: "high", rule: "R0", useOnOnly: true };
+    const { supervisor, tasks, sessionSpecs } = setup(crewmate, { routeResult });
+    const filed = supervisor.intake.plan({ title: "Trim the log", intent: intentOf("trim it") });
+    const project = tasks.get(filed.id)?.projectId ?? "";
+    tasks.updateFields(filed.id, { model: named }, "firstmate");
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.status).toBe("open");
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).toBe(
+      placementUseOnWait(project).words,
+    );
+    expect(sessionSpecs).toEqual([]);
+
+    delete routeResult.useOnOnly;
+    await supervisor.starts.startQueuedNow(filed.key);
+    await tick();
+    expect(tasks.get(filed.id)?.shape?.placement_wait?.words).toBe(placementNamedModelWait(named));
+    expect(sessionSpecs).toEqual([]);
   });
 
   it("runs a named model this Mac's account-less runtime serves when routing placed it on none, and waits for one it lacks", async () => {

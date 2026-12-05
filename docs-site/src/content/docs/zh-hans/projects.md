@@ -20,6 +20,8 @@ source:
     "2c5f70a9243bb01d"
   "#settings-from-a-projects-files":
     "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -232,6 +234,12 @@ Infinitary 重新启动后会记住你的聚焦。
 - 你亲自合并的更改会立即生效。
   其他更改会在仓库页面上等待，并显示**之前**、**之后**和**应用**。
 - 标签、**改动去向**、**合并前先询问**和费用上限仍留在设置中。
+
+## 项目使用的账户 {#the-accounts-a-project-uses}
+
+一旦有账户用 **用于** 设了限制，**设置 → 项目** 中的项目页面会显示一行 **账户**：列出它的工作可以运行的账户，包括这台电脑和你的其他电脑上的。
+要更改，请在 **设置 → 智能** 中打开该账户的菜单并选择 **用于**；参见[选择每个账户做什么](/zh-hans/subscriptions-and-quota/#choose-which-account-does-what)。
+如果没有账户可以运行该项目，它的工作会等到有账户可以为止。
 
 ## 移除项目 {#remove-a-project}
 

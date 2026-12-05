@@ -587,14 +587,12 @@
 "cardClaudeOwnFolderTitle" = "Sign in to %1$@ once more";
 "cardClaudeOwnFolderTitleThere" = "Sign in to %1$@ %2$@ once more";
 "cardClaudeOwnFolderWho" = "Sign in as %1$@ in %2$@, so the account keeps the same login.";
-"cardClaudeSwitchAcross" = "%1$@ is on a different kind of plan, work or personal. Infinitary keeps those apart, so it moves work across only when you choose.";
 "cardClaudeSwitchBody" = "%1$@ ran out of allowance, so this work waits for it to reset:";
 "cardClaudeSwitchKeepWaiting" = "Keep waiting";
 "cardClaudeSwitchMove" = "Move to %1$@";
 "cardClaudeSwitchNothingWaits" = "Nothing waits on it now";
+"cardClaudeSwitchOutdated" = "This move offer is outdated, so nothing moved. A new card offers the move again.";
 "cardClaudeSwitchRoom" = "%1$@ has allowance now. Each conversation carries on there.";
-"cardClaudeSwitchRoomStart" = "%1$@ has allowance now. Each task starts there.";
-"cardClaudeSwitchStarting" = "This work has not started yet. Its project runs on the same kind of plan as %1$@, which has no room now, so it waits:";
 "cardClaudeSwitchThere" = "This work runs %2$@, and %1$@ is signed in there too, so the work stays on that computer.";
 "cardClaudeSwitchTitle" = "Move waiting Claude work to %1$@?";
 "cardConsentChanges" = "Changes";
@@ -1156,6 +1154,7 @@
 "crewmateSwitchElsewhere" = "%1$@ runs on another computer, so it keeps that computer's account.";
 "crewmateSwitchMoving" = "%1$@ is already moving.";
 "crewmateSwitchNoModel" = "%1$@ has no model to reopen on.";
+"crewmateSwitchNotForProject" = "%1$@ stays on its account: that account's Use on leaves out its project.";
 "crewmateSwitchNotRunning" = "That task is not running.";
 "crewmateUndelivered" = "never delivered";
 "crewmateUnreadable" = "This crewmate's session could not be read.";
@@ -2199,6 +2198,7 @@
 "panelChangeAccountPause" = "Pause or resume an account";
 "panelChangeAccountPrefer" = "Which account goes first";
 "panelChangeAccountRename" = "An account's name";
+"panelChangeAccountUseOn" = "Which projects an account is used on";
 "panelChangeAmbientAway" = "Music while you're away";
 "panelChangeAmbientMusic" = "Ambient music";
 "panelChangeAmbientOwnStyle" = "Your own ambient styles";
@@ -3045,6 +3045,8 @@
 "placeRunningAs" = "Running as %1$@";
 "placeTaskWait" = "\"%1$@\": %2$@";
 "placeThisComputer" = "this computer";
+"placeUseOnNoneHere" = "No account on this computer may run this project's work. Add the project to an account's Use on in Settings → Intelligence.";
+"placeUseOnWait" = "Waiting: no account it could use may run %1$@. Add %1$@ to an account's Use on in Settings → Intelligence.";
 "planNeedEvent" = "%1$@ arrives";
 "planNeedPartApproved" = "part %1$@ is approved to merge";
 "planNeedPartDone" = "part %1$@ is done";
@@ -4443,6 +4445,12 @@
 "settingsPrivateSitesLead" = "Sites on your office, home or VPN network that task browsers may open. The list applies on all your computers.";
 "settingsPrivateSitesOpen" = "Site";
 "settingsPrivateSitesTitle" = "Private sites";
+"settingsProjectsAccounts" = "Accounts";
+"settingsProjectsAccountsDescription" = "The accounts this project's work may run on. Change an account's Use on in Settings → Intelligence.";
+"settingsProjectsAccountsLine" = "Accounts: %1$@";
+"settingsProjectsAccountsName" = "%2$@ %1$@";
+"settingsProjectsAccountsNone" = "None. Its work waits until an account's Use on includes this project.";
+"settingsProjectsAccountsThere" = "%1$@ %2$@";
 "settingsProjectsAutonomyOff" = "Finished work waits for your word.";
 "settingsProjectsAutonomyOn" = "Work that passes the checks may merge without asking you.";
 "settingsProjectsAutonomyPersonal" = "Builds in place. Work that passes the checks is written as soon as it is done.";
@@ -4939,6 +4947,7 @@
 "settingsSubscriptionsMenuSignInAnother" = "Sign in with another Google account";
 "settingsSubscriptionsMenuSignInAnotherDetail" = "Also switches the account your terminal's Antigravity uses";
 "settingsSubscriptionsMenuStopUsingResets" = "Stop using saved resets on their own";
+"settingsSubscriptionsMenuUseOn" = "Use on";
 "settingsSubscriptionsMenuUseReset" = "Use a saved reset";
 "settingsSubscriptionsMenuUseResetDetail" = "Codex signs in and uses the one that expires first";
 "settingsSubscriptionsMenuUseResets" = "Use saved resets on their own";
@@ -4988,6 +4997,14 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "on hold";
 "settingsSubscriptionsSignedOutHoldText" = "Work is paused until you sign in again.";
 "settingsSubscriptionsStale" = "stale";
+"settingsSubscriptionsUseOnAll" = "All projects";
+"settingsSubscriptionsUseOnCancel" = "Cancel";
+"settingsSubscriptionsUseOnLegend" = "Use %1$@ on";
+"settingsSubscriptionsUseOnNone" = "Choose at least one project";
+"settingsSubscriptionsUseOnProjects" = "Projects";
+"settingsSubscriptionsUseOnSave" = "Save";
+"settingsSubscriptionsUseOnSelected" = "Selected projects";
+"settingsSubscriptionsUseOnTagTitle" = "Used only on %1$@";
 "settingsSummaryPointAutomatic" = "Automatic";
 "settingsSummaryPointDescriptionAutomatic" = "Your first mate and crew summarize a conversation at %1$@ tokens, or sooner where a model charges more past a lower point.";
 "settingsSummaryPointDescriptionModelLimit" = "Your first mate and crew summarize a conversation only near each model's own limit, which can be a million tokens.";

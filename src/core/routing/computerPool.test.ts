@@ -396,8 +396,8 @@ describe("computerPool", () => {
     );
     const sol = { provider: "openai-codex", id: "gpt-6-sol" };
     const there = computerSelectors(() => signIns, { now: () => NOW }).at("Mac mini");
-    expect(there.servesNow("acct_spent", sol)).toBe(false);
-    expect(there.servesNow("acct_left", sol)).toBe(true);
+    expect(there.servesNow("acct_spent", sol, null)).toBe(false);
+    expect(there.servesNow("acct_left", sol, null)).toBe(true);
   });
 
   it("serves nothing for a computer that has said nothing", () => {

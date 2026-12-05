@@ -84,6 +84,7 @@
   "crewmateSwitchElsewhere": "تعمل {task} على حاسوب آخر، لذا تحتفظ بحساب ذلك الحاسوب.",
   "crewmateSwitchMoving": "يجري نقل {task} بالفعل.",
   "crewmateSwitchNoModel": "ليس لدى {task} نموذج تُعاد فتحها عليه.",
+  "crewmateSwitchNotForProject": "تبقى {task} على حسابها: «الاستخدام في» لذلك الحساب لا يشمل مشروعها.",
   "crewmateSwitchNotRunning": "تلك المهمة لا تعمل.",
   "crewmateUndelivered": "لم يُسلَّم",
   "crewmateUnreadable": "تعذّرت قراءة محادثة فرد الطاقم هذا.",

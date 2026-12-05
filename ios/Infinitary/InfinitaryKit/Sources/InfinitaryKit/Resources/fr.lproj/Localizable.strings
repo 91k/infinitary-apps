@@ -587,14 +587,12 @@
 "cardClaudeOwnFolderTitle" = "Connectez-vous encore une fois à %1$@";
 "cardClaudeOwnFolderTitleThere" = "Reconnectez-vous une fois à %1$@ %2$@";
 "cardClaudeOwnFolderWho" = "Connectez-vous en tant que %1$@ dans %2$@, pour que le compte garde la même connexion.";
-"cardClaudeSwitchAcross" = "%1$@ a un autre type de forfait, professionnel ou personnel. Infinitary les garde séparés et n'y déplace du travail que si vous le choisissez.";
 "cardClaudeSwitchBody" = "%1$@ a épuisé son allocation, ce travail attend donc sa réinitialisation :";
 "cardClaudeSwitchKeepWaiting" = "Continuer d'attendre";
 "cardClaudeSwitchMove" = "Déplacer vers %1$@";
 "cardClaudeSwitchNothingWaits" = "Plus rien ne l’attend";
+"cardClaudeSwitchOutdated" = "Cette offre de déplacement est périmée, donc rien n’a été déplacé. Une nouvelle carte propose à nouveau le déplacement.";
 "cardClaudeSwitchRoom" = "%1$@ a de l'allocation maintenant. Chaque conversation continue là-bas.";
-"cardClaudeSwitchRoomStart" = "%1$@ a de l'allocation maintenant. Chaque tâche commence là-bas.";
-"cardClaudeSwitchStarting" = "Ce travail n'a pas encore commencé. Son projet tourne sur le même type de forfait que %1$@, qui n'a plus de place pour l'instant, il attend donc :";
 "cardClaudeSwitchThere" = "Ce travail tourne %2$@, et %1$@ y est aussi connecté, donc le travail reste sur cet ordinateur.";
 "cardClaudeSwitchTitle" = "Déplacer le travail Claude en attente vers %1$@ ?";
 "cardConsentChanges" = "Modifie";
@@ -1156,6 +1154,7 @@
 "crewmateSwitchElsewhere" = "%1$@ s’exécute sur un autre ordinateur, donc il garde le compte de cet ordinateur.";
 "crewmateSwitchMoving" = "%1$@ est déjà en cours de déplacement.";
 "crewmateSwitchNoModel" = "%1$@ n’a aucun modèle sur lequel se rouvrir.";
+"crewmateSwitchNotForProject" = "%1$@ reste sur son compte : le réglage « Utiliser pour » de ce compte exclut son projet.";
 "crewmateSwitchNotRunning" = "Cette tâche n’est pas en cours.";
 "crewmateUndelivered" = "jamais remis";
 "crewmateUnreadable" = "La conversation de cet équipier n’a pas pu être lue.";
@@ -2199,6 +2198,7 @@
 "panelChangeAccountPause" = "Mettre en pause ou reprendre un compte";
 "panelChangeAccountPrefer" = "Le compte utilisé en premier";
 "panelChangeAccountRename" = "Le nom d’un compte";
+"panelChangeAccountUseOn" = "Les projets sur lesquels un compte est utilisé";
 "panelChangeAmbientAway" = "Musique pendant votre absence";
 "panelChangeAmbientMusic" = "Musique d’ambiance";
 "panelChangeAmbientOwnStyle" = "Vos propres styles de musique d’ambiance";
@@ -3045,6 +3045,8 @@
 "placeRunningAs" = "Sous l’utilisateur %1$@";
 "placeTaskWait" = "« %1$@ » : %2$@";
 "placeThisComputer" = "cet ordinateur";
+"placeUseOnNoneHere" = "Aucun compte de cet ordinateur ne peut faire tourner le travail de ce projet. Ajoutez le projet au réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.";
+"placeUseOnWait" = "En attente : aucun compte utilisable ne peut faire tourner %1$@. Ajoutez %1$@ au réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.";
 "planNeedEvent" = "%1$@ arrive";
 "planNeedPartApproved" = "la partie %1$@ est approuvée pour la fusion";
 "planNeedPartDone" = "la partie %1$@ est terminée";
@@ -4443,6 +4445,12 @@
 "settingsPrivateSitesLead" = "Les sites du réseau de votre bureau, de votre domicile ou de votre VPN que les navigateurs des tâches peuvent ouvrir. La liste s’applique à tous vos ordinateurs.";
 "settingsPrivateSitesOpen" = "Site";
 "settingsPrivateSitesTitle" = "Sites privés";
+"settingsProjectsAccounts" = "Comptes";
+"settingsProjectsAccountsDescription" = "Les comptes sur lesquels le travail de ce projet peut tourner. Modifiez le réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.";
+"settingsProjectsAccountsLine" = "Comptes : %1$@";
+"settingsProjectsAccountsName" = "%2$@ %1$@";
+"settingsProjectsAccountsNone" = "Aucun. Son travail attend qu’un compte inclue ce projet dans « Utiliser pour ».";
+"settingsProjectsAccountsThere" = "%1$@ %2$@";
 "settingsProjectsAutonomyOff" = "Le travail terminé attend votre accord.";
 "settingsProjectsAutonomyOn" = "Le travail qui passe les vérifications peut être fusionné sans vous demander.";
 "settingsProjectsAutonomyPersonal" = "Construit sur place. Le travail qui passe les vérifications est écrit dès qu’il est terminé.";
@@ -4939,6 +4947,7 @@
 "settingsSubscriptionsMenuSignInAnother" = "Se connecter avec un autre compte Google";
 "settingsSubscriptionsMenuSignInAnotherDetail" = "Change aussi le compte qu'utilise Antigravity dans votre terminal";
 "settingsSubscriptionsMenuStopUsingResets" = "Ne plus utiliser les réinitialisations enregistrées d’office";
+"settingsSubscriptionsMenuUseOn" = "Utiliser pour";
 "settingsSubscriptionsMenuUseReset" = "Utiliser une réinitialisation enregistrée";
 "settingsSubscriptionsMenuUseResetDetail" = "Codex se connecte et utilise celle qui expire en premier";
 "settingsSubscriptionsMenuUseResets" = "Utiliser les réinitialisations enregistrées d’office";
@@ -4988,6 +4997,14 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "en suspens";
 "settingsSubscriptionsSignedOutHoldText" = "Le travail est en pause jusqu’à ce que vous vous reconnectiez.";
 "settingsSubscriptionsStale" = "pas à jour";
+"settingsSubscriptionsUseOnAll" = "Tous les projets";
+"settingsSubscriptionsUseOnCancel" = "Annuler";
+"settingsSubscriptionsUseOnLegend" = "Utiliser %1$@ pour";
+"settingsSubscriptionsUseOnNone" = "Choisissez au moins un projet";
+"settingsSubscriptionsUseOnProjects" = "Projets";
+"settingsSubscriptionsUseOnSave" = "Enregistrer";
+"settingsSubscriptionsUseOnSelected" = "Projets choisis";
+"settingsSubscriptionsUseOnTagTitle" = "Utilisé seulement pour %1$@";
 "settingsSummaryPointAutomatic" = "Automatique";
 "settingsSummaryPointDescriptionAutomatic" = "Votre second et l’équipage résument une conversation à %1$@ jetons, ou plus tôt quand un modèle facture davantage au-delà d’un seuil plus bas.";
 "settingsSummaryPointDescriptionModelLimit" = "Votre second et l’équipage ne résument une conversation que près de la limite propre de chaque modèle, qui peut atteindre un million de jetons.";

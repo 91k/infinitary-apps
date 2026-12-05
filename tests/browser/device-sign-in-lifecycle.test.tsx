@@ -54,6 +54,8 @@ const NOTICE = {
 test("remote Settings send a prompt answer once, draw a forge code and cancel the named sign-in", async () => {
   const bridge = fakeBridge({
     "inf:devices:shown": { shown: true },
+    // Each account row's Use on checklist lists the projects (docs/subscriptions-tab.md, "Use on").
+    "inf:projects:list": [],
     "inf:devices:sign-ins": [DEVICE],
     "inf:devices:sign-in": () => ({ signInId: "key-sign-in" }),
     "inf:devices:sign-in:answer": { ok: true },
@@ -259,6 +261,8 @@ test("an older home keeps accounts, allowance, custom connections and forge mana
   ];
   const bridge = fakeBridge({
     "inf:devices:shown": { shown: true },
+    // Each account row's Use on checklist lists the projects (docs/subscriptions-tab.md, "Use on").
+    "inf:projects:list": [],
     "inf:devices:sign-ins": listed,
     "inf:devices:sign-out": { ok: true },
     "inf:devices:forge-sign-out": { ok: true },
@@ -375,6 +379,8 @@ test("a card's Sign in for an account on another computer starts its sign-in the
   };
   const bridge = fakeBridge({
     "inf:devices:shown": { shown: true },
+    // Each account row's Use on checklist lists the projects (docs/subscriptions-tab.md, "Use on").
+    "inf:projects:list": [],
     "inf:devices:sign-ins": [claude],
     "inf:devices:sign-in": () => ({ signInId: "claude-sign-in" }),
   });

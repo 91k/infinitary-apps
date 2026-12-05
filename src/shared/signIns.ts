@@ -5,6 +5,7 @@ import {
   type MachineLoginOutcome,
   machineLoginOutcomeSchema,
 } from "./accounts";
+import { useOnSchema } from "./accountUseOn";
 import { allowanceReaderCheckSchema, allowanceReaderCommandSchema } from "./allowanceReader";
 import { crewSpeedSchema } from "./crewSpeed";
 import {
@@ -441,6 +442,20 @@ export const signInOrders = {
     response: okSchema,
   },
   /**
+   * Sets one of that computer's own accounts' Use on (docs/subscriptions-tab.md,
+   * "Use on"), saved only there, from the contract change `account-use-on`:
+   * the projects it may serve by the home's project ids, or null for All
+   * projects. Its rows reach the home as that computer's sign-ins, whole,
+   * and the home's routing reads the limit from them.
+   */
+  "inf:sign-ins:use-on": {
+    effect: "change",
+    request: z.tuple([
+      z.object({ accountId: z.string().min(1).max(256), projects: useOnSchema.nullable() }),
+    ]),
+    response: okSchema,
+  },
+  /**
    * Check now in the allowance reader's sheet for one of that computer's
    * own accounts: runs the command once there and answers what it read,
    * saving nothing (the contract change `allowance-reader`).
@@ -660,6 +675,11 @@ export const deviceSignInsSchema = z.object({
    * item stays dim.
    */
   autoSavedResets: z.boolean().optional(),
+  /**
+   * It takes Use on for its own accounts (the contract change
+   * `account-use-on`). Absent means it does not, so the item stays dim.
+   */
+  useOn: z.boolean().optional(),
   /** Active sign-ins and failures awaiting Done; absent on an older home. */
   flows: z.array(deviceSignInFlowSchema).optional(),
 });

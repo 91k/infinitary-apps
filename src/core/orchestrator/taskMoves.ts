@@ -6,7 +6,7 @@ import { isCustomApiProvider } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
 import { englishOf, type SaidPart, said } from "@shared/i18n/said";
 import { namesOffering, offeringKey, parseOfferingKey, type Slot } from "@shared/modelSlots";
-import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
+import { AUTOMATIC_COMPUTER, type ComputerMove, type PlacementWait } from "@shared/placement";
 import { PROVIDER_CATALOG } from "@shared/providers";
 import { agoWords, leftBehindLine, moveOutOfReach } from "@shared/recordBar";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
@@ -36,9 +36,11 @@ import { briefCarriesPictures } from "./crewBrief";
 import type { MoveAsk, MoveTarget, TaskRuntime } from "./crewRuntime";
 import type { CrewmateSpec } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { moveAccount } from "./moveAccount";
 import { describeStatus } from "./settleService";
 import { SourceConfirmations } from "./sourceConfirmations";
 import type { TaskPlacement } from "./taskPlacement";
+import { limitWaitFor } from "./useOnHold";
 
 /** A move step that threw past its own handling; the next tick tries it again. */
 function warnMove(caught: unknown): void {
@@ -203,6 +205,8 @@ export class TaskMoves {
    * reattaching to it (`refusedThere`), until an open there is accepted.
    */
   private readonly refused = new Set<string>();
+  /** Tasks whose Use on wait was said since they last opened or moved (`firstUseOnWait`). */
+  private readonly useOnSaid = new Set<string>();
   /** What each task's newest wait for a model said (`modelWaitWords`). */
   private readonly waitWords = new Map<string, ReturnType<typeof said>>();
   /**
@@ -245,6 +249,10 @@ export class TaskMoves {
     });
     const look = (id: string) => void this.runComputerMove(id).catch(warnMove);
     this.confirmations = new SourceConfirmations(options, host, look, this.eligibility);
+  }
+
+  private servedThere(machine: string, taskId: string, fresh = false) {
+    return this.options.machines?.served(machine, fresh, taskId);
   }
 
   isMoving(taskId: string): boolean {
@@ -318,8 +326,7 @@ export class TaskMoves {
     // sign-ins, never this Mac's (docs/helper.md, "Its own sign-ins").
     const machine = this.host.machineOf(taskId);
     // A computer that has said nothing of its sign-ins serves an empty pool.
-    const pool =
-      machine === LOCAL_MACHINE_ID ? undefined : await this.options.machines?.served(machine);
+    const pool = machine === LOCAL_MACHINE_ID ? undefined : await this.servedThere(machine, taskId);
     const images = briefCarriesPictures(
       this.options.tasks,
       taskId,
@@ -462,7 +469,7 @@ export class TaskMoves {
         // On another computer its own account binds when it reopens; the comparison is recorded.
         const machine = this.host.machineOf(taskId);
         const there = machine === LOCAL_MACHINE_ID ? null : machine;
-        const pick = await this.pickAccount(taskId, choice, undefined, there);
+        const pick = await moveAccount(this.options.accounts, taskId, choice, undefined, there);
         const accountId = there ? undefined : pick?.accountId;
         if (runtime && runtime.turn.busy) {
           runtime.turn.queueMove(ask);
@@ -595,7 +602,7 @@ export class TaskMoves {
     if (!router || !this.mayRouteAgain(taskId)) return true;
     const local = machine === LOCAL_MACHINE_ID;
     // What serves there now, asked after the open, never an earlier report.
-    const pool = local ? undefined : await this.options.machines?.served(machine, true);
+    const pool = local ? undefined : await this.servedThere(machine, taskId, true);
     if (!local && !pool) return true;
     const routed = router.servedChoice(taskId);
     if (!routed || routed.named) return true;
@@ -651,10 +658,9 @@ export class TaskMoves {
     const local = machine === LOCAL_MACHINE_ID;
     const there = local ? null : machine;
     // A computer that runs work routes among its own sign-ins.
-    const pool = local ? undefined : await this.options.machines?.served(machine, false, taskId);
+    const pool = local ? undefined : await this.servedThere(machine, taskId);
     if (!local && !pool) return undefined;
-    // Read against what serves where it opens: the pool read first, or one
-    // read again since.
+    // Read against what serves where it opens: the pool read first, or one read again since.
     const left = (record: TaskRecord | undefined, on = pool) => {
       const routed = router.servedChoice(taskId);
       if (!record || record.status !== "active" || !routed) return undefined;
@@ -704,8 +710,7 @@ export class TaskMoves {
       const record = this.options.tasks.get(taskId);
       const from = left(record);
       if (!record || !from) return undefined;
-      // Routing again is no move to a model named: a name the start gave was
-      // not the newest choice.
+      // Routing again is no move to a model named: a name the start gave was not the newest choice.
       const { override_model_id: _named, ...shape } = this.host.queuedShape(record);
       const builder = shape.kind === "review" ? shape.basis : undefined;
       const avoidProvider = builder ? router.servedProvider(builder) : undefined;
@@ -734,9 +739,11 @@ export class TaskMoves {
         (!custom || model.provider === from.provider) &&
         !passed.has(offeringKey(model)) &&
         failed?.has(offeringKey(model)) !== true;
+      let useOnOnly = false; // The newest look found none as Use on alone keeps them out.
       const look = (on = prepared) => {
         const preview = router.preview(record.prompt, shape, { ...on, only, taskId });
         const choice = preview.result.choice;
+        useOnOnly = !choice && preview.result.useOnOnly === true;
         if (!choice || preview.requiresReasoningWait) return undefined;
         if (offeringKey(choice) === offeringKey(from)) return undefined;
         return { preview, to: { provider: choice.provider, id: choice.id } };
@@ -745,7 +752,9 @@ export class TaskMoves {
       while (found) {
         const { to } = found;
         // There too the comparison is recorded; the binding is the account its pool names.
-        const pick = custom ? undefined : await this.pickAccount(taskId, to, failed, there);
+        const pick = custom
+          ? undefined
+          : await moveAccount(this.options.accounts, taskId, to, failed, there);
         if (stale()) return "stale";
         // What Settings holds now, after the account was chosen: a level that
         // took the old model back keeps it, and a replacement that left its
@@ -775,7 +784,7 @@ export class TaskMoves {
         // Here, the account picked must serve the model now, or it would open on another.
         const servesHere = () =>
           accountId !== undefined
-            ? this.options.accounts?.serves?.(accountId, to) !== false
+            ? this.options.accounts?.serves?.(accountId, to, taskId) !== false
             : custom || !this.options.accounts || this.options.accountlessServes?.(to) === true;
         const serves = pool
           ? binding !== undefined
@@ -792,9 +801,7 @@ export class TaskMoves {
         const commit = (opened: OpenedOn): Promise<RerouteOutcome> =>
           router.inOrder(async () => {
             // What serves there now, asked again after the open.
-            const serving = pool
-              ? await this.options.machines?.served(machine, true, taskId)
-              : undefined;
+            const serving = pool ? await this.servedThere(machine, taskId, true) : undefined;
             const preparedNow = await prepare(serving);
             if (stale()) {
               this.failedOpens.delete(taskId);
@@ -848,6 +855,7 @@ export class TaskMoves {
             this.modelWaits.delete(taskId);
             this.failedOpens.delete(taskId);
             this.refused.delete(taskId);
+            this.useOnSaid.delete(taskId);
             return "committed";
           });
         const level = now.preview.result.servedBucket ?? now.preview.result.bucket;
@@ -866,7 +874,8 @@ export class TaskMoves {
       }
       if (stale()) return "stale";
       if (!left(this.options.tasks.get(taskId))) return undefined;
-      this.waitForModel(taskId, from, machine);
+      const useOn = useOnOnly && limitWaitFor({ options: this.options }, record, { useOnOnly });
+      this.waitForModel(taskId, from, machine, false, useOn);
       return "wait";
     });
   }
@@ -907,6 +916,20 @@ export class TaskMoves {
   }
 
   /**
+   * Whether the Use on wait is said now: once, from routing or a computer's refusal, whichever
+   * comes first, until the task opens a conversation or moves (`forgetUseOnWait`).
+   */
+  firstUseOnWait(taskId: string): boolean {
+    if (this.useOnSaid.has(taskId)) return false;
+    this.useOnSaid.add(taskId);
+    return true;
+  }
+
+  forgetUseOnWait(taskId: string): void {
+    this.useOnSaid.delete(taskId);
+  }
+
+  /**
    * Holds the task's lane for a model, and says why once, until it routes
    * again: no model can take it, or (`update`) an older computer holds its
    * conversation open, which only that computer's update lets move.
@@ -916,24 +939,28 @@ export class TaskMoves {
     from: { provider: string; id: string },
     machine: string,
     update = false,
+    useOn?: PlacementWait | false,
   ) {
     this.modelWaits.set(taskId, this.modelsNow(taskId, machine));
     this.waitCauses.set(taskId, update ? "update" : "none");
     this.failedOpens.delete(taskId);
-    const key = update ? `${offeringKey(from)}#update` : offeringKey(from);
+    const key = `${offeringKey(from)}${update ? "#update" : useOn ? "#useOn" : ""}`;
     const fact = update
       ? said("crewmateWaitsForUpdate", {
           left: this.host.modelName(from),
           computer: this.computerName(machine),
         })
-      : said("crewmateWaitsForModel", { left: this.host.modelName(from) });
+      : (useOn && useOn.said) || said("crewmateWaitsForModel", { left: this.host.modelName(from) });
     this.waitWords.set(taskId, fact);
-    const last = this.options.tasks
-      .timeline(taskId)
-      .findLast(
-        (event) => event.data?.rerouted !== undefined || event.data?.modelWait !== undefined,
-      );
-    if (last?.data?.modelWait === key) return;
+    // Use on waits share one guard with a computer's refusal; a same-model reopen writes no reroute.
+    const last = useOn
+      ? undefined
+      : this.options.tasks
+          .timeline(taskId)
+          .findLast(
+            (event) => event.data?.rerouted !== undefined || event.data?.modelWait !== undefined,
+          );
+    if (useOn ? !this.firstUseOnWait(taskId) : last?.data?.modelWait === key) return;
     this.options.tasks.note(taskId, englishOf(fact), {
       news: true,
       feed: true,
@@ -963,32 +990,6 @@ export class TaskMoves {
             this.refusedThere(taskId),
           ]),
     ].join("\n");
-  }
-
-  /**
-   * The account a move to `model` on this Mac binds, the write that records
-   * the pick, which the move makes in its own transaction, and the mark that
-   * the account was selected, made once that transaction committed.
-   */
-  private async pickAccount(
-    taskId: string,
-    model: { provider: string; id: string },
-    failed?: ReadonlySet<string>,
-    there: string | null = null,
-  ): Promise<{ accountId?: string; record(): void; selected(): void }> {
-    const accounts = this.options.accounts;
-    const none = () => {};
-    if (!accounts) return { record: none, selected: none };
-    // An account that already failed to open this model is passed over (provider/id@account).
-    const prefix = `${offeringKey(model)}@`;
-    const passing = [...(failed ?? [])]
-      .filter((pair) => pair.startsWith(prefix))
-      .map((pair) => pair.slice(prefix.length));
-    const only = { model: model.id };
-    const crew = { ...only, ...(passing.length > 0 ? { passing } : {}) };
-    if (accounts.pickForSpawn) return accounts.pickForSpawn(taskId, model.provider, crew, there);
-    const accountId = await accounts.selectForSpawn(taskId, model.provider, only, there);
-    return { ...(accountId ? { accountId } : {}), record: none, selected: none };
   }
 
   /**

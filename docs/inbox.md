@@ -242,7 +242,7 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   No client, an outdated one, or a read that says not connected (Pi or Claude) records no typed cut-off, so the turn is attempted and fails the way it always has: the sign-in card and the failed-turn wake follow.
 - **A spent allowance waits for its reset, unless the task moves.**
   The turn that meets it also releases its rows with `releaseAfterProviderFailure(ids, {notBefore: resetsAt})`, so even without the hold the next attempt is the later of the backoff and the reset.
-  A task on a spent Claude account with a same-side account to go to moves there by itself when its turn ends, and its lane goes on there: a task of this Mac's among this Mac's accounts, and a task on a computer that runs work among that computer's own, by the one rule (`claudeRunOutTarget`; `docs/claude-client.md`, "Moving work between Claude accounts" and "On a computer that runs work").
+  A task on a spent Claude account with another account to go to, one whose Use on allows its project (`docs/subscriptions-tab.md`, "Use on"), moves there by itself when its turn ends, and its lane goes on there: a task of this Mac's among this Mac's accounts, and a task on a computer that runs work among that computer's own, by the one rule (`claudeRunOutTarget`; `docs/claude-client.md`, "Moving work between Claude accounts" and "On a computer that runs work").
 - **What the hold cannot stop.**
   A Claude client may start a turn of its own when background work it runs finishes (`startAutonomousTurn`); the host observes it rather than delivering it, so one refused request can still go out.
   It spends no inbox attempt and folds into the standing fact.
@@ -257,7 +257,7 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
   On every tick, when a turn records a cut-off, when the vault records or clears one (`AccountVault.onCutOffChange`), and when a computer that runs work says anything new of its sign-ins (`DeviceSignIns`), so a held lane goes on the moment a fact changes rather than at the next tick.
 - **Nothing moves a crewmate to another model on its own.**
   The first mate decides any re-routing with its existing tools (a follow-up on another model).
-  The one move the host makes by itself keeps the model: a task on a spent Claude account moves to another Claude account on the same side (`ClaudeRunoutMoves`).
+  The one move the host makes by itself keeps the model: a task on a spent Claude account moves to another Claude account whose Use on allows its project (`ClaudeRunoutMoves`).
 
 ## Requested crewmate responses
 

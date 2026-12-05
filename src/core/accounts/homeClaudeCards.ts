@@ -11,8 +11,8 @@ type Deps = Parameters<typeof startClaudeAccountCards>[0];
  * The Claude accounts' own cards (docs/claude-client.md), one per computer
  * over the computer port: the one sign-in an account connected before the
  * update is asked for, the move by itself of work on a Claude account that
- * ran out to a same-side one with room, and the offer to move work that
- * would cross between work and personal.
+ * ran out, and the offer to move waiting work, each onto an account its
+ * project allows.
  */
 export function startHomeClaudeCards({
   computerIds,

@@ -82,7 +82,7 @@ function generator(seed: number) {
   };
 }
 
-const SIDES = ["work", "personal", undefined] as const;
+const USE_ONS = [undefined, undefined, ["proj_a"]] as const;
 const READINGS = [undefined, 5, 20, 45, 70, 95] as const;
 
 /**
@@ -95,25 +95,26 @@ function serves(id: string, spent: ReadonlySet<string>, reading: number | undefi
 }
 
 // The plan's rules R1-R4, checked over generated runs of the real seat:
-// readings, cut-off turns and resets on two to four accounts of both sides.
+// readings, cut-off turns and resets on two to four accounts, some limited
+// to a project by Use on.
 describe("the first mate's automatic moves, over generated runs", () => {
   const SEED = 8296;
   const RUNS = 60;
   const STEPS = 8;
 
-  it(`moves only off an account that stopped serving, on its side, once per run-out, and serves at once (seed ${SEED}, ${RUNS} runs)`, async () => {
+  it(`moves only off an account that stopped serving, never onto one limited by Use on, once per run-out, and serves at once (seed ${SEED}, ${RUNS} runs)`, async () => {
     const random = generator(SEED);
     let hops = 0;
     for (let run = 0; run < RUNS; run += 1) {
       const count = 2 + Math.floor(random.pick([0, 1, 2]));
       const accounts: FlagshipAccount[] = Array.from({ length: count }, (_, index) => {
-        const side = random.pick(SIDES);
+        const useOn = random.pick(USE_ONS);
         return {
           id: `acct_${index}`,
           providerId: "openai-codex",
           label: `Account ${index}`,
           enabled: true,
-          ...(side ? { side } : {}),
+          ...(useOn ? { useOn: [...useOn] } : {}),
         };
       });
       const byId = (id: string | null | undefined) =>
@@ -182,12 +183,11 @@ describe("the first mate's automatic moves, over generated runs", () => {
         for (const row of t.ledger.slice(judged)) {
           if (row.reasons[0] === "seat rebound" && row.accountId) {
             moves += 1;
-            const left = byId(seated);
             const landed = byId(row.accountId);
-            // R2: never to the other side, work or personal; an account
-            // whose side is unknown stays eligible, as built.
-            if (left.side && landed.side)
-              expect(landed.side, `${context}: ${seated} -> ${row.accountId}`).toBe(left.side);
+            // R2: the seat, tied to no project, never moves by itself onto
+            // an account whose Use on is Selected projects
+            // (docs/subscriptions-tab.md, "Use on").
+            expect(landed.useOn, `${context}: ${seated} -> ${row.accountId}`).toBeUndefined();
           }
           if (row.accountId) seated = row.accountId;
         }

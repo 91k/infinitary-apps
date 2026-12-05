@@ -2,6 +2,7 @@ import { appendFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { UseOnLeftOut, usedOn } from "@shared/accountUseOn";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
@@ -26,7 +27,7 @@ import type { AccountVault } from "../pi/accountVault";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { diskPausesAt } from "../placed/diskPauses";
-import { AccountSelector } from "../routing/accountRouter";
+import { type AccountPool, AccountSelector } from "../routing/accountRouter";
 import type { SessionBinding } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
 import { resolveCommitName } from "../workspace/commitName";
@@ -34,10 +35,11 @@ import type { ComputerAccounts } from "./accounts";
 import { ComputerBrowsers, type ComputerBrowsersOptions } from "./browsers";
 import { claudeFoldersHere } from "./claudeFolders";
 import { computerForgesDir, computerKnownHosts } from "./forges";
+import type { OwnAccounts } from "./ownAccounts";
 import { PersonalCopy } from "./personalCopy";
 import { PlacedTasks } from "./placedTasks";
 import { readOnRefusal } from "./readOnRefusal";
-import { type OwnAccounts, SessionHost } from "./sessionHost";
+import { SessionHost } from "./sessionHost";
 import { PLACED_TOOL_WAIT_MS } from "./toolWait";
 import { WorkingCopies } from "./workingCopies";
 
@@ -84,17 +86,22 @@ export async function bindHere(
   accounts?: Pick<ComputerAccounts, "vault"> & Partial<Pick<ComputerAccounts, "allowance">>,
   model?: { provider: string; id: string },
 ): Promise<SessionBinding> {
+  // Use on (docs/subscriptions-tab.md, "Use on"): no account here whose Use
+  // on leaves out the task's project binds it, the rule's pick or a fallback
+  // alike. A home that sends no project reads no limit.
+  const allowed = (accountId: string) =>
+    binding.project === undefined ||
+    usedOn(accounts?.vault.limitedToSync(accountId), binding.project);
   const vault = accounts?.vault;
   if (binding.backend === "antigravity") {
-    const account = vault
-      ?.list(ANTIGRAVITY_PROVIDER_ID)
-      .find(
-        ({ id, enabled }) =>
-          enabled &&
-          vault.backendIdOf(id) === "antigravity" &&
-          vault.connectedSync(id) !== false &&
-          vault.cutOff(id)?.class !== "signed_out",
-      );
+    const signedIn = ({ id, enabled }: { id: string; enabled: boolean }) =>
+      enabled &&
+      vault?.backendIdOf(id) === "antigravity" &&
+      vault.connectedSync(id) !== false &&
+      vault.cutOff(id)?.class !== "signed_out";
+    const here = vault?.list(ANTIGRAVITY_PROVIDER_ID).filter(signedIn) ?? [];
+    const account = here.find(({ id }) => allowed(id));
+    if (!account && here.length > 0) throw new UseOnLeftOut();
     if (!account) throw new Error(m.accountsAntigravitySignedOut({ here: HERE.this }));
     return { backend: "antigravity", accountId: account.id };
   }
@@ -111,18 +118,28 @@ export async function bindHere(
       ? true
       : vault?.backendIdOf(accountId) === "pi" && vault.connectedSync(accountId) !== false;
   };
-  const named = binding.accountId && serves(binding.accountId) ? binding.accountId : undefined;
+  const serving = (accountId: string) => serves(accountId) && allowed(accountId);
+  const named = binding.accountId && serving(binding.accountId) ? binding.accountId : undefined;
   // When the rule picks nothing, as when every account here is spent or
   // withheld, the work still runs on an account of this computer's own -
   // its pin, else the first that serves - so its turn meets that account's
   // own cut-off; the login with no account is only for a computer with no
-  // Claude account of its own.
+  // Claude account of its own, never one whose accounts Use on left out.
   const pinned = provider ? vault?.pinnedAccount(provider) : undefined;
+  const picked = async () => {
+    const id =
+      vault && provider
+        ? await pickHere(vault, accounts, provider, model, binding.project)
+        : undefined;
+    return id && serving(id) ? id : undefined;
+  };
   const own =
     named ??
-    (vault && provider ? await pickHere(vault, accounts, provider, model) : undefined) ??
-    (pinned && serves(pinned) ? pinned : undefined) ??
-    (provider ? vault?.list(provider).find((account) => serves(account.id))?.id : undefined);
+    (await picked()) ??
+    (pinned && serving(pinned) ? pinned : undefined) ??
+    (provider ? vault?.list(provider).find((account) => serving(account.id))?.id : undefined);
+  if (!own && provider && vault?.list(provider).some((account) => serves(account.id)))
+    throw new UseOnLeftOut();
   if (binding.backend === "claude")
     return { backend: "claude", accountId: own ?? CLAUDE_LOGIN_HERE };
   if (!vault || !own) throw new Error(noSignInHere(binding.provider));
@@ -133,16 +150,32 @@ export async function bindHere(
  * The account the one rule picks among this computer's own for `provider`
  * now, in `model`'s scope when it is that provider's. The home records its
  * own comparison of this computer's accounts, so nothing is recorded here;
- * the pick is still marked, so equal accounts here take turns.
+ * the pick is still marked, so equal accounts here take turns. It reads
+ * Use on for `project`, the task's, as the home sent it; an older home sends
+ * none, and then the pick reads no limit, as `bindHere` does, rather than
+ * ranking only All-projects accounts as projectless work would.
  */
 async function pickHere(
   vault: AccountVault,
   accounts: Partial<Pick<ComputerAccounts, "allowance">> | undefined,
   provider: string,
   model: { provider: string; id: string } | undefined,
+  project: string | null | undefined,
 ): Promise<string | undefined> {
+  const pool: AccountPool =
+    project === undefined
+      ? {
+          list: (id) => vault.list(id),
+          pinnedAccount: (id) => vault.pinnedAccount(id),
+          connectedSync: (id) => vault.connectedSync(id),
+          withheldReason: (id) => vault.withheldReason(id),
+          markSelected: (id) => vault.markSelected(id),
+          heldSpent: (id) => vault.heldSpent(id),
+        }
+      : vault;
   const selector = new AccountSelector({
-    pool: vault,
+    pool,
+    projectOf: () => project ?? null,
     quota: { latest: () => accounts?.allowance?.() ?? undefined },
     accountModels: () => vault.availableModelsByAccount(),
     // The first mate never runs on a computer that runs work.
@@ -150,7 +183,7 @@ async function pickHere(
     decisions: { recordAccount: () => 0, latestRouting: () => undefined },
   });
   return selector.selectForSpawn(
-    "",
+    "here",
     provider,
     model?.provider === provider ? { model: model.id } : undefined,
   );
@@ -163,7 +196,7 @@ async function pickHere(
  * and that account's own store, where a typed cut-off a turn met is recorded.
  */
 export function ownAccounts(
-  accounts: () => Promise<Pick<ComputerAccounts, "noteCutOff"> | undefined>,
+  accounts: () => Promise<Pick<ComputerAccounts, "noteCutOff" | "vault"> | undefined>,
   log: (line: string) => void,
 ): OwnAccounts {
   return {
@@ -171,6 +204,10 @@ export function ownAccounts(
       binding.backend === "claude" && binding.accountId === CLAUDE_LOGIN_HERE
         ? undefined
         : binding.accountId,
+    allows: async (accountId, project) => {
+      const loaded = await accounts();
+      return !loaded || usedOn(loaded.vault.limitedToSync(accountId), project);
+    },
     noteCutOff: recordedWhenLoaded(accounts, log),
   };
 }

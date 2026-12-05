@@ -5,9 +5,9 @@ source:
   "#add-a-subscription":
     "ef953b053cf8d858"
   "#name-your-accounts":
-    "d61ab5e07429961c"
+    "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "f59529d3c49e89f4"
+    "a9e8727a4b30bd9a"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -17,7 +17,7 @@ source:
   "#amazon-bedrock-through-your-organization":
     "7018e53e6dc805ec"
   "#choose-which-account-does-what":
-    "c71000b051e4af11"
+    "8049cabb52c45143"
   "#new-models":
     "b1f2cf4c64080fe7"
   "#when-an-allowance-runs-out":
@@ -73,10 +73,9 @@ Jedes muss dein eigenes Claude-Abo sein, und dasselbe Claude-Konto lässt sich n
 Ein Claude-Konto, das du vorher hinzugefügt hast, nutzt weiter die Claude-Anmeldung deines Terminals, bis es sich noch einmal anmeldet; eine Karte bittet darum, und die Anmeldung deines Terminals bleibt, wie sie ist.
 Deine eigene Claude-Code-Einrichtung, etwa deine Anweisungen, Skills und Plugins, kommt weiter aus deinem Claude-Code-Ordner.
 
-Ist das Kontingent eines Claude-Kontos aufgebraucht, wechseln die Aufgaben darauf von selbst zwischen zwei Runden zu dem Claude-Konto derselben Art mit dem meisten Kontingent, und jede Unterhaltung geht dort weiter.
-Dein erster Offizier wechselt genauso, und Aktivität sagt es jedes Mal; nichts wechselt zurück, wenn das erste Konto zurückgesetzt wird.
-Hat nur ein Claude-Konto der anderen Art Kontingent, wartet die Arbeit auf das Zurücksetzen, und dein erster Offizier bietet dir auf einer Karte an, sie dorthin zu verschieben.
-Ein beruflicher Platz, etwa ein Claude-Team- oder Enterprise-Tarif, und ein privater Tarif werden getrennt gehalten: Deine Crew wechselt nie von selbst zwischen ihnen.
+Ist das Kontingent eines Claude-Kontos aufgebraucht, wechseln die Aufgaben darauf von selbst zwischen zwei Runden zu dem Claude-Konto mit dem meisten Kontingent, das ihr Projekt nutzen darf, und jede Unterhaltung geht dort weiter.
+Dein erster Offizier wechselt genauso, nur zu einem Konto mit **Alle Projekte**, und Aktivität sagt es jedes Mal; nichts wechselt zurück, wenn das erste Konto zurückgesetzt wird.
+Hat kein Konto, das das Projekt nutzen darf, noch Kontingent, wartet die Arbeit auf das Zurücksetzen.
 
 ## Mehr als ein Claude-Abo {#more-than-one-claude-subscription}
 
@@ -87,10 +86,8 @@ Drück unter diesem Computer in **Einstellungen → Intelligenz** unter **Konto 
 Jedes Konto bewahrt seine Anmeldung dort in einem eigenen Ordner auf, sodass die Claude-Anmeldung, die ein Terminal dort nutzt, bleibt, wie sie ist.
 Um dort ein weiteres Claude-Abo hinzuzufügen, drück **Weiteres Claude-Konto hinzufügen** und melde dich auf dieselbe Weise an.
 Arbeit, die auf diesem Computer läuft, nutzt dessen eigene Claude-Konten, zuerst das Konto, das auf **Für Crew-Arbeit bevorzugen** gesetzt ist, dann das mit dem meisten verbleibenden Kontingent.
-Ein beruflicher Platz und ein privater Tarif bleiben auch dort getrennt: Die Arbeit eines Projekts startet auf einem Konto derselben Seite wie die übrige Arbeit des Projekts.
-Wenn ein Konto dort mitten in einer Aufgabe sein Kontingent aufbraucht, wechseln die Aufgaben darauf von selbst zwischen zwei Zügen zu einem anderen Claude-Konto derselben Art dort, das noch Kontingent hat, und die Arbeit bleibt auf diesem Computer.
-Hat dort nur ein Konto der anderen Art noch Kontingent, bietet dir dein erster Offizier auf einer Karte an, die wartende Arbeit dorthin zu verschieben.
-Dazu gehört auch Arbeit, die noch nicht begonnen hat, weil ihre Seite kein Kontingent mehr hat.
+Die Arbeit dort nutzt nur die Konten dort, deren **Verwenden für** ihr Projekt enthält.
+Wenn ein Konto dort mitten in einer Aufgabe sein Kontingent aufbraucht, wechseln die Aufgaben darauf von selbst zwischen zwei Zügen zu einem anderen Claude-Konto dort, das noch Kontingent hat und das ihr Projekt nutzen darf, und die Arbeit bleibt auf diesem Computer.
 **Trennen** meldet den Ordner dieses Kontos dort ab.
 
 Ein Claude-Konto, das dort schon vorher verbunden war, behält die Anmeldung des Terminals, mit **Claude-Anmeldung auf** und dem Namen dieses Computers unter seinem Namen.
@@ -179,7 +176,13 @@ Seine Einstellungen stehen oben, jede mit einem Schalter, der zeigt, ob sie an i
 - **Für Crew-Arbeit bevorzugen** lässt deine Crew zuerst dieses Konto nutzen.
   Ein ✱ markiert es.
 - **Pausiert** hält alle Arbeit auf diesem Konto an, solange sein Schalter an ist.
+- **Verwenden für** legt fest, welche Projekte dieses Konto nutzen dürfen: **Alle Projekte**, die Voreinstellung, oder **Ausgewählte Projekte**, die du in einer Liste unter der Zeile ankreuzt.
+  Ein eingeschränktes Konto zeigt, wie viele es sind, etwa **2 Projekte**.
 - **Trennen** entfernt das Konto aus Infinitary.
+
+Die Arbeit eines Projekts nutzt nur Konten mit **Alle Projekte** oder solche, die das Projekt nennen, auf diesem Computer und auf deinen anderen Computern.
+Arbeit, die zu keinem Projekt gehört, etwa die Unterhaltung deines ersten Offiziers, nutzt nur Konten mit **Alle Projekte**, und dein erster Offizier bleibt auf dem Konto, das du für ihn wählst.
+Darf kein Konto ein Projekt ausführen, wartet seine Arbeit, und eine Zeile in deinem Feed nennt das Projekt und wo du ein Konto freigibst.
 
 Wenn du zwei oder mehr Konten des Anbieters hast, den dein erster Offizier nutzt, lässt dich Einstellungen wählen, auf welchem dein erster Offizier antwortet.
 Ein Etikett **Offizier** markiert dieses Konto.

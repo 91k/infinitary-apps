@@ -34,7 +34,6 @@ export function signInsNowOf(said: ComputerSignIns, now: number): SignInsNow {
       onAccess: row.access !== undefined,
       spent: standingCutOff(row, now)?.class === "no_headroom",
       ...(row.organization ? { organization: row.organization } : {}),
-      ...(row.planSide ? { planSide: row.planSide } : {}),
     })),
     allowance: said.quota,
   };
@@ -84,6 +83,8 @@ function setThere(signIns: DeviceSignIns, deviceId: string, change: AccountChang
       return signIns.setAllowanceReader(deviceId, change.accountId, change.command);
     case "remove":
       return signIns.signOut(deviceId, change.accountId);
+    case "use-on":
+      return signIns.setUseOn(deviceId, change.accountId, change.projects);
     default:
       return signIns.setAccount(deviceId, change);
   }

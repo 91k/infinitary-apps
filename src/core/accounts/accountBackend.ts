@@ -48,8 +48,8 @@ export type AccountStatus = {
    * when the backend has one. Claude reports an email address and a plan;
    * Pi reports a Copilot account's GitHub username, read when it signs in.
    */
-  /** `side`: whether the plan is a work seat or personal, and `organization`: which organization the login signs in under, when the backend can say (Claude). */
-  identity?: { label?: string; plan?: string; side?: "work" | "personal"; organization?: string };
+  /** `organization`: which organization the login signs in under, when the backend can say (Claude). */
+  identity?: { label?: string; plan?: string; organization?: string };
   /** Where a Claude account's access comes from, when not a subscription (CredentialHealth). */
   access?: ClaudeAccessSource;
   /** Who set the address a Claude subscription's requests go to (CredentialHealth). */

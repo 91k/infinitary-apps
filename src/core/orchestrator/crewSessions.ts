@@ -9,9 +9,9 @@ import { COMPUTER, HERE, HOME } from "@shared/deviceNames";
 import { parseOfferingKey } from "@shared/modelSlots";
 import { PERSONAL_READ_FIELD, type PersonalRead, personalReadOf } from "@shared/personalSet";
 import { type PlacementWait, placementPremiumModelWait } from "@shared/placement";
-import type { InterruptEventData, TASK_CARD_VIA } from "@shared/provenance";
+import type { InterruptEventData } from "@shared/provenance";
 import { isRetiredProvider } from "@shared/providers";
-import { isFolderRepair, levelDefaultReasoning } from "@shared/routingPolicy";
+import { isFolderRepair } from "@shared/routingPolicy";
 import { planOf, type TaskPlan } from "@shared/taskPlan";
 import { contractChange } from "../connection/contractChanges";
 import { capWithOverflow } from "../overflow";
@@ -60,9 +60,11 @@ import {
 } from "./crewSession";
 import type { ResumeAccount } from "./crewSupervisorOptions";
 import { CrewTurn } from "./crewTurn";
+import { reopenedOn } from "./reopenedOn";
 import { describeStatus } from "./settleService";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 import { conversationRestartWake } from "./turnWakes";
+import { accountLeftOut, boundLeftOutWait, sayLeftOutOnce } from "./useOnHold";
 
 /** A story's card sections (`story-sections.md`). */
 const STORY_SECTIONS = contractChange("story-sections");
@@ -102,6 +104,8 @@ export class CrewSessions {
    * its record, a renewal and a restart wake, never written for one let go.
    */
   private readonly carries = new WeakMap<ModelSession, () => void>();
+  /** Tasks let go for Use on (`releaseLeftOut`): the wait is said once, if their reopen finds none. */
+  readonly leftOutUnsaid = new Set<string>();
 
   constructor(private readonly core: CrewCore) {}
 
@@ -958,6 +962,14 @@ export class CrewSessions {
     const attachment: ResumeAccount = selecting instanceof Promise ? await selecting : selecting;
     if (superseded())
       throw new Error("This task's crewmate was let go while its conversation opened.");
+    // Use on: a reopen it left with no allowed account waits as a start would (`bindHere` there).
+    const leftOut =
+      attachment.leftOut || accountLeftOut(this.core, record.id, attachment.accountId);
+    if (!target && leftOut) {
+      const wait = boundLeftOutWait(this.core, record);
+      sayLeftOutOnce(this.core, record);
+      throw new ModelWaitError(wait.words, wait.said);
+    }
     // On a computer that runs work, its working copy is there; this Mac holds none.
     // A folder repair that started above its missing folder resumes there (INF-572).
     const startedIn = isFolderRepair(record.shape?.in_place)
@@ -1012,7 +1024,7 @@ export class CrewSessions {
             thinkingLevel: rerouted.thinkingLevel,
             ...(rerouted.quick ? { quick: true } : {}),
           }
-        : this.reopenedOn(record);
+        : reopenedOn(this.core, record);
     // An open that may have opened a new conversation: all but one that
     // only reattaches to what is held there. A move's, and an older
     // computer's, which may reattach or open anew, are checked as new.
@@ -1069,10 +1081,13 @@ export class CrewSessions {
       }
       if (superseded()) throw caught;
       // One on a model it keeps gives its work back unspent all the same.
-      if (nothing)
-        throw new OpenedNothingError(caught instanceof Error ? caught.message : String(caught), {
-          cause: caught,
-        });
+      if (nothing) {
+        const message = caught instanceof Error ? caught.message : String(caught);
+        // After a Use on let-go, a computer's Use on refusal is the wait, said once in this home's words.
+        if (caught instanceof NothingOpenedThere && caught.leftOut)
+          sayLeftOutOnce(this.core, record);
+        throw new OpenedNothingError(message, { cause: caught });
+      }
       // Any other may have opened there - its computer went before it
       // answered, or its answer could not be read: what it may hold stays
       // refused until an open there is accepted, and no words went.
@@ -1142,6 +1157,8 @@ export class CrewSessions {
       throw new Error("This task's crewmate was let go while its conversation opened.");
     }
     task.session = session;
+    this.leftOutUnsaid.delete(record.id);
+    this.core.moves.forgetUseOnWait(record.id);
     // A reopened conversation, not a renewed one, has had turns, and still
     // owes the fold the record says no input told it.
     if (
@@ -1224,32 +1241,6 @@ export class CrewSessions {
     if (this.core.tasks.get(task.id) === task) return;
     this.disposeSession(task);
     throw new Error("This task's crewmate was let go while its conversation opened.");
-  }
-
-  /**
-   * What a reopen asks for (INF-1272): the model of the task's newest
-   * routing choice, its start's or its newest move's, at the effort a move
-   * works out - here or on a computer that runs work. A Claude conversation
-   * that starts over after an update has no transcript to restore a model
-   * from, so without this it opens on the client's default. A client's
-   * fallback is not a routing choice, so the reopen asks for the original
-   * again. A task that never routed opens as its session restores it. A
-   * model that left every level was routed again before this, or the open
-   * waited for one (`TaskMoves.routeAgainIfLeft`), so the choice read here
-   * is held, or was the newest model named.
-   */
-  private reopenedOn(record: TaskRecord): Pick<CrewmateSpec, "model" | "thinkingLevel" | "quick"> {
-    const routed = this.core.options.router?.servedChoice(record.id);
-    if (!routed) return {};
-    const chosen =
-      record.shape?.override_reasoning ??
-      this.core.options.router?.reasoningChoice(routed.model, routed.slot);
-    return {
-      model: routed.model,
-      thinkingLevel: chosen ?? levelDefaultReasoning(routed.slot),
-      // As its start did: Quick care opens a rung lower unless an effort was chosen.
-      ...(record.shape?.rigor === "quick" && !chosen ? { quick: true } : {}),
-    };
   }
 
   /**

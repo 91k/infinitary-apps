@@ -21319,34 +21319,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Sign in as ${account} in ${organization}, so the account keeps the same login.`;
   }
-  function cardClaudeSwitchAcross(input2) {
-    const to = input2.to;
-    switch (currentLanguage()) {
-      case "ar":
-        return `${to} على نوع مختلف من الباقات، للعمل أو شخصية. يُبقي Infinitary هذين النوعين منفصلين، لذا لا ينقل العمل بينهما إلا عندما تختار ذلك.`;
-      case "de":
-        return `${to} hat eine andere Art von Tarif, beruflich oder privat. Infinitary hält diese getrennt und verschiebt Arbeit nur dann hinüber, wenn du es wählst.`;
-      case "es":
-        return `${to} tiene otro tipo de plan, de trabajo o personal. Infinitary los mantiene separados, así que solo mueve trabajo entre ellos cuando tú lo eliges.`;
-      case "fr":
-        return `${to} a un autre type de forfait, professionnel ou personnel. Infinitary les garde séparés et n'y déplace du travail que si vous le choisissez.`;
-      case "ja":
-        return `${to} は仕事用と個人用の別の種類のプランです。Infinitary はこれらを分けているので、あなたが選んだときだけ作業を移します。`;
-      case "ko":
-        return `${to}은(는) 업무용 또는 개인용으로 요금제 종류가 달라요. Infinitary는 둘을 분리해 두기 때문에 선장님이 고를 때만 작업을 옮겨요.`;
-      case "pt-BR":
-        return `${to} tem outro tipo de plano, de trabalho ou pessoal. O Infinitary os mantém separados e só move trabalho entre eles quando você escolhe.`;
-      case "zh-Hans":
-        return `${to} 的套餐类型不同，分为工作和个人。Infinitary 会把它们分开，只有在你选择时才把工作移过去。`;
-      case "zh-Hant":
-        return `${to} 的方案類型不同，分為工作和個人。Infinitary 會把它們分開，只有在你選擇時才把工作移過去。`;
-      case "en-XA":
-        return `[${to} îš öñ á ðîƒƒéŕéñţ ķîñð öƒ þļáñ, ŵöŕķ öŕ þéŕšöñáļ. Îñƒîñîţáŕý ķééþš ţĥöšé áþáŕţ, šö îţ ɱöṽéš ŵöŕķ áçŕöšš öñļý ŵĥéñ ýöû çĥööšé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `${to}‮ is on a different kind of plan, work or personal. Infinitary keeps those apart, so it moves work across only when you choose.‬`;
-    }
-    return `${to} is on a different kind of plan, work or personal. Infinitary keeps those apart, so it moves work across only when you choose.`;
-  }
   function cardClaudeSwitchBody(input2) {
     const from = input2.from;
     switch (currentLanguage()) {
@@ -21457,6 +21429,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Nothing waits on it now`;
   }
+  function cardClaudeSwitchOutdated() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عرض النقل هذا قديم، لذلك لم يُنقل شيء. بطاقة جديدة تعرض النقل مرة أخرى.`;
+      case "de":
+        return `Dieses Umzugsangebot ist veraltet, daher wurde nichts verschoben. Eine neue Karte bietet den Umzug erneut an.`;
+      case "es":
+        return `Esta oferta de traslado está desactualizada, así que no se movió nada. Una tarjeta nueva vuelve a ofrecer el traslado.`;
+      case "fr":
+        return `Cette offre de déplacement est périmée, donc rien n’a été déplacé. Une nouvelle carte propose à nouveau le déplacement.`;
+      case "ja":
+        return `この移動の提案は古くなっているため、何も移動していません。新しいカードで移動をもう一度提案します。`;
+      case "ko":
+        return `이 이동 제안은 오래되어 아무것도 옮기지 않았습니다. 새 카드가 이동을 다시 제안합니다.`;
+      case "pt-BR":
+        return `Esta oferta de mudança está desatualizada, então nada foi movido. Um novo cartão oferece a mudança outra vez.`;
+      case "zh-Hans":
+        return `这个移动提议已过时，因此没有移动任何内容。新的卡片会再次提出移动。`;
+      case "zh-Hant":
+        return `這個移動提議已過時，因此沒有移動任何內容。新的卡片會再次提出移動。`;
+      case "en-XA":
+        return `[Ţĥîš ɱöṽé öƒƒéŕ îš öûţðáţéð, šö ñöţĥîñĝ ɱöṽéð. Å ñéŵ çáŕð öƒƒéŕš ţĥé ɱöṽé áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This move offer is outdated, so nothing moved. A new card offers the move again.‬`;
+    }
+    return `This move offer is outdated, so nothing moved. A new card offers the move again.`;
+  }
   function cardClaudeSwitchRoom(input2) {
     const to = input2.to;
     switch (currentLanguage()) {
@@ -21484,62 +21483,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${to}‮ has allowance now. Each conversation carries on there.‬`;
     }
     return `${to} has allowance now. Each conversation carries on there.`;
-  }
-  function cardClaudeSwitchRoomStart(input2) {
-    const to = input2.to;
-    switch (currentLanguage()) {
-      case "ar":
-        return `لدى ${to} حصة الآن. تبدأ كل مهمة هناك.`;
-      case "de":
-        return `${to} hat jetzt Kontingent. Jede Aufgabe beginnt dort.`;
-      case "es":
-        return `${to} tiene asignación ahora. Cada tarea empieza allí.`;
-      case "fr":
-        return `${to} a de l'allocation maintenant. Chaque tâche commence là-bas.`;
-      case "ja":
-        return `${to} には利用枠があります。それぞれのタスクはそこで始まります。`;
-      case "ko":
-        return `${to}에는 지금 사용 한도가 남아 있어요. 각 작업은 그곳에서 시작돼요.`;
-      case "pt-BR":
-        return `${to} tem franquia agora. Cada tarefa começa lá.`;
-      case "zh-Hans":
-        return `${to} 现在有额度。每个任务都会在那里开始。`;
-      case "zh-Hant":
-        return `${to} 現在有額度。每個任務都會在那裡開始。`;
-      case "en-XA":
-        return `[${to} ĥáš áļļöŵáñçé ñöŵ. Éáçĥ ţášķ šţáŕţš ţĥéŕé. ~~~~~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `${to}‮ has allowance now. Each task starts there.‬`;
-    }
-    return `${to} has allowance now. Each task starts there.`;
-  }
-  function cardClaudeSwitchStarting(input2) {
-    const from = input2.from;
-    switch (currentLanguage()) {
-      case "ar":
-        return `لم يبدأ هذا العمل بعد. يعمل مشروعه على نفس نوع الباقة الذي عليه ${from}، ولا متسع فيه الآن، لذا ينتظر:`;
-      case "de":
-        return `Diese Arbeit hat noch nicht begonnen. Ihr Projekt läuft auf derselben Art von Tarif wie ${from}, die gerade keinen Platz hat, daher wartet sie:`;
-      case "es":
-        return `Este trabajo aún no ha empezado. Su proyecto usa el mismo tipo de plan que ${from}, que ahora no tiene espacio, así que espera:`;
-      case "fr":
-        return `Ce travail n'a pas encore commencé. Son projet tourne sur le même type de forfait que ${from}, qui n'a plus de place pour l'instant, il attend donc :`;
-      case "ja":
-        return `この作業はまだ始まっていません。プロジェクトは ${from} と同じ種類のプランで動いていて、今は空きがないため待っています：`;
-      case "ko":
-        return `이 작업은 아직 시작하지 않았어요. 프로젝트가 ${from}과(와) 같은 종류의 요금제에서 실행되는데 지금은 여유가 없어서 기다리고 있어요:`;
-      case "pt-BR":
-        return `Este trabalho ainda não começou. O projeto dele roda no mesmo tipo de plano que ${from}, que está sem espaço agora, então ele espera:`;
-      case "zh-Hans":
-        return `这些工作还没有开始。它们的项目使用与 ${from} 相同类型的套餐，现在没有余量，所以在等待：`;
-      case "zh-Hant":
-        return `這些工作還沒有開始。它們的專案使用與 ${from} 相同類型的方案，現在沒有餘量，所以在等待：`;
-      case "en-XA":
-        return `[Ţĥîš ŵöŕķ ĥáš ñöţ šţáŕţéð ýéţ. Îţš þŕöĵéçţ ŕûñš öñ ţĥé šáɱé ķîñð öƒ þļáñ áš ${from}, ŵĥîçĥ ĥáš ñö ŕööɱ ñöŵ, šö îţ ŵáîţš: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮This work has not started yet. Its project runs on the same kind of plan as ‬${from}‮, which has no room now, so it waits:‬`;
-    }
-    return `This work has not started yet. Its project runs on the same kind of plan as ${from}, which has no room now, so it waits:`;
   }
   function cardClaudeSwitchThere(input2) {
     const to = input2.to;
@@ -39356,6 +39299,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${task}‮ has no model to reopen on.‬`;
     }
     return `${task} has no model to reopen on.`;
+  }
+  function crewmateSwitchNotForProject(input2) {
+    const task = input2.task;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبقى ${task} على حسابها: «الاستخدام في» لذلك الحساب لا يشمل مشروعها.`;
+      case "de":
+        return `${task} bleibt bei seinem Konto: „Verwenden für“ jenes Kontos lässt sein Projekt aus.`;
+      case "es":
+        return `${task} se queda en su cuenta: el «Usar en» de esa cuenta deja fuera su proyecto.`;
+      case "fr":
+        return `${task} reste sur son compte : le réglage « Utiliser pour » de ce compte exclut son projet.`;
+      case "ja":
+        return `${task} は今のアカウントのままです。そのアカウントの使用先にこのタスクのプロジェクトが入っていません。`;
+      case "ko":
+        return `${task}은(는) 지금 계정에 그대로 있습니다. 그 계정의 사용 범위에 이 작업의 프로젝트가 없습니다.`;
+      case "pt-BR":
+        return `${task} continua na conta dela: o “Usar em” daquela conta deixa o projeto dela de fora.`;
+      case "zh-Hans":
+        return `${task} 留在原账户：那个账户的“用于”不包含它的项目。`;
+      case "zh-Hant":
+        return `${task} 留在原帳號：那個帳號的「用於」不包含它的專案。`;
+      case "en-XA":
+        return `[${task} šţáýš öñ îţš áççöûñţ: ţĥáţ áççöûñţ'š Ûšé öñ ļéáṽéš öûţ îţš þŕöĵéçţ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${task}‮ stays on its account: that account's Use on leaves out its project.‬`;
+    }
+    return `${task} stays on its account: that account's Use on leaves out its project.`;
   }
   function crewmateSwitchNotRunning() {
     switch (currentLanguage()) {
@@ -59607,6 +59578,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `An account's name`;
   }
+  function panelChangeAccountUseOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع التي يُستخدم فيها الحساب`;
+      case "de":
+        return `Für welche Projekte ein Konto genutzt wird`;
+      case "es":
+        return `En qué proyectos se usa una cuenta`;
+      case "fr":
+        return `Les projets sur lesquels un compte est utilisé`;
+      case "ja":
+        return `アカウントを使うプロジェクト`;
+      case "ko":
+        return `계정을 사용할 프로젝트`;
+      case "pt-BR":
+        return `Em quais projetos uma conta é usada`;
+      case "zh-Hans":
+        return `账号用于哪些项目`;
+      case "zh-Hant":
+        return `帳號用於哪些專案`;
+      case "en-XA":
+        return `[Ŵĥîçĥ þŕöĵéçţš áñ áççöûñţ îš ûšéð öñ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Which projects an account is used on‬`;
+    }
+    return `Which projects an account is used on`;
+  }
   function panelChangeAmbientAway() {
     switch (currentLanguage()) {
       case "ar":
@@ -64024,6 +64022,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮this computer‬`;
     }
     return `this computer`;
+  }
+  function placeUseOnNoneHere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد حساب على هذا الكمبيوتر مسموح له بتشغيل عمل هذا المشروع. أضف المشروع إلى «الاستخدام في» لحساب من الإعدادات ← الذكاء.`;
+      case "de":
+        return `Kein Konto auf diesem Computer darf die Arbeit dieses Projekts ausführen. Füge das Projekt unter Einstellungen → Intelligenz zu „Verwenden für“ eines Kontos hinzu.`;
+      case "es":
+        return `Ninguna cuenta de este ordenador tiene permitido ejecutar el trabajo de este proyecto. Añade el proyecto al «Usar en» de una cuenta en Configuración → Inteligencia.`;
+      case "fr":
+        return `Aucun compte de cet ordinateur ne peut faire tourner le travail de ce projet. Ajoutez le projet au réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.`;
+      case "ja":
+        return `このコンピュータには、このプロジェクトの作業を実行できるアカウントがありません。設定 → インテリジェンス で、どれかのアカウントの使用先にこのプロジェクトを加えてください。`;
+      case "ko":
+        return `이 컴퓨터에는 이 프로젝트의 작업을 실행할 수 있는 계정이 없습니다. 설정 → 지능에서 계정의 사용 범위에 이 프로젝트를 추가하세요.`;
+      case "pt-BR":
+        return `Nenhuma conta deste computador pode rodar o trabalho deste projeto. Adicione o projeto ao “Usar em” de uma conta em Ajustes → Inteligência.`;
+      case "zh-Hans":
+        return `这台电脑上没有账户可以运行这个项目的工作。在 设置 → 智能 中把这个项目加入某个账户的“用于”。`;
+      case "zh-Hant":
+        return `這台電腦上沒有帳號可以執行這個專案的工作。在 設定 → 智慧等級 中把這個專案加入某個帳號的「用於」。`;
+      case "en-XA":
+        return `[Ñö áççöûñţ öñ ţĥîš çöɱþûţéŕ ɱáý ŕûñ ţĥîš þŕöĵéçţ'š ŵöŕķ. Åðð ţĥé þŕöĵéçţ ţö áñ áççöûñţ'š Ûšé öñ îñ Šéţţîñĝš → Îñţéļļîĝéñçé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No account on this computer may run this project's work. Add the project to an account's Use on in Settings → Intelligence.‬`;
+    }
+    return `No account on this computer may run this project's work. Add the project to an account's Use on in Settings → Intelligence.`;
+  }
+  function placeUseOnWait(input2) {
+    const project = input2.project;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في الانتظار: لا يوجد حساب يمكن استخدامه مسموح له بتشغيل ${project}. أضف ${project} إلى «الاستخدام في» لحساب من الإعدادات ← الذكاء.`;
+      case "de":
+        return `Wartet: Kein Konto, das sie nutzen könnte, darf ${project} ausführen. Füge ${project} unter Einstellungen → Intelligenz zu „Verwenden für“ eines Kontos hinzu.`;
+      case "es":
+        return `Esperando: ninguna cuenta que pueda usar tiene permitido ejecutar ${project}. Añade ${project} al «Usar en» de una cuenta en Configuración → Inteligencia.`;
+      case "fr":
+        return `En attente : aucun compte utilisable ne peut faire tourner ${project}. Ajoutez ${project} au réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.`;
+      case "ja":
+        return `待機中: 使えるアカウントのうち ${project} を実行できるものがありません。設定 → インテリジェンス で、どれかのアカウントの使用先に ${project} を加えてください。`;
+      case "ko":
+        return `대기 중: 쓸 수 있는 계정 가운데 ${project}을(를) 실행할 수 있는 계정이 없습니다. 설정 → 지능에서 계정의 사용 범위에 ${project}을(를) 추가하세요.`;
+      case "pt-BR":
+        return `Aguardando: nenhuma conta que ela poderia usar pode rodar ${project}. Adicione ${project} ao “Usar em” de uma conta em Ajustes → Inteligência.`;
+      case "zh-Hans":
+        return `等待中：可用的账户都不能运行 ${project}。在 设置 → 智能 中把 ${project} 加入某个账户的“用于”。`;
+      case "zh-Hant":
+        return `等待中：可用的帳號都不能執行 ${project}。在 設定 → 智慧等級 中把 ${project} 加入某個帳號的「用於」。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ: ñö áççöûñţ îţ çöûļð ûšé ɱáý ŕûñ ${project}. Åðð ${project} ţö áñ áççöûñţ'š Ûšé öñ îñ Šéţţîñĝš → Îñţéļļîĝéñçé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting: no account it could use may run ‬${project}‮. Add ‬${project}‮ to an account's Use on in Settings → Intelligence.‬`;
+    }
+    return `Waiting: no account it could use may run ${project}. Add ${project} to an account's Use on in Settings → Intelligence.`;
   }
   function planNeedEvent(input2) {
     const event = input2.event;
@@ -107111,6 +107164,173 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Private sites`;
   }
+  function settingsProjectsAccounts() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحسابات`;
+      case "de":
+        return `Konten`;
+      case "es":
+        return `Cuentas`;
+      case "fr":
+        return `Comptes`;
+      case "ja":
+        return `アカウント`;
+      case "ko":
+        return `계정`;
+      case "pt-BR":
+        return `Contas`;
+      case "zh-Hans":
+        return `账户`;
+      case "zh-Hant":
+        return `帳號`;
+      case "en-XA":
+        return `[Åççöûñţš ~~~]`;
+      case "ar-XB":
+        return `‮Accounts‬`;
+    }
+    return `Accounts`;
+  }
+  function settingsProjectsAccountsDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحسابات التي يمكن أن يعمل عليها عمل هذا المشروع. غيّر «الاستخدام في» لحساب من الإعدادات ← الذكاء.`;
+      case "de":
+        return `Die Konten, mit denen die Arbeit dieses Projekts laufen darf. „Verwenden für“ eines Kontos änderst du unter Einstellungen → Intelligenz.`;
+      case "es":
+        return `Las cuentas en las que puede ejecutarse el trabajo de este proyecto. Cambia el «Usar en» de una cuenta en Configuración → Inteligencia.`;
+      case "fr":
+        return `Les comptes sur lesquels le travail de ce projet peut tourner. Modifiez le réglage « Utiliser pour » d’un compte dans Réglages → Intelligence.`;
+      case "ja":
+        return `このプロジェクトの作業に使えるアカウントです。アカウントの使用先は 設定 → インテリジェンス で変更します。`;
+      case "ko":
+        return `이 프로젝트의 작업이 실행될 수 있는 계정입니다. 계정의 사용 범위는 설정 → 지능에서 바꿉니다.`;
+      case "pt-BR":
+        return `As contas em que o trabalho deste projeto pode rodar. Mude o “Usar em” de uma conta em Ajustes → Inteligência.`;
+      case "zh-Hans":
+        return `此项目的工作可以使用的账户。在 设置 → 智能 中更改账户的“用于”。`;
+      case "zh-Hant":
+        return `這個專案的工作可以使用的帳號。在 設定 → 智慧等級 中變更帳號的「用於」。`;
+      case "en-XA":
+        return `[Ţĥé áççöûñţš ţĥîš þŕöĵéçţ'š ŵöŕķ ɱáý ŕûñ öñ. Çĥáñĝé áñ áççöûñţ'š Ûšé öñ îñ Šéţţîñĝš → Îñţéļļîĝéñçé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The accounts this project's work may run on. Change an account's Use on in Settings → Intelligence.‬`;
+    }
+    return `The accounts this project's work may run on. Change an account's Use on in Settings → Intelligence.`;
+  }
+  function settingsProjectsAccountsLine(input2) {
+    const accounts = input2.accounts;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحسابات: ${accounts}`;
+      case "de":
+        return `Konten: ${accounts}`;
+      case "es":
+        return `Cuentas: ${accounts}`;
+      case "fr":
+        return `Comptes : ${accounts}`;
+      case "ja":
+        return `アカウント: ${accounts}`;
+      case "ko":
+        return `계정: ${accounts}`;
+      case "pt-BR":
+        return `Contas: ${accounts}`;
+      case "zh-Hans":
+        return `账户：${accounts}`;
+      case "zh-Hant":
+        return `帳號：${accounts}`;
+      case "en-XA":
+        return `[Åççöûñţš: ${accounts} ~~~~]`;
+      case "ar-XB":
+        return `‮Accounts: ‬${accounts}`;
+    }
+    return `Accounts: ${accounts}`;
+  }
+  function settingsProjectsAccountsName(input2) {
+    const account = input2.account;
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${provider} ${account}`;
+      case "de":
+        return `${provider} ${account}`;
+      case "es":
+        return `${provider} ${account}`;
+      case "fr":
+        return `${provider} ${account}`;
+      case "ja":
+        return `${provider} ${account}`;
+      case "ko":
+        return `${provider} ${account}`;
+      case "pt-BR":
+        return `${provider} ${account}`;
+      case "zh-Hans":
+        return `${provider} ${account}`;
+      case "zh-Hant":
+        return `${provider} ${account}`;
+      case "en-XA":
+        return `[${provider} ${account} ~]`;
+      case "ar-XB":
+        return `${provider}‮ ‬${account}`;
+    }
+    return `${provider} ${account}`;
+  }
+  function settingsProjectsAccountsNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا شيء. ينتظر عمله حتى يشمل «الاستخدام في» لأحد الحسابات هذا المشروع.`;
+      case "de":
+        return `Keines. Seine Arbeit wartet, bis „Verwenden für“ eines Kontos dieses Projekt enthält.`;
+      case "es":
+        return `Ninguna. Su trabajo espera hasta que el «Usar en» de una cuenta incluya este proyecto.`;
+      case "fr":
+        return `Aucun. Son travail attend qu’un compte inclue ce projet dans « Utiliser pour ».`;
+      case "ja":
+        return `ありません。どれかのアカウントの使用先にこのプロジェクトが入るまで、作業は待機します。`;
+      case "ko":
+        return `없습니다. 어떤 계정의 사용 범위에 이 프로젝트가 들어갈 때까지 작업이 기다립니다.`;
+      case "pt-BR":
+        return `Nenhuma. O trabalho espera até que o “Usar em” de uma conta inclua este projeto.`;
+      case "zh-Hans":
+        return `没有。在某个账户的“用于”包含此项目之前，它的工作会等待。`;
+      case "zh-Hant":
+        return `沒有。在某個帳號的「用於」包含這個專案之前，它的工作會等待。`;
+      case "en-XA":
+        return `[Ñöñé. Îţš ŵöŕķ ŵáîţš ûñţîļ áñ áççöûñţ'š Ûšé öñ îñçļûðéš ţĥîš þŕöĵéçţ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮None. Its work waits until an account's Use on includes this project.‬`;
+    }
+    return `None. Its work waits until an account's Use on includes this project.`;
+  }
+  function settingsProjectsAccountsThere(input2) {
+    const account = input2.account;
+    const where = input2.where;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account} ${where}`;
+      case "de":
+        return `${account} ${where}`;
+      case "es":
+        return `${account} ${where}`;
+      case "fr":
+        return `${account} ${where}`;
+      case "ja":
+        return `${account}（${where}）`;
+      case "ko":
+        return `${account} (${where})`;
+      case "pt-BR":
+        return `${account} ${where}`;
+      case "zh-Hans":
+        return `${account}（${where}）`;
+      case "zh-Hant":
+        return `${account}（${where}）`;
+      case "en-XA":
+        return `[${account} ${where} ~]`;
+      case "ar-XB":
+        return `${account}‮ ‬${where}`;
+    }
+    return `${account} ${where}`;
+  }
   function settingsProjectsAutonomyOff() {
     switch (currentLanguage()) {
       case "ar":
@@ -121752,6 +121972,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stop using saved resets on their own`;
   }
+  function settingsSubscriptionsMenuUseOn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الاستخدام في`;
+      case "de":
+        return `Verwenden für`;
+      case "es":
+        return `Usar en`;
+      case "fr":
+        return `Utiliser pour`;
+      case "ja":
+        return `使用先`;
+      case "ko":
+        return `사용 범위`;
+      case "pt-BR":
+        return `Usar em`;
+      case "zh-Hans":
+        return `用于`;
+      case "zh-Hant":
+        return `用於`;
+      case "en-XA":
+        return `[Ûšé öñ ~~]`;
+      case "ar-XB":
+        return `‮Use on‬`;
+    }
+    return `Use on`;
+  }
   function settingsSubscriptionsMenuUseReset() {
     switch (currentLanguage()) {
       case "ar":
@@ -123173,6 +123420,318 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮stale‬`;
     }
     return `stale`;
+  }
+  function settingsSubscriptionsUseOnAll() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل المشاريع`;
+      case "de":
+        return `Alle Projekte`;
+      case "es":
+        return `Todos los proyectos`;
+      case "fr":
+        return `Tous les projets`;
+      case "ja":
+        return `すべてのプロジェクト`;
+      case "ko":
+        return `모든 프로젝트`;
+      case "pt-BR":
+        return `Todos os projetos`;
+      case "zh-Hans":
+        return `所有项目`;
+      case "zh-Hant":
+        return `所有專案`;
+      case "en-XA":
+        return `[Åļļ þŕöĵéçţš ~~~~]`;
+      case "ar-XB":
+        return `‮All projects‬`;
+    }
+    return `All projects`;
+  }
+  function settingsSubscriptionsUseOnCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function settingsSubscriptionsUseOnCount(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} مشروع`;
+          case "one":
+            return `مشروع واحد`;
+          case "two":
+            return `مشروعان`;
+          case "few":
+            return `${count} مشاريع`;
+          case "many":
+            return `${count} مشروعًا`;
+          default:
+            return `${count} مشروع`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Projekt`;
+          default:
+            return `${count} Projekte`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} proyecto`;
+          case "many":
+            return `${count} de proyectos`;
+          default:
+            return `${count} proyectos`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} projet`;
+          case "many":
+            return `${count} de projets`;
+          default:
+            return `${count} projets`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 件のプロジェクト`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `프로젝트 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} projeto`;
+          case "many":
+            return `${count} de projetos`;
+          default:
+            return `${count} projetos`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个项目`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個專案`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} þŕöĵéçţ ~~~]`;
+          default:
+            return `[${count} þŕöĵéçţš ~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ project‬`;
+          default:
+            return `${count}‮ projects‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} project`;
+      default:
+        return `${count} projects`;
+    }
+  }
+  function settingsSubscriptionsUseOnLegend(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدام ${account} في`;
+      case "de":
+        return `${account} verwenden für`;
+      case "es":
+        return `Usar ${account} en`;
+      case "fr":
+        return `Utiliser ${account} pour`;
+      case "ja":
+        return `${account} の使用先`;
+      case "ko":
+        return `${account} 사용 범위`;
+      case "pt-BR":
+        return `Usar ${account} em`;
+      case "zh-Hans":
+        return `${account} 用于`;
+      case "zh-Hant":
+        return `${account} 用於`;
+      case "en-XA":
+        return `[Ûšé ${account} öñ ~~~]`;
+      case "ar-XB":
+        return `‮Use ‬${account}‮ on‬`;
+    }
+    return `Use ${account} on`;
+  }
+  function settingsSubscriptionsUseOnNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `اختر مشروعًا واحدًا على الأقل`;
+      case "de":
+        return `Mindestens ein Projekt auswählen`;
+      case "es":
+        return `Elige al menos un proyecto`;
+      case "fr":
+        return `Choisissez au moins un projet`;
+      case "ja":
+        return `プロジェクトを 1 つ以上選んでください`;
+      case "ko":
+        return `프로젝트를 하나 이상 고르세요`;
+      case "pt-BR":
+        return `Escolha pelo menos um projeto`;
+      case "zh-Hans":
+        return `至少选择一个项目`;
+      case "zh-Hant":
+        return `至少選擇一個專案`;
+      case "en-XA":
+        return `[Çĥööšé áţ ļéášţ öñé þŕöĵéçţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Choose at least one project‬`;
+    }
+    return `Choose at least one project`;
+  }
+  function settingsSubscriptionsUseOnProjects() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع`;
+      case "de":
+        return `Projekte`;
+      case "es":
+        return `Proyectos`;
+      case "fr":
+        return `Projets`;
+      case "ja":
+        return `プロジェクト`;
+      case "ko":
+        return `프로젝트`;
+      case "pt-BR":
+        return `Projetos`;
+      case "zh-Hans":
+        return `项目`;
+      case "zh-Hant":
+        return `專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţš ~~~]`;
+      case "ar-XB":
+        return `‮Projects‬`;
+    }
+    return `Projects`;
+  }
+  function settingsSubscriptionsUseOnSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حفظ`;
+      case "de":
+        return `Speichern`;
+      case "es":
+        return `Guardar`;
+      case "fr":
+        return `Enregistrer`;
+      case "ja":
+        return `保存`;
+      case "ko":
+        return `저장`;
+      case "pt-BR":
+        return `Salvar`;
+      case "zh-Hans":
+        return `保存`;
+      case "zh-Hant":
+        return `儲存`;
+      case "en-XA":
+        return `[Šáṽé ~~]`;
+      case "ar-XB":
+        return `‮Save‬`;
+    }
+    return `Save`;
+  }
+  function settingsSubscriptionsUseOnSelected() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مشاريع مختارة`;
+      case "de":
+        return `Ausgewählte Projekte`;
+      case "es":
+        return `Proyectos elegidos`;
+      case "fr":
+        return `Projets choisis`;
+      case "ja":
+        return `選んだプロジェクト`;
+      case "ko":
+        return `선택한 프로젝트`;
+      case "pt-BR":
+        return `Projetos escolhidos`;
+      case "zh-Hans":
+        return `选定的项目`;
+      case "zh-Hant":
+        return `選定的專案`;
+      case "en-XA":
+        return `[Šéļéçţéð þŕöĵéçţš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Selected projects‬`;
+    }
+    return `Selected projects`;
+  }
+  function settingsSubscriptionsUseOnTagTitle(input2) {
+    const projects = input2.projects;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يُستخدم فقط في ${projects}`;
+      case "de":
+        return `Nur für ${projects} verwendet`;
+      case "es":
+        return `Solo se usa en ${projects}`;
+      case "fr":
+        return `Utilisé seulement pour ${projects}`;
+      case "ja":
+        return `${projects} でのみ使用`;
+      case "ko":
+        return `${projects}에만 사용`;
+      case "pt-BR":
+        return `Usada só em ${projects}`;
+      case "zh-Hans":
+        return `仅用于 ${projects}`;
+      case "zh-Hant":
+        return `僅用於 ${projects}`;
+      case "en-XA":
+        return `[Ûšéð öñļý öñ ${projects} ~~~~~]`;
+      case "ar-XB":
+        return `‮Used only on ‬${projects}`;
+    }
+    return `Used only on ${projects}`;
   }
   function settingsSummaryPointAutomatic() {
     switch (currentLanguage()) {
@@ -145691,14 +146250,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardClaudeOwnFolderTitle,
     cardClaudeOwnFolderTitleThere,
     cardClaudeOwnFolderWho,
-    cardClaudeSwitchAcross,
     cardClaudeSwitchBody,
     cardClaudeSwitchKeepWaiting,
     cardClaudeSwitchMove,
     cardClaudeSwitchNothingWaits,
+    cardClaudeSwitchOutdated,
     cardClaudeSwitchRoom,
-    cardClaudeSwitchRoomStart,
-    cardClaudeSwitchStarting,
     cardClaudeSwitchThere,
     cardClaudeSwitchTitle,
     cardConsentChanges,
@@ -146287,6 +146844,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewmateSwitchElsewhere,
     crewmateSwitchMoving,
     crewmateSwitchNoModel,
+    crewmateSwitchNotForProject,
     crewmateSwitchNotRunning,
     crewmateUndelivered,
     crewmateUnreadable,
@@ -146987,6 +147545,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangeAccountPause,
     panelChangeAccountPrefer,
     panelChangeAccountRename,
+    panelChangeAccountUseOn,
     panelChangeAmbientAway,
     panelChangeAmbientMusic,
     panelChangeAmbientOwnStyle,
@@ -147144,6 +147703,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     placeRunningAs,
     placeTaskWait,
     placeThisComputer,
+    placeUseOnNoneHere,
+    placeUseOnWait,
     planNeedEvent,
     planNeedPartApproved,
     planNeedPartDone,
@@ -148593,6 +149154,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsPrivateSitesLead,
     settingsPrivateSitesOpen,
     settingsPrivateSitesTitle,
+    settingsProjectsAccounts,
+    settingsProjectsAccountsDescription,
+    settingsProjectsAccountsLine,
+    settingsProjectsAccountsName,
+    settingsProjectsAccountsNone,
+    settingsProjectsAccountsThere,
     settingsProjectsAutonomyOff,
     settingsProjectsAutonomyOn,
     settingsProjectsAutonomyPersonal,
@@ -149101,6 +149668,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsMenuSignInAnother,
     settingsSubscriptionsMenuSignInAnotherDetail,
     settingsSubscriptionsMenuStopUsingResets,
+    settingsSubscriptionsMenuUseOn,
     settingsSubscriptionsMenuUseReset,
     settingsSubscriptionsMenuUseResetDetail,
     settingsSubscriptionsMenuUseResets,
@@ -149151,6 +149719,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsSignedOutHoldLabel,
     settingsSubscriptionsSignedOutHoldText,
     settingsSubscriptionsStale,
+    settingsSubscriptionsUseOnAll,
+    settingsSubscriptionsUseOnCancel,
+    settingsSubscriptionsUseOnCount,
+    settingsSubscriptionsUseOnLegend,
+    settingsSubscriptionsUseOnNone,
+    settingsSubscriptionsUseOnProjects,
+    settingsSubscriptionsUseOnSave,
+    settingsSubscriptionsUseOnSelected,
+    settingsSubscriptionsUseOnTagTitle,
     settingsSummaryPointAutomatic,
     settingsSummaryPointDescriptionAutomatic,
     settingsSummaryPointDescriptionModelLimit,
@@ -150407,14 +150984,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardClaudeOwnFolderTitle": ["account"],
     "cardClaudeOwnFolderTitleThere": ["account", "where"],
     "cardClaudeOwnFolderWho": ["account", "organization"],
-    "cardClaudeSwitchAcross": ["to"],
     "cardClaudeSwitchBody": ["from"],
     "cardClaudeSwitchKeepWaiting": [],
     "cardClaudeSwitchMove": ["to"],
     "cardClaudeSwitchNothingWaits": [],
+    "cardClaudeSwitchOutdated": [],
     "cardClaudeSwitchRoom": ["to"],
-    "cardClaudeSwitchRoomStart": ["to"],
-    "cardClaudeSwitchStarting": ["from"],
     "cardClaudeSwitchThere": ["to", "where"],
     "cardClaudeSwitchTitle": ["to"],
     "cardConsentChanges": [],
@@ -151003,6 +151578,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewmateSwitchElsewhere": ["task"],
     "crewmateSwitchMoving": ["task"],
     "crewmateSwitchNoModel": ["task"],
+    "crewmateSwitchNotForProject": ["task"],
     "crewmateSwitchNotRunning": [],
     "crewmateUndelivered": [],
     "crewmateUnreadable": [],
@@ -151703,6 +152279,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangeAccountPause": [],
     "panelChangeAccountPrefer": [],
     "panelChangeAccountRename": [],
+    "panelChangeAccountUseOn": [],
     "panelChangeAmbientAway": [],
     "panelChangeAmbientMusic": [],
     "panelChangeAmbientOwnStyle": [],
@@ -151860,6 +152437,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "placeRunningAs": ["user"],
     "placeTaskWait": ["title", "wait"],
     "placeThisComputer": [],
+    "placeUseOnNoneHere": [],
+    "placeUseOnWait": ["project"],
     "planNeedEvent": ["event"],
     "planNeedPartApproved": ["part"],
     "planNeedPartDone": ["part"],
@@ -153309,6 +153888,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsPrivateSitesLead": [],
     "settingsPrivateSitesOpen": [],
     "settingsPrivateSitesTitle": [],
+    "settingsProjectsAccounts": [],
+    "settingsProjectsAccountsDescription": [],
+    "settingsProjectsAccountsLine": ["accounts"],
+    "settingsProjectsAccountsName": ["account", "provider"],
+    "settingsProjectsAccountsNone": [],
+    "settingsProjectsAccountsThere": ["account", "where"],
     "settingsProjectsAutonomyOff": [],
     "settingsProjectsAutonomyOn": [],
     "settingsProjectsAutonomyPersonal": [],
@@ -153817,6 +154402,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsMenuSignInAnother": [],
     "settingsSubscriptionsMenuSignInAnotherDetail": [],
     "settingsSubscriptionsMenuStopUsingResets": [],
+    "settingsSubscriptionsMenuUseOn": [],
     "settingsSubscriptionsMenuUseReset": [],
     "settingsSubscriptionsMenuUseResetDetail": [],
     "settingsSubscriptionsMenuUseResets": [],
@@ -153867,6 +154453,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsSignedOutHoldLabel": [],
     "settingsSubscriptionsSignedOutHoldText": [],
     "settingsSubscriptionsStale": [],
+    "settingsSubscriptionsUseOnAll": [],
+    "settingsSubscriptionsUseOnCancel": [],
+    "settingsSubscriptionsUseOnCount": ["count"],
+    "settingsSubscriptionsUseOnLegend": ["account"],
+    "settingsSubscriptionsUseOnNone": [],
+    "settingsSubscriptionsUseOnProjects": [],
+    "settingsSubscriptionsUseOnSave": [],
+    "settingsSubscriptionsUseOnSelected": [],
+    "settingsSubscriptionsUseOnTagTitle": ["projects"],
     "settingsSummaryPointAutomatic": [],
     "settingsSummaryPointDescriptionAutomatic": ["tokens"],
     "settingsSummaryPointDescriptionModelLimit": [],
@@ -161685,6 +162280,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     "account-rename": true,
     "account-pause": true,
     "account-prefer": true,
+    "account-use-on": true,
     "account-keep-going": ["consent", "Keep going on credits spends money past the plan"],
     "account-use-reset": ["consent", "Spends one of an account's saved resets"],
     "account-use-saved-resets": [
@@ -166759,6 +167355,8 @@ ${startersHtml()}`;
     object({ ok: literal(true) }),
     object({ ok: literal(false), text: string() })
   ]);
+  const USE_ON_MAX = 200;
+  const useOnSchema = array(string().min(1).max(128)).min(1).max(USE_ON_MAX);
   const HERE = {
     this: "this computer"
   };
@@ -166876,6 +167474,11 @@ ${startersHtml()}`;
      * use one of its saved resets without a click. Absent is off.
      */
     useSavedResets: boolean().optional(),
+    /**
+     * Use on (`src/shared/accountUseOn.ts`): the projects this account may
+     * serve, by id. Absent is All projects.
+     */
+    useOn: useOnSchema.optional(),
     createdAt: number(),
     lastConnectedAt: number().optional(),
     /**
@@ -166901,10 +167504,9 @@ ${startersHtml()}`;
      */
     claudeLogin: _enum(["own-folder", "terminal"]).optional(),
     /**
-     * Whether a Claude subscription's plan is a work seat (Team or Enterprise)
-     * or a personal plan, as the account's own client last said
-     * (docs/claude-client.md, "Work and personal plans"). Absent while it has
-     * not said, and for other accounts.
+     * Retired (`account-use-on`): a Claude subscription's plan kind, which a
+     * side built before Use on may still send. Nothing reads it, and nothing
+     * sends it any more.
      */
     planSide: _enum(["work", "personal"]).optional(),
     /**
@@ -170173,6 +170775,18 @@ ${startersHtml()}`;
       ])
     },
     /**
+     * Sets one of that computer's own accounts' Use on (docs/subscriptions-tab.md,
+     * "Use on"), saved only there, from the contract change `account-use-on`:
+     * the projects it may serve by the home's project ids, or null for All
+     * projects. Its rows reach the home as that computer's sign-ins, whole,
+     * and the home's routing reads the limit from them.
+     */
+    "inf:sign-ins:use-on": {
+      request: tuple([
+        object({ accountId: string().min(1).max(256), projects: useOnSchema.nullable() })
+      ])
+    },
+    /**
      * Check now in the allowance reader's sheet for one of that computer's
      * own accounts: runs the command once there and answers what it read,
      * saving nothing (the contract change `allowance-reader`).
@@ -170339,6 +170953,11 @@ ${startersHtml()}`;
      * item stays dim.
      */
     autoSavedResets: boolean().optional(),
+    /**
+     * It takes Use on for its own accounts (the contract change
+     * `account-use-on`). Absent means it does not, so the item stays dim.
+     */
+    useOn: boolean().optional(),
     /** Active sign-ins and failures awaiting Done; absent on an older home. */
     flows: array(deviceSignInFlowSchema).optional()
   });
@@ -170510,7 +171129,7 @@ ${startersHtml()}`;
     words: string(),
     /**
      * The words as a fact, worded where they are shown; `words` is its English
-     * (docs/i18n.md, "Saved facts"). Only the premium-model wait carries one yet.
+     * (docs/i18n.md, "Saved facts"). Only the premium-model and Use on waits carry one yet.
      */
     said: saidPartSchema.optional(),
     /** When this kind of placement wait began; unchanged by fresh resource readings. */

@@ -39,6 +39,7 @@ import { AddProject } from "./AddProject";
 import { BatchHoldPanel, BatchWaitPanel } from "./BatchHoldPanel";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { MoveRepository } from "./MoveRepository";
+import { ProjectAccounts } from "./ProjectAccounts";
 import { ProjectCostLimit } from "./ProjectCostLimit";
 import { ProjectFileFaults } from "./ProjectFileFaults";
 import {
@@ -223,6 +224,7 @@ export function ProjectPage({
                 }}
               />
             )}
+            {project && <ProjectAccounts projectId={project.id} />}
           </Box>
           {project && (
             <>

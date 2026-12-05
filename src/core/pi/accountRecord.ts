@@ -43,6 +43,12 @@ export type AccountRecord = {
    */
   useSavedResets?: boolean;
   /**
+   * Use on (`src/shared/accountUseOn.ts`): the projects this account may
+   * serve, by id. Absent is All projects, as on a row written before it
+   * existed.
+   */
+  useOn?: string[];
+  /**
    * The captain tried a spent allowance anyway (`tryPastSpent`): the
    * account goes by its provider's answers, not its allowance reading,
    * until the provider refuses it again or the store names another login.

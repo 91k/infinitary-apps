@@ -1,3 +1,4 @@
+import { usedOn } from "@shared/accountUseOn";
 import type { QuotaSnapshotView } from "@shared/quota";
 import { compareRunOutRoom } from "@shared/quotaSignals";
 import {
@@ -7,7 +8,7 @@ import {
   spentScopes,
 } from "../quota/catalog";
 import type { DecisionStore } from "../storage/decisionStore";
-import { type AccountCandidate, isExhausted, type PlanSide, selectAccount } from "./accountPolicy";
+import { type AccountCandidate, isExhausted, selectAccount } from "./accountPolicy";
 import type { PlacedWorkData, PlacedWorkScores } from "./placedWork";
 
 /**
@@ -19,6 +20,9 @@ import type { PlacedWorkData, PlacedWorkScores } from "./placedWork";
  *
  * Selection happens only at attachment points: spawn and resume. A running
  * turn is never re-bound.
+ *
+ * Every pick reads the task's project first: an account whose Use on leaves
+ * it out is never a candidate (`usedOn`), whatever else would rank it.
  */
 
 /** The flagship keeps this much headroom in reserve from crewmate burn. */
@@ -43,8 +47,8 @@ export type AccountPool = {
   /** Why a connected account serves nothing right now, if it does not. */
   withheldReason(accountId: string): string | undefined;
   markSelected(accountId: string): void;
-  /** Whether the account's plan is a work seat or personal, when its client said (`AccountVault.planSideSync`). */
-  planSideSync?(accountId: string): PlanSide | undefined;
+  /** The account's Use on list; undefined is All projects (`AccountVault.limitedToSync`). */
+  limitedToSync?(accountId: string): readonly string[] | undefined;
   /**
    * A spent allowance held on the account that its own reading does not
    * show (a standing `no_headroom` cut-off): the vault holds it as a typed
@@ -76,20 +80,11 @@ export type AccountSelectorOptions = {
     | { accountId: string; models: { provider: string; id: string }[] }[]
     | undefined;
   /**
-   * The plan side the task's project already ran this provider's work on:
-   * the known side of the account its most recent other task bound, so a
-   * project keeps to one kind of plan (docs/claude-client.md, "Work and
-   * personal plans").
+   * The project a task is in, by its id; null for an id that names no task,
+   * such as a question asked for a purpose, which only an account on All
+   * projects serves.
    */
-  projectSide?: (taskId: string, piProviderId: string) => PlanSide | undefined;
-  /**
-   * Work the captain's switch card moved across, by task: the account it
-   * named, whose side the task then keeps. One store for every computer's
-   * selector, so a crossing holds wherever the task runs. Held in memory
-   * like the cards that offer it; after a restart the work waits again and
-   * the card offers the move again.
-   */
-  crossings?: Map<string, string>;
+  projectOf?: (taskId: string) => string | null;
   /**
    * How the decision row names the computer and its accounts, for a
    * computer that runs work: its id, and each account by its key at the
@@ -103,19 +98,16 @@ export class AccountSelector {
     PlacedWorkData,
     ReturnType<NonNullable<AccountSelectorOptions["accountModels"]>> | undefined
   >();
-  private readonly crossed: Map<string, string>;
-
-  constructor(private readonly options: AccountSelectorOptions) {
-    this.crossed = options.crossings ?? new Map();
-  }
+  constructor(private readonly options: AccountSelectorOptions) {}
 
   /**
    * What a pick reads of the accounts, as one comparable string
    * (`AccountAttachment.servingState`), on whichever computer the pool is
-   * of: each account's state, plan side and held spent allowance, the models
+   * of: each account's state, held spent allowance and Use on, the models
    * it lists, and whether each of its own allowance scopes is spent and
    * whether it answers on credits as read now (`spentScopes`), so a reset
-   * that passes changes it with no new reading.
+   * that passes changes it with no new reading, and its Use on, so a task
+   * waiting on a limit tries again once the limit changes.
    */
   servingState(): string {
     const pool = this.options.pool;
@@ -130,7 +122,7 @@ export class AccountSelector {
           account.enabled,
           pool.connectedSync(account.id) ?? null,
           pool.withheldReason(account.id) ?? null,
-          pool.planSideSync?.(account.id) ?? null,
+          pool.limitedToSync?.(account.id) ?? null,
           pool.heldSpent?.(account.id) ?? null,
           rows
             .filter((row) => row.accountId === account.id)
@@ -183,6 +175,7 @@ export class AccountSelector {
         provider: piProviderId,
         accountId: decision.accountId ? key(decision.accountId) : null,
         reasons: [
+          ...this.leftOutReasons(piProviderId, decision.project),
           ...decision.reasons,
           ...heldReadings(decision.pool, Date.now()),
           ...this.withheldElsewhere(piProviderId),
@@ -208,36 +201,58 @@ export class AccountSelector {
   /**
    * A resume keeps a healthy account; otherwise it prepares a serving
    * sibling, whose decision (`record`) and selection mark (`selected`) are
-   * written only once the resumed conversation is accepted. Healthy is on
-   * and not known signed out; given the `model` it resumes on, also of that
-   * model's provider and listing it, or listing nothing while no sibling's
-   * list names it, since an account that does not serve the model cannot
-   * open the turn on any computer. A spent allowance never moves a resume:
-   * its work moves only through the run-out move (`runOutTarget`).
+   * written only once the resumed conversation is accepted. Healthy is on,
+   * not known signed out and allowed the task's project by its Use on;
+   * given the `model` it resumes on, also of that model's provider and
+   * listing it, or listing nothing while no sibling's list names it, since
+   * an account that does not serve the model cannot open the turn on any
+   * computer. A spent allowance never moves a resume: its work moves only
+   * through the run-out move (`runOutTarget`).
    */
   async reselectForResume(
     taskId: string,
     accountId: string | null,
     model?: { provider: string; id: string },
-  ): Promise<{ accountId?: string; changed: boolean; record?(): void; selected?(): void }> {
-    if (accountId) {
-      const account = model
-        ? this.candidatesFor(model.provider, model.id, undefined).find(
-            (row) => row.accountId === accountId,
-          )
-        : this.options.pool.list().find((row) => row.id === accountId);
-      if (account?.enabled && this.options.pool.connectedSync(accountId) !== false)
-        return { accountId, changed: false };
-    }
+  ): Promise<{
+    accountId?: string;
+    changed: boolean;
+    leftOut?: true;
+    record?(): void;
+    selected?(): void;
+  }> {
+    const project = this.projectOf(taskId);
+    const account = accountId
+      ? this.options.pool.list().find((row) => row.id === accountId)
+      : undefined;
+    const serves =
+      !model ||
+      this.candidatesFor(model.provider, model.id, undefined, project).some(
+        (row) => row.accountId === accountId,
+      );
+    if (
+      accountId &&
+      account?.enabled &&
+      serves &&
+      this.options.pool.connectedSync(accountId) !== false &&
+      this.allows(accountId, project)
+    )
+      return { accountId, changed: false };
+    // With no account left to bind, Use on is the cause only when an account
+    // that is on would serve the model but leaves the project out.
+    const leftOut = (provider: string, model?: string) =>
+      this.servesProject(provider, taskId, model) ? {} : { leftOut: true as const };
     const routed = this.options.decisions.latestRouting(taskId);
-    if (!routed?.provider) return { changed: Boolean(accountId) };
+    if (!routed?.provider)
+      return { changed: Boolean(accountId), ...(account ? leftOut(account.providerId) : {}) };
     const pick = await this.pickForSpawn(
       taskId,
       routed.provider,
       routed.model ? { model: routed.model } : undefined,
     );
     return {
-      ...(pick.accountId ? { accountId: pick.accountId } : {}),
+      ...(pick.accountId
+        ? { accountId: pick.accountId }
+        : leftOut(routed.provider, routed.model ?? undefined)),
       changed: pick.accountId !== (accountId ?? undefined),
       record: pick.record,
       selected: pick.selected,
@@ -248,14 +263,10 @@ export class AccountSelector {
    * The account a crewmate's spawn on `model` would bind now, recording
    * nothing: routing ranks the model by this account's reading, so the
    * model and the account that serves it are judged on the same facts.
-   * `placed` is the work the routing evaluation already read.
-   *
-   * When the task's side binds nothing while the other side would, the
-   * model is ranked by its own side's account instead, preferring a spent
-   * one (review finding F4): routing then reads that side's spent allowance
-   * and holds the work as any spent allowance does, rather than taking the
-   * other side's room for a model no account of its side can serve.
-   * `passing` names accounts already failed to open the model.
+   * `placed` is the work the routing evaluation already read; `passing`
+   * names accounts already failed to open the model. Undefined when no
+   * account the task's project may use serves the model, which leaves the
+   * model out of that task's choice.
    */
   crewAccount(
     piProviderId: string,
@@ -264,66 +275,57 @@ export class AccountSelector {
     taskId?: string,
     passing?: readonly string[],
   ): string | undefined {
-    const decision = this.decide(
+    const picked = this.decide(
       piProviderId,
       { ...(model !== undefined ? { model } : {}), ...(passing ? { passing } : {}) },
       placed,
       taskId,
-    );
-    if (!decision || decision.accountId || !decision.keptApart) return decision?.accountId;
-    const own = decision.pool.filter((row) => row.side === undefined || row.side === decision.side);
-    return (own.find(isExhausted) ?? own[0])?.accountId;
+    )?.accountId;
+    if (picked) return picked;
+    // No account the project may use has room: the model is ranked by the
+    // allowed one with the most, so it reads as spent and the task waits.
+    // Undefined would rank it by the provider's whole reading, a left-out
+    // account's room among it.
+    const project = this.projectOf(taskId);
+    const all = this.options.pool.list(piProviderId);
+    if (all.every((account) => this.allows(account.id, project))) return undefined;
+    return this.candidatesFor(piProviderId, model, placed, project)
+      .filter((row) => row.enabled && !passing?.includes(row.accountId))
+      .sort(compareRunOutRoom)[0]?.accountId;
   }
 
   /**
-   * Whether a task waits because the side its work keeps to, which
-   * `fromAccountId` is on, binds nothing of that account's provider while
-   * the other side would (docs/claude-client.md, "Work and personal
-   * plans"): the switch card offers it the move across. The side may have
-   * been read from a run on another computer, so the card keys on the
-   * side, never on the account that run bound. Work the captain already
-   * moved across waits on nothing here.
+   * Whether Use on leaves the task's project the offering: false only when
+   * an account that is on would serve the provider's model (by the same
+   * model lists a pick reads, `offering`) and every such account leaves the
+   * project out. Without a model, any model of the provider counts. A
+   * provider with no account at all is not this selector's to judge.
+   * `placed` is the routing evaluation it is asked in, whose model lists
+   * it shares (`modelLists`).
    */
-  waitsApartOn(taskId: string, fromAccountId: string): boolean {
-    const provider = this.options.pool.list().find((row) => row.id === fromAccountId)?.providerId;
-    if (!provider || this.crossed.has(taskId)) return false;
-    const decision = this.decide(provider, undefined, undefined, taskId);
-    return (
-      decision !== undefined &&
-      !decision.accountId &&
-      decision.keptApart &&
-      this.options.pool.planSideSync?.(fromAccountId) === decision.side
-    );
+  servesProject(
+    piProviderId: string,
+    taskId?: string,
+    model?: string,
+    placed?: PlacedWorkData,
+  ): boolean {
+    const all = this.options.pool.list(piProviderId);
+    if (all.length === 0) return true;
+    const project = this.projectOf(taskId);
+    const lists = model ? this.modelLists(placed) : undefined;
+    const on = (accounts: typeof all) =>
+      this.offering(accounts, piProviderId, model, lists).some((account) => account.enabled);
+    return !on(all) || on(all.filter((account) => this.allows(account.id, project)));
   }
 
-  /**
-   * The captain's click on the switch card moves waiting work across: the
-   * task binds `accountId` while it serves, else another account on its
-   * side, never one on the side it left.
-   */
-  cross(taskId: string, accountId: string): void {
-    this.crossed.set(taskId, accountId);
+  /** Whether the account's Use on allows `project` (`usedOn`). */
+  allows(accountId: string, project: string | null): boolean {
+    return usedOn(this.options.pool.limitedToSync?.(accountId), project);
   }
 
-  /**
-   * The side a task's work of the provider keeps to now, as a pick reads
-   * it: the side of the account the captain moved it to, else `sideOf`.
-   * Undefined when nothing is kept apart.
-   */
-  keptSide(piProviderId: string, taskId?: string): PlanSide | undefined {
-    const crossed = this.crossedTo(piProviderId, taskId);
-    return (
-      (crossed ? this.options.pool.planSideSync?.(crossed) : undefined) ??
-      this.sideOf(piProviderId, crossed ?? undefined, undefined, taskId)
-    );
-  }
-
-  /** The account the captain moved the task to, while it is still one of the provider's. */
-  private crossedTo(piProviderId: string, taskId: string | undefined): string | undefined {
-    const moved = taskId ? this.crossed.get(taskId) : undefined;
-    return moved && this.options.pool.list(piProviderId).some((row) => row.id === moved)
-      ? moved
-      : undefined;
+  /** The project a task is in, or null for work tied to no project. */
+  projectOf(taskId: string | undefined): string | null {
+    return taskId ? (this.options.projectOf?.(taskId) ?? null) : null;
   }
 
   private decide(
@@ -332,19 +334,14 @@ export class AccountSelector {
     placed: PlacedWorkData | undefined,
     taskId?: string,
   ) {
+    const project = this.projectOf(taskId);
     // An account that already failed to open the model is passed over.
-    const candidates = this.candidatesFor(piProviderId, crew?.model, placed).filter(
+    const candidates = this.candidatesFor(piProviderId, crew?.model, placed, project).filter(
       (row) => !crew?.passing?.includes(row.accountId),
     );
     if (candidates.length === 0) return undefined;
-    const crossed = this.crossedTo(piProviderId, taskId);
-    const pinned = crossed ?? this.options.pool.pinnedAccount(piProviderId);
+    const pinned = this.options.pool.pinnedAccount(piProviderId);
     const flagship = this.options.flagshipAccountId();
-    const side =
-      (crossed ? this.options.pool.planSideSync?.(crossed) : undefined) ??
-      this.sideOf(piProviderId, pinned, flagship, taskId);
-    const keptApart =
-      side !== undefined && candidates.some((row) => row.side !== undefined && row.side !== side);
     return {
       ...selectAccount({
         providerId: piProviderId,
@@ -354,102 +351,78 @@ export class AccountSelector {
           ? { protect: { accountId: flagship, floorPercent: FLAGSHIP_RESERVE_FLOOR_PERCENT } }
           : {}),
         ...(crew ? { bands: true } : {}),
-        ...(side ? { side } : {}),
+        project,
       }),
       pool: candidates,
-      side,
-      keptApart,
+      project,
     };
   }
 
   /**
-   * The side work of the provider stays on by itself (docs/claude-client.md,
-   * "Work and personal plans"): the side the task's project already ran on,
-   * else the pinned account's, else the first mate's when it is one of this
-   * provider's, else the side of the account picked most recently.
-   * Undefined while no account's plan is known, or when every known plan
-   * sits on one side, which leaves nothing to keep apart.
-   */
-  sideOf(
-    piProviderId: string,
-    pinned = this.options.pool.pinnedAccount(piProviderId),
-    flagship = this.options.flagshipAccountId(),
-    taskId?: string,
-  ): PlanSide | undefined {
-    const planSide = this.options.pool.planSideSync?.bind(this.options.pool);
-    if (!planSide) return undefined;
-    const accounts = this.options.pool.list(piProviderId).filter((account) => account.enabled);
-    const sides = new Set(accounts.map((account) => planSide(account.id)).filter(Boolean));
-    if (sides.size < 2) return undefined;
-    const own = (accountId: string | null | undefined) =>
-      accountId && accounts.some((account) => account.id === accountId)
-        ? planSide(accountId)
-        : undefined;
-    const latest = accounts
-      .filter((account) => planSide(account.id) !== undefined)
-      .sort((a, b) => (b.lastSelectedAt ?? 0) - (a.lastSelectedAt ?? 0))[0];
-    const project = taskId ? this.options.projectSide?.(taskId, piProviderId) : undefined;
-    if (project && sides.has(project)) return project;
-    return own(pinned) ?? own(flagship) ?? (latest ? planSide(latest.id) : undefined);
-  }
-
-  /**
-   * The account of the provider that would take work off `fromAccountId`
-   * if the captain moved it (the switch card): any side and past the pin,
-   * since the captain's click is the move. Records nothing.
+   * The account of the provider that would take `project`'s work off
+   * `fromAccountId` if the captain moved it (the switch card): past the pin,
+   * since the captain's click is the move, never past Use on. Records
+   * nothing.
    */
   roomElsewhere(
     piProviderId: string,
     fromAccountId: string,
-  ): { accountId: string; side?: PlanSide } | undefined {
-    const candidates = this.candidatesFor(piProviderId, undefined, undefined).filter(
+    project: string | null,
+  ): string | undefined {
+    const candidates = this.candidatesFor(piProviderId, undefined, undefined, project).filter(
       (row) => row.accountId !== fromAccountId,
     );
     if (candidates.length === 0) return undefined;
     const flagship = this.options.flagshipAccountId();
-    const picked = selectAccount({
+    return selectAccount({
       providerId: piProviderId,
       candidates,
       ...(flagship
         ? { protect: { accountId: flagship, floorPercent: FLAGSHIP_RESERVE_FLOOR_PERCENT } }
         : {}),
+      project,
     }).accountId;
-    if (!picked) return undefined;
-    const side = this.options.pool.planSideSync?.(picked);
-    return { accountId: picked, ...(side ? { side } : {}) };
   }
 
   /**
    * The account work on `fromAccountId` moves to by itself once that one
    * ran out (docs/claude-client.md, "Moving work between Claude accounts"):
-   * one that serves `model` now and sits on the same side, work or
-   * personal - an account whose side is unknown stays eligible - ranked by
-   * room alone (`compareRunOutRoom`). An account a spent allowance still
-   * holds whatever its reading says reads as no room (`AccountPool.heldSpent`),
-   * so work never moves onto it only to move again. Records nothing.
+   * one that serves `model` now and whose Use on allows the work's
+   * `project`, ranked by room alone (`compareRunOutRoom`). An account a
+   * spent allowance still holds whatever its reading says reads as no room
+   * (`AccountPool.heldSpent`), so work never moves onto it only to move
+   * again. Records nothing.
    */
-  runOutTarget(piProviderId: string, fromAccountId: string, model?: string): string | undefined {
-    const side = this.options.pool.planSideSync?.(fromAccountId);
-    const candidates = this.candidatesFor(piProviderId, model, undefined).filter(
+  runOutTarget(
+    piProviderId: string,
+    fromAccountId: string,
+    model: string | undefined,
+    project: string | null,
+  ): string | undefined {
+    const candidates = this.candidatesFor(piProviderId, model, undefined, project).filter(
       (row) =>
         row.accountId !== fromAccountId &&
         row.enabled &&
         row.connected !== false &&
         row.withheld === undefined &&
-        !isExhausted(row) &&
-        (side === undefined || row.side === undefined || row.side === side),
+        !isExhausted(row),
     );
     const best = candidates.sort(compareRunOutRoom)[0];
     return best?.accountId;
   }
 
   /**
-   * Whether the account serves `model` now, as a pick reads it: on,
-   * connected, withheld by nothing, with allowance left, and listing the
-   * model - or listing nothing while no sibling's list names it.
+   * Whether the account serves `model` for `project`'s work now, as a pick
+   * reads it: its Use on allows the project, and it is on, connected,
+   * withheld by nothing, with allowance left, and listing the model - or
+   * listing nothing while no allowed sibling's list names it.
    */
-  servesNow(accountId: string, model: { provider: string; id: string }): boolean {
-    const candidate = this.candidatesFor(model.provider, model.id, undefined).find(
+  servesNow(
+    accountId: string,
+    model: { provider: string; id: string },
+    project: string | null,
+  ): boolean {
+    const candidate = this.candidatesFor(model.provider, model.id, undefined, project).find(
       (row) => row.accountId === accountId,
     );
     return (
@@ -462,25 +435,40 @@ export class AccountSelector {
   }
 
   /**
-   * Whether the account serves at all now, so its provider's models are
-   * offered where it runs: on, not known signed out, withheld by nothing,
-   * holding no spent allowance its reading misses (`AccountPool.heldSpent`),
-   * and not kept apart from the side the task's work keeps to
-   * (`keptSide`). A spent reading still offers; routing reads it and holds.
+   * Whether the account serves the task's work at all now, so its
+   * provider's models are offered where it runs: it serves (`serving`) and
+   * its Use on allows the task's project. A spent reading still offers;
+   * routing reads it and holds.
    */
   offers(accountId: string, taskId?: string): boolean {
+    return this.serving(accountId) && this.allows(accountId, this.projectOf(taskId));
+  }
+
+  /**
+   * Whether the account serves any work now, whatever its Use on: on, not
+   * known signed out, withheld by nothing and holding no spent allowance
+   * its reading misses (`AccountPool.heldSpent`).
+   */
+  serving(accountId: string): boolean {
     const pool = this.options.pool;
     const account = pool.list().find((row) => row.id === accountId);
     if (!account?.enabled || pool.connectedSync(accountId) === false) return false;
-    if (pool.withheldReason(accountId) !== undefined || pool.heldSpent?.(accountId) === true)
-      return false;
-    const side = this.keptSide(account.providerId, taskId);
-    const own = pool.planSideSync?.(accountId);
-    return side === undefined || own === undefined || own === side;
+    return pool.withheldReason(accountId) === undefined && pool.heldSpent?.(accountId) !== true;
   }
 
   labelOf(accountId: string): string | undefined {
     return this.options.pool.list().find((account) => account.id === accountId)?.label;
+  }
+
+  /** The accounts of the provider whose Use on leaves out `project`, for the record. */
+  private leftOutReasons(piProviderId: string, project: string | null): string[] {
+    return this.options.pool
+      .list(piProviderId)
+      .filter((account) => account.enabled && !this.allows(account.id, project))
+      .map(
+        // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
+        (account) => `skipped ${account.label}: its Use on leaves out this project`,
+      );
   }
 
   /**
@@ -510,10 +498,33 @@ export class AccountSelector {
     return this.listsByEvaluation.get(placed);
   }
 
+  /**
+   * The accounts among `accounts` that serve `model`: those whose sign-in
+   * lists it, or, when none does, those with no list yet to stand in.
+   */
+  private offering<T extends { id: string }>(
+    accounts: T[],
+    piProviderId: string,
+    model: string | undefined,
+    lists: ReturnType<NonNullable<AccountSelectorOptions["accountModels"]>> | undefined,
+  ): T[] {
+    if (!model) return accounts;
+    const serving = (accountId: string): boolean | undefined => {
+      const listed = lists?.find((row) => row.accountId === accountId)?.models;
+      if (!listed || listed.length === 0) return undefined;
+      return listed.some((entry) => entry.provider === piProviderId && entry.id === model);
+    };
+    const confirmed = accounts.filter((account) => serving(account.id) === true);
+    return confirmed.length > 0
+      ? confirmed
+      : accounts.filter((account) => serving(account.id) === undefined);
+  }
+
   private candidatesFor(
     piProviderId: string,
     model: string | undefined,
     placed: PlacedWorkData | undefined,
+    project: string | null,
   ): AccountCandidate[] {
     const snapshot = this.options.quota.latest();
     const rows = placed?.readings ?? snapshot?.providers;
@@ -523,20 +534,12 @@ export class AccountSelector {
     const placedWork = this.options.placedWork;
     const data = placed;
     const lists = model ? this.modelLists(placed) : undefined;
-    // An account whose sign-in lists the model serves it; one with no list
-    // yet stands in only when no sibling's list confirms the model.
-    const serving = (accountId: string): boolean | undefined => {
-      const listed = lists?.find((row) => row.accountId === accountId)?.models;
-      if (!listed || listed.length === 0) return undefined;
-      return listed.some((entry) => entry.provider === piProviderId && entry.id === model);
-    };
-    const accounts = this.options.pool.list(piProviderId);
-    const confirmed = accounts.filter((account) => serving(account.id) === true);
-    const pool =
-      confirmed.length > 0
-        ? confirmed
-        : accounts.filter((account) => serving(account.id) === undefined);
-    return pool.map((account) => {
+    // Use on comes first: an account the project may not use never stands
+    // in for, or is stood in for by, one it may.
+    const accounts = this.options.pool
+      .list(piProviderId)
+      .filter((account) => this.allows(account.id, project));
+    return this.offering(accounts, piProviderId, model, lists).map((account) => {
       const row = rows?.find(
         (provider) => provider.accountId === account.id && provider.provider === quotaId,
       );
@@ -544,11 +547,11 @@ export class AccountSelector {
       const score = row && data ? placedWork?.score(row, now, model, data) : undefined;
       const connected = this.options.pool.connectedSync(account.id);
       const withheld = this.options.pool.withheldReason(account.id);
-      const side = this.options.pool.planSideSync?.(account.id);
+      const useOn = this.options.pool.limitedToSync?.(account.id);
       // A held spent allowance reads as no room left, whatever the reading says.
       const held = this.options.pool.heldSpent?.(account.id) === true;
       return {
-        ...(side ? { side } : {}),
+        ...(useOn ? { useOn } : {}),
         accountId: account.id,
         label: account.label,
         enabled: account.enabled,

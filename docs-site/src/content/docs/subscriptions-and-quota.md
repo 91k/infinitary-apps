@@ -32,10 +32,9 @@ Each must be your own Claude subscription, and the same Claude account cannot be
 A Claude account added before this keeps using your Terminal's Claude login until it signs in once more; a card asks for that sign-in, and your Terminal's login stays as it is.
 Your own Claude Code setup, such as your instructions, skills and plugins, still comes from your Claude Code folder.
 
-When a Claude account runs out of allowance, the tasks on it move by themselves, between turns, to the Claude account of the same kind with the most allowance left, and each conversation carries on there.
-Your first mate moves the same way, and Activity says so each time; nothing moves back when the first account resets.
-If only a Claude account of the other kind has allowance, the work waits for the reset, and your first mate offers on a card to move it there.
-A work seat, such as a Claude Team or Enterprise plan, and a personal plan are kept apart: your crew never moves between them by itself.
+When a Claude account runs out of allowance, the tasks on it move by themselves, between turns, to the Claude account with the most allowance left that their project may use, and each conversation carries on there.
+Your first mate moves the same way, only to an account set to **All projects**, and Activity says so each time; nothing moves back when the first account resets.
+If no account the project may use has allowance, the work waits for the reset.
 
 ## More than one Claude subscription
 
@@ -46,10 +45,8 @@ Under that computer in **Settings → Intelligence**, press **Claude** under **A
 Each account keeps its login in a folder of its own there, so the Claude sign-in a terminal there uses stays as it is.
 To add another Claude subscription there, press **Add another Claude account** and sign in the same way.
 Work that runs on that computer uses its own Claude accounts, the account set to **Prefer for crew work** first, then the one with the most allowance to spend.
-A work seat and a personal plan stay apart there too: a project's work starts on an account on the same side as the project's other work.
-When an account there runs out mid-task, the tasks on it move by themselves, between turns, to another Claude account there of the same kind with allowance left, and the work stays on that computer.
-When only an account there of the other kind has allowance, your first mate offers on a card to move the waiting work to it.
-That includes work that has not started yet because its side has no allowance left.
+Work there uses only the accounts there whose **Use on** includes its project.
+When an account there runs out mid-task, the tasks on it move by themselves, between turns, to another Claude account there with allowance left that their project may use, and the work stays on that computer.
 **Disconnect** signs that account's folder out there.
 
 A Claude account connected there before this keeps the terminal's sign-in, with **Claude sign-in on** and that computer's name under its name.
@@ -138,7 +135,13 @@ Its settings come first, each with a switch that shows whether it is on; picking
 - **Prefer for crew work** makes your crew use this account first.
   A ✱ marks it.
 - **Paused** stops all work on this account while its switch is on.
+- **Use on** sets which projects may use this account: **All projects**, the default, or **Selected projects**, ticked in a list that opens under the row.
+  A limited account shows how many, such as **2 projects**.
 - **Disconnect** removes the account from Infinitary.
+
+A project's work uses only accounts set to **All projects** or that list it, on this computer and on your other computers.
+Work tied to no project, such as your first mate's own conversation, uses only accounts set to **All projects**, and your first mate stays on the account you pick for it.
+When no account may run a project, its work waits, and a line in your feed says which project and where to allow an account.
 
 When you have two or more accounts of the provider your first mate uses, Settings lets you pick which one your first mate answers on.
 A **firstmate** tag marks that account.

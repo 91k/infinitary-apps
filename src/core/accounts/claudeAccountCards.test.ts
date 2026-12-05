@@ -17,10 +17,9 @@ function world() {
     terminal: new Set<string>(),
     access: new Set<string>(),
     spent: new Set<string>(),
-    waiting: new Map<string, string[]>(),
-    apart: new Map<string, string[]>(),
+    waiting: new Map<string, { id: string; title: string; project: string | null }[]>(),
+    /** The account with room for one project's work off another, by `from:project`. */
     room: new Map<string, string>(),
-    sides: { acct_max: "personal", acct_seat: "work" } as Record<string, "work" | "personal">,
     organizations: { acct_max: "Alex's Individual Org" } as Record<string, string>,
     up: new Map<string, Card>(),
     withdrawn: [] as string[],
@@ -32,12 +31,7 @@ function world() {
     onAccess: (id) => state.access.has(id),
     spent: (id) => state.spent.has(id),
     waitingOn: (id) => state.waiting.get(id) ?? [],
-    waitingApart: (id) => state.apart.get(id) ?? [],
-    roomElsewhere: (from) => {
-      const to = state.room.get(from);
-      return to ? { accountId: to, side: state.sides[to] } : undefined;
-    },
-    planSide: (id) => state.sides[id],
+    roomElsewhere: (from, project) => state.room.get(`${from}:${project}`),
     cards: {
       raiseHostCard: (card) => {
         state.up.set(card.id, card as Card);
@@ -111,20 +105,20 @@ describe("the card offering to move waiting Claude work", () => {
   it("offers the move to the account with room, naming the work, and goes when the account serves again", () => {
     const { state, cards } = world();
     state.accounts.push({ id: "acct_pro", label: "alex+pro@example.com", enabled: true });
-    state.sides.acct_pro = "personal";
     state.spent.add("acct_max");
-    state.waiting.set("acct_max", ["Fix the login timeout"]);
-    state.room.set("acct_max", "acct_pro");
+    state.waiting.set("acct_max", [
+      { id: "t-fix-the-login-timeout", title: "Fix the login timeout", project: "site" },
+    ]);
+    state.room.set("acct_max:site", "acct_pro");
     cards.sync();
     const card = state.up.get("card-claude-switch-acct_max");
     expect(card?.title).toBe("Move waiting Claude work to alex+pro@example.com?");
     expect(card?.body).toContain("Fix the login timeout");
-    expect(card?.body).not.toContain("different kind of plan");
     expect(card?.actions?.map((action) => action.id)).toEqual(["move", "keep-waiting"]);
     expect(card?.actions?.[0]?.effect).toEqual({
       kind: "host",
       op: "switch-claude-account",
-      arg: "acct_max:acct_pro",
+      arg: "acct_max:acct_pro:t-fix-the-login-timeout",
     });
     // Put away by the captain, it is not raised again while the work still waits.
     state.up.clear();
@@ -135,50 +129,67 @@ describe("the card offering to move waiting Claude work", () => {
     expect(state.withdrawn).toContain("card-claude-switch-acct_max");
   });
 
-  it("says so when the only room is on the other side, work or personal", () => {
+  // The captain's ask (docs/subscriptions-tab.md, "Use on"): no click
+  // crosses a limit, so the card's Move names the work it shows, and an
+  // offer whose account or work changed is raised again or withdrawn.
+  it("raises the card again when the work it offers changes, and withdraws it once no account has room", () => {
     const { state, cards } = world();
+    state.accounts.push({ id: "acct_pro", label: "alex+pro@example.com", enabled: true });
     state.spent.add("acct_max");
-    state.waiting.set("acct_max", ["Fix the login timeout"]);
-    state.room.set("acct_max", "acct_seat");
+    state.waiting.set("acct_max", [
+      { id: "t-login", title: "Fix the login timeout", project: "site" },
+    ]);
+    state.room.set("acct_max:site", "acct_pro");
     cards.sync();
-    expect(state.up.get("card-claude-switch-acct_max")?.body).toContain(
-      "is on a different kind of plan, work or personal",
-    );
+    const arg = () => state.up.get("card-claude-switch-acct_max")?.actions?.[0]?.effect;
+    expect(arg()).toMatchObject({ arg: "acct_max:acct_pro:t-login" });
+
+    state.waiting.set("acct_max", [
+      { id: "t-login", title: "Fix the login timeout", project: "site" },
+      { id: "t-footer", title: "Update the footer", project: "site" },
+    ]);
+    cards.sync();
+    expect(arg()).toMatchObject({ arg: "acct_max:acct_pro:t-login,t-footer" });
+    expect(state.up.get("card-claude-switch-acct_max")?.body).toContain("Update the footer");
+
+    state.room.delete("acct_max:site");
+    cards.sync();
+    expect(state.up.has("card-claude-switch-acct_max")).toBe(false);
+    expect(state.withdrawn).toEqual(["card-claude-switch-acct_max"]);
   });
 
-  // The captain's keep-apart answer and review finding F4: work not yet
-  // started whose project's side has no room waits, and the switch card
-  // offers the other side's account for it, saying it crosses.
-  it("offers work waiting to start on its project's spent side the other side's account, across", () => {
+  // The captain's ask (docs/subscriptions-tab.md, "Use on"): each task's
+  // project reads its own room, so the card offers the account that takes
+  // the most of the work and names only the work it takes.
+  it("offers the account that takes the most waiting work, naming only that work", () => {
     const { state, cards } = world();
-    state.apart.set("acct_max", ["Write the release notes"]);
-    state.room.set("acct_max", "acct_seat");
+    state.accounts.push({ id: "acct_pro", label: "alex+pro@example.com", enabled: true });
+    state.spent.add("acct_max");
+    state.waiting.set("acct_max", [
+      { id: "t-fix-the-login-timeout", title: "Fix the login timeout", project: "acme" },
+      { id: "t-write-the-release-notes", title: "Write the release notes", project: "site" },
+      { id: "t-update-the-footer", title: "Update the footer", project: "site" },
+    ]);
+    state.room.set("acct_max:acme", "acct_seat");
+    state.room.set("acct_max:site", "acct_pro");
     cards.sync();
     const card = state.up.get("card-claude-switch-acct_max");
-    expect(card?.title).toBe("Move waiting Claude work to alex@work.example?");
+    expect(card?.title).toBe("Move waiting Claude work to alex+pro@example.com?");
     expect(card?.body).toContain("Write the release notes");
-    expect(card?.body).toContain("has not started yet");
-    expect(card?.body).toContain("Each task starts there.");
-    expect(card?.body).not.toContain("Each conversation carries on there.");
-    expect(card?.body).toContain("is on a different kind of plan, work or personal");
-    expect(card?.actions?.[0]?.effect).toEqual({
-      kind: "host",
-      op: "switch-claude-account",
-      arg: "acct_max:acct_seat",
-    });
-    state.apart.clear();
-    cards.sync();
-    expect(state.withdrawn).toContain("card-claude-switch-acct_max");
+    expect(card?.body).toContain("Update the footer");
+    expect(card?.body).not.toContain("Fix the login timeout");
   });
 
   it("offers nothing while no other account has room, or nothing waits", () => {
     const { state, cards } = world();
     state.spent.add("acct_max");
-    state.waiting.set("acct_max", ["Fix the login timeout"]);
+    state.waiting.set("acct_max", [
+      { id: "t-fix-the-login-timeout", title: "Fix the login timeout", project: "site" },
+    ]);
     cards.sync();
     expect(state.up.size).toBe(0);
     state.waiting.clear();
-    state.room.set("acct_max", "acct_seat");
+    state.room.set("acct_max:site", "acct_seat");
     cards.sync();
     expect(state.up.size).toBe(0);
   });

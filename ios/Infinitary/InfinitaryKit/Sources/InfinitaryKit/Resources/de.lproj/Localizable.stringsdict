@@ -3011,6 +3011,22 @@
       <string>%1$ld gespeicherte Resets · einlösbar auf %2$@</string>
     </dict>
   </dict>
+  <key>settingsSubscriptionsUseOnCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld Projekt</string>
+      <key>other</key>
+      <string>%1$ld Projekte</string>
+    </dict>
+  </dict>
   <key>settingsUsageCostMissingTokens</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

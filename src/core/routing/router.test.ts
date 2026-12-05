@@ -7,6 +7,7 @@ import type { QuotaService } from "../quota/quotaService";
 import { openInMemoryDatabase } from "../storage/db";
 import { DecisionStore } from "../storage/decisionStore";
 import { SettingsStore } from "../storage/settingsStore";
+import { AccountSelector } from "./accountRouter";
 import { modelChoiceOf } from "./modelChoice";
 import { ModelSlots } from "./modelSlots";
 import { Router } from "./router";
@@ -1218,5 +1219,124 @@ describe("Router - reviewer placement (R9, delivery rigor phase 3)", () => {
       expect(named?.choice).toEqual(opus);
       expect(router().decide("task-2", "build it", UNCLEAR, placed)?.choice).toEqual(sol);
     });
+  });
+});
+
+// The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"): a
+// task's wait names Use on only when Use on alone keeps from it the model it
+// names, matched as its pin is matched, or every model where it runs.
+describe("Use on alone keeping a task's models", () => {
+  const OPUS = { provider: "anthropic-claude", id: "claude-opus-5-5" };
+  const GPT = { provider: "openai-codex", id: "gpt-5.5" };
+  function routerWith(blocked: readonly string[]) {
+    const db = openInMemoryDatabase();
+    return new Router({
+      decisions: new DecisionStore(db),
+      settings: new SettingsStore(db),
+      quota: fakeQuota({
+        generatedAt: "now",
+        models: [
+          { provider: "claude", id: OPUS.id, label: "opus", effectivePercentRemaining: 80 },
+          { provider: "codex", id: GPT.id, label: "gpt-5.5", effectivePercentRemaining: 80 },
+        ],
+      }),
+      availableModels: () => [OPUS, GPT],
+      servesProject: (provider) => !blocked.includes(provider),
+    });
+  }
+  const decide = (router: Router, shape: WorkShape) =>
+    router.decide("task-1", "trim the log", shape, {
+      taskId: "task-1",
+      placed: { work: [], samples: [], charges: {} },
+    });
+
+  it("blames Use on for a bare or provider-named model only it keeps out, even with another provider allowed", () => {
+    const router = routerWith(["anthropic-claude"]);
+    expect(decide(router, override(OPUS.id))?.useOnOnly).toBe(true);
+    expect(decide(router, override(`${OPUS.provider}/${OPUS.id}`))?.useOnOnly).toBe(true);
+    // Another provider still serves the task, so Use on is not what leaves it nothing.
+    const automatic = decide(router, UNCLEAR);
+    expect(automatic?.choice).toEqual(GPT);
+    expect(automatic?.useOnOnly).toBeUndefined();
+  });
+
+  it("never blames Use on for a model nothing here offers, nor while the model's provider is allowed", () => {
+    const blocked = routerWith(["anthropic-claude", "openai-codex"]);
+    expect(decide(blocked, override("moonshot/kimi-k3"))?.useOnOnly).toBeUndefined();
+    expect(
+      decide(blocked, override("anthropic-claude/claude-nonesuch"))?.useOnOnly,
+    ).toBeUndefined();
+    expect(decide(blocked, UNCLEAR)?.useOnOnly).toBe(true);
+    const open = routerWith([]);
+    expect(decide(open, override(OPUS.id))?.useOnOnly).toBeUndefined();
+    expect(decide(open, UNCLEAR)?.useOnOnly).toBeUndefined();
+  });
+
+  // The model, not only its provider, through Router's own callback and the real selector:
+  // a model only a left-out account lists is kept from the task while an allowed sibling
+  // serves another, and the evaluation reads each account's model list once.
+  it("keeps from a task a model only a left-out account serves, reading the model lists once", () => {
+    const SOL = { provider: "openai-codex", id: "gpt-6.1-sol" };
+    let reads = 0;
+    const db = openInMemoryDatabase();
+    const accounts = new AccountSelector({
+      pool: {
+        list: (providerId?: string) =>
+          providerId === undefined || providerId === "openai-codex"
+            ? ["seat", "max"].map((id) => ({
+                id,
+                providerId: "openai-codex",
+                label: id,
+                enabled: true,
+              }))
+            : [],
+        pinnedAccount: () => undefined,
+        connectedSync: () => true,
+        withheldReason: () => undefined,
+        markSelected: () => {},
+        limitedToSync: (accountId) => (accountId === "seat" ? ["project-acme"] : undefined),
+      },
+      quota: { latest: () => undefined },
+      accountModels: () => {
+        reads += 1;
+        return [
+          { accountId: "seat", models: [SOL] },
+          { accountId: "max", models: [GPT] },
+        ];
+      },
+      flagshipAccountId: () => null,
+      decisions: new DecisionStore(db),
+      projectOf: () => "project-other",
+    });
+    const router = new Router({
+      decisions: new DecisionStore(db),
+      settings: new SettingsStore(db),
+      quota: fakeQuota({
+        generatedAt: "now",
+        models: [
+          { provider: "codex", id: GPT.id, label: "gpt-5.5", effectivePercentRemaining: 80 },
+          { provider: "codex", id: SOL.id, label: "sol", effectivePercentRemaining: 90 },
+        ],
+      }),
+      availableModels: () => [GPT, SOL],
+      servesProject: (provider, taskId, modelId, placed) =>
+        accounts.servesProject(provider, taskId, modelId, placed),
+    });
+    expect(decide(router, override(SOL.id))?.useOnOnly).toBe(true);
+    expect(reads).toBe(1);
+    const automatic = decide(router, UNCLEAR);
+    expect(automatic?.choice).toEqual(GPT);
+    expect(automatic?.useOnOnly).toBeUndefined();
+  });
+
+  it("reads what a computer's pool says Use on alone keeps out there", () => {
+    const there = (leftOut: (typeof OPUS)[]) =>
+      routerWith([]).decide("task-1", "trim the log", override(OPUS.id), {
+        taskId: "task-1",
+        pool: { available: [GPT], catalog: [], note: "the Mac mini's sign-ins", leftOut },
+        placed: { work: [], samples: [], charges: {} },
+      });
+    expect(there([OPUS])?.useOnOnly).toBe(true);
+    expect(there([])?.useOnOnly).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
-import type { QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
+import type { QuotaProviderView } from "@shared/quota";
 import type { RepoView } from "@shared/repos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computerSelectors } from "../../../tests/helpers/accountSelectors";
@@ -716,18 +716,17 @@ describe("INF-443 learned placed-work ranking", () => {
   });
 });
 
-// The captain's keep-apart answer ("work moves by itself only between plans of
-// one kind, and a card offers the switch across") and review finding F4: a
-// task whose project's plan side is spent waits on that side, never taking
-// the other side's room.
-describe("a task whose project's plan side has no room", () => {
-  function sidedRouter(onSpentAt: (providers: string[], deviceId?: string) => void) {
+// The captain's ask (docs/subscriptions-tab.md, "Use on"): a task whose
+// project's only allowed account is spent waits as spent allowance does,
+// and never binds an account whose Use on leaves its project out.
+describe("a task whose project's allowed account has no room", () => {
+  function limitedRouter(onSpentAt: (providers: string[], deviceId?: string) => void) {
     const w = world();
     const rows = [row("grok", "home-grok", 84), row("grok", "mini-grok", 0)];
     const catalog = buildModelsCatalog([GROK], rows, new Date(AT).toISOString(), AT);
-    const sides: Record<string, "work" | "personal"> = {
-      "home-grok": "work",
-      "mini-grok": "personal",
+    const useOn: Record<string, readonly string[] | undefined> = {
+      "home-grok": ["project-other"],
+      "mini-grok": undefined,
     };
     const accounts = new AccountSelector({
       decisions: w.decisions,
@@ -746,10 +745,9 @@ describe("a task whose project's plan side has no room", () => {
         withheldReason: () => undefined,
         pinnedAccount: () => undefined,
         markSelected: () => {},
-        planSideSync: (id) => sides[id],
+        limitedToSync: (id) => useOn[id],
       },
-      // The project last ran on the personal plan, now spent.
-      projectSide: () => "personal",
+      projectOf: () => "project-site",
     });
     const router = new Router({
       settings: w.settings,
@@ -761,12 +759,12 @@ describe("a task whose project's plan side has no room", () => {
         accounts.crewAccount(provider, model, placed, taskId),
       onSpentAt,
     });
-    return { w, accounts, router };
+    return { w, accounts, router, useOn };
   }
 
-  it("waits on its own side's spent allowance and binds no account on the other side", async () => {
+  it("waits on its allowed account's spent allowance and binds no left-out account", async () => {
     const onSpentAt = vi.fn();
-    const { w, accounts, router } = sidedRouter(onSpentAt);
+    const { w, accounts, router } = limitedRouter(onSpentAt);
     w.seed("waiting");
     const routed = router.decide(
       "waiting",
@@ -774,20 +772,18 @@ describe("a task whose project's plan side has no room", () => {
       { kind: "implement", basis: "plan", basis_verified: true },
       { placed: w.scores.data(AT) },
     );
-    // The model reads its side's spent allowance: nothing is chosen, and the
-    // run-out path hears which provider's allowance holds the work.
+    // The model reads the allowed account's spent allowance: nothing is
+    // chosen, and the run-out path hears which provider's allowance holds it.
     expect(routed.choice).toBeUndefined();
     expect(onSpentAt).toHaveBeenCalledWith(["xai"], undefined);
     expect(await accounts.selectForSpawn("waiting", "xai", { model: GROK.id })).toBeUndefined();
-    expect(accounts.waitsApartOn("waiting", "mini-grok")).toBe(true);
     w.db.close();
   });
 
-  it("starts on the other side's account once the captain's switch card moves it", async () => {
-    const { w, accounts, router } = sidedRouter(() => {});
+  it("starts on the other account once its Use on lists the project", async () => {
+    const { w, accounts, router, useOn } = limitedRouter(() => {});
     w.seed("waiting");
-    accounts.cross("waiting", "home-grok");
-    expect(accounts.waitsApartOn("waiting", "mini-grok")).toBe(false);
+    useOn["home-grok"] = ["project-other", "project-site"];
     const routed = router.decide(
       "waiting",
       "Build",

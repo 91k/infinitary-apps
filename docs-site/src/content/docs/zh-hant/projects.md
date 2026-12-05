@@ -20,6 +20,8 @@ source:
     "2c5f70a9243bb01d"
   "#settings-from-a-projects-files":
     "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -232,6 +234,12 @@ pull request 的描述包含變更說明，沒有隱藏的行。
 - 你親自合併的變更會立即生效。
   其他變更會在存放庫頁面上等待，並顯示**之前**、**之後**和**套用**。
 - 標籤、**變更去向**、**合併前先問過你**和費用上限仍留在設定中。
+
+## 專案使用的帳號 {#the-accounts-a-project-uses}
+
+一旦有帳號用 **用於** 設了限制，**設定 → 專案** 中的專案頁面會顯示一行 **帳號**：列出它的工作可以執行的帳號，包括這台電腦和你的其他電腦上的。
+要變更，請在 **設定 → 智慧等級** 中開啟該帳號的選單並選擇 **用於**；參見[選擇每個帳號做什麼](/zh-hant/subscriptions-and-quota/#choose-which-account-does-what)。
+如果沒有帳號可以執行該專案，它的工作會等到有帳號可以為止。
 
 ## 移除專案 {#remove-a-project}
 

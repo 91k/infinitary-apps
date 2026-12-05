@@ -4,6 +4,7 @@ import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import { repoViewSchema } from "@shared/repos";
 import { deviceSignInsSchema } from "@shared/signIns";
+import { projectViewSchema } from "@shared/tasks";
 import { describe, expect, it } from "vitest";
 import { automationRulePage, intelligencePage, projectsPage } from "./phonePages";
 
@@ -290,5 +291,92 @@ describe("the phone's project page for a repository whose file sets its rigor", 
     expect(rigorRow(harbour())).toMatchObject({ value: "quick", choices: expect.any(Array) });
     expect(rigorRow(harbour())?.fixed).toBeUndefined();
     expect(rigorRow(harbour())?.choices).toHaveLength(3);
+  });
+});
+
+// The captain's account Use on ask: the phone mirrors the computer's quiet
+// tag on a limited account and the project's read-only Accounts row.
+describe("the phone's pages once an account's Use on limits it to some projects", () => {
+  const harbour = repoViewSchema.parse({
+    id: "repo-harbour",
+    name: "harbour",
+    path: "/Users/sam/Projects/harbour",
+    setupKind: "clone",
+    kind: "project",
+    origin: "https://github.com/sam/harbour.git",
+    host: { kind: "github", name: null },
+    delivery: "direct-pr",
+    autonomy: false,
+    rigor: "standard",
+    runsOn: null,
+  });
+  const harbourProject = projectViewSchema.parse({
+    id: "proj-harbour",
+    key: "HAR",
+    name: "harbour",
+    repo: { id: "repo-harbour", name: "harbour", delivery: "direct-pr", autonomy: false },
+    archived: false,
+    counts: { needsYou: 0, waitingOnYou: 0, open: 0, active: 0, doneRecent: 0 },
+  });
+  const work = account("acct_work", "Work", { useOn: ["proj-other"] });
+  const personal = account("acct_personal", "Personal");
+  const projectNotes = (accounts: AccountView[]) =>
+    projectsPage({
+      repos: [harbour],
+      projects: [harbourProject],
+      folder: null,
+      devices: [mini("in-reach")],
+      accounts,
+      home: "Studio",
+    }).projects[0]?.notes;
+
+  it("tags the limited account's row with its count of projects", () => {
+    const rows = intelligencePage({
+      accounts: [work, personal],
+      snapshot: null,
+      providers,
+      devices: [],
+      firstmateAccount: null,
+      home: "Studio",
+      now: NOW,
+    }).groups[0]?.rows;
+    expect(rows?.map((row) => [row.name, row.marks])).toEqual([
+      ["Work", ["1 project"]],
+      ["Personal", []],
+    ]);
+  });
+
+  it("names the accounts a project may use, a computer's with where it is, once any is limited", () => {
+    expect(projectNotes([work, personal])).toEqual([
+      {
+        text: "Accounts: Codex Personal, Codex Builder on Mac mini and Codex Spare on Mac mini",
+        warn: false,
+      },
+    ]);
+    expect(projectNotes([personal])).toEqual([]);
+  });
+
+  it("says the work waits when no account may run the project", () => {
+    const limited = deviceSignInsSchema.parse({
+      deviceId: "mini",
+      name: "Mac mini",
+      onThisMac: false,
+      reach: "in-reach",
+      signIns: {
+        providers,
+        accounts: [account("acct_m1", "Builder", { useOn: ["proj-other"] })],
+        quota: { generatedAt: new Date(NOW).toISOString(), fetchedAt: NOW, providers: [] },
+      },
+    });
+    expect(
+      projectsPage({
+        repos: [harbour],
+        projects: [harbourProject],
+        folder: null,
+        devices: [limited],
+        accounts: [work],
+        home: "Studio",
+      }).projects[0]?.notes,
+    ).toEqual([{ text: m.settingsProjectsAccountsNone(), warn: true }]);
   });
 });

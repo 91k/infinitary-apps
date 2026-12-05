@@ -20,6 +20,8 @@ source:
     "2c5f70a9243bb01d"
   "#settings-from-a-projects-files":
     "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -232,6 +234,12 @@ Un dépôt peut définir son propre **Périmètre**, son **Soin** et **Exiger le
 - Une modification que tu as fusionnée toi-même s’applique tout de suite.
   Toute autre modification attend sur la page du dépôt avec **Avant**, **Après** et **Appliquer**.
 - Les étiquettes, **Où vont les modifications**, **Demander avant de fusionner** et la limite de coût restent dans les Réglages.
+
+## Les comptes d’un projet {#the-accounts-a-project-uses}
+
+Dès qu’un compte est limité avec **Utiliser pour**, la page d’un projet dans **Réglages → Projets** affiche une ligne **Comptes** : les comptes sur lesquels son travail peut tourner, sur cet ordinateur et sur vos autres ordinateurs.
+Pour la modifier, ouvrez le menu du compte dans **Réglages → Intelligence** et choisissez **Utiliser pour** ; voir [Choisir ce que fait chaque compte](/fr/subscriptions-and-quota/#choose-which-account-does-what).
+Si aucun compte ne peut faire tourner le projet, son travail attend qu’un compte le puisse.
 
 ## Retirer un projet {#remove-a-project}
 

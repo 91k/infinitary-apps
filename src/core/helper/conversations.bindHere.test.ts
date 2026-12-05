@@ -1,4 +1,6 @@
 import { join } from "node:path";
+import { UseOnLeftOut } from "@shared/accountUseOn";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
 import { afterEach, describe, expect, it } from "vitest";
@@ -104,5 +106,50 @@ describe("binding Claude work on a computer that runs work", () => {
     const binding = await bindHere({ backend: "claude" }, accounts, OPUS);
     expect(binding).toEqual({ backend: "claude", accountId: ids[1] });
     expect(binding.accountId).not.toBe(CLAUDE_LOGIN_HERE);
+  });
+
+  // docs/helper.md: an older home that sends no project reads no Use on limit.
+  it("picks a limited account that ranks first when an older home sends no project", async () => {
+    const { ids, accounts } = await here([90, 20]);
+    accounts.vault.setUseOn(ids[0] as string, ["infinitary"]);
+    const binding = await bindHere(
+      { backend: "claude", accountId: "acct_removed_there" },
+      accounts,
+      OPUS,
+    );
+    expect(binding).toEqual({ backend: "claude", accountId: ids[0] });
+  });
+});
+
+/** This computer's vault with its one Antigravity account, signed in, on the given Use on. */
+async function antigravityHere(useOn: readonly string[] | null) {
+  const vault = AccountVault.create(
+    { accountsDir: join(scratchDir("bind-here-agy-"), "accounts") },
+    {
+      backends: [{ ...claudeCredential, id: "antigravity" }],
+      modelsForAccount: () => [],
+      now: () => NOW,
+    },
+  );
+  const { id } = await vault.add(ANTIGRAVITY_PROVIDER_ID, "oauth", bridge);
+  vault.setUseOn(id, useOn);
+  return { id, accounts: { vault } };
+}
+
+// docs/subscriptions-tab.md, "Use on": Antigravity on a paired computer binds
+// its account only for a project that account's Use on takes, as every other
+// binding there does.
+describe("binding Antigravity work on a computer that runs work", () => {
+  it("refuses with the Use on wait when every Antigravity account there leaves the project out", async () => {
+    const { accounts } = await antigravityHere(["acme-api"]);
+    await expect(
+      bindHere({ backend: "antigravity", project: "infinitary" }, accounts),
+    ).rejects.toBeInstanceOf(UseOnLeftOut);
+  });
+
+  it("binds a limited Antigravity account for a project its Use on takes", async () => {
+    const { id, accounts } = await antigravityHere(["acme-api"]);
+    const binding = await bindHere({ backend: "antigravity", project: "acme-api" }, accounts);
+    expect(binding).toEqual({ backend: "antigravity", accountId: id });
   });
 });

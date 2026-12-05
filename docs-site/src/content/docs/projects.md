@@ -208,6 +208,12 @@ A repository can set its own **Scope**, **Rigor** and **Require pull request che
   Any other change waits on the repository's page with **Before**, **After** and **Apply**.
 - Tags, **Where changes go**, **Ask before merging** and the cost limit stay in Settings.
 
+## The accounts a project uses
+
+Once an account is limited with **Use on**, a project's page in **Settings → Projects** shows an **Accounts** line: the accounts its work may run on, on this computer and on your other computers.
+To change it, open the account's menu in **Settings → Intelligence** and choose **Use on**; see [Choose which account does what](/subscriptions-and-quota/#choose-which-account-does-what).
+If no account may run the project, its work waits until one does.
+
 ## Remove a project
 
 1. Open the project in **Settings → Projects**.

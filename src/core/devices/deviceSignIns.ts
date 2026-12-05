@@ -28,6 +28,7 @@ import {
   signInOrders,
   signInPlace,
 } from "@shared/signIns";
+import { savedUseOn } from "../../shared/accountUseOn";
 import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import { accountWords } from "../codex/savedResets";
 import { DeviceOutOfReachError, type WorkDeviceContact } from "../connection/connection";
@@ -62,6 +63,8 @@ const COMPUTER_KEEP_GOING = contractChange("computer-keep-going");
 const ALLOWANCE_READER = contractChange("allowance-reader");
 /** A computer that keeps a custom connection's allowance reader (`custom-allowance-reader.md`). */
 const CUSTOM_ALLOWANCE_READER = contractChange("custom-allowance-reader");
+/** A computer that takes Use on for its own accounts (`account-use-on.md`). */
+const ACCOUNT_USE_ON = contractChange("account-use-on");
 /** Using a computer's own account's saved Codex reset there (`use-saved-reset.md`). */
 const USE_SAVED_RESET = contractChange("use-saved-reset");
 /** A computer that takes Use saved resets on their own for its own accounts (`auto-saved-resets.md`). */
@@ -182,6 +185,7 @@ export class DeviceSignIns {
         ...(this.takesCustomFromHome(device.id) ? { customFromHome: true } : {}),
         keepGoing: this.takesKeepGoing(device.id),
         allowanceReader: this.takesAllowanceReader(device.id),
+        ...(this.takesUseOn(device.id) ? { useOn: true } : {}),
         ...(this.takesSavedReset(device.id) ? { savedReset: true } : {}),
         ...(this.takesAutoSavedResets(device.id) ? { autoSavedResets: true } : {}),
         accountSettings: this.takesAccountSettings(device.id),
@@ -564,6 +568,47 @@ export class DeviceSignIns {
     return { ok: true };
   }
 
+  /**
+   * Sets Use on for one of that computer's own accounts (docs/subscriptions-tab.md,
+   * "Use on"), saved only there: the projects it may serve, or null for All
+   * projects. Its rows come back as that computer's sign-ins, whole, and this
+   * resolves once they have.
+   */
+  async setUseOn(
+    deviceId: string,
+    accountId: string,
+    projects: readonly string[] | null,
+  ): Promise<{ ok: true }> {
+    this.computer(deviceId);
+    const who = this.who(deviceId);
+    if (!this.takesUseOn(deviceId))
+      throw new Error(`Update Infinitary on ${who} to limit its accounts to projects there.`);
+    if (!this.said.get(deviceId)?.signIns?.accounts.some((account) => account.id === accountId))
+      throw new Error(`${who} has no account with that id. Look in Settings → Intelligence.`);
+    if (!this.options.work.inReach(deviceId))
+      throw new Error(`${who} is out of reach, so nothing was sent.`);
+    const saved = savedUseOn(projects) ?? null;
+    try {
+      await this.options.work.ask(deviceId, "inf:sign-ins:use-on", [
+        { accountId, projects: saved },
+      ]);
+    } catch (error) {
+      throw reachable(error, who);
+    }
+    // Saved only once that computer's own rows read it back: a refresh that
+    // failed, rows still showing the old limit, or rows that no longer list
+    // the account at all are no save to report.
+    const read = await this.refresh(deviceId);
+    const row = this.said
+      .get(deviceId)
+      ?.signIns?.accounts.find((account) => account.id === accountId);
+    if (!read || !row || JSON.stringify(row.useOn ?? null) !== JSON.stringify(saved))
+      throw new Error(
+        `${who} has not confirmed the new Use on yet. Look in Settings → Intelligence once it is back in reach.`,
+      );
+    return { ok: true };
+  }
+
   /** Check now for one of that computer's own accounts: the command runs once there. */
   async checkAllowanceReader(deviceId: string, command: string): Promise<AllowanceReaderCheck> {
     this.computer(deviceId);
@@ -819,6 +864,11 @@ export class DeviceSignIns {
           this.sendCustomDefinitions();
         });
     }
+  }
+
+  /** Whether that computer takes `inf:sign-ins:use-on` (`account-use-on.md`). */
+  takesUseOn(deviceId: string): boolean {
+    return listsChange(this.options.work.version(deviceId)?.changes, ACCOUNT_USE_ON);
   }
 
   /** Whether that computer takes `inf:sign-ins:keep-going` (`computer-keep-going.md`). */

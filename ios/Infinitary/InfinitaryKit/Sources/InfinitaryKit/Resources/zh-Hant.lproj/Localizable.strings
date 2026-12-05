@@ -587,14 +587,12 @@
 "cardClaudeOwnFolderTitle" = "再登入一次 %1$@";
 "cardClaudeOwnFolderTitleThere" = "再次登入%2$@的 %1$@";
 "cardClaudeOwnFolderWho" = "請以 %2$@ 中的 %1$@ 登入，讓該帳號保持同一登入。";
-"cardClaudeSwitchAcross" = "%1$@ 的方案類型不同，分為工作和個人。Infinitary 會把它們分開，只有在你選擇時才把工作移過去。";
 "cardClaudeSwitchBody" = "%1$@ 的額度已用完，所以這些工作在等待額度重設：";
 "cardClaudeSwitchKeepWaiting" = "繼續等待";
 "cardClaudeSwitchMove" = "移到 %1$@";
 "cardClaudeSwitchNothingWaits" = "現在沒有工作在等待它";
+"cardClaudeSwitchOutdated" = "這個移動提議已過時，因此沒有移動任何內容。新的卡片會再次提出移動。";
 "cardClaudeSwitchRoom" = "%1$@ 現在有額度。每個對話都會在那裡繼續。";
-"cardClaudeSwitchRoomStart" = "%1$@ 現在有額度。每個任務都會在那裡開始。";
-"cardClaudeSwitchStarting" = "這些工作還沒有開始。它們的專案使用與 %1$@ 相同類型的方案，現在沒有餘量，所以在等待：";
 "cardClaudeSwitchThere" = "這項工作%2$@執行，%1$@ 也已在那裡登入，因此工作留在那台電腦上。";
 "cardClaudeSwitchTitle" = "把等待中的 Claude 工作移到 %1$@？";
 "cardConsentChanges" = "更改";
@@ -1156,6 +1154,7 @@
 "crewmateSwitchElsewhere" = "%1$@ 在另一台電腦上執行，所以繼續使用那台電腦的帳號。";
 "crewmateSwitchMoving" = "%1$@ 已經在移動中。";
 "crewmateSwitchNoModel" = "%1$@ 沒有可以重新開啟的模型。";
+"crewmateSwitchNotForProject" = "%1$@ 留在原帳號：那個帳號的「用於」不包含它的專案。";
 "crewmateSwitchNotRunning" = "那項任務沒有在執行。";
 "crewmateUndelivered" = "未送達";
 "crewmateUnreadable" = "無法讀取這位船員的對話。";
@@ -2199,6 +2198,7 @@
 "panelChangeAccountPause" = "暫停或恢復帳號";
 "panelChangeAccountPrefer" = "優先使用的帳號";
 "panelChangeAccountRename" = "帳號的名稱";
+"panelChangeAccountUseOn" = "帳號用於哪些專案";
 "panelChangeAmbientAway" = "離開時的音樂";
 "panelChangeAmbientMusic" = "環境音樂";
 "panelChangeAmbientOwnStyle" = "你自己的環境音樂風格";
@@ -3045,6 +3045,8 @@
 "placeRunningAs" = "以 %1$@ 身分執行";
 "placeTaskWait" = "「%1$@」：%2$@";
 "placeThisComputer" = "這台電腦";
+"placeUseOnNoneHere" = "這台電腦上沒有帳號可以執行這個專案的工作。在 設定 → 智慧等級 中把這個專案加入某個帳號的「用於」。";
+"placeUseOnWait" = "等待中：可用的帳號都不能執行 %1$@。在 設定 → 智慧等級 中把 %1$@ 加入某個帳號的「用於」。";
 "planNeedEvent" = "%1$@到來";
 "planNeedPartApproved" = "第 %1$@ 部分獲准合併";
 "planNeedPartDone" = "第 %1$@ 部分完成";
@@ -4443,6 +4445,12 @@
 "settingsPrivateSitesLead" = "任務瀏覽器可以開啟的、位於你的辦公室、家庭或 VPN 網路上的網站。此清單適用於你的所有電腦。";
 "settingsPrivateSitesOpen" = "網站";
 "settingsPrivateSitesTitle" = "私人網站";
+"settingsProjectsAccounts" = "帳號";
+"settingsProjectsAccountsDescription" = "這個專案的工作可以使用的帳號。在 設定 → 智慧等級 中變更帳號的「用於」。";
+"settingsProjectsAccountsLine" = "帳號：%1$@";
+"settingsProjectsAccountsName" = "%2$@ %1$@";
+"settingsProjectsAccountsNone" = "沒有。在某個帳號的「用於」包含這個專案之前，它的工作會等待。";
+"settingsProjectsAccountsThere" = "%1$@（%2$@）";
 "settingsProjectsAutonomyOff" = "完成的工作會等你同意。";
 "settingsProjectsAutonomyOn" = "通過檢查的工作可以不問你就合併。";
 "settingsProjectsAutonomyPersonal" = "就地建置。通過檢查的工作一完成就會寫入。";
@@ -4939,6 +4947,7 @@
 "settingsSubscriptionsMenuSignInAnother" = "使用其他 Google 帳號登入";
 "settingsSubscriptionsMenuSignInAnotherDetail" = "也會切換終端機中 Antigravity 使用的帳號";
 "settingsSubscriptionsMenuStopUsingResets" = "停止自動使用已儲存的重設";
+"settingsSubscriptionsMenuUseOn" = "用於";
 "settingsSubscriptionsMenuUseReset" = "使用已儲存的重設";
 "settingsSubscriptionsMenuUseResetDetail" = "Codex 登入後使用最先到期的那一次";
 "settingsSubscriptionsMenuUseResets" = "自動使用已儲存的重設";
@@ -4988,6 +4997,14 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "已暫停";
 "settingsSubscriptionsSignedOutHoldText" = "工作已暫停，直到你重新登入。";
 "settingsSubscriptionsStale" = "已過時";
+"settingsSubscriptionsUseOnAll" = "所有專案";
+"settingsSubscriptionsUseOnCancel" = "取消";
+"settingsSubscriptionsUseOnLegend" = "%1$@ 用於";
+"settingsSubscriptionsUseOnNone" = "至少選擇一個專案";
+"settingsSubscriptionsUseOnProjects" = "專案";
+"settingsSubscriptionsUseOnSave" = "儲存";
+"settingsSubscriptionsUseOnSelected" = "選定的專案";
+"settingsSubscriptionsUseOnTagTitle" = "僅用於 %1$@";
 "settingsSummaryPointAutomatic" = "自動";
 "settingsSummaryPointDescriptionAutomatic" = "你的大副和船員會在對話達到 %1$@ 個 token 時摘要；若模型在更低的位置開始加價，就提早摘要。";
 "settingsSummaryPointDescriptionModelLimit" = "你的大副和船員只在接近各模型本身的上限時才摘要對話，可能多達一百萬個 token。";

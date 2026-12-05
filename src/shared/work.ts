@@ -225,6 +225,12 @@ export const placedSpecSchema = z.object({
     backend: z.enum(["pi", "claude", "antigravity"]),
     accountId: z.string().min(1).max(256).optional(),
     provider: z.string().min(1).max(256).optional(),
+    /**
+     * The task's project, for that computer's accounts' Use on
+     * (docs/subscriptions-tab.md, "Use on"): null for work tied to none. An
+     * older home sends none, and the computer then reads no limit.
+     */
+    project: z.string().min(1).max(128).nullable().optional(),
   }),
   model: modelRefSchema.optional(),
   thinking: z.object({
@@ -373,6 +379,11 @@ export const placedEventSchema = z.union([
       error: z.string().optional(),
       /** A failed turn its model never took, stopped by an update's save: its words go again. */
       unstarted: z.literal(true).optional(),
+      /**
+       * Beside `unstarted`: the account the conversation holds there leaves the
+       * task's project out of its Use on, so its home lets it go (`account-use-on.md`).
+       */
+      leftOut: z.literal(true).optional(),
       undelivered: z.array(z.string()),
       promptUnread: z.literal(true).optional(),
       orderId: workOrderIdSchema.optional(),
@@ -893,12 +904,14 @@ export const workOrders = {
     request: ordered({ spec: placedSpecSchema }),
     /**
      * `state` always, but for a `reattach` open that found none to keep: `needsOpen` (`reattach-only-open.md`);
-     * and for a `notOpened` open that failed leaving no new conversation there: `notOpened`, why (`open-not-opened.md`).
+     * and for a `notOpened` open that failed leaving no new conversation there: `notOpened`, why (`open-not-opened.md`),
+     * with `leftOut` when Use on left the task's project no account there (`account-use-on.md`).
      */
     response: z.object({
       state: placedStateSchema.optional(),
       needsOpen: z.literal(true).optional(),
       notOpened: z.string().optional(),
+      leftOut: z.literal(true).optional(),
     }),
   },
   /** Starts a turn, with the home's summary rule now (`summary-point.md`); answers once it has started. */

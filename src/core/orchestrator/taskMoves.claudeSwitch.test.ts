@@ -50,8 +50,7 @@ describe("the Claude switch card's Move", () => {
       claudeSwitchCard({
         from: { id: "acct_max", label: "alex@example.com" },
         to: { id: "acct_pro", label: "alex+pro@example.com" },
-        tasks: ["Fix the login timeout"],
-        across: false,
+        tasks: [{ id: taskId, title: "Fix the login timeout" }],
       }),
     );
     await tick();
@@ -122,33 +121,127 @@ describe("the Claude switch card's Move", () => {
     ]);
   });
 
-  // The captain's keep-apart answer and review finding F4: work not yet
-  // started that waits because its project's plan side has no room moves
-  // across to the other side's account on the captain's click.
-  it("moves work waiting to start on the project's spent side to the other side's account", async () => {
-    const cross = vi.fn();
-    const { supervisor } = setup(fakeCrewmate(), {
+  // The captain's ask (docs/subscriptions-tab.md, "Use on"): no move, by
+  // the host or by the captain's click, puts a task on an account whose Use
+  // on leaves its project out.
+  it("leaves a task on its account when the other account's Use on leaves its project out", async () => {
+    const opus = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
+    const crewmate = fakeCrewmate({ model: opus });
+    const { supervisor, tasks } = setup(crewmate, {
+      routedModel: opus,
+      crewmates: [fakeCrewmate({ model: opus })],
       accounts: {
-        selectForSpawn: () => undefined,
-        reselectForResume: () => ({ changed: false }),
+        selectForSpawn: () => "acct_max",
+        reselectForResume: (_taskId, accountId) => ({
+          ...(accountId ? { accountId } : {}),
+          changed: false,
+        }),
         labelOf: () => undefined,
-        waitingApart: (from) => (from === "acct_max" ? ["task-waiting"] : []),
-        cross,
+        allowsTask: (accountId) => accountId !== "acct_seat",
       },
     });
+    const { taskId, started } = await supervisor.intake.commission({
+      title: "Fix the login timeout",
+      intent: intentOf("do something"),
+    });
+    await started;
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    await endTurn(crewmate, taskId, "Waiting for the allowance.");
+    const answer = await supervisor.moves.switchAccount(taskId, "acct_seat", {
+      fromLabel: "alex@example.com",
+    });
+    expect(answer).toMatchObject({ ok: false, said: { m: "crewmateSwitchNotForProject" } });
     supervisor.cards.hostCards.raiseHostCard(
       claudeSwitchCard({
         from: { id: "acct_max", label: "alex@example.com" },
         to: { id: "acct_seat", label: "alex@work.example" },
-        tasks: [],
-        starting: ["Write the release notes"],
-        across: true,
+        tasks: [{ id: taskId, title: "Fix the login timeout" }],
       }),
     );
     await tick();
-    expect(cross).not.toHaveBeenCalled();
     supervisor.cardActions.act("card-claude-switch-acct_max", "move");
-    await vi.waitFor(() => expect(cross).toHaveBeenCalledWith("task-waiting", "acct_seat"));
-    expect(cross).toHaveBeenCalledTimes(1);
+    await tick();
+    expect(tasks.get(taskId)?.accountId).toBe("acct_max");
+  });
+
+  // The captain's ask (docs/subscriptions-tab.md, "Use on"): the card's
+  // click moves only the work the card names, never work that came after.
+  it("moves only the work the card names", async () => {
+    const opus = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
+    const crewmate = fakeCrewmate({ model: opus });
+    const { supervisor, tasks } = setup(crewmate, {
+      routedModel: opus,
+      accounts: {
+        selectForSpawn: () => "acct_max",
+        reselectForResume: (_taskId, accountId) => ({
+          ...(accountId ? { accountId } : {}),
+          changed: false,
+        }),
+        labelOf: () => undefined,
+      },
+    });
+    const { taskId, started } = await supervisor.intake.commission({
+      title: "Fix the login timeout",
+      intent: intentOf("do something"),
+    });
+    await started;
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    await endTurn(crewmate, taskId, "Waiting for the allowance.");
+    supervisor.cards.hostCards.raiseHostCard(
+      claudeSwitchCard({
+        from: { id: "acct_max", label: "alex@example.com" },
+        to: { id: "acct_pro", label: "alex+pro@example.com" },
+        tasks: [{ id: "t-earlier", title: "Write the release notes" }],
+      }),
+    );
+    await tick();
+    supervisor.cardActions.act("card-claude-switch-acct_max", "move");
+    await tick();
+    expect(tasks.get(taskId)?.accountId).toBe("acct_max");
+  });
+
+  // A card saved before the card named its work carries only the two accounts: its click
+  // approved no particular work, so it moves nothing and the feed says so.
+  it("moves nothing on a card saved before it named its work", async () => {
+    const opus = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
+    const crewmate = fakeCrewmate({ model: opus });
+    const { supervisor, tasks, events } = setup(crewmate, {
+      routedModel: opus,
+      accounts: {
+        selectForSpawn: () => "acct_max",
+        reselectForResume: (_taskId, accountId) => ({
+          ...(accountId ? { accountId } : {}),
+          changed: false,
+        }),
+        labelOf: () => undefined,
+      },
+    });
+    const { taskId, started } = await supervisor.intake.commission({
+      title: "Fix the login timeout",
+      intent: intentOf("do something"),
+    });
+    await started;
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+    await endTurn(crewmate, taskId, "Waiting for the allowance.");
+    const card = claudeSwitchCard({
+      from: { id: "acct_max", label: "alex@example.com" },
+      to: { id: "acct_pro", label: "alex+pro@example.com" },
+      tasks: [{ id: taskId, title: "Fix the login timeout" }],
+    });
+    supervisor.cards.hostCards.raiseHostCard({
+      ...card,
+      actions: card.actions?.map((action) =>
+        action.effect?.kind === "host"
+          ? { ...action, effect: { ...action.effect, arg: "acct_max:acct_pro" } }
+          : action,
+      ),
+    });
+    await tick();
+    supervisor.cardActions.act("card-claude-switch-acct_max", "move");
+    await tick();
+    expect(tasks.get(taskId)?.accountId).toBe("acct_max");
+    expect(events).toContainEqual(
+      expect.objectContaining({ type: "firstmate_note", text: m.cardClaudeSwitchOutdated() }),
+    );
   });
 });

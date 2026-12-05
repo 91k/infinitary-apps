@@ -10,6 +10,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
+import { accountLimits } from "../placed/accountLimits";
 import type { CrewMachines } from "../placed/crewMachines";
 import type { SessionSpec } from "../session/session";
 import { claudeSwitchCard } from "./hostCards";
@@ -22,7 +23,7 @@ fakeCrewTimersEachTest();
 // by itself when the account actually runs out (INF-8296's approved plan,
 // "First mate and crew", built on computers that run work at the
 // captain's answer on the review of INF-8491).
-async function idleOnTheMinisSpentAccount() {
+async function idleOnTheMinisSpentAccount(proUseOn?: string[]) {
   const fable = { provider: CLAUDE_PROVIDER_ID, id: "claude-fable-5-1" };
   const crewmate = fakeCrewmate({ model: fable });
   const h = setup(crewmate, { routeResult: { choice: fable, bucket: "premium", rule: "R0" } });
@@ -72,7 +73,7 @@ async function idleOnTheMinisSpentAccount() {
           ...row("max"),
           cutOff: { class: "no_headroom", since: Date.now(), resetsAt: Date.now() + 3_600_000 },
         },
-        row("pro"),
+        { ...row("pro"), ...(proUseOn ? { useOn: proUseOn } : {}) },
       ],
       served: [
         { accountId: "max", models: [fable] },
@@ -91,9 +92,28 @@ async function idleOnTheMinisSpentAccount() {
     {
       ...(h.router ? { router: h.router as unknown as import("../routing/router").Router } : {}),
       machines,
+      ...(proUseOn ? { accounts: limitedAccounts(proUseOn) } : {}),
     },
   );
   return { h, fresh, taskId, opened, fable };
+}
+
+// The real Use on reader over the computer's own accounts as it said them,
+// with the task in the project "skill-packs".
+function limitedAccounts(proUseOn: string[]) {
+  const limits = accountLimits({
+    home: () => [],
+    there: () => [
+      { id: "max", providerId: CLAUDE_PROVIDER_ID, enabled: true },
+      { id: "pro", providerId: CLAUDE_PROVIDER_ID, enabled: true, useOn: proUseOn },
+    ],
+  });
+  return {
+    selectForSpawn: () => undefined,
+    reselectForResume: () => ({ changed: false }),
+    labelOf: () => undefined,
+    allowsTask: (accountId: string) => limits.allows(accountId, "skill-packs"),
+  };
 }
 
 describe("the Claude switch card's Move for work on a computer that runs work", () => {
@@ -103,8 +123,7 @@ describe("the Claude switch card's Move for work on a computer that runs work", 
       claudeSwitchCard({
         from: { id: "max@mac-mini", label: "max@example.com" },
         to: { id: "pro@mac-mini", label: "pro@example.com" },
-        tasks: ["Skill packs"],
-        across: false,
+        tasks: [{ id: taskId, title: "Skill packs" }],
         where: "on Kun's Mac mini",
       }),
     );
@@ -119,6 +138,36 @@ describe("the Claude switch card's Move for work on a computer that runs work", 
       "captain",
       m.crewmateClaudeSwitched({ account: "pro@example.com" }),
     ]);
+    await fresh.disposeAll();
+  });
+
+  // The captain's ask (docs/subscriptions-tab.md, "Use on"): no click puts a
+  // task on an account whose Use on leaves its project out, on a computer
+  // that runs work as on this Mac.
+  it("leaves the task on its account there when the other account's Use on leaves its project out", async () => {
+    const { h, fresh, taskId, opened } = await idleOnTheMinisSpentAccount(["acme-api"]);
+    const openedBefore = opened.length;
+    fresh.cards.hostCards.raiseHostCard(
+      claudeSwitchCard({
+        from: { id: "max@mac-mini", label: "max@example.com" },
+        to: { id: "pro@mac-mini", label: "pro@example.com" },
+        tasks: [{ id: taskId, title: "Skill packs" }],
+        where: "on Kun's Mac mini",
+      }),
+    );
+    await tick();
+    fresh.cardActions.act("card-claude-switch-max@mac-mini", "move");
+    await tick();
+    expect(h.tasks.timeline(taskId).map((event) => event.text)).not.toContain(
+      m.crewmateClaudeSwitched({ account: "pro@example.com" }),
+    );
+    expect(opened.slice(openedBefore).map((spec) => spec.binding)).not.toContainEqual(
+      expect.objectContaining({ accountId: "pro" }),
+    );
+    await expect(fresh.moves.switchAccount(taskId, "pro@mac-mini")).resolves.toMatchObject({
+      ok: false,
+      said: { m: "crewmateSwitchNotForProject" },
+    });
     await fresh.disposeAll();
   });
 });

@@ -1438,6 +1438,7 @@ declare module "@infinitary/contracts" {
   export type PanelChangeSetting =
     | "account-pause"
     | "account-prefer"
+    | "account-use-on"
     | "account-rename"
     | "ambient-away"
     | "ambient-music"

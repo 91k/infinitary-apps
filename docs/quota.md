@@ -304,9 +304,8 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
   The home keeps when it last picked each account of a computer that runs work by its key (`SelectionMarks`, `<accountId>@<deviceId>`), in memory, so after a restart equal accounts there start again in the order that computer lists them.
 - A standing spent-allowance cut-off counts as no room, even while the account's reading still shows some (`AccountPool.heldSpent`).
 - Allowance is read through `effectiveFromProvider` against the home's clock, on every computer.
-- A task keeps to its project's plan side, read by one reader for every computer (`projectSides` in `src/core/routing/projectSide.ts`): the side of the account the project's most recent other task of the provider bound, on this Mac or a computer that runs work.
-  With no such task, the side is the pin's, else the first mate's account's on this Mac, else that of the account picked most recently.
-  Work waiting on its side's spent account waits there until the captain moves it across, and that move holds for the task on every computer (`docs/claude-client.md`, "Moving work between Claude accounts").
+- A task uses only the accounts whose Use on allows its project, on every computer (`AccountSelector.allows`, `usedOn`; `docs/subscriptions-tab.md`, "Use on"): this Mac's from its vault, a computer that runs work's from its rows (`AccountPool.limitedToSync`).
+  Work tied to no project, and the first mate's own moves, use only accounts on All projects.
 - Each pick records every account it weighed, why each was passed over and why the winner won (`account-candidates`), with the computer named for a computer that runs work's pick and each account by its key there.
 - What stops a task's turns reads the computer it runs on, too: a cut-off or a hold on its model there holds its lane (`AccountServeability`, over that computer's rows), and a task waiting for an allowance's reset goes on once that computer's own sign-ins have room (`quotaGateWhere`).
 

@@ -587,8 +587,9 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
     });
 
     // INF-8296's approved plan (crew-too): a task on a spent Claude account
-    // with a same-side account to go to moves by itself, so the first mate is
-    // told it moves, never that it waits for the reset or needs a follow-up.
+    // with an account its project allows to go to moves by itself, so the
+    // first mate is told it moves, never that it waits for the reset or needs
+    // a follow-up.
     it("a spent allowance names a task that moves by itself as moving, and only the rest as paused", async () => {
       const login = claudeLogin();
       const moving = new Set<string>();
@@ -620,7 +621,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       expect(wakes).toHaveLength(1);
       expect(wakes[0]).toContain(`are paused: task ${taskId} "Job". Their guidance is kept`);
       expect(wakes[0]).toContain(
-        `This task moves by itself when its turn ends, with its conversation, to another Claude account on the same side with room, and its timeline names the move: task ${otherId} "Other". Spawn no follow-up for it.`,
+        `This task moves by itself when its turn ends, with its conversation, to another Claude account its project may use, with room, and its timeline names the move: task ${otherId} "Other". Spawn no follow-up for it.`,
       );
       expect(ledgerFacts.at(-1)).toMatchObject({
         kind: "provider-cut-off",
@@ -648,7 +649,7 @@ describe("the idle ladder (idle crew recovery, docs/report-sort.md)", () => {
       });
       const wakes = ops.filter((line) => line.includes("[fm-op] Claude has used up"));
       expect(wakes).toEqual([
-        `[fm-op] Claude has used up this plan's allowance. This task moves by itself when its turn ends, with its conversation, to another Claude account on the same side with room, and its timeline names the move: task ${taskId} "Job". Spawn no follow-up for it.`,
+        `[fm-op] Claude has used up this plan's allowance. This task moves by itself when its turn ends, with its conversation, to another Claude account its project may use, with room, and its timeline names the move: task ${taskId} "Job". Spawn no follow-up for it.`,
       ]);
     });
 

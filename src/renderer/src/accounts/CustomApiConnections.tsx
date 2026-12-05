@@ -7,6 +7,13 @@ import { Badge, Button, StatusDot } from "../design";
 import { CustomAllowance, CustomReaderTag } from "./CustomAllowance";
 import { CustomReasoningStatus } from "./CustomReasoningStatus";
 import { CUSTOM_EXCEPTION_WORDS } from "./customApiFailures";
+import {
+  choicesForUseOn,
+  type UseOnOffer,
+  UseOnPanel,
+  UseOnTag,
+  useUseOnProjects,
+} from "./UseOnPanel";
 import "./customApi.css";
 import {
   type CustomApiFileView,
@@ -76,6 +83,7 @@ export function RemoteCustomConnection({
   onDisconnect,
   onSetEnabled,
   pauseOff,
+  useOn,
 }: {
   view: CustomApiView;
   /** Its account on that computer, and that computer's allowance row for it. */
@@ -92,9 +100,12 @@ export function RemoteCustomConnection({
   onSetEnabled: (accountId: string, enabled: boolean) => void;
   /** Why Pause is off while that computer's Infinitary cannot take it yet. */
   pauseOff?: string;
+  /** Its Use on as that computer said it, and how to change it (docs/subscriptions-tab.md, "Use on"). */
+  useOn?: { current: readonly string[] | undefined; offer: UseOnOffer };
 }) {
   const [editing, setEditing] = useState(false);
   const [armed, setArmed] = useState(false);
+  const [useOnOpen, setUseOnOpen] = useState(false);
   const home = useFirstMatePlace();
   const accountId = view.accountId ?? "";
   const checked = view.models.length > 0 && view.models.every((model) => model.checked);
@@ -117,6 +128,7 @@ export function RemoteCustomConnection({
           </span>
         )}
         <CustomReaderTag view={view} />
+        {useOn && <UseOnTag useOn={useOn.current} projects={useOn.offer.projects} />}
         <span
           className="fm-custom-tag"
           data-tone={view.tokenCommandFailed ? "danger" : ready ? "ok" : "idle"}
@@ -153,11 +165,30 @@ export function RemoteCustomConnection({
           >
             {view.enabled ? m.accountsCustomApiPause() : m.accountsCustomApiResume()}
           </Button>
+          {useOn && (
+            <Button
+              variant="ghost"
+              size="sm"
+              off={Boolean(useOn.offer.off)}
+              note={useOn.offer.off}
+              onClick={() => setUseOnOpen(true)}
+            >
+              {m.settingsSubscriptionsMenuUseOn()}
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setArmed(true)}>
             {m.accountsCustomApiDisconnect()}
           </Button>
         </span>
       </div>
+      {useOnOpen && useOn && (
+        <UseOnPanel
+          account={view.label}
+          useOn={useOn.current}
+          offer={useOn.offer}
+          onClose={() => setUseOnOpen(false)}
+        />
+      )}
       {view.tokenCommandFailed && (
         <p role="alert" className="fm-custom-field-error">
           {CUSTOM_TOKEN_FAILURE.row}
@@ -252,6 +283,8 @@ export function CustomApiAccountsSection() {
   const [accounts, setAccounts] = useState<Record<string, AccountView>>({});
   // Allowance its reader read, for a connection with one (docs/custom-api.md, "An allowance reader").
   const [snapshot, setSnapshot] = useState<QuotaSnapshotView | null>(null);
+  const [useOnOpen, setUseOnOpen] = useState<string>();
+  const useOnProjects = useUseOnProjects();
   const [chosen, setChosen] = useState<FirstmateModel>(null);
   // A choice in flight is shown at once; the poll does not put the old one back meanwhile.
   const choosing = useRef(false);
@@ -363,6 +396,7 @@ export function CustomApiAccountsSection() {
                   {m.accountsCustomApiFileTag()}
                 </span>
               )}
+              <UseOnTag useOn={account?.useOn} projects={useOnProjects} />
               <span
                 className="fm-custom-tag"
                 data-tone={view.tokenCommandFailed ? "danger" : ready ? "ok" : "idle"}
@@ -405,12 +439,27 @@ export function CustomApiAccountsSection() {
                 >
                   {view.enabled ? m.accountsCustomApiPause() : m.accountsCustomApiResume()}
                 </Button>
+                <Button variant="ghost" size="sm" onClick={() => setUseOnOpen(accountId)}>
+                  {m.settingsSubscriptionsMenuUseOn()}
+                </Button>
                 <Button variant="ghost" size="sm" onClick={() => setArmed(accountId)}>
                   {m.accountsCustomApiDisconnect()}
                 </Button>
               </span>
             </div>
             <CustomAllowance view={view} account={account} row={quotaRow} />
+            {useOnOpen === accountId && (
+              <UseOnPanel
+                account={view.label}
+                useOn={account?.useOn}
+                offer={{
+                  projects: choicesForUseOn(useOnProjects, account?.useOn),
+                  onSave: (projects) =>
+                    window.infinitary.accounts.setUseOn(accountId, projects).then(refresh),
+                }}
+                onClose={() => setUseOnOpen(undefined)}
+              />
+            )}
             <div className="fm-custom-lrow fm-custom-lcols" aria-hidden="true">
               <span>{m.accountsCustomApiColumnModel()}</span>
               <span>{m.accountsCustomApiColumnStatus()}</span>

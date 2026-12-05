@@ -20,6 +20,8 @@ source:
     "2c5f70a9243bb01d"
   "#settings-from-a-projects-files":
     "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -232,6 +234,12 @@ Ein Repository kann seinen eigenen **Umfang**, seine **Sorgfalt** und **Überpr�
 - Eine Änderung, die du selbst zusammengeführt hast, gilt sofort.
   Jede andere Änderung wartet auf der Seite des Repositorys mit **Vorher**, **Nachher** und **Übernehmen**.
 - Tags, **Wohin Änderungen gehen**, **Vor dem Zusammenführen fragen** und das Kostenlimit bleiben in den Einstellungen.
+
+## Die Konten eines Projekts {#the-accounts-a-project-uses}
+
+Sobald ein Konto mit **Verwenden für** eingeschränkt ist, zeigt die Seite eines Projekts in **Einstellungen → Projekte** eine Zeile **Konten**: die Konten, auf denen seine Arbeit laufen darf, auf diesem Computer und auf deinen anderen Computern.
+Um das zu ändern, öffne das Menü des Kontos in **Einstellungen → Intelligenz** und wähle **Verwenden für**; siehe [Wählen, welches Konto was tut](/de/subscriptions-and-quota/#choose-which-account-does-what).
+Darf kein Konto das Projekt ausführen, wartet seine Arbeit, bis eines es darf.
 
 ## Ein Projekt entfernen {#remove-a-project}
 

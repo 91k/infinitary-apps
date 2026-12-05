@@ -5,9 +5,9 @@ source:
   "#add-a-subscription":
     "ef953b053cf8d858"
   "#name-your-accounts":
-    "d61ab5e07429961c"
+    "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "f59529d3c49e89f4"
+    "a9e8727a4b30bd9a"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -17,7 +17,7 @@ source:
   "#amazon-bedrock-through-your-organization":
     "7018e53e6dc805ec"
   "#choose-which-account-does-what":
-    "c71000b051e4af11"
+    "8049cabb52c45143"
   "#new-models":
     "b1f2cf4c64080fe7"
   "#when-an-allowance-runs-out":
@@ -73,10 +73,9 @@ Cada una debe ser tu propia suscripción de Claude, y no se puede añadir dos ve
 Una cuenta de Claude añadida antes de esto sigue usando el inicio de sesión de Claude de tu Terminal hasta que vuelva a iniciar sesión; una tarjeta te lo pide, y el inicio de sesión de tu Terminal queda como está.
 Tu propia configuración de Claude Code, como tus instrucciones, habilidades y plugins, sigue saliendo de tu carpeta de Claude Code.
 
-Cuando una cuenta de Claude agota su asignación, las tareas que la usan pasan solas, entre turnos, a la cuenta de Claude del mismo tipo con más asignación, y cada conversación continúa allí.
-Tu primer oficial pasa del mismo modo, y Actividad lo indica cada vez; nada vuelve atrás cuando la primera cuenta se restablece.
-Si solo una cuenta de Claude del otro tipo tiene asignación, el trabajo espera a que se restablezca, y tu primer oficial te ofrece en una tarjeta moverlo allí.
-Un puesto de trabajo, como un plan Team o Enterprise de Claude, y un plan personal se mantienen separados: tu tripulación nunca pasa de uno a otro por sí sola.
+Cuando una cuenta de Claude agota su cuota, las tareas que tiene pasan solas, entre turnos, a la cuenta de Claude con más cuota restante que su proyecto puede usar, y cada conversación sigue allí.
+Tu primer oficial pasa del mismo modo, solo a una cuenta en **Todos los proyectos**, y Actividad lo indica cada vez; nada vuelve atrás cuando la primera cuenta se restablece.
+Si ninguna cuenta que el proyecto puede usar tiene cuota, el trabajo espera al restablecimiento.
 
 ## Más de una suscripción de Claude {#more-than-one-claude-subscription}
 
@@ -87,10 +86,8 @@ Bajo esa computadora en **Configuración → Inteligencia**, pulsa **Claude** en
 Cada cuenta guarda su inicio de sesión en una carpeta propia ahí, así el inicio de sesión de Claude que usa una terminal ahí se queda como está.
 Para agregar otra suscripción de Claude ahí, pulsa **Agregar otra cuenta de Claude** e inicia sesión de la misma manera.
 El trabajo que se ejecuta en esa computadora usa sus propias cuentas de Claude: primero la cuenta marcada con **Preferir para el trabajo de la tripulación**, luego la que tenga más asignación por gastar.
-Un puesto de trabajo y un plan personal también se mantienen separados ahí: el trabajo de un proyecto empieza en una cuenta del mismo lado que el resto del trabajo del proyecto.
-Cuando una cuenta de ahí agota su asignación a mitad de una tarea, las tareas que tiene se mueven solas, entre turnos, a otra cuenta de Claude de ahí del mismo tipo que aún tenga asignación, y el trabajo se queda en esa computadora.
-Cuando solo una cuenta de ahí del otro tipo tiene asignación, tu primer oficial te ofrece en una tarjeta mover allí el trabajo en espera.
-Eso incluye el trabajo que aún no ha empezado porque a su lado no le queda asignación.
+El trabajo allí usa solo las cuentas de allí cuyo **Usar en** incluye su proyecto.
+Cuando una cuenta de allí se queda sin cuota a mitad de una tarea, las tareas que tiene pasan solas, entre turnos, a otra cuenta de Claude de allí con cuota restante que su proyecto puede usar, y el trabajo sigue en ese ordenador.
 **Desconectar** cierra la sesión de la carpeta de esa cuenta ahí.
 
 Una cuenta de Claude conectada ahí antes de esto conserva el inicio de sesión de la terminal, con **inicio de sesión de Claude de** y el nombre de esa computadora bajo su nombre.
@@ -179,7 +176,13 @@ Sus ajustes van primero, cada uno con un interruptor que muestra si está activa
 - **Preferir para el trabajo de la tripulación** hace que tu tripulación use primero esta cuenta.
   Un ✱ la marca.
 - **En pausa** detiene todo el trabajo en esta cuenta mientras su interruptor está activado.
+- **Usar en** fija qué proyectos pueden usar esta cuenta: **Todos los proyectos**, la opción predeterminada, o **Proyectos elegidos**, que marcas en una lista que se abre bajo la fila.
+  Una cuenta limitada muestra cuántos son, por ejemplo **2 proyectos**.
 - **Desconectar** quita la cuenta de Infinitary.
+
+El trabajo de un proyecto usa solo cuentas en **Todos los proyectos** o que lo incluyen, en este ordenador y en tus otros ordenadores.
+El trabajo que no pertenece a ningún proyecto, como la conversación de tu primer oficial, usa solo cuentas en **Todos los proyectos**, y tu primer oficial se queda en la cuenta que eliges para él.
+Cuando ninguna cuenta puede ejecutar un proyecto, su trabajo espera, y una línea en tu feed indica qué proyecto y dónde permitir una cuenta.
 
 Cuando tienes dos o más cuentas del proveedor que usa tu primer oficial, Configuración te deja elegir en cuál responde tu primer oficial.
 Una etiqueta **primer oficial** marca esa cuenta.

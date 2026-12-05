@@ -363,6 +363,8 @@ export type SessionEvent =
       cutOff?: CutOff;
       unheard?: true;
       promptUnread?: true;
+      /** Its account there leaves the task's project out of its Use on (`UseOnRefusal`). */
+      leftOut?: true;
     }
   /**
    * The model answering for the conversation, as the backend reports it:

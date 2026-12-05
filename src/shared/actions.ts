@@ -1,6 +1,7 @@
 import { cutText } from "@shared/textCut";
 import { z } from "zod";
 import type { AccountView } from "./accounts";
+import { useOnSchema } from "./accountUseOn";
 import { ambientLines } from "./ambientActions";
 import { appearanceLines } from "./appearanceActions";
 import { automationLines } from "./automationActions";
@@ -1430,6 +1431,27 @@ const actionLines = {
       })),
     }),
     done: (v) => `preferred account for ${v.provider}: ${v.accountId ?? "Auto"}`,
+  },
+  "account-use-on": {
+    area: "intelligence",
+    tier: "asked",
+    change: "inf:accounts:use-on",
+    current: "inf:accounts:list",
+    value: z.strictObject({
+      accountId: z.string().min(1),
+      projects: useOnSchema.nullable(),
+      deviceId: z.string().min(1).max(64).optional(),
+    }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Set the projects an account may serve, by project id; null is All projects, the default. Work tied to no project, the first mate's own seat when it moves by itself included, uses only an account on All projects. For an account on a computer that runs work, also pass its deviceId; device-sign-in's state lists its accounts by id.",
+    // An absent deviceId is this Mac's account, as the request's optional third element reads it.
+    toRequest: (v) => [v.accountId, v.projects, v.deviceId],
+    readValue: (c) => ({
+      accounts: (c as AccountView[]).map((a) => ({ id: a.id, useOn: a.useOn ?? null })),
+    }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    done: (v) =>
+      `account ${v.accountId} used on ${v.projects === null ? "all projects" : (v.projects as string[]).join(", ")}`,
   },
   "account-keep-going": {
     area: "intelligence",

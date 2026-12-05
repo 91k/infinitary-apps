@@ -5,9 +5,9 @@ source:
   "#add-a-subscription":
     "ef953b053cf8d858"
   "#name-your-accounts":
-    "d61ab5e07429961c"
+    "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "f59529d3c49e89f4"
+    "a9e8727a4b30bd9a"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -17,7 +17,7 @@ source:
   "#amazon-bedrock-through-your-organization":
     "7018e53e6dc805ec"
   "#choose-which-account-does-what":
-    "c71000b051e4af11"
+    "8049cabb52c45143"
   "#new-models":
     "b1f2cf4c64080fe7"
   "#when-an-allowance-runs-out":
@@ -73,10 +73,9 @@ Cada uma precisa ser sua própria assinatura do Claude, e a mesma conta do Claud
 Uma conta do Claude adicionada antes disso continua usando o login do Claude do seu Terminal até entrar de novo; um cartão pede esse login, e o login do seu Terminal continua como está.
 Sua própria configuração do Claude Code, como suas instruções, skills e plugins, continua vindo da sua pasta do Claude Code.
 
-Quando uma conta do Claude esgota a franquia, as tarefas nela passam sozinhas, entre turnos, para a conta do Claude do mesmo tipo com mais franquia, e cada conversa continua lá.
-Seu imediato passa do mesmo jeito, e Atividade avisa a cada vez; nada volta quando a primeira conta é redefinida.
-Se só uma conta do Claude do outro tipo tiver franquia, o trabalho espera a redefinição, e seu imediato oferece em um cartão mover o trabalho para lá.
-Uma vaga de trabalho, como um plano Claude Team ou Enterprise, e um plano pessoal ficam separados: sua tripulação nunca passa de um para o outro sozinha.
+Quando uma conta do Claude esgota a cota, as tarefas nela passam sozinhas, entre um turno e outro, para a conta do Claude com mais cota sobrando que o projeto delas pode usar, e cada conversa continua lá.
+Seu imediato passa do mesmo jeito, só para uma conta em **Todos os projetos**, e Atividade avisa a cada vez; nada volta quando a primeira conta é redefinida.
+Se nenhuma conta que o projeto pode usar tiver cota, o trabalho espera a redefinição.
 
 ## Mais de uma assinatura do Claude {#more-than-one-claude-subscription}
 
@@ -87,10 +86,8 @@ Abaixo desse computador em **Ajustes → Inteligência**, aperte **Claude** em *
 Cada conta guarda o login dela em uma pasta própria ali, e assim o login do Claude que um terminal ali usa continua como está.
 Para adicionar outra assinatura do Claude ali, aperte **Adicionar outra conta do Claude** e faça login do mesmo jeito.
 O trabalho que roda nesse computador usa as contas do Claude dele: primeiro a conta marcada com **Preferir para o trabalho da tripulação**, depois a que tiver mais franquia para gastar.
-Uma vaga de trabalho e um plano pessoal também ficam separados ali: o trabalho de um projeto começa em uma conta do mesmo lado que o resto do trabalho do projeto.
-Quando uma conta dali esgota a franquia no meio de uma tarefa, as tarefas nela passam sozinhas, entre turnos, para outra conta do Claude dali do mesmo tipo que ainda tem franquia, e o trabalho continua nesse computador.
-Quando só uma conta dali do outro tipo tem franquia, seu imediato oferece em um cartão mover o trabalho em espera para ela.
-Isso inclui trabalho que ainda não começou porque o lado dele está sem franquia.
+O trabalho lá usa só as contas de lá cujo **Usar em** inclui o projeto dele.
+Quando uma conta de lá esgota a cota no meio de uma tarefa, as tarefas nela passam sozinhas, entre um turno e outro, para outra conta do Claude de lá com cota sobrando que o projeto delas pode usar, e o trabalho continua naquele computador.
 **Desconectar** faz logout da pasta dessa conta ali.
 
 Uma conta do Claude conectada ali antes disso mantém o login do terminal, com **login do Claude em** e o nome desse computador abaixo do nome.
@@ -179,7 +176,13 @@ As configurações vêm primeiro, cada uma com um interruptor que mostra se est�
 - **Preferir para o trabalho da tripulação** faz sua tripulação usar esta conta primeiro.
   Um ✱ a marca.
 - **Pausada** para todo o trabalho nesta conta enquanto o interruptor estiver ligado.
+- **Usar em** define quais projetos podem usar esta conta: **Todos os projetos**, o padrão, ou **Projetos escolhidos**, que você marca numa lista que se abre embaixo da linha.
+  Uma conta limitada mostra quantos são, por exemplo **2 projetos**.
 - **Desconectar** remove a conta do Infinitary.
+
+O trabalho de um projeto usa só contas em **Todos os projetos** ou que o incluem, neste computador e nos seus outros computadores.
+O trabalho que não é de nenhum projeto, como a conversa do seu imediato, usa só contas em **Todos os projetos**, e seu imediato fica na conta que você escolhe para ele.
+Quando nenhuma conta pode rodar um projeto, o trabalho dele espera, e uma linha no seu feed avisa qual projeto e onde liberar uma conta.
 
 Quando você tem duas ou mais contas do provedor que seu imediato usa, os Ajustes deixam você escolher em qual delas seu imediato responde.
 Uma etiqueta **imediato** marca essa conta.

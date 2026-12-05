@@ -88,7 +88,7 @@ describe("ClaudeAuthBackend", () => {
     });
     expect(status.connected).toBe(true);
     expect(status.authType).toBe("oauth");
-    expect(status.identity).toEqual({ label: "kun@example.com", plan: "Max", side: "personal" });
+    expect(status.identity).toEqual({ label: "kun@example.com", plan: "Max" });
   });
 
   it("signs in without asking macOS for the saved sign-in itself (INF-2317)", async () => {
@@ -1640,17 +1640,8 @@ describe("parseStatus", () => {
     ).toEqual({
       connected: true,
       authType: "oauth",
-      identity: { label: "a@b.c", plan: "Max", side: "personal" },
+      identity: { label: "a@b.c", plan: "Max" },
     });
-  });
-
-  it("names an organization's seat work and a plan a person buys personal", () => {
-    const side = (subscriptionType: string) =>
-      parseStatus(JSON.stringify({ loggedIn: true, subscriptionType })).identity?.side;
-    expect(side("team")).toBe("work");
-    expect(side("enterprise")).toBe("work");
-    expect(side("max")).toBe("personal");
-    expect(side("pro")).toBe("personal");
   });
 
   it("reads a signed-out store, and never guesses when the output is not JSON", () => {

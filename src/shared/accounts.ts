@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { useOnSchema } from "./accountUseOn";
 import { CUT_OFF_CLASSES } from "./authFailure";
 import { CLAUDE_ACCESS_SOURCES } from "./claudeAccess";
 
@@ -52,6 +53,11 @@ export const accountViewSchema = z.object({
    * use one of its saved resets without a click. Absent is off.
    */
   useSavedResets: z.boolean().optional(),
+  /**
+   * Use on (`src/shared/accountUseOn.ts`): the projects this account may
+   * serve, by id. Absent is All projects.
+   */
+  useOn: useOnSchema.optional(),
   createdAt: z.number(),
   lastConnectedAt: z.number().optional(),
   /**
@@ -77,10 +83,9 @@ export const accountViewSchema = z.object({
    */
   claudeLogin: z.enum(["own-folder", "terminal"]).optional(),
   /**
-   * Whether a Claude subscription's plan is a work seat (Team or Enterprise)
-   * or a personal plan, as the account's own client last said
-   * (docs/claude-client.md, "Work and personal plans"). Absent while it has
-   * not said, and for other accounts.
+   * Retired (`account-use-on`): a Claude subscription's plan kind, which a
+   * side built before Use on may still send. Nothing reads it, and nothing
+   * sends it any more.
    */
   planSide: z.enum(["work", "personal"]).optional(),
   /**

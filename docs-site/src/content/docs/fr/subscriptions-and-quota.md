@@ -5,9 +5,9 @@ source:
   "#add-a-subscription":
     "ef953b053cf8d858"
   "#name-your-accounts":
-    "d61ab5e07429961c"
+    "0bbdd5b2064b8f9c"
   "#more-than-one-claude-subscription":
-    "f59529d3c49e89f4"
+    "a9e8727a4b30bd9a"
   "#your-google-ai-plan-through-antigravity":
     "4e05643403a23f26"
   "#read-your-plans-allowance":
@@ -17,7 +17,7 @@ source:
   "#amazon-bedrock-through-your-organization":
     "7018e53e6dc805ec"
   "#choose-which-account-does-what":
-    "c71000b051e4af11"
+    "8049cabb52c45143"
   "#new-models":
     "b1f2cf4c64080fe7"
   "#when-an-allowance-runs-out":
@@ -73,10 +73,9 @@ Chacun doit être votre propre abonnement Claude, et le même compte Claude ne p
 Un compte Claude ajouté avant cela continue d’utiliser la connexion Claude de votre Terminal jusqu’à ce qu’il se reconnecte ; une carte vous le demande, et la connexion de votre Terminal reste telle quelle.
 Votre propre configuration de Claude Code, comme vos instructions, vos skills et vos plugins, vient toujours de votre dossier Claude Code.
 
-Quand un compte Claude épuise son allocation, les tâches qui l’utilisent passent d’elles-mêmes, entre deux tours, au compte Claude du même type qui a le plus d’allocation, et chaque conversation continue là-bas.
-Votre second fait de même, et Activité le signale à chaque fois ; rien ne revient en arrière quand le premier compte est réinitialisé.
-Si seul un compte Claude de l’autre type a de l’allocation, le travail attend la réinitialisation, et votre second vous propose sur une carte de l’y déplacer.
-Un poste professionnel, comme un forfait Claude Team ou Enterprise, et un forfait personnel restent séparés : votre équipage ne passe jamais de l’un à l’autre de lui-même.
+Quand un compte Claude a épuisé son quota, ses tâches passent d’elles-mêmes, entre deux tours, au compte Claude qui a le plus de quota restant et que leur projet peut utiliser, et chaque conversation continue là.
+Votre second fait de même, uniquement vers un compte réglé sur **Tous les projets**, et Activité le signale à chaque fois ; rien ne revient en arrière quand le premier compte est réinitialisé.
+Si aucun compte que le projet peut utiliser n’a de quota, le travail attend la réinitialisation.
 
 ## Plus d’un abonnement Claude {#more-than-one-claude-subscription}
 
@@ -87,10 +86,8 @@ Sous cet ordinateur dans **Réglages → Intelligence**, appuyez sur **Claude** 
 Chaque compte garde sa connexion dans un dossier qui lui est propre sur cet ordinateur, si bien que la connexion Claude d’un terminal sur cet ordinateur reste telle quelle.
 Pour y ajouter un autre abonnement Claude, appuyez sur **Ajouter un autre compte Claude** et connectez-vous de la même façon.
 Le travail qui s’exécute sur cet ordinateur utilise ses propres comptes Claude : d’abord le compte réglé sur **Privilégier pour le travail de l’équipage**, puis celui qui a le plus d’allocation à dépenser.
-Un poste professionnel et un forfait personnel restent aussi séparés sur cet ordinateur : le travail d’un projet démarre sur un compte du même côté que le reste du travail du projet.
-Quand un compte de cet ordinateur épuise son allocation au milieu d’une tâche, les tâches qui l’utilisent passent d’elles-mêmes, entre deux tours, à un autre compte Claude du même type sur cet ordinateur à qui il reste de l’allocation, et le travail reste sur cet ordinateur.
-Quand seul un compte de l’autre type sur cet ordinateur a de l’allocation, votre second vous propose sur une carte d’y déplacer le travail en attente.
-Cela comprend le travail qui n’a pas encore démarré parce que son côté n’a plus d’allocation.
+Le travail là-bas n’utilise que les comptes de cet ordinateur dont le réglage **Utiliser pour** inclut son projet.
+Quand un compte là-bas épuise son quota en cours de tâche, ses tâches passent d’elles-mêmes, entre deux tours, à un autre compte Claude de cet ordinateur qui a encore du quota et que leur projet peut utiliser, et le travail reste sur cet ordinateur.
 **Déconnecter** déconnecte le dossier de ce compte sur cet ordinateur.
 
 Un compte Claude connecté sur cet ordinateur avant cela garde la connexion du terminal, avec **connexion Claude de** et le nom de cet ordinateur sous son nom.
@@ -179,7 +176,13 @@ Ses réglages viennent en premier, chacun avec un interrupteur qui montre s’il
 - **Privilégier pour le travail de l’équipage** fait utiliser ce compte en premier par votre équipage.
   Un ✱ le signale.
 - **En pause** arrête tout travail sur ce compte tant que son interrupteur est activé.
+- **Utiliser pour** fixe les projets qui peuvent utiliser ce compte : **Tous les projets**, par défaut, ou **Projets choisis**, que vous cochez dans une liste qui s’ouvre sous la ligne.
+  Un compte limité indique combien, par exemple **2 projets**.
 - **Déconnecter** retire le compte d’Infinitary.
+
+Le travail d’un projet n’utilise que les comptes réglés sur **Tous les projets** ou qui le nomment, sur cet ordinateur et sur vos autres ordinateurs.
+Le travail lié à aucun projet, comme la conversation de votre second, n’utilise que les comptes réglés sur **Tous les projets**, et votre second reste sur le compte que vous choisissez pour lui.
+Quand aucun compte ne peut faire tourner un projet, son travail attend, et une ligne de votre fil indique quel projet et où autoriser un compte.
 
 Quand vous avez au moins deux comptes du fournisseur qu’utilise votre second, les Réglages vous laissent choisir celui sur lequel votre second répond.
 Une étiquette **second** signale ce compte.

@@ -256,6 +256,15 @@ export function placementPremiumModelWait(model: string): PlacementWait {
   const fact = saidPart("placePremiumModelWait", { model });
   return { kind: "model", words: englishOf(fact), said: fact };
 }
+/**
+ * A task whose project no account serving it may run (docs/subscriptions-tab.md,
+ * "Use on"): every account it could use leaves its project out. It waits as
+ * a spent allowance does, saved as a fact beside its English.
+ */
+export function placementUseOnWait(project: string): PlacementWait {
+  const fact = saidPart("placeUseOnWait", { project });
+  return { kind: "model", words: englishOf(fact), said: fact };
+}
 export const PLACEMENT_HELD_WAIT = `Waiting for room set aside for other tasks that are starting. ${STAYS}`;
 
 /**
@@ -274,7 +283,7 @@ export const placementWaitSchema = z.object({
   words: z.string(),
   /**
    * The words as a fact, worded where they are shown; `words` is its English
-   * (docs/i18n.md, "Saved facts"). Only the premium-model wait carries one yet.
+   * (docs/i18n.md, "Saved facts"). Only the premium-model and Use on waits carry one yet.
    */
   said: saidPartSchema.optional(),
   /** When this kind of placement wait began; unchanged by fresh resource readings. */

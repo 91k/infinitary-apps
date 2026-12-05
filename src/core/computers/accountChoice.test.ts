@@ -2,18 +2,17 @@ import type { AccountView } from "@shared/accounts";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
 import { computerSelectors } from "../../../tests/helpers/accountSelectors";
-import { accountKey } from "../placed/placedAccounts";
 import type { AccountDecisionInput } from "../storage/decisionStore";
-import { AccountSelectors, runAccountWhere, SelectionMarks } from "./accountChoice";
+import { AccountSelectors, SelectionMarks } from "./accountChoice";
 
 /**
- * The captain's answers on the plan for more than one Claude subscription
- * (claude-seat-mix "keep-apart": work moves by itself only between plans of
- * one kind, and a card offers the switch across; claude-midtask "stay": a
- * spent account's work waits, and a card offers the move), applied on a
- * computer that runs work by the same selector this Mac's own accounts use
- * (INF-8661 part 3), and the comparison a start there records (INF-8747:
- * every candidate, why each was skipped, and why the winner won).
+ * The captain's ask, applied on a computer that runs work by the same
+ * selector this Mac's own accounts use (INF-8661 part 3): each account there
+ * serves All projects or only Selected projects, by its Use on
+ * (docs/subscriptions-tab.md, "Use on"); a spent account's work waits with a
+ * card offering the move (claude-midtask "stay"); and the comparison a start
+ * there records (INF-8747: every candidate, why each was skipped, and why
+ * the winner won).
  */
 
 const NOW = Date.parse("2026-12-03T12:00:00Z");
@@ -73,141 +72,90 @@ function there(accounts: AccountView[], room: Record<string, number>): ComputerS
 }
 
 /**
- * Every computer's selectors over one report, the project having last run
- * on `ran` there, or on `elsewhere`: an account of another computer, with
- * its side.
+ * Every computer's selectors over one report, each task in the project
+ * `projects` names, or in none.
  */
-function selectorsFor(
-  signIns: ComputerSignIns,
-  ran?: string,
-  elsewhere?: { account: string; side: "work" | "personal" },
-) {
-  const base = computerSelectors(() => signIns, { now: () => NOW });
+function selectorsFor(signIns: ComputerSignIns, projects: Record<string, string> = {}) {
+  const projectOf = (taskId: string) => projects[taskId] ?? null;
+  const base = computerSelectors(() => signIns, { now: () => NOW, projectOf });
   const recorded: AccountDecisionInput[] = [];
   const decisions = {
     recordAccount: (input: AccountDecisionInput) => recorded.push(input),
     latestRouting: () => undefined,
   };
-  const side = ran ? signIns.accounts.find((account) => account.id === ran)?.planSide : undefined;
-  const crossings = new Map<string, string>();
   const selectors = new AccountSelectors({
     home: base.at(null),
     said: () => signIns,
-    projectSide: () =>
-      elsewhere
-        ? { ...elsewhere, providerId: PROVIDER }
-        : ran && side
-          ? { account: accountKey(DEVICE, ran), providerId: PROVIDER, side }
-          : undefined,
+    projectOf,
     decisions,
     marks: new SelectionMarks(() => NOW),
-    crossings,
     now: () => NOW,
   });
   return { selectors, recorded };
 }
 
-describe("keeping a project's work to one plan side on a computer", () => {
-  const seat = claude("seat", { planSide: "work" });
-  const max = claude("max", { planSide: "personal" });
+describe("keeping a task to the accounts its project may use on a computer", () => {
+  const seat = claude("seat", { useOn: ["acme"] });
+  const max = claude("max");
+  const projects = { "task-acme": "acme", "task-home": "home" };
 
-  it("binds the side's own account there even when the other side has more room", () => {
-    const { selectors } = selectorsFor(there([seat, max], { seat: 20, max: 90 }), "seat");
-    const at = selectors.at(DEVICE);
-    expect(at.crewAccount(PROVIDER, OPUS, undefined, "task")).toBe("seat");
-    expect(at.offers("max", "task")).toBe(false);
-    expect(at.offers("seat", "task")).toBe(true);
-  });
-
-  // The home's rule (INF-8661's disagreement 6): with one side known there,
-  // nothing is kept apart, so the other side's account serves the project.
-  it("keeps nothing apart there when only the other side's account is signed in", () => {
-    const { selectors } = selectorsFor(there([max], { max: 90 }), undefined, {
-      account: accountKey("other-computer", "their-seat"),
-      side: "work",
-    });
-    const at = selectors.at(DEVICE);
-    expect(at.offers("max", "task")).toBe(true);
-    expect(at.crewAccount(PROVIDER, OPUS, undefined, "task")).toBe("max");
-  });
-
-  it("keeps an account whose row names no side, as an older computer's does", () => {
-    const unsaid = claude("older");
-    const { selectors } = selectorsFor(
-      there([seat, unsaid, max], { seat: 0, older: 30, max: 90 }),
-      "seat",
+  it("binds the limited account there for its project, and never for another, whatever has more room", () => {
+    const at = selectorsFor(there([seat, max], { seat: 20, max: 90 }), projects).selectors.at(
+      DEVICE,
     );
-    const at = selectors.at(DEVICE);
-    expect(at.offers("older", "task")).toBe(true);
-    expect(at.offers("max", "task")).toBe(false);
-    expect(at.crewAccount(PROVIDER, OPUS, undefined, "task")).toBe("older");
+    expect(at.offers("seat", "task-acme")).toBe(true);
+    expect(at.offers("seat", "task-home")).toBe(false);
+    expect(at.crewAccount(PROVIDER, OPUS, undefined, "task-home")).toBe("max");
+    const only = selectorsFor(there([seat], { seat: 20 }), projects).selectors.at(DEVICE);
+    expect(only.crewAccount(PROVIDER, OPUS, undefined, "task-acme")).toBe("seat");
   });
 
-  it("waits apart on the spent side's account there until the captain moves the work across", () => {
-    const spentSeat = claude("seat", {
-      planSide: "work",
-      cutOff: { class: "no_headroom", since: NOW - 60_000, resetsAt: NOW + 3_600_000 },
-    });
-    const { selectors } = selectorsFor(there([spentSeat, max], { seat: 40, max: 90 }), "seat");
-    expect(selectors.waitsApartOn("task", DEVICE, accountKey(DEVICE, "seat"))).toBe(true);
-    // Another computer's account, or this Mac's, is not the one it waits on.
-    expect(selectors.waitsApartOn("task", "other-computer", accountKey(DEVICE, "seat"))).toBe(
-      false,
-    );
-    selectors.cross("task", accountKey(DEVICE, "max"));
-    expect(selectors.waitsApartOn("task", DEVICE, accountKey(DEVICE, "seat"))).toBe(false);
-    expect(selectors.at(DEVICE).crewAccount(PROVIDER, OPUS, undefined, "task")).toBe("max");
+  it("binds nothing there for a project only a left-out account would serve", async () => {
+    const at = selectorsFor(there([seat], { seat: 90 }), projects).selectors.at(DEVICE);
+    expect(await at.selectForSpawn("task-home", PROVIDER, { model: OPUS })).toBeUndefined();
+    expect(at.servesProject(PROVIDER, "task-home", OPUS)).toBe(false);
   });
 
-  it("waits apart there on a side read from the project's run on another computer, and the switch card lists it", async () => {
-    const spentSeat = claude("seat", {
-      planSide: "work",
-      cutOff: { class: "no_headroom", since: NOW - 60_000, resetsAt: NOW + 3_600_000 },
-    });
-    const { selectors } = selectorsFor(there([spentSeat, max], { seat: 40, max: 90 }), undefined, {
-      account: accountKey("other-computer", "their-seat"),
-      side: "work",
-    });
-    expect(
-      await selectors.at(DEVICE).selectForSpawn("task", PROVIDER, { model: OPUS }),
-    ).toBeUndefined();
-    expect(selectors.waitsApartOn("task", DEVICE, accountKey(DEVICE, "seat"))).toBe(true);
-    // The other side's account is not the one the work waits on.
-    expect(selectors.waitsApartOn("task", DEVICE, accountKey(DEVICE, "max"))).toBe(false);
+  it("leaves an account on All projects in, and a limited one out of work tied to no project", () => {
+    const at = selectorsFor(there([seat, max], { seat: 90, max: 30 })).selectors.at(DEVICE);
+    expect(at.offers("seat", "task-none")).toBe(false);
+    expect(at.offers("max", "task-none")).toBe(true);
+    expect(at.crewAccount(PROVIDER, OPUS, undefined, "task-none")).toBe("max");
   });
 });
 
 describe("where work waiting on a spent account there could move", () => {
   const spent = claude("max", {
-    planSide: "personal",
     cutOff: { class: "no_headroom", since: NOW - 60_000, resetsAt: NOW + 3_600_000 },
   });
 
-  it("moves by itself only to an account of the same side, and the card offers the rule's pick across", () => {
-    const signIns = there(
-      [spent, claude("seat", { planSide: "work" }), claude("pro", { planSide: "personal" })],
-      { max: 0, seat: 95, pro: 40 },
-    );
+  it("offers only an account the work's project may use, even when a left-out one has more room", () => {
+    const signIns = there([spent, claude("seat", { useOn: ["acme"] }), claude("pro")], {
+      max: 0,
+      seat: 95,
+      pro: 40,
+    });
     const at = selectorsFor(signIns).selectors.at(DEVICE);
-    expect(at.runOutTarget(PROVIDER, "max", OPUS)).toBe("pro");
-    expect(at.roomElsewhere(PROVIDER, "max")).toEqual({ accountId: "seat", side: "work" });
+    expect(at.roomElsewhere(PROVIDER, "max", "home")).toBe("pro");
+    expect(at.roomElsewhere(PROVIDER, "max", "acme")).toBe("seat");
   });
 
-  it("moves nowhere by itself when only the other side has room", () => {
-    const signIns = there([spent, claude("seat", { planSide: "work" })], { max: 0, seat: 95 });
+  it("moves work by itself only onto an account its project may use", () => {
+    const signIns = there([spent, claude("seat", { useOn: ["acme"] })], { max: 0, seat: 95 });
     const at = selectorsFor(signIns).selectors.at(DEVICE);
-    expect(at.runOutTarget(PROVIDER, "max", OPUS)).toBeUndefined();
-    expect(at.roomElsewhere(PROVIDER, "max")?.accountId).toBe("seat");
+    expect(at.runOutTarget(PROVIDER, "max", OPUS, "home")).toBeUndefined();
+    expect(at.runOutTarget(PROVIDER, "max", OPUS, "acme")).toBe("seat");
   });
 
   it("offers nothing when no other account there serves with allowance left", () => {
-    const signIns = there(
-      [spent, claude("pro", { planSide: "personal" }), claude("off", { enabled: false })],
-      { max: 0, pro: 0, off: 90 },
-    );
+    const signIns = there([spent, claude("pro"), claude("off", { enabled: false })], {
+      max: 0,
+      pro: 0,
+      off: 90,
+    });
     const at = selectorsFor(signIns).selectors.at(DEVICE);
-    expect(at.runOutTarget(PROVIDER, "max", OPUS)).toBeUndefined();
-    expect(at.roomElsewhere(PROVIDER, "max")).toBeUndefined();
+    expect(at.runOutTarget(PROVIDER, "max", OPUS, "home")).toBeUndefined();
+    expect(at.roomElsewhere(PROVIDER, "max", "home")).toBeUndefined();
   });
 });
 
@@ -242,44 +190,6 @@ describe("what a start on a computer records", () => {
       ["noclient@mac-mini", "skipped: withheld (Claude Code is not installed on this Mac.)"],
     ]);
     expect(row?.reasons.some((reason) => reason.startsWith("picked room@example.com"))).toBe(true);
-  });
-});
-
-// The one reader of where a project's run went (INF-8661 part 3): a run on
-// this Mac names its account by id, one on a computer that runs work by its
-// key there, and each names the side its sign-in reports.
-describe("reading a project run's account where it ran", () => {
-  const signIns = there([claude("seat", { planSide: "work" })], { seat: 50 });
-  const read = runAccountWhere(
-    {
-      get: (accountId) => (accountId === "home-max" ? { providerId: PROVIDER } : undefined),
-      planSideSync: (accountId) => (accountId === "home-max" ? "personal" : undefined),
-    },
-    {
-      accountOf: (deviceId, taskId) =>
-        deviceId === DEVICE && taskId === "ran-there" ? accountKey(DEVICE, "seat") : undefined,
-      said: (deviceId) => (deviceId === DEVICE ? signIns : null),
-    },
-  );
-
-  it("names this Mac's account by its id and its side here", () => {
-    expect(read({ id: "ran-here", accountId: "home-max", deviceId: null })).toEqual({
-      account: "home-max",
-      providerId: PROVIDER,
-      side: "personal",
-    });
-  });
-
-  it("names a computer's account by its key there and the side that computer reports", () => {
-    expect(read({ id: "ran-there", accountId: null, deviceId: DEVICE })).toEqual({
-      account: "seat@mac-mini",
-      providerId: PROVIDER,
-      side: "work",
-    });
-  });
-
-  it("names nothing when that computer has no account on record for the run", () => {
-    expect(read({ id: "unknown-run", accountId: null, deviceId: DEVICE })).toBeUndefined();
   });
 });
 

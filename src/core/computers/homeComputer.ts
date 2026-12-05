@@ -90,7 +90,6 @@ function nowHere(options: HomeComputerOptions): SignInsNow {
     accounts: vault.list().map((account) => {
       const claude = account.providerId === CLAUDE_PROVIDER_ID;
       const organization = claude ? vault.organizationSync(account.id) : undefined;
-      const planSide = claude ? vault.planSideSync(account.id) : undefined;
       return {
         id: account.id,
         providerId: account.providerId,
@@ -100,7 +99,6 @@ function nowHere(options: HomeComputerOptions): SignInsNow {
         onAccess: claude && vault.accessSync(account.id) !== undefined,
         spent: vault.heldSpent(account.id),
         ...(organization ? { organization } : {}),
-        ...(planSide ? { planSide } : {}),
       };
     }),
     allowance: options.homeQuota.quota.latest() ?? null,
@@ -132,6 +130,11 @@ async function setHere(options: HomeComputerOptions, change: AccountChange): Pro
       return;
     case "allowance-reader":
       return options.homeQuota.setAllowanceReader(change.accountId, change.command);
+    // Waiting work reads the new Use on at its next ready pass.
+    case "use-on":
+      vault.setUseOn(change.accountId, change.projects);
+      modelsChanged(upkeep);
+      return;
     case "remove":
       return removeHere(options, change.accountId);
   }

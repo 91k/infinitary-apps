@@ -8,6 +8,7 @@ type AccountHandlers = {
     | "inf:accounts:rename"
     | "inf:accounts:set-enabled"
     | "inf:accounts:keep-going"
+    | "inf:accounts:use-on"
     | "inf:accounts:pin"
     | "inf:accounts:allowance-reader"
     | "inf:accounts:allowance-reader-check"
@@ -22,6 +23,7 @@ type AccountHandlers = {
 export const CHANGES_THERE: Partial<Record<string, number>> = {
   "inf:accounts:keep-going": 2,
   "inf:accounts:allowance-reader": 2,
+  "inf:accounts:use-on": 2,
   "inf:accounts:use-saved-resets": 2,
   "inf:accounts:rename": 2,
   "inf:accounts:set-enabled": 2,
@@ -60,6 +62,10 @@ export function accountHandlers(services: CoreServices): AccountHandlers {
       return { ok: true as const };
     },
     "inf:accounts:allowance-reader-check": (command, deviceId) => at(deviceId).checkReader(command),
+    "inf:accounts:use-on": async (accountId, projects, deviceId) => {
+      await at(deviceId).set({ kind: "use-on", accountId, projects });
+      return { ok: true as const };
+    },
     "inf:accounts:pin": async (providerId, accountId, deviceId) => {
       await at(deviceId).set({ kind: "pin", providerId, accountId });
       return { ok: true as const };

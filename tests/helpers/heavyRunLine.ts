@@ -62,6 +62,9 @@ export function computerLines() {
       const env = withoutLoadLine(hostEnv(granted.env));
       env.PATH = [...granted.path, env.PATH].join(delimiter);
       delete env.CI;
+      // CI names its timing report relative to the checkout; a vitest run
+      // started here would write it there, and check:changed then lints it.
+      delete env.INFINITARY_TEST_TIMING_FILE;
       return env;
     };
     const runs = () =>

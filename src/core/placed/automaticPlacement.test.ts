@@ -596,6 +596,141 @@ describe("Automatic on a Windows home with a Windows PC that runs work", () => {
 });
 
 /**
+ * INF-9381: alpha 126's Windows check waited three minutes for a task to
+ * start on a fresh Windows 11 PC, told each minute that the PC had no spare
+ * processing capacity. Its logged readings (windows.yml run 47522811338)
+ * show why: with no task active and no screen reading, each start read a
+ * quarter-second window, which read no idle processor while Automatic's own
+ * probes ran in it, and nearly none in a burst as the task was created, while
+ * the two-second reading after each read a third or more idle.
+ */
+describe("Automatic's reading of a fresh Windows 11 PC", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-05T13:54:27Z") });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const project: RepoView = { ...ledger, placementRequirements: undefined };
+  const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  /** The PC's reading over `sampleMs`, `idleFraction` of its six processors idle, with its logged memory. */
+  const pcReading = (sequence: number, sampleMs: number, idleFraction: number) =>
+    ({
+      epoch: EPOCH,
+      sequence,
+      status: "sampled",
+      sampleMs,
+      cpu: { logicalCpus: 6, idleFraction },
+      memory: {
+        totalBytes: 8_387_520 * KIB,
+        freeBytes: 3_091_496 * KIB,
+        availableBytes: 3_091_496 * KIB,
+      },
+    }) satisfies ResourceObservation;
+  const pcFacts: PlacementFacts = {
+    system: "windows",
+    chip: "x64",
+    physicalComputerId: "c".repeat(64),
+    tools: { git: "available" },
+    projectAccess: "available",
+  };
+
+  /** Placement on the PC, its sampler's reads answered by `read` and its own probes by `probe`. */
+  function pc(read: () => Promise<ResourceObservation>, probe: () => Promise<PlacementFacts>) {
+    const resources = new ComputerResources({
+      local: { read },
+      work: { onWorkDevice: () => () => {}, inReach: () => false } as unknown as WorkDevices,
+      now: () => Date.now(),
+    });
+    const feed = new ComputerResourceFeed({
+      resources,
+      computers: () => [{ computerId: null, label: HERE.This }],
+      onComputers: () => () => {},
+      onContact: () => () => {},
+      emit: () => {},
+      now: () => Date.now(),
+    });
+    const w = world(undefined, {
+      repo: () => project,
+      resources: feed,
+      home: () => ({ system: "windows", chip: "x64" }),
+      localFacts: probe,
+    });
+    const task = w.task("installed", "Write the installed app's note");
+    return {
+      start: () => w.start(task, { kind: "fix" }, project),
+      decidedOn: () => {
+        const saved = w.tasks
+          .get(task.id)
+          ?.placement?.snapshot.candidates.find((row) => row.computerId === null)?.reading;
+        return saved?.status === "fresh" ? saved.observation : undefined;
+      },
+      dispose: () => {
+        w.dispose();
+        feed.dispose();
+      },
+    };
+  }
+
+  it("starts a task on the PC's first reading, taken before Automatic probes it", async () => {
+    let probing = 0;
+    let probes = 0;
+    let sequence = 0;
+    const p = pc(
+      // A quarter-second window reads no idle processor if a probe ran in it,
+      // otherwise the 57% idle the PC read beside its probes.
+      async () => {
+        const before = probes;
+        const busy = probing > 0;
+        await later(261);
+        return pcReading(++sequence, 261, busy || probes > before ? 0 : 0.57);
+      },
+      // Its registry read and `git ls-remote` took 296 ms.
+      async () => {
+        probing++;
+        probes++;
+        await later(296);
+        probing--;
+        return pcFacts;
+      },
+    );
+    try {
+      const started = p.start();
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(await started).toMatchObject({ computerId: null });
+      expect(p.decidedOn()).toMatchObject({ sequence: 1, cpu: { idleFraction: 0.57 } });
+    } finally {
+      p.dispose();
+    }
+  });
+
+  it("starts a task on the PC when its quarter-second reading falls in a burst", async () => {
+    // The PC's logged readings as the task was created: a quarter-second
+    // window with no idle processor, then the feed's next rounds.
+    const logged = [pcReading(2, 261, 0), pcReading(3, 1741, 0.525), pcReading(4, 2014, 0.57)];
+    let reads = 0;
+    const p = pc(
+      async () => {
+        const reading = logged[Math.min(reads++, logged.length - 1)];
+        if (!reading) throw new Error("The logged readings are missing.");
+        await later(reads === 1 ? reading.sampleMs : 15);
+        return reading;
+      },
+      async () => pcFacts,
+    );
+    try {
+      const started = p.start();
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(await started).toMatchObject({ computerId: null });
+      expect(p.decidedOn()).toMatchObject({ sampleMs: 1741, cpu: { idleFraction: 0.525 } });
+    } finally {
+      p.dispose();
+    }
+  });
+});
+
+/**
  * Review INF-1772 R6, the captain: "Add the planned checks back"; and R8:
  * "we should try to support all projects, except for when the project is on
  * a forge that isn't signed in on the destination machine". A started task

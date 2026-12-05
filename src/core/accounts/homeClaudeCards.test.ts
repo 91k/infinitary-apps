@@ -26,6 +26,7 @@ const MINI = {
 };
 const SPENT = { class: "no_headroom" as const, since: NOW - 60_000, resetsAt: NOW + 3_600_000 };
 const CLAUDE_MODEL = { provider: "anthropic-claude", id: "claude-opus-5-5" };
+const SEAT_MODEL = { provider: "anthropic-claude", id: "claude-sonnet-5-5" };
 const CODEX_MODELS = ["gpt-6.1-sol", "gpt-6.0-sol"].map((id) => ({ provider: "openai-codex", id }));
 
 function account(id: string, providerId: string, extra: Partial<AccountView> = {}): AccountView {
@@ -44,20 +45,26 @@ function account(id: string, providerId: string, extra: Partial<AccountView> = {
 }
 
 /**
- * What the Mac mini says: both personal Claude accounts spent, a work seat
- * with room, and a Codex account whose own list this Mac narrows.
+ * What the Mac mini says: both Claude accounts serving the work's model
+ * spent, a third with room whose list names only another Claude model, and
+ * a Codex account whose own list this Mac narrows. The work moves by itself
+ * only to an account serving its model (docs/claude-client.md, "Moving work
+ * between Claude accounts"), so it waits, and the switch card offers the
+ * account with room.
  */
 function miniSays(): ComputerSignIns {
   const claude = [
-    account("max", CLAUDE_MODEL.provider, { planSide: "personal", cutOff: SPENT }),
-    account("pro", CLAUDE_MODEL.provider, { planSide: "personal", cutOff: SPENT }),
-    account("seat", CLAUDE_MODEL.provider, { planSide: "work" }),
+    account("max", CLAUDE_MODEL.provider, { cutOff: SPENT }),
+    account("pro", CLAUDE_MODEL.provider, { cutOff: SPENT }),
+    account("seat", CLAUDE_MODEL.provider),
   ];
   return {
     providers: [],
     accounts: [...claude, account("codex", "openai-codex")],
     served: [
-      ...claude.map((row) => ({ accountId: row.id, models: [CLAUDE_MODEL] })),
+      { accountId: "max", models: [CLAUDE_MODEL] },
+      { accountId: "pro", models: [CLAUDE_MODEL] },
+      { accountId: "seat", models: [SEAT_MODEL] },
       { accountId: "codex", models: CODEX_MODELS, accountList: ["gpt-6.1-sol"] },
     ],
     quota: {
@@ -126,7 +133,7 @@ function world() {
     supervisor: {
       moves: {
         switchAccount: async () => {
-          throw new Error("no same-side account there has room");
+          throw new Error("no account there with room serves the work's model");
         },
       },
       cards: {

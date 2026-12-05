@@ -1234,6 +1234,8 @@ A project-access failure remains unknown; a generic forge sign-in cannot prove a
 
 Placement renews demand on the existing `ComputerResourceFeed`, shared with screens and permitted panels; it creates no sampler or second timer.
 A start awaits the shared in-flight resource round through `readCurrent`, so an initially empty cache cannot repeatedly miss the ready sweep.
+It finishes that round before it starts its probes of each computer (`readPlacementFacts`), never beside them: a quiet feed's first window is a quarter second, which the processes those probes start can fill, so a reading taken beside them counts Automatic's own probes as the computer's load.
+A computer whose reading covers less than a second and leaves it short of processors for the task is read again over the feed's next round (`readNext`) before Automatic can refuse it: a quarter second can fall wholly inside a short burst of other work, while the next round measures on from its end, nearly two seconds.
 `TaskService.placement.commitPlacement` evaluates all durable pending commitments and writes the choice and stable preparation order in one transaction before asynchronous preparation.
 Commitment records one bounded historical snapshot with the chosen computer, model, demand, candidate reading ages, pending capacity and typed rejection reasons.
 `preparationStarted` is written before work begins; a closed unsent commitment can be released without guessing.

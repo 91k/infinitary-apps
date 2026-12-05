@@ -46,6 +46,7 @@ import type { ComputerChoiceComputer, ComputerPick } from "./computerChoice";
 import type { ComputerResourceFeed } from "./computerResourceFeed";
 import { withoutSignIn } from "./placedCopies";
 import { readPlacementFacts } from "./placementFacts";
+import { resourceCapacity } from "./resourceCapacity";
 import type { WorkDevices } from "./workDevices";
 
 type Facts = {
@@ -57,6 +58,9 @@ type Facts = {
   generation: number;
 };
 type Read = { result: Promise<Facts | null>; started: number };
+
+/** The shortest processor window that may leave a computer short of processors for a start. */
+const DECIDING_SAMPLE_MS = 1_000;
 
 /**
  * Why a started task cannot move to a computer: the words, and whether that
@@ -299,7 +303,25 @@ export class AutomaticPlacement {
       home,
       workingCopy: true,
     });
-    const resourceRound = this.options.resources.readCurrent(); // The same round that views use.
+    // The same round that views use, finished before the probes below start: a
+    // quiet feed's first window is a quarter second, which the processes those
+    // probes start can fill.
+    await this.options.resources.readCurrent();
+    // A quarter second can also fall wholly inside a short burst of other
+    // work: a Windows 11 PC read nearly no idle processor in one as a task was
+    // created, then a third or more idle over the next two seconds. So a
+    // computer such a window leaves short of processors is read again over the
+    // feed's next round before it can be refused.
+    const brief = this.options.resources.snapshot().computers.flatMap(({ computerId, reading }) => {
+      const room = resourceCapacity(reading);
+      return reading.status === "fresh" &&
+        reading.observation.sampleMs < DECIDING_SAMPLE_MS &&
+        room &&
+        room.cpu < requirements.demand.cpu
+        ? [computerId]
+        : [];
+    });
+    if (brief.length > 0) await this.options.resources.readNext(brief);
     const computers = [
       {
         computerId: null as string | null,
@@ -326,7 +348,6 @@ export class AutomaticPlacement {
           : null,
       ),
     );
-    await resourceRound;
     if (existing) {
       const bound =
         facts[

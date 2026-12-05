@@ -1,9 +1,9 @@
 import type { AccountView } from "@shared/accounts";
-import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
-import { computerSelectors } from "../../../tests/helpers/accountSelectors";
-import { ClaudeAccountCardsThere } from "./claudeAccountCardsThere";
+import { computerSelectors, computersSaying } from "../../../tests/helpers/accountSelectors";
+import type { TaskRecord } from "../storage/taskRecords";
+import { startClaudeAccountCards } from "./claudeAccountCardsHost";
 
 /**
  * The Claude account cards for a computer that runs work, from the
@@ -33,26 +33,50 @@ function claude(id: string, extra: Partial<AccountView> = {}): AccountView {
   };
 }
 
+/** The Mac mini's accounts as it last said them, and its started tasks each waiting on one. */
 function world(accounts: AccountView[]) {
   const state = {
     signIns: { providers: [], accounts, quota: null } as ComputerSignIns | null,
     listed: true,
-    waiting: new Map<string, string[]>(),
+    waiting: new Map<string, { id: string; title: string; project: string | null }[]>(),
     up: new Map<string, Card>(),
     withdrawn: [] as string[],
   };
-  const cards = new ClaudeAccountCardsThere({
-    computers: () =>
-      state.listed
-        ? [{ deviceId: MINI, name: "Mac mini", onThisMac: false, signIns: state.signIns }]
-        : [],
-    waitingOn: (deviceId, accountId) =>
-      deviceId === MINI ? (state.waiting.get(accountId) ?? []) : [],
+  const said = (deviceId: string) => (deviceId === MINI ? state.signIns : null);
+  const started = () =>
+    [...state.waiting].flatMap(([accountId, tasks]) =>
+      tasks.map(
+        (task) =>
+          ({
+            id: task.id,
+            title: task.title,
+            projectId: task.project,
+            deviceId: MINI,
+            bound: `${accountId}@${MINI}`,
+          }) as unknown as TaskRecord,
+      ),
+    );
+  let tick = () => {};
+  const host = startClaudeAccountCards({
+    computerIds: () => (state.listed ? [MINI] : []),
+    computers: () => computersSaying(said, { now: () => NOW, names: { [MINI]: "Mac mini" } }),
     // Where the switch card offers the move, by the rule every computer chooses by.
-    roomElsewhere: (deviceId, fromAccountId) =>
-      computerSelectors(() => state.signIns, { now: () => NOW })
-        .at(deviceId)
-        .roomElsewhere(CLAUDE_PROVIDER_ID, fromAccountId)?.accountId,
+    selectors: () =>
+      computerSelectors(said, {
+        now: () => NOW,
+        projectOf: (taskId) =>
+          [...state.waiting.values()].flat().find((task) => task.id === taskId)?.project ?? null,
+      }),
+    tasks: { listActive: started },
+    boundAccount: (record) => (record as unknown as { bound: string }).bound,
+    // Work served no Claude model waits: nothing moves it by itself.
+    servedModel: () => undefined,
+    switchAccount: async () => {
+      throw new Error("nothing moves by itself here");
+    },
+    couldNotMove: (_taskId, _from, error) => {
+      throw error;
+    },
     cards: {
       raiseHostCard: (card) => {
         state.up.set(card.id, card as Card);
@@ -62,9 +86,14 @@ function world(accounts: AccountView[]) {
         state.withdrawn.push(id);
       },
     },
-    now: () => NOW,
+    ticker: {
+      register: (_name, _cadence, run) => {
+        tick = () => run(NOW);
+        return () => {};
+      },
+    },
   });
-  return { state, cards };
+  return { state, cards: { sync: () => tick(), signInEnded: host.signInEnded } };
 }
 
 describe("the card asking an older Claude account on a computer to sign in once more", () => {
@@ -101,6 +130,39 @@ describe("the card asking an older Claude account on a computer to sign in once 
     expect(gone.state.withdrawn).toEqual([`card-claude-own-folder-alex@${MINI}`]);
   });
 
+  // The approved plan: the card names the row's email and organization, so the
+  // captain signs in as the same person, on a computer that runs work too.
+  it("names the organization the account there last signed in under", () => {
+    const { state, cards } = world([
+      claude("alex", { claudeLogin: "terminal", organization: "Builder's Studio" }),
+    ]);
+    cards.sync();
+    expect(state.up.get(`card-claude-own-folder-alex@${MINI}`)?.body).toContain(
+      "Sign in as alex@example.com in Builder&#39;s Studio",
+    );
+  });
+
+  // The card is the only way to that sign-in, so a sign-in there that leaves
+  // the account on the computer's Terminal login asks again.
+  it("asks again after a sign-in there that left it on the Terminal's login, keeps it while the computer is silent, and goes once it moved", () => {
+    const { state, cards } = world([claude("alex", { claudeLogin: "terminal" })]);
+    const id = `card-claude-own-folder-alex@${MINI}`;
+    cards.sync();
+    state.up.clear();
+    cards.sync();
+    expect(state.up.size).toBe(0);
+    cards.signInEnded(`alex@${MINI}`);
+    expect([...state.up.keys()]).toEqual([id]);
+    // A computer that has said nothing since keeps its card.
+    state.signIns = null;
+    cards.signInEnded(`alex@${MINI}`);
+    expect([...state.up.keys()]).toEqual([id]);
+    expect(state.withdrawn).toEqual([]);
+    state.signIns = { providers: [], accounts: [claude("alex")], quota: null };
+    cards.signInEnded(`alex@${MINI}`);
+    expect(state.withdrawn).toEqual([id]);
+  });
+
   it("never asks an account set up with access for Claude Code, or one turned off", () => {
     const { state, cards } = world([
       claude("org", { claudeLogin: "terminal", access: "organization" }),
@@ -115,43 +177,52 @@ describe("the card offering to move work waiting on a spent Claude account there
   const spent = { class: "no_headroom" as const, since: NOW - 60_000, resetsAt: NOW + 3_600_000 };
 
   it("offers the work there a move to another account of that computer, and goes when nothing waits", () => {
-    const { state, cards } = world([
-      claude("max", { planSide: "personal", cutOff: spent }),
-      claude("pro", { planSide: "personal" }),
+    const { state, cards } = world([claude("max", { cutOff: spent }), claude("pro")]);
+    state.waiting.set("max", [
+      { id: "t-fix-the-login-page", title: "Fix the login page", project: "site" },
     ]);
-    state.waiting.set("max", ["Fix the login page"]);
     cards.sync();
     const id = `card-claude-switch-max@${MINI}`;
     const card = state.up.get(id);
     expect(card?.title).toBe("Move waiting Claude work to pro@example.com?");
     expect(card?.body).toContain("Fix the login page");
     expect(card?.body).toContain("This work runs on Mac mini");
-    expect(card?.body).not.toContain("different kind of plan");
     expect(card?.actions?.[0]?.effect).toEqual({
       kind: "host",
       op: "switch-claude-account",
-      arg: `max@${MINI}:pro@${MINI}`,
+      arg: `max@${MINI}:pro@${MINI}:t-fix-the-login-page`,
     });
     state.waiting.clear();
     cards.sync();
     expect(state.withdrawn).toEqual([id]);
   });
 
-  it("says so when the only account there with room is on the other side", () => {
+  // The captain's ask (docs/subscriptions-tab.md, "Use on"): the card never
+  // offers an account there whose Use on leaves the waiting work's project out.
+  it("offers nothing when the only account there with room leaves the work's project out", () => {
     const { state, cards } = world([
-      claude("max", { planSide: "personal", cutOff: spent }),
-      claude("seat", { planSide: "work" }),
+      claude("max", { cutOff: spent }),
+      claude("seat", { useOn: ["acme"] }),
     ]);
-    state.waiting.set("max", ["Fix the login page"]);
+    state.waiting.set("max", [
+      { id: "t-fix-the-login-page", title: "Fix the login page", project: "site" },
+    ]);
     cards.sync();
-    expect(state.up.get(`card-claude-switch-max@${MINI}`)?.body).toContain(
-      "different kind of plan",
+    expect(state.up.size).toBe(0);
+    state.waiting.set("max", [
+      { id: "t-fix-the-login-page", title: "Fix the login page", project: "acme" },
+    ]);
+    cards.sync();
+    expect(state.up.get(`card-claude-switch-max@${MINI}`)?.title).toBe(
+      "Move waiting Claude work to seat@example.com?",
     );
   });
 
   it("offers nothing while the account still has allowance, or nothing there has room", () => {
     const { state, cards } = world([claude("max"), claude("pro", { cutOff: spent })]);
-    state.waiting.set("max", ["Fix the login page"]);
+    state.waiting.set("max", [
+      { id: "t-fix-the-login-page", title: "Fix the login page", project: "site" },
+    ]);
     cards.sync();
     expect(state.up.size).toBe(0);
     state.signIns = {
@@ -159,7 +230,9 @@ describe("the card offering to move work waiting on a spent Claude account there
       accounts: [claude("max", { enabled: false }), claude("pro", { cutOff: spent })],
       quota: null,
     };
-    state.waiting.set("pro", ["Write the docs"]);
+    state.waiting.set("pro", [
+      { id: "t-write-the-docs", title: "Write the docs", project: "site" },
+    ]);
     cards.sync();
     expect(state.up.size).toBe(0);
   });

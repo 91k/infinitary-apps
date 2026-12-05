@@ -1,5 +1,6 @@
+import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
-import type { IntegrationApprovalChoice } from "@shared/integrations";
+import type { IntegrationApprovalChoice, IntegrationRule } from "@shared/integrations";
 import {
   type BuildRowAsk,
   type ForgeWriteAsk,
@@ -207,9 +208,12 @@ export class IntegrationAsks {
         return offer ? [[ask.id, offer] as const] : [];
       }),
     );
+    const asked = first?.kind === "integration" && first.confirm ? first : undefined;
+    const actionRule = asked && this.actionRule(asked);
     const options = {
       id: cardId,
       ...(offers.size > 0 ? { offers } : {}),
+      ...(actionRule ? { actionRule } : {}),
       ...(joined ? { joined } : {}),
       ...(more > 0 ? { more } : {}),
       ...(rule !== undefined ? { rule } : {}),
@@ -330,6 +334,42 @@ export class IntegrationAsks {
     return result;
   }
 
+  /** The captain's rule now for the action a place's question is about, when its connection is still the one asked. */
+  private actionRule(ask: IntegrationAsk): IntegrationRule | undefined {
+    return this.options.integrations?.actionRule?.(ask.integration, ask.connection, ask.action);
+  }
+
+  /**
+   * Draw each place's question that is up again after the captain changed an
+   * action's rule, since a send's question reads that rule (INF-9048,
+   * `integrationConfirmCard`); a card whose words and buttons come out the
+   * same is left as it is.
+   */
+  redrawQuestions(): void {
+    for (const task of this.options.tasks.listLive()) {
+      for (const ask of task.delivery?.writeAsks ?? []) {
+        if (ask.kind !== "integration" || !ask.confirm || ask.sentAt !== undefined) continue;
+        const cardId = cardOf(ask);
+        const open = this.host.cards.get(cardId);
+        if (!open) continue;
+        const actionRule = this.actionRule(ask);
+        const next =
+          ask.by === undefined
+            ? undefined
+            : integrationApprovalCard(ask, undefined, {
+                id: cardId,
+                ...(actionRule ? { actionRule } : {}),
+              });
+        if (!next) {
+          this.showAsks(task.id, cardId, undefined, true);
+          continue;
+        }
+        if (sameDrawing(open, next)) continue;
+        this.host.cards.put(open.minimized ? { ...next, minimized: true } : next, { revise: true });
+      }
+    }
+  }
+
   /** Set while start reconciles a task's cards (`showWaiting` with `redraw`). */
   private starting = false;
 
@@ -352,7 +392,8 @@ export class IntegrationAsks {
    * the exact call on, the way a crewmate's task keeps its own.
    */
   askIntegrationForFirstmate(ask: IntegrationAsk): string {
-    const card = integrationApprovalCard(ask);
+    const actionRule = ask.confirm && this.actionRule(ask);
+    const card = integrationApprovalCard(ask, undefined, actionRule ? { actionRule } : {});
     this.host.cards.put(card);
     const row = this.options.tasks.capture.openCardTaskFor(card.id);
     if (!row) {
@@ -574,6 +615,13 @@ function pagesOf(chain: readonly WriteAsk[]): Map<string, WriteAsk[]> {
   });
   began.sort((a, b) => a.at - b.at || a.n - b.n);
   return new Map(began.map(({ card, rows }) => [card, rows]));
+}
+
+/** Whether a redrawn card reads and acts as the one up: its words and its buttons. */
+function sameDrawing(open: Card, next: Card): boolean {
+  const buttons = (card: Card) =>
+    JSON.stringify(card.actions.map((action) => [action.label, action.variant, action.default]));
+  return open.body === next.body && buttons(open) === buttons(next);
 }
 
 function isConfirm(ask: WriteAsk): boolean {

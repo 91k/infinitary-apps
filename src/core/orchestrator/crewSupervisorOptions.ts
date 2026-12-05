@@ -5,7 +5,7 @@ import type { CheckChangeInput } from "@shared/checkRepair";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import type { ComputerReach } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
-import type { IntegrationApprovalChoice } from "@shared/integrations";
+import type { IntegrationApprovalChoice, IntegrationRule } from "@shared/integrations";
 import type { LoadRun } from "@shared/load";
 import type { RepoView } from "@shared/repos";
 import type { ServedWakeOrigin } from "@shared/servedFrame";
@@ -74,6 +74,13 @@ import type { TypedWake, WakeFacts } from "./wakes";
 export type ResumeAccount = {
   accountId?: string;
   changed: boolean;
+  /**
+   * No account binds because Use on leaves the task's project out of every
+   * account that serves its model (`AccountSelector.servesProject`), so the
+   * reopen waits; unset for a provider no account serves, which opens on
+   * its own runtime.
+   */
+  leftOut?: true;
   record?(): void;
   selected?(): void;
 };
@@ -141,6 +148,8 @@ export type FirstmateHooks = {
     projectFilter?: ProjectFilter | null,
     /** The copies of `images` the reply kept, which the message names instead of copying again. */
     kept?: AttachmentRef[],
+    /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+    captainPlace?: import("../devices/captainPlaces").CaptainInputPlace,
   ) => void;
   /**
    * Rebind Firstmate to another provider (the rung-2 ladder move), or to
@@ -230,19 +239,18 @@ export type AccountAttachment = {
    */
   servingState?(deviceId?: string | null): string;
   /**
-   * Whether the account serves the model now - on, connected, withheld by
-   * nothing, and listing it, or listing nothing while no sibling's list
-   * names it - so a conversation bound to it opens on that model.
+   * Whether the account serves the model for the task now - its Use on
+   * allows the task's project, and it is on, connected, withheld by
+   * nothing, and listing it, or listing nothing while no allowed sibling's
+   * list names it - so a conversation bound to it opens on that model.
    */
-  serves?(accountId: string, model: { provider: string; id: string }): boolean;
+  serves?(accountId: string, model: { provider: string; id: string }, taskId: string): boolean;
   /**
-   * The ids of this Mac's work waiting to start because its project's plan
-   * side, last run on the account, has no room (`waitingApart`), which the
-   * switch card offers to move across.
+   * Whether the account's Use on allows the task's project (`usedOn`): one of
+   * this Mac's by its id, or a computer's own by its key (`accountKey`), read
+   * from what that computer last said. Every move onto an account asks it.
    */
-  waitingApart?(fromAccountId: string): string[];
-  /** The switch card's click moves that work to the account (`AccountSelector.cross`). */
-  cross?(taskId: string, accountId: string): void;
+  allowsTask?(accountId: string, taskId: string): boolean;
 };
 
 export type CrewSupervisorOptions = {
@@ -660,6 +668,7 @@ export type CrewSupervisorOptions = {
    * means a run watch's wakes name no batch.
    */
   readRunBatch?: (taskId: string, run: WorkflowRun) => RunBatchFacts | undefined;
+  stackDisposition?: import("../batches/batches").Batches["stackDisposition"];
   /**
    * Extra work on the shared 60s tick. Credential-health is the fourth
    * rider (quiet watchdog, R1 gates, inbox ladder, then this): proactive
@@ -748,6 +757,16 @@ export type CrewSupervisorOptions = {
     forTask: (taskId: string) => TaskIntegrations;
     /** An unsafe data reader's reach, which its typed tools call (`IntegrationsService.forReader`). */
     forReader?: (taskId: string) => TaskIntegrations;
+    /**
+     * The captain's rule now for an action of the connection an ask names,
+     * by its id and reference; undefined once that connection is gone or
+     * replaced (`IntegrationsService.actionRule`).
+     */
+    actionRule?: (
+      id: string,
+      connection: string | undefined,
+      action: string,
+    ) => IntegrationRule | undefined;
   };
   /**
    * Metadata and exact requests, never values or authority; and a task's uses

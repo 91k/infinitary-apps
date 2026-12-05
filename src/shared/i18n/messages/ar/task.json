@@ -102,6 +102,7 @@
   "taskWaitChainUntil": "بانتظار {on} · {end} ينتظر حتى {time}",
   "taskWaitChainUpdate": "بانتظار {on} · {end} ينتظر تحديث التطبيق",
   "taskWaitChainVia": "بانتظار {on} · الذي ينتظر {end}",
+  "taskWaitNotStarted": "{task} (لم تبدأ)",
   "taskWaitOn": "بانتظار {on}",
   "taskWaitOnUntil": "بانتظار {on} · الذي ينتظر حتى {time}",
   "taskWaitOnUpdate": "بانتظار {on} · الذي ينتظر تحديث التطبيق"

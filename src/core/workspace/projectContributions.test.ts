@@ -835,6 +835,81 @@ describe("approved once-per-project contribution consent", () => {
     expect(await world.make().prepareTask(task.id, tasks, false)).toBeUndefined();
     expect(inspect).not.toHaveBeenCalled();
   });
+  // INF-9146: a task that started before its project's fork route was first read must
+  // publish through the fork, not ask for write access to the original.
+  it("routes a task started before its project's fork route was read through the fork", async () => {
+    const world = await fixture(false);
+    vi.spyOn(world.operations, "findFork").mockResolvedValue(world.fork);
+    const workspace = new WorkspaceService(world.paths, { pool: false });
+    const started = await workspace.createTaskWorktree("started-unrouted", world.folder);
+    const tasks = new TaskService({ db: world.db, strict: true });
+    seedTask(tasks, {
+      id: started.taskId,
+      title: "Contribute an example",
+      repoId: world.repo.id,
+      repoDir: world.folder,
+      worktreeDir: started.cwd,
+      branch: started.branch,
+      status: "idle",
+    });
+    expect(await world.make(undefined, tasks).prepareTask(started.taskId, tasks)).toBeUndefined();
+    expect(world.repos.get(world.repo.id)?.contribution).toMatchObject({
+      destination: "upstream",
+      fork: world.fork,
+    });
+    expect(tasks.get(started.taskId)?.delivery).toMatchObject({
+      contribution: { destination: "upstream", upstream: world.upstream, fork: world.fork },
+      publicationOrigin: world.upstream.origin,
+      publicationPushOrigin: world.fork.origin,
+    });
+    const changed = await world.commit(started.cwd, "A contribution from an early task\n");
+    await git(started.cwd, ["push", "--quiet"]);
+    expect(await git(world.forkDir, ["rev-parse", `refs/heads/${started.branch}`])).toBe(changed);
+    await expect(
+      git(world.upstreamDir, ["show-ref", "--verify", `refs/heads/${started.branch}`]),
+    ).rejects.toThrow();
+  });
+
+  // INF-9146: tasks already saved with the original's address and no contribution recover.
+  it("repairs a live task saved with the original's address and no contribution", async () => {
+    const world = await fixture(false);
+    vi.spyOn(world.operations, "findFork").mockResolvedValue(world.fork);
+    const workspace = new WorkspaceService(world.paths, { pool: false });
+    const started = await workspace.createTaskWorktree("saved-unrouted", world.folder, undefined, {
+      origin: world.upstream.origin,
+      pushOrigin: world.upstream.origin,
+    });
+    const tasks = new TaskService({ db: world.db, strict: true });
+    seedTask(tasks, {
+      id: started.taskId,
+      title: "Contribute an example",
+      repoId: world.repo.id,
+      repoDir: world.folder,
+      worktreeDir: started.cwd,
+      branch: started.branch,
+      status: "idle",
+    });
+    tasks.delivery.recordChangeEvidence(started.taskId, {
+      publicationOrigin: world.upstream.origin,
+      publicationPushOrigin: world.upstream.origin,
+    });
+    const service = world.make(undefined, tasks);
+    await service.discover(world.repo.id);
+    expect(tasks.get(started.taskId)?.delivery?.contribution).toBeUndefined();
+    expect(await service.prepareTask(started.taskId, tasks)).toBeUndefined();
+    expect(tasks.get(started.taskId)?.delivery).toMatchObject({
+      contribution: { destination: "upstream", upstream: world.upstream, fork: world.fork },
+      publicationOrigin: world.upstream.origin,
+      publicationPushOrigin: world.fork.origin,
+    });
+    const changed = await world.commit(started.cwd, "A contribution from a saved task\n");
+    await git(started.cwd, ["push", "--quiet"]);
+    expect(await git(world.forkDir, ["rev-parse", `refs/heads/${started.branch}`])).toBe(changed);
+    await expect(
+      git(world.upstreamDir, ["show-ref", "--verify", `refs/heads/${started.branch}`]),
+    ).rejects.toThrow();
+  });
+
   it("does not spend an old fork consent after the project's address changes", async () => {
     const world = await fixture(false);
     const service = world.make();

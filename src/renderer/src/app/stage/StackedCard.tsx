@@ -10,7 +10,6 @@ import {
   cardMetaWords,
   cardTakesReplies,
   firstmateOwnCard,
-  isPlayableBody,
   MERGE_CLOSES_MARK,
   splitMergeClosesLine,
 } from "@shared/cards";
@@ -98,20 +97,16 @@ function pickedCount(answers: FrameAnswers | undefined): number {
   );
 }
 
-function footerAnswers(answers: FrameAnswers, preview: boolean): string {
-  const answered = preview ? answers.answered : pickedCount(answers);
-  return answersLine(
-    {
-      answered,
-      of: answers.of,
-      changed: answers.changed,
-      // The required questions still without an answer, and the questions
-      // left to their Default (INF-4425).
-      unanswered: answers.of - answers.answered,
-      defaults: answers.defaults ?? 0,
-    },
-    preview,
-  );
+function footerAnswers(answers: FrameAnswers): string {
+  return answersLine({
+    answered: pickedCount(answers),
+    of: answers.of,
+    changed: answers.changed,
+    // The required questions still without an answer, and the questions
+    // left to their Default (INF-4425).
+    unanswered: answers.of - answers.answered,
+    defaults: answers.defaults ?? 0,
+  });
 }
 
 export type StackedCardProps = {
@@ -324,7 +319,6 @@ export function StackedCard({
   // answer (the captain's Q2 A); a non-closing one sends what there is.
   const unanswered = asking && answers.answered < answers.of;
   const closeRef = useRef<HTMLButtonElement>(null);
-  const playable = isPlayableBody(card.body);
   const steps = bodyPending || showThread ? 0 : (answers?.steps ?? 0);
   const stepping = steps > 0;
   const questionRef = useRef<StepQuestions | null>(null);
@@ -456,7 +450,7 @@ export function StackedCard({
             }}
           >
             <QuestionStepper
-              words={footerAnswers(answers, playable)}
+              words={footerAnswers(answers)}
               questions={steps}
               onStep={(step, unpicked) =>
                 void stepQuestions({ step, unpicked, wrap: true, restart: false, keyboard: false })
@@ -478,7 +472,7 @@ export function StackedCard({
               whiteSpace: "nowrap",
             }}
           >
-            {footerAnswers(answers, playable)}
+            {footerAnswers(answers)}
           </span>
         )}
         {filesFirst && (card.actions.length > 0 || noteDone) && (
@@ -829,7 +823,6 @@ export function StackedCard({
                 if (admitted.current) setCardAnswers(card.id, reading);
                 else heldAnswers.current = reading;
               },
-              ...(playable ? { preview: true as const } : {}),
             }}
             collectRef={collectRef}
             questionRef={questionRef}

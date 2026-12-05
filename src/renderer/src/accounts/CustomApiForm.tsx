@@ -2,7 +2,6 @@ import {
   CUSTOM_API_MAX_HEADERS,
   type CustomApiAddress,
   type CustomApiConnectInput,
-  type CustomApiConnectResult,
   type CustomApiReview,
   type CustomApiView,
   type CustomCapabilityProfile,
@@ -37,12 +36,14 @@ import { FirstmateChoice } from "./CustomApiFirstmate";
 import { CustomCheckedOnHome } from "./CustomCheckedOnHome";
 import { CustomListedModels } from "./CustomModelPicker";
 import { CustomModelPrice, type PriceText, priceText, typedCost } from "./CustomModelPrice";
+import { CustomReaderApproval, CustomReaderField } from "./CustomReaderField";
 import {
   CustomListedLevels,
   CustomReasoningDetail,
   CustomReasoningPicker,
   canFindCustomReasoning,
 } from "./CustomReasoningStatus";
+import { type CustomApiClient, hereClient } from "./customApiClient";
 import {
   checkedFromSource,
   fileModelFacts,
@@ -98,7 +99,16 @@ const emptyHeader = () => ({
   uiId: crypto.randomUUID(),
 });
 type FormHeader = ReturnType<typeof emptyHeader>;
-type Field = "name" | "address" | "http" | "key" | "headers" | "certificates" | "models" | "save";
+type Field =
+  | "name"
+  | "address"
+  | "http"
+  | "key"
+  | "reader"
+  | "headers"
+  | "certificates"
+  | "models"
+  | "save";
 type Errors = Partial<Record<Field, string>>;
 type RowError = { text: string; at: "id" | "sizes" | "model" | "price" };
 /** An approval holds for the address it was given for, and returns with that address. */
@@ -155,41 +165,6 @@ const aroundPart = (text: string): [string, string] => {
  * each model whose check no longer counts and saves. A failure stays on the
  * form beside the field at fault. No key or header enters the shell store.
  */
-/** The calls the form makes. This Mac's client is the default; a computer's forwards there. */
-export type CustomApiClient = {
-  profiles: () => Promise<CustomCapabilityProfile[]>;
-  address: (baseUrl: string) => Promise<CustomApiAddress>;
-  connect: (input: CustomApiConnectInput) => Promise<CustomApiConnectResult>;
-  check: (draftId: string, modelId: string) => Promise<CustomApiView>;
-  save: (draftId: string, paused: boolean) => Promise<CustomApiView>;
-  cancel: (draftId: string) => Promise<unknown>;
-  review: (baseUrl: string, mode: CustomNetworkMode, pem?: string) => Promise<CustomApiReview>;
-};
-
-const hereClient: CustomApiClient = {
-  profiles: () => window.infinitary.accounts.custom.profiles(),
-  address: (baseUrl) => window.infinitary.accounts.custom.address(baseUrl),
-  connect: (input) => window.infinitary.accounts.custom.connect(input),
-  check: (draftId, modelId) => window.infinitary.accounts.custom.check(draftId, modelId),
-  save: (draftId, paused) => window.infinitary.accounts.custom.save(draftId, paused),
-  cancel: (draftId) => window.infinitary.accounts.custom.cancel(draftId),
-  review: (baseUrl, mode, pem) => window.infinitary.accounts.custom.review(baseUrl, mode, pem),
-};
-
-/** The calls the form makes on a computer that runs work: they ask it there, through the home. */
-export function deviceCustomClient(deviceId: string): CustomApiClient {
-  const custom = window.infinitary.devices.custom;
-  return {
-    profiles: () => custom.profiles(deviceId),
-    address: (baseUrl) => custom.address(deviceId, baseUrl),
-    connect: (input) => custom.connect(deviceId, input),
-    check: (draftId, modelId) => custom.check(deviceId, draftId, modelId),
-    save: (draftId, paused) => custom.save(deviceId, draftId, paused),
-    cancel: (draftId) => custom.cancel(deviceId, draftId),
-    review: (baseUrl, mode, pem) => custom.review(deviceId, baseUrl, mode, pem),
-  };
-}
-
 export function CustomApiForm({
   original,
   fromFile,
@@ -266,6 +241,7 @@ export function CustomApiForm({
   const [refreshSeconds, setRefreshSeconds] = useState(
     original?.tokenCommand?.refreshSeconds ?? 300,
   );
+  const [reader, setReader] = useState(original?.allowanceReader ?? "");
   const [headers, setHeaders] = useState<FormHeader[]>(
     (defined?.headers ?? original?.headers)?.map((header) => ({
       ...emptyHeader(),
@@ -442,10 +418,13 @@ export function CustomApiForm({
   const edited = (...fields: Field[]) => {
     setPausedDraft(undefined);
     setSummary("");
-    // The name is no part of a check. A line's own edit drops that line's tag and
-    // Checked status (changeModel); any other field was sent with every check, so
-    // every line's go.
-    if (!fields.length || fields.some((field) => field !== "name" && field !== "models"))
+    // The name and the allowance reader are no part of a check. A line's own edit
+    // drops that line's tag and Checked status (changeModel); any other field was
+    // sent with every check, so every line's go.
+    if (
+      !fields.length ||
+      fields.some((field) => field !== "name" && field !== "models" && field !== "reader")
+    )
       setModels((rows) =>
         rows.some((row) => row.reasonsOnItsOwn || row.state === "ok")
           ? rows.map((row) =>
@@ -557,6 +536,7 @@ export function CustomApiForm({
       key: auth === "command" ? "" : key,
       noKey: auth !== "command" && !key && !keySaved,
       ...(auth === "command" ? { tokenCommand: { command, refreshSeconds } } : {}),
+      ...(auth === "command" && reader.trim() ? { allowanceReader: reader.trim() } : {}),
       headers: headers
         .filter((header) => header.name.trim() || header.value)
         .map(({ name, value, secret }) => ({ name: name.trim(), value, secret })),
@@ -1185,6 +1165,14 @@ export function CustomApiForm({
                   }}
                 />
                 <span className="fm-custom-hint">{m.accountsCustomApiCommandHint({ who })}</span>
+                <CustomReaderField
+                  id={id}
+                  value={reader}
+                  onChange={(value) => {
+                    edited("reader");
+                    setReader(value);
+                  }}
+                />
               </>
             ) : (
               <>
@@ -1738,6 +1726,7 @@ export function CustomApiForm({
           <pre>{command}</pre>
         </div>
       )}
+      {auth === "command" && reader.trim() && <CustomReaderApproval command={reader.trim()} />}
       <div className="fm-custom-foot">
         <span className="fm-custom-hint" aria-live="polite">
           {footHint}

@@ -326,3 +326,197 @@ describe("a filing's one source", () => {
     }
   });
 });
+
+// INF-9278: when a running turn holds an accepted mid-turn captain steer that
+// has not yet been marked read beside any read report, card choice or
+// automation run, starting or filing work without naming ask_id or origin is
+// refused (naming the message and each source), while naming the message with
+// ask_id, passing empty ask_id, or naming a read source with origin succeeds.
+describe("an unread mid-turn steer beside another source", () => {
+  const reportOrigin: TurnOrigin = {
+    origin: { kind: "report", taskId: "t-8785" },
+    refs: ["t-8785", "INF-8785"],
+  };
+  const clickOrigin: TurnOrigin = {
+    origin: {
+      kind: "chose",
+      cardId: "card-run-91e2cfe0",
+      card: "Outside intake",
+      choice: "Plan it",
+    },
+    refs: ["card-run-91e2cfe0"],
+  };
+  const runOrigin: TurnOrigin = {
+    origin: { kind: "automation", ruleId: "91e2cfe0", name: "Outside intake", run: 42 },
+    refs: ["91e2cfe0", "91e2cfe0#42"],
+  };
+
+  it("refuses unnamed filing beside a read report, naming the steered message and the report", async () => {
+    const db = openInMemoryDatabase();
+    const tasks = new TaskService({ db, strict: true });
+    let read: TurnOrigin[] = [reportOrigin];
+    const capture = new AskCapture(tasks, undefined, () => read);
+    const steered = capture.open({ text: "actually i'd like to plan this one" });
+    capture.select(undefined);
+    let ran = false;
+    const tool = withAskAttribution(
+      boundTool({
+        name: "spawn_crewmate",
+        label: "Spawn",
+        description: "Start work",
+        parameters: Type.Object({ id: Type.String() }),
+        run: async ({ id }) => {
+          ran = true;
+          seedTask(tasks, { id, title: "Plan issue #287", status: "idle" });
+          capture.attach(id, "spawn_crewmate", true);
+          return { text: "started" };
+        },
+      }),
+      capture,
+      (id) => id === steered.id,
+      undefined,
+      () => [steered.id],
+    );
+    try {
+      expect(() => tool.run({ id: "refused" })).toThrow(new RegExp(`${steered.id}.*INF-8785`));
+      expect(ran).toBe(false);
+      await tool.run({ id: "by-ask", ask_id: steered.id });
+      expect(tasks.capture.asksFor("by-ask").map((ask) => ask.id)).toEqual([steered.id]);
+      expect(tasks.capture.savedOrigin("by-ask")).toBeUndefined();
+      await tool.run({ id: "unrelated", ask_id: "" });
+      expect(tasks.capture.asksFor("unrelated")).toEqual([]);
+      expect(tasks.capture.savedOrigin("unrelated")).toEqual({ kind: "report", taskId: "t-8785" });
+      await tool.run({ id: "by-origin", origin: "INF-8785" });
+      expect(tasks.capture.asksFor("by-origin")).toEqual([]);
+      expect(tasks.capture.savedOrigin("by-origin")).toEqual({ kind: "report", taskId: "t-8785" });
+      // Clearing read sources lifts the refusal when no other source competes.
+      read = [];
+      await tool.run({ id: "solo" });
+      expect(tasks.get("solo")).toBeDefined();
+    } finally {
+      db.close();
+    }
+  });
+
+  // Bounded check over every combination of filing tool, read sources (report,
+  // card choice, automation run and pairs), unread steer count (0, 1, 2),
+  // ask_id (omitted, empty, steer id, list) and origin (omitted, empty, each
+  // source ref) on the real withAskAttribution + AskCapture + TaskService.
+  it("enforces the unread-steer refusal across every bounded combination of sources and declarations", async () => {
+    const db = openInMemoryDatabase();
+    const tasks = new TaskService({ db, strict: true });
+    let read: TurnOrigin[] = [];
+    let unread: string[] = [];
+    const capture = new AskCapture(tasks, undefined, () => read);
+    let cases = 0;
+    try {
+      for (const name of ["spawn_crewmate", "create_task"])
+        for (const sources of [
+          [],
+          [reportOrigin],
+          [clickOrigin],
+          [runOrigin],
+          [reportOrigin, clickOrigin],
+          [reportOrigin, runOrigin],
+        ])
+          for (const steerCount of [0, 1, 2] as const)
+            for (const asks of ["omitted", "empty", "steer", "list"] as const)
+              for (const origin of [
+                undefined,
+                "",
+                "INF-8785",
+                "card-run-91e2cfe0",
+                "91e2cfe0#42",
+              ]) {
+                cases += 1;
+                const taskId = `steer-case-${cases}`;
+                const s1 = capture.open({ text: "actually i'd like to plan this one" });
+                const s2 = capture.open({ text: "also check the phone" });
+                capture.select(undefined);
+                read = sources;
+                unread = steerCount === 0 ? [] : steerCount === 1 ? [s1.id] : [s1.id, s2.id];
+                const tool = withAskAttribution(
+                  boundTool({
+                    name,
+                    label: "File",
+                    description: "File or start work",
+                    parameters: Type.Object({}),
+                    run: async () => {
+                      seedTask(tasks, { id: taskId, title: "Plan work", status: "idle" });
+                      capture.attach(taskId, name, true);
+                      return { text: "filed" };
+                    },
+                  }),
+                  capture,
+                  (id) => unread.includes(id),
+                  undefined,
+                  () => unread,
+                );
+                const askId = {
+                  omitted: undefined,
+                  empty: "",
+                  steer: s1.id,
+                  list: [s1.id],
+                }[asks];
+                let error: string | undefined;
+                try {
+                  await tool.run({
+                    ...(askId !== undefined ? { ask_id: askId } : {}),
+                    ...(origin !== undefined ? { origin } : {}),
+                  });
+                } catch (caught) {
+                  error = caught instanceof Error ? caught.message : String(caught);
+                }
+                const label = `${name}, sources=${sources.map((s) => s.refs.at(-1)).join("+") || "none"}, steers=${steerCount}, ask=${asks}, origin=${origin ?? "none"}`;
+                const filed = tasks.get(taskId) !== undefined;
+                const namesOrigin = origin !== undefined && origin !== "";
+                const namesMessage = asks === "steer" || asks === "list";
+                const originMatches =
+                  namesOrigin && sources.some((entry) => entry.refs.includes(origin));
+                const namedRun = origin === "91e2cfe0#42" && sources.includes(runOrigin);
+                expect(filed, label).toBe(error === undefined);
+                // Core rule: unread steer beside any read source with neither ask_id nor origin is always refused.
+                if (steerCount > 0 && sources.length > 0 && asks === "omitted" && !namesOrigin) {
+                  expect(error, label).toBeDefined();
+                  for (const id of unread) expect(error, label).toContain(id);
+                  for (const src of sources) {
+                    const expectedRef =
+                      src.origin.kind === "automation"
+                        ? `${src.origin.ruleId}#${src.origin.run}`
+                        : (src.refs.at(-1) ?? "");
+                    expect(error, label).toContain(expectedRef);
+                  }
+                }
+                // Naming a held steer without a conflicting run always succeeds and attaches it.
+                if (
+                  steerCount > 0 &&
+                  namesMessage &&
+                  (!namesOrigin || (originMatches && !namedRun))
+                ) {
+                  expect(filed, label).toBe(true);
+                  expect(
+                    tasks.capture.asksFor(taskId).map((a) => a.id),
+                    label,
+                  ).toEqual([s1.id]);
+                }
+                // Explicit empty ask_id with a single non-ambiguous source succeeds and saves that source.
+                if (steerCount > 0 && asks === "empty" && !namesOrigin && sources.length === 1) {
+                  expect(filed, label).toBe(true);
+                  expect(tasks.capture.asksFor(taskId), label).toEqual([]);
+                  expect(tasks.capture.savedOrigin(taskId), label).toEqual(sources[0]?.origin);
+                }
+                // Naming a read origin without a message always succeeds and saves that origin.
+                if (originMatches && (asks === "omitted" || asks === "empty")) {
+                  expect(filed, label).toBe(true);
+                  expect(tasks.capture.asksFor(taskId), label).toEqual([]);
+                  expect(tasks.capture.savedOrigin(taskId), label).toEqual(
+                    sources.find((entry) => entry.refs.includes(origin ?? ""))?.origin,
+                  );
+                }
+              }
+      expect(cases).toBe(720);
+    } finally {
+      db.close();
+    }
+  });
+});

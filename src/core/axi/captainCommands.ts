@@ -5,12 +5,12 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { ANYTHING_ELSE_ANSWER, type CardAnswer, type TaskLifecycleOp } from "@shared/cards";
 import { inLanguage } from "@shared/i18n/current";
 import {
-  countsAsWorking,
   NOW_GROUP_LABELS,
   type NowGroup,
   nowGroupOf,
   WORKING_REST_TITLES,
   WORKING_RESTS,
+  workingLightOf,
   workingRestOf,
 } from "@shared/nowPanel";
 import { dropReviewKeys } from "@shared/recordDrop";
@@ -1324,8 +1324,10 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
   }
   const count = (lane: Lane) => lanes.get(lane)?.length ?? 0;
   // A task resting at Working's end lists there, but is not working: the
-  // line names each rest apart, in the panel's sub-line words.
-  const moving = (lanes.get("working") ?? []).filter(countsAsWorking);
+  // line names each rest apart, in the panel's sub-line words. The rest of
+  // Working splits as the pill counts it, working now and idle (INF-9261).
+  const moving = (lanes.get("working") ?? []).filter((one) => workingLightOf(one) === "now");
+  const idle = (lanes.get("working") ?? []).filter((one) => workingLightOf(one) === "idle");
   const rests = WORKING_RESTS.flatMap((rest) => {
     const resting = (lanes.get("working") ?? []).filter((one) => workingRestOf(one) === rest);
     return resting.length > 0
@@ -1343,7 +1345,7 @@ async function home(connection: CaptainConnection): Promise<Record<string, unkno
             title: one.title,
             from: cardFrom(one, keys),
           })),
-    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${moving.length} working${rests} · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
+    tasks: `${count("waiting")} ${NOW_GROUP_LABELS.waiting} · ${moving.length} working · ${idle.length} idle${rests} · ${count("queued")} queued · ${count("backlog")} in the backlog · ${count("done")} done this week`,
     working:
       working.length === 0
         ? "0 tasks working"

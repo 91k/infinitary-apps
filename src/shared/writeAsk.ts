@@ -252,6 +252,10 @@ export type IntegrationAsk = {
    * absent on a question kept before the card named them. `step` names the
    * call the place asks about, by its own name (get_message), when that
    * call only reads, as a step of an action that changes or sends something.
+   * `tool` names the call asked about, step or not (send_message); it is
+   * absent on a question kept before the card read it. `unasked` marks a
+   * question about a call the app ran with no card of its own, under a
+   * standing yes or inside an allowed job (INF-9048).
    * `ran` is words for the crew naming what the action already changed
    * before the place asked, which every outcome of this ask repeats.
    */
@@ -262,6 +266,8 @@ export type IntegrationAsk = {
     state: string;
     asker?: string;
     step?: string;
+    tool?: string;
+    unasked?: true;
     ran?: string;
   };
   at: number;

@@ -234,7 +234,13 @@ An earlier build reads no `doer` and treats the task as crew work (`docs/saved-d
 A started part follows the part its `built_on` names while that part's work has not merged (`IdleLadder.followBase`, `newestBase`).
 The part under it's newest approved version is the newest head its standing approval covers: the approved version, or the last repair a kept approval accepted (`TaskGraph.newestApproved`).
 A part that starts at its prerequisite's approval starts on that version, and a prerequisite that merged counts as merged at the version its merge's receipt names (`TaskGraph.mergedAt`), so a part replayed onto a repaired version is not left behind once that version merges first.
-When that version is newer than the part's `built_on.head`, the idle ladder tells the part's crewmate once for each such version (`base-moved`), naming the old and the new version so it replays only its own commits onto the new one.
+When that version is newer than the part's `built_on.head`, unless the approved batch can carry the part as described below, the idle ladder tells the part's crewmate once for each such version (`base-moved`), naming the old and the new version so it replays only its own commits onto the new one.
+For a child already approved for the same project's batch, the approval can bind its exact head to the earlier parent's standing approval and admitted base.
+The batch tests whether the parent's own difference replays unchanged and the child's own difference fits after every preceding member (`docs/forge.md`, “Batches of your own”).
+A parent not yet carried waits; a child that fits keeps its branch, review, approval and recorded build base unchanged.
+The idle ladder reads the batch's version-bound decision rather than running Git on each sweep; a real clash with an intervening change calls for rebuilding on the combination, not on the parent alone.
+Without the original boundary or the same standing approvals, the usual recovery applies.
+If the parent merges separately, the batch checks its receipt; a child still on the earlier parent receives one instruction to rebuild only its own commits on the fetched default branch, even across restarts.
 When the part under it closes without merging, the idle ladder tells the part's crewmate once (`base-closed-unmerged`), naming the version it was built on and the newest version that part's approval covered, to report to the first mate, which decides whether the part is rebuilt without that work, waits for the work that replaces it, or is dropped; the steer the closed wait would send otherwise is not sent, since this one says more.
 Each steer rides the durable inbox under a name of its own, so it is queued once, even across a restart, and the parts above follow one level at a time: a part hears only when the part directly under it has a newer approved version.
 Where the host reads the part's version - its review commission, its merge card and its kept approval's repair, declared or accepted by an assessment - `followBase` moves `built_on.head` to the newest approved version under it once that version is in the part's version, through the one writer (`TaskPlacement.setBuiltOn`).
@@ -283,7 +289,7 @@ The one way a follow-up holds its origin up is `blocks_me`, which adds a `blocks
 While nobody has started it, every report from the origin wakes the first mate and names it (`docs/report-sort.md`, row 2a).
 Migration 26 detaches the redundant parent edge from every live row whose parent is also its discovered-from origin, recording each in `followup_parent_backfill`; `blocks` edges are untouched, and closed rows keep their history.
 
-A detached follow-up must stay findable, so its origin is shown wherever the parent used to place it: `found on SCR-1` in the context-block index (`indexGraphNote`), `discovered_from` and `follow_ups` on a `tasks` row, and rows under the settle card's strip, labelled "Filed while working on this", one per open follow-up with its key, title and one word (must close first, starts once this merges, working, queued, backlog) chosen from the links, status and start policy, never the title (`followupNotice`) - the one moment those follow-ups bear on the decision to land.
+A detached follow-up must stay findable, so its origin is shown wherever the parent used to place it: `found on SCR-1` in the context-block index (`indexGraphNote`), `discovered_from` and `follow_ups` on a by-key `tasks` read, and rows under the settle card's strip, labelled "Filed while working on this", one per open follow-up with its key, title and one word (must close first, starts once this merges, working, queued, backlog) chosen from the links, status and start policy, never the title (`followupNotice`) - the one moment those follow-ups bear on the decision to land.
 The word must close first marks a follow-up whose wait holds this merge until it closes, read as the close gate reads it (`holdingClose`); a wait the captain's words passed reads free and takes one of the other words.
 
 ## The close rules
@@ -450,6 +456,7 @@ Done, dropped and discarded work stays in graph/timeline history, not in the rec
 With no live blockers, that banner disappears.
 The baseline wait (FI3-250) holds no edge to its close, but the task waits on that work all the same.
 The tasks reader's open rows also name a dropped blocker, so the agent can resolve it.
+Every line that names a task another one waits on - a queued task's wait line, its Tasks row and board tile, the tasks reader and the context's index row - marks a dropped one `(dropped)` and an open one with nothing running yet `(not started)`, since neither ends by itself (`waitedTaskWords`).
 
 This is not a change to the start policy: a dropped edge still prevents an open task from dispatching until the first mate resolves it.
 Such a record says it needs attention rather than claiming closed work is still underway, and Start stays disabled without naming the closed task as a live blocker.
@@ -458,7 +465,7 @@ Closed blockers do not hold an active task's close.
 
 ## Context block
 
-Index rows carry the graph in a few words: `[under SCR-1; blocked by SCR-3]`, `[found on SCR-1; on request]`, `[cannot merge until SCR-4 closes]` for active work, `blocked by X (dropped)`.
+Index rows carry the graph in a few words: `[under SCR-1; blocked by SCR-3]`, `[found on SCR-1; on request]`, `[cannot merge until SCR-4 closes]` for active work, `blocked by X (dropped)`, `blocked by Y (not started)`.
 `crew_status` says `starts on request` for a planned row.
 
 Task refs in tool text are keys; ids stay the join column.

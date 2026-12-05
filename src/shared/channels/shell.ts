@@ -366,6 +366,16 @@ export const shellChannels = {
     request: z.tuple([z.string().min(1).max(4096).optional()]),
     response: z.string().nullable(),
   },
+  // Wrapped's Save picture (docs/usage.md, "Wrapped"): the system's save sheet
+  // on the asking window, opened in Downloads with the suggested name, then the
+  // PNG the window drew written where the person chose. Answers the saved
+  // file's name, or null when the person cancels.
+  "inf:app:save-picture": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(256), z.string().min(1)]),
+    response: z.strictObject({ savedAs: z.string() }).nullable(),
+  },
   // A File the captain dropped on an input: where it lives on disk, read by
   // the shell's own `webUtils.getPathForFile` in the preload (never a path
   // the page names), and whether it is a regular file. Nothing is read.

@@ -22,8 +22,6 @@ const DEVICES = "Settings, Devices acts on one named computer: its setup, update
 export const LEDGER: Ledger = {
   branches: {
     "src/shared/integrationActions.ts": [stands("link", "the optional computer argument is omitted from the home request and carried in a request for another computer", 1)],
-    "src/core/accounts/claudeAccountCardsHost.ts": [merges("account-cards", 1)],
-    "src/core/accounts/claudeAccountCardsThere.ts": [merges("account-cards", 1)],
     "src/core/antigravity/session.ts": [stands("owns", OWN_SESSION, 1)],
     "src/core/claude/session.ts": [stands("owns", OWN_SESSION, 1)],
     "src/core/pi/session.ts": [stands("owns", OWN_SESSION, 1)],
@@ -31,7 +29,6 @@ export const LEDGER: Ledger = {
     "src/core/codex/savedResets.ts": [merges("computer-port", 1)],
     "src/core/dispatcher.ts": [
       stands("owns", "a connection's commit identity belongs to its computer's sign-in store; the channel sends the edit to that store", 1),
-      merges("sign-in-channels", 3),
       stands("one record", "a project's Runs on names the computer its work runs on, null for the home", 1),
     ],
     "src/core/files/fileRouter.ts": [stands("owns", FILES_THERE, 4)],
@@ -101,7 +98,7 @@ export const LEDGER: Ledger = {
     ],
     "src/core/orchestrator/taskMoves.ts": [merges("computer-port", 1), stands("link", MOVES, 21)],
     "src/core/orchestrator/taskPlacement.ts": [
-      stands("owns", "a task routes among the sign-ins of the computer it runs on, which live there; this Mac's own need no pool", 2),
+      stands("owns", "a task routes among the sign-ins of the computer it runs on, which live there; this Mac's own need no pool", 1),
       stands("link", "a computer that has said nothing of its sign-ins cannot be routed for, so the start or review waits", 2),
       merges("computer-port", 2),
       stands("link", "placement chooses the computer a task runs on and waits for one out of reach", 9),
@@ -134,8 +131,13 @@ export const LEDGER: Ledger = {
     "src/renderer/src/settings/DevicesTab.tsx": [stands("link", DEVICES, 1)],
     "src/renderer/src/settings/DeviceTopology.tsx": [stands("link", DEVICES, 1)],
     "src/renderer/src/settings/HomeMove.tsx": [stands("one record", "moving the home moves the one record to another computer", 1)],
-    "src/shared/actions.ts": [merges("sign-in-channels", 6)],
-    "src/shared/savedResetActions.ts": [merges("sign-in-channels", 2)],
+    "src/shared/actions.ts": [
+      stands(
+        "owns",
+        "another computer's project sign-ins are checked there rather than in this computer's own list",
+        1,
+      ),
+    ],
     "src/shared/settingsActs.ts": [stands("link", DEVICES, 1)],
     "src/shared/taskWaits.ts": [stands("link", OUT_OF_REACH, 1)],
     "src/shared/workComputer.ts": [merges("computer-port", 1)],
@@ -143,48 +145,6 @@ export const LEDGER: Ledger = {
 
   pairs: {
     // Sign-ins, accounts and routing.
-    "claude-account-cards": {
-      merges: "account-cards",
-      sides: [
-        { path: "src/core/accounts/claudeAccountCards.ts", name: "ClaudeAccountCards" },
-        { path: "src/core/accounts/claudeAccountCardsThere.ts", name: "ClaudeAccountCardsThere" },
-      ],
-    },
-    "claude-run-out-target": {
-      merges: "account-cards",
-      sides: [
-        { path: "src/core/accounts/claudeAccountCardsHost.ts", name: "claudeRunOutTarget" },
-        { path: "src/core/accounts/claudeAccountCardsThere.ts", name: "claudeRunOutTargetThere" },
-      ],
-    },
-    "start-claude-account-cards": {
-      merges: "account-cards",
-      sides: [
-        { path: "src/core/accounts/claudeAccountCardsHost.ts", name: "startClaudeAccountCards" },
-        { path: "src/core/accounts/claudeAccountCardsThere.ts", name: "startClaudeAccountCardsThere" },
-      ],
-    },
-    "forge-sign-in-card": {
-      merges: "account-cards",
-      sides: [
-        { path: "src/core/orchestrator/hostCards.ts", name: "forgeSignInCard" },
-        { path: "src/core/orchestrator/hostCards.ts", name: "deviceForgeSignInCard" },
-      ],
-    },
-    "forge-sign-in-card-id": {
-      merges: "account-cards",
-      sides: [
-        { path: "src/shared/forges.ts", name: "forgeSignInCardId" },
-        { path: "src/shared/deviceSetup.ts", name: "deviceForgeSignInCardId" },
-      ],
-    },
-    "forge-sign-in-title": {
-      merges: "account-cards",
-      sides: [
-        { path: "src/shared/forges.ts", name: "forgeSignInTitle" },
-        { path: "src/shared/deviceSetup.ts", name: "deviceForgeSignInTitle" },
-      ],
-    },
     "secret-brings": {
       stands: "owns",
       why: "the secrets a bring reads live on the computer that holds them, which reads them there and delivers them home once",
@@ -312,51 +272,6 @@ export const LEDGER: Ledger = {
       ],
     },
 
-    // Settings, channels and views.
-    "account-list": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/settings/SubscriptionsTab.tsx", name: "renderRow={(row) =>" },
-        { path: "src/renderer/src/settings/DeviceSignIns.tsx", name: "DeviceSignInGroups" },
-      ],
-    },
-    "sign-in-aside": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/accounts/ConnectChips.tsx", name: "AuthAside" },
-        { path: "src/renderer/src/settings/ForgeSection.tsx", name: "SignInAside" },
-        { path: "src/renderer/src/settings/DeviceSignIns.tsx", name: "DeviceSignInAside" },
-      ],
-    },
-    "sign-in-flow-state": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/accounts/signInFlight.ts", name: "signInFlightSnapshot" },
-        { path: "src/shared/signIns.ts", name: "DeviceSignInFlow" },
-      ],
-    },
-    "custom-connection-block": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/accounts/CustomApiConnections.tsx", name: "CustomApiAccountsSection" },
-        { path: "src/renderer/src/accounts/CustomApiConnections.tsx", name: "RemoteCustomConnection" },
-      ],
-    },
-    "forge-row-view": {
-      merges: "sign-in-views",
-      sides: [
-        { path: "src/renderer/src/settings/ForgeSection.tsx", name: "forgeRowView" },
-        { path: "src/renderer/src/settings/DeviceForgeRows.tsx", name: "deviceForgeRowView" },
-      ],
-    },
-    "sign-in-channels": {
-      merges: "sign-in-channels",
-      sides: [
-        { path: "src/shared/channels/signIns.ts", name: "signInChannels" },
-        { path: "src/shared/channels/devices.ts", name: "deviceChannels" },
-        { path: "src/core/dispatcher/deviceCustomHandlers.ts", name: "deviceCustomHandlers" },
-      ],
-    },
   },
 
   nameOnly: {

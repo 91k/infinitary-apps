@@ -8,7 +8,7 @@ import { answerCall, type CallbackReach, type CallingTask } from "../placed/plac
 import type { CrewmateToolDelegate } from "./tools";
 
 const TASK = "task-crossing";
-const EVERY_CHANGE = ["followup-build-rows", "report-waits-on", "tasks-tag"];
+const EVERY_CHANGE = ["followup-build-rows", "report-waits-on", "tasks-tag", "tasks-side-effect"];
 
 /**
  * A computer that runs work, asking a home over the wire: each request is
@@ -112,6 +112,23 @@ describe("a crewmate tool on a computer that runs work", () => {
     expect(heard).toEqual([{ key: "INF-8730", tag: "^desktop-v" }]);
   });
 
+  // INF-9156: the side_effect filter crosses whole, so the home lists only waiting tasks.
+  it("brings a tasks query's side_effect filter to the home's tasks", async () => {
+    const heard: unknown[] = [];
+    const { computer } = crossing(
+      {
+        onQueryTasks: (input) => {
+          heard.push(input);
+          return { rows: [], total: 0 };
+        },
+      },
+      EVERY_CHANGE,
+    );
+
+    await computer.onQueryTasks?.({ status: "open", side_effect: true });
+    expect(heard).toEqual([{ status: "open", side_effect: true }]);
+  });
+
   // docs/helper.md, "A crewmate tool there": a binding's members cross by
   // their dotted slot, and the home calls each on its own binding.
   it("brings a knowledge read and record to the home's knowledge binding, each on that binding", async () => {
@@ -169,7 +186,7 @@ describe("a crewmate tool on a computer that runs work", () => {
     expect(heard).toEqual([{ cardId: "card-3f2a", reason: "The release shipped." }]);
   });
 
-  // followup-build-rows.md, followup-offer.md, report-waits-on.md, tasks-tag.md: a home without
+  // followup-build-rows.md, followup-offer.md, report-waits-on.md, tasks-tag.md, tasks-side-effect.md: a home without
   // the change would drop the field and act as if it were never given.
   it("refuses each newly carried field to an older home without asking it", async () => {
     const { computer, asked } = crossing(
@@ -198,6 +215,11 @@ describe("a crewmate tool on a computer that runs work", () => {
       Promise.resolve().then(() => computer.onQueryTasks?.({ key: "INF-8730", tag: "^desktop-v" })),
     ).rejects.toThrow(
       "the computer where your first mate lives runs an older Infinitary that cannot filter first_tag by tag.",
+    );
+    await expect(
+      Promise.resolve().then(() => computer.onQueryTasks?.({ status: "open", side_effect: true })),
+    ).rejects.toThrow(
+      "the computer where your first mate lives runs an older Infinitary that cannot list tasks by side_effect.",
     );
     expect(asked).toEqual([]);
 

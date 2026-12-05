@@ -1,5 +1,33 @@
 ---
-source: 522dd558cf5c2308
+source:
+  start:
+    "f7e8a7ed6ca46fe3"
+  "#the-computer-where-your-first-mate-lives":
+    "4b2f3b5445024d6a"
+  "#add-a-computer":
+    "8957e4e89d89c750"
+  "#control-your-first-mate-from-another-computer":
+    "01e7d4d6b96b5643"
+  "#rename-a-computer":
+    "b1feef273d5da84f"
+  "#a-computer-that-runs-work":
+    "356750b387362295"
+  "#disk-space-on-a-computer-that-runs-work":
+    "3f75e051c41b4c21"
+  "#move-a-task-to-another-computer":
+    "459a5044ad06307a"
+  "#files-on-another-computer":
+    "d6e1536f63b7c2d1"
+  "#move-your-first-mate":
+    "5f6f7c66559a76f4"
+  "#keep-a-copy-on-another-computer":
+    "f1c10ea3e6bea4e4"
+  "#take-over":
+    "61da125faf22be56"
+  "#if-the-lost-computer-comes-back":
+    "1e3636cfd5fa6a15"
+  "#how-computers-find-each-other":
+    "f5243383ae11e415"
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
@@ -66,6 +94,7 @@ O topo da janela diz “Controlando seu imediato em” e o nome daquele computad
 Seus cartões, tarefas e conversa ficam no computador onde seu imediato mora.
 
 Cada computador mantém sua própria Aparência, seu Teclado e seus Painéis.
+Quando você pede ao seu imediato para mudar um desses ajustes a partir de um computador, ele lê e muda nesse computador, a menos que você cite outro.
 As outras seções dos Ajustes são lidas e alteradas no computador onde seu imediato mora.
 
 Para parar, abra Ajustes → **Dispositivos** nesse computador e pressione **Sair**.

@@ -1,5 +1,19 @@
 ---
-source: 8e95502cd527c294
+source:
+  start:
+    "36cb9da5d82b7fde"
+  "#the-apps-own-panels":
+    "34f3e368de2569f9"
+  "#arrange-your-panels":
+    "03bec221a1bf3117"
+  "#remove-a-panel":
+    "2ff4bf3ec6a9225b"
+  "#use-the-keyboard":
+    "8f105bc859d03d84"
+  "#panels-your-first-mate-builds-for-you":
+    "9364095e5ee5a5d7"
+  "#turn-your-panels-off":
+    "eb9704164cae1067"
 title: Panneaux
 description: Les panneaux se trouvent sur les côtés gauche et droit de la fenêtre et affichent vos tâches, l’activité de votre équipage et tout ce que vous demandez à votre second de construire.
 ---
@@ -109,3 +123,7 @@ Laissez le pointeur sur le point, ou atteignez-le avec Tab, pour voir une ligne 
 Appuyez sur le point, ou sur Entrée, pour ouvrir ses détails, puis utilisez le bouton qui s’y trouve : **Réessayer**, **Mettre à jour le panneau**, **Redemander** ou **Demander au second**.
 Appuyez sur Échap pour fermer les détails.
 L’app Infinitary sur votre iPhone ou votre iPad affiche le même point ; touchez-le pour lire les détails.
+
+Vous pouvez retirer un panneau personnel ou ajouté depuis la liste sans réactiver les panneaux, même en mode sans échec.
+Quand **Vos panneaux** est désactivé, la liste apparaît sous l’interrupteur dans **Réglages → Général**. Choisissez **Retirer** en regard du panneau, puis confirmez.
+Si un autre panneau partage ces données enregistrées, elles restent avec le panneau conservé.

@@ -44,7 +44,7 @@ import type { StartingCommit } from "./changePresentations";
 import type { DraftReadiness } from "./draftReadiness";
 import { mergedAheadWords, mergedStory } from "./mergedStory";
 import { publicationRepo } from "./publicationRepo";
-import { carryPassedReview } from "./reviewCarry";
+import { carryPassedReview, taskChangeReader } from "./reviewCarry";
 
 /**
  * A task's change offered where the project lives: its saved change story
@@ -566,6 +566,7 @@ export class ChangePublication {
           record: current,
           repoDir: dir,
           head,
+          read: taskChangeReader(this.options, current),
         });
         validationHead = head;
         this.options.tasks.delivery.recordChangeEvidence(taskId, { validationHead: head });

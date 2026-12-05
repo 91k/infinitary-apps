@@ -1,3 +1,4 @@
+import { usedOn } from "@shared/accountUseOn";
 import {
   allowanceSpent,
   bandOf,
@@ -24,8 +25,9 @@ import type { ChargeFact } from "./placedWork";
  *   headroom the unknowns rotate round-robin (least recently selected
  *   first) so no single account is silently exhausted.
  * - Only concrete contradictory evidence drops a candidate: disabled by the
- *   user, a store known to have lost its credential, or an account withheld
- *   by a fact beside its credential (no client, a standing cut-off).
+ *   user, a store known to have lost its credential, an account withheld
+ *   by a fact beside its credential (no client, a standing cut-off), or
+ *   one whose Use on leaves out the work's project.
  *   `connected: undefined` (not yet checked) keeps the account eligible.
  * - The pinned account always wins while it is healthy.
  * - `protect` implements the one-pool asymmetric rule: the Firstmate
@@ -73,16 +75,9 @@ export type AccountCandidate = {
    */
   onCredits?: boolean;
   charge?: ChargeFact;
-  /**
-   * Which side of the person's life the account's plan serves, as its
-   * client last said (a Claude Team or Enterprise seat is work, any other
-   * plan personal); undefined = unknown, which keeps it in the running.
-   */
-  side?: PlanSide;
+  /** Use on (`src/shared/accountUseOn.ts`): the projects it may serve; absent is All projects. */
+  useOn?: readonly string[];
 };
-
-/** A work seat or a personal plan (docs/claude-client.md, "Work and personal plans"). */
-export type PlanSide = "work" | "personal";
 
 export type AccountSelectionInput = {
   /** Pi provider id, for the reasons record only. */
@@ -98,10 +93,10 @@ export type AccountSelectionInput = {
    */
   bands?: boolean;
   /**
-   * The side work stays on: an account whose plan sits on the other side
-   * is never picked by itself, only by the captain's own move.
+   * The project the work is in. Null or absent is work tied to no project,
+   * which only an account on All projects serves (`usedOn`).
    */
-  side?: PlanSide;
+  project?: string | null;
 };
 
 export type AccountSelectionDecision = {
@@ -113,9 +108,12 @@ export type AccountSelectionDecision = {
   pinned?: true;
 };
 
-/** A known plan on the other side from the one work stays on. */
-function keptApart(candidate: AccountCandidate, input: AccountSelectionInput): boolean {
-  return input.side !== undefined && candidate.side !== undefined && candidate.side !== input.side;
+/** An account whose Use on leaves out the work's project, which nothing may pick. */
+export function leftOut(
+  candidate: Pick<AccountCandidate, "useOn">,
+  project?: string | null,
+): boolean {
+  return !usedOn(candidate.useOn, project ?? null);
 }
 
 /** Headroom within this many points counts as a tie for tiebreak purposes. */
@@ -157,7 +155,7 @@ function statusOf(
   if (candidate.connected === false) return "skipped: needs sign in";
   if (candidate.withheld) return `skipped: withheld (${candidate.withheld})`;
   // i18n-exempt: a record word the decision is searched by, never shown as is.
-  if (keptApart(candidate, input)) return `skipped: kept apart (${candidate.side} plan)`;
+  if (leftOut(candidate, input.project)) return "skipped: not used on this project";
   if (isExhausted(candidate)) return "skipped: exhausted";
   if (candidate.accountId === input.protect?.accountId)
     return "skipped: reserved for the first mate";
@@ -180,9 +178,9 @@ function choose(input: AccountSelectionInput): Omit<AccountSelectionDecision, "c
       reasons.push(`skipped ${candidate.label}: withheld (${candidate.withheld})`);
       continue;
     }
-    if (keptApart(candidate, input)) {
+    if (leftOut(candidate, input.project)) {
       // i18n-exempt: a routing record's reason, read by the first mate's model, never shown as is.
-      reasons.push(`skipped ${candidate.label}: kept apart (${candidate.side} plan)`);
+      reasons.push(`skipped ${candidate.label}: its Use on leaves out this project`);
       continue;
     }
     eligible.push(candidate);

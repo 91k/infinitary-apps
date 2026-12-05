@@ -275,11 +275,14 @@ function linuxReadings(observations: LinuxObservation[]) {
         JSON.stringify(report.selectedFiles.toSorted())
     )
       continue;
-    const files = report.files.filter((file) => file.file.startsWith("tests/e2e/"));
+    // A lane move makes only that file's old time incomparable, not its neighbors' times.
+    const files = report.files.filter(
+      (file) => file.file.startsWith("tests/e2e/") && laneOf(file.file) === report.lane,
+    );
     // Parallel reports may also contain styles files; their work still belongs
     // to the job's elapsed span, but they are not affected-journey selections.
     const executed = report.files.filter((file) => file.startMs !== null && file.endMs !== null);
-    if (files.some((file) => laneOf(file.file) !== report.lane)) continue;
+    if (!files.length) continue;
     const start = executed.length
       ? Math.min(...executed.map((file) => Number(file.startMs)))
       : job.startedAt;

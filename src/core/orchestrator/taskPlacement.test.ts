@@ -10,18 +10,14 @@
  */
 
 import { HERE } from "@shared/deviceNames";
-import {
-  deviceForgeGateRef,
-  deviceForgeSignInCardId,
-  deviceForgeWaitLine,
-  updateWaitLine,
-} from "@shared/deviceSetup";
+import { deviceForgeGateRef, deviceForgeWaitLine, updateWaitLine } from "@shared/deviceSetup";
 import {
   noNewWorkDayLine,
   noNewWorkStartRefusal,
   noNewWorkWaitLine,
 } from "@shared/deviceUpdateNudge";
 import type { FmEvent } from "@shared/events";
+import { forgeSignInCardId } from "@shared/forges";
 import { AUTOMATIC_COMPUTER, AUTOMATIC_WORD, UNCOMPARED_WAIT } from "@shared/placement";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { RUNS_ON_SOURCE_WORDS } from "@shared/taskPolicies";
@@ -485,7 +481,7 @@ describe("where a task runs", () => {
     const first = tasks.get("t-first");
     if (!first) throw new Error("t-first is seeded");
     const forge = { kind: "forge", host: "github.com" } as const;
-    const card = deviceForgeSignInCardId("github.com", MINI);
+    const card = forgeSignInCardId("github.com", MINI);
     supervisor.placement.sayPlacedWait(supervisor.placement.waitSubject(first), MINI, forge);
     supervisor.placement.sayPlacedStarted("t-first");
     await supervisor.placement.resumeDeviceForgeSignInTasks(MINI, "github.com");

@@ -1,5 +1,4 @@
 import type { CatalogModelView, QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
-import { allowanceProviderOf } from "@shared/quota";
 import {
   allowanceSpent,
   classifyProviderWindows,
@@ -8,6 +7,7 @@ import {
   spendBand,
 } from "@shared/quotaSignals";
 import {
+  allowanceRowProviderOf,
   effectiveFromProvider,
   limitingResetOf,
   routingRow,
@@ -356,7 +356,7 @@ export class PlacedWorkScores {
     const login = this.login(row);
     const works = data.work.filter(
       (w) =>
-        allowanceProviderOf(w.provider) === row.provider &&
+        allowanceRowProviderOf(w.provider) === row.provider &&
         (w.account
           ? readings.some((r) => r.row.accountId === w.account && this.login(r.row) === login)
           : readings

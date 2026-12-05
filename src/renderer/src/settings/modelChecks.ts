@@ -56,7 +56,8 @@ export function checkLineText(outcome: ModelCheckOutcome, providerName: string):
 /**
  * Whether a row offers Check for new models: one of this Mac's own accounts,
  * switched on, whose provider has a read that sends nothing the person must
- * approve. A computer that runs work's rows build their own menu without it.
+ * approve. A computer that runs work's rows share `AccountRow`'s menu but
+ * offer none: `ComputerAccountGroups` passes them no check.
  */
 export function offersModelCheck(account: Pick<AccountView, "providerId" | "enabled">): boolean {
   return account.enabled && checksModelsFree(account.providerId);

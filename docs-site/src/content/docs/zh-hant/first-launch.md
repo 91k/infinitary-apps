@@ -1,5 +1,27 @@
 ---
-source: 439edc08b24b7b0a
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "34932e8bd0992a07"
+  "#your-first-crewmate":
+    "0473b70610543764"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: 第一次啟動
 description: 第一次打開 Infinitary 時會看到什麼、如何選擇大副住在哪裡、如何連結訂閱方案，以及如何加入你的第一個專案。
 ---

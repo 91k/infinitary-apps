@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "このバージョンの Infinitary では、{name} はクライアント ファイルを受け付けません。",
   "integrationsConfirmKeeps": "「常に」の選択は Infinitary ではなく {asker} が保持します。",
   "integrationsConfirmNotNow": "今はしない",
+  "integrationsConfirmSendAllowed": "設定で「{action}」は「常に許可」です。ここで「常に」を選ぶと、以後は確認なしで実行されます。その選択は Infinitary ではなく {asker} が保持します。",
+  "integrationsConfirmSendAsks": "「{action}」の設定が「確認する」のあいだ、ほかの方法でまだ許可していないものは Infinitary が毎回確認します。ここで「常に」を選ぶと {asker} の確認はすべて止まるため、すでに許可したものは確認なしで実行されます。その選択は Infinitary ではなく {asker} が保持します。",
   "integrationsConfirmStepLine": "この確認は「{action}」に必要な読み取り {step} についてです。クリックで回答すると「{action}」が続行し、次の手順の前に {asker} がもう一度確認することがあります。",
   "integrationsConfirmStepTitle": "{asker} が {step}（「{action}」の一手順）の前に確認しています",
   "integrationsConfirmTitle": "{asker} が「{action}」の前に確認しています",

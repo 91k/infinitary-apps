@@ -38,7 +38,6 @@ import type {
 } from "../storage/taskEventStore";
 import type {
   PartCounts,
-  ProjectRun,
   TaskActivity,
   TaskClosedReason,
   TaskDelivery,
@@ -622,11 +621,6 @@ export class TaskService {
     return this.writer.store.list();
   }
 
-  /** A project's tasks that ran on an account or another computer, plan-side fields only (`TaskStore.ranInProject`). */
-  ranInProject(projectId: string): ProjectRun[] {
-    return this.writer.store.ranInProject(projectId);
-  }
-
   /** Every row's id and status, without composing a record. */
   statuses(): Map<string, TaskStatus> {
     return this.writer.store.statuses();
@@ -714,9 +708,9 @@ export class TaskService {
     return this.writer.store.listWithRequirementFrom(source, sharedIds);
   }
 
-  /** The live set and every row closed at or after `since`, oldest first. */
-  listLiveOrClosedSince(since: number): TaskRecord[] {
-    return this.writer.store.listLiveOrClosedSince(since);
+  /** The ids of the live set and of every row closed at or after `since`, oldest first. */
+  liveOrClosedSinceIds(since: number): string[] {
+    return this.writer.store.liveOrClosedSinceIds(since);
   }
 
   /** Every pinned row, whatever its state or age, oldest first (INF-3127). */

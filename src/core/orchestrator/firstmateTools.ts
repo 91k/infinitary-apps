@@ -37,6 +37,7 @@ import {
 } from "../pi/supervisionTools";
 import { createTaskTools } from "../pi/taskTools";
 import { secretAskCardId } from "../secrets/askCard";
+import { pageToolAnswers } from "../session/answerPages";
 import { type BoundTool, bindTool } from "../session/tools";
 import type { SettleRefusal } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
@@ -82,6 +83,8 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
    * the words the model acts on now, so its tools may name the message.
    */
   holdsWords(askId: string): boolean;
+  /** Captain messages accepted as mid-turn steers in the running turn that are not yet marked read. */
+  unreadSteers(): readonly string[];
   /** The app's catalog dispatch, once the window has bound it. */
   appDispatch(): CoreDispatch | undefined;
   replyEmote(emote: HostReplyEmote): void;
@@ -90,7 +93,7 @@ export type FirstmateToolHost = FirstmateTaskToolsHost & {
 
 // Inferred, never annotated `BoundTool[]`: the e2e stand-ins type their
 // scripted calls from this list (`tests/helpers/scriptedCalls.ts`).
-export function buildFirstmateTools(host: FirstmateToolHost) {
+export function buildFirstmateTools(host: FirstmateToolHost, answerWhole?: number) {
   const supervisor = host.options.supervisor;
   // Knowledge (docs/knowledge.md) runs in every build.
   // A write that changed the collection is the turn's action; a read,
@@ -932,12 +935,13 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
   // The one retry only shows an answer, and nothing more is done for a
   // message the captain took back: every work-changing tool answers with a
   // refusal as text, the way a graph refusal does.
-  return tools.map((tool) => {
+  const served = tools.map((tool) => {
     const attributed = withAskAttribution(
       tool,
       host.asks,
       (id) => host.holdsWords(id),
       (id) => host.options.supervisor.askEnding.nameRefusal(id),
+      () => host.unreadSteers(),
     );
     return {
       ...attributed,
@@ -951,6 +955,8 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
       },
     };
   });
+  // Outermost, so a refusal pages like any other answer.
+  return pageToolAnswers(served, answerWhole);
 }
 
 /**

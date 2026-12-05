@@ -22,9 +22,9 @@ const listed = (id: string, name: string, input: number, contextWindow: number) 
 /**
  * Go's decision models as OpenCode's model list (`/inference/go/v1/models`)
  * names them, each with its maker as the `Maker: ` prefix Pi's own catalogs
- * write. Pi 1.5.0 lists none for opencode-go, though its OpenCode Zen
- * provider lists Zen's in this exact shape. The captain chose to add them
- * here until Pi lists them (INF-6873).
+ * write. Pi before 1.8.0 listed none for opencode-go; the captain chose to
+ * add them here until Pi lists them (INF-6873). Pi 1.8.0's provider lists
+ * and classifies all three itself, so the wrap below returns it unchanged.
  */
 // i18n-exempt: model names
 export const OPENCODE_GO_DECISION_MODELS: readonly ClassifierModel<"typesafe-system-one">[] = [

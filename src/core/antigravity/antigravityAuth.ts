@@ -258,6 +258,7 @@ export class AntigravityAuthBackend implements AccountBackend {
     const child = spawn(program.command, [...program.args, "acp", "--login"], {
       env,
       stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
     });
     let output = "";
     let asked = false;

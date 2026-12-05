@@ -1,5 +1,19 @@
 ---
-source: 8e95502cd527c294
+source:
+  start:
+    "36cb9da5d82b7fde"
+  "#the-apps-own-panels":
+    "34f3e368de2569f9"
+  "#arrange-your-panels":
+    "03bec221a1bf3117"
+  "#remove-a-panel":
+    "2ff4bf3ec6a9225b"
+  "#use-the-keyboard":
+    "8f105bc859d03d84"
+  "#panels-your-first-mate-builds-for-you":
+    "9364095e5ee5a5d7"
+  "#turn-your-panels-off":
+    "eb9704164cae1067"
 title: Panels
 description: Panels sitzen links und rechts im Fenster und zeigen deine Aufgaben, die Aktivität deiner Crew und alles, was du deinen ersten Offizier bauen lässt.
 ---
@@ -109,3 +123,7 @@ Bleib mit dem Zeiger auf dem Punkt, oder erreiche ihn mit Tab, um eine Zeile daz
 Drück den Punkt, oder drück Enter, um seine Details zu öffnen, und nutze dann die Schaltfläche dort: **Erneut versuchen**, **Panel aktualisieren**, **Erneut fragen** oder **Ersten Offizier fragen**.
 Drück Esc, um die Details zu schließen.
 Die Infinitary-App auf deinem iPhone oder iPad zeigt denselben Punkt; tipp darauf, um die Details zu lesen.
+
+Du kannst ein eigenes oder hinzugefügtes Panel direkt aus der Liste entfernen, ohne die Panels wieder einzuschalten, auch im abgesicherten Modus.
+Wenn **Deine Panels** ausgeschaltet ist, steht die Liste unter dem Schalter in **Einstellungen → Allgemein**. Wähle neben dem Panel **Entfernen** und bestätige das Entfernen.
+Wenn ein anderes Panel dieselben gespeicherten Daten nutzt, bleiben sie bei diesem Panel.

@@ -1073,9 +1073,12 @@ export function recordedBatchVersions(root: string, env: NodeJS.ProcessEnv = pro
  * branch's last passing version is usually built on one (INF-7643). The batch's other changes then count as none of
  * the branch's edits. Each of them ran its own phone check, and the batch runs none (docs/testing.md, "The phone check
  * on request"). A branch no batch version is under, or a clone whose batch branches cannot be read, keeps its base.
+ * `listed` adds versions the place the project lives lists that this clone keeps no ref of, as `pnpm check:changed`
+ * reads the practice versions there, since the fetch the batch line names leaves none behind.
  */
 export function batchBase(
   base: string, head: string, git: (args: string[]) => string, earlier?: EarlierBatchVersions,
+  listed: readonly string[] = [],
 ): { base: string; batch?: string } {
   let refs: string[];
   let left: string;
@@ -1088,6 +1091,7 @@ export function batchBase(
   try {
     refs.push(...git(["for-each-ref", "--format=%(objectname)", "refs/infinitary/practice/"]).split("\n").filter(Boolean));
   } catch { /* A clone that cannot list practice versions reads batch branches alone. */ }
+  refs.push(...listed);
   const holds = (older: string, newer: string) => {
     try { git(["merge-base", "--is-ancestor", older, newer]); return true; } catch { return false; }
   };

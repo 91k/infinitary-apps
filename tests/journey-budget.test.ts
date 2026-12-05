@@ -507,6 +507,16 @@ describe("INF-8593 hosted journey parts", () => {
     expect(hosted).toHaveLength(9);
   });
 
+  // INF-9124: moving a file changes its own timing compatibility, not its old neighbors'.
+  it("keeps a single requested journey's hosted reading only in its recorded lane", () => {
+    for (const { report } of hosted) {
+      for (const file of report.selectedFiles.filter((name) => name.startsWith("tests/e2e/"))) {
+        const expectedMissing = laneOf(file) === report.lane ? [] : [file];
+        expect(hostedPlacement([file], hosted)?.missing, file).toEqual(expectedMissing);
+      }
+    }
+  });
+
   it("splits the request's serial lane into parts by the batch's hosted times", () => {
     const result = place(request);
     expect(result.timingSource).toBe("hosted");

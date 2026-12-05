@@ -19,6 +19,7 @@ import type { InboxStore } from "../storage/inboxStore";
 import type { TaskService } from "../tasks/taskService";
 import type { ProjectContributions } from "../workspace/projectContributions";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { ChangeDeliveryOptions } from "./changeContext";
 import { type ChangeDelivery, createChangeDelivery } from "./changeDelivery";
 import { ChangePresentations } from "./changePresentations";
 import type { CrewSupervisor } from "./crewSupervisor";
@@ -41,6 +42,7 @@ export function startHomeChangeDelivery({
   directions,
   placed,
   paths,
+  workspace,
   namingRule,
   runbooks,
   ticker,
@@ -58,6 +60,7 @@ export function startHomeChangeDelivery({
   directions: Pick<StandingDirections, "standing">;
   placed: Pick<PlacedSessions, "copies" | "bringBranchHome" | "checkedOut" | "unpushed">;
   paths: AppPaths;
+  workspace: ChangeDeliveryOptions["workspace"];
   namingRule: () => ReturnType<Runbooks["naming"]>;
   runbooks: Pick<Runbooks, "mapPart" | "cardSection" | "wakes" | "subscribe">;
   ticker: Pick<Ticker, "now" | "register">;
@@ -129,6 +132,7 @@ export function startHomeChangeDelivery({
     namingRule,
     tasks,
     repos,
+    workspace,
     presentations,
     prepareContribution,
     // The forge seam (git integration PR 1.1): GitHub is the REST forge with

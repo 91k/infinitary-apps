@@ -2,8 +2,15 @@ import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { batchBase } from "./affected-phone.ts";
 import { checkCommands } from "./check.ts";
 import { writeCompiledMessages } from "./generate-messages.ts";
+import {
+  checkChangedLanes,
+  checkChangedNeeds,
+  HEAVY_RUN_NEEDS,
+  takeHeavyRunPlace,
+} from "./heavy-run-place.ts";
 import { jobCores, jobMemory } from "./job-cores.ts";
 import { rebaseRecheck, recordProof, workingTree } from "./rebase-recheck.ts";
 
@@ -14,7 +21,8 @@ import { rebaseRecheck, recordProof, workingTree } from "./rebase-recheck.ts";
  * lint on its renderer files, every node script `pnpm check` runs (the
  * project lints and the generated-file checks), the release-notes check the
  * pull request runs first, the size headroom, the phone contract flag, and the whole-project
- * typecheck. After a rebase that brought in only others' changes since its
+ * typecheck. Each step measures from the base the branch check would
+ * (`changeBase`). After a rebase that brought in only others' changes since its
  * last pass it re-checks only what that rebase changed (`rebase-recheck.ts`).
  * Together they take
  * seconds, so they run side by side, as many at once as the job has cores and
@@ -46,6 +54,60 @@ export function baseRef(cwd?: string): string {
     }
   }
   return git(["rev-parse", "HEAD"], cwd);
+}
+
+/**
+ * How long the listing of origin's batch and practice versions may take. It
+ * answers in about a second; a network that never answers must not hold the
+ * check before every push.
+ */
+const LIST_TIMEOUT_MS = 10_000;
+
+/**
+ * The batch branches' and practice versions' commits origin lists, or why it
+ * could not list them. The fetch the batch line names for a practice version,
+ * `git fetch origin refs/infinitary/practice/<id>`, keeps no ref of it, so
+ * only origin can say a commit is one, as it does for the branch check's
+ * `Find the change's base` step.
+ */
+export function listedVersions(cwd?: string): { versions: string[] } | { unread: string } {
+  try {
+    const listed = execFileSync(
+      "git",
+      ["ls-remote", "origin", "refs/heads/infinitary-batch/*", "refs/infinitary/practice/*"],
+      {
+        cwd,
+        encoding: "utf8",
+        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: LIST_TIMEOUT_MS,
+      },
+    );
+    return { versions: listed.split("\n").map((line) => line.split("\t")[0] ?? "").filter(Boolean) };
+  } catch (error) {
+    const { stderr, message } = error as { stderr?: string; message?: string };
+    const said = `${stderr ?? ""}`.trim() || message || String(error);
+    return { unread: said.split("\n").find(Boolean) ?? said };
+  }
+}
+
+/**
+ * The commit every step measures from, as the branch check's `Find the change's
+ * base` step finds it (docs/testing.md, "A pushed branch"): where the branch
+ * left main, or the newest batch or practice version the branch holds that
+ * holds that commit, so a branch rebuilt on one is judged on its own commits
+ * alone. `baseRef` stays the merge base for the other scripts that call it: in
+ * a checkout of a batch version itself, the batch branch's ref would make the
+ * base the very version checked. GitHub's record of earlier batch versions
+ * needs a run's token, so it is not read here.
+ */
+export function changeBase(cwd?: string): { base: string; batch?: string; unread?: string } {
+  const left = baseRef(cwd);
+  // No version can sit between a branch with no commit of its own and main.
+  if (left === git(["rev-parse", "HEAD"], cwd)) return { base: left };
+  const listed = listedVersions(cwd);
+  const found = batchBase(left, "HEAD", (args) => git(args, cwd), undefined, "versions" in listed ? listed.versions : []);
+  return "unread" in listed ? { ...found, unread: listed.unread } : found;
 }
 
 /** Files that exist now and differ from the branch's base, committed or not. */
@@ -99,9 +161,12 @@ export function biomeStep(files: string[]): Step | undefined {
   };
 }
 
-function run(step: Step): Promise<{ step: Step; ok: boolean; output: string }> {
+function run(
+  step: Step,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ step: Step; ok: boolean; output: string }> {
   return new Promise((done) => {
-    const child = spawn(step.command, step.args, { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(step.command, step.args, { env, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     child.stdout.on("data", (chunk) => {
       output += chunk;
@@ -174,7 +239,15 @@ export function recheckSteps(recheck: { moved: boolean; changed: readonly string
 const TYPECHECK: Step = { label: "typecheck", command: "node", args: ["scripts/typecheck.ts", "--pretty"] };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const base = baseRef();
+  const { base, batch, unread } = changeBase();
+  if (unread)
+    console.log(
+      `check:changed: could not list origin's batch and practice versions (${unread}), so only the batch branches this copy holds can move the base`,
+    );
+  if (batch)
+    console.log(
+      `check:changed: this branch is built on the batch or practice version ${batch.slice(0, 10)}, so every step measures from it, as the branch check does`,
+    );
   const tree = workingTree();
   const recheck = process.argv.includes("--full")
     ? ({ kind: "full", reason: "--full asked for it" } as const)
@@ -199,66 +272,85 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
           }`,
     );
   }
-  writeCompiledMessages();
-  const steps: Step[] = [];
-  if (scope === "typecheck") steps.push(TYPECHECK);
-  if (scope === "full") {
-    const biome = biomeStep(files);
-    if (biome) steps.push(biome);
-    if (renderer.length)
+  const needs = checkChangedNeeds(scope);
+  const place = needs ? await takeHeavyRunPlace("check-changed", { needs }) : { close() {} };
+  try {
+    if (scope !== "none") writeCompiledMessages();
+    const steps: Step[] = [];
+    if (scope === "typecheck") steps.push(TYPECHECK);
+    if (scope === "full") {
+      const biome = biomeStep(files);
+      if (biome) steps.push(biome);
+      if (renderer.length)
+        steps.push({
+          label: "adherence",
+          command: "pnpm",
+          args: [
+            "exec",
+            "eslint",
+            "--config",
+            "eslint.adherence.config.mjs",
+            "--no-config-lookup",
+            ...renderer,
+          ],
+        });
+      for (const args of checkScripts(scripts.check ?? ""))
+        steps.push({ label: args.join(" "), command: "node", args });
+      // The pull request's first step. It reads commits, so it waits for the
+      // branch's first one; before that there is nothing to push.
+      if (base !== git(["rev-parse", "HEAD"]))
+        steps.push({
+          label: "release notes",
+          command: "node",
+          args: ["scripts/release-notes.ts", "change", "--base", base],
+        });
+      else console.log("check:changed: no commit since the base yet, so the release-notes check waits");
+      // The branch check's size headroom, against the same base, uncommitted
+      // edits included.
       steps.push({
-        label: "adherence",
-        command: "pnpm",
-        args: [
-          "exec",
-          "eslint",
-          "--config",
-          "eslint.adherence.config.mjs",
-          "--no-config-lookup",
-          ...renderer,
-        ],
-      });
-    for (const args of checkScripts(scripts.check ?? ""))
-      steps.push({ label: args.join(" "), command: "node", args });
-    // The pull request's first step. It reads commits, so it waits for the
-    // branch's first one; before that there is nothing to push.
-    if (base !== git(["rev-parse", "HEAD"]))
-      steps.push({
-        label: "release notes",
+        label: "size headroom",
         command: "node",
-        args: ["scripts/release-notes.ts", "change", "--base", base],
+        args: ["scripts/file-sizes.ts", "--headroom", "--base", base],
       });
-    else console.log("check:changed: no commit since main yet, so the release-notes check waits");
-    // The branch check's size headroom, against the same base, uncommitted
-    // edits included.
-    steps.push({
-      label: "size headroom",
-      command: "node",
-      args: ["scripts/file-sizes.ts", "--headroom", "--base", base],
-    });
-    // The phone contract flag, which names the phone build a moved major or
-    // view floor needs before the next alpha; it prints and never fails.
-    steps.push({
-      label: "phone contract",
-      command: "node",
-      args: ["scripts/phone-contract-flag.ts", "--base", base],
-    });
-    // Called directly, not through `pnpm typecheck`, which CI mode refuses.
-    steps.push(TYPECHECK);
-  }
-  const lanes = quickCheckLanes({ cores: jobCores(), memoryBytes: jobMemory() });
-  const results = await sideBySide(steps, lanes, run);
-  for (const { step, ok, output } of results) {
-    process.stdout.write(output);
-    if (!ok) console.error(`check:changed: ${step.label} failed`);
-  }
-  const passed = results.every((result) => result.ok);
-  // Only a pass is kept, so a failure always leaves the last pass to compare with.
-  if (passed)
-    try {
-      recordProof(base, tree);
-    } catch (error) {
-      console.log(`check:changed: passed, but could not keep this pass for a later re-check: ${String(error)}`);
+      // The phone contract flag, which names the phone build a moved major or
+      // view floor needs before the next alpha; it prints and never fails.
+      steps.push({
+        label: "phone contract",
+        command: "node",
+        args: ["scripts/phone-contract-flag.ts", "--base", base],
+      });
+      // Called directly, not through `pnpm typecheck`, which CI mode refuses.
+      steps.push(TYPECHECK);
     }
-  process.exitCode = passed ? 0 : 1;
+    const lanes = place.needs
+      ? checkChangedLanes(place.needs)
+      : place.hold
+        ? checkChangedLanes(needs ?? HEAVY_RUN_NEEDS["check-changed"])
+        : quickCheckLanes({ cores: jobCores(), memoryBytes: jobMemory() });
+    // The raw-words lint reads the branch check's base from CHANGE_BASE, as that
+    // check's own steps do.
+    const childEnv = {
+      ...process.env,
+      CHANGE_BASE: base,
+      ...(place.hold ? { INFINITARY_LOAD_HOLD: place.hold } : {}),
+    };
+    const results = await sideBySide(steps, lanes, (step) => run(step, childEnv));
+    for (const { step, ok, output } of results) {
+      process.stdout.write(output);
+      if (!ok) console.error(`check:changed: ${step.label} failed`);
+    }
+    const passed = results.every((result) => result.ok);
+    // Only a pass is kept, so a failure always leaves the last pass to compare with.
+    if (passed)
+      try {
+        recordProof(base, tree);
+      } catch (error) {
+        console.log(
+          `check:changed: passed, but could not keep this pass for a later re-check: ${String(error)}`,
+        );
+      }
+    process.exitCode = passed ? 0 : 1;
+  } finally {
+    place.close();
+  }
 }

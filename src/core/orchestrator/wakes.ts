@@ -30,6 +30,7 @@ import { isFeedbackRequest } from "@shared/feedback";
 import { ridingAndMore } from "@shared/pictureSets";
 import type { ServedOrigin } from "@shared/servedFrame";
 import type { Through } from "@shared/through";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
 import type { InboxRow, WAKE_ENVELOPE_VERSION } from "../storage/inboxStore";
 import {
@@ -122,6 +123,8 @@ type CarrierFacts =
       through?: Through;
       /** The captain pressed Suggest tags, which sent these words (docs/task-tags.md, "Suggesting tags"). */
       tagSuggestion?: TagSuggestionFacts;
+      /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+      place?: CaptainInputPlace;
     }
   | {
       /** Guidance whose pictures a legacy durable copy could not keep, and says so. */
@@ -248,6 +251,7 @@ export function captainTurn(
   askId?: string,
   through?: Through,
   tagSuggestion?: TagSuggestionFacts,
+  place?: CaptainInputPlace,
 ): TypedWake {
   return {
     facts: {
@@ -258,6 +262,7 @@ export function captainTurn(
       ...(askId ? { askId } : {}),
       ...(through ? { through } : {}),
       ...(tagSuggestion ? { tagSuggestion } : {}),
+      ...(place ? { place } : {}),
     },
   };
 }

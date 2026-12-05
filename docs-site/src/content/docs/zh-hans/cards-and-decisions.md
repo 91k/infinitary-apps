@@ -1,5 +1,33 @@
 ---
-source: 0faf54e44803c281
+source:
+  start:
+    "9d7e569be61670c2"
+  "#the-stack":
+    "708592d99e378612"
+  "#the-list":
+    "14ed0ede60e3adc8"
+  "#notes-and-decisions":
+    "2df084835111aaa8"
+  "#answering-a-decision":
+    "f8589edcef5be450"
+  "#the-reply-field-and-the-thread":
+    "f631f5ce0887530a"
+  "#pointing-at-part-of-a-card":
+    "b9793be4c8133e9c"
+  "#pointing-at-a-picture":
+    "fcd6ef23f15f740f"
+  "#putting-a-card-aside":
+    "0f0199e57c015636"
+  "#finding-words-in-a-card":
+    "b8d71a7e044ef381"
+  "#links-in-a-card":
+    "258c94a7e72b5fe8"
+  "#merge-cards":
+    "ab5bbeeb4528aa03"
+  "#things-only-you-can-do":
+    "57e2669030332ef6"
+  "#past-cards":
+    "b775d81ff78d7033"
 title: 卡片和决定
 description: 你的大副和船员们如何以卡片的形式给你带来回答和决定，以及如何回应它们。
 ---
@@ -94,6 +122,13 @@ description: 你的大副和船员们如何以卡片的形式给你带来回答�
 旁边的 **拷贝** 会像 ⌘C（Linux 和 Windows 上为 Ctrl+C）一样完整拷贝所选文字。
 在 Infinitary 的主窗口中右键点按所选文字，会打开带有 **拷贝** 的菜单；在文本框中还有 **剪切**、**粘贴** 和 **全选**。
 任务的浏览器标签页中的网页、打开的图片和知识图谱保留各自的右键点按。
+
+你也可以用键盘选择文字，就像 Vim 的可视模式。
+使用 Vim 或 Tmux 按键时，在卡片上按 `v`；使用其他按键时，在命令中搜索 **选择卡片中的文字**。
+选择从你点击的位置或你用指针选中的文字开始，没有时从找到的匹配开始，再没有时从可见的第一批文字开始。
+方向键扩大选择；使用 Vim 或 Tmux 时，`w`、`b` 和 `e` 按词扩大，`0` 和 `$` 到行的两端，`{` 和 `}` 按部分扩大，`o` 交换两端。
+按 Enter 为这些文字写批注，按 `y` 拷贝，按 Escape 停止。
+选择时，窗口底部的条会列出按键；按 `V`（Shift+V）则指向整个部分。
 
 每条批注都在讨论中等候，标着 **未发送**，并带有 **编辑** 和 **移除**。
 **指向** 在每条批注之后会关闭，要指向下一个部分请再点击一次。
@@ -203,4 +238,5 @@ description: 你的大副和船员们如何以卡片的形式给你带来回答�
 
 你回答过的卡片会被保留。
 打开它的任务并选择 **卡片** 标签页，即可再次阅读它以及你当时的选择。
+如果卡片带有文件，它们会从卡片的最新版本再次显示在下方，并带有 **保存**（保存后为 **打开**），五个及以上折叠时还带有 **全部保存**；在你点击之前不会复制任何内容。
 [完整对话](/zh-hans/the-first-mate/#the-whole-conversation)的 **卡片** 视图中也会列出你回答过的卡片。

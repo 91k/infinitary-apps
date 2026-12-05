@@ -1,6 +1,7 @@
 import { cutText } from "@shared/textCut";
 import { z } from "zod";
 import type { AccountView } from "./accounts";
+import { useOnSchema } from "./accountUseOn";
 import { ambientLines } from "./ambientActions";
 import { appearanceLines } from "./appearanceActions";
 import { automationLines } from "./automationActions";
@@ -262,6 +263,9 @@ export function integrationSignInValue(
 
 export function isMultiMachineLine(line: Pick<ActionLine, "handover" | "multiMachine">): boolean {
   return line.handover === "devices" || line.multiMachine === true;
+}
+function withOptional<T extends unknown[]>(args: T, last?: unknown): unknown[] {
+  return last === undefined ? args : [...args, last];
 }
 function cardSlug(id: string): string {
   return id
@@ -1385,7 +1389,7 @@ const actionLines = {
       deviceId: z.string().min(1).max(64).optional(),
     }),
     line: "Rename an account by id. For an account on a computer that runs work, also pass its deviceId; device-sign-in's state lists its accounts by id.",
-    toRequest: (v) => (v.deviceId ? [v.accountId, v.label, v.deviceId] : [v.accountId, v.label]),
+    toRequest: (v) => withOptional([v.accountId, v.label], v.deviceId),
     readValue: (c) => ({
       accounts: (c as AccountView[]).map((a) => ({ id: a.id, label: a.label })),
     }),
@@ -1402,8 +1406,7 @@ const actionLines = {
       deviceId: z.string().min(1).max(64).optional(),
     }),
     line: "Pause or resume an account by id; keeps its sign-in. For an account on a computer that runs work, also pass its deviceId; device-sign-in's state lists its accounts by id.",
-    toRequest: (v) =>
-      v.deviceId ? [v.accountId, !v.paused, v.deviceId] : [v.accountId, !v.paused],
+    toRequest: (v) => withOptional([v.accountId, !v.paused], v.deviceId),
     readValue: (c) => ({
       accounts: (c as AccountView[]).map((a) => ({ id: a.id, paused: !a.enabled })),
     }),
@@ -1420,8 +1423,7 @@ const actionLines = {
       deviceId: z.string().min(1).max(64).optional(),
     }),
     line: "Prefer an account of a provider for crew work; null clears the preference. The first mate's own account is firstmate-account. For a computer that runs work, also pass its deviceId: its preference covers only crew work there, from device-sign-in's state.",
-    toRequest: (v) =>
-      v.deviceId ? [v.provider, v.accountId, v.deviceId] : [v.provider, v.accountId],
+    toRequest: (v) => withOptional([v.provider, v.accountId], v.deviceId),
     readValue: (c) => ({
       accounts: (c as AccountView[]).map((a) => ({
         id: a.id,
@@ -1430,6 +1432,27 @@ const actionLines = {
       })),
     }),
     done: (v) => `preferred account for ${v.provider}: ${v.accountId ?? "Auto"}`,
+  },
+  "account-use-on": {
+    area: "intelligence",
+    tier: "asked",
+    change: "inf:accounts:use-on",
+    current: "inf:accounts:list",
+    value: z.strictObject({
+      accountId: z.string().min(1),
+      projects: useOnSchema.nullable(),
+      deviceId: z.string().min(1).max(64).optional(),
+    }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Set the projects an account may serve, by project id; null is All projects, the default. Work tied to no project, the first mate's own seat when it moves by itself included, uses only an account on All projects. For an account on a computer that runs work, also pass its deviceId; device-sign-in's state lists its accounts by id.",
+    // An absent deviceId is this Mac's account, as the request's optional third element reads it.
+    toRequest: (v) => [v.accountId, v.projects, v.deviceId],
+    readValue: (c) => ({
+      accounts: (c as AccountView[]).map((a) => ({ id: a.id, useOn: a.useOn ?? null })),
+    }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    done: (v) =>
+      `account ${v.accountId} used on ${v.projects === null ? "all projects" : (v.projects as string[]).join(", ")}`,
   },
   "account-keep-going": {
     area: "intelligence",
@@ -1442,7 +1465,7 @@ const actionLines = {
       deviceId: z.string().min(1).max(64).optional(),
     }),
     line: "Turn an account's Keep going on credits on or off by id, only on typed captain words: once its allowance is spent it keeps serving on credits set up with its provider, after every included allowance. Claude and Codex only. For an account on a computer that runs work, also pass its deviceId; device-sign-in's state lists its accounts by id.",
-    toRequest: (v) => (v.deviceId ? [v.accountId, v.on, v.deviceId] : [v.accountId, v.on]),
+    toRequest: (v) => withOptional([v.accountId, v.on], v.deviceId),
     readValue: (c) => ({
       accounts: (c as AccountView[]).map((a) => ({
         id: a.id,
@@ -1463,7 +1486,7 @@ const actionLines = {
       deviceId: z.string().min(1).max(64).optional(),
     }),
     line: "Disconnect an account only on typed captain words. Cannot disconnect the account running the first mate. For an account on a computer that runs work, also pass its deviceId; device-sign-in's state lists its accounts by id.",
-    toRequest: (v) => (v.deviceId ? [v.accountId, v.deviceId] : [v.accountId]),
+    toRequest: (v) => withOptional([v.accountId], v.deviceId),
     readValue: (c) => ({ accounts: (c as AccountView[]).map((a) => ({ id: a.id })) }),
     done: (v) => `account ${v.accountId} disconnected`,
   },

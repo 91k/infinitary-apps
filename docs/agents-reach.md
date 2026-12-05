@@ -180,4 +180,4 @@ The host keeps the proposal as an offer row on the reader's approval card instea
   The issue's address reaches the first mate only in the filed row's notice, which a waiting task's words name, and that task waits on the work (`docs/task-graph.md`, "A side-effect task").
   A task an older build saved with an issue link (`WorkShape.issue`) reads without it, and its next write drops it (`docs/saved-data-compatibility.md`, "Retired task fields").
   Start again on an offer row's step keeps its kind and typed result.
-- A reader's brief lists no other task of its project; what a project's own method needs a reader to know of its work, the first mate puts in its brief, as this project's intake round does (`docs/outside-intake.md`, "What a round knows of its builds").
+- A reader's brief lists no other task of its project; what a project's own method needs a reader to know of its work, the first mate puts in its brief, or the method hands the reader's digest to a later crewmate that reads the task record itself (`docs/outside-intake.md`).

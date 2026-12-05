@@ -4,9 +4,10 @@ import { rowsForHome } from "./signIns";
 
 /**
  * A computer that runs work tells its home each Claude account's login and
- * plan side only when the home lists the contract change that reads it
- * (`claude-login-on-account-rows`, `claude-plan-side-on-rows`), so an older
- * home's stricter reader never meets a field it does not know.
+ * each account's Use on only when the home lists the contract change that
+ * reads it (`claude-login-on-account-rows`, `account-use-on`), so an older
+ * home's stricter reader never meets a field it does not know. A plan's
+ * kind is never sent (`account-use-on`).
  */
 
 const SEAT: AccountView = {
@@ -19,18 +20,18 @@ const SEAT: AccountView = {
   pinned: false,
   createdAt: 1,
   claudeLogin: "terminal",
-  planSide: "work",
+  useOn: ["proj_acme"],
 };
 
 describe("rowsForHome", () => {
-  it("keeps the plan side and login for a home that lists both changes", () => {
-    const [row] = rowsForHome([SEAT], ["claude-login-on-account-rows", "claude-plan-side-on-rows"]);
+  it("keeps the login and Use on for a home that lists both changes", () => {
+    const [row] = rowsForHome([SEAT], ["claude-login-on-account-rows", "account-use-on"]);
     expect(row).toEqual(SEAT);
   });
 
-  it("drops the plan side for a home that lists only the login change", () => {
+  it("drops Use on for a home that lists only the login change", () => {
     const [row] = rowsForHome([SEAT], ["claude-login-on-account-rows"]);
-    expect(row?.planSide).toBeUndefined();
+    expect(row).not.toHaveProperty("useOn");
     expect(row?.claudeLogin).toBe("terminal");
   });
 
@@ -44,8 +45,16 @@ describe("rowsForHome", () => {
 
   it("drops both for a home that lists no changes", () => {
     const [row] = rowsForHome([SEAT], null);
-    expect(row).not.toHaveProperty("planSide");
+    expect(row).not.toHaveProperty("useOn");
     expect(row).not.toHaveProperty("claudeLogin");
     expect(row?.label).toBe("dev@example.com");
+  });
+
+  it("never sends a plan's kind, even to a home that once read it", () => {
+    const [row] = rowsForHome(
+      [{ ...SEAT, planSide: "work" }],
+      ["claude-login-on-account-rows", "claude-plan-side-on-rows", "account-use-on"],
+    );
+    expect(row).not.toHaveProperty("planSide");
   });
 });

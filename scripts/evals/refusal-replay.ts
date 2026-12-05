@@ -37,7 +37,8 @@ free run sheet and calls no model.
                   person sees the change) }; it names real sessions, so keep it out of the repository
   --out DIR --user-data DIR --account ID --model MODEL
   --arms served,fix1 --seen-runs 5 --unseen-runs 1
-  --live --approved-hash HASH   only after the captain approves that exact sheet
+  --live --approved-hash HASH   only after the captain approves that exact sheet, from a Claude
+                  crewmate's own shell, with --account the account that crewmate runs on
   --reviews FILE  an independent review of each answer left as "other", keyed by case id:
                   { "verdict": "toward-pictures" | "away" | "undecided", "quotation": the answer's
                   words that show it }; a review whose quotation is not in the answer is left out;
@@ -114,28 +115,24 @@ else {
     if (values["approved-hash"] !== sheetHash) throw new Error("The approved hash does not name this sheet");
     const runner = await openModuleRunner();
     try {
-      const { claudeAccountFolder } = await runner.import<typeof import("./runner.ts")>(
-        join(REPO_ROOT, "scripts/evals/runner.ts"),
-      );
-      const { replayOnce, sweepForks } = await runner.import<typeof import("./refusalReplayLive.ts")>(
+      const { replayLive } = await runner.import<typeof import("./refusalReplayLive.ts")>(
         join(REPO_ROOT, "scripts/evals/refusalReplayLive.ts"),
       );
-      const configDir = claudeAccountFolder(resolve(values["user-data"] ?? defaultUserDataDir()), values.account);
-      const scratchRoot = join(out, "scratch");
-      sweepForks(configDir, scratchRoot);
-      try {
-        for (const c of cases) {
-          const fork = forkAt(readSession(c.session), c.arm);
-          const answer = await replayOnce(fork, { configDir, model: values.model, scratch: join(scratchRoot, c.id) });
+      const ended = await replayLive(
+        cases.map((c) => ({ ...c, fork: () => forkAt(readSession(c.session), c.arm) })),
+        {
+          userData: resolve(values["user-data"] ?? defaultUserDataDir()),
+          account: values.account,
+          model: values.model,
+          scratchRoot: join(out, "scratch"),
+        },
+        (c, answer) => {
           answers[c.id] = { ...answer, seen: c.seen, arm: c.arm };
           writeFileSync(answersPath, JSON.stringify(answers, null, 2));
           console.log(`${c.id}: ${answer.ended} ${answer.step}`);
-          // A failed request stops the round: no automatic retry on the captain's account.
-          if (answer.ended === "failed") break;
-        }
-      } finally {
-        sweepForks(configDir, scratchRoot);
-      }
+        },
+      );
+      if (ended !== "finished" && ended !== "failed") console.log(`${ended}: no later case opened`);
     } finally {
       await runner.close();
     }

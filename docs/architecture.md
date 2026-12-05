@@ -112,7 +112,7 @@ Its model is one fixed user-visible setting with a subscription-derived default,
 
 **One model session for three roles** (captain-approved design `fm3000-one-session-three-roles-s1`, 2026-09-27; built in eight steps).
 Every model session the app opens - the first mate's seat, each crewmate, and the decision model's question - is one backend-neutral `ModelSession`, opened by a `SessionFactory` from a `SessionSpec` (`src/core/session/session.ts`, which imports no backend runtime).
-Pi and Claude are its two implementations, each behind its own fence (`src/core/pi/session.ts`, `src/core/claude/session.ts`), and the composition root builds the one pair every role opens on (`sessionFactories` in `src/core/services.ts`).
+Pi and Claude are its two implementations, each behind its own fence (`src/core/pi/session.ts`, `src/core/claude/session.ts`), and the composition root builds the one pair every role opens on through `startHomeSessionFactories` (`src/core/session/homeSessionFactories.ts`).
 **The roles are presets, not modes**: a small function beside each role's owner fills the spec - `seatSessionSpec` (`src/core/orchestrator/seat.ts`), `crewmateSessionSpec` (`src/core/orchestrator/crewSession.ts`), `questionSessionSpec` (`src/core/session/questionSession.ts`) - and a factory never sees a role name.
 What a role owns stays with it (the seat's account and pause ladder, the crewmate's routing and worktree, the question's walk); what is shared is neutral: the account to binding step (`SessionBinder`, `src/core/session/binding.ts`), admission (`admits`), the runaway time bounds on the host's one clock (`BoundsWatcher`, `src/core/session/bounds.ts`), and the one tool spec (`src/core/session/tools.ts`).
 One behavioral suite (`tests/helpers/sessionContract.ts`) runs every role's cases with identical assertions on real Pi, on a scripted Claude client and on the real Claude client boxed against a stub API.
@@ -452,7 +452,8 @@ What is in place:
   It joins a home with a link and a typed yes, says which computer and macOS user it is, keeps its own locked folder, and keeps dialing the home; the home refuses it as its own macOS user on its own Mac, and on another major it takes no new work.
   When the home opens a crewmate's conversation there, that conversation runs in this process (`docs/helper.md`, "Holding a conversation").
 - **Placed sessions** (`src/core/placed/`, `docs/helper.md`): a crewmate whose task names a computer that runs work opens through that computer's factories (`PlacedSessions.factories`), one `SessionFactory` per backend, on the same `ModelSession` contract (§2).
-  Pi or Claude runs there, in that computer's working copy and on that computer's own sign-in; the home drives it by orders and keeps the cards, reports and a copy of the record.
+  Pi, Claude, or Antigravity runs there, in that computer's working copy and on its own sign-in; the home drives it by orders and keeps the cards, reports and a copy of the record.
+  Both computers must list `antigravity-on-computers` for placed Antigravity.
   Each placed factory refuses another machine, another backend's binding, and anything but a crewmate's rolling coding conversation.
   The factories on this Mac still refuse any machine but `"local"` (`LOCAL_MACHINE_ID`); the first mate's seat and a question open only there.
   `task_started.machineId` names the computer the conversation runs on.
@@ -556,7 +557,7 @@ The app's own release workflows and Homebrew cask distribution carry the release
 
 **Allowlisted anonymous events to the captain's self-hosted Umami, on by default, disclosed, opt-out.**
 Host and website-id are baked in at build time via `define` (`INFINITARY_UMAMI_HOST` / `INFINITARY_UMAMI_WEBSITE_ID` - repository *variables*, not secrets, since they ship in the bundle).
-`enableInstallTelemetry: false` stays set on Pi so Pi itself phones nothing.
+Pi itself phones nothing: 1.7.0 removed its install report along with the `enableInstallTelemetry` setting that turned it off.
 
 Since the captain's decisions of 2026-09-22 (the EONA alpha decision turned Diagnostics on by default; the same day widened it for funnel and retention accounting; `docs/sharing.md` is the one home) the wire carries only the events `src/shared/diagnostics.ts` declares - `app_launch`, `main_agent_turn_end`, `main_agent_turn_failed` and the `ftue_*` first-run funnel - each with allowlisted enum/boolean/number fields, the app version and an anonymous random install ID (a UUID tied to nothing, dropped when Diagnostics is turned off and minted anew when it is turned back on) that the endpoint's Umami 3.1 takes as the session's distinct id.
 There is no free-form field, so no personal data or user content can leave; `buildDiagnosticBody` builds every body and the wire client refuses any body outside the policy.
@@ -622,7 +623,7 @@ Phases 0-8 were implemented: Pi, then Claude Max, then Cursor; Cursor was remove
   The ladder: sibling rebind (feed line) → cross-provider decision card (a model change always asks) → paused with its class's card while the durable inbox holds turns, for every cut-off class, not only a spent allowance (§16.8).
   The rebind is contract-tested against real Pi (`firstmateSession.rebind.contract.test.ts`).
 - **Backend admission** (`admits` in `src/core/session/session.ts`): every session factory declares a `ControlProfile`; the first mate seat needs native steer; followup-queue backends serve crewmates only; `steer: none` is not representable.
-  Pi and Claude serve every role, and Antigravity serves crewmates and the seat but not the one-shot roles (`sessionFactories` in `src/core/services.ts`).
+  Pi and Claude serve every role, and Antigravity serves crewmates and the seat but not the one-shot roles (`startHomeSessionFactories` in `src/core/session/homeSessionFactories.ts`).
 - **Product surface**: the Subscriptions tab shows provider groups of labeled accounts with per-account meters - and never the word "harness" (e2e-asserted).
 
 ### 16.1 The Claude Max backend (phase 7)
@@ -633,7 +634,7 @@ A Claude subscription is reachable only through Claude's own client - its OAuth 
 - **Two seams, not one abstraction per vendor.**
   `AccountBackend` (`src/core/accounts/accountBackend.ts`) owns what happens *inside* one store (login, logout, `health()`, `renew()`, `status()` as a projection of health, `binding()`); the vault still owns the matrix.
   The `SessionBinder` (`src/core/session/binding.ts`) turns an account into a binding by its provider's backend, and the binding's backend picks the session factory from `sessionFactories`.
-  Adding a backend requires registering its `SessionFactory` in `src/core/services.ts` and adding a `PROVIDER_CATALOG` entry.
+  Adding a backend requires registering its `SessionFactory` in `startHomeSessionFactories` (`src/core/session/homeSessionFactories.ts`) and adding a `PROVIDER_CATALOG` entry.
   Shared call sites branch on the backend where session behavior differs.
   For example, `crewmateResume` in `src/core/orchestrator/crewSession.ts` reads a Pi session file, a Claude session ID, or a prefixed Antigravity conversation ID.
 - **The catalog carries the routing.**
@@ -892,7 +893,7 @@ A command's first mate has no window, and the Electron host's channels stay in t
 An app that controls the first mate on another Mac starts no core: its main process answers the window from that Mac over the connection (`src/main/shell.ts`, `docs/view.md`).
 
 **`src/core/` is the application** - the first mate agent, the crew supervisor, the model sessions, the durable inbox, jobs, the scheduler, quota, the account vault, routing, workspaces, memory, the stores, telemetry.
-The composition root (`src/core/services.ts`) keeps boot order; placed sessions and file-event recovery are wired in `src/core/placed/`, and outside-data retention is wired in `src/core/integrations/`.
+The composition root (`src/core/services.ts`) keeps boot order; placed sessions and file-event recovery are wired in `src/core/placed/`, outside-data retention in `src/core/integrations/`, the model session factories in `src/core/session/`, the task protocol and crewmate records in `src/core/tasks/`, and the Claude account cards in `src/core/accounts/`.
 It is plain Node and **imports no Electron**.
 The fence is mechanical: `biome.json` restricts `electron` (static *and* dynamic imports, type-only included) and any relative escape into `src/main/` for every file under `src/core/**`, so an accidental entanglement fails `pnpm lint` rather than being discovered at D2.
 
@@ -1011,7 +1012,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 - A provider is served by the backend its `PROVIDER_CATALOG` entry names (`src/shared/providers.ts`), and may only serve the `roles` it lists.
   Claude Max rides its own first-party client because Pi's Anthropic OAuth is refused for third-party clients, serves both roles since rev-9 (it was `crewmate`-only before), and signs each Claude account in through the client into its own Claude Code folder (§16.1, amended 2026-12-01: `binding()` is `{ via: "own-folder", configDir }`, `CLAUDE_CONFIG_DIR` names that folder; an account connected before then keeps `{ via: "default-login" }` on the bare Keychain item until one sign-in moves it; the same Claude account never connects twice); the bare `anthropic` Pi provider is still not offered, and leftover Anthropic auth/sessions must not crash the app.
   Cursor was removed (on 2026-09-24, under the 2026-09-24 standing product principle in `docs/principles.md`): a stored account for a retired id is skipped on load (`isRetiredProvider`), its files stay, and a task that ran on Cursor is never resumed into another transport (`CrewSessions.retiredProviderOf`).
-  A backend is a catalog entry plus a registration in `src/core/services.ts` - see `docs/architecture.md` section 16.1.
+  A backend is a catalog entry plus a registration in `src/core/session/homeSessionFactories.ts` - see `docs/architecture.md` section 16.1.
 - Crewmate isolation is social (system prompt + git worktree), not a filesystem jail.
   The first mate's turns are steer-only (`inf:converse` steers when busy; no `inf:firstmate:abort`).
   Both are captain KEEP calls; see `docs/architecture.md` §4 and §2.

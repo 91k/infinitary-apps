@@ -68,6 +68,7 @@
   "crewmateSwitchElsewhere": "{task} runs on another computer, so it keeps that computer's account.",
   "crewmateSwitchMoving": "{task} is already moving.",
   "crewmateSwitchNoModel": "{task} has no model to reopen on.",
+  "crewmateSwitchNotForProject": "{task} stays on its account: that account's Use on leaves out its project.",
   "crewmateSwitchNotRunning": "That task is not running.",
   "crewmateUndelivered": "never delivered",
   "crewmateUnreadable": "This crewmate's session could not be read.",

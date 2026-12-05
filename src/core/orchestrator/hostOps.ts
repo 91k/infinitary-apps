@@ -13,7 +13,7 @@ import {
   FSEVENTSD_RESTART_OP,
 } from "@shared/hostOps";
 import * as m from "@shared/i18n/messages.generated";
-import { saidLine } from "@shared/i18n/said";
+import { said, saidLine } from "@shared/i18n/said";
 import { TASK_CARD_VIA } from "@shared/provenance";
 import {
   closeDoneClosedRefusal,
@@ -288,13 +288,26 @@ export class HostOps {
         return {};
       }
       case "switch-claude-account": {
-        // The Claude switch card's Move: every idle task still on the spent
-        // account reopens its conversation on the other one. A computer's
-        // own account (`accountKey`) moves the tasks there bound to it.
-        const [from, to] = effect.arg?.split(":") ?? [];
+        // The Claude switch card's Move: each idle task the card names, still
+        // on the spent account, reopens its conversation on the other one,
+        // when that one's Use on allows the task's project. A card an
+        // earlier version raised carries no task list in its Move, so its
+        // click approved no particular work and moves nothing. A computer's own account (`accountKey`) moves the
+        // tasks there bound to it.
+        const [from, to, named] = effect.arg?.split(":") ?? [];
         if (!from || !to) return {};
+        if (named === undefined) {
+          this.core.options.broadcastEvent({
+            type: "firstmate_note",
+            ...saidLine(said("cardClaudeSwitchOutdated")),
+          });
+          return {};
+        }
+        const listed = new Set(named.split(","));
         for (const record of this.core.options.tasks.listActive()) {
+          if (!listed.has(record.id)) continue;
           if (this.core.ladder.accountOf(record.id) !== from) continue;
+          if (this.core.options.accounts?.allowsTask?.(to, record.id) === false) continue;
           void this.core.moves
             .switchAccount(record.id, to)
             .then((answer) => {
@@ -307,12 +320,6 @@ export class HostOps {
             })
             .catch((error) => this.couldNotMove(record.id, error));
         }
-        // Work that has not started yet, held because its project's plan
-        // side has no room, crosses to the other account and starts there.
-        const accounts = this.core.options.accounts;
-        const starting = accounts?.waitingApart?.(from) ?? [];
-        for (const taskId of starting) accounts?.cross?.(taskId, to);
-        if (starting.length > 0) void this.core.watch.sweepGates(this.core.now());
         return {};
       }
       case "continue-task":

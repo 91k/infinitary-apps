@@ -16,6 +16,7 @@ import {
   fmEventsFromClaudeMessage,
 } from "./claudeEvents";
 import type { ClaudeCompanyReporting } from "./claudeReporting";
+import { CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS } from "./claudeToolResults";
 
 /**
  * The core both Claude sessions stand on - the rolling session
@@ -43,6 +44,8 @@ export const CLAUDE_CONTROL_PROFILE: ControlProfile = {
   // Every failed turn is classified from the SDK's typed fields
   // (`classifyClaudeSignal`), never from the words it reports.
   failureSignals: "typed",
+  // The seat's own raised band; the seat pages a longer result inside it.
+  toolAnswerWhole: CLAUDE_FIRSTMATE_TOOL_RESULT_CHARACTERS,
 };
 
 export type ClaudeQueryFactory = (params: {
@@ -95,6 +98,17 @@ export type ClaudeSessionDeps = {
   records?: (dir: string) => SessionRecordStore;
   /** A plan-window reading the client pushed, for the account's quota. */
   onRateLimit?: (accountId: string, reading: ClaudeRateLimit) => void;
+  /**
+   * A turn on the account failed with a 429 and no typed cut-off
+   * (`ClaudeTurnFailure.limitRefused`): its allowance reader may say whether
+   * the allowance is spent.
+   */
+  onLimitRefused?: (accountId: string) => void;
+  /**
+   * A turn on the account failed because the client found no login there
+   * (`ClaudeTurnFailure.loginMissing`): the account's store is read again.
+   */
+  onLoginMissing?: (accountId: string) => void;
   /**
    * The client reported a permission mode other than bypass at start: a
    * Claude Code policy turned bypass off for this account's sessions

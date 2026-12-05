@@ -1,5 +1,19 @@
 ---
-source: 8e95502cd527c294
+source:
+  start:
+    "36cb9da5d82b7fde"
+  "#the-apps-own-panels":
+    "34f3e368de2569f9"
+  "#arrange-your-panels":
+    "03bec221a1bf3117"
+  "#remove-a-panel":
+    "2ff4bf3ec6a9225b"
+  "#use-the-keyboard":
+    "8f105bc859d03d84"
+  "#panels-your-first-mate-builds-for-you":
+    "9364095e5ee5a5d7"
+  "#turn-your-panels-off":
+    "eb9704164cae1067"
 title: Paneles
 description: Los paneles están a los lados izquierdo y derecho de la ventana y muestran tus tareas, la actividad de tu tripulación y cualquier otra cosa que pidas a tu primer oficial que construya.
 ---
@@ -109,3 +123,7 @@ Deja el puntero sobre el punto, o llega a él con Tab, para ver una línea sobre
 Pulsa el punto, o pulsa Enter, para abrir sus detalles, y usa el botón que hay ahí: **Reintentar**, **Actualizar el panel**, **Volver a preguntar** o **Preguntar al primer oficial**.
 Pulsa Esc para cerrar los detalles.
 La app Infinitary en tu iPhone o iPad muestra el mismo punto; tócalo para leer los detalles.
+
+Puedes quitar un panel propio o añadido desde la lista sin volver a activar los paneles, incluso en modo seguro.
+Con **Tus paneles** desactivado, la lista aparece debajo del interruptor en **Ajustes → General**. Elige **Quitar** junto al panel y confirma.
+Si otro panel comparte los datos guardados, se conservan en el panel restante.

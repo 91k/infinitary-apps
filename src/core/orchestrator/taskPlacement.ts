@@ -1,3 +1,4 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOffClass } from "@shared/authFailure";
 import { isRepairAssessment } from "@shared/checkRepair";
 import { isCustomApiProvider } from "@shared/customApi";
@@ -7,7 +8,6 @@ import {
   computerForgeName,
   deviceForgeGateReason,
   deviceForgeGateRef,
-  deviceForgeSignInCardId,
   deviceForgeWaitLine,
   deviceSetupCardId,
   noSignInsWaitLine,
@@ -15,8 +15,10 @@ import {
 } from "@shared/deviceSetup";
 import { noNewWorkDayLine, noNewWorkWaitLine } from "@shared/deviceUpdateNudge";
 import { GITHUB_COM } from "@shared/forge";
+import { forgeSignInCardId } from "@shared/forges";
+import * as m from "@shared/i18n/messages.generated";
 import { type Said, said, saidLine } from "@shared/i18n/said";
-import { offeringKey } from "@shared/modelSlots";
+import { findNamedOffering, namesOffering, offeringKey } from "@shared/modelSlots";
 import {
   AUTOMATIC_COMPUTER,
   AUTOMATIC_WORD,
@@ -31,6 +33,7 @@ import type { WorkShape } from "@shared/routingPolicy";
 import { RUNS_ON_SOURCE_WORDS, type TaskRunsOn } from "@shared/taskPolicies";
 import type { TaskPlace } from "@shared/tasks";
 import { resolveWorkComputer } from "@shared/workComputer";
+import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
 import type { RouteOptions, RouteResult, Router } from "../routing/router";
 import type { PiModelRef } from "../routing/routingEngine";
 import { LOCAL_MACHINE_ID, type SessionBinding } from "../session/session";
@@ -41,7 +44,6 @@ import type { CardService } from "./cardService";
 import type { PlacementRecord, TaskRuntime } from "./crewRuntime";
 import type { CrewmateComputers } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
-import { routesNamed } from "./namedModel";
 
 /** How long a project's next task waits for its computer before the feed says so again. */
 export const PLACED_WAIT_DAY_MS = 24 * 60 * 60 * 1000;
@@ -168,14 +170,14 @@ export class TaskPlacement {
   ): PiModelRef | undefined {
     if ((machine !== null && machine !== LOCAL_MACHINE_ID) || !routed || routed.choice)
       return undefined;
-    return this.options.accountlessModels?.().find((model) => routesNamed(named, model));
+    return findNamedOffering(named, this.options.accountlessModels?.() ?? []);
   }
 
   servesNamed(named: string, machine: string | null, routed: RouteResult | undefined): boolean {
-    return (
-      routesNamed(named, routed?.choice) ||
-      this.accountlessNamed(named, machine, routed) !== undefined
-    );
+    // Routing's own answer, when it gave one, since one name can be a whole
+    // key on one provider and an own id on another.
+    const served = routed?.named ?? (routed?.choice ? namesOffering(named, routed.choice) : false);
+    return served || this.accountlessNamed(named, machine, routed) !== undefined;
   }
 
   /**
@@ -224,11 +226,13 @@ export class TaskPlacement {
     prompt: string,
     shape: WorkShape,
     machine: string | null,
-    route: Pick<RouteOptions, "avoidProvider" | "images"> = {},
+    route: Pick<RouteOptions, "avoidProvider" | "images" | "taskId"> = {},
   ): Promise<ReturnType<Router["reviewerModels"]> | undefined> {
     const router = this.options.router;
     if (!router) return undefined;
-    const pool = machine ? await this.options.machines?.served(machine) : undefined;
+    const pool = machine
+      ? await this.options.machines?.served(machine, false, route.taskId)
+      : undefined;
     if (machine && !pool) return undefined;
     const options = await router.prepare({ ...route, ...(pool ? { pool } : {}) });
     return router.reviewerModels(prompt, shape, options);
@@ -248,11 +252,20 @@ export class TaskPlacement {
     selectedAccount?: string,
     model?: { provider: string; id: string },
     taskId?: string,
+    reattach = false,
   ): Promise<SessionBinding> {
     if (!provider) return this.options.bind(undefined, undefined);
-    const pool = selectedAccount
-      ? undefined
-      : await this.options.machines?.served(machine, false, taskId);
+    const antigravity = backendForProvider(provider) === "antigravity";
+    if (antigravity) {
+      if (!this.options.machines?.listsChange?.(machine, ANTIGRAVITY_ON_COMPUTERS))
+        throw new Error(m.accountsConnectUpdateThere());
+      if (reattach)
+        return { backend: "antigravity", accountId: selectedAccount ?? ANTIGRAVITY_PROVIDER_ID };
+    }
+    const pool =
+      selectedAccount && !antigravity
+        ? undefined
+        : await this.options.machines?.served(machine, false, taskId);
     const there =
       selectedAccount ??
       (model?.provider === provider ? pool?.modelAccounts?.get(offeringKey(model)) : undefined) ??
@@ -263,10 +276,16 @@ export class TaskPlacement {
       );
     if (backendForProvider(provider) === "claude")
       return { backend: "claude", accountId: there ?? "claude" };
-    // Antigravity runs only on the computer it is signed in on
-    // (docs/antigravity-client.md); a computer that runs work holds none.
-    if (backendForProvider(provider) === "antigravity")
-      throw new Error("This computer cannot run Antigravity conversations.");
+    if (antigravity) {
+      const own = pool?.accounts.get(provider);
+      if (!own)
+        throw new Error(
+          m.accountsAntigravitySignedOut({
+            here: this.options.machines?.nameOf?.(machine) ?? COMPUTER.one,
+          }),
+        );
+      return { backend: "antigravity", accountId: own };
+    }
     // Only the control-plane runtime is needed here. The provider's checked
     // connection belongs to that computer, and is resolved by bindHere there.
     const binding = await this.options.bind(undefined, undefined);
@@ -991,12 +1010,8 @@ export class TaskPlacement {
     // The setup card asks for github.com's sign-in alone, so only that
     // host's card waits behind it; every other host asks for its own.
     if (host === GITHUB_COM && this.host.cards.has(deviceSetupCardId(deviceId))) return;
-    this.host.cards.hostCards.addDeviceForgeSignInCard({
-      deviceId,
-      host,
-      name,
-      project: subject.project,
-      place,
+    this.host.cards.hostCards.addForgeSignInCard(forgeSignInCardId(host, deviceId), host, name, 0, {
+      there: { deviceId, project: subject.project, place },
     });
     this.host.cards.scheduleBroadcast();
   }
@@ -1037,7 +1052,7 @@ export class TaskPlacement {
    */
   async resumeDeviceForgeSignInTasks(deviceId: string, host: string): Promise<void> {
     if (this.host.disposed()) return;
-    this.host.cards.hostCards.clearAuthDecisionCard(deviceForgeSignInCardId(host, deviceId));
+    this.host.cards.hostCards.clearAuthDecisionCard(forgeSignInCardId(host, deviceId));
     const ref = deviceForgeGateRef(host, deviceId);
     for (const said of [...this.deviceForgeSaid])
       if (said.startsWith(`${ref}\n`)) this.deviceForgeSaid.delete(said);

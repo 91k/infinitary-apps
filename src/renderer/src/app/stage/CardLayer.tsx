@@ -26,6 +26,7 @@ import {
   readingAnchor,
 } from "../../cards/cardMaximize";
 import { useCardPresentation } from "../../cards/cardPresentation";
+import { useCardVisualStage } from "../../cards/cardVisual";
 import { ExpandedPart } from "../../cards/ExpandedPart";
 import { ExpandPartContext } from "../../cards/expandPart";
 import { usePastCard } from "../../cards/PastCard";
@@ -962,6 +963,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     ? { open: finding, start: () => openCardFind(true), field: <CardFindField />, ...findKeys }
     : null;
   useCardFindStage(cardId && findable ? `${cardId}:${card?.recordView ?? ""}` : undefined);
+  useCardVisualStage(`${cardId ?? ""}:${card?.recordView ?? ""}`);
   useEffect(() => {
     if (!findable) closeCardFind();
   }, [findable]);

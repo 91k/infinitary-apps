@@ -123,8 +123,19 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       way: "captain chose a short bounded history; current and running-request tokens stay guarded independently",
     },
   },
+  "src/shared/accountUseOn.ts": {
+    USE_ON_MAX: physical(
+      "bounds one saved account row and its request; a longer list is refused whole, and All projects covers every project",
+    ),
+  },
   "src/core/antigravity/antigravityUsage.ts": {
     REPORT_OUTPUT_MAX_BYTES: physical("the read stops and counts as unreadable; the last reading is kept"),
+  },
+  // The Antigravity program's own customization_token_budget default, read from the 1.5.23 program.
+  "src/core/antigravity/toolBudget.ts": {
+    AGY_CUSTOMIZATION_BUDGET: outside(
+      "a session whose tool list the program would cut refuses to open naming the tools, and a call of a cut tool stops the turn naming it; the app's tools are made smaller in a change",
+    ),
   },
   "src/core/axi/commandDoor.ts": {
     WATCH_WAIT_CEILING_MS: physical(
@@ -498,6 +509,24 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/core/quota/grpcWeb.ts": {
     MAX_FIELD_NUMBER: outside("none needed: the format's own bound; a bad message reads as protocol"),
+  },
+  // The approved hub allowance plan's bounds on an allowance reader's run (docs/quota.md, "An allowance reader").
+  "src/shared/allowanceReader.ts": {
+    ALLOWANCE_READER_TIME_LIMIT_MS: record(
+      "the run's process group is stopped and the row says the reader ran longer than a minute, keeping its last reading with its age; the person's command answers sooner",
+    ),
+    ALLOWANCE_READER_OUTPUT_LIMIT: record(
+      "the run is stopped and the row says the reader printed something other than a reading; the command prints one reading",
+    ),
+    ALLOWANCE_READER_COMMAND_MAX: physical(
+      "Settings' field takes no more and the order refuses it; a longer command goes in a script the command names",
+    ),
+  },
+  // What one reader's reading may carry onto an account's row.
+  "src/core/quota/allowanceReader.ts": {
+    MAX_WINDOWS: physical("more windows than a row has room for is no reading, and the row says so; the hub prints the ones it bounds"),
+    MAX_ID: physical("a longer id is no reading, and the row says so; the hub prints a short id"),
+    MAX_LABEL: physical("a longer label or plan is no reading, and the row says so; the hub prints a short one"),
   },
   "src/core/quota/fetchQuota.ts": {
     // INF-8652's approved plan: a Retry-After past 24 hours waits 24 hours, so a bad value cannot hold an account for days.

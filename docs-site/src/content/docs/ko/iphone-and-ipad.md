@@ -1,5 +1,35 @@
 ---
-source: 30c80dd96979cd70
+source:
+  start:
+    "af6a28a5aeffad70"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "713dc2a4a62d330a"
+  "#more-than-one-computer":
+    "9d8c6a349f2d62d9"
+  "#what-it-shows":
+    "d188846b2dd4392d"
+  "#open-a-cards-files":
+    "4587eb2ada3869a4"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "06967864c42e18e7"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "7ff5290fa5aced0a"
+  "#when-your-computer-is-out-of-reach":
+    "a7f9c33d0dd52724"
+  "#leave-or-remove":
+    "059e1311ef9c76b1"
 title: iPhone과 iPad
 description: App Store에서 iPhone과 iPad용 Infinitary를 받고, 컴퓨터에 연결해 카드를 읽고 메시지를 보내세요.
 ---
@@ -74,6 +104,7 @@ iPhone과 iPad용 Infinitary는 [App Store](https://apps.apple.com/app/infinitar
 **열기**는 컴퓨터에서 파일을 가져오며 얼마나 도착했는지 보여 주고, **취소**로 멈출 수 있어요.
 그다음 파일이 휴대폰의 뷰어에서 열리고, **공유**로 다른 앱이나 파일, 사진이나 동영상이면 사진 앱으로 보낼 수 있어요.
 휴대폰은 뷰어가 파일을 보여 주는 동안에만 파일을 보관해요.
+이미 답한 지난 카드에도 최신 버전과 같은 줄이 남아서 나중에 파일을 다시 열 수 있어요.
 
 ## 휴대폰만의 테마 {#your-phones-own-theme}
 

@@ -74,6 +74,19 @@ describe("why a window command cannot run now", () => {
     );
   });
 
+  // INF-9001's approved plan: Select words in the card is refused, with the
+  // reason, when no body is shown and while a key is being recorded.
+  it("refuses Select words in the card where no body is shown or a key is being recorded", () => {
+    const shown = { ...CLEAR, cardBodyShown: true };
+    expect(commandRefusal("cards.select-words", HOME, shown)).toBeNull();
+    expect(commandRefusal("cards.select-words", HOME, CLEAR)).toBe(
+      m.refuseThisCardHasNoBodyToSelect(),
+    );
+    expect(commandRefusal("cards.select-words", { ...HOME, recordingKeys: true }, shown)).toBe(
+      m.refuseSettingsIsRecordingAKey(),
+    );
+  });
+
   // INF-7928, approved part 2: the selection does not take per-card commands before it arrives.
   it("refuses commands on the arriving card but keeps stack navigation available", () => {
     const arriving = { ...CLEAR, cardArriving: true };
@@ -100,6 +113,7 @@ describe("why a window command cannot run now", () => {
       "cards.find-next",
       "cards.find-previous",
       "cards.find-or-task",
+      "cards.select-words",
       "focus.card-reply",
     ] as const) {
       expect(commandRefusal(command, state, arriving)).toBe("The card is still coming up");

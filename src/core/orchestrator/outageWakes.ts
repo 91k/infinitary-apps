@@ -87,7 +87,7 @@ export type OutageFacts =
       tasks: WakeTask[];
       /**
        * The open tasks on the account that move by themselves, between
-       * turns, to another account on the same side (docs/claude-client.md,
+       * turns, to another account its project may use (docs/claude-client.md,
        * "Moving work between Claude accounts"); absent, none.
        */
       moving?: WakeTask[];
@@ -294,7 +294,7 @@ function movingWords(facts: Pick<CutOffFacts, "provider" | "moving">): string {
   if (moving.length === 0) return "";
   const one = moving.length === 1;
   // i18n-exempt: served to the first mate, never shown to a person
-  return ` ${one ? "This task moves by itself" : "These tasks move by themselves"} when ${one ? "its" : "each"} turn ends, with ${one ? "its" : "their"} conversation, to another ${facts.provider} account on the same side with room, and ${one ? "its" : "each"} timeline names the move: ${tasksText(moving)}. Spawn no follow-up for ${one ? "it" : "them"}.`;
+  return ` ${one ? "This task moves by itself" : "These tasks move by themselves"} when ${one ? "its" : "each"} turn ends, with ${one ? "its" : "their"} conversation, to another ${facts.provider} account its project may use, with room, and ${one ? "its" : "each"} timeline names the move: ${tasksText(moving)}. Spawn no follow-up for ${one ? "it" : "them"}.`;
 }
 
 function tasksText(tasks: readonly WakeTask[]): string {

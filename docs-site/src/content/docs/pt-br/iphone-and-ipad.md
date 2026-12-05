@@ -1,5 +1,35 @@
 ---
-source: 30c80dd96979cd70
+source:
+  start:
+    "af6a28a5aeffad70"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "713dc2a4a62d330a"
+  "#more-than-one-computer":
+    "9d8c6a349f2d62d9"
+  "#what-it-shows":
+    "d188846b2dd4392d"
+  "#open-a-cards-files":
+    "4587eb2ada3869a4"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "06967864c42e18e7"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "7ff5290fa5aced0a"
+  "#when-your-computer-is-out-of-reach":
+    "a7f9c33d0dd52724"
+  "#leave-or-remove":
+    "059e1311ef9c76b1"
 title: iPhone e iPad
 description: Baixe o Infinitary para iPhone e iPad na App Store e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
@@ -74,6 +104,7 @@ Com cinco arquivos ou mais, o cartão mostra os três primeiros; **Mostrar tudo*
 **Abrir** traz o arquivo do seu computador e mostra quanto já chegou, com **Cancelar** para parar.
 Depois o arquivo abre no visualizador do celular, onde **Compartilhar** o envia para outro app, para Arquivos ou, se for uma imagem ou um vídeo, para Fotos.
 Seu celular guarda o arquivo só enquanto o visualizador o mostra.
+Um cartão anterior que você já respondeu mantém as mesmas linhas da versão mais recente, para você poder abrir os arquivos dele de novo depois.
 
 ## O tema próprio do seu celular {#your-phones-own-theme}
 

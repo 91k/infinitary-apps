@@ -60,8 +60,8 @@ export type FlagshipAccount = {
   keepGoingOnCredits?: boolean;
   /** Its saved resets, on its quota row as the provider's reading carries them. */
   savedResets?: QuotaSavedResetsView;
-  /** Its plan's side, as the vault reads it (`planSideSync`); absent reads unknown. */
-  side?: "work" | "personal";
+  /** Its Use on, as the vault reads it (`limitedToSync`); absent is All projects. */
+  useOn?: string[];
 };
 
 /** Which runtime a Pi-bound spec was served on (the test runtimes carry a kind). */
@@ -191,7 +191,7 @@ export function setupWithFlagship(options: {
     keepsGoingOnCredits: (accountId) => find(accountId)?.keepGoingOnCredits === true,
     cutOff: (accountId) => find(accountId)?.cutOff,
     accessSync: (accountId) => find(accountId)?.access,
-    planSideSync: (accountId) => find(accountId)?.side,
+    limitedToSync: (accountId) => find(accountId)?.useOn,
     tryAgain: (accountId) => {
       tryAgains.push(accountId);
       const account = find(accountId);

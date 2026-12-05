@@ -1,9 +1,18 @@
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { isCustomApiProvider } from "@shared/customApi";
-import type { ForgesView } from "@shared/forges";
+import type {
+  ForgeBrowserSignIn,
+  ForgeCliSignInResult,
+  ForgeKeySignIn,
+  ForgeKeySignInResult,
+  ForgeSignInFlow,
+  ForgesView,
+} from "@shared/forges";
 import type { ProviderView } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { QuotaSnapshotView, RoutingSettings } from "@shared/quota";
 import type { AccountVault } from "../pi/accountVault";
-import type { AccountChange, Computer } from "./computers";
+import type { AccountChange, Computer, SignInBridge, SignInsNow } from "./computers";
 import type { ComputerCopiesSide } from "./copies";
 import { computerForgesOf, type ServedLists, servedLists, signInsReport } from "./signInsReport";
 
@@ -25,21 +34,41 @@ export type HomeUpkeep = {
     getFirstmateAccount: () => string | null;
     setFirstmateAccount: (accountId: string | null) => void;
   };
-  slots: { forgetProvider: (providerId: string) => void };
+  slots: { forgetProvider: (providerId: string) => void; reconcile: () => void };
   /** These two end the conversations bound to a custom connection before its account goes. */
-  firstmate: { disconnectAccount: (accountId: string) => Promise<unknown> };
-  sessions: { disconnectAccount: (accountId: string) => Promise<unknown> };
+  firstmate: {
+    disconnectAccount: (accountId: string) => Promise<unknown>;
+    boundAccount: () => string | null | undefined;
+    isBusy: () => boolean;
+  };
+  sessions: {
+    disconnectAccount: (accountId: string) => Promise<unknown>;
+    accountHasActiveTurns: (accountId: string) => boolean;
+  };
   emit: (channel: "inf:models:changed", payload: { ok: true }) => void;
+};
+
+export type HomeForges = {
+  view: () => ForgesView;
+  signIn: (host: string) => Promise<ForgeSignInFlow> | ForgeSignInFlow;
+  signInWithBrowser: (input: ForgeBrowserSignIn) => Promise<ForgeSignInFlow> | ForgeSignInFlow;
+  signInWithKey: (input: ForgeKeySignIn) => Promise<ForgeKeySignInResult>;
+  signInWithCli: (address: string) => Promise<ForgeCliSignInResult>;
+  cancel: () => void;
+  signOut: (host: string) => void;
 };
 
 export type HomeComputerOptions = {
   /** What it can sign in to, with why it cannot (`buildProviderViews`). */
   providers: () => ProviderView[];
-  forges: { view: () => ForgesView };
+  forges: HomeForges;
   vault: AccountVault;
   homeQuota: {
     quota: { latest: () => QuotaSnapshotView | undefined };
     setKeepGoingOnCredits: (accountId: string, on: boolean) => void;
+    /** Saves or removes an allowance reader here and reads the allowance with it now. */
+    setAllowanceReader: (accountId: string, command: string | null) => Promise<void>;
+    checkReader: (command: string) => Promise<AllowanceReaderCheck>;
   };
   upkeep: HomeUpkeep;
   /** Read at each change: the first-run gate starts after the port does. */
@@ -67,13 +96,147 @@ export function homeComputer(options: HomeComputerOptions): Computer {
     reach: () => "here",
     supports: () => true,
     signIns: {
+      now: () => nowHere(options),
       said,
       // Its own sign-ins are read in place, so asking now is reading them.
       fresh: said,
       set: (change) => setHere(options, change),
+      checkReader: (command) => options.homeQuota.checkReader(command),
+      add: (providerId, type, addOptions, bridge) =>
+        addHere(options, providerId, type, addOptions, bridge),
+      signIn: (accountId, signInOptions, bridge) =>
+        signInHere(options, accountId, signInOptions, bridge),
+      answer: (promptId, value, bridge) => bridge.answer(promptId, value),
+      cancel: (bridge) => bridge.cancel(),
+      custom: {
+        profiles: () => options.vault.customProfiles(),
+        review: (baseUrl, mode, pem) => options.vault.customReview(baseUrl, mode, pem),
+        address: (baseUrl) => options.vault.customAddress(baseUrl),
+        connect: (input) => options.vault.customConnect(input),
+        check: (draftId, modelId) => options.vault.customCheck(draftId, modelId),
+        discover: (draftId) => options.vault.customDiscover(draftId),
+        cancel: (draftId) => {
+          options.vault.customCancel(draftId);
+          return { ok: true as const };
+        },
+        save: (draftId, paused, after) => saveCustomHere(options, draftId, paused, after),
+        recheck: (accountId) => recheckCustomHere(options, accountId),
+      },
+      forges: {
+        signIn: (host) => options.forges.signIn(host),
+        signInBrowser: (input) => options.forges.signInWithBrowser(input),
+        signInKey: (input) => options.forges.signInWithKey(input),
+        signInCli: (address) => options.forges.signInWithCli(address),
+        cancel: () => options.forges.cancel(),
+        signOut: (host) => options.forges.signOut(host),
+      },
     },
     copies: options.copies,
   };
+}
+
+/** The home's own accounts as they stand now, from its store's last reads. */
+function nowHere(options: HomeComputerOptions): SignInsNow {
+  const { vault } = options;
+  return {
+    accounts: vault.list().map((account) => {
+      const claude = account.providerId === CLAUDE_PROVIDER_ID;
+      const organization = claude ? vault.organizationSync(account.id) : undefined;
+      return {
+        id: account.id,
+        providerId: account.providerId,
+        label: account.label,
+        enabled: account.enabled,
+        onTerminalLogin: claude && vault.binding(account.id).via === "default-login",
+        onAccess: claude && vault.accessSync(account.id) !== undefined,
+        spent: vault.heldSpent(account.id),
+        ...(organization ? { organization } : {}),
+      };
+    }),
+    allowance: options.homeQuota.quota.latest() ?? null,
+  };
+}
+
+async function addHere(
+  options: HomeComputerOptions,
+  providerId: string,
+  type: "oauth" | "api_key",
+  addOptions: { enterpriseHost?: string },
+  bridge: SignInBridge,
+) {
+  const record = await bridge.stoppable((authBridge) =>
+    options.vault.add(
+      providerId,
+      type,
+      authBridge,
+      addOptions.enterpriseHost ? { enterpriseHost: addOptions.enterpriseHost } : {},
+    ),
+  );
+  const views = await options.vault.views();
+  const added = views.find((view) => view.id === record.id);
+  if (!added) throw new Error("The account was not registered.");
+  options.upkeep.slots.reconcile();
+  // Its own catalog, in the background: nothing waits on it.
+  void options.upkeep.served.refresh(record.id);
+  // The gate may just have closed: the first time, that is the welcome.
+  void options.firstRun().reconcile();
+  // An account whose models are known without a catalog read changes the pickers now.
+  modelsChanged(options.upkeep);
+  return added;
+}
+
+async function signInHere(
+  options: HomeComputerOptions,
+  accountId: string,
+  signInOptions: { another?: true },
+  bridge: SignInBridge,
+) {
+  await bridge
+    .stoppable((authBridge) =>
+      options.vault.signIn(accountId, authBridge, signInOptions.another === true),
+    )
+    .finally(() => bridge.claudeSignInEnded?.(accountId));
+  void options.upkeep.served.refresh(accountId);
+  const view = (await options.vault.views()).find((entry) => entry.id === accountId);
+  if (!view) throw new Error("The account is no longer registered.");
+  void options.firstRun().reconcile();
+  return view;
+}
+
+async function saveCustomHere(
+  options: HomeComputerOptions,
+  draftId: string,
+  paused: boolean,
+  after?: { reapplyCustomFile?: () => void },
+) {
+  const { vault, upkeep } = options;
+  const replacement = vault.customReplacement(draftId);
+  if (
+    replacement &&
+    (upkeep.sessions.accountHasActiveTurns(replacement) ||
+      ((upkeep.firstmate.boundAccount() ?? upkeep.settings.getFirstmateAccount()) === replacement &&
+        upkeep.firstmate.isBusy()))
+  )
+    throw new Error(
+      "Matching work is still running. Apply this checked replacement once it is idle.",
+    );
+  const record = await vault.customSave(draftId, paused);
+  // A connection approved from the file starts following it at once.
+  after?.reapplyCustomFile?.();
+  upkeep.slots.reconcile();
+  void options.firstRun().reconcile();
+  const view = vault.customViews().find((entry) => entry.accountId === record.id);
+  if (!view) throw new Error("This connection could not be saved.");
+  modelsChanged(upkeep);
+  return view;
+}
+
+async function recheckCustomHere(options: HomeComputerOptions, accountId: string) {
+  const view = await options.vault.customRecheck(accountId);
+  options.upkeep.slots.reconcile();
+  void options.firstRun().reconcile();
+  modelsChanged(options.upkeep);
+  return view;
 }
 
 async function setHere(options: HomeComputerOptions, change: AccountChange): Promise<void> {
@@ -98,6 +261,13 @@ async function setHere(options: HomeComputerOptions, change: AccountChange): Pro
       return;
     case "keep-going":
       options.homeQuota.setKeepGoingOnCredits(change.accountId, change.on);
+      return;
+    case "allowance-reader":
+      return options.homeQuota.setAllowanceReader(change.accountId, change.command);
+    // Waiting work reads the new Use on at its next ready pass.
+    case "use-on":
+      vault.setUseOn(change.accountId, change.projects);
+      modelsChanged(upkeep);
       return;
     case "remove":
       return removeHere(options, change.accountId);

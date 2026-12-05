@@ -2,8 +2,9 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import { once } from "node:events";
-import { mkdir, stat, statfs, writeFile } from "node:fs/promises";
+import { mkdir, open, stat, statfs, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { createInterface } from "node:readline";
 import { Worker } from "node:worker_threads";
 import { expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -398,6 +399,84 @@ it.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
       ]);
     } finally {
       if (child.connected) child.disconnect();
+      await exited;
+    }
+  },
+);
+
+it.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
+  "names the follower of a log its shell also holds, reading it too",
+  async () => {
+    // INF-9163: the shell that redirected the output holds the log as well; the row names
+    // the program below it, the one that relays the log into itself.
+    const root = scratchDir("infinitary-disk-shared-");
+    const temp = join(root, "temp");
+    await mkdir(temp);
+    const path = join(temp, "run.log");
+    const taskId = "release-notes";
+    const follower = `
+      const fs = require('node:fs');
+      const from = fs.openSync(process.argv[1], 'r');
+      require('node:readline').createInterface({ input: process.stdin }).on('line', () => {
+        const bytes = Buffer.alloc(4096, 48);
+        fs.readSync(from, bytes, 0, Math.min(bytes.length, fs.fstatSync(from).size), 0);
+        fs.writeSync(1, bytes);
+        console.error('appended');
+      });
+      console.error('open');`;
+    const output = await open(path, "w");
+    // The trailing `:` keeps bash from replacing itself with the follower.
+    const shell = spawn("/bin/bash", ["-c", '"$FOLLOWER_NODE" -e "$FOLLOWER" "$FOLLOWER_LOG"; :'], {
+      cwd: temp,
+      env: hostEnv({ FOLLOWER_NODE: process.execPath, FOLLOWER: follower, FOLLOWER_LOG: path }),
+      stdio: ["pipe", output.fd, "pipe"],
+    });
+    await output.close();
+    const { stdin, stderr } = shell;
+    if (!stdin || !stderr) throw new Error("The shell's pipes did not open");
+    const said = createInterface({ input: stderr });
+    const hear = () => once(said, "line", { signal: AbortSignal.timeout(4000) });
+    const exited = once(shell, "exit");
+    const folders = await diskFolders([{ root, temp, evidence: join(root, "evidence"), taskId }]);
+    const attribution = new ProcessAttribution();
+    const frame = async (at: number) => {
+      const processes = await readProcesses();
+      if (!processes || !shell.pid)
+        throw new Error("Native process table did not include the shell");
+      const { ino } = await stat(path, { bigint: true });
+      const raw = (await readDiskOpenFiles(processes)).filter((file) => file.inode === ino);
+      const owners = attribution.owners(processes, new Map([[shell.pid, taskId]]));
+      return { at, processes, entries: ownedDiskFiles(raw, processes, owners, folders) };
+    };
+    try {
+      expect((await hear())[0]).toBe("open");
+      const appended = hear();
+      stdin.write("append\n");
+      expect((await appended)[0]).toBe("appended");
+      const before = await frame(0);
+      const writers = new Set(before.entries.filter(({ write }) => write).map(({ pid }) => pid));
+      expect(writers.size).toBe(2);
+      const again = hear();
+      stdin.write("append\n");
+      expect((await again)[0]).toBe("appended");
+      const after = await frame(30_000);
+      expect(openFileGrowth(before, after)).toEqual([
+        {
+          device: (await stat(path, { bigint: true })).dev,
+          growth: {
+            kind: "task-file",
+            taskId,
+            root: "temp",
+            path: "run.log",
+            program: basename(process.execPath),
+            sizeBytes: 8192,
+            growthBytesPerMinute: 8192,
+            readsItToo: true,
+          },
+        },
+      ]);
+    } finally {
+      stdin.end();
       await exited;
     }
   },

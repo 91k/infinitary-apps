@@ -3,7 +3,7 @@ import { backendForProvider, CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { servedProviderOf } from "@shared/quota";
 import { antigravityReasoningCapabilities } from "../antigravity/antigravityModels";
 import { claudeReasoningCapabilities } from "../claude/reasoning";
-import { AccountSelectors, runAccountWhere, SelectionMarks } from "../computers/accountChoice";
+import { AccountSelectors, SelectionMarks } from "../computers/accountChoice";
 import type { DeviceSignIns } from "../devices/deviceSignIns";
 import type { ServedModels } from "../models/servedModels";
 import { createServedStarters } from "../models/servedStarters";
@@ -20,8 +20,8 @@ import { AccountSelector } from "./accountRouter";
 import { computerBoardModels } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
 import type { PlacedWorkScores } from "./placedWork";
-import { type ProjectTasks, projectSides } from "./projectSide";
 import { Router } from "./router";
+import { type ProjectTasks, taskProjects } from "./taskProjects";
 
 /**
  * The home's routing (docs/model-lists.md): the pool every signed-in
@@ -47,13 +47,9 @@ export type HomeRouting = {
   router: Router;
   /**
    * Each computer's sign-ins reach the slot record and its account choice
-   * once they exist: what each last said, and the account a task there
-   * runs on by its key (`PlacedSessions.accountOf`).
+   * once they exist: what each last said.
    */
-  attachComputerSignIns: (
-    signIns: Pick<DeviceSignIns, "view" | "lastSaid">,
-    accountOf: (deviceId: string, taskId: string) => string | undefined,
-  ) => void;
+  attachComputerSignIns: (signIns: Pick<DeviceSignIns, "view" | "lastSaid">) => void;
 };
 
 export function startHomeRouting(options: {
@@ -66,7 +62,7 @@ export function startHomeRouting(options: {
   placedWork: PlacedWorkScores;
   /** The one decision ledger (P6). */
   ledger: DecisionStore;
-  /** The task record a project's plan side is read from (`projectSides`). */
+  /** The task record each task's project is read from, for Use on (`taskProjects`). */
   tasks: ProjectTasks;
   ticker: Ticker;
   /** A committed crew decision dropped a level or waits on these providers' spent allowance. */
@@ -103,7 +99,6 @@ export function startHomeRouting(options: {
   const computerSignIns: {
     view?: () => ReturnType<DeviceSignIns["view"]>;
     lastSaid?: DeviceSignIns["lastSaid"];
-    accountOf?: (deviceId: string, taskId: string) => string | undefined;
   } = {};
   const slots = new ModelSlots({
     settings,
@@ -215,12 +210,7 @@ export function startHomeRouting(options: {
    */
   const decisionNamedModels = () =>
     availableModels().filter((model) => model.provider !== "anthropic");
-  const runAccount = runAccountWhere(vault, {
-    accountOf: (deviceId, taskId) => computerSignIns.accountOf?.(deviceId, taskId),
-    said: (deviceId) => computerSignIns.lastSaid?.(deviceId) ?? null,
-  });
-  const projectSide = projectSides(options.tasks, runAccount);
-  const crossings = new Map<string, string>();
+  const projectOf = taskProjects(options.tasks);
   const accounts = new AccountSelector({
     pool: vault,
     placedWork,
@@ -228,16 +218,14 @@ export function startHomeRouting(options: {
     flagshipAccountId: () => settings.getFirstmateAccount(),
     decisions: ledger,
     accountModels: () => vault.availableModelsByAccount(),
-    projectSide: (taskId, provider) => projectSide(taskId, provider)?.side,
-    crossings,
+    projectOf,
   });
   const selectors = new AccountSelectors({
     home: accounts,
     said: (deviceId) => computerSignIns.lastSaid?.(deviceId) ?? null,
-    projectSide,
+    projectOf,
     decisions: ledger,
     marks: new SelectionMarks(ticker.now),
-    crossings,
     now: ticker.now,
   });
   const router = new Router({
@@ -250,6 +238,8 @@ export function startHomeRouting(options: {
     slots,
     capabilityFor,
     withheldModels: () => vault.withheldModels(),
+    servesProject: (provider, taskId, modelId, placed) =>
+      accounts.servesProject(provider, taskId, modelId, placed),
     crewAccount: (provider, model, placed, taskId) =>
       accounts.crewAccount(provider, model, placed, taskId),
     ...(options.onSpentAt ? { onSpentAt: options.onSpentAt } : {}),
@@ -265,10 +255,9 @@ export function startHomeRouting(options: {
     accounts,
     selectors,
     router,
-    attachComputerSignIns: (signIns, accountOf) => {
+    attachComputerSignIns: (signIns) => {
       computerSignIns.view = () => signIns.view();
       computerSignIns.lastSaid = (deviceId) => signIns.lastSaid(deviceId);
-      computerSignIns.accountOf = accountOf;
     },
   };
 }

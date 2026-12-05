@@ -1,5 +1,19 @@
 ---
-source: 8e95502cd527c294
+source:
+  start:
+    "36cb9da5d82b7fde"
+  "#the-apps-own-panels":
+    "34f3e368de2569f9"
+  "#arrange-your-panels":
+    "03bec221a1bf3117"
+  "#remove-a-panel":
+    "2ff4bf3ec6a9225b"
+  "#use-the-keyboard":
+    "8f105bc859d03d84"
+  "#panels-your-first-mate-builds-for-you":
+    "9364095e5ee5a5d7"
+  "#turn-your-panels-off":
+    "eb9704164cae1067"
 title: 面板
 description: 面板位於視窗的左右兩側，顯示你的任務、船員的動態，以及任何你請大副建置的內容。
 ---
@@ -109,3 +123,7 @@ Infinitary 會先問你：**移除** 會把面板連同它儲存的資料一起�
 點按圓點或按 Enter 就會打開詳細資料，然後使用那裡的按鈕：**重試**、**更新面板**、**再問一次** 或 **問大副**。
 按 Esc 關閉詳細資料。
 iPhone 或 iPad 上的 Infinitary App 也會顯示同樣的圓點；點一下就能閱讀詳細資料。
+
+即使在安全模式下，也可以從清單移除自己製作或新增的面板，不必重新開啟面板。
+關閉 **你的面板** 後，**設定 → 一般** 的開關下方會顯示清單。選擇面板旁的 **移除** 並確認。
+如果另一個面板共用這些已儲存的資料，資料會留在剩下的面板中。

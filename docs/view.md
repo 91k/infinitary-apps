@@ -234,7 +234,8 @@ A card's demo recording plays in this app's picture viewer a range at a time (a 
 
 A window's own settings are its computer's, so the first mate changes them at the window the captain names, never at its own computer's in their place (the captain's pick on the Settings parity review).
 `app_state` marks those lines `window: true`: a window's look and layout, its update check and channel, and its key reminder (`WINDOW_CHANNELS`, `src/shared/windowAsks.ts`).
-`app_change` takes the Mac by its name or id in `computer`, from the computers that control this one; left out, it means this computer.
+`app_state`, `app_change`, and the `ambient.own-style` and `theme.own-theme` reads each take the computer by its name or id in `computer`, from the computers that control this one; left out, it means this computer.
+On a captain turn while another computer or phone is paired, `captain_at` names which computer or phone the captain wrote or clicked from (`docs/devices.md`, "Where the captain is"), and `app_change`'s `computer` points at it.
 The core sends one live frame (`inf:view:ask`, `ViewWindows`, `src/core/viewWindows.ts`) to one connection of that Mac, the newest that lists the `window-asks` contract change, so the ask's id reaches no other connection and the change runs once.
 The window answers as its own Settings would, through the same `ViewBackend.dispatch` and the same key reminder store (`answerWindowAsk`, `src/shared/windowAnswer.ts`), by `inf:view:answer`.
 The first mate builds a change to the look or the layout from one reading of the window's value, and the ask carries every field this request sets, each with its value in that reading (`changes`), one it sets to the value read included; a line that owns several fields names those a value sets (`ActionLine.sets`), so music played with no volume named leaves the window's volume alone.
@@ -498,7 +499,7 @@ Under it is that computer's own Devices, read and changed there through the same
 A link or command made here is the first mate's computer's, so the computer it adds joins that one.
 The Notifications switch there governs this Mac's notifications too ("Notifications", above).
 Its words name the computer the first mate lives on where they would say this computer (`firstMatePlace`, `useFirstMatePlace`), and a sentence that computer says of itself as this computer is shown with its name (`hereAs`, through `useHereAs`).
-An account row under a computer that runs work names that computer instead, since the account is on it (`AccountRow`'s `place`, from `DeviceSignInGroups`).
+An account row under a computer that runs work names that computer instead, since the account is on it (`AccountRow`'s `place`, from `ComputerAccountGroups`).
 General leaves out that computer's Start at login, Dock, dictation and panels switch, which are set at its own window (`GeneralTab`); the panels it switches show here all the same.
 A project's folder is typed as its path on that computer, since a folder picker here shows only this computer's folders: Choose folder on the projects folder's line under Add project, and Folder on Mac mini in Add project (`FOLDER_THERE_WORDS`, `src/renderer/src/settings/addProjectWords.ts`); that computer checks the path and says why one cannot be used.
 Their keyboard commands work there (`src/renderer/src/app/commandRefusals.ts`).

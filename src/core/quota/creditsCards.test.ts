@@ -106,6 +106,7 @@ function home(
   const cards = new CreditsCards({
     at: (deviceId) => ({
       signIns: {
+        now: () => null,
         said: async () => null,
         fresh: async () => null,
         set: async (change) => {
@@ -113,6 +114,9 @@ function home(
           if (change.kind !== "keep-going") throw new Error(`no ${change.kind} here`);
           sent.push([deviceId, change.accountId, change.on]);
           signIns.now = said(100, change.on);
+        },
+        checkReader: async () => {
+          throw new Error("the credits cards run no allowance reader");
         },
       },
     }),

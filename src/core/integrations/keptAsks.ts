@@ -202,10 +202,12 @@ export function confirmAgain(
   } = answered;
   // A question asked again on a retry that reused the earlier changes still names them.
   const ran = confirm.ran ?? answered.confirm?.ran;
+  // A place's question again about a call the app never asked about is still one.
+  const unasked = answered.confirm?.unasked;
   const again: IntegrationAsk = {
     ...asked,
     id: newAskId(),
-    confirm: { ...confirm, ...(ran ? { ran } : {}) },
+    confirm: { ...confirm, ...(ran ? { ran } : {}), ...(unasked ? { unasked } : {}) },
     at: now,
   };
   const kept = presentConfirm(asks, taskId, again);

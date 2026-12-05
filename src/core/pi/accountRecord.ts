@@ -43,6 +43,12 @@ export type AccountRecord = {
    */
   useSavedResets?: boolean;
   /**
+   * Use on (`src/shared/accountUseOn.ts`): the projects this account may
+   * serve, by id. Absent is All projects, as on a row written before it
+   * existed.
+   */
+  useOn?: string[];
+  /**
    * The captain tried a spent allowance anyway (`tryPastSpent`): the
    * account goes by its provider's answers, not its allowance reading,
    * until the provider refuses it again or the store names another login.
@@ -64,6 +70,13 @@ export type AccountRecord = {
    * changed login ends it. Absent is no wait, as on an older row.
    */
   quotaWait?: QuotaWait;
+  /**
+   * The allowance reader the person saved for this account in Settings
+   * (docs/quota.md, "An allowance reader"): a command whose output says how
+   * much of Claude Code access a hub sets is left. Only their Save writes
+   * it. Absent is none, as on an older row.
+   */
+  allowanceReader?: string;
 };
 
 /** A saved allowance wait (`AccountRecord.quotaWait`). */

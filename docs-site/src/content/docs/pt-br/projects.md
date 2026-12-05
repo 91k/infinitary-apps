@@ -1,5 +1,31 @@
 ---
-source: 9aa7344b1ddb35f5
+source:
+  start:
+    "ffd055e0083c7e6c"
+  "#add-a-project":
+    "ca32eb548c326b3b"
+  "#your-github-gitlab-or-bitbucket-sign-in":
+    "6c6452e7d2e1708f"
+  "#several-repositories-in-one-project":
+    "32a59e372a5d527f"
+  "#move-a-repository-to-another-project":
+    "c8f36ce7b626de8d"
+  "#tags":
+    "6943174dfe3fb49d"
+  "#working-copies":
+    "d41ec02a271c0d74"
+  "#focus-on-one-project":
+    "58fa9c4d1d0c5fd9"
+  "#how-changes-reach-your-project":
+    "55f015262c96ec01"
+  "#settings-from-a-projects-files":
+    "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
+  "#remove-a-project":
+    "075fb61057ceb150"
+  "#next":
+    "064e29330dd32907"
 title: Projetos
 description: Como adicionar um projeto ao Infinitary, reunir vários repositórios em um só, criar etiquetas para ele, focar a janela em um deles, escolher como as mudanças dele são mescladas e removê-lo.
 ---
@@ -128,7 +154,7 @@ Seus arquivos ficam como estão até você mesclar uma mudança.
 
 Com dois projetos ou mais, a barra do topo mostra uma pílula de projeto.
 Pressione-a, ou pressione ⇧⌘P (Ctrl+Shift+P no Linux e no Windows), para abrir uma fileira com seus projetos.
-Cada pílula conta as tarefas que aguardam você e as tarefas que estão trabalhando.
+Cada pílula conta as tarefas que aguardam você, a tripulação trabalhando agora e as tarefas ociosas em Trabalhando, como uma que aguarda suas verificações.
 Escolha um projeto para focar a janela nele.
 
 Enquanto um projeto está em foco:
@@ -174,6 +200,7 @@ Em um projeto com solicitações de pull em lote, o painel **Lotes** deixa você
 **Parar** fecha o lote em verificação depois de perguntar: as mudanças dele voltam para o começo da fila, mantêm a aprovação e esperam pausadas até você começá-las.
 As verificações dele ainda em andamento onde o projeto fica são canceladas, exceto no Bitbucket Data Center, cujas verificações outro serviço executa.
 **Tentar de novo** roda de novo as verificações de um lote retido.
+Enquanto as mudanças esperam o próximo lote, o painel **Lotes** também mostra quantas se encaixam e quais já estão sendo reconstruídas por conflito, inclusive quando verificadas contra o instantâneo de um lote retido sem misturar o trabalho em espera no reparo dele.
 
 **Perguntar antes de mesclar** decide quem mescla.
 Ele vem ligado em um projeto novo, então o trabalho terminado espera a sua palavra.
@@ -212,6 +239,12 @@ Um repositório pode definir seu próprio **Escopo**, **Cuidado** e **Exigir ver
 - Uma alteração que você mesmo mesclou vale na hora.
   Qualquer outra alteração espera na página do repositório com **Antes**, **Depois** e **Aplicar**.
 - Etiquetas, **Para onde vão as alterações**, **Perguntar antes de mesclar** e o limite de custo ficam em Ajustes.
+
+## As contas de um projeto {#the-accounts-a-project-uses}
+
+Assim que uma conta é limitada com **Usar em**, a página de um projeto em **Ajustes → Projetos** mostra uma linha **Contas**: as contas em que o trabalho dele pode rodar, neste computador e nos seus outros computadores.
+Para mudar, abra o menu da conta em **Ajustes → Inteligência** e escolha **Usar em**; veja [Escolher o que cada conta faz](/pt-br/subscriptions-and-quota/#choose-which-account-does-what).
+Se nenhuma conta puder rodar o projeto, o trabalho dele espera até que alguma possa.
 
 ## Remover um projeto {#remove-a-project}
 

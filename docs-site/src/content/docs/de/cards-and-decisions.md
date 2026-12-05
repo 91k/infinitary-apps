@@ -1,5 +1,33 @@
 ---
-source: 0faf54e44803c281
+source:
+  start:
+    "9d7e569be61670c2"
+  "#the-stack":
+    "708592d99e378612"
+  "#the-list":
+    "14ed0ede60e3adc8"
+  "#notes-and-decisions":
+    "2df084835111aaa8"
+  "#answering-a-decision":
+    "f8589edcef5be450"
+  "#the-reply-field-and-the-thread":
+    "f631f5ce0887530a"
+  "#pointing-at-part-of-a-card":
+    "b9793be4c8133e9c"
+  "#pointing-at-a-picture":
+    "fcd6ef23f15f740f"
+  "#putting-a-card-aside":
+    "0f0199e57c015636"
+  "#finding-words-in-a-card":
+    "b8d71a7e044ef381"
+  "#links-in-a-card":
+    "258c94a7e72b5fe8"
+  "#merge-cards":
+    "ab5bbeeb4528aa03"
+  "#things-only-you-can-do":
+    "57e2669030332ef6"
+  "#past-cards":
+    "b775d81ff78d7033"
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -94,6 +122,13 @@ Du kannst auch Worte in der Karte markieren und darunter **Anmerken** drücken.
 Daneben steht **Kopieren**, das die markierten Worte vollständig kopiert, wie ⌘C (Ctrl+C unter Linux und Windows).
 Ein Rechtsklick auf markierte Worte im Hauptfenster von Infinitary öffnet ein Menü mit **Kopieren**, in einem Textfeld auch mit **Ausschneiden**, **Einsetzen** und **Alles auswählen**.
 Eine Webseite im Browser-Tab einer Aufgabe, ein geöffnetes Bild und der Wissensgraph behalten ihren eigenen Rechtsklick.
+
+Du kannst Worte auch mit der Tastatur markieren, wie im visuellen Modus von Vim.
+Mit den Vim- oder Tmux-Tasten drückst du `v` auf einer Karte; mit anderen Tasten suchst du in den Befehlen nach **Wörter in der Karte auswählen**.
+Die Auswahl beginnt dort, wo du geklickt hast, oder bei Worten, die du mit dem Zeiger markiert hast, sonst beim gefundenen Treffer, sonst bei den ersten sichtbaren Worten.
+Die Pfeiltasten erweitern sie, mit Vim oder Tmux auch `w`, `b` und `e` wortweise, `0` und `$` bis zu den Enden einer Zeile, `{` und `}` absatzweise und `o`, das ihre Enden tauscht.
+Drücke die Eingabetaste, um eine Notiz zu den Worten zu schreiben, `y`, um sie zu kopieren, oder Escape, um aufzuhören.
+Während du markierst, nennt ein Streifen unten im Fenster die Tasten, und `V` (Umschalt+V) zeigt stattdessen auf den ganzen Teil.
 
 Jede Notiz wartet im Verlauf, mit **Nicht gesendet** gekennzeichnet, mit **Bearbeiten** und **Entfernen**.
 **Zeigen auf** schaltet sich nach jeder Notiz aus, drück es also für den nächsten Teil noch einmal.
@@ -203,4 +238,5 @@ Hat es nicht funktioniert, füg in ihr Feld ein, was du gesehen hast, und wähl 
 
 Eine Karte, die du beantwortet hast, bleibt erhalten.
 Öffne ihre Aufgabe und wähl den Tab **Karten**, um sie noch einmal zu lesen, zusammen mit dem, was du gewählt hast.
+Wenn die Karte Dateien enthielt, erscheinen sie wieder darunter mit **Sichern** (oder **Öffnen**, sobald gesichert) und **Alle sichern**, wenn fünf oder mehr eingeklappt sind, jeweils aus der neuesten Version der Karte; nichts wird kopiert, bis du darauf drückst.
 Auch [die ganze Unterhaltung](/de/the-first-mate/#the-whole-conversation) listet in ihrer Ansicht **Karten** die Karten, die du beantwortet hast.

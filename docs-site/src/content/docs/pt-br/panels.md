@@ -1,5 +1,19 @@
 ---
-source: 8e95502cd527c294
+source:
+  start:
+    "36cb9da5d82b7fde"
+  "#the-apps-own-panels":
+    "34f3e368de2569f9"
+  "#arrange-your-panels":
+    "03bec221a1bf3117"
+  "#remove-a-panel":
+    "2ff4bf3ec6a9225b"
+  "#use-the-keyboard":
+    "8f105bc859d03d84"
+  "#panels-your-first-mate-builds-for-you":
+    "9364095e5ee5a5d7"
+  "#turn-your-panels-off":
+    "eb9704164cae1067"
 title: Painéis
 description: Os painéis ficam nos lados esquerdo e direito da janela e mostram suas tarefas, a atividade da sua tripulação e qualquer outra coisa que você peça ao seu imediato para criar.
 ---
@@ -109,3 +123,7 @@ Deixe o ponteiro sobre o ponto, ou chegue até ele com Tab, para ver uma linha s
 Pressione o ponto, ou pressione Enter, para abrir os detalhes, e use o botão que estiver lá: **Tentar de novo**, **Atualizar o painel**, **Perguntar de novo** ou **Perguntar ao imediato**.
 Pressione Esc para fechar os detalhes.
 O app Infinitary no seu iPhone ou iPad mostra o mesmo ponto; toque nele para ler os detalhes.
+
+Você pode remover um painel seu ou adicionado pela lista sem reativar os painéis, mesmo no modo de segurança.
+Com **Seus painéis** desativado, a lista aparece abaixo do interruptor em **Ajustes → Geral**. Escolha **Remover** ao lado do painel e confirme.
+Se outro painel compartilhar os dados salvos, eles permanecem com esse painel.

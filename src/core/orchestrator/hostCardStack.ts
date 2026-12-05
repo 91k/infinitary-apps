@@ -1,12 +1,10 @@
 import type { Card } from "@shared/cards";
 import type { ClaudeAccessSource } from "@shared/claudeAccess";
-import { deviceForgeSignInCardId } from "@shared/deviceSetup";
 import type { CardServiceHost } from "./cardStackTypes";
 import {
   authDecisionCard,
   claudeBypassThereCard,
   claudeBypassWithheldCard,
-  deviceForgeSignInCard,
   FIRSTMATE_DOWN_CARD_IDS,
   FIRSTMATE_FAILURE_CARD_ID,
   FIRSTMATE_MOVE_BACK_CARD_ID,
@@ -108,20 +106,14 @@ export class HostCardStack {
     this.takeDown(id, reason);
   }
 
-  /**
-   * An app-raised auth decision card (also used by the Firstmate agent). A
-   * crewmate's own sign-in card carries its task, so it holds that task's
-   * turn through the gate like any card; an account's files its own row.
-   * With `move`, its default moves the task to the model the app picked,
-   * by that model's name (INF-849), `arg` being the task, the provider it
-   * moves off and the model offered; Open settings stays beside it.
-   */
+  /** An app-raised auth decision card (`authDecisionCard`). */
   addAuthDecisionCard(
     id: string,
     meta: string,
     body: string,
     options?: {
       restoreAccountId?: string;
+      account?: string;
       taskId?: string;
       move?: { arg: string; modelName: string };
       access?: ClaudeAccessSource;
@@ -137,42 +129,24 @@ export class HostCardStack {
    * action lands on Settings -> Projects with the sign-in already started.
    * Raised only on the host's own refusal (needs_reauth) and cleared by
    * `clearAuthDecisionCard` once the host answers again. A body names what
-   * waits on it; it never suggests the host is required.
+   * waits on it; it never suggests the host is required. With `there`, a
+   * computer that runs a project where it holds no sign-in is asked for its
+   * own: raised when Runs on names such a computer, or when its clone there
+   * is refused for want of the sign-in; cleared once the computer reports
+   * one, and not raised while its setup card already asks for it.
    */
   addForgeSignInCard(
     id: string,
     host: string,
     name: string,
     waitingChanges: number,
-    options: { reauth?: boolean; cli?: boolean } = {},
+    options: Parameters<typeof forgeSignInCard>[4] = {},
   ): void {
     if (this.cards.has(id)) return;
     this.put({
       ...forgeSignInCard(id, host, name, waitingChanges, options),
       createdAt: this.host.now(),
     });
-  }
-
-  /**
-   * The one host card for a computer that runs a project living on a host
-   * it holds no sign-in for (design skill `components/devices/SignInOnAMac`,
-   * "GitHub on another device"; docs/forge.md, "A computer's own sign-in"):
-   * "Sign in to GitHub on Mac mini", whose one action lands on Settings ->
-   * Projects with that computer's sign-in started under its row. Raised
-   * when Runs on names such a computer, or when its clone there is refused
-   * for want of the sign-in; cleared once the computer reports one. Not
-   * raised while the computer's setup card already asks for it.
-   */
-  addDeviceForgeSignInCard(input: {
-    deviceId: string;
-    host: string;
-    name: string;
-    project: string;
-    place: { label: string; where: string; who: string };
-  }): void {
-    const id = deviceForgeSignInCardId(input.host, input.deviceId);
-    if (this.cards.has(id)) return;
-    this.put({ ...deviceForgeSignInCard(id, input), createdAt: this.host.now() });
   }
 
   /**

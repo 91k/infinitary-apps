@@ -1,8 +1,29 @@
+import type { AccountView } from "@shared/accounts";
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
+import type {
+  CustomApiAddress,
+  CustomApiConnectInput,
+  CustomApiConnectResult,
+  CustomApiReview,
+  CustomApiView,
+  CustomCapabilityProfile,
+  CustomListedModel,
+  CustomNetworkMode,
+} from "@shared/customApi";
 import type { ComputerReach } from "@shared/devices";
 import type { KnownForgeHost } from "@shared/forge";
+import type {
+  ForgeBrowserSignIn,
+  ForgeCliSignInResult,
+  ForgeKeySignIn,
+  ForgeKeySignInResult,
+  ForgeSignInFlow,
+} from "@shared/forges";
+import type { QuotaSnapshotView } from "@shared/quota";
 import type { NamingRule } from "@shared/runbooks";
 import type { ComputerSignIns, SignInPlace } from "@shared/signIns";
 import type { ContractChangeName } from "../connection/contractChanges";
+import type { AuthInteractionBridge } from "../pi/piAuth";
 import type { TaskRecord } from "../storage/taskRecords";
 import { copyKeeper } from "../workspace/copyKeeper";
 import { REMOTE_TIMEOUT_MS } from "../workspace/git";
@@ -35,11 +56,94 @@ export type AccountChange =
   | { kind: "set-enabled"; accountId: string; enabled: boolean }
   | { kind: "pin"; providerId: string; accountId: string | null }
   | { kind: "keep-going"; accountId: string; on: boolean }
+  /** Saves its allowance reader there, or removes it with null (docs/quota.md, "An allowance reader"). */
+  | { kind: "allowance-reader"; accountId: string; command: string | null }
+  /** The projects it may serve, or null for All projects (docs/subscriptions-tab.md, "Use on"). */
+  | { kind: "use-on"; accountId: string; projects: string[] | null }
   /** Signs the computer out of the account; its row goes. */
   | { kind: "remove"; accountId: string };
 
+/**
+ * One of a computer's own accounts as the home's card rules read it now
+ * (`ClaudeAccountCards`, `syncSignInAgainCards`), the same facts whether the
+ * home holds the account or another computer last said them.
+ */
+export type AccountNow = {
+  id: string;
+  providerId: string;
+  label: string;
+  enabled: boolean;
+  /** A Claude account still on its computer's Terminal login, not a folder of its own. */
+  onTerminalLogin: boolean;
+  /** A Claude account on access set up for Claude Code, which has no sign-in to ask for. */
+  onAccess: boolean;
+  /** A spent allowance cut it off (`no_headroom`) and its reset has not come. */
+  spent: boolean;
+  /** The organization a Claude account's client last named. */
+  organization?: string;
+};
+
+/** A computer's own accounts and allowance reading as they stand now, read without asking it. */
+export type SignInsNow = {
+  accounts: readonly AccountNow[];
+  /** Its newest allowance reading; null while it has none. */
+  allowance: QuotaSnapshotView | null;
+};
+
+/** Interactive sign-in bridge supplied by the dispatcher for home-side account sign-ins. */
+export type SignInBridge = {
+  stoppable: <T>(run: (bridge: AuthInteractionBridge) => Promise<T>) => Promise<T>;
+  claudeSignInEnded?: (accountId: string) => void;
+};
+
+/** Home-side prompt-reply and cancel callbacks held by the dispatcher for running sign-ins. */
+export type SignInFlowBridge = {
+  answer: (promptId: string, value: string | null) => { ok: true };
+  cancel: () => { ok: true };
+};
+
+/** Custom API connection setup and recheck on one computer. */
+export type ComputerCustomSide = {
+  profiles: () => Promise<CustomCapabilityProfile[]> | CustomCapabilityProfile[];
+  review: (
+    baseUrl: string,
+    mode: CustomNetworkMode,
+    pem?: string,
+  ) => Promise<CustomApiReview> | CustomApiReview;
+  address: (baseUrl: string) => Promise<CustomApiAddress> | CustomApiAddress;
+  connect: (input: CustomApiConnectInput) => Promise<CustomApiConnectResult>;
+  check: (draftId: string, modelId: string) => Promise<CustomApiView>;
+  discover: (draftId: string) => Promise<CustomListedModel[]>;
+  cancel: (draftId: string) => Promise<{ ok: true }> | { ok: true };
+  save: (
+    draftId: string,
+    paused: boolean,
+    after?: { reapplyCustomFile?: () => void },
+  ) => Promise<CustomApiView>;
+  recheck: (accountId: string) => Promise<CustomApiView>;
+};
+
+/** Project-host sign-ins on one computer. */
+export type ComputerForgesSide = {
+  signIn: (host: string) => Promise<ForgeSignInFlow | { signInId: string }> | ForgeSignInFlow;
+  signInBrowser: (
+    input: ForgeBrowserSignIn,
+  ) => Promise<ForgeSignInFlow | { signInId: string }> | ForgeSignInFlow;
+  signInKey: (input: ForgeKeySignIn) => Promise<ForgeKeySignInResult>;
+  signInCli: (address: string) => Promise<ForgeCliSignInResult>;
+  cancel: () => Promise<void> | void;
+  signOut: (host: string) => Promise<void> | void;
+};
+
 /** A computer's own sign-ins, read and changed from the home. */
 export type ComputerSignInsSide = {
+  /**
+   * What it holds now, read in place and never asked for, as the home's
+   * cards read it each tick: the home's own from its store, another
+   * computer's from what it last said. Null while that computer has said
+   * nothing since the home started, so what was raised from it stays.
+   */
+  now: () => SignInsNow | null;
   /**
    * What it last said, with its age; null when it has said nothing since
    * the home started. The home's own is read now, so its age is now.
@@ -56,6 +160,34 @@ export type ComputerSignInsSide = {
    * old to take the change, or an account it does not hold.
    */
   set: (change: AccountChange) => Promise<void>;
+  /** Check now: runs an allowance reader's command once there and answers what it read, saving nothing. */
+  checkReader: (command: string) => Promise<AllowanceReaderCheck>;
+  /** Adds a new account on that computer (`AccountView` at home, `{ signInId }` on a work computer). */
+  add: (
+    providerId: string,
+    type: "oauth" | "api_key",
+    options: { enterpriseHost?: string },
+    bridge: SignInBridge,
+  ) => Promise<AccountView | { signInId: string }>;
+  /** Signs an existing account in again (`AccountView` at home, `{ signInId }` on a work computer). */
+  signIn: (
+    accountId: string,
+    options: { another?: true },
+    bridge: SignInBridge,
+  ) => Promise<AccountView | { signInId: string }>;
+  /** Answers a waiting sign-in prompt on that computer (`signInId` identifies a remote flow). */
+  answer: (
+    promptId: string,
+    value: string | null,
+    bridge: SignInFlowBridge,
+    signInId?: string,
+  ) => Promise<{ ok: true }> | { ok: true };
+  /** Cancels running sign-in flows on that computer (`signInId` identifies a remote flow). */
+  cancel: (bridge: SignInFlowBridge, signInId?: string) => Promise<{ ok: true }> | { ok: true };
+  /** Custom API connection setup, checks and recheck on that computer. */
+  readonly custom: ComputerCustomSide;
+  /** Project-host sign-ins, cancellation and sign-out on that computer. */
+  readonly forges: ComputerForgesSide;
 };
 
 export type Computer = {
@@ -75,11 +207,23 @@ export class ComputerPort {
   constructor(
     private readonly home: Computer,
     private readonly there: (deviceId: string) => Computer,
+    private readonly signInDevice: (signInId: string) => string | null,
   ) {}
 
   /** The home for null, or the computer that runs work with that id. */
   at(deviceId: string | null): Computer {
     return deviceId === null ? this.home : this.there(deviceId);
+  }
+
+  /**
+   * The computer owning a sign-in flow: the home when no remote `signInId`
+   * is given, that flow's work computer when tracked, or null when the
+   * remote flow is unknown.
+   */
+  forSignIn(signInId: string | undefined): Computer | null {
+    if (signInId === undefined) return this.home;
+    const deviceId = this.signInDevice(signInId);
+    return deviceId === null ? null : this.at(deviceId);
   }
 }
 
@@ -103,7 +247,17 @@ export function homeCopiesOf(
   return homeCopies(workspace, recordedCopy(tasks, workspace));
 }
 
-/** The port over the home's own adapter and one for each computer that runs work. */
-export function computerPortOf(home: HomeComputerOptions, there: DeviceComputerOptions) {
-  return new ComputerPort(homeComputer(home), (deviceId) => deviceComputer(there, deviceId));
+/**
+ * The port over the home's own adapter and one for each computer that runs
+ * work, every one reading the home's clock.
+ */
+export function computerPortOf(
+  home: HomeComputerOptions,
+  there: Omit<DeviceComputerOptions, "now">,
+) {
+  return new ComputerPort(
+    homeComputer(home),
+    (deviceId) => deviceComputer({ ...there, now: home.now }, deviceId),
+    (signInId) => there.signIns.deviceIdFor(signInId),
+  );
 }

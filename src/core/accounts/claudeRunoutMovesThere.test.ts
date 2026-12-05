@@ -1,9 +1,9 @@
 import type { AccountView } from "@shared/accounts";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
-import { computerSelectors } from "../../../tests/helpers/accountSelectors";
+import { computerSelectors, computersSaying } from "../../../tests/helpers/accountSelectors";
 import type { TaskRecord } from "../storage/taskRecords";
-import { claudeRunOutTargetThere, startClaudeAccountCardsThere } from "./claudeAccountCardsThere";
+import { claudeRunOutTarget, startClaudeAccountCards } from "./claudeAccountCardsHost";
 
 /**
  * Work on a computer that runs work, on a Claude account there that ran
@@ -11,8 +11,8 @@ import { claudeRunOutTargetThere, startClaudeAccountCardsThere } from "./claudeA
  * themselves when an account actually runs out, never by spend priority)
  * and the captain's answer to build that move on computers that run work:
  * it moves between turns to another of that computer's own Claude accounts
- * on the same side, never to this Mac's or another computer's, and a move
- * across work and personal still asks on the switch card.
+ * whose Use on allows the task's project, never to this Mac's or another
+ * computer's (docs/subscriptions-tab.md, "Use on").
  */
 
 const NOW = Date.parse("2026-12-03T12:00:00Z");
@@ -68,23 +68,20 @@ function world(computers: Record<string, AccountView[]>, model = CLAUDE_MODEL, r
   const said = (deviceId: string) =>
     state.computers[deviceId] ? signIns(state.computers[deviceId], room) : null;
   let tick = () => {};
-  const host = startClaudeAccountCardsThere({
+  const host = startClaudeAccountCards({
+    computerIds: () => Object.keys(state.computers),
     computers: () =>
-      Object.keys(state.computers).map((deviceId) => ({
-        deviceId,
-        name: deviceId === MINI ? "Mac mini" : "Mac Studio",
-        onThisMac: false,
-        signIns: said(deviceId),
-      })),
-    saidSignIns: said,
-    selectors: () => computerSelectors(said, { now: () => NOW }),
+      computersSaying(said, {
+        now: () => NOW,
+        names: { [MINI]: "Mac mini", [STUDIO]: "Mac Studio" },
+      }),
+    selectors: () => computerSelectors(said, { now: () => NOW, projectOf: () => "site" }),
     tasks: {
       listActive: () => [
         { id: "t1", title: "Fix the login page", deviceId: MINI } as unknown as TaskRecord,
       ],
     },
-    accountOf: (deviceId, taskId) =>
-      deviceId === MINI && taskId === "t1" ? state.bound : undefined,
+    boundAccount: (record) => (record.id === "t1" ? state.bound : undefined),
     servedModel: () => model,
     switchAccount: async (taskId, to, ranOut) => {
       state.moves.push({ taskId, to, from: ranOut.fromLabel });
@@ -107,19 +104,18 @@ function world(computers: Record<string, AccountView[]>, model = CLAUDE_MODEL, r
         tick = () => run(NOW);
         return () => {};
       },
-      now: () => NOW,
     },
   });
   return { state, host, sync: () => tick() };
 }
 
 describe("work on a spent Claude account on a computer that runs work", () => {
-  it("moves by itself to another of that computer's accounts on the same side, with no card", async () => {
+  it("moves by itself to another of that computer's accounts its project may use, with no card", async () => {
     const { state, sync } = world({
       [MINI]: [
-        claude("max", { planSide: "personal", cutOff: SPENT }),
-        claude("seat", { planSide: "work" }),
-        claude("pro", { planSide: "personal" }),
+        claude("max", { cutOff: SPENT }),
+        claude("seat", { useOn: ["acme"] }),
+        claude("pro"),
       ],
     });
     sync();
@@ -132,9 +128,9 @@ describe("work on a spent Claude account on a computer that runs work", () => {
     const { state, sync } = world(
       {
         [MINI]: [
-          claude("max", { planSide: "personal", cutOff: SPENT }),
-          claude("pinned", { planSide: "personal", pinned: true }),
-          claude("pro", { planSide: "personal" }),
+          claude("max", { cutOff: SPENT }),
+          claude("pinned", { pinned: true }),
+          claude("pro"),
         ],
       },
       CLAUDE_MODEL,
@@ -148,7 +144,7 @@ describe("work on a spent Claude account on a computer that runs work", () => {
   it("never moves while the account still serves, however much more room another has", async () => {
     const { state, sync } = world(
       {
-        [MINI]: [claude("max", { planSide: "personal" }), claude("pro", { planSide: "personal" })],
+        [MINI]: [claude("max"), claude("pro")],
       },
       CLAUDE_MODEL,
       { max: 5, pro: 95 },
@@ -158,25 +154,20 @@ describe("work on a spent Claude account on a computer that runs work", () => {
     expect(state.moves).toEqual([]);
   });
 
-  it("asks on the switch card, and moves nothing, when only the other side has room there", async () => {
+  it("moves nothing and offers no card when only an account its project may not use has room there", async () => {
     const { state, sync } = world({
-      [MINI]: [
-        claude("max", { planSide: "personal", cutOff: SPENT }),
-        claude("seat", { planSide: "work" }),
-      ],
+      [MINI]: [claude("max", { cutOff: SPENT }), claude("seat", { useOn: ["acme"] })],
     });
     sync();
     await Promise.resolve();
     expect(state.moves).toEqual([]);
-    expect(state.up.get(`card-claude-switch-max@${MINI}`)?.body).toContain(
-      "different kind of plan",
-    );
+    expect(state.up.size).toBe(0);
   });
 
-  it("never moves to another computer's account, even one with room on the same side", async () => {
+  it("never moves to another computer's account, even one with room", async () => {
     const { state, sync } = world({
-      [MINI]: [claude("max", { planSide: "personal", cutOff: SPENT })],
-      [STUDIO]: [claude("pro", { planSide: "personal" })],
+      [MINI]: [claude("max", { cutOff: SPENT })],
+      [STUDIO]: [claude("pro")],
     });
     sync();
     await Promise.resolve();
@@ -186,10 +177,7 @@ describe("work on a spent Claude account on a computer that runs work", () => {
   it("moves nothing for a task served another provider's model", async () => {
     const { state, sync } = world(
       {
-        [MINI]: [
-          claude("max", { planSide: "personal", cutOff: SPENT }),
-          claude("pro", { planSide: "personal" }),
-        ],
+        [MINI]: [claude("max", { cutOff: SPENT }), claude("pro")],
       },
       { provider: "openai-codex", id: "gpt-5.5" },
     );
@@ -200,22 +188,17 @@ describe("work on a spent Claude account on a computer that runs work", () => {
 });
 
 describe("the account the first mate's cut-off wake reads as moving there", () => {
-  const target = (accounts: AccountView[]) =>
-    claudeRunOutTargetThere({
-      saidSignIns: (deviceId) => (deviceId === MINI ? signIns(accounts) : null),
-      selectors: () =>
-        computerSelectors((deviceId) => (deviceId === MINI ? signIns(accounts) : null), {
-          now: () => NOW,
-        }),
+  const target = (accounts: AccountView[]) => {
+    const said = (deviceId: string) => (deviceId === MINI ? signIns(accounts) : null);
+    return claudeRunOutTarget({
+      computers: () => computersSaying(said, { now: () => NOW }),
+      selectors: () => computerSelectors(said, { now: () => NOW, projectOf: () => "site" }),
       servedModel: () => CLAUDE_MODEL,
-      now: () => NOW,
     });
+  };
 
-  it("names the same-side account there by its key, and nothing for an account that serves", () => {
-    const accounts = [
-      claude("max", { planSide: "work", cutOff: SPENT }),
-      claude("pro", { planSide: "work" }),
-    ];
+  it("names the account there by its key, and nothing for an account that serves", () => {
+    const accounts = [claude("max", { cutOff: SPENT }), claude("pro")];
     expect(target(accounts)("t1", `max@${MINI}`)).toBe(`pro@${MINI}`);
     expect(target(accounts)("t1", `pro@${MINI}`)).toBeUndefined();
   });
@@ -231,11 +214,10 @@ describe("the account the first mate's cut-off wake reads as moving there", () =
         { accountId: "pro", models: [CLAUDE_MODEL] },
       ],
     };
-    const target = claudeRunOutTargetThere({
-      saidSignIns: () => said,
-      selectors: () => computerSelectors(() => said, { now: () => NOW }),
+    const target = claudeRunOutTarget({
+      computers: () => computersSaying(() => said, { now: () => NOW }),
+      selectors: () => computerSelectors(() => said, { now: () => NOW, projectOf: () => "site" }),
       servedModel: () => CLAUDE_MODEL,
-      now: () => NOW,
     });
     expect(target("t1", `max@${MINI}`)).toBe(`pro@${MINI}`);
   });

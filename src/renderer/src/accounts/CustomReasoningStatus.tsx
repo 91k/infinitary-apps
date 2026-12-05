@@ -15,13 +15,17 @@ import { Badge } from "../design";
 
 export function CustomReasoningStatus({
   way,
+  unseen,
   reasonsOnItsOwn,
   checkedFind,
 }: {
   way?: CustomReasoningWay;
+  /** The way's levels were kept because the server accepted them, with no reply showing them. */
+  unseen?: boolean;
   reasonsOnItsOwn?: boolean;
   checkedFind?: boolean;
 }) {
+  if (way && unseen) return <Badge>{m.accountsCustomApiReasoningUnseen()}</Badge>;
   if (way)
     return (
       <Badge tone="ok">
@@ -92,6 +96,7 @@ export function CustomReasoningPicker({
         {m.accountsCustomApiReasoning()}
         <CustomReasoningStatus
           way={model.state === "ok" ? model.statedReasoning?.discovered : undefined}
+          unseen={model.statedReasoning?.unseen}
           reasonsOnItsOwn={model.reasonsOnItsOwn}
           checkedFind={model.state === "ok" && model.reasoningChoice === "find"}
         />

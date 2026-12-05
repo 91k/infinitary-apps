@@ -78,6 +78,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | التحرك صفحة لأعلى | <kbd>⌃U</kbd> في غير أثناء الكتابة, <kbd>⌃B</kbd> في غير أثناء الكتابة | — |
 | التحرك صفحة لأسفل | <kbd>⌃D</kbd> في غير أثناء الكتابة, <kbd>⌃F</kbd> في غير أثناء الكتابة | — |
 | إلغاء | <kbd>⌃&#91;</kbd> | — |
+| تصفح الطاقم | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
 | حواسيب العمل السابقة | — | — |
 | حواسيب العمل التالية | — | — |
 | التركيز على مشروع | <kbd>G P</kbd> في غير أثناء الكتابة, <kbd>⇧⌘P</kbd> | <kbd>G P</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+P</kbd> |
@@ -95,11 +96,12 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | إيجاد التطابق التالي | <kbd>N</kbd> في غير أثناء الكتابة, <kbd>⌘G</kbd> | <kbd>N</kbd> في غير أثناء الكتابة, <kbd>Ctrl+G</kbd> |
 | إيجاد التطابق السابق | <kbd>⇧N</kbd> في غير أثناء الكتابة, <kbd>⇧⌘G</kbd> | <kbd>Shift+N</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+G</kbd> |
 | البحث في هذه البطاقة أو عن مهمة | <kbd>&#47;</kbd> في غير أثناء الكتابة | <kbd>&#47;</kbd> في غير أثناء الكتابة |
+| تحديد كلمات في البطاقة | <kbd>V</kbd> في غير أثناء الكتابة | <kbd>V</kbd> في غير أثناء الكتابة |
 | الانتقال إلى المنطقة المعد&#1617;لة التالية | <kbd>&#93; C</kbd> في غير أثناء الكتابة | <kbd>&#93; C</kbd> في غير أثناء الكتابة |
 | الانتقال إلى السؤال التالي | <kbd>&#125;</kbd> في غير أثناء الكتابة, <kbd>⌘J</kbd> | <kbd>&#125;</kbd> في غير أثناء الكتابة, <kbd>Ctrl+J</kbd> |
 | الانتقال إلى السؤال السابق | <kbd>&#123;</kbd> في غير أثناء الكتابة, <kbd>⇧⌘J</kbd> | <kbd>&#123;</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+J</kbd> |
 | الانتقال إلى السؤال التالي دون إجابة | — | — |
-| الإشارة إلى جزء من البطاقة | <kbd>⇧⌘A</kbd> | <kbd>Ctrl+Shift+A</kbd> |
+| الإشارة إلى جزء من البطاقة | <kbd>⇧V</kbd> في غير أثناء الكتابة, <kbd>⇧⌘A</kbd> | <kbd>Shift+V</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+A</kbd> |
 | حفظ الصورة | <kbd>⌘S</kbd> | <kbd>Ctrl+S</kbd> |
 | إظهار سلسلة البطاقة أو إخفاؤها | <kbd>Z A</kbd> في غير أثناء الكتابة, <kbd>⌘&#92;</kbd> | <kbd>Z A</kbd> في غير أثناء الكتابة, <kbd>Ctrl+&#92;</kbd> |
 | الانتقال إلى رسائل السلسلة الجديدة | — | — |
@@ -153,7 +155,9 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | اختيار الموسيقى الهادئة | — | — |
 | تجميع رسوم الطاقم المتحركة حسب المشروع أو حسب الحاسوب | — | — |
 | تبديل وحدات الاستخدام | — | — |
+| فتح Wrapped | — | — |
 | إعادة التحقق من الرصيد | — | — |
+| تعيين قارئ الرصيد | — | — |
 | التحقق من نماذج جديدة | — | — |
 | تكبير كل شيء | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
 | تصغير كل شيء | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
@@ -208,6 +212,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | التحرك صفحة لأعلى | <kbd>⌥V</kbd> | <kbd>Alt+V</kbd> |
 | التحرك صفحة لأسفل | <kbd>⌃V</kbd> | <kbd>Ctrl+V</kbd> في غير أثناء الكتابة |
 | إلغاء | <kbd>⌃G</kbd> | <kbd>Ctrl+G</kbd> |
+| تصفح الطاقم | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
 | حواسيب العمل السابقة | — | — |
 | حواسيب العمل التالية | — | — |
 | التركيز على مشروع | <kbd>⌃X P</kbd>, <kbd>⇧⌘P</kbd> | <kbd>Ctrl+X P</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+P</kbd> |
@@ -225,6 +230,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | إيجاد التطابق التالي | <kbd>⌘G</kbd> | <kbd>F3</kbd> |
 | إيجاد التطابق السابق | <kbd>⇧⌘G</kbd> | <kbd>Shift+F3</kbd>, <kbd>Ctrl+Shift+G</kbd> |
 | البحث في هذه البطاقة أو عن مهمة | — | — |
+| تحديد كلمات في البطاقة | — | — |
 | الانتقال إلى المنطقة المعد&#1617;لة التالية | — | — |
 | الانتقال إلى السؤال التالي | <kbd>⌃X ↓</kbd>, <kbd>⌘J</kbd> | <kbd>Ctrl+X ↓</kbd> في غير أثناء الكتابة, <kbd>Ctrl+J</kbd> |
 | الانتقال إلى السؤال السابق | <kbd>⌃X ↑</kbd>, <kbd>⇧⌘J</kbd> | <kbd>Ctrl+X ↑</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+J</kbd> |
@@ -283,7 +289,9 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | اختيار الموسيقى الهادئة | — | — |
 | تجميع رسوم الطاقم المتحركة حسب المشروع أو حسب الحاسوب | — | — |
 | تبديل وحدات الاستخدام | — | — |
+| فتح Wrapped | — | — |
 | إعادة التحقق من الرصيد | — | — |
+| تعيين قارئ الرصيد | — | — |
 | التحقق من نماذج جديدة | — | — |
 | تكبير كل شيء | <kbd>⌃X ⌃+</kbd>, <kbd>⌃X ⌃=</kbd>, <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+X Ctrl+Plus</kbd> في غير أثناء الكتابة, <kbd>Ctrl+X Ctrl+=</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
 | تصغير كل شيء | <kbd>⌃X ⌃-</kbd>, <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+X Ctrl+Minus</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Minus</kbd> |
@@ -338,6 +346,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | التحرك صفحة لأعلى | — | — |
 | التحرك صفحة لأسفل | — | — |
 | إلغاء | — | — |
+| تصفح الطاقم | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
 | حواسيب العمل السابقة | — | — |
 | حواسيب العمل التالية | — | — |
 | التركيز على مشروع | <kbd>⌃R</kbd> | — |
@@ -355,6 +364,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | إيجاد التطابق التالي | <kbd>⌘G</kbd> | <kbd>Ctrl+G</kbd> |
 | إيجاد التطابق السابق | <kbd>⇧⌘G</kbd> | <kbd>Ctrl+Shift+G</kbd> |
 | البحث في هذه البطاقة أو عن مهمة | — | — |
+| تحديد كلمات في البطاقة | — | — |
 | الانتقال إلى المنطقة المعد&#1617;لة التالية | <kbd>F7</kbd> | <kbd>F7</kbd> |
 | الانتقال إلى السؤال التالي | <kbd>F8</kbd>, <kbd>⌘J</kbd> | <kbd>F8</kbd>, <kbd>Ctrl+J</kbd> |
 | الانتقال إلى السؤال السابق | <kbd>⇧F8</kbd>, <kbd>⇧⌘J</kbd> | <kbd>Shift+F8</kbd>, <kbd>Ctrl+Shift+J</kbd> |
@@ -413,7 +423,9 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | اختيار الموسيقى الهادئة | — | — |
 | تجميع رسوم الطاقم المتحركة حسب المشروع أو حسب الحاسوب | — | — |
 | تبديل وحدات الاستخدام | — | — |
+| فتح Wrapped | — | — |
 | إعادة التحقق من الرصيد | — | — |
+| تعيين قارئ الرصيد | — | — |
 | التحقق من نماذج جديدة | — | — |
 | تكبير كل شيء | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
 | تصغير كل شيء | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
@@ -468,6 +480,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | التحرك صفحة لأعلى | <kbd>⌃U</kbd> في غير أثناء الكتابة | — |
 | التحرك صفحة لأسفل | <kbd>⌃D</kbd> في غير أثناء الكتابة, <kbd>⌃F</kbd> في غير أثناء الكتابة | — |
 | إلغاء | <kbd>⌃&#91;</kbd> | — |
+| تصفح الطاقم | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
 | حواسيب العمل السابقة | — | — |
 | حواسيب العمل التالية | — | — |
 | التركيز على مشروع | <kbd>G P</kbd> في غير أثناء الكتابة, <kbd>⌃B S</kbd>, <kbd>⇧⌘P</kbd> | <kbd>G P</kbd> في غير أثناء الكتابة, <kbd>Ctrl+B S</kbd>, <kbd>Ctrl+Shift+P</kbd> |
@@ -485,11 +498,12 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | إيجاد التطابق التالي | <kbd>N</kbd> في غير أثناء الكتابة, <kbd>⌘G</kbd> | <kbd>N</kbd> في غير أثناء الكتابة, <kbd>Ctrl+G</kbd> |
 | إيجاد التطابق السابق | <kbd>⇧N</kbd> في غير أثناء الكتابة, <kbd>⇧⌘G</kbd> | <kbd>Shift+N</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+G</kbd> |
 | البحث في هذه البطاقة أو عن مهمة | <kbd>&#47;</kbd> في غير أثناء الكتابة | <kbd>&#47;</kbd> في غير أثناء الكتابة |
+| تحديد كلمات في البطاقة | <kbd>V</kbd> في غير أثناء الكتابة | <kbd>V</kbd> في غير أثناء الكتابة |
 | الانتقال إلى المنطقة المعد&#1617;لة التالية | <kbd>&#93; C</kbd> في غير أثناء الكتابة | <kbd>&#93; C</kbd> في غير أثناء الكتابة |
 | الانتقال إلى السؤال التالي | <kbd>&#125;</kbd> في غير أثناء الكتابة, <kbd>⌘J</kbd> | <kbd>&#125;</kbd> في غير أثناء الكتابة, <kbd>Ctrl+J</kbd> |
 | الانتقال إلى السؤال السابق | <kbd>&#123;</kbd> في غير أثناء الكتابة, <kbd>⇧⌘J</kbd> | <kbd>&#123;</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+J</kbd> |
 | الانتقال إلى السؤال التالي دون إجابة | — | — |
-| الإشارة إلى جزء من البطاقة | <kbd>⇧⌘A</kbd> | <kbd>Ctrl+Shift+A</kbd> |
+| الإشارة إلى جزء من البطاقة | <kbd>⇧V</kbd> في غير أثناء الكتابة, <kbd>⇧⌘A</kbd> | <kbd>Shift+V</kbd> في غير أثناء الكتابة, <kbd>Ctrl+Shift+A</kbd> |
 | حفظ الصورة | <kbd>⌘S</kbd> | <kbd>Ctrl+S</kbd> |
 | إظهار سلسلة البطاقة أو إخفاؤها | <kbd>Z A</kbd> في غير أثناء الكتابة, <kbd>⌘&#92;</kbd> | <kbd>Z A</kbd> في غير أثناء الكتابة, <kbd>Ctrl+&#92;</kbd> |
 | الانتقال إلى رسائل السلسلة الجديدة | — | — |
@@ -543,7 +557,9 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | اختيار الموسيقى الهادئة | — | — |
 | تجميع رسوم الطاقم المتحركة حسب المشروع أو حسب الحاسوب | — | — |
 | تبديل وحدات الاستخدام | — | — |
+| فتح Wrapped | — | — |
 | إعادة التحقق من الرصيد | — | — |
+| تعيين قارئ الرصيد | — | — |
 | التحقق من نماذج جديدة | — | — |
 | تكبير كل شيء | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
 | تصغير كل شيء | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
@@ -598,6 +614,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | التحرك صفحة لأعلى | — | — |
 | التحرك صفحة لأسفل | — | — |
 | إلغاء | — | — |
+| تصفح الطاقم | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
 | حواسيب العمل السابقة | — | — |
 | حواسيب العمل التالية | — | — |
 | التركيز على مشروع | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
@@ -615,6 +632,7 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | إيجاد التطابق التالي | <kbd>⌘G</kbd> | <kbd>Ctrl+G</kbd> |
 | إيجاد التطابق السابق | <kbd>⇧⌘G</kbd> | <kbd>Ctrl+Shift+G</kbd> |
 | البحث في هذه البطاقة أو عن مهمة | — | — |
+| تحديد كلمات في البطاقة | — | — |
 | الانتقال إلى المنطقة المعد&#1617;لة التالية | — | — |
 | الانتقال إلى السؤال التالي | <kbd>⌘J</kbd> | <kbd>Ctrl+J</kbd> |
 | الانتقال إلى السؤال السابق | <kbd>⇧⌘J</kbd> | <kbd>Ctrl+Shift+J</kbd> |
@@ -673,7 +691,9 @@ import { TabItem, Tabs } from '@astrojs/starlight/components';
 | اختيار الموسيقى الهادئة | — | — |
 | تجميع رسوم الطاقم المتحركة حسب المشروع أو حسب الحاسوب | — | — |
 | تبديل وحدات الاستخدام | — | — |
+| فتح Wrapped | — | — |
 | إعادة التحقق من الرصيد | — | — |
+| تعيين قارئ الرصيد | — | — |
 | التحقق من نماذج جديدة | — | — |
 | تكبير كل شيء | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
 | تصغير كل شيء | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |

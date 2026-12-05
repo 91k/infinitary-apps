@@ -39,6 +39,7 @@ import { readBringPicks } from "../cards/SecretBringPicks";
 import type { ImageAttachment } from "../design";
 import { changesOff, changesOffWords, doneThereWords, isView } from "../devices/viewWords";
 import { isCardOverlayPage } from "../overlay/overlayPage";
+import { arrivalOf } from "../settings/accountArrival";
 import { picturesRefusal, takePictures, takesPictureSets } from "./composer";
 import { pressesSoFar } from "./presses";
 import { messageProjectFilter } from "./projectFocus";
@@ -74,7 +75,8 @@ export type CardSlice = {
   replyDrafts: Record<string, string>;
   replyNotes: Record<string, CardNote[]>;
   pointAtCard: string | null;
-  annotationPick: { cardId: string; note: CardNote; box: FrameBox } | null;
+  /** `keys` when the words were picked in visual mode, so focus goes back to them after Queue. */
+  annotationPick: { cardId: string; note: CardNote; box: FrameBox; keys?: boolean } | null;
   /** Selected words with Point at off: the host offers Copy and Annotate under them, and opens no editor yet. */
   annotationOffer: { cardId: string; note: CardNote; box: FrameBox } | null;
   /** Replies in flight, by card: the send control's own guard. */
@@ -542,18 +544,13 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
           set({
             view: "settings",
             ...(effect.target !== "settings" ? { settingsSection: openedSection(effect) } : {}),
-            ...(effect.restoreAccountId
-              ? { pendingRestoreAccountId: effect.restoreAccountId }
-              : {}),
+            ...(arrivalOf(effect) ? { accountArrival: arrivalOf(effect) } : {}),
             ...(effect.useSavedReset ? { pendingUseSavedReset: effect.useSavedReset } : {}),
             ...(effect.useSavedResets ? { pendingUseSavedResets: effect.useSavedResets } : {}),
             ...(effect.signIn ? { pendingForgeSignIn: integrationSignIn(effect.signIn) } : {}),
             ...(effect.target === "devices" ? deviceArrival(effect) : {}),
             ...(effect.target === "settings" && effect.privateSite
               ? { settingsSection: "integrations", pendingPrivateSite: effect.privateSite }
-              : {}),
-            ...(effect.target === "subscriptions" && effect.signInOn
-              ? { pendingDeviceSignIn: effect.signInOn }
               : {}),
             ...(effect.target === "projects" && effect.forgeSignInOn
               ? { pendingDeviceForgeSignIn: effect.forgeSignInOn }

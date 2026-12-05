@@ -6,19 +6,37 @@ import { type DiskFolder, type DiskTaskFolders, diskFolders } from "./diskFolder
 import { type DiskFile, readDiskOpenFiles } from "./diskOpenFiles";
 import type { DiskPauses } from "./diskPauses";
 import { type DiskPath, DiskVolumeReader, type VolumeRead, type VolumeSpace } from "./diskVolumes";
+import { deepestWriters } from "./diskWriters";
 import { type ProcessReading, readProcesses } from "./processResources";
 import { processRoots } from "./processRoots";
 import { under } from "./workingFolders";
 
-/** App infrastructure and model clients must not become stoppable by folder attribution. */
-function eligibility(rows: readonly ProcessReading[]) {
+export type PauseRoots = {
+  /** Programs that are never paused themselves: a model client, a page start's shell. */
+  protectedRoots: ReadonlySet<number>;
+  roots: ReadonlyMap<number, string>;
+  groups: ReadonlyMap<number, unknown>;
+  app: number;
+};
+
+/**
+ * App infrastructure must not become stoppable by folder attribution, and a
+ * protected root refuses only itself: a command a model client runs is paused
+ * like any task program, the client never.
+ */
+export function eligibility(
+  rows: readonly ProcessReading[],
+  {
+    protectedRoots = processRoots.protected(),
+    roots = processRoots.read(),
+    groups = processRoots.readGroups(),
+    app = process.pid,
+  }: Partial<PauseRoots> = {},
+) {
   const byPid = new Map(rows.map((row) => [row.pid, row]));
-  const protectedRoots = processRoots.protected();
-  const roots = processRoots.read();
-  const groups = processRoots.readGroups();
-  const hostFamily = new Set([process.pid]);
+  const hostFamily = new Set([app]);
   for (
-    let row = byPid.get(process.pid);
+    let row = byPid.get(app);
     row && row.parent > 1 && !hostFamily.has(row.parent);
     row = byPid.get(row.parent)
   )
@@ -31,7 +49,8 @@ function eligibility(rows: readonly ProcessReading[]) {
       row.exited ||
       row.stopped ||
       pid <= 1 ||
-      hostFamily.has(pid)
+      hostFamily.has(pid) ||
+      protectedRoots.has(pid)
     )
       return false;
     let taskBranch = roots.has(pid) || groups.has(row.group);
@@ -41,8 +60,7 @@ function eligibility(rows: readonly ProcessReading[]) {
       at && !seen.has(at.pid);
       at = byPid.get(at.parent)
     ) {
-      if (protectedRoots.has(at.pid)) return false;
-      if (at.pid === process.pid) return taskBranch;
+      if (at.pid === app) return taskBranch;
       seen.add(at.pid);
       taskBranch ||= roots.has(at.pid);
     }
@@ -141,81 +159,97 @@ export class DiskBrake {
       if (!falling.size || !current()) return;
       const tasks = this.options.tasks();
       const live = new Set(tasks.map(({ taskId }) => taskId));
-      const eligible = new Map<number, { taskId: string; started: string }>();
-      const mayPause = eligibility(processes);
-      for (const { pid, started } of processes) {
-        const taskId = owners.get(pid);
-        if (taskId && live.has(taskId) && mayPause(pid, started))
-          eligible.set(pid, { taskId, started });
-      }
+      const owned = new Map<number, string>();
+      for (const [pid, taskId] of owners) if (live.has(taskId)) owned.set(pid, taskId);
       const [folders, files] = await Promise.all([
         diskFolders(tasks),
         readDiskOpenFiles(processes, true),
       ]);
       const measured = await Promise.all(
         files.map(async (file) => {
-          const owner = eligible.get(file.pid);
-          if (!file.write || !falling.has(file.device) || !owner) return file;
-          const check = await corroborate(file, owner.taskId, folders);
+          const taskId = owned.get(file.pid);
+          if (!file.write || !falling.has(file.device) || !taskId) return file;
+          const check = await corroborate(file, taskId, folders);
           return { ...file, allocatedBytes: check?.allocatedBytes };
         }),
       );
       if (!current()) return;
-      const candidates = this.window.observe(at, falling, measured, eligible);
+      const candidates = this.window.observe(at, falling, measured, owned);
       if (!candidates.length) return;
       const descriptors = await readDiskOpenFiles(processes, true);
-      for (const writer of candidates) {
-        const { pid, taskId, started, program } = writer;
-        const qualifiedVolume = falling.get(writer.device);
+      const mayPause = eligibility(processes);
+      const births = new Map(processes.map((row) => [row.pid, row.started]));
+      for (const candidate of candidates) {
+        const { taskId, device, inode } = candidate;
+        const qualifiedVolume = falling.get(device);
         if (!qualifiedVolume) continue;
-        const writers = descriptors.filter(
-          ({ device, inode, write }) => write && device === writer.device && inode === writer.inode,
+        const holders = descriptors.filter(
+          (file) => file.device === device && file.inode === inode,
         );
+        const writers = holders.filter(({ write }) => write);
         if (
           !writers.length ||
-          writers.some((file) => file.pid !== pid || file.sizeBytes < writer.sizeBytes)
+          writers.some(({ pid }) => owned.get(pid) !== taskId) ||
+          Math.max(...holders.map(({ sizeBytes }) => sizeBytes)) < candidate.sizeBytes
         )
           continue;
-        const descriptor = writers.find(({ path, program }) => path === writer.path && program);
+        const descriptor = writers.find(({ path }) => path === candidate.path);
         const check = descriptor && (await corroborate(descriptor, taskId, folders));
-        if (!check || check.allocatedBytes < (writer.allocatedBytes ?? Infinity) || !current())
+        if (!check || check.allocatedBytes < candidate.allocatedBytes || !current()) continue;
+        const chosen = deepestWriters(
+          writers.map(({ pid }) => pid),
+          processes,
+        )?.map((pid) => ({
+          pid,
+          started: births.get(pid) ?? "",
+          program: writers.find((file) => file.pid === pid && file.program)?.program ?? "",
+        }));
+        if (
+          !chosen?.length ||
+          chosen.some(({ pid, started, program }) => !program || !mayPause(pid, started))
+        )
           continue;
-        if (!this.options.tasks().some((task) => task.taskId === taskId)) continue;
-        const stopped = await this.options.pauses.pause(
-          {
-            pid,
-            taskId,
-            started,
-            program: program.slice(0, 256),
-            localFile: writer.path,
-            file: { root: check.root, path: check.path },
-          },
-          async () => {
-            const entry = { path: writer.path, location: qualifiedVolume.location };
-            const latest = await (
-              this.options.readStopVolume ?? ((path) => this.stopVolumeReader.readFresh(path))
-            )(entry);
-            // The scheduled readings establish the fall; the extra read must not show recovery.
-            if (
-              latest?.device !== qualifiedVolume.device ||
-              latest.mountIdentity !== qualifiedVolume.mountIdentity ||
-              latest.freeBytes > qualifiedVolume.freeBytes
-            ) {
-              falling.delete(qualifiedVolume.device);
-              this.window.resetVolume(qualifiedVolume.device);
-              return false;
-            }
-            if (!current()) return false;
-            const rows = await readProcesses();
-            return (
-              !!rows &&
-              current() &&
-              this.options.tasks().some((task) => task.taskId === taskId) &&
-              eligibility(rows)(pid, started)
-            );
-          },
-        );
-        if (stopped) this.window.resetWriter(pid, started);
+        let paused = false;
+        for (const { pid, started, program } of chosen) {
+          if (!this.options.tasks().some((task) => task.taskId === taskId) || !current()) break;
+          const stopped = await this.options.pauses.pause(
+            {
+              pid,
+              taskId,
+              started,
+              program: program.slice(0, 256),
+              localFile: candidate.path,
+              file: { root: check.root, path: check.path },
+            },
+            async () => {
+              const entry = { path: candidate.path, location: qualifiedVolume.location };
+              const latest = await (
+                this.options.readStopVolume ?? ((path) => this.stopVolumeReader.readFresh(path))
+              )(entry);
+              // The scheduled readings establish the fall; the extra read must not show recovery.
+              if (
+                latest?.device !== qualifiedVolume.device ||
+                latest.mountIdentity !== qualifiedVolume.mountIdentity ||
+                latest.freeBytes > qualifiedVolume.freeBytes
+              ) {
+                falling.delete(qualifiedVolume.device);
+                this.window.resetVolume(qualifiedVolume.device);
+                return false;
+              }
+              if (!current()) return false;
+              const rows = await readProcesses();
+              return (
+                !!rows &&
+                current() &&
+                this.options.tasks().some((task) => task.taskId === taskId) &&
+                eligibility(rows)(pid, started)
+              );
+            },
+          );
+          paused ||= stopped;
+          if (!falling.has(device)) break;
+        }
+        if (paused) this.window.resetFile(device, inode);
       }
     } catch {
       this.window.observe(at, new Map(), [], new Map());

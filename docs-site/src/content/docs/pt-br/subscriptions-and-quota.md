@@ -1,5 +1,45 @@
 ---
-source: 92294fbc919dd141
+source:
+  start:
+    "d12644a3b9a4eb38"
+  "#add-a-subscription":
+    "ef953b053cf8d858"
+  "#name-your-accounts":
+    "0bbdd5b2064b8f9c"
+  "#more-than-one-claude-subscription":
+    "4d8701f23ec98b6f"
+  "#your-google-ai-plan-through-antigravity":
+    "4e05643403a23f26"
+  "#read-your-plans-allowance":
+    "768b25fe184bdda6"
+  "#claude-code-access-through-a-hub":
+    "d07234a332419e52"
+  "#amazon-bedrock-through-your-organization":
+    "7018e53e6dc805ec"
+  "#choose-which-account-does-what":
+    "8049cabb52c45143"
+  "#new-models":
+    "b1f2cf4c64080fe7"
+  "#when-an-allowance-runs-out":
+    "16dffff33b0481de"
+  "#saved-codex-resets":
+    "3df18a1eafaf612a"
+  "#sign-in-again":
+    "8db1c0aa66b73938"
+  "#custom-api":
+    "77daca82a3b2677b"
+  "#reasoning-on-your-own-server":
+    "fda4c9a1d406c7f4"
+  "#a-custom-apis-allowance":
+    "cb66cde74bd78cbc"
+  "#connections-from-a-file":
+    "db93c0184ee2b71b"
+  "#on-your-other-computers":
+    "4687a2d45ad0cb59"
+  "#usage":
+    "cef88c2f7f423bb5"
+  "#long-conversations":
+    "929a6d93f00adcc5"
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -33,10 +73,9 @@ Cada uma precisa ser sua própria assinatura do Claude, e a mesma conta do Claud
 Uma conta do Claude adicionada antes disso continua usando o login do Claude do seu Terminal até entrar de novo; um cartão pede esse login, e o login do seu Terminal continua como está.
 Sua própria configuração do Claude Code, como suas instruções, skills e plugins, continua vindo da sua pasta do Claude Code.
 
-Quando uma conta do Claude esgota a franquia, as tarefas nela passam sozinhas, entre turnos, para a conta do Claude do mesmo tipo com mais franquia, e cada conversa continua lá.
-Seu imediato passa do mesmo jeito, e Atividade avisa a cada vez; nada volta quando a primeira conta é redefinida.
-Se só uma conta do Claude do outro tipo tiver franquia, o trabalho espera a redefinição, e seu imediato oferece em um cartão mover o trabalho para lá.
-Uma vaga de trabalho, como um plano Claude Team ou Enterprise, e um plano pessoal ficam separados: sua tripulação nunca passa de um para o outro sozinha.
+Quando uma conta do Claude esgota a cota, as tarefas nela passam sozinhas, entre um turno e outro, para a conta do Claude com mais cota sobrando que o projeto delas pode usar, e cada conversa continua lá.
+Seu imediato passa do mesmo jeito, só para uma conta em **Todos os projetos**, e Atividade avisa a cada vez; nada volta quando a primeira conta é redefinida.
+Se nenhuma conta que o projeto pode usar tiver cota, o trabalho espera a redefinição.
 
 ## Mais de uma assinatura do Claude {#more-than-one-claude-subscription}
 
@@ -47,13 +86,14 @@ Abaixo desse computador em **Ajustes → Inteligência**, aperte **Claude** em *
 Cada conta guarda o login dela em uma pasta própria ali, e assim o login do Claude que um terminal ali usa continua como está.
 Para adicionar outra assinatura do Claude ali, aperte **Adicionar outra conta do Claude** e faça login do mesmo jeito.
 O trabalho que roda nesse computador usa as contas do Claude dele: primeiro a conta marcada com **Preferir para o trabalho da tripulação**, depois a que tiver mais franquia para gastar.
-Uma vaga de trabalho e um plano pessoal também ficam separados ali: o trabalho de um projeto começa em uma conta do mesmo lado que o resto do trabalho do projeto.
-Quando uma conta dali esgota a franquia no meio de uma tarefa, as tarefas nela passam sozinhas, entre turnos, para outra conta do Claude dali do mesmo tipo que ainda tem franquia, e o trabalho continua nesse computador.
-Quando só uma conta dali do outro tipo tem franquia, seu imediato oferece em um cartão mover o trabalho em espera para ela.
+O trabalho lá usa só as contas de lá cujo **Usar em** inclui o projeto dele.
+Quando uma conta de lá esgota a cota no meio de uma tarefa, as tarefas nela passam sozinhas, entre um turno e outro, para outra conta do Claude de lá com cota sobrando que o projeto delas pode usar, e o trabalho continua naquele computador.
 **Desconectar** faz logout da pasta dessa conta ali.
 
 Uma conta do Claude conectada ali antes disso mantém o login do terminal, com **login do Claude em** e o nome desse computador abaixo do nome.
 Seu imediato pede uma vez em um cartão que você faça login nela de novo: aperte **Entrar**, abra o link e cole o código, e a conta passa para uma pasta própria ali.
+O cartão mostra a organização em que a conta fez login pela última vez e pergunta de novo se um login deixar a conta no login do terminal.
+Se você deixar o cartão de lado antes, a conta mantém o próprio **Entrar** na linha dela ali.
 Veja [Um computador que roda trabalho](/pt-br/your-other-computers/#a-computer-that-runs-work).
 
 Cada conta do Claude precisa ser uma assinatura sua.
@@ -62,6 +102,10 @@ Os termos da Anthropic não permitem compartilhar um login, e os limites dos pla
 ## Seu plano do Google AI pelo Antigravity {#your-google-ai-plan-through-antigravity}
 
 Se o Antigravity do Google estiver instalado no seu computador, **Adicionar conta** também oferece **Antigravity**, para que seus tripulantes trabalhem com os modelos Gemini do seu plano do Google AI.
+
+Um computador de trabalho emparelhado também pode usar sua própria instalação do Antigravity e seu próprio login do Google.
+Atualize os dois computadores e escolha **Antigravity** nas opções para adicionar uma conta desse computador.
+O Infinitary usa o login existente quando possível; caso contrário, abra o link do Google e cole o código nos ajustes.
 Seu imediato também pode usá-lo: escolha um modelo Gemini em **Modelo do imediato**.
 Enquanto roda no Antigravity, seu imediato não lê Gmail, Agenda nem outro conteúdo do Google por conta própria, porque o Antigravity guarda a própria cópia da conversa, que **Excluir conteúdo do Google** não alcança; seus tripulantes continuam lendo.
 Antes de você entrar, o Infinitary mostra o que dizem os termos do Google: eles permitem que outro app execute o Antigravity sem alterações, e se o Google decidir que um uso viola os termos, pode suspender seu acesso ao Antigravity, e você pode recorrer.
@@ -91,8 +135,28 @@ Deixe o ponteiro sobre um medidor para ver quando ele renova.
 - Uma conta do Codex que tem [redefinições salvas](#saved-codex-resets) diz quantas, abaixo dos medidores dela.
 
 **Atualizar**, no topo da lista, lê todas as franquias de novo.
-O Infinitary não lê a franquia do OpenRouter nem de uma API personalizada, e a linha avisa isso.
+O Infinitary não lê a franquia do OpenRouter nem de uma API personalizada sem leitor de franquia, e a linha avisa isso.
 O Amazon Bedrock é cobrado pelo uso na sua conta da AWS; a linha dele mostra a estimativa deste mês a partir do trabalho que o Infinitary registrou.
+
+### Acesso ao Claude Code por um hub {#claude-code-access-through-a-hub}
+
+Quando as configurações do Claude Code da sua empresa dão acesso pelo próprio hub dela, a linha **Claude Code access** não consegue ler essa franquia sozinha.
+Escolha **Leitor de franquia** no menu da linha, ou busque **Definir um leitor de franquia**, e digite um comando que pergunte ao seu hub quanto resta.
+**Verificar agora** executa o comando uma vez e mostra o que ele leu.
+**Salvar** mostra primeiro o comando inteiro, e só **Executar e salvar** o define.
+Depois, o Infinitary o executa a cada cinco minutos e quando você aperta **Atualizar**, a partir da sua pasta pessoal no computador que guarda a conta, e o interrompe depois de um minuto.
+A linha mostra o que ele leu, a idade da leitura e uma etiqueta **Leitor**.
+Quando o hub recusa trabalho, o Infinitary executa o leitor na hora, e uma franquia que ele lê em 0% pausa a conta até essa franquia ser renovada.
+
+O comando imprime uma leitura em JSON:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Cada janela precisa de um `id` e de um `left_percent` de 0 a 100; `resets_at`, `window_seconds` e `label` são opcionais.
+Os ids `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` e `monthly` mantêm o significado de sempre, e qualquer outro id vale para a conta inteira.
+Quando o comando falha ou imprime outra coisa, a linha mantém a última leitura com a idade dela, nunca um zero.
 
 ## Amazon Bedrock pela sua organização {#amazon-bedrock-through-your-organization}
 
@@ -113,7 +177,13 @@ As configurações vêm primeiro, cada uma com um interruptor que mostra se est�
 - **Preferir para o trabalho da tripulação** faz sua tripulação usar esta conta primeiro.
   Um ✱ a marca.
 - **Pausada** para todo o trabalho nesta conta enquanto o interruptor estiver ligado.
+- **Usar em** define quais projetos podem usar esta conta: **Todos os projetos**, o padrão, ou **Projetos escolhidos**, que você marca numa lista que se abre embaixo da linha.
+  Uma conta limitada mostra quantos são, por exemplo **2 projetos**.
 - **Desconectar** remove a conta do Infinitary.
+
+O trabalho de um projeto usa só contas em **Todos os projetos** ou que o incluem, neste computador e nos seus outros computadores.
+O trabalho que não é de nenhum projeto, como a conversa do seu imediato, usa só contas em **Todos os projetos**, e seu imediato fica na conta que você escolhe para ele.
+Quando nenhuma conta pode rodar um projeto, o trabalho dele espera, e uma linha no seu feed avisa qual projeto e onde liberar uma conta.
 
 Quando você tem duas ou mais contas do provedor que seu imediato usa, os Ajustes deixam você escolher em qual delas seu imediato responde.
 Uma etiqueta **imediato** marca essa conta.
@@ -169,6 +239,7 @@ Um login pode expirar.
 Quando isso acontece, a linha da conta diz **faça login de novo** e mostra um botão **Fazer login**.
 Escolha-o e faça login do mesmo jeito que da primeira vez.
 Isso renova a mesma conta, mantendo o rótulo e as escolhas dela.
+Seu imediato também pede em um cartão, que mostra o computador quando a conta está em outro computador que roda trabalho.
 
 ## API personalizada {#custom-api}
 
@@ -181,12 +252,23 @@ Depois, você escolhe no quadro **Modelos** se sua tripulação usa esses modelo
 ### Raciocínio no seu próprio servidor {#reasoning-on-your-own-server}
 
 Se nenhum **Perfil de raciocínio** servir, deixe **Detectar ao verificar** selecionado para que Salvar procure uma configuração que o servidor respeite.
-Salvar só mantém uma configuração após observar uma mudança no raciocínio e verificar os níveis disponíveis. Pode enviar até quatro solicitações curtas de detecção por modelo, que um servidor pago pode cobrar.
+Salvar mantém uma configuração após observar uma mudança no raciocínio e verificar os níveis disponíveis ou, para níveis que seu servidor lista, depois que o servidor os aceita, como explicado abaixo. Pode enviar até quatro solicitações curtas de detecção por modelo, que um servidor pago pode cobrar.
 Quando encontra uma configuração, a linha mostra **Segue seu nível de raciocínio** ou **Raciocínio ativo em todos os níveis** se o servidor tiver apenas uma chave.
 Se a lista de modelos do seu servidor indicar os níveis de raciocínio de um modelo, a linha dele mostra **O servidor lista** e esses níveis, e Salvar testa exatamente esses, incluindo **Muito alto** e **Máximo**, com duas solicitações curtas cada. Depois, o modelo oferece só os níveis listados que o servidor aceitou; um nível recusado aparece na linha após **Não oferecido: o servidor recusou**.
+Se nenhuma resposta mostrar a configuração mudando o raciocínio do modelo, como num servidor que o oculta, o modelo ainda oferece os níveis listados que o servidor aceitou, e a linha dele mostra **Nível enviado · raciocínio não exibido**.
 Escolha **Padrão do modelo · nada é enviado** para pular a detecção. Nesse caso, ou se nada for encontrado, o Infinitary não envia configuração de raciocínio.
 O quadro **Modelos** mostra então o raciocínio dele como **Padrão do modelo**: o modelo raciocina, ou não, conforme o servidor decide.
 Se **Salvar** vir o modelo raciocinar mesmo assim, a linha dele mostra **Raciocina por conta própria**.
+
+### A franquia de uma API personalizada {#a-custom-apis-allowance}
+
+Quando uma API personalizada se conecta com **Conectar com → Comando de token**, ela também pode ter um **Leitor de franquia**: um comando que pergunta ao servidor quanto resta da franquia e mostra isso no mesmo JSON que [um leitor do acesso ao Claude Code](#claude-code-access-through-a-hub).
+O campo fica abaixo do comando de token, e **Ver o formato JSON** abre esse JSON.
+**Salvar** mostra o leitor inteiro ao lado do comando de token e aprova os dois; mudar só o leitor não verifica nenhum modelo de novo.
+O Infinitary passa a executá-lo a cada cinco minutos, e a conexão mostra o que ele leu, a idade dessa leitura e uma etiqueta **Leitor**.
+Sua tripulação então pesa os modelos dessa conexão pela franquia que resta, como faz com uma assinatura.
+Quando o servidor recusa trabalho por excesso de solicitações, o Infinitary executa o leitor na hora, e uma franquia lida em 0% pausa a conexão até que essa franquia seja renovada.
+Sem leitor, a franquia da conexão continua desconhecida.
 
 ### Conexões de um arquivo {#connections-from-a-file}
 
@@ -224,6 +306,13 @@ Uma linha que sobe indica que as tarefas estão exigindo mais trabalho do que an
 **Projetos** e **Tipos** restringem o gráfico ao trabalho que você quer comparar.
 
 **Tarefas recentes** lista o que cada tarefa usou.
+
+**Wrapped**, ao lado dos marcos, desenha uma imagem do que sua tripulação fez, para você publicar.
+Escolha um **Estilo**, as **Cores** e um **Período**, e adicione seu nome se quiser.
+Pressione um número na imagem para colocar outro no lugar dele; **Redefinir números** os traz de volta.
+**Salvar imagem…** pergunta onde guardá-la, começando em Downloads, e **Copiar imagem** a coloca na área de transferência.
+O Wrapped lembra suas escolhas para a próxima vez.
+Ela é desenhada no seu computador, e nada é enviado.
 
 Em **Inteligência**, **Perguntar antes que uma tarefa gaste mais de** define um valor.
 Uma tarefa que passa dele para em um ponto seguro e pergunta a você em um cartão antes de gastar mais.

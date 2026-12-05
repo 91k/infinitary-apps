@@ -1132,7 +1132,7 @@ export class CrewSteer {
 
   /**
    * The fold line steered into the running turn the fold landed in, as the
-   * first mate's recovery is (`FirstmateAgent.afterFold`), so the rest of
+   * first mate's recovery is (`FirstmateSessionEvents.afterFold`), so the rest of
    * that turn reads it before going on. It is no lane row: a turn that ends
    * before the line is read leaves the fold untold for the next turn
    * (`CrewTurns`' undelivered steers). A backend that takes guidance only

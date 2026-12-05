@@ -16,6 +16,7 @@ import {
   resultText,
   type Step,
 } from "./refusalReplay.ts";
+import { CLIENT_ENDED, claudeAccountFolder, claudeCrewClient, claudeCrewFolder } from "./runner.ts";
 
 /** Why a call is refused: it ends the case. */
 const STOP = "This replay ends at your next step; no tool runs.";
@@ -189,4 +190,43 @@ export async function replayOnce(
   const ended: ReplayAnswer["ended"] = blocks.length > 0 && !failure && delivered ? "answered" : "failed";
   const { step, detail } = classify(blocks as never);
   return { step, detail, blocks, ended, delivered, usage, modelUsage };
+}
+
+/** A case of a live round: its fork is read only when the case opens. */
+export type LiveCase = { id: string; fork: () => Fork };
+
+/**
+ * Run a round's cases in order on the named account's own Claude folder, only under the Claude
+ * crewmate's client and only when that folder is the one the client runs in (`claudeAccountFolder`):
+ * the running app leases that folder, and no other, for the client's life (docs/account-evaluation.md,
+ * "The Claude crewmate's client"). A round refused there touches no Claude folder. Once the client
+ * ends, no later case opens. A failed case stops the round: no automatic retry on the captain's
+ * account.
+ */
+export async function replayLive<C extends LiveCase>(
+  cases: readonly C[],
+  input: { userData: string; account: string; model: string; scratchRoot: string },
+  onAnswer: (c: C, answer: ReplayAnswer) => void,
+  deps: { underClient?: () => boolean; crewFolder?: string; replay?: typeof replayOnce } = {},
+): Promise<"finished" | "failed" | typeof CLIENT_ENDED> {
+  const underClient = deps.underClient ?? claudeCrewClient();
+  if (!underClient()) throw new Error("A live refusal replay must run under the Claude crewmate's own client");
+  const configDir = claudeAccountFolder(input.userData, input.account, deps.crewFolder ?? claudeCrewFolder());
+  const replay = deps.replay ?? replayOnce;
+  sweepForks(configDir, input.scratchRoot);
+  try {
+    for (const c of cases) {
+      if (!underClient()) return CLIENT_ENDED;
+      const answer = await replay(c.fork(), {
+        configDir,
+        model: input.model,
+        scratch: join(input.scratchRoot, c.id),
+      });
+      onAnswer(c, answer);
+      if (answer.ended === "failed") return "failed";
+    }
+    return "finished";
+  } finally {
+    sweepForks(configDir, input.scratchRoot);
+  }
 }

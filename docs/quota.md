@@ -81,7 +81,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 ## Keeping the Claude reading current
 
 - Health, allowance, identity and login ownership use `readClaudeStore`: one `present`, `absent` or `unreadable` result carrying the access token, advisory expiry and current identity from Claude Code's config.
-  A token command set up for Claude Code comes first: while one is set, health is that access, the allowance is not measured and the store is not read for it (`docs/claude-client.md`, "Access a company set up").
+  A token command set up for Claude Code comes first: while one is set, health is that access, the allowance is not measured unless the person set an allowance reader ("An allowance reader"), and the store is not read for it (`docs/claude-client.md`, "Access a company set up").
   File credentials and the account config are cached by modification date; a Keychain value is cached only when the item reports its modification date, and is invalidated by a changed item or config.
   Access expiry alone does not discard a cached value, and concurrent equivalent reads share their work.
   Retry and the reads around the idle renewal bypass the value cache; an explicit permission request never joins a silent read.
@@ -132,6 +132,56 @@ Each account keeps its own hold and wait, the home and every computer that runs 
 Antigravity's allowance has no sensor: the program's own usage report is read every five minutes while a turn runs on it, and when the person opens Settings → Intelligence (`inf:quota:opened`, which reads only such allowances) or presses Recheck allowance (`demand`), never while the account is signed out (`AntigravityAllowance`, `docs/antigravity-client.md` "The allowance").
 Its Gemini weekly limit is kept as a `seven_day` pushed reading and drawn like Claude's pushed windows (`pushedProviderViews`), marked stale with its age; an account with no reading shows no meter, since unknown is never zero.
 
+## An allowance reader
+
+Claude Code access a company set up (`docs/claude-client.md`, "Access a company set up") bills wherever its hub bills, so the sensor cannot read its allowance and the row is not measured.
+A custom connection on a token command takes the same reader, saved in its connection form; its reading is read, shown and held as below (`docs/custom-api.md`, "An allowance reader").
+An allowance reader is a command the person gives the account that asks their hub how much is left and prints one reading as JSON (`src/shared/allowanceReader.ts`, `src/core/quota/allowanceReader.ts`):
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+- **The reading.**
+  Every window needs an `id` and a `left_percent` from 0 to 100; `resets_at` is an ISO 8601 time, `window_seconds` a positive length and `label` short text, each optional, and unknown fields are ignored.
+  The ids `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` and `monthly` keep their meaning, their labels and their per-model scope.
+  Any other id is renamed `reader_1`, `reader_2` and so on, so it bounds the whole account: an id such as `overage_x` or `seven_day_x` would otherwise bound nothing or one model (`boundsNothing`, `classifyProviderWindows`).
+  A second window with an id already read is skipped.
+  Any other shape - not JSON, a percent as text or out of range, an unreadable reset, more than 16 windows - is no reading, never a zero (`parseAllowanceReading`).
+- **Who may set it.**
+  Only the person's Save in Settings, Intelligence sets it: the row's menu item Allowance reader, or command search's Set an allowance reader, opens the sheet under the row with the command, Check now, Save and Remove.
+  Check now runs the command once where the account is and shows what it read, saving nothing.
+  The sheet's See the JSON format opens the docs site's Claude Code access section, in the person's language, which shows what the command prints (`readerFormatPage` in `src/renderer/src/settings/AllowanceReaderSheet.tsx`, through `docsPage` in `src/shared/sitePages.ts`).
+  Save shows the whole command and asks again; only Run it and save sets it, on the account's registry row (`AccountRecord.allowanceReader`, additive) through `AccountVault.setAllowanceReader`, which takes only a Claude account.
+  No project file, model reply or Claude settings file sets one; the home's order to a computer that runs work carries only that Save, for an account kept there.
+  The row offers it only while the account is on Claude Code access (`offersReader`).
+- **Running.**
+  The command runs through the system's command interpreter from the person's home folder with `hostEnv()`, no input and no console window, as a custom connection's token command does (`runBoundedCommand` in `src/core/jobs/boundedCommand.ts`).
+  At 60 seconds (`ALLOWANCE_READER_TIME_LIMIT_MS`) everything it started is stopped: its process group on macOS and Linux, its whole tree through taskkill on Windows.
+  Standard output is read up to 16 KiB (`ALLOWANCE_READER_OUTPUT_LIMIT`), past which it is stopped too, and standard error is discarded.
+  Nothing it prints is logged or kept but the windows read from it.
+  One run at a time per account: a read while one runs waits for it.
+- **When.**
+  Each allowance tick asks the reader once the last reading is five minutes old (`CLAUDE_ASK_INTERVAL_MS`, less the timer slack `ASK_SLACK_MS`, so a tick landing a little early still runs it), and Recheck allowance (`demand`) asks it at once.
+  Saving or removing it reads the allowance at once with `account-changed`: that account's reader runs at once and nothing prompts, while every other reading is taken as on an ordinary tick.
+  The home runs its own accounts' readers; a computer that runs work runs its own accounts' readers on its own ticks and tells the home the rows, and the home sends it a reader only when it lists the `allowance-reader` contract change (`docs/helper.md`, "Its own sign-ins").
+- **Outcomes** (`readerOutcome` in `src/core/accounts/ownAccounts.ts`):
+  - a reading with windows is an `ok` row with those windows and `measuredAt`, the time the run started, which the row shows as its age and routing ranks as any measured reading;
+  - a reading with no window is `not_measured` with the reason `reader_empty`;
+  - a run that could not start or exited with an error is `unavailable` with `reader_failed`, one stopped at the time limit `reader_timeout`, and output past the limit or in another shape `reader_unreadable`;
+  - a run with no reading keeps the last good windows with their age, marked stale (`mergeStaleProviders`).
+    An account on access with no reader stays `not_measured` with the reason `claude_access`, and its row names the reader.
+    A row with a reader shows a Reader tag.
+- **A refusal asks the reader.**
+  A hub may refuse a turn with a 429 that names no cut-off; the turn's failure then carries `limitRefused` (`ClaudeTurnFailure`), and the account's reader is asked at once (`OwnAllowance.limitRefused`), at the home or on the computer that runs work where the turn ran.
+  Only a run that started after the refusal counts: a run in flight from before it is waited out and another started.
+  A reading with a window that bounds the whole account at 0% left and its reset ahead records `no_headroom` until the latest such reset (`readerHold` in `src/core/quota/spentAllowance.ts`), held as any spent allowance is ("The cut-off on the account").
+  A model's own weekly (`seven_day_opus`, `seven_day_sonnet`) bounds only that model, so it neither holds the account nor keeps it held (`roomOf`).
+  A reading with room, no reading, or no reader leaves the turn an ordinary failure.
+  A later reading with more left ends the hold, as any reading does (`AccountVault.noteReading`).
+- **Tests.**
+  `allowanceReader.integration.test.ts` runs real commands and the home's allowance over a stand-in hub; `allowanceReader.property.test.ts` checks that a printed output is read as the windows it names or as no reading, and that a refusal on Claude Code access or a custom connection holds exactly when a reading taken after it shows a spent window, over seeded outputs and sequences.
+
 ## Typed cut-offs
 
 Before a Claude value read, the child checks that the store is unlocked and reads that one item's access rules (`SecKeychainItemCopyAccess`, `src/main/host/darwinKeychain.ts`).
@@ -154,8 +204,12 @@ W1 S3, the Claude-seat plan's section 4.2.
 A cut-off - a provider that stops serving an account - is expected input, never an error path, and it is classified in ONE place from typed fields only: `classifyClaudeSignal` in `src/shared/authFailure.ts`, beside `isAuthFailureMessage`, which stays the classifier for Pi and for rows recorded as prose.
 Three product-neutral classes ride `turn_failed.cutOff` (`src/shared/events.ts`), so no provider's vocabulary crosses the event seam:
 
-- `signed_out`: a result with `api_error_status: 401`, or the assistant's `authentication_failed` with no status beside it.
+- `signed_out`: a result with `api_error_status: 401`.
   The client labels every 401 and 403 `authentication_failed`, and a 403 is also a firewall's block page in front of the API, which no sign-in changes; so `authentication_failed` beside a 403 is an ordinary failed turn, never "sign in again".
+  `authentication_failed` with no status at all is the client's own lookup finding no login before it sends any request ("Not logged in"), and a store it cannot reach answers the same way, as when macOS refuses its Keychain lookup.
+  So that turn is an ordinary failed turn marked `loginMissing` (`ClaudeTurnFailure.loginMissing`), and the account's store is read again (`checkMissingLogin` in `src/core/accounts/loginMissing.ts`, through the session's `onLoginMissing` on every computer).
+  Only a store that holds no login records `signed_out`, by that computer's own cut-off rule (`noteCutOff`); one that still holds it, or cannot be read, keeps what that read says, connected or degraded (`docs/claude-client.md`).
+  The real client reports a 401 with its status even when its words say "Not logged in", so the words decide nothing.
 - `refused`: `oauth_org_not_allowed` or `billing_error`; a bare `api_error_status: 403` is not a refusal.
   The client types Anthropic's "Credit balance is too low" as `billing_error` and nothing else, so that refusal carries `credits` (`CutOff.credits`): the vault keeps it on the account's hold, and the Subscriptions row says the credit balance is too low rather than that the sign-in is refused.
 - `no_headroom`: a pushed rate-limit `status: "rejected"` in the same failed turn, with `rate_limit` or no typed error at all; it carries that reading's `resetsAt` (epoch ms).
@@ -188,7 +242,7 @@ The rules above still hold: only a 401 renews, and "sign in again" comes only fr
 ### The cut-off on the account
 
 W1 S7.
-Whoever observes a typed cut-off - a crewmate's turn (`CrewTurns.turnComplete`), the seat's (`FirstmateAgent.onSessionEvent`) or the kind classifier's (`AdaptedDecisionModel`, W1 S10) - records it on the account with `AccountVault.noteCutOff`.
+Whoever observes a typed cut-off - a crewmate's turn (`CrewTurns.turnComplete`), the seat's (`FirstmateSessionEvents.onSessionEvent`) or the kind classifier's (`AdaptedDecisionModel`, W1 S10) - records it on the account with `AccountVault.noteCutOff`.
 A crewmate's turn on another computer met it on that computer's own sign-in, so that computer records it in its own store and this Mac records nothing; that computer's account rows carry it to this Mac, which holds the task on it as it holds one on its own (`docs/helper.md`, "Its own sign-ins").
 The fact lives on the account's registry row (`cutOff`, additive: a row an older build wrote has none, which is no cut-off), so it survives a restart, and it goes with the account when the account is removed.
 
@@ -254,9 +308,8 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
   The home keeps when it last picked each account of a computer that runs work by its key (`SelectionMarks`, `<accountId>@<deviceId>`), in memory, so after a restart equal accounts there start again in the order that computer lists them.
 - A standing spent-allowance cut-off counts as no room, even while the account's reading still shows some (`AccountPool.heldSpent`).
 - Allowance is read through `effectiveFromProvider` against the home's clock, on every computer.
-- A task keeps to its project's plan side, read by one reader for every computer (`projectSides` in `src/core/routing/projectSide.ts`): the side of the account the project's most recent other task of the provider bound, on this Mac or a computer that runs work.
-  With no such task, the side is the pin's, else the first mate's account's on this Mac, else that of the account picked most recently.
-  Work waiting on its side's spent account waits there until the captain moves it across, and that move holds for the task on every computer (`docs/claude-client.md`, "Moving work between Claude accounts").
+- A task uses only the accounts whose Use on allows its project, on every computer (`AccountSelector.allows`, `usedOn`; `docs/subscriptions-tab.md`, "Use on"): this Mac's from its vault, a computer that runs work's from its rows (`AccountPool.limitedToSync`).
+  Work tied to no project, and the first mate's own moves, use only accounts on All projects.
 - Each pick records every account it weighed, why each was passed over and why the winner won (`account-candidates`), with the computer named for a computer that runs work's pick and each account by its key there.
 - What stops a task's turns reads the computer it runs on, too: a cut-off or a hold on its model there holds its lane (`AccountServeability`, over that computer's rows), and a task waiting for an allowance's reset goes on once that computer's own sign-ins have room (`quotaGateWhere`).
 

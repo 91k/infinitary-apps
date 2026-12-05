@@ -29,8 +29,10 @@ import {
 } from "../../src/shared/forges";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { INTEGRATIONS_WORDS } from "../../src/shared/integrations";
+import { CLAUDE_PROVIDER_ID } from "../../src/shared/providers";
 import { type DeviceSignIns, signInPlace } from "../../src/shared/signIns";
 import { scratchDir } from "../helpers/scratchDirs";
+import { seedAccountRegistry, seedAccountRoot, seedAccountStore } from "./accountFixtures";
 import {
   addCustomHeader,
   customApiBlock,
@@ -59,7 +61,7 @@ import { heroShot, regionShot } from "./pictures";
 import { promptInput } from "./prompt";
 import { feedLineOf } from "./rails";
 import { savedText } from "./savedText";
-import { expectNoCard, shownCard } from "./stack";
+import { expectNoCard, showCard, shownCard, shownCardFrame } from "./stack";
 import { focusOn, pressKey, typeInto, untilFocused } from "./windowKeys";
 
 /**
@@ -158,6 +160,10 @@ function standInProviders(): () => void {
 const COMPUTER_ENTERPRISE = "ghp_e2e_enterprise_7731";
 /** The access in the Claude login Claude Code keeps on the computer. */
 const COMPUTER_CLAUDE = "e2e-claude-access-7731";
+/** The organization Claude Code there says its login signs in under. */
+const ORGANIZATION = "Builder's Studio";
+/** A Claude account connected there before each account kept its own folder. */
+const TERMINAL_ACCOUNT = "acct_claude_terminal";
 
 /** The share of Codex's session the stand-in reads as used; its row shows the rest left. */
 const CODEX_USED = 12;
@@ -278,7 +284,7 @@ async function ask(page: Page, action: string, value: unknown) {
  * Each folder keeps its own login: the terminal's (`terminal`), signed in or
  * not from the start, and each account's own folder a sign-in made.
  */
-function scriptedClaude(terminalSignedIn = false) {
+function scriptedClaude(terminalSignedIn = false, organization?: string) {
   const seen = { browser: [] as unknown[], pasted: [] as unknown[], logouts: [] as string[] };
   // Nested, so each account's own folder beside it stays in this scratch folder.
   const terminal = join(scratchDir("infinitary-e2e-computer-claude-"), "terminal");
@@ -289,7 +295,11 @@ function scriptedClaude(terminalSignedIn = false) {
       join(folder, ".config.json"),
       // As Claude Code keeps it: which account the login is, never the login itself.
       JSON.stringify({
-        oauthAccount: { emailAddress: "builder@example.com", accountUuid: "e2e-builder-account" },
+        oauthAccount: {
+          emailAddress: "builder@example.com",
+          accountUuid: "e2e-builder-account",
+          ...(organization ? { organizationName: organization } : {}),
+        },
       }),
     );
   who(terminal);
@@ -333,7 +343,7 @@ function scriptedClaude(terminalSignedIn = false) {
 async function signInClaudeThere(page: Page, deviceId: string) {
   const group = page.locator(`[data-device-sign-ins="${deviceId}"]`);
   await group.locator('[data-connect-provider="anthropic-claude"]').click();
-  const aside = group.locator('[data-device-sign-in-provider="anthropic-claude"]');
+  const aside = group.locator('[data-sign-in-step="anthropic-claude"]');
   await aside.getByLabel(`The code for ${PLACE.who}`).fill(CLAUDE_CODE);
   await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
   const row = group.locator('[data-account-row]:has-text("Claude")');
@@ -371,6 +381,8 @@ async function homeAndComputer(
     githubCli?: string;
     /** That computer runs the built app's own version, as a move of the first mate needs. */
     sameVersion?: true;
+    /** Lays out that computer's data folder before it starts, such as its saved accounts. */
+    prepare?: (dataDir: string) => void;
   } = {},
 ) {
   process.env.PI_OFFLINE = "1";
@@ -400,6 +412,7 @@ async function homeAndComputer(
     timeoutMs: 5_000,
   });
   if (!joined.ok) throw new Error(joined.reason);
+  options.prepare?.(dataDir);
   const started = startHelper({
     dataDir,
     say: () => {},
@@ -467,7 +480,7 @@ test("a computer signs in to its own subscriptions from Settings here, and nothi
 
   await group.locator('[data-connect-provider="openrouter"]').click();
   await group.getByRole("button", { name: "API key", exact: true }).click();
-  const aside = group.locator('[data-device-sign-in-provider="openrouter"]');
+  const aside = group.locator('[data-sign-in-step="openrouter"]');
   const send = aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true });
   await expect(send).toBeDisabled();
   // The captain's accepted row 6: the home owns the prompt, not this mounted tab.
@@ -505,8 +518,8 @@ test("a computer signs in to its own subscriptions from Settings here, and nothi
   );
   // Grok signs in either way, so it asks which first, as it does for this Mac.
   await group.getByRole("button", { name: "Sign in with your browser", exact: true }).click();
-  const grok = group.locator('[data-device-sign-in-provider="xai"]');
-  await expect(grok.locator("[data-device-sign-in-code]")).toHaveText("WXYZ-7731");
+  const grok = group.locator('[data-sign-in-step="xai"]');
+  await expect(grok.locator("[data-code-step-code]")).toHaveText("WXYZ-7731");
   await expect(group.locator("[data-account-row]")).toHaveCount(2);
 
   // Codex's page sends the browser back to this Mac, where the computer's
@@ -514,7 +527,7 @@ test("a computer signs in to its own subscriptions from Settings here, and nothi
   // here, and the allowance it reads there shows in its row.
   await recordOpens(app);
   await group.locator('[data-connect-provider="openai-codex"]').click();
-  const codex = group.locator('[data-device-sign-in-provider="openai-codex"]');
+  const codex = group.locator('[data-sign-in-step="openai-codex"]');
   await codex.getByRole("button", { name: /^Browser login/ }).click();
   await codex.getByRole("button", { name: "Open the link", exact: true }).click();
   await expect.poll(() => opened(app)).toHaveLength(1);
@@ -550,7 +563,7 @@ test("a computer signs in to Claude with the link opened here and the code it sh
   await openIntelligence(page);
   const group = page.locator(`[data-device-sign-ins="${deviceId}"]`);
   await group.locator('[data-connect-provider="anthropic-claude"]').click();
-  const aside = group.locator('[data-device-sign-in-provider="anthropic-claude"]');
+  const aside = group.locator('[data-sign-in-step="anthropic-claude"]');
   await expect(aside.getByRole("button", { name: "Open the link", exact: true })).toBeVisible();
   await aside.getByLabel(`The code for ${PLACE.who}`).fill(CLAUDE_CODE);
   await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
@@ -659,6 +672,73 @@ test("a computer already signed in to Claude signs a new account in with a code 
   expect(claude.terminalSignedIn()).toBe(true);
 });
 
+// INF-8661's approved plan, part 4: the home asks a computer's Claude account
+// still on that computer's Terminal login for its one sign-in by the rule it
+// asks its own by, naming the organization its client signs in under, and
+// asks again once a sign-in there ends with the account still on that login.
+test("a computer's Claude account still on its Terminal login is asked once, naming its organization, asked again after a sign-in there that left it, and not after one that moved it", async () => {
+  const claude = scriptedClaude(true, ORGANIZATION);
+  const saved = savedPasswords(true, claude.holds);
+  const { page, deviceId } = await homeAndComputer({
+    claude: claude.options,
+    keychain: saved.keychain,
+    // Connected there before each account kept its own folder: no folder of its own.
+    prepare: (dataDir) => {
+      seedAccountRoot(dataDir);
+      seedAccountStore(dataDir, CLAUDE_PROVIDER_ID, TERMINAL_ACCOUNT);
+      seedAccountRegistry(dataDir, [
+        {
+          id: TERMINAL_ACCOUNT,
+          providerId: CLAUDE_PROVIDER_ID,
+          kind: "subscription_oauth",
+          label: "builder@example.com",
+          enabled: true,
+          createdAt: 1,
+        },
+      ]);
+    },
+  });
+  const account = "builder@example.com";
+  const title = m.cardClaudeOwnFolderTitleThere({ account, where: PLACE.where });
+  await showCard(page, title);
+  const card = shownCard(page, title);
+  await expect(
+    shownCardFrame(page).getByText(
+      m.cardClaudeOwnFolderWho({ account, organization: ORGANIZATION }),
+    ),
+  ).toBeVisible();
+  await regionShot(card, test.info().outputPath("own-folder-card-there.png"));
+
+  await test.step("its Sign in starts that computer's own sign-in, and one left on the Terminal login asks again", async () => {
+    await card.getByRole("button", { name: m.cardClaudeOwnFolderSignIn(), exact: true }).click();
+    const aside = page
+      .locator(`[data-device-sign-ins="${deviceId}"]`)
+      .locator('[data-sign-in-step="anthropic-claude"]');
+    await expect(aside.getByLabel(`The code for ${PLACE.who}`)).toBeVisible();
+    await expectNoCard(page, title);
+    await aside.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(aside).toHaveCount(0);
+    await leaveSettings(page);
+    await showCard(page, title);
+    expect(claude.seen.pasted).toEqual([]);
+    expect(claude.ownLogins()).toBe(0);
+  });
+
+  await test.step("a sign-in there that gives it a folder of its own takes the card down, and it stays down", async () => {
+    await card.getByRole("button", { name: m.cardClaudeOwnFolderSignIn(), exact: true }).click();
+    const aside = page
+      .locator(`[data-device-sign-ins="${deviceId}"]`)
+      .locator('[data-sign-in-step="anthropic-claude"]');
+    await aside.getByLabel(`The code for ${PLACE.who}`).fill(CLAUDE_CODE);
+    await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
+    await expect(aside).toHaveCount(0);
+    expect(claude.seen.pasted).toEqual([CLAUDE_CODE]);
+    expect(claude.ownLogins()).toBe(1);
+    await leaveSettings(page);
+    await expectNoCard(page, title);
+  });
+});
+
 test("a computer's own Claude account keeps going on credits, turned on by keys from its row here", async () => {
   // Claude there has used up its session, and extra usage is on.
   claudeSpent = true;
@@ -678,8 +758,11 @@ test("a computer's own Claude account keeps going on credits, turned on by keys 
   await pressKey(kebab, "Enter");
   const item = page.locator('[data-menu-item="keep-going"]');
   await expect(item).toHaveText(new RegExp(m.settingsSubscriptionsMenuKeepGoing()));
-  // The menu opens on Prefer for crew work, as this Mac's rows do; the switch is next.
+  // The menu opens on Prefer for crew work, as this Mac's rows do; Use on is
+  // next, then the switch.
   await expect(page.locator('[data-menu-item="prefer"]')).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('[data-menu-item="use-on"]')).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(item).toBeFocused();
   await expect(item).toHaveAttribute("aria-checked", "false");
@@ -698,7 +781,7 @@ test("a computer's own account is preferred, renamed and paused by keys from its
   const group = page.locator(`[data-device-sign-ins="${deviceId}"]`);
   await group.locator('[data-connect-provider="openrouter"]').click();
   await group.getByRole("button", { name: "API key", exact: true }).click();
-  const aside = group.locator('[data-device-sign-in-provider="openrouter"]');
+  const aside = group.locator('[data-sign-in-step="openrouter"]');
   await aside.getByLabel(`The key for ${PLACE.who}`).fill(KEY);
   await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
   const row = group.locator('[data-account-row]:has-text("OpenRouter")');
@@ -766,13 +849,13 @@ test("a computer signs in to GitHub for its own clones and pushes from Settings 
   await expect(row).toHaveAttribute("data-forge-state", "none");
 
   await row.getByRole("button", { name: "Sign in", exact: true }).click();
-  const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-  await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+  const aside = page.locator('[data-sign-in-step="github.com"]');
+  await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   // The same row 6 guardrail for the other caller: a code stays available on return.
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await expect(aside).toHaveCount(0);
   await page.getByRole("tab", { name: INTEGRATIONS_WORDS.title, exact: true }).click();
-  await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+  await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   await expect(aside.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
   github.device.approve(COMPUTER_GITHUB);
   await expect(row).toHaveAttribute("data-forge-state", "ok");
@@ -862,8 +945,8 @@ test("the first mate's cards for a computer open its row or its GitHub sign-in, 
     await askFor("device-forge-sign-in", { deviceId });
     const card = await handoverCard(page, offer);
     await pressKey(card.getByRole("button", { name: offer.label, exact: true }), "Enter");
-    const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-    await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+    const aside = page.locator('[data-sign-in-step="github.com"]');
+    await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   });
 });
 
@@ -951,8 +1034,8 @@ test("a computer signs in to GitHub through its own GitHub CLI from Settings -> 
   await expect(row).toHaveAttribute("data-forge-state", "none");
 
   await row.getByRole("button", { name: "Sign in", exact: true }).click();
-  const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-  await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+  const aside = page.locator('[data-sign-in-step="github.com"]');
+  await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   const line = page.locator(`[data-device-forge-cli="${deviceId}"]`);
   await expect(line).toContainText(forgeCliOffer(PLACE.where));
   expect(cli.calls()).toEqual([]);

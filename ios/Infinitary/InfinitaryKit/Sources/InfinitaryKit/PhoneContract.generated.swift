@@ -44,6 +44,7 @@ public enum PhoneContract {
     public static let sentFiles = "sent-files"
     public static let pictureSets = "message-picture-sets"
     public static let crewmateTabFiles = "crewmate-tab-files"
+    public static let pastCardFiles = "past-card-files"
     public static let planStepsInBody = "plan-steps-in-body"
     public static let takeBackWindowMs: Double = 60000
     public static let cards = "inf:cards:list"

@@ -1,6 +1,7 @@
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
-import { accountIdFromNeedsReauthCard, needsReauthCopy } from "@shared/credentialHealth";
+import { isCustomApiProvider } from "@shared/customApi";
 import {
   BEDROCK_PROFILE_UNAVAILABLE,
   BEDROCK_PROVIDER_ID,
@@ -13,7 +14,6 @@ import { ANTIGRAVITY_MODELS } from "../antigravity/antigravityModels";
 import type { ClaudeRateLimit } from "../claude/claudeEvents";
 import { CLAUDE_MODELS } from "../claude/claudeModels";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
-import type { CardService } from "../orchestrator/cardService";
 import type { AccountVault } from "../pi/accountVault";
 import type { PiAuthService } from "../pi/piAuth";
 import type { StandIns } from "../standIns";
@@ -24,7 +24,6 @@ import { buildModelsCatalog, effectiveFromProvider, heldReadingNote } from "./ca
 import { stampSnapshot, stampSwitch } from "./creditsSwitch";
 import { createFixtureRefresh } from "./fixture";
 import { createQuotaHttp } from "./http";
-import { needsReauthTargets } from "./needsReauth";
 import {
   PushedQuotaStore,
   pushedCredits,
@@ -54,6 +53,27 @@ export type HomeQuota = {
   recordClaudeRateLimit: (accountId: string, reading: ClaudeRateLimit) => void;
   /** A typed cut-off a session observed, recorded on its account (`recordCutOff`). */
   noteCutOff: (accountId: string, cutOff: CutOff) => void;
+  /**
+   * A Claude Code access turn failed with a 429 and no typed cut-off, or a
+   * custom connection's gateway answered one with a 429 its transport
+   * translated: the account's allowance reader, if it has one, is asked at once
+   * (`OwnAllowance.limitRefused`).
+   */
+  limitRefused: (accountId: string) => void;
+  /**
+   * Settings' Save or Remove of an allowance reader on one of this
+   * computer's own accounts (docs/quota.md, "An allowance reader"): saved
+   * on its registry row, and the allowance read with it at once.
+   */
+  setAllowanceReader: (accountId: string, command: string | null) => Promise<void>;
+  /** Check now: runs a command once here, saving nothing (`OwnAllowance.checkReader`). */
+  checkReader: (command: string) => Promise<AllowanceReaderCheck>;
+  /**
+   * A custom connection's Save changed or removed its allowance reader
+   * (docs/custom-api.md, "An allowance reader"): its last reading and row
+   * are forgotten, and the allowance read at once.
+   */
+  readerChanged: (accountId: string) => void;
   /** The first mate's one-line allowance digest (`quotaContextLine`). */
   contextLine: () => string;
   /**
@@ -63,16 +83,6 @@ export type HomeQuota = {
    * (docs/quota.md "A changed login").
    */
   forgetLogin: (accountId: string) => void;
-  /**
-   * CD-3=A: the terminal needs_reauth card is raised only from a quota row
-   * that is already auth_required (proof-gated). Recovered rows drop the
-   * matching singleton. A !connected sweep is not proof and must never
-   * mint this card - first-run, unknown, and retryable misses stay quiet.
-   */
-  syncNeedsReauthCards: (
-    snapshot: QuotaSnapshotView,
-    cards: Pick<CardService, "hostCards" | "snapshot">,
-  ) => void;
   /**
    * Keep going on credits (docs/quota.md): what a new snapshot changed for
    * an account that keeps going - its feed lines, said once - and a spent
@@ -142,10 +152,39 @@ export function startHomeQuota(options: {
     }
     return [...byId.entries()].map(([id, name]) => ({ provider: providerId, id, name }));
   };
+  // A custom connection's models join the catalog only while its allowance
+  // reader is set, the only way its allowance is read (docs/custom-api.md,
+  // "An allowance reader"); without one they stay models no allowance is
+  // read for (docs/routing.md).
+  const readerCustomModels = (): QuotaCatalogModel[] => {
+    const read = new Set(
+      vault
+        .list()
+        .filter(
+          (account) =>
+            account.enabled &&
+            isCustomApiProvider(account.providerId) &&
+            vault.allowanceReader(account.id) !== undefined,
+        )
+        .map((account) => account.providerId),
+    );
+    if (read.size === 0) return [];
+    const byKey = new Map<string, QuotaCatalogModel>();
+    for (const runtime of vault.piModelRuntimes())
+      for (const model of runtime.getModels())
+        if (read.has(model.provider))
+          byKey.set(`${model.provider}/${model.id}`, {
+            provider: model.provider,
+            id: model.id,
+            name: model.name,
+          });
+    return [...byKey.values()];
+  };
   const catalogModels = () => [
     ...auth.catalogModels(vault.piModelRuntimes()),
     ...servedCatalogModels(CLAUDE_PROVIDER_ID, CLAUDE_MODELS),
     ...servedCatalogModels(ANTIGRAVITY_PROVIDER_ID, ANTIGRAVITY_MODELS),
+    ...readerCustomModels(),
   ];
   const endRefusedReadings = (accountId: string) => {
     for (const window of pushedQuota.windowsFor(accountId)) {
@@ -317,6 +356,25 @@ export function startHomeQuota(options: {
           }),
         refresh: () => void quota.refresh("pushed"),
       }),
+    limitRefused: (accountId) =>
+      void allowance.limitRefused(accountId, () => quota.latest(), {
+        refuse: () => {},
+        refresh: () => void quota.refresh("pushed"),
+      }),
+    setAllowanceReader: async (accountId, command) => {
+      vault.setAllowanceReader(accountId, command ?? undefined);
+      allowance.forget(accountId);
+      // Forced but prompting nothing: this account's reader, whose last
+      // reading was just forgotten, runs at once; every other reading is
+      // taken as on an ordinary tick.
+      await quota.refresh("account-changed");
+    },
+    checkReader: (command) => allowance.checkReader(command),
+    readerChanged: (accountId) => {
+      allowance.forget(accountId);
+      quota.forgetAccount(accountId);
+      void quota.refresh("account-changed");
+    },
     noteCredits: (snapshot) => {
       const { lines, ended } = allowance.noteCredits(snapshot);
       // A hold that ended lets the switch serve again now.
@@ -329,27 +387,6 @@ export function startHomeQuota(options: {
       allowance.forget(accountId);
       quota.forgetAccount(accountId);
       void quota.refresh("account-changed");
-    },
-    syncNeedsReauthCards: (snapshot, cards) => {
-      const accounts = vault.list();
-      const wanted = new Set<string>();
-      for (const target of needsReauthTargets(snapshot)) {
-        wanted.add(target.cardId);
-        const label =
-          accounts.find((account) => account.id === target.accountId)?.label ?? target.accountLabel;
-        cards.hostCards.addAuthDecisionCard(
-          target.cardId,
-          target.providerName,
-          needsReauthCopy(target.providerName, label),
-          { restoreAccountId: target.accountId },
-        );
-      }
-      for (const card of cards.snapshot()) {
-        const accountId = accountIdFromNeedsReauthCard(card.id);
-        if (accountId !== undefined && !wanted.has(card.id)) {
-          cards.hostCards.clearAuthDecisionCard(card.id);
-        }
-      }
     },
   };
 }

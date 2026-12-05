@@ -17,9 +17,9 @@ import { signInsReport } from "./signInsReport";
 
 // INF-8732 (INF-8661 part 3): one rule chooses an account on every computer.
 // Rule: given the same account facts - which accounts are on, signed in,
-// pinned, on which plan side, how much allowance each reading shows, which
-// cut-off stands on each, when each was last picked and which side the
-// project already ran on - the home's selector over its own vault and the
+// pinned, which projects each one's Use on allows, how much allowance each
+// reading shows, which cut-off stands on each, when each was last picked and
+// which project the task is in, or none - the home's selector over its own vault and the
 // home's selector for a computer that runs work, over the report that
 // computer would send of that same vault (`signInsReport`), bind the same
 // account, offer the same accounts, judge every candidate the same way, keep
@@ -54,7 +54,8 @@ const pick = <T>(next: () => number, items: readonly T[]): T =>
 type Facts = {
   enabled: boolean;
   health: "healthy" | "needs_reauth";
-  side?: "work" | "personal";
+  /** Use on's Selected projects; undefined, All projects. */
+  useOn?: string[];
   /** The five-hour window's percent left; undefined, no reading for the account. */
   left?: number;
   cutOff?: CutOff;
@@ -65,9 +66,8 @@ type Case = {
   pinned?: number;
   /** Account indexes picked before, oldest first. */
   picked: number[];
-  projectSide?: "work" | "personal";
-  /** The account index the project last ran on, which names the side. */
-  projectRan?: number;
+  /** The task's project; null, work tied to no project. */
+  project: string | null;
 };
 
 function caseOf(next: () => number): Case {
@@ -82,26 +82,20 @@ function caseOf(next: () => number): Case {
           : roll < 0.24
             ? { class: "signed_out" }
             : undefined;
-    const side = pick(next, ["work", "personal", undefined] as const);
+    const useOn = pick(next, [undefined, undefined, ["acme"], ["home"], ["acme", "home"]] as const);
     const left = pick(next, [0, 5, 20, 55, 90, 100, undefined] as const);
     return {
       enabled: next() < 0.85,
       health: next() < 0.9 ? "healthy" : "needs_reauth",
-      ...(side ? { side } : {}),
+      ...(useOn ? { useOn: [...useOn] } : {}),
       ...(left !== undefined ? { left } : {}),
       ...(cutOff ? { cutOff } : {}),
     };
   });
   const pinned = next() < 0.3 ? Math.floor(next() * count) : undefined;
   const picked = Array.from({ length: Math.floor(next() * 4) }, () => Math.floor(next() * count));
-  const projectRan = next() < 0.4 ? Math.floor(next() * count) : undefined;
-  const projectSide = projectRan !== undefined ? accounts[projectRan]?.side : undefined;
-  return {
-    accounts,
-    ...(pinned !== undefined ? { pinned } : {}),
-    picked,
-    ...(projectRan !== undefined && projectSide ? { projectRan, projectSide } : {}),
-  };
+  const project = pick(next, ["acme", "home", "site", null] as const);
+  return { accounts, ...(pinned !== undefined ? { pinned } : {}), picked, project };
 }
 
 afterEach(() => resetStoreLeasesForTest());
@@ -170,7 +164,6 @@ async function both(facts: Case, dir: string) {
             state: "healthy",
             authType: "oauth",
             stamp: { login: `login-${added.id}`, written: "file:1", client: "2.1.234" },
-            ...(account.side ? { identity: { side: account.side } } : {}),
           }
         : { state: "needs_reauth", reason: "expired" },
     );
@@ -179,6 +172,7 @@ async function both(facts: Case, dir: string) {
     const id = ids[index] as string;
     if (!account.enabled) vault.setEnabled(id, false);
     if (account.cutOff) vault.noteCutOff(id, account.cutOff);
+    if (account.useOn) vault.setUseOn(id, account.useOn);
   });
   for (const id of ids) await vault.status(id, { refresh: true });
   if (facts.pinned !== undefined) vault.setPin(CLAUDE_PROVIDER_ID, ids[facts.pinned] ?? null);
@@ -204,9 +198,7 @@ async function both(facts: Case, dir: string) {
     // A resume whose account no longer serves picks again for the model the task routed to.
     latestRouting: () => ({ provider: CLAUDE_PROVIDER_ID, model: OPUS }) as never,
   };
-  const ran = facts.projectRan !== undefined ? (ids[facts.projectRan] as string) : undefined;
-  const side = facts.projectSide;
-  const crossings = new Map<string, string>();
+  const projectOf = () => facts.project;
   const home = new AccountSelector({
     pool: vault,
     quota: { latest: () => allowance },
@@ -214,19 +206,14 @@ async function both(facts: Case, dir: string) {
     flagshipAccountId: () => null,
     decisions,
     now: clock,
-    ...(side ? { projectSide: () => side } : {}),
-    crossings,
+    projectOf,
   });
   const selectors = new AccountSelectors({
     home,
     said: () => report,
-    projectSide: () =>
-      ran && side
-        ? { account: accountKey(DEVICE, ran), providerId: CLAUDE_PROVIDER_ID, side }
-        : undefined,
+    projectOf,
     decisions,
     marks,
-    crossings,
     now: clock,
   });
   return { ids, home, there: selectors.at(DEVICE), recorded };
@@ -250,13 +237,13 @@ describe("one account rule on every computer", () => {
           at.home.offers(id, "task"),
         );
         expect(
-          at.there.runOutTarget(CLAUDE_PROVIDER_ID, id, OPUS),
+          at.there.runOutTarget(CLAUDE_PROVIDER_ID, id, OPUS, facts.project),
           `${label} runs out of ${id}`,
-        ).toBe(at.home.runOutTarget(CLAUDE_PROVIDER_ID, id, OPUS));
+        ).toBe(at.home.runOutTarget(CLAUDE_PROVIDER_ID, id, OPUS, facts.project));
         expect(
-          at.there.roomElsewhere(CLAUDE_PROVIDER_ID, id)?.accountId,
+          at.there.roomElsewhere(CLAUDE_PROVIDER_ID, id, facts.project),
           `${label} switches off ${id}`,
-        ).toBe(at.home.roomElsewhere(CLAUDE_PROVIDER_ID, id)?.accountId);
+        ).toBe(at.home.roomElsewhere(CLAUDE_PROVIDER_ID, id, facts.project));
         const resumed = async (selector: AccountSelector) => {
           const { accountId, changed } = await selector.reselectForResume("task", id, {
             provider: CLAUDE_PROVIDER_ID,
@@ -269,7 +256,11 @@ describe("one account rule on every computer", () => {
         );
       }
       (await at.home.pickForSpawn("task", CLAUDE_PROVIDER_ID, { model: OPUS })).record();
+      const recordedHere = at.recorded.length;
       (await at.there.pickForSpawn("task", CLAUDE_PROVIDER_ID, { model: OPUS })).record();
+      // A pick Use on leaves no account to weigh records nothing, on either computer.
+      expect(at.recorded.length - recordedHere, label).toBe(recordedHere);
+      if (recordedHere === 0) continue;
       const [here, there] = at.recorded;
       if (here?.facts?.kind !== "account-candidates" || there?.facts?.kind !== "account-candidates")
         throw new Error(`Both picks record their comparison: ${label}`);

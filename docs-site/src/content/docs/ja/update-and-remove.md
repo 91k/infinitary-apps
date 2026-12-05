@@ -1,5 +1,27 @@
 ---
-source: 914b793804943b0b
+source:
+  start:
+    "78e6646d23bafc62"
+  "#when-a-new-version-is-out":
+    "d311cf916f598c83"
+  "#a-mac-copy-from-the-downloads-page":
+    "048dfa5f7ca32722"
+  "#a-mac-copy-from-homebrew":
+    "c6ad36d0920072a7"
+  "#linux":
+    "584a86dc05deeb51"
+  "#windows":
+    "87eab9a58ad7fddf"
+  "#stable-or-alpha":
+    "0f0cd436ad84740e"
+  "#your-other-computers-and-your-phone":
+    "f2fb39e7bda5cea6"
+  "#remove-infinitary":
+    "6e29f8f528dc984c"
+  "#what-deletes-your-saved-work":
+    "349e8a9a01aed78c"
+  "#reset-infinitary":
+    "a7ac295a17a2ec48"
 title: Infinitary のアップデートと削除
 description: インストール方法ごとに新しい安定版を入手する方法と、保存した作業を残したまま Infinitary を削除する方法です。
 ---

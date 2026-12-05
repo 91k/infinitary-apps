@@ -70,7 +70,6 @@ import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
 import { RepoRegistry } from "../workspace/repoRegistry";
 import { WorkspaceService } from "../workspace/workspaceService";
-import { PlacedAccounts } from "./placedAccounts";
 import { PlacedSessions } from "./placedSessions";
 import { WorkDevices } from "./workDevices";
 
@@ -174,9 +173,9 @@ function scriptedClaude() {
       const playing = play;
       void Promise.resolve().then(() => {
         if (playing.kind === "signed_out") {
-          // The client's own typed refusal of a lapsed login.
+          // The client's typed refusal of a lapsed login, with the API's 401.
           emit({ type: "assistant", message: { content: [] }, error: "authentication_failed" });
-          emit(result("Invalid API key - Please run /login", true));
+          emit({ ...result("Invalid API key - Please run /login", true), api_error_status: 401 });
         } else if (playing.kind === "no_headroom") {
           started(emit);
           emit({
@@ -468,7 +467,7 @@ async function world(options: {
           return resolved;
         },
         accounts: ownAccounts(
-          async () => ({ noteCutOff }),
+          async () => ({ vault: own.vault, noteCutOff }),
           () => {},
         ),
         log: () => {},
@@ -667,6 +666,8 @@ describe("a task on another computer, on that computer's own sign-in", () => {
             get: (id: string) =>
               id === MAC_MINI ? { id, providerId: "fm-placed", enabled: true } : undefined,
             backendIdOf: (id: string) => (id === MAC_MINI ? "pi" : undefined),
+            // Used on all projects.
+            limitedToSync: () => undefined,
             connectedSync: (id: string) => id === MAC_MINI,
             pinnedAccount: () => MAC_MINI,
             list: () => [{ id: MAC_MINI, providerId: "fm-placed", enabled: true }],

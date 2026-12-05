@@ -144,7 +144,7 @@ export function startHomeFirstmate({
   sessionFactories: SessionFactories;
   localSeat: FirstmateAgentOptions["localOrchestrator"];
   routing: Pick<HomeRouting, "availableModels" | "capabilityFor">;
-  slots: Pick<ModelSlots, "listedOf" | "slotsOf" | "nameOf">;
+  slots: Pick<ModelSlots, "listedOf" | "slotsOf" | "nameOf" | "view" | "routable">;
   homeQuota: Pick<HomeQuota, "contextLine">;
   repos: RepoRegistry;
   supervisor: CrewSupervisor;
@@ -163,7 +163,7 @@ export function startHomeFirstmate({
   ledger: Pick<DecisionStore, "recent" | "flagMissedEscalation">;
   preferences: ShellPreferencesService;
   personal: Pick<PersonalExtensions, "snapshot" | "remove">;
-  pluginInstaller: Pick<PluginInstaller, "uninstall" | "install">;
+  pluginInstaller: Pick<PluginInstaller, "uninstallPanel" | "install">;
   panelMounts: HomePersonal["panelMounts"];
   projectSetups: Pick<ProjectSetups, "propose">;
   projectChanges: Pick<ProjectChanges, "request">;
@@ -243,6 +243,8 @@ export function startHomeFirstmate({
     availableModels: routing.availableModels,
     listedModels: () => slots.listedOf(routing.availableModels()),
     slotsOf: (ref) => slots.slotsOf(ref),
+    offeredModels: () => slots.view(),
+    routingRung: () => slots.routable(routing.availableModels()).rung,
     readsPictures: (ref) => routing.capabilityFor(ref)?.input.includes("image"),
     modelName: (ref) => slots.nameOf(ref),
     quotaModels: () => quota.latestModels(),
@@ -283,7 +285,8 @@ export function startHomeFirstmate({
       preferences,
       personal: () => personal.snapshot(),
       removePersonal: (id) => personal.remove(id),
-      uninstallPlugin: (id) => pluginInstaller.uninstall(id),
+      uninstallPlugin: (id) => pluginInstaller.uninstallPanel(id),
+      runbookOwnsLayout: (id) => runbooks.ownsPanelLayout(id),
       personalWorkspaceDir: paths.personalWorkspaceDir,
       gates: () => appPanelGates({ knowledge, scheduler, keptJobs, runbooks }),
       mounts: () => panelMounts.current(),

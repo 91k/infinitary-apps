@@ -49,8 +49,10 @@ import {
   type UseCheckInput,
 } from "../secrets/requests";
 import type { TaskStopsAnswer, TaskStopsCommand } from "../tasks/taskStops";
+import { answerTaskAxiCommand } from "./cli";
 import type { FeedbackOpInput } from "./feedbackCommands";
 import type { FilesOpInput } from "./fileCommands";
+import { type LoadConnection, loadAxi } from "./loadCommands";
 import { CREW_SHELL_PROGRAM, ownTaskCommand } from "./names";
 import {
   AXI_KEY_HEADER,
@@ -94,7 +96,10 @@ const NO_LEFT_BEHIND: TaskStopsAnswer = {
  * host starts per request: the SDK it runs writes `process.exitCode`. Its
  * table reaches the task's tool only through `call`, answered here against
  * the browser the task was granted - `TaskBrowsers`, with every guard it
- * keeps.
+ * keeps. The load wrapper's own claims and receipts are the exception: the
+ * host answers them itself (`answerTaskAxiCommand`), because a line of
+ * waiting runs asks often and a process per ask cost processors the line
+ * then lacked (INF-8835).
  *
  * A shell that answers within a limit (Pi's, 3 seconds, which it names in
  * `INFINITARY_SHELL_CAP_MS`) gets its answer within that limit, counted from
@@ -288,6 +293,41 @@ async function within<T>(
   }
 }
 
+/**
+ * The load wrapper's own operations, which the host answers without a command
+ * process; their help is the dispatcher's, in a command process as before.
+ */
+function loadOperation(argv: string[]): boolean {
+  const flags = argv.includes("--") ? argv.slice(0, argv.indexOf("--")) : argv;
+  return (argv[0] === "claim" || argv[0] === "receipt") && !flags.includes("--help");
+}
+
+/**
+ * Claims adopt the same living group; receipts verify its one launch.
+ * Neither creates a payload, so only these typed operations may repeat.
+ * Other commands may have effects: an interrupted answer is not retry permission.
+ */
+function interruptedOutcome(command: { tool: string; argv: string[] }, message: string): Outcome {
+  const operation = command.argv[0];
+  if (command.tool !== LOAD_COMMAND || (operation !== "claim" && operation !== "receipt"))
+    return failed(message, "FAILED");
+  const answer = failed(
+    message,
+    operation === "claim" ? "CLAIM_UNAVAILABLE" : "RECEIPT_UNAVAILABLE",
+  );
+  return { ...answer, stdout: `${answer.stdout}retrySeconds: ${RESOURCE_REFRESH_MS / 1000}\n` };
+}
+
+/** A command that did not answer within its minute. */
+function lateOutcome(command: { tool: string; argv: string[] }): Outcome {
+  return interruptedOutcome(command, "The command did not answer in time.");
+}
+
+/** A command stopped before it answered: its process exited, or its task's key or the app ended it. */
+function stoppedOutcome(command: { tool: string; argv: string[] }): Outcome {
+  return interruptedOutcome(command, "The command stopped before it answered.");
+}
+
 /** One error line the launcher prints as it is, and its exit code. */
 function failed(message: string, code: string, exitCode = 1): Outcome {
   return { exitCode, stdout: `error: ${message}\ncode: ${code}\n` };
@@ -297,6 +337,8 @@ export class AxiChannel {
   private readonly grants = new Map<string, Grant>();
   private readonly byDigest = new Map<string, Grant>();
   private readonly running = new Set<HostChildProcess>();
+  /** Load claims and receipts the host is answering itself, each ended by its grant's revoke or the quit. */
+  private readonly hostAnswered = new Map<AbortController, Grant>();
   private closed = false;
 
   private constructor(
@@ -438,6 +480,7 @@ export class AxiChannel {
     if (!grant) return;
     this.grants.delete(taskId);
     this.byDigest.delete(grant.digest);
+    for (const [controller, owner] of this.hostAnswered) if (owner === grant) controller.abort();
     try {
       unlinkSync(grant.keyFile);
     } catch {
@@ -451,6 +494,8 @@ export class AxiChannel {
     this.closed = true;
     for (const child of this.running) child.kill();
     this.running.clear();
+    for (const controller of this.hostAnswered.keys()) controller.abort();
+    this.hostAnswered.clear();
     this.grants.clear();
     this.byDigest.clear();
     this.server.close();
@@ -567,30 +612,16 @@ export class AxiChannel {
     grant: Grant,
     command: { tool: string; argv: string[]; bin: string; cwd: string; deadline?: number },
   ): Promise<Outcome> {
+    if (command.tool === LOAD_COMMAND && loadOperation(command.argv))
+      return this.answerLoad(grant, command);
     // An operation that waits on another computer answers before this is stopped.
     const stopsAt = Date.now() + PROCESS_BOUND_MS;
-    // Claims adopt the same living group; receipts verify its one launch.
-    // Neither creates a payload, so only these typed operations may repeat.
-    // Other commands may have effects: an interrupted answer is not retry permission.
-    const interrupted = (message: string): Outcome => {
-      const operation = command.argv[0];
-      if (command.tool !== LOAD_COMMAND || (operation !== "claim" && operation !== "receipt"))
-        return failed(message, "FAILED");
-      const answer = failed(
-        message,
-        operation === "claim" ? "CLAIM_UNAVAILABLE" : "RECEIPT_UNAVAILABLE",
-      );
-      return {
-        ...answer,
-        stdout: `${answer.stdout}retrySeconds: ${RESOURCE_REFRESH_MS / 1000}\n`,
-      };
-    };
     return new Promise((resolve) => {
       let child: HostChildProcess;
       try {
         child = this.options.spawner.spawn();
       } catch {
-        resolve(interrupted(`${HERE.This} could not start the command right now.`));
+        resolve(interruptedOutcome(command, `${HERE.This} could not start the command right now.`));
         return;
       }
       this.running.add(child);
@@ -603,12 +634,9 @@ export class AxiChannel {
         child.kill();
         resolve(outcome);
       };
-      const bound = setTimeout(
-        () => finish(interrupted("The command did not answer in time.")),
-        PROCESS_BOUND_MS,
-      );
+      const bound = setTimeout(() => finish(lateOutcome(command)), PROCESS_BOUND_MS);
       bound.unref?.();
-      child.onExit(() => finish(interrupted("The command stopped before it answered.")));
+      child.onExit(() => finish(stoppedOutcome(command)));
       child.onMessage((raw) => {
         const message = raw as AxiChildMessage;
         if (message?.type === "done") {
@@ -636,6 +664,48 @@ export class AxiChannel {
   }
 
   /**
+   * A load claim or receipt, answered here with the words its command process
+   * would print, within the same bound. A held claim ends early, unanswered,
+   * when its task's key is revoked or the app quits, as a stopped command
+   * process would.
+   */
+  private async answerLoad(
+    grant: Grant,
+    command: { tool: string; argv: string[]; cwd: string; deadline?: number },
+  ): Promise<Outcome> {
+    const stopsAt = Date.now() + PROCESS_BOUND_MS;
+    const controller = new AbortController();
+    this.hostAnswered.set(controller, grant);
+    let bound: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const cli = loadAxi(this.options.version, async () => ({
+        call: (name, op, input) =>
+          this.call(
+            grant,
+            command,
+            { type: "call", id: 0, command: name, op, input },
+            stopsAt,
+            controller.signal,
+          ) as ReturnType<LoadConnection["call"]>,
+      }));
+      const late = new Promise<Outcome>((resolve) => {
+        bound = setTimeout(() => resolve(lateOutcome(command)), PROCESS_BOUND_MS);
+        bound.unref?.();
+      });
+      const ended = new Promise<Outcome>((resolve) =>
+        controller.signal.addEventListener("abort", () => resolve(stoppedOutcome(command))),
+      );
+      const answered = answerTaskAxiCommand(cli, command.argv).then(
+        (outcome) => outcome ?? stoppedOutcome(command),
+      );
+      return await Promise.race([answered, late, ended]);
+    } finally {
+      clearTimeout(bound);
+      this.hostAnswered.delete(controller);
+    }
+  }
+
+  /**
    * One operation on the task's tool, within the shell's limit. A kept
    * answer goes first: the command of that tool that comes after one gets
    * it instead of running, or hears that it still runs.
@@ -645,6 +715,7 @@ export class AxiChannel {
     command: { tool: string; cwd: string; deadline?: number },
     message: AxiCallMessage,
     stopsAt: number,
+    signal?: AbortSignal,
   ): Promise<ChannelReply<OpAnswer>> {
     const { tool, deadline } = command;
     const parkedKey =
@@ -660,7 +731,7 @@ export class AxiChannel {
     }
     const work: Promise<OpAnswer> =
       tool === LOAD_COMMAND
-        ? this.load(grant, message)
+        ? this.load(grant, message, signal)
         : tool === INTEGRATIONS_COMMAND
           ? this.integrate(
               grant,
@@ -695,7 +766,11 @@ export class AxiChannel {
     return { kind: "answer", answer: settled };
   }
 
-  private async load(grant: Grant, message: AxiCallMessage): Promise<IntegrationChannelAnswer> {
+  private async load(
+    grant: Grant,
+    message: AxiCallMessage,
+    signal?: AbortSignal,
+  ): Promise<IntegrationChannelAnswer> {
     const load = grant.tools.load;
     if (!load) return { text: "This task has no load command.", refused: "refused" };
     try {
@@ -709,7 +784,10 @@ export class AxiChannel {
       }
       if (message.op !== "load.claim")
         return { text: "That is not a load operation.", refused: "invalid" };
-      const run = await load.claim(message.input as LoadClaim);
+      const run = await load.claim(message.input as LoadClaim, {
+        ...(signal ? { signal } : {}),
+        permitted: () => this.grants.get(grant.taskId) === grant,
+      });
       return {
         data: {
           state: run.state,

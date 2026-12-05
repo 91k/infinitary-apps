@@ -1,5 +1,4 @@
 import type { CutOffClass } from "@shared/authFailure";
-import type { BatchRecord } from "@shared/batches";
 import { type Card, cardWord } from "@shared/cards";
 import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
@@ -160,7 +159,7 @@ export type AccountServeability = {
    * held nor called over.
    */
   known?(accountId: string): boolean;
-  /** Whether a task on the cut-off account moves by itself to another (`claudeRunOutTarget`, `claudeRunOutTargetThere`). */
+  /** Whether a task on the cut-off account moves by itself to another (`claudeRunOutTarget`). */
   movesByItself?(taskId: string, accountId: string): boolean;
 };
 
@@ -172,13 +171,14 @@ export type AccountServeability = {
 const ACCOUNT_WAKE_REF = "";
 
 /** What the ladder needs from the supervisor that composes it. */
-export type IdleLadderHost = {
+export type IdleLadderHost = Pick<
+  import("./idleDependencySteers").DependencySteersHost,
+  "batchOf" | "stackDisposition"
+> & {
   /** The host's one clock (the ticker's). */
   now: () => number;
   tasks: TaskService;
   inbox: InboxStore;
-  /** A project's batch record, where it keeps one (`DependencySteersHost.batchOf`). */
-  batchOf?: (repoId: string) => BatchRecord | undefined;
   /** Guidance on the task's lane a turn will serve, inside its bound (`CrewFacts.servesTurn`). */
   servesTurn(taskId: string, now: number): boolean;
   runtime(taskId: string):
@@ -1079,7 +1079,7 @@ export class IdleLadder {
       this.recordAccountWake(
         tasks,
         wake,
-        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept, or moves by itself between turns to a same-side account with room; the first mate heard it once for the account.`,
+        `its account stopped serving (${cutOff.class}), so its lane holds with its guidance kept, or moves by itself between turns to an account with room whose Use on allows its project; the first mate heard it once for the account.`,
         "provider-cut-off",
       );
     }

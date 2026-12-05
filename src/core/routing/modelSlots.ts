@@ -133,6 +133,8 @@ function rowLabel(
   return catalogLabel ?? model.name ?? model.id;
 }
 
+export type RoutingRung = "placed" | "starter" | "listed" | "signed-in";
+
 export class ModelSlots {
   private readonly now: () => number;
 
@@ -193,12 +195,19 @@ export class ModelSlots {
    * are the person's own record, never a rung of the fallback: only models a
    * person placed take turns (INF-3782).
    */
-  routable(available: PiModelRef[]): { models: SlottedRef[]; note: string; placed?: true } {
+  routable(available: PiModelRef[]): {
+    models: SlottedRef[];
+    note: string;
+    placed?: true;
+    /** What routing stands on: the person's placed models, or the fallback rung when none is available. */
+    rung: RoutingRung;
+  } {
     const assigned = this.slottedOf(available);
     if (assigned.length > 0) {
       return {
         models: assigned,
         placed: true,
+        rung: "placed",
         note: `${assigned.length} of ${available.length} available models have a slot`,
       };
     }
@@ -213,6 +222,7 @@ export class ModelSlots {
       const hadAssignments = Object.keys(state.assignments).length > 0;
       return {
         models: defaults,
+        rung: "starter",
         note: hadAssignments
           ? `no slotted model is available; using the starter map (${defaults.length})`
           : `no models slotted; using the starter map (${defaults.length})`,
@@ -223,11 +233,13 @@ export class ModelSlots {
     if (listed.length > 0) {
       return {
         models: listed.map((model) => ({ ...model, slot: "medium" as const })),
+        rung: "listed",
         note: "no slotted or starter-map model is available; using every listed model",
       };
     }
     return {
       models: fallback.map((model) => ({ ...model, slot: "medium" as const })),
+      rung: "signed-in",
       note: "no slotted, starter-map or listed model is available; using every signed-in model",
     };
   }
@@ -304,18 +316,26 @@ export class ModelSlots {
   }
 
   /**
-   * Every slot the captain placed a named model at, matched as R0 matches
-   * `override_model_id` (`Router.inputFor`): a name with a slash is a whole
-   * offering key, a bare id is that id on any provider. It reads the record,
-   * not this computer's pool, since the model may be served only elsewhere.
+   * The offerings a named model reaches, resolved as R0 resolves
+   * `override_model_id` (`findNamedOffering`) but against every offering this
+   * install knows, placed or Off: the whole key when it is known, otherwise
+   * every known offering with that own id. It reads the record, not this
+   * computer's pool, since the model may be served only elsewhere.
    */
+  namedOfferings(model: string): string[] {
+    const { assignments, seen } = this.read();
+    const known = new Set([...Object.keys(assignments), ...seen]);
+    if (known.has(model)) return [model];
+    return [...known].filter((key) => parseOfferingKey(key).id === model);
+  }
+
+  /** Every slot the captain placed a named model at (`namedOfferings`); an Off offering adds none. */
   namedSlots(model: string): Slot[] {
-    const slots = new Set<Slot>();
-    for (const [key, placed] of Object.entries(this.read().assignments)) {
-      const matches = model.includes("/") ? key === model : parseOfferingKey(key).id === model;
-      if (matches) for (const slot of placed) slots.add(slot);
-    }
-    return [...slots];
+    const { assignments } = this.read();
+    const slots = this.namedOfferings(model).flatMap((key) =>
+      Object.hasOwn(assignments, key) ? (assignments[key] ?? []) : [],
+    );
+    return [...new Set(slots)];
   }
 
   /**

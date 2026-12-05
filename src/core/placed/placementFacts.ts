@@ -141,10 +141,12 @@ export async function readPlacementFacts(
       // No clone, fetch, copied sign-ins, or generic signed-in inference.
       // The existing git runner supplies this computer's own forge sign-in.
       // A transport failure remains unknown; it is not proof of lost access.
+      // The read's own end stops it, or 5 s for a read with none. Both come
+      // from `AbortSignal.timeout`, not a timer of git's own, so a unit test
+      // counts them on its load clock (`requestDeadlinesOnLoadClock`).
       await git(cwd, ["ls-remote", "--", request.origin, "HEAD"], {
-        timeoutMs: 5_000,
         env: { GIT_TERMINAL_PROMPT: "0" },
-        ...(signal ? { signal } : {}),
+        signal: signal ?? AbortSignal.timeout(5_000),
       });
       return "available";
     } catch (caught) {

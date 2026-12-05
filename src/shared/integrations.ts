@@ -80,6 +80,21 @@ export const integrationActionNameSchema = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,47}$/, "an action is named in lowercase words joined by underscores");
 
+/**
+ * Google's choice values with a fixed meaning (Google's approval guide,
+ * "ApprovalChoice"): Allow once runs this call only, Don't allow ends it,
+ * Always allow this tool covers every later call of the tool, and every
+ * other value is an Always choice Google keeps for some later calls.
+ */
+export const PLACE_ALLOW_ONCE = "ALLOW_ONCE";
+export const PLACE_DENY_ONCE = "DENY_ONCE";
+export const PLACE_TOOL_ALWAYS = "ALLOW_TOOL_ALWAYS";
+
+/** Whether a choice on a place's question is one the place keeps for later calls. */
+export function isPlaceAlwaysChoice(value: string): boolean {
+  return value !== PLACE_ALLOW_ONCE && value !== PLACE_DENY_ONCE;
+}
+
 export const integrationActionViewSchema = z
   .object({
     name: integrationActionNameSchema,
@@ -88,6 +103,12 @@ export const integrationActionViewSchema = z
     effect: integrationEffectSchema,
     enabled: z.boolean(),
     rule: integrationRuleSchema,
+    /**
+     * The newest Always choice the captain sent to the place's question about
+     * the call this action is named for (INF-9048): the place that keeps it,
+     * the choice's label as the place worded it, and when it was sent.
+     */
+    placeKept: z.strictObject({ asker: z.string(), label: z.string(), at: z.number() }).optional(),
   })
   .strict();
 export type IntegrationActionView = z.infer<typeof integrationActionViewSchema>;

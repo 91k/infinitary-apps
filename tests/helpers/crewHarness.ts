@@ -51,7 +51,7 @@ import {
 import type { CheckChangeInput } from "@shared/checkRepair";
 import type { FmEvent } from "@shared/events";
 import type { KeptValidationInput } from "@shared/liveValidation";
-import type { Slot } from "@shared/modelSlots";
+import { namesOffering, offeringKey, type Slot } from "@shared/modelSlots";
 import type { RequiredAction } from "@shared/requiredActions";
 import type { RiskDeclaration } from "@shared/risk";
 import type { WorkShape } from "@shared/routingPolicy";
@@ -407,6 +407,14 @@ export type SetupExtras = {
  * placed at instead; `spent` lists subscription models whose allowance the
  * catalog reads as used up.
  */
+function namedAmong<T extends { provider: string; id: string }>(
+  models: readonly T[],
+  named: string,
+): T[] {
+  const whole = models.filter((model) => offeringKey(model) === named);
+  return whole.length > 0 ? whole : models.filter((model) => model.id === named);
+}
+
 export function catalogLessRouter(
   db: ReturnType<typeof openInMemoryDatabase>,
   models: { provider: string; id: string }[],
@@ -434,13 +442,10 @@ export function catalogLessRouter(
         models: available.flatMap((model) => slotsFor(model).map((slot) => ({ ...model, slot }))),
         note: "no slotted or starter-map model is available; using every listed model",
       }),
-      slotsOf: () => [],
-      namedSlots: (named: string) =>
-        models
-          .filter((model) =>
-            named.includes("/") ? `${model.provider}/${model.id}` === named : model.id === named,
-          )
-          .flatMap((model) => slotsFor(model)),
+      slotsOf: (model: { provider: string; id: string }) => slotsFor(model),
+      // As `ModelSlots.namedOfferings` resolves a name: the whole key, else every own id.
+      namedOfferings: (named: string) => namedAmong(models, named).map(offeringKey),
+      namedSlots: (named: string) => namedAmong(models, named).flatMap((model) => slotsFor(model)),
       reasoningChoice: () => undefined,
       nameOf: () => undefined,
     } as unknown as import("@core/routing/modelSlots").ModelSlots,
@@ -514,13 +519,19 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
   /** Each task's newest routing choice, as the real router reads it off routing_decisions. */
   const routedChoices = new Map<
     string,
-    { model: { provider: string; id: string }; slot: import("@shared/modelSlots").Slot }
+    {
+      model: { provider: string; id: string };
+      slot: import("@shared/modelSlots").Slot;
+      named: boolean;
+    }
   >();
   const routed = (taskId: string, result: import("@core/routing/router").RouteResult) => {
     if (result.choice)
       routedChoices.set(taskId, {
         model: result.choice,
         slot: result.servedBucket ?? result.bucket,
+        // As `Router.servedChoice` reads it: the recorded named fact, else the rule.
+        named: result.named ?? result.rule === "R0",
       });
     return result;
   };
@@ -538,13 +549,19 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
             options?: { avoidProvider?: string },
           ) => {
             extras.onRouteDecide?.({ taskId, prompt, shape, ...options });
+            const result = extras.routeResult ?? {
+              choice: extras.routedModel,
+              bucket: "high" as const,
+              rule: "R8" as const,
+            };
+            // A real router says whether its choice is the model the task
+            // named; this one routes a single model, so the name decides.
+            const named = shape.override_model_id?.trim();
             return routed(
               taskId,
-              extras.routeResult ?? {
-                choice: extras.routedModel,
-                bucket: "high" as const,
-                rule: "R8" as const,
-              },
+              named && result.named === undefined && result.choice
+                ? { ...result, named: namesOffering(named, result.choice) }
+                : result,
             );
           },
           servedChoice: (taskId: string) => routedChoices.get(taskId),
@@ -616,11 +633,6 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           automaticPlacement: extras.automatic as AutomaticPlacement,
           // Automatic compares no computers of its own here; a crewmate's brief reads the list.
           machines: { computers: () => [] } as unknown as CrewMachines,
-          // This Mac's routing, for a task that starts here once it no longer runs on Automatic.
-          // A real router stays itself: a spread copy would lose its class's methods.
-          router: (extras.realRouter
-            ? router
-            : { ...router }) as unknown as import("@core/routing/router").Router,
         }
       : {}),
     ...(extras.accounts ? { accounts: extras.accounts } : {}),

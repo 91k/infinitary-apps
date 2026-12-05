@@ -289,6 +289,10 @@ export type MergeAuthorization = {
   };
   /** The head the captain approved: the one the merge card's checks read. */
   approvedHead: string;
+  /** The admitted parent change at this click; absent on older approvals or an unverified base. */
+  stackBase?: NonNullable<
+    NonNullable<import("@shared/batches").BatchChange["admission"]>["parent"]
+  >;
   /** The reviewed pull request a merge card named; its snapshot survives review-list eviction. */
   review?: MergeReview;
   /**
@@ -912,12 +916,6 @@ export type TaskRecord = {
    */
   pinnedAt?: number | null;
 };
-
-/** A task's plan-side facts alone (`TaskStore.ranInProject`): where and on what it ran. */
-export type ProjectRun = Pick<
-  TaskRecord,
-  "id" | "projectId" | "accountId" | "deviceId" | "createdAt" | "startedAt"
->;
 
 /**
  * What the passes over closed tasks' files read of each row

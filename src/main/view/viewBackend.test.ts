@@ -140,6 +140,59 @@ it("refuses command settings before forwarding to an old or unknown home, withou
   }
 });
 
+// INF-8894's approved plan, part 2: an older home would drop a custom
+// connection's allowance reader and save the connection without it.
+it("refuses an allowance reader before forwarding to a home that does not list it, without changing calls that carry none", async () => {
+  let changes: HomeLinkState["homeChanges"] = null;
+  const invoke = vi.fn(async () => ({ listed: [] }));
+  const state: HomeLinkState = {
+    contact: "in-reach",
+    access: "full",
+    homeVersion: PROTOCOL_VERSION,
+    homeChanges: null,
+    name: null,
+    takesWork: null,
+    onHomeMac: null,
+    heardAt: null,
+    removed: false,
+  };
+  const view = viewOf(() => ({ ...state, homeChanges: changes }), invoke);
+  const withReader = customApiConnectInputSchema.parse({
+    label: "Team hub",
+    baseUrl: "https://hub.example/v1",
+    protocol: "anthropic-messages",
+    key: "",
+    noKey: false,
+    headers: [],
+    tokenCommand: { command: "company-token --audience claude", refreshSeconds: 300 },
+    allowanceReader: "~/bin/hub-allowance",
+    models: [],
+    approvedDestination: "https://hub.example/v1",
+    unencryptedLocalApproved: false,
+    allowStorageDefault: false,
+    storageApproved: false,
+  });
+  const { allowanceReader: _reader, ...without } = withReader;
+  for (const channel of ["inf:accounts:custom:connect", "inf:devices:custom:connect"] as const) {
+    const args = (input: unknown) =>
+      channel === "inf:accounts:custom:connect" ? [input] : ["work", input];
+    for (const older of [null, [], ["custom-token-command"]]) {
+      changes = older;
+      invoke.mockClear();
+      await expect(view.dispatch(channel, args(withReader))).rejects.toThrow(
+        "before saving an allowance reader",
+      );
+      expect(invoke).not.toHaveBeenCalled();
+      await expect(view.dispatch(channel, args(without))).resolves.toEqual({ listed: [] });
+      expect(invoke).toHaveBeenCalledWith(channel, args(without));
+    }
+    changes = ["custom-allowance-reader"];
+    invoke.mockClear();
+    await expect(view.dispatch(channel, args(withReader))).resolves.toEqual({ listed: [] });
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(channel, args(withReader));
+  }
+});
+
 // INF-7970's approved plan, part 1: Settings -> Secrets shows on a window of a first mate
 // without `secrets-from-a-view` with one line saying to update it there, and sends nothing.
 it("keeps Secrets' requests from a first mate there without the change, and sends them to one with it", async () => {

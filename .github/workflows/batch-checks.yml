@@ -204,6 +204,7 @@ jobs:
       hosted: true
       fleet_tests: true
       mac_runner: ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
+      hosted_group_runner: &batch-native ${{ startsWith(fromJSON(vars.MAC_QUEUES || '{}').native, 'macos-') && (fromJSON(vars.MAC_QUEUES || '{}').release_split || fromJSON(vars.MAC_QUEUES || '{}').split) || '' }}
       confirm: true
 
   read-mac-retry:
@@ -252,6 +253,7 @@ jobs:
       all_journeys: true
       hosted: true
       mac_runner: ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
+      hosted_group_runner: *batch-native
       batch_retry_lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The critical path (INF-2507; docs/testing.md, "The critical path") on the
@@ -420,6 +422,9 @@ jobs:
           - journeys-full-source-desktop-1
           - journeys-full-source-desktop-2
           - journeys-full-source-desktop-3
+          - journeys-full-source-desktop-4
+          - journeys-full-source-desktop-5
+          - journeys-full-source-desktop-6
           - windows-build
           - windows-check
     concurrency:

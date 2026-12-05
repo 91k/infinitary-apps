@@ -449,11 +449,51 @@ export async function checkCustomApiModel(
     // Reserve the unused ordinary-check budget for the fallback while candidates run.
     const fallbackMs = Math.max(0, CHECK_DEADLINE_MS - Math.ceil(performance.now() - startedAt));
     const discovery = bounded(DISCOVERY_TOTAL_MS);
+    /**
+     * Checks a way's levels and keeps it: the listed ones it was given each
+     * get their two requests under a new 60 seconds, five listed levels with
+     * room to reason, rather than what probing left. A refused level maps to
+     * null and is named, and the proof is bound to the levels kept.
+     */
+    const keep = async (
+      way: CustomReasoningWay,
+      listed: readonly CustomListedLevel[] | undefined,
+      unseen: boolean,
+    ) => {
+      const stated: CustomStatedReasoning = {
+        ...statedWay(way, listed),
+        ...(unseen ? { unseen: true as const } : {}),
+      };
+      const capabilities = customStatedCapabilities(captured.protocol, stated);
+      const refused: CustomListedLevel[] = [];
+      const proof = await run(
+        capabilities,
+        undefined,
+        bounded(CHECK_DEADLINE_MS),
+        listed ? { levels: listed, refused } : undefined,
+      );
+      if (!refused.length) return { ...proof, discoveredReasoning: stated };
+      const kept: CustomStatedReasoning = {
+        ...stated,
+        thinkingLevelMap: {
+          ...stated.thinkingLevelMap,
+          ...Object.fromEntries(refused.map((level) => [level, null])),
+        },
+        refused,
+      };
+      const keptCapabilities = customStatedCapabilities(captured.protocol, kept);
+      return {
+        ...proof,
+        fingerprint: customModelFingerprint({ ...captured, capabilities: keptCapabilities }),
+        discoveredReasoning: kept,
+      };
+    };
+    // A probe that saw the level way change the reply already checked its listed levels.
+    let listedChecked = false;
     for (const way of waysFor(captured.protocol)) {
       if (discovery.aborted) break;
       const listed = customReasoningSwitch(way) ? undefined : captured.listedLevels;
-      const stated = statedWay(way, listed);
-      const capabilities = customStatedCapabilities(captured.protocol, stated);
+      const capabilities = customStatedCapabilities(captured.protocol, statedWay(way, listed));
       const probeSignal = AbortSignal.any([discovery, AbortSignal.timeout(DISCOVERY_PROBE_MS)]);
       try {
         const { reply, reasoningSent } = await send(
@@ -470,35 +510,22 @@ export async function checkCustomApiModel(
         );
         if (!reasoningSent || reasoned(reply) === baselineReasoned) continue;
         if (baselineReasoned && reply.stopReason === "length") continue;
-        // A found way's levels get a new 60 seconds, not what probing left:
-        // five listed levels at two requests each, with room to reason.
-        const refused: CustomListedLevel[] = [];
-        const proof = await run(
-          capabilities,
-          undefined,
-          bounded(CHECK_DEADLINE_MS),
-          listed ? { levels: listed, refused } : undefined,
-        );
-        if (!refused.length) return { ...proof, discoveredReasoning: stated };
-        const kept: CustomStatedReasoning = {
-          ...stated,
-          thinkingLevelMap: {
-            ...stated.thinkingLevelMap,
-            ...Object.fromEntries(refused.map((level) => [level, null])),
-          },
-          refused,
-        };
-        // The proof is bound to the levels kept: each one it maps was checked.
-        const keptCapabilities = customStatedCapabilities(captured.protocol, kept);
-        return {
-          ...proof,
-          fingerprint: customModelFingerprint({ ...captured, capabilities: keptCapabilities }),
-          discoveredReasoning: kept,
-        };
+        if (listed) listedChecked = true;
+        return await keep(way, listed, false);
       } catch {
         // A refused probe or failed level check does not rule out other ways or the fallback.
       }
     }
+    // No way showed a change, as on a server that hides reasoning or a model
+    // that always reasons. The levels its list names still count, each one the
+    // server accepts on the protocol's level field, marked as unseen.
+    const levelWay = waysFor(captured.protocol)[0];
+    if (captured.listedLevels && levelWay && !listedChecked && !signal?.aborted)
+      try {
+        return await keep(levelWay, captured.listedLevels, true);
+      } catch {
+        // No listed level accepted, or the check failed: the model keeps its own.
+      }
     cancellation = bounded(fallbackMs);
     return await run(undefined, baseline);
   } catch (error) {

@@ -291,6 +291,54 @@
       <string>Neues Bündel · %1$ld Änderungen</string>
     </dict>
   </dict>
+  <key>batchesPanelPracticeFits</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld passt</string>
+      <key>other</key>
+      <string>%1$ld passen</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeRebuilding</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld baut neu</string>
+      <key>other</key>
+      <string>%1$ld bauen neu</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeWaitingRepair</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld wartet auf Reparatur</string>
+      <key>other</key>
+      <string>%1$ld warten auf Reparatur</string>
+    </dict>
+  </dict>
   <key>batchesPanelStopSays</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1489,6 +1537,22 @@
       <string>%1$ld Start gescheitert</string>
       <key>other</key>
       <string>%1$ld Starts gescheitert</string>
+    </dict>
+  </dict>
+  <key>nowPanelSummaryIdle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld im Leerlauf</string>
+      <key>other</key>
+      <string>%1$ld im Leerlauf</string>
     </dict>
   </dict>
   <key>nowPanelSummaryWaiting</key>
@@ -3011,6 +3075,22 @@
       <string>%1$ld gespeicherte Resets · einlösbar auf %2$@</string>
     </dict>
   </dict>
+  <key>settingsSubscriptionsUseOnCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld Projekt</string>
+      <key>other</key>
+      <string>%1$ld Projekte</string>
+    </dict>
+  </dict>
   <key>settingsUsageCostMissingTokens</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3105,6 +3185,38 @@
       <string>%3$@: %1$ld Aufgabe, zu wenige für einen Median (mindestens %2$@)</string>
       <key>other</key>
       <string>%3$@: %1$ld Aufgaben, zu wenige für einen Median (mindestens %2$@)</string>
+    </dict>
+  </dict>
+  <key>settingsUsageWrappedRoom</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ zeigt %1$ld Zahl. Drück sie auf dem Bild, um sie zu ändern.</string>
+      <key>other</key>
+      <string>%2$@ zeigt %1$ld Zahlen. Drück eine auf dem Bild, um sie zu ändern.</string>
+    </dict>
+  </dict>
+  <key>settingsUsageWrappedRoomOrbit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ zeigt %1$ld Zahl, und die höchste Crew-Stärke steht immer vorn. Drück sie auf dem Bild, um sie zu ändern.</string>
+      <key>other</key>
+      <string>%2$@ zeigt %1$ld Zahlen, und die höchste Crew-Stärke steht immer vorn. Drück eine auf dem Bild, um sie zu ändern.</string>
     </dict>
   </dict>
   <key>shellGateFreshCheckLine</key>
@@ -3329,6 +3441,22 @@
       <string>%1$@ hat noch %3$ld neueren Commit, bis %2$@.</string>
       <key>other</key>
       <string>%1$@ hat noch %3$ld neuere Commits, bis %2$@.</string>
+    </dict>
+  </dict>
+  <key>wrappedRunUnit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Tag</string>
+      <key>other</key>
+      <string>Tage</string>
     </dict>
   </dict>
 </dict>

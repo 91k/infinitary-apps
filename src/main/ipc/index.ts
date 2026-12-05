@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { importChosenFile, inspectPath } from "@core/attachments";
 import type { BrowserViewer } from "@core/browser/browserViews";
 import { setUpHere, setUpStandIns } from "@core/devices/setUpHere";
@@ -431,6 +432,27 @@ export function registerIpc(options: IpcOptions): void {
     if (picked.canceled || !picked.filePath) return { saved: false };
     await writePrivateFile(picked.filePath, history);
     return { saved: true };
+  });
+
+  // Wrapped's Save picture: the save sheet on the asking window, opened in
+  // Downloads with the suggested name; the window's PNG is checked before it
+  // is written where the person chose.
+  handleInvoke("inf:app:save-picture", rendererSource, async (event, name, png) => {
+    const file = await pictureFile({ png }, () =>
+      Promise.reject(new Error("Only a PNG saves here.")),
+    );
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const options = {
+      defaultPath: join(app.getPath("downloads"), `${name.replace(/[\\/:]/g, "-")}.png`),
+      filters: [{ name: "PNG", extensions: ["png"] }],
+    };
+    const picked = owner
+      ? await dialog.showSaveDialog(owner, options)
+      : await dialog.showSaveDialog(options);
+    if (picked.canceled || !picked.filePath) return null;
+    await writeFile(picked.filePath, file.data);
+    await markDownload(picked.filePath);
+    return { savedAs: basename(picked.filePath) };
   });
 
   // The system's folder picker (where new projects go, Settings -> Projects):

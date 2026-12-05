@@ -1,5 +1,31 @@
 ---
-source: 9aa7344b1ddb35f5
+source:
+  start:
+    "ffd055e0083c7e6c"
+  "#add-a-project":
+    "ca32eb548c326b3b"
+  "#your-github-gitlab-or-bitbucket-sign-in":
+    "6c6452e7d2e1708f"
+  "#several-repositories-in-one-project":
+    "32a59e372a5d527f"
+  "#move-a-repository-to-another-project":
+    "c8f36ce7b626de8d"
+  "#tags":
+    "6943174dfe3fb49d"
+  "#working-copies":
+    "d41ec02a271c0d74"
+  "#focus-on-one-project":
+    "58fa9c4d1d0c5fd9"
+  "#how-changes-reach-your-project":
+    "55f015262c96ec01"
+  "#settings-from-a-projects-files":
+    "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
+  "#remove-a-project":
+    "075fb61057ceb150"
+  "#next":
+    "064e29330dd32907"
 title: 專案
 description: 如何把專案加入 Infinitary、在一個專案裡放進多個存放庫、為專案建立標籤、讓視窗聚焦在一個專案、選擇變更的合併方式，以及移除專案。
 ---
@@ -128,7 +154,7 @@ Bitbucket 專案也可以選擇批次 pull request，它的合併會遵循它在
 
 有兩個以上的專案時，頂端列會顯示一個專案按鈕。
 按一下它，或按 ⇧⌘P（Linux 和 Windows 上是 Ctrl+Shift+P），就會打開一列你的專案。
-每個按鈕都會計算等你處理的任務數和進行中的任務數。
+每個按鈕都會計算等你處理的任務數、正在工作的船員數，以及在「進行中」下閒置的任務數，例如等待檢查的任務。
 選一個專案，讓視窗聚焦在它上面。
 
 聚焦在一個專案時：
@@ -174,6 +200,7 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 **停止** 會先問你，再關閉正在檢查的批次：它的變更回到佇列最前面，保留各自的核准，並暫停等待，直到你開始它們。
 它在專案所在之處仍在執行的檢查會被取消，Bitbucket Data Center 除外，因為它的檢查由另一項服務執行。
 **再試一次** 會再跑一次被扣住批次的檢查。
+當變更在等待下一批時，**批次** 面板也會顯示有多少項可直接併入、哪些項正因衝突重建，即使是在對照被扣住批次的快照檢查時也是如此，不會把等待中的工作混入該批次的修復。
 
 **合併前先問過你** 決定由誰來合併。
 新專案預設開啟這個設定，所以完成的工作會等你同意。
@@ -212,6 +239,12 @@ pull request 的描述包含變更說明，沒有隱藏的行。
 - 你親自合併的變更會立即生效。
   其他變更會在存放庫頁面上等待，並顯示**之前**、**之後**和**套用**。
 - 標籤、**變更去向**、**合併前先問過你**和費用上限仍留在設定中。
+
+## 專案使用的帳號 {#the-accounts-a-project-uses}
+
+一旦有帳號用 **用於** 設了限制，**設定 → 專案** 中的專案頁面會顯示一行 **帳號**：列出它的工作可以執行的帳號，包括這台電腦和你的其他電腦上的。
+要變更，請在 **設定 → 智慧等級** 中開啟該帳號的選單並選擇 **用於**；參見[選擇每個帳號做什麼](/zh-hant/subscriptions-and-quota/#choose-which-account-does-what)。
+如果沒有帳號可以執行該專案，它的工作會等到有帳號可以為止。
 
 ## 移除專案 {#remove-a-project}
 

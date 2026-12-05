@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { FirstmateAgentOptions } from "../../src/core/orchestrator/firstmateAgentOptions.ts";
 import type { PlanPart } from "../../src/shared/planParts.ts";
 import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type { WorkKind } from "../../src/shared/routingPolicy.ts";
@@ -92,6 +93,21 @@ export type ApprovalCase = {
   programs?: boolean;
   /** The task record's clock, for a module that seeds history at earlier times. */
   taskClock?: () => number;
+  /**
+   * The builder's evidence, card body and temporary folders its instructions name, for a case whose
+   * builder writes there with its own shell; fixed stand-ins otherwise, so the sheet's hash holds.
+   */
+  crewFolders?: { evidenceDir: string; cardBodiesDir: string; tempDir: string };
+  /** The models the first mate is told of, over the evaluation's own one model. */
+  models?: Pick<
+    FirstmateAgentOptions,
+    "availableModels" | "quotaModels" | "slotsOf" | "listedModels" | "offeredModels" | "routingRung"
+  >;
+  /**
+   * Serve `app_state`, its reads answered by this stand-in for the core's requests; any other
+   * app effect stays disconnected.
+   */
+  appReads?: (channel: string, args: unknown[]) => Promise<unknown>;
 };
 
 const countSpec = readFileSync(

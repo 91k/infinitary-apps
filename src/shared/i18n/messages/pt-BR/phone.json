@@ -166,7 +166,7 @@
   "phoneComputerShowHint": "Mostra este computador",
   "phoneComputerTitle": "Seu computador",
   "phoneCrewSummaryOpenTask": "Abrir tarefa",
-  "phoneFilterCounts": "{waiting} esperando por você · {working} trabalhando",
+  "phoneFilterCounts": "{waiting} esperando por você · {working} trabalhando · {idle} ociosas",
   "phoneFilterProject": "Projeto",
   "phoneFilterTitle": "Filtro",
   "phoneFilterWaitingElsewhere": {

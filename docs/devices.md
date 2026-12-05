@@ -332,7 +332,7 @@ It reads no known hosts, its known-hosts command only writes down the key it was
 A jump host is signed in to as their settings say, as any reach of that address does.
 The aside asks "Is this sam@mini.local?" and "Compare this line with the one that computer shows.", with the line, "This is the computer" and "Cancel".
 Cancel keeps the address and sends nothing.
-The yes is remembered in `devices/host-trust.json`, 0600, and in a known-hosts file beside it that only Infinitary's own SSH reads (`DevicePairing`, `src/core/devices/pairing.ts`).
+The yes is remembered in `devices/host-trust.json`, 0600, and in a known-hosts file beside it that only Infinitary's own SSH reads (`PairingHostTrust`, `src/core/devices/pairingHostTrust.ts`, which `DevicePairing` builds).
 The captain's SSH settings are not written, and a yes is never taken on first sight.
 A later add of that address does not ask again.
 A Mac that answers unlike the remembered key is refused as `host-changed` before a sign-in or a copy, and nothing is sent.
@@ -371,8 +371,8 @@ Once the key is in, the look runs again with it and the add goes on as above, wi
 A key placed that the Mac still does not let in is `key-not-taken`.
 
 Infinitary's own key is made with `/usr/bin/ssh-keygen` the first time it is needed: ed25519, no passphrase, named `infinitary`, in `devices/ssh-key/`, a 0700 folder that appears whole or not at all, with both halves 0600 (`makeOwnKey`, `src/core/devices/ownKey.ts`).
-The addresses where it is let in are kept in `devices/ssh-key-placed.json`, 0600 (`DevicePairing.ownKeyPlacedAt`).
-Every later `ssh` to such an address, the setup's, an update's, a removal's and this Mac's own connection, offers that key first with `-i`, only the keys named (`IdentitiesOnly=yes`) and none added to an agent (`DevicePairing.sshOptions`), so the captain's other keys and agent are not needed there.
+The addresses where it is let in are kept in `devices/ssh-key-placed.json`, 0600 (`PairingHostTrust.ownKeyPlacedAt`).
+Every later `ssh` to such an address, the setup's, an update's, a removal's and this Mac's own connection, offers that key first with `-i`, only the keys named (`IdentitiesOnly=yes`) and none added to an agent (`PairingHostTrust.sshOptions`), so the captain's other keys and agent are not needed there.
 The password is held only as the one request's argument in memory, and as bytes zeroed once written or once the run ends: it is in no feed line, log, saved file, task record or command's arguments.
 
 The same aside asks again when an Ubuntu package needs that account's password to install or update (below, "The Ubuntu package").
@@ -891,7 +891,7 @@ The database counts once more, for its rewrite in place, and 20 GB stays free af
 On one disk the destination needs the record, twice the projects, the database and the 20 GB.
 When `home-arriving/` is on another disk than the data folder, the computer answers that disk's free space too (`holdingFreeBytes`, contract change `home-move-holding-space`): that disk needs the record and the projects, the data folder's disk the record, the projects, the database and the 20 GB, and the line names the disk furthest short, with its free space, what the move needs there and how much to free (`devicesMoveSpace`).
 A computer without the change is counted on one disk.
-This computer stages each project's bundle and each database's copy in `home-moving/` before they cross, so its own line blocks too when its disk has less free than the projects and the database, naming this computer (`devicesMoveSpaceHere`).
+This computer stages each project's bundle and each database's copy in `home-moving/` before they cross (a plain file's copy lasts only while it crosses), so its own line blocks too when its disk has less free than the projects and the database, naming this computer (`devicesMoveSpaceHere`).
 While an enabled runbook offers a disk look (`CLEANUP_LOOK_OFFER`, the Computer cleanup runbook's `offers`), each of the two space lines carries that offer and its disk's free and needed bytes (`offer`, `space` on `homeMoveGapSchema`, contract change `home-move-look-for-space`), and the sheet shows a small secondary Look for space to free under it, as the Ready to take over list does under the same line.
 Its press asks `inf:home-move:look-for-space` with the computer and the line; the home reads the Ready list again, answers that the computer has room now when the line is gone and tells nothing, and otherwise tells the first mate once (`move-space-asked`, null as the computer for this one), which starts a read-only disk look there with the `disk-cleanup` skill (`docs/heavy-runs.md`, "A look for disk space").
 The press is the captain's yes to that look on their plan's allowance and permits deleting nothing; the status line under the button says the first mate is starting a look whose card lists what can go, and the button stays off for the rest of that list.
@@ -906,7 +906,7 @@ Each project folder outside the data folder, and the local-only repository of ta
 A repository with no branch or tag yet is made empty there; one whose bundle fails stops the move before the stop, so no project is ever cloned without its commits.
 The record crosses as files, each in pieces of `PLACED_COPY_CHUNK_BYTES` with its SHA-256, into `home-arriving/<move>/` in the destination's work folder, which stays that computer's own (`RECORD_ROOTS`, `src/core/homeMove/record.ts`): the database, knowledge, the crew's folders, the first mate's own folders, the device list with this home's key, and the first mate's Claude conversations, which land in Claude's own folder there.
 A task's temporary folder, the database's side files and anything a computer keeps for itself stay behind.
-A database crosses as its own consistent copy, taken with SQLite's backup.
+A database crosses as its own consistent copy, taken with SQLite's backup, and any other file as a plain copy in `home-moving/`, deleted once it crossed: the list names the size and SHA-256 of the bytes that crossed, so a file still written after the stop's walk, such as a setting an integration saves late, arrives whole as it was copied.
 The record first crosses while the first mate still works; a file written while it crossed crosses again at the stop.
 Both passes list the record with the same walk in turns (`listRecordInTurns`), each file opened to tell a database, so neither holds up the connection the files cross on.
 
@@ -1374,6 +1374,8 @@ Every route of `Computers.update` - over Remote Login, over the connection and M
 - **Who saves.**
   A computer in reach whose hello lists `work-update-saving` saves its own crew's work, as this Mac's own update saves its work (`docs/alpha.md`, "Saving work before an update"; `saveThereFor`, `src/core/devices/saveThere.ts`; `docs/helper.md`, "Saving its work before an update").
   That computer holds new turns, lets each running call finish, records each stopped turn, and decides when it is saved: it answers once every stopped turn's end is written there and here.
+  A work computer refuses before taking that hold if this Mac cannot read its running or pending Antigravity work.
+  Update this Mac first; the work computer keeps the pending events and replays them in order when this Mac reconnects with support.
   Meanwhile this Mac keeps answering the crew's tool calls from there, and holds only new work (below, "While it is updated").
   A drop while it saves is waited out for `UPDATE_RETURN_MS`, then the same save is asked again, which joins the one that went on there, unless the connection that came back already runs what the update brings, which ends the save: this Mac's version over the connection, this Mac's release over Remote Login, paired or by an address a click names, and this Mac's commit on Match.
   A computer that does not come back by then, or a save that failed, refuses the update as out of reach on every route unless the computer already runs what that route brings, and it is carried on as below.
@@ -1671,7 +1673,7 @@ Nothing offers a chosen address.
 `inf:devices:address:set` still answers, and still refuses an address that is not this Mac's own, and changes nothing.
 A choice saved in `devices/address.json` is read no more.
 
-Pairing follows this Mac's network while the connection runs (`DevicePairing.followNetwork`), which the shell starts beside the connection.
+Pairing follows this Mac's network while the connection runs (`PairingAddresses.followNetwork`, `src/core/devices/pairingAddresses.ts`), which the shell starts beside the connection.
 Nothing tells the app when an address comes or goes, so pairing looks at this Mac's own private addresses every five seconds and tells its listeners once a change has held for two looks in a row.
 A moment off the network while this Mac changes Wi-Fi is no change.
 The connection then listens on the addresses this Mac has now, in a new listening run (`docs/connection.md`).
@@ -1695,7 +1697,7 @@ A Linux home looks at its own firewall (`firewallKeepsOut`, `src/core/devices/fi
   Its rules are an administrator's to read too.
 
 Anything else is no warning: a firewall it cannot tell of is never said to keep devices out.
-Pairing looks again at most once every ten seconds - each time Settings -> Devices reads where devices find this computer, and with each new link - and pushes what it found when it changed (`DevicePairing.checkFirewall`).
+Pairing looks again at most once every ten seconds - each time Settings -> Devices reads where devices find this computer, and with each new link - and pushes what it found when it changed (`PairingAddresses.checkFirewall`).
 Settings -> Devices then says, in `--warn`, "The firewall on this computer may keep your other computers out." and "To let them in, run this once in a terminal:" over `sudo ufw allow 47623/tcp`, or `sudo firewall-cmd --permanent --add-port=47623/tcp && sudo firewall-cmd --reload`; for NixOS, "To let them in, add this to your NixOS configuration and rebuild it:" over `networking.firewall.allowedTCPPorts = [ 47623 ];` (`firewallWords`, `src/shared/devices.ts`; design skill `components/devices/DevicesTab`, "A home's firewall").
 A Windows home reads Windows Defender Firewall's policy through `HNetCfg.FwPolicy2`, which any user may read, with Windows' own PowerShell (`windowsFirewallKeepsOut`): each network profile in use now, and each enabled incoming TCP rule that names this app's program or none (`windowsFirewallSchema`, with the port, the program, the profiles that keep devices out, and whether a rule blocks this app or the profile blocks every incoming connection).
 A profile keeps devices out while it is on and blocks every incoming connection, while a rule blocks this app or the port, or while no rule allows them and it blocks what no rule allows, as it does unless someone changed it.
@@ -1758,12 +1760,12 @@ A computer that runs work never loses work that never merged to a removal (`Comp
 | `inf:devices:address:set` | views | `device-address`, tier `hands` |
 | `inf:devices:runs-on` | views | `project-runs-on`, tier `asked`: where a project's next task starts (`docs/helper.md`, "Runs on") |
 | `inf:devices:sign-ins` | views | the current value of `device-sign-in` |
-| `inf:devices:sign-in` | views | none: the captain's click starts it there; `device-sign-in`, tier `hands`, only offers the card (`docs/helper.md`, "Its own sign-ins") |
-| `inf:devices:sign-in:answer` | views | none: what the captain typed goes to that computer once and is kept nowhere here |
-| `inf:devices:sign-in:cancel` | views | none |
-| `inf:devices:sign-out` | views | none |
-| `inf:devices:forge-sign-in` | views | none: the captain's click in Settings -> Integrations starts that computer's own GitHub sign-in there (`docs/forge.md`, "A computer's own sign-in") |
-| `inf:devices:forge-sign-out` | views | none |
+| `inf:devices:sign-in` | views | none: alias of `inf:accounts:add` and `inf:accounts:sign-in` with a `deviceId`; `device-sign-in`, tier `hands`, only offers the card (`docs/helper.md`, "Its own sign-ins") |
+| `inf:devices:sign-in:answer` | views | none: alias of `inf:auth:prompt-reply` with a `signInId`; what the captain typed goes to that computer once and is kept nowhere here |
+| `inf:devices:sign-in:cancel` | views | none: alias of `inf:auth:cancel` with a `signInId` |
+| `inf:devices:sign-out` | views | none: alias of `inf:accounts:remove` with a `deviceId` |
+| `inf:devices:forge-sign-in` | views | none: alias of `inf:forges:sign-in` with a `deviceId`, which Settings -> Integrations uses to start that computer's own GitHub sign-in there (`docs/forge.md`, "A computer's own sign-in") |
+| `inf:devices:forge-sign-out` | views | none: alias of `inf:forges:sign-out` with a `deviceId` |
 
 The list is also pushed whole, `inf:devices`, after any change to it, to what the home reads of a computer that runs work, or to whether a Mac that controls this first mate is connected.
 Every task write reads the list again, so each computer's count of running tasks comes from `TaskService.activeCountsByDevice`, which reads only the computer each running task runs on and composes no task record.
@@ -1779,7 +1781,15 @@ A lost view can therefore ask for those until the captain removes it here, and i
 
 The captain may click and write from more than one window: the one on the computer where the first mate lives, a computer that controls it, or a phone.
 Each request says which, as a typed fact the connection proved: the window on the first mate's own computer asks as the captain with no device, and a paired view asks naming its device (`docs/connection.md`, "Requests").
-`CaptainPlaces` (`src/core/devices/captainPlaces.ts`) reads it for the captain's own input - a message, a Suggest tags press, a card's choice, close or Got it, a reply under a card, and a line in the Crewmate tab (`CAPTAIN_INPUT_CHANNELS`) - and keeps the latest, in memory only, with its time.
+`CaptainPlaces` (`src/core/devices/captainPlaces.ts`) reads it for the captain's own input - a message, a Suggest tags press, a card's choice, close or Got it, a reply under a card, and a line in the Crewmate tab (`CAPTAIN_INPUT_CHANNELS`) - and keeps both the latest input and the computer whose window the captain last used (`latestComputer`), in memory only, with their times.
+
+The first mate hears it on every captain turn while another computer or phone is paired, as `captain_at` beside `project_filter` (`FirstmateContext.contextParts`, `src/core/orchestrator/firstmateContext.ts`).
+The place is read at dispatch (`CaptainPlaces.place()`) and kept with the input (including parked turns and card choices) so a turn that runs after the request ends still knows where it came from:
+
+- A computer that controls this one: its name, and that a window's own setting goes there through `app_change` `computer` unless the words name another computer.
+- This computer: the window here, with `app_change` `computer` omitted unless the words name another computer.
+- A phone: its name, that window settings belong to a computer, and the computer whose window the captain last used with how long ago.
+- With no paired devices, or on a scheduled or operational turn, `captain_at` is omitted.
 
 A crewmate hears it in three places, and only while another computer or phone is paired: with one computer there is nowhere else to be.
 
@@ -2026,7 +2036,7 @@ A link that expires with nothing paired stops the listener.
   `src/core/connection/savedNamesCompatibility.test.ts`: a view without `device-saved-names` gets the list without `ownName`; `src/core/standby/standby.test.ts`, "a copy lays its record out": the copy's chosen name becomes its own when it takes over; `src/core/files/fileRouter.test.ts`: the files command answers to both names.
 - `src/core/standby/peers.test.ts`: two copies' listeners and links over real TLS on loopback, each given its copy through the home's own orders: each says where it listens, and they reach each other and ask where each copy stands both ways; a dial from one side only reaches both ways; a key the record does not name is refused before any order, and an address answering with another key is never taken for the copy; a computer whose addresses could not be read listens once they can; and a dropped copy stops listening and reaching.
 - `tests/e2e/standby-peers.spec.ts`: the captain keeps a copy on two computers by keys and each Ready to take over list says it reaches the other copy; a key not on the list dials one copy and is refused; and with the home killed, one computer still asks the other where its copy stands, and both say in their status that they reach each other (above, "Copies that reach each other").
-- `src/core/homeMove/homeMove.test.ts`: both sides of a move over real files, SQLite and git: the record, a task's key and every branch crossing, a commit asked again answered once, the destination's own record set aside, the Ready list's version, task, sign-in, SSH, Secrets, integrations (a host's own sign-in, such as GitHub's, named once), uncommitted-project, dictation, own-record and out-of-reach gaps with the blocking ones refusing a start, the move's first step said before `start` answers and before anything crosses, a computer that cannot take the move asked nothing, no sign-in file crossing, the new home's sign-in cards raised only for what is missing there, a failure after the stop restarting here, and a cancel before it, while a task crosses and part-way through a project, which sends none of that project's later pieces.
+- `src/core/homeMove/homeMove.test.ts`: both sides of a move over real files, SQLite and git: the record, a task's key and every branch crossing, a commit asked again answered once, the destination's own record set aside, the Ready list's version, task, sign-in, SSH, Secrets, integrations (a host's own sign-in, such as GitHub's, named once), uncommitted-project, dictation, own-record and out-of-reach gaps with the blocking ones refusing a start, the move's first step said before `start` answers and before anything crosses, a computer that cannot take the move asked nothing, no sign-in file crossing, the new home's sign-in cards raised only for what is missing there, a failure after the stop restarting here, a conversation that grew after the stop's walk arriving as it crossed, and a cancel before it, while a task crosses and part-way through a project, which sends none of that project's later pieces.
 - `src/core/homeMove/space.test.ts`: the Ready list's room for a move over real files: a record needing room for itself plus the 20 GB kept free, each project counted twice on one disk, this computer's room to stage the database's copy, and Look for space to free offered on the space line only while a runbook offers the look, telling the first mate the computer and its figures once per press.
 - `src/core/homeMove/secrets.test.ts`: the Secrets in a move over the same real files, SQLite and git: the Secrets crossing after one confirmation here and taken there with no restore by hand, a refusal starting no move and dropping the lock made for it, the destination's key leaving the old record after a failure or a start here again, a copy's computer and an older or lockless one asked nothing with the Ready list saying why the Secrets stay, the first and last steps saying they stayed when Move now could not ask for them, a cancel after the confirmation ending the pass and dropping the lock, the new home's card while its keychain keeps them sealed, the approving devices the move carried allowing there while a copy's takeover starts with none, and the protected owner's pass sealing only its own move once.
 - `tests/browser/devices-tab-home-move-offer.test.tsx`: only a computer in reach on this computer's version offers Move your first mate here, and Move now stays off while a gap on its Ready list blocks the move.

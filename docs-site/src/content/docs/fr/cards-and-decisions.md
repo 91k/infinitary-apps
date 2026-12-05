@@ -1,5 +1,33 @@
 ---
-source: 0faf54e44803c281
+source:
+  start:
+    "9d7e569be61670c2"
+  "#the-stack":
+    "708592d99e378612"
+  "#the-list":
+    "14ed0ede60e3adc8"
+  "#notes-and-decisions":
+    "2df084835111aaa8"
+  "#answering-a-decision":
+    "f8589edcef5be450"
+  "#the-reply-field-and-the-thread":
+    "f631f5ce0887530a"
+  "#pointing-at-part-of-a-card":
+    "b9793be4c8133e9c"
+  "#pointing-at-a-picture":
+    "fcd6ef23f15f740f"
+  "#putting-a-card-aside":
+    "0f0199e57c015636"
+  "#finding-words-in-a-card":
+    "b8d71a7e044ef381"
+  "#links-in-a-card":
+    "258c94a7e72b5fe8"
+  "#merge-cards":
+    "ab5bbeeb4528aa03"
+  "#things-only-you-can-do":
+    "57e2669030332ef6"
+  "#past-cards":
+    "b775d81ff78d7033"
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -94,6 +122,13 @@ Vous pouvez aussi sélectionner des mots dans la carte et appuyer sur **Annoter*
 Juste à côté, **Copier** copie les mots sélectionnés en entier, comme ⌘C (Ctrl+C sous Linux et Windows).
 Un clic droit sur des mots sélectionnés dans la fenêtre principale d’Infinitary ouvre un menu avec **Copier** ; dans un champ de texte, il propose aussi **Couper**, **Coller** et **Tout sélectionner**.
 Une page web dans l’onglet Navigateur d’une tâche, une image ouverte et le graphe des connaissances gardent leur propre clic droit.
+
+Vous pouvez aussi sélectionner des mots au clavier, comme dans le mode visuel de Vim.
+Avec les touches Vim ou Tmux, appuyez sur `v` sur une carte ; avec d’autres touches, cherchez **Sélectionner des mots dans la carte** dans les commandes.
+La sélection commence là où vous avez cliqué ou sur les mots sélectionnés avec le pointeur, sinon sur la correspondance trouvée, sinon sur les premiers mots visibles.
+Les flèches l’étendent, et avec Vim ou Tmux aussi `w`, `b` et `e` par mot, `0` et `$` jusqu’aux bouts d’une ligne, `{` et `}` par partie, et `o` pour échanger ses bouts.
+Appuyez sur Entrée pour écrire une note sur les mots, sur `y` pour les copier ou sur Échap pour arrêter.
+Pendant que vous sélectionnez, une bande en bas de la fenêtre liste les touches, et `V` (Maj+V) désigne plutôt la partie entière.
 
 Chaque note attend dans le fil, marquée **Non envoyée**, avec **Modifier** et **Retirer**.
 **Désigner** se désactive après chaque note : appuyez de nouveau dessus pour la partie suivante.
@@ -203,4 +238,5 @@ Si cela n’a pas marché, collez ce que vous avez vu dans son champ et choisiss
 
 Une carte à laquelle vous avez répondu est gardée.
 Ouvrez sa tâche et choisissez l’onglet **Cartes** pour la relire, avec ce que vous avez choisi.
+Si la carte contenait des fichiers, ils réapparaissent dessous avec **Enregistrer** (ou **Ouvrir** une fois enregistrés) et **Tout enregistrer** quand cinq fichiers ou plus se replient, depuis la dernière version de la carte ; rien n’est copié tant que vous n’appuyez pas dessus.
 [Toute la conversation](/fr/the-first-mate/#the-whole-conversation) liste aussi les cartes auxquelles vous avez répondu, dans sa vue **Cartes**.

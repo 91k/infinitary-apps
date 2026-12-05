@@ -63,7 +63,7 @@ export function taskWaitText(
   // it stops in place of its label, as the tile does (INF-5578).
   if (line) return `${waitChainWords(line, now)}${recorded}`;
   if (!detail) return event ?? "";
-  // A task wait's label is the bare key it waits on.
+  // A task wait's label is the key it waits on, with its mark (`waitedTaskWords`).
   const label = wait.kind === "dependency" ? m.taskWaitOn({ on: wait.label }) : wait.label;
   // A known start, never a future event: background work has no end to name, so a job
   // wait without a next event says when it began. The whole line is one message so no
@@ -128,7 +128,9 @@ export function waitStopsOf(task: {
   const line = task.waitChain;
   return wait?.kind === "dependency" &&
     line &&
-    wait.label === line.on &&
+    // The label may carry a mark after the key (`waitedTaskWords`); an older
+    // home sends no keys, and its label is the bare key.
+    (wait.taskKeys?.[0] ?? wait.label) === line.on &&
     (line.end !== undefined || line.until !== undefined || line.update)
     ? { wait, line }
     : undefined;

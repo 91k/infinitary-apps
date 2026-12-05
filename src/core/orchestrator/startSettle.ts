@@ -288,7 +288,7 @@ export class StartSettle {
     // A model the captain named routes only when it can serve; the tool's
     // answer says which model took the task, so the Firstmate never reports
     // the named one when routing fell back.
-    const named = namedModelOf(now);
+    const named = namedModelOf(now, this.core.options.router?.servedChoice(now.id));
     return {
       text:
         audience === "tool" && named

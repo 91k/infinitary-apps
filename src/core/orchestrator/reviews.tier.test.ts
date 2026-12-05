@@ -792,8 +792,8 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(
         DomUtils.findOne((node) => "data-inf-check-all" in node.attribs, body.children),
       ).toBeTruthy();
-      // INF-8755: the frame bridge runs Check all, so the checklist stays a
-      // card of questions that } and Cmd+J step through, not a playable preview.
+      // INF-8755: the frame bridge runs Check all, so the checklist carries
+      // no script or canvas of its own and stays a plain card of questions.
       expect(isPlayableBody(cards().find((card) => card.id === cardId)!.body)).toBe(false);
       expect(DomUtils.textContent(body)).toContain("Main runs only the newest merge");
       // INF-4497 finding 3: accepting with nothing ticked is refused and
@@ -1251,6 +1251,10 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         reviewSha: "fedcba9876543210fedcba9876543210fedcba98",
         reviewedAt: Date.now() - 60_000,
       });
+      // Each version reads as its own change here, so a pass covers only its own version.
+      vi.mocked(workspace.reviewChangeReading).mockImplementation(async (_dir, sha) =>
+        sha.padEnd(64, "0"),
+      );
       vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);
       const { taskId: reviewId } = await supervisor.intake.commission({
         title: "Review",

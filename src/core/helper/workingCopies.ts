@@ -446,6 +446,8 @@ export class WorkingCopies {
     /** The approved version the part started on: its own difference is read from there while its head builds on it. */
     builtOn?: string,
     batchBases?: readonly string[],
+    /** As the order's `freshReading`. */
+    freshReading?: boolean,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
     const workspace = await this.workspaceOf(task);
     if (!workspace) throw new Error("The source task has no working copy here.");
@@ -462,7 +464,13 @@ export class WorkingCopies {
       base,
     );
     if (!changedFiles) throw new Error("The requested commit is not on this computer.");
-    const changeReading = await this.workspace.reviewChangeReading(workspace.repoDir, head, base);
+    const changeReading = await this.workspace.reviewChangeReading(
+      workspace.repoDir,
+      head,
+      base,
+      batchBases,
+      freshReading === true,
+    );
     const filesTree = await this.workspace.filesTree(workspace.repoDir, head);
     const changeLines = await this.workspace.changeLines(
       workspace.repoDir,

@@ -65,6 +65,7 @@ The top of the window reads "Controlling your first mate on" and that computer's
 Your cards, tasks and conversation stay on the computer where your first mate lives.
 
 Each computer keeps its own Appearance, Keyboard and Panels.
+When you ask your first mate to change one of those settings from a computer, it reads and changes it on that computer unless you name another.
 Other Settings sections are read and changed on the computer where your first mate lives.
 
 To stop, open Settings → **Devices** on that computer and press **Leave**.

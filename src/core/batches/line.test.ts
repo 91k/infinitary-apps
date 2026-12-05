@@ -520,6 +520,141 @@ describe("a change built on another change's approved version", () => {
     ]);
   });
 
+  // Intent: INF-9217's captain decision folded into INF-9199: place a stacked change right
+  // behind its parent in a batch, not last, proven with more than three changes where those differ.
+  it("places a stacked child right behind its parent when later unrelated changes wait too", () => {
+    const fourth: BatchChange = {
+      ...LEGEND,
+      taskId: "t-fourth",
+      branch: "fm/task-fourth",
+      head: "8f7e6d5c4b3a29180f7e6d5c4b3a29180f7e6d5c",
+      at: 4_000,
+    };
+    const line = [PARSER, PANEL, EXPORT, LEGEND, fourth].reduce(enqueue, EMPTY_BATCH_RECORD);
+    expect(carried(line).map((change) => change.taskId)).toEqual([
+      "t-parser",
+      "t-export",
+      "t-panel",
+      "t-legend",
+      "t-fourth",
+    ]);
+  });
+
+  // Formal verification (bounded check): every 5-item approval permutation across four
+  // dependency topologies places every stacked child right behind its parent (before unrelated
+  // later changes), never before its parent, and carries every ready change exactly once.
+  it("satisfies right-behind-parent ordering across all 5-item permutations and topologies", () => {
+    const ids = ["a", "b", "c", "d", "e"] as const;
+    const permute = <T>(items: readonly T[]): T[][] => {
+      if (items.length <= 1) return [[...items]];
+      const out: T[][] = [];
+      for (let i = 0; i < items.length; i++) {
+        const rest = [...items.slice(0, i), ...items.slice(i + 1)];
+        for (const tail of permute(rest)) out.push([items[i] as T, ...tail]);
+      }
+      return out;
+    };
+    const topologies: readonly { name: string; after: Partial<Record<string, string>> }[] = [
+      { name: "single-child", after: { b: "a" } },
+      { name: "chain-3", after: { b: "a", c: "b" } },
+      { name: "two-siblings", after: { b: "a", c: "a" } },
+      { name: "two-pairs", after: { b: "a", d: "c" } },
+    ];
+    let checked = 0;
+    for (const topology of topologies) {
+      for (const order of permute(ids)) {
+        const changes: BatchChange[] = order.map((id, index) => ({
+          ...PARSER,
+          taskId: id,
+          branch: `fm/${id}`,
+          head: `${index + 1}`.repeat(40),
+          at: (index + 1) * 1_000,
+          ...(topology.after[id]
+            ? { after: topology.after[id], base: `fm/${topology.after[id]}` }
+            : {}),
+        }));
+        const record = changes.reduce(enqueue, EMPTY_BATCH_RECORD);
+        const result = carried(record).map((entry) => entry.taskId);
+        expect(result).toHaveLength(ids.length);
+        expect(new Set(result).size).toBe(ids.length);
+        const atById = new Map(changes.map((c) => [c.taskId, c.at]));
+        for (const [child, parent] of Object.entries(topology.after)) {
+          const parentAt = result.indexOf(parent as string);
+          const childAt = result.indexOf(child);
+          expect(childAt).toBeGreaterThan(parentAt);
+          // Every item strictly between parent and child must have been approved earlier than
+          // child (never a later-approved unrelated change jumping ahead of an unblocked child).
+          const childTime = atById.get(child) ?? 0;
+          for (let between = parentAt + 1; between < childAt; between++) {
+            const other = result[between] as string;
+            expect(atById.get(other) ?? 0).toBeLessThan(childTime);
+          }
+          // No unblocked earlier-approved unrelated change is ever jumped over by child.
+          for (const other of ids) {
+            if (other === child || (atById.get(other) ?? 0) >= childTime) continue;
+            const otherParent = topology.after[other];
+            const otherReadyBeforeChild =
+              otherParent === undefined || result.indexOf(otherParent) < childAt;
+            if (otherReadyBeforeChild) expect(result.indexOf(other)).toBeLessThan(childAt);
+          }
+        }
+        checked++;
+      }
+    }
+    expect(checked).toBe(topologies.length * 120);
+  });
+
+  // Formal verification (bounded check): a waiting change (including one practiced/rebuilt on a
+  // held snapshot) is never admitted to a held batch or its repair across all join/hold modes.
+  it("never admits waiting non-fix changes to a held batch or its repair", () => {
+    const heldOpen = openBatch().open;
+    if (!heldOpen) throw new Error("expected open batch");
+    const heldBase = heldOpen.head;
+    const waitingOrdinary: BatchChange = { ...LEGEND, taskId: "t-wait-ordinary", at: 4_000 };
+    const waitingRebuilt: BatchChange = {
+      ...LEGEND,
+      taskId: "t-wait-rebuilt",
+      at: 4_500,
+      onBatch: {
+        head: heldBase,
+        members: heldOpen.members.map(({ taskId, head }) => ({ taskId, head })),
+      },
+    };
+    const declaredFix: BatchChange = {
+      ...LEGEND,
+      taskId: "t-fix",
+      at: 5_000,
+      fix: true,
+      heldBase,
+    };
+    let checked = 0;
+    for (const hasHold of [true, false]) {
+      for (const holds of [1, 2]) {
+        for (const join of ["none", "fixes"] as const) {
+          const record: BatchRecord = {
+            ...EMPTY_BATCH_RECORD,
+            open: {
+              ...heldOpen,
+              holds,
+              ...(hasHold
+                ? { hold: { at: 5_000, head: heldBase, reason: "checks", checks: ["unit"] } }
+                : {}),
+            },
+            line: [waitingOrdinary, waitingRebuilt, declaredFix],
+            fixes: [declaredFix.taskId],
+          };
+          const out = carried(record, join).map((entry) => entry.taskId);
+          expect(out).not.toContain(waitingOrdinary.taskId);
+          expect(out).not.toContain(waitingRebuilt.taskId);
+          if (join === "fixes") expect(out).toContain(declaredFix.taskId);
+          else expect(out).not.toContain(declaredFix.taskId);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBe(8);
+  });
+
   it("joins a later batch behind its base's open batch, and as its own change once the base merged", () => {
     const waiting = enqueue(openBatch(), PANEL);
     expect(carried(waiting, "line").map((change) => change.taskId)).toEqual([

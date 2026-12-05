@@ -14,6 +14,7 @@ import {
   type UiSize,
 } from "@shared/preferences";
 import { DEFAULT_USAGE_UNIT, type UsageUnit } from "@shared/usage";
+import type { UsageWrappedSaved } from "@shared/wrappedPicture";
 import { SettingSave } from "../settings/settingSave";
 import { LIST_LEAST, stackOf } from "./stack";
 import type { ShellGet, ShellSet, ShellState } from "./store";
@@ -72,6 +73,8 @@ export type AppearanceSlice = {
   ambientOwnStyles: SavedOwnStyle[];
   /** How Settings → Usage shows every amount, remembered by the core (docs/usage.md). */
   usageUnit: UsageUnit;
+  /** The Wrapped view's last options as saved, or null before any (docs/usage.md, "Wrapped"). */
+  usageWrapped: UsageWrappedSaved | null;
   /**
    * The language the captain chose in Settings → Appearance, or null to
    * follow the computer (docs/i18n.md, "The language choice").
@@ -106,6 +109,7 @@ export type AppearanceSlice = {
   /** Removes one of the person's own styles; the default plays if it was playing. */
   removeAmbientOwnStyle: (id: string) => void;
   setUsageUnit: (unit: UsageUnit) => void;
+  setUsageWrapped: (choices: UsageWrappedSaved) => void;
 };
 
 /** The window's state for a saved look. Idempotent, so an echo of its own write is a no-op. */
@@ -128,12 +132,16 @@ function lookOf(s: ShellState, appearance: Appearance): Partial<ShellState> {
     ambientStyle: appearance.ambientStyle ?? DEFAULT_AMBIENT_STYLE,
     ambientOwnStyles: appearance.ambientOwnStyles ?? NO_OWN_STYLES,
     usageUnit: appearance.usageUnit ?? DEFAULT_USAGE_UNIT,
+    usageWrapped: appearance.usageWrapped ?? null,
     language: appearance.language ?? null,
     fonts: appearance.fonts ?? NO_FONTS,
   } satisfies Partial<ShellState>;
   return Object.fromEntries(
     Object.entries(look).filter(([key, value]) =>
-      key === "fonts" || key === "ambientOwnStyles" || key === "ownColorThemes"
+      key === "fonts" ||
+      key === "ambientOwnStyles" ||
+      key === "ownColorThemes" ||
+      key === "usageWrapped"
         ? JSON.stringify(s[key]) !== JSON.stringify(value)
         : s[key as keyof typeof look] !== value,
     ),
@@ -205,6 +213,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
         ambientStyle: s.ambientStyle,
         ambientOwnStyles: s.ambientOwnStyles,
         usageUnit: s.usageUnit,
+        ...(s.usageWrapped ? { usageWrapped: s.usageWrapped } : {}),
         ...(s.language ? { language: s.language } : {}),
         ...(Object.keys(s.fonts).length > 0 ? { fonts: s.fonts } : {}),
       };
@@ -232,6 +241,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     ambientStyle: DEFAULT_AMBIENT_STYLE,
     ambientOwnStyles: NO_OWN_STYLES,
     usageUnit: DEFAULT_USAGE_UNIT,
+    usageWrapped: null,
     language: null,
     fonts: NO_FONTS,
     appearanceError: null,
@@ -322,6 +332,10 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     setUsageUnit: (usageUnit) => {
       set({ usageUnit });
       saveAppearance("usageUnit", { usageUnit });
+    },
+    setUsageWrapped: (usageWrapped) => {
+      set({ usageWrapped });
+      saveAppearance("usageWrapped", { usageWrapped });
     },
     // Following the computer is a look with no language: the core removes
     // the saved choice (src/core/storage/settingsStore.ts).

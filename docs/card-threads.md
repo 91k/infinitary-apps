@@ -646,6 +646,7 @@ With Point at off, selecting text shows two small buttons under the words, Copy 
 Copy shows the copy key (⌘C, or Ctrl+C on Windows and Linux) and copies the selected words whole, through the window's own copy command on the card's frame, the one the key runs (`inf:window:copy`); a press on it leaves the frame's focus and selection in place, never writes the note's shortened excerpt, and reads Copied for a moment.
 Words in a choice's label can be selected and annotated like any other words, and the note is a text note on the choice's question: dragging across them leaves the choice as it was, while a click on them, a double-click's first click included, still picks it.
 Annotate shows ⏎ as its key: a click on it, or Enter or Tab in the frame while the words are selected, opens the popover with the caret in its comment.
+Words can be selected by keys alone with Select words in the card, v in Vim and tmux, and the buttons follow them as they grow (`docs/keyboard.md`, "Selecting words by keys"); ⇧V there points at the part holding them.
 The buttons leave when a press in the card or the window clears the selection, and on Escape.
 With Point at on, selecting text or clicking a part opens the popover at once, with the caret in its comment.
 Point at turns off once it has picked a part or words, on the keyboard as with the pointer: the picked part stays lit and its popover open, and pointing at another part means turning Point at on again.
@@ -660,7 +661,7 @@ Picking another part with Point at on does the same before the new part opens; C
 A press outside never sends, and a card choice clicked in that press stays held because a note now waits.
 With Point at off, a click on queued words, or on a part with a queued note, opens that note's popover holding its comment; links, buttons and form fields keep their own click, and dragging still selects.
 The popover on a queued note adds Remove at the start of its button row, apart from Cancel and Queue.
-Queuing a note clears the frame's selection, and after Queue, Remove or a press outside that lands nowhere, keyboard focus returns to the card's Point at.
+Queuing a note clears the frame's selection, and after Queue, Remove or a press outside that lands nowhere, keyboard focus returns to the card's Point at; for words selected by keys, after Queue, Cancel or Remove it returns to the words in the card instead (`docs/keyboard.md`, "Selecting words by keys").
 This temporary host comment box is the annotation exception to the one-field rule, not another field an author creates.
 Queuing the first note opens the existing thread, where notes show Not sent with Edit and Remove in its scroller.
 While notes wait, Chat reads Send 1 note or Send N notes as the primary button; it or Enter in the ordinary reply field sends them together as one reply.

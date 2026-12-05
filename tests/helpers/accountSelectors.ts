@@ -1,10 +1,12 @@
-import type { ComputerSignIns } from "@shared/signIns";
+import { type ComputerSignIns, signInPlace } from "@shared/signIns";
+import type { ClaudeComputers } from "../../src/core/accounts/claudeAccountCardsHost";
 import {
   AccountSelectors,
   choiceThere,
   SelectionMarks,
   selectorsAttachment,
 } from "../../src/core/computers/accountChoice";
+import { signInsNowOf } from "../../src/core/computers/deviceComputer";
 import type { AccountAttachment } from "../../src/core/orchestrator/crewSupervisorOptions";
 import { AccountSelector, type AccountSelectorOptions } from "../../src/core/routing/accountRouter";
 import type { PoolChoice } from "../../src/core/routing/computerPool";
@@ -14,7 +16,8 @@ import type { PoolChoice } from "../../src/core/routing/computerPool";
  * (`HomeRouting.selectors`), for a harness with no home accounts of its
  * own: each computer that runs work chooses over what it last said
  * (`said`), by the one rule, and the home chooses over `home`, or holds no
- * account. A pick is recorded in `decisions` when one is given.
+ * account. A pick is recorded in `decisions` when one is given; a task's
+ * project, which Use on reads, comes from `projectOf`.
  */
 export function computerSelectors(
   said: (deviceId: string) => ComputerSignIns | null | undefined,
@@ -23,6 +26,7 @@ export function computerSelectors(
     decisions?: AccountSelectorOptions["decisions"];
     /** This Mac's own selector, over its vault; absent, one that holds no account. */
     home?: AccountSelector;
+    projectOf?: (taskId: string) => string | null;
   } = {},
 ): AccountSelectors {
   const now = options.now ?? Date.now;
@@ -30,7 +34,6 @@ export function computerSelectors(
     recordAccount: () => 0,
     latestRouting: () => undefined,
   };
-  const crossings = new Map<string, string>();
   const home =
     options.home ??
     new AccountSelector({
@@ -40,20 +43,19 @@ export function computerSelectors(
         connectedSync: () => undefined,
         withheldReason: () => undefined,
         markSelected: () => {},
-        planSideSync: () => undefined,
+        limitedToSync: () => undefined,
       },
       quota: { latest: () => undefined },
       flagshipAccountId: () => null,
       decisions,
-      crossings,
+      ...(options.projectOf ? { projectOf: options.projectOf } : {}),
     });
   return new AccountSelectors({
     home,
     said: (deviceId) => said(deviceId) ?? null,
-    projectSide: () => undefined,
+    projectOf: options.projectOf ?? (() => null),
     decisions,
     marks: new SelectionMarks(now),
-    crossings,
     now,
   });
 }
@@ -80,4 +82,31 @@ export function choiceOver(
  */
 export function homeAttachment(selectors: AccountSelectors): AccountAttachment {
   return selectorsAttachment(selectors);
+}
+
+/**
+ * The computer port as the Claude account rules read it, for a harness
+ * with no home accounts of its own: each computer that runs work stands as
+ * it last said (`said`), read by the port's own adapter (`signInsNowOf`),
+ * and is named by `names` (its id when absent).
+ */
+export function computersSaying(
+  said: (deviceId: string) => ComputerSignIns | null | undefined,
+  options: { now: () => number; names?: Record<string, string> },
+): ClaudeComputers {
+  return {
+    at: (deviceId) =>
+      deviceId === null
+        ? { id: null, place: null, signIns: { now: () => ({ accounts: [], allowance: null }) } }
+        : {
+            id: deviceId,
+            place: signInPlace({ name: options.names?.[deviceId] ?? deviceId, onThisMac: false }),
+            signIns: {
+              now: () => {
+                const last = said(deviceId);
+                return last ? signInsNowOf(last, options.now()) : null;
+              },
+            },
+          },
+  };
 }

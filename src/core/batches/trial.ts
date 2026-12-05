@@ -5,6 +5,7 @@ import type { Forge, ForgeChange, ForgePull } from "../forge";
 import type { BatchesOptions } from "./batches";
 import { combine as combineChanges, pushBatch } from "./combine";
 import {
+  asChange,
   declarationOf,
   declarationsOf,
   heldVersions,
@@ -12,6 +13,7 @@ import {
   trialStands,
   withoutTrial,
 } from "./line";
+import { stackReady } from "./stackPractice";
 import { BATCH_WORDS } from "./words";
 
 /**
@@ -81,7 +83,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
   const at = options.now();
   const heldBase = record.fixBases?.[repair];
   const changes: BatchChange[] = [
-    ...open.members.map(({ commit: _commit, ...member }) => member),
+    ...open.members.map(asChange),
     { ...fix, at, fix: true, ...(heldBase ? { heldBase } : {}) },
   ];
   const { merged, unmergedBase } = options;
@@ -90,6 +92,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
     defaultBranch: await forge.defaultBranch(),
     ...(repo.origin ? { remote: repo.origin } : {}),
     changes,
+    stackReplay: (child, parent) => options.stackReplay?.(repo, child, parent),
     at,
     ...(merged ? { merged } : {}),
     ...(unmergedBase ? { unmergedBase } : {}),
@@ -110,7 +113,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
   )
     return;
   const expected = (await owner.pushedHead(forge, open.branch)) ?? open.trial?.head ?? open.head;
-  if (!owner.stillAt(repo)) return;
+  if (!(await stackReady(options, repo, result.members)) || !owner.stillAt(repo)) return;
   await (options.push ?? pushBatch)({
     repoDir: repo.path,
     branch: open.branch,

@@ -82,30 +82,6 @@ export const REQUEST_COPY = {
     fallback: "Could not check this connection. Please try again.",
     prefix: "Could not check this connection: ",
   },
-  "inf:devices:custom:review": {
-    fallback: "Could not review this server address. Please try again.",
-    prefix: "Could not review this server address: ",
-  },
-  "inf:devices:custom:connect": {
-    fallback: "Could not reach this server. Please try again.",
-    prefix: "Could not reach this server: ",
-  },
-  "inf:devices:custom:check": {
-    fallback: "Could not check this model.",
-    prefix: "Could not check this model: ",
-  },
-  "inf:devices:custom:discover": {
-    fallback: "Could not read this server's model list. You can enter models manually.",
-    prefix: "Could not read this server's model list: ",
-  },
-  "inf:devices:custom:save": {
-    fallback: "Could not save this connection.",
-    prefix: "Could not save this connection: ",
-  },
-  "inf:devices:custom:recheck": {
-    fallback: "Could not check this connection. Please try again.",
-    prefix: "Could not check this connection: ",
-  },
   "inf:cards:act": { fallback: "Could not use this choice. Please try again.", prefix: "" },
   "inf:cards:reply": { fallback: "Could not send this reply. Please try again.", prefix: "" },
   // The Crewmate tab words a failure with no reason itself, in the window's language.
@@ -212,6 +188,9 @@ export const REQUEST_COPY = {
     fallback: "Could not change whether this account keeps going on credits. Please try again.",
     prefix: "Could not change whether this account keeps going on credits: ",
   },
+  "inf:accounts:allowance-reader": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:accounts:allowance-reader-check": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:accounts:use-on": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:accounts:set-enabled": {
     fallback: "Could not pause or resume this account. Please try again.",
     prefix: "Could not pause or resume this account: ",

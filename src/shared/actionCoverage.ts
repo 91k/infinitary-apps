@@ -67,6 +67,14 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "credential",
     "The captain's ticks on a bring card the app drew, sent with its one-time pass; it carries no value and is never a first mate operation",
   ],
+  "inf:accounts:allowance-reader": [
+    "consent",
+    "Sets the command Infinitary runs every five minutes; only the person's own Save after seeing the whole command sets it, and the first mate may only open the sheet",
+  ],
+  "inf:accounts:allowance-reader-check": [
+    "consent",
+    "Runs a command the person typed, once, on their Check now; the first mate never runs one",
+  ],
   "inf:quota:opened": [
     "not-a-setting",
     "The person opening Subscriptions, which reads an allowance read only on a press; the asked refresh-usage reads it all",
@@ -476,6 +484,10 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
       "window",
       "Captain-only card presentation: the stack or the list, picked by the switch beside the pager or its key; it changes no card",
     ],
+    usageWrapped: [
+      "window",
+      "The Wrapped picture's look, colors, name and order of numbers, picked in Usage's Wrapped view; it changes nothing but that picture",
+    ],
   },
   "inf:settings:layout:set": {
     moved: [
@@ -709,6 +721,10 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   "inf:app:choose-folder": [
     "window",
     "The system's folder picker on the computer the person is at",
+  ],
+  "inf:app:save-picture": [
+    "window",
+    "Wrapped's save sheet on the computer the person is at, and the picture written where they chose",
   ],
   "inf:app:choose-file": [
     "window",

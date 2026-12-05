@@ -1,5 +1,21 @@
 ---
-source: dd6b8efde550769e
+source:
+  start:
+    "7c080db9059e33bf"
+  "#the-sections":
+    "acc8f324980df860"
+  "#general":
+    "dc60d6e31ea377f5"
+  "#appearance":
+    "0e34aa04ee4bdd66"
+  "#fonts":
+    "1aabbfb466bd221d"
+  "#language":
+    "c06f4dfe109a9ae2"
+  "#sound":
+    "50df0b99c18074e5"
+  "#runbooks":
+    "c087bb55ce4698c1"
 title: 设置
 description: 设置的每个分区里有什么，其中“通用”和“外观”在这里详细说明，其余分区附有链接。
 ---
@@ -65,6 +81,9 @@ description: 设置的每个分区里有什么，其中“通用”和“外观�
 
 在从别处控制大副的电脑上，“通用”还会列出“**网站登录**”：你在那里[任务的浏览器](/zh-hans/the-crews-browser/#signed-in-sites)中登录过的网站。
 在大副所在的电脑上，它们位于“**机密**”下的“**已登录的网站**”中。
+
+即使在安全模式下，也可以通过列表移除自己制作或添加的面板，无需重新开启面板。
+关闭 **你的面板** 后，**设置 → 通用** 中的开关下方会显示列表。选择面板旁的 **移除** 并确认。
 
 ## 外观 {#appearance}
 

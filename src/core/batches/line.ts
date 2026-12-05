@@ -105,7 +105,7 @@ export function standing(record: BatchRecord, taskId: string, head: string): Sta
     return {
       state: "left-out",
       reason: left.reason,
-      ...(left.ahead ? { ahead: left.ahead } : {}),
+      ...(left.ahead && !left.recovery ? { ahead: left.ahead } : {}),
       ...(left.alone ? { alone: true as const } : {}),
       // The rebuild it was told stands while the batch it names is open, after it merged, and
       // while the open batch carries the changes of the practice version it was told.
@@ -578,13 +578,14 @@ function inTurn(
       if (taken.has(change) || waits(change)) continue;
       take(change);
       moved = true;
+      break;
     }
   }
   return turn;
 }
 
-function asChange(member: BatchMember): BatchChange {
-  const { commit: _commit, ...change } = member;
+export function asChange(member: BatchMember): BatchChange {
+  const { commit: _commit, appliedParent: _parent, ...change } = member;
   return change;
 }
 
@@ -669,6 +670,13 @@ export function combined(
         ...(entry.change.fork ? { fork: entry.change.fork } : {}),
         ...(entry.ahead ? { ahead: entry.ahead } : {}),
         ...(entry.alone ? { alone: true as const } : {}),
+        ...(entry.clash &&
+        entry.change.approval &&
+        entry.change.fork === undefined &&
+        !entry.change.fix &&
+        !entry.change.heldBase
+          ? { candidate: entry.change }
+          : {}),
       })),
     ],
   };
@@ -815,7 +823,7 @@ export function merged(
   const practiceMerged = (told: BatchRebuild) =>
     told.practice === true && told.members.length > 0 && practiceStands(record, told.members, []);
   const rebuilds = record.rebuilds?.map((told) =>
-    (told.branch === open.branch && carriedAll(told)) || practiceMerged(told)
+    !told.retired && ((told.branch === open.branch && carriedAll(told)) || practiceMerged(told))
       ? { ...told, merged: true as const }
       : told,
   );
@@ -941,6 +949,7 @@ export type EndedClash = {
 export function clashesEnded(
   record: BatchRecord,
   conflict: string,
+  defer: (entry: BatchRecord["leftOut"][number]) => boolean = () => false,
 ): {
   record: BatchRecord;
   ended: EndedClash[];
@@ -964,7 +973,8 @@ export function clashesEnded(
     const waits =
       record.open?.members.some((member) => member.taskId === ahead) ||
       record.line.some((change) => change.taskId === ahead);
-    if (waits) return [entry];
+    if (waits || defer(entry)) return [entry];
+    if (entry.recovery) return [entry];
     ended.push({ taskId: entry.taskId, head: entry.head, ahead, how: "left" });
     return [];
   });
@@ -989,6 +999,7 @@ export function toldRebuild(
   record: BatchRecord,
   change: Pick<BatchChange, "taskId" | "head">,
   at: number,
+  replaceUnavailable = false,
 ): { record: BatchRecord; fresh: boolean; told?: BatchRebuild } {
   const open = record.open;
   if (!open || open.members.length === 0 || mainTold(record, change))
@@ -996,7 +1007,9 @@ export function toldRebuild(
   const members = carriedBy(open);
   const earlier = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
   const same =
-    (earlier?.head === change.head && sameBatch(earlier, open)) || practiceCovers(record, change);
+    !replaceUnavailable &&
+    ((earlier?.head === change.head && !earlier.retired && sameBatch(earlier, open)) ||
+      practiceCovers(record, change));
   const told: BatchRebuild =
     same && earlier
       ? earlier
@@ -1035,7 +1048,7 @@ export function rebuildTold(record: BatchRecord, change: Pick<BatchChange, "task
   const open = record.open;
   const earlier = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
   return (
-    (!!open && earlier?.head === change.head && sameBatch(earlier, open)) ||
+    (!!open && earlier?.head === change.head && !earlier.retired && sameBatch(earlier, open)) ||
     practiceCovers(record, change) ||
     mainTold(record, change)
   );
@@ -1046,7 +1059,7 @@ export function rebuildTold(record: BatchRecord, change: Pick<BatchChange, "task
  * the same changes at the same versions. A batch combined again on that
  * branch without one of them is a batch the tell no longer applies to.
  */
-function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
+export function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
   return (
     told.branch === open.branch && JSON.stringify(told.members) === JSON.stringify(carriedBy(open))
   );
@@ -1059,7 +1072,10 @@ function sameBatch(told: BatchRebuild, open: OpenBatch): boolean {
  * one instruction for this version, so a batch formed meanwhile never sends
  * it a second, contradicting target.
  */
-function mainTold(record: BatchRecord, change: Pick<BatchChange, "taskId" | "head">): boolean {
+export function mainTold(
+  record: BatchRecord,
+  change: Pick<BatchChange, "taskId" | "head">,
+): boolean {
   const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
   return told?.practice === true && told.members.length === 0 && told.head === change.head;
 }
@@ -1135,14 +1151,20 @@ export function toldPractice(
  * read as built on that version.
  */
 function retold(previous: BatchRebuild | undefined, told: BatchRebuild): BatchRebuild {
+  if (!previous) return told;
+  const { on, members, restoredApproval } = previous;
   const kept = [
-    ...(previous?.earlier ?? []),
-    ...(previous ? [{ on: previous.on, members: previous.members }] : []),
+    ...(previous.earlier ?? []),
+    { on, members, ...(restoredApproval ? { restoredApproval } : {}) },
   ].filter(
     (entry, index, all) =>
       entry.on !== told.on && all.findLastIndex((other) => other.on === entry.on) === index,
   );
-  return kept.length ? { ...told, earlier: kept } : told;
+  if (!kept.length) return told;
+  // The same click can cover a new candidate after a legitimate repair: its bases survive, not the old candidate's refusals.
+  const earlier =
+    previous.head === told.head ? kept : kept.map(({ on, members }) => ({ on, members }));
+  return { ...told, earlier };
 }
 
 /** Whether `change` was already told, at this version, on a practice version that still stands ahead. */
@@ -1170,7 +1192,7 @@ export function rebuildStands(
   change: Pick<BatchChange, "taskId" | "head">,
 ): boolean {
   const told = record.rebuilds?.find((entry) => entry.taskId === change.taskId);
-  return told?.merged === true && told.head === change.head;
+  return told?.merged === true && !told.retired && told.head === change.head;
 }
 
 /**
@@ -1253,6 +1275,30 @@ export function changeLineBatchBases(
 }
 
 /**
+ * Every recorded batch or practice version a version of `taskId` may be
+ * built on, for its change reading (`readChangeReading`): the versions its
+ * crewmate was told to rebuild on, the open batch's, and each boundary
+ * `changeLineBatchBases` gives its versions in line and its declared fix.
+ * The reading takes the nearest one each version builds on, so one list
+ * serves the reviewed version and every later one.
+ */
+export function readingBatchBases(record: BatchRecord, taskId: string): string[] {
+  const heads = [...record.line, ...(record.open?.members ?? [])]
+    .filter((change) => change.taskId === taskId)
+    .map((change) => change.head);
+  // A declared fix reads from the held version it is carried from, whatever its head.
+  const fix = record.fixes?.includes(taskId) ? (record.fixHeads?.[taskId] ?? "") : undefined;
+  return [
+    ...new Set([
+      ...rebuildVersions(record, taskId),
+      ...[...heads, ...(fix === undefined ? [] : [fix])].flatMap((head) =>
+        changeLineBatchBases(record, taskId, head),
+      ),
+    ]),
+  ];
+}
+
+/**
  * The batch version a repair declared as its new base, as the line carries
  * it (`BatchChange.onBatch`): the version its crewmate was told to rebuild
  * on, or the open batch's version as it is now, with the changes that
@@ -1294,6 +1340,7 @@ export function rebuiltOnCarrier(
   const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
   const current =
     told &&
+    !told.retired &&
     entries.every((entry) => entry.head === told.head) &&
     (told.practice
       ? practiceTold(

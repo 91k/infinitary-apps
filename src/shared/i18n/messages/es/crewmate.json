@@ -72,6 +72,7 @@
   "crewmateSwitchElsewhere": "{task} se ejecuta en otra computadora, así que conserva la cuenta de esa computadora.",
   "crewmateSwitchMoving": "{task} ya se está moviendo.",
   "crewmateSwitchNoModel": "{task} no tiene un modelo en el que volver a abrirse.",
+  "crewmateSwitchNotForProject": "{task} se queda en su cuenta: el «Usar en» de esa cuenta deja fuera su proyecto.",
   "crewmateSwitchNotRunning": "Esa tarea no está en marcha.",
   "crewmateUndelivered": "no entregado",
   "crewmateUnreadable": "No se pudieron leer las notas de este tripulante.",

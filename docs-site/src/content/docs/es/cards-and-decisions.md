@@ -1,5 +1,33 @@
 ---
-source: 0faf54e44803c281
+source:
+  start:
+    "9d7e569be61670c2"
+  "#the-stack":
+    "708592d99e378612"
+  "#the-list":
+    "14ed0ede60e3adc8"
+  "#notes-and-decisions":
+    "2df084835111aaa8"
+  "#answering-a-decision":
+    "f8589edcef5be450"
+  "#the-reply-field-and-the-thread":
+    "f631f5ce0887530a"
+  "#pointing-at-part-of-a-card":
+    "b9793be4c8133e9c"
+  "#pointing-at-a-picture":
+    "fcd6ef23f15f740f"
+  "#putting-a-card-aside":
+    "0f0199e57c015636"
+  "#finding-words-in-a-card":
+    "b8d71a7e044ef381"
+  "#links-in-a-card":
+    "258c94a7e72b5fe8"
+  "#merge-cards":
+    "ab5bbeeb4528aa03"
+  "#things-only-you-can-do":
+    "57e2669030332ef6"
+  "#past-cards":
+    "b775d81ff78d7033"
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -94,6 +122,13 @@ También puedes seleccionar palabras de la tarjeta y presionar **Anotar** debajo
 A su lado está **Copiar**, que copia las palabras seleccionadas completas, como ⌘C (Ctrl+C en Linux y Windows).
 Un clic derecho sobre palabras seleccionadas en la ventana principal de Infinitary abre un menú con **Copiar**; en un campo de texto también tiene **Cortar**, **Pegar** y **Seleccionar todo**.
 Una página web en la pestaña Navegador de una tarea, una imagen abierta y el grafo de conocimiento conservan su propio clic derecho.
+
+También puedes seleccionar palabras con el teclado, como en el modo visual de Vim.
+Con las teclas de Vim o Tmux, pulsa `v` en una tarjeta; con otras teclas, busca en los comandos **Seleccionar palabras en la tarjeta**.
+La selección empieza donde hiciste clic o en las palabras que seleccionaste con el puntero, si no en la coincidencia que encontraste, y si no en las primeras palabras visibles.
+Las flechas la amplían, y con Vim o Tmux también `w`, `b` y `e` por palabra, `0` y `$` hasta los extremos de una línea, `{` y `}` por parte, y `o` para intercambiar sus extremos.
+Pulsa Intro para escribir una nota sobre las palabras, `y` para copiarlas o Escape para parar.
+Mientras seleccionas, una franja al pie de la ventana muestra las teclas, y `V` (Mayúsculas+V) señala la parte entera.
 
 Cada nota espera en el hilo, marcada **Sin enviar**, con **Editar** y **Quitar**.
 **Señalar** se desactiva después de cada nota, así que presiónalo otra vez para la parte siguiente.
@@ -203,4 +238,5 @@ Si no funcionó, pega lo que viste en su campo y elige **Falló**, y tu primer o
 
 Una tarjeta que respondiste se guarda.
 Abre su tarea y elige la pestaña **Tarjetas** para volver a leerla, con lo que elegiste.
+Si la tarjeta traía archivos, vuelven a aparecer debajo con **Guardar** (o **Abrir** una vez guardados) y **Guardar todo** cuando se pliegan cinco o más, desde la última versión de la tarjeta; nada se copia hasta que los presionas.
 [Toda la conversación](/es/the-first-mate/#the-whole-conversation) también enumera las tarjetas que respondiste, en su vista **Tarjetas**.

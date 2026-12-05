@@ -112,6 +112,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `cards.next-question`, Go to the next question; `cards.previous-question`, Go to the previous question | window, run by the shell page | ⌘J and ⇧⌘J (Ctrl+J and Ctrl+Shift+J on Linux); the shown card's body ("Moving between a card's questions") |
 | `cards.unanswered-question`, Go to the next unanswered question | window, run by the shell page | none: chosen by name, or the footer's picked count clicked |
 | `cards.point-at`, Point at a part of the card | window, run by the shell page | ⇧⌘A (Ctrl+Shift+A on Linux) |
+| `cards.select-words`, Select words in the card | window, run by the shell page | none: chosen by name (visual, vim, select, highlight and copy find it too); v while not typing in Vim and tmux ("Selecting words by keys") |
 | `viewer.save-picture`, Save the picture | window, run by the shell page | ⌘S (Ctrl+S on Linux and Windows), while the picture viewer is open |
 | `cards.thread`, Show or hide the card's thread | window, run by the shell page | ⌘\ (collapse, expand, chat, replies and messages find it too) |
 | `cards.thread-new`, Go to the thread's new messages | window, run by the shell page | none: chosen by name; the shown card's jump down, while the captain reads above the thread's foot (`docs/card-threads.md`, "Keeping your place") |
@@ -143,7 +144,9 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `ambient.style`, Choose ambient music | window, run by the shell page | none: chosen by name (music, style, lofi, sound, ambience, pick and change find it too) |
 | `crew-grouping.toggle`, Group crew animation by project or by computer | window, run by the shell page | none |
 | `usage.unit`, Switch Usage units | window, run by the shell page | none: chosen by name (tokens, cost, dollars and estimate find it too) |
+| `usage.wrapped`, Open Wrapped | window, run by the shell page | none: chosen by name (wrapped, share, picture, year in review and post find it too) |
 | `allowance.recheck`, Recheck allowance | window, run by the shell page | none: chosen by name (quota, refresh, usage, limit, account and switch find it too) |
+| `allowance.reader`, Set an allowance reader | window, run by the shell page | none: chosen by name (quota, hub, gateway, usage, limit, command and measure find it too) |
 | `models.check`, Check for new models | window, run by the shell page | none: chosen by name (models, refresh, new, list, subscription and account find it too) |
 | `devices.update-now`, Update a let-go computer now | window, run by the shell page | none: chosen by name (devices, update, now, let go and computers find it too), only where Devices shows |
 | `devices.try-again`, Try again to reach your computers | window, run by the shell page | none: chosen by name (devices, ssh, reconnect and connect find it too), only where Devices shows |
@@ -350,6 +353,7 @@ The main process's own commands, the size keys, are never refused by the page.
 - `cards.point-at`, Point at a part of the card, enters pointing from the card's head or command search with ⇧⌘A (Ctrl+Shift+A on Linux).
   The head's control, first before find, shows the installed key, and the mode uses arrows, Enter and Escape inside the card body.
   Selecting words keeps their usual Copy behavior, and the Copy shown beside Annotate copies them with the pointer ("Copy with the pointer"); Tab enters the popover's comment field.
+  Words are selected by keys too, with Select words in the card ("Selecting words by keys"); in Vim and tmux ⇧V points at the part holding that selection's moving end, and v from a lit part starts on its first word.
   With the picture viewer open it turns Point at on for the shown picture instead, where the arrows show and move a box, Shift with the arrows sizes it and Enter opens the popover (`docs/card-threads.md`, "Pointing at a place").
   On a task's Browser tab it holds the page's picture still, where the arrows step through what the page's outline names, Shift with an arrow makes and sizes a box, Enter opens the popover and Escape ends it (`docs/task-browser.md`, "Pointing at a page"); with no page to point at it refuses in words.
 - `viewer.save-picture`, Save the picture, is the picture viewer's Save to Downloads on the picture or recording it shows, with ⌘S (Ctrl+S on Linux and Windows) or from command search (the design skill's `PictureViewer.prompt.md`, "The picture's menu").
@@ -396,8 +400,13 @@ The main process's own commands, the size keys, are never refused by the page.
 - `ambient.style`, Choose ambient music (INF-5610), turns the music on if it was off and opens the sound button's style list with focus on the chosen style (`docs/ambient-music.md`, "Turning it on").
 - `crew-grouping.toggle`, Group crew animation by project or by computer (INF-6955), turns Settings → Appearance's Group crew animation by project switch on or off (`docs/crew-orbits.md`, "Grouping by project").
   While it is on, command search shows `computers.previous` and `computers.next` as Previous projects and Next projects, found by those words, and their refusals say projects (`commandRows`' `labels`).
+- Browse crew (Shift-Command-C on Mac, Ctrl-Shift-C on Windows and Linux) takes focus to the bare stage and outlines the room.
+  The arrows pan, Plus and Minus zoom, and 0 returns to fit.
+  Tab and Shift-Tab move among crewmates and bring the focused crewmate into view; Escape leaves browsing.
 - `usage.unit`, Switch Usage units, switches every amount in Usage between tokens and estimated dollars, which the core keeps, and opens Usage the same way.
+- `usage.wrapped`, Open Wrapped, opens Settings at Usage's Wrapped view with focus on its Look, the picture's numbers and options all reachable by Tab (`docs/usage.md`, "Keys").
 - `allowance.recheck`, Recheck allowance, reads which login each account's store names and its allowance again, the way the spent-allowance card's button does, so a switched Claude login is heard at once (`docs/quota.md`, "A changed login").
+- `allowance.reader`, Set an allowance reader, opens Subscriptions with the allowance reader sheet on this Mac's first Claude Code access row and focus on its command, as the row's Allowance reader item does (`docs/quota.md`, "An allowance reader"); with no such row it opens Subscriptions on its rows.
 - `models.check`, Check for new models, reads the model list of every account of this Mac's whose row offers Check for new models, as that item does, and opens Subscriptions so each row says how its check ended (`docs/model-lists.md`, "Checking one account now").
 - `devices.try-again`, Try again to reach your computers, opens Settings at Devices and tries this Mac's own SSH connection once more to every Mac it stopped trying (`docs/devices.md`, "Through the home's SSH").
 - `project-focus.open`, Focus on a project, opens the top bar's project pill into its row with focus on the checked pill, where the arrows, Home and End move and Enter picks (`docs/project-focus.md`); it refuses in Settings and while there is only one project.
@@ -425,6 +434,10 @@ A part counts as that way when its middle lies beyond the current part's middle;
 A part that refuses focus is passed over for the next nearest; where no part lies that way, focus stays.
 They have no keys of their own: a person gives them keys in Keyboard settings or runs them from command search.
 
+In Settings → General with Your panels off, Tab reaches each Remove button below the switch.
+Enter or Space opens the row's question with Cancel focused; Escape closes the question and returns focus to the button.
+After removal, focus goes to the next Remove button, the preceding one, or the switch when no panels are left.
+
 Focus enters a part where a person starts in it:
 
 - the main message, through the store's `focusMainMessage`, with its words, pictures, pastes and caret as they were;
@@ -449,6 +462,7 @@ The main process runs them, because only it knows which document holds focus (`p
 In a frame the bridge dispatches the key to the frame's own handlers as an untrusted key press; a handler that takes it (calls `preventDefault`) has the key.
 Otherwise the bridge does the browser's own job for the key: it steps a radio group's checked option and a menu list's choice, moves a text field's caret, and scrolls the nearest scrolling box, or the page, a line, a screen or to an end.
 Escape a frame's handlers leave alone goes on to the bridge's own Escape, which leaves the body for its card, as the real key does.
+While visual mode is on in a card's body, the bridge hands a moved key to the mode instead, so it moves the selection's end and Escape leaves the mode ("Selecting words by keys").
 A key the main process pressed is the page's alone: it never runs a window command or a not-typing key in turn (`pressedForMoves`), so a key of a person's own on Home or End never presses another movement.
 A held movement key repeats as the arrow does; Move to the start, Move to the end and Cancel press once.
 
@@ -478,6 +492,7 @@ A list is one Tab stop, and the arrows move through it, as lists do on a Mac.
   Each tab names the section it opens (`aria-controls`), and the section is a `tabpanel` named by its tab.
 - The models board: a model chosen with the keyboard (Enter or Space on its pill) opens its levels with focus on the first level, the keyboard's way to do what a drag does; Escape there closes the levels alone and goes back to the pill.
 - Usage: a model's name is a button; Enter or Space opens its details with focus on Close details, and Escape closes them alone and goes back to the model (`docs/usage.md`).
+- Usage's Wrapped view: each number on the picture is a button; Enter or Space opens its menu, the arrows, Home and End move, Enter or Space swaps the pick into that place, and Escape closes the menu onto the number, or else leaves the view for the Wrapped button (`docs/usage.md`, "Keys").
 - The Macs nearby under Settings -> Devices' address field (`docs/devices.md`, "Macs nearby") are one stop, the row last focused or else the first: ↑ and ↓ move between rows, Home and End to its ends, ↓ in the address field goes to it and ↑ from its first row back to the field; Enter picks the row as a click does (`nearbyStep`).
 - The phone panel's step row under Settings -> Devices' + A phone, Get the app then Join (`docs/ios.md`, "Joining and trust"), is one tablist and one Tab stop, the current step: ← and → (mirrored in a right-to-left language), ↑ and ↓, Home and End move to the other step and show it, with focus following (`PhoneSteps` in `src/renderer/src/settings/DevicesLinks.tsx`).
 - The computers nearby under the first launch's address fields, Join by its address and Another computer's "Set me up on another computer" (`docs/first-launch.md`, "Setting it up from here"), keep the same keys; the setup's seven steps are words, not stops; its key line puts focus on Cancel, so Enter never says yes to a key unread, and each other question and stop puts focus on its first button, so Enter answers it and Tab reaches Ask again, Set it up with commands and Back.
@@ -637,7 +652,7 @@ One finding runs at a time, in whichever entry the stage shows: a card, a past c
 
 - ⌘F, or the magnifying glass just before Maximize in the head, opens a find field in the head in place of the meta line, the task's key and the model chip, so nothing under the head moves (`CardFindField.tsx`).
   Focus goes into the field with its words selected; ⌘F while it is open selects them again.
-- Matching starts as the person types and ignores case, accents and curly quotes, and reads a run of spaces, in the words and in what was typed, as the one space a page draws (`findMatches` in `src/shared/cardFind.ts`); the field counts "2 of 7" in reading order, title, body, facts strip and thread, or says there are no matches.
+- Matching starts as the person types and ignores case, accents and curly quotes, reads a Greek final sigma (ς) as σ, since a capital Σ alone lowercases to σ, and reads a run of spaces, in the words and in what was typed, as the one space a page draws (`findMatches` in `src/shared/cardFind.ts`); the field counts "2 of 7" in reading order, title, body, facts strip and thread, or says there are no matches.
 - What is read is the words shown: prose, code, tables, a figure's labels, a folded section's summary and its words while it is closed; never a script, a style, a field's value, a picture's description or words hidden on their own (`visibility`, `display: none`, `hidden`), which no opening shows.
 - Enter or ⌘G goes to the next match and Shift+Enter or ⇧⌘G to the previous one, round past either end; the current match comes into the part of each scroller holding it that a person reads, clear of what an outer box or the window cuts off, and a closed folded section that holds it opens and stays open.
 - Vim and tmux search as Vim does (INF-8998's plan): / on the shown card opens the field, Enter leaves it for the card, whole and ringed and never one of its buttons, with the field, its words and every match still there, and n and ⇧N go to the next and the previous match while not typing, beside ⌘G and ⇧⌘G; ⌘F or / goes back to the field.
@@ -653,6 +668,28 @@ One finding runs at a time, in whichever entry the stage shows: a card, a past c
 The window's own words are matched in the window (`cardFind.ts`).
 A card's page never receives the words typed: its bridge hands out the words it shows on `find-read`, the window matches them, and `find-mark` sends back only where the matches are, as offsets into those words; the bridge draws them, opens the folded section holding the current one and answers `found` with its box (`frameFindScript.ts`, `bridge.ts`; `docs/live-prototype-security.md`, "Finding in a card").
 The phone has no find field.
+
+## Selecting words by keys
+
+Words in the shown card are selected from the keyboard as Vim's visual mode selects them, so a person picks words to copy or annotate without the pointer (INF-9001's plan, the captain: "vim style “visual selection mode” in cards. it should integrate well with annotations").
+Select words in the card (`cards.select-words`) is in command search under every preset, and Vim and tmux press it with v while not typing; it works wherever Find in this card reads a card's body, and is refused, with the reason, where Find in this card is, and where the shown entry draws no body.
+
+- The mode starts on a caret or words the pointer left in the body, else on the current find match, selected whole as Vim's gn does, else on the first words at the top of the body's view; one character is selected at the start, as in Vim.
+- The body's bridge keeps the selection as Vim does: the character it started on and the character its moving end is on, both inside it, the moving end drawn as a 2 px `--accent` caret (`frameVisualScript.ts`).
+  Every preset moves the end with the arrows by letter and line, Home and End to the body's ends and Page Up and Page Down; the movement commands press these keys into the focused body, so Vim's h j k l, g g, ⇧G and ⌃D, and Emacs's ⌃F ⌃B ⌃N ⌃P, move it with no keys of their own ("Moving by a key of your own").
+  Vim and tmux add w, b and e by word (`Intl.Segmenter`, since a Mac's own word step lands at a word's end), 0 and $ to the line's ends, { and } by part and o to swap the ends.
+- Enter or Tab opens the note popover on the words, through the same path as words selected with the pointer; after Queue, Cancel or Remove, focus goes back to the words in the card, so n, v or ⇧V go on at once (the captain's answer on INF-9001: "words").
+  Annotate is offered only where Point at works, on a card that takes replies; elsewhere the mode copies only, and words in a button or a field copy but offer no Annotate.
+- y copies the words with the browser's own copy command and leaves the mode; ⌘C copies as it always does.
+- The Copy and Annotate offer follows the selection as it moves, and the moving end is kept in sight as find keeps its match.
+- A strip at the window's bottom, the next-keys hint's own (`NextKeysHint.tsx`), shows Visual lit, then each key and its words for the chosen preset.
+- n and ⇧N still step through Find in this card's matches, and the moving end jumps to the new match's end; / opens the find field and ends the mode, the words left selected.
+- ⇧V, in Vim and tmux, points at the part holding the moving end (Point at), and v from Point at by keys starts on the lit part's first word.
+- One Esc each, in order: leave the mode, clearing the selection; close the find field; leave the body for the card; restore a maximized card. ⌃[ in Vim is Esc's cancel and leaves the mode too.
+- Leaving the body ends the mode: the note popover, the find field, command search, another card, tab or page, or a new revision of the card.
+
+Only the window starts the mode, with the bridge's `visual` message, and only a trusted key or the window's own movement press moves or acts in it, so a card's script can neither move the selection nor copy it: y copies only inside a trusted key's press (`docs/live-prototype-security.md`, "Selecting words by keys").
+The phone has no visual mode.
 
 ## Where focus lands
 
@@ -682,6 +719,7 @@ The card overlay's panel runs the same fallback (`docs/card-overlay.md`): focus 
 Focus that rests anywhere else, such as in a side panel, stays there when a card changes: the card stack never asks for the main message.
 Closing something that opened over the work returns focus where it was: command search gives back the control it remembered ("Command search"), and leaving Settings lands by the fact from before Settings opened, in the main message when no card is left.
 A pointer click that removes its own control, such as Got it, leaves the caret in the main message.
+A card's Sign in for a model account opens Settings -> Intelligence with focus on that account's row, or on its group's Add account foot for a new account: on the sign-in step's first control once it shows, else the row's or foot's own button, else its actions menu (`AccountGroup`, `src/renderer/src/settings/accountArrival.ts`); focus the landing placed, or that fell back while the row's button turned pending, moves to the step when it shows a round trip later, while a control the person moved to keeps it; for a computer that has not reported its rows yet, focus rests on the waiting line's Cancel; the row stays marked until focus or a press leaves it.
 A card the person points at, and a card the first mate brings forward, still take focus ("Cards and frames"); sending, starting a draft and recall still focus the main message.
 Dictation writes into the field that has focus - the main message, a card's reply, a note's comment or the crewmate's message box - and that field keeps focus; with focus anywhere else the words go to the main message, which takes focus (`docs/composer.md`, "Where the words go").
 
@@ -733,7 +771,7 @@ The Preset row, above the search, picks a whole set of keys to start from: Vim, 
 Legacy is the catalog's own keys, as every version before presets had them; it is offered only to a profile that had it, one updated from an older version, which stays on it with every key it changed (the captain's pick on INF-3547: "They stay on Legacy with every changed key intact"), and What's new tells it presets exist.
 Each preset is the catalog's keys with the commands it changes replaced (`presetKeys`), written as a Mac writes keys and read on each system through `systemKeys`, except where a preset has its own table for a Ctrl system (`CTRL_TABLES`), written as that system presses keys, since a Mac's Control keys have no place there:
 
-- Vim keeps every ⌘ key and adds, while not typing, h j k l to move, g g and ⇧G for the start and the end, ⌃D, ⌃F, ⌃U and ⌃B to page, : for command search, / to find in the shown card, or a task with none shown, n and ⇧N for the next and the previous match ("Finding in the shown card"), i and r for the main message and the reply, `?` for Keyboard settings, q to put a card aside, and g with c, a, t, ⇧T, s, p or b for a card's body, its buttons, its tabs, Settings, the project focus and the task board; ⌃W with w, p, h, j, k, l, c or o moves between the window's parts and puts aside or maximizes a card; anywhere, ⌃N and ⌃P move, ⌃[ cancels and ⌃Tab steps through a card's tabs.
+- Vim keeps every ⌘ key and adds, while not typing, h j k l to move, g g and ⇧G for the start and the end, ⌃D, ⌃F, ⌃U and ⌃B to page, : for command search, / to find in the shown card, or a task with none shown, n and ⇧N for the next and the previous match ("Finding in the shown card"), v to select words in the shown card and ⇧V to point at a part of it ("Selecting words by keys"), i and r for the main message and the reply, `?` for Keyboard settings, q to put a card aside, and g with c, a, t, ⇧T, s, p or b for a card's body, its buttons, its tabs, Settings, the project focus and the task board; ⌃W with w, p, h, j, k, l, c or o moves between the window's parts and puts aside or maximizes a card; anywhere, ⌃N and ⌃P move, ⌃[ cancels and ⌃Tab steps through a card's tabs.
 - Emacs keeps every ⌘ key and adds ⌥X for command search, ⌃G to cancel, ⌃N, ⌃P, ⌃F and ⌃B to move, ⌃V and ⌥V to page, and ⌃X with o, b, ⌃B, p, m, 0, k, 1 and the arrows for the next part, Find a task, the task board, the project focus, the main message, putting a card aside, maximizing it and the cards beside it; while not typing, < and > go to the start and the end, and ⌃H with b or n opens Keyboard settings or What's new, since ⌥⇧< types a character and ⌃H deletes in a text field.
 - Emacs on a Ctrl system (Linux) splits Ctrl+X and Ctrl+V the way Emacs's CUA mode does: while typing they cut and paste, and outside a text field Ctrl+X starts the same two-key commands as on a Mac (o, b, Ctrl+B, p, m, 0, k, 1, the arrows and the size keys) and Ctrl+V pages down.
   Since Ctrl+F moves right and Ctrl+G cancels there, Find in this card is Alt+S, Emacs's search prefix, and F3 and Shift+F3 go to the next and the previous match.
@@ -899,7 +937,7 @@ It is the only key the app registers with the system; what it does, which keys i
   `tests/e2e/panels.spec.ts`: Arrange panels from command search on the Panels tab's first row, the Settings tabs down a column stepped by ↓ and ↑, ⌥ and the arrows moving a row with focus kept, Space and Enter on a row, Reset to defaults, a header dragged on the rails, Escape during a drag, and ⌥↑ on a header's chevron.
   `tests/e2e/panels-remove.spec.ts`: ⌫ on a chevron asking and Cancel keeping the panel, ⌫ on an app panel's chevron asking nothing, ⌫ on an app row saying it can only be hidden, ⌫ on a row asking in the row with Cancel focused, Escape putting it back, and focus after a removal.
   `tests/e2e/project-page-keys.spec.ts`: a project's page opened by Enter and Space on its line with focus on Back, the repository tabs one Tab stop moved by the arrows and chosen by Enter, Tab on to Add a repository, Escape back to the line, and Escape on the list closing Settings.
-  `tests/e2e/usage.spec.ts`: Open Usage from command search, the unit switch on the arrows, the period and the work by typing, a model's details by Enter and Escape, the unit kept after a reload, and Switch Usage units.
+  `tests/e2e/usage.spec.ts`: Open Usage from command search, the unit switch on the arrows, the period and the work by typing, a model's details by Enter and Escape, the unit kept after a reload, and Switch Usage units; Open Wrapped, a number's menu and swap, the looks, Reset numbers, Save picture and Escape back to the Wrapped button.
   `tests/e2e/keyboard-regions.spec.ts`: F6 and ⇧F6 round the window's parts from the main message, words and caret kept, and from a field inside a card's frame; the arrows, the keyboard's rest and Enter in the Tasks list, and focus, the Tab stop and the summary staying with a row whose task moves to another group; `tests/e2e/now-row-start.spec.ts`: a backlog row's Start reached by →, left by ←, pressed by Enter, with focus following the started task; Settings' tabs on the arrows, and F6 between the tabs and the section; a key of a person's own for the parts.
   `tests/e2e/card-threads.spec.ts` ("the thread collapses into its card…"): ⌘\ both ways with the reply's words and focus kept, Enter on Collapse thread and on the latest line, the collapse's key in its label and gone with it, Show or hide the card's thread from command search, and a new line opening the thread again.
   `tests/e2e/create-panel-slot.spec.ts`: F6 from the main message to the create-your-own-panel slot and Enter on it, which starts the ask in the main message with focus there and the words typed before kept.

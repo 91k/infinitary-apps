@@ -205,7 +205,7 @@ export class ComputerMoveEligibility {
       return { text: `Infinitary on ${name} cannot take a started task yet. Update it first.` };
     const model = this.modelOfTask(record);
     if (model) {
-      const pool = await machines.served(to).catch(() => undefined);
+      const pool = await machines.served(to, false, record.id).catch(() => undefined);
       const serves = pool
         ? (pool.modelAccounts?.has(offeringKey(model)) ?? pool.accounts.has(model.provider))
         : false;

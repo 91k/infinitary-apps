@@ -2,7 +2,8 @@
 // names are lost on import, and the approved plan for it (INF-9029, part 1): a
 // listed model offers exactly the listed levels Save's check accepts, xhigh and
 // max included; a refused level is dropped and named; every other line keeps
-// its saved reasoning.
+// its saved reasoning. Part 2 (accept-unseen-levels): when no way shows a
+// change, the listed levels the server accepts are still offered, marked unseen.
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import {
   CUSTOM_LISTED_LEVELS,
@@ -134,9 +135,16 @@ type Protocol = "openai-responses" | "openai-completions";
 /**
  * A server that reasons whenever a request names an effort, as the issue's
  * second case does, and refuses with a 400 each effort in `refused`, as the
- * real transport reports it.
+ * real transport reports it. With `hides`, it never shows reasoning, as the
+ * issue's first case does; with `always`, it reasons on every request, Off's
+ * "none" included, as a model that always reasons does.
  */
-function server(protocol: Protocol, refused: ReadonlySet<string> = new Set()) {
+function server(
+  protocol: Protocol,
+  refused: ReadonlySet<string> = new Set(),
+  hides = false,
+  always = false,
+) {
   const efforts: (string | undefined)[] = [];
   const makeTransport = (): CustomApiTransport => ({
     async request(_operation, raw) {
@@ -145,7 +153,7 @@ function server(protocol: Protocol, refused: ReadonlySet<string> = new Set()) {
         protocol === "openai-responses" ? body.reasoning?.effort : body.reasoning_effort;
       efforts.push(effort);
       if (effort && refused.has(effort)) throw new CustomApiError("server", 400);
-      const thinks = effort !== undefined && effort !== "none";
+      const thinks = always || (!hides && effort !== undefined && effort !== "none");
       const transcript = JSON.stringify(body);
       const result =
         transcript.includes('"role":"tool"') ||
@@ -321,11 +329,13 @@ describe.each(["openai-responses", "openai-completions"] as const)(
           const levels = offered(protocol, proof.discoveredReasoning);
           const accepted = listed.filter((level) => !refused.includes(level));
           // Worked out from the plan: the probe sends High when listed, else the
-          // highest listed level; a refused probe or no accepted level keeps none.
+          // highest listed level. A refused probe finds no way, so part 2 still
+          // offers the accepted levels, marked unseen; no accepted level keeps none.
           const probe = listed.includes("high") ? "high" : listed.at(-1);
-          const expected = probe && refused.includes(probe) ? [] : accepted;
+          const unseen = Boolean(probe && refused.includes(probe) && accepted.length);
           const label = `listed ${listed.join(",")} refused ${refused.join(",") || "none"}`;
-          expect(levels, label).toEqual(expected);
+          expect(levels, label).toEqual(accepted);
+          expect(proof.discoveredReasoning?.unseen ?? false, label).toBe(unseen);
           expect(
             levels.every((level) => listed.includes(level as CustomListedLevel)),
             label,
@@ -334,6 +344,118 @@ describe.each(["openai-responses", "openai-completions"] as const)(
             levels.some((level) => refused.includes(level as CustomListedLevel)),
             label,
           ).toBe(false);
+          if (refusedMask === 0) break;
+        }
+      }
+    }, 120_000);
+  },
+);
+
+describe("no way shows a change, as on a server that hides reasoning", () => {
+  it("sends each listed level on the protocol's level field and keeps the accepted ones, unseen", async () => {
+    const { efforts, makeTransport } = server("openai-responses", new Set(["max"]), true);
+    const candidate: CustomConnectionCandidate = {
+      ...base,
+      protocol: "openai-responses",
+      listedLevels: ["low", "high", "max"],
+    };
+    const proof = await checkCustomApiModel(candidate, undefined, makeTransport);
+    // The baseline, the probe at High that shows no change, then two requests per
+    // listed level (max refused on its first), then the fallback is never sent.
+    expect(efforts).toEqual([undefined, "high", "low", "low", "high", "high", "max"]);
+    const stated = proof.discoveredReasoning;
+    expect(stated).toMatchObject({ discovered: "responses", unseen: true, refused: ["max"] });
+    expect(offered("openai-responses", stated)).toEqual(["low", "high"]);
+    if (!stated) throw new Error("Expected kept reasoning");
+    expect(
+      customModelProofMatches(
+        { ...candidate, capabilities: customStatedCapabilities("openai-responses", stated) },
+        proof,
+      ),
+    ).toBe(true);
+  });
+
+  it("sends Chat's levels as reasoning_effort after every way's probe", async () => {
+    const { efforts, makeTransport } = server("openai-completions", new Set(), true);
+    const proof = await checkCustomApiModel(
+      { ...base, protocol: "openai-completions", listedLevels: ["medium", "xhigh"] },
+      undefined,
+      makeTransport,
+    );
+    // Baseline, the effort probe at xhigh and three switch probes with no effort.
+    expect(efforts).toEqual([
+      undefined,
+      "xhigh",
+      undefined,
+      undefined,
+      undefined,
+      "medium",
+      "medium",
+      "xhigh",
+      "xhigh",
+    ]);
+    expect(proof.discoveredReasoning).toMatchObject({ discovered: "effort", unseen: true });
+    expect(offered("openai-completions", proof.discoveredReasoning)).toEqual(["medium", "xhigh"]);
+  });
+
+  it("offers the accepted listed levels, unseen, for a model that always reasons", async () => {
+    const { efforts, makeTransport } = server("openai-responses", new Set(["high"]), false, true);
+    const proof = await checkCustomApiModel(
+      { ...base, protocol: "openai-responses", listedLevels: ["low", "medium", "high"] },
+      undefined,
+      makeTransport,
+    );
+    // The baseline reasons with nothing sent, so the probe asks it to stop at Off;
+    // it still reasons, so no way is kept and each listed level is sent twice
+    // (high refused on its first).
+    expect(efforts).toEqual([undefined, "none", "low", "low", "medium", "medium", "high"]);
+    expect(proof.discoveredReasoning).toMatchObject({
+      discovered: "responses",
+      unseen: true,
+      refused: ["high"],
+    });
+    expect(offered("openai-responses", proof.discoveredReasoning)).toEqual(["low", "medium"]);
+  });
+
+  it("keeps Model's own when the list names no levels", async () => {
+    const { efforts, makeTransport } = server("openai-responses", new Set(), true);
+    const proof = await checkCustomApiModel(
+      { ...base, protocol: "openai-responses" },
+      undefined,
+      makeTransport,
+    );
+    expect(proof.discoveredReasoning).toBeUndefined();
+    // The baseline, the probe, then the ordinary check, whose first reply is the
+    // baseline's, sends its second request with no level.
+    expect(efforts).toEqual([undefined, "high", undefined]);
+  });
+});
+
+// Formal verification, bounded check: every non-empty listed set of the six
+// levels and every refused subset of it (3^6 - 1 cases a protocol), on the real
+// check against a server that never shows reasoning.
+// Rule 4: a level counted without seeing reasoning is one the server accepted
+// and the list named; with none accepted, the model keeps its own.
+describe.each(["openai-responses", "openai-completions"] as const)(
+  "%s: hidden reasoning, every listed and refused case",
+  (protocol) => {
+    it("offers exactly the listed levels the server accepted, marked unseen, or none", async () => {
+      for (let listedMask = 1; listedMask < 1 << CUSTOM_LISTED_LEVELS.length; listedMask++) {
+        const listed = subset(listedMask);
+        for (let refusedMask = listedMask; ; refusedMask = (refusedMask - 1) & listedMask) {
+          const refused = subset(refusedMask);
+          const { makeTransport } = server(protocol, new Set(refused), true);
+          const proof = await checkCustomApiModel(
+            { ...base, protocol, listedLevels: listed },
+            undefined,
+            makeTransport,
+          );
+          const stated = proof.discoveredReasoning;
+          const accepted = listed.filter((level) => !refused.includes(level));
+          const label = `listed ${listed.join(",")} refused ${refused.join(",") || "none"}`;
+          expect(offered(protocol, stated), label).toEqual(accepted);
+          expect(stated?.unseen ?? false, label).toBe(accepted.length > 0);
+          if (stated) expect(stated.refused ?? [], label).toEqual(refused);
           if (refusedMask === 0) break;
         }
       }

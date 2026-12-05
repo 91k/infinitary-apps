@@ -40,7 +40,8 @@ export type SwitchMove = [taskId: string, accountId: string, ranOut?: { fromLabe
  * that computer's own accounts, named by its key (`accountKey`), and its
  * record keeps no account of this Mac's. Nothing routes again; one timeline
  * row says so, and the same conversation reopens on the new account. A
- * crewmate mid-turn is never cut short, so a busy task is refused.
+ * crewmate mid-turn is never cut short, so a busy task is refused, and an
+ * account whose Use on leaves out the task's project is refused.
  * `ranOut` names the spent account when the host moves the task by itself
  * because that account ran out (`ClaudeRunoutMoves`); otherwise the move is
  * the captain's click on the switch card.
@@ -61,6 +62,9 @@ export async function switchTaskAccount(
   const current = there ? options.machines?.accountOf(machine, taskId) : record.accountId;
   if (current === accountId)
     return { ok: false, said: said("crewmateSwitchAlreadyThere", { task }) };
+  // Use on holds for every move, the captain's click included.
+  if (options.accounts?.allowsTask?.(accountId, taskId) === false)
+    return { ok: false, said: said("crewmateSwitchNotForProject", { task }) };
   const routed = options.router?.servedChoice(taskId);
   if (!routed) return { ok: false, said: said("crewmateSwitchNoModel", { task }) };
   if (moving.has(taskId)) return { ok: false, said: said("crewmateSwitchMoving", { task }) };

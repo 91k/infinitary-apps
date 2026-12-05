@@ -94,6 +94,7 @@
   "taskWaitChainUntil": "Wartet auf {on} · {end} wartet bis {time}",
   "taskWaitChainUpdate": "Wartet auf {on} · {end} wartet auf ein App-Update",
   "taskWaitChainVia": "Wartet auf {on} · das auf {end} wartet",
+  "taskWaitNotStarted": "{task} (nicht gestartet)",
   "taskWaitOn": "Wartet auf {on}",
   "taskWaitOnUntil": "Wartet auf {on} · das wartet bis {time}",
   "taskWaitOnUpdate": "Wartet auf {on} · das wartet auf ein App-Update"

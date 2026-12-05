@@ -1,5 +1,5 @@
 // Intent: the outside report that reasoning levels a custom server's model list
-// names are lost on import, and the approved plan for it (INF-9029, part 1),
+// names are lost on import, and the approved plan for it (INF-9029, parts 1 and 2),
 // through the account owner as Save runs it: the list is read, each line is
 // checked and the connection saved.
 import { createServer } from "node:http";
@@ -121,8 +121,8 @@ function connectInput(baseUrl: string, models: Line[]): CustomApiConnectInput {
 describe("the reported server's case, through Save", () => {
   it.each([
     ["reasons when sent an effort", true, { levels: ["medium", "xhigh"] }],
-    // Part 2 of the plan offers these; until then the model keeps its own.
-    ["shows no reasoning", false, { levels: [], fixed: "default" }],
+    // Part 2: no way shows a change, so the accepted listed levels are offered, unseen.
+    ["shows no reasoning", false, { levels: ["medium", "xhigh"] }],
   ] as const)(
     "a model whose list names Medium and Extra high (server %s)",
     async (_, thinks, want) => {
@@ -134,7 +134,7 @@ describe("the reported server's case, through Save", () => {
       );
       try {
         const world = vault();
-        const { account } = await save(
+        const { account, view } = await save(
           world,
           connectInput(lab.baseUrl, [
             { id: "lab-reasoner-1", context: 0, output: 0, reasoningChoice: "find" },
@@ -143,6 +143,21 @@ describe("the reported server's case, through Save", () => {
         const runtime = await world.vault.runtimeFor(account.id);
         const model = runtime.getModel(account.providerId, "lab-reasoner-1");
         expect(piReasoningCapabilities(model)).toEqual(want);
+        expect(
+          view?.models.find(({ id }) => id === "lab-reasoner-1")?.statedReasoning?.unseen,
+        ).toBe(thinks ? undefined : true);
+        if (!thinks)
+          // The baseline, the probe that shows no change, two requests per
+          // listed level, and the picture request at Off.
+          expect(lab.efforts.map(({ effort }) => effort)).toEqual([
+            undefined,
+            "xhigh",
+            "medium",
+            "medium",
+            "xhigh",
+            "xhigh",
+            "none",
+          ]);
         if (thinks)
           // The baseline, the probe at the highest listed level, two requests per
           // level, and the picture request at Off.

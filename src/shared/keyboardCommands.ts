@@ -423,6 +423,16 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandCancelWords());
     },
   },
+  "crew.browse": {
+    get label() {
+      return m.commandCrewBrowse();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "c", meta: true, shift: true }],
+  },
   "computers.previous": {
     get label() {
       return m.commandComputersPrevious();
@@ -650,6 +660,20 @@ export const KEYBOARD_COMMANDS = {
     },
     get searchWords() {
       return searchWords(m.commandCardsFindWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
+  // Vim's visual mode in the shown card's body (docs/keyboard.md, "Selecting words by keys").
+  "cards.select-words": {
+    get label() {
+      return m.commandCardsSelectWords();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsSelectWordsWords());
     },
     scope: "window",
     runs: "shell",
@@ -1332,6 +1356,21 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandUsageUnitWords());
     },
   },
+  // Usage's Wrapped view (docs/usage.md, "Wrapped"): opens Usage with the
+  // picture to post. No default key.
+  "usage.wrapped": {
+    get label() {
+      return m.commandUsageWrapped();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandUsageWrappedWords());
+    },
+  },
   // Every account's allowance read again, as the spent-allowance card's
   // Recheck allowance and Subscriptions' Refresh do: a login switched
   // elsewhere is read first (docs/quota.md "A changed login"). No default key.
@@ -1346,6 +1385,22 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandAllowanceRecheckWords());
+    },
+  },
+  // The allowance reader sheet on the first Claude Code access row of this
+  // Mac's, with focus on its command (docs/quota.md, "An allowance reader").
+  // No default key.
+  "allowance.reader": {
+    get label() {
+      return m.commandAllowanceReader();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandAllowanceReaderWords());
     },
   },
   // Check for new models on every account of this Mac's that has a free read,

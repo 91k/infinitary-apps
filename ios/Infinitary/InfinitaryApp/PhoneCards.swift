@@ -1419,8 +1419,8 @@ struct PhoneCardPane: View {
             if !card.isPast, CardSound.shared.clip?.cardID == card.id {
                 CardSoundStrip(sound: CardSound.shared)
             }
-            // INF-7850 part 2: a card's files, each with Open; a past card draws none, as on the desktop.
-            if !card.isPast, case let files = PhoneCardFile.list(card.value["files"]), !files.isEmpty {
+            // A card's files, open or past, each with Open, from its latest version (INF-9315 part 1).
+            if case let files = PhoneCardFile.list(card.value["files"]), !files.isEmpty {
                 PhoneCardFileRows(cardID: card.id, files: files, session: session)
             }
             // A computer from before every note had its button still sends only an answer's Done here.

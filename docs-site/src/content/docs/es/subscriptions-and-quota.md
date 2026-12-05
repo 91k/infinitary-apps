@@ -1,5 +1,45 @@
 ---
-source: 92294fbc919dd141
+source:
+  start:
+    "d12644a3b9a4eb38"
+  "#add-a-subscription":
+    "ef953b053cf8d858"
+  "#name-your-accounts":
+    "0bbdd5b2064b8f9c"
+  "#more-than-one-claude-subscription":
+    "4d8701f23ec98b6f"
+  "#your-google-ai-plan-through-antigravity":
+    "4e05643403a23f26"
+  "#read-your-plans-allowance":
+    "768b25fe184bdda6"
+  "#claude-code-access-through-a-hub":
+    "d07234a332419e52"
+  "#amazon-bedrock-through-your-organization":
+    "7018e53e6dc805ec"
+  "#choose-which-account-does-what":
+    "8049cabb52c45143"
+  "#new-models":
+    "b1f2cf4c64080fe7"
+  "#when-an-allowance-runs-out":
+    "16dffff33b0481de"
+  "#saved-codex-resets":
+    "3df18a1eafaf612a"
+  "#sign-in-again":
+    "8db1c0aa66b73938"
+  "#custom-api":
+    "77daca82a3b2677b"
+  "#reasoning-on-your-own-server":
+    "fda4c9a1d406c7f4"
+  "#a-custom-apis-allowance":
+    "cb66cde74bd78cbc"
+  "#connections-from-a-file":
+    "db93c0184ee2b71b"
+  "#on-your-other-computers":
+    "4687a2d45ad0cb59"
+  "#usage":
+    "cef88c2f7f423bb5"
+  "#long-conversations":
+    "929a6d93f00adcc5"
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -33,10 +73,9 @@ Cada una debe ser tu propia suscripción de Claude, y no se puede añadir dos ve
 Una cuenta de Claude añadida antes de esto sigue usando el inicio de sesión de Claude de tu Terminal hasta que vuelva a iniciar sesión; una tarjeta te lo pide, y el inicio de sesión de tu Terminal queda como está.
 Tu propia configuración de Claude Code, como tus instrucciones, habilidades y plugins, sigue saliendo de tu carpeta de Claude Code.
 
-Cuando una cuenta de Claude agota su asignación, las tareas que la usan pasan solas, entre turnos, a la cuenta de Claude del mismo tipo con más asignación, y cada conversación continúa allí.
-Tu primer oficial pasa del mismo modo, y Actividad lo indica cada vez; nada vuelve atrás cuando la primera cuenta se restablece.
-Si solo una cuenta de Claude del otro tipo tiene asignación, el trabajo espera a que se restablezca, y tu primer oficial te ofrece en una tarjeta moverlo allí.
-Un puesto de trabajo, como un plan Team o Enterprise de Claude, y un plan personal se mantienen separados: tu tripulación nunca pasa de uno a otro por sí sola.
+Cuando una cuenta de Claude agota su cuota, las tareas que tiene pasan solas, entre turnos, a la cuenta de Claude con más cuota restante que su proyecto puede usar, y cada conversación sigue allí.
+Tu primer oficial pasa del mismo modo, solo a una cuenta en **Todos los proyectos**, y Actividad lo indica cada vez; nada vuelve atrás cuando la primera cuenta se restablece.
+Si ninguna cuenta que el proyecto puede usar tiene cuota, el trabajo espera al restablecimiento.
 
 ## Más de una suscripción de Claude {#more-than-one-claude-subscription}
 
@@ -47,13 +86,14 @@ Bajo esa computadora en **Configuración → Inteligencia**, pulsa **Claude** en
 Cada cuenta guarda su inicio de sesión en una carpeta propia ahí, así el inicio de sesión de Claude que usa una terminal ahí se queda como está.
 Para agregar otra suscripción de Claude ahí, pulsa **Agregar otra cuenta de Claude** e inicia sesión de la misma manera.
 El trabajo que se ejecuta en esa computadora usa sus propias cuentas de Claude: primero la cuenta marcada con **Preferir para el trabajo de la tripulación**, luego la que tenga más asignación por gastar.
-Un puesto de trabajo y un plan personal también se mantienen separados ahí: el trabajo de un proyecto empieza en una cuenta del mismo lado que el resto del trabajo del proyecto.
-Cuando una cuenta de ahí agota su asignación a mitad de una tarea, las tareas que tiene se mueven solas, entre turnos, a otra cuenta de Claude de ahí del mismo tipo que aún tenga asignación, y el trabajo se queda en esa computadora.
-Cuando solo una cuenta de ahí del otro tipo tiene asignación, tu primer oficial te ofrece en una tarjeta mover allí el trabajo en espera.
+El trabajo allí usa solo las cuentas de allí cuyo **Usar en** incluye su proyecto.
+Cuando una cuenta de allí se queda sin cuota a mitad de una tarea, las tareas que tiene pasan solas, entre turnos, a otra cuenta de Claude de allí con cuota restante que su proyecto puede usar, y el trabajo sigue en ese ordenador.
 **Desconectar** cierra la sesión de la carpeta de esa cuenta ahí.
 
 Una cuenta de Claude conectada ahí antes de esto conserva el inicio de sesión de la terminal, con **inicio de sesión de Claude de** y el nombre de esa computadora bajo su nombre.
 Tu primer oficial te pide una vez en una tarjeta que vuelvas a iniciar sesión con ella: pulsa **Iniciar sesión**, abre el enlace y pega el código, y la cuenta pasa a una carpeta propia ahí.
+La tarjeta nombra la organización con la que la cuenta inició sesión por última vez, y vuelve a preguntar si un inicio de sesión deja la cuenta con el inicio de sesión de la terminal.
+Si apartas la tarjeta antes, la cuenta conserva su propio **Iniciar sesión** en su fila ahí.
 Consulta [Una computadora que hace trabajo](/es/your-other-computers/#a-computer-that-runs-work).
 
 Cada cuenta de Claude debe ser tu propia suscripción.
@@ -62,6 +102,10 @@ Los términos de Anthropic no permiten compartir un inicio de sesión, y los lí
 ## Tu plan de Google AI con Antigravity {#your-google-ai-plan-through-antigravity}
 
 Si Antigravity de Google está instalado en tu computadora, **Agregar cuenta** también ofrece **Antigravity**, para que tus tripulantes trabajen con los modelos Gemini de tu plan de Google AI.
+
+Un ordenador de trabajo emparejado también puede usar su propia instalación de Antigravity y su propio inicio de sesión de Google.
+Actualiza ambos ordenadores y elige **Antigravity** en las opciones para añadir una cuenta de ese ordenador.
+Infinitary usa la sesión existente cuando puede; si no, abre el enlace de Google y pega el código en Ajustes.
 Tu primer oficial también puede usarlo: elige un modelo Gemini en **Modelo del primer oficial**.
 Mientras funciona con Antigravity, tu primer oficial no lee Gmail, Calendar ni otro contenido de Google por sí mismo, porque Antigravity guarda su propia copia de la conversación, a la que **Eliminar el contenido de Google** no llega; tus tripulantes sí lo siguen leyendo.
 Antes de iniciar sesión, Infinitary muestra lo que dicen los términos de Google: permiten que otra app ejecute Antigravity sin cambios, y si Google decide que un uso incumple sus términos, puede suspender tu acceso a Antigravity, y puedes apelar.
@@ -91,8 +135,28 @@ Deja el puntero sobre un medidor para ver cuándo se renueva.
 - Una cuenta de Codex que tiene [restablecimientos guardados](#saved-codex-resets) dice cuántos debajo de sus medidores.
 
 **Actualizar**, en la parte superior de la lista, vuelve a leer todas las asignaciones.
-Infinitary no lee una asignación para OpenRouter ni para una API personalizada, y la fila lo dice.
+Infinitary no lee una asignación para OpenRouter ni para una API personalizada sin lector de asignación, y la fila lo dice.
 Amazon Bedrock se factura por uso en tu cuenta de AWS; su fila muestra la estimación de este mes a partir del trabajo que registró Infinitary.
+
+### Acceso de Claude Code a través de un hub {#claude-code-access-through-a-hub}
+
+Cuando la configuración de Claude Code de tu empresa te da acceso a través de su propio hub, la fila **Claude Code access** no puede leer esa asignación por sí sola.
+Elige **Lector de asignación** en el menú de la fila, o busca **Configurar un lector de asignación**, y escribe un comando que pregunte a tu hub cuánto queda.
+**Comprobar ahora** lo ejecuta una vez y muestra lo que leyó.
+**Guardar** muestra primero el comando completo, y solo **Ejecutarlo y guardar** lo configura.
+Después, Infinitary lo ejecuta cada cinco minutos y cuando pulsas **Actualizar**, desde tu carpeta personal en el equipo que guarda la cuenta, y lo detiene al cabo de un minuto.
+La fila muestra lo que leyó, la antigüedad de la lectura y una etiqueta **Lector**.
+Cuando el hub rechaza trabajo, Infinitary ejecuta el lector enseguida, y una asignación que lee al 0 % pausa la cuenta hasta que esa asignación se restablezca.
+
+El comando imprime una lectura en JSON:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Cada ventana necesita un `id` y un `left_percent` de 0 a 100; `resets_at`, `window_seconds` y `label` son opcionales.
+Los id `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` y `monthly` conservan su significado habitual, y cualquier otro id cuenta para toda la cuenta.
+Cuando el comando falla o imprime otra cosa, la fila conserva su última lectura con su antigüedad, nunca un cero.
 
 ## Amazon Bedrock a través de tu organización {#amazon-bedrock-through-your-organization}
 
@@ -113,7 +177,13 @@ Sus ajustes van primero, cada uno con un interruptor que muestra si está activa
 - **Preferir para el trabajo de la tripulación** hace que tu tripulación use primero esta cuenta.
   Un ✱ la marca.
 - **En pausa** detiene todo el trabajo en esta cuenta mientras su interruptor está activado.
+- **Usar en** fija qué proyectos pueden usar esta cuenta: **Todos los proyectos**, la opción predeterminada, o **Proyectos elegidos**, que marcas en una lista que se abre bajo la fila.
+  Una cuenta limitada muestra cuántos son, por ejemplo **2 proyectos**.
 - **Desconectar** quita la cuenta de Infinitary.
+
+El trabajo de un proyecto usa solo cuentas en **Todos los proyectos** o que lo incluyen, en este ordenador y en tus otros ordenadores.
+El trabajo que no pertenece a ningún proyecto, como la conversación de tu primer oficial, usa solo cuentas en **Todos los proyectos**, y tu primer oficial se queda en la cuenta que eliges para él.
+Cuando ninguna cuenta puede ejecutar un proyecto, su trabajo espera, y una línea en tu feed indica qué proyecto y dónde permitir una cuenta.
 
 Cuando tienes dos o más cuentas del proveedor que usa tu primer oficial, Configuración te deja elegir en cuál responde tu primer oficial.
 Una etiqueta **primer oficial** marca esa cuenta.
@@ -169,6 +239,7 @@ Un inicio de sesión puede caducar.
 Cuando pasa, la fila de la cuenta dice **vuelve a iniciar sesión** y muestra un botón **Iniciar sesión**.
 Elígelo e inicia sesión como lo hiciste la primera vez.
 Esto renueva la misma cuenta, conservando su etiqueta y sus opciones.
+Tu primer oficial también te lo pide en una tarjeta, que nombra la computadora cuando la cuenta está en otra computadora que hace trabajo.
 
 ## API personalizada {#custom-api}
 
@@ -181,12 +252,23 @@ Luego eliges en el tablero **Modelos** si tu tripulación usa estos modelos.
 ### Razonamiento en tu propio servidor {#reasoning-on-your-own-server}
 
 Si no encaja ningún **Perfil de razonamiento**, deja **Detectar al comprobar** seleccionado para que Guardar busque un ajuste que el servidor respete.
-Guardar conserva un ajuste solo tras observar un cambio en el razonamiento y comprobar los niveles disponibles. Puede enviar hasta cuatro solicitudes breves de detección por modelo, que un servidor de pago puede cobrar.
+Guardar conserva un ajuste tras observar un cambio en el razonamiento y comprobar los niveles disponibles o, para los niveles que indica tu servidor, cuando el servidor los acepta, como se explica abajo. Puede enviar hasta cuatro solicitudes breves de detección por modelo, que un servidor de pago puede cobrar.
 Si encuentra un ajuste, la línea muestra **Sigue tu nivel de razonamiento** o **Razonamiento activo en todos los niveles** si el servidor solo tiene un interruptor.
 Si la lista de modelos de tu servidor indica los niveles de razonamiento de un modelo, su línea muestra **El servidor indica** y esos niveles, y Guardar prueba exactamente esos, **Muy alto** y **Máximo** incluidos, con dos solicitudes breves cada uno. El modelo ofrece después solo los niveles indicados que el servidor aceptó; un nivel rechazado aparece en la línea tras **No se ofrece: el servidor rechazó**.
+Si ninguna respuesta muestra que el ajuste cambia el razonamiento del modelo, como en un servidor que lo oculta, el modelo ofrece igualmente los niveles indicados que el servidor aceptó, y su línea muestra **Nivel enviado · el razonamiento no se muestra**.
 Elige **El del modelo · no se envía nada** para saltar la detección. Si lo eliges o no se encuentra ningún ajuste, Infinitary no envía ninguno.
 El tablero **Modelos** muestra entonces su razonamiento como **El del modelo**: el modelo razona, o no, según decida su servidor.
 Si **Guardar** ve que el modelo razona de todos modos, su línea muestra **Razona por su cuenta**.
+
+### La asignación de una API personalizada {#a-custom-apis-allowance}
+
+Cuando una API personalizada se conecta con **Conectar con → Comando de token**, también puede tener un **Lector de asignación**: un comando que pregunta al servidor cuánta asignación queda y la muestra en el mismo JSON que [un lector del acceso de Claude Code](#claude-code-access-through-a-hub).
+El campo está debajo del comando de token, y **Ver el formato JSON** abre ese JSON.
+**Guardar** muestra el lector completo junto al comando de token y aprueba los dos; cambiar solo el lector no vuelve a comprobar ningún modelo.
+Infinitary lo ejecuta luego cada cinco minutos, y la conexión muestra lo que leyó, qué tan antigua es esa lectura y una etiqueta **Lector**.
+Tu tripulación pondera entonces los modelos de esa conexión según la asignación restante, como con una suscripción.
+Cuando el servidor rechaza trabajo por demasiadas solicitudes, Infinitary ejecuta el lector enseguida, y una asignación que lee al 0 % pausa la conexión hasta que esa asignación se renueve.
+Sin lector, la asignación de la conexión sigue siendo desconocida.
 
 ### Conexiones desde un archivo {#connections-from-a-file}
 
@@ -224,6 +306,13 @@ Una línea que sube significa que las tareas requieren más trabajo que antes.
 **Proyectos** y **Tipos** lo limitan al trabajo que quieres comparar.
 
 **Tareas recientes** enumera lo que usó cada tarea.
+
+**Wrapped**, junto a los hitos, dibuja una imagen de lo que hizo tu tripulación, para que la publiques.
+Elige un **Estilo**, unos **Colores** y un **Período**, y añade tu nombre si quieres.
+Presiona un número en la imagen para poner otro en su lugar; **Restablecer números** los devuelve.
+**Guardar imagen…** te pregunta dónde guardarla, empezando en Descargas, y **Copiar imagen** la copia al portapapeles.
+Wrapped recuerda tus opciones para la próxima vez.
+Se dibuja en tu computadora y no se sube nada.
 
 En **Inteligencia**, **Preguntar antes de que una tarea gaste más de** fija una cantidad.
 Una tarea que la supera se detiene en un punto seguro y te pregunta en una tarjeta antes de gastar más.

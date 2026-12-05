@@ -1,5 +1,31 @@
 ---
-source: 9aa7344b1ddb35f5
+source:
+  start:
+    "ffd055e0083c7e6c"
+  "#add-a-project":
+    "ca32eb548c326b3b"
+  "#your-github-gitlab-or-bitbucket-sign-in":
+    "6c6452e7d2e1708f"
+  "#several-repositories-in-one-project":
+    "32a59e372a5d527f"
+  "#move-a-repository-to-another-project":
+    "c8f36ce7b626de8d"
+  "#tags":
+    "6943174dfe3fb49d"
+  "#working-copies":
+    "d41ec02a271c0d74"
+  "#focus-on-one-project":
+    "58fa9c4d1d0c5fd9"
+  "#how-changes-reach-your-project":
+    "55f015262c96ec01"
+  "#settings-from-a-projects-files":
+    "411b92cca3d5d56c"
+  "#the-accounts-a-project-uses":
+    "a5e960276b4c3c6e"
+  "#remove-a-project":
+    "075fb61057ceb150"
+  "#next":
+    "064e29330dd32907"
 title: 项目
 description: 如何把项目添加到 Infinitary、在一个项目中放入多个仓库、为它设置标签、让窗口聚焦于一个项目、选择它的改动如何合并，以及如何移除它。
 ---
@@ -128,7 +154,7 @@ Bitbucket 项目也可以选择批量拉取请求，它的合并遵循它的主�
 
 有两个或更多项目时，顶栏会显示一个项目按钮。
 点击它，或按 ⇧⌘P（Linux 和 Windows 上为 Ctrl+Shift+P），即可打开一排你的项目。
-每个项目按钮都会计数等你处理的任务和正在进行的任务。
+每个项目按钮都会计数等你处理的任务、正在工作的船员，以及在“处理中”下空闲的任务，例如等待检查的任务。
 选择一个项目，窗口就会聚焦于它。
 
 当一个项目处于聚焦状态时：
@@ -174,6 +200,7 @@ Infinitary 重新启动后会记住你的聚焦。
 **停止** 会先问你，再关闭正在检查的这批改动：它的改动回到队列最前面，保留各自的批准，并暂停等待，直到你开始它们。
 它在项目所在之处仍在运行的检查会被取消，Bitbucket Data Center 除外，因为它的检查由另一项服务运行。
 **重试** 会再次运行被扣住的这批改动的检查。
+当改动在等待下一批时，**批量拉取请求** 面板还会显示有多少项可直接并入、哪些项正因冲突重建，即使是在对照被扣住批次的快照检查时也是如此，不会把等待中的工作混入该批次的修复。
 
 **合并前先询问** 决定由谁来合并。
 新项目默认开启它，所以完成的工作会等你确认。
@@ -212,6 +239,12 @@ Infinitary 重新启动后会记住你的聚焦。
 - 你亲自合并的更改会立即生效。
   其他更改会在仓库页面上等待，并显示**之前**、**之后**和**应用**。
 - 标签、**改动去向**、**合并前先询问**和费用上限仍留在设置中。
+
+## 项目使用的账户 {#the-accounts-a-project-uses}
+
+一旦有账户用 **用于** 设了限制，**设置 → 项目** 中的项目页面会显示一行 **账户**：列出它的工作可以运行的账户，包括这台电脑和你的其他电脑上的。
+要更改，请在 **设置 → 智能** 中打开该账户的菜单并选择 **用于**；参见[选择每个账户做什么](/zh-hans/subscriptions-and-quota/#choose-which-account-does-what)。
+如果没有账户可以运行该项目，它的工作会等到有账户可以为止。
 
 ## 移除项目 {#remove-a-project}
 

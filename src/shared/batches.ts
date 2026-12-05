@@ -18,6 +18,8 @@ export const batchChangeSchema = z.object({
   branch: z.string(),
   /** The approved version of the branch. */
   head: z.string(),
+  /** The kept approval that put this version in line, not a later approval at the same head. */
+  approval: z.string().optional(),
   /** The change's checked title: its commit's subject in a batch. */
   title: z.string(),
   /** The commit's body: the story's What changed and any breaking footer. */
@@ -47,6 +49,23 @@ export const batchChangeSchema = z.object({
    * never left out, until that task's work is merged or ahead of it.
    */
   after: z.string().optional(),
+  /** The exact candidate and its host-read boundary at admission; older entries cannot substitute a parent. */
+  admission: z
+    .object({
+      approval: z.string(),
+      base: z.string(),
+      parent: z
+        .object({
+          child: z.string(),
+          task: z.string(),
+          branch: z.string(),
+          permission: z.string(),
+          head: z.string(),
+          base: z.string(),
+        })
+        .optional(),
+    })
+    .optional(),
   /** Declared the held batch's fix: it joins that batch and ends the hold. */
   fix: z.literal(true).optional(),
   /**
@@ -94,6 +113,8 @@ export type BatchCredit = z.infer<typeof batchCreditSchema>;
  * and for an outside pull request, whose own commits keep their names.
  */
 export const batchMemberSchema = batchChangeSchema.extend({
+  /** Current approved parent whose verified replay let this member keep its earlier boundary. */
+  appliedParent: z.string().optional(),
   commit: z.string(),
   credit: batchCreditSchema.optional(),
 });
@@ -304,6 +325,10 @@ export const batchLeftOutSchema = z.object({
    * since the rebuilt version goes in line behind it.
    */
   rebuild: z.object({ head: z.string(), branch: z.string() }).optional(),
+  /** The exact queued candidate, including any carrier, for an ordinary clash. */
+  candidate: batchChangeSchema.optional(),
+  /** The old instruction cannot be used; the kept merge must report recovery instead of waiting. */
+  recovery: z.literal(true).optional(),
   /**
    * An outside pull request left out because the project stopped allowing
    * merge commits: no batch carries it, so it has no batch check, and its
@@ -387,6 +412,10 @@ export const batchRebuildSchema = z.object({
    * told to bring the change up to date with the default branch at `on`.
    */
   practice: z.literal(true).optional(),
+  /** Only a historical base for a repair already in flight; no outstanding instruction. */
+  retired: z.literal(true).optional(),
+  /** Only this kept approval, not a later click at the same version, declined its old rebuild. */
+  restoredApproval: z.string().optional(),
   /**
    * Each version the crewmate was told before `on` for this task, with the
    * changes it carried, oldest first: a version the crewmate rebuilt on one
@@ -397,6 +426,7 @@ export const batchRebuildSchema = z.object({
     .array(
       z.object({
         on: z.string(),
+        restoredApproval: z.string().optional(),
         members: z.array(z.object({ taskId: z.string(), head: z.string() })),
       }),
     )
@@ -799,6 +829,8 @@ export const batchesViewSchema = z.object({
        * as `head` and `stopped` below: a home from before batch controls sends none.
        */
       paused: z.number().nullable().optional(),
+      /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
+      practiceOnHeld: z.boolean().optional(),
       line: z.array(
         batchTaskSchema.extend({
           at: z.number(),
@@ -806,6 +838,10 @@ export const batchesViewSchema = z.object({
           afterKey: z.string().nullable(),
           /** Declared the held batch's fix. */
           fix: z.boolean(),
+          /** Latest waiting-line practice result for this version, when known. */
+          practice: z.enum(["fits", "rebuilding", "waiting-repair"]).optional(),
+          /** Key of the change ahead it clashed with or waits on in practice, when known. */
+          practiceAheadKey: z.string().nullable().optional(),
         }),
       ),
       open: z

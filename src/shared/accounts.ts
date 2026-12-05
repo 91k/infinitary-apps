@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { useOnSchema } from "./accountUseOn";
 import { CUT_OFF_CLASSES } from "./authFailure";
 import { CLAUDE_ACCESS_SOURCES } from "./claudeAccess";
 
@@ -41,11 +42,22 @@ export const accountViewSchema = z.object({
    */
   keepGoingOnCredits: z.boolean().optional(),
   /**
+   * The allowance reader the person saved for this account (docs/quota.md,
+   * "An allowance reader"), so Settings can show and edit it. Absent is
+   * none, and on an older side.
+   */
+  allowanceReader: z.string().optional(),
+  /**
    * Use saved resets on their own (docs/quota.md "Saved resets on their
    * own"): with work waiting on its spent Codex allowance, Infinitary may
    * use one of its saved resets without a click. Absent is off.
    */
   useSavedResets: z.boolean().optional(),
+  /**
+   * Use on (`src/shared/accountUseOn.ts`): the projects this account may
+   * serve, by id. Absent is All projects.
+   */
+  useOn: useOnSchema.optional(),
   createdAt: z.number(),
   lastConnectedAt: z.number().optional(),
   /**
@@ -58,6 +70,12 @@ export const accountViewSchema = z.object({
   /** The plan the provider reports ("Max", "Pro"), when it reports one. */
   plan: z.string().optional(),
   /**
+   * The organization a Claude subscription's own client last said its login
+   * signs in under, which the card asking it to sign in once more names
+   * (docs/claude-client.md). Absent while it has not said, and for other accounts.
+   */
+  organization: z.string().optional(),
+  /**
    * Which login a Claude subscription on this computer uses: its own Claude
    * Code folder, signed in for Infinitary only, or the Terminal's login an
    * account connected before each kept its own folder still uses
@@ -65,10 +83,9 @@ export const accountViewSchema = z.object({
    */
   claudeLogin: z.enum(["own-folder", "terminal"]).optional(),
   /**
-   * Whether a Claude subscription's plan is a work seat (Team or Enterprise)
-   * or a personal plan, as the account's own client last said
-   * (docs/claude-client.md, "Work and personal plans"). Absent while it has
-   * not said, and for other accounts.
+   * Retired (`account-use-on`): a Claude subscription's plan kind, which a
+   * side built before Use on may still send. Nothing reads it, and nothing
+   * sends it any more.
    */
   planSide: z.enum(["work", "personal"]).optional(),
   /**
@@ -124,6 +141,34 @@ export const accountViewSchema = z.object({
     .optional(),
 });
 export type AccountView = z.infer<typeof accountViewSchema>;
+
+/**
+ * Whether a Claude subscription asks for the one sign-in that moves it off
+ * the Terminal's login into a Claude Code folder of its own
+ * (docs/claude-client.md, "Accounts connected before the update"): it is
+ * on, it still runs on the Terminal's login, and it is not access set up
+ * for Claude Code, which has no sign-in. The once-more card is raised by
+ * it, on this computer and on a computer that runs work, and the account's
+ * row keeps its own Sign in by it, so the row and the card never disagree.
+ */
+export function asksOwnFolderSignIn(
+  account: Pick<AccountView, "enabled" | "claudeLogin" | "access">,
+): boolean {
+  return asksOwnFolderSignInOn({
+    enabled: account.enabled,
+    onTerminalLogin: account.claudeLogin === "terminal",
+    onAccess: account.access !== undefined,
+  });
+}
+
+/** `asksOwnFolderSignIn` over the three facts, as the account cards read them through the computer port. */
+export function asksOwnFolderSignInOn(facts: {
+  enabled: boolean;
+  onTerminalLogin: boolean;
+  onAccess: boolean;
+}): boolean {
+  return facts.enabled && facts.onTerminalLogin && !facts.onAccess;
+}
 
 /**
  * The cut-off an account row says stands at `now`: a spent allowance stands

@@ -1731,6 +1731,9 @@ jobs:
           - journeys-full-source-desktop-1
           - journeys-full-source-desktop-2
           - journeys-full-source-desktop-3
+          - journeys-full-source-desktop-4
+          - journeys-full-source-desktop-5
+          - journeys-full-source-desktop-6
           - sign
           - linux-packages-build
           - linux-packages-check-ubuntu-host-ubuntu-24.04

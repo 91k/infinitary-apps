@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "{name} no acepta archivos de cliente en esta versión de Infinitary.",
   "integrationsConfirmKeeps": "Una opción de «siempre» la guarda {asker}, no Infinitary.",
   "integrationsConfirmNotNow": "Ahora no",
+  "integrationsConfirmSendAllowed": "«{action}» está en «Siempre permitida» en tus ajustes, así que una opción de «siempre» aquí deja salir cada uno sin ninguna pregunta. La guarda {asker}, no Infinitary.",
+  "integrationsConfirmSendAsks": "Mientras tu ajuste para «{action}» sea «Te pregunta», Infinitary te sigue preguntando antes de cada uno que no hayas permitido ya de otra forma. Una opción de «siempre» aquí quita la pregunta de {asker} en todos, así que los ya permitidos se envían sin pregunta. La guarda {asker}, no Infinitary.",
   "integrationsConfirmStepLine": "Esta pregunta es sobre {step}, una lectura que «{action}» necesita. Tu clic la responde; después «{action}» continúa, y {asker} puede volver a preguntar antes de su siguiente paso.",
   "integrationsConfirmStepTitle": "{asker} pregunta antes de {step}, un paso de «{action}»",
   "integrationsConfirmTitle": "{asker} pregunta antes de «{action}»",

@@ -105,10 +105,12 @@ export function isPreviewBody(body: string): boolean {
 }
 
 /**
- * Whether a body is a playable preview, running controls of its own: its
- * form controls are settings, so its footer counts them answered, tags no
- * Default, and the question lint lets it be. A style sheet alone does not
- * make a body playable (INF-5452). Question navigation uses the frame reading.
+ * Whether a body is a playable preview, running controls of its own: a press
+ * on one of its drawings opens nothing, and a drawing opens as a picture only
+ * when the body's own script asks with `inf.picture`. It decides nothing
+ * about questions: a named control is a question
+ * on every card (INF-8777). A style sheet alone does not make a body
+ * playable (INF-5452).
  */
 export function isPlayableBody(body: string): boolean {
   return bodyShape(body).playable;
@@ -1249,6 +1251,8 @@ export const pastCardSchema = z.strictObject({
   afterMerge: afterMergeShownListSchema.optional(),
   /** The risk assessment of the version shown, which a past card draws as its live one did. */
   risk: riskAssessmentSchema.optional(),
+  /** The card's latest version's files for the captain (`past-card-files`), matching `inf:cards:file`. */
+  files: z.array(cardFileSchema).min(1).optional(),
   ending: z.strictObject({
     how: z.enum(PAST_ENDINGS),
     at: z.number(),
@@ -1470,6 +1474,10 @@ export const shellEffectSchema = z.object({
   signInOn: signInOnSchema.optional(),
   /** Settings -> Projects starts that computer's own sign-in where projects live on arrival. */
   forgeSignInOn: forgeSignInOnSchema.optional(),
+  /**
+   * Settings -> Intelligence starts this provider's new account sign-in here on arrival, under Add account (`add-account-on-arrival`); an older view opens the tab.
+   */
+  addAccount: z.string().min(1).max(256).optional(),
   ...settingsPlaceShape,
 });
 export type ShellEffect = z.infer<typeof shellEffectSchema>;

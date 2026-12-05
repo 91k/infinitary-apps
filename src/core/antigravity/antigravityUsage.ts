@@ -49,9 +49,13 @@ export const defaultAgyUsageLaunch: AgyUsageLaunch = (env) => {
  * The environment the report runs in: the host's, with the program's own
  * automatic update off, so a read never installs a new version, and its
  * account line hidden, so the person's address never reaches the output.
+ *
+ * Each switch is "true", never "1": agy 1.5.23 to 1.5.25 turn the update off
+ * only for "true", and with "1" a print-mode run starts the program's
+ * background updater, which replaces the person's installed agy.
  */
 export function usageEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return { ...env, AGY_CLI_DISABLE_AUTO_UPDATE: "1", AGY_CLI_HIDE_ACCOUNT_INFO: "1" };
+  return { ...env, AGY_CLI_DISABLE_AUTO_UPDATE: "true", AGY_CLI_HIDE_ACCOUNT_INFO: "true" };
 }
 
 /** What one read found: the plan's windows, or why there are none. */
@@ -72,7 +76,11 @@ export async function readUsageReport(options: {
   if (!launch) return { status: "missing" };
   const now = options.now ?? Date.now;
   const output = await new Promise<{ code: number | null; stdout: string } | Error>((resolve) => {
-    const child = spawn(launch.command, launch.args, { env, stdio: ["ignore", "pipe", "ignore"] });
+    const child = spawn(launch.command, launch.args, {
+      env,
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    });
     let stdout = "";
     let bytes = 0;
     // A program that ignores SIGTERM is killed, and the read ends then even

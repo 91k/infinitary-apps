@@ -258,13 +258,8 @@ export const COPILOT_PROVIDER_ID = "github-copilot";
  * after the GitHub sign-in in Settings -> Integrations.
  */
 export const CODE_STEP_WORDS = {
-  enter: (site: string) => `Enter this code on ${site}:`,
-  copyAndOpen: (site: string) => `Copy code and open ${site}`,
-  waiting: (site: string) => `Waiting for ${site}...`,
   /** GitHub names the app it asks to approve after VS Code's Copilot, never Infinitary. */
   approve: "GitHub will ask you to approve a GitHub Copilot app. That is this sign-in.",
-  expired: "The code expired.",
-  newCode: "Get a new code",
   useEnterprise: "Use GitHub Enterprise",
   useGitHubCom: "Use github.com",
   enterpriseLabel: "GitHub Enterprise address",

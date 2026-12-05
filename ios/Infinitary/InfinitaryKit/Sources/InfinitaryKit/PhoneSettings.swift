@@ -36,6 +36,8 @@ import Observation
 
     private enum Reading: Hashable {
         case accounts, quota, providers, flagship, devices, automations, names, summary, repos, folder, books, integrations
+        /// This computer's accounts as Projects reads them, apart from Intelligence's, which a refusal here must not empty.
+        case projectAccounts
     }
     private enum Answer { case value(PhoneJSON), away, refused }
 
@@ -240,6 +242,7 @@ import Observation
     private func readProjects() async {
         // The projects the repositories belong to come with them, so a project of several reads as one group.
         async let repos = ask(.projects), folder = ask(.projectsFolder), names = ask(.automationProjects)
+        async let accounts = ask(.accounts)
         let devices = await readDevices()
         let (own, place, groups) = (await repos, await folder, await names)
         guard keep([(.repos, own)]) else {
@@ -249,6 +252,7 @@ import Observation
         take(.folder, place, otherwise: .null)
         take(.names, groups, otherwise: .array([]))
         take(.devices, devices, otherwise: .null)
+        take(.projectAccounts, await accounts, otherwise: .array([]))
         buildProjects()
     }
 
@@ -256,7 +260,8 @@ import Observation
         guard let repos = answers[.repos] else { return }
         projects = page("projects", [
             "repos": repos, "projects": answers[.names] ?? .array([]), "folder": answers[.folder]?["path"] ?? .null,
-            "devices": answers[.devices] ?? .null, "home": .string(session.mac.name),
+            "devices": answers[.devices] ?? .null, "accounts": answers[.projectAccounts] ?? .array([]),
+            "home": .string(session.mac.name),
         ], keeping: projects)
     }
 

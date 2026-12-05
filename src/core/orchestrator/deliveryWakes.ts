@@ -337,7 +337,8 @@ export type DeliveryFacts =
        * "A change rebuilt on an open batch").
        */
       kind: "batch-rebuild";
-      /** The change's version that clashes. */
+      cancelled?: true;
+      /** The approved version the rebuild was meant to carry. */
       head: string;
       reason: string;
       /** The open batch's pull request as its host labels it, where it was opened. */
@@ -536,12 +537,15 @@ function renderBatchTrialFailed(facts: Extract<WakeFacts, { kind: "batch-trial-f
  * on an open batch").
  */
 function renderBatchRebuild(facts: Extract<WakeFacts, { kind: "batch-rebuild" }>): string {
+  if (facts.cancelled)
+    // i18n-exempt: this wake is served to the crewmate, not shown to a person
+    return `Stop the rebuild on ${facts.on}: your approved version ${facts.head} now fits the changed batch. Do not push or declare that rebuild. The kept merge will check its ordinary holds before returning the approved version to the line.`;
   const reason = facts.reason.trim().replace(/[.]+$/, "");
   if (facts.waiting) return renderWaitingRebuild(facts, reason);
   const batch = facts.change ? `${facts.change}${facts.url ? ` (${facts.url})` : ""}` : "";
   const members = facts.members.map((member) => `${member.task} "${member.title}"`).join(", ");
   // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
-  return `Your change at ${facts.head} clashes with this project's open batch of approved changes${batch ? `, ${batch}` : ""}: ${reason}. Rebuild it on that batch's version now rather than waiting for the batch to merge: git fetch origin ${facts.branch}, then bring only your own commits onto ${facts.on}, resolve the clash, run your validation again and push. That version carries, in order: ${members}. Declare that push with check_change conflictRepair, giving ${facts.on} as newBase. ${facts.approval} Once its own checks pass, the rebuilt version waits right behind that batch's changes, joins it if the batch is combined again before it ever holds, and goes first in the next batch as one commit of its own difference from ${facts.on}. If the batch merges first with those changes, a version already rebuilt on ${facts.on} still goes first in the next batch; if yours is still at ${facts.head} then, you are told once to bring it up to date with the default branch instead. If the batch's changes change before it merges, you are told once to rebuild on its new version.`;
+  return `Your change at ${facts.head} clashes with this project's open batch of approved changes${batch ? `, ${batch}` : ""}: ${reason}. Rebuild it on that batch's version now rather than waiting for the batch to merge: git fetch origin ${facts.branch}, then bring only your own commits onto ${facts.on}, resolve the clash, run your validation again and push. That version carries, in order: ${members}. Declare that push with check_change conflictRepair, giving ${facts.on} as newBase. ${facts.approval} Once its own checks pass, the rebuilt version waits right behind that batch's changes, joins it if the batch is combined again before it ever holds, and goes first in the next batch as one commit of its own difference from ${facts.on}. If the batch merges first with those changes, a version already rebuilt on ${facts.on} still goes first in the next batch; if yours is still at ${facts.head} then, you are told once to bring it up to date with the default branch instead. If the batch changes before it merges, follow the next instruction: it can replace the target or stop an obsolete rebuild.`;
 }
 
 /**

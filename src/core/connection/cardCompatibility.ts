@@ -37,6 +37,8 @@ export const OWN_COLOR_THEMES = contractChange("own-color-themes");
 export const AMBIENT_OWN_STYLES = contractChange("ambient-own-styles");
 /** Own styles past the 12 an older view reads (`ambient-own-styles-uncapped.md`). */
 export const AMBIENT_OWN_STYLES_UNCAPPED = contractChange("ambient-own-styles-uncapped");
+/** The Wrapped view's saved options in the look (`usage-wrapped-choices.md`). */
+export const USAGE_WRAPPED_CHOICES = contractChange("usage-wrapped-choices");
 
 /**
  * The panel read `settings.current` (`settings-current.md`). A view without
@@ -134,12 +136,16 @@ const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:car
 /** A past card's task key for its PAST strip (`past-card-task-key.md`). */
 export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
 
+/** A past card's files for the captain (`past-card-files.md`). */
+export const PAST_CARD_FILES = contractChange("past-card-files");
+
 /**
  * A past card for its reader, which reads it strictly: one whose hello does not list
  * `choice-attachments` gets it without what its closing choice carried, one that lists it but not
  * `sent-pictures` gets what was carried without the pictures' `sent`, one that does not list
- * `sent-files` gets it without its text files' `files`, and one that does not list
- * `past-card-task-key` gets it without its task key, which such a window reads for itself. One that
+ * `sent-files` gets it without its text files' `files`, one that does not list
+ * `past-card-task-key` gets it without its task key, which such a window reads for itself, and one
+ * that does not list `past-card-files` gets it without its files for the captain. One that
  * does not list `plan-steps-in-body` draws a plan's steps above the body itself, so it gets the body
  * without the host's panel of them.
  */
@@ -153,6 +159,7 @@ export function pastCardFor(
   const unread = [
     ...(readsCarried ? [] : ["carried"]),
     ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
+    ...(listsChange(changes, PAST_CARD_FILES) ? [] : ["files"]),
   ];
   const asSent = value as Record<string, unknown>;
   const record =

@@ -11,6 +11,7 @@ import {
   type ComputerPool,
   catalogWhereUnlisted,
   computerPool,
+  type PoolChoice,
   type ServedPool,
 } from "../routing/computerPool";
 import type { ModelSession } from "../session/session";
@@ -87,10 +88,23 @@ export class PlacedAccounts
       );
     const said = (await this.options.signIns?.(machine)) ?? null;
     const selector = this.options.selectors().over(machine, () => said);
+    const pool = this.poolOf(machine, said, taskId);
+    // What Use on alone keeps from the task there, for its wait's words
+    // (`RouteResult.useOnOnly`): the models of accounts that serve but whose
+    // Use on leaves the task's project out. Work tied to no task reads only
+    // the accounts on All projects.
+    const kept = new Set(pool.available.map((model) => `${model.provider}/${model.id}`));
+    const leftOut = this.poolOf(machine, said, taskId, undefined, {
+      serves: (account) => selector.serving(account.id),
+      account: () => undefined,
+    }).available.filter((model) => !kept.has(`${model.provider}/${model.id}`));
+    const project = selector.projectOf(taskId);
     return {
-      ...this.poolOf(machine, said, taskId),
+      ...pool,
+      ...(leftOut.length > 0 ? { leftOut } : {}),
       passingOver: (passing) => this.poolOf(machine, said, taskId, passing),
-      servesNow: (account, model) => account !== undefined && selector.servesNow(account, model),
+      servesNow: (account, model) =>
+        account !== undefined && selector.servesNow(account, model, project),
     };
   }
 
@@ -107,16 +121,16 @@ export class PlacedAccounts
     said: ComputerSignIns | null,
     taskId: string | undefined,
     passing?: (key: string, account: string) => boolean,
-  ): ComputerPool {
-    const who = this.options.placeOf(machine).who;
-    const models = this.options.catalogModels?.() ?? [];
-    const now = this.options.now();
-    const choice = choiceThere(
+    choice: PoolChoice = choiceThere(
       this.options.selectors().over(machine, () => said),
       said,
       taskId,
       passing,
-    );
+    ),
+  ): ComputerPool {
+    const who = this.options.placeOf(machine).who;
+    const models = this.options.catalogModels?.() ?? [];
+    const now = this.options.now();
     const pool =
       actualComputerPool(who, catalogWhereUnlisted(said, models), models, now, choice) ??
       computerPool(who, said, models, now, choice);
@@ -213,6 +227,19 @@ export function parseAccountKey(
   const at = account.lastIndexOf("@");
   if (at <= 0 || at === account.length - 1) return undefined;
   return { accountId: account.slice(0, at), deviceId: account.slice(at + 1) };
+}
+
+/**
+ * How the home names an account on any computer: its own by its id, one of
+ * a computer that runs work by its key there (`accountKey`). Null is the home.
+ */
+export function accountKeyOn(deviceId: string | null, accountId: string): string {
+  return deviceId === null ? accountId : accountKey(deviceId, accountId);
+}
+
+/** The computer an account named by `accountKeyOn` lives on (null for the home), and its id there. */
+export function accountOnKey(key: string): { deviceId: string | null; accountId: string } {
+  return parseAccountKey(key) ?? { deviceId: null, accountId: key };
 }
 
 function providerWord(providerId: string | undefined): string {

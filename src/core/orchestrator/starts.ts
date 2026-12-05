@@ -52,12 +52,13 @@ import {
 } from "./intentBrief";
 import { unnamedBackgroundWork } from "./jobWakes";
 import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./lostStarts";
-import { namedModelDiffers, namedModelOf } from "./namedModel";
+import { namedModelDiffers, namedModelFor, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { servedTaskTitle, withReaderDataReminder } from "./readerData";
 import { ReasoningHolds } from "./reasoningHolds";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
 import { computerLeftOutWake, namedModelWaitWake, systemWaitWake } from "./startWakes";
+import { heldForUseOn, heldWithNoModel } from "./useOnHold";
 import { withAttachmentsKept } from "./wakes";
 import {
   branchFromSource,
@@ -844,7 +845,7 @@ export class CrewStarts {
             : {}),
         });
         const now = this.core.options.tasks.get(taskId);
-        if (now) heldForPremium(this.core, taskId, now, false);
+        if (now) heldForPremium(this.core, taskId, now, false, caught.wait);
         return { taskId, crewmate: "queued" };
       }
       if (backInLine) {
@@ -1143,15 +1144,17 @@ export class CrewStarts {
           // A start that went back in line has started nothing yet (INF-5142 part 4).
           if ((started as { crewmate?: string } | undefined)?.crewmate === "queued") return;
           const took = this.core.options.tasks.get(taskId)?.model ?? null;
+          const model =
+            named && namedModelFor(named, took, this.core.options.router?.servedChoice(taskId));
           // Only a model other than the one named is news (INF-5123).
-          if (!named || !namedModelDiffers({ named, took })) return;
+          if (!model || !namedModelDiffers(model)) return;
           this.core.routeCrewEvent(
             taskId,
             {
               facts: {
                 kind: "queued-started",
                 task: { id: taskId, title },
-                model: { named, took },
+                model,
                 asked: true,
               },
             },
@@ -1372,15 +1375,13 @@ export class CrewStarts {
       if (this.core.disposed()) return;
       if (moved()) return this.dispatchOnce(taskId, options);
       if (!routed?.choice && signInWait()) return;
-      // A model the captain named runs only where it is served, never as
-      // another model in silence: the task waits, on this computer or the
-      // one it runs on as on Automatic, and the first mate hears it once.
+      // A named model runs only where served, never silently as another; the first mate hears once.
       const named = shape.override_model_id?.trim();
       if (routed && named && !this.core.placement.servesNamed(named, target, routed)) {
+        if (heldForUseOn(this.core, record, routed, ignoreAsk)) return;
         const wait = { kind: "model", words: placementNamedModelWait(named) } as const;
         this.core.options.tasks.placement.waitForPlacement(taskId, ignoreAsk, wait.words);
-        // The top of this attempt cleared the saved wait off Automatic, so the
-        // record read before it says whether this wait was already said.
+        // This attempt cleared Automatic's saved wait; the earlier record says if it was said.
         if (record.shape?.placement_wait?.words === wait.words)
           this.core.options.tasks.placement.setPlacementWait(taskId, record.shape.placement_wait);
         else this.core.placement.sayAutomaticWait(record, wait);
@@ -1397,6 +1398,7 @@ export class CrewStarts {
         this.core.facts.broadcastCrewCounts();
         return;
       }
+      if (heldWithNoModel(this.core, record, routed, ignoreAsk)) return;
       // A wait it said before, such as for the named model, is over.
       if (!selected) this.core.options.tasks.placement.setPlacementWait(taskId, null);
       if (!ignoreAsk && routed && requiresReasoningWait(shape, routed)) {
@@ -1479,7 +1481,7 @@ export class CrewStarts {
       // program, which is what waits on it (INF-799). A failure, or a wait
       // its tile does not name, wakes it from `startBehind`.
       const started = this.core.options.tasks.get(taskId);
-      const model = started && namedModelOf(started);
+      const model = started && namedModelServed(started, this.core.options.router);
       if (lost) {
         // A start that recovered from a lost computer: its record says so.
       } else if (options.requested?.behind) {

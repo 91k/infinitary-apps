@@ -158,7 +158,7 @@
   "phoneComputerShowHint": "顯示這台電腦",
   "phoneComputerTitle": "你的電腦",
   "phoneCrewSummaryOpenTask": "開啟任務",
-  "phoneFilterCounts": "{waiting} 項等你處理 · {working} 項進行中",
+  "phoneFilterCounts": "{waiting} 項等你處理 · {working} 項進行中 · {idle} 項閒置",
   "phoneFilterProject": "專案",
   "phoneFilterTitle": "篩選",
   "phoneFilterWaitingElsewhere": {

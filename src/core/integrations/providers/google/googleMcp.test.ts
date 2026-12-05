@@ -470,4 +470,65 @@ describe("Google's MCP servers", () => {
     ]);
     expect(google.calls("gmail").map((call) => call.tool)).not.toContain("send_message");
   });
+
+  // INF-9048, the captain's answer "Always allow this tool: one question per send after one
+  // click": Infinitary keeps each Always choice it sends to Gmail's question, Settings shows it
+  // under the action, and signing out forgets it, since Gmail may ask again then.
+  it("keeps the Always choice sent to Gmail's send question for Settings, and forgets it at sign-out", async () => {
+    const world = await signedIn();
+    const { google, integrations } = world;
+    google.knobs.confirm.add("send_message");
+    const sendOnce = async (subject: string) => {
+      await integrations
+        .forTask("task-1")
+        .call(
+          "Google",
+          "send_message",
+          { to: ["lena@ortiz-studio.com"], subject, body: "Sent the payment today." },
+          undefined,
+          "Tell Lena the invoice is paid.",
+        );
+      const send = asksOf(world).find(
+        (ask) =>
+          ask.kind === "integration" &&
+          ask.action === "send_message" &&
+          !ask.confirm &&
+          ask.sentAt === undefined,
+      );
+      return integrations.sendAsk("task-1", send?.id ?? "");
+    };
+    const kept = () =>
+      integrations
+        .view()
+        .integrations[0]?.actions.filter((action) => action.placeKept)
+        .map((action) => ({ name: action.name, ...action.placeKept }));
+
+    const asked = await sendOnce("Paid: invoice 2214");
+    const askId = asked.outcome.kind === "refused" ? (asked.outcome.confirming ?? "") : "";
+    const question = asksOf(world).find((ask) => ask.id === askId);
+    // The card reads which call Gmail asks about to tell the send's own question from a step's.
+    expect(question).toMatchObject({ confirm: { tool: "send_message", asker: "Gmail" } });
+    expect(kept()).toEqual([]);
+
+    const sent = await integrations.sendAsk("task-1", askId, "once", "ALLOW_TOOL_ALWAYS");
+    expect(sent.outcome).toEqual({ kind: "ran" });
+    expect(kept()).toEqual([
+      {
+        name: "send_message",
+        asker: "Gmail",
+        label: "Always allow this tool",
+        at: world.clock.now,
+      },
+    ]);
+    // Gmail keeps it: the next send runs after Infinitary's own click, with no question of Gmail's.
+    expect((await sendOnce("Paid: invoice 2215")).outcome).toEqual({ kind: "ran" });
+    expect(google.sent.map((message) => message.subject)).toEqual([
+      "Paid: invoice 2214",
+      "Paid: invoice 2215",
+    ]);
+
+    await integrations.remove("google");
+    await integrations.signIn("google", NOTICE_ACCEPTED);
+    expect(kept()).toEqual([]);
+  });
 });

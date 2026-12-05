@@ -100,6 +100,20 @@
   "batchesPanelPausedFor": "已暫停 {duration}",
   "batchesPanelPausedHeading": "新批次已暫停",
   "batchesPanelPausedLine": "你在 {time} 暫停了新批次。",
+  "batchesPanelPracticeFits": {
+    "plural": "count",
+    "other": "{count} 項可合入"
+  },
+  "batchesPanelPracticeHeldNote": "已依暫緩批次 #{number} 的快照預檢。等待中的變更不會混入其修復。",
+  "batchesPanelPracticeOnHeld": "依暫緩快照",
+  "batchesPanelPracticeRebuilding": {
+    "plural": "count",
+    "other": "{count} 項重建中"
+  },
+  "batchesPanelPracticeWaitingRepair": {
+    "plural": "count",
+    "other": "{count} 項等待修復"
+  },
   "batchesPanelRepairing": "修復中 {duration}",
   "batchesPanelRerunPassed": "重新執行已通過",
   "batchesPanelResume": "繼續",
@@ -131,10 +145,17 @@
   "batchesPanelWaitingHeading": "等待中",
   "batchesPanelWaitsAfter": "等 {key} 先合併",
   "batchesPanelWaitsBatch": "加入 #{number} 之後的批次",
+  "batchesPanelWaitsFits": "可直接進入下一批次",
+  "batchesPanelWaitsFitsAfter": "緊隨 {key} 之後進入下一批次",
   "batchesPanelWaitsFix": "作為修正加入暫緩的批次",
   "batchesPanelWaitsGap": "{time} 加入下一個批次",
   "batchesPanelWaitsNow": "加入下一個批次",
   "batchesPanelWaitsPaused": "你開始或繼續新批次後，加入下一個批次",
+  "batchesPanelWaitsPracticed": "{practice}。{reason}",
+  "batchesPanelWaitsRebuilding": "正在為下一批次重建",
+  "batchesPanelWaitsRebuildingAhead": "正在為下一批次重建（與 {key} 衝突）",
+  "batchesPanelWaitsRepair": "等待前序修復完成後再重建",
+  "batchesPanelWaitsRepairAhead": "等待 {key} 修復完成後再重建",
   "batchesPanelWhoApprove": "{key} 做了一個修正，正在等你核准。",
   "batchesPanelWhoCard": "{key} 在它的卡片上等你回答。",
   "batchesPanelWhoFixing": "{key} 正在修正。修正會加入這個批次，檢查會重新執行。",

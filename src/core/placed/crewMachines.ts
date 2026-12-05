@@ -46,6 +46,23 @@ export class NotOpenThere extends Error {
 }
 
 /**
+ * A turn the computer there ended before its model took it, because the
+ * account its conversation holds there leaves the task's project out of its
+ * Use on (docs/subscriptions-tab.md, "Use on"), which this home has not heard
+ * yet: the home lets that conversation go, and its words wait unspent for a
+ * reopen that binds an allowed account or waits.
+ */
+export class UseOnRefusal extends Error {
+  constructor(taskId: string) {
+    // i18n-exempt: an internal signal the turn catches; no person reads it.
+    super(
+      `Task ${taskId}'s account there leaves its project out of its Use on, so its words wait.`,
+    );
+    this.name = "UseOnRefusal";
+  }
+}
+
+/**
  * A reattach-only open found no conversation to keep there: nothing opened,
  * and the home routes the new conversation and asks for it
  * (`reattach-only-open.md`).
@@ -64,9 +81,12 @@ export class NeedsNewConversation extends Error {
  * account over. Any other may have left one, and stays refused there.
  */
 export class NothingOpenedThere extends Error {
-  constructor(why: string) {
+  /** Use on left the task's project no account there (`UseOnLeftOut`). */
+  readonly leftOut: boolean;
+  constructor(why: string, leftOut?: true) {
     super(why);
     this.name = "NothingOpenedThere";
+    this.leftOut = leftOut === true;
   }
 }
 
@@ -313,8 +333,10 @@ export type CrewMachines = {
     headSha?: string,
     /** The approved version the task started on, read from there while its head builds on it. */
     builtOn?: string,
-    /** Recorded batch versions, for the line count only. */
+    /** Recorded batch versions, for the line count and the change reading. */
     batchBases?: readonly string[],
+    /** The reading is compared with another, so the default branch is brought up to date first. */
+    freshReading?: boolean,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">>;
   /**
    * Whether the computer takes a task with no project (`speaksSeed`); absent
@@ -462,9 +484,10 @@ export type CrewMachines = {
    * for each model and each provider (docs/helper.md, "Its own sign-ins").
    * Never this Mac's sign-ins. `fresh` asks the computer again first, so an
    * open is accepted on what it serves now, not a report a change outran,
-   * and throws when it did not answer. `taskId` names a task starting
-   * there, whose project keeps to one plan side: a Claude account there on
-   * the other side is left out (`AccountSelector.offers`).
+   * and throws when it did not answer. `taskId` names the task the pool is
+   * for: an account there whose Use on leaves out its project is left out
+   * (`AccountSelector.offers`), and with no task, every account not on All
+   * projects is.
    */
   served(machine: string, fresh?: boolean, taskId?: string): Promise<ServedPool>;
   /**

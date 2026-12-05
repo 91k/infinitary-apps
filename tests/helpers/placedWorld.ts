@@ -27,6 +27,7 @@ import { WorkingCopies } from "../../src/core/helper/workingCopies";
 import { JobManager } from "../../src/core/jobs/jobManager";
 import type { AccountVault } from "../../src/core/pi/accountVault";
 import { CREWMATE_TOOLS } from "../../src/core/pi/crewmateTaskTools";
+import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
 import { createPiSessionFactory } from "../../src/core/pi/sessionFactory";
 import type { ModelRuntime } from "../../src/core/pi/types";
 import type { CrewmateTool } from "../../src/core/session/tools";
@@ -99,6 +100,10 @@ export function placedWorldHooks(file: { now: () => number; reset: () => void })
   afterAll(stopPlacedModel);
   afterEach(async () => {
     for (const stop of stops.splice(0).reverse()) await stop();
+    // A computer's catalog refresh reads Pi's sign-in file in its work folder
+    // as it lands, and Pi writes that file back, folder and all, when it is
+    // missing: the folder is removed at the file's end, after this.
+    await catalogRefreshesSettled();
     file.reset();
     vi.unstubAllEnvs();
   });

@@ -167,6 +167,11 @@ export default function BatchesDetails({ reads, point, view }: PanelProps) {
           {repo.line.length > 0 && (
             <div className="fm-batches-details-group" data-batches-details-line="">
               <h3>{m.batchesPanelWaiting({ count: repo.line.length })}</h3>
+              {repo.practiceOnHeld && repo.open?.number != null && (
+                <p className="fm-batches-details-said" data-batches-details-held-practice="">
+                  {m.batchesPanelPracticeHeldNote({ number: String(repo.open.number) })}
+                </p>
+              )}
               <ul className="fm-batches-details-tasks">
                 {repo.line.map((change) => (
                   <li key={change.taskId}>

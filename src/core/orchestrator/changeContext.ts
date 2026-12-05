@@ -27,6 +27,7 @@ import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git } from "../workspace/git";
 import { requireNamedRange } from "../workspace/naming";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { WorkspaceService } from "../workspace/workspaceService";
 import type { ChangePresentations } from "./changePresentations";
 import type { LineageFacts, LineageQuestion } from "./mergeAuthorization";
 import { publicationRepo, requestAtRepo, savedRequestAtRepo } from "./publicationRepo";
@@ -52,6 +53,12 @@ export type ChangeDeliveryOptions = {
   prepareContribution?: (taskId: string) => Promise<string | undefined>;
   tasks: TaskService;
   repos: RepoRegistry;
+  /**
+   * Reads a version's change reading in a folder, bringing the default
+   * branch up to date first when it may be stale (`taskChangeReader`);
+   * absent in tests, which read as last fetched.
+   */
+  workspace?: Pick<WorkspaceService, "reviewChangeReading">;
   presentations?: ChangePresentations;
   /**
    * The line and open batch of projects whose approved changes combine in
@@ -430,7 +437,7 @@ export class ChangeContext {
     forge: Forge,
     head = branch,
     fixOf?: string,
-  ): Promise<{ dir: string; heldBase?: string }> {
+  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string }> {
     const repoId = task?.repoId;
     const dir = this.projectDir(repoId, task?.repoDir);
     if (this.options.validateRange) {
@@ -470,7 +477,7 @@ export class ChangeContext {
       );
     const base = found?.held ?? (await this.defaultRangeBase(dir, task, forge, head));
     await requireNamedRange(dir, base, head, this.options.namingRule?.() ?? null);
-    return { dir, ...(found?.held ? { heldBase: found.held } : {}) };
+    return { dir, rangeBase: base, ...(found?.held ? { heldBase: found.held } : {}) };
   }
 
   /**

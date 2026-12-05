@@ -22,6 +22,12 @@
  * and no usage, then plays the next scripted turn's steps inside the
  * running turn, answering the steer's prompt at its end, as the program does.
  *
+ * It keeps the program's customization budget as the 1.5.23 program does
+ * (issue #324): every turn it counts the app's listed tools (UTF-8 bytes of
+ * name, description and schema / 3, up) beside the person's own skills,
+ * cuts the largest first, ties by name, until the rest fits, and answers a
+ * call of a cut tool "tool X is not enabled for server Y" without calling it.
+ *
  * Given its agent's commands, it names them as the program 1.5.20 does: as a
  * conversation reopens, or else at a conversation's first prompt, which it
  * then holds as the model's start would, answering a cancel that arrives
@@ -51,6 +57,8 @@ export type AgyStep =
   | { signedOut: true }
   | { stop: string }
   | { usage: Record<string, number> }
+  /** The program reports its context use, as 1.5.23 does once in each model request. */
+  | { contextUsed: number }
   /** The program moves the conversation to another model on its own. */
   | { moveModel: string }
   /** The program sends its plan, an update the app does not show. */
@@ -77,6 +85,10 @@ export type AgyScenario = {
    * program's own agent's when it fell back to it.
    */
   commands?: string[];
+  /** The customization budget in the program's estimated tokens; 20,000 when unset, as the program's. */
+  customizationBudget?: number;
+  /** The person's own skills the program loads beside the app's tools, each by its estimated size. */
+  skills?: { name: string; tokens: number }[];
   /** It says its commands changed without naming any list of them. */
   malformedCommands?: true;
   /** It plays a conversation's first prompt even when a cancel arrives first. */
@@ -144,6 +156,10 @@ export type AgyScenario = {
    * that is not the method's shape.
    */
   malformedAt?: string;
+  /** The contract runner scripts a later turn after this process is already running. */
+  watchTurns?: boolean;
+  /** The contract runner verifies that its provider processes have exited. */
+  recordProcess?: boolean;
   /** Each prompt's steps, in order across every process the log holds. */
   turns: AgyStep[][];
 };
@@ -153,19 +169,22 @@ type Http = { type: string; name: string; url: string; headers: { name: string; 
 
 const [scenarioPath, logPath, ...rest] = process.argv.slice(2);
 if (!scenarioPath || !logPath) throw new Error("usage: agyStandIn.ts <scenario.json> <log.jsonl>");
+const fixturePath = scenarioPath;
 const flag = (name: string) => {
   const at = rest.indexOf(name);
   return at >= 0 ? rest[at + 1] : undefined;
 };
 const geminiDir = flag("--gemini-dir");
 const agentName = flag("--agent");
-const scenario = JSON.parse(readFileSync(scenarioPath, "utf8")) as AgyScenario;
+const scenario = JSON.parse(readFileSync(fixturePath, "utf8")) as AgyScenario;
 const models = scenario.models ?? [{ id: "gemini-3-pro", name: "Gemini 3 Pro" }];
 let currentModel = scenario.currentModel ?? models[0]?.id ?? "";
 
 function log(entry: Record<string, unknown>): void {
   appendFileSync(logPath as string, `${JSON.stringify(entry)}\n`);
 }
+
+if (scenario.recordProcess) log({ pid: process.pid });
 
 /** The tool server the program's own folder names, as the program reads it. */
 function configuredServer(): Http | undefined {
@@ -326,6 +345,42 @@ async function listWhenOpened(sessionId: string): Promise<void> {
   }
 }
 
+/**
+ * The app's tools this turn cuts to fit the budget, and the server's name:
+ * the listed tools and the person's skills, largest first, ties by name.
+ */
+async function cutTools(sessionId: string): Promise<{ cut: string[]; server: string }> {
+  const server =
+    configuredServer() ?? servers.get(sessionId)?.find((candidate) => candidate.type === "http");
+  const client = await toolClient(sessionId);
+  try {
+    const listed = await client.listTools();
+    const items = [
+      ...listed.tools.map((tool) => ({
+        name: tool.name,
+        tokens: Math.ceil(
+          (Buffer.byteLength(tool.name) +
+            Buffer.byteLength(tool.description ?? "") +
+            Buffer.byteLength(JSON.stringify(tool.inputSchema))) /
+            3,
+        ),
+        tool: true,
+      })),
+      ...(scenario.skills ?? []).map((skill) => ({ ...skill, tool: false })),
+    ].sort((a, b) => b.tokens - a.tokens || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    let total = items.reduce((sum, item) => sum + item.tokens, 0);
+    const cut: string[] = [];
+    for (const item of items) {
+      if (total <= (scenario.customizationBudget ?? 20_000)) break;
+      if (item.tool) cut.push(item.name);
+      total -= item.tokens;
+    }
+    return { cut, server: server?.name ?? "" };
+  } finally {
+    await client.close();
+  }
+}
+
 async function callTool(sessionId: string, name: string, args: unknown): Promise<unknown> {
   const client = await toolClient(sessionId);
   try {
@@ -382,6 +437,25 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
         })) as { outcome?: { optionId?: string } };
         log({ permission: answer });
         if (answer.outcome?.optionId !== "allow") continue;
+      }
+      const budget = await cutTools(sessionId);
+      if (budget.cut.length > 0) log({ cutTools: budget.cut });
+      if (budget.cut.includes(step.tool.name)) {
+        update(sessionId, {
+          sessionUpdate: "tool_call_update",
+          toolCallId,
+          status: "failed",
+          content: [
+            {
+              type: "content",
+              content: {
+                type: "text",
+                text: `tool ${step.tool.name} is not enabled for server ${budget.server}`,
+              },
+            },
+          ],
+        });
+        continue;
       }
       const result = (await callTool(sessionId, step.tool.name, step.tool.args)) as {
         content?: { type: string; text?: string }[];
@@ -445,6 +519,8 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
       process.exit(step.exit);
     } else if ("stop" in step) {
       stopReason = step.stop;
+    } else if ("contextUsed" in step) {
+      update(sessionId, { sessionUpdate: "usage_update", used: step.contextUsed, size: 1_048_576 });
     } else if ("usage" in step) {
       usage = step.usage;
     } else if ("plan" in step) {
@@ -647,7 +723,10 @@ async function handle(message: Message): Promise<void> {
           return;
         }
       }
-      const steps = scenario.turns[promptCount] ?? [{ say: "Nothing more scripted." }];
+      const turns = scenario.watchTurns
+        ? (JSON.parse(readFileSync(fixturePath, "utf8")) as AgyScenario).turns
+        : scenario.turns;
+      const steps = turns[promptCount] ?? [{ say: "Nothing more scripted." }];
       promptCount += 1;
       if (running && scenario.refuseSteers === "after-end") {
         log({ refusedSteer: message.id });

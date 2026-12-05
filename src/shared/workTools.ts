@@ -228,6 +228,8 @@ export const WORK_TOOL_REQUESTS = {
         projects: z.boolean().optional(),
         // With key: which tag names first_tag counts (`tasks-tag.md`).
         tag: z.string().optional(),
+        // Only side-effect tasks, or none of them (`tasks-side-effect.md`).
+        side_effect: z.boolean().optional(),
       }),
     }),
     response: z.object({

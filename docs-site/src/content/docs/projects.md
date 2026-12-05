@@ -127,7 +127,7 @@ Your files stay as they are until you merge a change.
 
 With two projects or more, the top bar shows a project pill.
 Press it, or press ⇧⌘P (Ctrl+Shift+P on Linux and Windows), to open a row of your projects.
-Each pill counts the tasks that wait on you and the tasks that are working.
+Each pill counts the tasks that wait on you, the crew working now and the tasks that sit idle under Working, such as one waiting for its checks.
 Pick a project to focus the window on it.
 
 While a project is in focus:
@@ -173,6 +173,7 @@ On a project with batched pull requests, the **Batches** panel lets you run its 
 **Stop** closes the batch being checked after asking: its changes go back to the front of the line, keep their approval, and wait paused until you start them.
 Its checks still running where the project lives are cancelled, except on Bitbucket Data Center, whose checks another service runs.
 **Try again** runs a held batch's checks again.
+While changes wait for the next batch, the **Batches** panel also shows how many fit and which ones are already rebuilding for a conflict, including when checked against a held batch's snapshot without mixing waiting work into its repair.
 
 **Ask before merging** decides who merges.
 It is on for a new project, so finished work waits for your word.
@@ -211,6 +212,12 @@ A repository can set its own **Scope**, **Rigor** and **Require pull request che
 - A change you merged yourself takes effect at once.
   Any other change waits on the repository's page with **Before**, **After** and **Apply**.
 - Tags, **Where changes go**, **Ask before merging** and the cost limit stay in Settings.
+
+## The accounts a project uses
+
+Once an account is limited with **Use on**, a project's page in **Settings → Projects** shows an **Accounts** line: the accounts its work may run on, on this computer and on your other computers.
+To change it, open the account's menu in **Settings → Intelligence** and choose **Use on**; see [Choose which account does what](/subscriptions-and-quota/#choose-which-account-does-what).
+If no account may run the project, its work waits until one does.
 
 ## Remove a project
 

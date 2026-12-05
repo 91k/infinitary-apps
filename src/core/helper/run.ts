@@ -593,6 +593,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // a model's code.
   let signIns: Promise<HeldSignIns> | undefined;
   const signingIn = (): Promise<HeldSignIns> => {
+    // A stop closes only what loaded before it; loaded after, the sign-ins
+    // would write their folders back after the stop let go, even after a
+    // removal took them away.
+    if (stopped && !signIns) return Promise.reject(new Error("This computer is stopping."));
     signIns ??= leftSignedOut
       .then(() =>
         (options.signIns ?? (async (start) => (await import("./signIns")).startSignIns(start)))({
@@ -699,6 +703,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   /** The conversations once started, which a stop tells synchronously, before the link closes. */
   let conversationsHeld: Conversations | undefined;
   const holding = (): Promise<Conversations> => {
+    // As with the sign-ins: conversations loaded after a stop would never close.
+    if (stopped && !conversations) return Promise.reject(new Error("This computer is stopping."));
     conversations ??= leftSignedOut
       .then(() =>
         (

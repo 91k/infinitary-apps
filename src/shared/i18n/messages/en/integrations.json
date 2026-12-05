@@ -38,6 +38,8 @@
   "integrationsClientFileNotTaken": "{name} takes no client file in this version of Infinitary.",
   "integrationsConfirmKeeps": "An Always choice is kept by {asker}, not by Infinitary.",
   "integrationsConfirmNotNow": "Not now",
+  "integrationsConfirmSendAllowed": "“{action}” is Always allowed in your settings, so an Always choice here lets each one go with no question. {asker} keeps it, not Infinitary.",
+  "integrationsConfirmSendAsks": "While your setting for “{action}” is Asks you, Infinitary still asks you before each one you have not allowed another way. An Always choice here stops {asker}’s question on every one, so those you already allowed then go with no question. {asker} keeps it, not Infinitary.",
   "integrationsConfirmStepLine": "This question is about {step}, a read that “{action}” needs. Your click answers it, then “{action}” goes on, and {asker} may ask again before its next step.",
   "integrationsConfirmStepTitle": "{asker} asks before {step}, a step of “{action}”",
   "integrationsConfirmTitle": "{asker} asks before “{action}”",

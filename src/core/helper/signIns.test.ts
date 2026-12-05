@@ -169,6 +169,66 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     await expect(bindHere({ backend: "pi", provider: "xai" }, accounts)).rejects.toThrow(
       noSignInHere("xai"),
     );
+
+    // Its Use on (docs/subscriptions-tab.md, "Use on") limits it to one
+    // project: the home's pick never binds it to another, nor to work tied to
+    // none, and a home too old to send a project reads no limit.
+    accounts.vault.setUseOn(account.id, ["proj-acme"]);
+    const pick = { backend: "pi", provider: "openai-codex", accountId: account.id } as const;
+    await expect(bindHere({ ...pick, project: "proj-web" }, accounts)).rejects.toThrow(
+      m.placeUseOnNoneHere(),
+    );
+    await expect(bindHere({ ...pick, project: null }, accounts)).rejects.toThrow(
+      m.placeUseOnNoneHere(),
+    );
+    expect(await bindHere({ ...pick, project: "proj-acme" }, accounts)).toMatchObject({
+      accountId: account.id,
+    });
+    expect(await bindHere(pick, accounts)).toMatchObject({ accountId: account.id });
+  });
+
+  // The captain's account Use on ask (docs/subscriptions-tab.md, "Use on"):
+  // a computer's own account is limited from its home, and the home reports
+  // a save only once that computer's rows read it back.
+  it("limits a computer's own account to projects from home, and reports no save its rows do not read back", async () => {
+    standInProviders();
+    const world = await joined();
+    await signInToCodex(world);
+    const account = await vi.waitFor(() => {
+      const found = world
+        .group()
+        ?.signIns?.accounts.find((row) => row.providerId === "openai-codex");
+      if (!found) throw new Error("not yet");
+      return found;
+    });
+    const useOn = () =>
+      world.group()?.signIns?.accounts.find((row) => row.id === account.id)?.useOn;
+
+    await world.signIns.setUseOn(world.deviceId, account.id, ["proj-acme"]);
+    expect(useOn()).toEqual(["proj-acme"]);
+
+    // That computer answers but keeps the old limit: no save is reported.
+    const { accounts } = await world.held();
+    const kept = vi.spyOn(accounts.vault, "setUseOn").mockImplementation(() => {});
+    await expect(world.signIns.setUseOn(world.deviceId, account.id, null)).rejects.toThrow(
+      "has not confirmed the new Use on yet",
+    );
+    expect(useOn()).toEqual(["proj-acme"]);
+    kept.mockRestore();
+
+    // That computer saves it, but its rows no longer list the account: a missing row reads as
+    // no limit, which confirms nothing.
+    const views = accounts.vault.views.bind(accounts.vault);
+    const gone = vi
+      .spyOn(accounts.vault, "views")
+      .mockImplementation(async () => (await views()).filter((row) => row.id !== account.id));
+    await expect(world.signIns.setUseOn(world.deviceId, account.id, null)).rejects.toThrow(
+      "has not confirmed the new Use on yet",
+    );
+    gone.mockRestore();
+    await world.signIns.refresh(world.deviceId);
+    await world.signIns.setUseOn(world.deviceId, account.id, null);
+    expect(useOn()).toBeUndefined();
   });
 
   // INF-4275: a computer's own account keeps going on credits, set from its home.

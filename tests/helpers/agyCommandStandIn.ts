@@ -6,8 +6,10 @@
  * one scenario - what it prints, whether it waits for a pasted code on its
  * stdin, whether it hangs, and how it exits - and logs what it was started
  * with, one JSON line: its arguments, the environment switches it was given
- * and any code it read. Given a scenario for the program's mode for other
- * apps (`acp`), a plain `agy acp`, such as the sign-in check, is played by
+ * and any code it read. Like the program, a print-mode run whose automatic
+ * update is not switched off logs that it started the program's updater.
+ * Given a scenario for the program's mode for other apps (`acp`), a plain
+ * `agy acp`, such as the sign-in check, is played by
  * `tests/helpers/agyStandIn.ts` with that scenario, logging to the same log.
  *
  *   node tests/helpers/agyCommandStandIn.ts <scenario.json> <log.jsonl> <agy arguments...>
@@ -83,10 +85,11 @@ if (args[0] === "acp" && !args.includes("--login") && scenarios.acp) {
 }
 
 function playCommand(): void {
+  const printing = args[0] === "-p" || args[0] === "--print";
   const scenario: AgyCommandPlay = (args[0] === "acp" && args.includes("--login")
     ? scenarios.login
     : undefined) ??
-    (args[0] === "-p" || args[0] === "--print" ? scenarios.print : undefined) ?? {
+    (printing ? scenarios.print : undefined) ?? {
       stderr: `unknown command: ${args.join(" ")}\n`,
       exit: 2,
     };
@@ -98,6 +101,12 @@ function playCommand(): void {
     process.exit(143);
   });
   logStart();
+  // agy 1.5.23 to 1.5.25 in print mode start their background updater, which
+  // replaces the installed program, unless this switch is exactly "true"
+  // ("1" does not stop it). Their `acp` runs never start it.
+  if (printing && process.env.AGY_CLI_DISABLE_AUTO_UPDATE !== "true") {
+    log({ updater: "started" });
+  }
 
   if (scenario.holdOutput) {
     const helper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], {

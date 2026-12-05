@@ -694,7 +694,10 @@ export function googleIntegration(options: GoogleIntegrationOptions): Integratio
           (spec) => spec.name === action,
         )?.effect;
         const step = effect !== undefined && effect !== "reads" && !call.change;
-        return { text: "", confirm: { ...confirm, ...(step ? { step: call.tool } : {}) } };
+        return {
+          text: "",
+          confirm: { ...confirm, tool: call.tool, ...(step ? { step: call.tool } : {}) },
+        };
       }
       if (error instanceof GoogleToolRefused) return { text: error.message, refused: "refused" };
       throw error;

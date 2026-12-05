@@ -32,10 +32,9 @@ Each must be your own Claude subscription, and the same Claude account cannot be
 A Claude account added before this keeps using your Terminal's Claude login until it signs in once more; a card asks for that sign-in, and your Terminal's login stays as it is.
 Your own Claude Code setup, such as your instructions, skills and plugins, still comes from your Claude Code folder.
 
-When a Claude account runs out of allowance, the tasks on it move by themselves, between turns, to the Claude account of the same kind with the most allowance left, and each conversation carries on there.
-Your first mate moves the same way, and Activity says so each time; nothing moves back when the first account resets.
-If only a Claude account of the other kind has allowance, the work waits for the reset, and your first mate offers on a card to move it there.
-A work seat, such as a Claude Team or Enterprise plan, and a personal plan are kept apart: your crew never moves between them by itself.
+When a Claude account runs out of allowance, the tasks on it move by themselves, between turns, to the Claude account with the most allowance left that their project may use, and each conversation carries on there.
+Your first mate moves the same way, only to an account set to **All projects**, and Activity says so each time; nothing moves back when the first account resets.
+If no account the project may use has allowance, the work waits for the reset.
 
 ## More than one Claude subscription
 
@@ -46,13 +45,14 @@ Under that computer in **Settings → Intelligence**, press **Claude** under **A
 Each account keeps its login in a folder of its own there, so the Claude sign-in a terminal there uses stays as it is.
 To add another Claude subscription there, press **Add another Claude account** and sign in the same way.
 Work that runs on that computer uses its own Claude accounts, the account set to **Prefer for crew work** first, then the one with the most allowance to spend.
-A work seat and a personal plan stay apart there too: a project's work starts on an account on the same side as the project's other work.
-When an account there runs out mid-task, the tasks on it move by themselves, between turns, to another Claude account there of the same kind with allowance left, and the work stays on that computer.
-When only an account there of the other kind has allowance, your first mate offers on a card to move the waiting work to it.
+Work there uses only the accounts there whose **Use on** includes its project.
+When an account there runs out mid-task, the tasks on it move by themselves, between turns, to another Claude account there with allowance left that their project may use, and the work stays on that computer.
 **Disconnect** signs that account's folder out there.
 
 A Claude account connected there before this keeps the terminal's sign-in, with **Claude sign-in on** and that computer's name under its name.
 Your first mate asks once on a card to sign it in once more: press **Sign in**, open the link and paste the code, and the account moves into a folder of its own there.
+The card names the organization the account last signed in under, and asks again if a sign-in leaves the account on the terminal's sign-in.
+If you put the card away first, the account keeps its own **Sign in** on its row there.
 See [A computer that runs work](/your-other-computers/#a-computer-that-runs-work).
 
 Each Claude account must be your own subscription.
@@ -61,6 +61,10 @@ Anthropic's terms don't allow sharing a sign-in, and its plan limits assume ordi
 ## Your Google AI plan through Antigravity
 
 If Google's Antigravity is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the Gemini models in your Google AI plan.
+
+A paired computer that runs work can also use its own Antigravity installation and Google sign-in.
+Choose **Antigravity** under that computer’s **Add account** controls after updating both computers.
+Infinitary uses the sign-in already on the work computer when it can; otherwise open the Google link and paste the code back in Settings.
 Your first mate can run on it too: pick a Gemini model under **First mate model**.
 While it runs on Antigravity, your first mate does not read Gmail, Calendar or other Google content itself, because Antigravity keeps its own copy of the conversation, which **Delete Google content** cannot reach; your crewmates still read it.
 Before you sign in, Infinitary shows what Google's terms say: they let another app run Antigravity unchanged, and if Google decides a use breaks its terms, it can suspend your Antigravity access, which you can appeal.
@@ -90,8 +94,28 @@ Rest the pointer on a meter to see when it resets.
 - A Codex account that holds [saved resets](#saved-codex-resets) says how many under its meters.
 
 **Refresh**, at the top of the list, reads every allowance again.
-Infinitary does not read an allowance for OpenRouter or a custom API, and the row says so.
+Infinitary does not read an allowance for OpenRouter, or for a custom API without an allowance reader, and the row says so.
 Amazon Bedrock is billed by use on your AWS account; its row shows this month’s estimate from work Infinitary recorded.
+
+### Claude Code access through a hub
+
+When your company's Claude Code settings give you access through its own hub, the **Claude Code access** row can't read that allowance by itself.
+Choose **Allowance reader** in the row's menu, or search for **Set an allowance reader**, and type a command that asks your hub how much is left.
+**Check now** runs it once and shows what it read.
+**Save** shows the whole command first, and only **Run it and save** sets it.
+Infinitary then runs it every five minutes and when you press **Refresh**, from your home folder on the computer that keeps the account, and stops it after a minute.
+The row shows what it read, how old the reading is, and a **Reader** tag.
+When the hub refuses work, Infinitary runs the reader at once, and an allowance it reads at 0% pauses the account until that allowance resets.
+
+The command prints one reading as JSON:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Each window needs an `id` and a `left_percent` from 0 to 100; `resets_at`, `window_seconds` and `label` are optional.
+The ids `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` and `monthly` keep their usual meaning, and any other id counts for the whole account.
+When the command fails or prints anything else, the row keeps its last reading with its age, never a zero.
 
 ## Amazon Bedrock through your organization
 
@@ -112,7 +136,13 @@ Its settings come first, each with a switch that shows whether it is on; picking
 - **Prefer for crew work** makes your crew use this account first.
   A ✱ marks it.
 - **Paused** stops all work on this account while its switch is on.
+- **Use on** sets which projects may use this account: **All projects**, the default, or **Selected projects**, ticked in a list that opens under the row.
+  A limited account shows how many, such as **2 projects**.
 - **Disconnect** removes the account from Infinitary.
+
+A project's work uses only accounts set to **All projects** or that list it, on this computer and on your other computers.
+Work tied to no project, such as your first mate's own conversation, uses only accounts set to **All projects**, and your first mate stays on the account you pick for it.
+When no account may run a project, its work waits, and a line in your feed says which project and where to allow an account.
 
 When you have two or more accounts of the provider your first mate uses, Settings lets you pick which one your first mate answers on.
 A **firstmate** tag marks that account.
@@ -168,6 +198,7 @@ A sign-in can lapse.
 When it does, the account's row says **sign in again** and shows a **Sign in** button.
 Choose it and sign in the way you did the first time.
 This renews the same account, with its label and choices kept.
+Your first mate also asks on a card, which names the computer when the account is on another computer that runs work.
 
 ## Custom API
 
@@ -180,12 +211,23 @@ You then choose on the **Models** board whether your crew uses these models.
 ### Reasoning on your own server
 
 When no **Reasoning profile** fits a model, leave **Find when checking** selected to let Save look for a setting the server follows.
-Save keeps a setting only after it observes a change in the model's reasoning and checks the levels the setting offers. It can make up to four extra short discovery requests per model; a paid server may charge for them.
+Save keeps a setting after it observes a change in the model's reasoning and checks the levels the setting offers, or, for levels your server lists, after the server accepts them, as below. It can make up to four extra short discovery requests per model; a paid server may charge for them.
 When Save finds a setting, the model's line says **Follows your reasoning level**, or **Reasoning on at every level** when the server only has a switch.
 When your server's model list names a model's reasoning levels, its line says **Server lists** and those levels, and Save tries exactly those, **Extra high** and **Max** included, at two short requests each. The model then offers only the listed levels the server accepted; a level the server refused is named on the line after **Not offered: the server refused**.
+If no reply shows the setting change the model's reasoning, as on a server that hides it, the model still offers the listed levels the server accepted, and its line says **Level sent · reasoning not shown**.
 Choose **Model's own · nothing sent** to skip discovery. If you choose it or Save finds nothing, Infinitary sends no reasoning setting.
 The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
 If **Save** sees the model reason anyway, its line shows **Reasons on its own**.
+
+### A custom API's allowance
+
+When a custom API connects with **Connect with → Token command**, it can also have an **Allowance reader**: a command that asks the server how much allowance is left and prints it as the same JSON as [a Claude Code access reader](#claude-code-access-through-a-hub).
+The field sits under the token command, and **See the JSON format** opens that JSON.
+**Save** shows the whole reader beside the token command and approves both; changing only the reader checks no model again.
+Infinitary then runs it every five minutes, and the connection shows what it read, how old the reading is, and a **Reader** tag.
+Your crew then weighs that connection's models by the allowance left, as it does a subscription's.
+When the server refuses work as too many requests, Infinitary runs the reader at once, and an allowance it reads at 0% pauses the connection until that allowance resets.
+Without a reader, the connection's allowance stays unknown.
 
 ### Connections from a file
 
@@ -223,6 +265,13 @@ A line that climbs means tasks are taking more work than before.
 **Projects** and **Kinds** narrow it to the work you want to compare.
 
 **Recent tasks** lists what each task used.
+
+**Wrapped**, beside the milestones, draws a picture of what your crew did, for you to post.
+Choose a **Look**, **Colors** and a **Period**, and add your name if you like.
+Press a number on the picture to swap another one into its place; **Reset numbers** puts them back.
+**Save picture…** asks where to keep it, starting in Downloads, and **Copy picture** puts it on the clipboard.
+Wrapped remembers your choices for next time.
+It is drawn on your computer, and nothing is uploaded.
 
 Under **Intelligence**, **Ask before a task spends more than** sets an amount.
 A task that passes it stops at a safe point and asks you on a card before it spends more.

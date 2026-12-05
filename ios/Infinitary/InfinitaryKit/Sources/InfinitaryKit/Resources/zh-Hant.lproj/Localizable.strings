@@ -34,7 +34,7 @@
 "accountsAntigravityTurnLimit" = "Antigravity 在自身限制處停止了這一輪（%1$@）。";
 "accountsAntigravityTurnLimitUnknown" = "未提供原因";
 "accountsAntigravityWarningAllowed" = "Google 的條款允許其他 App 原樣執行 Antigravity，例如作為子代理，Infinitary 就是這樣使用它。";
-"accountsAntigravityWarningFaq" = "Google 的常見問題仍說其他 App 不能使用 Antigravity 登入，還沒跟上新條款。";
+"accountsAntigravityWarningFaq" = "Google 的常見問題與其條款說法一致。";
 "accountsAntigravityWarningRuns" = "船員會透過 %1$@ 上的 Antigravity 和你自己的 Google 登入，使用你方案中的 Gemini 模型。";
 "accountsAntigravityWarningSignIn" = "由 Google 自己的程式為你登入，Infinitary 永遠看不到你的密碼或權杖。";
 "accountsAntigravityWarningSuspend" = "如果 Google 認定某種使用違反其條款，可能會暫停你的 Antigravity 存取權，你可以提出申訴。你的 Google 帳戶不受影響。";

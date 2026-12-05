@@ -34,7 +34,7 @@
 "accountsAntigravityTurnLimit" = "أوقف Antigravity الدور عند حدّه الخاص (%1$@).";
 "accountsAntigravityTurnLimitUnknown" = "بلا سبب مذكور";
 "accountsAntigravityWarningAllowed" = "تسمح شروط Google للتطبيقات الأخرى بتشغيل Antigravity دون تعديل، مثلًا كوكيل فرعي، وهكذا يستخدمه Infinitary.";
-"accountsAntigravityWarningFaq" = "لا تزال الأسئلة الشائعة من Google تقول إن التطبيقات الأخرى لا يجوز لها استخدام تسجيل الدخول إلى Antigravity، ولم تُحدَّث بعد وفق الشروط الجديدة.";
+"accountsAntigravityWarningFaq" = "تقول الأسئلة الشائعة من Google الشيء نفسه الذي تقوله شروطها.";
 "accountsAntigravityWarningRuns" = "يعمل أفراد الطاقم على نماذج Gemini في خطتك، عبر Antigravity على %1$@ وتسجيل دخولك إلى Google.";
 "accountsAntigravityWarningSignIn" = "يسجّل برنامج Google نفسه دخولك، ولا يرى Infinitary كلمة مرورك أو رموزك أبدًا.";
 "accountsAntigravityWarningSuspend" = "إذا رأت Google أن استخدامًا ما يخالف شروطها، فيمكنها تعليق وصولك إلى Antigravity، ويمكنك الاعتراض. لا يتأثر حسابك على Google.";

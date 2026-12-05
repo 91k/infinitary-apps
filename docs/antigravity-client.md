@@ -8,7 +8,7 @@ Every Antigravity touchpoint stays behind `src/core/antigravity/`.
 
 Google's Antigravity terms (`https://antigravity.google/terms`) let another app run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it.
 A use Google judges against its terms can cost the person their Antigravity access, which they can appeal, and leaves their Google account alone.
-Google's FAQ (`https://antigravity.google/docs/faq`) still says other apps may not use an Antigravity sign-in, so the sign-in names both and says the FAQ lags the terms.
+Google's FAQ (`https://antigravity.google/docs/faq`) says the same in its answers on third-party software and headless use, so the sign-in links to both and says they agree.
 A new sign-in starts Gemini 4 Hydrogen, Neon and Carbon in the crewmate levels (`STARTER_SLOTS`, `docs/model-lists.md`), so automatic routing sends unattended crew work there.
 Unattended work is the added risk to a person's Antigravity access that INF-3776 named; a person who wants Antigravity to run only a model they name takes its models out of every level.
 
@@ -139,7 +139,7 @@ So the seat's profile says it takes 9,000 bytes whole (`ANTIGRAVITY_TOOL_ANSWER_
 
 Antigravity serves crewmates and the first mate in the catalog (`google-antigravity`, `src/shared/providers.ts`), backed by `AntigravityAuthBackend` (`antigravityAuth.ts`), and the seat stands on its `antigravity-login` binding (`SEAT_BINDINGS`).
 Its chip is off, with "install Antigravity first", on a computer without the program.
-Pressing it shows Google's terms before anything starts, in the catalog entry's own words (`signInWarning`, `ANTIGRAVITY_SIGN_IN_WORDS` in `src/shared/antigravity.ts`): five sentences (what runs where, who holds the sign-in, what the terms allow, what a breach costs, and that the FAQ lags the terms), links to Google's terms and FAQ, and "Sign in with Google" beside "Not now" (design skill `components/core/ConnectChips`).
+Pressing it shows Google's terms before anything starts, in the catalog entry's own words (`signInWarning`, `ANTIGRAVITY_SIGN_IN_WORDS` in `src/shared/antigravity.ts`): five sentences (what runs where, who holds the sign-in, what the terms allow, what a breach costs, and that the FAQ says the same), links to Google's terms and FAQ, and "Sign in with Google" beside "Not now" (design skill `components/core/ConnectChips`).
 Only "Sign in with Google" starts the program's sign-in, and it first asks the program whether it is signed in already (`checkSignIn`, `antigravitySignInCheck.ts`).
 The check runs `agy acp --gemini-dir <folder>` in a folder of the account's own in the vault, never the person's own Antigravity folder, with the program's automatic update off and its account line hidden, as the allowance runs ("The allowance").
 It sends `initialize`, then `session/new` with no tool servers, then `session/close`, and stops the program; it sends no prompt, so it spends nothing of the plan, takes 20 seconds at most, and removes its folder afterwards.

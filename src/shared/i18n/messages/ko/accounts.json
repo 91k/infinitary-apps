@@ -34,7 +34,7 @@
   "accountsAntigravityTurnLimit": "Antigravity가 자체 한도에서 차례를 멈췄어요({reason}).",
   "accountsAntigravityTurnLimitUnknown": "이유 없음",
   "accountsAntigravityWarningAllowed": "Google 약관은 다른 앱이 Antigravity를 수정하지 않고 실행하는 것을 허용해요. 예를 들어 하위 에이전트로 쓰는 방식이고, Infinitary가 이렇게 사용해요.",
-  "accountsAntigravityWarningFaq": "Google FAQ에는 아직 다른 앱이 Antigravity 로그인을 쓰면 안 된다고 적혀 있고, 새 약관이 반영되지 않았어요.",
+  "accountsAntigravityWarningFaq": "Google FAQ에도 약관과 같은 내용이 적혀 있어요.",
   "accountsAntigravityWarningRuns": "선원들은 {here}의 Antigravity와 본인의 Google 로그인을 통해 요금제의 Gemini 모델로 일해요.",
   "accountsAntigravityWarningSignIn": "로그인은 Google의 프로그램이 직접 처리하고, Infinitary는 비밀번호나 토큰을 절대 보지 않아요.",
   "accountsAntigravityWarningSuspend": "Google이 약관 위반이라고 판단하면 Antigravity 접근을 정지할 수 있고, 이의를 제기할 수 있어요. Google 계정에는 영향이 없어요.",

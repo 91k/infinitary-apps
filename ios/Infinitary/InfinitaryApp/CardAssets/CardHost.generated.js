@@ -7462,29 +7462,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function accountsAntigravityWarningFaq() {
     switch (currentLanguage()) {
       case "ar":
-        return `لا تزال الأسئلة الشائعة من Google تقول إن التطبيقات الأخرى لا يجوز لها استخدام تسجيل الدخول إلى Antigravity، ولم تُحدَّث بعد وفق الشروط الجديدة.`;
+        return `تقول الأسئلة الشائعة من Google الشيء نفسه الذي تقوله شروطها.`;
       case "de":
-        return `Googles FAQ sagt noch, dass andere Apps keine Antigravity-Anmeldung nutzen dürfen, und ist noch nicht an die neuen Bedingungen angepasst.`;
+        return `Googles FAQ sagt dasselbe wie seine Bedingungen.`;
       case "es":
-        return `Las preguntas frecuentes de Google aún dicen que otras apps no pueden usar un inicio de sesión de Antigravity, y todavía no reflejan las nuevas condiciones.`;
+        return `Las preguntas frecuentes de Google dicen lo mismo que sus condiciones.`;
       case "fr":
-        return `La FAQ de Google indique encore que d’autres apps ne peuvent pas utiliser une connexion Antigravity, et n’a pas encore suivi les nouvelles conditions.`;
+        return `La FAQ de Google dit la même chose que ses conditions.`;
       case "ja":
-        return `Google の FAQ には、ほかのアプリが Antigravity のサインインを使ってはいけないとまだ書かれており、新しい規約にまだ追いついていません。`;
+        return `Google の FAQ にも、規約と同じことが書かれています。`;
       case "ko":
-        return `Google FAQ에는 아직 다른 앱이 Antigravity 로그인을 쓰면 안 된다고 적혀 있고, 새 약관이 반영되지 않았어요.`;
+        return `Google FAQ에도 약관과 같은 내용이 적혀 있어요.`;
       case "pt-BR":
-        return `As perguntas frequentes do Google ainda dizem que outros apps não podem usar um login do Antigravity, e ainda não acompanham os novos termos.`;
+        return `As perguntas frequentes do Google dizem o mesmo que os termos.`;
       case "zh-Hans":
-        return `Google 的常见问题仍然说其他应用不能使用 Antigravity 登录，还没有跟上新条款。`;
+        return `Google 的常见问题与其条款说法一致。`;
       case "zh-Hant":
-        return `Google 的常見問題仍說其他 App 不能使用 Antigravity 登入，還沒跟上新條款。`;
+        return `Google 的常見問題與其條款說法一致。`;
       case "en-XA":
-        return `[Ĝööĝļé'š ƑÅǪ šţîļļ šáýš öţĥéŕ áþþš ɱáý ñöţ ûšé áñ Åñţîĝŕáṽîţý šîĝñ-îñ, áñð ĥáš ñöţ çáûĝĥţ ûþ ŵîţĥ ţĥé ñéŵ ţéŕɱš ýéţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ĝööĝļé'š ƑÅǪ šáýš ţĥé šáɱé áš îţš ţéŕɱš. ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Google's FAQ still says other apps may not use an Antigravity sign-in, and has not caught up with the new terms yet.‬`;
+        return `‮Google's FAQ says the same as its terms.‬`;
     }
-    return `Google's FAQ still says other apps may not use an Antigravity sign-in, and has not caught up with the new terms yet.`;
+    return `Google's FAQ says the same as its terms.`;
   }
   function accountsAntigravityWarningRuns(input2) {
     const here = input2.here;

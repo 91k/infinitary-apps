@@ -34,7 +34,7 @@
   {"said":{"m":"accountsAntigravityTurnLimit","a":{"reason":"‹reason›"}},"words":"Antigravity stopped the turn at its own limit (‹reason›)."},
   {"said":{"m":"accountsAntigravityTurnLimitUnknown"},"words":"no reason given"},
   {"said":{"m":"accountsAntigravityWarningAllowed"},"words":"Google's terms allow other apps to run Antigravity unchanged, for example as a subagent, which is how Infinitary uses it."},
-  {"said":{"m":"accountsAntigravityWarningFaq"},"words":"Google's FAQ still says other apps may not use an Antigravity sign-in, and has not caught up with the new terms yet."},
+  {"said":{"m":"accountsAntigravityWarningFaq"},"words":"Google's FAQ says the same as its terms."},
   {"said":{"m":"accountsAntigravityWarningRuns","a":{"here":"‹here›"}},"words":"Crewmates run on the Gemini models in your plan, through Antigravity on ‹here› and your own Google sign-in."},
   {"said":{"m":"accountsAntigravityWarningSignIn"},"words":"Google's own program signs you in, and Infinitary never sees your password or tokens."},
   {"said":{"m":"accountsAntigravityWarningSuspend"},"words":"If Google decides a use breaks its terms, it can suspend your Antigravity access, and you can appeal. Your Google account is not affected."},

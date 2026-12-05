@@ -34,7 +34,7 @@
   "accountsAntigravityTurnLimit": "Antigravity detuvo el turno en su propio límite ({reason}).",
   "accountsAntigravityTurnLimitUnknown": "sin motivo indicado",
   "accountsAntigravityWarningAllowed": "Las condiciones de Google permiten que otras apps ejecuten Antigravity sin modificarlo, por ejemplo como subagente, que es como lo usa Infinitary.",
-  "accountsAntigravityWarningFaq": "Las preguntas frecuentes de Google aún dicen que otras apps no pueden usar un inicio de sesión de Antigravity, y todavía no reflejan las nuevas condiciones.",
+  "accountsAntigravityWarningFaq": "Las preguntas frecuentes de Google dicen lo mismo que sus condiciones.",
   "accountsAntigravityWarningRuns": "Los tripulantes usan los modelos Gemini de tu plan, a través de Antigravity en {here} y tu propio inicio de sesión de Google.",
   "accountsAntigravityWarningSignIn": "El propio programa de Google inicia tu sesión, e Infinitary nunca ve tu contraseña ni tus tokens.",
   "accountsAntigravityWarningSuspend": "Si Google decide que un uso incumple sus condiciones, puede suspender tu acceso a Antigravity, y puedes apelar. Tu cuenta de Google no se ve afectada.",

@@ -153,6 +153,13 @@ html {
   --rail-docked-right: 0px;
   --occupied-rail-left: var(--rail-docked-left);
   --occupied-rail-right: var(--rail-docked-right);
+  --crew-stage-rail-left: var(--rail-docked-left);
+  --crew-stage-rail-right: var(--rail-docked-right);
+}
+/* A card borrows rail space without changing the room the crew returns to. */
+html[data-rails-folded-for-prompt] {
+  --crew-stage-rail-left: 0px;
+  --crew-stage-rail-right: 0px;
 }
 /* The rails stay where a person docked them in a right-to-left language
    too: the left rail on the left, the right rail on the right, though the

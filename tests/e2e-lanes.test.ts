@@ -75,6 +75,10 @@ it("collects every spec once, isolates app boundaries and serializes voice, pain
     "integrations-google.spec.ts",
   ];
   const applicationFiles = [
+    // INF-9124: the tag journeys share workers, never their app data or service stand-ins.
+    "suggest-tags.spec.ts",
+    "task-tag-check.spec.ts",
+    "task-tags.spec.ts",
     // INF-1258: the captain asked to move the reviewed recent journeys into parallel.
     "copilot-sign-in.spec.ts",
     "crew-board-delta.spec.ts",

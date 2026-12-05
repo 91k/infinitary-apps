@@ -1339,7 +1339,10 @@ describe("the batch's verdict and the alpha's proof, as they stood with the firs
   const unit = `${SWEEP}${FAILED_JOB.slice(FAILED_JOB.lastIndexOf(" · ") + " · ".length)}`;
   const macJourneys = `${SWEEP}Desktop journeys (Mac; group 2/2)`;
   const macNative = `${SWEEP}Native tests, replay and package (Mac)`;
-  const linuxJourney = `${SWEEP}Linux journeys / Merge batch · App journeys (Linux; serial group 3/3)`;
+  const linuxJourney = runJobNames("batch-pull-request.yml", passedRun)
+    .findLast((name) => name.includes("App journeys (Linux; serial group "))
+    ?.slice(BATCH_PULL_CHECKS.length);
+  if (!linuxJourney) throw new Error("The batch did not list a Linux serial journey group");
   const codeChecks = `${SWEEP}Code checks and build (Linux)`;
   const noFile = "2026-11-08T08:05:48.9690171Z ##[error]Process completed with exit code 1.\n";
   // A Mac lane whose journey failed and whose package step failed after it:

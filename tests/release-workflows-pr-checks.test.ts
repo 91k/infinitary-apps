@@ -1031,7 +1031,7 @@ describe("public CI admission", () => {
       reached.some((line) => /verify\.yml:linux-tests Unit tests .* ubuntu-24\.04$/.test(line)),
     ).toBe(true);
     expect(reached).toContain(
-      ".github/workflows/source-journeys.yml:source-desktop desktop 3 3 ubuntu-24.04",
+      ".github/workflows/source-journeys.yml:source-desktop desktop 6 6 ubuntu-24.04",
     );
     // The edited journeys' rounds reached hosted Ubuntu and GitHub's Mac, and
     // the request-replacing job, which only a request needs, took none.

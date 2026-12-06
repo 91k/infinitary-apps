@@ -70976,6 +70976,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `from ${key}`;
   }
+  function recordGoCaptain() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أعطاه ضغطك على بدء الإذن بالبدء`;
+      case "de":
+        return `dein Starten hat es freigegeben`;
+      case "es":
+        return `tu Iniciar le dio luz verde`;
+      case "fr":
+        return `votre Démarrer lui a donné le feu vert`;
+      case "ja":
+        return `あなたの開始で開始が許可されました`;
+      case "ko":
+        return `내가 누른 시작으로 시작이 허용됐어요`;
+      case "pt-BR":
+        return `seu Iniciar deu sinal verde`;
+      case "zh-Hans":
+        return `你按下开始，准许它开始`;
+      case "zh-Hant":
+        return `你按下開始，准許它開始`;
+      case "en-XA":
+        return `[ýöûŕ Šţáŕţ ĝáṽé îţ ţĥé ĝö ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your Start gave it the go‬`;
+    }
+    return `your Start gave it the go`;
+  }
+  function recordGoFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أعطاه نائب القبطان الإذن بالبدء`;
+      case "de":
+        return `dein erster Offizier hat es freigegeben`;
+      case "es":
+        return `tu primer oficial le dio luz verde`;
+      case "fr":
+        return `votre second lui a donné le feu vert`;
+      case "ja":
+        return `一等航海士が開始を許可しました`;
+      case "ko":
+        return `일등항해사가 시작을 허용했어요`;
+      case "pt-BR":
+        return `seu imediato deu sinal verde`;
+      case "zh-Hans":
+        return `你的大副准许它开始`;
+      case "zh-Hant":
+        return `你的大副准許它開始`;
+      case "en-XA":
+        return `[ýöûŕ ƒîŕšţ ɱáţé ĝáṽé îţ ţĥé ĝö ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮your first mate gave it the go‬`;
+    }
+    return `your first mate gave it the go`;
+  }
+  function recordGoQueued() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضعته في قائمة الانتظار، وهذا يمنحه الإذن بالبدء عند انتهاء ما ينتظره`;
+      case "de":
+        return `du hast es eingereiht, das gibt es frei, sobald seine Wartezeiten enden`;
+      case "es":
+        return `lo pusiste en cola, lo que le da luz verde cuando terminen sus esperas`;
+      case "fr":
+        return `vous l'avez mise en attente, ce qui lui donne le feu vert quand ses attentes prennent fin`;
+      case "ja":
+        return `あなたが待機に入れたため、待っているものが終わると開始が許可されます`;
+      case "ko":
+        return `대기열에 넣었으므로 기다리는 일이 끝나면 시작이 허용돼요`;
+      case "pt-BR":
+        return `você a colocou na fila, o que dá sinal verde quando as esperas terminarem`;
+      case "zh-Hans":
+        return `你把它放入队列，等待结束后即准许开始`;
+      case "zh-Hant":
+        return `你把它放入佇列，等待結束後即准許開始`;
+      case "en-XA":
+        return `[ýöû ǫûéûéð îţ, ŵĥîçĥ ĝîṽéš îţ ţĥé ĝö öñçé îţš ŵáîţš éñð ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮you queued it, which gives it the go once its waits end‬`;
+    }
+    return `you queued it, which gives it the go once its waits end`;
+  }
   function recordHelperAskFirstMate() {
     switch (currentLanguage()) {
       case "ar":
@@ -153389,6 +153470,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     recordFactTags,
     recordFoldedMore,
     recordFromTask,
+    recordGoCaptain,
+    recordGoFirstmate,
+    recordGoQueued,
     recordHelperAskFirstMate,
     recordHelperClosed,
     recordHelperLocalCare,
@@ -158305,6 +158389,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "recordFactTags": [],
     "recordFoldedMore": ["count"],
     "recordFromTask": ["key"],
+    "recordGoCaptain": [],
+    "recordGoFirstmate": [],
+    "recordGoQueued": [],
     "recordHelperAskFirstMate": [],
     "recordHelperClosed": [],
     "recordHelperLocalCare": [],

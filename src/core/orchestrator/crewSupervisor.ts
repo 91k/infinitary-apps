@@ -1046,7 +1046,7 @@ export class CrewSupervisor {
       cards: this.cards,
       intake: this.intake,
       pendingStarts: {
-        has: (taskId) => this.hostOps.pendingStarts.has(taskId),
+        has: (taskId) => this.hostOps.captainStartPending(taskId),
         forget: (taskId) => this.hostOps.forgetPendingStart(taskId),
       },
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),

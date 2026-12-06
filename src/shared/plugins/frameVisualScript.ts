@@ -349,15 +349,12 @@ export const FRAME_VISUAL_SCRIPT = `
     range.selectNodeContents(node);
     return range.getBoundingClientRect();
   }
-  // Binary search text nodes by box bottom/top so carrying on long cards is O(log N + node length).
+  // Scan in document order, not by halving: the whitespace between blocks reads as an all-zero box, and
+  // side-by-side columns or SVG labels put later nodes higher, so box edges are not sorted by node order.
+  // visualWords already reads every element's box, so one more box per node keeps the same order of cost.
   function visualFirstInView(words, top) {
-    var lo = 0, hi = words.nodes.length - 1, hit = words.nodes.length;
-    while (lo <= hi) {
-      var mid = (lo + hi) >> 1;
-      if (visualNodeBox(words.nodes[mid]).bottom > top) { hit = mid; hi = mid - 1; }
-      else lo = mid + 1;
-    }
-    for (var k = hit; k < words.nodes.length; k++) {
+    for (var k = 0; k < words.nodes.length; k++) {
+      if (visualNodeBox(words.nodes[k]).bottom <= top) continue;
       var start = words.starts[k], end = start + words.nodes[k].data.length;
       for (var i = start; i < end; i++) {
         if (!/\\S/.test(words.text[i])) continue;
@@ -368,13 +365,8 @@ export const FRAME_VISUAL_SCRIPT = `
     return visualSolid(words, 0, 1);
   }
   function visualLastInView(words, bottom) {
-    var lo = 0, hi = words.nodes.length - 1, hit = -1;
-    while (lo <= hi) {
-      var mid = (lo + hi) >> 1;
-      if (visualNodeBox(words.nodes[mid]).top <= bottom) { hit = mid; lo = mid + 1; }
-      else hi = mid - 1;
-    }
-    for (var k = hit; k >= 0; k--) {
+    for (var k = words.nodes.length - 1; k >= 0; k--) {
+      if (visualNodeBox(words.nodes[k]).top > bottom) continue;
       var start = words.starts[k], end = start + words.nodes[k].data.length;
       for (var i = end - 1; i >= start; i--) {
         if (!/\\S/.test(words.text[i])) continue;

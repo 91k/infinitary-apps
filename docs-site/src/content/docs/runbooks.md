@@ -70,6 +70,8 @@ Six start off until you turn them on: **Batched pull requests**, **Pull request 
 - **Moving secrets in**: how a crewmate moves secrets from another tool into **Secrets** without any agent seeing a value.
   A crewmate reads it only during such a move.
   See [Secrets](/secrets/).
+- **Moving from kunchenguid/firstmate**: how your first mate and a crewmate move projects, queued work, standing preferences and secrets files from a `kunchenguid/firstmate` folder into Infinitary without changing that folder.
+  See [Moving from kunchenguid/firstmate](/from-firstmate/).
 - **Feedback**: type `/feedback` and a few words in any message box, and a crewmate drafts an issue for Infinitary's maker that you read and publish yourself.
   It carries facts about the app and your system, never your names, paths or projects.
 - **Advanced architecture**: maps a project's parts and how they connect, and shows what a change moves on that map.

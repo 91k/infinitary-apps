@@ -34,6 +34,7 @@ import { notAllowedAsks, unreadableRowAnswers } from "@shared/integrations";
 import type { InvokeRequest } from "@shared/ipc";
 import { VALIDATION_GAPS_FIELD } from "@shared/liveValidation";
 import { heldMerges } from "@shared/mergeHeld";
+import { unknownOpenCardRefusal } from "@shared/refusalList";
 import { SECRET_BRING_CARD_WORDS } from "@shared/secretBring";
 import { SECRET_ASK_CARD_WORDS } from "@shared/secrets";
 import { ACTION_VALUE_MAX_BYTES } from "../../shared/plugins/bridge";
@@ -209,10 +210,14 @@ export class CardActions {
     // author, or the first mate once its task has closed, as on an open card.
     const card = pressed?.card ?? this.core.cards.get(id) ?? this.core.cards.ended.get(id);
     if (!card) {
+      if (this.core.cards.stored(id)) {
+        throw new Error(`Card "${id}" is closed; its thread takes no more replies.`);
+      }
       throw new Error(
-        this.core.cards.stored(id)
-          ? `Card "${id}" is closed; its thread takes no more replies.`
-          : `Unknown card "${id}".`,
+        unknownOpenCardRefusal(
+          id,
+          this.core.cards.snapshot().map((entry) => entry.id),
+        ),
       );
     }
     if (!cardTakesReplies(card)) {

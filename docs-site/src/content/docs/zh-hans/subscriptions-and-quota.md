@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: 订阅和额度
@@ -114,6 +114,7 @@ Infinitary 会尽可能使用已有的登录；否则，请打开 Google 链接�
 登录由 Antigravity 自己的 Google 登录完成，所以 Infinitary 永远看不到你的密码或令牌，你可以连接一个 Antigravity 账户。
 如果你电脑上的 Antigravity 已经登录，**使用 Google 登录** 会直接使用这次登录，不打开 Google 的页面，账户会显示你的套餐，例如 Antigravity Starter Quota。
 Infinitary 会在启动时、每隔几小时以及你在设置中打开 **智能** 时询问 Antigravity 你的套餐提供哪些 Gemini 模型，不发送任何消息，所以 Google 为你的套餐新增的模型会自动出现。
+Antigravity 的 Orchestrator 模型只能在 Antigravity 内使用，因此不包含在内。
 要使用其他 Google 账户，请在账户菜单中选择 **使用其他 Google 账户登录**；这也会切换终端中 Antigravity 使用的账户。
 船员或大副用它工作时，它的额度每五分钟读取一次；你打开 **智能** 时也会读取。
 
@@ -308,6 +309,7 @@ Infinitary 只读取这个文件：它从不修改文件，也从不使用写在
 **项目** 和 **类型** 可以把范围缩小到你想比较的工作。
 
 **最近的任务** 列出每个任务的用量。
+使用 **排序** 可按最新或预估费用最高排列；**查看更多** 每次增加十个任务。
 
 里程碑旁边的 **Wrapped** 会绘制一张记录船员们工作成果的图片，供你发布。
 选择 **样式**、**配色** 和 **时间范围**，愿意的话再加上你的名字。

@@ -213,7 +213,8 @@ The summary reads the task contract and routing fields it needs for work kind wi
 
 ## Recent tasks
 
-`UsageStore.tasks({ period, scope, limit }, { now })` answers the tasks with recorded usage in the period and work, newest created first.
+`UsageStore.tasks({ period, scope, limit, sort }, { now })` answers the tasks with recorded usage in the period and work.
+The default is newest created first; Highest cost orders the whole matching set by its known estimated dollars before the limit, with unknown estimates last and creation time and task ID breaking ties.
 Only `all` and `task` work has tasks; the first mate and other work are never one.
 A tie on the moment a task was created breaks by task id, so a longer read lists a shorter one's tasks first, in the same order, and a refresh neither repeats nor skips one.
 It answers the first `limit` of them, at most `USAGE_TASKS_MAX`, and `matching`, how many there are.
@@ -314,7 +315,9 @@ INF-6217's plan added Cost per task under the daily bars.
   Projects and kinds go largest first in the unit shown, those with no value in it after, and names break ties.
 - Recent tasks lists ten tasks, then ten more each time See more is chosen, each with Input, Output, Cache read, Cache write and Total in full in the unit shown.
   A category no record reported reads "Not available", and one some records reported says how many; in dollars only an estimate's recorded parts appear, never a total split after the fact.
-  The list starts over at ten when the period or the work changes and stays as it is when the unit does; a read that fails keeps the tasks shown and offers Try again.
+  The list starts over at ten when the period, work or sort changes and stays as it is when the unit does; a read that fails keeps the tasks shown and offers Try again.
+  Sort starts at Newest when Usage opens, stays selected while the tab remains open, and uses estimated dollars even when tokens are shown.
+  A view of an older home retains Newest and does not offer an unsupported sort.
 
 - The unit switch changes every amount together, within Usage only; counts stay counts.
   The core keeps it (`appearance.usageUnit`); Usage opens in estimated dollars until the captain picks tokens (`DEFAULT_USAGE_UNIT`).

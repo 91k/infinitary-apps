@@ -228,6 +228,47 @@ describe("finding A: the actual background record reader", () => {
     }
   });
 
+  it("orders Recent tasks by cost before the limit in the record process", async () => {
+    const dir = scratchDir("infinitary-record-usage-sort-");
+    const db = openDatabase(dir);
+    const reader = new RecordReader(forkChildProcess(entry), join(dir, "firstmate.db"));
+    const now = vi.spyOn(Date, "now").mockReturnValue(AT);
+    try {
+      let created = AT - 7_200_000;
+      const tasks = new TaskService({ db, now: () => created });
+      const usage = new UsageStore(db);
+      seedTask(tasks, { id: "expensive", title: "Build the report", status: "queued" });
+      created += 3_600_000;
+      seedTask(tasks, { id: "recent", title: "Review the report", status: "queued" });
+      usage.record({
+        taskId: "expensive",
+        usage: { input: 1000, cost: 4, costSource: "listed-prices" },
+        at: AT,
+      });
+      usage.record({
+        taskId: "recent",
+        usage: { input: 500, cost: 1, costSource: "listed-prices" },
+        at: AT,
+      });
+      const background = usageReads(usage, { view: () => ({ models: [], byName: [] }) }, reader);
+      const onParent = vi.spyOn(UsageStore.prototype, "tasks");
+      const result = await background.tasks({
+        period: "30d",
+        scope: "all",
+        limit: 1,
+        sort: "highest-cost",
+      });
+      expect(result.tasks.map((row) => row.task.title)).toEqual(["Build the report"]);
+      expect(result.matching).toBe(2);
+      expect(onParent).not.toHaveBeenCalled();
+    } finally {
+      now.mockRestore();
+      vi.restoreAllMocks();
+      await reader.dispose();
+      db.close();
+    }
+  });
+
   it("rejects pending reads on shutdown instead of running them on the parent's thread", async () => {
     const dir = scratchDir("infinitary-record-shutdown-");
     const db = openDatabase(dir);

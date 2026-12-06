@@ -54,5 +54,15 @@
   },
   "projectsMoveTitleInto": "Move {repositories} into {project}?",
   "projectsMoveTitleOwn": "Move {repositories} into a project of its own?",
+  "projectsSetupBatchAdd": "Add projects",
+  "projectsSetupBatchLead": "Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.",
+  "projectsSetupBatchListLegend": "Projects to add",
+  "projectsSetupBatchSuggested": "Suggested",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "one": "Add {count} project?",
+    "other": "Add {count} projects?"
+  },
+  "projectsSetupBatchWork": "Once they are added, your first mate starts this work: {work}",
   "projectsSetupLeftFolder": "Its folder is still in your projects folder, so adding it links that folder instead of cloning a second copy."
 }

@@ -1907,6 +1907,20 @@
       <string>未完了のタスク%1$ld件が %2$@ に加わります。キーはそのままです：</string>
     </dict>
   </dict>
+  <key>projectsSetupBatchTitle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld件のプロジェクトを追加しますか？</string>
+    </dict>
+  </dict>
   <key>recordAgeDays</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

@@ -180,6 +180,8 @@
   "commandProjectFocusClearWords": "필터, 집중, 프로젝트, 지우기",
   "commandProjectFocusOpen": "프로젝트에 집중",
   "commandProjectFocusOpenWords": "필터, 프로젝트, 알약",
+  "commandProjectsMoveFromFirstmate": "kunchenguid/firstmate 설정 옮겨 오기",
+  "commandProjectsMoveFromFirstmateWords": "이전, 옮기기, 가져오기, 프로젝트, firstmate, kunchenguid",
   "commandRegionsDown": "창의 아래 부분으로 이동",
   "commandRegionsDownWords": "창, 패널, 아래",
   "commandRegionsLeft": "창의 왼쪽 부분으로 이동",

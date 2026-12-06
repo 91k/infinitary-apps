@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "O Antigravity em %1$@ não consegue acessar as ferramentas do Infinitary. Atualize o Antigravity e inicie a tarefa de novo.";
 "accountsAntigravityNotGemini" = "O Infinitary usa o Antigravity só com modelos Gemini, e %1$@ não é um deles.";
 "accountsAntigravityNotNow" = "Agora não";
+"accountsAntigravityOrchestrator" = "O %1$@ funciona só dentro do Antigravity, então o Infinitary não pode executá-lo.";
 "accountsAntigravitySeatNotIsolated" = "O Antigravity em %1$@ ofereceu ao seu imediato ferramentas que o Infinitary não deu a ele, então o Infinitary parou o turno. Atualize o Antigravity e tente de novo.";
 "accountsAntigravitySignInGo" = "Fazer login com o Google";
 "accountsAntigravitySignedOut" = "O Antigravity não tem login feito em %1$@. Faça login no Antigravity e inicie a tarefa de novo.";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "filtro, foco, projeto, limpar";
 "commandProjectFocusOpen" = "Focar em um projeto";
 "commandProjectFocusOpenWords" = "filtrar, filtro, projeto, etiqueta";
+"commandProjectsMoveFromFirstmate" = "Migrar uma configuração do kunchenguid/firstmate";
+"commandProjectsMoveFromFirstmateWords" = "migrar, mover, importar, projetos, firstmate, kunchenguid";
 "commandRegionsDown" = "Ir para a parte da janela abaixo";
 "commandRegionsDownWords" = "área, painel, abaixo";
 "commandRegionsLeft" = "Ir para a parte da janela à esquerda";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "Agora não";
 "projectsMoveTitleInto" = "Mover %2$@ para %1$@?";
 "projectsMoveTitleOwn" = "Mover %1$@ para um projeto próprio?";
+"projectsSetupBatchAdd" = "Adicionar projetos";
+"projectsSetupBatchLead" = "Seu imediato pede para adicionar estes projetos. Desmarque os que quiser pular ou abra uma linha para mudar as configurações. Nada muda até você clicar em “Adicionar projetos”.";
+"projectsSetupBatchListLegend" = "Projetos para adicionar";
+"projectsSetupBatchSuggested" = "Sugerido";
+"projectsSetupBatchWork" = "Assim que forem adicionados, seu imediato inicia este trabalho: %1$@";
 "projectsSetupLeftFolder" = "A pasta dele ainda está na sua pasta de projetos, então adicioná-lo vincula essa pasta em vez de clonar o projeto de novo.";
 "recordAgeJustNow" = "agora mesmo";
 "recordAgeShortDays" = "%1$@ d";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ já foi adicionado. A linha dele está aberta.";
 "settingsAddProjectClose" = "Fechar";
 "settingsAddProjectFind" = "Buscar um repositório";
+"settingsAddProjectFirstmate" = "Migrar uma configuração do kunchenguid/firstmate";
 "settingsAddProjectFolderHere" = "Pasta neste computador";
 "settingsAddProjectFolderOn" = "Pasta em %1$@";
 "settingsAddProjectFolderPathOn" = "O caminho da pasta em %1$@";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "Remover";
 "settingsAppearanceThemeOwnRemoveNamed" = "Remover %1$@";
 "settingsAppearanceThemeYours" = "Seus";
+"settingsAppearanceThemeYoursNote" = "Seus temas próprios estão em todos os computadores. Remover um tira ele de todos, e um computador que o esteja usando volta para Escuro ou Claro.";
 "settingsAppearanceWash" = "Véu da janela";
 "settingsAppearanceWashDescription" = "Quanto da cor do tema cobre o fundo desfocado. 40%% é o padrão.";
 "settingsAppearanceWashValue" = "%1$@%% de opacidade";
@@ -4726,6 +4736,8 @@
 "settingsRunbookFeedbackName" = "Feedback";
 "settingsRunbookFormalVerificationDescription" = "Verifique por máquina, em muitos casos, cada regra que uma mudança cria e que precisa valer em todos os casos. Experimental.";
 "settingsRunbookFormalVerificationName" = "Verificação formal";
+"settingsRunbookFromFirstmateDescription" = "Como os projetos, o trabalho na fila e as preferências permanentes de uma pessoa passam de uma pasta do kunchenguid/firstmate para o Infinitary, deixando essa pasta como estava. Só é lido durante uma migração.";
+"settingsRunbookFromFirstmateName" = "Migrar do kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "Quando um trabalho começa a esperar sem nada que o retome, ou depois de 55 minutos sem atividade, seu imediato dá uma olhada, faz ele andar ou pergunta a você uma vez.";
 "settingsRunbookHeartbeatName" = "Pulsação";
 "settingsRunbookLessonsDescription" = "Orientações e partes de cartão para aprender e praticar.";
@@ -4898,6 +4910,7 @@
 "settingsSoundOwnDescribe" = "Descrever a sua";
 "settingsSoundOwnDescription" = "Descreva a música que você quer, e seu imediato a escreve como um estilo para os instrumentos do próprio app, listado em Seus.";
 "settingsSoundOwnDraft" = "Escreva minha própria música ambiente: ";
+"settingsSoundOwnEveryComputer" = "Seus estilos próprios estão em todos os computadores. Remover um tira ele de todos, e um computador que o esteja tocando volta para Infinitary.";
 "settingsSoundOwnNoWords" = "Um estilo que seu imediato escreveu para você.";
 "settingsSoundOwnRemove" = "Remover";
 "settingsSoundOwnRemoveNamed" = "Remover %1$@";
@@ -5257,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "Nenhum uso de tarefas nesta seleção.";
 "settingsUsageRecentFailed" = "Não foi possível ler as tarefas recentes agora.";
 "settingsUsageRecentHeading" = "Tarefas recentes";
-"settingsUsageRecentLead" = "Tarefas mais novas primeiro · Valores no período selecionado";
+"settingsUsageRecentLead" = "Valores no período selecionado";
 "settingsUsageRecentList" = "Tarefas recentes";
 "settingsUsageRecentReading" = "Lendo as tarefas recentes…";
 "settingsUsageRecentTokensLegend" = "A entrada exclui tokens em cache. O total conta cada categoria só uma vez.";
@@ -5275,6 +5288,9 @@
 "settingsUsageScopeTask" = "Trabalho das tarefas";
 "settingsUsageSeeMore" = "Ver mais";
 "settingsUsageShowAs" = "Mostrar o uso em";
+"settingsUsageSortHighestCost" = "Maior custo";
+"settingsUsageSortLabel" = "Ordenar";
+"settingsUsageSortNewest" = "Mais recentes";
 "settingsUsageSplitFor" = "Dividido por categoria em %2$@ de %1$@ registros com preço.";
 "settingsUsageSubtotal" = "Subtotal";
 "settingsUsageSummary" = "%2$@ tokens · %1$@";
@@ -5645,11 +5661,13 @@
 "uiCardListLabel" = "Cartões esperando por você";
 "uiCardListShow" = "Lista";
 "uiCardListStack" = "Pilha";
+"uiCardListTitle" = "Aguardando você";
 "uiCardListWorking" = "Tripulante trabalhando";
 "uiCardMaximize" = "Maximizar o cartão";
 "uiCardNextQuestion" = "Próxima pergunta";
 "uiCardPreviousQuestion" = "Pergunta anterior";
 "uiCardPutEveryCardAside" = "Deixar todos os cartões de lado";
+"uiCardPutEveryCardAsideRest" = "Deixar todos os cartões de lado · cada um aguarda em Tarefas, volta quando mudar";
 "uiCardRestore" = "Restaurar o cartão";
 "uiCardStackNext" = "Próximo cartão";
 "uiCardStackPrevious" = "Cartão anterior";
@@ -5799,6 +5817,7 @@
 "viewHomeUpdateTryAgain" = "Tentar de novo";
 "viewHomeUpdateWaitingFor" = "Esperando %1$@ terminar o que está rodando.";
 "viewModelCheckUpdateThere" = "Atualize o Infinitary em %1$@ antes de verificar novos modelos aqui.";
+"viewOwnListOutOfReach" = "%1$@ está fora de alcance. Tente de novo quando ele voltar.";
 "viewPillNewer" = "%1$@ tem uma versão mais recente do Infinitary. Atualize o Infinitary neste computador para fazer alterações.";
 "viewPillNewerHears" = "%1$@ tem um Infinitary mais novo. Seu imediato continua ouvindo suas mensagens, e os botões voltam quando o Infinitary deste computador for atualizado.";
 "viewPillOlderHears" = "%1$@ tem um Infinitary mais antigo. Seu imediato continua ouvindo suas mensagens, e os botões voltam quando o Infinitary de lá for atualizado.";
@@ -5836,6 +5855,10 @@
 "welcomeNext" = "Avançar";
 "welcomeStarterClone" = "Clonar um projeto";
 "welcomeStarterCloneWords" = "Clone o projeto em ";
+"welcomeStarterFirstmate" = "Trazer meus projetos";
+"welcomeStarterFirstmateDraftPath" = "Migre meus projetos da pasta do kunchenguid/firstmate em %1$@";
+"welcomeStarterFirstmateLead" = "Já usava kunchenguid/firstmate no terminal?";
+"welcomeStarterFirstmateWords" = "Migre meus projetos da pasta do kunchenguid/firstmate em ";
 "welcomeStarterFolder" = "Trabalhar em uma pasta do meu computador";
 "welcomeStarterFolderWords" = "Trabalhe na pasta ";
 "welcomeStarterNew" = "Começar um projeto novo";

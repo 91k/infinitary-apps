@@ -134,6 +134,48 @@ const CASES: WordsCases<FirstmateCaptainWakeKind> = {
       words:
         "[fm-op] the captain clicked Add project on the setup card for infinitary, and it could not be added: no reason was given. Nothing was added.",
     },
+    {
+      name: "batch answered with mixed row outcomes and work",
+      wake: {
+        facts: {
+          kind: "project-setup",
+          outcome: "batch",
+          rows: [
+            {
+              outcome: "added",
+              name: "alpha",
+              repoId: "r-alpha",
+              settings: "changes go as pull requests (direct-pr)",
+            },
+            { outcome: "already", name: "beta", repoId: "r-beta" },
+            { outcome: "not-ticked", name: "gamma" },
+            { outcome: "failed", name: "delta", reason: "sign in to GitHub first" },
+          ],
+          work: "survey the backlog",
+        },
+      },
+      words: [
+        "[fm-op] the captain answered the batch setup card:",
+        "- alpha: added (repo_id r-alpha): changes go as pull requests (direct-pr).",
+        "- beta: already on the list (repo_id r-beta), so nothing changed.",
+        "- gamma: not ticked, so not added.",
+        "- delta: it could not be added: sign in to GitHub first. Nothing was added.",
+        "The card said you start this once they are added: survey the backlog. Start it now.",
+      ].join("\n"),
+    },
+    {
+      name: "batch declined with Not now",
+      wake: {
+        facts: {
+          kind: "project-setup",
+          outcome: "not-now",
+          name: "alpha",
+          names: ["alpha", "beta"],
+        },
+      },
+      words:
+        "[fm-op] the captain did not add alpha, beta: they chose Not now on the batch setup card, or closed it. Nothing was added, so do not start work that needs them; ask again only if they do.",
+    },
   ],
   "device-add": [
     {

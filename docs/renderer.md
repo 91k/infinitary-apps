@@ -310,7 +310,7 @@ The state name on the character stays current, because it is the signal, not the
 
 The stage shows the waiting cards as a stack or as a list (the captain's INF-8704 plan; the look is the design skill's `CardStack.prompt.md`, "The list view").
 Which one is `appearance.cardView`, saved in its own `card-view` row only while it is `list` (`docs/saved-data-compatibility.md`, "The card list view"), and changed by the switch beside the pager or `cards.view`.
-The list (`stage/CardList.tsx`) draws `listLines`: the entries `stackOf` returns, in its order, then the cards put aside (`cardsPutAside`) folded at its foot, newest first.
+The list (`stage/CardList.tsx`) draws a fixed 48 px head ("Waiting on you" and a top-right Put every card aside minus that runs `putEveryCardAside` with `cards.minimize-all`'s key hint and reminder), then `listLines`: the entries `stackOf` returns, in its order (scrolling under the head within `min(60vh, 528px) - 48px`), then the cards put aside (`cardsPutAside`) folded at its foot, newest first.
 Each row's left 6 px cell shows an orange working dot (`StatusDot` tone `busy`, labelled "Crewmate working" on rest and in the row's description) while `entryCrewmateWorking` (`stage/entryWorking.ts`) holds for that entry (a crewmate-answered card or a task's held view whose crewmate activity is starting or running, put-aside rows included), taking precedence over the blue unread dot while keeping an unread title bright and bold; `CardLayer` passes `workingIds` beside `unreadIds`.
 Its lit row is the stack's shown entry (`cardIndex`), so the window's card commands act on it: `cards.minimize` puts it aside, `cards.done` presses its note's check, and the pager's commands light the next or previous row; they and the list's own ↓ and ↑ go round past either end (`pagedIndex`).
 `listOpen` (window memory in the stack slice) says whether an entry is open in front of the list; the list rests on the stage while `listRests` holds, that is in the list view with nothing open.
@@ -319,7 +319,7 @@ The return rule: an open entry stays open while it is on the stack, so arrivals,
 A lit row that leaves the resting list - through its quick action, `cards.minimize`, `cards.done` or another device - opens nothing: the list stays at rest, lit on the next row.
 With fewer than `LIST_LEAST` entries the list view shows the lone entry open, as the stack does, with no switch; it stays open when a second one arrives.
 Esc on the resting list closes nothing, a lit held view included.
-The resting list's listbox is the window's card part (`data-window-region`), so F6 and the part commands land on its lit row.
+The head's minus is a Tab stop before the listbox; the resting list's listbox is the window's card part (`data-window-region`), so F6 and the part commands still land on its lit row.
 Choosing Stack lets `listOpen` go and today's rules apply.
 The stage stays mounted under the resting list, inert and hidden, preparing and drawing as it does in the stack view; the seen report and "N new"'s drawn mark wait until an entry opens, and a lit row that was new stays new.
 The resting list is never maximized and folds no rail, and a card opened from it draws no peeks.

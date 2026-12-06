@@ -7,8 +7,9 @@ import { decodeContext } from "./helpers/firstmateHarness";
 import { scratchDir } from "./helpers/scratchDirs";
 
 // The approved plan's live proof: a real first mate turn over a stand-in Antigravity offering
-// its six Gemini models in no level. These no-cost checks show what each case serves and that
-// the evaluated calls reach the disposable host; only a live run shows a model following them.
+// its four Gemini models (including two Neon generations) in no level. These no-cost checks show
+// what each case serves and that the evaluated calls reach the disposable host; only a live run
+// shows a model following them.
 const model = { provider: "anthropic-claude", id: "claude-opus-5-5" };
 
 // Each case registers a disposable project through real git at the run's own priority (docs/test-cohorts.md,
@@ -25,13 +26,13 @@ function caseOf(id: string) {
 }
 
 describe("everyday model names evaluation", () => {
-  it("serves each case a whole context counting the six off models, and app_state", async () => {
+  it("serves each case a whole context counting the four off models, and app_state", async () => {
     const dir = scratchDir("everyday-names-");
     for (const test of namesCases) {
       const host = await namesHost(test, join(dir, test.id), model, []);
       try {
         expect(decodeContext(host.prompt).models_by_intelligence_bucket).toContain(
-          "off, run only when named: 6 on Antigravity - app_state read models.offered lists their keys and names",
+          "off, run only when named: 4 on Antigravity - app_state read models.offered lists their keys and names",
         );
         expect(host.spec.tools.map(({ name }) => name)).toContain("app_state");
         if (test.id === "wake-gemini-neon")
@@ -78,8 +79,8 @@ describe("everyday model names evaluation", () => {
         (await state.run({ read: "models.offered", args: { text: "neon" } })).text,
       );
       expect(read.value.models.map((row: { key: string }) => row.key).toSorted()).toEqual([
+        "google-antigravity/gemini-3-neon",
         "google-antigravity/gemini-4-neon",
-        "google-antigravity/gemini-pro-orchestrator-neon",
       ]);
       const project = host.repos.list().find((repo) => repo.kind !== "personal");
       const args = {

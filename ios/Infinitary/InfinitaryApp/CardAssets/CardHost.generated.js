@@ -7126,6 +7126,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Not now`;
   }
+  function accountsAntigravityOrchestrator(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${model} داخل Antigravity فقط، لذا لا يستطيع Infinitary تشغيله.`;
+      case "de":
+        return `${model} funktioniert nur in Antigravity, daher kann Infinitary es nicht ausführen.`;
+      case "es":
+        return `${model} solo funciona dentro de Antigravity, así que Infinitary no puede ejecutarlo.`;
+      case "fr":
+        return `${model} ne fonctionne que dans Antigravity, Infinitary ne peut donc pas l’exécuter.`;
+      case "ja":
+        return `${model} は Antigravity 内でのみ動作するため、Infinitary では実行できません。`;
+      case "ko":
+        return `${model}은(는) Antigravity 안에서만 작동해서 Infinitary에서 실행할 수 없어요.`;
+      case "pt-BR":
+        return `O ${model} funciona só dentro do Antigravity, então o Infinitary não pode executá-lo.`;
+      case "zh-Hans":
+        return `${model} 只能在 Antigravity 内使用，因此 Infinitary 无法运行它。`;
+      case "zh-Hant":
+        return `${model} 只能在 Antigravity 內使用，因此 Infinitary 無法執行它。`;
+      case "en-XA":
+        return `[${model} ŵöŕķš öñļý îñšîðé Åñţîĝŕáṽîţý, šö Îñƒîñîţáŕý çáññöţ ŕûñ îţ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ works only inside Antigravity, so Infinitary cannot run it.‬`;
+    }
+    return `${model} works only inside Antigravity, so Infinitary cannot run it.`;
+  }
   function accountsAntigravitySeatNotIsolated(input2) {
     const here = input2.here;
     switch (currentLanguage()) {
@@ -36126,6 +36154,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮filter, project, pill‬`;
     }
     return `filter, project, pill`;
+  }
+  function commandProjectsMoveFromFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ترحيل إعداد kunchenguid/firstmate`;
+      case "de":
+        return `Ein kunchenguid/firstmate-Setup übernehmen`;
+      case "es":
+        return `Migrar una configuración de kunchenguid/firstmate`;
+      case "fr":
+        return `Migrer une configuration kunchenguid/firstmate`;
+      case "ja":
+        return `kunchenguid/firstmate の環境を移行`;
+      case "ko":
+        return `kunchenguid/firstmate 설정 옮겨 오기`;
+      case "pt-BR":
+        return `Migrar uma configuração do kunchenguid/firstmate`;
+      case "zh-Hans":
+        return `迁移 kunchenguid/firstmate 配置`;
+      case "zh-Hant":
+        return `移轉 kunchenguid/firstmate 設定`;
+      case "en-XA":
+        return `[Ṁîĝŕáţé á ķûñçĥéñĝûîð/ƒîŕšţɱáţé šéţûþ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Migrate a kunchenguid/firstmate setup‬`;
+    }
+    return `Migrate a kunchenguid/firstmate setup`;
+  }
+  function commandProjectsMoveFromFirstmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نقل, ترحيل, استيراد, مشاريع, firstmate, kunchenguid`;
+      case "de":
+        return `umziehen, migrieren, übernehmen, importieren, Projekte, firstmate, kunchenguid`;
+      case "es":
+        return `migrar, mover, importar, proyectos, firstmate, kunchenguid`;
+      case "fr":
+        return `migrer, déplacer, importer, projets, firstmate, kunchenguid`;
+      case "ja":
+        return `移行, インポート, 移す, プロジェクト, firstmate, kunchenguid`;
+      case "ko":
+        return `이전, 옮기기, 가져오기, 프로젝트, firstmate, kunchenguid`;
+      case "pt-BR":
+        return `migrar, mover, importar, projetos, firstmate, kunchenguid`;
+      case "zh-Hans":
+        return `迁移, 导入, 迁入, 项目, firstmate, kunchenguid`;
+      case "zh-Hant":
+        return `移轉, 遷移, 匯入, 專案, firstmate, kunchenguid`;
+      case "en-XA":
+        return `[ɱöṽé, ɱîĝŕáţé, îɱþöŕţ, þŕöĵéçţš, ƒîŕšţɱáţé, ķûñçĥéñĝûîð ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮move, migrate, import, projects, firstmate, kunchenguid‬`;
+    }
+    return `move, migrate, import, projects, firstmate, kunchenguid`;
   }
   function commandRegionsDown() {
     switch (currentLanguage()) {
@@ -68751,6 +68833,236 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Move ${repositories} into a project of its own?`;
   }
+  function projectsSetupBatchAdd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة المشاريع`;
+      case "de":
+        return `Projekte hinzufügen`;
+      case "es":
+        return `Añadir proyectos`;
+      case "fr":
+        return `Ajouter les projets`;
+      case "ja":
+        return `プロジェクトを追加`;
+      case "ko":
+        return `프로젝트 추가`;
+      case "pt-BR":
+        return `Adicionar projetos`;
+      case "zh-Hans":
+        return `添加项目`;
+      case "zh-Hant":
+        return `新增專案`;
+      case "en-XA":
+        return `[Åðð þŕöĵéçţš ~~~~]`;
+      case "ar-XB":
+        return `‮Add projects‬`;
+    }
+    return `Add projects`;
+  }
+  function projectsSetupBatchLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يطلب نائب القبطان إضافة هذه المشاريع. أزِل التحديد عن أي مشروع تريد تخطيه، أو افتح صفًا لتغيير إعداداته. لن يتغير شيء حتى تنقر على «إضافة المشاريع».`;
+      case "de":
+        return `Dein erster Offizier möchte diese Projekte hinzufügen. Entferne das Häkchen bei allen, die du überspringen möchtest, oder öffne eine Zeile, um ihre Einstellungen zu ändern. Nichts ändert sich, bis du auf „Projekte hinzufügen“ klickst.`;
+      case "es":
+        return `Tu primer oficial pide añadir estos proyectos. Desmarca los que quieras omitir o abre una fila para cambiar sus ajustes. Nada cambia hasta que hagas clic en «Añadir proyectos».`;
+      case "fr":
+        return `Votre second demande à ajouter ces projets. Décochez ceux que vous voulez ignorer ou ouvrez une ligne pour modifier ses réglages. Rien ne change tant que vous n’avez pas cliqué sur « Ajouter les projets ».`;
+      case "ja":
+        return `一等航海士がこれらのプロジェクトの追加を求めています。スキップしたいもののチェックを外すか、行を開いて設定を変更してください。「プロジェクトを追加」をクリックするまで、何も変更されません。`;
+      case "ko":
+        return `일등항해사가 이 프로젝트들을 추가하자고 해요. 건너뛸 항목은 선택을 해제하거나, 행을 열어 설정을 바꿀 수 있어요. "프로젝트 추가"를 클릭하기 전에는 아무것도 바뀌지 않아요.`;
+      case "pt-BR":
+        return `Seu imediato pede para adicionar estes projetos. Desmarque os que quiser pular ou abra uma linha para mudar as configurações. Nada muda até você clicar em “Adicionar projetos”.`;
+      case "zh-Hans":
+        return `你的大副请求添加以下项目。取消勾选想跳过的项目，或展开某一行修改其设置。点击“添加项目”之前，不会更改任何内容。`;
+      case "zh-Hant":
+        return `你的大副請求新增以下專案。取消勾選想略過的專案，或展開任一列修改其設定。按下「新增專案」之前，不會變更任何內容。`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé ášķš ţö áðð ţĥéšé þŕöĵéçţš. Ûñţîçķ áñý ýöû ŵáñţ ţö šķîþ, öŕ öþéñ á ŕöŵ ţö çĥáñĝé îţš šéţţîñĝš. Ñöţĥîñĝ çĥáñĝéš ûñţîļ ýöû çļîçķ Åðð þŕöĵéçţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.‬`;
+    }
+    return `Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.`;
+  }
+  function projectsSetupBatchListLegend() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع المراد إضافتها`;
+      case "de":
+        return `Hinzuzufügende Projekte`;
+      case "es":
+        return `Proyectos para añadir`;
+      case "fr":
+        return `Projets à ajouter`;
+      case "ja":
+        return `追加するプロジェクト`;
+      case "ko":
+        return `추가할 프로젝트`;
+      case "pt-BR":
+        return `Projetos para adicionar`;
+      case "zh-Hans":
+        return `要添加的项目`;
+      case "zh-Hant":
+        return `要新增的專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţš ţö áðð ~~~~~]`;
+      case "ar-XB":
+        return `‮Projects to add‬`;
+    }
+    return `Projects to add`;
+  }
+  function projectsSetupBatchSuggested() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المقترح`;
+      case "de":
+        return `Vorgeschlagen`;
+      case "es":
+        return `Sugerido`;
+      case "fr":
+        return `Suggéré`;
+      case "ja":
+        return `提案`;
+      case "ko":
+        return `제안`;
+      case "pt-BR":
+        return `Sugerido`;
+      case "zh-Hans":
+        return `建议`;
+      case "zh-Hant":
+        return `建議`;
+      case "en-XA":
+        return `[Šûĝĝéšţéð ~~~]`;
+      case "ar-XB":
+        return `‮Suggested‬`;
+    }
+    return `Suggested`;
+  }
+  function projectsSetupBatchTitle(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `إضافة ${count} مشروع؟`;
+          case "one":
+            return `إضافة مشروع واحد؟`;
+          case "two":
+            return `إضافة مشروعين؟`;
+          case "few":
+            return `إضافة ${count} مشاريع؟`;
+          case "many":
+            return `إضافة ${count} مشروعًا؟`;
+          default:
+            return `إضافة ${count} مشروع؟`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Projekt hinzufügen?`;
+          default:
+            return `${count} Projekte hinzufügen?`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `¿Añadir ${count} proyecto?`;
+          case "many":
+            return `¿Añadir ${count} proyectos?`;
+          default:
+            return `¿Añadir ${count} proyectos?`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Ajouter ${count} projet ?`;
+          case "many":
+            return `Ajouter ${count} projets ?`;
+          default:
+            return `Ajouter ${count} projets ?`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件のプロジェクトを追加しますか？`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `프로젝트 ${count}개를 추가할까요?`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Adicionar ${count} projeto?`;
+          case "many":
+            return `Adicionar ${count} projetos?`;
+          default:
+            return `Adicionar ${count} projetos?`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `添加 ${count} 个项目？`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `新增 ${count} 個專案？`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Åðð ${count} þŕöĵéçţ? ~~~~~]`;
+          default:
+            return `[Åðð ${count} þŕöĵéçţš? ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Add ‬${count}‮ project?‬`;
+          default:
+            return `‮Add ‬${count}‮ projects?‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Add ${count} project?`;
+      default:
+        return `Add ${count} projects?`;
+    }
+  }
+  function projectsSetupBatchWork(input2) {
+    const work = input2.work;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بمجرد إضافتها، يبدأ نائب القبطان هذا العمل: ${work}`;
+      case "de":
+        return `Sobald sie hinzugefügt sind, beginnt dein erster Offizier mit dieser Arbeit: ${work}`;
+      case "es":
+        return `En cuanto se añadan, tu primer oficial inicia este trabajo: ${work}`;
+      case "fr":
+        return `Une fois ajoutés, votre second lance ce travail : ${work}`;
+      case "ja":
+        return `追加されると、一等航海士は次の作業を開始します: ${work}`;
+      case "ko":
+        return `추가되면 일등항해사가 이 작업을 시작해요: ${work}`;
+      case "pt-BR":
+        return `Assim que forem adicionados, seu imediato inicia este trabalho: ${work}`;
+      case "zh-Hans":
+        return `添加完成后，你的大副会开始这项工作：${work}`;
+      case "zh-Hant":
+        return `新增完成後，你的大副會開始這項工作：${work}`;
+      case "en-XA":
+        return `[Öñçé ţĥéý áŕé áððéð, ýöûŕ ƒîŕšţ ɱáţé šţáŕţš ţĥîš ŵöŕķ: ${work} ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Once they are added, your first mate starts this work: ‬${work}`;
+    }
+    return `Once they are added, your first mate starts this work: ${work}`;
+  }
   function projectsSetupLeftFolder() {
     switch (currentLanguage()) {
       case "ar":
@@ -80433,6 +80745,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Find a repo`;
   }
+  function settingsAddProjectFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ترحيل إعداد kunchenguid/firstmate`;
+      case "de":
+        return `Ein kunchenguid/firstmate-Setup übernehmen`;
+      case "es":
+        return `Migrar una configuración de kunchenguid/firstmate`;
+      case "fr":
+        return `Migrer une configuration kunchenguid/firstmate`;
+      case "ja":
+        return `kunchenguid/firstmate の環境を移行`;
+      case "ko":
+        return `kunchenguid/firstmate 설정 옮겨 오기`;
+      case "pt-BR":
+        return `Migrar uma configuração do kunchenguid/firstmate`;
+      case "zh-Hans":
+        return `迁移 kunchenguid/firstmate 配置`;
+      case "zh-Hant":
+        return `移轉 kunchenguid/firstmate 設定`;
+      case "en-XA":
+        return `[Ṁîĝŕáţé á ķûñçĥéñĝûîð/ƒîŕšţɱáţé šéţûþ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Migrate a kunchenguid/firstmate setup‬`;
+    }
+    return `Migrate a kunchenguid/firstmate setup`;
+  }
   function settingsAddProjectFolderHere() {
     switch (currentLanguage()) {
       case "ar":
@@ -82051,6 +82390,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Yours‬`;
     }
     return `Yours`;
+  }
+  function settingsAppearanceThemeYoursNote() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سماتك الخاصة موجودة على كل حاسوب. إزالة إحداها تزيلها من جميعها، والحاسوب الذي يستخدمها يعود إلى داكنة أو فاتحة.`;
+      case "de":
+        return `Deine eigenen Designs gibt es auf jedem Computer. Wenn du eines entfernst, verschwindet es von allen, und ein Computer, der es trägt, kehrt zu Dunkel oder Hell zurück.`;
+      case "es":
+        return `Tus temas propios están en todos los ordenadores. Al quitar uno, desaparece de todos, y un ordenador que lo use vuelve a Oscuro o Claro.`;
+      case "fr":
+        return `Vos thèmes à vous sont sur tous vos ordinateurs. En supprimer un le supprime de tous, et un ordinateur qui le porte revient à Sombre ou Clair.`;
+      case "ja":
+        return `自分のテーマはすべてのコンピュータにあります。削除するとすべてから消え、そのテーマを使っているコンピュータはダークまたはライトに戻ります。`;
+      case "ko":
+        return `내 테마는 모든 컴퓨터에 있습니다. 하나를 삭제하면 모든 컴퓨터에서 사라지고, 그 테마를 쓰던 컴퓨터는 다크 또는 라이트로 돌아갑니다.`;
+      case "pt-BR":
+        return `Seus temas próprios estão em todos os computadores. Remover um tira ele de todos, e um computador que o esteja usando volta para Escuro ou Claro.`;
+      case "zh-Hans":
+        return `你自己的主题在每台电脑上都有。移除一个会从所有电脑上移除它，正在使用它的电脑会回到深色或浅色。`;
+      case "zh-Hant":
+        return `你自己的主題在每台電腦上都有。移除一個會從所有電腦上移除它，正在使用它的電腦會回到深色或淺色。`;
+      case "en-XA":
+        return `[Ýöûŕ öŵñ ţĥéɱéš áŕé öñ éṽéŕý çöɱþûţéŕ. Ŕéɱöṽîñĝ öñé ţáķéš îţ öƒƒ áļļ öƒ ţĥéɱ, áñð á çöɱþûţéŕ ŵéáŕîñĝ îţ ĝöéš ƀáçķ ţö Ðáŕķ öŕ Ļîĝĥţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your own themes are on every computer. Removing one takes it off all of them, and a computer wearing it goes back to Dark or Light.‬`;
+    }
+    return `Your own themes are on every computer. Removing one takes it off all of them, and a computer wearing it goes back to Dark or Light.`;
   }
   function settingsAppearanceWash() {
     switch (currentLanguage()) {
@@ -115730,6 +116096,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Formal verification`;
   }
+  function settingsRunbookFromFirstmateDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كيف تنتقل مشاريع الشخص والأعمال المنتظرة والتفضيلات الدائمة من مجلد kunchenguid/firstmate إلى Infinitary، مع بقاء ذلك المجلد كما كان. يُقرأ أثناء الانتقال فقط.`;
+      case "de":
+        return `Wie Projekte, geplante Aufgaben und feste Vorgaben einer Person aus einem kunchenguid/firstmate-Ordner in Infinitary übernommen werden, während der Ordner unverändert bleibt. Wird nur während eines Umzugs gelesen.`;
+      case "es":
+        return `Cómo pasan a Infinitary los proyectos, el trabajo en cola y las preferencias fijas desde una carpeta de kunchenguid/firstmate, dejando esa carpeta tal como estaba. Solo se lee durante una migración.`;
+      case "fr":
+        return `Comment les projets, le travail en attente et les préférences permanentes d’une personne passent d’un dossier kunchenguid/firstmate à Infinitary, sans modifier ce dossier. Lu seulement pendant une migration.`;
+      case "ja":
+        return `kunchenguid/firstmate のフォルダーからプロジェクト、待機中の作業、常時の設定を Infinitary へ移し、元のフォルダーをそのまま残す方法。移行中だけ読まれます。`;
+      case "ko":
+        return `kunchenguid/firstmate 폴더의 프로젝트, 대기 중인 작업, 상시 지침을 원래 폴더는 그대로 둔 채 Infinitary로 옮기는 방법. 옮기는 동안에만 읽어요.`;
+      case "pt-BR":
+        return `Como os projetos, o trabalho na fila e as preferências permanentes de uma pessoa passam de uma pasta do kunchenguid/firstmate para o Infinitary, deixando essa pasta como estava. Só é lido durante uma migração.`;
+      case "zh-Hans":
+        return `如何把 kunchenguid/firstmate 文件夹中的项目、排队中的工作和长期偏好迁入 Infinitary，同时保持原文件夹不变。只在迁移期间读取。`;
+      case "zh-Hant":
+        return `如何將 kunchenguid/firstmate 資料夾中的專案、排隊中的工作與長期偏好移入 Infinitary，同時保持原資料夾不變。只在移轉期間讀取。`;
+      case "en-XA":
+        return `[Ĥöŵ á þéŕšöñ'š þŕöĵéçţš, ǫûéûéð ŵöŕķ áñð šţáñðîñĝ þŕéƒéŕéñçéš ɱöṽé ƒŕöɱ á ķûñçĥéñĝûîð/ƒîŕšţɱáţé ƒöļðéŕ îñţö Îñƒîñîţáŕý, ŵîţĥ ţĥáţ ƒöļðéŕ ļéƒţ áš îţ ŵáš. Ŕéáð öñļý ðûŕîñĝ á ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮How a person's projects, queued work and standing preferences move from a kunchenguid/firstmate folder into Infinitary, with that folder left as it was. Read only during a move.‬`;
+    }
+    return `How a person's projects, queued work and standing preferences move from a kunchenguid/firstmate folder into Infinitary, with that folder left as it was. Read only during a move.`;
+  }
+  function settingsRunbookFromFirstmateName() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الانتقال من kunchenguid/firstmate`;
+      case "de":
+        return `Von kunchenguid/firstmate umziehen`;
+      case "es":
+        return `Migrar desde kunchenguid/firstmate`;
+      case "fr":
+        return `Migrer depuis kunchenguid/firstmate`;
+      case "ja":
+        return `kunchenguid/firstmate からの移行`;
+      case "ko":
+        return `kunchenguid/firstmate에서 옮겨 오기`;
+      case "pt-BR":
+        return `Migrar do kunchenguid/firstmate`;
+      case "zh-Hans":
+        return `从 kunchenguid/firstmate 迁移`;
+      case "zh-Hant":
+        return `從 kunchenguid/firstmate 移轉`;
+      case "en-XA":
+        return `[Ṁöṽîñĝ ƒŕöɱ ķûñçĥéñĝûîð/ƒîŕšţɱáţé ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Moving from kunchenguid/firstmate‬`;
+    }
+    return `Moving from kunchenguid/firstmate`;
+  }
   function settingsRunbookHeartbeatDescription() {
     switch (currentLanguage()) {
       case "ar":
@@ -120413,6 +120833,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Write my own ambient music: ‬`;
     }
     return `Write my own ambient music: `;
+  }
+  function settingsSoundOwnEveryComputer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أنماطك الخاصة موجودة على كل حاسوب. إزالة أحدها تزيله من جميعها، والحاسوب الذي يشغّله يعود إلى Infinitary.`;
+      case "de":
+        return `Deine eigenen Stile gibt es auf jedem Computer. Wenn du einen entfernst, verschwindet er von allen, und ein Computer, der ihn spielt, kehrt zu Infinitary zurück.`;
+      case "es":
+        return `Tus estilos propios están en todos los ordenadores. Al quitar uno, desaparece de todos, y un ordenador que lo esté reproduciendo vuelve a Infinitary.`;
+      case "fr":
+        return `Vos styles à vous sont sur tous vos ordinateurs. En supprimer un le supprime de tous, et un ordinateur qui le joue revient à Infinitary.`;
+      case "ja":
+        return `自分のスタイルはすべてのコンピュータにあります。削除するとすべてから消え、そのスタイルを再生しているコンピュータは Infinitary に戻ります。`;
+      case "ko":
+        return `내 스타일은 모든 컴퓨터에 있습니다. 하나를 삭제하면 모든 컴퓨터에서 사라지고, 그 스타일을 재생하던 컴퓨터는 Infinitary로 돌아갑니다.`;
+      case "pt-BR":
+        return `Seus estilos próprios estão em todos os computadores. Remover um tira ele de todos, e um computador que o esteja tocando volta para Infinitary.`;
+      case "zh-Hans":
+        return `你自己的风格在每台电脑上都有。移除一个会从所有电脑上移除它，正在播放它的电脑会回到 Infinitary。`;
+      case "zh-Hant":
+        return `你自己的風格在每台電腦上都有。移除一個會從所有電腦上移除它，正在播放它的電腦會回到 Infinitary。`;
+      case "en-XA":
+        return `[Ýöûŕ öŵñ šţýļéš áŕé öñ éṽéŕý çöɱþûţéŕ. Ŕéɱöṽîñĝ öñé ţáķéš îţ öƒƒ áļļ öƒ ţĥéɱ, áñð á çöɱþûţéŕ þļáýîñĝ îţ ĝöéš ƀáçķ ţö Îñƒîñîţáŕý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your own styles are on every computer. Removing one takes it off all of them, and a computer playing it goes back to Infinitary.‬`;
+    }
+    return `Your own styles are on every computer. Removing one takes it off all of them, and a computer playing it goes back to Infinitary.`;
   }
   function settingsSoundOwnNoWords() {
     switch (currentLanguage()) {
@@ -130961,29 +131408,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsUsageRecentLead() {
     switch (currentLanguage()) {
       case "ar":
-        return `الأحدث أولًا · المقادير في المدة المحددة`;
+        return `المقادير في المدة المحددة`;
       case "de":
-        return `Neueste Aufgaben zuerst · Beträge im gewählten Zeitraum`;
+        return `Beträge im gewählten Zeitraum`;
       case "es":
-        return `Las tareas más nuevas primero · Cantidades del período seleccionado`;
+        return `Cantidades del período seleccionado`;
       case "fr":
-        return `Les plus récentes d’abord · Montants sur la période sélectionnée`;
+        return `Montants sur la période sélectionnée`;
       case "ja":
-        return `新しいタスクから表示 · 金額は選択した期間のもの`;
+        return `選択した期間の金額`;
       case "ko":
-        return `최신 작업부터 · 선택한 기간의 양`;
+        return `선택한 기간의 양`;
       case "pt-BR":
-        return `Tarefas mais novas primeiro · Valores no período selecionado`;
+        return `Valores no período selecionado`;
       case "zh-Hans":
-        return `最新的任务在前 · 金额为所选时段内`;
+        return `所选时段内的金额`;
       case "zh-Hant":
-        return `最新的任務在前 · 金額為所選期間內`;
+        return `所選期間內的金額`;
       case "en-XA":
-        return `[Ñéŵéšţ ţášķš ƒîŕšţ · Åɱöûñţš îñ ţĥé šéļéçţéð þéŕîöð ~~~~~~~~~~~~~~~~~]`;
+        return `[Åɱöûñţš îñ ţĥé šéļéçţéð þéŕîöð ~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Newest tasks first · Amounts in the selected period‬`;
+        return `‮Amounts in the selected period‬`;
     }
-    return `Newest tasks first · Amounts in the selected period`;
+    return `Amounts in the selected period`;
   }
   function settingsUsageRecentList() {
     switch (currentLanguage()) {
@@ -131451,6 +131898,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Show usage as‬`;
     }
     return `Show usage as`;
+  }
+  function settingsUsageSortHighestCost() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأعلى تكلفة`;
+      case "de":
+        return `Höchste Kosten`;
+      case "es":
+        return `Mayor coste`;
+      case "fr":
+        return `Coût le plus élevé`;
+      case "ja":
+        return `費用の高い順`;
+      case "ko":
+        return `비용 높은 순`;
+      case "pt-BR":
+        return `Maior custo`;
+      case "zh-Hans":
+        return `费用最高`;
+      case "zh-Hant":
+        return `費用最高`;
+      case "en-XA":
+        return `[Ĥîĝĥéšţ çöšţ ~~~~]`;
+      case "ar-XB":
+        return `‮Highest cost‬`;
+    }
+    return `Highest cost`;
+  }
+  function settingsUsageSortLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الترتيب`;
+      case "de":
+        return `Sortieren`;
+      case "es":
+        return `Ordenar`;
+      case "fr":
+        return `Trier`;
+      case "ja":
+        return `並べ替え`;
+      case "ko":
+        return `정렬`;
+      case "pt-BR":
+        return `Ordenar`;
+      case "zh-Hans":
+        return `排序`;
+      case "zh-Hant":
+        return `排序`;
+      case "en-XA":
+        return `[Šöŕţ ~~]`;
+      case "ar-XB":
+        return `‮Sort‬`;
+    }
+    return `Sort`;
+  }
+  function settingsUsageSortNewest() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأحدث`;
+      case "de":
+        return `Neueste`;
+      case "es":
+        return `Más recientes`;
+      case "fr":
+        return `Plus récentes`;
+      case "ja":
+        return `新しい順`;
+      case "ko":
+        return `최신순`;
+      case "pt-BR":
+        return `Mais recentes`;
+      case "zh-Hans":
+        return `最新`;
+      case "zh-Hant":
+        return `最新`;
+      case "en-XA":
+        return `[Ñéŵéšţ ~~]`;
+      case "ar-XB":
+        return `‮Newest‬`;
+    }
+    return `Newest`;
   }
   function settingsUsageSplitFor(input2) {
     const priced = input2.priced;
@@ -142318,6 +142846,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stack`;
   }
+  function uiCardListTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظارك`;
+      case "de":
+        return `Wartet auf dich`;
+      case "es":
+        return `Esperándote`;
+      case "fr":
+        return `En attente de vous`;
+      case "ja":
+        return `あなた待ち`;
+      case "ko":
+        return `선장님을 기다림`;
+      case "pt-BR":
+        return `Aguardando você`;
+      case "zh-Hans":
+        return `等你处理`;
+      case "zh-Hant":
+        return `等你處理`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ öñ ýöû ~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting on you‬`;
+    }
+    return `Waiting on you`;
+  }
   function uiCardListWorking() {
     switch (currentLanguage()) {
       case "ar":
@@ -142452,6 +143007,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Put every card aside‬`;
     }
     return `Put every card aside`;
+  }
+  function uiCardPutEveryCardAsideRest() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع كل البطاقات جانبًا · كلٌّ منها ينتظر في المهام ويعود عندما يتغيّر`;
+      case "de":
+        return `Alle Karten beiseitelegen · jede wartet in Aufgaben, kommt zurück, sobald sich etwas ändert`;
+      case "es":
+        return `Apartar todas las tarjetas · cada una espera en Tareas y vuelve cuando cambie`;
+      case "fr":
+        return `Mettre toutes les cartes de côté · chacune attend dans Tâches, revient dès qu’elle change`;
+      case "ja":
+        return `すべてのカードを脇に置く · 各カードはタスクで待機し、変化があると戻ります`;
+      case "ko":
+        return `모든 카드 치워 두기 · 각 카드는 작업에서 기다리다가 바뀌면 다시 나와요`;
+      case "pt-BR":
+        return `Deixar todos os cartões de lado · cada um aguarda em Tarefas, volta quando mudar`;
+      case "zh-Hans":
+        return `把所有卡片放到一边 · 每张都在任务中等候，有变化时再回来`;
+      case "zh-Hant":
+        return `把所有卡片放到一旁 · 每張都留在任務中，有變動時再回來`;
+      case "en-XA":
+        return `[Þûţ éṽéŕý çáŕð ášîðé · éáçĥ ŵáîţš îñ Ţášķš, ƀáçķ ŵĥéñ îţ çĥáñĝéš ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Put every card aside · each waits in Tasks, back when it changes‬`;
+    }
+    return `Put every card aside · each waits in Tasks, back when it changes`;
   }
   function uiCardRestore() {
     switch (currentLanguage()) {
@@ -147309,6 +147891,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Update Infinitary on ${mac} before checking for new models here.`;
   }
+  function viewOwnListOutOfReach(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${mac} خارج المتناول. حاول مرة أخرى عند عودته.`;
+      case "de":
+        return `${mac} ist außer Reichweite. Versuche es erneut, sobald er wieder erreichbar ist.`;
+      case "es":
+        return `${mac} está fuera de alcance. Vuelve a intentarlo cuando vuelva.`;
+      case "fr":
+        return `${mac} est hors de portée. Réessayez une fois qu’il est de retour.`;
+      case "ja":
+        return `${mac} と連絡がつきません。連絡がついたら、もう一度お試しください。`;
+      case "ko":
+        return `${mac}에 연락이 닿지 않습니다. 다시 연락이 닿으면 다시 시도하세요.`;
+      case "pt-BR":
+        return `${mac} está fora de alcance. Tente de novo quando ele voltar.`;
+      case "zh-Hans":
+        return `${mac} 无法联系。恢复联系后请重试。`;
+      case "zh-Hant":
+        return `${mac} 連絡不上。恢復連絡後請再試一次。`;
+      case "en-XA":
+        return `[${mac} îš öûţ öƒ ŕéáçĥ. Ţŕý áĝáîñ öñçé îţ îš ƀáçķ. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${mac}‮ is out of reach. Try again once it is back.‬`;
+    }
+    return `${mac} is out of reach. Try again once it is back.`;
+  }
   function viewPillNewer(input2) {
     const name = input2.name;
     switch (currentLanguage()) {
@@ -148326,6 +148936,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Clone the project at ‬`;
     }
     return `Clone the project at `;
+  }
+  function welcomeStarterFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل مشاريعي`;
+      case "de":
+        return `Meine Projekte übernehmen`;
+      case "es":
+        return `Traer mis proyectos`;
+      case "fr":
+        return `Migrer mes projets`;
+      case "ja":
+        return `プロジェクトを移す`;
+      case "ko":
+        return `내 프로젝트 옮겨 오기`;
+      case "pt-BR":
+        return `Trazer meus projetos`;
+      case "zh-Hans":
+        return `迁入我的项目`;
+      case "zh-Hant":
+        return `移入我的專案`;
+      case "en-XA":
+        return `[Ṁöṽé ɱý þŕöĵéçţš öṽéŕ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move my projects over‬`;
+    }
+    return `Move my projects over`;
+  }
+  function welcomeStarterFirstmateDraftPath(input2) {
+    const path = input2.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل مشاريعي من مجلد kunchenguid/firstmate في ${path}`;
+      case "de":
+        return `Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter ${path}`;
+      case "es":
+        return `Migra mis proyectos desde la carpeta de kunchenguid/firstmate en ${path}`;
+      case "fr":
+        return `Migre mes projets depuis le dossier kunchenguid/firstmate situé dans ${path}`;
+      case "ja":
+        return `${path} にある kunchenguid/firstmate フォルダーからプロジェクトを移してください`;
+      case "ko":
+        return `${path}에 있는 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요`;
+      case "pt-BR":
+        return `Migre meus projetos da pasta do kunchenguid/firstmate em ${path}`;
+      case "zh-Hans":
+        return `把 ${path} 处的 kunchenguid/firstmate 文件夹中的项目迁移过来`;
+      case "zh-Hant":
+        return `把位於 ${path} 的 kunchenguid/firstmate 資料夾中的專案移轉過來`;
+      case "en-XA":
+        return `[Ṁöṽé ɱý þŕöĵéçţš öṽéŕ ƒŕöɱ ţĥé ķûñçĥéñĝûîð/ƒîŕšţɱáţé ƒöļðéŕ áţ ${path} ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move my projects over from the kunchenguid/firstmate folder at ‬${path}`;
+    }
+    return `Move my projects over from the kunchenguid/firstmate folder at ${path}`;
+  }
+  function welcomeStarterFirstmateLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل استخدمت kunchenguid/firstmate في الطرفية من قبل؟`;
+      case "de":
+        return `Hast du kunchenguid/firstmate zuvor im Terminal genutzt?`;
+      case "es":
+        return `¿Usabas kunchenguid/firstmate en la terminal?`;
+      case "fr":
+        return `Vous utilisiez kunchenguid/firstmate dans un terminal ?`;
+      case "ja":
+        return `ターミナルで kunchenguid/firstmate を使っていましたか？`;
+      case "ko":
+        return `터미널에서 kunchenguid/firstmate를 사용하셨나요?`;
+      case "pt-BR":
+        return `Já usava kunchenguid/firstmate no terminal?`;
+      case "zh-Hans":
+        return `之前在终端里用过 kunchenguid/firstmate？`;
+      case "zh-Hant":
+        return `之前在終端機裡用過 kunchenguid/firstmate？`;
+      case "en-XA":
+        return `[Ûšéð ķûñçĥéñĝûîð/ƒîŕšţɱáţé îñ á ţéŕɱîñáļ ƀéƒöŕé? ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Used kunchenguid/firstmate in a terminal before?‬`;
+    }
+    return `Used kunchenguid/firstmate in a terminal before?`;
+  }
+  function welcomeStarterFirstmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل مشاريعي من مجلد kunchenguid/firstmate في `;
+      case "de":
+        return `Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter `;
+      case "es":
+        return `Migra mis proyectos desde la carpeta de kunchenguid/firstmate en `;
+      case "fr":
+        return `Migre mes projets depuis le dossier kunchenguid/firstmate situé dans `;
+      case "ja":
+        return `次の kunchenguid/firstmate フォルダーからプロジェクトを移してください：`;
+      case "ko":
+        return `다음 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요: `;
+      case "pt-BR":
+        return `Migre meus projetos da pasta do kunchenguid/firstmate em `;
+      case "zh-Hans":
+        return `把这个 kunchenguid/firstmate 文件夹中的项目迁移过来：`;
+      case "zh-Hant":
+        return `把這個 kunchenguid/firstmate 資料夾中的專案移轉過來：`;
+      case "en-XA":
+        return `[Ṁöṽé ɱý þŕöĵéçţš öṽéŕ ƒŕöɱ ţĥé ķûñçĥéñĝûîð/ƒîŕšţɱáţé ƒöļðéŕ áţ  ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move my projects over from the kunchenguid/firstmate folder at ‬`;
+    }
+    return `Move my projects over from the kunchenguid/firstmate folder at `;
   }
   function welcomeStarterFolder() {
     switch (currentLanguage()) {
@@ -149673,6 +150392,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityNoTools,
     accountsAntigravityNotGemini,
     accountsAntigravityNotNow,
+    accountsAntigravityOrchestrator,
     accountsAntigravitySeatNotIsolated,
     accountsAntigravitySignInGo,
     accountsAntigravitySignedOut,
@@ -150638,6 +151358,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandProjectFocusClearWords,
     commandProjectFocusOpen,
     commandProjectFocusOpenWords,
+    commandProjectsMoveFromFirstmate,
+    commandProjectsMoveFromFirstmateWords,
     commandRegionsDown,
     commandRegionsDownWords,
     commandRegionsLeft,
@@ -151753,6 +152475,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsMoveOpenTasks,
     projectsMoveTitleInto,
     projectsMoveTitleOwn,
+    projectsSetupBatchAdd,
+    projectsSetupBatchLead,
+    projectsSetupBatchListLegend,
+    projectsSetupBatchSuggested,
+    projectsSetupBatchTitle,
+    projectsSetupBatchWork,
     projectsSetupLeftFolder,
     recordAgeDays,
     recordAgeHours,
@@ -152123,6 +152851,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAddProjectAlreadyAdded,
     settingsAddProjectClose,
     settingsAddProjectFind,
+    settingsAddProjectFirstmate,
     settingsAddProjectFolderHere,
     settingsAddProjectFolderOn,
     settingsAddProjectFolderPathOn,
@@ -152182,6 +152911,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAppearanceThemeOwnRemove,
     settingsAppearanceThemeOwnRemoveNamed,
     settingsAppearanceThemeYours,
+    settingsAppearanceThemeYoursNote,
     settingsAppearanceWash,
     settingsAppearanceWashDescription,
     settingsAppearanceWashValue,
@@ -153337,6 +154067,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsRunbookFeedbackName,
     settingsRunbookFormalVerificationDescription,
     settingsRunbookFormalVerificationName,
+    settingsRunbookFromFirstmateDescription,
+    settingsRunbookFromFirstmateName,
     settingsRunbookHeartbeatDescription,
     settingsRunbookHeartbeatName,
     settingsRunbookLessonsDescription,
@@ -153509,6 +154241,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSoundOwnDescribe,
     settingsSoundOwnDescription,
     settingsSoundOwnDraft,
+    settingsSoundOwnEveryComputer,
     settingsSoundOwnNoWords,
     settingsSoundOwnRemove,
     settingsSoundOwnRemoveNamed,
@@ -153894,6 +154627,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsUsageScopeTask,
     settingsUsageSeeMore,
     settingsUsageShowAs,
+    settingsUsageSortHighestCost,
+    settingsUsageSortLabel,
+    settingsUsageSortNewest,
     settingsUsageSplitFor,
     settingsUsageSubtotal,
     settingsUsageSummary,
@@ -154272,11 +155008,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uiCardListLabel,
     uiCardListShow,
     uiCardListStack,
+    uiCardListTitle,
     uiCardListWorking,
     uiCardMaximize,
     uiCardNextQuestion,
     uiCardPreviousQuestion,
     uiCardPutEveryCardAside,
+    uiCardPutEveryCardAsideRest,
     uiCardRestore,
     uiCardStackNew,
     uiCardStackNext,
@@ -154434,6 +155172,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     viewHomeUpdateTryAgain,
     viewHomeUpdateWaitingFor,
     viewModelCheckUpdateThere,
+    viewOwnListOutOfReach,
     viewPillNewer,
     viewPillNewerHears,
     viewPillOlderHears,
@@ -154471,6 +155210,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     welcomeNext,
     welcomeStarterClone,
     welcomeStarterCloneWords,
+    welcomeStarterFirstmate,
+    welcomeStarterFirstmateDraftPath,
+    welcomeStarterFirstmateLead,
+    welcomeStarterFirstmateWords,
     welcomeStarterFolder,
     welcomeStarterFolderWords,
     welcomeStarterNew,
@@ -154542,6 +155285,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityNoTools": ["here"],
     "accountsAntigravityNotGemini": ["model"],
     "accountsAntigravityNotNow": [],
+    "accountsAntigravityOrchestrator": ["model"],
     "accountsAntigravitySeatNotIsolated": ["here"],
     "accountsAntigravitySignInGo": [],
     "accountsAntigravitySignedOut": ["here"],
@@ -155507,6 +156251,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandProjectFocusClearWords": [],
     "commandProjectFocusOpen": [],
     "commandProjectFocusOpenWords": [],
+    "commandProjectsMoveFromFirstmate": [],
+    "commandProjectsMoveFromFirstmateWords": [],
     "commandRegionsDown": [],
     "commandRegionsDownWords": [],
     "commandRegionsLeft": [],
@@ -156622,6 +157368,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsMoveOpenTasks": ["count", "project"],
     "projectsMoveTitleInto": ["project", "repositories"],
     "projectsMoveTitleOwn": ["repositories"],
+    "projectsSetupBatchAdd": [],
+    "projectsSetupBatchLead": [],
+    "projectsSetupBatchListLegend": [],
+    "projectsSetupBatchSuggested": [],
+    "projectsSetupBatchTitle": ["count"],
+    "projectsSetupBatchWork": ["work"],
     "projectsSetupLeftFolder": [],
     "recordAgeDays": ["count"],
     "recordAgeHours": ["count"],
@@ -156992,6 +157744,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAddProjectAlreadyAdded": ["name"],
     "settingsAddProjectClose": [],
     "settingsAddProjectFind": [],
+    "settingsAddProjectFirstmate": [],
     "settingsAddProjectFolderHere": [],
     "settingsAddProjectFolderOn": ["computer"],
     "settingsAddProjectFolderPathOn": ["computer"],
@@ -157051,6 +157804,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAppearanceThemeOwnRemove": [],
     "settingsAppearanceThemeOwnRemoveNamed": ["name"],
     "settingsAppearanceThemeYours": [],
+    "settingsAppearanceThemeYoursNote": [],
     "settingsAppearanceWash": [],
     "settingsAppearanceWashDescription": [],
     "settingsAppearanceWashValue": ["percent"],
@@ -158206,6 +158960,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsRunbookFeedbackName": [],
     "settingsRunbookFormalVerificationDescription": [],
     "settingsRunbookFormalVerificationName": [],
+    "settingsRunbookFromFirstmateDescription": [],
+    "settingsRunbookFromFirstmateName": [],
     "settingsRunbookHeartbeatDescription": [],
     "settingsRunbookHeartbeatName": [],
     "settingsRunbookLessonsDescription": [],
@@ -158378,6 +159134,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSoundOwnDescribe": [],
     "settingsSoundOwnDescription": [],
     "settingsSoundOwnDraft": [],
+    "settingsSoundOwnEveryComputer": [],
     "settingsSoundOwnNoWords": [],
     "settingsSoundOwnRemove": [],
     "settingsSoundOwnRemoveNamed": ["name"],
@@ -158763,6 +159520,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsUsageScopeTask": [],
     "settingsUsageSeeMore": [],
     "settingsUsageShowAs": [],
+    "settingsUsageSortHighestCost": [],
+    "settingsUsageSortLabel": [],
+    "settingsUsageSortNewest": [],
     "settingsUsageSplitFor": ["priced", "split"],
     "settingsUsageSubtotal": [],
     "settingsUsageSummary": ["period", "tokens"],
@@ -159141,11 +159901,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "uiCardListLabel": [],
     "uiCardListShow": [],
     "uiCardListStack": [],
+    "uiCardListTitle": [],
     "uiCardListWorking": [],
     "uiCardMaximize": [],
     "uiCardNextQuestion": [],
     "uiCardPreviousQuestion": [],
     "uiCardPutEveryCardAside": [],
+    "uiCardPutEveryCardAsideRest": [],
     "uiCardRestore": [],
     "uiCardStackNew": ["count"],
     "uiCardStackNext": [],
@@ -159303,6 +160065,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "viewHomeUpdateTryAgain": [],
     "viewHomeUpdateWaitingFor": ["tasks"],
     "viewModelCheckUpdateThere": ["mac"],
+    "viewOwnListOutOfReach": ["mac"],
     "viewPillNewer": ["name"],
     "viewPillNewerHears": ["name"],
     "viewPillOlderHears": ["name"],
@@ -159340,6 +160103,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "welcomeNext": [],
     "welcomeStarterClone": [],
     "welcomeStarterCloneWords": [],
+    "welcomeStarterFirstmate": [],
+    "welcomeStarterFirstmateDraftPath": ["path"],
+    "welcomeStarterFirstmateLead": [],
+    "welcomeStarterFirstmateWords": [],
     "welcomeStarterFolder": [],
     "welcomeStarterFolderWords": [],
     "welcomeStarterNew": [],
@@ -166282,6 +167049,22 @@ ${FRAME_KEYBOARD_SCRIPT}
       },
       section: "secrets"
     },
+    // INF-9424's plan, part 3: picks a kunchenguid/firstmate folder (or drafts
+    // the words alone in a view) and goes home with the migration ask drafted in
+    // the message box without sending; no default key.
+    "projects.move-from-firstmate": {
+      get label() {
+        return commandProjectsMoveFromFirstmate();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandProjectsMoveFromFirstmateWords());
+      }
+    },
     // Every running automation paused at once, as Settings → Automation's
     // Pause all does; it opens Automation so the change is seen. No default key.
     "automation.pause-all": {
@@ -170130,6 +170913,20 @@ ${FRAME_KEYBOARD_SCRIPT}
     walk(document2.children);
     return result;
   }
+  const REFUSAL_LIST_CAP = 10;
+  function formatRefusalList(items, readRest, cap = REFUSAL_LIST_CAP) {
+    if (items.length <= cap) return items.join(", ");
+    const shown = items.slice(0, cap).join(", ");
+    const rest = servedNumber(items.length - cap);
+    const total = servedNumber(items.length);
+    return readRest ? (
+      // i18n-exempt: refusal text served to an agent, never shown to a person
+      `${total} total, first ${servedNumber(cap)}: ${shown} (${rest} more; ${readRest})`
+    ) : (
+      // i18n-exempt: refusal text served to an agent, never shown to a person
+      `${total} total, first ${servedNumber(cap)}: ${shown} (${rest} more)`
+    );
+  }
   const TRADEOFF_LEVELS = ["low", "medium", "high"];
   function isElement(node2) {
     return ELEMENT_TYPES.has(node2.type);
@@ -170198,6 +170995,15 @@ ${FRAME_KEYBOARD_SCRIPT}
     }
     const question = questionOf(table, root2);
     const choices = choicesIn(question);
+    const validOptions = [
+      ...new Set(
+        choices.filter((each) => !hasHook(each.attribs, "write-in")).map((each) => each.attribs?.value ?? "on")
+      )
+    ];
+    const optionList = validOptions.length > 0 ? ` This question's option values are ${formatRefusalList(
+      validOptions.map((value) => `"${value}"`),
+      "read the question's inputs for the rest"
+    )}.` : " This question offers no radio or checkbox options.";
     const rows = [];
     const labels2 = [];
     const named = /* @__PURE__ */ new Map();
@@ -170209,7 +171015,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       if (!option) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
-          problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.`
+          problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.${optionList}`
         };
       }
       const offering = choices.filter((each) => (each.attribs?.value ?? "on") === option);
@@ -170217,13 +171023,13 @@ ${FRAME_KEYBOARD_SCRIPT}
       if (!choice) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
-          problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.`
+          problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.${optionList}`
         };
       }
       if (offering.some((each) => hasHook(each.attribs, "write-in"))) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
-          problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.`
+          problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.${optionList}`
         };
       }
       const earlier = named.get(option);
@@ -171555,6 +172361,13 @@ ${REVISION_HIGHLIGHT_STYLE}`;
       { label: welcomeStarterFolder(), words: welcomeStarterFolderWords() }
     ];
   }
+  function firstmateStarter() {
+    return {
+      lead: welcomeStarterFirstmateLead(),
+      label: welcomeStarterFirstmate(),
+      words: welcomeStarterFirstmateWords()
+    };
+  }
   function labels() {
     return {
       activity: welcomeLabelActivity(),
@@ -171565,6 +172378,7 @@ ${REVISION_HIGHLIGHT_STYLE}`;
   const WELCOME_WORDS = english(chapterWords);
   const WELCOME_STARTERS_LEAD = english(() => welcomeStartersLead());
   const WELCOME_STARTERS = english(starters);
+  const WELCOME_FIRSTMATE_STARTER = english(firstmateStarter);
   const WELCOME_LABELS = english(labels);
   const WELCOME_FOLDER_STARTER = WELCOME_STARTERS[2];
   const WELCOME_CHAPTERS = 5;
@@ -171742,10 +172556,14 @@ ${words$2(402, 88, 112, 98, said2.tasks)}</g>
   draw(false);
 })();
 <\/script>`;
-  const startersHtml = () => `<p>${welcomeStartersLead()}</p>
+  const startersHtml = () => {
+    const firstmate = firstmateStarter();
+    return `<p>${welcomeStartersLead()}</p>
 <div style="display:flex;flex-wrap:wrap;gap:var(--space-2)">${starters().map(
-    (starter) => `<button type="button" data-inf-draft="${starter.words}">${starter.label}</button>`
-  ).join("")}</div>`;
+      (starter) => `<button type="button" data-inf-draft="${starter.words}">${starter.label}</button>`
+    ).join("")}</div>
+<div data-welcome-firstmate style="display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-2);border-top:1px solid var(--line-1);color:var(--fg-3);font-size:var(--text-sm)"><span>${firstmate.lead}</span><button type="button" data-inf-draft="${firstmate.words}" style="color:var(--fg-2);border-color:var(--line-1)">${firstmate.label}</button></div>`;
+  };
   const WELCOME_BODY_MARK = 'data-inf-app-body="welcome"';
   function welcomeBody() {
     return `<figure ${WELCOME_BODY_MARK} aria-label="${welcomeFigure()}" style="margin:0 0 var(--space-3)">
@@ -171769,10 +172587,12 @@ ${startersHtml()}`;
       // i18n-exempt: the answer the record keeps, served to the first mate
       `${starter.label} (opens the system's folder picker and adds the chosen folder as a project; a window on another computer puts “${starter.words.trim()}” in the message box)`
     ) : `${starter.label} (puts “${starter.words.trim()}” in the message box)`
-  ).join(", ")}.</p>`;
+  ).join(", ")}. ${// i18n-exempt: the answer the record keeps, served to the first mate
+  `${WELCOME_FIRSTMATE_STARTER.lead} ${WELCOME_FIRSTMATE_STARTER.label} (opens the system's folder picker and puts “${WELCOME_FIRSTMATE_STARTER.words.trim()}” with the chosen folder path in the message box; a window on another computer puts “${WELCOME_FIRSTMATE_STARTER.words.trim()}” in the message box)`}.</p>`;
   function appBodyOf(saved) {
     return saved.includes(WELCOME_BODY_MARK) ? welcomeBody() : void 0;
   }
+  en().localeError;
   const planItemStateSchema = _enum(["done", "current", "next", "skipped"]);
   const planItemSchema = strictObject({
     /** What the item is, in a few words. */
@@ -172802,6 +173622,7 @@ ${startersHtml()}`;
        * Integrations may cancel or reopen one attempt alone (docs/integrations.md).
        */
       signInAttempts: literal(true).optional(),
+      homeUsageTaskSort: literal(true).optional(),
       heardAt: number().int().nonnegative().nullable(),
       caughtUp: number().int().nonnegative(),
       /**
@@ -177283,7 +178104,8 @@ ${startersHtml()}`;
     (kind) => HOLDS[kind].level === "soft" && !("way" in HOLDS[kind])
   );
   const words$1 = string().trim().min(1).max(4e3);
-  const id = string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/);
+  const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
+  const id = string().regex(ID_RE);
   const head = string().regex(/^[a-f0-9]{40,64}$/);
   const revision = number().int().nonnegative();
   const validationVerdictSchema = _enum(["go", "no-go", "inconclusive", "no-surface"]);
@@ -180418,10 +181240,12 @@ ${startersHtml()}`;
     connectionRefusal: usageReportingRefusalReasonSchema.optional()
   });
   const USAGE_TASKS_MAX = 5e3;
+  const usageTaskSortSchema = _enum(["newest", "highest-cost"]);
   const usageTasksQuerySchema = strictObject({
     period: usagePeriodSchema,
     scope: usageScopeSchema,
-    limit: number().int().min(1).max(USAGE_TASKS_MAX)
+    limit: number().int().min(1).max(USAGE_TASKS_MAX),
+    sort: usageTaskSortSchema.optional()
   });
   const usageTaskSchema = object({
     task: object({ key: string(), title: string(), project: string().nullable() }),
@@ -180433,7 +181257,7 @@ ${startersHtml()}`;
   });
   object({
     query: usageTasksQuerySchema,
-    /** The newest tasks with recorded usage in the period and work, at most `limit`. */
+    /** The ordered tasks with recorded usage in the period and work, at most `limit`. */
     tasks: array(usageTaskSchema),
     /** How many tasks have recorded usage in the period and work. */
     matching: number()
@@ -180709,7 +181533,7 @@ ${startersHtml()}`;
         events: (event) => event.type === "turn_end" || event.type === "tool_end" && event.usage !== void 0,
         pushes: ["inf:tasks", "inf:tasks:delta"]
       },
-      description: "The newest tasks with recorded usage by period and kind of work, and their count."
+      description: "Tasks with recorded usage by period and kind of work, ordered by creation time or estimated cost, and their count."
     }),
     "usage.taskCosts": entry({
       channel: "inf:usage:task-costs",

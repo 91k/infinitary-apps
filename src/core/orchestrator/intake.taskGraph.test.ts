@@ -1057,7 +1057,7 @@ describe("the task graph (task-system P2)", () => {
     expect(tasks.timeline(taskId).at(-1)).toMatchObject({ kind: "progress", data: { plan } });
     const before = tasks.timeline(taskId).length;
     expect(spec.onProgress?.("odd", [{ label: "x", short: "x", state: "soon" }])).toMatch(
-      /^plan was refused at plan\[0\]\[state\]/,
+      /^plan was refused: plan\[0\]\.state is "soon"/,
     );
     expect(tasks.timeline(taskId)).toHaveLength(before);
     // A note that omits the list keeps the last one (INF-484 move 5), and its

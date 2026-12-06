@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: 訂閱方案與額度
@@ -114,6 +114,7 @@ Infinitary 會盡可能使用現有的登入；否則，開啟 Google 連結並�
 登入由 Antigravity 自己的 Google 登入完成，所以 Infinitary 絕不會看到你的密碼或權杖，你可以連結一個 Antigravity 帳號。
 如果你電腦上的 Antigravity 已經登入，**使用 Google 登入** 會直接使用這次登入，不開啟 Google 的頁面，帳號會顯示你的方案，例如 Antigravity Starter Quota。
 Infinitary 會在啟動時、每隔幾小時以及你在設定中開啟 **智慧等級** 時詢問 Antigravity 你的方案提供哪些 Gemini 模型，不傳送任何訊息，所以 Google 為你的方案新增的模型會自動出現。
+Antigravity 的 Orchestrator 模型只能在 Antigravity 內使用，因此不包含在內。
 要使用其他 Google 帳號，請在帳號選單中選擇 **使用其他 Google 帳號登入**；這也會切換終端機中 Antigravity 使用的帳號。
 船員或大副用它工作時，它的額度每五分鐘讀取一次；你打開 **智慧等級** 時也會讀取。
 
@@ -308,6 +309,7 @@ Infinitary 只會讀取這個檔案：絕不會變更它，也絕不會使用寫
 **專案** 和 **類型** 可以把範圍縮小到你想比較的工作。
 
 **最近的任務** 會列出每項任務用了多少。
+使用 **排序** 可依最新或預估費用最高排列；**查看更多** 每次增加十項任務。
 
 里程碑旁邊的 **Wrapped** 會繪製一張記錄船員工作成果的圖片，供你發布。
 選擇 **樣式**、**配色** 和 **期間**，想要的話再加上你的名字。

@@ -639,10 +639,9 @@ export class UsageStore {
 
   /**
    * Settings → Usage's recent tasks (docs/usage.md): every task with
-   * recorded usage in the period and work, newest created first, the first
-   * `limit` of them with their usage in the period and how much of each
-   * category was reported. Ties on the moment break by task id, so a longer
-   * read lists a shorter one's tasks first, in the same order.
+   * recorded usage in the period and work, ordered before the limit by creation
+   * time or known estimated cost. Creation time and task id break cost ties so
+   * a longer read keeps a shorter one's tasks in the same order.
    */
   tasks(query: UsageTasksQuery, options: { now: number }): UsageTasks {
     if (query.scope !== "all" && query.scope !== "task") return { query, tasks: [], matching: 0 };
@@ -664,6 +663,7 @@ export class UsageStore {
       .get(params) as { matching: number };
     const rows = this.db
       .prepare(
+        // i18n-exempt: SQL, never shown to a person
         `WITH ${recorded},
          summed AS (
            SELECT task_id,
@@ -675,7 +675,7 @@ export class UsageStore {
          FROM summed
          JOIN tasks t ON t.id = summed.task_id
          LEFT JOIN projects p ON p.id = t.project_id
-         ORDER BY t.created_at DESC, t.id DESC
+         ORDER BY ${query.sort === "highest-cost" ? "summed.cost DESC, " : ""}t.created_at DESC, t.id DESC
          LIMIT @limit`,
       )
       .all(params) as (AmountRow & {

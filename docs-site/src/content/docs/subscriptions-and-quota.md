@@ -73,6 +73,7 @@ Before you sign in, Infinitary shows what Google's terms say: they let another a
 Antigravity's own Google sign-in signs you in, so Infinitary never sees your password or tokens, and you can connect one Antigravity account.
 If Antigravity is already signed in on your computer, **Sign in with Google** uses that sign-in without opening Google's page, and the account shows your plan, such as Antigravity Starter Quota.
 Infinitary asks Antigravity which Gemini models your plan offers when it starts, every few hours and when you open **Intelligence** in Settings, without sending a message, so a model Google adds to your plan shows up on its own.
+Antigravity's Orchestrator models are left out because they work only inside Antigravity.
 To use another Google account, choose **Sign in with another Google account** in the account's menu; it also switches the account Antigravity uses in your terminal.
 Its allowance is read every five minutes while your crew or first mate works on it, and when you open **Intelligence**.
 
@@ -267,6 +268,7 @@ A line that climbs means tasks are taking more work than before.
 **Projects** and **Kinds** narrow it to the work you want to compare.
 
 **Recent tasks** lists what each task used.
+Use **Sort** to show newest tasks or the highest estimated cost first; **See more** adds ten tasks at a time.
 
 **Wrapped**, beside the milestones, draws a picture of what your crew did, for you to post.
 Choose a **Look**, **Colors** and a **Period**, and add your name if you like.

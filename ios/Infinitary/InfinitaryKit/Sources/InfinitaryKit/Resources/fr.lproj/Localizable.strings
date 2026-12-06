@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "L’Antigravity de %1$@ ne peut pas atteindre les outils d’Infinitary. Mettez à jour Antigravity, puis relancez la tâche.";
 "accountsAntigravityNotGemini" = "Infinitary n’utilise Antigravity qu’avec des modèles Gemini, et %1$@ n’en est pas un.";
 "accountsAntigravityNotNow" = "Pas maintenant";
+"accountsAntigravityOrchestrator" = "%1$@ ne fonctionne que dans Antigravity, Infinitary ne peut donc pas l’exécuter.";
 "accountsAntigravitySeatNotIsolated" = "L’Antigravity de %1$@ a proposé à votre second des outils qu’Infinitary ne lui a pas donnés, alors Infinitary a arrêté le tour. Mettez à jour Antigravity, puis réessayez.";
 "accountsAntigravitySignInGo" = "Se connecter avec Google";
 "accountsAntigravitySignedOut" = "Antigravity n’est pas connecté sur %1$@. Connectez-vous à Antigravity, puis relancez la tâche.";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "filtre, concentrer, projet, effacer";
 "commandProjectFocusOpen" = "Se concentrer sur un projet";
 "commandProjectFocusOpenWords" = "filtre, projet, pastille";
+"commandProjectsMoveFromFirstmate" = "Migrer une configuration kunchenguid/firstmate";
+"commandProjectsMoveFromFirstmateWords" = "migrer, déplacer, importer, projets, firstmate, kunchenguid";
 "commandRegionsDown" = "Aller à la partie de la fenêtre en dessous";
 "commandRegionsDownWords" = "volet, panneau, bas";
 "commandRegionsLeft" = "Aller à la partie de la fenêtre à gauche";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "Pas maintenant";
 "projectsMoveTitleInto" = "Déplacer %2$@ dans %1$@ ?";
 "projectsMoveTitleOwn" = "Déplacer %1$@ dans un projet à part ?";
+"projectsSetupBatchAdd" = "Ajouter les projets";
+"projectsSetupBatchLead" = "Votre second demande à ajouter ces projets. Décochez ceux que vous voulez ignorer ou ouvrez une ligne pour modifier ses réglages. Rien ne change tant que vous n’avez pas cliqué sur « Ajouter les projets ».";
+"projectsSetupBatchListLegend" = "Projets à ajouter";
+"projectsSetupBatchSuggested" = "Suggéré";
+"projectsSetupBatchWork" = "Une fois ajoutés, votre second lance ce travail : %1$@";
 "projectsSetupLeftFolder" = "Son dossier est encore dans votre dossier de projets, donc l’ajouter lie ce dossier au lieu de cloner le projet une deuxième fois.";
 "recordAgeJustNow" = "à l’instant";
 "recordAgeShortDays" = "%1$@ j";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ est déjà ajouté. Sa ligne est ouverte.";
 "settingsAddProjectClose" = "Fermer";
 "settingsAddProjectFind" = "Trouver un dépôt";
+"settingsAddProjectFirstmate" = "Migrer une configuration kunchenguid/firstmate";
 "settingsAddProjectFolderHere" = "Dossier sur cet ordinateur";
 "settingsAddProjectFolderOn" = "Dossier sur %1$@";
 "settingsAddProjectFolderPathOn" = "Le chemin du dossier sur %1$@";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "Supprimer";
 "settingsAppearanceThemeOwnRemoveNamed" = "Supprimer %1$@";
 "settingsAppearanceThemeYours" = "Les vôtres";
+"settingsAppearanceThemeYoursNote" = "Vos thèmes à vous sont sur tous vos ordinateurs. En supprimer un le supprime de tous, et un ordinateur qui le porte revient à Sombre ou Clair.";
 "settingsAppearanceWash" = "Voile de la fenêtre";
 "settingsAppearanceWashDescription" = "La part de la couleur du thème qui couvre l’arrière-plan flou. 40 %% est la valeur par défaut.";
 "settingsAppearanceWashValue" = "%1$@ %% d’opacité";
@@ -4726,6 +4736,8 @@
 "settingsRunbookFeedbackName" = "Avis";
 "settingsRunbookFormalVerificationDescription" = "Vérifiez par machine, sur de nombreux cas, chaque règle qu’un changement établit et qui doit tenir dans tous les cas. Expérimental.";
 "settingsRunbookFormalVerificationName" = "Vérification formelle";
+"settingsRunbookFromFirstmateDescription" = "Comment les projets, le travail en attente et les préférences permanentes d’une personne passent d’un dossier kunchenguid/firstmate à Infinitary, sans modifier ce dossier. Lu seulement pendant une migration.";
+"settingsRunbookFromFirstmateName" = "Migrer depuis kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "Quand un travail se met à attendre sans rien pour le relancer, ou après 55 minutes calmes, votre second le passe en revue, le fait avancer ou vous pose la question une fois.";
 "settingsRunbookHeartbeatName" = "Battement de cœur";
 "settingsRunbookLessonsDescription" = "Des conseils et des éléments de carte pour apprendre et s’exercer.";
@@ -4898,6 +4910,7 @@
 "settingsSoundOwnDescribe" = "Décrire la vôtre";
 "settingsSoundOwnDescription" = "Décrivez la musique que vous voulez, et votre second l’écrit comme un style pour les instruments de l’app, listé sous Les vôtres.";
 "settingsSoundOwnDraft" = "Écris ma propre musique d’ambiance : ";
+"settingsSoundOwnEveryComputer" = "Vos styles à vous sont sur tous vos ordinateurs. En supprimer un le supprime de tous, et un ordinateur qui le joue revient à Infinitary.";
 "settingsSoundOwnNoWords" = "Un style que votre second a écrit pour vous.";
 "settingsSoundOwnRemove" = "Supprimer";
 "settingsSoundOwnRemoveNamed" = "Supprimer %1$@";
@@ -5257,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "Aucune utilisation de tâche dans cette sélection.";
 "settingsUsageRecentFailed" = "Les tâches récentes n’ont pas pu être lues pour l’instant.";
 "settingsUsageRecentHeading" = "Tâches récentes";
-"settingsUsageRecentLead" = "Les plus récentes d’abord · Montants sur la période sélectionnée";
+"settingsUsageRecentLead" = "Montants sur la période sélectionnée";
 "settingsUsageRecentList" = "Tâches récentes";
 "settingsUsageRecentReading" = "Lecture des tâches récentes…";
 "settingsUsageRecentTokensLegend" = "L’entrée exclut les jetons en cache. Le total compte chaque catégorie une seule fois.";
@@ -5275,6 +5288,9 @@
 "settingsUsageScopeTask" = "Travail des tâches";
 "settingsUsageSeeMore" = "Voir plus";
 "settingsUsageShowAs" = "Afficher l’utilisation en";
+"settingsUsageSortHighestCost" = "Coût le plus élevé";
+"settingsUsageSortLabel" = "Trier";
+"settingsUsageSortNewest" = "Plus récentes";
 "settingsUsageSplitFor" = "Répartition par catégorie pour %2$@ des %1$@ entrées avec prix.";
 "settingsUsageSubtotal" = "Sous-total";
 "settingsUsageSummary" = "%2$@ jetons · %1$@";
@@ -5645,11 +5661,13 @@
 "uiCardListLabel" = "Cartes qui vous attendent";
 "uiCardListShow" = "Liste";
 "uiCardListStack" = "Pile";
+"uiCardListTitle" = "En attente de vous";
 "uiCardListWorking" = "Équipier au travail";
 "uiCardMaximize" = "Agrandir la carte";
 "uiCardNextQuestion" = "Question suivante";
 "uiCardPreviousQuestion" = "Question précédente";
 "uiCardPutEveryCardAside" = "Mettre toutes les cartes de côté";
+"uiCardPutEveryCardAsideRest" = "Mettre toutes les cartes de côté · chacune attend dans Tâches, revient dès qu’elle change";
 "uiCardRestore" = "Restaurer la carte";
 "uiCardStackNext" = "Carte suivante";
 "uiCardStackPrevious" = "Carte précédente";
@@ -5799,6 +5817,7 @@
 "viewHomeUpdateTryAgain" = "Réessayer";
 "viewHomeUpdateWaitingFor" = "En attente que %1$@ termine ce qui est en cours.";
 "viewModelCheckUpdateThere" = "Mettez à jour Infinitary sur %1$@ avant de rechercher de nouveaux modèles ici.";
+"viewOwnListOutOfReach" = "%1$@ est hors de portée. Réessayez une fois qu’il est de retour.";
 "viewPillNewer" = "%1$@ utilise une version plus récente d’Infinitary. Mettez Infinitary à jour sur cet ordinateur pour apporter des modifications.";
 "viewPillNewerHears" = "%1$@ a un Infinitary plus récent. Votre second entend toujours vos messages, et les boutons reviennent une fois Infinitary mis à jour sur cet ordinateur.";
 "viewPillOlderHears" = "%1$@ a un Infinitary plus ancien. Votre second entend toujours vos messages, et les boutons reviennent une fois Infinitary mis à jour là-bas.";
@@ -5836,6 +5855,10 @@
 "welcomeNext" = "Suivant";
 "welcomeStarterClone" = "Cloner un projet";
 "welcomeStarterCloneWords" = "Cloner le projet à l’adresse ";
+"welcomeStarterFirstmate" = "Migrer mes projets";
+"welcomeStarterFirstmateDraftPath" = "Migre mes projets depuis le dossier kunchenguid/firstmate situé dans %1$@";
+"welcomeStarterFirstmateLead" = "Vous utilisiez kunchenguid/firstmate dans un terminal ?";
+"welcomeStarterFirstmateWords" = "Migre mes projets depuis le dossier kunchenguid/firstmate situé dans ";
 "welcomeStarterFolder" = "Travailler dans un dossier de mon ordinateur";
 "welcomeStarterFolderWords" = "Travailler dans le dossier ";
 "welcomeStarterNew" = "Démarrer un nouveau projet";

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { CONTRACT_CHANGES } from "@core/connection/contractChanges";
 import * as m from "@shared/i18n/messages.generated";
 import { presetKeymap, type SavedKeymap } from "@shared/keymap";
 import { DEFAULT_SHELL_PREFERENCES } from "@shared/preferences";
@@ -105,6 +106,54 @@ describe("the window beside a command's first mate", () => {
     at.shell.preferences.setKeymap(keys);
     expect(at.shell.preferences.keymap().saved).toEqual(keys);
     await expect.poll(() => command.there.keys).toEqual(keys);
+  });
+
+  // INF-9312's approved plan, part 2: a first mate from before the one list keeps its own in
+  // its look, so this window's Remove asks it nothing and the save that follows carries the
+  // shorter list; a first mate that keeps the list is asked to remove it there.
+  it("removes an own theme through the look of a first mate from before the one list", async () => {
+    const moss = {
+      id: "own-moss",
+      name: "Moss",
+      colors: {
+        background: "#0d1a10",
+        text: "#d8f0dc",
+        accent: "#7fe08f",
+        hot: "#ffd23d",
+        danger: "#ff5a4d",
+        captain: "#c79bff",
+      },
+    };
+    const dusk = { ...moss, id: "own-dusk", name: "Dusk" };
+    const older = commandRun();
+    older.there.look = {
+      ...older.there.look,
+      appearance: { ...older.there.look.appearance, ownColorThemes: [moss, dusk] },
+    };
+    await older
+      .open(
+        JOINED,
+        CONTRACT_CHANGES.names.filter((name) => name !== "shared-own-list"),
+      )
+      .settled();
+    const at = besideShell(older.doorDir);
+    await at.start();
+    const removal = { kind: "theme", id: "own-moss" };
+    expect(await at.shell.dispatch("inf:settings:own-list:remove", [removal])).toEqual({
+      styles: [],
+      themes: [dusk],
+    });
+    expect(older.asked("inf:settings:own-list:remove")).toEqual([]);
+    const shorter = { ...older.there.look.appearance, ownColorThemes: [dusk] };
+    await at.shell.dispatch("inf:settings:appearance:set", [shorter]);
+    expect(older.there.look.appearance.ownColorThemes).toEqual([dusk]);
+
+    const newer = commandRun();
+    await newer.open().settled();
+    const beside = besideShell(newer.doorDir);
+    await beside.start();
+    await beside.shell.dispatch("inf:settings:own-list:remove", [removal]);
+    expect(newer.asked("inf:settings:own-list:remove")).toEqual([[removal]]);
   });
 
   it("reads everything once the command's door opens after the window", async () => {

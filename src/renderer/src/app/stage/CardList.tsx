@@ -10,15 +10,17 @@ import { Badge, type BadgeTone } from "../../design/core/Badge";
 import { IconButton } from "../../design/core/IconButton";
 import { useRestLabel } from "../../design/core/restLabel";
 import { StatusDot } from "../../design/core/StatusDot";
+import type { CommandKeys } from "../keyHints";
 import { isHeldEntry, pagedIndex, type StackEntry } from "../stack";
 import "./cardList.css";
 
 /**
- * The card list (design skill CardStack, "The list view"): the entries the
- * stack holds, one 44 px row each in the pager's order, and the cards put
- * aside folded at its foot. It is one Tab stop: the lit row is the stack's
- * shown entry (`cardIndex`), so the window's card commands act on it, and
- * opening a row shows that entry in front of the list.
+ * The card list (design skill CardStack, "The list view"): a 48 px head with
+ * the title and put-every-card-aside button, the entries the stack holds
+ * (one 44 px row each in the pager's order), and the cards put aside folded
+ * at its foot. The head's minus is a Tab stop before the listbox; F6 lands on
+ * the listbox's lit row (`cardIndex`), so the window's card commands act on
+ * it, and opening a row shows that entry in front of the list.
  */
 export type CardListProps = {
   entries: readonly StackEntry[];
@@ -29,13 +31,16 @@ export type CardListProps = {
   width: number;
   /** The list itself is in front, no entry open over it: it takes the keyboard and the pointer. */
   resting: boolean;
+  minimizeAllKeys?: CommandKeys;
   onLight: (index: number) => void;
   onOpen: (index: number) => void;
   onPutAside: (entry: StackEntry) => void;
+  onPutAllAside: () => void;
   onDone: (card: Card) => void;
   onBringBack: (card: Card) => void;
 };
 
+const HEAD_HEIGHT = 48;
 const ROW_HEIGHT = 44;
 /** Two 28 px buttons and their gap: the time and the quick actions share it, so nothing moves. */
 const QUICK_WIDTH = 28 * 2 + 4;
@@ -124,9 +129,11 @@ export function CardList({
   workingIds = [],
   width,
   resting,
+  minimizeAllKeys,
   onLight,
   onOpen,
   onPutAside,
+  onPutAllAside,
   onDone,
   onBringBack,
 }: CardListProps) {
@@ -203,6 +210,7 @@ export function CardList({
           overflow: "hidden",
         }}
       >
+        <CardListHead minimizeAllKeys={minimizeAllKeys} onPutAllAside={onPutAllAside} />
         <div
           ref={listRef}
           role="listbox"
@@ -214,7 +222,7 @@ export function CardList({
           data-window-region={resting ? "card" : undefined}
           data-card-list-rows=""
           style={{
-            maxHeight: "min(60vh, 528px)",
+            maxHeight: `calc(min(60vh, 528px) - ${HEAD_HEIGHT}px)`,
             overflowY: "auto",
             outline: "none",
             padding: "var(--space-1) 0",
@@ -325,6 +333,68 @@ const ellipsis: React.CSSProperties = {
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
 };
+
+export function CardListHead({
+  minimizeAllKeys,
+  onPutAllAside,
+}: {
+  minimizeAllKeys?: CommandKeys;
+  onPutAllAside: () => void;
+}) {
+  return (
+    <div
+      data-card-list-head=""
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "var(--space-3)",
+        height: HEAD_HEIGHT,
+        paddingInlineStart: 20,
+        paddingInlineEnd: 12,
+        borderBottom: "1px solid var(--line-1)",
+      }}
+    >
+      <span
+        data-card-list-title=""
+        style={{
+          ...ellipsis,
+          minWidth: 0,
+          fontSize: "var(--text-md)",
+          fontWeight: 500,
+          color: "var(--fg-1)",
+          letterSpacing: "var(--tracking-display)",
+        }}
+      >
+        {m.uiCardListTitle()}
+      </span>
+      <IconButton
+        data-card-list-put-all-aside=""
+        label={m.uiCardPutEveryCardAside()}
+        restWords={m.uiCardPutEveryCardAsideRest()}
+        tone="neutral"
+        keys={minimizeAllKeys?.keys}
+        aria-keyshortcuts={minimizeAllKeys?.["aria-keyshortcuts"]}
+        data-key-command={minimizeAllKeys?.["data-key-command"]}
+        onClick={onPutAllAside}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {minusIcon}
+        </svg>
+      </IconButton>
+    </div>
+  );
+}
 
 function ListRow({
   id,

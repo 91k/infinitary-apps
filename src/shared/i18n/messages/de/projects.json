@@ -54,5 +54,15 @@
   },
   "projectsMoveTitleInto": "{repositories} in {project} verschieben?",
   "projectsMoveTitleOwn": "{repositories} in ein eigenes Projekt verschieben?",
+  "projectsSetupBatchAdd": "Projekte hinzufügen",
+  "projectsSetupBatchLead": "Dein erster Offizier möchte diese Projekte hinzufügen. Entferne das Häkchen bei allen, die du überspringen möchtest, oder öffne eine Zeile, um ihre Einstellungen zu ändern. Nichts ändert sich, bis du auf „Projekte hinzufügen“ klickst.",
+  "projectsSetupBatchListLegend": "Hinzuzufügende Projekte",
+  "projectsSetupBatchSuggested": "Vorgeschlagen",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "one": "{count} Projekt hinzufügen?",
+    "other": "{count} Projekte hinzufügen?"
+  },
+  "projectsSetupBatchWork": "Sobald sie hinzugefügt sind, beginnt dein erster Offizier mit dieser Arbeit: {work}",
   "projectsSetupLeftFolder": "Sein Ordner liegt noch in deinem Projektordner, daher verknüpft das Hinzufügen diesen Ordner, statt das Projekt ein zweites Mal zu klonen."
 }

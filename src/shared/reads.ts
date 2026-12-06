@@ -358,7 +358,7 @@ export const readCatalog = {
       pushes: ["inf:tasks", "inf:tasks:delta"],
     },
     description:
-      "The newest tasks with recorded usage by period and kind of work, and their count.",
+      "Tasks with recorded usage by period and kind of work, ordered by creation time or estimated cost, and their count.",
   }),
   "usage.taskCosts": entry({
     channel: "inf:usage:task-costs",

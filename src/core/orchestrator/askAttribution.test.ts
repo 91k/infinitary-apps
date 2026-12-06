@@ -519,4 +519,80 @@ describe("an unread mid-turn steer beside another source", () => {
       db.close();
     }
   });
+
+  // INF-9094 part 4: an unknown origin refusal names the automation runs, card choices
+  // and crewmate reports the turn read (and bounds long lists).
+  it("lists read automation runs, card choices and crewmate reports when origin is unknown", async () => {
+    const db = openInMemoryDatabase();
+    try {
+      const tasks = new TaskService({ db, strict: true });
+      let read: TurnOrigin[] = [];
+      const capture = new AskCapture(tasks, undefined, () => read);
+      const tool = withAskAttribution(
+        boundTool({
+          name: "create_task",
+          label: "File",
+          description: "File work",
+          parameters: Type.Object({}),
+          run: async () => ({ text: "filed" }),
+        }),
+        capture,
+        () => false,
+      );
+
+      // With no sources read, the refusal says none were read.
+      expect(() => tool.run({ origin: "wrong-id" })).toThrow(
+        /origin "wrong-id".*this turn read none/,
+      );
+
+      // With one run, one card choice and one report read, all three appear.
+      read = [
+        {
+          origin: { kind: "automation", ruleId: "r-audit", name: "Weekly audit", run: 7 },
+          refs: ["r-audit", "r-audit#7"],
+        },
+        {
+          origin: {
+            kind: "chose",
+            cardId: "card-plan-1",
+            card: "Approve the plan",
+            choice: "Approve",
+          },
+          refs: ["card-plan-1"],
+        },
+        {
+          origin: { kind: "report", taskId: "t-9" },
+          refs: ["t-9", "INF-9"],
+        },
+      ];
+      let message = "";
+      try {
+        await tool.run({ origin: "wrong-id" });
+      } catch (err) {
+        message = (err as Error).message;
+      }
+      expect(message).toContain('origin "wrong-id"');
+      expect(message).toContain('r-audit#7 ("Weekly audit")');
+      expect(message).toContain("card-plan-1");
+      expect(message).toContain("INF-9");
+
+      // A long list prints total count, first 10 names and how to read the rest.
+      read = Array.from({ length: 12 }, (_, i) => ({
+        origin: { kind: "report" as const, taskId: `t-${i + 1}` },
+        refs: [`t-${i + 1}`, `INF-${i + 1}`],
+      }));
+      let longMessage = "";
+      try {
+        await tool.run({ origin: "wrong-id" });
+      } catch (err) {
+        longMessage = (err as Error).message;
+      }
+      expect(longMessage).toContain("12 total, first 10:");
+      expect(longMessage).toContain("INF-10");
+      expect(longMessage).not.toContain("INF-11");
+      expect(longMessage).toContain("2 more");
+    } finally {
+      db.close();
+    }
+  });
 });

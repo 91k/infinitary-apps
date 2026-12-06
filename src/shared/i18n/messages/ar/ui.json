@@ -33,11 +33,13 @@
   "uiCardListLabel": "بطاقات تنتظرك",
   "uiCardListShow": "القائمة",
   "uiCardListStack": "الكومة",
+  "uiCardListTitle": "بانتظارك",
   "uiCardListWorking": "فرد الطاقم يعمل",
   "uiCardMaximize": "تكبير البطاقة",
   "uiCardNextQuestion": "السؤال التالي",
   "uiCardPreviousQuestion": "السؤال السابق",
   "uiCardPutEveryCardAside": "وضع كل البطاقات جانبًا",
+  "uiCardPutEveryCardAsideRest": "وضع كل البطاقات جانبًا · كلٌّ منها ينتظر في المهام ويعود عندما يتغيّر",
   "uiCardRestore": "استعادة البطاقة",
   "uiCardStackNew": {
     "plural": "count",

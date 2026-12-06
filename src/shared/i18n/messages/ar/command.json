@@ -180,6 +180,8 @@
   "commandProjectFocusClearWords": "تصفية, تركيز, مشروع, مسح",
   "commandProjectFocusOpen": "التركيز على مشروع",
   "commandProjectFocusOpenWords": "تصفية, مشروع, شارة",
+  "commandProjectsMoveFromFirstmate": "ترحيل إعداد kunchenguid/firstmate",
+  "commandProjectsMoveFromFirstmateWords": "نقل, ترحيل, استيراد, مشاريع, firstmate, kunchenguid",
   "commandRegionsDown": "الانتقال إلى الجزء السفلي من النافذة",
   "commandRegionsDownWords": "جزء, لوحة, أسفل",
   "commandRegionsLeft": "الانتقال إلى الجزء الأيسر من النافذة",

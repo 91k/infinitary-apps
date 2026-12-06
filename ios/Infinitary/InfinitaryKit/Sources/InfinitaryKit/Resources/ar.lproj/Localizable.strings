@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "لا يستطيع Antigravity على %1$@ الوصول إلى أدوات Infinitary. حدّث Antigravity، ثم ابدأ المهمة من جديد.";
 "accountsAntigravityNotGemini" = "يشغّل Infinitary ‏Antigravity على نماذج Gemini فقط، و%1$@ ليس منها.";
 "accountsAntigravityNotNow" = "ليس الآن";
+"accountsAntigravityOrchestrator" = "يعمل %1$@ داخل Antigravity فقط، لذا لا يستطيع Infinitary تشغيله.";
 "accountsAntigravitySeatNotIsolated" = "قدّم Antigravity على %1$@ لنائب القبطان أدوات لم يعطه إياها Infinitary، لذلك أوقف Infinitary الدور. حدّث Antigravity ثم حاول مرة أخرى.";
 "accountsAntigravitySignInGo" = "سجّل الدخول باستخدام Google";
 "accountsAntigravitySignedOut" = "لم يُسجَّل الدخول إلى Antigravity على %1$@. سجّل الدخول إلى Antigravity، ثم ابدأ المهمة من جديد.";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "تصفية, تركيز, مشروع, مسح";
 "commandProjectFocusOpen" = "التركيز على مشروع";
 "commandProjectFocusOpenWords" = "تصفية, مشروع, شارة";
+"commandProjectsMoveFromFirstmate" = "ترحيل إعداد kunchenguid/firstmate";
+"commandProjectsMoveFromFirstmateWords" = "نقل, ترحيل, استيراد, مشاريع, firstmate, kunchenguid";
 "commandRegionsDown" = "الانتقال إلى الجزء السفلي من النافذة";
 "commandRegionsDownWords" = "جزء, لوحة, أسفل";
 "commandRegionsLeft" = "الانتقال إلى الجزء الأيسر من النافذة";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "ليس الآن";
 "projectsMoveTitleInto" = "هل تنقل %2$@ إلى %1$@؟";
 "projectsMoveTitleOwn" = "هل تنقل %1$@ إلى مشروع مستقل؟";
+"projectsSetupBatchAdd" = "إضافة المشاريع";
+"projectsSetupBatchLead" = "يطلب نائب القبطان إضافة هذه المشاريع. أزِل التحديد عن أي مشروع تريد تخطيه، أو افتح صفًا لتغيير إعداداته. لن يتغير شيء حتى تنقر على «إضافة المشاريع».";
+"projectsSetupBatchListLegend" = "المشاريع المراد إضافتها";
+"projectsSetupBatchSuggested" = "المقترح";
+"projectsSetupBatchWork" = "بمجرد إضافتها، يبدأ نائب القبطان هذا العمل: %1$@";
 "projectsSetupLeftFolder" = "مجلده لا يزال في مجلد مشاريعك، لذا تربط إضافتُه ذلك المجلد بدل استنساخ المشروع مرة أخرى.";
 "recordAgeJustNow" = "قبل لحظات";
 "recordAgeShortDays" = "%1$@ ي";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ مضاف بالفعل. صفه مفتوح.";
 "settingsAddProjectClose" = "إغلاق";
 "settingsAddProjectFind" = "البحث عن مستودع";
+"settingsAddProjectFirstmate" = "ترحيل إعداد kunchenguid/firstmate";
 "settingsAddProjectFolderHere" = "مجلد على هذا الحاسوب";
 "settingsAddProjectFolderOn" = "مجلد على %1$@";
 "settingsAddProjectFolderPathOn" = "مسار المجلد على %1$@";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "إزالة";
 "settingsAppearanceThemeOwnRemoveNamed" = "إزالة %1$@";
 "settingsAppearanceThemeYours" = "سماتك";
+"settingsAppearanceThemeYoursNote" = "سماتك الخاصة موجودة على كل حاسوب. إزالة إحداها تزيلها من جميعها، والحاسوب الذي يستخدمها يعود إلى داكنة أو فاتحة.";
 "settingsAppearanceWash" = "تلوين النافذة";
 "settingsAppearanceWashDescription" = "مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 40%%.";
 "settingsAppearanceWashValue" = "عتامة %1$@%%";
@@ -4726,6 +4736,8 @@
 "settingsRunbookFeedbackName" = "الملاحظات";
 "settingsRunbookFormalVerificationDescription" = "افحص آليًا، عبر حالات كثيرة، كل قاعدة يضعها التغيير ويجب أن تصح في كل حالة. تجريبي.";
 "settingsRunbookFormalVerificationName" = "التحقق الرسمي";
+"settingsRunbookFromFirstmateDescription" = "كيف تنتقل مشاريع الشخص والأعمال المنتظرة والتفضيلات الدائمة من مجلد kunchenguid/firstmate إلى Infinitary، مع بقاء ذلك المجلد كما كان. يُقرأ أثناء الانتقال فقط.";
+"settingsRunbookFromFirstmateName" = "الانتقال من kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "حين يبدأ العمل بالانتظار دون ما يعيده إلى الواجهة، أو بعد 55 دقيقة هادئة، يراجعه نائب القبطان، أو يدفعه إلى الأمام، أو يسألك مرة واحدة.";
 "settingsRunbookHeartbeatName" = "نبض القلب";
 "settingsRunbookLessonsDescription" = "إرشادات وأجزاء بطاقات للتعلم والتمرين.";
@@ -4898,6 +4910,7 @@
 "settingsSoundOwnDescribe" = "صف موسيقاك";
 "settingsSoundOwnDescription" = "صف الموسيقى التي تريدها، فيكتبها نائب القبطان نمطًا لآلات التطبيق نفسه، ويضعه تحت أنماطك.";
 "settingsSoundOwnDraft" = "اكتب موسيقاي الهادئة الخاصة: ";
+"settingsSoundOwnEveryComputer" = "أنماطك الخاصة موجودة على كل حاسوب. إزالة أحدها تزيله من جميعها، والحاسوب الذي يشغّله يعود إلى Infinitary.";
 "settingsSoundOwnNoWords" = "نمط كتبه لك نائب القبطان.";
 "settingsSoundOwnRemove" = "إزالة";
 "settingsSoundOwnRemoveNamed" = "إزالة %1$@";
@@ -5257,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "لا استخدام للمهام في هذا الاختيار.";
 "settingsUsageRecentFailed" = "تعذّرت قراءة المهام الأخيرة الآن.";
 "settingsUsageRecentHeading" = "المهام الأخيرة";
-"settingsUsageRecentLead" = "الأحدث أولًا · المقادير في المدة المحددة";
+"settingsUsageRecentLead" = "المقادير في المدة المحددة";
 "settingsUsageRecentList" = "المهام الأخيرة";
 "settingsUsageRecentReading" = "جارٍ قراءة المهام الأخيرة…";
 "settingsUsageRecentTokensLegend" = "لا يشمل الإدخال الرموز المخزّنة مؤقتًا. يحسب المجموع كل فئة مرة واحدة.";
@@ -5275,6 +5288,9 @@
 "settingsUsageScopeTask" = "عمل المهام";
 "settingsUsageSeeMore" = "عرض المزيد";
 "settingsUsageShowAs" = "عرض الاستخدام بـ";
+"settingsUsageSortHighestCost" = "الأعلى تكلفة";
+"settingsUsageSortLabel" = "الترتيب";
+"settingsUsageSortNewest" = "الأحدث";
 "settingsUsageSplitFor" = "مقسّم حسب الفئة في %2$@ من أصل %1$@ سجل له سعر.";
 "settingsUsageSubtotal" = "المجموع الفرعي";
 "settingsUsageSummary" = "%2$@ رمز · %1$@";
@@ -5645,11 +5661,13 @@
 "uiCardListLabel" = "بطاقات تنتظرك";
 "uiCardListShow" = "القائمة";
 "uiCardListStack" = "الكومة";
+"uiCardListTitle" = "بانتظارك";
 "uiCardListWorking" = "فرد الطاقم يعمل";
 "uiCardMaximize" = "تكبير البطاقة";
 "uiCardNextQuestion" = "السؤال التالي";
 "uiCardPreviousQuestion" = "السؤال السابق";
 "uiCardPutEveryCardAside" = "وضع كل البطاقات جانبًا";
+"uiCardPutEveryCardAsideRest" = "وضع كل البطاقات جانبًا · كلٌّ منها ينتظر في المهام ويعود عندما يتغيّر";
 "uiCardRestore" = "استعادة البطاقة";
 "uiCardStackNext" = "البطاقة التالية";
 "uiCardStackPrevious" = "البطاقة السابقة";
@@ -5799,6 +5817,7 @@
 "viewHomeUpdateTryAgain" = "حاول مرة أخرى";
 "viewHomeUpdateWaitingFor" = "في انتظار أن تُنهي %1$@ ما يعمل الآن.";
 "viewModelCheckUpdateThere" = "حدّث Infinitary على %1$@ قبل التحقق من نماذج جديدة هنا.";
+"viewOwnListOutOfReach" = "%1$@ خارج المتناول. حاول مرة أخرى عند عودته.";
 "viewPillNewer" = "يستخدم %1$@ إصدارًا أحدث من Infinitary. حدّث Infinitary على هذا الكمبيوتر لإجراء تغييرات.";
 "viewPillNewerHears" = "لدى %1$@ إصدار أحدث من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary على هذا الحاسوب.";
 "viewPillOlderHears" = "لدى %1$@ إصدار أقدم من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary هناك.";
@@ -5836,6 +5855,10 @@
 "welcomeNext" = "التالي";
 "welcomeStarterClone" = "استنساخ مشروع";
 "welcomeStarterCloneWords" = "استنسخ المشروع من ";
+"welcomeStarterFirstmate" = "انقل مشاريعي";
+"welcomeStarterFirstmateDraftPath" = "انقل مشاريعي من مجلد kunchenguid/firstmate في %1$@";
+"welcomeStarterFirstmateLead" = "هل استخدمت kunchenguid/firstmate في الطرفية من قبل؟";
+"welcomeStarterFirstmateWords" = "انقل مشاريعي من مجلد kunchenguid/firstmate في ";
 "welcomeStarterFolder" = "العمل في مجلد على حاسوبي";
 "welcomeStarterFolderWords" = "اعمل في المجلد ";
 "welcomeStarterNew" = "بدء مشروع جديد";

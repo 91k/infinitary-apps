@@ -20,7 +20,7 @@ import {
   TURN_IMAGES_MAX,
 } from "@shared/cards";
 import { COMPUTER, HERE } from "@shared/deviceNames";
-import type { ProjectSetupOutcome } from "@shared/projectSetup";
+import type { ProjectSetupOutcome, ProjectSetupRowOutcome } from "@shared/projectSetup";
 import { SAVED_SIGN_IN_FAILED_WORDS, UNKNOWN_OUTCOME_WORDS } from "@shared/taskBrowser";
 import type { Through } from "@shared/through";
 import type { WriteAskOutcome } from "@shared/writeAsk";
@@ -160,6 +160,8 @@ export type CaptainFacts =
       kind: "project-setup";
       outcome: ProjectSetupOutcome;
       name: string;
+      /** All proposed project names when a batch setup card was declined with Not now. */
+      names?: string[];
       repoId?: string;
       /** The settings it was added with, in words. */
       settings?: string;
@@ -167,6 +169,17 @@ export type CaptainFacts =
       work?: string;
       /** Why it could not be added, or which setting could not be saved. */
       reason?: string;
+    }
+  | {
+      /**
+       * The captain clicked Add projects on a batch setup card: every proposed
+       * row's outcome in order, told once.
+       */
+      kind: "project-setup";
+      outcome: "batch";
+      rows: ProjectSetupRowOutcome[];
+      /** The work the card said the Firstmate starts once they are added. */
+      work?: string;
     }
   | {
       /**
@@ -510,7 +523,38 @@ export const BROWSER_GONE_OPENING = "The captain chose to open your browser from
 /** What the Firstmate hears when the captain's Add project could not add the project. */
 export const SETUP_CARD_FAILED_WORDS = "it could not be added";
 
+function renderProjectSetupRow(row: ProjectSetupRowOutcome): string {
+  // i18n-exempt: wake served to the first mate, not shown to a person
+  switch (row.outcome) {
+    case "added":
+      // i18n-exempt: wake served to the first mate, not shown to a person
+      return `- ${row.name}: added (repo_id ${row.repoId}): ${row.settings}.${row.reason ? ` ${row.reason}` : ""}`;
+    case "already":
+      // i18n-exempt: wake served to the first mate, not shown to a person
+      return `- ${row.name}: already on the list (repo_id ${row.repoId}), so nothing changed.`;
+    case "not-ticked":
+      // i18n-exempt: wake served to the first mate, not shown to a person
+      return `- ${row.name}: not ticked, so not added.`;
+    case "failed":
+      // i18n-exempt: wake served to the first mate, not shown to a person
+      return `- ${row.name}: ${SETUP_CARD_FAILED_WORDS}: ${row.reason}. Nothing was added.`;
+  }
+}
+
 function renderProjectSetup(facts: Extract<WakeFacts, { kind: "project-setup" }>): string {
+  if (facts.outcome === "batch") {
+    const anyReady = facts.rows.some((row) => row.outcome === "added" || row.outcome === "already");
+    const lines = [
+      // i18n-exempt: wake served to the first mate, not shown to a person
+      "[fm-op] the captain answered the batch setup card:",
+      ...facts.rows.map(renderProjectSetupRow),
+    ];
+    if (facts.work && anyReady) {
+      // i18n-exempt: wake served to the first mate, not shown to a person
+      lines.push(`The card said you start this once they are added: ${facts.work}. Start it now.`);
+    }
+    return lines.join("\n");
+  }
   const work = facts.work ? ` The card said you start this once it is added: ${facts.work}` : "";
   switch (facts.outcome) {
     case "added":
@@ -518,7 +562,10 @@ function renderProjectSetup(facts: Extract<WakeFacts, { kind: "project-setup" }>
     case "already":
       return `[fm-op] ${facts.name} (repo_id ${facts.repoId ?? "unknown"}) was already on the captain's list when they clicked Add project on its setup card, so nothing changed.${work ? `${work}. Start it now.` : ""}`;
     case "not-now":
-      return `[fm-op] the captain did not add ${facts.name}: they chose Not now on its setup card, or closed it. Nothing was added, so do not start work that needs it; ask again only if they do.`;
+      return facts.names && facts.names.length > 1
+        ? // i18n-exempt: wake served to the first mate, not shown to a person
+          `[fm-op] the captain did not add ${facts.names.join(", ")}: they chose Not now on the batch setup card, or closed it. Nothing was added, so do not start work that needs them; ask again only if they do.`
+        : `[fm-op] the captain did not add ${facts.name}: they chose Not now on its setup card, or closed it. Nothing was added, so do not start work that needs it; ask again only if they do.`;
     case "failed":
       return `[fm-op] the captain clicked Add project on the setup card for ${facts.name}, and ${SETUP_CARD_FAILED_WORDS}: ${facts.reason ?? "no reason was given"}. Nothing was added.`;
   }

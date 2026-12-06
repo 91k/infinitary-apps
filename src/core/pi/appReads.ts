@@ -1,4 +1,3 @@
-import type { ActionActor } from "@shared/actions";
 import { findOwnStyle, noOwnStyle } from "@shared/ambientOwn";
 import { automationSpecSchema } from "@shared/automation";
 import { deviceNamed } from "@shared/devices";
@@ -56,8 +55,6 @@ export type ReadHost = {
   installedKeys?: () => KeymapSnapshot | null;
   /** The runbooks, which `runbooks.crew` reads; absent with none connected. */
   runbooks?: Pick<Runbooks, "crewPart">;
-  /** The first mate actor for a window ask when a read names another computer. */
-  actor?: () => Extract<ActionActor, { kind: "firstmate" }>;
 };
 
 /**
@@ -82,18 +79,6 @@ export async function windowComputer(
       `No Mac that controls this one is named ${computer}. Leave computer out for this computer${macs.length ? `, or name one of ${macs.map((device) => device.name).join(", ")}` : ""}.`,
     );
   return { deviceId: found.id, name: found.name };
-}
-
-/** Reads appearance from this computer, or from the named computer's window. */
-async function readAppearance(
-  dispatch: CoreDispatch,
-  computer: string | undefined,
-  host: ReadHost,
-) {
-  if (computer === undefined) return dispatch("inf:settings:appearance:get", []);
-  if (!host.actor) throw new Error("This seat cannot ask another computer's window.");
-  const window = await windowComputer(dispatch, computer);
-  return dispatch("inf:settings:appearance:get", [], { ...host.actor(), window });
 }
 
 function fromCatalog(name: ReadName, defaults?: Record<string, unknown>): AppRead {
@@ -124,10 +109,7 @@ function overChannel<C extends CoreInvokeChannel>(
 }
 
 const deviceArgs = z.strictObject({ id: z.string().min(1).max(64) });
-const ownStyleArgs = z.strictObject({
-  name: z.string().min(1).max(40),
-  computer: z.string().min(1).max(120).optional(),
-});
+const ownStyleArgs = z.strictObject({ name: z.string().min(1).max(40) });
 const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(80) });
 const ruleArgs = z.strictObject({ id: z.string().min(1).max(200) });
 const offeredArgs = z.strictObject({ text: z.string().min(1).max(80).optional() });
@@ -239,11 +221,11 @@ export const APP_READS = {
   "ambient.own-style": {
     // i18n-exempt: served to the first mate, a model, never shown
     about:
-      "One of the person's own ambient styles, whole, by its name or id, as the ambient-own-style line's current value names them: read it before saving it changed. Pass computer (by name or id) to read a style saved on another computer's window.",
+      "One of the person's own ambient styles, whole, by its name or id, as the ambient-own-style line's current value names them: read it before saving it changed.",
     args: ownStyleArgs,
-    run: async (dispatch, args, host) => {
-      const { name, computer } = ownStyleArgs.parse(args);
-      const saved = (await readAppearance(dispatch, computer, host)).ambientOwnStyles ?? [];
+    run: async (dispatch, args) => {
+      const { name } = ownStyleArgs.parse(args);
+      const saved = (await dispatch("inf:settings:own-list:get", [])).styles;
       const style = findOwnStyle(saved, name);
       if (!style) throw new Error(noOwnStyle(name, saved));
       return style;
@@ -252,11 +234,11 @@ export const APP_READS = {
   "theme.own-theme": {
     // i18n-exempt: served to the first mate, a model, never shown
     about:
-      "One of the person's own color themes, whole, by its name or id, as the own-theme line's current value names them: its name and six colors, as asked. Read it before saving it changed. Pass computer (by name or id) to read a theme saved on another computer's window.",
+      "One of the person's own color themes, whole, by its name or id, as the own-theme line's current value names them: its name and six colors, as asked. Read it before saving it changed.",
     args: ownStyleArgs,
-    run: async (dispatch, args, host) => {
-      const { name, computer } = ownStyleArgs.parse(args);
-      const saved = (await readAppearance(dispatch, computer, host)).ownColorThemes ?? [];
+    run: async (dispatch, args) => {
+      const { name } = ownStyleArgs.parse(args);
+      const saved = (await dispatch("inf:settings:own-list:get", [])).themes;
       const theme = findOwnTheme(saved, name);
       if (!theme) throw new Error(noOwnTheme(name, saved));
       return theme;

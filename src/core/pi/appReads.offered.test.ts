@@ -28,7 +28,7 @@ function offeredRead() {
     accounts: () => [codex, { ...ANTIGRAVITY_WITH_OLDER, place: "Studio" }],
     quotaModels: () => undefined,
   });
-  // Seeding places the starters; with Antigravity's taken back out, its six listed and one by-name are off.
+  // Seeding places the starters; with Antigravity's taken back out, its three listed and one by-name are off.
   slots.reconcile();
   takeAntigravityStartersOut(slots);
   const tool = createAppTools({
@@ -49,9 +49,9 @@ const neon = {
   provider: "Antigravity",
   computer: "Studio",
 };
-const orchestratorNeon = {
-  key: "google-antigravity/gemini-pro-orchestrator-neon",
-  name: "Orchestrator (Neon)",
+const olderNeon = {
+  key: "google-antigravity/gemini-3-neon",
+  name: "Gemini 3 Neon",
   provider: "Antigravity",
   computer: "Studio",
 };
@@ -60,23 +60,20 @@ describe("the first mate's read of the off models", () => {
   it("lists every offered model in no level, listed and by-name, and none placed", async () => {
     const answer = await offeredRead()();
     expect(answer.read).toBe("models.offered");
-    expect(answer.value.total).toBe(7);
+    expect(answer.value.total).toBe(4);
     expect(answer.value.models.map((row: { key: string }) => row.key).toSorted()).toEqual([
       "google-antigravity/gemini-3-neon",
       "google-antigravity/gemini-4-carbon",
       "google-antigravity/gemini-4-hydrogen",
       "google-antigravity/gemini-4-neon",
-      "google-antigravity/gemini-pro-orchestrator",
-      "google-antigravity/gemini-pro-orchestrator-argon",
-      "google-antigravity/gemini-pro-orchestrator-neon",
     ]);
   });
 
   it("narrows to the rows holding every word of its text, whatever their case", async () => {
     const read = offeredRead();
     const both = (await read({ text: "neon" })).value;
-    expect(both.total).toBe(3);
-    expect(both.models).toEqual(expect.arrayContaining([neon, orchestratorNeon]));
+    expect(both.total).toBe(2);
+    expect(both.models).toEqual(expect.arrayContaining([neon, olderNeon]));
     expect((await read({ text: "4 NEON" })).value.models).toEqual([neon]);
     expect((await read({ text: "sol" })).value).toEqual({ total: 0, models: [] });
   });

@@ -1,3 +1,4 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CrewSpeed } from "@shared/crewSpeed";
 import { isCustomApiProvider } from "@shared/customApi";
 import { modelDisplayName } from "@shared/modelDisplayName";
@@ -21,6 +22,7 @@ import { catalogEntry } from "@shared/providers";
 import type { ModelsCatalogView } from "@shared/quota";
 import { servedModelKey } from "@shared/quota";
 import { levelDefaultReasoning } from "@shared/routingPolicy";
+import { isOfferedAntigravityModel } from "../antigravity/acpReading";
 import { openingReasoning } from "../session/session";
 import type { SettingsStore } from "../storage/settingsStore";
 import type { PiModelRef, SlottedRef } from "./routingEngine";
@@ -288,6 +290,13 @@ export class ModelSlots {
         for (const id of previous) {
           if (served.has(id)) continue;
           if (!listedBefore.has(id) && !keptIds.has(id)) continue;
+          // Hidden Antigravity models (such as Orchestrators) leave quietly without a departure line.
+          if (
+            snapshot.providerId === ANTIGRAVITY_PROVIDER_ID &&
+            !isOfferedAntigravityModel({ id, name: id })
+          ) {
+            continue;
+          }
           notices.push({
             providerId: snapshot.providerId,
             id,

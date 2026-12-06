@@ -87,14 +87,19 @@ describe("SettingsStore preferences", () => {
       scale: "lydian" as const,
       mix: { kick: -60 },
     };
-    settings.setAppearance({ theme: "dark", ambientOwnStyles: [warm], ambientStyle: warm.id });
+    settings.setOwnList({ styles: [warm] });
+    settings.setAppearance({ theme: "dark", ambientStyle: warm.id });
     expect(readRow("ambient-music")).toEqual(music);
     settings.setAppearance({ theme: "light" });
     expect(new SettingsStore(db).getAppearance()).toMatchObject({
       ambientStyle: warm.id,
       ambientOwnStyles: [warm],
     });
+    // INF-9312's approved plan, part 2: the list is one, and a look carrying
+    // an older copy of it, as a window's save does, changes nothing.
     settings.setAppearance({ theme: "light", ambientOwnStyles: [] });
+    expect(new SettingsStore(db).getOwnList().styles).toEqual([warm]);
+    settings.setOwnList({ styles: [] });
     expect(readRow("ambient-own-styles")).toBeUndefined();
     expect(new SettingsStore(db).getAppearance().ambientOwnStyles).toBeUndefined();
   });
@@ -490,11 +495,8 @@ describe("SettingsStore preferences", () => {
         captain: "#b99aff",
       },
     };
-    settings.setAppearance({
-      theme: "dark",
-      colorTheme: "own-old-terminal",
-      ownColorThemes: [terminal],
-    });
+    settings.setOwnList({ themes: [terminal] });
+    settings.setAppearance({ theme: "dark", colorTheme: "own-old-terminal" });
     const readRow = (key: string) =>
       JSON.parse(
         (db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string })
@@ -514,7 +516,10 @@ describe("SettingsStore preferences", () => {
       theme: "light",
       ownColorThemes: [terminal],
     });
+    // INF-9312's approved plan, part 2: a look carrying an older copy of the list changes nothing.
     settings.setAppearance({ theme: "light", ownColorThemes: [] });
+    expect(new SettingsStore(db).getOwnList().themes).toEqual([terminal]);
+    settings.setOwnList({ themes: [] });
     expect(new SettingsStore(db).getAppearance().ownColorThemes).toBeUndefined();
     expect(
       db.prepare("SELECT 1 FROM settings WHERE key = ?").get("own-color-themes"),

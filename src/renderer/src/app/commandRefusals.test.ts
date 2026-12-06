@@ -329,6 +329,28 @@ describe("why a window command cannot run now", () => {
     );
   });
 
+  // INF-9424 part 3: Migrate a kunchenguid/firstmate setup runs on home and on a view,
+  // and refuses while the main message box is held.
+  it("refuses Migrate a kunchenguid/firstmate setup while the message box is held", () => {
+    const view = {
+      role: "view",
+      name: "Mac mini",
+      address: "192.168.1.30",
+      joinedAt: 0,
+      contact: "in-reach",
+      readOnly: null,
+      heardAt: null,
+      caughtUp: 1,
+    } as const;
+    expect(commandRefusal("projects.move-from-firstmate", HOME, CLEAR)).toBeNull();
+    expect(
+      commandRefusal("projects.move-from-firstmate", { ...HOME, thisMac: view }, CLEAR),
+    ).toBeNull();
+    expect(
+      commandRefusal("projects.move-from-firstmate", { ...HOME, recording: true }, CLEAR),
+    ).toBe(commandRefusal("focus.main-message", { ...HOME, recording: true }, CLEAR));
+  });
+
   it("lets every command run on a home screen with cards", () => {
     for (const id of [
       "commands.search",

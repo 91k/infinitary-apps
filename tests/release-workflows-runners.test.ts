@@ -637,6 +637,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "mac-placement-probe.yml:on-failure",
     "mac-placement-probe.yml:verdict",
   ];
+  // INF-9050 (arm64-build-check): ARM64 Linux package jobs always run on
+  // GitHub's free ubuntu-24.04-arm runner, never on x64 LINUX_RUNNER.
+  const hostedAlwaysArm64 = ["linux-packages.yml:build-arm64", "linux-packages.yml:check-arm64"];
   // DOP-251's plan: each kind is one stage of moving Linux jobs to the Mac
   // mini's Linux guests (docs/testing.md, "Each Linux job's kind").
   const queues: Record<string, string[]> = {
@@ -724,6 +727,11 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04");
           continue;
         }
+        if (hostedAlwaysArm64.includes(`${file}:${id}`)) {
+          expect(hosted, name).toBe("ubuntu-24.04-arm");
+          expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04-arm");
+          continue;
+        }
         // INF-2539's audit: one hosted image everywhere, never the moving `ubuntu-latest`.
         expect(hosted, name).toMatch(/^ubuntu-2\d\.04$/);
         expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe(
@@ -768,6 +776,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "linux-startup.yml:runtime-facts",
     "linux-packages.yml:build",
     "linux-packages.yml:check",
+    ...hostedAlwaysArm64,
     ...gate,
     ...hostedAlways,
   ])

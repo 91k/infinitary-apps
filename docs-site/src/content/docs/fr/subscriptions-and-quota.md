@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Abonnements et allocation
@@ -114,6 +114,7 @@ Avant la connexion, Infinitary affiche ce que disent les conditions de Google : 
 La connexion Google propre à Antigravity vous connecte, donc Infinitary ne voit jamais votre mot de passe ni vos jetons, et vous pouvez connecter un seul compte Antigravity.
 Si Antigravity est déjà connecté sur votre ordinateur, **Se connecter avec Google** utilise cette connexion sans ouvrir la page de Google, et le compte affiche votre forfait, par exemple Antigravity Starter Quota.
 Infinitary demande à Antigravity quels modèles Gemini votre forfait propose au démarrage, toutes les quelques heures et quand vous ouvrez **Intelligence** dans les Réglages, sans envoyer de message, donc un modèle que Google ajoute à votre forfait apparaît tout seul.
+Les modèles Orchestrator d’Antigravity sont écartés car ils ne fonctionnent que dans Antigravity.
 Pour utiliser un autre compte Google, choisissez **Se connecter avec un autre compte Google** dans le menu du compte ; cela change aussi le compte qu’utilise Antigravity dans votre terminal.
 Son allocation est lue toutes les cinq minutes pendant que votre équipage ou votre second y travaille, et quand vous ouvrez **Intelligence**.
 
@@ -308,6 +309,7 @@ Une ligne qui monte signifie que les tâches demandent plus de travail qu’avan
 **Projets** et **Types** le restreignent au travail que vous voulez comparer.
 
 **Tâches récentes** liste ce qu’a utilisé chaque tâche.
+Avec **Trier**, affichez d’abord les plus récentes ou le coût estimé le plus élevé ; **Voir plus** ajoute dix tâches à la fois.
 
 **Wrapped**, à côté des paliers, dessine une image de ce qu’a fait votre équipage, à publier vous-même.
 Choisissez un **Style**, des **Couleurs** et une **Période**, et ajoutez votre nom si vous le souhaitez.

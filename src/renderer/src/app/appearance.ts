@@ -2,6 +2,7 @@ import type { SavedOwnStyle } from "@shared/ambientOwn";
 import { themeOf } from "@shared/colorThemes";
 import type { FontChoices, FontSlot } from "@shared/fonts";
 import type { SavedOwnTheme } from "@shared/ownColorThemes";
+import type { OwnListRemoval } from "@shared/ownList";
 import {
   type Appearance,
   type CardView,
@@ -191,9 +192,18 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
    * keeps the look as sent, src/main/view/viewLook.ts), never over a choice
    * still shown but not saved: the wash after a refused theme keeps the saved theme.
    */
-  function saveAppearance(choice: AppearanceChoice, change: Partial<Appearance>): void {
-    void appearanceSave.save(() => {
+  function saveAppearance(
+    choice: AppearanceChoice,
+    change: Partial<Appearance>,
+    removal?: OwnListRemoval,
+  ): void {
+    void appearanceSave.save(async () => {
       appearanceChoice = choice;
+      // Remove takes the item off the one list before this window's pick that
+      // gave way is saved, so the save's answer never brings it back. A window
+      // facing a first mate from before the one list keeps its own, which the
+      // save then carries.
+      if (removal) await window.infinitary.settings.removeOwn(removal);
       const s = get();
       const saved = appearanceSave.state.value ?? {
         theme: s.theme,
@@ -285,7 +295,11 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
       const colorTheme = s.colorTheme === id ? null : s.colorTheme;
       set({ ownColorThemes, colorTheme });
       // The Theme row holds Remove, so a refusal is told there.
-      saveAppearance("theme", { ownColorThemes, colorTheme: colorTheme ?? undefined });
+      saveAppearance(
+        "theme",
+        { ownColorThemes, colorTheme: colorTheme ?? undefined },
+        { kind: "theme", id },
+      );
     },
     setWashStrength: (washStrength) => {
       set({ washStrength });
@@ -327,7 +341,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
       const ambientOwnStyles = s.ambientOwnStyles.filter((style) => style.id !== id);
       const ambientStyle = s.ambientStyle === id ? DEFAULT_AMBIENT_STYLE : s.ambientStyle;
       set({ ambientOwnStyles, ambientStyle });
-      saveAppearance("ambientOwnStyles", { ambientOwnStyles, ambientStyle });
+      saveAppearance("ambientOwnStyles", { ambientOwnStyles, ambientStyle }, { kind: "style", id });
     },
     setUsageUnit: (usageUnit) => {
       set({ usageUnit });

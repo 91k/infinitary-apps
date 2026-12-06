@@ -36,7 +36,13 @@ import { ProtectedSecrets } from "../secrets/protected";
 import { type Injection, SECRETS_COMMAND, SecretRequests } from "../secrets/requests";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { BROWSER_COMMANDS } from "./browserCommands";
-import { AxiChannel, SHELL_CAP_ENV, SHELL_STARTED_ENV, type TaskShell } from "./channel";
+import {
+  AXI_BASH_ENV,
+  AxiChannel,
+  SHELL_CAP_ENV,
+  SHELL_STARTED_ENV,
+  type TaskShell,
+} from "./channel";
 
 /**
  * The task channel for real: the shell launcher in `resources/axi-bin`,
@@ -1262,5 +1268,42 @@ describe("the Secrets command's disposable operation proof", () => {
     }
     // A use never even read the catalog: nothing past the list is reachable from there.
     expect(lists).toBe(2);
+  });
+
+  it("sets INFINITARY_AXI_BASH on Windows grants from windowsBash and omits it elsewhere", async () => {
+    // Intent: INF-9314 part 2 item 2.
+    const winChannel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-win-"), "task-channel"),
+      platform: "win32",
+      windowsBash: () => "C:\\Program Files\\Git\\bin\\bash.exe",
+    });
+    channels.push(winChannel);
+    const winGrant = winChannel.grant("win-task", {});
+    expect(winGrant.env[AXI_BASH_ENV]).toBe("C:\\Program Files\\Git\\bin\\bash.exe");
+
+    const missingBashChannel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-win-none-"), "task-channel"),
+      platform: "win32",
+      windowsBash: () => undefined,
+    });
+    channels.push(missingBashChannel);
+    expect(missingBashChannel.grant("win-none", {}).env[AXI_BASH_ENV]).toBeUndefined();
+
+    const macChannel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-mac-"), "task-channel"),
+      platform: "darwin",
+      windowsBash: () => "C:\\Program Files\\Git\\bin\\bash.exe",
+    });
+    channels.push(macChannel);
+    expect(macChannel.grant("mac-task", {}).env[AXI_BASH_ENV]).toBeUndefined();
   });
 });

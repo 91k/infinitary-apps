@@ -46,5 +46,14 @@
   },
   "projectsMoveTitleInto": "把 {repositories} 移入 {project}？",
   "projectsMoveTitleOwn": "把 {repositories} 移入一个单独的项目？",
+  "projectsSetupBatchAdd": "添加项目",
+  "projectsSetupBatchLead": "你的大副请求添加以下项目。取消勾选想跳过的项目，或展开某一行修改其设置。点击“添加项目”之前，不会更改任何内容。",
+  "projectsSetupBatchListLegend": "要添加的项目",
+  "projectsSetupBatchSuggested": "建议",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "other": "添加 {count} 个项目？"
+  },
+  "projectsSetupBatchWork": "添加完成后，你的大副会开始这项工作：{work}",
   "projectsSetupLeftFolder": "它的文件夹还在你的项目文件夹中，所以添加时会关联这个文件夹，而不是再克隆一份。"
 }

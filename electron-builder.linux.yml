@@ -1,6 +1,6 @@
 # The Linux packages (docs/linux-packages.md): an Ubuntu package, a Fedora
-# package and an AppImage for x64, from the same app the Mac packages ship.
-# The Arch recipe and the Nix package are built from the Ubuntu package
+# package and an AppImage for x64 or arm64, from the same app the Mac packages
+# ship. The Arch recipe and the Nix package are built from the Ubuntu package
 # (packaging/linux/). Nothing here publishes: `publish` stays null, and
 # linux-packages.yml keeps the files on its run.
 extends: ./electron-builder.yml
@@ -22,25 +22,19 @@ extraMetadata:
   desktopName: infinitary.desktop
   homepage: https://getinfinitary.com/
 # No rebuild of native modules for Electron. The one the app ships with a
-# binding.gyp, better-sqlite3, carries a Node-API build for Linux x64 that
-# Electron loads as it is, and its binding.gyp builds nothing beside it, so
-# a rebuild would only download Electron's headers to build nothing, a
+# binding.gyp, better-sqlite3, carries Node-API builds for Linux x64 and arm64
+# that Electron loads as they are, and its binding.gyp builds nothing beside
+# them, so a rebuild would only download Electron's headers to build nothing, a
 # download that fails when the network stalls for half a second
 # (docs/linux-packages.md, "What is built"). tests/linux-native-modules.test.ts
-# holds every such module to a Node-API build.
+# holds every such module to Node-API builds for both chips.
 npmRebuild: false
 
 linux:
   target:
-    - target: deb
-      arch:
-        - x64
-    - target: rpm
-      arch:
-        - x64
-    - target: AppImage
-      arch:
-        - x64
+    - deb
+    - rpm
+    - AppImage
   executableName: infinitary
   syncDesktopName: true
   # koffi's Linux addon, beside the shared list's (electron-builder adds a
@@ -70,15 +64,15 @@ linux:
     - package.json
     - "!**/*.map"
     - "!**/*.md"
-    # Only Linux x64's own native code (glibc, never musl or Arm): the speech
-    # library (docs/architecture.md section 8), koffi's addon, the SQLite
-    # prebuilds and the terminal helper.
+    # Only the target chip's own Linux glibc native code (never musl or the
+    # other chip): the speech library (docs/architecture.md section 8),
+    # koffi's addon, the SQLite prebuilds and the terminal helper.
     - "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**"
-    - "!node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**"
-    - "!node_modules/@koromix/koffi-linux-arm64/**"
-    - "!node_modules/@koromix/koffi-linux-x64/musl_x64/**"
-    - "!node_modules/better-sqlite3/prebuilds/{linuxmusl-*,*-arm64}.node"
-    - "!node_modules/@earendil-works/pi-tui/native/linux/prebuilds/linux-arm64/**"
+    - "!node_modules/onnxruntime-node/bin/napi-v6/linux/!(${arch})/**"
+    - "!node_modules/@koromix/koffi-linux-!(${arch})/**"
+    - "!node_modules/@koromix/koffi-linux-*/musl_*/**"
+    - "!node_modules/better-sqlite3/prebuilds/!(linux-${arch}).node"
+    - "!node_modules/@earendil-works/pi-tui/native/linux/prebuilds/linux-!(${arch})/**"
 
 # Each package requires the system's git: Linux ships no git of its own
 # (src/core/workspace/bundledGit.ts). It requires Xvfb too: running work for

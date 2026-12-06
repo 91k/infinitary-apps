@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#the-list":
-    "adef35602062c970"
+    "849a894a786ac0a8"
   "#notes-and-decisions":
     "2df084835111aaa8"
   "#answering-a-decision":
@@ -58,6 +58,7 @@ Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tar
 Pressione uma linha, ou vá até ela com ↑ e ↓ e pressione Enter, para abrir o cartão.
 Depois que você responde ou deixa o cartão de lado, a lista volta com o próximo cartão selecionado; Esc ou **Voltar à lista** volta sem responder.
 Sob o ponteiro, uma linha oferece **Deixar de lado**, e uma nota oferece também a própria marca, para você resolvê-la sem abrir.
+O sinal de menos no canto superior direito da barra de título da lista deixa todos os cartões de lado de uma vez, como faz ⌥⇧⌘M (Ctrl+Alt+Shift+M no Linux e no Windows), para liberar o meio da janela.
 Os cartões deixados de lado ficam recolhidos no fim da lista.
 Pressione **Pilha** para voltar a ver um cartão por vez; o app lembra a sua escolha.
 

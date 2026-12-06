@@ -15,7 +15,7 @@ source:
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
   "#the-welcome-card":
-    "34932e8bd0992a07"
+    "75ff0a028c6250c3"
   "#your-first-crewmate":
     "0473b70610543764"
   "#add-your-first-project":
@@ -164,8 +164,8 @@ Windows PC와 Arm Linux 컴퓨터에는 **링크 붙여넣기**와 **주소로 �
 
 일등항해사가 답할 수 있게 되면 **함께 일하는 방법**이라는 카드가 나타나요.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그리고 확인." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그리고 확인." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그 아래의 조용한 kunchenguid/firstmate용 내 프로젝트 옮겨 오기 줄, 그리고 확인." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그 아래의 조용한 kunchenguid/firstmate용 내 프로젝트 옮겨 오기 줄, 그리고 확인." width="930" height="523" />
 
 창을 작게 그린 그림으로, 한 번에 한 부분씩 보여 줘요.
 **다음**과 **이전**을 눌러 메시지 상자, 카드, 선원들이 보고하는 왼쪽의 활동, 요청마다 기록이 남는 오른쪽의 작업을 보세요.
@@ -181,6 +181,7 @@ Windows PC와 Arm Linux 컴퓨터에는 **링크 붙여넣기**와 **주소로 �
 문장을 마저 쓰고 보내세요.
 시작 문구는 혼자서는 아무것도 보내지 않아요.
 다른 컴퓨터의 일등항해사를 제어하는 컴퓨터에서는 폴더 선택 창이 이 컴퓨터의 폴더를 보여 주게 되므로, **내 컴퓨터의 폴더에서 작업**이 대신 메시지 상자에 “다음 폴더에서 작업해 주세요:”를 넣어요.
+세 가지 시작 문구 아래에는 `kunchenguid/firstmate`에서 옮겨 오는 사용자를 위한 조용한 선택지가 있어요. **내 프로젝트 옮겨 오기**는 이 컴퓨터의 폴더 선택 창을 열고 선택한 폴더 경로가 담긴 이전 요청을 메시지 상자에 초안으로 넣어요(다른 컴퓨터나 전화기에서는 문구만 넣어요). [kunchenguid/firstmate에서 옮겨 오기](/ko/from-firstmate/)를 참고하세요.
 
 환영 카드에는 답장 칸이 없어요: 그 아래의 메시지 상자에 입력하면 돼요.
 언제든 **확인**을 눌러 카드를 치울 수 있어요.

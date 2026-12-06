@@ -583,6 +583,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         readableRequest("inf:settings:appearance:set", () =>
           invoke("inf:settings:appearance:set", appearance),
         ),
+      removeOwn: (removal) =>
+        readableRequest("inf:settings:own-list:remove", () =>
+          invoke("inf:settings:own-list:remove", removal),
+        ),
       getLayout: () => invoke("inf:settings:layout:get"),
       setLayout: (layout, move) => invoke("inf:settings:layout:set", layout, move),
       setPanels: (enabled) =>

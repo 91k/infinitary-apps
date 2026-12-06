@@ -19,7 +19,7 @@ You can add a project in two ways.
 - **Add it yourself.**
   Open **Settings → Projects** and use the **Add project** row at the foot of the list.
 
-The **Add project** row has three buttons:
+The **Add project** row has four buttons:
 
 1. **Folder on this computer** adds a folder you already have.
    If the folder does not use git yet, Infinitary starts git there with an empty first commit.
@@ -27,6 +27,7 @@ The **Add project** row has three buttons:
    Pick it from **Your GitHub repos**, use **Find a repo** to search, or paste its link.
    With many repos, some may not be checked, and the list says so; paste a link to add one that is missing.
 3. **New project** starts an empty project with the name you type.
+4. **Migrate a kunchenguid/firstmate setup** opens the folder picker on your first mate's computer and drafts a migration ask with that folder's path in the message box without sending it (or drafts the words alone from another computer); see [Moving from kunchenguid/firstmate](/from-firstmate/).
 
 A cloned or new project goes into your projects folder.
 The line **New projects go in** shows that folder, and **Choose folder** changes it.
@@ -190,7 +191,7 @@ To set it for one task alone, ask your first mate.
 
 **Rigor** sets how thoroughly work is checked: **Quick**, **Default** or **Careful**.
 A pull request's description holds the change's story with no hidden lines.
-On GitHub, a **Careful** change ends it with a review record only when the project's checks read one.
+On GitHub, a **Careful** change ends it with a review record, hidden from the page, only when the project's checks read one.
 
 **Disclose AI assistance** is on for a project whose changes go through pull requests.
 When a crewmate reviews someone else's pull request, the comment it posts opens with a line saying an Infinitary crewmate wrote it.

@@ -8,7 +8,7 @@ import {
   type CallToolResult,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { Value } from "typebox/value";
+import { validateToolArgs } from "../session/toolArgs";
 import { type BoundTool, toolContent } from "../session/tools";
 import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import { type AgyServedTool, agyServedTool } from "./toolBudget";
@@ -187,21 +187,12 @@ export class AcpToolServer {
     const tool = this.byName.get(name);
     // i18n-exempt: a tool error served only to the crewmate's model
     if (!tool) return this.answer(name, `There is no tool named ${name}.`, true);
-    if (!Value.Check(tool.parameters, args)) {
-      const problems = [...Value.Errors(tool.parameters, args)]
-        .slice(0, 5)
-        .map((error) => `${error.instancePath || "/"} ${error.message}`);
-      return this.answer(
-        name,
-        // i18n-exempt: a tool error served only to the crewmate's model
-        `The arguments for ${name} do not match its parameters: ${problems.join("; ")}.`,
-        true,
-      );
-    }
+    const checked = validateToolArgs(tool, args);
+    if (!checked.ok) return this.answer(name, checked.message, true);
     try {
       // A turn's cancel does not cut a call short: the tool's effect and its
       // answer belong together, as on the other backends.
-      const output = await tool.run(args);
+      const output = await tool.run(checked.data);
       this.onCall?.({ name, isError: false });
       return { content: toolContent(output) };
     } catch (caught) {

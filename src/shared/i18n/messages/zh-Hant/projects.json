@@ -46,5 +46,14 @@
   },
   "projectsMoveTitleInto": "將 {repositories} 移入 {project}？",
   "projectsMoveTitleOwn": "將 {repositories} 移入一個單獨的專案？",
+  "projectsSetupBatchAdd": "新增專案",
+  "projectsSetupBatchLead": "你的大副請求新增以下專案。取消勾選想略過的專案，或展開任一列修改其設定。按下「新增專案」之前，不會變更任何內容。",
+  "projectsSetupBatchListLegend": "要新增的專案",
+  "projectsSetupBatchSuggested": "建議",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "other": "新增 {count} 個專案？"
+  },
+  "projectsSetupBatchWork": "新增完成後，你的大副會開始這項工作：{work}",
   "projectsSetupLeftFolder": "它的資料夾還在你的專案資料夾中，所以加入時會連結這個資料夾，而不是再複製一份。"
 }

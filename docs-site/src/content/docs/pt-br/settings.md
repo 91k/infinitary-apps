@@ -7,13 +7,13 @@ source:
   "#general":
     "dc60d6e31ea377f5"
   "#appearance":
-    "0e34aa04ee4bdd66"
+    "ab2db7813aa64607"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
     "c06f4dfe109a9ae2"
   "#sound":
-    "50df0b99c18074e5"
+    "ce8c318fad843683"
   "#runbooks":
     "c087bb55ce4698c1"
 title: Ajustes
@@ -101,6 +101,7 @@ Com **Seus painéis** desativado, a lista aparece abaixo do interruptor em **Aju
   A escolha muda na hora as cores da janela, dos cartões e dos painéis, e as setas do teclado passam de uma opção para outra.
   Para ter um tema seu, descreva-o ao seu imediato, como "um terminal verde antigo": ele salva o tema em **Seus** e o aplica na hora, e o Infinitary mantém todas as cores fáceis de ler.
   **Descrever o seu** começa essa mensagem, e **Remover** apaga o tema seu que está em uso.
+  Seus temas estão em todos os seus computadores, então **Remover** tira um de todos, e um computador que o usava volta para **Escuro** ou **Claro**.
 
 ### Fontes {#fonts}
 
@@ -131,6 +132,7 @@ Ela fica desligada até você ligá-la.
 - **Sua própria música** tem **Descrever a sua**, que começa uma mensagem para o seu imediato.
   Descreva a música que você quer, e seu imediato a escreve como um estilo, listado em **Seus**, em **Estilo**.
   **Remover** aparece enquanto um dos seus próprios estilos está escolhido, e o tira da lista.
+  Seus estilos também estão em todos os seus computadores, então **Remover** tira um de todos, e um computador que o tocava passa a tocar **Infinitary**.
 - **Volume** define o quanto a música toca alto.
 - **Pausar quando você sair**, em um Mac ou um PC com Windows, pausa a música enquanto sua tela está desligada ou bloqueada, para que ela não mantenha seu computador acordado.
   Ela volta a tocar quando você retorna, e essa chave fica ligada até você desligá-la.

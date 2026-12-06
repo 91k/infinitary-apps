@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "2fe0e25aa7c9818f"
+    "3fcd99fdee5c949d"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "b100558eb59d9466"
   "#several-repositories-in-one-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "2e6c9b6785a8b81a"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -46,7 +46,7 @@ description: 如何把项目添加到 Infinitary、在一个项目中放入多�
 - **自己添加。**
   打开 **设置 → 项目**，使用列表底部的 **添加项目** 一行。
 
-**添加项目** 一行有三个按钮：
+**添加项目** 一行有四个按钮：
 
 1. **这台电脑上的文件夹** 添加一个你已有的文件夹。
    如果这个文件夹还没有使用 git，Infinitary 会在那里初始化 git，并创建一个空的首次提交。
@@ -54,6 +54,7 @@ description: 如何把项目添加到 Infinitary、在一个项目中放入多�
    从 **你的 GitHub 仓库** 中选择它，用 **查找仓库** 搜索，或粘贴它的链接。
    仓库很多时，可能有一些没有被检查到，列表会说明这一点；粘贴链接即可添加缺少的仓库。
 3. **新项目** 用你输入的名称创建一个空项目。
+4. **迁移 kunchenguid/firstmate 配置** 会打开大副所在电脑的文件夹选择器，把带该文件夹路径的迁移请求草稿放进消息框而不发送（在另一台电脑上只放提示词）；请参阅[从 kunchenguid/firstmate 迁移](/zh-hans/from-firstmate/)。
 
 克隆的项目或新项目会放进你的项目文件夹。
 **新项目存放在** 一行显示这个文件夹，**选择文件夹** 可以更改它。
@@ -217,7 +218,7 @@ Infinitary 重新启动后会记住你的聚焦。
 
 **把关** 设置工作检查的严格程度：**快速**、**默认** 或 **谨慎**。
 拉取请求的描述包含改动说明，没有隐藏的行。
-在 GitHub 上，**谨慎** 的改动只有在项目的检查会读取审查记录时，才会在描述末尾附上审查记录。
+在 GitHub 上，**谨慎** 的改动只有在项目的检查会读取审查记录时，才会在描述末尾附上页面上看不到的审查记录。
 
 对改动通过拉取请求进入的项目，**说明 AI 协助** 默认开启。
 船员审查他人的拉取请求时，发布的评论以一行说明由 Infinitary 船员撰写的文字开头。

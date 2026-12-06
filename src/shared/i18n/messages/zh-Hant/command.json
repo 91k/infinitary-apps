@@ -180,6 +180,8 @@
   "commandProjectFocusClearWords": "篩選, 聚焦, 專案, 清除",
   "commandProjectFocusOpen": "聚焦在一個專案",
   "commandProjectFocusOpenWords": "篩選, 專案, 標籤",
+  "commandProjectsMoveFromFirstmate": "移轉 kunchenguid/firstmate 設定",
+  "commandProjectsMoveFromFirstmateWords": "移轉, 遷移, 匯入, 專案, firstmate, kunchenguid",
   "commandRegionsDown": "前往視窗下方的部分",
   "commandRegionsDownWords": "窗格, 面板, 下",
   "commandRegionsLeft": "前往視窗左側的部分",

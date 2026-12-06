@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "2fe0e25aa7c9818f"
+    "3fcd99fdee5c949d"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "b100558eb59d9466"
   "#several-repositories-in-one-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "2e6c9b6785a8b81a"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -46,7 +46,7 @@ Você pode adicionar um projeto de dois jeitos.
 - **Adicione você mesmo.**
   Abra **Ajustes → Projetos** e use a linha **Adicionar projeto** no pé da lista.
 
-A linha **Adicionar projeto** tem três botões:
+A linha **Adicionar projeto** tem quatro botões:
 
 1. **Pasta neste computador** adiciona uma pasta que você já tem.
    Se a pasta ainda não usa git, o Infinitary inicia o git nela com um primeiro commit vazio.
@@ -54,6 +54,7 @@ A linha **Adicionar projeto** tem três botões:
    Escolha-o em **Seus repositórios do GitHub**, use **Buscar um repositório** para procurar ou cole o link dele.
    Com muitos repositórios, alguns podem não ter sido verificados, e a lista avisa; cole um link para adicionar um que esteja faltando.
 3. **Novo projeto** cria um projeto vazio com o nome que você digitar.
+4. **Migrar uma configuração do kunchenguid/firstmate** abre o seletor de pastas no computador do seu imediato e prepara o pedido de migração com o caminho dessa pasta na caixa de mensagem sem enviar (ou prepara só o texto a partir de outro computador); veja [Migrar do kunchenguid/firstmate](/pt-br/from-firstmate/).
 
 Um projeto clonado ou novo vai para a sua pasta de projetos.
 A linha **Novos projetos vão para** mostra essa pasta, e **Escolher pasta** a muda.
@@ -217,7 +218,7 @@ Para definir só em uma tarefa, peça ao seu imediato.
 
 **Cuidado** define o quanto o trabalho é verificado: **Rápido**, **Padrão** ou **Cuidadoso**.
 A descrição de uma solicitação de pull traz a história da mudança sem linhas ocultas.
-No GitHub, uma mudança **Cuidadoso** termina a descrição com um registro de revisão só quando as verificações do projeto leem um.
+No GitHub, uma mudança **Cuidadoso** termina a descrição com um registro de revisão, oculto na página, só quando as verificações do projeto leem um.
 
 **Informar a ajuda de IA** fica ligado em um projeto cujas mudanças passam por solicitações de pull.
 Quando um tripulante revisa a solicitação de pull de outra pessoa, o comentário que ele publica começa com uma linha dizendo que um tripulante do Infinitary o escreveu.

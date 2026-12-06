@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "El Antigravity de %1$@ no puede acceder a las herramientas de Infinitary. Actualiza Antigravity y vuelve a iniciar la tarea.";
 "accountsAntigravityNotGemini" = "Infinitary usa Antigravity solo con modelos Gemini, y %1$@ no es uno de ellos.";
 "accountsAntigravityNotNow" = "Ahora no";
+"accountsAntigravityOrchestrator" = "%1$@ solo funciona dentro de Antigravity, así que Infinitary no puede ejecutarlo.";
 "accountsAntigravitySeatNotIsolated" = "El Antigravity de %1$@ ofreció a tu primer oficial herramientas que Infinitary no le dio, así que Infinitary detuvo el turno. Actualiza Antigravity y vuelve a intentarlo.";
 "accountsAntigravitySignInGo" = "Iniciar sesión con Google";
 "accountsAntigravitySignedOut" = "Antigravity no tiene la sesión iniciada en %1$@. Inicia sesión en Antigravity y vuelve a iniciar la tarea.";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "filtrar, enfocar, proyecto, borrar";
 "commandProjectFocusOpen" = "Centrarse en un proyecto";
 "commandProjectFocusOpenWords" = "filtrar, proyecto, etiqueta";
+"commandProjectsMoveFromFirstmate" = "Migrar una configuración de kunchenguid/firstmate";
+"commandProjectsMoveFromFirstmateWords" = "migrar, mover, importar, proyectos, firstmate, kunchenguid";
 "commandRegionsDown" = "Ir a la parte de la ventana de abajo";
 "commandRegionsDownWords" = "sección, panel, abajo";
 "commandRegionsLeft" = "Ir a la parte de la ventana de la izquierda";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "Ahora no";
 "projectsMoveTitleInto" = "¿Mover %2$@ a %1$@?";
 "projectsMoveTitleOwn" = "¿Mover %1$@ a un proyecto propio?";
+"projectsSetupBatchAdd" = "Añadir proyectos";
+"projectsSetupBatchLead" = "Tu primer oficial pide añadir estos proyectos. Desmarca los que quieras omitir o abre una fila para cambiar sus ajustes. Nada cambia hasta que hagas clic en «Añadir proyectos».";
+"projectsSetupBatchListLegend" = "Proyectos para añadir";
+"projectsSetupBatchSuggested" = "Sugerido";
+"projectsSetupBatchWork" = "En cuanto se añadan, tu primer oficial inicia este trabajo: %1$@";
 "projectsSetupLeftFolder" = "Su carpeta sigue en tu carpeta de proyectos, así que al agregarlo se vincula esa carpeta en lugar de clonar el proyecto otra vez.";
 "recordAgeJustNow" = "justo ahora";
 "recordAgeShortDays" = "%1$@ d";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ ya está agregado. Su fila está abierta.";
 "settingsAddProjectClose" = "Cerrar";
 "settingsAddProjectFind" = "Buscar un repositorio";
+"settingsAddProjectFirstmate" = "Migrar una configuración de kunchenguid/firstmate";
 "settingsAddProjectFolderHere" = "Carpeta en esta computadora";
 "settingsAddProjectFolderOn" = "Carpeta en %1$@";
 "settingsAddProjectFolderPathOn" = "La ruta de la carpeta en %1$@";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "Quitar";
 "settingsAppearanceThemeOwnRemoveNamed" = "Quitar %1$@";
 "settingsAppearanceThemeYours" = "Tuyos";
+"settingsAppearanceThemeYoursNote" = "Tus temas propios están en todos los ordenadores. Al quitar uno, desaparece de todos, y un ordenador que lo use vuelve a Oscuro o Claro.";
 "settingsAppearanceWash" = "Velo de la ventana";
 "settingsAppearanceWashDescription" = "Cuánto del color del tema cubre el fondo desenfocado. 40 %% es el valor predeterminado.";
 "settingsAppearanceWashValue" = "%1$@ %% de opacidad";
@@ -4726,6 +4736,8 @@
 "settingsRunbookFeedbackName" = "Comentarios";
 "settingsRunbookFormalVerificationDescription" = "Comprueba a máquina, en muchos casos, cada regla que crea un cambio y que debe cumplirse en todos los casos. Experimental.";
 "settingsRunbookFormalVerificationName" = "Verificación formal";
+"settingsRunbookFromFirstmateDescription" = "Cómo pasan a Infinitary los proyectos, el trabajo en cola y las preferencias fijas desde una carpeta de kunchenguid/firstmate, dejando esa carpeta tal como estaba. Solo se lee durante una migración.";
+"settingsRunbookFromFirstmateName" = "Migrar desde kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "Cuando un trabajo empieza a esperar sin nada que lo retome, o tras 55 minutos sin actividad, tu primer oficial lo revisa, lo hace avanzar o te pregunta una vez.";
 "settingsRunbookHeartbeatName" = "Latido";
 "settingsRunbookLessonsDescription" = "Guía y piezas de tarjeta para aprender y practicar.";
@@ -4898,6 +4910,7 @@
 "settingsSoundOwnDescribe" = "Describe la tuya";
 "settingsSoundOwnDescription" = "Describe la música que quieres y tu primer oficial la escribe como un estilo para los instrumentos propios de la app, en la lista Tuyos.";
 "settingsSoundOwnDraft" = "Escribe mi propia música ambiental: ";
+"settingsSoundOwnEveryComputer" = "Tus estilos propios están en todos los ordenadores. Al quitar uno, desaparece de todos, y un ordenador que lo esté reproduciendo vuelve a Infinitary.";
 "settingsSoundOwnNoWords" = "Un estilo que tu primer oficial escribió para ti.";
 "settingsSoundOwnRemove" = "Quitar";
 "settingsSoundOwnRemoveNamed" = "Quitar %1$@";
@@ -5257,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "No hay uso de tareas en esta selección.";
 "settingsUsageRecentFailed" = "No se pudieron leer las tareas recientes en este momento.";
 "settingsUsageRecentHeading" = "Tareas recientes";
-"settingsUsageRecentLead" = "Las tareas más nuevas primero · Cantidades del período seleccionado";
+"settingsUsageRecentLead" = "Cantidades del período seleccionado";
 "settingsUsageRecentList" = "Tareas recientes";
 "settingsUsageRecentReading" = "Leyendo las tareas recientes…";
 "settingsUsageRecentTokensLegend" = "La entrada excluye los tokens en caché. El total cuenta cada categoría una sola vez.";
@@ -5275,6 +5288,9 @@
 "settingsUsageScopeTask" = "Trabajo de tareas";
 "settingsUsageSeeMore" = "Ver más";
 "settingsUsageShowAs" = "Mostrar el uso en";
+"settingsUsageSortHighestCost" = "Mayor coste";
+"settingsUsageSortLabel" = "Ordenar";
+"settingsUsageSortNewest" = "Más recientes";
 "settingsUsageSplitFor" = "Desglosado por categoría en %2$@ de %1$@ registros con precio.";
 "settingsUsageSubtotal" = "Subtotal";
 "settingsUsageSummary" = "%2$@ tokens · %1$@";
@@ -5645,11 +5661,13 @@
 "uiCardListLabel" = "Tarjetas que te esperan";
 "uiCardListShow" = "Lista";
 "uiCardListStack" = "Pila";
+"uiCardListTitle" = "Esperándote";
 "uiCardListWorking" = "Tripulante trabajando";
 "uiCardMaximize" = "Maximizar la tarjeta";
 "uiCardNextQuestion" = "Pregunta siguiente";
 "uiCardPreviousQuestion" = "Pregunta anterior";
 "uiCardPutEveryCardAside" = "Apartar todas las tarjetas";
+"uiCardPutEveryCardAsideRest" = "Apartar todas las tarjetas · cada una espera en Tareas y vuelve cuando cambie";
 "uiCardRestore" = "Restaurar la tarjeta";
 "uiCardStackNext" = "Tarjeta siguiente";
 "uiCardStackPrevious" = "Tarjeta anterior";
@@ -5799,6 +5817,7 @@
 "viewHomeUpdateTryAgain" = "Volver a intentar";
 "viewHomeUpdateWaitingFor" = "Esperando a que %1$@ termine lo que está ejecutando.";
 "viewModelCheckUpdateThere" = "Actualiza Infinitary en %1$@ antes de buscar modelos nuevos aquí.";
+"viewOwnListOutOfReach" = "%1$@ está fuera de alcance. Vuelve a intentarlo cuando vuelva.";
 "viewPillNewer" = "%1$@ tiene una versión más reciente de Infinitary. Actualiza Infinitary en esta computadora para hacer cambios.";
 "viewPillNewerHears" = "%1$@ tiene un Infinitary más reciente. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary en esta computadora.";
 "viewPillOlderHears" = "%1$@ tiene un Infinitary más antiguo. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary allí.";
@@ -5836,6 +5855,10 @@
 "welcomeNext" = "Siguiente";
 "welcomeStarterClone" = "Clonar un proyecto";
 "welcomeStarterCloneWords" = "Clona el proyecto de ";
+"welcomeStarterFirstmate" = "Traer mis proyectos";
+"welcomeStarterFirstmateDraftPath" = "Migra mis proyectos desde la carpeta de kunchenguid/firstmate en %1$@";
+"welcomeStarterFirstmateLead" = "¿Usabas kunchenguid/firstmate en la terminal?";
+"welcomeStarterFirstmateWords" = "Migra mis proyectos desde la carpeta de kunchenguid/firstmate en ";
 "welcomeStarterFolder" = "Trabajar en una carpeta de mi computadora";
 "welcomeStarterFolderWords" = "Trabaja en la carpeta ";
 "welcomeStarterNew" = "Empezar un proyecto nuevo";

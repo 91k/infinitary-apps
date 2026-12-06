@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "The Antigravity on %1$@ cannot reach Infinitary's tools. Update Antigravity, then start the task again.";
 "accountsAntigravityNotGemini" = "Infinitary runs Antigravity on Gemini models only, and %1$@ is not one.";
 "accountsAntigravityNotNow" = "Not now";
+"accountsAntigravityOrchestrator" = "%1$@ works only inside Antigravity, so Infinitary cannot run it.";
 "accountsAntigravitySeatNotIsolated" = "The Antigravity on %1$@ offered your first mate tools Infinitary did not give it, so Infinitary stopped the turn. Update Antigravity, then try again.";
 "accountsAntigravitySignInGo" = "Sign in with Google";
 "accountsAntigravitySignedOut" = "Antigravity is not signed in on %1$@. Sign in to Antigravity, then start the task again.";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "filter, focus, project, clear";
 "commandProjectFocusOpen" = "Focus on a project";
 "commandProjectFocusOpenWords" = "filter, project, pill";
+"commandProjectsMoveFromFirstmate" = "Migrate a kunchenguid/firstmate setup";
+"commandProjectsMoveFromFirstmateWords" = "move, migrate, import, projects, firstmate, kunchenguid";
 "commandRegionsDown" = "Go to the part of the window below";
 "commandRegionsDownWords" = "pane, panel, down";
 "commandRegionsLeft" = "Go to the part of the window on the left";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "Not now";
 "projectsMoveTitleInto" = "Move %2$@ into %1$@?";
 "projectsMoveTitleOwn" = "Move %1$@ into a project of its own?";
+"projectsSetupBatchAdd" = "Add projects";
+"projectsSetupBatchLead" = "Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.";
+"projectsSetupBatchListLegend" = "Projects to add";
+"projectsSetupBatchSuggested" = "Suggested";
+"projectsSetupBatchWork" = "Once they are added, your first mate starts this work: %1$@";
 "projectsSetupLeftFolder" = "Its folder is still in your projects folder, so adding it links that folder instead of cloning a second copy.";
 "recordAgeJustNow" = "just now";
 "recordAgeShortDays" = "%1$@d";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ is already added. Its row is open.";
 "settingsAddProjectClose" = "Close";
 "settingsAddProjectFind" = "Find a repo";
+"settingsAddProjectFirstmate" = "Migrate a kunchenguid/firstmate setup";
 "settingsAddProjectFolderHere" = "Folder on this computer";
 "settingsAddProjectFolderOn" = "Folder on %1$@";
 "settingsAddProjectFolderPathOn" = "The folder's path on %1$@";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "Remove";
 "settingsAppearanceThemeOwnRemoveNamed" = "Remove %1$@";
 "settingsAppearanceThemeYours" = "Yours";
+"settingsAppearanceThemeYoursNote" = "Your own themes are on every computer. Removing one takes it off all of them, and a computer wearing it goes back to Dark or Light.";
 "settingsAppearanceWash" = "Window wash";
 "settingsAppearanceWashDescription" = "How much of the theme color covers the blurred background. 40%% is the default.";
 "settingsAppearanceWashValue" = "%1$@%% opacity";
@@ -4726,6 +4736,8 @@
 "settingsRunbookFeedbackName" = "Feedback";
 "settingsRunbookFormalVerificationDescription" = "Check by machine, across many cases, each rule a change makes that must hold in every case. Experimental.";
 "settingsRunbookFormalVerificationName" = "Formal verification";
+"settingsRunbookFromFirstmateDescription" = "How a person's projects, queued work and standing preferences move from a kunchenguid/firstmate folder into Infinitary, with that folder left as it was. Read only during a move.";
+"settingsRunbookFromFirstmateName" = "Moving from kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "When work starts waiting with nothing to bring it up, or after 55 quiet minutes, your first mate looks it over, moves it on or asks you once.";
 "settingsRunbookHeartbeatName" = "Heartbeat";
 "settingsRunbookLessonsDescription" = "Guidance and card parts for learning and practising.";
@@ -4898,6 +4910,7 @@
 "settingsSoundOwnDescribe" = "Describe your own";
 "settingsSoundOwnDescription" = "Describe the music you want, and your first mate writes it as a style for the app’s own instruments, listed under Yours.";
 "settingsSoundOwnDraft" = "Write my own ambient music: ";
+"settingsSoundOwnEveryComputer" = "Your own styles are on every computer. Removing one takes it off all of them, and a computer playing it goes back to Infinitary.";
 "settingsSoundOwnNoWords" = "A style your first mate wrote for you.";
 "settingsSoundOwnRemove" = "Remove";
 "settingsSoundOwnRemoveNamed" = "Remove %1$@";
@@ -5257,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "No task usage in this selection.";
 "settingsUsageRecentFailed" = "Recent tasks could not be read just now.";
 "settingsUsageRecentHeading" = "Recent tasks";
-"settingsUsageRecentLead" = "Newest tasks first · Amounts in the selected period";
+"settingsUsageRecentLead" = "Amounts in the selected period";
 "settingsUsageRecentList" = "Recent tasks";
 "settingsUsageRecentReading" = "Reading recent tasks…";
 "settingsUsageRecentTokensLegend" = "Input excludes cached tokens. Total counts each category once.";
@@ -5275,6 +5288,9 @@
 "settingsUsageScopeTask" = "Task work";
 "settingsUsageSeeMore" = "See more";
 "settingsUsageShowAs" = "Show usage as";
+"settingsUsageSortHighestCost" = "Highest cost";
+"settingsUsageSortLabel" = "Sort";
+"settingsUsageSortNewest" = "Newest";
 "settingsUsageSplitFor" = "Split by category for %2$@ of %1$@ priced records.";
 "settingsUsageSubtotal" = "Subtotal";
 "settingsUsageSummary" = "%2$@ tokens · %1$@";
@@ -5645,11 +5661,13 @@
 "uiCardListLabel" = "Cards waiting on you";
 "uiCardListShow" = "List";
 "uiCardListStack" = "Stack";
+"uiCardListTitle" = "Waiting on you";
 "uiCardListWorking" = "Crewmate working";
 "uiCardMaximize" = "Maximize card";
 "uiCardNextQuestion" = "Next question";
 "uiCardPreviousQuestion" = "Previous question";
 "uiCardPutEveryCardAside" = "Put every card aside";
+"uiCardPutEveryCardAsideRest" = "Put every card aside · each waits in Tasks, back when it changes";
 "uiCardRestore" = "Restore card";
 "uiCardStackNext" = "Next card";
 "uiCardStackPrevious" = "Previous card";
@@ -5799,6 +5817,7 @@
 "viewHomeUpdateTryAgain" = "Try again";
 "viewHomeUpdateWaitingFor" = "Waiting for %1$@ to finish what is running.";
 "viewModelCheckUpdateThere" = "Update Infinitary on %1$@ before checking for new models here.";
+"viewOwnListOutOfReach" = "%1$@ is out of reach. Try again once it is back.";
 "viewPillNewer" = "%1$@ has a newer Infinitary. Update Infinitary on this computer to make changes.";
 "viewPillNewerHears" = "%1$@ has a newer Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary on this computer is updated.";
 "viewPillOlderHears" = "%1$@ has an older Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary there is updated.";
@@ -5836,6 +5855,10 @@
 "welcomeNext" = "Next";
 "welcomeStarterClone" = "Clone a project";
 "welcomeStarterCloneWords" = "Clone the project at ";
+"welcomeStarterFirstmate" = "Move my projects over";
+"welcomeStarterFirstmateDraftPath" = "Move my projects over from the kunchenguid/firstmate folder at %1$@";
+"welcomeStarterFirstmateLead" = "Used kunchenguid/firstmate in a terminal before?";
+"welcomeStarterFirstmateWords" = "Move my projects over from the kunchenguid/firstmate folder at ";
 "welcomeStarterFolder" = "Work in a folder on my computer";
 "welcomeStarterFolderWords" = "Work in the folder ";
 "welcomeStarterNew" = "Start a new project";

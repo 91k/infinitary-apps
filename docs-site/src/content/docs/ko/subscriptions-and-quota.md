@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: 구독과 사용 한도
@@ -114,6 +114,7 @@ Antigravity로 일하는 동안 일등항해사는 Gmail, 캘린더 같은 Googl
 Antigravity 자체의 Google 로그인으로 로그인하므로 Infinitary는 비밀번호나 토큰을 절대 보지 않으며, Antigravity 계정은 하나만 연결할 수 있어요.
 컴퓨터의 Antigravity가 이미 로그인되어 있으면 **Google로 로그인**은 Google 페이지를 열지 않고 그 로그인을 쓰며, 계정에는 Antigravity Starter Quota 같은 요금제가 표시돼요.
 Infinitary는 시작할 때, 몇 시간마다, 그리고 설정에서 **지능**을 열 때 메시지를 보내지 않고 요금제에서 쓸 수 있는 Gemini 모델을 Antigravity에 물어보므로, Google이 요금제에 추가한 모델이 저절로 나타나요.
+Antigravity의 Orchestrator 모델은 Antigravity 안에서만 작동해서 제외돼요.
 다른 Google 계정을 쓰려면 계정 메뉴에서 **다른 Google 계정으로 로그인**을 고르세요. 터미널의 Antigravity가 쓰는 계정도 바뀌어요.
 사용 한도는 선원이나 일등항해사가 그것으로 일하는 동안 5분마다, 그리고 **지능**을 열 때 읽어요.
 
@@ -309,6 +310,7 @@ Infinitary는 파일을 읽기만 해요: 파일을 절대 바꾸지 않고, 그
 **프로젝트**와 **종류**로 비교하려는 작업만 남도록 좁힐 수 있어요.
 
 **최근 작업**은 작업마다 쓴 양을 보여 줘요.
+**정렬**에서 최신순 또는 추정 비용이 높은 순을 고르고, **더 보기**로 열 개씩 추가해요.
 
 마일스톤 옆의 **Wrapped**는 선원들이 해낸 일을 담은 게시용 이미지를 그려 줘요.
 **모양**, **색상**, **기간**을 고르고, 원하면 이름도 넣으세요.

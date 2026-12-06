@@ -40,6 +40,7 @@ import {
 import { type PluginCapabilities, unservableGrants } from "@shared/plugins/manifest";
 import { panelCardsProblem, withoutPanelCards } from "@shared/plugins/panelCards";
 import { isPublishedView, sqlQuerySchema, sqlRefusal } from "@shared/sql";
+import { zodRefusal } from "@shared/zodRefusal";
 import type { PanelCaller } from "../integrations";
 import {
   NO_PANEL_INTEGRATIONS,
@@ -1562,13 +1563,14 @@ export class PersonalExtensions {
    * without a reload), answered once.
    */
   private async querySql(slice: string, text: string, params?: SqlParam[]): Promise<SqlAnswer> {
-    const parsed = sqlQuerySchema.safeParse({ sql: text, ...(params ? { params } : {}) });
+    const queryInput = { sql: text, ...(params ? { params } : {}) };
+    const parsed = sqlQuerySchema.safeParse(queryInput);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       const tooLarge = issue?.code === "too_big" || /at most/.test(issue?.message ?? "");
       return sqlRefusal(
         tooLarge ? "sql_too_large" : "sql_invalid",
-        issue?.message ?? "invalid query",
+        zodRefusal(parsed.error, { input: queryInput }),
       );
     }
     if (!this.options.sql) throw new Error("this app has no query process");
@@ -1628,12 +1630,10 @@ export class PersonalExtensions {
       }
       return { manifest: parsed.data, granted };
     }
-    const issue = parsed.error.issues[0];
-    const where = issue && issue.path.length > 0 ? ` at ${issue.path.join(".")}` : "";
     return {
       error: {
         stage: "manifest",
-        message: `${id}/manifest.json${where}: ${issue?.message ?? "invalid"}`,
+        message: `${id}/manifest.json: ${zodRefusal(parsed.error, { input: raw, root: `${id}/manifest.json` })}`,
       },
     };
   }

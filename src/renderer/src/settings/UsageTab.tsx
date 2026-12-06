@@ -12,6 +12,7 @@ import {
   type UsageReporting,
   type UsageScope,
   type UsageSummary,
+  type UsageTaskSort,
   type UsageTasks,
   type UsageUnit,
   type UsageWhere,
@@ -23,6 +24,7 @@ import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
 import { KeyedText } from "../cards/TaskKey";
 import { Button, GroupedPills } from "../design";
+import { isView } from "../devices/viewWords";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { SectionLabel, SettingError } from "./settingRows";
 import { CostPerTask } from "./UsageCostPerTask";
@@ -79,6 +81,9 @@ export function UsageTab() {
   const [openModel, setOpenModel] = useState<string | null>(null);
   // Cost per task's filters: All on every opening, kept across the period and work.
   const [costSelection, setCostSelection] = useState<CostSelection>(ALL_TASKS);
+  const [taskSort, setTaskSort] = useState<UsageTaskSort>("newest");
+  const thisMac = useShellStore((s) => s.thisMac);
+  const canSortTasks = thisMac !== null && (!isView(thisMac) || thisMac.homeUsageTaskSort === true);
   const root = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const opening = useRef(false);
@@ -229,6 +234,8 @@ export function UsageTab() {
               unit={unit}
               costSelection={costSelection}
               onCostSelection={setCostSelection}
+              taskSort={canSortTasks ? taskSort : "newest"}
+              onTaskSort={canSortTasks ? setTaskSort : undefined}
               model={model}
               onModel={(id) => {
                 if (id === openModel) {
@@ -260,6 +267,8 @@ function UsageBody({
   unit,
   costSelection,
   onCostSelection,
+  taskSort,
+  onTaskSort,
   model,
   onModel,
   onClose,
@@ -270,6 +279,8 @@ function UsageBody({
   unit: UsageUnit;
   costSelection: CostSelection;
   onCostSelection: (next: CostSelection) => void;
+  taskSort: UsageTaskSort;
+  onTaskSort?: (next: UsageTaskSort) => void;
   model: UsageModel | undefined;
   onModel: (id: string) => void;
   onClose: () => void;
@@ -326,6 +337,8 @@ function UsageBody({
         key={`${summary.query.period}/${summary.query.scope}`}
         query={summary.query}
         unit={unit}
+        sort={taskSort}
+        onSort={onTaskSort}
       />
     </>
   );
@@ -700,12 +713,21 @@ function Milestone({ finishedEver, onWrapped }: { finishedEver: number; onWrappe
 }
 
 /**
- * Recent tasks (FI3-993): the newest tasks with recorded usage in the
- * period and work, ten at first and ten more on each See more, focus going
- * to the first of them. The list starts over when the period or the work
- * changes (the tab mounts it anew); the unit keeps it as it is.
+ * Recent tasks: order all matching tasks before taking the first ten, then
+ * add ten on each See more and focus the first added row. Period, work and
+ * sort restart the page; the unit keeps it as it is.
  */
-function RecentTasks({ query, unit }: { query: UsageQuery; unit: UsageUnit }) {
+function RecentTasks({
+  query,
+  unit,
+  sort,
+  onSort,
+}: {
+  query: UsageQuery;
+  unit: UsageUnit;
+  sort: UsageTaskSort;
+  onSort?: (next: UsageTaskSort) => void;
+}) {
   const [limit, setLimit] = useState(USAGE_TASK_PAGE);
   const [attempt, setAttempt] = useState(0);
   const [value, setValue] = useState<UsageTasks | null>(null);
@@ -719,7 +741,12 @@ function RecentTasks({ query, unit }: { query: UsageQuery; unit: UsageUnit }) {
     setFailed(false);
     return appReadExecutor().subscribe(
       "usage.tasks",
-      { period: query.period, scope: query.scope, limit },
+      {
+        period: query.period,
+        scope: query.scope,
+        limit,
+        ...(sort === "highest-cost" ? { sort } : {}),
+      },
       {
         onValue: (next) => {
           setValue(next as UsageTasks);
@@ -728,7 +755,7 @@ function RecentTasks({ query, unit }: { query: UsageQuery; unit: UsageUnit }) {
         onError: () => setFailed(true),
       },
     );
-  }, [query.period, query.scope, limit, attempt]);
+  }, [query.period, query.scope, limit, sort, attempt]);
 
   useEffect(() => {
     const from = focusFrom.current;
@@ -744,6 +771,16 @@ function RecentTasks({ query, unit }: { query: UsageQuery; unit: UsageUnit }) {
       value={value}
       failed={failed}
       unit={unit}
+      sort={sort}
+      onSort={
+        onSort &&
+        ((next) => {
+          focusFrom.current = null;
+          setLimit(USAGE_TASK_PAGE);
+          setValue(null);
+          onSort(next);
+        })
+      }
       listRef={list}
       onMore={() => {
         const shown = value?.tasks.length ?? 0;
@@ -760,6 +797,8 @@ export type RecentTasksViewProps = {
   value: UsageTasks | null;
   failed: boolean;
   unit: UsageUnit;
+  sort?: UsageTaskSort;
+  onSort?: (next: UsageTaskSort) => void;
   listRef?: RefObject<HTMLOListElement | null>;
   onMore: () => void;
   onRetry: () => void;
@@ -769,6 +808,8 @@ export function RecentTasksView({
   value,
   failed,
   unit,
+  sort = "newest",
+  onSort,
   listRef,
   onMore,
   onRetry,
@@ -779,6 +820,19 @@ export function RecentTasksView({
     <section className="fm-usage-section fm-usage-recent" data-usage-recent="">
       <div className="fm-usage-section-head">
         <h3>{m.settingsUsageRecentHeading()}</h3>
+        {onSort && (
+          <label className="fm-usage-task-sort">
+            {m.settingsUsageSortLabel()}
+            <select
+              data-usage-sort=""
+              value={sort}
+              onChange={(event) => onSort(event.target.value as UsageTaskSort)}
+            >
+              <option value="newest">{m.settingsUsageSortNewest()}</option>
+              <option value="highest-cost">{m.settingsUsageSortHighestCost()}</option>
+            </select>
+          </label>
+        )}
         <span className="fm-usage-muted">{unitHeading(unit)}</span>
       </div>
       <p className="fm-usage-muted fm-usage-recent-lead">{m.settingsUsageRecentLead()}</p>

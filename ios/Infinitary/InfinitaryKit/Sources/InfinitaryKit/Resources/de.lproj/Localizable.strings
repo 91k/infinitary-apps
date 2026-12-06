@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "Antigravity auf %1$@ erreicht die Werkzeuge von Infinitary nicht. Aktualisiere Antigravity und starte die Aufgabe dann neu.";
 "accountsAntigravityNotGemini" = "Infinitary nutzt Antigravity nur mit Gemini-Modellen, und %1$@ ist keins.";
 "accountsAntigravityNotNow" = "Nicht jetzt";
+"accountsAntigravityOrchestrator" = "%1$@ funktioniert nur in Antigravity, daher kann Infinitary es nicht ausführen.";
 "accountsAntigravitySeatNotIsolated" = "Antigravity auf %1$@ hat deinem ersten Offizier Werkzeuge angeboten, die Infinitary ihm nicht gegeben hat, deshalb hat Infinitary den Durchgang beendet. Aktualisiere Antigravity und versuche es dann erneut.";
 "accountsAntigravitySignInGo" = "Mit Google anmelden";
 "accountsAntigravitySignedOut" = "Antigravity ist auf %1$@ nicht angemeldet. Melde dich bei Antigravity an und starte die Aufgabe dann neu.";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "Filter, Fokus, Projekt, zurücksetzen, aufheben";
 "commandProjectFocusOpen" = "Auf ein Projekt konzentrieren";
 "commandProjectFocusOpenWords" = "Filter, filtern, Projekt";
+"commandProjectsMoveFromFirstmate" = "Ein kunchenguid/firstmate-Setup übernehmen";
+"commandProjectsMoveFromFirstmateWords" = "umziehen, migrieren, übernehmen, importieren, Projekte, firstmate, kunchenguid";
 "commandRegionsDown" = "Zum Teil des Fensters darunter gehen";
 "commandRegionsDownWords" = "Bereich, Panel, unten, runter";
 "commandRegionsLeft" = "Zum Teil des Fensters links gehen";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "Nicht jetzt";
 "projectsMoveTitleInto" = "%2$@ in %1$@ verschieben?";
 "projectsMoveTitleOwn" = "%1$@ in ein eigenes Projekt verschieben?";
+"projectsSetupBatchAdd" = "Projekte hinzufügen";
+"projectsSetupBatchLead" = "Dein erster Offizier möchte diese Projekte hinzufügen. Entferne das Häkchen bei allen, die du überspringen möchtest, oder öffne eine Zeile, um ihre Einstellungen zu ändern. Nichts ändert sich, bis du auf „Projekte hinzufügen“ klickst.";
+"projectsSetupBatchListLegend" = "Hinzuzufügende Projekte";
+"projectsSetupBatchSuggested" = "Vorgeschlagen";
+"projectsSetupBatchWork" = "Sobald sie hinzugefügt sind, beginnt dein erster Offizier mit dieser Arbeit: %1$@";
 "projectsSetupLeftFolder" = "Sein Ordner liegt noch in deinem Projektordner, daher verknüpft das Hinzufügen diesen Ordner, statt das Projekt ein zweites Mal zu klonen.";
 "recordAgeJustNow" = "gerade eben";
 "recordAgeShortDays" = "%1$@ Tg.";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ ist schon hinzugefügt. Seine Zeile ist offen.";
 "settingsAddProjectClose" = "Schließen";
 "settingsAddProjectFind" = "Projekt suchen";
+"settingsAddProjectFirstmate" = "Ein kunchenguid/firstmate-Setup übernehmen";
 "settingsAddProjectFolderHere" = "Ordner auf diesem Computer";
 "settingsAddProjectFolderOn" = "Ordner auf %1$@";
 "settingsAddProjectFolderPathOn" = "Der Pfad des Ordners auf %1$@";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "Entfernen";
 "settingsAppearanceThemeOwnRemoveNamed" = "%1$@ entfernen";
 "settingsAppearanceThemeYours" = "Deine";
+"settingsAppearanceThemeYoursNote" = "Deine eigenen Designs gibt es auf jedem Computer. Wenn du eines entfernst, verschwindet es von allen, und ein Computer, der es trägt, kehrt zu Dunkel oder Hell zurück.";
 "settingsAppearanceWash" = "Fenstertönung";
 "settingsAppearanceWashDescription" = "Wie stark die Designfarbe den unscharfen Hintergrund überdeckt. 40 %% ist der Standard.";
 "settingsAppearanceWashValue" = "%1$@ %% Deckkraft";
@@ -4726,6 +4736,8 @@
 "settingsRunbookFeedbackName" = "Feedback";
 "settingsRunbookFormalVerificationDescription" = "Prüfe maschinell über viele Fälle jede Regel, die eine Änderung aufstellt und die in jedem Fall gelten muss. Experimentell.";
 "settingsRunbookFormalVerificationName" = "Formale Verifikation";
+"settingsRunbookFromFirstmateDescription" = "Wie Projekte, geplante Aufgaben und feste Vorgaben einer Person aus einem kunchenguid/firstmate-Ordner in Infinitary übernommen werden, während der Ordner unverändert bleibt. Wird nur während eines Umzugs gelesen.";
+"settingsRunbookFromFirstmateName" = "Von kunchenguid/firstmate umziehen";
 "settingsRunbookHeartbeatDescription" = "Wenn Arbeit zu warten beginnt und nichts sie wieder aufbringt, oder nach 55 ruhigen Minuten, sieht dein erster Offizier sie durch, bringt sie voran oder fragt dich einmal.";
 "settingsRunbookHeartbeatName" = "Herzschlag";
 "settingsRunbookLessonsDescription" = "Anleitung und Kartenteile zum Lernen und Üben.";
@@ -4898,6 +4910,7 @@
 "settingsSoundOwnDescribe" = "Eigene beschreiben";
 "settingsSoundOwnDescription" = "Beschreib die Musik, die du möchtest, und dein erster Offizier schreibt sie als Stil für die eigenen Instrumente der App, aufgeführt unter Deine.";
 "settingsSoundOwnDraft" = "Schreib meine eigene Ambient-Musik: ";
+"settingsSoundOwnEveryComputer" = "Deine eigenen Stile gibt es auf jedem Computer. Wenn du einen entfernst, verschwindet er von allen, und ein Computer, der ihn spielt, kehrt zu Infinitary zurück.";
 "settingsSoundOwnNoWords" = "Ein Stil, den dein erster Offizier für dich geschrieben hat.";
 "settingsSoundOwnRemove" = "Entfernen";
 "settingsSoundOwnRemoveNamed" = "%1$@ entfernen";
@@ -5257,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "Keine Aufgabennutzung in dieser Auswahl.";
 "settingsUsageRecentFailed" = "Die letzten Aufgaben konnten gerade nicht gelesen werden.";
 "settingsUsageRecentHeading" = "Letzte Aufgaben";
-"settingsUsageRecentLead" = "Neueste Aufgaben zuerst · Beträge im gewählten Zeitraum";
+"settingsUsageRecentLead" = "Beträge im gewählten Zeitraum";
 "settingsUsageRecentList" = "Letzte Aufgaben";
 "settingsUsageRecentReading" = "Letzte Aufgaben werden gelesen …";
 "settingsUsageRecentTokensLegend" = "Eingabe enthält keine zwischengespeicherten Tokens. Die Summe zählt jede Kategorie einmal.";
@@ -5275,6 +5288,9 @@
 "settingsUsageScopeTask" = "Aufgabenarbeit";
 "settingsUsageSeeMore" = "Mehr anzeigen";
 "settingsUsageShowAs" = "Nutzung anzeigen als";
+"settingsUsageSortHighestCost" = "Höchste Kosten";
+"settingsUsageSortLabel" = "Sortieren";
+"settingsUsageSortNewest" = "Neueste";
 "settingsUsageSplitFor" = "Nach Kategorie aufgeteilt für %2$@ von %1$@ Einträgen mit Preis.";
 "settingsUsageSubtotal" = "Zwischensumme";
 "settingsUsageSummary" = "%2$@ Tokens · %1$@";
@@ -5645,11 +5661,13 @@
 "uiCardListLabel" = "Karten, die auf dich warten";
 "uiCardListShow" = "Liste";
 "uiCardListStack" = "Stapel";
+"uiCardListTitle" = "Wartet auf dich";
 "uiCardListWorking" = "Crewmitglied arbeitet";
 "uiCardMaximize" = "Karte maximieren";
 "uiCardNextQuestion" = "Nächste Frage";
 "uiCardPreviousQuestion" = "Vorherige Frage";
 "uiCardPutEveryCardAside" = "Alle Karten beiseitelegen";
+"uiCardPutEveryCardAsideRest" = "Alle Karten beiseitelegen · jede wartet in Aufgaben, kommt zurück, sobald sich etwas ändert";
 "uiCardRestore" = "Karte wiederherstellen";
 "uiCardStackNext" = "Nächste Karte";
 "uiCardStackPrevious" = "Vorherige Karte";
@@ -5799,6 +5817,7 @@
 "viewHomeUpdateTryAgain" = "Erneut versuchen";
 "viewHomeUpdateWaitingFor" = "Warte darauf, dass %1$@ beendet, was gerade läuft.";
 "viewModelCheckUpdateThere" = "Aktualisiere Infinitary auf %1$@, bevor du hier nach neuen Modellen suchst.";
+"viewOwnListOutOfReach" = "%1$@ ist außer Reichweite. Versuche es erneut, sobald er wieder erreichbar ist.";
 "viewPillNewer" = "Auf %1$@ läuft eine neuere Version von Infinitary. Aktualisiere Infinitary auf diesem Computer, um Änderungen vorzunehmen.";
 "viewPillNewerHears" = "%1$@ hat ein neueres Infinitary. Dein erster Offizier hört deine Nachrichten weiterhin, und die Schaltflächen kommen zurück, sobald Infinitary auf diesem Computer aktualisiert ist.";
 "viewPillOlderHears" = "%1$@ hat ein älteres Infinitary. Dein erster Offizier hört deine Nachrichten weiterhin, und die Schaltflächen kommen zurück, sobald Infinitary dort aktualisiert ist.";
@@ -5836,6 +5855,10 @@
 "welcomeNext" = "Weiter";
 "welcomeStarterClone" = "Ein Projekt klonen";
 "welcomeStarterCloneWords" = "Klone das Projekt unter ";
+"welcomeStarterFirstmate" = "Meine Projekte übernehmen";
+"welcomeStarterFirstmateDraftPath" = "Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter %1$@";
+"welcomeStarterFirstmateLead" = "Hast du kunchenguid/firstmate zuvor im Terminal genutzt?";
+"welcomeStarterFirstmateWords" = "Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter ";
 "welcomeStarterFolder" = "In einem Ordner auf meinem Computer arbeiten";
 "welcomeStarterFolderWords" = "Arbeite im Ordner ";
 "welcomeStarterNew" = "Ein neues Projekt starten";

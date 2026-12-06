@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "2fe0e25aa7c9818f"
+    "3fcd99fdee5c949d"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "b100558eb59d9466"
   "#several-repositories-in-one-project":
@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "2e6c9b6785a8b81a"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -46,7 +46,7 @@ Vous pouvez ajouter un projet de deux façons.
 - **Ajoutez-le vous-même.**
   Ouvrez **Réglages → Projets** et utilisez la ligne **Ajouter un projet** au pied de la liste.
 
-La ligne **Ajouter un projet** a trois boutons :
+La ligne **Ajouter un projet** a quatre boutons :
 
 1. **Dossier sur cet ordinateur** ajoute un dossier que vous avez déjà.
    Si le dossier n’utilise pas encore git, Infinitary y initialise git avec un premier commit vide.
@@ -54,6 +54,7 @@ La ligne **Ajouter un projet** a trois boutons :
    Choisissez-le dans **Vos dépôts GitHub**, utilisez **Trouver un dépôt** pour chercher, ou collez son lien.
    Avec beaucoup de dépôts, certains peuvent ne pas avoir été vérifiés, et la liste le signale ; collez un lien pour en ajouter un qui manque.
 3. **Nouveau projet** démarre un projet vide avec le nom que vous tapez.
+4. **Migrer une configuration kunchenguid/firstmate** ouvre le sélecteur de dossier sur l’ordinateur de votre second et prépare la demande de migration avec le chemin de ce dossier dans la zone de message sans l’envoyer (ou prépare seulement le texte depuis un autre ordinateur) ; voir [Migrer depuis kunchenguid/firstmate](/fr/from-firstmate/).
 
 Un projet cloné ou nouveau va dans votre dossier de projets.
 La ligne **Les nouveaux projets vont dans** affiche ce dossier, et **Choisir un dossier** le change.
@@ -217,7 +218,7 @@ Pour le régler sur une seule tâche, demandez à votre second.
 
 **Soin** règle le degré de vérification du travail : **Rapide**, **Par défaut** ou **Minutieux**.
 La description d’une demande de tirage contient l’histoire du changement, sans lignes cachées.
-Sur GitHub, un changement **Minutieux** la termine par une fiche de revue seulement quand les vérifications du projet en lisent une.
+Sur GitHub, un changement **Minutieux** la termine par une fiche de revue, masquée sur la page, seulement quand les vérifications du projet en lisent une.
 
 **Signaler l’aide de l’IA** est activé pour un projet dont les changements passent par des demandes de tirage.
 Quand un équipier relit la demande de tirage d’une autre personne, le commentaire qu’il publie commence par une ligne qui dit qu’un équipier d’Infinitary l’a écrit.

@@ -1259,12 +1259,14 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
                 workingIds={workingIds}
                 width={listWidth}
                 resting={listing}
+                minimizeAllKeys={minimizeAllKeys}
                 onLight={lightListRow}
                 onOpen={openListRow}
                 onPutAside={(entry) => {
                   if (isHeldEntry(entry)) closeHeldEntry(entry.id);
                   else closeCard(entry.id, entry);
                 }}
+                onPutAllAside={putEveryCardAside}
                 onDone={(row) => void pressNote(row.id, row)}
                 onBringBack={(row) => void focusCard(row.id)}
               />

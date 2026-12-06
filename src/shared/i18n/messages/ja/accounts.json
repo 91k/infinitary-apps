@@ -22,6 +22,7 @@
   "accountsAntigravityNoTools": "{here} の Antigravity が Infinitary のツールにアクセスできません。Antigravity を更新してから、タスクをもう一度開始してください。",
   "accountsAntigravityNotGemini": "Infinitary は Antigravity を Gemini モデルでのみ使います。{model} は Gemini モデルではありません。",
   "accountsAntigravityNotNow": "今はしない",
+  "accountsAntigravityOrchestrator": "{model} は Antigravity 内でのみ動作するため、Infinitary では実行できません。",
   "accountsAntigravitySeatNotIsolated": "{here} の Antigravity が、Infinitary が渡していないツールを一等航海士に提供したため、Infinitary はこのターンを止めました。Antigravity を更新してから、もう一度お試しください。",
   "accountsAntigravitySignInGo": "Google でサインイン",
   "accountsAntigravitySignedOut": "{here} で Antigravity にサインインしていません。Antigravity にサインインしてから、タスクをもう一度開始してください。",

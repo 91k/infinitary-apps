@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: サブスクリプションと利用枠
@@ -114,6 +114,7 @@ Antigravity で動いている間、一等航海士は Gmail、カレンダー�
 サインインは Antigravity 自身の Google サインインで行うため、Infinitary があなたのパスワードやトークンを見ることはありません。つなげられる Antigravity アカウントは 1 つです。
 このコンピューターの Antigravity がすでにサインインしている場合、**Google でサインイン** は Google のページを開かずにそのサインインを使い、アカウントには Antigravity Starter Quota のようなプランが表示されます。
 Infinitary は起動時、数時間ごと、そして設定の **インテリジェンス** を開いたときに、プランで使える Gemini モデルをメッセージを送らずに Antigravity に尋ねます。そのため、Google がプランに追加したモデルは自動で表示されます。
+Antigravity の Orchestrator モデルは Antigravity 内でのみ動作するため、対象外です。
 別の Google アカウントを使うには、アカウントのメニューで **別の Google アカウントでサインイン** を選びます。ターミナルの Antigravity が使うアカウントも切り替わります。
 利用枠は、乗組員や一等航海士がそれで作業しているあいだ 5 分ごとに、また **インテリジェンス** を開いたときに確認されます。
 
@@ -309,6 +310,7 @@ Infinitary はファイルを読み込むだけです。ファイルを変更す
 **プロジェクト** と **種類** で、比べたい作業に絞り込めます。
 
 **最近のタスク** には、各タスクが使った量が一覧表示されます。
+**並べ替え** で新しい順または推定費用の高い順に表示でき、**もっと見る** で10件ずつ追加できます。
 
 マイルストーンの横の **Wrapped** は、乗組員の成果をまとめた投稿用の画像を描きます。
 **デザイン**、**配色**、**期間** を選び、必要なら名前を入れます。

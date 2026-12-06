@@ -402,21 +402,21 @@ Ran the meter's unit tests three times\\.`);
       unknown: [UNCHECKED[1] as string],
     };
     for (const [rules, path] of [
-      [[{ ...words, method: "property", cases: 2000 }], "rules.0"],
-      [[{ ...words, method: "proof", cases: 2000, seed: "1" }], "rules.0"],
-      [[{ ...words, method: "bounded" }], "rules.0"],
+      [[{ ...words, method: "property", cases: 2000 }], "rules[0]"],
+      [[{ ...words, method: "proof", cases: 2000, seed: "1" }], "rules[0]"],
+      [[{ ...words, method: "bounded" }], "rules[0]"],
       [Array.from({ length: 7 }, () => ({ ...words, method: "proof" })), "rules"],
       // INF-8540: a spec check exists only in the list shape, a property test there says what
       // each case varied, and a rule never mixes the two shapes.
-      [[{ ...words, method: "spec", bound: "3 actors" }], "rules.0"],
-      [[{ ...listed, method: "property", cases: 2000, seed: "1" }], "rules.0"],
-      [[{ ...listed, method: "proof", unchecked: words.unchecked }], "rules.0"],
-      [[{ ...listed, method: "proof", breaks: [] }], "rules.0"],
+      [[{ ...words, method: "spec", bound: "3 actors" }], "rules[0]"],
+      [[{ ...listed, method: "property", cases: 2000, seed: "1" }], "rules[0]"],
+      [[{ ...listed, method: "proof", unchecked: words.unchecked }], "rules[0]"],
+      [[{ ...listed, method: "proof", breaks: [] }], "rules[0]"],
     ] satisfies [Rule[], string][]) {
       expect(() =>
         filledSections([{ id: "formal-verification", data: { rules } }], lookup),
       ).toThrow(
-        `the Formal verification section's data does not match sections/rules.schema.json: at ${path}`,
+        `the Formal verification section's data does not match sections/rules.schema.json: ${path}`,
       );
     }
   });

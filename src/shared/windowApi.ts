@@ -99,6 +99,7 @@ import type { ModelCheck } from "./modelCheck";
 import type { ModelSlotsView, ReasoningChoice, Slot } from "./modelSlots";
 import type { NearbyMacsView } from "./nearbyMacs";
 import type { ObserveSessionDetail, ObserveSessionSummary } from "./observe";
+import type { OwnList, OwnListRemoval } from "./ownList";
 import type { UpdateAsked } from "./ownWindow";
 import type {
   PanelIntegrationsRequest,
@@ -965,6 +966,8 @@ export type FirstmateApi = {
     setNotifications: (enabled: boolean) => Promise<boolean>;
     getAppearance: () => Promise<Appearance>;
     setAppearance: (appearance: Appearance) => Promise<Appearance>;
+    /** Removes one own style or theme from the one list, so from every computer. */
+    removeOwn: (removal: OwnListRemoval) => Promise<OwnList>;
     /** How the app is arranged: today, which rail panels are collapsed. */
     getLayout: () => Promise<Layout>;
     /** `move` names the one panel the captain moved, for the Activity line. */

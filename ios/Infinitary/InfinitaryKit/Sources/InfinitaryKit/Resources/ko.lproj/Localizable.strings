@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "%1$@의 Antigravity가 Infinitary 도구에 접근할 수 없어요. Antigravity를 업데이트한 뒤 작업을 다시 시작하세요.";
 "accountsAntigravityNotGemini" = "Infinitary는 Antigravity를 Gemini 모델로만 써요. %1$@은(는) Gemini 모델이 아니에요.";
 "accountsAntigravityNotNow" = "나중에";
+"accountsAntigravityOrchestrator" = "%1$@은(는) Antigravity 안에서만 작동해서 Infinitary에서 실행할 수 없어요.";
 "accountsAntigravitySeatNotIsolated" = "%1$@의 Antigravity가 Infinitary가 주지 않은 도구를 일등항해사에게 제공해서 Infinitary가 이번 턴을 멈췄어요. Antigravity를 업데이트한 뒤 다시 시도하세요.";
 "accountsAntigravitySignInGo" = "Google로 로그인";
 "accountsAntigravitySignedOut" = "%1$@에서 Antigravity에 로그인하지 않았어요. Antigravity에 로그인한 뒤 작업을 다시 시작하세요.";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "필터, 집중, 프로젝트, 지우기";
 "commandProjectFocusOpen" = "프로젝트에 집중";
 "commandProjectFocusOpenWords" = "필터, 프로젝트, 알약";
+"commandProjectsMoveFromFirstmate" = "kunchenguid/firstmate 설정 옮겨 오기";
+"commandProjectsMoveFromFirstmateWords" = "이전, 옮기기, 가져오기, 프로젝트, firstmate, kunchenguid";
 "commandRegionsDown" = "창의 아래 부분으로 이동";
 "commandRegionsDownWords" = "창, 패널, 아래";
 "commandRegionsLeft" = "창의 왼쪽 부분으로 이동";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "나중에";
 "projectsMoveTitleInto" = "%2$@을(를) %1$@(으)로 옮길까요?";
 "projectsMoveTitleOwn" = "%1$@을(를) 별도 프로젝트로 옮길까요?";
+"projectsSetupBatchAdd" = "프로젝트 추가";
+"projectsSetupBatchLead" = "일등항해사가 이 프로젝트들을 추가하자고 해요. 건너뛸 항목은 선택을 해제하거나, 행을 열어 설정을 바꿀 수 있어요. \"프로젝트 추가\"를 클릭하기 전에는 아무것도 바뀌지 않아요.";
+"projectsSetupBatchListLegend" = "추가할 프로젝트";
+"projectsSetupBatchSuggested" = "제안";
+"projectsSetupBatchWork" = "추가되면 일등항해사가 이 작업을 시작해요: %1$@";
 "projectsSetupLeftFolder" = "폴더가 아직 프로젝트 폴더에 남아 있어서, 추가하면 다시 복제하지 않고 그 폴더를 연결해요.";
 "recordAgeJustNow" = "방금";
 "recordAgeShortDays" = "%1$@일";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@은(는) 이미 추가되어 있어요. 해당 행이 열려 있어요.";
 "settingsAddProjectClose" = "닫기";
 "settingsAddProjectFind" = "프로젝트 찾기";
+"settingsAddProjectFirstmate" = "kunchenguid/firstmate 설정 옮겨 오기";
 "settingsAddProjectFolderHere" = "이 컴퓨터의 폴더";
 "settingsAddProjectFolderOn" = "%1$@의 폴더";
 "settingsAddProjectFolderPathOn" = "%1$@에 있는 폴더 경로";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "삭제";
 "settingsAppearanceThemeOwnRemoveNamed" = "%1$@ 삭제";
 "settingsAppearanceThemeYours" = "내 테마";
+"settingsAppearanceThemeYoursNote" = "내 테마는 모든 컴퓨터에 있습니다. 하나를 삭제하면 모든 컴퓨터에서 사라지고, 그 테마를 쓰던 컴퓨터는 다크 또는 라이트로 돌아갑니다.";
 "settingsAppearanceWash" = "창 색조";
 "settingsAppearanceWashDescription" = "흐린 배경 위에 테마 색을 얼마나 덮을지 정해요. 기본값은 40%%예요.";
 "settingsAppearanceWashValue" = "불투명도 %1$@%%";
@@ -4728,6 +4738,8 @@
 "settingsRunbookFeedbackName" = "피드백";
 "settingsRunbookFormalVerificationDescription" = "변경이 만드는, 모든 경우에 성립해야 하는 규칙을 기계로 여러 경우에 걸쳐 확인해요. 실험적 기능이에요.";
 "settingsRunbookFormalVerificationName" = "형식 검증";
+"settingsRunbookFromFirstmateDescription" = "kunchenguid/firstmate 폴더의 프로젝트, 대기 중인 작업, 상시 지침을 원래 폴더는 그대로 둔 채 Infinitary로 옮기는 방법. 옮기는 동안에만 읽어요.";
+"settingsRunbookFromFirstmateName" = "kunchenguid/firstmate에서 옮겨 오기";
 "settingsRunbookHeartbeatDescription" = "작업이 기다리기 시작했는데 다시 꺼낼 계기가 없거나 55분 동안 조용하면, 일등항해사가 살펴보고 진행시키거나 한 번 물어봐요.";
 "settingsRunbookHeartbeatName" = "하트비트";
 "settingsRunbookLessonsDescription" = "배우고 연습하기 위한 지침과 카드 부품.";
@@ -4900,6 +4912,7 @@
 "settingsSoundOwnDescribe" = "직접 설명하기";
 "settingsSoundOwnDescription" = "원하는 음악을 설명하면 일등항해사가 앱의 악기로 연주할 스타일로 만들어 내 스타일 아래에 둡니다.";
 "settingsSoundOwnDraft" = "나만의 앰비언트 음악을 만들어 주세요: ";
+"settingsSoundOwnEveryComputer" = "내 스타일은 모든 컴퓨터에 있습니다. 하나를 삭제하면 모든 컴퓨터에서 사라지고, 그 스타일을 재생하던 컴퓨터는 Infinitary로 돌아갑니다.";
 "settingsSoundOwnNoWords" = "일등항해사가 당신을 위해 만든 스타일입니다.";
 "settingsSoundOwnRemove" = "삭제";
 "settingsSoundOwnRemoveNamed" = "%1$@ 삭제";
@@ -5259,7 +5272,7 @@
 "settingsUsageRecentEmpty" = "이 선택에는 작업 사용량이 없어요.";
 "settingsUsageRecentFailed" = "지금은 최근 작업을 읽을 수 없었어요.";
 "settingsUsageRecentHeading" = "최근 작업";
-"settingsUsageRecentLead" = "최신 작업부터 · 선택한 기간의 양";
+"settingsUsageRecentLead" = "선택한 기간의 양";
 "settingsUsageRecentList" = "최근 작업";
 "settingsUsageRecentReading" = "최근 작업 읽는 중…";
 "settingsUsageRecentTokensLegend" = "입력에는 캐시된 토큰이 빠져 있어요. 합계는 각 항목을 한 번만 세요.";
@@ -5277,6 +5290,9 @@
 "settingsUsageScopeTask" = "작업";
 "settingsUsageSeeMore" = "더 보기";
 "settingsUsageShowAs" = "사용량 표시 단위";
+"settingsUsageSortHighestCost" = "비용 높은 순";
+"settingsUsageSortLabel" = "정렬";
+"settingsUsageSortNewest" = "최신순";
 "settingsUsageSplitFor" = "가격 있는 기록 %1$@개 중 %2$@개는 항목별로 나뉘어 있어요.";
 "settingsUsageSubtotal" = "소계";
 "settingsUsageSummary" = "%2$@ 토큰 · %1$@";
@@ -5647,11 +5663,13 @@
 "uiCardListLabel" = "기다리는 카드";
 "uiCardListShow" = "목록";
 "uiCardListStack" = "스택";
+"uiCardListTitle" = "선장님을 기다림";
 "uiCardListWorking" = "선원이 작업 중";
 "uiCardMaximize" = "카드 최대화";
 "uiCardNextQuestion" = "다음 질문";
 "uiCardPreviousQuestion" = "이전 질문";
 "uiCardPutEveryCardAside" = "모든 카드 치워 두기";
+"uiCardPutEveryCardAsideRest" = "모든 카드 치워 두기 · 각 카드는 작업에서 기다리다가 바뀌면 다시 나와요";
 "uiCardRestore" = "카드 복원";
 "uiCardStackNext" = "다음 카드";
 "uiCardStackPrevious" = "이전 카드";
@@ -5801,6 +5819,7 @@
 "viewHomeUpdateTryAgain" = "다시 시도";
 "viewHomeUpdateWaitingFor" = "%1$@이 실행 중인 일을 마치기를 기다리고 있어요.";
 "viewModelCheckUpdateThere" = "여기서 새 모델을 확인하려면 %1$@의 Infinitary를 업데이트하세요.";
+"viewOwnListOutOfReach" = "%1$@에 연락이 닿지 않습니다. 다시 연락이 닿으면 다시 시도하세요.";
 "viewPillNewer" = "%1$@에서 더 최신 버전의 Infinitary를 사용하고 있습니다. 변경하려면 이 컴퓨터의 Infinitary를 업데이트하세요.";
 "viewPillNewerHears" = "%1$@의 Infinitary가 더 새로워요. 일등항해사는 계속 메시지를 듣고 있고, 이 컴퓨터의 Infinitary를 업데이트하면 버튼이 돌아와요.";
 "viewPillOlderHears" = "%1$@의 Infinitary가 더 오래됐어요. 일등항해사는 계속 메시지를 듣고 있고, 그곳의 Infinitary를 업데이트하면 버튼이 돌아와요.";
@@ -5838,6 +5857,10 @@
 "welcomeNext" = "다음";
 "welcomeStarterClone" = "프로젝트 복제";
 "welcomeStarterCloneWords" = "다음 주소의 프로젝트를 복제해 주세요: ";
+"welcomeStarterFirstmate" = "내 프로젝트 옮겨 오기";
+"welcomeStarterFirstmateDraftPath" = "%1$@에 있는 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요";
+"welcomeStarterFirstmateLead" = "터미널에서 kunchenguid/firstmate를 사용하셨나요?";
+"welcomeStarterFirstmateWords" = "다음 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요: ";
 "welcomeStarterFolder" = "내 컴퓨터의 폴더에서 작업";
 "welcomeStarterFolderWords" = "다음 폴더에서 작업해 주세요: ";
 "welcomeStarterNew" = "새 프로젝트 시작";

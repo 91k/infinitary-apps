@@ -55,6 +55,16 @@ const physical = (way: string): LimitEntry => ({ rests: "physical limit", way })
 
 /** Each limit that rests on a fact, consent or a physical limit, by file, with its way out. */
 export const LIMITS: Record<string, Record<string, LimitEntry>> = {
+  "src/shared/planParts.ts": {
+    PLAN_PART_GOAL_MAX: record(
+      "shorten the part's goal to 2,000 characters or fewer, named in emit_card's parts description and its refusal",
+    ),
+  },
+  "src/shared/zodRefusal.ts": {
+    MAX_ENUM_LISTED: physical(
+      "lists above 12 enum values print the total count and the first 8 values so a tool refusal stays readable",
+    ),
+  },
   // The captain's two lines for AGENTS.md (docs/testing.md, "The size check on AGENTS.md"),
   // over a trimmed file of 75 lines and about 1,050 words.
   "scripts/agent-memory.ts": {
@@ -449,6 +459,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MAX_CARD_BODY_LENGTH: physical("refused in words naming 64KB; emit a smaller card"),
     MAX_FILE_BYTES: physical("refused in words naming 64KB; emit a smaller card"),
   },
+  "src/core/pi/validationEvidence.ts": {
+    MAX_VALIDATION_TEXT_BYTES: physical(
+      "refused in words naming the measured byte count and 1 MB limit; keep smaller excerpts or fewer text files",
+    ),
+  },
   "src/core/pi/cardImages.ts": {
     MAX_PICTURE_BYTES: physical("refused in words naming 8MB; show a smaller picture"),
     MAX_DEMO_BYTES: physical("refused in words naming 16MB; shorten it or lower its quality"),
@@ -574,6 +589,21 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   // A project file's schedule takes the app's own repeating floor (`MIN_INTERVAL_MINUTES`, docs/project-files.md).
   "src/shared/projectFiles.ts": {
     FLOOR_MINUTES: record("the rule file is a fault naming the floor; its rule keeps its last applied version"),
+  },
+  "src/shared/refusalList.ts": {
+    REFUSAL_LIST_CAP: physical(
+      "long refusal lists print the total count, the first 10 names and the read that lists the rest",
+    ),
+  },
+  // Batch project-setup card (INF-9424 part 1, docs/fleet.md): 2 is the smallest batch (1 uses the single card),
+  // and 24 keeps per-row settings (up to 5 fields per row + include group = 121) inside CARD_MAX_ANSWERS (256).
+  "src/shared/projectSetup.ts": {
+    PROJECT_SETUP_BATCH_MIN: record(
+      "a single project uses the single-project form (kind clone, init or adopt); pass at least 2 projects for a batch",
+    ),
+    PROJECT_SETUP_BATCH_MAX: physical(
+      "the batch proposal is refused by schema validation; split larger sets across multiple project-setup batch calls",
+    ),
   },
   "src/shared/ambientOwn.ts": {
     OWN_STYLE_NOTES_MAX: physical(

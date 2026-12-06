@@ -1471,4 +1471,36 @@ describe("CardService", () => {
     expect(cards.get(id)).toBeUndefined();
     cards.dispose();
   });
+
+  // INF-9094 part 4: closing an unknown card lists only the caller's own open cards.
+  it("lists only the caller's open cards when close names an unknown card", () => {
+    const { tasks, make } = setup();
+    seedTask(tasks, { id: "t1", title: "First task", status: "running" });
+    seedTask(tasks, { id: "t2", title: "Second task", status: "running" });
+    const cards = make();
+    const own = cards.emitCrewmateCard("t1", { ...decision, id: "own-q" }, "m");
+    const other = cards.emitCrewmateCard("t2", { ...decision, id: "other-q" }, "m");
+    const fm = cards.addFirstmateCard({
+      id: "fm-q",
+      title: "First mate note",
+      body: "<p>Heads up.</p>",
+      actions: [],
+    });
+
+    expect(() => cards.close("card-missing", { kind: "crewmate", taskId: "t1" })).toThrow(
+      `Unknown card "card-missing". Your open cards are "${own}".`,
+    );
+    expect(() => cards.close("card-missing", { kind: "crewmate", taskId: "t1" })).not.toThrow(
+      other,
+    );
+    expect(() => cards.close("card-missing", { kind: "firstmate" })).toThrow(
+      `Unknown card "card-missing". Your open cards are "${fm}".`,
+    );
+
+    cards.close(own, { kind: "crewmate", taskId: "t1" });
+    expect(() => cards.close("card-missing", { kind: "crewmate", taskId: "t1" })).toThrow(
+      'Unknown card "card-missing". You have no open cards.',
+    );
+    cards.dispose();
+  });
 });

@@ -7,13 +7,13 @@ source:
   "#general":
     "dc60d6e31ea377f5"
   "#appearance":
-    "0e34aa04ee4bdd66"
+    "ab2db7813aa64607"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
     "c06f4dfe109a9ae2"
   "#sound":
-    "50df0b99c18074e5"
+    "ce8c318fad843683"
   "#runbooks":
     "c087bb55ce4698c1"
 title: Réglages
@@ -101,6 +101,7 @@ Quand **Vos panneaux** est désactivé, la liste apparaît sous l’interrupteur
   Votre choix recolore aussitôt la fenêtre, ses cartes et ses panneaux, et les touches fléchées passent d’un choix à l’autre.
   Pour avoir votre propre thème, décrivez-le à votre second, par exemple « un vieux terminal vert » : il l’enregistre sous **Les vôtres** et l’applique aussitôt, et Infinitary garde chaque couleur facile à lire.
   **Décrire le vôtre** commence ce message, et **Supprimer** retire le thème à vous que vous portez.
+  Vos thèmes sont sur tous vos ordinateurs : **Supprimer** en retire un de tous, et un ordinateur qui le portait revient à **Sombre** ou **Clair**.
 
 ### Polices {#fonts}
 
@@ -131,6 +132,7 @@ Elle est désactivée jusqu’à ce que vous l’activiez.
 - **Votre propre musique** comporte **Décrire la vôtre**, qui commence un message pour votre second.
   Décrivez la musique que vous voulez, et votre second l’écrit comme un style, listé sous **Les vôtres** dans **Style**.
   **Supprimer** s’affiche tant que l’un de vos propres styles est choisi, et le retire de la liste.
+  Vos styles sont aussi sur tous vos ordinateurs : **Supprimer** en retire un de tous, et un ordinateur qui le jouait joue **Infinitary**.
 - **Volume** règle le niveau de la musique.
 - **Mettre en pause en votre absence**, sur un Mac ou un PC Windows, met la musique en pause tant que votre écran est éteint ou verrouillé, pour qu’elle ne garde pas votre ordinateur éveillé.
   Elle reprend à votre retour, et ce réglage est activé jusqu’à ce que vous le désactiviez.

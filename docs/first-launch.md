@@ -148,7 +148,10 @@ Cancel changes nothing.
 Once the folder is added, a quiet line under the card's title names the project and says to type what the captain wants done with it in the message box, and focus goes to the box; a folder already on the list is named the same way, and a plain folder's line says git was started in it.
 A refusal, such as a folder inside the app's own projects folder, shows on the card's error line.
 A view (`docs/view.md`) keeps the starter's words instead, since the picker would show the wrong computer's folders: its press puts “Work in the folder ” in the message box like the other two.
-The frame sends the window only a starter's words, so the window knows the folder starter by the app's own words in the welcome's body (`isWelcomeFolderStarter`, `src/shared/welcome.ts`).
+Under the three starters sits a fourth, quieter line: “Used kunchenguid/firstmate in a terminal before?” with a button, Move my projects over (`WELCOME_FIRSTMATE_STARTER`, `isWelcomeFirstmateStarter`).
+On the first mate's own computer its press opens the folder picker (`startFirstmateMove`, `src/renderer/src/settings/firstmateMove.ts`) and drafts “Move my projects over from the kunchenguid/firstmate folder at <path>” in the message box with focus there; Cancel changes nothing, and a picker failure shows on the card's error line.
+In a view or on the phone, its press drafts “Move my projects over from the kunchenguid/firstmate folder at ” in the message box.
+The frame sends the window only a starter's words, so the window knows the folder and `kunchenguid/firstmate` starters by the app's own words in the welcome's body (`isWelcomeFolderStarter`, `isWelcomeFirstmateStarter`, `src/shared/welcome.ts`).
 A press sends nothing and leaves the welcome up, and while the box is held - a recording, the dictation key's pick, the first-launch gate - it does nothing (`mainMessageRefusal`).
 A starter is a `data-inf-draft` button, the frame bridge's own message for a body that starts the captain's message, which the window takes only from the card on screen whose frame holds its focus, as a link opens only then (`docs/card-authoring.md` "Style").
 A press of a starter, Next or Back is not the first turn.

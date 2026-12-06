@@ -46,5 +46,14 @@
   },
   "projectsMoveTitleInto": "{repositories}을(를) {project}(으)로 옮길까요?",
   "projectsMoveTitleOwn": "{repositories}을(를) 별도 프로젝트로 옮길까요?",
+  "projectsSetupBatchAdd": "프로젝트 추가",
+  "projectsSetupBatchLead": "일등항해사가 이 프로젝트들을 추가하자고 해요. 건너뛸 항목은 선택을 해제하거나, 행을 열어 설정을 바꿀 수 있어요. \"프로젝트 추가\"를 클릭하기 전에는 아무것도 바뀌지 않아요.",
+  "projectsSetupBatchListLegend": "추가할 프로젝트",
+  "projectsSetupBatchSuggested": "제안",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "other": "프로젝트 {count}개를 추가할까요?"
+  },
+  "projectsSetupBatchWork": "추가되면 일등항해사가 이 작업을 시작해요: {work}",
   "projectsSetupLeftFolder": "폴더가 아직 프로젝트 폴더에 남아 있어서, 추가하면 다시 복제하지 않고 그 폴더를 연결해요."
 }

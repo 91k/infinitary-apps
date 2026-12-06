@@ -141,8 +141,8 @@ See [What leaves your computer](/what-leaves-your-computer/).
 
 Once your first mate can answer, a card titled **How we work** appears.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="The How we work card: a small picture of the window with the first mate over the message box, five dots with Back and Next under it, the three starters, and Got it." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="The How we work card: a small picture of the window with the first mate over the message box, five dots with Back and Next under it, the three starters, and Got it." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="The How we work card: a small picture of the window with the first mate over the message box, five dots with Back and Next under it, the three starters, the quieter Move my projects over line for kunchenguid/firstmate under them, and Got it." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="The How we work card: a small picture of the window with the first mate over the message box, five dots with Back and Next under it, the three starters, the quieter Move my projects over line for kunchenguid/firstmate under them, and Got it." width="930" height="523" />
 
 It is a small picture of the window that shows one part at a time.
 Press **Next** and **Back** to see the message box, a card, Activity on the left where crewmates report, and Tasks on the right where every ask gets a record.
@@ -158,6 +158,7 @@ Under the picture, it reads "To begin, press one and finish the sentence:", with
 Finish the sentence and send it.
 A starter sends nothing by itself.
 On a computer that controls a first mate on another computer, **Work in a folder on my computer** puts "Work in the folder" in the message box instead, since the folder picker would show this computer's folders.
+Under the three starters sits a quieter option for people coming from `kunchenguid/firstmate`: **Move my projects over** opens your computer's folder picker and drafts the migration ask with that folder's path in the message box (or drafts the words alone from another computer or your phone); see [Moving from kunchenguid/firstmate](/from-firstmate/).
 
 The welcome card has no reply field: the message box under it is where you type.
 Press **Got it** to put it away whenever you like.

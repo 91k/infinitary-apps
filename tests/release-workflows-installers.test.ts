@@ -494,6 +494,25 @@ describe("the Linux packages", () => {
       "appimage fedora:latest",
       "nix ubuntu-24.04",
     ]);
+    const arm64Upload = workflow.jobs["build-arm64"]?.steps.find((step) =>
+      step.uses?.startsWith("actions/upload-artifact"),
+    );
+    expect(arm64Upload?.with?.name).toBe("linux-packages-arm64");
+    const arm64Kept = (inputs: Record<string, string>) =>
+      workflowValue(String(arm64Upload?.with?.["retention-days"]), { inputs });
+    expect([arm64Kept({}), arm64Kept({ version })]).toEqual([1, 3]);
+    const arm64Systems = (workflow.jobs["check-arm64"]?.strategy?.matrix.include ?? []).map(
+      (entry) => `${entry.system} ${entry.image ?? entry.runner}`,
+    );
+    expect(arm64Systems).toEqual([
+      "ubuntu-host ubuntu-24.04-arm",
+      "ubuntu ubuntu:24.04",
+      "ubuntu ubuntu:26.04",
+      "fedora fedora:latest",
+      "arch menci/archlinuxarm:latest",
+      "appimage fedora:latest",
+      "nix ubuntu-24.04-arm",
+    ]);
   });
 });
 

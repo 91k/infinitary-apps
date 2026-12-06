@@ -58,6 +58,10 @@ export const BUILTIN_RUNBOOK_WORDS: Readonly<
     name: m.settingsRunbookFormalVerificationName,
     description: m.settingsRunbookFormalVerificationDescription,
   },
+  "from-firstmate": {
+    name: m.settingsRunbookFromFirstmateName,
+    description: m.settingsRunbookFromFirstmateDescription,
+  },
   heartbeat: {
     name: m.settingsRunbookHeartbeatName,
     description: m.settingsRunbookHeartbeatDescription,

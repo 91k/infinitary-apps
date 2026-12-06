@@ -15,7 +15,7 @@ source:
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
   "#the-welcome-card":
-    "34932e8bd0992a07"
+    "75ff0a028c6250c3"
   "#your-first-crewmate":
     "0473b70610543764"
   "#add-your-first-project":
@@ -164,8 +164,8 @@ Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/).
 
 Cuando tu primer oficial puede responder, aparece una tarjeta titulada **Cómo trabajamos**.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="La tarjeta Cómo trabajamos: una pequeña imagen de la ventana con el primer oficial sobre el cuadro de mensaje, cinco puntos con Atrás y Siguiente debajo, las tres sugerencias y Entendido." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="La tarjeta Cómo trabajamos: una pequeña imagen de la ventana con el primer oficial sobre el cuadro de mensaje, cinco puntos con Atrás y Siguiente debajo, las tres sugerencias y Entendido." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="La tarjeta Cómo trabajamos: una pequeña imagen de la ventana con el primer oficial sobre el cuadro de mensaje, cinco puntos con Atrás y Siguiente debajo, las tres sugerencias, la línea más discreta Traer mis proyectos para kunchenguid/firstmate debajo y Entendido." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="La tarjeta Cómo trabajamos: una pequeña imagen de la ventana con el primer oficial sobre el cuadro de mensaje, cinco puntos con Atrás y Siguiente debajo, las tres sugerencias, la línea más discreta Traer mis proyectos para kunchenguid/firstmate debajo y Entendido." width="930" height="523" />
 
 Es una pequeña imagen de la ventana que muestra una parte a la vez.
 Presiona **Siguiente** y **Atrás** para ver el cuadro de mensaje, una tarjeta, Actividad a la izquierda, donde informan los tripulantes, y Tareas a la derecha, donde cada petición tiene un registro.
@@ -181,6 +181,7 @@ Debajo de la imagen dice «Para empezar, presiona una y termina la frase:», con
 Termina la frase y envíala.
 La sugerencia no envía nada por sí sola.
 En una computadora que controla un primer oficial en otra computadora, **Trabajar en una carpeta de mi computadora** pone en cambio «Trabaja en la carpeta» en el cuadro de mensaje, ya que el selector de carpetas mostraría las carpetas de esta computadora.
+Debajo de las tres sugerencias hay una opción más discreta para quienes vienen de `kunchenguid/firstmate`: **Traer mis proyectos** abre el selector de carpetas de tu computadora y redacta el pedido de migración con la ruta de esa carpeta en el cuadro de mensaje (o redacta solo las palabras desde otra computadora o tu teléfono); consulta [Migrar desde kunchenguid/firstmate](/es/from-firstmate/).
 
 La tarjeta de bienvenida no tiene campo de respuesta: el cuadro de mensaje que está debajo es donde escribes.
 Presiona **Entendido** para guardarla cuando quieras.

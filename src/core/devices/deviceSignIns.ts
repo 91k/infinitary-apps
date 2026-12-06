@@ -1168,11 +1168,10 @@ export class DeviceSignIns {
     this.running.clear();
   }
 
-  /** What a computer said, its Codex and Grok lists narrowed behind this Mac's rail. */
+  /** What a computer said, its lists narrowed behind this Mac's rules. */
   private narrowed(signIns: ComputerSignIns | null): ComputerSignIns | null {
     if (this.projection?.has(signIns)) return this.projection.get(signIns) ?? null;
-    const protectedIds = this.options.protectedIds;
-    const narrowed = protectedIds ? narrowServedThere(signIns, protectedIds) : signIns;
+    const narrowed = narrowServedThere(signIns, this.options.protectedIds);
     this.projection?.set(signIns, narrowed);
     return narrowed;
   }

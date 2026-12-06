@@ -2,21 +2,29 @@ import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { type Card, type CardAnswer, FIRSTMATE_CARD_META } from "@shared/cards";
+import type { Card, CardAnswer } from "@shared/cards";
+import { FIRSTMATE_CARD_META } from "@shared/cards";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import { type DeviceView, deviceRunsWork } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
-import { said, saidMark } from "@shared/i18n/said";
+import { cardWordsMark, englishOf, said, saidMark } from "@shared/i18n/said";
 import { AUTOMATIC_COMPUTER, AUTOMATIC_WORD } from "@shared/placement";
 import {
+  type BatchProjectSetupProposal,
+  batchSetupField,
   SETUP_CARD_FIELDS as FIELDS,
+  type ProjectSetupBatchItemOffer,
+  type ProjectSetupBatchOffer,
   type ProjectSetupOffer,
-  type ProjectSetupProposal,
+  type ProjectSetupRowOutcome,
+  projectSetupBatchOfferSchema,
   projectSetupOfferSchema,
   projectSetupProposalSchema,
+  type SingleProjectSetupProposal,
   setupSettingsWords,
   SETUP_CARD_WORDS as WORDS,
 } from "@shared/projectSetup";
+import type { RepoSetupCheck } from "@shared/repos";
 import {
   BATCH_HOST_REFUSAL,
   BATCHES_OFF_REFUSAL,
@@ -24,7 +32,6 @@ import {
   type FolderOffer,
   opensPullRequest,
   type RepoPolicyPatch,
-  type RepoSetupCheck,
   type RepoSetupSpec,
   type RepoView,
   RUNS_ON_THIS_MAC,
@@ -43,17 +50,16 @@ import { type LocatedProject, locateProject } from "./projectLocator";
 import type { RepoRegistry } from "./repoRegistry";
 
 /**
- * Adding a project Firstmate proposed (docs/fleet.md, "Asking the first mate to
- * add a project"; design skill `components/projects/SetupCard`; captain's
- * direction A on FI3-1531): `app_change project-setup`, from any wake,
- * reaches `propose`, which checks the request without writing anything and
- * puts up one card the app writes from what it checked - where the project
- * comes from, how it lands on this computer, the task key Firstmate asked
- * for, and its four settings with Firstmate's suggestions selected. Only
- * the captain's click on its Add project (a host effect, which no body
- * script or agent can run) sets it up, through the same dispatcher
- * Settings uses, as the captain: the setup, then its settings, all before
- * the Firstmate hears. Explicit Not now declines and tells the Firstmate
+ * Adding a project (or a batch of 2 to 24 projects) Firstmate proposed
+ * (docs/fleet.md, "Asking the first mate to add a project"; design skill
+ * `components/projects/SetupCard`; captain's direction A on FI3-1531 and
+ * INF-9424 part 1): `app_change project-setup`, from any wake, reaches
+ * `propose`, which checks every request without writing anything and puts up
+ * one card the app writes from what it checked. Only the captain's click on
+ * its Add project / Add projects button (a host effect, which no body script
+ * or agent can run) sets up each ticked project, through the same dispatcher
+ * Settings uses, as the captain: the setup, then its settings, all before the
+ * Firstmate hears once. Explicit Not now declines and tells the Firstmate
  * once. The minus keeps the offer pending without a setup outcome.
  */
 
@@ -71,16 +77,33 @@ export type ProjectSetupsOptions = {
   home?: string;
 };
 
+function specKey(spec: RepoSetupSpec): string {
+  return spec.kind === "clone"
+    ? `clone:${spec.origin.trim()}`
+    : spec.kind === "init"
+      ? `init:${spec.name.trim()}`
+      : `adopt:${resolve(spec.path)}`;
+}
+
+/** Stable per-project token used to key a batch card's checkbox and setting controls. */
+export function setupRowToken(spec: RepoSetupSpec): string {
+  return createHash("sha256").update(specKey(spec)).digest("hex").slice(0, 12);
+}
+
 /** The card's id for one project: asking again for it revises the one card. */
 export function setupCardId(spec: RepoSetupSpec): string {
-  const key =
-    spec.kind === "clone"
-      ? `clone:${spec.origin.trim()}`
-      : spec.kind === "init"
-        ? `init:${spec.name.trim()}`
-        : `adopt:${resolve(spec.path)}`;
-  return `card-project-setup-${createHash("sha256").update(key).digest("hex").slice(0, 12)}`;
+  return `card-project-setup-${setupRowToken(spec)}`;
 }
+
+/** The card's id for a batch of projects: asking again for the same set revises the one card. */
+export function batchSetupCardId(specs: readonly RepoSetupSpec[]): string {
+  const canonical = specs.map(specKey).sort().join("\n");
+  return `card-project-setup-batch-${createHash("sha256").update(canonical).digest("hex").slice(0, 12)}`;
+}
+
+type RowAsks = Pick<SingleProjectSetupProposal, "delivery" | "autonomy" | "rigor" | "runsOn">;
+
+const NOT_READY_REASON = "the app was not ready to add projects yet.";
 
 export class ProjectSetups {
   private dispatch: CoreDispatch | undefined;
@@ -93,21 +116,19 @@ export class ProjectSetups {
   }
 
   /**
-   * The Firstmate's proposal: checked, and put on one card, or refused in
-   * words. A project already on the list gets no card.
+   * The Firstmate's proposal (single or 2-24 batch): checked without writing
+   * anything, and put on one card, or refused in words. Projects already on
+   * the list get no card and are named instead.
    */
   async propose(raw: unknown): Promise<{ text: string; cardId?: string }> {
-    const {
-      delivery,
-      autonomy,
-      rigor,
-      runsOn: runsOnAsk,
-      work,
-      ...asked
-    } = projectSetupProposalSchema.parse(raw);
+    const parsed = projectSetupProposalSchema.parse(raw);
+    const home = this.options.home ?? homedir();
+    if (parsed.kind === "batch") {
+      return this.proposeBatch(parsed, home);
+    }
+    const { delivery, autonomy, rigor, runsOn: runsOnAsk, work, ...asked } = parsed;
     // A relative path reads from the home folder, as the captain would say it
     // (docs/fleet.md, "A folder that is not there").
-    const home = this.options.home ?? homedir();
     const spec: RepoSetupSpec =
       asked.kind === "adopt"
         ? { ...asked, path: resolve(home, expandHome(asked.path, home)) }
@@ -123,6 +144,135 @@ export class ProjectSetups {
       };
     }
     return this.raise(spec, checked, { delivery, autonomy, rigor, runsOn: runsOnAsk, work });
+  }
+
+  private async proposeBatch(
+    proposal: BatchProjectSetupProposal,
+    home: string,
+  ): Promise<{ text: string; cardId?: string }> {
+    const already: { name: string; repoId: string }[] = [];
+    const refusals: string[] = [];
+    const pending: {
+      row: BatchSetupRow;
+      asks: RowAsks;
+    }[] = [];
+    const seenSpecs = new Set<string>();
+    const seenKeys = new Map<string, string>();
+    for (const entry of proposal.projects) {
+      const { delivery, autonomy, rigor, runsOn: runsOnAsk, note, ...asked } = entry;
+      const label = entryLabel(asked);
+      const spec: RepoSetupSpec =
+        asked.kind === "adopt"
+          ? { ...asked, path: resolve(home, expandHome(asked.path, home)) }
+          : asked;
+      if (spec.kind === "adopt" && !isFolder(spec.path)) {
+        refusals.push(`${label}: ${this.missingFolder(spec.path, home)}`);
+        continue;
+      }
+      let checked: Awaited<ReturnType<ProjectSetupsOptions["repos"]["check"]>>;
+      try {
+        checked = await this.options.repos.check(spec);
+      } catch (error) {
+        refusals.push(`${label}: ${errorText(error)}`);
+        continue;
+      }
+      if ("existing" in checked) {
+        if (checked.existing.kind === "personal") {
+          refusals.push(
+            // i18n-exempt: tool answer served to the first mate, not shown to a person
+            `${label}: Your personal workspace is already managed and cannot be added here.`,
+          );
+          continue;
+        }
+        already.push({ name: checked.existing.name, repoId: checked.existing.id });
+        continue;
+      }
+      const key = specKey(spec);
+      if (seenSpecs.has(key)) {
+        // i18n-exempt: tool answer served to the first mate, not shown to a person
+        refusals.push(`${label}: This project is listed more than once in the same batch.`);
+        continue;
+      }
+      seenSpecs.add(key);
+      if (checked.key) {
+        const previous = seenKeys.get(checked.key);
+        if (previous) {
+          refusals.push(
+            // i18n-exempt: tool answer served to the first mate, not shown to a person
+            `${label}: Task key ${checked.key} is already used by ${previous} in this batch.`,
+          );
+          continue;
+        }
+        seenKeys.set(checked.key, checked.name);
+      }
+      let built: { item: ProjectSetupBatchItemOffer; computers: DeviceView[] };
+      try {
+        built = this.buildItemOffer(spec, checked, {
+          delivery,
+          autonomy,
+          rigor,
+          runsOn: runsOnAsk,
+        });
+      } catch (error) {
+        refusals.push(`${label}: ${errorText(error)}`);
+        continue;
+      }
+      pending.push({
+        row: { item: built.item, checked, ...(note ? { note } : {}) },
+        asks: { delivery, autonomy, rigor, runsOn: runsOnAsk },
+      });
+    }
+    if (refusals.length > 0) {
+      throw new Error(refusals.join("\n"));
+    }
+    const alreadyList = already
+      .map((entry) => `${entry.name} (repo_id ${entry.repoId})`)
+      .join(", ");
+    if (pending.length === 0) {
+      return {
+        // i18n-exempt: tool answer served to the first mate, not shown to a person
+        text: `All proposed projects are already on the captain's list, so no setup card went up: ${alreadyList}. To put one in another project, use project-move.`,
+      };
+    }
+    if (pending.length === 1) {
+      const only = pending[0];
+      if (!only) return { text: "" };
+      const raised = this.raise(only.row.item.setup, only.row.checked, {
+        ...only.asks,
+        work: proposal.work,
+      });
+      if (already.length === 0) return raised;
+      return {
+        cardId: raised.cardId,
+        // i18n-exempt: tool answer served to the first mate, not shown to a person
+        text: `Already on the captain's list (left off the card): ${alreadyList}. ${raised.text}`,
+      };
+    }
+    const offer: ProjectSetupBatchOffer = {
+      kind: "batch",
+      items: pending.map((entry) => entry.row.item),
+      ...(proposal.work ? { work: proposal.work } : {}),
+    };
+    const cardId = batchSetupCardId(offer.items.map((item) => item.setup));
+    const allComputers = this.options.devices().filter((device) => deviceRunsWork(device.kind));
+    this.options.raiseCard(
+      batchSetupCard(
+        cardId,
+        offer,
+        pending.map((entry) => entry.row),
+        allComputers,
+      ),
+    );
+    const alreadyPrefix =
+      already.length > 0
+        ? // i18n-exempt: tool answer served to the first mate, not shown to a person
+          `Already on the captain's list (left off the card): ${alreadyList}. `
+        : "";
+    return {
+      cardId,
+      // i18n-exempt: tool answer served to the first mate, not shown to a person
+      text: `${alreadyPrefix}The captain's batch setup card for ${offer.items.length} projects is up (${cardId}): every row arrives ticked and opens to its settings, with your suggestions selected. Nothing is added until they click ${WORDS.addBatch()} there, and you hear once how every row ended; start work that needs them only once they have been added. Say nothing more about it now.`,
+    };
   }
 
   /**
@@ -142,13 +292,12 @@ export class ProjectSetups {
     return { kind: "card", cardId };
   }
 
-  private raise(
+  private buildItemOffer(
     spec: RepoSetupSpec,
-    checked: Exclude<RepoSetupCheck, { existing: RepoView }>,
-    asks: Pick<ProjectSetupProposal, "delivery" | "autonomy" | "rigor" | "runsOn" | "work">,
-    dropped = false,
-  ): { text: string; cardId: string } {
-    const { delivery, autonomy, rigor, runsOn: runsOnAsk, work } = asks;
+    checked: CheckedProjectSetup,
+    asks: RowAsks,
+  ): { item: ProjectSetupBatchItemOffer; computers: DeviceView[] } {
+    const { delivery, autonomy, rigor, runsOn: runsOnAsk } = asks;
     if (opensPullRequest(delivery) && !checked.origin)
       throw new Error(
         "This project is kept on this computer. Use Local merge until it lives somewhere else.",
@@ -166,7 +315,8 @@ export class ProjectSetups {
       );
     const resolved = runsOnAsk ? resolveWorkComputer(runsOnAsk, computers) : runsOnAsk;
     const runsOn = resolved === RUNS_ON_THIS_MAC ? null : resolved;
-    const offer: ProjectSetupOffer = {
+    const item: ProjectSetupBatchItemOffer = {
+      token: setupRowToken(spec),
       name: checked.name,
       setup: spec,
       // A folder a removed project left is linked whichever way it comes,
@@ -190,7 +340,21 @@ export class ProjectSetups {
         rigor: rigor ?? "standard",
         runsOn: runsOn === undefined ? (checked.origin ? AUTOMATIC_COMPUTER : null) : runsOn,
       },
-      ...(work ? { work } : {}),
+    };
+    return { item, computers };
+  }
+
+  private raise(
+    spec: RepoSetupSpec,
+    checked: CheckedProjectSetup,
+    asks: Pick<SingleProjectSetupProposal, "delivery" | "autonomy" | "rigor" | "runsOn" | "work">,
+    dropped = false,
+  ): { text: string; cardId: string } {
+    const { item, computers } = this.buildItemOffer(spec, checked, asks);
+    const { token: _token, ...singleItem } = item;
+    const offer: ProjectSetupOffer = {
+      ...singleItem,
+      ...(asks.work ? { work: asks.work } : {}),
       ...(dropped ? { dropped: true as const } : {}),
     };
     const cardId = setupCardId(spec);
@@ -201,43 +365,130 @@ export class ProjectSetups {
     };
   }
 
-  /** The captain's Add project: the setup, then the settings he chose, then the Firstmate hears. */
+  /** The captain's Add project / Add projects: sets up each ticked row, then the Firstmate hears once. */
   async add(arg: string | undefined, answers?: readonly CardAnswer[]): Promise<void> {
-    const offer = readOffer(arg);
-    if (!offer) return;
-    const dispatch = this.dispatch;
-    if (!dispatch) {
-      this.couldNotAdd(offer, "the app was not ready to add projects yet.");
+    const parsed = readOffer(arg);
+    if (!parsed) return;
+    if (parsed.kind === "batch") {
+      await this.addBatch(parsed.offer, answers);
       return;
     }
-    const pick = (name: string) => answers?.find((answer) => answer.name === name)?.values[0];
-    const spec = pick(FIELDS.landing) === "clone" && offer.clone ? offer.clone : offer.setup;
+    await this.addSingle(parsed.offer, answers);
+  }
+
+  private async addSingle(
+    offer: ProjectSetupOffer,
+    answers?: readonly CardAnswer[],
+  ): Promise<void> {
+    const dispatch = this.dispatch;
+    if (!dispatch) {
+      this.couldNotAdd(offer, NOT_READY_REASON);
+      return;
+    }
+    const outcome = await this.setupItem(dispatch, offer, (field) => pickAnswer(answers, field));
+    if (outcome.outcome === "failed") {
+      this.tell(offer, {
+        kind: "project-setup",
+        outcome: "failed",
+        name: outcome.name,
+        reason: outcome.reason,
+      });
+      return;
+    }
+    if (outcome.outcome === "already") {
+      this.tell(offer, {
+        kind: "project-setup",
+        outcome: "already",
+        name: outcome.name,
+        repoId: outcome.repoId,
+        ...(offer.work ? { work: offer.work } : {}),
+      });
+      return;
+    }
+    this.tell(offer, {
+      kind: "project-setup",
+      outcome: "added",
+      name: outcome.name,
+      repoId: outcome.repoId,
+      settings: outcome.settings,
+      ...(outcome.reason ? { reason: outcome.reason } : {}),
+      ...(offer.work ? { work: offer.work } : {}),
+    });
+  }
+
+  private async addBatch(
+    offer: ProjectSetupBatchOffer,
+    answers?: readonly CardAnswer[],
+  ): Promise<void> {
+    const includeAnswer = answers?.find((answer) => answer.name === FIELDS.include);
+    const ticked = includeAnswer
+      ? new Set(includeAnswer.values)
+      : new Set(offer.items.map((item) => item.token));
+    const dispatch = this.dispatch;
+    if (!dispatch) {
+      const rows: ProjectSetupRowOutcome[] = offer.items.map((item) => {
+        if (!ticked.has(item.token)) return { outcome: "not-ticked", name: item.name };
+        this.broadcastAddFailure(item.name, NOT_READY_REASON);
+        return { outcome: "failed", name: item.name, reason: NOT_READY_REASON };
+      });
+      this.options.tell({
+        kind: "project-setup",
+        outcome: "batch",
+        rows,
+        ...(offer.work ? { work: offer.work } : {}),
+      });
+      return;
+    }
+    const rows: ProjectSetupRowOutcome[] = [];
+    for (const item of offer.items) {
+      if (!ticked.has(item.token)) {
+        rows.push({ outcome: "not-ticked", name: item.name });
+        continue;
+      }
+      const outcome = await this.setupItem(dispatch, item, (field) =>
+        pickAnswer(answers, batchSetupField(item.token, field)),
+      );
+      rows.push(outcome);
+    }
+    this.options.tell({
+      kind: "project-setup",
+      outcome: "batch",
+      rows,
+      ...(offer.work ? { work: offer.work } : {}),
+    });
+  }
+
+  private async setupItem(
+    dispatch: CoreDispatch,
+    item: Pick<ProjectSetupOffer, "name" | "setup" | "clone" | "proposed">,
+    pick: (field: Exclude<(typeof FIELDS)[keyof typeof FIELDS], "include">) => string | undefined,
+  ): Promise<Exclude<ProjectSetupRowOutcome, { outcome: "not-ticked" }>> {
+    const spec = pick(FIELDS.landing) === "clone" && item.clone ? item.clone : item.setup;
     const delivery = repoDeliverySchema.safeParse(pick(FIELDS.delivery)).data;
-    const rigor = rigorSchema.safeParse(pick(FIELDS.care)).data ?? offer.proposed.rigor;
+    const rigor = rigorSchema.safeParse(pick(FIELDS.care)).data ?? item.proposed.rigor;
     const asks = pick(FIELDS.autonomy);
-    const autonomy = asks === "merges" ? true : asks === "asks" ? false : offer.proposed.autonomy;
+    const autonomy = asks === "merges" ? true : asks === "asks" ? false : item.proposed.autonomy;
     const where = pick(FIELDS.runsOn);
     const runsOn =
-      where === undefined ? offer.proposed.runsOn : where === RUNS_ON_THIS_MAC ? null : where;
+      where === undefined ? item.proposed.runsOn : where === RUNS_ON_THIS_MAC ? null : where;
     let repo: RepoView;
     try {
       const result = await dispatch("inf:repos:setup", [spec]);
       if (!result.created) {
-        this.tell(offer, {
-          kind: "project-setup",
-          outcome: "already",
-          name: result.repo.name,
-          repoId: result.repo.id,
-          ...(offer.work ? { work: offer.work } : {}),
-        });
-        return;
+        return { outcome: "already", name: result.repo.name, repoId: result.repo.id };
       }
       repo = result.repo;
     } catch (error) {
-      this.couldNotAdd(offer, error);
-      return;
+      const refusal = error instanceof SignInRequiredError ? error.refusal : undefined;
+      const text = refusal?.text ?? errorText(error);
+      this.broadcastAddFailure(item.name, text);
+      return {
+        outcome: "failed",
+        name: item.name,
+        reason: refusal ? renderSignInRefusal(refusal) : text,
+      };
     }
-    const chosen = delivery ?? offer.proposed.delivery;
+    const chosen = delivery ?? item.proposed.delivery;
     const patch: Partial<RepoPolicyPatch> = {
       ...(chosen !== repo.delivery ? { delivery: chosen } : {}),
       ...(autonomy !== repo.autonomy ? { autonomy } : {}),
@@ -258,8 +509,7 @@ export class ProjectSetups {
         unsaved.push(errorText(error));
       }
     }
-    this.tell(offer, {
-      kind: "project-setup",
+    return {
       outcome: "added",
       name: repo.name,
       repoId: repo.id,
@@ -267,14 +517,29 @@ export class ProjectSetups {
       ...(unsaved.length > 0
         ? { reason: `These settings could not be saved: ${unsaved.join(" ")}` }
         : {}),
-      ...(offer.work ? { work: offer.work } : {}),
-    });
+    };
   }
 
   /** The captain's explicit Not now; putting the card aside never calls this. */
   decline(arg: string | undefined): void {
-    const offer = readOffer(arg);
-    if (offer) this.tell(offer, { kind: "project-setup", outcome: "not-now", name: offer.name });
+    const parsed = readOffer(arg);
+    if (!parsed) return;
+    if (parsed.kind === "batch") {
+      const first = parsed.offer.items[0];
+      if (!first) return;
+      this.options.tell({
+        kind: "project-setup",
+        outcome: "not-now",
+        name: first.name,
+        names: parsed.offer.items.map((item) => item.name),
+      });
+      return;
+    }
+    this.tell(parsed.offer, {
+      kind: "project-setup",
+      outcome: "not-now",
+      name: parsed.offer.name,
+    });
   }
 
   /** Tells the first mate how the captain answered a card it asked for; a dropped folder's it never asked. */
@@ -294,13 +559,17 @@ export class ProjectSetups {
     return missingFolderWords(path, locateProject(basename(path), { managed, home }));
   }
 
+  private broadcastAddFailure(name: string, text: string): void {
+    this.options.broadcast({
+      type: "firstmate_note",
+      text: `Could not add ${name}: ${text}`,
+    });
+  }
+
   private couldNotAdd(offer: ProjectSetupOffer, error: unknown): void {
     const refusal = error instanceof SignInRequiredError ? error.refusal : undefined;
     const text = refusal?.text ?? errorText(error);
-    this.options.broadcast({
-      type: "firstmate_note",
-      text: `Could not add ${offer.name}: ${text}`,
-    });
+    this.broadcastAddFailure(offer.name, text);
     this.tell(offer, {
       kind: "project-setup",
       outcome: "failed",
@@ -310,13 +579,33 @@ export class ProjectSetups {
   }
 }
 
-function readOffer(arg: string | undefined): ProjectSetupOffer | undefined {
+type ParsedOffer =
+  | { kind: "single"; offer: ProjectSetupOffer }
+  | { kind: "batch"; offer: ProjectSetupBatchOffer };
+
+function readOffer(arg: string | undefined): ParsedOffer | undefined {
   if (!arg) return undefined;
+  let parsed: unknown;
   try {
-    return projectSetupOfferSchema.parse(JSON.parse(arg));
+    parsed = JSON.parse(arg);
   } catch {
     return undefined;
   }
+  const batch = projectSetupBatchOfferSchema.safeParse(parsed);
+  if (batch.success) return { kind: "batch", offer: batch.data };
+  const single = projectSetupOfferSchema.safeParse(parsed);
+  if (single.success) return { kind: "single", offer: single.data };
+  return undefined;
+}
+
+function pickAnswer(answers: readonly CardAnswer[] | undefined, name: string): string | undefined {
+  return answers?.find((answer) => answer.name === name)?.values[0];
+}
+
+function entryLabel(entry: RepoSetupSpec): string {
+  if (entry.kind === "init") return entry.name;
+  if (entry.kind === "clone") return entry.name ?? entry.origin;
+  return entry.name ?? entry.path;
 }
 
 function expandHome(path: string, home: string): string {
@@ -352,6 +641,16 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+export type CheckedProjectSetup = Exclude<RepoSetupCheck, { existing: RepoView }>;
+
+export type BatchSetupRow = {
+  item: ProjectSetupBatchItemOffer;
+  checked: CheckedProjectSetup;
+  note?: string;
+};
+
+type SettingField = Exclude<(typeof FIELDS)[keyof typeof FIELDS], "include">;
+
 /** "pull requests" as an option's own words: "Pull requests". */
 function leading(words: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -384,13 +683,15 @@ function fact(key: string, value: string, mono = false): string {
   return `<div class="inf-fact"><span class="inf-fact-k">${escapeCardText(key)}</span><span class="inf-fact-v${mono ? " inf-mono" : ""}">${escapeCardText(value)}</span></div>`;
 }
 
-function setupCard(
-  id: string,
-  offer: ProjectSetupOffer,
-  checked: Exclude<RepoSetupCheck, { existing: RepoView }>,
-  computers: readonly DeviceView[],
-): Omit<Card, "author" | "priority" | "status" | "createdAt"> {
-  const { setup, proposed } = offer;
+const NEW_PROJECT_LABEL = "A new project";
+const STARTS_GIT_NOTE =
+  "<p>It has no git yet, so adding it starts git in that folder with an empty first commit.</p>";
+
+function setupFacts(
+  offer: Pick<ProjectSetupOffer, "setup" | "clone">,
+  checked: CheckedProjectSetup,
+): string[] {
+  const { setup } = offer;
   const left = checked.leftFolder;
   // A clone that finds the folder a removed project left links that folder,
   // so its card reads as a folder linked where it is.
@@ -408,27 +709,30 @@ function setupCard(
             fact(`On ${HERE.this}`, "Cloned into your projects folder"),
           ]
         : [
-            fact("From", "A new project"),
+            fact("From", NEW_PROJECT_LABEL),
             fact(`On ${HERE.this}`, "Started in your projects folder"),
           ];
   // The project it joins (INF-4220), or the key Firstmate asked for, as the
   // check normalized it; neither, and the app derives a key.
   const into = checked.project;
-  const facts = into
+  return into
     ? [...where, fact(WORDS.project, WORDS.projectFact(into.name, into.key))]
     : checked.key
       ? [...where, fact(WORDS.key, checked.key, true)]
       : where;
-  const work = offer.work
-    ? `<p>Once it is added, your first mate starts this work: ${escapeCardText(offer.work)}${/[.!?]$/.test(offer.work) ? "" : "."}</p>`
-    : "";
-  const startsGit = checked.startsGit
-    ? "<p>It has no git yet, so adding it starts git in that folder with an empty first commit.</p>"
-    : "";
+}
+
+function settingRows(
+  offer: Pick<ProjectSetupOffer, "clone" | "proposed">,
+  checked: CheckedProjectSetup,
+  computers: readonly DeviceView[],
+  fieldName: (field: SettingField) => string,
+): string[] {
+  const { proposed } = offer;
   const landing = offer.clone
     ? radios(
         WORDS.landing,
-        FIELDS.landing,
+        fieldName(FIELDS.landing),
         [
           { value: "link", label: WORDS.link },
           { value: "clone", label: WORDS.clone },
@@ -443,17 +747,17 @@ function setupCard(
   const runsOn = checked.origin
     ? row(
         WORDS.runsOn,
-        `<select name="${FIELDS.runsOn}" aria-label="${WORDS.runsOn}" data-inf-options-only><option value="${AUTOMATIC_COMPUTER}"${proposed.runsOn === AUTOMATIC_COMPUTER ? " selected" : ""}>${AUTOMATIC_WORD}</option><option value="${RUNS_ON_THIS_MAC}"${proposed.runsOn === null ? " selected" : ""}>${HERE.This}</option>${macs.length > 0 ? `<optgroup label="Your ${COMPUTER.many}">${macs.map(option).join("")}</optgroup>` : ""}${users.length > 0 ? `<optgroup label="As another user">${users.map(option).join("")}</optgroup>` : ""}</select>`,
+        `<select name="${fieldName(FIELDS.runsOn)}" aria-label="${WORDS.runsOn}" data-inf-options-only><option value="${AUTOMATIC_COMPUTER}"${proposed.runsOn === AUTOMATIC_COMPUTER ? " selected" : ""}>${AUTOMATIC_WORD}</option><option value="${RUNS_ON_THIS_MAC}"${proposed.runsOn === null ? " selected" : ""}>${HERE.This}</option>${macs.length > 0 ? `<optgroup label="Your ${COMPUTER.many}">${macs.map(option).join("")}</optgroup>` : ""}${users.length > 0 ? `<optgroup label="As another user">${users.map(option).join("")}</optgroup>` : ""}</select>`,
         false,
       )
     : "";
   // The approved sketch's order: where it runs first, then its row's settings.
-  const settings = [
+  return [
     landing,
     runsOn,
     radios(
       WORDS.delivery,
-      FIELDS.delivery,
+      fieldName(FIELDS.delivery),
       (["direct-pr", "local-only"] as const)
         .filter((value) => checked.origin || value === "local-only")
         .map((value) => ({
@@ -464,7 +768,7 @@ function setupCard(
     ),
     radios(
       WORDS.autonomy,
-      FIELDS.autonomy,
+      fieldName(FIELDS.autonomy),
       [
         { value: "asks", label: AUTONOMY_WORDS.asksFirst },
         { value: "merges", label: AUTONOMY_WORDS.putsInItself },
@@ -473,7 +777,7 @@ function setupCard(
     ),
     radios(
       WORDS.care,
-      FIELDS.care,
+      fieldName(FIELDS.care),
       (["quick", "standard", "reviewed"] as const).map((value) => ({
         value,
         label: RIGOR_WORDS[value],
@@ -481,6 +785,23 @@ function setupCard(
       proposed.rigor,
     ),
   ].filter(Boolean);
+}
+
+/** Today's single-project setup card. */
+export function setupCard(
+  id: string,
+  offer: ProjectSetupOffer,
+  checked: CheckedProjectSetup,
+  computers: readonly DeviceView[],
+): Omit<Card, "author" | "priority" | "status" | "createdAt"> {
+  const left = checked.leftFolder;
+  const into = checked.project;
+  const facts = setupFacts(offer, checked);
+  const work = offer.work
+    ? `<p>Once it is added, your first mate starts this work: ${escapeCardText(offer.work)}${/[.!?]$/.test(offer.work) ? "" : "."}</p>`
+    : "";
+  const startsGit = checked.startsGit ? STARTS_GIT_NOTE : "";
+  const settings = settingRows(offer, checked, computers, (field) => field);
   const arg = JSON.stringify(offer);
   return {
     id,
@@ -511,6 +832,97 @@ function setupCard(
       {
         id: "not-now",
         label: WORDS.notNow,
+        variant: "ghost",
+        effect: { kind: "host", op: "decline-project", arg },
+      },
+    ],
+  };
+}
+
+/** One compact source string shown beside a row on the batch setup card. */
+function rowSource(item: ProjectSetupBatchItemOffer, checked: CheckedProjectSetup): string {
+  if (item.setup.kind === "clone") return checked.leftFolder ?? item.setup.origin;
+  if (item.setup.kind === "adopt") return checked.origin ?? item.setup.path;
+  return NEW_PROJECT_LABEL;
+}
+
+/** Batch setup card for 2 to 24 proposed projects (INF-9424 part 1). */
+export function batchSetupCard(
+  id: string,
+  offer: ProjectSetupBatchOffer,
+  rows: readonly BatchSetupRow[],
+  computers: readonly DeviceView[],
+): Omit<Card, "author" | "priority" | "status" | "createdAt"> {
+  const titleSaid = said("projectsSetupBatchTitle", { count: rows.length });
+  const addSaid = said("projectsSetupBatchAdd");
+  const notNowSaid = said("projectsMoveNotNow");
+  const workText = offer.work ? `${offer.work}${/[.!?]$/.test(offer.work) ? "" : "."}` : undefined;
+  const work = workText ? saidMark(said("projectsSetupBatchWork", { work: workText }), "p") : "";
+  const renderedRows = rows
+    .map(({ item, checked, note }, index) => {
+      const source = rowSource(item, checked);
+      const facts = setupFacts(item, checked);
+      const startsGit = checked.startsGit ? STARTS_GIT_NOTE : "";
+      const settings = settingRows(item, checked, computers, (field) =>
+        batchSetupField(item.token, field),
+      );
+      const suggestedValues = [
+        leading(PROJECT_DELIVERY_WORDS[item.proposed.delivery]),
+        item.proposed.autonomy ? AUTONOMY_WORDS.putsInItself : AUTONOMY_WORDS.asksFirst,
+        RIGOR_WORDS[item.proposed.rigor],
+      ].join(" · ");
+      return [
+        `<div data-setup-row="${index}" data-setup-token="${item.token}" style="border-top: 1px solid var(--line-1); padding: var(--space-2) 0">`,
+        `<div style="display: flex; align-items: flex-start; gap: var(--space-2)">`,
+        `<input type="checkbox" id="setup-include-${item.token}" name="${FIELDS.include}" value="${item.token}" checked style="margin-top: 3px; flex: 0 0 auto">`,
+        `<div style="flex: 1 1 auto; min-width: 0">`,
+        `<label for="setup-include-${item.token}" style="display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; margin: 0; cursor: pointer">`,
+        `<b>${escapeCardText(item.name)}</b>`,
+        `<span class="inf-mono inf-muted" style="font-size: 11px; overflow-wrap: anywhere">${escapeCardText(source)}</span>`,
+        `</label>`,
+        note
+          ? `<div class="inf-muted" style="font-size: 12px; margin-top: 2px">${escapeCardText(note)}</div>`
+          : "",
+        `<details style="margin-top: var(--space-1)">`,
+        `<summary class="inf-muted" style="font-size: 12px; cursor: pointer"><span>${saidMark(said("projectsSetupBatchSuggested"), "span")}: ${escapeCardText(suggestedValues)}</span></summary>`,
+        `<div style="margin-top: var(--space-2)">`,
+        checked.leftFolder ? saidMark(said("projectsSetupLeftFolder"), "p") : "",
+        `<div class="inf-facts">${facts.join("")}</div>`,
+        startsGit,
+        `<div style="margin-top: var(--space-2)">${settings.join("")}</div>`,
+        `</div>`,
+        `</details>`,
+        `</div>`,
+        `</div>`,
+        `</div>`,
+      ]
+        .filter(Boolean)
+        .join("");
+    })
+    .join("\n");
+  const arg = JSON.stringify(offer);
+  return {
+    id,
+    title: englishOf(titleSaid),
+    meta: FIRSTMATE_CARD_META,
+    body: [
+      `${cardWordsMark([titleSaid, addSaid, notNowSaid])}${saidMark(said("projectsSetupBatchLead"), "p")}`,
+      work,
+      `<fieldset data-inf-options-only style="margin: var(--space-3) 0 0; padding: 0; border: none; border-bottom: 1px solid var(--line-1)"><legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">${saidMark(said("projectsSetupBatchListLegend"), "span")}</legend>${renderedRows}</fieldset>`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    actions: [
+      {
+        id: "add",
+        label: englishOf(addSaid),
+        variant: "primary",
+        default: true,
+        effect: { kind: "host", op: "add-project", arg },
+      },
+      {
+        id: "not-now",
+        label: englishOf(notNowSaid),
         variant: "ghost",
         effect: { kind: "host", op: "decline-project", arg },
       },

@@ -351,6 +351,14 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:cards:seen": ["not-a-setting", "View stamp"],
   "inf:cards:seen-update": ["not-a-setting", "View stamp"],
   "inf:settings:sharing:viewed": ["not-a-setting", "View stamp"],
+  "inf:settings:own-list:remove": [
+    "window",
+    "Remove beside Yours in Settings; the first mate removes through the ambient-own-style and own-theme lines, which save the list without it",
+  ],
+  "inf:settings:own-list:join": [
+    "not-a-setting",
+    "A paired computer's own styles and themes joining the one list once, on its first connect after the update; no control",
+  ],
   "inf:settings:sharing:phone": [
     "other-computer",
     "A paired phone handing its own usage events to Diagnostics; not an app setting",
@@ -487,6 +495,14 @@ export const ACTION_FIELD_EXCEPTIONS: Partial<
     usageWrapped: [
       "window",
       "The Wrapped picture's look, colors, name and order of numbers, picked in Usage's Wrapped view; it changes nothing but that picture",
+    ],
+    ambientOwnStyles: [
+      "not-a-setting",
+      "The one list as the look carries it; the first mate's computer saves it only through inf:settings:own-list:set (ambient-own-style)",
+    ],
+    ownColorThemes: [
+      "not-a-setting",
+      "The one list as the look carries it; the first mate's computer saves it only through inf:settings:own-list:set (own-theme)",
     ],
   },
   "inf:settings:layout:set": {

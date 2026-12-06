@@ -180,6 +180,8 @@
   "commandProjectFocusClearWords": "フィルター, 絞り込み, プロジェクト, 解除",
   "commandProjectFocusOpen": "プロジェクトに絞り込む",
   "commandProjectFocusOpenWords": "フィルター, 絞り込み, プロジェクト",
+  "commandProjectsMoveFromFirstmate": "kunchenguid/firstmate の環境を移行",
+  "commandProjectsMoveFromFirstmateWords": "移行, インポート, 移す, プロジェクト, firstmate, kunchenguid",
   "commandRegionsDown": "ウインドウの下の部分へ移動",
   "commandRegionsDownWords": "ペイン, パネル, 下",
   "commandRegionsLeft": "ウインドウの左の部分へ移動",

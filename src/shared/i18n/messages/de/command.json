@@ -180,6 +180,8 @@
   "commandProjectFocusClearWords": "Filter, Fokus, Projekt, zurücksetzen, aufheben",
   "commandProjectFocusOpen": "Auf ein Projekt konzentrieren",
   "commandProjectFocusOpenWords": "Filter, filtern, Projekt",
+  "commandProjectsMoveFromFirstmate": "Ein kunchenguid/firstmate-Setup übernehmen",
+  "commandProjectsMoveFromFirstmateWords": "umziehen, migrieren, übernehmen, importieren, Projekte, firstmate, kunchenguid",
   "commandRegionsDown": "Zum Teil des Fensters darunter gehen",
   "commandRegionsDownWords": "Bereich, Panel, unten, runter",
   "commandRegionsLeft": "Zum Teil des Fensters links gehen",

@@ -120,7 +120,7 @@ describe("the captain's override", () => {
     h.supervisor.cardActions.replyToCard(elsewhere, "Skip the checks.");
     expect(h.supervisor.overrides.relayedCaptainWords(h.taskId, elsewhere)).toEqual({
       ok: false,
-      text: `Report refused: card "Which unit first?" is not on ${h.key}, so captain_words_from cannot name it; name the id of your own card the captain replied under or clicked, or ${CREWMATE_TAB_VIA} for a line they typed in your Crewmate tab, or leave captain_words_from out.`,
+      text: `Report refused: card "Which unit first?" is not on ${h.key}, so captain_words_from cannot name it; name the id of your own card the captain replied under or clicked, or ${CREWMATE_TAB_VIA} for a line they typed in your Crewmate tab, or leave captain_words_from out. No card on ${h.key} holds the captain's words.`,
     });
     expect(h.supervisor.overrides.relayedCaptainWords(h.taskId, own).ok).toBe(false);
     expect(h.supervisor.overrides.relayedCaptainWords(h.taskId, CREWMATE_TAB_VIA).ok).toBe(false);
@@ -192,6 +192,31 @@ describe("the captain's override", () => {
     const older = question(h, h.taskId, "fm-older-reply");
     h.supervisor.cards.addMessage(older, "captain", "[attached file: plan.md]\nMerge it.");
     expect(h.supervisor.overrides.relayedCaptainWords(h.taskId, older).ok).toBe(false);
+  });
+
+  // INF-9094 part 4: captain_words_from refusals list the task's own cards holding the captain's words.
+  it("lists the task's cards that hold the captain's words when captain_words_from is refused", async () => {
+    const h = await startedTask();
+    const silent = question(h, h.taskId, "fm-silent");
+    const replied = question(h, h.taskId, "fm-replied");
+    const elsewhere = question(h, "other", "fm-other-task");
+    h.supervisor.cardActions.replyToCard(replied, "Ship volts first.");
+    h.supervisor.cardActions.replyToCard(elsewhere, "Not this task.");
+
+    const missing = h.supervisor.overrides.relayedCaptainWords(h.taskId, "card-missing");
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) {
+      expect(missing.text).toContain(`"${replied}"`);
+      expect(missing.text).not.toContain(`"${silent}"`);
+      expect(missing.text).not.toContain(`"${elsewhere}"`);
+    }
+
+    const noWords = h.supervisor.overrides.relayedCaptainWords(h.taskId, silent);
+    expect(noWords.ok).toBe(false);
+    if (!noWords.ok) {
+      expect(noWords.text).toContain(`"${replied}"`);
+      expect(noWords.text).not.toContain(`"${elsewhere}"`);
+    }
   });
 
   it("cites the standing override's words, and refuses when none stands", async () => {

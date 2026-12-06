@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "%1$@ 上的 Antigravity 无法访问 Infinitary 的工具。请更新 Antigravity，然后重新开始任务。";
 "accountsAntigravityNotGemini" = "Infinitary 只用 Gemini 模型运行 Antigravity，而 %1$@ 不是 Gemini 模型。";
 "accountsAntigravityNotNow" = "暂不";
+"accountsAntigravityOrchestrator" = "%1$@ 只能在 Antigravity 内使用，因此 Infinitary 无法运行它。";
 "accountsAntigravitySeatNotIsolated" = "%1$@ 上的 Antigravity 向你的大副提供了 Infinitary 没有给它的工具，所以 Infinitary 停止了这一轮。请更新 Antigravity，然后重试。";
 "accountsAntigravitySignInGo" = "使用 Google 登录";
 "accountsAntigravitySignedOut" = "%1$@ 上未登录 Antigravity。请登录 Antigravity，然后重新开始任务。";
@@ -1063,6 +1064,8 @@
 "commandProjectFocusClearWords" = "筛选, 聚焦, 项目, 清除";
 "commandProjectFocusOpen" = "聚焦于一个项目";
 "commandProjectFocusOpenWords" = "筛选, 项目, 标签";
+"commandProjectsMoveFromFirstmate" = "迁移 kunchenguid/firstmate 配置";
+"commandProjectsMoveFromFirstmateWords" = "迁移, 导入, 迁入, 项目, firstmate, kunchenguid";
 "commandRegionsDown" = "前往窗口下方的部分";
 "commandRegionsDownWords" = "窗格, 面板, 下";
 "commandRegionsLeft" = "前往窗口左侧的部分";
@@ -3197,6 +3200,11 @@
 "projectsMoveNotNow" = "暂不";
 "projectsMoveTitleInto" = "把 %2$@ 移入 %1$@？";
 "projectsMoveTitleOwn" = "把 %1$@ 移入一个单独的项目？";
+"projectsSetupBatchAdd" = "添加项目";
+"projectsSetupBatchLead" = "你的大副请求添加以下项目。取消勾选想跳过的项目，或展开某一行修改其设置。点击“添加项目”之前，不会更改任何内容。";
+"projectsSetupBatchListLegend" = "要添加的项目";
+"projectsSetupBatchSuggested" = "建议";
+"projectsSetupBatchWork" = "添加完成后，你的大副会开始这项工作：%1$@";
 "projectsSetupLeftFolder" = "它的文件夹还在你的项目文件夹中，所以添加时会关联这个文件夹，而不是再克隆一份。";
 "recordAgeJustNow" = "刚刚";
 "recordAgeShortDays" = "%1$@ 天";
@@ -3543,6 +3551,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ 已添加过。它的行已打开。";
 "settingsAddProjectClose" = "关闭";
 "settingsAddProjectFind" = "查找仓库";
+"settingsAddProjectFirstmate" = "迁移 kunchenguid/firstmate 配置";
 "settingsAddProjectFolderHere" = "这台电脑上的文件夹";
 "settingsAddProjectFolderOn" = "%1$@ 上的文件夹";
 "settingsAddProjectFolderPathOn" = "该文件夹在 %1$@ 上的路径";
@@ -3602,6 +3611,7 @@
 "settingsAppearanceThemeOwnRemove" = "移除";
 "settingsAppearanceThemeOwnRemoveNamed" = "移除 %1$@";
 "settingsAppearanceThemeYours" = "你的";
+"settingsAppearanceThemeYoursNote" = "你自己的主题在每台电脑上都有。移除一个会从所有电脑上移除它，正在使用它的电脑会回到深色或浅色。";
 "settingsAppearanceWash" = "窗口底色";
 "settingsAppearanceWashDescription" = "主题颜色覆盖模糊背景的程度。默认为 40%%。";
 "settingsAppearanceWashValue" = "%1$@%% 不透明度";
@@ -4726,6 +4736,8 @@
 "settingsRunbookFeedbackName" = "反馈";
 "settingsRunbookFormalVerificationDescription" = "用机器在大量情形中检查一次改动定下的、必须在每种情形下都成立的每条规则。实验性。";
 "settingsRunbookFormalVerificationName" = "形式化验证";
+"settingsRunbookFromFirstmateDescription" = "如何把 kunchenguid/firstmate 文件夹中的项目、排队中的工作和长期偏好迁入 Infinitary，同时保持原文件夹不变。只在迁移期间读取。";
+"settingsRunbookFromFirstmateName" = "从 kunchenguid/firstmate 迁移";
 "settingsRunbookHeartbeatDescription" = "当工作开始等待却没有东西让它重新被注意到，或者安静了 55 分钟后，你的大副会查看一遍，推进它，或者问你一次。";
 "settingsRunbookHeartbeatName" = "心跳";
 "settingsRunbookLessonsDescription" = "用于学习和练习的指南与卡片部件。";
@@ -4898,6 +4910,7 @@
 "settingsSoundOwnDescribe" = "描述你自己的";
 "settingsSoundOwnDescription" = "描述你想听的音乐，你的大副会把它写成一种用应用自带乐器演奏的风格，列在“你的”下面。";
 "settingsSoundOwnDraft" = "为我写一段自己的环境音乐：";
+"settingsSoundOwnEveryComputer" = "你自己的风格在每台电脑上都有。移除一个会从所有电脑上移除它，正在播放它的电脑会回到 Infinitary。";
 "settingsSoundOwnNoWords" = "你的大副为你写的风格。";
 "settingsSoundOwnRemove" = "移除";
 "settingsSoundOwnRemoveNamed" = "移除 %1$@";
@@ -5257,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "此选择中没有任务用量。";
 "settingsUsageRecentFailed" = "暂时无法读取最近的任务。";
 "settingsUsageRecentHeading" = "最近的任务";
-"settingsUsageRecentLead" = "最新的任务在前 · 金额为所选时段内";
+"settingsUsageRecentLead" = "所选时段内的金额";
 "settingsUsageRecentList" = "最近的任务";
 "settingsUsageRecentReading" = "正在读取最近的任务…";
 "settingsUsageRecentTokensLegend" = "输入不含缓存的 token。总计中每个类别只算一次。";
@@ -5275,6 +5288,9 @@
 "settingsUsageScopeTask" = "任务工作";
 "settingsUsageSeeMore" = "查看更多";
 "settingsUsageShowAs" = "用量显示为";
+"settingsUsageSortHighestCost" = "费用最高";
+"settingsUsageSortLabel" = "排序";
+"settingsUsageSortNewest" = "最新";
 "settingsUsageSplitFor" = "%1$@ 条已定价记录中有 %2$@ 条按类别拆分。";
 "settingsUsageSubtotal" = "小计";
 "settingsUsageSummary" = "%2$@ token · %1$@";
@@ -5645,11 +5661,13 @@
 "uiCardListLabel" = "等你处理的卡片";
 "uiCardListShow" = "列表";
 "uiCardListStack" = "卡片堆";
+"uiCardListTitle" = "等你处理";
 "uiCardListWorking" = "船员正在工作";
 "uiCardMaximize" = "最大化卡片";
 "uiCardNextQuestion" = "下一个问题";
 "uiCardPreviousQuestion" = "上一个问题";
 "uiCardPutEveryCardAside" = "把所有卡片放到一边";
+"uiCardPutEveryCardAsideRest" = "把所有卡片放到一边 · 每张都在任务中等候，有变化时再回来";
 "uiCardRestore" = "还原卡片";
 "uiCardStackNext" = "下一张卡片";
 "uiCardStackPrevious" = "上一张卡片";
@@ -5799,6 +5817,7 @@
 "viewHomeUpdateTryAgain" = "重试";
 "viewHomeUpdateWaitingFor" = "正在等待 %1$@ 完成正在运行的内容。";
 "viewModelCheckUpdateThere" = "请先更新 %1$@ 上的 Infinitary，再在这里检查新模型。";
+"viewOwnListOutOfReach" = "%1$@ 无法联系。恢复联系后请重试。";
 "viewPillNewer" = "%1$@ 上的 Infinitary 版本较新。请更新这台电脑上的 Infinitary 后再进行更改。";
 "viewPillNewerHears" = "%1$@ 上的 Infinitary 更新。你的大副仍能收到你的消息，在这台电脑上更新 Infinitary 后按钮就会回来。";
 "viewPillOlderHears" = "%1$@ 上的 Infinitary 更旧。你的大副仍能收到你的消息，在那里更新 Infinitary 后按钮就会回来。";
@@ -5836,6 +5855,10 @@
 "welcomeNext" = "下一步";
 "welcomeStarterClone" = "克隆一个项目";
 "welcomeStarterCloneWords" = "克隆这个地址的项目：";
+"welcomeStarterFirstmate" = "迁入我的项目";
+"welcomeStarterFirstmateDraftPath" = "把 %1$@ 处的 kunchenguid/firstmate 文件夹中的项目迁移过来";
+"welcomeStarterFirstmateLead" = "之前在终端里用过 kunchenguid/firstmate？";
+"welcomeStarterFirstmateWords" = "把这个 kunchenguid/firstmate 文件夹中的项目迁移过来：";
 "welcomeStarterFolder" = "在我电脑上的一个文件夹里工作";
 "welcomeStarterFolderWords" = "在这个文件夹里工作：";
 "welcomeStarterNew" = "新建一个项目";

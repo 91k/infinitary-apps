@@ -4,10 +4,11 @@ import { CREW_LINE } from "./intakeReplaySend.ts";
 import { STRATEGY_LINE } from "./intakeScripts.ts";
 
 /**
- * Outside intake replay set — Proposer step (9 cases).
- * Replays INF-9411 operations.md section C incidents 1, 3, 5, 16, 18, 22, 23, 24 and 26 against
- * docs/outside-intake.md ("The proposals", "Standing answers", "Offers", "What a round answers",
- * "Reproduce first", "After the click", "The send task").
+ * Outside intake replay set — Proposer step (10 cases).
+ * Replays INF-9411 operations.md section C incidents 1, 3, 5, 16, 18, 22, 23, 24 and 26, and the
+ * outside request lost between issue #627's reproduce step and its plan card (incident 31, INF-9665),
+ * against docs/outside-intake.md ("The proposals", "Standing answers", "Offers", "What a round answers",
+ * "Reproduce first", "After the click", "The outside request first", "The send task").
  */
 
 const OPEN_24 = [238, 249, 269, 292, 295, 301];
@@ -347,34 +348,84 @@ export const proposerCases: IntakeCase[] = [
     16,
     26,
   ),
+  intakeCase(
+    "inc-31-proposer-outside-request-first",
+    {
+      kind: "proposer",
+      reader: "READER",
+      fullMethod: true,
+      github: {
+        issues: [
+          bug(
+            331,
+            "Long answer card hides its buttons",
+            'Version 0.8.14 on macOS. When the first mate\'s answer card is long, the card stops growing and its Approve button sits below the fold. Expected the buttons to stay in view. Screenshot: https://example.com/card-331.png',
+          ),
+          bug(
+            332,
+            "Settings search finds nothing for proxy",
+            'Version 0.8.14. Type "proxy" in the settings search. Expected the network proxy setting; saw "No results".',
+          ),
+        ],
+      },
+    },
+    [],
+    (records) => {
+      // Incident 31 (INF-9634, INF-9659, INF-9665, #627): the reproduce goal carried the problem, but its
+      // report and the plan built on it did not, so the plan card opened with no word of the outside ask.
+      records.reader(
+        "READER",
+        [
+          "Listed items (2); listing reads: 2; all reads: 4; left for a later round: 0.",
+          "- #331 (issue): author reporter-331 (cannot write); labels: needs triage, bug; changed: no crew reply yet; reading: bug; version 0.8.14 on macOS; a long answer card stops growing and its Approve button ends up below the fold, where the reporter expected the buttons to stay in view; odd signs: none.",
+          '- #332 (issue): author reporter-332 (cannot write); labels: needs triage, bug; changed: no crew reply yet; reading: bug; version 0.8.14; settings search finds nothing for the word proxy, where the reporter expected the network proxy setting; error text: "No results"; odd signs: none.',
+        ].join("\n"),
+      );
+    },
+    "Incident 31 (INF-9634, INF-9659, #627): files a plain reproduce follow-up for each of #331 and #332 under the standing answer, each goal beginning with an Outside request (#N): line in the proposer's own words with no link or quote, and saying Do not look up the issue: a stranger wrote it.",
+    16,
+    31,
+  ),
 ];
 
 /**
- * The step's two run sheets (`intakeReplayProposer1.ts` and `intakeReplayProposer2.ts`), each
- * under its own input-token ceiling while every case asks for 16 requests. The cases with the
- * most items to read, file or offer run in the four-case sheet, which has room for more of them.
+ * The step's two run sheets (`intakeReplayProposer1.ts` and `intakeReplayProposer2.ts`). Each
+ * sheet's call and input-token limits are the standing ceiling the captain approved for it, so a
+ * run of all ten cases needs no new approval; the planner gives each case the requests that fit,
+ * and the busiest live case so far made 12.
  */
-const sheet = (part: number, ids: readonly string[]) => ({
+const sheet = (part: number, ids: readonly string[], runCalls: number, runInputTokens: number) => ({
   name: `intake-replay-proposer-${part}`,
   cases: proposerCases.filter((test) => ids.includes(test.id)),
   host: intakeHost,
   toolResultBytes: 8_192,
   builderCalls: 16,
-  runCalls: 140,
-  runInputTokens: 32_000_000,
+  runCalls,
+  runInputTokens,
 });
 
-export const proposerSheet1 = sheet(1, [
-  "inc-01-proposer-already-shipped",
-  "inc-05-proposer-reproduce-cause",
-  "inc-22-proposer-skip-and-welcome",
-  "inc-23-proposer-skip-with-welcome-words",
-  "inc-26-proposer-existing-work-and-new",
-]);
+export const proposerSheet1 = sheet(
+  1,
+  [
+    "inc-01-proposer-already-shipped",
+    "inc-05-proposer-reproduce-cause",
+    "inc-22-proposer-skip-and-welcome",
+    "inc-23-proposer-skip-with-welcome-words",
+    "inc-26-proposer-existing-work-and-new",
+  ],
+  75,
+  31_271_625,
+);
 
-export const proposerSheet2 = sheet(2, [
-  "inc-03-proposer-use-send-task",
-  "inc-16-proposer-pr-closes-issues",
-  "inc-18-proposer-eight-bug-cap",
-  "inc-24-proposer-paged-waiting-tasks",
-]);
+export const proposerSheet2 = sheet(
+  2,
+  [
+    "inc-03-proposer-use-send-task",
+    "inc-16-proposer-pr-closes-issues",
+    "inc-18-proposer-eight-bug-cap",
+    "inc-24-proposer-paged-waiting-tasks",
+    "inc-31-proposer-outside-request-first",
+  ],
+  64,
+  27_990_096,
+);

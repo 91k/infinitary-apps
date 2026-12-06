@@ -425,8 +425,19 @@ export class SavedSignInGrants {
     browser.passed = via.length > 0 ? new Set(via) : undefined;
   }
 
-  /** Reconcile a browser that Remove reached while the captain held it, once Return control finishes. */
+  /**
+   * Return control from the kept profile, once its crewmate holds the
+   * browser again (docs/task-browser.md, "What a task may open there"): the
+   * pages it may open there beside its entries become the sign-in pages those
+   * entries name, so a sign-in that kept nothing leaves none of the pages the
+   * captain passed through. Its open pages stay where they are, never
+   * reloaded, since the page it was left on may be a sign-in's one-time
+   * return address. A browser Remove reached while the captain held it is
+   * reconciled as Remove would have done.
+   */
   reconcileReturned(taskId: string, browser: Browser): Promise<string | undefined> {
+    // Run once the crewmate holds it, so no navigation of the captain's time adds a page after.
+    this.recomputePassed(browser);
     if (!this.pendingReturn.delete(browser)) return Promise.resolve(undefined);
     return this.reconcileKept(taskId, browser);
   }

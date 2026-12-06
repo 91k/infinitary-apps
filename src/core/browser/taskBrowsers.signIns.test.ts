@@ -297,6 +297,147 @@ describe('signed-in sites in the kept profile (docs/task-browser.md, "Signed-in 
     expect(h.pages).toHaveLength(pagesBefore);
   });
 
+  it("drops the pages an abandoned sign-in passed through, so a shared sign-in service opens signed out, and never loads the sign-in's return again", async () => {
+    const h = onThisComputer();
+    const browser = h.browsers.forTask("t1");
+    await browser.navigate({ url: "http://localhost:5173/account" });
+    const handle = { session: h.browsers.session, generation: 1 };
+    await h.browsers.requestHelp("t1", request);
+    await h.browsers.takeControl("t1", handle);
+    const held = h.pages.at(-1) as FakePage;
+    // The captain passes through a sign-in service another kept site signed in to, and the
+    // sign-in returns once, with a one-time code, to an address that keeps nothing.
+    h.kept.cookies.cookies = SIGNED_IN.filter((cookie) => cookie.domain === "login.example");
+    const callback = "http://localhost:5173/auth/callback?code=once";
+    await held.load("https://login.example/authorize");
+    await held.load(callback);
+    expect(await h.browsers.returnControl("t1", handle, { site: "localhost:5173" })).toEqual({
+      ok: true,
+      warning:
+        "Control returned. This site holds no sign-in, so nothing was added for later tasks.",
+    });
+    expect(held.closed).toBe(false);
+    expect(h.browsers.fact("t1")).toMatchObject({ kept: true, site: "localhost:5173" });
+    expect(h.browsers.fact("t1")).not.toHaveProperty("saved");
+    expect((await browser.inspect({})).text).toContain(
+      "The captain returned control of this browser",
+    );
+    expect(openPopup(held, "https://login.example/authorize")).toBeUndefined();
+    const answer = await browser.navigate({ url: "https://login.example/authorize" });
+    const outside = h.pages.at(-1) as FakePage;
+    expect(outside.opened.kept).toBeUndefined();
+    expect(outside.cookies.cookies).toEqual([]);
+    expect(answer.text).toContain(
+      "This task may not use the captain's sign-ins at login.example, so the browser opened it in an empty context of its own, signed out",
+    );
+    expect(held.effects.filter((effect) => effect === `load ${callback}`)).toHaveLength(1);
+  });
+
+  // Formal verification bounded check (INF-9502):
+  // Rule: after the captain returns control of a task's browser from the kept profile, it may
+  // open there only the sites its saved sign-ins name and the sign-in pages those entries passed
+  // through, and the page it was left on is not loaded again.
+  it("bounded check: Return control from the kept profile leaves only what the task's entries allow, across earlier grants, pages passed through and how the return ended", async () => {
+    const URLS = {
+      "localhost:5173": "http://localhost:5173/account",
+      "login.example": "https://login.example/authorize",
+      "tracker.example": "https://tracker.example/",
+      "aurora.example": "https://aurora.example/home",
+      "sso.example": "https://sso.example/auth",
+    } as const;
+    type Site = keyof typeof URLS;
+    const SITES = Object.keys(URLS) as Site[];
+    const THROUGH: Site[][] = [
+      [],
+      ["login.example"],
+      ["tracker.example"],
+      ["login.example", "tracker.example"],
+    ];
+    const left = "http://localhost:5173/auth/callback?code=once";
+
+    let cases = 0;
+    for (const earlier of ["none", "own-via", "shared-via"] as const) {
+      for (const through of THROUGH) {
+        for (const ended of ["holds-nothing", "changed-sites", "read-failed", "kept"] as const) {
+          cases += 1;
+          const label = `${earlier} / ${through.join("+") || "nothing"} / ${ended}`;
+          const h = onThisComputer();
+          const browser = h.browsers.forTask("t1");
+          if (earlier !== "none") {
+            h.signIns.record("aurora.example", {
+              automatic: true,
+              via: earlier === "shared-via" ? ["sso.example", "login.example"] : ["sso.example"],
+            });
+            await browser.navigate({ url: URLS["aurora.example"] });
+            expect(h.browsers.fact("t1"), label).toMatchObject({ saved: ["aurora.example"] });
+          }
+          await browser.navigate({ url: URLS["localhost:5173"] });
+          const handle = { session: h.browsers.session, generation: 1 };
+          expect(await h.browsers.requestHelp("t1", request), label).toEqual({ ok: true, handle });
+          expect(await h.browsers.takeControl("t1", handle), label).toEqual({ ok: true });
+          const held = h.pages.at(-1) as FakePage;
+          expect(held.opened.kept, label).toBe(true);
+          for (const site of through) await held.load(URLS[site]);
+          await held.load(left);
+          if (ended === "kept" || ended === "changed-sites") {
+            h.kept.cookies.cookies = SIGNED_IN.map((cookie) => ({ ...cookie }));
+          }
+          if (ended === "read-failed") {
+            h.kept.cookies.all = async () => {
+              throw new Error("the kept profile could not be read");
+            };
+          }
+          const returned = await h.browsers.returnControl("t1", handle, {
+            site: ended === "changed-sites" ? "tracker.example" : "localhost:5173",
+          });
+          expect(returned.ok, label).toBe(true);
+          expect("warning" in returned, label).toBe(ended !== "kept");
+
+          // Worked out from the rule alone: each entry the task may use, with its sign-in pages.
+          const entries: Site[][] = [];
+          if (earlier === "own-via") entries.push(["aurora.example", "sso.example"]);
+          if (earlier === "shared-via") {
+            entries.push(["aurora.example", "sso.example", "login.example"]);
+          }
+          if (ended === "kept") entries.push(["localhost:5173", ...through]);
+          const mayOpen = (site: Site): boolean => entries.some((entry) => entry.includes(site));
+
+          // The page it was left on stays in the kept profile, loaded once.
+          expect(held.closed, label).toBe(false);
+          expect(h.browsers.fact("t1"), label).toMatchObject({ kept: true });
+          expect(
+            held.effects.filter((effect) => effect === `load ${left}`),
+            label,
+          ).toHaveLength(1);
+
+          // A new page opens in the kept profile only on a site the task may use there.
+          for (const site of SITES) {
+            const probe = openPopup(held, URLS[site]);
+            expect(probe !== undefined, `${label}: ${site}`).toBe(mayOpen(site));
+            if (!probe) continue;
+            expect(probe.opened.kept, `${label}: ${site}`).toBe(true);
+            probe.close();
+            probe.opened.onClosed();
+          }
+
+          // The crewmate's own open of a site it may not use there leaves for an empty context.
+          const refused = SITES.find((site) => !mayOpen(site));
+          if (refused) {
+            await browser.navigate({ url: URLS[refused] });
+            expect((h.pages.at(-1) as FakePage).opened.kept, `${label}: ${refused}`).toBe(
+              undefined,
+            );
+            expect(
+              held.effects.filter((effect) => effect === `load ${left}`),
+              label,
+            ).toHaveLength(1);
+          }
+        }
+      }
+    }
+    expect(cases).toBe(48);
+  });
+
   it("signs a second task in with the captain's allowance, and leaves a task without it signed out", async () => {
     const h = onThisComputer();
     await signedInAndReturned(h);

@@ -135,8 +135,9 @@ export type Browser = {
   kept?: true;
   /**
    * The sites its pages may open in the kept profile beside `saved`: the
-   * sign-in pages the captain passed through, or those a signed-in site's
-   * entry names. They go when it leaves the kept profile.
+   * sign-in pages its entries name, and while the captain holds it every
+   * page passed through, until Return control leaves only the entries' own.
+   * They go when it leaves the kept profile.
    */
   passed?: Set<string>;
   /**

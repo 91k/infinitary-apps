@@ -2,13 +2,21 @@ import { CONTRACT_CHANGES } from "@core/connection/contractChanges";
 import { dialHome } from "@core/devices/dial";
 import type { HomeLinkOptions, HomeLinkState } from "@core/devices/homeLink";
 import { JoinedHome } from "@core/devices/joinedHome";
+import { ShellPreferencesService } from "@core/preferences/shellPreferences";
+import { openInMemoryDatabase } from "@core/storage/db";
+import { SettingsStore } from "@core/storage/settingsStore";
 import type { UpdateChecker } from "@core/update/updateChecker";
 import { withAnythingElse } from "@shared/cards";
 import { customApiConnectInputSchema } from "@shared/customApi";
 import * as m from "@shared/i18n/messages.generated";
 import { PROTOCOL_VERSION } from "@shared/ipc";
+import type { OwnList, OwnListRemoval } from "@shared/ownList";
 import type { PersonalSnapshot } from "@shared/personal/manifest";
-import { DEFAULT_SHELL_PREFERENCES, type ShellPreferences } from "@shared/preferences";
+import {
+  DEFAULT_AMBIENT_STYLE,
+  DEFAULT_SHELL_PREFERENCES,
+  type ShellPreferences,
+} from "@shared/preferences";
 import { afterEach, expect, it, vi } from "vitest";
 import type { WebSocket } from "ws";
 import { home } from "../../../tests/helpers/connectionHome";
@@ -1293,4 +1301,222 @@ it("tells the window a whole set of pictures may go only while the home's welcom
   // A welcome from an older home, after an update there was undone, takes it back.
   changes = [];
   expect(view.thisMac()).not.toHaveProperty("pictureSets");
+});
+
+/** A real first mate's look and settings, with the own list as it keeps it, behind a stand-in link. */
+function homeKeeping(list: OwnList) {
+  const settings = new SettingsStore(openInMemoryDatabase());
+  let hear: HomeLinkOptions["onPush"] = () => {};
+  const service = new ShellPreferencesService(settings, (channel, payload) => {
+    if (channel === "inf:shell:preferences") hear(channel, payload, false);
+  });
+  service.setOwnList(list);
+  const asked: string[] = [];
+  const invoke = async (channel: string, args: unknown[]) => {
+    asked.push(channel);
+    if (channel === "inf:shell:preferences") return service.get();
+    if (channel === "inf:settings:own-list:get") return service.ownList();
+    if (channel === "inf:settings:own-list:join") return service.joinOwnList(args[0] as OwnList);
+    if (channel === "inf:settings:own-list:remove")
+      return service.removeOwn(args[0] as OwnListRemoval);
+    return null;
+  };
+  return { service, asked, invoke, listen: (onPush: typeof hear) => (hear = onPush) };
+}
+
+/** A view on a computer whose own look already holds `own`, joined to `home`. */
+function viewKeeping(
+  own: ShellPreferences["appearance"],
+  home: ReturnType<typeof homeKeeping>,
+  homeChanges: string[],
+  dir = scratchDir("view-own-list-"),
+) {
+  const joined = new JoinedHome(dir);
+  if (!joined.look()) joined.setLook({ appearance: own, layout: DEFAULT_SHELL_PREFERENCES.layout });
+  let caughtUp: HomeLinkOptions["onCaughtUp"];
+  const view = new ViewBackend({
+    joined,
+    record: {
+      version: 1,
+      grant: {
+        at: "127.0.0.1:1",
+        homeKey: "unused",
+        deviceId: "view",
+        kind: "mac",
+        key: "unused",
+        cert: "unused",
+      },
+      name: null,
+      joinedAt: 1,
+    },
+    broadcast: () => {},
+    notifications: { supported: () => false, focused: () => true, show: () => {} },
+    onThisMac: () => {},
+    onRemoved: () => {},
+    updates: unusedUpdates,
+    link: (options) => {
+      caughtUp = options.onCaughtUp;
+      home.listen(options.onPush);
+      return {
+        start: () => {},
+        state: () => ({
+          contact: "in-reach",
+          access: "full",
+          homeVersion: PROTOCOL_VERSION,
+          homeChanges,
+          name: null,
+          takesWork: null,
+          onHomeMac: null,
+          heardAt: null,
+          removed: false,
+        }),
+        invoke: home.invoke as never,
+        leave: async () => true,
+        close: () => {},
+      };
+    },
+  });
+  views.push(view);
+  const look = async () =>
+    (await view.dispatch("inf:settings:appearance:get", [])) as ShellPreferences["appearance"];
+  return { view, joined, dir, look, welcome: () => caughtUp?.("reload") };
+}
+
+/** Two real own themes, as Settings' Yours shows them. */
+const MOSS = {
+  id: "own-moss",
+  name: "Moss",
+  colors: {
+    background: "#0d1a10",
+    text: "#d8f0dc",
+    accent: "#7fe08f",
+    hot: "#ffd23d",
+    danger: "#ff5a4d",
+    captain: "#c79bff",
+  },
+};
+const DUSK = {
+  id: "own-dusk",
+  name: "Dusk",
+  colors: {
+    background: "#1a1020",
+    text: "#f0e0f8",
+    accent: "#ff9ad5",
+    hot: "#ffd23d",
+    danger: "#ff5a4d",
+    captain: "#7fd6ff",
+  },
+};
+const RAIN = {
+  id: "own-rain",
+  name: "Rain",
+  words: "Lo-fi beats with soft rain",
+  like: "deep-drift" as const,
+  bpm: 72,
+};
+
+// INF-9312's approved plan, part 2: on a computer's first connect after the
+// update, its own styles and themes join the one list its first mate keeps,
+// one with a taken name but different content under a new name, nothing
+// dropped; the computer keeps playing and wearing what it did, by id.
+it("joins this computer's own styles and themes to the one list once, renaming a taken name it wears", async () => {
+  const home = homeKeeping({ styles: [], themes: [MOSS] });
+  const theirMoss = { ...MOSS, colors: { ...MOSS.colors, accent: "#52d18a" } };
+  const { joined, look, welcome } = viewKeeping(
+    {
+      ...DEFAULT_SHELL_PREFERENCES.appearance,
+      theme: "dark",
+      colorTheme: "own-moss",
+      ownColorThemes: [theirMoss, DUSK],
+      ambientOwnStyles: [RAIN],
+      ambientStyle: "own-rain",
+    },
+    home,
+    [...CONTRACT_CHANGES.names],
+  );
+  welcome();
+  await vi.waitFor(() => expect(joined.ownListJoined()).toBe(true));
+  const list = {
+    styles: [RAIN],
+    themes: [MOSS, { ...theirMoss, id: "own-moss-2", name: "Moss 2" }, DUSK],
+  };
+  expect(home.service.ownList()).toEqual(list);
+  expect(await look()).toMatchObject({
+    colorTheme: "own-moss-2",
+    ambientStyle: "own-rain",
+    ownColorThemes: list.themes,
+    ambientOwnStyles: list.styles,
+  });
+  // A later welcome reads the list again and joins nothing more.
+  welcome();
+  await vi.waitFor(() =>
+    expect(home.asked.filter((c) => c.endsWith("own-list:get"))).toHaveLength(1),
+  );
+  expect(home.asked.filter((channel) => channel.endsWith("own-list:join"))).toHaveLength(1);
+  expect(home.service.ownList()).toEqual(list);
+});
+
+// The plan, part 2: every window shows the one list and keeps a copy; Remove in Settings on any
+// computer takes it off every computer, which then wears its theme's base or plays the default.
+it("follows the list's changes there, and Remove here takes one off every computer", async () => {
+  const home = homeKeeping({ styles: [RAIN], themes: [MOSS] });
+  const own = {
+    ...DEFAULT_SHELL_PREFERENCES.appearance,
+    theme: "dark" as const,
+    colorTheme: "own-moss",
+    ambientStyle: "own-rain",
+  };
+  const { view, dir, look, welcome } = viewKeeping(own, home, [...CONTRACT_CHANGES.names]);
+  welcome();
+  await vi.waitFor(async () => expect((await look()).ownColorThemes).toEqual([MOSS]));
+
+  // The first mate saves a theme there: this computer's copy follows the look's push.
+  home.service.setOwnList({ themes: [MOSS, DUSK] });
+  expect((await look()).ownColorThemes).toEqual([MOSS, DUSK]);
+  // A window's save carrying an older copy of the list keeps the one heard.
+  await view.dispatch("inf:settings:appearance:set", [{ ...(await look()), ownColorThemes: [] }]);
+  expect((await look()).ownColorThemes).toEqual([MOSS, DUSK]);
+
+  expect(
+    await view.dispatch("inf:settings:own-list:remove", [{ kind: "theme", id: "own-moss" }]),
+  ).toEqual({ styles: [RAIN], themes: [DUSK] });
+  expect(home.service.ownList().themes).toEqual([DUSK]);
+  const after = await look();
+  expect(after.theme).toBe("dark");
+  expect(after.colorTheme).toBeUndefined();
+  await view.dispatch("inf:settings:own-list:remove", [{ kind: "style", id: "own-rain" }]);
+  expect((await look()).ambientStyle).toBe(DEFAULT_AMBIENT_STYLE);
+  expect(home.service.ownList()).toEqual({ styles: [], themes: [DUSK] });
+
+  // The copy stays on this computer for when the first mate is out of reach.
+  expect(new JoinedHome(dir).look()?.appearance.ownColorThemes).toEqual([DUSK]);
+});
+
+// The plan, part 2: a view or first mate from before the change keeps its own list.
+it("keeps its own list facing a first mate from before the one list, and removes only here", async () => {
+  const home = homeKeeping({ styles: [], themes: [MOSS] });
+  const { view, joined, look, welcome } = viewKeeping(
+    {
+      ...DEFAULT_SHELL_PREFERENCES.appearance,
+      theme: "dark",
+      colorTheme: "own-dusk",
+      ownColorThemes: [DUSK],
+    },
+    home,
+    [],
+  );
+  welcome();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect(joined.ownListJoined()).toBe(false);
+  expect(home.asked.filter((channel) => channel.includes("own-list"))).toEqual([]);
+  await view.dispatch("inf:settings:appearance:set", [
+    { ...(await look()), ownColorThemes: [DUSK, MOSS] },
+  ]);
+  expect((await look()).ownColorThemes).toEqual([DUSK, MOSS]);
+  expect(
+    await view.dispatch("inf:settings:own-list:remove", [{ kind: "theme", id: "own-dusk" }]),
+  ).toEqual({ styles: [], themes: [MOSS] });
+  expect((await look()).colorTheme).toBeUndefined();
+  expect(home.asked.filter((channel) => channel.includes("own-list"))).toEqual([]);
+  expect(home.service.ownList().themes).toEqual([MOSS]);
 });

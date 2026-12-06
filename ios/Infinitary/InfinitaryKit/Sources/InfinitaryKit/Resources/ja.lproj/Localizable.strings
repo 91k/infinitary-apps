@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "削除";
 "settingsAppearanceThemeOwnRemoveNamed" = "%1$@ を削除";
 "settingsAppearanceThemeYours" = "あなたのテーマ";
+"settingsAppearanceThemeYoursNote" = "自分のテーマはすべてのコンピュータにあります。削除するとすべてから消え、そのテーマを使っているコンピュータはダークまたはライトに戻ります。";
 "settingsAppearanceWash" = "ウインドウの色合い";
 "settingsAppearanceWashDescription" = "ぼかした背景をテーマの色がどれだけ覆うかを設定します。標準は40%%です。";
 "settingsAppearanceWashValue" = "不透明度%1$@%%";
@@ -4900,6 +4901,7 @@
 "settingsSoundOwnDescribe" = "自分で説明する";
 "settingsSoundOwnDescription" = "聴きたい音楽を説明すると、一等航海士がアプリの楽器で鳴らすスタイルとして書き、「あなたのスタイル」に並べます。";
 "settingsSoundOwnDraft" = "自分だけのアンビエント音楽を書いてください：";
+"settingsSoundOwnEveryComputer" = "自分のスタイルはすべてのコンピュータにあります。削除するとすべてから消え、そのスタイルを再生しているコンピュータは Infinitary に戻ります。";
 "settingsSoundOwnNoWords" = "一等航海士があなたのために書いたスタイルです。";
 "settingsSoundOwnRemove" = "削除";
 "settingsSoundOwnRemoveNamed" = "%1$@ を削除";
@@ -5801,6 +5803,7 @@
 "viewHomeUpdateTryAgain" = "もう一度試す";
 "viewHomeUpdateWaitingFor" = "%1$@ が実行中の処理を終えるのを待っています。";
 "viewModelCheckUpdateThere" = "ここで新しいモデルを確認するには、%1$@ の Infinitary をアップデートしてください。";
+"viewOwnListOutOfReach" = "%1$@ と連絡がつきません。連絡がついたら、もう一度お試しください。";
 "viewPillNewer" = "%1$@ では新しいバージョンの Infinitary が使われています。変更するには、このコンピュータの Infinitary を更新してください。";
 "viewPillNewerHears" = "%1$@ の Infinitary のほうが新しいです。一等航海士はあなたのメッセージを引き続き受け取ります。このコンピューターの Infinitary を更新するとボタンが戻ります。";
 "viewPillOlderHears" = "%1$@ の Infinitary のほうが古いです。一等航海士はあなたのメッセージを引き続き受け取ります。そちらの Infinitary を更新するとボタンが戻ります。";

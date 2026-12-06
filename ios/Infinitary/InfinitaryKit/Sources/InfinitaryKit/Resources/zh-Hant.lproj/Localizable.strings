@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "移除";
 "settingsAppearanceThemeOwnRemoveNamed" = "移除 %1$@";
 "settingsAppearanceThemeYours" = "你的";
+"settingsAppearanceThemeYoursNote" = "你自己的主題在每台電腦上都有。移除一個會從所有電腦上移除它，正在使用它的電腦會回到深色或淺色。";
 "settingsAppearanceWash" = "視窗底色";
 "settingsAppearanceWashDescription" = "主題顏色覆蓋模糊背景的程度。預設為 40%%。";
 "settingsAppearanceWashValue" = "%1$@%% 不透明度";
@@ -4900,6 +4901,7 @@
 "settingsSoundOwnDescribe" = "描述你自己的";
 "settingsSoundOwnDescription" = "描述你想聽的音樂，你的大副會把它寫成一種用應用程式內建樂器演奏的風格，列在「你的」下面。";
 "settingsSoundOwnDraft" = "為我寫一段自己的環境音樂：";
+"settingsSoundOwnEveryComputer" = "你自己的風格在每台電腦上都有。移除一個會從所有電腦上移除它，正在播放它的電腦會回到 Infinitary。";
 "settingsSoundOwnNoWords" = "你的大副為你寫的風格。";
 "settingsSoundOwnRemove" = "移除";
 "settingsSoundOwnRemoveNamed" = "移除 %1$@";
@@ -5801,6 +5803,7 @@
 "viewHomeUpdateTryAgain" = "再試一次";
 "viewHomeUpdateWaitingFor" = "正在等待 %1$@ 完成正在執行的內容。";
 "viewModelCheckUpdateThere" = "請先更新 %1$@ 上的 Infinitary，再在這裡檢查新模型。";
+"viewOwnListOutOfReach" = "%1$@ 連絡不上。恢復連絡後請再試一次。";
 "viewPillNewer" = "%1$@ 上的 Infinitary 版本較新。請更新這部電腦上的 Infinitary 後再進行變更。";
 "viewPillNewerHears" = "%1$@ 上的 Infinitary 較新。你的大副仍能收到你的訊息，在這台電腦上更新 Infinitary 後按鈕就會回來。";
 "viewPillOlderHears" = "%1$@ 上的 Infinitary 較舊。你的大副仍能收到你的訊息，在那裡更新 Infinitary 後按鈕就會回來。";

@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "إزالة";
 "settingsAppearanceThemeOwnRemoveNamed" = "إزالة %1$@";
 "settingsAppearanceThemeYours" = "سماتك";
+"settingsAppearanceThemeYoursNote" = "سماتك الخاصة موجودة على كل حاسوب. إزالة إحداها تزيلها من جميعها، والحاسوب الذي يستخدمها يعود إلى داكنة أو فاتحة.";
 "settingsAppearanceWash" = "تلوين النافذة";
 "settingsAppearanceWashDescription" = "مقدار ما يغطيه لون السمة من الخلفية المموّهة. القيمة الافتراضية 40%%.";
 "settingsAppearanceWashValue" = "عتامة %1$@%%";
@@ -4900,6 +4901,7 @@
 "settingsSoundOwnDescribe" = "صف موسيقاك";
 "settingsSoundOwnDescription" = "صف الموسيقى التي تريدها، فيكتبها نائب القبطان نمطًا لآلات التطبيق نفسه، ويضعه تحت أنماطك.";
 "settingsSoundOwnDraft" = "اكتب موسيقاي الهادئة الخاصة: ";
+"settingsSoundOwnEveryComputer" = "أنماطك الخاصة موجودة على كل حاسوب. إزالة أحدها تزيله من جميعها، والحاسوب الذي يشغّله يعود إلى Infinitary.";
 "settingsSoundOwnNoWords" = "نمط كتبه لك نائب القبطان.";
 "settingsSoundOwnRemove" = "إزالة";
 "settingsSoundOwnRemoveNamed" = "إزالة %1$@";
@@ -5801,6 +5803,7 @@
 "viewHomeUpdateTryAgain" = "حاول مرة أخرى";
 "viewHomeUpdateWaitingFor" = "في انتظار أن تُنهي %1$@ ما يعمل الآن.";
 "viewModelCheckUpdateThere" = "حدّث Infinitary على %1$@ قبل التحقق من نماذج جديدة هنا.";
+"viewOwnListOutOfReach" = "%1$@ خارج المتناول. حاول مرة أخرى عند عودته.";
 "viewPillNewer" = "يستخدم %1$@ إصدارًا أحدث من Infinitary. حدّث Infinitary على هذا الكمبيوتر لإجراء تغييرات.";
 "viewPillNewerHears" = "لدى %1$@ إصدار أحدث من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary على هذا الحاسوب.";
 "viewPillOlderHears" = "لدى %1$@ إصدار أقدم من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary هناك.";

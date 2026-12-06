@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "삭제";
 "settingsAppearanceThemeOwnRemoveNamed" = "%1$@ 삭제";
 "settingsAppearanceThemeYours" = "내 테마";
+"settingsAppearanceThemeYoursNote" = "내 테마는 모든 컴퓨터에 있습니다. 하나를 삭제하면 모든 컴퓨터에서 사라지고, 그 테마를 쓰던 컴퓨터는 다크 또는 라이트로 돌아갑니다.";
 "settingsAppearanceWash" = "창 색조";
 "settingsAppearanceWashDescription" = "흐린 배경 위에 테마 색을 얼마나 덮을지 정해요. 기본값은 40%%예요.";
 "settingsAppearanceWashValue" = "불투명도 %1$@%%";
@@ -4902,6 +4903,7 @@
 "settingsSoundOwnDescribe" = "직접 설명하기";
 "settingsSoundOwnDescription" = "원하는 음악을 설명하면 일등항해사가 앱의 악기로 연주할 스타일로 만들어 내 스타일 아래에 둡니다.";
 "settingsSoundOwnDraft" = "나만의 앰비언트 음악을 만들어 주세요: ";
+"settingsSoundOwnEveryComputer" = "내 스타일은 모든 컴퓨터에 있습니다. 하나를 삭제하면 모든 컴퓨터에서 사라지고, 그 스타일을 재생하던 컴퓨터는 Infinitary로 돌아갑니다.";
 "settingsSoundOwnNoWords" = "일등항해사가 당신을 위해 만든 스타일입니다.";
 "settingsSoundOwnRemove" = "삭제";
 "settingsSoundOwnRemoveNamed" = "%1$@ 삭제";
@@ -5803,6 +5805,7 @@
 "viewHomeUpdateTryAgain" = "다시 시도";
 "viewHomeUpdateWaitingFor" = "%1$@이 실행 중인 일을 마치기를 기다리고 있어요.";
 "viewModelCheckUpdateThere" = "여기서 새 모델을 확인하려면 %1$@의 Infinitary를 업데이트하세요.";
+"viewOwnListOutOfReach" = "%1$@에 연락이 닿지 않습니다. 다시 연락이 닿으면 다시 시도하세요.";
 "viewPillNewer" = "%1$@에서 더 최신 버전의 Infinitary를 사용하고 있습니다. 변경하려면 이 컴퓨터의 Infinitary를 업데이트하세요.";
 "viewPillNewerHears" = "%1$@의 Infinitary가 더 새로워요. 일등항해사는 계속 메시지를 듣고 있고, 이 컴퓨터의 Infinitary를 업데이트하면 버튼이 돌아와요.";
 "viewPillOlderHears" = "%1$@의 Infinitary가 더 오래됐어요. 일등항해사는 계속 메시지를 듣고 있고, 그곳의 Infinitary를 업데이트하면 버튼이 돌아와요.";

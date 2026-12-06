@@ -249,17 +249,12 @@ export function createAppTools(delegate: AppToolsDelegate) {
       }),
       run: async (params) => {
         if (params.read !== undefined) {
-          const readArgs =
-            params.computer !== undefined &&
-            (params.args === undefined ||
-              (typeof params.args === "object" &&
-                params.args !== null &&
-                !Array.isArray(params.args) &&
-                params.args.computer === undefined))
-              ? { ...(params.args ?? {}), computer: params.computer }
-              : params.args;
+          if (params.computer !== undefined)
+            throw new Error(
+              "Reads answer the first mate's computer; computer names a window only for a window's own setting.",
+            );
           return {
-            text: await runAppRead(delegate.dispatch, params.read, readArgs, delegate),
+            text: await runAppRead(delegate.dispatch, params.read, params.args, delegate),
           };
         }
         if (params.area === "reads") return { text: appReadList() };

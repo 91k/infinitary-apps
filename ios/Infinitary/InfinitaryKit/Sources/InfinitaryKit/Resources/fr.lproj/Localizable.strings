@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "Supprimer";
 "settingsAppearanceThemeOwnRemoveNamed" = "Supprimer %1$@";
 "settingsAppearanceThemeYours" = "Les vôtres";
+"settingsAppearanceThemeYoursNote" = "Vos thèmes à vous sont sur tous vos ordinateurs. En supprimer un le supprime de tous, et un ordinateur qui le porte revient à Sombre ou Clair.";
 "settingsAppearanceWash" = "Voile de la fenêtre";
 "settingsAppearanceWashDescription" = "La part de la couleur du thème qui couvre l’arrière-plan flou. 40 %% est la valeur par défaut.";
 "settingsAppearanceWashValue" = "%1$@ %% d’opacité";
@@ -4900,6 +4901,7 @@
 "settingsSoundOwnDescribe" = "Décrire la vôtre";
 "settingsSoundOwnDescription" = "Décrivez la musique que vous voulez, et votre second l’écrit comme un style pour les instruments de l’app, listé sous Les vôtres.";
 "settingsSoundOwnDraft" = "Écris ma propre musique d’ambiance : ";
+"settingsSoundOwnEveryComputer" = "Vos styles à vous sont sur tous vos ordinateurs. En supprimer un le supprime de tous, et un ordinateur qui le joue revient à Infinitary.";
 "settingsSoundOwnNoWords" = "Un style que votre second a écrit pour vous.";
 "settingsSoundOwnRemove" = "Supprimer";
 "settingsSoundOwnRemoveNamed" = "Supprimer %1$@";
@@ -5801,6 +5803,7 @@
 "viewHomeUpdateTryAgain" = "Réessayer";
 "viewHomeUpdateWaitingFor" = "En attente que %1$@ termine ce qui est en cours.";
 "viewModelCheckUpdateThere" = "Mettez à jour Infinitary sur %1$@ avant de rechercher de nouveaux modèles ici.";
+"viewOwnListOutOfReach" = "%1$@ est hors de portée. Réessayez une fois qu’il est de retour.";
 "viewPillNewer" = "%1$@ utilise une version plus récente d’Infinitary. Mettez Infinitary à jour sur cet ordinateur pour apporter des modifications.";
 "viewPillNewerHears" = "%1$@ a un Infinitary plus récent. Votre second entend toujours vos messages, et les boutons reviennent une fois Infinitary mis à jour sur cet ordinateur.";
 "viewPillOlderHears" = "%1$@ a un Infinitary plus ancien. Votre second entend toujours vos messages, et les boutons reviennent une fois Infinitary mis à jour là-bas.";

@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "Remove";
 "settingsAppearanceThemeOwnRemoveNamed" = "Remove %1$@";
 "settingsAppearanceThemeYours" = "Yours";
+"settingsAppearanceThemeYoursNote" = "Your own themes are on every computer. Removing one takes it off all of them, and a computer wearing it goes back to Dark or Light.";
 "settingsAppearanceWash" = "Window wash";
 "settingsAppearanceWashDescription" = "How much of the theme color covers the blurred background. 40%% is the default.";
 "settingsAppearanceWashValue" = "%1$@%% opacity";
@@ -4900,6 +4901,7 @@
 "settingsSoundOwnDescribe" = "Describe your own";
 "settingsSoundOwnDescription" = "Describe the music you want, and your first mate writes it as a style for the app’s own instruments, listed under Yours.";
 "settingsSoundOwnDraft" = "Write my own ambient music: ";
+"settingsSoundOwnEveryComputer" = "Your own styles are on every computer. Removing one takes it off all of them, and a computer playing it goes back to Infinitary.";
 "settingsSoundOwnNoWords" = "A style your first mate wrote for you.";
 "settingsSoundOwnRemove" = "Remove";
 "settingsSoundOwnRemoveNamed" = "Remove %1$@";
@@ -5801,6 +5803,7 @@
 "viewHomeUpdateTryAgain" = "Try again";
 "viewHomeUpdateWaitingFor" = "Waiting for %1$@ to finish what is running.";
 "viewModelCheckUpdateThere" = "Update Infinitary on %1$@ before checking for new models here.";
+"viewOwnListOutOfReach" = "%1$@ is out of reach. Try again once it is back.";
 "viewPillNewer" = "%1$@ has a newer Infinitary. Update Infinitary on this computer to make changes.";
 "viewPillNewerHears" = "%1$@ has a newer Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary on this computer is updated.";
 "viewPillOlderHears" = "%1$@ has an older Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary there is updated.";

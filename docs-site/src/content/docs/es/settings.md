@@ -7,13 +7,13 @@ source:
   "#general":
     "dc60d6e31ea377f5"
   "#appearance":
-    "0e34aa04ee4bdd66"
+    "ab2db7813aa64607"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
     "c06f4dfe109a9ae2"
   "#sound":
-    "50df0b99c18074e5"
+    "ce8c318fad843683"
   "#runbooks":
     "c087bb55ce4698c1"
 title: Configuración
@@ -101,6 +101,7 @@ Con **Tus paneles** desactivado, la lista aparece debajo del interruptor en **Aj
   Tu elección cambia al instante los colores de la ventana, sus tarjetas y sus paneles, y las flechas del teclado pasan de una opción a otra.
   Para tener un tema propio, descríbeselo a tu primer oficial, por ejemplo «una terminal verde antigua»: lo guarda en **Tuyos** y lo aplica al instante, e Infinitary mantiene cada color fácil de leer.
   **Describe el tuyo** empieza ese mensaje, y **Quitar** borra el tema tuyo que tienes puesto.
+  Tus temas están en todas tus computadoras, así que **Quitar** lo saca de todas, y una computadora que lo tenía puesto vuelve a **Oscuro** o **Claro**.
 
 ### Fuentes {#fonts}
 
@@ -131,6 +132,7 @@ Está desactivada hasta que la activas.
 - **Tu propia música** tiene **Describe la tuya**, que empieza un mensaje para tu primer oficial.
   Describe la música que quieres, y tu primer oficial la escribe como un estilo, en la lista **Tuyos** de **Estilo**.
   **Quitar** aparece mientras está elegido uno de tus propios estilos, y lo saca de la lista.
+  Tus estilos también están en todas tus computadoras, así que **Quitar** lo saca de todas, y una computadora que lo reproducía pasa a **Infinitary**.
 - **Volumen** define qué tan fuerte suena la música.
 - **Pausar cuando no estés**, en una Mac o una PC con Windows, pausa la música mientras tu pantalla está apagada o bloqueada, para que no mantenga despierta tu computadora.
   Vuelve a sonar cuando regresas, y está activado hasta que lo desactivas.

@@ -7,13 +7,13 @@ source:
   "#general":
     "dc60d6e31ea377f5"
   "#appearance":
-    "0e34aa04ee4bdd66"
+    "ab2db7813aa64607"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
     "c06f4dfe109a9ae2"
   "#sound":
-    "50df0b99c18074e5"
+    "ce8c318fad843683"
   "#runbooks":
     "c087bb55ce4698c1"
 title: Einstellungen
@@ -101,6 +101,7 @@ Wenn **Deine Panels** ausgeschaltet ist, steht die Liste unter dem Schalter in *
   Deine Wahl färbt das Fenster, seine Karten und seine Panels sofort um, und die Pfeiltasten wechseln zwischen den Möglichkeiten.
   Für ein eigenes Design beschreibst du es deinem ersten Offizier, etwa „ein altes grünes Terminal“: Er speichert es unter **Deine** und wendet es sofort an, und Infinitary hält jede Farbe gut lesbar.
   **Eigenes beschreiben** beginnt diese Nachricht, und **Entfernen** löscht das eigene Design, das du gerade trägst.
+  Deine Designs gibt es auf jedem Computer, deshalb nimmt **Entfernen** eines von allen, und ein Computer, der es trug, kehrt zu **Dunkel** oder **Hell** zurück.
 
 ### Schriften {#fonts}
 
@@ -131,6 +132,7 @@ Sie ist aus, bis du sie einschaltest.
 - **Deine eigene Musik** hat **Eigene beschreiben**, das eine Nachricht an deinen ersten Offizier beginnt.
   Beschreib die Musik, die du möchtest, und dein erster Offizier schreibt sie als Stil, aufgeführt unter **Deine** in **Stil**.
   **Entfernen** erscheint, solange einer deiner eigenen Stile gewählt ist, und nimmt ihn von der Liste.
+  Deine Stile gibt es ebenfalls auf jedem Computer, deshalb nimmt **Entfernen** einen von allen, und ein Computer, der ihn spielte, spielt **Infinitary**.
 - **Lautstärke** legt fest, wie laut die Musik spielt.
 - **Pausieren, wenn du weg bist** pausiert auf einem Mac oder einem Windows-PC die Musik, solange dein Bildschirm aus oder gesperrt ist, damit sie deinen Computer nicht wach hält.
   Sie spielt weiter, sobald du zurück bist, und der Schalter ist an, bis du ihn ausschaltest.

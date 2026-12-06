@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "Remover";
 "settingsAppearanceThemeOwnRemoveNamed" = "Remover %1$@";
 "settingsAppearanceThemeYours" = "Seus";
+"settingsAppearanceThemeYoursNote" = "Seus temas próprios estão em todos os computadores. Remover um tira ele de todos, e um computador que o esteja usando volta para Escuro ou Claro.";
 "settingsAppearanceWash" = "Véu da janela";
 "settingsAppearanceWashDescription" = "Quanto da cor do tema cobre o fundo desfocado. 40%% é o padrão.";
 "settingsAppearanceWashValue" = "%1$@%% de opacidade";
@@ -4900,6 +4901,7 @@
 "settingsSoundOwnDescribe" = "Descrever a sua";
 "settingsSoundOwnDescription" = "Descreva a música que você quer, e seu imediato a escreve como um estilo para os instrumentos do próprio app, listado em Seus.";
 "settingsSoundOwnDraft" = "Escreva minha própria música ambiente: ";
+"settingsSoundOwnEveryComputer" = "Seus estilos próprios estão em todos os computadores. Remover um tira ele de todos, e um computador que o esteja tocando volta para Infinitary.";
 "settingsSoundOwnNoWords" = "Um estilo que seu imediato escreveu para você.";
 "settingsSoundOwnRemove" = "Remover";
 "settingsSoundOwnRemoveNamed" = "Remover %1$@";
@@ -5801,6 +5803,7 @@
 "viewHomeUpdateTryAgain" = "Tentar de novo";
 "viewHomeUpdateWaitingFor" = "Esperando %1$@ terminar o que está rodando.";
 "viewModelCheckUpdateThere" = "Atualize o Infinitary em %1$@ antes de verificar novos modelos aqui.";
+"viewOwnListOutOfReach" = "%1$@ está fora de alcance. Tente de novo quando ele voltar.";
 "viewPillNewer" = "%1$@ tem uma versão mais recente do Infinitary. Atualize o Infinitary neste computador para fazer alterações.";
 "viewPillNewerHears" = "%1$@ tem um Infinitary mais novo. Seu imediato continua ouvindo suas mensagens, e os botões voltam quando o Infinitary deste computador for atualizado.";
 "viewPillOlderHears" = "%1$@ tem um Infinitary mais antigo. Seu imediato continua ouvindo suas mensagens, e os botões voltam quando o Infinitary de lá for atualizado.";

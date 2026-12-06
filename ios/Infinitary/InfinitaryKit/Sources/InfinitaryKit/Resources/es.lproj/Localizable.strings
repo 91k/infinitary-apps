@@ -3602,6 +3602,7 @@
 "settingsAppearanceThemeOwnRemove" = "Quitar";
 "settingsAppearanceThemeOwnRemoveNamed" = "Quitar %1$@";
 "settingsAppearanceThemeYours" = "Tuyos";
+"settingsAppearanceThemeYoursNote" = "Tus temas propios están en todos los ordenadores. Al quitar uno, desaparece de todos, y un ordenador que lo use vuelve a Oscuro o Claro.";
 "settingsAppearanceWash" = "Velo de la ventana";
 "settingsAppearanceWashDescription" = "Cuánto del color del tema cubre el fondo desenfocado. 40 %% es el valor predeterminado.";
 "settingsAppearanceWashValue" = "%1$@ %% de opacidad";
@@ -4900,6 +4901,7 @@
 "settingsSoundOwnDescribe" = "Describe la tuya";
 "settingsSoundOwnDescription" = "Describe la música que quieres y tu primer oficial la escribe como un estilo para los instrumentos propios de la app, en la lista Tuyos.";
 "settingsSoundOwnDraft" = "Escribe mi propia música ambiental: ";
+"settingsSoundOwnEveryComputer" = "Tus estilos propios están en todos los ordenadores. Al quitar uno, desaparece de todos, y un ordenador que lo esté reproduciendo vuelve a Infinitary.";
 "settingsSoundOwnNoWords" = "Un estilo que tu primer oficial escribió para ti.";
 "settingsSoundOwnRemove" = "Quitar";
 "settingsSoundOwnRemoveNamed" = "Quitar %1$@";
@@ -5801,6 +5803,7 @@
 "viewHomeUpdateTryAgain" = "Volver a intentar";
 "viewHomeUpdateWaitingFor" = "Esperando a que %1$@ termine lo que está ejecutando.";
 "viewModelCheckUpdateThere" = "Actualiza Infinitary en %1$@ antes de buscar modelos nuevos aquí.";
+"viewOwnListOutOfReach" = "%1$@ está fuera de alcance. Vuelve a intentarlo cuando vuelva.";
 "viewPillNewer" = "%1$@ tiene una versión más reciente de Infinitary. Actualiza Infinitary en esta computadora para hacer cambios.";
 "viewPillNewerHears" = "%1$@ tiene un Infinitary más reciente. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary en esta computadora.";
 "viewPillOlderHears" = "%1$@ tiene un Infinitary más antiguo. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary allí.";

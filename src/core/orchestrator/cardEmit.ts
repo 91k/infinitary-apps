@@ -833,6 +833,27 @@ export function crewmateCardId(taskId: string, stableId: string): string {
 }
 
 /**
+ * The id a write of a task's own card names, such as its merge card's
+ * (`CrewmateCards.showMergeCard`). `targetOf` reads an unused id starting
+ * card- as another task's card, so such a stable id goes as its full own id.
+ * Any other goes as it is: a full id past 64 characters parses as no card id
+ * (`parseStableCardId`), and the card would go up under a minted one.
+ */
+export function ownCardId(taskId: string, stableId: string): string {
+  return stableId.startsWith("card-") ? crewmateCardId(taskId, stableId) : stableId;
+}
+
+/**
+ * The answer of a write of a task's own card under `ownCardId`. A typed
+ * contribution result put no card of the task's up, so it is thrown as its
+ * refusal, never read as a card shown.
+ */
+export function ownCardShown(shown: string | CardMutation): string {
+  if (typeof shown === "string") return shown;
+  throw new Error(`Card refused: ${shown.refusal ?? `card ${shown.cardId} is not this task's.`}`);
+}
+
+/**
  * A crewmate card's declared reads and views as this home keeps them: the
  * reads a custom panel may name and the views this version publishes. A
  * computer that runs work checked them with its own lists, which a newer

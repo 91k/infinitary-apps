@@ -72,7 +72,7 @@ import { TaskService } from "../tasks/taskService";
 import { followBase } from "./baseFollow";
 import { CardBrowserActions } from "./cardBrowserActions";
 import { revisionNotice } from "./cardChanges";
-import { crewmateCardId } from "./cardEmit";
+import { crewmateCardId, ownCardId, ownCardShown } from "./cardEmit";
 import type { CardService } from "./cardService";
 import { escapeCardText } from "./cardText";
 import type { CardCaller } from "./cardThreads";
@@ -400,13 +400,13 @@ export class CrewmateCards {
         presentationRevision: walk.ready.revision,
         selectedRequest: walk.ready.selectedRequest,
         actions: [merge],
-        id,
+        id: ownCardId(task.id, id),
         ...(request.reply?.trim() ? { reply: request.reply.trim() } : {}),
         ...(request.reply?.trim() && request.interim === true ? { interim: true } : {}),
         ...(request.answersMessage !== undefined ? { answersMessage: request.answersMessage } : {}),
         ...(request.sinceSeen?.trim() ? { sinceSeen: request.sinceSeen.trim() } : {}),
       });
-      const said = typeof shown === "string" ? shown : "";
+      const said = ownCardShown(shown);
       return mergeCardAnswer(
         walk,
         `Showed the merge card from story revision ${walk.ready.revision}${said ? ` (${said})` : ""}.`,
@@ -512,9 +512,10 @@ export class CrewmateCards {
             },
           }),
         ],
-        id: card.id.slice(crewmateCardId(task.id, "").length),
+        id: ownCardId(task.id, card.id.slice(crewmateCardId(task.id, "").length)),
       });
     const running: Promise<void> = write()
+      .then(ownCardShown)
       .then(() => {
         // The redraw is the app's write, not a turn's: with its author idle,
         // no close-out would bring it to the stage, so it goes there now.

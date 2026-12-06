@@ -392,6 +392,52 @@ describe("show_merge_card's card steps (INF-3717 piece 2)", () => {
     const card = at.cards().find((entry) => entry.title === "The meter reads true") as Card;
     expect(card.id).toMatch(/merge-meter-2$/);
   });
+
+  // INF-9577: emit's routing reads an unused id starting card- as another
+  // task's card, so the merge card under card-cursor-merge became a refused
+  // contribution while the answer said it showed.
+  it("puts the card up as the task's own under an id starting card-, and revises it there", async () => {
+    const at = await ready();
+    const id = `card-${at.taskId}-card-cursor-merge`;
+    const answer = await at.call({ id: "card-cursor-merge" });
+    await tick();
+    expect(answer).toContain("Showed the merge card from story revision 1");
+    expect(answer).not.toContain("Missing");
+    const shown = () => at.cards().filter((entry) => entry.title === "The meter reads true");
+    expect(shown().map((entry) => entry.id)).toEqual([id]);
+    expect(shown()[0]).toMatchObject({ author: "crewmate", taskId: at.taskId });
+    expect(shown()[0]?.actions.filter((action) => action.effect?.kind === "merge")).toHaveLength(1);
+    expect(at.tasks.get(at.taskId)?.delivery?.completionOffers?.at(-1)).toMatchObject({
+      cardId: id,
+      presentationRevision: 1,
+    });
+    expect(await at.call({ id: "card-cursor-merge" })).toContain("Showed the merge card");
+    await tick();
+    expect(shown().map((entry) => entry.id)).toEqual([id]);
+    at.crewmate.finishPrompt();
+    await tick();
+    expect(() => at.supervisor.cardActions.act(id, "merge")).not.toThrow();
+    expect(at.cardStore.chosenAction(id)).toBe("merge");
+  });
+
+  it("names you and the refusal, showing no card, when the card write comes back refused", async () => {
+    const at = await ready();
+    vi.spyOn(at.supervisor.crewmateCards, "crewmateCardWrite").mockReturnValue({
+      effect: "refused",
+      cardId: "card-cursor-merge",
+      contributor: { actor: "crewmate", taskId: at.taskId, label: "the crewmate" },
+      display: "available",
+      refusal: 'choice "merge" needs its label.',
+    });
+    const answer = await at.call({ id: "merge-meter" });
+    expect(answer).not.toContain("Showed the merge card");
+    expect(answer).toContain('Missing (card): Card refused: choice "merge" needs its label.');
+    expect(answer).toContain("Supplied by: you.");
+    expect(at.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
+    expect(at.tasks.get(at.taskId)?.delivery?.cardRefusal?.why).toBe(
+      'Card refused: choice "merge" needs its label.',
+    );
+  });
 });
 
 /**
@@ -662,9 +708,9 @@ const heard = (crewmate: ReturnType<typeof fakeCrewmate>) =>
 // version"): the replay of INF-3930, whose card stayed at its first story
 // for nine minutes after a push and refused every click.
 describe("a merge card behind its change (INF-4031)", () => {
-  async function pushedPast() {
+  async function pushedPast(id = "merge-meter") {
     const at = await ready();
-    await at.call({ id: "merge-meter" });
+    await at.call({ id });
     await tick();
     const shown = at.cards().find((entry) => entry.title === "The meter reads true") as Card;
     seedDelivery(at.tasks, at.taskId, { headSha: PUSHED, prNumber: 7, ci: "pending" });
@@ -713,6 +759,23 @@ describe("a merge card behind its change (INF-4031)", () => {
     await tick();
     expect(() => at.supervisor.cardActions.act(at.cardId, "merge")).not.toThrow();
     expect(at.cardStore.chosenAction(at.cardId)).toBe("merge");
+  });
+
+  it("redraws a card under an id starting card- as the task's own", async () => {
+    const at = await pushedPast("card-cursor-merge");
+    expect(at.cardId).toBe(`card-${at.taskId}-card-cursor-merge`);
+    at.publish(2, PUSHED);
+    await tick();
+    await tick();
+    const redrawn = at.cards().filter((entry) => entry.title === "The meter reads true");
+    expect(redrawn.map((entry) => entry.id)).toEqual([at.cardId]);
+    expect(merges(redrawn[0])).toHaveLength(1);
+    expect(redrawn[0]?.body).not.toContain(MERGE_HELD_MARK);
+    expect(at.tasks.get(at.taskId)?.delivery?.completionOffers?.at(-1)).toMatchObject({
+      cardId: at.cardId,
+      headSha: PUSHED,
+      presentationRevision: 2,
+    });
   });
 
   it("redraws only once a story saved at the new version is confirmed published in a later write", async () => {

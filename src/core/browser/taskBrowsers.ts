@@ -730,6 +730,8 @@ export class TaskBrowsers {
       await this.asks.endAsks(browser);
       const heldHttp = onAllowedHttp(browser, addressOf(browser, browser.current));
       this.endHttp(browser);
+      browser.control = "crewmate";
+      const moved = browser.kept ? await this.grants.reconcileReturned(taskId, browser) : undefined;
       if (this.browsers.get(taskId) !== browser) {
         return { ok: false, text: "This browser stopped before control went back." };
       }
@@ -737,11 +739,10 @@ export class TaskBrowsers {
       // A page left on an address the browser refuses, such as a sign-in's
       // return to a program on this computer, says why in the first look.
       const block = this.pageBlockOf(browser);
-      browser.control = "crewmate";
       browser.request = undefined;
       browser.returns += 1;
       this.handBack(taskId, browser, {
-        notice: `${RETURNED_NOTICE}${block ? `\n${blockedPageWords(block, heldHttp)}` : ""}`,
+        notice: `${RETURNED_NOTICE}${block ? `\n${blockedPageWords(block, heldHttp)}` : ""}${moved ? `\n${moved}` : ""}`,
         note: "you returned control of its browser",
         returned: {
           site: siteOf(addressOf(browser, browser.current)),
@@ -974,11 +975,12 @@ export class TaskBrowsers {
    * control" and "Signed-in sites").
    */
   private handBack(taskId: string, browser: Browser, back: HandBack): void {
+    const pending = browser.notices.notice;
     this.handBackBooks(taskId, browser);
     this.forget(browser);
     browser.did = FRESH_LOOK_WORDS;
     browser.freshLook = true;
-    browser.notices.notice = back.notice;
+    browser.notices.notice = pending ? `${pending}\n${back.notice}` : back.notice;
     this.touch(taskId, browser);
     this.options.note?.(taskId, back.note);
     this.options.onChange?.(taskId);

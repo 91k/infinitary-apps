@@ -31,9 +31,10 @@ import { claimStagingFolder, type StagingFolder } from "../session/stagingFolder
 import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import { ACP_AUTH_REQUIRED, AcpConnection, AcpError, AcpTimeout, isRecord } from "./acpConnection";
 import {
+  antigravityModelRefusal,
   chooseGeminiModel,
   contentText,
-  isGeminiModel,
+  isOfferedAntigravityModel,
   type ModelChoice,
   modelChoiceOf,
   type OfferedModel,
@@ -913,8 +914,8 @@ export class AntigravitySession implements ModelSession {
           })
         : undefined;
       throw new Error(
-        other && !isGeminiModel(other)
-          ? m.accountsAntigravityNotGemini({ model: other.name })
+        other && !isOfferedAntigravityModel(other)
+          ? antigravityModelRefusal(other)
           : m.accountsAntigravityModelUnconfirmed(),
       );
     }
@@ -1191,7 +1192,7 @@ export class AntigravitySession implements ModelSession {
       id: choice.current,
       name: this.model?.id === choice.current ? this.model.name : choice.current,
     };
-    if (isGeminiModel(known)) {
+    if (isOfferedAntigravityModel(known)) {
       this.serve(known);
       return;
     }
@@ -1205,7 +1206,7 @@ export class AntigravitySession implements ModelSession {
     if (!live) return;
     const turn = this.turn;
     if (turn.kind === "running") {
-      this.finish(turn, { error: m.accountsAntigravityNotGemini({ model: known.name }) });
+      this.finish(turn, { error: antigravityModelRefusal(known) });
     }
     this.live = undefined;
     void live.acp.close(500);

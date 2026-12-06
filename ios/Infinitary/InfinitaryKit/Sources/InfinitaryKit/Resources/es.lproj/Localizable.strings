@@ -22,6 +22,7 @@
 "accountsAntigravityNoTools" = "El Antigravity de %1$@ no puede acceder a las herramientas de Infinitary. Actualiza Antigravity y vuelve a iniciar la tarea.";
 "accountsAntigravityNotGemini" = "Infinitary usa Antigravity solo con modelos Gemini, y %1$@ no es uno de ellos.";
 "accountsAntigravityNotNow" = "Ahora no";
+"accountsAntigravityOrchestrator" = "%1$@ solo funciona dentro de Antigravity, así que Infinitary no puede ejecutarlo.";
 "accountsAntigravitySeatNotIsolated" = "El Antigravity de %1$@ ofreció a tu primer oficial herramientas que Infinitary no le dio, así que Infinitary detuvo el turno. Actualiza Antigravity y vuelve a intentarlo.";
 "accountsAntigravitySignInGo" = "Iniciar sesión con Google";
 "accountsAntigravitySignedOut" = "Antigravity no tiene la sesión iniciada en %1$@. Inicia sesión en Antigravity y vuelve a iniciar la tarea.";

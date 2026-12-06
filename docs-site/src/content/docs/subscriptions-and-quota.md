@@ -73,6 +73,7 @@ Before you sign in, Infinitary shows what Google's terms say: they let another a
 Antigravity's own Google sign-in signs you in, so Infinitary never sees your password or tokens, and you can connect one Antigravity account.
 If Antigravity is already signed in on your computer, **Sign in with Google** uses that sign-in without opening Google's page, and the account shows your plan, such as Antigravity Starter Quota.
 Infinitary asks Antigravity which Gemini models your plan offers when it starts, every few hours and when you open **Intelligence** in Settings, without sending a message, so a model Google adds to your plan shows up on its own.
+Antigravity's Orchestrator models are left out because they work only inside Antigravity.
 To use another Google account, choose **Sign in with another Google account** in the account's menu; it also switches the account Antigravity uses in your terminal.
 Its allowance is read every five minutes while your crew or first mate works on it, and when you open **Intelligence**.
 

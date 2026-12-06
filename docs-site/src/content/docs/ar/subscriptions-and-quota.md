@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -114,6 +114,7 @@ description: كيف تضيف اشتراكاتك في الذكاء الاصطنا
 يسجّل Antigravity دخولك بنفسه عبر Google، فلا يرى Infinitary كلمة مرورك أو رموزك أبدًا، ويمكنك ربط حساب Antigravity واحد.
 إذا كان Antigravity قد سجّل الدخول بالفعل على حاسوبك، فإن **سجّل الدخول باستخدام Google** يستخدم تسجيل الدخول هذا دون فتح صفحة Google، ويعرض الحساب باقتك، مثل Antigravity Starter Quota.
 يسأل Infinitary تطبيق Antigravity عن نماذج Gemini التي تقدّمها باقتك عند بدء تشغيله، وكل بضع ساعات، وعندما تفتح **الذكاء** في الإعدادات، دون إرسال أي رسالة، فيظهر من تلقاء نفسه أي نموذج تضيفه Google إلى باقتك.
+تُستبعد نماذج Orchestrator الخاصة بـ Antigravity لأنها تعمل داخل Antigravity فقط.
 لاستخدام حساب Google آخر، اختر **تسجيل الدخول بحساب Google آخر** من قائمة الحساب؛ وهذا يبدّل أيضًا الحساب الذي يستخدمه Antigravity في الطرفية.
 يُقرأ رصيده كل خمس دقائق ما دام طاقمك أو نائب القبطان يعمل عليه، وحين تفتح **الذكاء**.
 

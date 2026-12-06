@@ -20,7 +20,7 @@ import {
 } from "../accounts/accountBackend";
 import type { CredentialHealth, RenewalOutcome } from "../accounts/credentialHealth";
 import { hostEnv } from "../hostEnv";
-import { isGeminiModel, type OfferedModel } from "./acpReading";
+import { isOfferedAntigravityModel, type OfferedModel } from "./acpReading";
 import { resolveAgyExecutable } from "./agyExecutable";
 import { checkSignIn } from "./antigravitySignInCheck";
 import { usageEnv } from "./antigravityUsage";
@@ -200,7 +200,8 @@ export class AntigravityAuthBackend implements AccountBackend {
       ...(this.options.checkTimeoutMs !== undefined ? { waitMs: this.options.checkTimeoutMs } : {}),
     });
     if (!checked.signedIn) return { outcome: "failed", why: checked.why };
-    if (!checked.offered.some(isGeminiModel)) return { outcome: "failed", why: "no-gemini" };
+    if (!checked.offered.some(isOfferedAntigravityModel))
+      return { outcome: "failed", why: "no-gemini" };
     // A sign-in that began while the program answered may be another
     // Google account's, so its tier is the sign-in's to write.
     let tierChanged = false;

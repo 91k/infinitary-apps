@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -114,6 +114,7 @@ Bevor du dich anmeldest, zeigt Infinitary, was Googles Bedingungen sagen: Sie er
 Antigravitys eigene Google-Anmeldung meldet dich an, sodass Infinitary dein Passwort oder deine Tokens nie sieht, und du kannst ein Antigravity-Konto verbinden.
 Ist Antigravity auf deinem Computer schon angemeldet, nutzt **Mit Google anmelden** diese Anmeldung, ohne Googles Seite zu öffnen, und das Konto zeigt deinen Tarif, etwa Antigravity Starter Quota.
 Infinitary fragt Antigravity beim Start, alle paar Stunden und wenn du in den Einstellungen **Intelligenz** öffnest, welche Gemini-Modelle dein Tarif anbietet, ohne eine Nachricht zu senden, sodass ein Modell, das Google deinem Tarif hinzufügt, von selbst erscheint.
+Die Orchestrator-Modelle von Antigravity werden ausgelassen, weil sie nur in Antigravity funktionieren.
 Um ein anderes Google-Konto zu nutzen, wähle im Menü des Kontos **Mit einem anderen Google-Konto anmelden**; das wechselt auch das Konto, das Antigravity in deinem Terminal nutzt.
 Sein Kontingent wird alle fünf Minuten gelesen, solange deine Crew oder dein erster Offizier damit arbeitet, und wenn du **Intelligenz** öffnest.
 

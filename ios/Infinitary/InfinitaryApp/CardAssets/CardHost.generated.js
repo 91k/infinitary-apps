@@ -7126,6 +7126,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Not now`;
   }
+  function accountsAntigravityOrchestrator(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يعمل ${model} داخل Antigravity فقط، لذا لا يستطيع Infinitary تشغيله.`;
+      case "de":
+        return `${model} funktioniert nur in Antigravity, daher kann Infinitary es nicht ausführen.`;
+      case "es":
+        return `${model} solo funciona dentro de Antigravity, así que Infinitary no puede ejecutarlo.`;
+      case "fr":
+        return `${model} ne fonctionne que dans Antigravity, Infinitary ne peut donc pas l’exécuter.`;
+      case "ja":
+        return `${model} は Antigravity 内でのみ動作するため、Infinitary では実行できません。`;
+      case "ko":
+        return `${model}은(는) Antigravity 안에서만 작동해서 Infinitary에서 실행할 수 없어요.`;
+      case "pt-BR":
+        return `O ${model} funciona só dentro do Antigravity, então o Infinitary não pode executá-lo.`;
+      case "zh-Hans":
+        return `${model} 只能在 Antigravity 内使用，因此 Infinitary 无法运行它。`;
+      case "zh-Hant":
+        return `${model} 只能在 Antigravity 內使用，因此 Infinitary 無法執行它。`;
+      case "en-XA":
+        return `[${model} ŵöŕķš öñļý îñšîðé Åñţîĝŕáṽîţý, šö Îñƒîñîţáŕý çáññöţ ŕûñ îţ. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ works only inside Antigravity, so Infinitary cannot run it.‬`;
+    }
+    return `${model} works only inside Antigravity, so Infinitary cannot run it.`;
+  }
   function accountsAntigravitySeatNotIsolated(input2) {
     const here = input2.here;
     switch (currentLanguage()) {
@@ -149809,6 +149837,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsAntigravityNoTools,
     accountsAntigravityNotGemini,
     accountsAntigravityNotNow,
+    accountsAntigravityOrchestrator,
     accountsAntigravitySeatNotIsolated,
     accountsAntigravitySignInGo,
     accountsAntigravitySignedOut,
@@ -154683,6 +154712,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsAntigravityNoTools": ["here"],
     "accountsAntigravityNotGemini": ["model"],
     "accountsAntigravityNotNow": [],
+    "accountsAntigravityOrchestrator": ["model"],
     "accountsAntigravitySeatNotIsolated": ["here"],
     "accountsAntigravitySignInGo": [],
     "accountsAntigravitySignedOut": ["here"],

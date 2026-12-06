@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -114,6 +114,7 @@ Antes de iniciar sesión, Infinitary muestra lo que dicen los términos de Googl
 El propio inicio de sesión de Google de Antigravity te conecta, así que Infinitary nunca ve tu contraseña ni tus tokens, y puedes conectar una cuenta de Antigravity.
 Si Antigravity ya tiene la sesión iniciada en tu computadora, **Iniciar sesión con Google** usa esa sesión sin abrir la página de Google, y la cuenta muestra tu plan, como Antigravity Starter Quota.
 Infinitary le pregunta a Antigravity qué modelos de Gemini ofrece tu plan al iniciarse, cada pocas horas y cuando abres **Inteligencia** en Configuración, sin enviar ningún mensaje, así que un modelo que Google añade a tu plan aparece por sí solo.
+Los modelos Orchestrator de Antigravity se omiten porque solo funcionan dentro de Antigravity.
 Para usar otra cuenta de Google, elige **Iniciar sesión con otra cuenta de Google** en el menú de la cuenta; también cambia la cuenta que usa Antigravity en tu terminal.
 Su asignación se lee cada cinco minutos mientras tu tripulación o tu primer oficial trabajan con ella, y cuando abres **Inteligencia**.
 

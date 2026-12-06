@@ -22,6 +22,7 @@
   "accountsAntigravityNoTools": "The Antigravity on {here} cannot reach Infinitary's tools. Update Antigravity, then start the task again.",
   "accountsAntigravityNotGemini": "Infinitary runs Antigravity on Gemini models only, and {model} is not one.",
   "accountsAntigravityNotNow": "Not now",
+  "accountsAntigravityOrchestrator": "{model} works only inside Antigravity, so Infinitary cannot run it.",
   "accountsAntigravitySeatNotIsolated": "The Antigravity on {here} offered your first mate tools Infinitary did not give it, so Infinitary stopped the turn. Update Antigravity, then try again.",
   "accountsAntigravitySignInGo": "Sign in with Google",
   "accountsAntigravitySignedOut": "Antigravity is not signed in on {here}. Sign in to Antigravity, then start the task again.",

@@ -52,17 +52,10 @@ const grokLine: AccountModels = {
 };
 
 /**
- * The Gemini models a Google AI plan's Antigravity offered on a live sign-in
- * check (INF-8670), in the order the program named them.
+ * The Gemini models Infinitary serves from a Google AI plan's Antigravity
+ * offer (INF-8670, with Orchestrators hidden per INF-9508).
  */
-const ANTIGRAVITY_OFFERED = [
-  "gemini-4-neon",
-  "gemini-4-carbon",
-  "gemini-4-hydrogen",
-  "gemini-pro-orchestrator-neon",
-  "gemini-pro-orchestrator",
-  "gemini-pro-orchestrator-argon",
-];
+const ANTIGRAVITY_OFFERED = ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen"];
 
 function antigravity(ids: readonly string[]): AccountModels {
   return {
@@ -166,9 +159,30 @@ describe("ModelSlots.reconcile - first activation only", () => {
     expect(at("gemini-4-hydrogen")).toEqual(["low"]);
     expect(at("gemini-4-neon")).toEqual(["medium"]);
     expect(at("gemini-4-carbon")).toEqual(["high"]);
-    expect(at("gemini-pro-orchestrator-neon")).toEqual([]);
-    expect(at("gemini-pro-orchestrator")).toEqual([]);
-    expect(at("gemini-pro-orchestrator-argon")).toEqual([]);
+  });
+
+  // INF-9508: saved Orchestrator placements stay untouched on disk but unused.
+  it("leaves a saved Orchestrator placement on disk untouched and unused", () => {
+    const { slots, settings } = build([antigravity(ANTIGRAVITY_OFFERED)]);
+    settings.setModelSlots({
+      version: 1,
+      assignments: {
+        "google-antigravity/gemini-pro-orchestrator-neon": ["high"],
+      },
+      seen: ["google-antigravity/gemini-pro-orchestrator-neon"],
+    });
+    slots.reconcile();
+    expect(
+      settings.getModelSlots().assignments["google-antigravity/gemini-pro-orchestrator-neon"],
+    ).toEqual(["high"]);
+    expect(slots.view().models.some((row) => row.id === "gemini-pro-orchestrator-neon")).toBe(
+      false,
+    );
+    expect(
+      slots
+        .routable(antigravity(ANTIGRAVITY_OFFERED).models)
+        .models.some((row) => row.id === "gemini-pro-orchestrator-neon"),
+    ).toBe(false);
   });
 
   it("places Neon and Carbon when the offer check names them after the shipped Hydrogen", () => {
@@ -850,6 +864,52 @@ describe("ModelSlots.departures - only successful reads say a model left", () =>
     slots.departures([snapshot(["grok-build-0.1", "grok-4.7"])]);
     expect(slots.departures([snapshot(["grok-build-0.1"])])).toHaveLength(1);
     expect(slots.departures([snapshot(["grok-build-0.1"])])).toEqual([]);
+  });
+
+  // INF-9508: installs whose baseline previously held Orchestrators get no departure feed line.
+  it("stays silent when Antigravity Orchestrator models leave a saved baseline", () => {
+    const { slots, settings } = build([antigravity(ANTIGRAVITY_OFFERED)]);
+    settings.setModelSlots({
+      version: 1,
+      assignments: {
+        "google-antigravity/gemini-pro-orchestrator-neon": ["high"],
+      },
+      seen: ["google-antigravity/gemini-pro-orchestrator-neon"],
+    });
+    settings.setServedBaselines({
+      "acct-agy": [
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-pro-orchestrator",
+        "gemini-pro-orchestrator-argon",
+        "gemini-pro-orchestrator-neon",
+      ],
+    });
+    expect(
+      slots.departures([
+        {
+          accountId: "acct-agy",
+          providerId: "google-antigravity",
+          ids: ANTIGRAVITY_OFFERED,
+        },
+      ]),
+    ).toEqual([]);
+    expect(settings.getServedBaselines()["acct-agy"]).toEqual([
+      "gemini-4-carbon",
+      "gemini-4-hydrogen",
+      "gemini-4-neon",
+    ]);
+    // A real Gemini model leaving still announces a departure.
+    expect(
+      slots.departures([
+        {
+          accountId: "acct-agy",
+          providerId: "google-antigravity",
+          ids: ["gemini-4-hydrogen", "gemini-4-neon"],
+        },
+      ]),
+    ).toEqual([{ providerId: "google-antigravity", id: "gemini-4-carbon", slots: [] }]);
   });
 
   it("tags a computer's model with that computer and starts it not in use", () => {

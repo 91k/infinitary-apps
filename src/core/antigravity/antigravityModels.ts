@@ -1,7 +1,7 @@
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { ReasoningCapabilities } from "@shared/modelSlots";
 import type { CatalogReader, ServedModel } from "../models/servedModels";
-import { isGeminiModel, type OfferedModel } from "./acpReading";
+import { isOfferedAntigravityModel, type OfferedModel } from "./acpReading";
 
 /**
  * Infinitary's shipped Antigravity catalog (docs/model-lists.md): what an
@@ -57,7 +57,7 @@ export class AntigravityOffers {
   /** Keeps what a session saw; true when it changed what the account offers. */
   note(accountId: string, models: readonly OfferedModel[]): boolean {
     const gemini = models
-      .filter(isGeminiModel)
+      .filter(isOfferedAntigravityModel)
       .map((model) => ({ id: model.id, name: model.name }));
     if (gemini.length === 0) return false;
     this.heard.set(accountId, this.now());

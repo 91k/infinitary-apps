@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "4e05643403a23f26"
+    "db110b4126b9a6a7"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -114,6 +114,7 @@ Infinitary 會盡可能使用現有的登入；否則，開啟 Google 連結並�
 登入由 Antigravity 自己的 Google 登入完成，所以 Infinitary 絕不會看到你的密碼或權杖，你可以連結一個 Antigravity 帳號。
 如果你電腦上的 Antigravity 已經登入，**使用 Google 登入** 會直接使用這次登入，不開啟 Google 的頁面，帳號會顯示你的方案，例如 Antigravity Starter Quota。
 Infinitary 會在啟動時、每隔幾小時以及你在設定中開啟 **智慧等級** 時詢問 Antigravity 你的方案提供哪些 Gemini 模型，不傳送任何訊息，所以 Google 為你的方案新增的模型會自動出現。
+Antigravity 的 Orchestrator 模型只能在 Antigravity 內使用，因此不包含在內。
 要使用其他 Google 帳號，請在帳號選單中選擇 **使用其他 Google 帳號登入**；這也會切換終端機中 Antigravity 使用的帳號。
 船員或大副用它工作時，它的額度每五分鐘讀取一次；你打開 **智慧等級** 時也會讀取。
 

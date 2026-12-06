@@ -297,6 +297,32 @@ describe("an Antigravity crewmate", () => {
     );
   });
 
+  // Intent: INF-9508 - Orchestrator models work only inside Antigravity.
+  it("refuses a wanted Orchestrator model and stops a turn moved to one", async () => {
+    const ORCH = { id: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" };
+    await expect(
+      setUp({ models: [ORCH, GEMINI], turns: [] }, { model: ORCH.id }).start(),
+    ).rejects.toThrow(
+      "Orchestrator (Neon) works only inside Antigravity, so Infinitary cannot run it.",
+    );
+    const run = setUp({
+      models: [GEMINI, ORCH],
+      resume: true,
+      turns: [[{ moveModel: ORCH.id }, { wait: "cancel" }], [{ say: "Back on Gemini." }]],
+    });
+    const session = await run.start();
+    await session.prompt("Go.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "task-1",
+      error: "Orchestrator (Neon) works only inside Antigravity, so Infinitary cannot run it.",
+    });
+    expect(run.events).not.toContainEqual({
+      type: "model_served",
+      model: { provider: "google-antigravity", id: ORCH.id },
+    });
+  });
+
   it("ends a turn at once when the program moves it off Gemini, and the next prompt chooses Gemini", async () => {
     // INF-7957's approved plan keeps Gemini-only work: no step of a turn runs
     // on another model while a move back is pending.

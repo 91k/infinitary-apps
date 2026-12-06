@@ -17,7 +17,7 @@ Unattended work is the added risk to a person's Antigravity access that INF-3776
 The program holds the person's Google sign-in, and only the program uses it.
 Infinitary never reads the program's saved sign-in, never calls Google itself, never names itself as another client, never switches the program's sign-in unless the person asks ("Signing in"), and never touches its AI credits setting.
 It names itself `infinitary` in the protocol's `initialize`.
-It offers Gemini models only: a session moves off a non-Gemini default to a Gemini model the sign-in offers, and refuses a non-Gemini model asked for by name.
+It offers Gemini models only, leaving out Antigravity's Orchestrator models (which pair a planner and executor inside Antigravity's own `/model` picker and work only inside Antigravity): a session moves off a non-Gemini or Orchestrator default to a Gemini model the sign-in offers, and refuses a non-Gemini or Orchestrator model asked for by name (`isOfferedAntigravityModel`, `antigravityModelRefusal`).
 A program that lists no models keeps its own model only when that one is Gemini.
 Startup ends by confirming the model: the model the program said last, by a reply or a model update for the conversation being opened, counted in the order their lines arrive (`onAnswer` on `AcpConnection.request`), must be the chosen Gemini one, or no prompt is sent.
 Each conversation confirms its own model: what the program said for a conversation it failed to reopen, or for any other, counts for nothing.
@@ -160,7 +160,7 @@ That Sign in checks first too, so a program signed in again from the terminal cl
 ## The model list
 
 An Antigravity account serves the shipped Gemini list (`ANTIGRAVITY_MODELS`, `antigravityModels.ts`) until the program has named the models it offers that sign-in.
-Each session hands over the models the program offered when its conversation opened, and `AntigravityOffers` keeps the Gemini ones as the account's list, read by the served-models catalog (`docs/model-lists.md`); a changed list re-reads the account's served list.
+Each session hands over the models the program offered when its conversation opened, and `AntigravityOffers` keeps the offered Gemini models (excluding any model whose id or name says Orchestrator) as the account's list, read by the served-models catalog (`docs/model-lists.md`); a changed list re-reads the account's served list.
 `AntigravityOffers` holds the list only while the app runs.
 
 The background offer check (`AntigravityAuthBackend.checkOffers`, run by `AntigravityHome.checkOffers`) asks the program without a conversation, so a model Google adds to the plan reaches the lists with no session and no press (INF-8664's approved plan, the captain's answer "on its own, plus that menu item").

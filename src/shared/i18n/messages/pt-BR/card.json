@@ -292,6 +292,8 @@
   "cardLeaveHide": "Ocultar",
   "cardLeaveHidePanelRest": "Ocultar · a visualização continua disponível",
   "cardLeaveHideRest": "Ocultar · a tarefa continua",
+  "cardLinkRefused": "O Infinitary não abriu este endereço",
+  "cardLinkRefusedDismiss": "Dispensar",
   "cardModelCreditsMove": "Mudar seu imediato para {model} até lá?",
   "cardModelCreditsOthers": "Os outros modelos ainda têm franquia, e suas mensagens ficam guardadas.",
   "cardModelCreditsSpent": "{model} precisa de uso extra, e {account} o esgotou",

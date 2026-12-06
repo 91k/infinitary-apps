@@ -711,6 +711,8 @@
 "cardLeaveHide" = "Ausblenden";
 "cardLeaveHidePanelRest" = "Ausblenden · die Ansicht bleibt verfügbar";
 "cardLeaveHideRest" = "Ausblenden · die Aufgabe geht weiter";
+"cardLinkRefused" = "Infinitary hat diese Adresse nicht geöffnet";
+"cardLinkRefusedDismiss" = "Ausblenden";
 "cardModelCreditsMove" = "Deinen ersten Offizier bis dahin zu %1$@ wechseln?";
 "cardModelCreditsOthers" = "Die anderen Modelle haben noch Kontingent, und deine Nachrichten bleiben gespeichert.";
 "cardModelCreditsSpent" = "%2$@ braucht zusätzliche Nutzung, und %1$@ hat sie aufgebraucht";

@@ -711,6 +711,8 @@
 "cardLeaveHide" = "إخفاء";
 "cardLeaveHidePanelRest" = "إخفاء · يبقى العرض متاحًا";
 "cardLeaveHideRest" = "إخفاء · تستمر المهمة";
+"cardLinkRefused" = "لم يفتح Infinitary هذا العنوان";
+"cardLinkRefusedDismiss" = "تجاهل";
 "cardModelCreditsMove" = "هل تنقل نائب القبطان إلى %1$@ حتى ذلك الحين؟";
 "cardModelCreditsOthers" = "لا يزال لدى نماذجه الأخرى رصيد، ورسائلك محفوظة.";
 "cardModelCreditsSpent" = "يحتاج %2$@ إلى استخدام إضافي، وقد استنفده %1$@";

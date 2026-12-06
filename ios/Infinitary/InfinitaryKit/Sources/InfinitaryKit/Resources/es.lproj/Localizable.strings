@@ -711,6 +711,8 @@
 "cardLeaveHide" = "Ocultar";
 "cardLeaveHidePanelRest" = "Ocultar · la vista sigue disponible";
 "cardLeaveHideRest" = "Ocultar · la tarea sigue";
+"cardLinkRefused" = "Infinitary no abrió esta dirección";
+"cardLinkRefusedDismiss" = "Descartar";
 "cardModelCreditsMove" = "¿Pasar a tu primer oficial a %1$@ hasta entonces?";
 "cardModelCreditsOthers" = "Sus otros modelos aún tienen asignación, y tus mensajes se guardan.";
 "cardModelCreditsSpent" = "%2$@ necesita uso adicional, y %1$@ lo ha agotado";

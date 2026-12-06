@@ -26569,6 +26569,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Hide · the task goes on`;
   }
+  function cardLinkRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يفتح Infinitary هذا العنوان`;
+      case "de":
+        return `Infinitary hat diese Adresse nicht geöffnet`;
+      case "es":
+        return `Infinitary no abrió esta dirección`;
+      case "fr":
+        return `Infinitary n’a pas ouvert cette adresse`;
+      case "ja":
+        return `Infinitary はこのアドレスを開きませんでした`;
+      case "ko":
+        return `Infinitary가 이 주소를 열지 않았어요`;
+      case "pt-BR":
+        return `O Infinitary não abriu este endereço`;
+      case "zh-Hans":
+        return `Infinitary 没有打开此地址`;
+      case "zh-Hant":
+        return `Infinitary 沒有開啟此位址`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ðîð ñöţ öþéñ ţĥîš áððŕéšš ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary did not open this address‬`;
+    }
+    return `Infinitary did not open this address`;
+  }
+  function cardLinkRefusedDismiss() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تجاهل`;
+      case "de":
+        return `Ausblenden`;
+      case "es":
+        return `Descartar`;
+      case "fr":
+        return `Ignorer`;
+      case "ja":
+        return `閉じる`;
+      case "ko":
+        return `닫기`;
+      case "pt-BR":
+        return `Dispensar`;
+      case "zh-Hans":
+        return `关闭`;
+      case "zh-Hant":
+        return `關閉`;
+      case "en-XA":
+        return `[Ðîšɱîšš ~~~]`;
+      case "ar-XB":
+        return `‮Dismiss‬`;
+    }
+    return `Dismiss`;
+  }
   function cardModelCreditsMove(input2) {
     const model = input2.model;
     switch (currentLanguage()) {
@@ -163613,6 +163667,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardLeaveHide,
     cardLeaveHidePanelRest,
     cardLeaveHideRest,
+    cardLinkRefused,
+    cardLinkRefusedDismiss,
     cardModelCreditsMove,
     cardModelCreditsOthers,
     cardModelCreditsSpent,
@@ -168588,6 +168644,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardLeaveHide": [],
     "cardLeaveHidePanelRest": [],
     "cardLeaveHideRest": [],
+    "cardLinkRefused": [],
+    "cardLinkRefusedDismiss": [],
     "cardModelCreditsMove": ["model"],
     "cardModelCreditsOthers": [],
     "cardModelCreditsSpent": ["account", "model"],

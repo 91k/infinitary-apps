@@ -343,6 +343,8 @@
   "cardLeaveHide": "إخفاء",
   "cardLeaveHidePanelRest": "إخفاء · يبقى العرض متاحًا",
   "cardLeaveHideRest": "إخفاء · تستمر المهمة",
+  "cardLinkRefused": "لم يفتح Infinitary هذا العنوان",
+  "cardLinkRefusedDismiss": "تجاهل",
   "cardModelCreditsMove": "هل تنقل نائب القبطان إلى {model} حتى ذلك الحين؟",
   "cardModelCreditsOthers": "لا يزال لدى نماذجه الأخرى رصيد، ورسائلك محفوظة.",
   "cardModelCreditsSpent": "يحتاج {model} إلى استخدام إضافي، وقد استنفده {account}",

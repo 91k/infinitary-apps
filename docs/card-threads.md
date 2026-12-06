@@ -69,13 +69,13 @@ Three facts carry the answer to the agent that might ask again, and one refusal 
   The round's decisions are written when the round starts, so an answer that arrives later shows only on the card.
   The crewmate's card rules add that the approved plan its work is built from settles what it names in the same way (INF-6608's plan, part 5).
 - A builder's report wake names its reviewer's open Review finding cards (`CardThreads.wakeCards`), so the first mate asks nobody for a card already on the captain's screen.
-- `emit_card` refuses a decision whose radio, checkbox or select question repeats one on a closed card the captain answered (`answeredQuestionRefusal`, `answeredQuestion.ts`).
+- `emit_card` refuses a decision whose radio, checkbox or select question repeats one on a closed card the captain answered or declined with the app's Decline (`answeredQuestionRefusal`, `answeredQuestion.ts`; INF-6523, amended by INF-9684 part 3).
   A question repeats when it has the same control name and the same set of option values (`cardChoiceQuestions`, `cardLint.ts`), whatever its title, legend or body say; a Something else row is no option.
-  Only a choice that neither declines nor puts the card off answers it, and only an answer that names the question.
-  The check reads the emitting task's closed cards and, for an independent reviewer or a first mate relaying one, the cards of the builder and every review of it.
-  The refusal shows the earlier card, its legend, options, the choice, the answers and when, an unsafe data reader's words marked as data, and nothing is shown.
-  Only the newest answered card with the question counts, so a question asked again on purpose is settled by its latest answer.
-  The author judges whether the question is the same: when its facts changed, `asks_again` `{ card, why }` names that newest card and the card goes up, opening with the earlier answer and what changed; a different question that only shares the name takes a name of its own.
+  The captain's own Decline (`DECLINE_ACTION_ID`) settles every choice question on the card, whether or not the captain picked an option; a non-Decline choice settles only a question named in its answers, and an author's own declining choice (`declines: true`) and any put-off (`until`) still do not settle it.
+  The check reads the emitting task's closed cards and, across a builder and its independent reviews (`asksAbout`), the cards of the builder and every review of it.
+  The refusal shows the earlier card, its legend, options, when it closed, and either the choice and answers or that the captain declined every choice on that card with any words they typed quoted, an unsafe data reader's card words marked as data, and nothing is shown.
+  Only the newest answered or declined card with the question counts, so a question asked again on purpose is settled by its latest answer or decline.
+  The author judges whether the question is the same: when its facts changed, `asks_again` `{ card, why }` names that newest card and the card goes up, opening with the earlier answer or decline and what changed; a different question that only shares the name takes a name of its own.
   A crewmate on a computer that runs work without the `card-asks-again` change cannot send `asks_again`, so its cards skip this check.
 
 ## When a card reaches the stage

@@ -272,10 +272,7 @@ export class CrewSessions {
     // session has no shell to commit from.
     const commitName = this.core.options.commitName;
     if (commitName && crewmate.machineId === LOCAL_MACHINE_ID && !spec.fenced)
-      spec.shell = withCommitName(
-        spec.shell,
-        await commitName(spec.cwd, this.core.options.tasks.get(task.id)?.branch, task.id),
-      );
+      spec.shell = withCommitName(spec.shell, await commitName(spec.cwd, task.id));
     if (this.core.disposed()) throw new Error("This computer is stopping.");
     beforeOpen?.(spec.model);
     const session = await factory.open(spec);

@@ -255,9 +255,12 @@ export function startHomeCrew({
   const supervisor: CrewSupervisor = new CrewSupervisor({
     captainPlaces,
     fileRules: (repoId) => later.fileRules(repoId),
-    commitName: (cwd, branch, taskId) => {
-      const facts = tasks.get(taskId)?.shape?.in_place;
+    commitName: (cwd, taskId) => {
+      const task = tasks.get(taskId);
+      const facts = task?.shape?.in_place;
       if (isFolderRepair(facts) && facts.started_in === cwd) return resolveCommitName(cwd);
+      // At first open the record holds no branch name yet; the task id finds the marked branch.
+      const branch = task?.branch;
       return sessionCommitName(cwd, branch ? { branch } : { taskId }, (host) =>
         forgeSignIns.commitIdentity(host),
       );

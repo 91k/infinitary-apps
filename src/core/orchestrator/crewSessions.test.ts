@@ -321,8 +321,7 @@ describe("a crewmate's session, as CrewSessions holds it", () => {
     await vi.waitFor(() => expect(h.sessionSpecs).toHaveLength(1));
 
     const spec = h.sessionSpecs[0];
-    // At first open the task id selects the marked branch, before the record holds its name.
-    expect(commitName.mock.calls).toEqual([[spec?.cwd, "", taskId]]);
+    expect(commitName.mock.calls).toEqual([[spec?.cwd, taskId]]);
     expect(spec?.shell?.env).toMatchObject({
       GIT_AUTHOR_NAME: "Ada Lovelace",
       GIT_AUTHOR_EMAIL: "ada@example.com",

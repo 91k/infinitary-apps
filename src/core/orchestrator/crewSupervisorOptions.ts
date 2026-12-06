@@ -384,11 +384,7 @@ export type CrewSupervisorOptions = {
    * working copy when it opens here (`workspace/commitName.ts`). Absent, as
    * in tests that open sessions with no real git, the shell carries none.
    */
-  commitName?: (
-    cwd: string,
-    branch: string | null | undefined,
-    taskId: string,
-  ) => Promise<CommitName>;
+  commitName?: (cwd: string, taskId: string) => Promise<CommitName>;
   workspace: WorkspaceService;
   repos: RepoRegistry;
   /** Resolve a project's contribution destination before starting code work, on either computer. */

@@ -1330,7 +1330,7 @@ The visual rules are the design skill's (`components/cards/ResponseCard.prompt.m
   A figure that moves by its own script is a part like any other, and the mount path draws its bars as srcdoc does; a change to the script alone is no change.
   A change only to the title or the buttons gets the line alone, and a change only to what the host itself rewrites gets nothing.
 - **What the crewmate is told (FI3-627).**
-  The captain's reply is best met by editing only the parts the captain's words changed, so the comparison above can mark them; the `body_file` parameter and the card body folder note nudge toward that and allow a full rewrite when the answer itself changed shape (the opening sentence then says what changed).
+  The captain's reply is best met by editing only the parts the captain's words changed, so the comparison above can mark them; the `body_file` parameter, which the card body folder note points to, nudges toward that and allows a full rewrite when the answer itself changed shape (the opening sentence then says what changed).
   It is a nudge, never a rule.
   When a crewmate revises a card the captain has seen, the `emit_card` result also carries the app's own count (`CardService.revisionChanges`, the same comparison against the newest seen version, read on the newest write instead of the stage's): parts new and removed, and "Rewritten" with no change bars when over half is new.
   A preview gets the counts only, a card never seen gets none, and nothing is refused.

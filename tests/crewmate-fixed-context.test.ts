@@ -462,7 +462,8 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
             OLLAMA_MIN_CONTEXT,
           );
         // INF-2930: a prompt up to the hard line still leaves the
-        // conversation the room that line leaves, half of what the budget promises.
+        // conversation the room that line leaves, less than the promised one
+        // while an overrun waits for its trim.
         expect(fits(roomAtHardLine(CREWMATE_BUDGET)), label(runtime, kind)).toBe(true);
         const room = OLLAMA_MIN_CONTEXT - LOCAL_CONTEXT_RESERVE - fixedTokens(systemPrompt);
         expect(fits(room), label(runtime, kind)).toBe(true);

@@ -585,7 +585,8 @@ One text in the shared card rules (`CARD_AUTHORING`, `src/core/prompts/cardContr
 A question carries it when its options differ under two or more qualities of the whole product.
 It carries none when the choice is a look, wording or layout, whose drawing or preview is the comparison; when its options differ inside one quality; or for a yes or no, a consent or a plan card's careful-review list.
 A review finding's question always carries it (Review finding attribution, below), as does a question about a pull request comment.
-The author writes a plain table marked `data-inf-tradeoff` inside the question's fieldset, under its options.
+The author writes a plain table marked `data-inf-tradeoff` inside the question's fieldset, after its options.
+A table written after the question's fieldset instead, outside every fieldset, weighs the nearest fieldset that ends before it, and the whole body only when none does, so a later question offering the same value as an earlier one, such as `as-built`, still draws its chart in its own place (INF-9666).
 Its first row is an empty cell, then one cell per heading where the options differ, two or more; a heading names a quality of the whole product the person wants more of, in one or two words that would fit an unrelated change, written as the author chose it.
 The rules ask for the fewest headings that show the difference and give user experience, security, privacy, reliability, control, save cost, maintainability and ship fast as examples, never a closed set: the author chooses whatever headings the choice turns on.
 With a table, each option's label is a dozen words at most, with one line naming the headings on which the options are level and one naming the pick and what it gives up; the reasons sit in the table, folded under the chart.

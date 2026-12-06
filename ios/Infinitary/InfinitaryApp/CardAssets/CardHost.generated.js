@@ -183665,7 +183665,13 @@ ${FRAME_KEYBOARD_SCRIPT}
   }
   function questionOf(table, root2) {
     for (let at = table.parent; at; at = at.parent) if (tagOf(at) === "fieldset") return at;
-    return root2;
+    const starts = table.startIndex ?? 0;
+    let nearest;
+    for (const each of descendants(root2, (node2) => tagOf(node2) === "fieldset")) {
+      const ends = each.endIndex ?? Number.POSITIVE_INFINITY;
+      if (ends < starts && ends > (nearest?.endIndex ?? -1)) nearest = each;
+    }
+    return nearest ?? root2;
   }
   function choicesIn(question) {
     return descendants(question, (each) => {

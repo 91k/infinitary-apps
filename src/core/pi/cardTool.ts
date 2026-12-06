@@ -11,6 +11,7 @@ import {
   type CardPicture,
   LIVE_ATTACHMENT_LABEL_MAX,
 } from "@shared/cards";
+import { servedNumber } from "@shared/i18n/format";
 import { integrationSignIn, isIntegrationSignIn } from "@shared/integrations";
 import type { SqlViewName } from "@shared/personal/contracts";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
@@ -1142,7 +1143,9 @@ async function emitCard(
       ? await readCardBodyFile(params.body_file, options.cardBodiesDir)
       : (params.body as string);
   if (sourceBody.length > MAX_CARD_BODY_LENGTH) {
-    throw new Error("Card body too large (64KB max); emit a smaller card.");
+    throw new Error(
+      `Card body too large: ${servedNumber(sourceBody.length)} characters, over the ${servedNumber(MAX_CARD_BODY_LENGTH)}-character (64 KB) limit; emit a smaller card.`,
+    );
   }
   // Measured as the window will receive it, against the window's own limit (INF-3887).
   const tooLarge = cardSizeRefusal(sourceBody);

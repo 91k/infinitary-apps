@@ -1,3 +1,4 @@
+import { formatRefusalList } from "@shared/refusalList";
 import { type TObject, Type } from "typebox";
 import type { BoundTool } from "../session/tools";
 import type { AskCapture } from "./askCapture";
@@ -115,6 +116,18 @@ function steerBesideSourceRefusal(askIds: readonly string[], sources: readonly s
   return `This turn holds ${messages} mid-turn beside another source: name the one this work answers, the message with ask_id (or "" if unrelated) or the source with origin${sourceList}.`;
 }
 
+function unknownOriginRefusal(named: unknown, sources: readonly string[]): string {
+  const given = typeof named === "string" ? `"${named}"` : String(named);
+  if (sources.length === 0) {
+    // i18n-exempt: a refusal served to the first mate, never shown to a person
+    return `origin ${given} names no automation run, card choice or crewmate report this turn has read; this turn read none. Name the captain's message with ask_id, or omit origin.`;
+  }
+  // i18n-exempt: a refusal served to the first mate, never shown to a person
+  const listed = formatRefusalList(sources, "read the turn's inbox wakes for the rest");
+  // i18n-exempt: a refusal served to the first mate, never shown to a person
+  return `origin ${given} names no automation run, card choice or crewmate report this turn has read. This turn read ${listed}; pass one of those as origin, or name the captain's message with ask_id.`;
+}
+
 // Work keeps one source: a message makes it the captain's, a run its rule's,
 // and the host never keeps one and drops the other. A click or a report named
 // beside a message keeps the message, as the core's ask_id line asks.
@@ -229,10 +242,7 @@ export function withAskAttribution<Tool extends BoundTool>(
       }
       const runs = answered || !filing ? [] : capture.severalRuns();
       if (runs.length > 0) throw new Error(severalRunsRefusal(capture.runNames()));
-      if (!answered)
-        throw new Error(
-          "origin must name an automation run, card choice or crewmate report this turn has read.",
-        );
+      if (!answered) throw new Error(unknownOriginRefusal(named, capture.readSourceNames()));
       return capture.withAsk(askId, () => tool.run(input, signal), answered, declares, also);
     },
   } as unknown as AttributedTool<Tool>;

@@ -976,3 +976,17 @@ it("opens a crewmate's reader in its account's allowance reader sheet, and refus
   ).rejects.toThrow("with target subscriptions");
   expect(onCard).toHaveBeenCalledOnce();
 });
+
+// INF-9094 part 4: oversized card body prints its measured length beside the 64 KB limit.
+it("prints the body's character count beside the 64 KB limit when a card body is too large", async () => {
+  const onCard = vi.fn((_card: DeclaredCardInput) => "card-1");
+  const tool = bindTool(EMIT_CARD_TOOL, { onCard, taskId: "t1" });
+  const oversized = `<p>${"a".repeat(66_000)}</p>`;
+  await expect(
+    tool.run({
+      title: "Oversized note",
+      body: oversized,
+    }),
+  ).rejects.toThrow("66,007 characters, over the 65,536-character (64 KB) limit");
+  expect(onCard).not.toHaveBeenCalled();
+});

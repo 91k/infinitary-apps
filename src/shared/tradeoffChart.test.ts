@@ -298,10 +298,25 @@ describe("a tradeoff row names its own option", () => {
 </table>`;
 
   it("refuses the card whose bare rows matched its empty-valued write-in, and draws it as written", () => {
-    expect(tradeoffProblem(INF_8942)).toContain(
-      'the tradeoff row "Replay real sessions" names no option',
-    );
+    const problem = tradeoffProblem(INF_8942);
+    expect(problem).toContain('the tradeoff row "Replay real sessions" names no option');
+    // INF-9094 part 4: prints the question's offered option values, omitting the write-in.
+    expect(problem).toContain('"replay", "ship", "stop"');
     expect(withTradeoffCharts(INF_8942)).toBe(INF_8942);
+  });
+
+  // INF-9094 part 4: unknown and write-in option refusals print the question's valid option values.
+  it("lists the question's offered option values when data-inf-option is unknown or names the write-in", () => {
+    const unknown = tradeoffProblem(
+      question(THREE.replace('data-inf-option="site-only"', 'data-inf-option="other"')),
+    );
+    expect(unknown).toContain('"as-built", "redirects-only", "site-only"');
+    expect(unknown).not.toContain('"something-else"');
+
+    const writeIn = tradeoffProblem(
+      question(THREE.replace('data-inf-option="site-only"', 'data-inf-option="something-else"')),
+    );
+    expect(writeIn).toContain('"as-built", "redirects-only", "site-only"');
   });
 
   it.each([

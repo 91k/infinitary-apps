@@ -449,6 +449,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     MAX_CARD_BODY_LENGTH: physical("refused in words naming 64KB; emit a smaller card"),
     MAX_FILE_BYTES: physical("refused in words naming 64KB; emit a smaller card"),
   },
+  "src/core/pi/validationEvidence.ts": {
+    MAX_VALIDATION_TEXT_BYTES: physical(
+      "refused in words naming the measured byte count and 1 MB limit; keep smaller excerpts or fewer text files",
+    ),
+  },
   "src/core/pi/cardImages.ts": {
     MAX_PICTURE_BYTES: physical("refused in words naming 8MB; show a smaller picture"),
     MAX_DEMO_BYTES: physical("refused in words naming 16MB; shorten it or lower its quality"),
@@ -574,6 +579,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   // A project file's schedule takes the app's own repeating floor (`MIN_INTERVAL_MINUTES`, docs/project-files.md).
   "src/shared/projectFiles.ts": {
     FLOOR_MINUTES: record("the rule file is a fault naming the floor; its rule keeps its last applied version"),
+  },
+  "src/shared/refusalList.ts": {
+    REFUSAL_LIST_CAP: physical(
+      "long refusal lists print the total count, the first 10 names and the read that lists the rest",
+    ),
   },
   "src/shared/ambientOwn.ts": {
     OWN_STYLE_NOTES_MAX: physical(

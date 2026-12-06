@@ -29,6 +29,7 @@ import {
   onStage,
   type PastCard,
 } from "@shared/cards";
+import { unknownCloseCardRefusal } from "@shared/refusalList";
 import { shortTaskTitle } from "@shared/taskTitle";
 import { unstepped } from "../freeze/passSteps";
 import { decidedCardWidth } from "../pi/cardWidth";
@@ -947,10 +948,9 @@ export class CardService {
     if (!id) throw new Error("card_id is required.");
     const card = this.cards.get(id);
     if (!card) {
-      if (this.host.cardStore.get(id)) {
-        throw new Error(`Card "${id}" is already closed.`);
-      }
-      throw new Error(`Unknown card "${id}".`);
+      if (this.host.cardStore.get(id)) throw new Error(`Card "${id}" is already closed.`);
+      const open = this.cards.values();
+      throw new Error(unknownCloseCardRefusal(id, actor, open, FIRSTMATE_CARD_PREFIX));
     }
     if (actor.kind === "firstmate" && !card.id.startsWith(FIRSTMATE_CARD_PREFIX)) {
       // Retired with the close rule (cards-as-threads phase 1, captain's Q3

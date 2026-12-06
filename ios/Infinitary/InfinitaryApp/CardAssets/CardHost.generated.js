@@ -170130,6 +170130,20 @@ ${FRAME_KEYBOARD_SCRIPT}
     walk(document2.children);
     return result;
   }
+  const REFUSAL_LIST_CAP = 10;
+  function formatRefusalList(items, readRest, cap = REFUSAL_LIST_CAP) {
+    if (items.length <= cap) return items.join(", ");
+    const shown = items.slice(0, cap).join(", ");
+    const rest = servedNumber(items.length - cap);
+    const total = servedNumber(items.length);
+    return readRest ? (
+      // i18n-exempt: refusal text served to an agent, never shown to a person
+      `${total} total, first ${servedNumber(cap)}: ${shown} (${rest} more; ${readRest})`
+    ) : (
+      // i18n-exempt: refusal text served to an agent, never shown to a person
+      `${total} total, first ${servedNumber(cap)}: ${shown} (${rest} more)`
+    );
+  }
   const TRADEOFF_LEVELS = ["low", "medium", "high"];
   function isElement(node2) {
     return ELEMENT_TYPES.has(node2.type);
@@ -170198,6 +170212,15 @@ ${FRAME_KEYBOARD_SCRIPT}
     }
     const question = questionOf(table, root2);
     const choices = choicesIn(question);
+    const validOptions = [
+      ...new Set(
+        choices.filter((each) => !hasHook(each.attribs, "write-in")).map((each) => each.attribs?.value ?? "on")
+      )
+    ];
+    const optionList = validOptions.length > 0 ? ` This question's option values are ${formatRefusalList(
+      validOptions.map((value) => `"${value}"`),
+      "read the question's inputs for the rest"
+    )}.` : " This question offers no radio or checkbox options.";
     const rows = [];
     const labels2 = [];
     const named = /* @__PURE__ */ new Map();
@@ -170209,7 +170232,7 @@ ${FRAME_KEYBOARD_SCRIPT}
       if (!option) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
-          problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.`
+          problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.${optionList}`
         };
       }
       const offering = choices.filter((each) => (each.attribs?.value ?? "on") === option);
@@ -170217,13 +170240,13 @@ ${FRAME_KEYBOARD_SCRIPT}
       if (!choice) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
-          problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.`
+          problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.${optionList}`
         };
       }
       if (offering.some((each) => hasHook(each.attribs, "write-in"))) {
         return {
           // i18n-exempt: a card check refusal served to the author model, never shown
-          problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.`
+          problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.${optionList}`
         };
       }
       const earlier = named.get(option);

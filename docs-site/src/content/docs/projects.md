@@ -191,7 +191,7 @@ To set it for one task alone, ask your first mate.
 
 **Rigor** sets how thoroughly work is checked: **Quick**, **Default** or **Careful**.
 A pull request's description holds the change's story with no hidden lines.
-On GitHub, a **Careful** change ends it with a review record only when the project's checks read one.
+On GitHub, a **Careful** change ends it with a review record, hidden from the page, only when the project's checks read one.
 
 **Disclose AI assistance** is on for a project whose changes go through pull requests.
 When a crewmate reviews someone else's pull request, the comment it posts opens with a line saying an Infinitary crewmate wrote it.

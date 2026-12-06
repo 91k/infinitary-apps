@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "2e6c9b6785a8b81a"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -218,7 +218,7 @@ Pour le régler sur une seule tâche, demandez à votre second.
 
 **Soin** règle le degré de vérification du travail : **Rapide**, **Par défaut** ou **Minutieux**.
 La description d’une demande de tirage contient l’histoire du changement, sans lignes cachées.
-Sur GitHub, un changement **Minutieux** la termine par une fiche de revue seulement quand les vérifications du projet en lisent une.
+Sur GitHub, un changement **Minutieux** la termine par une fiche de revue, masquée sur la page, seulement quand les vérifications du projet en lisent une.
 
 **Signaler l’aide de l’IA** est activé pour un projet dont les changements passent par des demandes de tirage.
 Quand un équipier relit la demande de tirage d’une autre personne, le commentaire qu’il publie commence par une ligne qui dit qu’un équipier d’Infinitary l’a écrit.

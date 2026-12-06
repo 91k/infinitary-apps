@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "2e6c9b6785a8b81a"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -218,7 +218,7 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 
 **謹慎度** 設定工作要檢查得多仔細：**快速**、**預設** 或 **謹慎**。
 pull request 的描述包含變更說明，沒有隱藏的行。
-在 GitHub 上，**謹慎** 的變更只有在專案的檢查會讀取審查紀錄時，才會在描述結尾附上審查紀錄。
+在 GitHub 上，**謹慎** 的變更只有在專案的檢查會讀取審查紀錄時，才會在描述結尾附上頁面上看不到的審查紀錄。
 
 對變更透過 pull request 進入的專案，**說明 AI 協助** 預設開啟。
 船員審查他人的 pull request 時，發布的留言以一行說明由 Infinitary 船員撰寫的文字開頭。

@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "2e6c9b6785a8b81a"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -218,7 +218,7 @@ Infinitary 重新启动后会记住你的聚焦。
 
 **把关** 设置工作检查的严格程度：**快速**、**默认** 或 **谨慎**。
 拉取请求的描述包含改动说明，没有隐藏的行。
-在 GitHub 上，**谨慎** 的改动只有在项目的检查会读取审查记录时，才会在描述末尾附上审查记录。
+在 GitHub 上，**谨慎** 的改动只有在项目的检查会读取审查记录时，才会在描述末尾附上页面上看不到的审查记录。
 
 对改动通过拉取请求进入的项目，**说明 AI 协助** 默认开启。
 船员审查他人的拉取请求时，发布的评论以一行说明由 Infinitary 船员撰写的文字开头。

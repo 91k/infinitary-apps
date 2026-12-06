@@ -703,6 +703,7 @@
 "cardLastPartWaiting" = "대기 중";
 "cardLastPartWays" = "지금 시작을 누르면 시작해요. 계속 기다리게 두기를 누르면 그대로 두고, 나중에 다른 부분이 끝날 때만 이 카드가 다시 돌아와요. 바꾸거나 중단하려면 여기에 답장하세요.";
 "cardLeaveAside" = "치워 두기";
+"cardLeaveAsideDecisionRest" = "치워 두기 · 계속 답변을 기다려요; 거절하면 끝나요";
 "cardLeaveAsideRest" = "치워 두기 · 작업에서 기다리다가 바뀌면 다시 나와요";
 "cardLeaveHide" = "숨기기";
 "cardLeaveHidePanelRest" = "숨기기 · 보기는 계속 쓸 수 있어요";
@@ -941,8 +942,8 @@
 "commandCardsChoice4Words" = "카드, 버튼";
 "commandCardsCursor" = "카드에서 커서 이동";
 "commandCardsCursorWords" = "커서, 노멀, vim, 이동, 복사";
-"commandCardsDecline" = "카드의 모든 선택지 거절";
-"commandCardsDeclineWords" = "카드, 거절, 아니요, 나중에, 없음, 거부";
+"commandCardsDecline" = "어떤 선택지도 고르지 않고 카드 끝내기";
+"commandCardsDeclineWords" = "카드, 거절, 아니요, 나중에, 없음, 거부, 닫기, 해결됨, 더 이상 필요 없음";
 "commandCardsDone" = "알림의 완료 또는 확인 누르기";
 "commandCardsDoneWords" = "카드, 알림, 답변, 완료, 확인";
 "commandCardsFind" = "이 카드에서 찾기";

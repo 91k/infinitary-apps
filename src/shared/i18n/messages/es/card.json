@@ -287,6 +287,7 @@
   "cardLastPartWaiting": "Esperando",
   "cardLastPartWays": "Empezar ahora la empieza. Dejar que espere la deja como está, y esta tarjeta solo vuelve si otra parte termina más adelante. Para cambiarla o abandonarla, responde aquí.",
   "cardLeaveAside": "Apartar",
+  "cardLeaveAsideDecisionRest": "Apartar · sigue esperándote; Rechazar la termina",
   "cardLeaveAsideRest": "Apartar · espera en Tareas y vuelve cuando cambie",
   "cardLeaveHide": "Ocultar",
   "cardLeaveHidePanelRest": "Ocultar · la vista sigue disponible",

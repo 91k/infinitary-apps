@@ -253,6 +253,7 @@
   "cardLastPartWaiting": "待機中",
   "cardLastPartWays": "今すぐ開始 で開始します。待たせておく ではそのままにし、後で別のパートが終わったときだけこのカードが戻ります。変更や取りやめは、ここに返信してください。",
   "cardLeaveAside": "脇に置く",
+  "cardLeaveAsideDecisionRest": "脇に置く · あなたの返答待ちのまま；お断りで終了",
   "cardLeaveAsideRest": "脇に置く · タスクで待機し、変化があると戻ります",
   "cardLeaveHide": "隠す",
   "cardLeaveHidePanelRest": "隠す · ビューは引き続き使えます",

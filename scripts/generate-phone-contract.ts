@@ -435,8 +435,8 @@ enum PhoneCardWords {
         ${fill(leave.answerDoneRest("__TASK_KEY__"), { __TASK_KEY__: "taskKey" })}
     }
     static let decline = ${text(leave.DECLINE_LABEL)}
-    static let putAside = ${text(leave.CARD_LEAVE.decision.label)}
-    static let putAsideRest = ${text(leave.CARD_LEAVE.decision.restWords)}
+    static let putAside = ${text(leave.CARD_LEAVE.note.label)}
+    static let putAsideRest = ${text(leave.CARD_LEAVE.note.restWords)}
     static let requiredActionsLead = ${text(required.REQUIRED_ACTIONS_LEAD)}
     static let captainStepsLead = ${text(required.CAPTAIN_STEPS_LEAD)}
     static let afterMergeLead = ${text(afterMerge.AFTER_MERGE_LEAD)}

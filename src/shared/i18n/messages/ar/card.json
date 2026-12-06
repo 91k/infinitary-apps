@@ -338,6 +338,7 @@
   "cardLastPartWaiting": "بالانتظار",
   "cardLastPartWays": "«ابدأ الآن» يبدؤه. «دعه ينتظر» يتركه كما هو، ولا تعود هذه البطاقة إلا إذا انتهى جزء آخر لاحقًا. لتغييره أو إسقاطه، رُدّ هنا.",
   "cardLeaveAside": "وضع جانبًا",
+  "cardLeaveAsideDecisionRest": "وضع جانبًا · لا تزال بانتظارك؛ الرفض ينهيها",
   "cardLeaveAsideRest": "وضع جانبًا · تنتظر في المهام وتعود عندما تتغيّر",
   "cardLeaveHide": "إخفاء",
   "cardLeaveHidePanelRest": "إخفاء · يبقى العرض متاحًا",

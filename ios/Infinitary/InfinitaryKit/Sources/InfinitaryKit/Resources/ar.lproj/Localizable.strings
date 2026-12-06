@@ -703,6 +703,7 @@
 "cardLastPartWaiting" = "بالانتظار";
 "cardLastPartWays" = "«ابدأ الآن» يبدؤه. «دعه ينتظر» يتركه كما هو، ولا تعود هذه البطاقة إلا إذا انتهى جزء آخر لاحقًا. لتغييره أو إسقاطه، رُدّ هنا.";
 "cardLeaveAside" = "وضع جانبًا";
+"cardLeaveAsideDecisionRest" = "وضع جانبًا · لا تزال بانتظارك؛ الرفض ينهيها";
 "cardLeaveAsideRest" = "وضع جانبًا · تنتظر في المهام وتعود عندما تتغيّر";
 "cardLeaveHide" = "إخفاء";
 "cardLeaveHidePanelRest" = "إخفاء · يبقى العرض متاحًا";
@@ -941,8 +942,8 @@
 "commandCardsChoice4Words" = "بطاقة, زر";
 "commandCardsCursor" = "تحريك مؤشر في البطاقة";
 "commandCardsCursorWords" = "مؤشر, عادي, vim, تحريك, نسخ";
-"commandCardsDecline" = "رفض كل خيارات البطاقة";
-"commandCardsDeclineWords" = "بطاقة, رفض, لا, ليس الآن, لا شيء";
+"commandCardsDecline" = "إنهاء البطاقة من دون أيّ من خياراتها";
+"commandCardsDeclineWords" = "بطاقة, رفض, لا, ليس الآن, لا شيء, استبعاد, إغلاق, تمّ حسمه, لم يعد مطلوبًا";
 "commandCardsDone" = "ضغط «تم» أو «فهمت» في الملاحظة";
 "commandCardsDoneWords" = "بطاقة, ملاحظة, إجابة, تم, فهمت";
 "commandCardsFind" = "البحث في هذه البطاقة";

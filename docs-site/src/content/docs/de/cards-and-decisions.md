@@ -7,7 +7,7 @@ source:
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
-    "2df084835111aaa8"
+    "bf6b3aee1900440d"
   "#answering-a-decision":
     "f8589edcef5be450"
   "#the-reply-field-and-the-thread":
@@ -17,7 +17,9 @@ source:
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
-    "0f0199e57c015636"
+    "991e188c22a3d426"
+  "#when-a-card-no-longer-fits":
+    "7933ab3dbe226270"
   "#finding-words-in-a-card":
     "b8d71a7e044ef381"
   "#links-in-a-card":
@@ -74,7 +76,7 @@ Eine Karte ist von einer von zwei Arten, die oben auf ihr steht:
 - Eine **Entscheidung** bittet dich zu wählen.
   Sie bietet zwei oder drei Möglichkeiten, und die, die ihr Verfasser empfiehlt, ist die Hauptschaltfläche.
 
-Die meisten Entscheidungen haben außerdem eine dezente Schaltfläche **Ablehnen**, um zu allen Möglichkeiten nein zu sagen.
+Die meisten Entscheidungen haben außerdem eine dezente Schaltfläche **Ablehnen**, um die Karte ohne eine ihrer Optionen zu beenden; tippe in das Feld darunter, wenn du den Grund nennen möchtest.
 
 ## Eine Entscheidung beantworten {#answering-a-decision}
 
@@ -156,11 +158,23 @@ Jede Karte hat in ihrer Ecke ein Minus, **Beiseitelegen**.
 Es blendet die Karte aus, ohne sie zu beantworten.
 Deine Auswahl und alles, was du getippt hast, bleiben bei ihr.
 Die Karte wartet in „Aufgaben“ unter „Wartet auf dich“ und kommt zurück, wenn ihr Verfasser sie ändert.
+Bei einer Entscheidung bleibt die Arbeit, die auf diese Entscheidung wartet, angehalten, bis du antwortest oder **Ablehnen** drückst.
 
 - **Karte beiseitelegen**: ⇧⌘M (Ctrl+Shift+M unter Linux und Windows).
 - **Alle Karten beiseitelegen oder zurückholen**: ⌥⇧⌘M (Ctrl+Alt+Shift+M unter Linux und Windows).
 
 Um eine Karte zurückzuholen, klick in „Aufgaben“ auf ihre Aufgabe.
+
+## Wenn eine Karte nicht mehr passt {#when-a-card-no-longer-fits}
+
+Für jeden Grund, aus dem eine Karte weg soll, gibt es einen Weg:
+
+- **Nein, keine davon**: Drücke **Ablehnen**. Die Karte schließt sich, und ihr Verfasser macht ohne diese Optionen weiter.
+- **Anderswo geklärt**: Tippe ein, wo es geklärt wurde, und drücke **Ablehnen**. Die Karte schließt sich, und ihr Verfasser liest diese Arbeit und macht von dort weiter, ohne sie zu wiederholen oder rückgängig zu machen.
+- **Gilt nicht mehr**: Tippe warum und drücke **Ablehnen**. Die Karte schließt sich, und ihr Verfasser lässt die Frage fallen.
+- **Noch nicht**: Drücke **Beiseitelegen**. Die Karte wird ausgeblendet, und ihre Arbeit wartet weiter auf dich.
+- **Darüber sprechen**: Tippe deine Worte und drücke **Chat**. Die Karte bleibt offen, während ihr Verfasser antwortet, sie überarbeitet oder zurückzieht.
+- **Gesehen und erledigt**: Drücke **Schließen** auf einer beendeten Karte oder **Verstanden** auf einer Notiz. Die Karte verschwindet vom Bildschirm, und das Protokoll bleibt unverändert.
 
 ## Worte in einer Karte suchen {#finding-words-in-a-card}
 

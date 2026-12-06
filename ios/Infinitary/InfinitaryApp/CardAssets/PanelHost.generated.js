@@ -26646,6 +26646,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Put aside`;
   }
+  function cardLeaveAsideDecisionRest() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع جانبًا · لا تزال بانتظارك؛ الرفض ينهيها`;
+      case "de":
+        return `Beiseitelegen · wartet weiter auf dich; Ablehnen beendet sie`;
+      case "es":
+        return `Apartar · sigue esperándote; Rechazar la termina`;
+      case "fr":
+        return `Mettre de côté · attend toujours votre réponse ; Refuser y met fin`;
+      case "ja":
+        return `脇に置く · あなたの返答待ちのまま；お断りで終了`;
+      case "ko":
+        return `치워 두기 · 계속 답변을 기다려요; 거절하면 끝나요`;
+      case "pt-BR":
+        return `Deixar de lado · ainda espera por você; Recusar encerra`;
+      case "vi":
+        return `Đặt sang một bên · vẫn đang chờ bạn; Từ chối sẽ kết thúc thẻ`;
+      case "zh-Hans":
+        return `放到一边 · 仍在等你回复；拒绝即可结束`;
+      case "zh-Hant":
+        return `放到一旁 · 仍在等你回覆；拒絕即可結束`;
+      case "en-XA":
+        return `[Þûţ ášîðé · šţîļļ ŵáîţš öñ ýöû; Ðéçļîñé éñðš îţ ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Put aside · still waits on you; Decline ends it‬`;
+    }
+    return `Put aside · still waits on you; Decline ends it`;
+  }
   function cardLeaveAsideRest() {
     switch (currentLanguage()) {
       case "ar":
@@ -34928,60 +34957,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function commandCardsDecline() {
     switch (currentLanguage()) {
       case "ar":
-        return `رفض كل خيارات البطاقة`;
+        return `إنهاء البطاقة من دون أيّ من خياراتها`;
       case "de":
-        return `Jede Wahl auf der Karte ablehnen`;
+        return `Karte ohne eine der Optionen beenden`;
       case "es":
-        return `Rechazar todas las opciones de la tarjeta`;
+        return `Terminar la tarjeta sin elegir ninguna opción`;
       case "fr":
-        return `Refuser tous les choix de la carte`;
+        return `Mettre fin à la carte sans aucun de ses choix`;
       case "ja":
-        return `カードのすべての選択肢を断る`;
+        return `どの選択肢も選ばずにカードを終了`;
       case "ko":
-        return `카드의 모든 선택지 거절`;
+        return `어떤 선택지도 고르지 않고 카드 끝내기`;
       case "pt-BR":
-        return `Recusar todas as escolhas do cartão`;
+        return `Encerrar o cartão sem nenhuma das escolhas`;
       case "vi":
-        return `Từ chối mọi lựa chọn trên thẻ`;
+        return `Kết thúc thẻ mà không chọn phương án nào`;
       case "zh-Hans":
-        return `拒绝卡片上的所有选项`;
+        return `不选任何选项并结束卡片`;
       case "zh-Hant":
-        return `婉拒卡片上的所有選項`;
+        return `不選任何選項並結束卡片`;
       case "en-XA":
-        return `[Ðéçļîñé éṽéŕý çĥöîçé öñ ţĥé çáŕð ~~~~~~~~~~~]`;
+        return `[Éñð ţĥé çáŕð ŵîţĥ ñöñé öƒ îţš çĥöîçéš ~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Decline every choice on the card‬`;
+        return `‮End the card with none of its choices‬`;
     }
-    return `Decline every choice on the card`;
+    return `End the card with none of its choices`;
   }
   function commandCardsDeclineWords() {
     switch (currentLanguage()) {
       case "ar":
-        return `بطاقة, رفض, لا, ليس الآن, لا شيء`;
+        return `بطاقة, رفض, لا, ليس الآن, لا شيء, استبعاد, إغلاق, تمّ حسمه, لم يعد مطلوبًا`;
       case "de":
-        return `Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen`;
+        return `Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen, verwerfen, schließen, erledigt, nicht mehr nötig`;
       case "es":
-        return `tarjeta, rechazar, no, ahora no, ninguna, descartar`;
+        return `tarjeta, rechazar, no, ahora no, ninguna, descartar, cerrar, resuelto, ya no hace falta`;
       case "fr":
-        return `carte, refuser, non, pas maintenant, aucun, rejeter`;
+        return `carte, refuser, non, pas maintenant, aucun, rejeter, écarter, fermer, réglé, plus nécessaire`;
       case "ja":
-        return `カード, 断る, いいえ, 今はしない, なし, 却下`;
+        return `カード, 断る, いいえ, 今はしない, なし, 却下, 閉じる, 解決済み, 不要`;
       case "ko":
-        return `카드, 거절, 아니요, 나중에, 없음, 거부`;
+        return `카드, 거절, 아니요, 나중에, 없음, 거부, 닫기, 해결됨, 더 이상 필요 없음`;
       case "pt-BR":
-        return `cartão, recusar, não, agora não, nenhuma, rejeitar`;
+        return `cartão, recusar, não, agora não, nenhuma, rejeitar, dispensar, fechar, resolvido, não é mais necessário`;
       case "vi":
-        return `thẻ, từ chối, không, để sau, bỏ qua`;
+        return `thẻ, từ chối, không, để sau, bỏ qua, đóng, đã giải quyết, không cần nữa`;
       case "zh-Hans":
-        return `卡片, 拒绝, 不, 暂不, 都不要, 驳回`;
+        return `卡片, 拒绝, 不, 暂不, 都不要, 驳回, 关闭, 忽略, 已解决, 不再需要`;
       case "zh-Hant":
-        return `卡片, 婉拒, 不要, 暫時不要, 都不要, 拒絕`;
+        return `卡片, 婉拒, 不要, 暫時不要, 都不要, 拒絕, 關閉, 忽略, 已解決, 不再需要`;
       case "en-XA":
-        return `[çáŕð, ðéçļîñé, ñö, ñöţ ñöŵ, ñöñé, ŕéĵéçţ ~~~~~~~~~~~~~~]`;
+        return `[çáŕð, ðéçļîñé, ñö, ñöţ ñöŵ, ñöñé, ŕéĵéçţ, ðîšɱîšš, çļöšé, šéţţļéð, ñö ļöñĝéŕ ñééðéð ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮card, decline, no, not now, none, reject‬`;
+        return `‮card, decline, no, not now, none, reject, dismiss, close, settled, no longer needed‬`;
     }
-    return `card, decline, no, not now, none, reject`;
+    return `card, decline, no, not now, none, reject, dismiss, close, settled, no longer needed`;
   }
   function commandCardsDone() {
     switch (currentLanguage()) {
@@ -163388,6 +163417,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardLastPartWaiting,
     cardLastPartWays,
     cardLeaveAside,
+    cardLeaveAsideDecisionRest,
     cardLeaveAsideRest,
     cardLeaveHide,
     cardLeaveHidePanelRest,
@@ -168347,6 +168377,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardLastPartWaiting": [],
     "cardLastPartWays": [],
     "cardLeaveAside": [],
+    "cardLeaveAsideDecisionRest": [],
     "cardLeaveAsideRest": [],
     "cardLeaveHide": [],
     "cardLeaveHidePanelRest": [],

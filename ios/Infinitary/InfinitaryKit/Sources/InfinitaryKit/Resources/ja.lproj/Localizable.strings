@@ -703,6 +703,7 @@
 "cardLastPartWaiting" = "待機中";
 "cardLastPartWays" = "今すぐ開始 で開始します。待たせておく ではそのままにし、後で別のパートが終わったときだけこのカードが戻ります。変更や取りやめは、ここに返信してください。";
 "cardLeaveAside" = "脇に置く";
+"cardLeaveAsideDecisionRest" = "脇に置く · あなたの返答待ちのまま；お断りで終了";
 "cardLeaveAsideRest" = "脇に置く · タスクで待機し、変化があると戻ります";
 "cardLeaveHide" = "隠す";
 "cardLeaveHidePanelRest" = "隠す · ビューは引き続き使えます";
@@ -941,8 +942,8 @@
 "commandCardsChoice4Words" = "カード, ボタン";
 "commandCardsCursor" = "カード内でカーソルを移動";
 "commandCardsCursorWords" = "カーソル, ノーマル, vim, 移動, コピー";
-"commandCardsDecline" = "カードのすべての選択肢を断る";
-"commandCardsDeclineWords" = "カード, 断る, いいえ, 今はしない, なし, 却下";
+"commandCardsDecline" = "どの選択肢も選ばずにカードを終了";
+"commandCardsDeclineWords" = "カード, 断る, いいえ, 今はしない, なし, 却下, 閉じる, 解決済み, 不要";
 "commandCardsDone" = "お知らせの「完了」または「了解」を押す";
 "commandCardsDoneWords" = "カード, お知らせ, 回答, 完了, 了解";
 "commandCardsFind" = "このカード内を検索";

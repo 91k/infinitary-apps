@@ -270,6 +270,7 @@
   "cardLastPartWaiting": "Wartet",
   "cardLastPartWays": "Jetzt starten startet ihn. Weiter warten lassen lässt ihn, wie er ist, und diese Karte kommt nur zurück, wenn später ein anderer Teil fertig wird. Um ihn zu ändern oder aufzugeben, antworte hier.",
   "cardLeaveAside": "Beiseitelegen",
+  "cardLeaveAsideDecisionRest": "Beiseitelegen · wartet weiter auf dich; Ablehnen beendet sie",
   "cardLeaveAsideRest": "Beiseitelegen · wartet in Aufgaben, kommt zurück, sobald sich etwas ändert",
   "cardLeaveHide": "Ausblenden",
   "cardLeaveHidePanelRest": "Ausblenden · die Ansicht bleibt verfügbar",

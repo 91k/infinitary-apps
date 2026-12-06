@@ -703,6 +703,7 @@
 "cardLastPartWaiting" = "Esperando";
 "cardLastPartWays" = "Empezar ahora la empieza. Dejar que espere la deja como está, y esta tarjeta solo vuelve si otra parte termina más adelante. Para cambiarla o abandonarla, responde aquí.";
 "cardLeaveAside" = "Apartar";
+"cardLeaveAsideDecisionRest" = "Apartar · sigue esperándote; Rechazar la termina";
 "cardLeaveAsideRest" = "Apartar · espera en Tareas y vuelve cuando cambie";
 "cardLeaveHide" = "Ocultar";
 "cardLeaveHidePanelRest" = "Ocultar · la vista sigue disponible";
@@ -941,8 +942,8 @@
 "commandCardsChoice4Words" = "tarjeta, botón";
 "commandCardsCursor" = "Mover un cursor en la tarjeta";
 "commandCardsCursorWords" = "cursor, normal, vim, mover, copiar";
-"commandCardsDecline" = "Rechazar todas las opciones de la tarjeta";
-"commandCardsDeclineWords" = "tarjeta, rechazar, no, ahora no, ninguna, descartar";
+"commandCardsDecline" = "Terminar la tarjeta sin elegir ninguna opción";
+"commandCardsDeclineWords" = "tarjeta, rechazar, no, ahora no, ninguna, descartar, cerrar, resuelto, ya no hace falta";
 "commandCardsDone" = "Presionar Hecho o Entendido en la nota";
 "commandCardsDoneWords" = "tarjeta, nota, respuesta, hecho, entendido";
 "commandCardsFind" = "Buscar en esta tarjeta";

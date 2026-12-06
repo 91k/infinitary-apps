@@ -749,6 +749,7 @@ public enum PhoneMessages {
     public static func `cardLastPartWaiting`() -> String { PhoneWords.format("cardLastPartWaiting", []) }
     public static func `cardLastPartWays`() -> String { PhoneWords.format("cardLastPartWays", []) }
     public static func `cardLeaveAside`() -> String { PhoneWords.format("cardLeaveAside", []) }
+    public static func `cardLeaveAsideDecisionRest`() -> String { PhoneWords.format("cardLeaveAsideDecisionRest", []) }
     public static func `cardLeaveAsideRest`() -> String { PhoneWords.format("cardLeaveAsideRest", []) }
     public static func `cardLeaveHide`() -> String { PhoneWords.format("cardLeaveHide", []) }
     public static func `cardLeaveHidePanelRest`() -> String { PhoneWords.format("cardLeaveHidePanelRest", []) }
@@ -6942,6 +6943,7 @@ extension PhoneWords {
         "cardLastPartWaiting": [],
         "cardLastPartWays": [],
         "cardLeaveAside": [],
+        "cardLeaveAsideDecisionRest": [],
         "cardLeaveAsideRest": [],
         "cardLeaveHide": [],
         "cardLeaveHidePanelRest": [],

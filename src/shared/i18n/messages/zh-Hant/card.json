@@ -253,6 +253,7 @@
   "cardLastPartWaiting": "等待中",
   "cardLastPartWays": "立即開始會開始它。讓它繼續等會保持原樣，只有之後另一部分完成時這張卡片才會回來。要修改或放棄它，請在這裡回覆。",
   "cardLeaveAside": "放到一旁",
+  "cardLeaveAsideDecisionRest": "放到一旁 · 仍在等你回覆；拒絕即可結束",
   "cardLeaveAsideRest": "放到一旁 · 留在任務中，有變動時再回來",
   "cardLeaveHide": "隱藏",
   "cardLeaveHidePanelRest": "隱藏 · 這個檢視仍可使用",

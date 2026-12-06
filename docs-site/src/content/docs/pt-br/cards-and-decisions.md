@@ -7,7 +7,7 @@ source:
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
-    "2df084835111aaa8"
+    "bf6b3aee1900440d"
   "#answering-a-decision":
     "f8589edcef5be450"
   "#the-reply-field-and-the-thread":
@@ -17,7 +17,9 @@ source:
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
-    "0f0199e57c015636"
+    "991e188c22a3d426"
+  "#when-a-card-no-longer-fits":
+    "7933ab3dbe226270"
   "#finding-words-in-a-card":
     "b8d71a7e044ef381"
   "#links-in-a-card":
@@ -74,7 +76,7 @@ Um cartão é de um entre dois tipos, indicado no topo:
 - Uma **Decisão** pede que você escolha.
   Ela oferece duas ou três escolhas, e a que o autor recomenda é o botão principal.
 
-A maioria das decisões também tem um botão discreto, **Recusar**, para dizer não a todas as escolhas.
+A maioria das decisões também tem um botão discreto, **Recusar**, para encerrar o cartão sem nenhuma das escolhas; escreva no campo abaixo se quiser dizer o motivo.
 
 ## Responder a uma decisão {#answering-a-decision}
 
@@ -156,11 +158,23 @@ Cada cartão tem um sinal de menos no canto, **Deixar de lado**.
 Ele esconde o cartão sem respondê-lo.
 Suas escolhas e o que você digitou ficam com ele.
 O cartão espera em Aguardando você, em Tarefas, e volta quando o autor o muda.
+Em uma decisão, o trabalho que aguarda essa decisão continua parado até você responder ou pressionar **Recusar**.
 
 - **Deixar o cartão de lado**: ⇧⌘M (Ctrl+Shift+M no Linux e no Windows).
 - **Deixar todos os cartões de lado ou trazê-los de volta**: ⌥⇧⌘M (Ctrl+Alt+Shift+M no Linux e no Windows).
 
 Para trazer um cartão de volta, clique na tarefa dele em Tarefas.
+
+## Quando um cartão não faz mais sentido {#when-a-card-no-longer-fits}
+
+Cada motivo pelo qual você quer encerrar ou tirar um cartão da frente tem um caminho:
+
+- **Não, nenhuma destas**: pressione **Recusar**. O cartão fecha e o autor segue em frente sem essas escolhas.
+- **Resolvido em outro lugar**: escreva onde foi resolvido e pressione **Recusar**. O cartão fecha e o autor lê esse trabalho e segue a partir dele sem refazê-lo nem desfazê-lo.
+- **Não se aplica mais**: escreva o motivo e pressione **Recusar**. O cartão fecha e o autor descarta a pergunta.
+- **Ainda não**: pressione **Deixar de lado**. O cartão se esconde e o trabalho continua esperando por você.
+- **Conversar sobre isso**: escreva sua mensagem e pressione **Chat**. O cartão continua aberto enquanto o autor responde, revisa ou retira.
+- **Visto e resolvido**: pressione **Fechar** em um cartão encerrado ou **Entendi** em uma nota. O cartão sai da tela e o registro não muda.
 
 ## Buscar palavras em um cartão {#finding-words-in-a-card}
 

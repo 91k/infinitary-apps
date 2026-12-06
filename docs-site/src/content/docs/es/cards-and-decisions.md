@@ -7,7 +7,7 @@ source:
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
-    "2df084835111aaa8"
+    "bf6b3aee1900440d"
   "#answering-a-decision":
     "f8589edcef5be450"
   "#the-reply-field-and-the-thread":
@@ -17,7 +17,9 @@ source:
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
-    "0f0199e57c015636"
+    "991e188c22a3d426"
+  "#when-a-card-no-longer-fits":
+    "7933ab3dbe226270"
   "#finding-words-in-a-card":
     "b8d71a7e044ef381"
   "#links-in-a-card":
@@ -74,7 +76,7 @@ Una tarjeta es de uno de dos tipos, marcado en su parte superior:
 - Una **Decisión** te pide que elijas.
   Ofrece dos o tres opciones, y la que recomienda su autor es el botón principal.
 
-La mayoría de las decisiones también tienen un discreto botón **Rechazar**, para decir que no a todas las opciones.
+La mayoría de las decisiones también tienen un discreto botón **Rechazar**, para terminar la tarjeta sin elegir ninguna de sus opciones; escribe en el campo de abajo si quieres explicar por qué.
 
 ## Responder una decisión {#answering-a-decision}
 
@@ -156,11 +158,23 @@ Cada tarjeta tiene un signo menos en su esquina, **Apartar**.
 Oculta la tarjeta sin responderla.
 Lo que elegiste y lo que escribiste se quedan con ella.
 La tarjeta espera en Esperándote, en Tareas, y vuelve cuando su autor la cambia.
+En una decisión, el trabajo que espera esa decisión sigue detenido hasta que respondas o pulses **Rechazar**.
 
 - **Apartar la tarjeta**: ⇧⌘M (Ctrl+Shift+M en Linux y Windows).
 - **Apartar todas las tarjetas o traerlas de vuelta**: ⌥⇧⌘M (Ctrl+Alt+Shift+M en Linux y Windows).
 
 Para traer de vuelta una tarjeta, haz clic en su tarea en Tareas.
+
+## Cuando una tarjeta ya no encaja {#when-a-card-no-longer-fits}
+
+Cada motivo por el que quieres quitar una tarjeta tiene una forma:
+
+- **No, ninguna de estas**: pulsa **Rechazar**. La tarjeta se cierra y su autor sigue adelante sin esas opciones.
+- **Resuelto en otro sitio**: escribe dónde se resolvió y pulsa **Rechazar**. La tarjeta se cierra y su autor lee ese trabajo y sigue desde ahí sin rehacerlo ni deshacerlo.
+- **Ya no aplica**: escribe por qué y pulsa **Rechazar**. La tarjeta se cierra y su autor descarta la pregunta.
+- **Todavía no**: pulsa **Apartar**. La tarjeta se oculta y su trabajo sigue esperándote.
+- **Hablarlo**: escribe tus palabras y pulsa **Chat**. La tarjeta sigue abierta mientras su autor responde, la corrige o la retira.
+- **Visto y listo**: pulsa **Cerrar** en una tarjeta terminada o **Entendido** en una nota. La tarjeta sale de tu pantalla y el registro no cambia.
 
 ## Buscar palabras en una tarjeta {#finding-words-in-a-card}
 

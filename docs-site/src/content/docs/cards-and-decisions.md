@@ -45,7 +45,7 @@ A card is one of two kinds, marked at its top:
 - A **Decision** asks you to choose.
   It offers two or three choices, and the one its author recommends is the main button.
 
-Most decisions also have a quiet **Decline** button, to say no to every choice.
+Most decisions also have a quiet **Decline** button, to end the card with none of its choices; type in the field below if you want to say why.
 
 ## Answering a decision
 
@@ -127,11 +127,23 @@ Each card has a minus in its corner, **Put aside**.
 It hides the card without answering it.
 Your picks and anything you typed stay with it.
 The card waits under Waiting on you in Tasks, and comes back when its author changes it.
+On a decision, the work waiting on that decision stays held until you answer or press **Decline**.
 
 - **Put card aside**: ⇧⌘M (Ctrl+Shift+M on Linux and Windows).
 - **Put every card aside or bring them back**: ⌥⇧⌘M (Ctrl+Alt+Shift+M on Linux and Windows).
 
 To bring a card back, click its task in Tasks.
+
+## When a card no longer fits
+
+Each reason you want a card gone has one way:
+
+- **No, none of these**: press **Decline**. The card closes, and its author goes on without those choices.
+- **Settled elsewhere**: type where it was settled and press **Decline**. The card closes, and its author reads that work and goes on from it without redoing or undoing it.
+- **No longer applies**: type why and press **Decline**. The card closes, and its author drops the question.
+- **Not yet**: press **Put aside**. The card hides, and its work still waits on you.
+- **Talk it over**: type your words and press **Chat**. The card stays open while its author answers, revises or withdraws it.
+- **Seen and done with**: press **Close** on an ended card, or **Got it** on a note. The card leaves your screen and the record stays unchanged.
 
 ## Finding words in a card
 

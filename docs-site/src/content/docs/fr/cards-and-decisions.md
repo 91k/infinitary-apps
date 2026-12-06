@@ -7,7 +7,7 @@ source:
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
-    "2df084835111aaa8"
+    "bf6b3aee1900440d"
   "#answering-a-decision":
     "f8589edcef5be450"
   "#the-reply-field-and-the-thread":
@@ -17,7 +17,9 @@ source:
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
-    "0f0199e57c015636"
+    "991e188c22a3d426"
+  "#when-a-card-no-longer-fits":
+    "7933ab3dbe226270"
   "#finding-words-in-a-card":
     "b8d71a7e044ef381"
   "#links-in-a-card":
@@ -74,7 +76,7 @@ Une carte est de l’un de deux types, indiqué en haut :
 - Une **Décision** vous demande de choisir.
   Elle propose deux ou trois choix, et celui que recommande son auteur est le bouton principal.
 
-La plupart des décisions ont aussi un discret bouton **Refuser**, pour dire non à tous les choix.
+La plupart des décisions ont aussi un discret bouton **Refuser**, pour mettre fin à la carte sans aucun de ses choix ; écrivez dans le champ dessous si vous voulez dire pourquoi.
 
 ## Répondre à une décision {#answering-a-decision}
 
@@ -156,11 +158,23 @@ Chaque carte a un signe moins dans son coin, **Mettre de côté**.
 Il masque la carte sans y répondre.
 Vos choix et tout ce que vous avez tapé restent avec elle.
 La carte attend sous En attente de vous dans Tâches, et revient quand son auteur la modifie.
+Sur une décision, le travail qui attend cette décision reste en suspens jusqu’à ce que vous répondiez ou appuyiez sur **Refuser**.
 
 - **Mettre la carte de côté** : ⇧⌘M (Ctrl+Shift+M sous Linux et Windows).
 - **Mettre toutes les cartes de côté ou les ramener** : ⌥⇧⌘M (Ctrl+Alt+Shift+M sous Linux et Windows).
 
 Pour ramener une carte, cliquez sur sa tâche dans Tâches.
+
+## Quand une carte ne convient plus {#when-a-card-no-longer-fits}
+
+Chaque raison pour laquelle vous voulez qu’une carte parte a une seule voie :
+
+- **Non, aucun de ces choix** : appuyez sur **Refuser**. La carte se ferme et son auteur poursuit sans ces choix.
+- **Réglé ailleurs** : indiquez où cela a été réglé et appuyez sur **Refuser**. La carte se ferme et son auteur lit ce travail et repart de là sans le refaire ni le défaire.
+- **Ne s’applique plus** : indiquez pourquoi et appuyez sur **Refuser**. La carte se ferme et son auteur abandonne la question.
+- **Pas encore** : appuyez sur **Mettre de côté**. La carte se masque et son travail attend toujours votre réponse.
+- **En discuter** : écrivez votre message et appuyez sur **Discuter**. La carte reste ouverte pendant que son auteur répond, la révise ou la retire.
+- **Vu et terminé** : appuyez sur **Fermer** sur une carte terminée, ou **Compris** sur une note. La carte quitte votre écran et l’historique reste inchangé.
 
 ## Rechercher des mots dans une carte {#finding-words-in-a-card}
 

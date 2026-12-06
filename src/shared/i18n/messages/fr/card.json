@@ -287,6 +287,7 @@
   "cardLastPartWaiting": "En attente",
   "cardLastPartWays": "Démarrer maintenant la démarre. La laisser attendre la laisse telle quelle, et cette carte ne revient que si une autre partie se termine plus tard. Pour la modifier ou l’écarter, répondez ici.",
   "cardLeaveAside": "Mettre de côté",
+  "cardLeaveAsideDecisionRest": "Mettre de côté · attend toujours votre réponse ; Refuser y met fin",
   "cardLeaveAsideRest": "Mettre de côté · attend dans Tâches, revient dès qu’elle change",
   "cardLeaveHide": "Masquer",
   "cardLeaveHidePanelRest": "Masquer · la vue reste disponible",

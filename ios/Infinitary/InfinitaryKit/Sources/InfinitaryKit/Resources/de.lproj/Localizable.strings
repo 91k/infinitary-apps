@@ -703,6 +703,7 @@
 "cardLastPartWaiting" = "Wartet";
 "cardLastPartWays" = "Jetzt starten startet ihn. Weiter warten lassen lässt ihn, wie er ist, und diese Karte kommt nur zurück, wenn später ein anderer Teil fertig wird. Um ihn zu ändern oder aufzugeben, antworte hier.";
 "cardLeaveAside" = "Beiseitelegen";
+"cardLeaveAsideDecisionRest" = "Beiseitelegen · wartet weiter auf dich; Ablehnen beendet sie";
 "cardLeaveAsideRest" = "Beiseitelegen · wartet in Aufgaben, kommt zurück, sobald sich etwas ändert";
 "cardLeaveHide" = "Ausblenden";
 "cardLeaveHidePanelRest" = "Ausblenden · die Ansicht bleibt verfügbar";
@@ -941,8 +942,8 @@
 "commandCardsChoice4Words" = "Karte, Taste, Schaltfläche";
 "commandCardsCursor" = "Cursor in der Karte bewegen";
 "commandCardsCursorWords" = "Cursor, Normal, Vim, bewegen, kopieren";
-"commandCardsDecline" = "Jede Wahl auf der Karte ablehnen";
-"commandCardsDeclineWords" = "Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen";
+"commandCardsDecline" = "Karte ohne eine der Optionen beenden";
+"commandCardsDeclineWords" = "Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen, verwerfen, schließen, erledigt, nicht mehr nötig";
 "commandCardsDone" = "„Fertig“ oder „Verstanden“ der Notiz drücken";
 "commandCardsDoneWords" = "Karte, Notiz, Antwort, fertig, verstanden";
 "commandCardsFind" = "In dieser Karte suchen";

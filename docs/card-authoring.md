@@ -37,15 +37,15 @@ An author marks its own way to say no, such as Not now or Abandon, with `decline
 A merge card and the app's own cards never take Decline.
 The core adds Decline to the card it shows and the saved card never holds it, so the window, the phone and the change marks all read one card.
 Decline is drawn quiet, first in the footer to the left of the choices, is reached with Tab, and `cards.decline` presses it from command search.
-Pressing it records the captain's answer "no to every choice" through the choice path under the reserved id `app-decline` (`DECLINE_ACTION_ID` in `src/shared/cardLeave.ts`), and its author gets the one card-choice message that says so.
+Pressing it records the captain's answer "none of these choices" through the choice path under the reserved id `app-decline` (`DECLINE_ACTION_ID` in `src/shared/cardLeave.ts`), and its author gets the one card-choice message (`DECLINE_WORDS`) saying the captain's typed words, if any, say why: settled elsewhere (read that work and go on from it without redoing or undoing it), no longer applies (drop the question), or otherwise go on without these choices.
 On an answer task Decline closes the task as answered, as any choice does, unless the card is marked `continues`.
-On a card for a step only the captain can do, Decline drops that step's task and closes the card, and the first mate hears it with the steps still waiting on it (`docs/required-actions.md`, "Confirmation and deferral").
+On a card for a step only the captain can do, Decline drops that step's task and closes the card, and the first mate hears it with the steps still waiting on it (`docs/required-actions.md`, "Confirmation and deferral"), moving each waiting step's wait onto the task the captain's words name when they name the task doing the step.
 An available crewmate shows its own findings and decisions on its own card, rather than reporting only for the first mate to relay them.
 A note is never a progress update; routine progress belongs in the quiet feed, and emitting zero cards is correct when nothing needs them.
 
 Every card has one minimize corner that only puts it away and never ends a task (INF-1879); named buttons make decisions and Done receipts an answer.
-Putting a decision or pending note away sends no choice, refusal or close steer to its author (`docs/card-threads.md`).
-So a card never offers a "Keep" or "Dismiss" button of its own; a decision's way to say no is a choice, its author's own marked one or the app's Decline.
+Putting a decision or pending note away sends no choice, refusal or close steer to its author (`docs/card-threads.md`), and a decision carrying the app's Decline says on Put aside that it still waits on the captain and that Decline ends it (merge cards, app cards, notes and decisions with their own marked no keep the shared Put aside words).
+So a card never offers a "Keep" or "Dismiss" button of its own; a decision's way out without a pick is a choice, its author's own marked one or the app's Decline.
 
 ### The preview is the decision
 
@@ -1086,6 +1086,7 @@ Any first mate or crewmate may also write on a card it did not author, as itself
 A note may be closed freely.
 Close a decision only when the choice no longer applies.
 Only the card's own author may close it: the first mate its own cards (`card-fm-…`), a crewmate the cards it emitted - the on-the-captain's-behalf close retired with the close rule (cards-as-threads phase 1).
+When the first mate calls `close_card` on another author's card, the refusal says the captain ends a card with Decline or a choice, and the first mate passes their words to its author with `reply` (or revises it under its full id with `expected_revision`), or once its task has closed, tells the captain that Decline ends it.
 Unknown ids fail loudly.
 Prefer closing an obsolete card over stacking a correction, and prefer revising it over either.
 

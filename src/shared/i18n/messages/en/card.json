@@ -270,6 +270,7 @@
   "cardLastPartWaiting": "Waiting",
   "cardLastPartWays": "Start now starts it. Keep it waiting leaves it as it is, and this card comes back only if another part finishes later. To change or drop it, reply here.",
   "cardLeaveAside": "Put aside",
+  "cardLeaveAsideDecisionRest": "Put aside · still waits on you; Decline ends it",
   "cardLeaveAsideRest": "Put aside · waits in Tasks, back when it changes",
   "cardLeaveHide": "Hide",
   "cardLeaveHidePanelRest": "Hide · the view stays available",

@@ -253,6 +253,7 @@
   "cardLastPartWaiting": "Đang chờ",
   "cardLastPartWays": "Chọn Khởi chạy ngay để bắt đầu. Chọn Tiếp tục để chờ sẽ giữ nguyên như hiện tại, và thẻ này chỉ quay lại nếu có phần khác hoàn thành sau đó. Để thay đổi hoặc bỏ qua, hãy trả lời tại đây.",
   "cardLeaveAside": "Đặt sang một bên",
+  "cardLeaveAsideDecisionRest": "Đặt sang một bên · vẫn đang chờ bạn; Từ chối sẽ kết thúc thẻ",
   "cardLeaveAsideRest": "Đặt sang một bên · chờ trong Tác vụ, quay lại khi có thay đổi",
   "cardLeaveHide": "Ẩn",
   "cardLeaveHidePanelRest": "Ẩn · chế độ xem vẫn có thể mở lại",

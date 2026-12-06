@@ -91,7 +91,7 @@ The same provider refusal in a row is no outage that waiting ends: the retry wou
   Its status reads "Stuck at its provider" (`workPosture.atProvider` `stuck`, the `idle` state), the task record opens with that sentence and what happens next (`recordAttentionOf`), and the outage's feed line says it is stuck.
 - The first mate is told once (`provider-stuck`), with the provider's words, how many times and since when, and only the ways that can work:
   - a steer, which unsticks the lane so its kept rows go with the new words (`CrewSteer`, `InboxStore.unstick`);
-  - `update_task unstick restart`, which lets the conversation go and opens a fresh one on the restart path the context limit uses, told why (`CrewmateRestart` `refused`), serving its brief and the kept rows (`CrewTurns.unstick`); it also replaces a conversation the context limit filled twice (`changed: "context"`);
+  - `update_task unstick restart`, which lets the conversation go and opens a fresh one on the restart path the context limit uses, told why (`CrewmateRestart` `refused`), serving its brief and the kept rows (`CrewRenewals.unstick`); it also replaces a conversation the context limit filled twice (`changed: "context"`);
   - `update_task unstick move`, named only when the app has another model to move it to, which moves it in place to the app's pick with the refusing provider left out (`TaskMoves.requestMove`, "Moving a started task to another provider" in `docs/task-record.md`).
     A model the first mate names itself still takes the captain's words.
 - An answer keeps the same-words count, so an answer that meets the same refusal again makes the lane stuck at once and tells the first mate again.

@@ -117,12 +117,12 @@ The recovery makes the kept words due immediately and reports the new conversati
 It makes one such attempt until a turn succeeds; a refusal in the fresh conversation follows the ordinary visible failure and backoff path rather than an automatic renewal loop.
 No failure line recommends a stronger model as a way out of the same oversized conversation.
 
-A crewmate's turn that fails with `contextOverflow` is no provider outage either (`CrewTurns.recoverContext`).
+A crewmate's turn that fails with `contextOverflow` is no provider outage either (`CrewRenewals.recoverContext`).
 The first one lets the full conversation go, keeps its file, and opens a fresh one through the conversation restart path (`changed: "context"`), which tells the crewmate why, serves its brief, and names where the earlier transcript is kept.
 The rows the failed turn held go again once, as the fresh conversation's first turn, except the brief row, which the restart already serves; a failed turn that held only the brief still takes that turn.
 The feed says so, and the first mate is not woken.
 A second refusal in that fresh conversation, before any turn there ends clean, is not retried: its rows are acknowledged, since they are already in the conversation that overflowed, and the first mate is woken once with the failed turn (`turn-failed`) to act on.
 That conversation is marked full (`TaskRuntime.contextSpent`): whatever next wakes the task - a steer, a check or job result, a card answer or reply, the stall card's Nudge - opens another fresh conversation the same way and goes there as its first turn, instead of failing in the full one again.
-The wake says the conversation has to be replaced and names `update_task unstick restart`, which replaces it at once (`CrewTurns.unstick`), and the crewmate's failure line on the feed, the task record and the stall card says it goes on in a new conversation (`crewProblem`); the first mate's own failure line keeps "try again", since its full conversation stays.
+The wake says the conversation has to be replaced and names `update_task unstick restart`, which replaces it at once (`CrewRenewals.unstick`), and the crewmate's failure line on the feed, the task record and the stall card says it goes on in a new conversation (`crewProblem`); the first mate's own failure line keeps "try again", since its full conversation stays.
 Each fresh conversation waits for something to wake it, so a brief that alone overflows fails once per wake, never in a loop.
 The mark lives in memory: after an app restart the full conversation reopens unmarked, and its next overflow is recovered as a first one.

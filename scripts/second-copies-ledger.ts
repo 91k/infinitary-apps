@@ -48,6 +48,9 @@ export const LEDGER: Ledger = {
       stands("link", OUT_OF_REACH, 1),
     ],
     "src/core/orchestrator/crewmateCards.ts": [stands("owns", FILES_THERE, 3)],
+    "src/core/orchestrator/crewServing.ts": [
+      stands("owns", "a turn's usage is booked on the account id the computer that served it named", 1),
+    ],
     "src/core/orchestrator/crewSession.ts": [merges("tool-table", 10)],
     "src/core/orchestrator/crewSessions.ts": [merges("restart-rules", 22)],
     "src/core/orchestrator/crewSteer.ts": [merges("restart-rules", 2), stands("owns", "a file kept for a message is copied to the computer that runs the task", 2)],
@@ -59,7 +62,6 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/crewTurns.ts": [
       merges("restart-rules", 3),
       stands("owns", "a cut-off is recorded on the computer whose own sign-in met it, which keeps that account", 1),
-      stands("owns", "a turn's usage is booked on the account id the computer that served it named", 1),
     ],
     "src/core/orchestrator/crewUpdates.ts": [
       stands("one record", "each computer saves the turns that run on it; the home's crew picks its own turns from the task record it holds", 3),

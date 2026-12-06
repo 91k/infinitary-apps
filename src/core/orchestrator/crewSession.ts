@@ -187,9 +187,9 @@ export function crewmateContractStamp(
 export type CrewmateRestart =
   | SessionRenewal
   | { from: string; changed: "unopenable" }
-  /** The earlier one reached its model's context limit and could not go on (`CrewTurns.recoverContext`). */
+  /** The earlier one reached its model's context limit and could not go on (`CrewRenewals.recoverContext`). */
   | { from: string; changed: "context" }
-  /** The provider kept refusing its requests the same way, and the first mate restarted it (`CrewTurns.unstick`). */
+  /** The provider kept refusing its requests the same way, and the first mate restarted it (`CrewRenewals.unstick`). */
   | { from: string; changed: "refused" }
   | { from: string; changed: "moved"; to: string }
   /**

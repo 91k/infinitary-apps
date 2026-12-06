@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "mac-signing-open-files",
+      "reason": "Packaging the Mac app no longer runs out of open files while signing: electron-builder's signer checks at most 64 of the bundle's files at once instead of every file together. How the app is built and signed only; the signed app is the same."
+    }
+  ]
+}

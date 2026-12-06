@@ -1,5 +1,27 @@
 ---
-source: 439edc08b24b7b0a
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "75ff0a028c6250c3"
+  "#your-first-crewmate":
+    "85583fbe60968b92"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: Premier lancement
 description: Ce qu’Infinitary affiche la première fois que vous l’ouvrez, comment choisir où vit votre second, comment connecter un abonnement et comment ajouter votre premier projet.
 ---
@@ -142,8 +164,8 @@ Voir [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/).
 
 Dès que votre second peut répondre, une carte intitulée **Notre façon de travailler** apparaît.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="La carte Notre façon de travailler : une petite image de la fenêtre avec le second au-dessus de la zone de message, cinq points avec Retour et Suivant en dessous, les trois amorces, et Compris." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="La carte Notre façon de travailler : une petite image de la fenêtre avec le second au-dessus de la zone de message, cinq points avec Retour et Suivant en dessous, les trois amorces, et Compris." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="La carte Notre façon de travailler : une petite image de la fenêtre avec le second au-dessus de la zone de message, cinq points avec Retour et Suivant en dessous, les trois amorces, la ligne plus discrète Migrer mes projets pour kunchenguid/firstmate en dessous, et Compris." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="La carte Notre façon de travailler : une petite image de la fenêtre avec le second au-dessus de la zone de message, cinq points avec Retour et Suivant en dessous, les trois amorces, la ligne plus discrète Migrer mes projets pour kunchenguid/firstmate en dessous, et Compris." width="930" height="523" />
 
 C’est une petite image de la fenêtre qui en montre une partie à la fois.
 Appuyez sur **Suivant** et **Retour** pour voir la zone de message, une carte, Activité à gauche, où les équipiers font leur rapport, et Tâches à droite, où chaque demande a sa fiche.
@@ -159,6 +181,7 @@ Sous l’image s’affiche « Pour commencer, appuyez sur l’une d’elles et 
 Terminez la phrase et envoyez-la.
 Une amorce n’envoie rien d’elle-même.
 Sur un ordinateur qui pilote un second situé sur un autre ordinateur, **Travailler dans un dossier de mon ordinateur** place plutôt « Travailler dans le dossier » dans la zone de message, puisque le sélecteur de dossier montrerait les dossiers de cet ordinateur-ci.
+Sous les trois amorces figure une option plus discrète pour les personnes venant de `kunchenguid/firstmate` : **Migrer mes projets** ouvre le sélecteur de dossier de votre ordinateur et prépare la demande de migration avec le chemin de ce dossier dans la zone de message (ou prépare seulement le texte depuis un autre ordinateur ou votre téléphone) ; voir [Migrer depuis kunchenguid/firstmate](/fr/from-firstmate/).
 
 La carte de bienvenue n’a pas de champ de réponse : c’est dans la zone de message en dessous que vous tapez.
 Appuyez sur **Compris** pour la ranger quand vous voulez.
@@ -175,6 +198,7 @@ Quand l’équipier a une réponse, ou a besoin que vous choisissiez, cela vous 
 Seules les cartes ont besoin de vous.
 
 Si la carte Notre façon de travailler est encore ouverte, cette carte prend sa place.
+Si la première carte de cet équipier arrive pendant que celle-ci est encore affichée, elle s’efface pour laisser la réponse prendre le devant, sauf si vous êtes en train d’y taper une réponse.
 Elle ne s’affiche qu’une fois.
 Appuyez sur **Compris** ; le travail continue, et vous pouvez demander autre chose en attendant.
 Voir [Votre première tâche](/fr/your-first-task/).

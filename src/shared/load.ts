@@ -28,6 +28,8 @@ export const loadRunSchema = z.object({
    * the line from its own saved join time, so no two computers' clocks are compared.
    */
   ageMs: z.number().int().nonnegative().optional(),
+  /** Time since admission, absent when a running hold has no recorded admission time. */
+  runningMs: z.number().int().nonnegative().optional(),
 });
 export type LoadRun = z.infer<typeof loadRunSchema>;
 export const loadSnapshotSchema = z.object({ runs: z.array(loadRunSchema) });
@@ -37,7 +39,7 @@ export type LoadSnapshot = z.infer<typeof loadSnapshotSchema>;
  * the age moves on every reading, so a change here means the runs moved.
  */
 export function loadRunsKey(runs: readonly LoadRun[]): string {
-  return JSON.stringify(runs.map(({ ageMs: _age, ...run }) => run));
+  return JSON.stringify(runs.map(({ ageMs: _age, runningMs: _running, ...run }) => run));
 }
 /** Unknown retains last-known runs, explicitly stale, rather than implying they ended. */
 export const computerLoadReadingSchema = loadSnapshotSchema.extend({
@@ -47,11 +49,19 @@ export type ComputerLoadReading = z.infer<typeof computerLoadReadingSchema>;
 
 export const LOAD_COMMAND = "infinitary-load-axi";
 export const LOAD_ORDER = "inf:computer:load";
-/** The authenticated home carries only overrides already recorded on its tasks. */
+/**
+ * The authenticated home carries only overrides already recorded on its tasks,
+ * and the tasks whose move off that computer waits (`load-moving.md`).
+ */
 export const loadOrders = {
   [LOAD_ORDER]: {
     effect: "write",
-    request: z.tuple([z.object({ overrides: z.array(z.string().min(1)) })]),
+    request: z.tuple([
+      z.object({
+        overrides: z.array(z.string().min(1)),
+        moving: z.array(z.string().min(1)).optional(),
+      }),
+    ]),
     response: loadSnapshotSchema,
   },
 } as const;

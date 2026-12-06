@@ -10,6 +10,13 @@ export type RowProps = {
   tone?: StatusDotTone;
   /** The dot's accessible name; the dot carries no other text. */
   toneLabel?: string;
+  /**
+   * Drawn in the dot's place, for a row that is one task: its
+   * `TaskStatusMark`, as the Tasks panel draws it. The mark is wider than
+   * the dot and centers on the dot's column, so its title lines up with the
+   * dotted rows beside it.
+   */
+  mark?: React.ReactNode;
   /** Exactly one dim word after the title ("blocked", "held"). */
   word?: string;
   /** The trailing datum - a key, a count, a time - rendered in dim mono. */
@@ -47,6 +54,7 @@ export function Row({
   title,
   tone = "ring",
   toneLabel,
+  mark,
   word,
   trailing,
   depth = 0,
@@ -90,7 +98,13 @@ export function Row({
   };
   const body = (
     <>
-      <StatusDot tone={tone} label={toneLabel ?? tone} />
+      {mark === undefined ? (
+        <StatusDot tone={tone} label={toneLabel ?? tone} />
+      ) : (
+        <span style={{ display: "flex", justifyContent: "center", width: 6 }}>
+          <span style={{ display: "flex", marginInline: -3 }}>{mark}</span>
+        </span>
+      )}
       <span
         style={{
           fontSize: "var(--text-sm)",

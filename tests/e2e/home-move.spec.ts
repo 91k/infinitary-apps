@@ -314,7 +314,8 @@ const windowEnded = (opened: LaunchedApp) =>
  * reads 5 GB free, short of what the move writes. The captain opens the
  * Ready list, reaches Look for space to free under the space line by keys
  * and presses it; the first mate hears the press, and with Computer cleanup
- * off the line offers nothing.
+ * off the line offers nothing. Computer cleanup starts off on a new install
+ * (docs/runbooks.md, "Built-ins"), so the journey turns it on first.
  *
  * Promised result: the press says the first mate is starting a look there,
  * turns the button off, and the first mate's next request carries the
@@ -370,6 +371,7 @@ test("a computer short of space for the move offers Look for space to free, whic
   };
 
   await test.step("the space line offers Look for space to free, a Tab stop before Not now", async () => {
+    await pro.page.evaluate(() => window.infinitary.settings.setRunbook("computer-cleanup", true));
     await openDevices(pro.page);
     await openReady();
     await expect(look).toBeVisible();
@@ -722,13 +724,16 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
   await runFromSearch(pro.app, pro.page, "focus.card-actions");
   await pressKey(adding.getByRole("button", { name: SECRETS_WORDS.always, exact: true }), "Enter");
   await expect.poll(() => useState(pro.app, savedHere.request)).toBe("completed");
-  expect(
-    await pro.app.evaluate(
-      async () =>
-        (await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view())
-          .rules.length,
-    ),
-  ).toBe(1);
+  // The use runs before its Always allow is saved, so its completion does not mean the rule is kept yet.
+  await expect
+    .poll(() =>
+      pro.app.evaluate(
+        async () =>
+          (await (globalThis as SecretsJourneyGlobal).secretsJourney.core.services.secrets.view())
+            .rules.length,
+      ),
+    )
+    .toBe(1);
 
   // A phone approves Secrets uses here, enrolled through the code card.
   await pro.app.evaluate(async (_electron, { device, label, key }) => {
@@ -778,11 +783,10 @@ test("Secrets go along: one confirmation on the old home at Move now, and the ne
     standbyLock: { custody: lock, authentication },
     // The first mate starts there with Secrets custody of its own and the lock Mac mini made.
     startHome: async () => {
-      const made = lock.slots.get("root");
-      if (!made) return false;
+      if (!lock.slots.has("root")) return false;
       mini = launchSecrets({
         userDataDir: dirname(dataDir),
-        standbyLock: made,
+        standbyLock: lock.slots,
         env: {
           INFINITARY_DEVICE_NAME: "Mac mini",
           INFINITARY_CONNECTION_LOOPBACK_PORT: String(miniPort),

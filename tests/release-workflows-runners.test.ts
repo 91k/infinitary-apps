@@ -316,6 +316,91 @@ describe("each Mac job's kind", () => {
     );
   });
 
+  // INF-9239's approved choice: every batch Mac lane runs on the compute Macs'
+  // release_split queue (falling back to split) even while MAC_QUEUES.native
+  // stays on GitHub's macos-15 for crew requests and releases.
+  it("runs every batch Mac lane on release_split while keeping MAC_QUEUES.native on GitHub's Macs", () => {
+    const batch = loadYamlFile(".github/workflows/batch-checks.yml") as {
+      jobs: Record<string, { with: Record<string, string> }>;
+    };
+    const verify = jobs("verify.yml").lane!;
+    const placeBatch = (
+      named: Record<string, string>,
+      retry?: string,
+    ): { lanes: string[]; placed: Record<string, unknown> } => {
+      const vars = { MAC_QUEUES: JSON.stringify(named) };
+      const passed = batch.jobs[retry ? "mac-retry" : "sweep"]!.with;
+      const needs = { "read-mac-retry": { outputs: { lanes: JSON.stringify([retry]) } } };
+      const inputs = {
+        mac_runner: workflowValue(passed.mac_runner!, { vars }),
+        native_runner: workflowValue(passed.native_runner!, { vars }),
+        batch_retry_lanes:
+          passed.batch_retry_lanes && workflowValue(passed.batch_retry_lanes, { needs }),
+      };
+      const lanes = workflowValue(String(verify.strategy?.matrix?.lane), {
+        inputs,
+        vars,
+      }) as string[];
+      const placed = Object.fromEntries(
+        lanes.map((lane) => [
+          lane,
+          workflowValue(verify["runs-on"]!, { inputs, vars, matrix: { lane } }),
+        ]),
+      );
+      return { lanes, placed };
+    };
+
+    const { lanes, placed } = placeBatch({
+      native: "macos-15",
+      release_split: "mini-mac-release-split",
+      split: "mini-mac-split",
+    });
+    expect(lanes).toEqual(["linux-checks", "mac", "parallel", "desktop-1", "desktop-2"]);
+    expect(placed).toEqual({
+      "linux-checks": "ubuntu-24.04",
+      mac: "mini-mac-release-split",
+      parallel: "mini-mac-release-split",
+      "desktop-1": "mini-mac-release-split",
+      "desktop-2": "mini-mac-release-split",
+    });
+    const parallelFiles = (["parallel", "mac"] as const).flatMap((lane) => {
+      const args = journeysRun(lane, { cores: "4", hosted: false }).split(" ");
+      expect(args.filter((word) => word.startsWith("--project="))).toEqual([
+        "--project=styles",
+        "--project=renderer",
+        "--project=application",
+      ]);
+      return args.filter((word) => word.startsWith("/tests/"));
+    });
+    expect(parallelFiles.toSorted()).toEqual(laneFiles("parallel").map(fileArgument).toSorted());
+
+    expect(placeBatch({ native: "macos-15", split: "mini-mac-split" }).placed).toEqual({
+      "linux-checks": "ubuntu-24.04",
+      mac: "mini-mac-split",
+      parallel: "mini-mac-split",
+      "desktop-1": "mini-mac-split",
+      "desktop-2": "mini-mac-split",
+    });
+
+    // Without either split queue, the batch falls back to MAC_QUEUES.native
+    // and its allocation retry keeps the same routing.
+    const fallback = placeBatch({ native: "macos-15" });
+    expect(fallback.lanes).toEqual([
+      "linux-checks",
+      "mac",
+      "parallel-1",
+      "parallel-2",
+      "parallel-3",
+      "parallel-4",
+      "desktop-1",
+      "desktop-2",
+    ]);
+    expect(fallback.placed["parallel-1"]).toBe("macos-15");
+    expect(placeBatch({ native: "macos-15" }, "parallel-1").placed).toEqual({
+      "parallel-1": "macos-15",
+    });
+  });
+
   // INF-5571's approved plan, part 5: a publishing release's signed installer
   // build asks for the release_build queue, which the placement service starts
   // before release_sign, so it no longer waits behind the signing job. A dry
@@ -470,6 +555,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "release.yml:resolve",
     "release.yml:notes",
     "release.yml:phone",
+    "release.yml:zip",
     // INF-2498's plan, piece 2: the uploads, on a machine GitHub hosts.
     "release.yml:upload",
     "ios-release.yml:resolve",
@@ -507,6 +593,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // hosted on Linux (INF-3012's direction A), beside each Linux test group
     // (INF-4382) and for the other failed jobs once the checks ended.
     "batch-checks.yml:batch",
+    "batch-checks.yml:read-mac-retry",
+    "batch-checks.yml:mac-retry-proof",
     "batch-checks.yml:failures",
     "batch-checks.yml:confirm-later",
     "batch-checks.yml:passed",
@@ -519,6 +607,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // (INF-6038's plan): the same reading and echoes as the batch's.
     "release.yml:watch",
     "release.yml:stop",
+    // A cut's reading of the hosted Mac lanes GitHub never placed, as the batch's.
+    "release.yml:read-mac-retry",
     // The batch's reading of its Windows-relevant files (INF-4243's pick:
     // "On each combined batch that touches Windows-relevant files").
     "batch-checks.yml:windows-paths",
@@ -536,6 +626,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // An outside contributor's pull request reads what its change reaches
     // on GitHub's machines alone (docs/public-ci.md, "Outside contributors").
     "contributors.yml:paths",
+    "contributor-stop.yml:watch",
+    "contributor-stop.yml:stop",
     // The contributor agreement check, which holds a write token for an
     // outside pull request (docs/public-ci.md, "Outside contributors").
     "contributor-agreement.yml:check",
@@ -558,7 +650,18 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The rerun of a batch's jobs GitHub never placed, which holds an Actions
     // write token (docs/testing.md, "A job GitHub never placed").
     "unplaced-jobs.yml:rerun",
+    // The Mac placement probe's Linux jobs, which keep the disposable probe
+    // on GitHub's own machines and off the project's (docs/testing.md, "A
+    // probe of a job GitHub never placed").
+    "mac-placement-probe.yml:read",
+    "mac-placement-probe.yml:unless-cancelled",
+    "mac-placement-probe.yml:when-cancelled",
+    "mac-placement-probe.yml:on-failure",
+    "mac-placement-probe.yml:verdict",
   ];
+  // INF-9050 (arm64-build-check): ARM64 Linux package jobs always run on
+  // GitHub's free ubuntu-24.04-arm runner, never on x64 LINUX_RUNNER.
+  const hostedAlwaysArm64 = ["linux-packages.yml:build-arm64", "linux-packages.yml:check-arm64"];
   // DOP-251's plan: each kind is one stage of moving Linux jobs to the Mac
   // mini's Linux guests (docs/testing.md, "Each Linux job's kind").
   const queues: Record<string, string[]> = {
@@ -598,6 +701,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "ci.yml:code-checks",
       "ci.yml:reached-tests",
       "ci.yml:reached-tests-parts",
+      "ci.yml:reached-tests-wide-parts",
       "ci.yml:browser-tests",
       "ci.yml:build",
       // The batch's regeneration of the phone's generated files, which installs as the code checks do.
@@ -645,6 +749,11 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04");
           continue;
         }
+        if (hostedAlwaysArm64.includes(`${file}:${id}`)) {
+          expect(hosted, name).toBe("ubuntu-24.04-arm");
+          expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04-arm");
+          continue;
+        }
         // INF-2539's audit: one hosted image everywhere, never the moving `ubuntu-latest`.
         expect(hosted, name).toMatch(/^ubuntu-2\d\.04$/);
         expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe(
@@ -689,6 +798,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "linux-startup.yml:runtime-facts",
     "linux-packages.yml:build",
     "linux-packages.yml:check",
+    ...hostedAlwaysArm64,
     ...gate,
     ...hostedAlways,
   ])
@@ -1031,6 +1141,7 @@ describe("a release's hosted machines", () => {
       // full check (INF-2430's plan, piece 3), on a batch pull request
       // (INF-3759's plan, piece 2).
       "batch-checks.yml:critical-path",
+      "batch-checks.yml:mac-retry",
       "batch-checks.yml:sweep",
       // An outside contributor's pull request (docs/public-ci.md, "Outside
       // contributors"): the swept batch's full check, its edited journeys'
@@ -1042,6 +1153,7 @@ describe("a release's hosted machines", () => {
       "journeys.yml:linux-overflow",
       "main.yml:verify",
       "release.yml:linux",
+      "release.yml:mac-retry",
       "release.yml:verify",
       "verify.yml:linux-e2e",
     ]);

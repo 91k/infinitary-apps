@@ -1,5 +1,33 @@
 ---
-source: a9506feb69afa985
+source:
+  start:
+    "9d7e569be61670c2"
+  "#the-stack":
+    "708592d99e378612"
+  "#the-list":
+    "849a894a786ac0a8"
+  "#notes-and-decisions":
+    "2df084835111aaa8"
+  "#answering-a-decision":
+    "f8589edcef5be450"
+  "#the-reply-field-and-the-thread":
+    "f631f5ce0887530a"
+  "#pointing-at-part-of-a-card":
+    "e8a0fea915178768"
+  "#pointing-at-a-picture":
+    "fcd6ef23f15f740f"
+  "#putting-a-card-aside":
+    "0f0199e57c015636"
+  "#finding-words-in-a-card":
+    "b8d71a7e044ef381"
+  "#links-in-a-card":
+    "258c94a7e72b5fe8"
+  "#merge-cards":
+    "ab5bbeeb4528aa03"
+  "#things-only-you-can-do":
+    "57e2669030332ef6"
+  "#past-cards":
+    "b775d81ff78d7033"
 title: Cartões e decisões
 description: Como o seu imediato e a sua tripulação trazem respostas e decisões para você em cartões, e como respondê-los.
 ---
@@ -16,8 +44,23 @@ Um cartão novo chega sem tirar do lugar o que você está lendo.
 - **Mostrar o próximo cartão**: ⇧⌘] (Ctrl+Shift+] no Linux e no Windows).
 - **Mostrar o cartão anterior**: ⇧⌘[ (Ctrl+Shift+[ no Linux e no Windows).
 
+Para encontrar um cartão diretamente, abra a busca de comandos com ⌘K (Ctrl+K no Linux e no Windows) e digite parte do título, do projeto ou da chave da tarefa.
+Selecione o cartão em **Cartões** e pressione Enter para trazê-lo à frente, mesmo se você o deixou de lado ou se o foco do projeto o mantém oculto.
+Escolha **Ir para um cartão** na busca de comandos para listar todos os cartões abertos sem digitar um filtro.
+
 Uma tarefa com um cartão esperando por você aparece em Aguardando você, em Tarefas.
 As teclas desta página são as padrão; [Teclado](/pt-br/keyboard/) lista todas as teclas, para cada conjunto de teclas que você pode escolher.
+
+## A lista {#the-list}
+
+Para ver todos os cartões em espera de uma vez, pressione **Lista** à esquerda dos números dos cartões, ou ⇧⌘U (Ctrl+Shift+U no Linux e no Windows).
+Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tarefa, o título e quando chegou; um ponto azul marca um cartão que você ainda não leu, e um ponto laranja marca um cujo tripulante está trabalhando agora (substituindo o ponto azul enquanto o título continua claro e em negrito).
+Pressione uma linha, ou vá até ela com ↑ e ↓ e pressione Enter, para abrir o cartão.
+Depois que você responde ou deixa o cartão de lado, a lista volta com o próximo cartão selecionado; Esc ou **Voltar à lista** volta sem responder.
+Sob o ponteiro, uma linha oferece **Deixar de lado**, e uma nota oferece também a própria marca, para você resolvê-la sem abrir.
+O sinal de menos no canto superior direito da barra de título da lista deixa todos os cartões de lado de uma vez, como faz ⌥⇧⌘M (Ctrl+Alt+Shift+M no Linux e no Windows), para liberar o meio da janela.
+Os cartões deixados de lado ficam recolhidos no fim da lista.
+Pressione **Pilha** para voltar a ver um cartão por vez; o app lembra a sua escolha.
 
 ## Notas e decisões {#notes-and-decisions}
 
@@ -61,6 +104,7 @@ Uma resposta em um cartão que aparece enquanto seu imediato está parado espera
 Uma resposta vai para quem escreveu o cartão.
 Em um cartão que o próprio Infinitary mostra, a resposta vai para o tripulante que o pediu, ou então para o seu imediato.
 A primeira resposta abre uma conversa ao lado do cartão, e o autor responde ali.
+O campo e os botões do cartão vão para o pé da conversa, com **Chat** ainda por último, depois da escolha principal.
 Quando o autor muda o cartão em resposta, o cartão é revisado no mesmo lugar, e a conversa avisa.
 Para recolher a conversa de volta para dentro do cartão, pressione ⌘\ (Ctrl+\ no Linux e no Windows).
 
@@ -71,7 +115,7 @@ Um tripulante redesenha o cartão uma única vez, quando termina.
 
 Para dizer de qual parte de um cartão as suas palavras falam, aponte para ela.
 
-1. Pressione **Apontar para**, o ponteiro ao lado do campo de resposta, ou ⇧⌘A (Ctrl+Shift+A no Linux e no Windows).
+1. Pressione **Apontar para**, o ponteiro no canto superior direito do cartão, antes da lupa, ou ⇧⌘A (Ctrl+Shift+A no Linux e no Windows).
 2. Clique em uma parte do cartão, ou vá até ela com as setas do teclado e pressione Enter.
 3. Digite um comentário, ou deixe-o vazio, e pressione **Pôr na fila**.
 
@@ -79,6 +123,14 @@ Você também pode selecionar palavras no cartão e pressionar **Anotar** embaix
 Ao lado, **Copiar** copia as palavras selecionadas por inteiro, como o ⌘C (Ctrl+C no Linux e no Windows).
 Um clique com o botão direito em palavras selecionadas na janela principal do Infinitary abre um menu com **Copiar**; em um campo de texto, ele também tem **Recortar**, **Colar** e **Selecionar Tudo**.
 Uma página da web na aba Navegador de uma tarefa, uma imagem aberta e o grafo de conhecimento mantêm o próprio clique com o botão direito.
+
+Você também pode mover um cursor pelas palavras de um cartão e selecionar ou responder pelo teclado, como nos modos normal e visual do Vim.
+Com as teclas do Vim ou do Tmux, pressionar uma tecla de movimento em um cartão (`h`, `j`, `k`, `l`, `w`, `b`, `e`, `0`, `$`, `G`, ←, →, Home ou End) mostra o cursor onde você clicou ou nas primeiras palavras visíveis, enquanto ↑, ↓ e Espaço continuam rolando e levando o cursor junto.
+Com outras teclas, procure **Mover um cursor no cartão** nos comandos (ou **Selecionar palavras no cartão** para selecionar direto).
+Em um cartão de decisão, use `{` e `}` com Vim ou Tmux (ou **Próxima pergunta** e **Pergunta anterior** com outras teclas) para passar entre perguntas e para os botões do rodapé depois da última; Espaço escolhe uma opção, Enter escolhe uma opção única e passa à próxima pergunta, `1` a `9` escolhem por número, e `i` ou Enter abrem um campo de texto onde Esc volta ao cursor.
+A partir do cursor, pressione Shift com uma seta (ou `v` com Vim ou Tmux) para selecionar palavras, amplie a seleção com as teclas de movimento (`o` troca as pontas com Vim ou Tmux) e pressione Enter para escrever uma nota, `y` para copiar ou `V` (Shift+V) com Vim ou Tmux para apontar para a parte inteira.
+Esc sai da seleção de volta ao cursor e um segundo Esc oculta o cursor; depois de colocar uma nota na fila, o cursor volta ao fim dessas palavras.
+Uma faixa no pé da janela lista as teclas ativas de cada modo.
 
 Cada nota espera na conversa do cartão, marcada **Não enviada**, com **Editar** e **Remover**.
 **Apontar para** se desliga depois de cada nota, então pressione de novo para a próxima parte.
@@ -96,7 +148,7 @@ Ali, pressione **Apontar para** para marcar um lugar nela.
 
 Cada marca recebe um número, e a nota dela espera na conversa do cartão com uma cópia pequena da imagem.
 Quando você envia, o autor recebe a imagem com todas as marcas desenhadas nela.
-Uma resposta leva até quatro imagens.
+Uma resposta leva imagens até 25 MB no total.
 
 ## Deixar um cartão de lado {#putting-a-card-aside}
 
@@ -120,6 +172,8 @@ Um contador como “2 de 7” diz em qual resultado você está.
 - **Próximo resultado**: Enter ou ⌘G (Ctrl+G no Linux e no Windows).
 - **Resultado anterior**: Shift+Enter ou ⇧⌘G (Ctrl+Shift+G no Linux e no Windows).
 - **Fechar a busca**: Escape.
+
+Com as teclas do Vim ou do Tmux, / abre a busca no cartão na tela, Enter sai do campo para o cartão com os resultados ainda destacados, e N e Shift+N vão para o próximo resultado e para o anterior.
 
 A busca percorre o cartão inteiro: o título, o corpo, as seções recolhidas e a conversa do cartão.
 Uma seção recolhida se abre quando o resultado está dentro dela.
@@ -158,17 +212,24 @@ Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo
 
 **Os botões.**
 **Mesclar a solicitação de pull** mescla a mudança, **Revisar com cuidado** pede antes uma revisão independente, e **Descartar** abandona o trabalho.
+Quando o servidor do projeto ainda precisa da revisão de uma pessoa, o botão diz **Mesclar quando for aprovada**: seu clique fica guardado, a tarefa espera pelos revisores indicados, e a mudança é mesclada assim que eles aprovam. Se o GitHub deixa sua conta conectada mesclar sem a revisão, o botão continua **Mesclar a solicitação de pull**, a linha **Aprovação** diz que sua conta pode mesclar sem ela, e seu clique mescla na hora.
+Quando as mesclagens de um projeto precisam de revisão, a solicitação de pull abre como um rascunho, e o botão diz **Enviar para revisão**: seu clique a marca como pronta para quem o cartão nomeia, ou o cartão diz quem pode aprovar quando o serviço não chama ninguém, e a mudança é mesclada quando aprovada.
 Veja [Sua primeira tarefa](/pt-br/your-first-task/) para saber o que cada botão faz enquanto as verificações rodam ou depois que elas falham.
 
 ## Coisas que só você pode fazer {#things-only-you-can-do}
 
 Às vezes uma mudança precisa, depois de mesclada, de algo que só você pode fazer, como atualizar um app em outro computador.
-O cartão de mesclagem então lista isso no topo, em “Depois da mesclagem, você precisa…”, com o que acontece se você esperar.
+O cartão de mesclagem então lista isso depois de descrever a mudança, em “Depois da mesclagem, você precisa…”, com o que acontece se você esperar.
 Um plano também pode precisar de uma etapa assim, como uma compra ou um pedido em seu nome.
-O cartão dele lista isso no topo, em “Etapas que só você pode fazer”, e depois que você aprova o plano, as partes que precisam da etapa esperam por ela.
-Logo abaixo, um plano dividido em partes mostra “Quando cada parte e etapa começa”: quando cada parte começa, como quando você aprova o plano ou quando uma parte anterior é mesclada, e quando o cartão de cada etapa pergunta a você.
+O cartão dele lista isso em “Etapas que só você pode fazer”, e depois que você aprova o plano, as partes que precisam da etapa esperam por ela.
+Um plano dividido em partes mostra “Quando cada parte e etapa começa” como um gráfico depois do próprio texto e das perguntas, com essas etapas logo em seguida; qualquer outro plano lista as etapas no topo.
+No gráfico, cada parte e etapa é uma barra onde começa, como quando você aprova o plano ou quando uma parte anterior é mesclada, com uma linha tracejada saindo de cada coisa que ela espera.
+Todas as barras têm o mesmo tamanho: o app sabe a ordem em que as partes começam, não quanto tempo cada uma leva.
+Uma legenda abaixo do gráfico nomeia cada marca que ele desenha, e a caixa de revisão cuidadosa de cada parte fica na linha dela.
+Quando cada parte e etapa começa assim que você aprova o plano, o cartão as lista sem o gráfico, cada uma com seu início, sua condição e sua caixa de revisão cuidadosa.
 O cartão de uma etapa só chega depois que a tripulação termina o trabalho de que a etapa precisa.
 
+O cartão que anuncia a etapa e o cartão da própria etapa explicam por que a tripulação não pode realizá-la por você.
 Depois que você mescla a mudança ou aprova o plano, cada um desses itens volta como um cartão próprio.
 Faça o que ele diz e depois pressione o botão dele para confirmar.
 Se não deu certo, cole o que você viu no campo dele e escolha **Falhou**, e o seu imediato providencia uma correção.
@@ -179,4 +240,5 @@ Se não deu certo, cole o que você viu no campo dele e escolha **Falhou**, e o 
 
 Um cartão que você respondeu fica guardado.
 Abra a tarefa dele e escolha a aba **Cartões** para lê-lo de novo, com o que você escolheu.
+Se o cartão trazia arquivos, eles voltam a aparecer abaixo dele com **Salvar** (ou **Abrir** depois de salvos) e **Salvar tudo** quando cinco ou mais se recolhem, da versão mais recente do cartão; nada é copiado até você pressioná-los.
 [A conversa inteira](/pt-br/the-first-mate/#the-whole-conversation) também lista os cartões que você respondeu, na visualização **Cartões**.

@@ -57,6 +57,20 @@ describe("files one task hands another", () => {
     expect(statSync(delivered).mode & 0o777).toBe(0o600);
   });
 
+  // INF-8051's review: a picture is named by the digest its message recorded, so its copy
+  // must hold those bytes, not whatever the kept file holds when it is copied.
+  it("delivers a copy only when it holds the bytes of the digest it is named by", async () => {
+    const source = clientFile();
+    const recorded = createHash("sha256").update(readFileSync(source)).digest("hex");
+    writeFileSync(source, "changed after the message kept it\n");
+    const into = join(scratchDir("infinitary-handover-in-"), "temp", "handover");
+    const file = `${recorded.slice(0, 16)}-client_secret.json`;
+    await expect(deliverHandoverFile(source, into, file, recorded)).rejects.toThrow(
+      "A handed file changed while it was copied; report it again.",
+    );
+    expect(existsSync(join(into, file))).toBe(false);
+  });
+
   it("refuses what is not one whole file, naming the path and never the content", async () => {
     const source = clientFile();
     const out = join(scratchDir("infinitary-handover-out-"), "handover-out");

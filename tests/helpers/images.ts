@@ -1,3 +1,5 @@
+import { crc32, deflateSync } from "node:zlib";
+
 /** Real picture bytes, so a test passes the content check the app makes on every picture it keeps. */
 export const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -26,4 +28,29 @@ export function webpBytes(width: number, height: number, bytes = 0): Buffer {
   head.write("VP8 ", 12, "ascii");
   head.writeUInt32LE(data.length, 16);
   return Buffer.concat([head, padded]);
+}
+
+/**
+ * A real one-pixel PNG of one colour: each colour is a different picture
+ * with its own digest, for tests that count a set of pictures the app keeps
+ * once each by digest.
+ */
+export function solidPng(red: number, green: number, blue: number) {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  // Width 1, height 1, 8-bit depth, truecolour, no interlace.
+  const header = Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0]);
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.from([0, red, green, blue]))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+  return { mimeType: "image/png" as const, data: png.toString("base64") };
 }

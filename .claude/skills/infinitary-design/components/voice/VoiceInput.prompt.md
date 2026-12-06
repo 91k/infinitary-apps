@@ -60,6 +60,7 @@ A line typed under the first mate's own card is also a message: its row keeps th
 While the first mate works and a lone card row is the newest round, the row starts with the first mate's 14 px mark, ember and spinning as a reply's, at the line's start with no words, so the row stays 22 px.
 On a card round the card's title is the round's button: it opens the conversation at that round, as every press on the strip does, and the card opens from its tile there; it takes a Tab stop and the focus ring, and lifts to `--fg-1` with its round.
 Putting a card aside, a card taken down and a choice its author or its script made are not rounds.
+The phone draws the same row at its own sizes (INF-8555's plan, `docs/ios.md` "Talk and tasks"): the card mark at 14 pt scaled with the text in the title's colour, the name beside the bubble at the trailing edge, the row's first 24 pt kept for the first mate's mark, and the bubble up to 55% of the row with no cap on the name.
 No quotation marks: the side says who said it.
 A message of pictures alone reads "A picture".
 The reply is the first mate's closing sentence, about 40 characters saying what took effect (INF-772), and the app's own words, such as a card's title or "Started:" with the task's title, when it wrote none.
@@ -87,6 +88,8 @@ Cmd+Enter (Ctrl+Enter) always sends.
 Inside an open ``` code block - an odd number of fence lines before the caret; `~~~` and a mid-line ``` do not count - Enter adds a line.
 An Enter that confirms an input-method candidate (Japanese, Chinese, Korean) neither sends nor adds a line.
 Up or Ctrl+P in an empty input (no words, no chips) brings back the last message sent, words and chips, in memory only; with anything in the input, either moves the caret.
+On desktop, Page Up and Page Down from the main message or a card’s reply scroll the shown card body one screen, keeping the draft, caret and focus; if no eligible card is shown, the field keeps its native keys.
+Keyboard settings can change these keys.
 Shell keys work beside the Mac's own: Ctrl+U removes to the line's start, Ctrl+K to its end, Ctrl+W the word before the caret, and Ctrl+Y types back what they removed.
 The Mac's other Control keys (Ctrl+A, Ctrl+E and the rest) and every Cmd and Option key keep their usual meaning.
 Tab is never captured.
@@ -101,11 +104,10 @@ Four files per message, 5 MB UTF-8 each; the same chips and caps apply in card r
 
 Files: the shell is a drop target, covering its chips; only the input under the pointer lights its border `--accent`, and a file dropped anywhere else is ignored.
 An **Add files** icon button (paperclip, `--fg-2`) sits left of the field and opens the system picker, so everything a drop does has a keyboard path.
-A dropped or chosen picture or UTF-8 text file becomes a chip with its name: pictures with a thumbnail and the file's size, text files as the file chip with "size · Ready"; a file still being read shows the name, "Preparing" and a Cancel (×) control, and send waits for it.
-An unsupported format (PDF, office document, archive) becomes no chip: its absolute path is typed into the field at the caret, one per line, as ordinary editable text.
-A file with no place on disk gets a notice instead of a made-up path.
-On a computer that controls the first mate on another computer (`../devices/RemoteControl.prompt.md`) a path on this computer means nothing there, so no format becomes a path: pictures and text files still become chips, and any other file is not added and gets one notice instead.
-Screen readers hear each file's name and state and "Added N file paths as text" through a polite live region.
+A dropped or chosen picture, UTF-8 text file, or other file (PDF, office document, archive, >5 MB text, non-UTF-8 text, up to 25 MB together) becomes a chip with its name: pictures with a thumbnail and the file's size, text files as the file chip with "size · Ready", and other files as a file chip with a document icon, name, "size · Ready" and Remove; a file still being read shows the name, "Preparing" and a Cancel (×) control, and send waits for it.
+A non-picture file over 25 MB up to 1 GB, or one that does not fit what is left of the 25 MB kept-file budget, becomes a file chip with "size · Stays on this computer" and Remove on the first mate's computer and on any paired computer that runs work (once its home lists `message-file-references`); nothing is copied at send, and a file over 1 GB gets one notice instead.
+On a computer that controls the first mate on another computer (`../devices/RemoteControl.prompt.md`), any file up to 25 MB together becomes a chip once the first mate's computer supports it, and on a view-only computer or an older home a file over 25 MB or past the 25 MB budget gets one notice instead of typing a path; against an older first mate, pictures and text files still become chips and any other file is not added and gets one notice instead.
+Screen readers hear each file's name and state and "Added N file paths as text" when paths are typed, through a polite live region.
 Everything uses the existing tokens, focus ring and reduced-motion rule.
 
 Count and limit: only typed words count (20,000 in the task prompt; 4,000 in replies).
@@ -158,4 +160,4 @@ Sent file previews and pointers are plain text in records and threads; full file
 When the installed keys include a key used only when not typing, the unfocused empty main message shows "press [Go to the main message key] to write a message" through its existing placeholder.
 While speech is being transcribed, "transcribing what you said" (or the narrow form "transcribing") takes precedence over that return-key hint, even while the message is unfocused.
 The focused message, the first-launch gate and a map without such keys keep their existing hints.
-There is no mode indicator.
+When a letter can run a shortcut and the field holds a draft, the [Continue writing hint](../core/TypingMark.prompt.md) sits at the far end of the field; an empty field shows only its placeholder.

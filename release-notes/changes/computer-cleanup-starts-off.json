@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "computer-cleanup-starts-off",
+      "kind": "improvement",
+      "area": "settings",
+      "title": "Computer cleanup starts off on a new install",
+      "body": "A new install no longer offers a cleanup look while you set up. A memory or disk warning still shows its line in Activity. Turn on Computer cleanup in Settings → Runbooks for your first mate to offer that look. If you already had Computer cleanup on, it stays on.",
+      "picture": {
+        "dark": "computer-cleanup-starts-off-dark.webp",
+        "light": "computer-cleanup-starts-off-light.webp",
+        "alt": "Settings, Runbooks, with the Computer cleanup row's switch off"
+      },
+      "docsSite": ["runbooks", "what-you-can-ask-for"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

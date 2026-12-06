@@ -1,0 +1,31 @@
+name: mac-placement-probe-leg
+
+# The Mac placement probe's leg in a called workflow (mac-placement-probe.yml,
+# docs/testing.md "A probe of a job GitHub never placed"): a batch's Mac lanes
+# run in called workflows, and what a never-placed job inside one gives its
+# caller's later jobs is part of what the probe reads.
+
+on:
+  workflow_call:
+    inputs:
+      trigger:
+        description: What started the caller's run, as every job name leads with it (docs/testing.md, "CI job names")
+        required: true
+        type: string
+      label:
+        description: The hosted Mac label the leg asks for
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  leg:
+    name: ${{ format('{0} · Mac placement probe (Mac; leg in a called workflow)', inputs.trigger) }}
+    runs-on: ${{ inputs.label }}
+    timeout-minutes: 5
+    steps:
+      - env:
+          LABEL: ${{ inputs.label }}
+        run: echo "GitHub placed this leg on $RUNNER_NAME for $LABEL."

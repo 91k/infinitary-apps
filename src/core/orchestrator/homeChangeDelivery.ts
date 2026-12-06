@@ -2,7 +2,7 @@ import type { PresentationFile } from "@shared/changePresentation";
 import type { FmEvent } from "@shared/events";
 import { englishOf, saidLine } from "@shared/i18n/said";
 import { PULL_REQUEST_COMMENTS_WAKE } from "@shared/pullComments";
-import { noChecksSaid, repoConfiguredEvent } from "@shared/repos";
+import { fileSettingsSaid, noChecksSaid, repoConfiguredEvent } from "@shared/repos";
 import { pushBatch } from "../batches/combine";
 import type { StepRunner } from "../freeze/passSteps";
 import type { StandingDirections } from "../knowledge/directions";
@@ -19,6 +19,7 @@ import type { InboxStore } from "../storage/inboxStore";
 import type { TaskService } from "../tasks/taskService";
 import type { ProjectContributions } from "../workspace/projectContributions";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { ChangeDeliveryOptions } from "./changeContext";
 import { type ChangeDelivery, createChangeDelivery } from "./changeDelivery";
 import { ChangePresentations } from "./changePresentations";
 import type { CrewSupervisor } from "./crewSupervisor";
@@ -41,6 +42,7 @@ export function startHomeChangeDelivery({
   directions,
   placed,
   paths,
+  workspace,
   namingRule,
   runbooks,
   ticker,
@@ -56,10 +58,11 @@ export function startHomeChangeDelivery({
   accountForge: ConstructorParameters<typeof GithubGatewayService>[0]["accountForge"];
   /** The standing directions, whose heard captain-origin rows a kept write may name as its yes. */
   directions: Pick<StandingDirections, "standing">;
-  placed: Pick<PlacedSessions, "copies" | "bringBranchHome" | "checkedOut">;
+  placed: Pick<PlacedSessions, "copies" | "bringBranchHome" | "checkedOut" | "unpushed">;
   paths: AppPaths;
+  workspace: ChangeDeliveryOptions["workspace"];
   namingRule: () => ReturnType<Runbooks["naming"]>;
-  runbooks: Pick<Runbooks, "mapPart" | "wakes" | "subscribe">;
+  runbooks: Pick<Runbooks, "mapPart" | "cardSection" | "wakes" | "subscribe">;
   ticker: Pick<Ticker, "now" | "register">;
   inbox: InboxStore;
   /** The freeze recorder's step runner (docs/freeze-recorder.md, "Work outside the pass"). */
@@ -93,6 +96,7 @@ export function startHomeChangeDelivery({
     head: (taskId) => changeDelivery.publication.presentationHead(taskId),
     branch: (taskId) => changeDelivery.publication.presentationBranch(taskId),
     mapPart: () => runbooks.mapPart(),
+    cardSection: (taskId, id) => runbooks.cardSection(id, tasks.get(taskId)?.repoId ?? undefined),
     retakeFiles: homeStoryFileRetake(tasks, placed, (taskId) =>
       crewmateCardPicturesDir(paths, taskId),
     ),
@@ -128,6 +132,7 @@ export function startHomeChangeDelivery({
     namingRule,
     tasks,
     repos,
+    workspace,
     presentations,
     prepareContribution,
     // The forge seam (git integration PR 1.1): GitHub is the REST forge with
@@ -144,6 +149,7 @@ export function startHomeChangeDelivery({
     commentsWatched: () => runbooks.wakes().has(PULL_REQUEST_COMMENTS_WAKE),
     bringBranchHome: (taskId, strict, branch) => placed.bringBranchHome(taskId, strict, branch),
     checkedOut: (taskId) => placed.checkedOut(taskId),
+    unpushed: (taskId, pushed) => placed.unpushed(taskId, pushed),
     verifyValidationEvidence: (taskId) =>
       later.supervisor().reportIntake.verifyValidationEvidence(taskId),
     proofDir: (taskId) => crewmateCardPicturesDir(paths, taskId),
@@ -158,6 +164,16 @@ export function startHomeChangeDelivery({
   // project with no checks"): one Activity line, and Settings reads it again.
   repos.onNoChecks((repo, change) => {
     const line = noChecksSaid(repo.name, change);
+    broadcastEvent({ ...repoConfiguredEvent(repo), description: englishOf(line), said: line });
+  });
+  // A repository's own settings file changed what applies, or a change to it
+  // waits for Apply (docs/project-files.md, "Settings"): one Activity line,
+  // and Settings reads it again.
+  repos.onFileSettings((repo, change) => {
+    const line = fileSettingsSaid(repo.name, change);
+    // A waiting change the default branch only moved past: Settings reads
+    // the commit Apply takes again, with no Activity line.
+    if (!line) return broadcastEvent({ type: "repo_batch", repoId: repo.id });
     broadcastEvent({ ...repoConfiguredEvent(repo), description: englishOf(line), said: line });
   });
   const githubGateway = new GithubGatewayService({

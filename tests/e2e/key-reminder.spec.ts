@@ -55,6 +55,8 @@ test("a mouse click names its action's key until that key is pressed, and the sw
     const bringBack = async () => {
       await runFromSearch(app, page, "cards.minimize-all");
       await showCard(page, TITLE);
+      // Its Put aside key waits until the card has come forward (docs/keyboard.md).
+      await stageAtRest(page);
     };
 
     await test.step("a mouse click on Put aside names Q, when not typing", async () => {

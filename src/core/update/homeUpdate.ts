@@ -1,6 +1,6 @@
 import { type HomeUpdate, type HomeUpdateStops, homeUpdateOf } from "@shared/homeUpdate";
 import * as m from "@shared/i18n/messages.generated";
-import type { UpdateStatus } from "@shared/update";
+import type { UpdateInstallOptions, UpdateStatus } from "@shared/update";
 import type { UpdateChecker } from "./updateChecker";
 
 /**
@@ -18,14 +18,14 @@ export class AskedInstall {
 
   constructor(private readonly updates: UpdateChecker) {}
 
-  /** Starts the offered update for `from`; one already under way goes on. */
-  start(from?: string): void {
+  /** Starts the offered update for `from`, with `options` (Update now); one already under way goes on. */
+  start(from?: string, options?: UpdateInstallOptions): void {
     if (this.running) return;
     this.running = true;
     this.problem = null;
     this.from = from;
     void this.updates
-      .install()
+      .install(options)
       .then(
         (result) => {
           // Update later is no failure: the update waits, and the work carries on.
@@ -80,7 +80,11 @@ function movedOn(status: UpdateStatus): boolean {
 export type UpdatingWindow = {
   open: () => boolean;
   /** Asks the window one step of its own update; rejects when it is gone. */
-  ask: (step: "status" | "install" | "later", from?: string) => Promise<UpdateStatus>;
+  ask: (
+    step: "status" | "install" | "later",
+    from?: string,
+    options?: UpdateInstallOptions,
+  ) => Promise<UpdateStatus>;
   /** Opens the window beside the first mate, where this computer can. */
   start?: () => void;
 };
@@ -115,7 +119,7 @@ const WINDOW_EVERY_MS = 500;
  */
 export function createHomeUpdates(options: HomeUpdatesOptions): {
   status: () => Promise<HomeUpdate>;
-  install: (from?: string) => Promise<HomeUpdate>;
+  install: (from?: string, options?: UpdateInstallOptions) => Promise<HomeUpdate>;
   later: () => Promise<HomeUpdate>;
   /** This first mate's own update status, naming the view that started one under way. */
   own: () => Promise<UpdateStatus>;
@@ -167,19 +171,27 @@ export function createHomeUpdates(options: HomeUpdatesOptions): {
     return false;
   };
 
-  const install = async (from?: string): Promise<HomeUpdate> => {
+  const install = async (
+    from?: string,
+    installOptions?: UpdateInstallOptions,
+  ): Promise<HomeUpdate> => {
     const before = said(await read());
     // Only what the Version row here offers, and nothing twice.
     if (before.step !== "offered" && before.step !== "failed") return before;
     if (before.offered === null) return before;
     problem = null;
+    // Update now alone adds an argument, so a plain Update asks as it always has.
+    const askArgs = (installOptions ? [from, installOptions] : [from]) as [
+      string | undefined,
+      UpdateInstallOptions?,
+    ];
     if (!window) {
-      asked.start(from);
+      asked.start(...askArgs);
       if (from) options.asked?.(from);
       return status();
     }
     if (window.open()) {
-      await window.ask("install", from).catch(() => {});
+      await window.ask("install", ...askArgs).catch(() => {});
       return status();
     }
     if (starting !== null) return before;
@@ -190,7 +202,7 @@ export function createHomeUpdates(options: HomeUpdatesOptions): {
           problem = m.viewHomeUpdateNoWindow();
           return;
         }
-        await window.ask("install", from);
+        await window.ask("install", ...askArgs);
       })
       .catch((error: unknown) => {
         problem = error instanceof Error ? error.message : String(error);

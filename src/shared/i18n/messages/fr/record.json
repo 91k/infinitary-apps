@@ -57,6 +57,9 @@
     "other": "{count} de plus"
   },
   "recordFromTask": "de {key}",
+  "recordGoCaptain": "votre Démarrer lui a donné le feu vert",
+  "recordGoFirstmate": "votre second lui a donné le feu vert",
+  "recordGoQueued": "vous l'avez mise en attente, ce qui lui donne le feu vert quand ses attentes prennent fin",
   "recordHelperAskFirstMate": "Demandez à votre second de les modifier pour cette tâche.",
   "recordHelperClosed": "Cette tâche est fermée. Ses règles sont conservées comme historique.",
   "recordHelperLocalCare": "La fusion locale utilise le soin Par défaut ; Minutieux reste demandé pour les demandes de tirage.",
@@ -82,6 +85,7 @@
     "other": "connaissances : {count}"
   },
   "recordMoreValidation": "validation en direct",
+  "recordMoveCancelling": "Annulation du déplacement : elle reste sur {computer} dès que {computer} le confirme. Les messages qui lui sont adressés attendent jusque-là.",
   "recordMoveKeepsWorking": "D'ici là, elle continue de travailler.",
   "recordMoveMessagesWait": "Les messages qui lui sont adressés attendent qu'elle soit ouverte là-bas.",
   "recordOpenKeptEvidence": "Ouvrir la preuve conservée",

@@ -4,5 +4,5 @@ import type { IntegrationsService } from "../../src/core/integrations";
 export function allowIntegrationReads(service: IntegrationsService): void {
   for (const row of service.view().integrations)
     for (const action of row.actions)
-      if (action.effect === "reads") service.setRule(row.id, action.name, true);
+      if (action.effect === "reads") service.setRule(row.id, action.name, true, row.runsRevision);
 }

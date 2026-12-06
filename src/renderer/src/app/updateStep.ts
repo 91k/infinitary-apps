@@ -1,6 +1,7 @@
+import { formatList, formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { feedRelativeAge } from "@shared/relativeAge";
-import { checksUpdates, type UpdateStatus } from "@shared/update";
+import { checksUpdates, type UpdateLetGo, type UpdateStatus } from "@shared/update";
 import {
   UPDATE_NOTICES,
   UPDATE_PROBLEMS,
@@ -8,6 +9,7 @@ import {
   UPDATE_WORDS,
   UPDATE_WORK_WORDS,
 } from "@shared/updateWords";
+import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
 
 /**
  * The update ladder (docs/alpha.md "Update channels"): for every state of
@@ -23,7 +25,7 @@ import {
  */
 
 /** What a step's button does: each runs one existing update request. */
-export type UpdateStepAction = "check" | "install" | "release" | "copy" | "later";
+export type UpdateStepAction = "check" | "install" | "release" | "copy" | "later" | "now";
 
 export type UpdateStepButton = {
   action: UpdateStepAction;
@@ -40,6 +42,7 @@ export type UpdateStep = {
     | "checking"
     | "check-failed"
     | "available"
+    | "let-go"
     | "command"
     | "downloading"
     | "saving"
@@ -99,7 +102,10 @@ export function updateStep(
   if (status.work?.state === "saving")
     return {
       state: "saving",
-      line: UPDATE_WORK_WORDS.saving,
+      line:
+        status.work.until === undefined
+          ? UPDATE_WORK_WORDS.saving
+          : `${UPDATE_WORK_WORDS.saving} ${m.updateSavingUntil({ time: clock(status.work.until) })}`,
       problem: false,
       waiting: status.work.tasks,
       primary: { action: "install", label: installLabel, pending: UPDATE_WORDS.saving },
@@ -223,6 +229,20 @@ function offeredStep(
           problem: true,
           primary: fromSource(status) ? check : releasesPage,
         };
+  // Its save passed the limit and let it go: Update now takes it with no wait.
+  if (install && status.letGo)
+    return {
+      state: "let-go",
+      line: `${found} ${letGoWords(status.letGo)}`,
+      problem: false,
+      ...linked,
+      primary: {
+        action: "now",
+        label: m.updateNow(),
+        ...(pressed.busy ? { pending: UPDATE_WORDS.installing } : {}),
+      },
+      secondary: check,
+    };
   if (install)
     return {
       state: "available",
@@ -261,6 +281,17 @@ function offeredStep(
     ...linked,
     primary: check,
   };
+}
+
+/** The clock time a saving update's limit passes, as this window's locale says it. */
+const clock = (at: number): string => formatTime(at, { hour: "numeric", minute: "2-digit" });
+
+/** Why the last update was let go, and what Update now does about it. */
+function letGoWords(letGo: UpdateLetGo): string {
+  const minutes = String(UPDATE_SAVE_LIMIT_MS / 60_000);
+  return letGo.tasks.length > 0
+    ? m.updateLetGoLimit({ tasks: formatList(letGo.tasks), minutes })
+    : m.updateLetGoLimitUnnamed({ minutes });
 }
 
 /**

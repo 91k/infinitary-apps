@@ -62,12 +62,13 @@ import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budget
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
 import { standInDnsSd } from "./dnsSdStandIn";
+import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
 import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, showCarriedPast } from "./phoneCarried";
 import { awayTraffic, closeCatchUpBoard, openCatchUpBoard } from "./phoneCatchUp";
 import { controlBody } from "./phoneControlBody";
-import { CREW_CARD_FIXTURES, clearPhoneCards, raiseGoogleQuestionCard } from "./phoneCrewCards";
+import { clearPhoneCards, phoneCrewCardCommand, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import type {
   PhoneCaretOutcome,
@@ -87,7 +88,7 @@ import { startPhonePushRelay } from "./phonePushRelay";
 import { CARD_RECORDINGS } from "./phoneRecordings";
 import { removeEveryDevice } from "./phoneRemove";
 import { raiseRevisedCard, reviseRevisedCard } from "./phoneRevisedCard";
-import { seedRowMoves, seedTalkTags, seedTalkWork } from "./phoneRowMoves";
+import { seedRowMoves, seedTalkFixture, seedTalkTags } from "./phoneRowMoves";
 import { phoneRunCardControls, phoneRunCardCrew } from "./phoneRunCard";
 import { phoneSceneFixture } from "./phoneScene";
 import { phoneSceneDrift } from "./phoneSceneDrift";
@@ -105,6 +106,7 @@ import {
 } from "./phoneSettings";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
+import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
@@ -127,11 +129,8 @@ const MERGE_SINCE_SEEN_SUMMARY =
 // within about 8 seconds of the stall and a choice waits 4 seconds for its answer; a stall that outlasts both still
 // leaves the card failed and the choice unsent, and frees the page for the next read.
 const STALL_SCRIPT = "const stallEnds = Date.now() + 15000; while (Date.now() < stallEnds) {}";
-/**
- * The captain's message the asked card is about (INF-1610): long and in
- * paragraphs, as a real message can be, so the phone shows its start and
- * opens the rest on request.
- */
+// The captain's message the asked card is about (INF-1610): long and in paragraphs,
+// as a real message can be, so the phone shows its start and opens the rest on request.
 const PHONE_ASKED_MESSAGE = [
   "did something change about how we order the cards in the stack? this morning a card I had replied under jumped behind two newer notes, and then the merge card for the footer fix showed up first.",
   "could you check what changed in the last few days, and whether the order is still the one we agreed on?",
@@ -251,6 +250,8 @@ export async function startPhoneHome(
     presence: { getStartAtLogin: () => false, setStartAtLogin: () => {}, setShowInDock: () => {} },
     voice: { modelReady: async () => false, ensureModel: async () => {} },
     keychain: absentKeychain,
+    // INF-9469: keep the phone test home off the host disk so a filling CI disk never raises a warning.
+    diskDiscovery: async () => null,
     // INF-1109's phone approvals: the real Secrets controller over disposable custody. This computer's own
     // confirmation is a stand-in that counts each ask; the phone's Face ID is the simulator's own.
     secrets: {
@@ -744,6 +745,7 @@ export async function startPhoneHome(
     status: "queued",
     startPolicy: "on-request",
   });
+  const backgroundWaits = phoneBackgroundWaits(core);
   const token = randomBytes(24).toString("hex");
   let changed = 0;
   let boardTasks = 0;
@@ -1189,14 +1191,9 @@ export async function startPhoneHome(
         case "POST biometry-enroll":
         case "POST face-in-view":
         case "POST face-away":
-          if (!controls?.biometry)
-            throw new Error("Only the owned simulator can change its Face ID");
+          if (!controls?.biometry) throw new Error("Only the owned simulator can change Face ID");
           await controls.biometry(
-            command === "biometry-enroll"
-              ? "enroll"
-              : command === "face-in-view"
-                ? "face-in-view"
-                : "face-away",
+            command === "biometry-enroll" ? "enroll" : (command as "face-in-view" | "face-away"),
           );
           result = { ok: true };
           break;
@@ -1355,6 +1352,9 @@ export async function startPhoneHome(
           result = { card: await core.dispatch("inf:cards:past", ["card-phone-readiness"]) };
           break;
         }
+        case "POST background-wait-fixture":
+          result = await backgroundWaits.seed(JSON.parse(await controlBody(request)).state);
+          break;
         case "POST answer-note-fixture": {
           const answer = seedTask(core.services.tasks, {
             id: `native-answer-${randomBytes(8).toString("hex")}`,
@@ -1655,6 +1655,7 @@ export async function startPhoneHome(
                 target: "Harbour office",
                 title: "Post the new chart at the harbour office",
                 consequence: "Skippers keep reading the old chart until it is posted.",
+                whyOnlyYou: "The crew cannot reach the noticeboard inside the harbour office.",
                 instructions: ["Print the new chart and pin it beside the old one."],
                 criterion: "The new chart hangs at the harbour office.",
                 prerequisites: [],
@@ -1752,7 +1753,6 @@ export async function startPhoneHome(
               `the survey crewmate's line was not written: ${JSON.stringify(contributed)}`,
             );
           }
-          // The words the phone shows come from the Mac's owners, which the phone's generated words copy.
           result = {
             title: "Merge the north entrance chart",
             key: core.services.tasks.get(merging.id)?.key,
@@ -1847,11 +1847,6 @@ export async function startPhoneHome(
         // INF-7472: the next of the scene-drift part's cards, over twenty-four crewmates on this computer.
         case "POST scene-drift-card":
           result = await driftCard();
-          break;
-        case "POST reader-card":
-        case "POST default-card":
-        case "POST plan-careful-card":
-          result = await CREW_CARD_FIXTURES[command ?? ""]?.(core);
           break;
         // INF-6865: a long decision, card 2 of 3, which the crewmate revises in place while the captain reads it.
         case "POST revised-scroll-card":
@@ -2112,44 +2107,6 @@ export async function startPhoneHome(
         case "POST show-merge-past":
           result = await core.dispatch("inf:cards:show-past", [cardIDs.merge]);
           break;
-        // The card question stepper on the phone: a decision asking three questions, each after a section of reading, so
-        // the last one starts below the room the card shows.
-        case "POST question-card": {
-          await clearPhoneCards(core);
-          const title = "Plan the harbour survey";
-          const questions = [
-            "Which day should the survey run?",
-            "Which boat goes out?",
-            "What should the crew measure first?",
-          ];
-          const reading = (text: string) => `<p>${text}</p>`.repeat(6);
-          core.services.supervisor.addFirstmateCard({
-            id: "phone-question-card",
-            title,
-            body: `<p>The harbour survey needs three answers before the crew books the boat.</p>
-              ${reading("Tuesday has the calmest forecast. Thursday has the lowest tide, which shows more of the north wall.")}
-              <fieldset data-inf-options-only><legend>${questions[0]}</legend>
-              <label><input type="radio" name="day" required value="tuesday" data-inf-recommended> Tuesday</label>
-              <label><input type="radio" name="day" required value="thursday"> Thursday</label></fieldset>
-              ${reading("The pilot boat is faster. The survey launch carries the depth sounder without moving it between boats.")}
-              <fieldset data-inf-options-only><legend>${questions[1]}</legend>
-              <label><input type="radio" name="boat" required value="pilot"> The pilot boat</label>
-              <label><input type="radio" name="boat" required value="launch" data-inf-recommended> The survey launch</label></fieldset>
-              ${reading("Depth is the reading the chart needs. Silt and the wall's condition can wait for the spring survey.")}
-              <fieldset data-inf-options-only><legend>${questions[2]}</legend>
-              <label><input type="radio" name="measure" required value="depth"> Depth</label>
-              <label><input type="radio" name="measure" required value="silt"> Silt</label>
-              <label><input type="radio" name="measure" required value="wall"> The north wall</label></fieldset>`,
-            actions: [
-              { id: "book", label: "Book the survey", default: true },
-              { id: "wait", label: "Not now" },
-            ],
-          });
-          core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
-          core.services.supervisor.cards.flushBroadcast();
-          result = { title, questions };
-          break;
-        }
         case "POST google-question-card": {
           await clearPhoneCards(core);
           result = raiseGoogleQuestionCard(core);
@@ -3313,19 +3270,17 @@ export async function startPhoneHome(
         case "POST reply-reading-fixture":
           result = seedReplyReading(core.services.tasks);
           break;
-        case "POST talk-fixture": {
-          seedTalkWork(core.services.tasks);
-          result = {
-            text: `Read my harbour note and ${ANSWER_PROMPT_MARKER}`,
-            // INF-1892: the hero's creator owns its identity, independent of its title.
-            visibleCardId: heroId,
-            steer: CLAUDE_STEER_MARKER,
-            report: MOCK_CLAUDE_STEERED_REPORT,
-          };
+        case "POST talk-fixture":
+          result = seedTalkFixture(core.services.tasks, heroId);
           break;
-        }
         case "POST tags-fixture":
           result = seedTalkTags(core.services.tasks, "phone-work");
+          break;
+        case "POST task-list-seed":
+          result = seedTaskList(core.services.tasks, await controlBody(request));
+          break;
+        case "POST task-list-op":
+          result = updateTaskList(core.services.tasks, await controlBody(request));
           break;
         case "POST row-moves-fixture":
           result = await seedRowMoves(core.services.tasks, "phone-work", () =>
@@ -3428,7 +3383,8 @@ export async function startPhoneHome(
           break;
         // The stand-in Google (tests/helpers/phoneGoogle.ts) answers first; the appearance commands, the take-over, the brings, the project filter, the tasks-rest part, the run card, the launch pictures and the new cards answer every other request.
         default:
-          result =
+          result = await phoneCrewCardCommand(core, `${request.method} ${command}`);
+          result ??=
             (await google.answer(`${request.method} ${command}`)) ??
             (await phoneAppearanceCommand(core, `${request.method} ${command}`, takeOver)) ??
             (await phoneSecretBringCommand(core, task.id, root, `${request.method} ${command}`));

@@ -49,6 +49,9 @@
     "other": "還有 {count} 項"
   },
   "recordFromTask": "來自 {key}",
+  "recordGoCaptain": "你按下開始，准許它開始",
+  "recordGoFirstmate": "你的大副准許它開始",
+  "recordGoQueued": "你把它放入佇列，等待結束後即准許開始",
   "recordHelperAskFirstMate": "想為這項任務更改這些設定，請告訴你的大副。",
   "recordHelperClosed": "這項任務已關閉。它的規則會保留為歷史紀錄。",
   "recordHelperLocalCare": "本機合併使用預設謹慎度；pull request 仍要求謹慎。",
@@ -72,6 +75,7 @@
     "other": "知識 {count}"
   },
   "recordMoreValidation": "實際驗證",
+  "recordMoveCancelling": "正在取消移動：{computer} 確認後，它留在 {computer}。在此之前，傳給它的訊息會等待。",
   "recordMoveKeepsWorking": "在此之前，它會繼續工作。",
   "recordMoveMessagesWait": "傳給它的訊息會等到它在那裡開啟後再送達。",
   "recordOpenKeptEvidence": "開啟保存的證據",

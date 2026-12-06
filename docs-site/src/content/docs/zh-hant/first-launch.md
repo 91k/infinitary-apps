@@ -1,5 +1,27 @@
 ---
-source: 439edc08b24b7b0a
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "75ff0a028c6250c3"
+  "#your-first-crewmate":
+    "85583fbe60968b92"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: 第一次啟動
 description: 第一次打開 Infinitary 時會看到什麼、如何選擇大副住在哪裡、如何連結訂閱方案，以及如何加入你的第一個專案。
 ---
@@ -142,8 +164,8 @@ Windows PC 和 Arm Linux 電腦只會顯示 **貼上它的連結** 和 **用位�
 
 大副可以回應後，會出現一張標題為 **我們的合作方式** 的卡片。
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="「我們的合作方式」卡片：一張視窗的小圖，大副在訊息框上方，下面是五個圓點和「上一步」、「下一步」，還有三個開場句和「知道了」。" width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="「我們的合作方式」卡片：一張視窗的小圖，大副在訊息框上方，下面是五個圓點和「上一步」、「下一步」，還有三個開場句和「知道了」。" width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="「我們的合作方式」卡片：一張視窗的小圖，大副在訊息框上方，下面是五個圓點和「上一步」、「下一步」，還有三個開場句、下方較低調的 kunchenguid/firstmate「移入我的專案」一列，以及「知道了」。" width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="「我們的合作方式」卡片：一張視窗的小圖，大副在訊息框上方，下面是五個圓點和「上一步」、「下一步」，還有三個開場句、下方較低調的 kunchenguid/firstmate「移入我的專案」一列，以及「知道了」。" width="930" height="523" />
 
 它是一張視窗的小圖，一次顯示一個部分。
 按 **下一步** 和 **上一步**，就能看到訊息框、卡片、左側供船員回報的「動態」，以及右側為每個要求留下紀錄的「任務」。
@@ -159,6 +181,7 @@ Windows PC 和 Arm Linux 電腦只會顯示 **貼上它的連結** 和 **用位�
 把句子寫完再送出。
 開場句本身不會傳送任何東西。
 如果這台電腦控制的是另一台電腦上的大副，**在我電腦上的資料夾裡工作** 會改為在訊息框裡放上「在這個資料夾裡工作：」，因為資料夾選擇器顯示的會是這台電腦的資料夾。
+三個開場句下方還有一個較低調的選項，提供給從 `kunchenguid/firstmate` 移轉過來的人：**移入我的專案** 會開啟這台電腦的資料夾選擇器，並把附帶該資料夾路徑的移轉請求草稿放入訊息框（在另一台電腦或手機上則只放入文字）；請看[從 kunchenguid/firstmate 移轉](/zh-hant/from-firstmate/)。
 
 歡迎卡片沒有回覆欄位：你要在它下面的訊息框裡輸入。
 隨時都可以按 **知道了** 把它收起來。
@@ -175,6 +198,7 @@ Windows PC 和 Arm Linux 電腦只會顯示 **貼上它的連結** 和 **用位�
 只有卡片需要你處理。
 
 如果「我們的合作方式」卡片還開著，這張卡片會取代它。
+如果這張卡片還開著時，那位船員的第一張卡片到了，除非你正在它的回覆欄裡打字，否則這張卡片會讓開，讓答案直接出現在舞台上。
 它只會出現一次。
 按 **知道了**；工作會繼續進行，同時你也可以請大副做別的事。
 請看 [你的第一項任務](/zh-hant/your-first-task/)。

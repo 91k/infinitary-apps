@@ -1,0 +1,36 @@
+[
+  {
+    "job": {
+      "id": 142901711626,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "name": "Branch push · Mac placement probe (called workflow) / Branch push · Mac placement probe (Mac; leg in a called workflow)",
+      "steps": [],
+      "labels": ["macos-15"],
+      "runner_id": 0,
+      "runner_name": ""
+    },
+    "messages": [
+      "The job was not acquired by Runner of type hosted even after multiple attempts",
+      "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+      "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    ]
+  },
+  {
+    "job": {
+      "id": 142921855050,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "skipped",
+      "name": "${{ (((github.event_name == 'push') && 'Branch push') || 'Manual request') }} · After the legs, when the run was cancelled",
+      "steps": [],
+      "labels": ["ubuntu-24.04"],
+      "runner_id": null,
+      "runner_name": null
+    },
+    "messages": []
+  }
+]

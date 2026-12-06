@@ -133,7 +133,8 @@ export const settingsPlaceShape = {
 };
 
 /**
- * An open effect: Settings on a section, or - on a crewmate's card that asks the captain to take
+ * An open effect: Settings on a section, Usage's Wrapped view (`wrapped`, docs/usage.md, "The
+ * December door"), or - on a crewmate's card that asks the captain to take
  * over its task's browser - that browser's view with the captain in control (`browser`,
  * docs/task-browser.md "Asking for help"), the card's own attachment naming which browser. With
  * `savedSignIn` the browser gets the captain's saved sign-in for its site instead and goes back to
@@ -141,7 +142,7 @@ export const settingsPlaceShape = {
  */
 export const openEffectSchema = z.object({
   kind: z.literal("open"),
-  target: z.enum(["settings", "subscriptions", "projects", "devices", "browser"]),
+  target: z.enum(["settings", "subscriptions", "projects", "devices", "browser", "wrapped"]),
   folder: z.literal(true).optional(), // A Choose folder button on projects (docs/fleet.md)
   savedSignIn: z.literal(true).optional(),
   signIn: z.string().min(1).max(253).optional(),
@@ -154,9 +155,22 @@ export const openEffectSchema = z.object({
   // (docs/devices.md, "Asking the first mate").
   addressForm: z.literal(true).optional(),
   update: z.string().min(1).max(64).optional(),
+  // Update now on the card the host raises when a computer's update by itself
+  // was let go at its save's limit (docs/devices.md, "Saving work before an update").
+  updateNow: z.string().min(1).max(64).optional(),
   privateSite: z.string().min(1).max(253).optional(),
   signInOn: signInOnSchema.optional(),
   forgeSignInOn: forgeSignInOnSchema.optional(),
+  // A provider whose new account's sign-in Settings -> Intelligence starts
+  // under its Add account chips on arrival (the contract change `add-account-on-arrival`).
+  addAccount: z.string().min(1).max(256).optional(),
+  /**
+   * With `item` `reader:<account id>`: the command the account's allowance
+   * reader sheet opens filled in with, for the person to review; only their
+   * Save sets it (docs/quota.md, "Offering a reader").
+   */
+  // The sheet's own limit (`ALLOWANCE_READER_COMMAND_MAX`); this file loads in plain Node.
+  readerCommand: z.string().min(1).max(4096).optional(),
   ...settingsPlaceShape,
 });
 export type OpenEffect = z.infer<typeof openEffectSchema>;

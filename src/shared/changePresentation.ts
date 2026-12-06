@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { afterMergeStepsSchema } from "./afterMerge";
 import { type CardFile, type CardFileOrigin, cardFileSchema } from "./cardFiles";
+import {
+  CARD_SECTIONS_MAX,
+  cardSectionDraftSchema,
+  savedCardSectionSchema,
+  stagedCardSectionSchema,
+} from "./cardSections";
 import { cardPictureSchema, riskDeclarationSchema } from "./cards";
 import { liveValidationSummarySchema } from "./liveValidationSummary";
 import {
@@ -8,7 +14,8 @@ import {
   hostedPresentation,
   presentationDestinationSchema,
 } from "./presentationDestination";
-import { requiredActionsSchema } from "./requiredActions";
+import { newRequiredActionsSchema, requiredActionsSchema } from "./requiredActions";
+import { NO_MEDIA_REFUSAL } from "./storyRefusal";
 
 /** INF-132: one explicit story, not a scraper for arbitrary card HTML. */
 const words = z.string().trim().min(1).max(4000);
@@ -157,11 +164,13 @@ export const changePresentationDraftSchema = z
     noPicture: words.optional(),
     files: z.array(presentationFileDraftSchema).max(50).optional(),
     checked,
+    /** Merge card sections, declared by a runbook or the crewmate's own (`cardSectionDraftSchema`). */
+    sections: z.array(cardSectionDraftSchema).max(CARD_SECTIONS_MAX).optional(),
     /** Public words only; the host fills results from the validation record. */
     validationRows: validationRows.optional(),
     verification: z.array(words).max(20),
     risk: riskDeclarationSchema,
-    requiredActions: requiredActionsSchema,
+    requiredActions: newRequiredActionsSchema,
     /** Work the crew starts once the merge goes through (INF-2796); optional, never published. */
     afterMerge: afterMergeStepsSchema.optional(),
     unfinished: z.array(words).max(20),
@@ -228,6 +237,12 @@ const savedPresentationShape = z.strictObject({
   /** Kept on the merge card only, never uploaded where the project lives. */
   files: z.array(presentationFileSchema).max(50).optional(),
   checked: checked.optional(),
+  /**
+   * Each section filled once, when the home saved the story
+   * (`savedCardSectionSchema`). It is named apart from the draft's
+   * `sections`, which the home reads to fill it.
+   */
+  cardSections: z.array(savedCardSectionSchema).max(CARD_SECTIONS_MAX).optional(),
   validationRows: validationRows.optional(),
   liveValidation: liveValidationSummarySchema.optional(),
   verification: z.array(words).max(20),
@@ -244,11 +259,16 @@ export const changePresentationSchema = savedPresentationShape
   .superRefine(storyTiers);
 export type ChangePresentation = z.infer<typeof changePresentationSchema>;
 
+/** A declared section travels home as its id and data, and the home fills it. */
 export const stagedChangePresentationSchema = savedPresentationShape
   .omit({
     taskId: true,
     destination: true,
     revision: true,
+    cardSections: true,
+  })
+  .extend({
+    sections: z.array(stagedCardSectionSchema).max(CARD_SECTIONS_MAX).optional(),
   })
   .superRefine(evidenceRelations)
   .superRefine(storyTiers);
@@ -428,24 +448,27 @@ function evidenceRelations(
       kind: "changed" | "new";
       layout?: "adjacent";
       map?: string;
-      before: { captureHead: string; applicability?: string }[];
-      after: { captureHead: string; applicability?: string }[];
+      before: { captureHead: string; applicability?: string; path?: string; asset?: string }[];
+      after: { captureHead: string; applicability?: string; path?: string; asset?: string }[];
     }[];
   },
   ctx: z.RefinementCtx,
 ): void {
-  const issue = (message: string) => ctx.addIssue({ code: "custom", message });
+  const issue = (message: string, path: PropertyKey[]) =>
+    ctx.addIssue({ code: "custom", path, message });
   // A map's change view draws the project's parts, not a screen people use,
   // so a change with nothing to see still says why beside it.
   const screens = draft.views.filter((view) => view.map === undefined);
-  if (screens.length === 0 && !draft.noPicture)
-    issue("A story without media needs a no-picture reason.");
-  if (screens.length > 0 && draft.noPicture) issue("Use views or a no-picture account, not both.");
+  if (screens.length === 0 && !draft.noPicture) issue(NO_MEDIA_REFUSAL, ["views"]);
+  if (screens.length > 0 && draft.noPicture)
+    issue("Use views or a no-picture account, not both.", ["noPicture"]);
   // The map part draws into fixed element ids, so one card holds one map.
-  if (draft.views.length - screens.length > 1) issue("A story holds at most one map view.");
+  if (draft.views.length - screens.length > 1)
+    issue("A story holds at most one map view.", ["views"]);
   const ids = new Set<string>();
-  for (const view of draft.views) {
-    if (ids.has(view.id)) issue(`View ${view.id} appears more than once.`);
+  for (const [viewIndex, view] of draft.views.entries()) {
+    if (ids.has(view.id))
+      issue(`View ${view.id} appears more than once.`, ["views", viewIndex, "id"]);
     ids.add(view.id);
     if (
       view.map !== undefined &&
@@ -453,26 +476,39 @@ function evidenceRelations(
     )
       issue(
         `Map view ${view.id} is kind changed with no Before and one After picture of the drawn change view: its comparison shows what the map was.`,
+        ["views", viewIndex],
       );
     if (view.map === undefined && view.kind === "changed" && view.before.length === 0)
-      issue(`View ${view.id} needs Before evidence.`);
+      issue(`View ${view.id} needs Before evidence.`, ["views", viewIndex, "before"]);
     if (view.kind === "new" && view.before.length > 0)
-      issue(`New view ${view.id} cannot have Before evidence.`);
+      issue(`New view ${view.id} cannot have Before evidence.`, ["views", viewIndex, "before"]);
     if (
       view.layout === "adjacent" &&
       (view.after.length !== 2 || (view.kind === "changed" && view.before.length !== 2))
     )
-      issue(`Adjacent view ${view.id} needs exactly two media in each shown state.`);
+      issue(`Adjacent view ${view.id} needs exactly two media in each shown state.`, [
+        "views",
+        viewIndex,
+        "layout",
+      ]);
     // INF-2660: an older Before keeps its own version; the base stays the comparison.
-    for (const media of view.before) {
-      if (media.captureHead !== draft.base && !media.applicability)
+    for (const [mediaIndex, media] of view.before.entries()) {
+      if (media.captureHead !== draft.base && !media.applicability) {
+        const picture = media.path ?? media.asset ?? `before[${mediaIndex}]`;
         issue(
-          `Before evidence for ${view.id} needs the original base or an applicability declaration.`,
+          `Before picture ${picture} in view ${view.id} was taken at ${media.captureHead}, and the story's base is ${draft.base}. Retake it at ${draft.base}, or set applicability explaining why it still applies.`,
+          ["views", viewIndex, "before", mediaIndex, "captureHead"],
         );
+      }
     }
-    for (const media of view.after) {
-      if (media.captureHead !== draft.head && !media.applicability)
-        issue(`After evidence for ${view.id} needs fresh capture or an applicability declaration.`);
+    for (const [mediaIndex, media] of view.after.entries()) {
+      if (media.captureHead !== draft.head && !media.applicability) {
+        const picture = media.path ?? media.asset ?? `after[${mediaIndex}]`;
+        issue(
+          `After picture ${picture} in view ${view.id} was taken at ${media.captureHead}, and the story's head is ${draft.head}. Retake it at ${draft.head}, or set applicability explaining why it still applies.`,
+          ["views", viewIndex, "after", mediaIndex, "captureHead"],
+        );
+      }
     }
   }
   // Keep the existing whole-story storage/publication guard, not a work-item count.
@@ -480,6 +516,7 @@ function evidenceRelations(
   if (JSON.stringify(draft).length > 60000)
     issue(
       "The story exceeds 60,000 UTF-16 code units of JSON, including its after-merge work and any packed map. Shorten descriptions, map fewer folders, or file the work as tasks first and list their keys instead; keep every authorized task and dependency.",
+      [],
     );
 }
 
@@ -494,12 +531,13 @@ function ownFaults(
   },
   ctx: z.RefinementCtx,
 ): void {
-  for (const view of draft.views)
-    for (const media of view.after)
-      for (const { fault, cause } of media.faults)
+  for (const [viewIndex, view] of draft.views.entries())
+    for (const [mediaIndex, media] of view.after.entries())
+      for (const [faultIndex, { fault, cause }] of media.faults.entries())
         if (cause === "change")
           ctx.addIssue({
             code: "custom",
+            path: ["views", viewIndex, "after", mediaIndex, "faults", faultIndex],
             message: `${media.path} in view ${view.id} shows a fault your change caused: ${fault} Fix it, take the picture again, open the new take and answer again for it. The story was not saved.`,
           });
 }
@@ -517,12 +555,28 @@ function storyTiers(
   ctx: z.RefinementCtx,
 ): void {
   if (story.version !== 2) return;
-  if ([story.before, story.after].some((lines) => lines.length !== 1))
-    ctx.addIssue({ code: "custom", message: "Give one Before and one After account." });
+  if (story.before.length !== 1 || story.after.length !== 1)
+    ctx.addIssue({
+      code: "custom",
+      path: [story.before.length !== 1 ? "before" : "after"],
+      message: "Give one Before and one After account.",
+    });
   if (!story.checked?.length)
-    ctx.addIssue({ code: "custom", message: "A new story needs checked facts." });
+    ctx.addIssue({
+      code: "custom",
+      path: ["checked"],
+      message: "A new story needs checked facts.",
+    });
   if (story.why.length > 2)
-    ctx.addIssue({ code: "custom", message: "Give at most two Why entries." });
+    ctx.addIssue({
+      code: "custom",
+      path: ["why"],
+      message: "Give at most two Why entries.",
+    });
   if (story.whatChanged.length > 5)
-    ctx.addIssue({ code: "custom", message: "Give at most five change bullets." });
+    ctx.addIssue({
+      code: "custom",
+      path: ["whatChanged"],
+      message: "Give at most five change bullets.",
+    });
 }

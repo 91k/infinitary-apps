@@ -61,7 +61,7 @@
     },
     {
       "name": "the system",
-      "about": "The Keychain, notifications, the login item and the microphone"
+      "about": "The Keychain, notifications, the login item, the clipboard and the microphone"
     },
     {
       "name": "Hugging Face",
@@ -106,12 +106,17 @@
     {
       "from": "host",
       "to": "the system",
-      "why": "uses the Keychain, notifications and the login item"
+      "why": "uses the Keychain, notifications, the login item and the concealed clipboard"
     },
     {
       "from": "view",
       "to": "core",
       "why": "carries the window's requests over the connection"
+    },
+    {
+      "from": "view",
+      "to": "host",
+      "why": "confirms and writes signed copies on the requesting Mac"
     },
     {
       "from": "view",

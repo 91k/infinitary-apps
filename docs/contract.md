@@ -4,6 +4,11 @@ What a client of the home is written against: `docs/contract.json`, every core r
 A paired view, the helper and a native app read the same file.
 How the connection carries it is `docs/connection.md`; how a device pairs is `docs/devices.md`.
 
+## Recent task ordering
+
+`usage-task-sort` adds an optional sort to the Recent tasks read.
+A view offers Highest cost only when its home lists that change, and otherwise sends the original newest-order request without the field.
+
 ## Shared card sightings
 
 `card-current-update-seen` adds optional `currentUpdateId` and `currentUpdateSeen` snapshot fields and a separate `inf:cards:seen-update(cardId, lifecycleId, updateId)` request.
@@ -38,7 +43,7 @@ An older desktop draws such a card as a note whose one button closes it.
 | `signInOrders` | What a home asks a computer that runs work about its own sign-ins (`src/shared/signIns.ts`, `docs/helper.md` "Its own sign-ins"), from the version `since` names, published the same way; its sign-in where projects live (`inf:sign-ins:forge`, `inf:sign-ins:forge-out`) and Claude's pasted code from the version `forgesSince` names |
 | `browserOrders` | What a home asks a computer that runs work about its tasks' own browsers there (`src/shared/workBrowsers.ts`, `docs/task-browser.md` "On another computer"), from the version `since` names, published the same way |
 | `fileOrders` | What a home asks a computer that runs work for one of its files, for the files command (`src/shared/files.ts`, `docs/files.md`), on the current work major, published the same way |
-| `resourceOrders` | Read-only computer and task-process observations from the version `since` names, independent of conversations and sign-ins (`src/shared/resources.ts`) |
+| `resourceOrders` | Computer and task-process observations from the version `since` names, plus the consented file change service restart on supporting Macs (`src/shared/resources.ts`) |
 | `updateOrders` | The one order a home asks a computer that runs work whatever its version (`src/shared/workUpdate.ts`, `docs/devices.md` "Updating over the connection"), from the version `since` names, published the same way; its name and shape never change across majors |
 
 Channels the desktop shell answers itself (`surface: "host"`) are not published: no other client can ask them.
@@ -66,11 +71,16 @@ How the shapes are written:
 Every change to the contract adds one Markdown file to `src/shared/contract-changes/`, named for the change and never for a number; that folder's README says how to write one.
 
 - **Minor**: additive - a new request, a new push, a new optional field, a new capability, a new order.
-  Nothing a client already sends or reads changes meaning.
+  Nothing a client already sends or reads changes meaning, except for the narrow local MCP grant exception below.
   A minor change adds its file and moves no number, so two changes open at once each add a file of their own and merge cleanly.
 - **Major**: anything a client written against an older version could not survive - a request, push or field removed or renamed, a field made required, a new member of a closed set, a meaning changed.
   A major change replaces the folder's one major file, `major-<N>.md`, with `major-<N+1>.md`, removes every minor file, and sets `PROTOCOL_VERSION` to `<N+1>.0.0`.
   Its file says on a line of its own whether it broke views: `Views: keep.` or `Views: break.`
+
+The local MCP grant exception refuses a new Always allow grant from a Settings view that cannot send the displayed command revision with `inf:integrations:rule`.
+The refusal asks the person to update that view.
+Revoking a grant and changing approvals for integrations without editable local commands still work without a revision.
+The exception does not change the view floor.
 
 The minor stays where it is until the next major: major 10 keeps 10.1, the last minor typed before changes had names, and every later major stays at its first minor, 0.
 `src/core/connection/contractChanges.test.ts` holds `PROTOCOL_VERSION` to the version the folder allows, so two majors open at once both add the same file and conflict on purpose, and the one that merges second takes the next number.
@@ -113,6 +123,17 @@ The home keeps what a computer listed beside that computer's version (`WorkDevic
 A feature names its change once with `contractChange`, which refuses a name no file has when its module loads, and asks `listsChange` of the other side's list.
 A side that listed nothing, such as one built before changes had names, has no change, so it gets no feature that waits for one.
 The published file does not list the names, since no client written against it needs them.
+
+## Two lists of names
+
+Every build from before `later-changes` refuses a hello or welcome whose `changes` holds more than 256 names (`CHANGES_LIMIT`, `src/shared/connection.ts`), so that list never grows past the 256 major 16 held when the folder reached it.
+Those names are fixed in `CHANGES_LISTED_FIRST` (`src/core/connection/changesListedFirst.ts`), and `changeLists` writes them in `changes` and every other name in `laterChanges`, which has no count of its own: the frame's size bounds it, so a build that reads it never refuses a frame for how many names it lists.
+An older build can know no name outside the fixed list, since a minor file is never removed, and it drops `laterChanges` unread, as a hello and a welcome read unknown fields loosely.
+A reader takes both lists as one where it parses the frame (`listedChanges`; the phone's `PhoneChangeNames`), so `listsChange` and every feature that waits for a name read `changes` alone.
+`listedChanges` sorts the joined names by name, the order a build lists its own (`contractChangeFiles`), so a computer's names read back exactly as it listed them.
+A minor change still adds only its file: its name is not in the fixed list, so it goes in `laterChanges` by itself.
+A phone lists its own few names in `changes`, and the link between copies of the record (`copyLinkFrameSchema`, `src/shared/standbyPeers.ts`) carries only its own two names in `changes`; neither comes near 256.
+A major empties `CHANGES_LISTED_FIRST` with the folder, so every name after a major goes in `laterChanges`.
 
 ## Features that wait for a number
 
@@ -159,7 +180,7 @@ They also carry an optional `answering`, the author's declaration that the card 
 Its optional `kind`, `choice`, `key` and `through` say when the work came from a click, an automation or another task instead (added before major 14 as `card-origin-line`).
 A card in the snapshot may carry an optional `answeredBy`, "firstmate" on every host card the first mate answers (`docs/card-threads.md`, "Who answers a card"), which a view reads as taking a reply that the first mate answers; an older view draws no reply row on it, as before.
 A card action's effect may be `request_write`: a crewmate's ask to send a write it kept where its project lives, which only the captain's click sends (`docs/forge.md`, "A write that asks").
-The setup card's Add project and Not now carry the host ops `add-project` and `decline-project` (`docs/fleet.md`, "Asking the first mate to add a project"), and the project-change card's Apply change and Not now carry `apply-project-change` and `decline-project-change`.
+The setup card's Start / Add project and Not now carry the host ops `add-project` and `decline-project` (`docs/fleet.md`, "Asking the first mate to add a project"), and the project-change card's Apply change and Not now carry `apply-project-change` and `decline-project-change`.
 
 Host operations include confirming and deferring a required action, and task operations include `show-card` (`docs/required-actions.md`).
 Cards, captured offers and placed requests may carry required-action declarations, and task rows may carry durable action state.
@@ -182,7 +203,7 @@ A card's files for the captain (`docs/card-authoring.md`, "Files for the captain
 A preview's project fonts (`docs/card-authoring.md`, "Fonts by reference") travel by the `inf:cards:typeface` view read, which answers the home's own copy of a font by its minted name, and by the `inf:work:typeface` work request, which carries a kept font home before the card that names it.
 A card's data files (`docs/card-authoring.md`, "Data by reference"; added before major 16 as `card-data`) travel by the `inf:cards:data` view read, which answers the home's own copy of one as text by its minted name, and as a card's media by the `inf:work:media` work request before the card that names them.
 
-A saved story's `version` is 1 or 2: version 2 carries up to six typed `checked` facts beside folded `verification`, and a version-1 story stays readable and keeps its rendering (`docs/forge.md`, "Saved change stories").
+A saved story's `version` is 1 or 2: version 2 carries up to six typed `checked` facts beside folded `verification` and optional `cardSections`, filled from the staged story's `sections` (`docs/forge.md`, "A section"), and a version-1 story stays readable and keeps its rendering (`docs/forge.md`, "Saved change stories").
 `inf:work:prepare-change` stages a saved change story, and change publication and merge cards may carry its revision.
 `open_change`'s input (`inf:work:open-change`) takes an optional `around`: one exact passage of the words around a published story and what replaces it.
 A home before `STORY_AROUND_SINCE` would strip `around` and answer as if nothing was asked, so a computer that runs work refuses such a call to it and sends nothing.
@@ -256,9 +277,13 @@ Where devices find this computer (`inf:devices:addresses`) may carry its optiona
 `inf:devices:update` takes an optional password and may answer the same password question Add returns.
 A home listing `joined-ubuntu-update` also accepts an optional Remote Login address and confirmation line for a joined Ubuntu package worker and may answer with the host confirmation question.
 A view that sends `packageFallback` opts into trying the Ubuntu package route when a connection update cannot replace the installed program.
-A home listing `package-install-order` also accepts `connection: true`, which a view sends only to such a home: for a computer that takes the package install order it answers the password question with `connection: true` before anything there is saved, and the password sent back goes to that computer over its connection, not over Remote Login.
+A home listing `package-install-order` also accepts `connection: true`, which a view sends only to such a home: for a computer that takes the package install order and is using the Ubuntu package route it answers the password question with `connection: true` before anything there is saved, and the password sent back goes to that computer over its connection, not over Remote Login.
 The `package-address` question may then carry `line`, the line that updates the package there by hand, with `lineUbuntu` when it guesses the Ubuntu package, and a device on the list `packageOrder`, `packageLine` and `packageLineUbuntu`; a view whose hello lacks the change is answered and pushed both without them.
-The home asks such a computer the package install order, `inf:package:install` (`packageOrders`, `src/shared/workUpdate.ts`), with the password, the deb's size and its SHA-256, as a `secret` ask: the frame is made only at its turn to be written, goes to the socket whole without waiting in the outbox, and its bytes are zeroed once written or dropped.
+From `package-kept-copy`, a Linux package worker can add `canKeepCopy: true` to its hello so the home checks `inf:package:copy-check` before saving work for the AppImage route.
+This read takes no arguments and returns a boolean.
+If eligibility changes after the read, the kept-copy attempt can fail, but it cannot open a password prompt.
+Once it starts a kept AppImage, its hello and the device list say `keepsOwnCopy: true` instead; a view without the change receives the device list without that field.
+The home asks a worker on the Ubuntu package route the package install order, `inf:package:install` (`packageOrders`, `src/shared/workUpdate.ts`), with the password, the deb's size and its SHA-256, as a `secret` ask: the frame is made only at its turn to be written, goes to the socket whole without waiting in the outbox, and its bytes are zeroed once written or dropped.
 It answers `restarts`, `wrong`, `refused: "cannot-install"`, `failed` with `fetch`, `mismatch` or `install`, or `updating`, and a computer runs it only when its own run is from the Ubuntu package.
 It and `inf:devices:change-address` answer a Remote Login refusal as typed data, `{ refused, lines }`.
 A device on the list may carry `connectedAt`, when the connection the row calls connected began, and Settings -> Devices clears a "could not reach" line once that time is newer than the line.
@@ -287,11 +312,13 @@ A crewmate there lists the home's Secrets catalog (`docs/secrets.md`, "Current c
 The home sends `secrets` on the same terms as `integrations`, and its transport is included in the current work major.
 
 A placed card carries the optional `riskDeclaration`, `browserHandoff.signIn`, an action's `declines`, `asking`, `designOnly`, `continues`, `answering` and `request_write` effects, and a placed `check_change` the optional `pull`, `absentChecks` and `skipRules` declarations of a merge review.
-`PlacedToolFieldCoverage` (`src/core/session/tools.ts`) fails the build when a crewmate-declared top-level field of a card, of one of its actions or of its `browserHandoff`, `check_change`, knowledge read or knowledge record has no place in its work request; host-resolved card fields (`attachment`, `risk`) and the first mate's `taskId` and `reviewTaskId` are left out.
+`PlacedToolFieldCoverage` (`src/core/session/toolCrossing.ts`) fails the build when a field of a crewmate tool's host callback has no place in its work request (`WORK_TOOL_REQUESTS`, `src/shared/workTools.ts`), when the callback takes another count of arguments than its request carries plus the tool's cancellation or its last argument is not that cancellation, or when a name its request carries is not one of the request's fields, naming the request and the fault, and checks a card's actions, its `browserHandoff` and the card tool's refusal record one level further; the host-resolved card fields (`attachment`, `risk`, `afterMerge`, `aboutTask`), the first mate's `taskId` and `reviewTaskId`, and `github_write`'s release `file`, which the computer refuses before sending, are left out.
 A placed crewmate's `inf:work:read-workflow` may leave out `jobId` for the run's short read, which saves the home's run watch (`docs/forge.md`, "The run watch").
 A placed crewmate's `inf:work:github-write` may name an `allowance`, the captain's yes the write rests on, which the home checks (`docs/forge.md`, "A write that asks"); an older home drops the field and keeps the write for the captain's click.
+A placed crewmate's `inf:work:followup` may carry `issue` and `startAs` (`followup-build-rows`), its `inf:work:report` `waitsOn` (`report-waits-on`) and its `inf:work:tasks` `tag` (`tasks-tag`); an older home would drop each, so the computer refuses the call in words before sending it.
 
 The read-only `inf:working-copy:revision` order reads a task's committed revision.
+It accepts optional `batchBases` for measuring the merge card's text line count; these do not change the revision's review evidence.
 `inf:working-copy:prepare` takes an optional exact `base`, whose `headSha` its answer must acknowledge, so a computer that ignores the base never starts a review at another commit.
 It may answer the closed variants `preparation-failed` and `preparation-unknown`.
 

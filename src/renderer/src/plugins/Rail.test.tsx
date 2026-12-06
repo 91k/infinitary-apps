@@ -126,7 +126,8 @@ describe("Rail", () => {
     expect(html).toContain("three open");
     expect(html).toContain('data-panel-summary=""');
     expect(html).toContain(
-      '<span data-panel-summary-part="" data-strong="" style="color:var(--fg-1)">2 waiting</span> · <span data-panel-summary-part="">1 working</span>',
+      // INF-8181's plan: the dot keeps the smallest space each side, not a mono space.
+      '<span data-panel-summary-part="" data-strong="" style="color:var(--fg-1)">2 waiting</span><span data-panel-summary-dot="" style="word-spacing:calc(var(--space-1) - 1ch)"> · </span><span data-panel-summary-part="">1 working</span>',
     );
     railStore.toggleCollapsed("board");
     const open = renderToStaticMarkup(
@@ -138,6 +139,32 @@ describe("Rail", () => {
     );
     expect(open).not.toContain("data-panel-summary");
     expect(open).not.toContain('data-side-panel-body="" hidden=""');
+  });
+
+  // INF-8181's plan: a zero said on rest stays on the page for assistive
+  // technology, out of sight, and the summary becomes a Tab stop whose rest reads it.
+  it("leaves a part said on rest out of the line, on the page, with the summary a Tab stop", () => {
+    railStore.toggleCollapsed("board");
+    panelRail.summarize("board", [
+      { text: "0 waiting", onRest: true },
+      { text: "1 could not start" },
+      { text: "14 working" },
+    ]);
+    const html = renderToStaticMarkup(
+      <Rail
+        side="left"
+        panels={[panel("board", "three open", { rail: { decides: false } })]}
+        theme="dark"
+      />,
+    );
+    expect(html).toMatch(
+      /<span data-panel-summary="" data-panel-summary-left-out="" tabindex="0">/,
+    );
+    expect(html).toMatch(
+      /<span data-panel-summary-part="" data-left-out="" style="[^"]*clip-path:inset\(50%\)[^"]*">0 waiting<\/span>/,
+    );
+    expect(html).toContain('<span data-panel-summary-part="">1 could not start</span>');
+    railStore.toggleCollapsed("board");
   });
 
   it("draws a line the panel said in its title's place, as a button that opens the panel, its name kept", () => {

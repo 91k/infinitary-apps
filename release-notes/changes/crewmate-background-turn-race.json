@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "id": "crewmate-background-turn-race",
+      "kind": "fix",
+      "title": "Crewmates keep working when a background job finishes",
+      "body": "A message arriving as a crewmate resumes its own work no longer stops the task. The first mate hears about an unchanged dependency that cannot finish only once.",
+      "area": "tasks",
+      "noPicture": "This corrects internal turn delivery and repeat notifications without changing any view.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

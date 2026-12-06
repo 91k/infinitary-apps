@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { BrowserViewer } from "@core/browser/browserViews";
-import { AUTOMATION_SEVERAL_TIMES } from "@core/connection/automationCompatibility";
+import { AUTOMATION_SEVERAL_TIMES, previewArgsFor } from "@core/connection/automationCompatibility";
+import { SIGN_IN_ATTEMPTS } from "@core/connection/cardCompatibility";
 import { contractChange, listsChange } from "@core/connection/contractChanges";
 import {
   BROWSER_FROM_ANY_VIEW,
@@ -43,12 +44,13 @@ import {
   signInEndedSchema,
   signInPageSchema,
 } from "@shared/ipc";
+import { type OwnList, ownListJoinedSchema, ownListSchema } from "@shared/ownList";
 import type { PanelSettingName } from "@shared/panelSettingNames";
 import { panelSettingsNow } from "@shared/panelSettings";
 import { personalSnapshotSchema } from "@shared/personal/manifest";
 import { type ShellPreferences, shellPreferencesSchema } from "@shared/preferences";
 import type { SecretBringInput } from "@shared/secretBring";
-import { type SecretsView, secretActionSchema } from "@shared/secrets";
+import { SECRET_COPY_WORDS, type SecretsView, secretActionSchema } from "@shared/secrets";
 import { HOME_GOODBYE_LIVE } from "@shared/standby";
 import { answerKeyReminders, answerWindowAsk, type WindowKeyReminders } from "@shared/windowAnswer";
 import { WINDOW_ASK_LIVE, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
@@ -59,11 +61,15 @@ import {
   type WorkSetupReport,
   workSetupAskSchema,
 } from "@shared/workSetup";
+import type { SecretClipboard } from "../../core/secrets/clipboard";
 import { BrowserWatches, isBrowserWatchChannel } from "./browserWatches";
 import { skippedAnswersFor } from "./cardAnswerSkipped";
 import { noteWordsUnheard, pressInputFor } from "./cardPressInput";
+import { crewmateFilesUnheard, crewmateLineTooLong } from "./crewmateTabFiles";
+import { signInRequestForHome } from "./legacySignInChannels";
 import { MacApprover, type MacApproverHost } from "./macApprover";
 import { namedCards, namedHere, namedHereError } from "./namedHere";
+import { PairedClipboard } from "./pairedClipboard";
 import { projectsListedFrom } from "./projectsListed";
 import { ViewLook } from "./viewLook";
 import { ViewNotices } from "./viewNotices";
@@ -71,11 +77,22 @@ import { type TakeOverOutcome, ViewTakeOver, viewTakeOverWords } from "./viewTak
 
 /** A reset of the first mate's computer asked from here (`home-reset.md`, docs/reset.md). */
 const HOME_RESET = contractChange("home-reset");
+/** The first mate takes a whole set of pictures in one message (docs/composer.md, "Paste and limits"). */
+const PICTURE_SETS = contractChange("message-picture-sets");
+/** The first mate takes any attached file up to 25 MB together in one message (docs/composer.md, "Files"). */
+const ANY_FILES = contractChange("message-any-files");
+/** The first mate takes >25 MB file references up to 1 GB (`message-file-references.md`). */
+const FILE_REFERENCES = contractChange("message-file-references");
 /** A project's name and tags changed from here (`paired-project-edits.md`). */
 const PAIRED_PROJECT_EDITS = contractChange("paired-project-edits");
+/** A home that keeps a custom connection's allowance reader (`custom-allowance-reader.md`). */
+const CUSTOM_ALLOWANCE_READER = contractChange("custom-allowance-reader");
 /** Settings -> Secrets from a view (`secrets-from-a-view.md`). */
 const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
+const PAIRED_SECRET_COPY = contractChange("paired-secret-copy");
 const SIGNED_SECRET_REMOVALS = contractChange("signed-secret-removals");
+/** One list of own styles and themes, kept there (docs/view.md, "Your own styles and themes"). */
+const SHARED_OWN_LIST = contractChange("shared-own-list");
 /** Settings -> Secrets' requests, which a first mate there answers from here only with `secrets-from-a-view`. */
 const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
   "inf:secrets:shown",
@@ -185,6 +202,7 @@ const PICTURE_CACHE_BYTES = 64 * 1024 * 1024;
 
 /** The home folds a Mac's two entries into one (`devices-fold.md`). */
 const DEVICES_FOLD = contractChange("devices-fold");
+const USAGE_TASK_SORT = contractChange("usage-task-sort");
 
 type Link = Pick<HomeLink, "start" | "invoke" | "state" | "leave" | "close">;
 
@@ -239,6 +257,7 @@ export type ViewBackendOptions = {
    * pressed here is refused with where to set this Mac up.
    */
   approver?: () => MacApproverHost | undefined;
+  secretClipboard?: SecretClipboard;
   /**
    * What this computer confirms Take over with, where it is not the
    * approver's (docs/devices.md, "Taking over"): a Windows PC's Windows
@@ -306,6 +325,10 @@ export type ViewBackendOptions = {
 const WORK_SETUP = contractChange("work-setup");
 /** Newer saved work and a copy that was gone, in a work report (`work-setup-newer-work.md`). */
 const WORK_SETUP_NEWER = contractChange("work-setup-newer-work");
+/** An address the captain typed in a task's browser (`browser-typed-address.md`). */
+const TYPED_ADDRESS = contractChange("browser-typed-address");
+/** The captain's Open over http in a task's browser (`browser-open-over-http.md`). */
+const OVER_HTTP = contractChange("browser-open-over-http");
 
 /** A work report as a home reads it: one from before hears neither newer saved work nor a copy that was gone. */
 function toldHome(
@@ -316,6 +339,9 @@ function toldHome(
   const { copyGone: _gone, ...before } = report;
   return before.reason === "newer-work" ? { ...before, reason: "not-reached" } : before;
 }
+
+/** Check for new models on an account row (`model-check.md`). */
+const MODEL_CHECK = contractChange("model-check");
 
 /** A window that says whether it is in front (`window-front.md`). */
 const WINDOW_FRONT = contractChange("window-front");
@@ -331,6 +357,8 @@ export class ViewBackend {
   private readonly link: Link;
   private readonly notices: ViewNotices;
   private readonly approver: MacApprover;
+  private readonly pairedClipboard: PairedClipboard | undefined;
+  private pairedCopyView: SecretsView | undefined;
   /** The other Mac's cards as last heard, named here, before this Mac's approver shapes them. */
   private cardsHeard: unknown;
   private readonly joined: JoinedHome;
@@ -347,6 +375,8 @@ export class ViewBackend {
   private readonly pictures = new Map<string, Uint8Array>();
   private pictureBytes = 0;
   private seeding: Promise<void> | null = null;
+  /** The one read or join of the list there in flight, after a welcome. */
+  private following: Promise<void> | null = null;
   private disposed = false;
   /** Whether this Mac's window is in front, as it last said (`front`). */
   private inFront = false;
@@ -373,12 +403,19 @@ export class ViewBackend {
   constructor(private readonly options: ViewBackendOptions) {
     this.joined = options.joined;
     this.record = options.record;
-    this.look = new ViewLook(options.joined, (value) =>
-      options.broadcast("inf:shell:preferences", value),
+    this.look = new ViewLook(
+      options.joined,
+      (value) => options.broadcast("inf:shell:preferences", value),
+      () => this.listShared(),
     );
     this.notices = new ViewNotices(options.notifications, (channel, args) =>
       this.link.invoke(channel, args),
     );
+    this.pairedClipboard = options.secretClipboard?.concealed
+      ? new PairedClipboard(options.secretClipboard, () =>
+          options.broadcast("inf:secrets:changed", {}),
+        )
+      : undefined;
     this.approver = new MacApprover({
       host: () => options.approver?.(),
       label: () => (options.name ? options.name() : computerName()),
@@ -477,7 +514,10 @@ export class ViewBackend {
         if (channel === "inf:app:sign-in-page") void this.openSignInPage(payload, replayed);
         if (channel === "inf:app:sign-in-ended") this.signInEnded(payload);
         // The first mate's look stays its own; only its panels switch is heard here.
-        if (channel === "inf:shell:preferences") this.heardPanels(payload);
+        if (channel === "inf:shell:preferences") {
+          this.heardPanels(payload);
+          this.heardOwnList(payload);
+        }
         if (channel === "inf:devices") this.heardDevices(payload);
         if (VIEW_PUSHES.has(channel as PushChannel) && !replayedPointing(channel, pushed, replayed))
           options.broadcast(
@@ -542,6 +582,7 @@ export class ViewBackend {
         if (this.inFront) this.sayFront(true);
         if (this.someoneHere !== null) this.sayHere(this.someoneHere);
         if (!this.look.seeded()) void this.seedLook();
+        void this.followOwnList();
         void this.readPanels();
         void this.approver.refresh();
         // A new connection: the other Mac forgot every watch with the last one.
@@ -600,6 +641,15 @@ export class ViewBackend {
         ? { homeUpdates: true as const }
         : {}),
       ...(listsChange(state.homeChanges, HOME_RESET) ? { homeResets: true as const } : {}),
+      ...(listsChange(state.homeChanges, PICTURE_SETS) ? { pictureSets: true as const } : {}),
+      ...(listsChange(state.homeChanges, ANY_FILES) ? { anyFiles: true as const } : {}),
+      ...(listsChange(state.homeChanges, FILE_REFERENCES) ? { fileReferences: true as const } : {}),
+      ...(listsChange(state.homeChanges, SIGN_IN_ATTEMPTS)
+        ? { signInAttempts: true as const }
+        : {}),
+      ...(listsChange(state.homeChanges, USAGE_TASK_SORT)
+        ? { homeUsageTaskSort: true as const }
+        : {}),
       heardAt: state.heardAt,
       caughtUp: this.caughtUp,
       ...(this.linkBack > 0 ? { linkBack: this.linkBack } : {}),
@@ -653,11 +703,25 @@ export class ViewBackend {
     viewer?: BrowserViewer,
   ): Promise<InvokeResponse<C>> {
     if (OWN_LOOK.has(channel)) return (await this.ownLook(channel, rawArgs)) as InvokeResponse<C>;
+    if (channel === "inf:settings:own-list:get") return this.look.ownList() as InvokeResponse<C>;
+    if (channel === "inf:settings:own-list:remove")
+      return (await this.removeOwn(rawArgs)) as InvokeResponse<C>;
     if (channel === "inf:settings:current")
       return (await this.settingsNow(rawArgs)) as InvokeResponse<C>;
     if (OWN_APP.has(channel)) return (await this.ownApp(channel, rawArgs)) as InvokeResponse<C>;
     if (viewer && isBrowserWatchChannel(channel))
       return (await this.browsers.view(channel, rawArgs, viewer)) as InvokeResponse<C>;
+    if (channel === "inf:secrets:action" && this.pairedClipboard?.copied && this.pairedCopyView) {
+      const input = secretActionSchema.safeParse(rawArgs[0]);
+      if (input.success && input.data.kind === "clear-copy") {
+        await this.pairedClipboard.clear();
+        const { copied: _copied, ...view } = this.pairedCopyView;
+        this.pairedCopyView = undefined;
+        return namedHere(channel, { ...view, message: SECRET_COPY_WORDS.cleared }, () =>
+          this.homeName(),
+        ) as InvokeResponse<C>;
+      }
+    }
     // A first mate there without the change refuses Secrets from here: the tab
     // still shows, saying to update it there, and nothing is sent.
     if (
@@ -700,6 +764,13 @@ export class ViewBackend {
     )
       throw new Error(`Update Infinitary on ${HOME.the} before saving a token command.`);
     if (
+      commandInput &&
+      typeof commandInput === "object" &&
+      "allowanceReader" in commandInput &&
+      !listsChange(this.link.state().homeChanges, CUSTOM_ALLOWANCE_READER)
+    )
+      throw new Error(`Update Infinitary on ${HOME.the} before saving an allowance reader.`);
+    if (
       (channel === "inf:projects:rename" || channel === "inf:projects:tags") &&
       !listsChange(this.link.state().homeChanges, PAIRED_PROJECT_EDITS)
     )
@@ -712,9 +783,39 @@ export class ViewBackend {
       !listsChange(this.link.state().homeChanges, AUTOMATION_SEVERAL_TIMES)
     )
       throw new Error(m.settingsAutomationUpdateHomeForTimes());
+    // An older home's request schema has no typed address, and would refuse it as malformed.
+    if (
+      channel === "inf:browser:input" &&
+      (rawArgs[1] as { kind?: unknown } | undefined)?.kind === "open" &&
+      !listsChange(this.link.state().homeChanges, TYPED_ADDRESS)
+    )
+      return {
+        ok: false,
+        text: m.viewBrowserAddressUpdateThere({ mac: this.homeName() }),
+      } as InvokeResponse<C>;
+    if (
+      channel === "inf:browser:input" &&
+      (rawArgs[1] as { kind?: unknown } | undefined)?.kind === "http" &&
+      !listsChange(this.link.state().homeChanges, OVER_HTTP)
+    )
+      return {
+        ok: false,
+        text: m.viewBrowserHttpUpdateThere({ mac: this.homeName() }),
+      } as InvokeResponse<C>;
+    // An older home has no such request, and would refuse it unnamed.
+    if (channel === "inf:models:check" && !listsChange(this.link.state().homeChanges, MODEL_CHECK))
+      throw new Error(m.viewModelCheckUpdateThere({ mac: this.homeName() }));
     if (noteWordsUnheard(channel, rawArgs, this.link.state().homeChanges))
       throw new Error(
         `Update Infinitary on ${HOME.the} before words go with this button. Send them with Chat first.`,
+      );
+    if (crewmateFilesUnheard(channel, rawArgs, this.link.state().homeChanges))
+      throw new Error(
+        `Update Infinitary on ${HOME.the} before pictures or files go from the Crewmate tab.`,
+      );
+    if (crewmateLineTooLong(channel, rawArgs, this.link.state().homeChanges))
+      throw new Error(
+        `This message is too large to send to ${HOME.the}. Send fewer or smaller pictures or files.`,
       );
     // The window's preload reads the answer against the contract, as it reads this Mac's own,
     // with the other Mac's own words naming it where they say this computer.
@@ -738,28 +839,61 @@ export class ViewBackend {
         ) as InvokeResponse<C>;
       const args = skippedAnswersFor(
         channel,
-        pressInputFor(channel, forwarded, homeChanges),
+        pressInputFor(channel, previewArgsFor(channel, forwarded, homeChanges), homeChanges),
         homeChanges,
       );
       const signedRemovals = listsChange(homeChanges, SIGNED_SECRET_REMOVALS);
+      const pairedCopy = listsChange(homeChanges, PAIRED_SECRET_COPY)
+        ? this.pairedClipboard
+        : undefined;
+      const paired = this.record.grant.deviceId;
       let answer: unknown;
-      if (signedRemovals && channel === "inf:secrets:action") {
+      if ((signedRemovals || pairedCopy) && channel === "inf:secrets:action") {
         const input = secretActionSchema.parse(args[0]);
-        if (input.kind === "answer" && !input.proof)
+        if (signedRemovals && input.kind === "answer" && !input.proof)
           answer = await this.approver.answerRemoval(input);
+        if (pairedCopy && input.kind === "copy") {
+          const read = async () => (await this.link.invoke("inf:secrets:view", [])) as SecretsView;
+          const view = await read();
+          if (await this.approver.canCopy(view, paired)) {
+            const message = await this.approver.copy(input, view, paired, (value) =>
+              pairedCopy.write(input.ref, value),
+            );
+            // A failed refresh cannot change what the local clipboard already did.
+            answer = { ...(await read().catch(() => view)), message };
+          }
+        }
       }
-      answer ??= await this.link.invoke(channel, args);
+      if (answer === undefined) {
+        const sent = await signInRequestForHome(
+          channel,
+          args,
+          homeChanges,
+          () =>
+            this.link.invoke("inf:devices:sign-ins", []) as Promise<
+              InvokeResponse<"inf:devices:sign-ins">
+            >,
+        );
+        answer = await this.link.invoke(sent.channel, sent.args);
+      }
       if (
-        signedRemovals &&
+        (signedRemovals || pairedCopy) &&
         (channel === "inf:secrets:action" ||
           channel === "inf:secrets:view" ||
           channel === "inf:secrets:entry")
       ) {
         const view = answer as SecretsView;
+        const here = pairedCopy && (await this.approver.canCopy(view, paired));
+        const copied = pairedCopy?.copied;
         answer = {
           ...view,
-          signedRemovalsHere: await this.approver.canSignRemoval(view, this.record.grant.deviceId),
+          ...(signedRemovals
+            ? { signedRemovalsHere: await this.approver.canSignRemoval(view, paired) }
+            : {}),
+          ...(here ? { pairedCopyHere: true } : {}),
+          ...(copied ? { copied } : {}),
         };
+        if (copied) this.pairedCopyView = answer as SecretsView;
       }
       return namedHere(channel, answer, name) as InvokeResponse<C>;
     } catch (caught) {
@@ -821,6 +955,7 @@ export class ViewBackend {
   }
 
   dispose(): void {
+    this.pairedClipboard?.close();
     if (this.disposed) return;
     this.disposed = true;
     this.taking?.dispose();
@@ -1120,6 +1255,79 @@ export class ViewBackend {
       });
   }
 
+  /** A first mate there known, from its welcome, to keep no list of its own. */
+  private homeLacksList(): boolean {
+    const changes = this.link.state().homeChanges;
+    return changes !== null && !listsChange(changes, SHARED_OWN_LIST);
+  }
+
+  /** This Mac's own styles and themes joined the list there, which it now only copies. */
+  private listShared(): boolean {
+    return this.joined.ownListJoined() && !this.homeLacksList();
+  }
+
+  /**
+   * The first mate's look, heard after each change there, carries the list:
+   * this Mac's copy follows it, once its own has joined.
+   */
+  private heardOwnList(payload: unknown): void {
+    if (!this.listShared()) return;
+    const heard = shellPreferencesSchema.safeParse(payload);
+    if (!heard.success) return;
+    const { ambientOwnStyles, ownColorThemes } = heard.data.appearance;
+    this.look.keepList({ styles: ambientOwnStyles ?? [], themes: ownColorThemes ?? [] });
+  }
+
+  /**
+   * After each welcome, from a first mate that keeps the list: the first one
+   * joins this Mac's own styles and themes to it, once; each later one reads
+   * it again, for what changed while out of reach. Out of reach, the next
+   * welcome asks again.
+   */
+  private followOwnList(): Promise<void> {
+    if (this.disposed || this.homeLacksList() || this.link.state().homeChanges === null)
+      return Promise.resolve();
+    this.following ??= (async () => {
+      if (!this.look.seeded()) await this.seedLook();
+      if (this.joined.ownListJoined()) {
+        this.look.keepList(
+          ownListSchema.parse(await this.link.invoke("inf:settings:own-list:get", [])),
+        );
+        return;
+      }
+      const joined = ownListJoinedSchema.parse(
+        await this.link.invoke("inf:settings:own-list:join", [this.look.ownList()]),
+      );
+      this.joined.markOwnListJoined();
+      this.look.joinedList(joined.list, joined.renamed);
+    })()
+      .catch(() => {
+        // Out of reach or refused: the next welcome asks again.
+      })
+      .finally(() => {
+        this.following = null;
+      });
+    return this.following;
+  }
+
+  /**
+   * Remove in Settings: from the list there, and so from every computer;
+   * facing a first mate from before the list, from this Mac's own alone.
+   */
+  private async removeOwn(rawArgs: unknown[]): Promise<OwnList> {
+    const [removal] = parseInvokeRequest("inf:settings:own-list:remove", rawArgs);
+    if (this.homeLacksList()) return this.look.removeOwn(removal);
+    if (!this.joined.ownListJoined()) await this.followOwnList();
+    // Unjoined, the list there lacks this Mac's own, which taking its answer would drop.
+    if (!this.joined.ownListJoined())
+      throw new Error(m.viewOwnListOutOfReach({ mac: this.homeName() }));
+    const list = ownListSchema.parse(
+      await this.link.invoke("inf:settings:own-list:remove", [removal]),
+    );
+    this.look.keepList(list);
+    return list;
+  }
+
   /** Takes the other Mac's look once, when this Mac has none of its own yet. */
   private seedLook(): Promise<void> {
     this.seeding ??= this.link
@@ -1226,8 +1434,10 @@ export async function answerOwnApp(
     case "inf:update:open-release":
       await updates.openReleasePage();
       return { ok: true };
-    case "inf:update:install":
-      return updates.install();
+    case "inf:update:install": {
+      const [options] = parseInvokeRequest("inf:update:install", rawArgs);
+      return updates.install(options);
+    }
     case "inf:update:later":
       return updates.later?.() ?? updates.getStatus();
     default:

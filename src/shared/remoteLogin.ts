@@ -346,6 +346,12 @@ export const remoteLoginPasswordQuestionSchema = z.strictObject({
    * name, which the question's words name.
    */
   connection: z.literal(true).optional(),
+  /**
+   * A password asked again past the update's save: its answer sends this
+   * back (`continues`), and cuts again with no wait only past a save Update
+   * now cut, never for an Update now the row offers since.
+   */
+  continues: z.string().min(1).max(64).optional(),
 });
 
 /**
@@ -421,6 +427,14 @@ export const remoteLoginUpdateOptionsSchema = z.strictObject({
    * a computer that takes the package install order.
    */
   connection: z.literal(true).optional(),
+  /**
+   * Update now (docs/devices.md, "Saving work before an update"): its crew's
+   * running turns are cut from here, as for a computer that does not save its
+   * own work, instead of waiting for them.
+   */
+  now: z.literal(true).optional(),
+  /** The answer to the password question asked again that named it (`continues` on that question). */
+  continues: z.string().min(1).max(64).optional(),
 });
 export type RemoteLoginUpdateOptions = z.infer<typeof remoteLoginUpdateOptionsSchema>;
 
@@ -760,14 +774,14 @@ export const remoteLoginWords = {
    * replace: the package route where the package is Ubuntu's, with its
    * password, or an update there.
    */
-  packageCopyMissing: (name: string): [string, string] => [
+  packageCopyMissing: (name: string, retry = false): [string, string] => [
     m.devicesPackageOnly({ device: name }),
-    m.devicesPackageOnlyUpdate(),
+    retry ? m.devicesPackageOnlyRetry() : m.devicesPackageOnlyUpdate(),
   ],
   /** `packageCopyMissing` as saved facts, for the feed and the card to word in each reader's language. */
-  packageCopyMissingSaid: (name: string): [Said, Said] => [
+  packageCopyMissingSaid: (name: string, retry = false): [Said, Said] => [
     said("devicesPackageOnly", { device: name }),
-    said("devicesPackageOnlyUpdate"),
+    retry ? said("devicesPackageOnlyRetry") : said("devicesPackageOnlyUpdate"),
   ],
 
   stillOnVersion: (device: Named, app?: string) =>

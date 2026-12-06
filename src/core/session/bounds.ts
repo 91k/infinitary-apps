@@ -181,6 +181,24 @@ class WatchedSession implements ModelSession {
     }
   }
 
+  async promptOrJoin(
+    text: string,
+    images?: SessionImage[],
+    order?: string,
+  ): Promise<undefined | "unread"> {
+    if (!this.inner.promptOrJoin) {
+      await this.prompt(text, images, order);
+      return undefined;
+    }
+    if (this.inner.isStreaming()) return this.inner.promptOrJoin(text, images, order);
+    this.watch.promptStarted();
+    try {
+      return await this.inner.promptOrJoin(text, images, order);
+    } finally {
+      this.watch.promptEnded();
+    }
+  }
+
   resume(): SessionResume | undefined {
     return this.inner.resume();
   }
@@ -215,6 +233,10 @@ class WatchedSession implements ModelSession {
     return this.inner.steerFirst
       ? this.inner.steerFirst(text, images)
       : this.inner.steer(text, images);
+  }
+
+  hasUnreadPrompt(): boolean {
+    return this.inner.hasUnreadPrompt?.() ?? false;
   }
 
   takeUndeliveredSteers(): string[] {

@@ -1,5 +1,29 @@
 ---
-source: b8b844ef6b9ec3e0
+source:
+  start:
+    "5750201927aca9d7"
+  "#a-change-to-a-project":
+    "89232d6daceb8748"
+  "#a-question-answered":
+    "874d102d02fd1a48"
+  "#a-plan-before-building":
+    "cf8a5a58fd5cc4fc"
+  "#research":
+    "906ba319089d713f"
+  "#a-schedule":
+    "09b345b0f338b280"
+  "#a-panel":
+    "77e772fef5b107b7"
+  "#a-subject-learned-across-days":
+    "7c1f1eb180129934"
+  "#a-small-project-for-fun":
+    "6bc246a97c6ec24d"
+  "#a-look-at-a-computer-under-strain":
+    "902958c7348accca"
+  "#a-job-kept-running":
+    "cc1604b082ef3e64"
+  "#the-guidance-behind-these":
+    "13640fdeeae2b303"
 title: O que você pode pedir
 description: Os tipos de pedido que seu imediato e sua tripulação assumem, com um exemplo de cada e o que volta para você.
 ---
@@ -81,7 +105,7 @@ Depois da sua primeira rodada concluída, o assunto ganha um painel com sua meta
 
 “Faça um joguinho em que um gato pega peixes caindo.”
 
-Seu imediato o monta como um projeto próprio, em um cartão em que você pressiona **Adicionar projeto**.
+Seu imediato o monta como um projeto próprio, em um cartão que coloca o seu pedido em destaque e recolhe as configurações sugeridas em uma linha até você pressionar **Iniciar**.
 Ele propõe manter o projeto neste computador e deixar o trabalho terminado ser mesclado sem perguntar.
 O tripulante o constrói como uma página da web simples, que abre sem instalar nada.
 Ele joga o jogo primeiro e depois traz uma nota com uma imagem e um botão **Abrir**.
@@ -90,7 +114,8 @@ Ele joga o jogo primeiro e depois traz uma nota com uma imagem e um botão **Abr
 
 “Meu computador está lento. Você pode ver o que as tarefas concluídas deixaram rodando?”
 
-Quando um computador avisa que está sobrecarregado, seu imediato oferece essa análise em um cartão.
+Quando um computador avisa que está sobrecarregado, seu imediato oferece essa análise em um cartão enquanto o manual **Computer cleanup** estiver ativado.
+Ele começa desativado em uma instalação nova, e você pode ativá-lo em [Manuais](/pt-br/runbooks/).
 A análise só lê.
 Ela lista o que cada tarefa concluída deixou rodando, e outros programas com o custo de pará-los.
 Ela só para os que você escolher, e usa a franquia do seu plano.

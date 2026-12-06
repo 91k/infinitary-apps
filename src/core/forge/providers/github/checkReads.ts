@@ -11,6 +11,7 @@ import {
 } from "../../forge";
 
 type CheckRunJson = {
+  id?: number;
   name: string;
   status: string;
   conclusion: string | null;
@@ -21,7 +22,18 @@ type CheckRunJson = {
   completed_at?: string | null;
 };
 
-/** A commit status: posted at `created_at`, last changed at `updated_at`. */
+type AllocationRecoveryJob = {
+  id: number;
+  name: string;
+  run_id: number;
+  run_attempt: number;
+  status: string;
+  conclusion: string | null;
+  runner_id?: number | null;
+  runner_name?: string | null;
+  steps?: unknown[];
+};
+
 type StatusJson = {
   id?: number;
   context: string;
@@ -40,12 +52,26 @@ type SuiteRunJson = {
   workflow_id: number;
   event: string;
   run_number: number;
+  run_attempt?: number;
+  conclusion?: string | null;
+  path?: string;
   status: string;
   run_started_at?: string | null;
   head_branch?: string | null;
   head_repository?: RunRepository | null;
   pull_requests?: (Pick<BranchRequest, "number"> & Partial<Pick<BranchRequest, "head">>)[];
 };
+
+/** The events whose runs are a change's own checks: a push to its branch, or its pull request. */
+const CANCELLED_EVENTS = new Set(["push", "pull_request", "pull_request_target"]);
+
+// i18n-exempt: generic GitHub Actions same-attempt allocation-recovery protocol
+const ALLOCATION_RECOVERY_MARKER = "[infinitary-recovery]";
+// i18n-exempt: generic GitHub Actions same-attempt allocation-recovery annotation format
+const ALLOCATION_RECOVERY_NOTICE =
+  /^infinitary-recovered:\s*([0-9]+->[0-9]+(?:\s*,\s*[0-9]+->[0-9]+)*)$/;
+// i18n-exempt: matches GitHub's own annotation for an unplaced hosted runner, never drawn
+const HOSTED_RUNNER_NOT_ACQUIRED = "The job was not acquired by Runner of type hosted";
 
 type RunRepository = { id?: number; full_name?: string };
 
@@ -134,8 +160,12 @@ export class GitHubChecks {
             problem ??= unattributed;
             return false;
           });
+    const recovered =
+      change.branch.startsWith(BATCH_BRANCH_PREFIX) && change.number !== undefined
+        ? await this.readAllocationRecovery(jobs, scoped)
+        : new Map<number, ForgeCheckState>();
     const read: ForgeCheck[] = [
-      ...this.withoutSupersededRuns(jobs, scoped),
+      ...this.withoutSupersededRuns(jobs, scoped, recovered),
       ...statuses.items.map((status) => {
         const state = STATUS_STATES[status.state] ?? ("pending" as const);
         // A status starts when it was first posted; a settled one finished at its last change.
@@ -171,6 +201,42 @@ export class GitHubChecks {
         workflowRuns !== null &&
         (workflowRuns.total_count ?? workflows.length) <= workflows.length,
     };
+  }
+
+  /**
+   * Cancel the workflow runs still queued or running at the closed change's version on its own
+   * branch of its own repository, which a push to it or its pull request started, through
+   * `cancel`, which settles quietly for a run GitHub says finished meanwhile. The branch, not the
+   * pull request link, decides: GitHub lists a run's pull requests only while they are open.
+   * Every run is tried before a refusal throws.
+   */
+  async cancel(change: ForgeChange, cancel: (run: number) => Promise<void>): Promise<void> {
+    const listed = (await this.options.read(
+      `${this.options.repoPath}/actions/runs?head_sha=${encodeURIComponent(change.headSha)}&per_page=100`,
+    )) as { workflow_runs?: SuiteRunJson[] } | null;
+    const source = this.options.source.toLowerCase();
+    const runs = (listed?.workflow_runs ?? []).filter(
+      (run) =>
+        CANCELLED_EVENTS.has(run.event) &&
+        run.head_branch === change.branch &&
+        (!run.head_repository?.full_name || run.head_repository.full_name.toLowerCase() === source),
+    );
+    const refused: string[] = [];
+    for (const run of runs) {
+      if (run.status === "completed" || run.id === undefined) continue;
+      try {
+        await cancel(run.id);
+      } catch (caught) {
+        if (isSignInForgeFailure(caught)) throw caught;
+        refused.push(caught instanceof Error ? caught.message : String(caught));
+      }
+    }
+    if (refused.length)
+      throw new ForgeError(
+        "refused",
+        // i18n-exempt: the host's own refusal, kept beside the Activity line that names it
+        `${this.options.place} did not cancel ${refused.length} of the runs: ${refused.join("; ")}`,
+      );
   }
 
   /**
@@ -263,6 +329,113 @@ export class GitHubChecks {
   }
 
   /**
+   * Same-attempt hosted-runner allocation recovery (docs/forge.md, "A held batch").
+   * Any project's same-repository batch pull request workflow can retry an unplaced
+   * hosted job in the same attempt and declare each replacement from a passing job
+   * whose name contains `[infinitary-recovery]` via an annotation
+   * `infinitary-recovered: <originalId>-><replacementId>[,...]`.
+   */
+  private async readAllocationRecovery(jobs: CheckRunJson[], workflows: SuiteRunJson[]) {
+    const states = new Map<number, ForgeCheckState>();
+    const repo = this.options.repoPath.slice("/repos/".length).toLowerCase();
+    for (const run of workflows) {
+      if (
+        run.event !== "pull_request" ||
+        !run.id ||
+        !run.run_attempt ||
+        run.head_repository?.full_name?.toLowerCase() !== repo
+      )
+        continue;
+      const suite = jobs.filter(
+        (job) => job.check_suite?.id === run.check_suite_id && job.app?.slug === "github-actions",
+      );
+      const cancelled = suite.filter((job) => job.id && job.conclusion === "cancelled");
+      if (!cancelled.length) continue;
+      const completed = run.status === "completed";
+      if (completed && run.conclusion !== "success" && run.conclusion !== "failure") continue;
+      const proofChecks = completed
+        ? suite.filter(
+            (job) =>
+              job.id &&
+              job.status === "completed" &&
+              job.conclusion === "success" &&
+              job.name.includes(ALLOCATION_RECOVERY_MARKER),
+          )
+        : [];
+      if (completed && !proofChecks.length) continue;
+      const attempt = await this.options.pages<AllocationRecoveryJob>(
+        `${this.options.repoPath}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`,
+        (page) => (page as { jobs?: AllocationRecoveryJob[] }).jobs ?? [],
+      );
+      if (!attempt.complete) continue;
+      const current = attempt.items.filter(
+        (job) => job.run_id === run.id && job.run_attempt === run.run_attempt,
+      );
+      const byId = new Map(current.map((job) => [job.id, job]));
+      const replacements = new Map<number, number>();
+      if (completed) {
+        for (const proofCheck of proofChecks) {
+          const proof = proofCheck.id === undefined ? undefined : byId.get(proofCheck.id);
+          if (
+            proof?.status !== "completed" ||
+            proof.conclusion !== "success" ||
+            !proof.name.includes(ALLOCATION_RECOVERY_MARKER)
+          )
+            continue;
+          const notices = await this.options.pages<{ message?: string }>(
+            `${this.options.repoPath}/check-runs/${proof.id}/annotations`,
+            (page) => (Array.isArray(page) ? page : []),
+          );
+          if (!notices.complete) continue;
+          for (const { message } of notices.items) {
+            const match = ALLOCATION_RECOVERY_NOTICE.exec(message?.trim() ?? "");
+            if (!match?.[1]) continue;
+            for (const pair of match[1].split(",")) {
+              const [origRaw, repRaw] = pair.trim().split("->");
+              const originalId = Number(origRaw);
+              const replacementId = Number(repRaw);
+              const replacement = byId.get(replacementId);
+              if (
+                replacement &&
+                replacement.id !== originalId &&
+                replacement.id !== proof.id &&
+                !replacement.name.includes(ALLOCATION_RECOVERY_MARKER) &&
+                replacement.status === "completed" &&
+                replacement.conclusion === "success"
+              )
+                replacements.set(originalId, replacement.id);
+            }
+          }
+        }
+      }
+      for (const candidate of cancelled) {
+        const original = candidate.id === undefined ? undefined : byId.get(candidate.id);
+        if (
+          original?.name !== candidate.name ||
+          original.status !== "completed" ||
+          original.conclusion !== "cancelled" ||
+          original.runner_id ||
+          original.runner_name ||
+          original.steps?.length !== 0
+        )
+          continue;
+        const passed = completed && replacements.has(original.id);
+        if (completed && !passed) continue;
+        const annotations = await this.options.pages<{ message?: string }>(
+          `${this.options.repoPath}/check-runs/${original.id}/annotations`,
+          (page) => (Array.isArray(page) ? page : []),
+        );
+        if (
+          annotations.complete &&
+          annotations.items.some(({ message }) => message?.startsWith(HOSTED_RUNNER_NOT_ACQUIRED))
+        )
+          states.set(original.id, passed ? "success" : "pending");
+      }
+    }
+    return states;
+  }
+
+  /**
    * A later run of the same workflow, started by the same event at this
    * version, decides each check of the same name an earlier run left,
    * whatever that earlier check read: a duplicate the later run cancelled
@@ -272,14 +445,18 @@ export class GitHubChecks {
    * earlier check counts as it reads. A check the app cannot place in a
    * workflow run counts as it reads, facts preserved.
    */
-  private withoutSupersededRuns(runs: CheckRunJson[], workflowRuns: SuiteRunJson[]): ForgeCheck[] {
+  private withoutSupersededRuns(
+    runs: CheckRunJson[],
+    workflowRuns: SuiteRunJson[],
+    recovered: Map<number, ForgeCheckState>,
+  ): ForgeCheck[] {
     const read = runs.map((run) => {
       const workflow = workflowRuns.find((item) => item.check_suite_id === run.check_suite?.id);
       return {
         run,
         check: {
           name: run.name,
-          state: runState(run),
+          state: (run.id === undefined ? undefined : recovered.get(run.id)) ?? runState(run),
           status: run.status,
           conclusion: run.conclusion,
           ...checkTimes(run.started_at, run.completed_at),

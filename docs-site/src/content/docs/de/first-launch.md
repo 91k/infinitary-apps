@@ -1,5 +1,27 @@
 ---
-source: 439edc08b24b7b0a
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "75ff0a028c6250c3"
+  "#your-first-crewmate":
+    "85583fbe60968b92"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: Der erste Start
 description: Was Infinitary beim ersten Öffnen zeigt, wie du wählst, wo dein erster Offizier lebt, wie du ein Abo verbindest und wie du dein erstes Projekt hinzufügst.
 ---
@@ -142,8 +164,8 @@ Siehe [Was deinen Computer verlässt](/de/what-leaves-your-computer/).
 
 Sobald dein erster Offizier antworten kann, erscheint eine Karte mit dem Titel **So arbeiten wir**.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege und „Verstanden“." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege und „Verstanden“." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege, die ruhigere Zeile „Meine Projekte übernehmen“ für kunchenguid/firstmate darunter und „Verstanden“." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege, die ruhigere Zeile „Meine Projekte übernehmen“ für kunchenguid/firstmate darunter und „Verstanden“." width="930" height="523" />
 
 Sie ist ein kleines Bild des Fensters, das jeweils einen Teil zeigt.
 Mit **Weiter** und **Zurück** siehst du das Nachrichtenfeld, eine Karte, links die Aktivität, wo Crewmitglieder berichten, und rechts die Aufgaben, wo jede Bitte ein Protokoll bekommt.
@@ -159,6 +181,7 @@ Unter dem Bild steht „Drück zum Anfangen auf einen und vervollständige den S
 Vervollständige den Satz und sende ihn ab.
 Ein Einstieg sendet von sich aus nichts.
 Auf einem Computer, der einen ersten Offizier auf einem anderen Computer steuert, setzt **In einem Ordner auf meinem Computer arbeiten** stattdessen „Arbeite im Ordner“ ins Nachrichtenfeld, da die Ordnerauswahl die Ordner dieses Computers zeigen würde.
+Unter den drei Einstiegen gibt es eine ruhigere Option für alle, die von `kunchenguid/firstmate` kommen: **Meine Projekte übernehmen** öffnet die Ordnerauswahl deines Computers und entwirft die Umzugsbitte mit dem Pfad dieses Ordners im Nachrichtenfeld (oder entwirft von einem anderen Computer oder deinem Telefon nur den Text); siehe [Von kunchenguid/firstmate umziehen](/de/from-firstmate/).
 
 Die Willkommenskarte hat kein Antwortfeld: Das Nachrichtenfeld darunter ist der Ort, an dem du tippst.
 Drück **Verstanden**, um sie wegzulegen, wann immer du willst.
@@ -175,6 +198,7 @@ Wenn das Crewmitglied eine Antwort hat oder du etwas entscheiden musst, kommt da
 Nur die Karten brauchen dich.
 
 Ist die Karte „So arbeiten wir“ noch offen, tritt diese Karte an ihre Stelle.
+Kommt die erste Karte dieses Crewmitglieds an, solange diese Karte noch offen ist, tritt sie zur Seite, damit die Antwort direkt erscheint – es sei denn, du tippst gerade eine Antwort darin.
 Sie erscheint nur einmal.
 Drück **Verstanden**; die Arbeit geht weiter, und du kannst in der Zwischenzeit um etwas anderes bitten.
 Siehe [Deine erste Aufgabe](/de/your-first-task/).

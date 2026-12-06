@@ -25,9 +25,8 @@ import {
   cardThreadSchema,
   pastCardSchema,
   shellEffectSchema,
-  TURN_IMAGES_MAX,
-  turnImageSchema,
 } from "../cards";
+import { messageFilesSchema, messagePicturesSchema } from "../pictureSets";
 import { taskBrowserHandleSchema } from "../taskBrowser";
 import { type ChannelDeclaration, okSchema, pastedFilesSchema } from "./common";
 
@@ -345,7 +344,8 @@ export const cardChannels = {
         z.object({
           text: z.string().max(CARD_REPLY_MAX_CHARS).optional(),
           files: pastedFilesSchema.optional(),
-          images: z.array(turnImageSchema).max(TURN_IMAGES_MAX).optional(),
+          attachedFiles: messageFilesSchema.optional(),
+          images: messagePicturesSchema.optional(),
           answers: cardAnswersSchema.optional(),
           notes: cardNotesSchema.optional(),
           /**

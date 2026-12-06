@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "work-runs-on-wsl-with-wslg",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Work runs in WSL on Windows",
+      "body": "An Ubuntu in WSL 2 that runs work for your first mate now starts that work and stays in reach. Before, with WSLg on, as Windows 11 has it by default, the work stopped as soon as it started and said Infinitary needs Xvfb, though the Ubuntu package had installed it, so the computer never came in reach. Infinitary started there with no window, by a command, now starts the same way.",
+      "noPicture": "The Devices list draws as before; a WSL computer that never came in reach there now does, as any joined Linux computer does.",
+      "noDocsSite": "No docs site page covers WSL, and the pages on joining a Linux computer and starting Infinitary by a command still read true.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

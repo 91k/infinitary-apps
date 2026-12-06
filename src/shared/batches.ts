@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatTime } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
 
 /**
@@ -17,6 +18,8 @@ export const batchChangeSchema = z.object({
   branch: z.string(),
   /** The approved version of the branch. */
   head: z.string(),
+  /** The kept approval that put this version in line, not a later approval at the same head. */
+  approval: z.string().optional(),
   /** The change's checked title: its commit's subject in a batch. */
   title: z.string(),
   /** The commit's body: the story's What changed and any breaking footer. */
@@ -46,6 +49,23 @@ export const batchChangeSchema = z.object({
    * never left out, until that task's work is merged or ahead of it.
    */
   after: z.string().optional(),
+  /** The exact candidate and its host-read boundary at admission; older entries cannot substitute a parent. */
+  admission: z
+    .object({
+      approval: z.string(),
+      base: z.string(),
+      parent: z
+        .object({
+          child: z.string(),
+          task: z.string(),
+          branch: z.string(),
+          permission: z.string(),
+          head: z.string(),
+          base: z.string(),
+        })
+        .optional(),
+    })
+    .optional(),
   /** Declared the held batch's fix: it joins that batch and ends the hold. */
   fix: z.literal(true).optional(),
   /**
@@ -93,6 +113,8 @@ export type BatchCredit = z.infer<typeof batchCreditSchema>;
  * and for an outside pull request, whose own commits keep their names.
  */
 export const batchMemberSchema = batchChangeSchema.extend({
+  /** Current approved parent whose verified replay let this member keep its earlier boundary. */
+  appliedParent: z.string().optional(),
   commit: z.string(),
   credit: batchCreditSchema.optional(),
 });
@@ -303,6 +325,10 @@ export const batchLeftOutSchema = z.object({
    * since the rebuilt version goes in line behind it.
    */
   rebuild: z.object({ head: z.string(), branch: z.string() }).optional(),
+  /** The exact queued candidate, including any carrier, for an ordinary clash. */
+  candidate: batchChangeSchema.optional(),
+  /** The old instruction cannot be used; the kept merge must report recovery instead of waiting. */
+  recovery: z.literal(true).optional(),
   /**
    * An outside pull request left out because the project stopped allowing
    * merge commits: no batch carries it, so it has no batch check, and its
@@ -349,6 +375,11 @@ export const finishedBatchSchema = z.object({
   formed: z.number(),
   ended: z.number(),
   outcome: z.enum(["merged", "closed"]),
+  /**
+   * Closed by the captain's Stop (docs/forge.md, "Batch controls"). Optional, so an
+   * older app reads the batch as closed.
+   */
+  stopped: z.literal(true).optional(),
   members: z.array(z.object({ taskId: z.string(), title: z.string() })),
   /** How many times it was held while it was open. */
   holds: z.number().int().nonnegative(),
@@ -381,6 +412,10 @@ export const batchRebuildSchema = z.object({
    * told to bring the change up to date with the default branch at `on`.
    */
   practice: z.literal(true).optional(),
+  /** Only a historical base for a repair already in flight; no outstanding instruction. */
+  retired: z.literal(true).optional(),
+  /** Only this kept approval, not a later click at the same version, declined its old rebuild. */
+  restoredApproval: z.string().optional(),
   /**
    * Each version the crewmate was told before `on` for this task, with the
    * changes it carried, oldest first: a version the crewmate rebuilt on one
@@ -391,6 +426,7 @@ export const batchRebuildSchema = z.object({
     .array(
       z.object({
         on: z.string(),
+        restoredApproval: z.string().optional(),
         members: z.array(z.object({ taskId: z.string(), head: z.string() })),
       }),
     )
@@ -443,6 +479,12 @@ export const batchRecordSchema = z.object({
    * batch combined again by its repair forms no new batch, so it moves nothing.
    */
   formed: z.number().optional(),
+  /**
+   * New batches are paused by the captain since `at` (epoch ms; docs/forge.md, "Batch
+   * controls"): no batch forms from the line, whatever the gap, until Resume or Start now.
+   * A held batch's repair never reads it. An older app ignores it and forms as before.
+   */
+  paused: z.object({ at: z.number() }).optional(),
   /** The batches that ended within `FINISHED_BATCH_KEPT_MS`, oldest first. */
   finished: z.array(finishedBatchSchema).optional(),
   /**
@@ -489,6 +531,30 @@ export const batchAnswerSchema = z.discriminatedUnion("action", [
   }),
 ]);
 export type BatchAnswer = z.infer<typeof batchAnswerSchema>;
+
+/**
+ * The captain's control of a project's batches (docs/forge.md, "Batch controls"), from the
+ * Batches panel or the first mate: form the next batch now, pause or resume new batches, or
+ * stop the open batch. `head` names the version Stop answers, so a Stop of a batch that
+ * ended or was combined again since is refused.
+ */
+export const batchControlSchema = z.discriminatedUnion("control", [
+  z.object({ control: z.literal("start-now") }),
+  z.object({ control: z.literal("pause") }),
+  z.object({ control: z.literal("resume") }),
+  z.object({ control: z.literal("stop"), head: z.string().min(1) }),
+]);
+export type BatchControl = z.infer<typeof batchControlSchema>;
+export const BATCH_CONTROLS = ["start-now", "pause", "resume", "stop"] as const;
+
+/**
+ * When the project's next batch may form under its gap (epoch ms), or
+ * undefined when one may form at once: no gap, or no batch formed yet.
+ * A pause is read apart (`BatchRecord.paused`).
+ */
+export function nextBatchAt(record: Pick<BatchRecord, "formed">, gap?: number): number | undefined {
+  return gap && record.formed !== undefined ? record.formed + gap * 60_000 : undefined;
+}
 
 /**
  * A repair's answer to a held batch (`check_change` `batch`): its own change
@@ -564,6 +630,9 @@ export function batchKindOf(state: string): BatchStatus["kind"] {
 }
 
 export const BATCH_STATUS_WORDS = {
+  /** A change in line while the captain paused new batches. */
+  // i18n-exempt: a batch check's status words are served to models, which read English.
+  paused: `${BATCH_WAITING_WORDS}; new batches are paused`,
   /** A change in line while the project's batch gap runs: the time its next batch starts. */
   waitingUntil: (time: string) => `${BATCH_WAITING_WORDS}; the next batch starts at ${time}`,
   batch: "In a batch; its checks are running",
@@ -695,6 +764,11 @@ export const BATCH_GAP_WORDS = {
   get description() {
     return m.settingsProjectsBatchGapDescription();
   },
+  /** The sentence the row adds while the captain paused new batches (docs/forge.md, "Batch controls"). */
+  paused: (at: number): string =>
+    m.settingsProjectsBatchGapPaused({
+      time: formatTime(at, { hour: "numeric", minute: "2-digit" }),
+    }),
   /** A gap in minutes as its choice reads, or As soon as a change is approved with none. */
   label: (gap: number | null | undefined): string =>
     !gap
@@ -750,6 +824,13 @@ export const batchesViewSchema = z.object({
       gap: z.number().nullable(),
       /** When the next batch may form under the gap (epoch ms), or null for at once. */
       nextBatchAt: z.number().nullable(),
+      /**
+       * When the captain paused new batches (epoch ms), or null while they form. Optional,
+       * as `head` and `stopped` below: a home from before batch controls sends none.
+       */
+      paused: z.number().nullable().optional(),
+      /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
+      practiceOnHeld: z.boolean().optional(),
       line: z.array(
         batchTaskSchema.extend({
           at: z.number(),
@@ -757,12 +838,18 @@ export const batchesViewSchema = z.object({
           afterKey: z.string().nullable(),
           /** Declared the held batch's fix. */
           fix: z.boolean(),
+          /** Latest waiting-line practice result for this version, when known. */
+          practice: z.enum(["fits", "rebuilding", "waiting-repair"]).optional(),
+          /** Key of the change ahead it clashed with or waits on in practice, when known. */
+          practiceAheadKey: z.string().nullable().optional(),
         }),
       ),
       open: z
         .object({
           number: z.number().int().positive().nullable(),
           url: z.string().nullable(),
+          /** Its version, which Stop names. */
+          head: z.string().optional(),
           since: z.number(),
           members: z.array(batchTaskSchema),
           hold: z
@@ -814,8 +901,10 @@ export const batchesViewSchema = z.object({
         }),
       ),
       finished: z.array(
-        finishedBatchSchema.omit({ members: true, url: true }).extend({
+        finishedBatchSchema.omit({ members: true, url: true, stopped: true }).extend({
           url: z.string().nullable(),
+          /** Closed by the captain's Stop. */
+          stopped: z.boolean().optional(),
           members: z.array(batchTaskSchema),
         }),
       ),
@@ -897,12 +986,14 @@ export function crewHolds(state: BatchHoldState): boolean {
  * captain while its task waits on a merge card (`merge`) or another card of
  * theirs (`answer`); nothing needed while its kept approval carries to a
  * newer version whose checks run (`rejoins`); the crew while its crewmate
- * works (`rebuilding`) or a review of it is open (`review`); nothing needed
- * while it waits on a change ahead (`after`) or merges alone (`alone`); and
- * no one otherwise. A carried approval comes before the crew because an
- * open review never holds its merge. The Batches panel keeps a copy
- * (`leftOutNext` in its `words.ts`), since a panel imports only its own
- * files; a test holds the two equal.
+ * works (`rebuilding`), a review of it is open (`review`) or the app watches
+ * its checks or a run for its crewmate (`checks`); nothing needed while it
+ * waits on a change ahead (`after`) or merges alone (`alone`); its crewmate
+ * while its task is still open with none of these (`idle`); and no one once
+ * its task closed or the board does not list it. A carried approval comes
+ * before the crew because an open review never holds its merge. The Batches
+ * panel keeps a copy (`leftOutNext` in its `words.ts`), since a panel
+ * imports only its own files; a test holds the two equal.
  */
 export type LeftOutNext =
   | "merge"
@@ -910,8 +1001,10 @@ export type LeftOutNext =
   | "rejoins"
   | "rebuilding"
   | "review"
+  | "checks"
   | "after"
   | "alone"
+  | "idle"
   | "none";
 
 /** The facts `leftOutNext` reads. */
@@ -927,6 +1020,8 @@ export type LeftOutFacts = {
     activity: string | null;
     waitingCardId: string | null;
     waitingCardMerges?: boolean;
+    /** Its row's standing waits hold a `checks` or `run` wait; absent on an older home. */
+    checks?: boolean;
   } | null;
 };
 
@@ -938,8 +1033,10 @@ export function leftOutNext(facts: LeftOutFacts): LeftOutNext {
   if (task?.status === "active" && (task.activity === "running" || task.activity === "starting"))
     return "rebuilding";
   if (facts.review) return "review";
+  if (task?.status === "active" && task.checks) return "checks";
   if (facts.ahead) return "after";
   if (facts.alone) return "alone";
+  if (task?.status === "active" || task?.status === "open") return "idle";
   return "none";
 }
 

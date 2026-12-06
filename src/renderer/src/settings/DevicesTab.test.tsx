@@ -140,6 +140,7 @@ function render(overrides: Partial<DevicesTabViewProps> & { selection?: string |
       onLeaveAndAdd={noop}
       onCancelLeave={noop}
       onMake={noop}
+      onPhoneStep={noop}
       onStop={noop}
       onDone={noop}
       onAskRemove={noop}
@@ -1051,6 +1052,27 @@ describe("Settings -> Devices", () => {
     expect(during).toContain(`aria-label="${m.devicesRestartLaterNamed({ device: label })}"`);
     expect(during).toContain(`>${m.devicesRestartLater()}<`);
     expect(during).not.toContain(`>${m.devicesUpdateLater()}<`);
+  });
+
+  // INF-8000's review: a home without the update-save-limit change refuses
+  // `now` among a computer's update options, so the view offers Update now
+  // only on a row whose home said that computer's update was let go.
+  it("offers Update now only where the home said the computer's update was let go", () => {
+    const label = deviceLabel(BUILDER);
+    const letGo: DeviceView = { ...BUILDER, updateLetGo: { tasks: ["Fix the login"] } };
+    const html = render({ devices: [letGo], onUpdateNow: noop });
+    expect(html).toMatch(
+      new RegExp(
+        `<button[^>]*aria-label="${m.devicesUpdateNowNamed({ device: label })}"[^>]*data-device-update-now="builder"[^>]*>${m.devicesUpdateNow()}<`,
+      ),
+    );
+    expect(words(html)).toContain(
+      m.devicesUpdateLetGoRow({ tasks: "Fix the login", minutes: "30" }),
+    );
+    // An older home sends no `updateLetGo`: nothing there asks it for `now`.
+    expect(render({ devices: [BUILDER], onUpdateNow: noop })).not.toContain(
+      "data-device-update-now",
+    );
   });
 
   // A joined Linux computer that keeps no copy of its own, or may not

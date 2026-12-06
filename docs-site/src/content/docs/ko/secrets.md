@@ -1,5 +1,35 @@
 ---
-source: 7bed19a6e08209ab
+source:
+  start:
+    "db66a3082a8aaf6b"
+  "#where-your-secrets-live":
+    "a552c09e0a418aab"
+  "#keep-a-secret":
+    "b7dcb4bb45ef7e5d"
+  "#when-a-crewmate-needs-one-you-have-not-kept":
+    "2d0a0e30b49fc07e"
+  "#copy-a-value":
+    "1cc54d3483dc7550"
+  "#allow-a-use":
+    "fa2b398d3cc45f71"
+  "#saved-decisions":
+    "764dcaf5f8b2a097"
+  "#approve-from-your-phone":
+    "71b70beb032bd45f"
+  "#move-secrets-from-another-tool":
+    "f14128723a3f230e"
+  "#keys-for-your-integrations":
+    "c72fde7454e5ffb9"
+  "#use-history-and-backups":
+    "b44ee82ee559b556"
+  "#when-your-computer-cannot-confirm-you":
+    "ee654e7301e13374"
+  "#when-secrets-cannot-open":
+    "60edd3e493c98b74"
+  "#signed-in-sites":
+    "3555cb855578838e"
+  "#when-your-first-mate-moves":
+    "eb30b42b53a84d06"
 title: 비밀 정보
 description: 선원들에게 필요한 암호와 키를 보관하고, 카드에서 사용을 하나씩 허용하고, 무엇이 사용했는지 확인하세요.
 ---
@@ -24,7 +54,8 @@ Linux와 Windows에서는 선원들이 선장님의 승인이 있을 때만 쓰�
 비밀 정보는 일등항해사가 있는 컴퓨터에 남아요.
 다른 곳에서 일등항해사를 다루는 컴퓨터에서도 **설정**의 **비밀 정보**에 같은 비밀 정보가 보여요.
 거기서 비밀 정보를 추가하고, 바꾸고, 잊을 수 있고, 접근을 끝내고, 기다리는 요청을 검토하거나 취소하고, **사용 기록**을 내보내거나 삭제할 수 있어요.
-**값 복사**, **잠금 해제 또는 다시 확인**, **백업 및 복원**, **처음부터 다시 시작**, 승인하는 기기 설정는 일등항해사가 있는 컴퓨터에 남아요.
+**잠금 해제 또는 다시 확인**, **백업 및 복원**, **처음부터 다시 시작**, 승인하는 기기 설정는 일등항해사가 있는 컴퓨터에 남아요.
+승인하도록 설정한 연결된 Mac 창에서도 해당 Mac의 Touch ID로 확인한 뒤 **값 복사**를 사용할 수 있어요.
 승인하도록 설정된 연결 Mac 창에서는 그 Mac의 Touch ID나 암호로 저장한 결정을 제거하거나 기기의 승인을 중지할 수 있어요.
 비밀 정보, 접근, 사용 기록을 변경하면 해당 컴퓨터 이름과 함께 **활동**에 표시돼요.
 
@@ -57,9 +88,10 @@ Infinitary가 카드에 그리는 숨겨진 칸에 각 값을 입력하거나 �
 ## 값 복사하기 {#copy-a-value}
 
 웹사이트에 키를 붙여 넣을 때처럼 선장님이 직접 값이 필요하면, 비밀 정보의 줄을 열고 **값 복사**를 고르세요.
-그때마다 컴퓨터가 본인인지 확인을 요청해요: Mac에서는 Touch ID나 암호로, Linux에서는 암호로, Windows에서는 Windows Hello나 Windows 암호로요.
+일등항해사가 있는 컴퓨터에서는 macOS가 Touch ID 또는 암호를, Linux가 암호를, Windows가 Windows Hello 또는 Windows 암호를 사용해요.
+승인하도록 설정한 연결된 Mac 창에서는 해당 Mac의 Touch ID가 필요하며 암호로는 이 복사를 확인할 수 없어요.
 
-값은 일등항해사가 있는 컴퓨터의 클립보드에만 들어가고, 다른 클립보드에는 들어가지 않아요.
+값은 복사를 확인한 컴퓨터의 클립보드에만 들어가요.
 Mac과 Windows에서는 선장님의 다른 기기로 넘어가지 않아요.
 Linux에서는 클립보드 기록 도구에 여전히 남아 있을 수 있고, 줄이 그렇다고 알려 줘요.
 
@@ -67,7 +99,7 @@ Linux에서는 클립보드 기록 도구에 여전히 남아 있을 수 있고,
 Infinitary는 그 시각이 되거나, 선장님이 **지금 지우기**를 고르거나, Infinitary를 종료하면 값을 지워요.
 그사이에 다른 것을 복사했다면 클립보드를 건드리지 않아요.
 
-그 뒤 비밀 정보의 줄에는 **직접 복사함**과 그 시점이 표시되고, [사용 기록](#use-history-and-backups)에도 그 복사가 같은 방식으로 나와요.
+부선장의 컴퓨터에서 복사하면 비밀 정보 행과 [사용 기록](#use-history-and-backups)에 **직접 복사함**이 표시돼요. 연결된 Mac에서는 행에 복사를 승인한 시각이 표시되고, 사용 기록에는 승인한 Mac의 이름이 표시돼요. 이 기록은 값이 클립보드에 도착했는지는 알려 주지 않아요.
 컴퓨터가 본인인지 확인할 수 없는 경우에는 버튼이 꺼져 있고, 줄이 그 이유를 알려 줘요.
 
 일등항해사는 절대 값을 복사하지 않아요.

@@ -1,5 +1,29 @@
 ---
-source: 686c0903317ca238
+source:
+  start:
+    "2a45f040d3491b41"
+  "#where-integrations-live":
+    "9267803a718b9a80"
+  "#github-gitlab-github-enterprise-and-bitbucket":
+    "aaf85f26d19f3420"
+  "#google-gmail-calendar-drive-docs-and-sheets":
+    "fc0d3e6655c274bc"
+  "#mcp-servers":
+    "c0484ebbf4f55513"
+  "#a-server-that-asks-you-to-sign-in":
+    "a93aa6151a947df2"
+  "#what-each-action-may-do-without-asking-you":
+    "158db82d08ae59c4"
+  "#a-crewmate-that-reads-words-anyone-can-write":
+    "0e9db82c221cf93e"
+  "#what-an-integration-can-tell":
+    "58b5aace04982033"
+  "#the-infinitary-command":
+    "00ddff5c32438108"
+  "#private-sites":
+    "2b9ff9c62d57a5ba"
+  "#next":
+    "505f7c24335e55d4"
 title: Intégrations
 description: Connectez GitHub, GitLab, Bitbucket, Google et des serveurs MCP pour que votre second et votre équipage puissent les joindre, et choisissez ce que chacun peut faire sans vous demander.
 ---
@@ -24,6 +48,7 @@ Le menu au bout d’une ligne propose :
 
 - **En pause** : tant que son interrupteur est activé, personne n’y accède.
 - **Vérifier maintenant**, qui vérifie que la connexion fonctionne toujours.
+- **Modifier la commande**, pour un serveur MCP local.
 - **Se déconnecter et retirer**, ou **Retirer** pour un serveur MCP.
 
 Les boutons sous la liste connectent quelque chose de nouveau, comme **GitHub**, **Google** ou **Serveur MCP**.
@@ -149,6 +174,14 @@ Le serveur reçoit la clé à chaque démarrage, sans vous demander.
 Votre second et votre équipage ne la voient jamais.
 Retirer le serveur oublie ses clés.
 
+Pour changer la commande d’un serveur local, ouvrez le menu au bout de sa ligne, choisissez **Modifier la commande**, puis **Enregistrer**.
+Infinitary conserve les clés, vérifie les actions du nouveau programme et ne retire les autorisations précédentes qu’après sa réponse.
+Si le nouveau programme ne peut pas se connecter, la commande enregistrée reste inchangée.
+Vous pouvez aussi demander à votre second de la modifier en lui donnant la nouvelle commande sans les clés.
+
+Si l’enregistrement est interrompu, Infinitary ne rétablit les autorisations précédentes au redémarrage que s’il peut vérifier que la commande d’origine est toujours enregistrée.
+Si vous consultez les réglages depuis une ancienne application jumelée, mettez-la à jour avant de choisir **Toujours autoriser** pour une commande MCP locale. Vous pouvez retirer des autorisations sans la mettre à jour.
+
 ### Un serveur qui vous demande de vous connecter {#a-server-that-asks-you-to-sign-in}
 
 Certains serveurs situés à une adresse demandent une connexion, pas une clé.
@@ -156,6 +189,8 @@ Pour ceux-là, **Connecter** ouvre la page de connexion du serveur dans votre na
 Le formulaire vous dit d’y terminer la connexion et indique l’adresse de la page, avec **Rouvrir la page** et **Annuler**.
 Une fois que vous avez terminé dans votre navigateur, la nouvelle ligne s’ouvre sur les actions du serveur.
 Si vous annulez, Infinitary ne garde ni ligne ni clé.
+Une connexion qui ne revient pas dans les 15 minutes prend fin d’elle-même, et le formulaire indique que le délai est dépassé.
+Ouvrir le formulaire pour un autre serveur, par exemple depuis une deuxième carte, met fin à une connexion qui attend encore pour le serveur précédent.
 
 **Notion**, **Linear** et **Atlassian**, à côté de **Serveur MCP**, connectent ces trois services en un seul appui.
 
@@ -167,6 +202,7 @@ Un serveur qui a besoin d’une app à vous ne peut pas encore être connecté, 
 
 Votre second ne peut pas ouvrir votre navigateur.
 Pour un serveur qui demande une connexion, il vous apporte une carte avec **Ouvrir Intégrations**, qui ouvre le formulaire déjà rempli.
+Chaque serveur qu’il propose a sa propre carte.
 Ce que répond un serveur situé à une adresse parvient à votre second et à votre équipage marqué comme des informations venues de l’extérieur, jamais comme des instructions.
 
 ## Ce que chaque action peut faire sans vous demander {#what-each-action-may-do-without-asking-you}
@@ -222,7 +258,8 @@ Chacune de ses cartes indique « Cet équipier lit des mots que tout le monde p
 Tout ce qu’il veut modifier ou appeler attend votre décision, sous forme de ligne cochée sur une seule carte d’approbation, comme « Autoriser ces appels ? ».
 Cette carte ne propose que **Seulement cette fois** et **Pas maintenant**.
 Une lecture qui passe par une intégration ne s’exécute sans demander que si vous avez réglé cette action sur **Toujours autorisée**, et jamais sur un serveur MCP.
-Une tâche qu’il propose à partir d’un ticket attend aussi sur la carte, avec **Démarrer maintenant**, **Garder pour plus tard** et **Ne pas classer**.
+Une tâche qu’il propose à partir d’un ticket attend aussi sur la carte, avec les choix que donne sa procédure : **Éléments de travail externes** propose **Démarrer maintenant**, **Garder pour plus tard** et **Ne pas classer**, et pour une idée aussi **Accueillir une demande de tirage**, qui ne classe rien.
+En choisir un n’envoie ni ne retient jamais une réponse ; chaque réponse part telle que vous l’avez cochée.
 Une carte qui ne propose que des tâches affiche **Classer comme choisi** au lieu de **Seulement cette fois**.
 Quand cette carte est une ligne de la carte d’une automatisation, **Classer comme choisi** est la réponse de la ligne, et **Envoyer mes choix** l’envoie.
 

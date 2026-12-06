@@ -31,7 +31,14 @@ export class RestartWatch {
     return this.restartObservations.has(taskId);
   }
 
-  forget(taskId: string): void {
+  /** The task's current watch, compared by identity: each `observe` starts a new one. */
+  watchOf(taskId: string): object | undefined {
+    return this.restartObservations.get(taskId);
+  }
+
+  /** Stops watching the task; with `watch`, only while that watch is still its current one. */
+  forget(taskId: string, watch?: object): void {
+    if (watch !== undefined && this.restartObservations.get(taskId) !== watch) return;
     this.restartObservations.delete(taskId);
   }
 

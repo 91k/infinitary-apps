@@ -6,6 +6,7 @@ import {
   boundCommand,
   COMMAND_IDS,
   type CommandId,
+  catalogBindings,
   chordAccelerator,
   chordLabel,
   chordMatches,
@@ -82,6 +83,9 @@ describe("the command catalog", () => {
       "cards.done",
       "cards.decline",
       "cards.maximize",
+      "cards.find-or-task", // INF-8998's plan: Vim's / alone, no key in Legacy.
+      "cards.cursor", // INF-9440's plan: command search under every preset, tmux prefix [.
+      "cards.select-words", // INF-9001's plan: Vim's v alone, no key in Legacy.
       "cards.next-revision",
       "cards.unanswered-question", // INF-3963's plan: chosen by name.
       "cards.thread-new",
@@ -103,6 +107,7 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: Arrange panels is chosen by name.
       "updates.show", // INF-640: the update notice is also chosen by name.
       "updates.later", // INF-2245: Update later is chosen by name while work saves.
+      "updates.now", // INF-7992: Update now is chosen by name once an update's save let it go.
       "updates.check", // INF-2073: Check for updates is chosen by name.
       "updates.home", // INF-4012: the first mate's computer's update row is chosen by name.
       "whats-new.show",
@@ -117,12 +122,18 @@ describe("the command catalog", () => {
       "settings.integrations",
       "settings.secrets",
       "secrets.move", // INF-4718 piece 2: starts the ask to move secrets in, chosen by name.
+      "projects.move-from-firstmate", // INF-9424 part 3: migrates a kunchenguid/firstmate setup, chosen by name.
       "automation.pause-all",
       "ambient.style", // INF-5610's plan: Choose ambient music is chosen by name.
       "crew-grouping.toggle", // INF-6955's plan: a command search entry with no default key.
       "usage.unit",
+      "usage.wrapped",
       "allowance.recheck",
+      "allowance.reader",
+      "models.check",
+      "devices.update-now", // INF-7992: Update now on Devices is chosen by name.
       "devices.try-again",
+      "cards.go-to",
     ]);
   });
 
@@ -167,6 +178,7 @@ describe("the command catalog", () => {
       "regions.down",
       "regions.up",
       "regions.right",
+      "crew.browse",
       "computers.previous",
       "computers.next",
       "project-focus.open",
@@ -174,6 +186,7 @@ describe("the command catalog", () => {
       "cards.previous",
       "cards.next",
       "cards.next-new",
+      "cards.view",
       "cards.minimize",
       "cards.minimize-all",
       "cards.done",
@@ -182,6 +195,11 @@ describe("the command catalog", () => {
       "cards.find",
       "cards.find-next",
       "cards.find-previous",
+      "cards.find-or-task",
+      // INF-9440's approved plan: moving a cursor in the shown card before selecting.
+      "cards.cursor",
+      // INF-9001's approved plan: picking words in the shown card by keys.
+      "cards.select-words",
       "cards.next-revision",
       // INF-3963's approved plan: the footer's stepper through a card's questions.
       "cards.next-question",
@@ -200,6 +218,8 @@ describe("the command catalog", () => {
       "cards.show-activity",
       "cards.show-crewmate",
       "browser.control",
+      // The captain's approved address bar: the shown browser's address field.
+      "browser.address",
       "browser.page",
       "browser.card", // INF-4578's direction A, piece 3: chosen by name.
       "task.move-computer",
@@ -213,6 +233,7 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: the shell opens Settings → Panels.
       "updates.show",
       "updates.later",
+      "updates.now",
       "updates.check",
       "updates.home",
       "whats-new.show",
@@ -227,13 +248,19 @@ describe("the command catalog", () => {
       "settings.integrations",
       "settings.secrets",
       "secrets.move",
+      "projects.move-from-firstmate",
       "automation.pause-all",
       "ambient.toggle",
       "ambient.style",
       "crew-grouping.toggle",
       "usage.unit",
+      "usage.wrapped",
       "allowance.recheck",
+      "allowance.reader",
+      "models.check",
+      "devices.update-now",
       "devices.try-again",
+      "cards.go-to",
     ]);
     expect(MAIN_COMMAND_IDS).toEqual([
       "move.left",
@@ -305,7 +332,8 @@ describe("commandFor: the way back to the main message, anywhere in the window",
     expect(commandFor(press("l", { ctrl: true }), {})).toBeUndefined();
     // Shift makes it another command: the shown card's reply.
     expect(commandFor(press("L", { meta: true, shift: true }), {})).not.toBe("focus.main-message");
-    expect(commandFor(press("l", { meta: true, alt: true }), {})).toBeUndefined();
+    // The captain's pick for the task browser's address field: ⌥⌘L, so ⌘L stays here.
+    expect(commandFor(press("l", { meta: true, alt: true }), {})).toBe("browser.address");
     expect(commandFor(press("l", { meta: true, composing: true }), {})).toBeUndefined();
   });
 
@@ -351,6 +379,21 @@ describe("commandFor: the shell's other window keys", () => {
     const held = press("]", { meta: true, shift: true, repeat: true });
     expect(commandFor(held, {})).toBeUndefined();
     expect(boundCommand(held, {})).toBe("cards.next");
+  });
+});
+
+describe("commandFor: ⌫ and Delete outside a message field", () => {
+  // The approved plan for removing a panel by hand: bare ⌫ or Delete on a
+  // panel's chevron or a Settings → Panels row asks to remove it, so no
+  // window command may take either key there, on a Mac or a Ctrl system.
+  it("leaves both keys, with no modifier, to the panel they are pressed on", () => {
+    for (const system of ["mac", "ctrl"] as const) {
+      for (const key of ["Backspace", "Delete"]) {
+        expect(commandFor(press(key), {}, catalogBindings(system)), `${system} ${key}`).toBe(
+          undefined,
+        );
+      }
+    }
   });
 });
 

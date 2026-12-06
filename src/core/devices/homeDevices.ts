@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { userInfo } from "node:os";
+import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
 import type { BuildIdentity } from "@shared/buildIdentity";
 import { CONNECTION_PORT } from "@shared/connection";
@@ -23,6 +23,7 @@ import type { FmEvent } from "@shared/events";
 import { overridePasses } from "@shared/holds";
 import { saidLine } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import type { ComputerResourcesView } from "@shared/resources";
 import { interfacesFromAddresses } from "../connection/addresses";
 import type { CoreEventSink } from "../events";
@@ -36,9 +37,17 @@ import type { AppPaths } from "../paths";
 import { ComputerLoads } from "../placed/computerLoads";
 import { ComputerResourceFeed } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
+import { diskPausesAt } from "../placed/diskPauses";
 import type { DiskComputerSample } from "../placed/diskWarning";
+import {
+  fseventsdHelperPath,
+  readAutoRestart,
+  withAutomatic,
+} from "../placed/fseventsdAutoRestart";
+import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
 import { LoadLine } from "../placed/loadLine";
 import type { PlacedSessions } from "../placed/placedSessions";
+import { physicalComputerId } from "../placed/placementFacts";
 import { readProcesses } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
 import { WorkDevices } from "../placed/workDevices";
@@ -76,7 +85,7 @@ import { PhoneDoor } from "./phoneDoor";
 import { PublishedBuilds, standInTapFetch } from "./publishedBuilds";
 import { RemoteLogin } from "./remoteLogin";
 import { ResetFarewells, removeThereOverSsh } from "./resetFarewells";
-import { saveThereFor } from "./saveThere";
+import { pauseTasksFor } from "./saveThere";
 import { systemSsh } from "./ssh";
 import { SshConnections } from "./sshConnections";
 import { runWindowsAnnouncement, windowsAnnounceArgs } from "./windowsAnnounce";
@@ -144,8 +153,14 @@ export type HomeDevices = {
     observe: (view: ComputerResourcesView) => void,
     disk: (sample: DiskComputerSample) => void,
   ) => void;
-  /** A computer's word on its sign-ins reaches the crew from here on. */
-  attachSignIns: (changed: (deviceId: string) => void) => void;
+  /**
+   * A computer's word on its sign-ins, and each sign-in of one of its
+   * accounts that ended, reach the crew from here on.
+   */
+  attachSignIns: (
+    changed: (deviceId: string) => void,
+    accountSignInEnded?: (deviceId: string, accountId: string) => void,
+  ) => void;
   /** Your devices and each computer's setup and update cards, once the supervisor holds the stack. */
   attachCrew: (crew: DevicesCrew) => { computers: Computers; setup: DeviceSetup };
 };
@@ -174,6 +189,8 @@ export async function startHomeDevices(options: {
     "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir" | "worktreesDir"
   >;
   standIns: StandIns;
+  /** Whether an enabled runbook offers the file change service watch (`FSEVENTSD_WATCH_OFFER`). */
+  fseventsdWatched?: () => boolean;
   tasks: TaskService;
   emit: CoreEventSink;
   broadcastEvent: (event: FmEvent) => void;
@@ -191,17 +208,28 @@ export async function startHomeDevices(options: {
     const delivery = tasks.get(taskId)?.delivery;
     return overridePasses(delivery, "load-line", delivery?.headSha);
   };
+  // A move waiting for its safe pause takes the task's waiting runs out of
+  // the line it leaves (docs/heavy-runs.md, "A task that moves").
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),
     overridden: loadOverridden,
+    moving: (taskId) => tasks.movingOffComputer(RUNS_ON_THIS_MAC).includes(taskId),
     changed: () => tasks.invalidatePresentation(),
   });
   const computerResources = new ComputerResources({
     work: workDevices,
     local: new ResourceSampler({
       memory: host.resourceMemory,
+      fseventsd: standIns.fseventsdFixture
+        ? fseventsdFixture(standIns.fseventsdFixture)
+        : standIns.isolatedResources
+          ? undefined
+          : fseventsdSampler(
+              withAutomatic(readFseventsd, () => readAutoRestart(fseventsdHelperPath(host.app))),
+            ),
       processes: readProcesses,
       disk: {
+        pauses: diskPausesAt(paths.userData),
         discovery: host.diskDiscovery,
         roots: [
           { path: paths.userData, location: { kind: "app-data" } },
@@ -228,12 +256,14 @@ export async function startHomeDevices(options: {
       observed: (observation, processes, started, window, cpuWindow) =>
         loadLine.observe(observation, processes, started, window, cpuWindow),
     }),
+    fseventsd: options.fseventsdWatched,
   });
   const computerLoads = new ComputerLoads({
     local: loadLine,
     work: workDevices,
     changed: () => tasks.invalidatePresentation(),
     overrides: (computerId) => tasks.passingOverridesForComputer(computerId, "load-line"),
+    moving: (computerId) => tasks.movingOffComputer(computerId),
   });
   // Made once the supervisor holds the stack (`attachCrew`).
   let computers: Computers | undefined;
@@ -249,6 +279,7 @@ export async function startHomeDevices(options: {
   // A computer's word on its sign-ins reaches the crew once it exists: a
   // cut-off it names holds its tasks there, and its end lets them go on.
   let onDeviceSignIns: (deviceId: string) => void = () => {};
+  let onAccountSignInEnded: (deviceId: string, accountId: string) => void = () => {};
   // A development picture's addresses.
   const standInAddresses = standIns.addresses;
   const interfaces = () => (standInAddresses ? interfacesFromAddresses(standInAddresses) : {});
@@ -264,8 +295,10 @@ export async function startHomeDevices(options: {
         ownSid = null;
       },
     );
+  const computer = (await physicalComputerId()) ?? (hostname() || null);
   const devices = new DevicePairing({
     dir: paths.devicesDir,
+    computer,
     ownSid: () => ownSid,
     // Dev/e2e may keep the connection to loopback at a port of its own
     // (tests/e2e/launch.ts): with no private address in view, a link names
@@ -402,6 +435,7 @@ export async function startHomeDevices(options: {
     appDir: host.app.appDir,
     resourcesDir: host.app.resourcesDir,
     env: process.env,
+    program: true,
   });
   const inviteDevice = async (request: DeviceInviteRequest): Promise<DeviceInvite> => {
     // Every Mac added now can both control and run work, so no new link
@@ -631,6 +665,7 @@ export async function startHomeDevices(options: {
     emit,
     broadcastEvent,
     changed: (deviceId) => onDeviceSignIns(deviceId),
+    accountSignInEnded: (deviceId, accountId) => onAccountSignInEnded(deviceId, accountId),
     unanswered: (deviceId) => deviceSetup?.refresh(deviceId),
     protectedIds: options.protectedIds,
     reachOf,
@@ -665,8 +700,9 @@ export async function startHomeDevices(options: {
       observePressure = observe;
       observeDisk = disk;
     },
-    attachSignIns: (changed) => {
+    attachSignIns: (changed, accountSignInEnded) => {
       onDeviceSignIns = changed;
+      if (accountSignInEnded) onAccountSignInEnded = accountSignInEnded;
     },
     attachCrew: ({ supervisor, placed, repos, ticker }) => {
       // Your devices, and Remove for a computer that runs work (docs/devices.md).
@@ -682,18 +718,10 @@ export async function startHomeDevices(options: {
         // move off a computer out of reach, leaving behind what only it holds.
         carryTask: (taskId, to) =>
           supervisor.moves.requestComputerMove(taskId, to, "captain", [], true),
-        // Its crew pauses for its update and carries on after (docs/helper.md,
-        // "Updated by its home"); one that saves its own work stops each turn
-        // there where nothing is lost ("Saving its work before an update").
-        pauseTasks: (deviceId, { caughtUp, ...pause }) => {
-          const there = saveThereFor(workDevices, deviceId, undefined, caughtUp);
-          return supervisor.updates.pauseForUpdate(deviceId, {
-            ...pause,
-            ...(there ? { there } : {}),
-          });
-        },
+        pauseTasks: pauseTasksFor(workDevices, supervisor.updates),
         resumeTasks: (deviceId) => supervisor.updates.resumeAfterUpdate(deviceId),
         resumingTasks: () => supervisor.updates.resumingByComputer(),
+        resumingVersion: () => supervisor.updates.resumingVersion(),
         removeThere: (device) => remoteLogin.removeThere(device),
         restartOverSsh: (device) => remoteLogin.restartThere(device),
         onNote: (line, tone) => broadcastEvent({ type: "firstmate_note", ...saidLine(line), tone }),
@@ -782,6 +810,21 @@ export async function startHomeDevices(options: {
       };
       // The connecting limit is read when reach is read. The host clock asks
       // whether that read moved, and pushes only then.
+      if (!standIns.isolatedResources) {
+        ticker.register("mac-file-events", TICK_PERIOD_MS, () => {
+          const macs = list
+            .list()
+            .filter(
+              (device) =>
+                device.inReach && device.system === "macos" && deviceRunsWork(device.kind),
+            );
+          const ids: (string | null)[] = macs.map((mac) => mac.id);
+          if (hostPlatform() === "darwin") ids.push(null);
+          void Promise.all(ids.map((id) => computerResources.refresh(id))).then(() =>
+            observePressure(computerResourceFeed.snapshot()),
+          );
+        });
+      }
       ticker.register("device-reach", TICK_PERIOD_MS, () => {
         // The first minute's connecting ends once, and every reader reads it again.
         const started = startingUp && Date.now() - startedAt >= STARTUP_CONNECTING_MS;

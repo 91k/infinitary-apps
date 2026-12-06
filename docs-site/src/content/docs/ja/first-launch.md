@@ -1,5 +1,27 @@
 ---
-source: 439edc08b24b7b0a
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "75ff0a028c6250c3"
+  "#your-first-crewmate":
+    "85583fbe60968b92"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: 初回起動
 description: Infinitary を初めて開いたときに表示されるもの、一等航海士が住む場所の選び方、サブスクリプションの接続方法、最初のプロジェクトの追加方法を説明します。
 ---
@@ -142,8 +164,8 @@ Windows PC と Arm の Linux コンピューターには、**リンクを貼り�
 
 一等航海士が応答できるようになると、**私たちの進め方** という題のカードが表示されます。
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="「私たちの進め方」カード。メッセージ欄の上に一等航海士がいるウインドウの小さな図、その下に 5 つの点と「戻る」「次へ」、3 つの書き出し、「了解」があります。" width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="「私たちの進め方」カード。メッセージ欄の上に一等航海士がいるウインドウの小さな図、その下に 5 つの点と「戻る」「次へ」、3 つの書き出し、「了解」があります。" width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="「私たちの進め方」カード。メッセージ欄の上に一等航海士がいるウインドウの小さな図、その下に 5 つの点と「戻る」「次へ」、3 つの書き出し、その下の控えめな kunchenguid/firstmate 向け「プロジェクトを移す」行、「了解」があります。" width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="「私たちの進め方」カード。メッセージ欄の上に一等航海士がいるウインドウの小さな図、その下に 5 つの点と「戻る」「次へ」、3 つの書き出し、その下の控えめな kunchenguid/firstmate 向け「プロジェクトを移す」行、「了解」があります。" width="930" height="523" />
 
 ウインドウを小さく描いた図で、一度に 1 つの部分を示します。
 **次へ** と **戻る** を押すと、メッセージ欄、カード、乗組員が報告する左のアクティビティ、依頼ごとに記録が作られる右のタスクを順に見られます。
@@ -159,6 +181,7 @@ Windows PC と Arm の Linux コンピューターには、**リンクを貼り�
 文を書き終えて送信します。
 書き出しだけでは何も送信されません。
 別のコンピューターの一等航海士を操作しているコンピューターでは、フォルダの選択画面にこのコンピューターのフォルダが表示されてしまうため、**手元のコンピューターのフォルダで作業** を押すと、代わりにメッセージ欄に「次のフォルダで作業してください：」が入ります。
+3 つの書き出しの下には、`kunchenguid/firstmate` から移る人向けの控えめな選択肢があります。**プロジェクトを移す** はこのコンピューターのフォルダー選択画面を開き、そのパスを含む移行依頼をメッセージ欄へ下書きします（別のコンピューターや電話からは文言だけを下書きします）。詳しくは [kunchenguid/firstmate からの移行](/ja/from-firstmate/) を参照してください。
 
 ようこそカードには返信欄がなく、入力するのはその下のメッセージ欄です。
 **了解** を押すと、いつでもカードをしまえます。
@@ -175,6 +198,7 @@ Windows PC と Arm の Linux コンピューターには、**リンクを貼り�
 対応が必要なのはカードだけです。
 
 「私たちの進め方」カードがまだ開いている場合は、このカードがその代わりに表示されます。
+このカードが開いたままその乗組員の最初のカードが届くと、返信を入力中でないかぎり、このカードが下がって回答が前面に表示されます。
 このカードが表示されるのは 1 回だけです。
 **了解** を押しても作業は続き、その間にほかのことを頼むこともできます。
 [最初のタスク](/ja/your-first-task/)を参照してください。

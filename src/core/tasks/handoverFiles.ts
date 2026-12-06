@@ -127,15 +127,19 @@ export async function keptHandoverFiles(
   return files;
 }
 
-/** Delivers a kept file into a task's hand-over folder on this computer, verified, and answers its path. */
+/**
+ * Delivers a kept file into a task's hand-over folder on this computer and answers its path,
+ * its copy verified against `sha256`, or against the file's digest as read now when none is given.
+ */
 export async function deliverHandoverFile(
   from: string,
   dir: string,
   file: string,
+  sha256?: string,
 ): Promise<string> {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const info = await stat(from);
   const to = join(dir, file);
-  await copyVerified(from, to, info.size, await sha256OfFile(from));
+  await copyVerified(from, to, info.size, sha256 ?? (await sha256OfFile(from)));
   return to;
 }

@@ -1,3 +1,8 @@
+import {
+  ALLOWANCE_READER_COMMAND_MAX,
+  allowanceReaderCommandSchema,
+  readerSheetItem,
+} from "@shared/allowanceReader";
 import type { CardFile } from "@shared/cardFiles";
 import { cardSizeRefusal } from "@shared/cardSize";
 import {
@@ -6,11 +11,17 @@ import {
   type CardPicture,
   LIVE_ATTACHMENT_LABEL_MAX,
 } from "@shared/cards";
+import { servedNumber } from "@shared/i18n/format";
+import { integrationSignIn, isIntegrationSignIn } from "@shared/integrations";
 import type { SqlViewName } from "@shared/personal/contracts";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
-import type { PlanPart } from "@shared/planParts";
+import { PLAN_PART_GOAL_MAX, type PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
-import { declaredRequiredActionsSchema, type RequiredAction } from "@shared/requiredActions";
+import {
+  copiedRequiredActionsSchema,
+  declaredRequiredActionsSchema,
+  type RequiredAction,
+} from "@shared/requiredActions";
 import {
   RISK_DIMENSIONS,
   RISK_WHY_MAX,
@@ -21,6 +32,7 @@ import { isPublishedView, SQL_VIEWS } from "@shared/sql";
 import { TASK_BROWSER_REQUEST_MAX } from "@shared/taskBrowser";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
+import { parseWithZodRefusal, zodRefusal } from "@shared/zodRefusal";
 import { type Static, type TSchema, Type } from "typebox";
 import { browserCommand } from "../browser/commandWords";
 import { cardMutationText } from "../orchestrator/cardMutationText";
@@ -114,10 +126,52 @@ export type EffectParam =
   | { kind: "request_write"; ask: string }
   | {
       kind: "open";
-      target: "settings" | "subscriptions" | "projects" | "browser";
+      target: "settings" | "subscriptions" | "projects" | "browser" | "wrapped";
       sign_in?: string;
       folder?: boolean;
+      reader_account?: string;
+      reader_command?: string;
     };
+
+/**
+ * An open effect's `sign_in` as Integrations starts it: a host, a kind and
+ * host (`github-enterprise:code.example.com`) or a kind that signs in by its
+ * name, with GitHub's kind name sent as github.com (`integrationSignIn`).
+ * Anything else would reach Integrations as an address and open a key form
+ * for it, so the model hears why instead.
+ */
+function signInOf(signIn: string): string {
+  const named = integrationSignIn(signIn.trim().toLowerCase());
+  if (!isIntegrationSignIn(named))
+    throw new Error(
+      `sign_in "${signIn}" names no sign-in: give a host such as github.com or gitlab.example.com, a kind and host such as github-enterprise:code.example.com, or gitlab, bitbucket, github-enterprise or google.`,
+    );
+  return named;
+}
+
+/**
+ * A crewmate's reader for an account's allowance reader sheet (docs/quota.md,
+ * "Offering a reader"): the button opens Settings -> Intelligence on that
+ * sheet with the command filled in, and only the captain's Save sets it.
+ */
+function readerFill(effect: Extract<EffectParam, { kind: "open" }>): {
+  item?: string;
+  readerCommand?: string;
+} {
+  const account = effect.reader_account?.trim();
+  const command = effect.reader_command;
+  if (!account && command === undefined) return {};
+  if (!account || command === undefined || effect.target !== "subscriptions")
+    throw new Error(
+      "reader_account and reader_command go together, with target subscriptions: they open that account's allowance reader sheet filled in.",
+    );
+  const parsed = allowanceReaderCommandSchema.safeParse(command);
+  if (!parsed.success)
+    throw new Error(
+      `reader_command must be one command line of at most ${ALLOWANCE_READER_COMMAND_MAX} characters.`,
+    );
+  return { item: readerSheetItem(account), readerCommand: parsed.data };
+}
 
 export function agentEffect(effect: EffectParam): AgentEffect {
   if (effect.kind === "open") {
@@ -126,8 +180,9 @@ export function agentEffect(effect: EffectParam): AgentEffect {
     return {
       kind: "open",
       target: effect.target,
-      ...(effect.sign_in ? { signIn: effect.sign_in } : {}),
+      ...(effect.sign_in ? { signIn: signInOf(effect.sign_in) } : {}),
       ...(effect.folder ? { folder: true as const } : {}),
+      ...readerFill(effect),
     };
   }
   if (effect.kind === "merge") {
@@ -416,12 +471,27 @@ const openEffectParam = Type.Object({
 });
 
 /**
- * The Firstmate's open effect: the same, and `folder` on `projects` for a
- * Choose folder button (docs/fleet.md, "A folder that is not there"). Its
- * words ride the actions parameter.
+ * A crewmate's open effect: the same, and the reader it wrote for an
+ * account's allowance reader sheet (`readerFill`).
+ */
+const readerFillParams = {
+  reader_account: Type.Optional(Type.String()),
+  reader_command: Type.Optional(Type.String()),
+};
+const crewOpenEffectParam = Type.Object({
+  ...openEffectParam.properties,
+  ...readerFillParams,
+});
+
+/**
+ * The Firstmate's open effect: the same, `folder` on `projects` for a
+ * Choose folder button (docs/fleet.md, "A folder that is not there"), and
+ * `wrapped` for Open Wrapped (docs/usage.md, "The December door"). Its words
+ * ride the actions parameter.
  */
 const firstmateOpenEffectParam = Type.Object({
   ...openEffectParam.properties,
+  target: stringEnum(["settings", "subscriptions", "projects", "wrapped"]),
   folder: Type.Optional(Type.Boolean()),
 });
 
@@ -434,6 +504,7 @@ const browserOpenEffectParam = Type.Object({
   kind: Type.Literal("open"),
   target: stringEnum(["settings", "subscriptions", "projects", "browser"]),
   sign_in: Type.Optional(Type.String()),
+  ...readerFillParams,
 });
 
 /**
@@ -486,7 +557,7 @@ function crewActionParam<Effect extends TSchema>(effect: Effect) {
  * tool's own description (`CARD_PARAMS`).
  */
 const REQUIRED_ACTIONS_DESCRIPTION =
-  "Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), criterion, prerequisites (task IDs), completion (manual with label, or device-version with deviceId and minVersion). Merge never performs them; only the captain can. A plan card declares its steps only the captain can give the same way, which wait for approval, not a merge. The first mate may declare immediately required actions on a non-merge card.";
+  "Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), whyOnlyYou (one line, at most 100 characters, naming what the crew lacks), criterion, prerequisites (task IDs), completion (manual with label, or device-version with deviceId and minVersion). Merge never performs them; only the captain can. Check available access and tools first; keep crew work with the crew and ask for consent, not manual work, when consent is all you lack. A plan card declares its steps only the captain can give the same way, which wait for approval, not a merge. The first mate may declare immediately required actions on a non-merge card.";
 
 const sharedCardParams = {
   required_actions: Type.Optional(
@@ -670,7 +741,7 @@ export function cardReadsOf(
  * missed it on every two-part card; emit_card refuses a careful question
  * written in the body all the same (`carefulAskRefusal`).
  */
-const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal, repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values}: filed only when the captain's answer holds one, review? (why you recommend a careful review of it), needs: [{on: a part id, step id or task key, moment: approved (default) or merged}], [] when none, waits_for?: {integration, event, filter?, why: a few words read after Waiting for, such as the runtime library's 1.8.0 release}: an outside event as an Automation rule names it, such as another project's release, which the part also waits for}. A step's prerequisites may name part ids. With two or more parts, the app draws a careful review tick on each part's row, ticked for a part with a review; the body asks no careful question. The first mate's one start_plan files them all.`;
+const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal (at most ${servedNumber(PLAN_PART_GOAL_MAX)} characters), repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values}: filed only when the captain's answer holds one, review? (why you recommend a careful review of it), needs: [{on: a part id, step id or task key, moment: approved (default: it needs that work's code, files or output) or merged (only when something outside its working copy must see that work merged or released), why: what must see it, required with merged}], [] when none, waits_for?: {integration, event, filter?, why: a few words read after Waiting for, such as the runtime library's 1.8.0 release}: an outside event as an Automation rule names it, such as another project's release, which the part also waits for}. A step's prerequisites may name part ids. The app draws a careful review tick on each part's row, one part included, ticked for a part with a review; the body asks no careful question. The first mate's one start_plan files them all.`;
 
 const crewmateCardParams = Type.Object({
   ...sharedCardParams,
@@ -702,7 +773,12 @@ const crewmateCardParams = Type.Object({
   actions: Type.Optional(
     Type.Array(
       crewActionParam(
-        Type.Union([mergeEffectParam, settleEffectParam, requestWriteEffectParam, openEffectParam]),
+        Type.Union([
+          mergeEffectParam,
+          settleEffectParam,
+          requestWriteEffectParam,
+          crewOpenEffectParam,
+        ]),
       ),
       {
         description: CARD_PARAMS.crewActions,
@@ -780,6 +856,8 @@ const BROWSER_HANDOFF_DESCRIPTION = [
   `Give site (the page's host), reason (why you need the captain) and after (what you will do once control returns), each a short sentence of at most ${TASK_BROWSER_REQUEST_MAX} characters.`,
   `The card is an ordinary decision naming the site and why, with exactly one action whose effect is { kind: "open", target: "browser" }, labeled as the captain's step, such as ${BROWSER_SIGN_IN_STEP}, beside one such as Leave waiting.`,
   "The app pauses your browser before the card goes up; its commands refuse until the captain returns control, and only their Return control resumes you, once, with your earlier refs gone. Put the steps and values to copy in the card body.",
+  // i18n-exempt: served to a crewmate; a link pasted in the address field is kept nowhere (docs/task-browser.md, "Typing an address").
+  "While the captain holds the browser they can type or paste an address there, so never ask for a link in a reply.",
   `Returning control gives this task the signed-in site, never permission to buy, pay or submit something that matters. ${browserCommand("stop")} withdraws a waiting request.`,
   // What a purchase review names lives in the browser's home view and the
   // help of the commands that press (`BROWSER_RULES.review`), read when the
@@ -863,8 +941,7 @@ export function riskDeclarationOf(raw: unknown): RiskDeclaration {
       : raw;
   const parsed = riskDeclarationSchema.safeParse(folded);
   if (parsed.success) return parsed.data;
-  const at = parsed.error.issues[0]?.path.join(".");
-  const text = `${at ? `risk.${at}` : "risk"} is missing or not right: ${RISK_MISSING_REFUSAL}`;
+  const text = `${zodRefusal(parsed.error, { input: folded, prefix: "risk" })} ${RISK_MISSING_REFUSAL}`;
   throw new CardRefusedError(`Card refused: ${text}`, "shape", text);
 }
 
@@ -941,7 +1018,7 @@ function savedStoryCopies(params: EmitCardParams): {
       facts: {
         ...(params.risk !== undefined ? { riskDeclaration: riskDeclarationOf(params.risk) } : {}),
         ...(params.required_actions !== undefined
-          ? { requiredActions: declaredRequiredActionsSchema.parse(params.required_actions) }
+          ? { requiredActions: copiedRequiredActionsSchema.parse(params.required_actions) }
           : {}),
       },
       names: [
@@ -1068,7 +1145,9 @@ async function emitCard(
       ? await readCardBodyFile(params.body_file, options.cardBodiesDir)
       : (params.body as string);
   if (sourceBody.length > MAX_CARD_BODY_LENGTH) {
-    throw new Error("Card body too large (64KB max); emit a smaller card.");
+    throw new Error(
+      `Card body too large: ${servedNumber(sourceBody.length)} characters, over the ${servedNumber(MAX_CARD_BODY_LENGTH)}-character (64 KB) limit; emit a smaller card.`,
+    );
   }
   // Measured as the window will receive it, against the window's own limit (INF-3887).
   const tooLarge = cardSizeRefusal(sourceBody);
@@ -1156,7 +1235,13 @@ async function emitCard(
       : {}),
     ...(riskDeclaration ? { riskDeclaration } : {}),
     ...(params.required_actions !== undefined
-      ? { requiredActions: declaredRequiredActionsSchema.parse(params.required_actions) }
+      ? {
+          requiredActions: parseWithZodRefusal(
+            declaredRequiredActionsSchema,
+            params.required_actions,
+            { prefix: "required_actions", lead: "Card refused" },
+          ),
+        }
       : {}),
     ...(planParts ? { planParts } : {}),
     ...(params.asking ? { asking: true } : {}),

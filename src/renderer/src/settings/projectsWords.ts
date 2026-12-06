@@ -1,8 +1,15 @@
 import type { BatchHoldState } from "@shared/batches";
+import { shortCommit } from "@shared/buildIdentity";
 import { formatDate, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
-import { type NoChecksRecord, type RepoView, readsPullRequestChecks } from "@shared/repos";
+import { PROJECT_SETTINGS_PATH } from "@shared/projectFiles";
+import {
+  type NoChecksRecord,
+  type RepoView,
+  type ReviewGateRecord,
+  readsPullRequestChecks,
+} from "@shared/repos";
 import { type DeviceSignIns, devicePlace, wordedPlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
 
@@ -65,6 +72,29 @@ export const PROJECT_POLICY_WORDS = {
   /** Under Require pull request checks while it is off, before when and by whom. */
   get checksOff() {
     return m.settingsProjectsRequireChecksOff();
+  },
+  /** The Merges need a review row's name and its switch's (docs/forge.md, "A project whose merges need a review"). */
+  get reviewGateTitle() {
+    return m.settingsProjectsReviewGate();
+  },
+  /**
+   * What the Merges need a review row says under its name: on, that the
+   * crew's pull requests open as drafts the merge click sends for review,
+   * and where the app found the rule when it found it; off, that they open
+   * ready for review.
+   */
+  reviewGate: (record: ReviewGateRecord | undefined) => {
+    if (record?.state !== "on") return m.settingsProjectsReviewGateOff();
+    const date = formatDate(record.at, { month: "short", day: "numeric" });
+    const found =
+      record.from === "rules"
+        ? m.settingsProjectsReviewGateRules({ date })
+        : record.from === "pull" && record.task
+          ? m.settingsProjectsReviewGatePull({ date, task: record.task })
+          : undefined;
+    return found
+      ? `${m.settingsProjectsReviewGateOn()} ${found}`
+      : m.settingsProjectsReviewGateOn();
   },
   /** The Disclose AI assistance row's name and its switch's (docs/forge.md, "Disclosing AI assistance"). */
   get disclosureTitle() {
@@ -236,6 +266,12 @@ export const PROJECT_ROW_WORDS = {
     return m.settingsProjectsRowCare({ care: RIGOR_WORDS.reviewed });
   },
   runs: (where: string) => m.settingsProjectsRowRuns({ where }),
+  get chooses() {
+    return m.settingsProjectsRowChooses();
+  },
+  get recommends() {
+    return m.settingsProjectsRowRecommends();
+  },
   get noChecks() {
     return m.settingsProjectsRowNoChecks();
   },
@@ -256,7 +292,16 @@ export function inProjectsFolder(path: string, folder: string): boolean {
 export function projectRowWords(
   repo: Pick<
     RepoView,
-    "kind" | "path" | "delivery" | "autonomy" | "rigor" | "runsOn" | "noChecks" | "origin" | "host"
+    | "kind"
+    | "path"
+    | "delivery"
+    | "autonomy"
+    | "rigor"
+    | "runsOn"
+    | "noChecks"
+    | "origin"
+    | "host"
+    | "decisionCards"
   >,
   folder: string | null,
   runsWhere: string | null,
@@ -268,6 +313,8 @@ export function projectRowWords(
   if (repo.autonomy) words.push(PROJECT_ROW_WORDS.mergesOnItsOwn);
   if (repo.rigor === "quick") words.push(PROJECT_ROW_WORDS.quick);
   if (repo.rigor === "reviewed") words.push(PROJECT_ROW_WORDS.careful);
+  if (repo.decisionCards === "recommend") words.push(PROJECT_ROW_WORDS.recommends);
+  if (repo.decisionCards === "choose") words.push(PROJECT_ROW_WORDS.chooses);
   if (repo.noChecks && readsPullRequestChecks(repo)) words.push(PROJECT_ROW_WORDS.noChecks);
   if (runsWhere && repo.runsOn && repo.runsOn !== AUTOMATIC_COMPUTER)
     words.push(PROJECT_ROW_WORDS.runs(runsWhere));
@@ -293,4 +340,13 @@ export function runsOnWhere(
       repo.runsOn,
     ),
   ).where;
+}
+
+/**
+ * Where a value a repository's own settings file sets comes from, and where
+ * to change it, for the file applied at `commit` (docs/project-files.md, "In
+ * Settings and on the phone").
+ */
+export function fileSettingWords(commit: string): string {
+  return m.projectFilesSettingFrom({ path: PROJECT_SETTINGS_PATH, commit: shortCommit(commit) });
 }

@@ -10,17 +10,19 @@ export type DeviceMake = z.infer<typeof deviceMakeSchema>;
 
 /**
  * What Settings -> Devices does on arrival from a card's button, carried
- * from the card's open effect: make a link or a command, remove a device,
+ * from the card's open effect: make a link or a command, open the phone
+ * panel by + A phone's rule (getting the app first when no phone is
+ * listed, so nothing is made yet), remove a device,
  * add the Mac at an address over Remote Login, open + A computer's address
  * form for one the captain will name there, or update Firstmate on a Mac
- * added that way.
+ * added that way - with `now`, Update now, which waits for no running work.
  */
 export type DeviceArrival =
   | { make: DeviceMake | "phone" }
   | { remove: string }
   | { add: string }
   | { addressForm: true }
-  | { update: string };
+  | { update: string; now?: true };
 
 /** The arrival an open effect on Devices carries, as the store keeps it. */
 export function deviceArrival(effect: {
@@ -30,6 +32,7 @@ export function deviceArrival(effect: {
   add?: string | undefined;
   addressForm?: true | undefined;
   update?: string | undefined;
+  updateNow?: string | undefined;
 }): { pendingDeviceArrival: DeviceArrival } | Record<string, never> {
   // A phone's link is its own field, so a view from before opens Devices and makes nothing.
   if (effect.phone) return { pendingDeviceArrival: { make: "phone" } };
@@ -38,6 +41,8 @@ export function deviceArrival(effect: {
   if (effect.add) return { pendingDeviceArrival: { add: effect.add } };
   // Its own field too, so a view from before opens Devices and opens nothing.
   if (effect.addressForm) return { pendingDeviceArrival: { addressForm: true } };
+  // Update now on a let-go update's card: no wait for the work there (docs/devices.md).
+  if (effect.updateNow) return { pendingDeviceArrival: { update: effect.updateNow, now: true } };
   if (effect.update) return { pendingDeviceArrival: { update: effect.update } };
   return {};
 }

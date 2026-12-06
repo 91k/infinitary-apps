@@ -41,6 +41,15 @@ function starters() {
   ] as const;
 }
 
+/** The quieter starter under the three, for people moving from kunchenguid/firstmate. */
+function firstmateStarter() {
+  return {
+    lead: m.welcomeStarterFirstmateLead(),
+    label: m.welcomeStarterFirstmate(),
+    words: m.welcomeStarterFirstmateWords(),
+  };
+}
+
 /** The picture's own labels: its columns and the box. */
 function labels() {
   return {
@@ -53,6 +62,7 @@ function labels() {
 export const WELCOME_WORDS = english(chapterWords);
 export const WELCOME_STARTERS_LEAD = english(() => m.welcomeStartersLead());
 export const WELCOME_STARTERS = english(starters);
+export const WELCOME_FIRSTMATE_STARTER = english(firstmateStarter);
 export const WELCOME_LABELS = english(labels);
 
 /**
@@ -73,6 +83,18 @@ export function isWelcomeFolderStarter(body: string | undefined, words: string):
   return (
     !!body?.includes(WELCOME_BODY_MARK) &&
     (words === m.welcomeStarterFolderWords() || words === WELCOME_FOLDER_STARTER.words)
+  );
+}
+
+/**
+ * Whether a starter's words from a card's body are the welcome's
+ * kunchenguid/firstmate migration starter, in the window's language or
+ * the record's English.
+ */
+export function isWelcomeFirstmateStarter(body: string | undefined, words: string): boolean {
+  return (
+    !!body?.includes(WELCOME_BODY_MARK) &&
+    (words === m.welcomeStarterFirstmateWords() || words === WELCOME_FIRSTMATE_STARTER.words)
   );
 }
 
@@ -320,13 +342,17 @@ const PRESENTATION_SCRIPT = `<script>
 </script>`;
 
 /** Each starter is a button the frame bridge carries to the message box (`data-inf-draft`). */
-const startersHtml = () => `<p>${m.welcomeStartersLead()}</p>
+const startersHtml = () => {
+  const firstmate = firstmateStarter();
+  return `<p>${m.welcomeStartersLead()}</p>
 <div style="display:flex;flex-wrap:wrap;gap:var(--space-2)">${starters()
-  .map(
-    (starter) =>
-      `<button type="button" data-inf-draft="${starter.words}">${starter.label}</button>`,
-  )
-  .join("")}</div>`;
+    .map(
+      (starter) =>
+        `<button type="button" data-inf-draft="${starter.words}">${starter.label}</button>`,
+    )
+    .join("")}</div>
+<div data-welcome-firstmate style="display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-2);border-top:1px solid var(--line-1);color:var(--fg-3);font-size:var(--text-sm)"><span>${firstmate.lead}</span><button type="button" data-inf-draft="${firstmate.words}" style="color:var(--fg-2);border-color:var(--line-1)">${firstmate.label}</button></div>`;
+};
 
 /** The mark a saved welcome body carries, so a window draws it again in its own language. */
 export const WELCOME_BODY_MARK = 'data-inf-app-body="welcome"';
@@ -363,7 +389,10 @@ export const WELCOME_ANSWER = `<p>A picture of the window, one part per press, e
     ? // i18n-exempt: the answer the record keeps, served to the first mate
       `${starter.label} (opens the system's folder picker and adds the chosen folder as a project; a window on another computer puts “${starter.words.trim()}” in the message box)`
     : `${starter.label} (puts “${starter.words.trim()}” in the message box)`,
-).join(", ")}.</p>`;
+).join(", ")}. ${
+  // i18n-exempt: the answer the record keeps, served to the first mate
+  `${WELCOME_FIRSTMATE_STARTER.lead} ${WELCOME_FIRSTMATE_STARTER.label} (opens the system's folder picker and puts “${WELCOME_FIRSTMATE_STARTER.words.trim()}” with the chosen folder path in the message box; a window on another computer puts “${WELCOME_FIRSTMATE_STARTER.words.trim()}” in the message box)`
+}.</p>`;
 
 /** The note the host presents: its title, its body, and the answer its record keeps. */
 export const WELCOME_NOTE = { title: WELCOME_TITLE, body: WELCOME_BODY, answer: WELCOME_ANSWER };

@@ -1,14 +1,23 @@
-import { CONVERSE_TEXT_MAX_CHARS, TURN_IMAGES_MAX } from "@shared/cards";
+import type { AttachedFile } from "@shared/attachments";
+import { CONVERSE_TEXT_MAX_CHARS } from "@shared/cards";
 import {
   type ComposerNotice,
   composeTurnText,
   type PastedText,
   pasteRefusal,
 } from "@shared/composer";
+import { CONNECTION_MAX_FRAME_BYTES, FRAME_REFUSAL } from "@shared/connection";
 import * as m from "@shared/i18n/messages.generated";
+import {
+  messagePicturesGo,
+  picturesBytes,
+  takeFilesWithinBudget,
+  takeWithinBudget,
+  toTurnFile,
+} from "@shared/pictureSets";
 import { isPreparing, MAIN_FILES_KEY, whenPrepared } from "../attachments/intake";
 import type { ImageAttachment } from "../design";
-import { changesOff, messagesWhileReading } from "../devices/viewWords";
+import { changesOff, isView, messagesWhileReading } from "../devices/viewWords";
 import { voiceController } from "../voice/voiceController";
 import { insertVoiceTranscript } from "../voice/voiceInput";
 import { messageProjectFilter } from "./projectFocus";
@@ -29,6 +38,8 @@ export type ComposerSlice = {
   attachments: ImageAttachment[];
   /** Long pastes held as chips until the turn leaves (docs/composer.md); compose state only. */
   pastes: PastedText[];
+  /** Non-text or >5 MB files held as chips until send (docs/composer.md, "Files"). */
+  attachedFiles: AttachedFile[];
   /**
    * Where the caret last was in the composer, so a transcript lands there
    * (docs/composer.md, "Voice"). null until the field reports one: the end.
@@ -54,6 +65,7 @@ export type ComposerSlice = {
   lastSent: {
     text: string;
     pastes: PastedText[];
+    attachedFiles?: AttachedFile[];
     attachments: ImageAttachment[];
     /** The message's id once the core accepted it; absent for a send it refused. */
     askId?: string;
@@ -65,7 +77,7 @@ export type ComposerSlice = {
    * by Esc, a send or an emptied box. Its send takes that message back.
    */
   replacing: string | null;
-  /** Monotonic counter; keystrokes kick the listening spin. */
+  /** Monotonic counter of keystrokes, read by the character's drawing frame; the listening rings stand still, so it draws nothing today. */
   kick: number;
   /** Monotonic counter; each sent turn plays the character's intake. */
   submitted: number;
@@ -96,13 +108,16 @@ export type ComposerSlice = {
   setInputText: (text: string) => void;
   keystroke: () => void;
   submit: () => void;
-  /** Takes pictures up to `TURN_IMAGES_MAX`; the rest are refused out loud. */
+  /** Takes pictures that fit a message (`takePictures`); the rest are refused out loud. */
   attachImages: (items: ImageAttachment[]) => void;
   removeAttachment: (id: string) => void;
   clearAttachments: () => void;
   /** Holds a long paste as a chip (`shouldChip`). */
   attachPastedText: (text: string, name?: string) => void;
   removePaste: (id: string) => void;
+  /** Takes non-text / >5 MB files that fit `MESSAGE_FILES_MAX_BYTES`; returns any that did not fit. */
+  attachFiles: (items: AttachedFile[]) => AttachedFile[];
+  removeAttachedFile: (id: string) => void;
   setInputCaret: (caret: number) => void;
   /** Up in an empty composer: the last turn sent comes back, words and chips. */
   recallLastSent: () => void;
@@ -156,11 +171,55 @@ export function recordingIntoMain(s: Pick<ShellState, "recording" | "voiceField"
   return s.recording && s.voiceField === null;
 }
 
-/** Both input rows take only the remaining picture slots and explain any refusal. */
-export function takePictures(held: ImageAttachment[], items: ImageAttachment[], reserved = 0) {
+/**
+ * Whether this window's messages take a whole set of pictures: always where
+ * the first mate lives, and from a view once its home lists the change.
+ */
+export function takesPictureSets(s: Pick<ShellState, "thisMac">): boolean {
+  return !isView(s.thisMac) || s.thisMac.pictureSets === true;
+}
+
+/**
+ * Whether this window's messages take non-text or >5 MB files as chips:
+ * always where the first mate lives, and from a view once its home lists
+ * `message-any-files` (`docs/composer.md`, "Files").
+ */
+export function takesAnyFiles(s: Pick<ShellState, "thisMac">): boolean {
+  return !isView(s.thisMac) || s.thisMac.anyFiles === true;
+}
+
+/**
+ * Whether a message's words, pasted files and pictures fit one frame of the connection, as a
+ * view sends them to a home that takes no message in parts. The request's own envelope is left
+ * out, so a message within a few hundred bytes of the limit is refused by the link instead,
+ * with the same notice (`FRAME_REFUSAL`).
+ */
+function fitsOneFrame(
+  text: string,
+  pastes: readonly { text: string; name?: string }[],
+  images: readonly { data: string }[] | undefined,
+): boolean {
+  const files = pastes.map((paste) => ({ text: paste.text, name: paste.name }));
+  const message = JSON.stringify({ text, files, images });
+  // UTF-8 takes at most three bytes per UTF-16 unit, so a short message is never measured.
+  if (message.length * 3 <= CONNECTION_MAX_FRAME_BYTES) return true;
+  return new TextEncoder().encode(message).length <= CONNECTION_MAX_FRAME_BYTES;
+}
+
+/** The refusal a picture that does not fit gets: the budget with sets, else the count. */
+export function picturesRefusal(sets: boolean): "pictures-budget" | "pictures-max" {
+  return sets ? "pictures-budget" : "pictures-max";
+}
+
+/** Both input rows take only the pictures that still fit and explain any refusal. */
+export function takePictures(
+  held: ImageAttachment[],
+  items: ImageAttachment[],
+  sets: boolean,
+  reserved = 0,
+) {
   // `reserved` are the pictures the message already carries besides the attached ones: a reply's marked pictures.
-  const taken = items.slice(0, Math.max(0, TURN_IMAGES_MAX - held.length - reserved));
-  return { taken, refused: taken.length < items.length };
+  return takeWithinBudget(held, items, sets, reserved);
 }
 
 /**
@@ -196,6 +255,7 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
     inputText: "",
     attachments: [],
     pastes: [],
+    attachedFiles: [],
     inputCaret: null,
     draftLead: null,
     composerNotice: null,
@@ -220,7 +280,11 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
       set((s) => ({
         inputText,
         // An emptied box replaces nothing: the next words are a new message.
-        ...(s.replacing && !inputText && s.attachments.length === 0 && s.pastes.length === 0
+        ...(s.replacing &&
+        !inputText &&
+        s.attachments.length === 0 &&
+        s.pastes.length === 0 &&
+        s.attachedFiles.length === 0
           ? { replacing: null }
           : {}),
       })),
@@ -228,10 +292,11 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
       set((s) => {
         // The core refuses a turn over the cap whole, words included, so a
         // picture past it is refused here, where the captain can see it.
-        const { taken, refused } = takePictures(s.attachments, items);
+        const sets = takesPictureSets(s);
+        const { taken, refused } = takePictures(s.attachments, items, sets);
         return {
           attachments: [...s.attachments, ...taken],
-          ...(refused ? { composerNotice: "pictures-max" as const } : {}),
+          ...(refused ? { composerNotice: picturesRefusal(sets) } : {}),
         };
       }),
     removeAttachment: (id: string) =>
@@ -250,6 +315,15 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
             };
       }),
     removePaste: (id) => set((s) => ({ pastes: s.pastes.filter((p) => p.id !== id) })),
+    attachFiles: (items) => {
+      const { taken, leftOver } = takeFilesWithinBudget(get().attachedFiles, items);
+      if (taken.length > 0) {
+        set((s) => ({ attachedFiles: [...s.attachedFiles, ...taken] }));
+      }
+      return leftOver;
+    },
+    removeAttachedFile: (id) =>
+      set((s) => ({ attachedFiles: s.attachedFiles.filter((f) => f.id !== id) })),
     setInputCaret: (inputCaret) => {
       if (get().inputCaret !== inputCaret) set({ inputCaret });
     },
@@ -258,10 +332,11 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
         const empty =
           !s.inputText &&
           s.pastes.length === 0 &&
+          s.attachedFiles.length === 0 &&
           s.attachments.length === 0 &&
           !recordingIntoMain(s);
         if (!empty || !s.lastSent) return {};
-        const { text, pastes, attachments, askId } = s.lastSent;
+        const { text, pastes, attachedFiles, attachments, askId } = s.lastSent;
         // Only the newest message inside the minute is replaced; a send the
         // core refused has no id, and its recall is a new message.
         const newest = revertible(s.lastTurn, Date.now());
@@ -270,6 +345,7 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
           replacing,
           inputText: text,
           pastes,
+          attachedFiles: attachedFiles ?? [],
           attachments,
           inputCaret: text.length,
           focusRequest: s.focusRequest + 1,
@@ -317,6 +393,7 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
       // `draft` is what goes back in the composer if the turn cannot leave.
       const sendTurn = (draft: string): Promise<void> | undefined => {
         const pastes = get().pastes;
+        const attachedFiles = get().attachedFiles;
         const text = composeTurnText(draft, []);
         const attachments = get().attachments;
         const imgs = attachments.length
@@ -326,9 +403,25 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
               ...(a.name ? { name: a.name } : {}),
             }))
           : undefined;
-        if (!text && !imgs && !pastes.length) return undefined;
+        if (!text && !imgs && !pastes.length && !attachedFiles.length) return undefined;
         if (isPreparing(MAIN_FILES_KEY)) {
           set({ inputText: draft, composerNotice: "files-preparing" });
+          return undefined;
+        }
+        // The home a view sends to may have changed since the pictures or files were taken.
+        const sets = takesPictureSets(get());
+        if (!messagePicturesGo(attachments.length, picturesBytes(attachments), sets)) {
+          set({ inputText: draft, composerNotice: picturesRefusal(sets) });
+          return undefined;
+        }
+        if (attachedFiles.length > 0 && !takesAnyFiles(get())) {
+          set({ inputText: draft, composerNotice: "file-other-mac" });
+          return undefined;
+        }
+        // A home that does not take a whole set takes a message in one frame, and the link
+        // refuses one past it whole (docs/connection.md, "A request longer than a frame").
+        if (isView(get().thisMac) && !sets && !fitsOneFrame(text, pastes, imgs)) {
+          set({ inputText: draft, composerNotice: "too-large-for-home" });
           return undefined;
         }
         if (text.length > CONVERSE_TEXT_MAX_CHARS) {
@@ -339,7 +432,7 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
         // Two versions apart, the first mate there still hears plain words,
         // and nothing else (`messages-while-reading`, docs/view.md "Read only").
         const wordsOnly = messagesWhileReading(get().thisMac);
-        if (wordsOnly && (imgs || pastes.length)) {
+        if (wordsOnly && (imgs || pastes.length || attachedFiles.length)) {
           set({ inputText: draft, composerNotice: "words-only" });
           return undefined;
         }
@@ -367,12 +460,13 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
         const filter = messageProjectFilter();
         // A plain-words send to a first mate two versions apart replaces nothing.
         const replaces = wordsOnly ? undefined : (get().replacing ?? undefined);
-        const sent = { text: draft, pastes, attachments };
+        const sent = { text: draft, pastes, attachedFiles, attachments };
         const roundsBefore = get().lastTurnSeq;
         set((s) => ({
           inputText: "",
           attachments: [],
           pastes: [],
+          attachedFiles: [],
           inputCaret: null,
           composerNotice: null,
           lastSent: sent,
@@ -382,11 +476,12 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
         }));
         get().markFirstTurn();
         // Keep send(text) for the empty-stack case; object form carries the
-        // optional on-screen card id or task id (and any pasted images).
+        // optional on-screen card id or task id (and any pasted images/files).
         const turn =
           !wordsOnly &&
           (imgs ||
             pastes.length ||
+            attachedFiles.length ||
             visibleCardId ||
             taskId ||
             pastCardId ||
@@ -398,6 +493,7 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
                 ...(pastes.length
                   ? { files: pastes.map(({ text, name }) => ({ text, ...(name ? { name } : {}) })) }
                   : {}),
+                ...(attachedFiles.length ? { attachedFiles: attachedFiles.map(toTurnFile) } : {}),
                 images: imgs,
                 visibleCardId,
                 taskId,
@@ -416,28 +512,34 @@ export function composerSlice(set: ShellSet, get: ShellGet): ComposerSlice {
             const askId = get().lastTurn?.askId;
             if (get().lastSent === sent && askId) set({ lastSent: { ...sent, askId } });
           },
-          () => {
+          (caught: unknown) => {
             // A turn the core never took. An empty composer gets it back; a
             // newer draft is never overwritten, and the turn waits in the
             // recall slot instead.
+            const composerNotice =
+              caught instanceof Error && caught.message.includes(FRAME_REFUSAL)
+                ? "too-large-for-home"
+                : "not-sent";
             const now = get();
             if (
               !now.inputText.trim() &&
               now.attachments.length === 0 &&
               now.pastes.length === 0 &&
+              now.attachedFiles.length === 0 &&
               !recordingIntoMain(now)
             ) {
               set((s) => ({
                 inputText: draft,
                 pastes,
+                attachedFiles,
                 attachments,
                 inputCaret: draft.length,
-                composerNotice: "not-sent",
+                composerNotice,
                 focusRequest: s.focusRequest + 1,
                 focusCaret: { request: s.focusRequest + 1, at: draft.length },
               }));
             } else {
-              set({ composerNotice: "not-sent" });
+              set({ composerNotice });
             }
           },
         );

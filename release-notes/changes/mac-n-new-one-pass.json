@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "mac-n-new-one-pass",
+      "kind": "fix",
+      "area": "cards",
+      "title": "N new stops after showing each new card once",
+      "body": "On the Mac, pressing N new or its key shows each new card once, comes back once to any card you left before it finished drawing, and then goes away, as on the iPhone and iPad. Before, when a card was not recorded as seen, N new went round the same cards without end and its count never dropped.",
+      "noPicture": "The fix is the N new badge going away after one pass, which shows only when seen marks fail; a still of the pager without the badge does not show it.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

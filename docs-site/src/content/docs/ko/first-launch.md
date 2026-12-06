@@ -1,5 +1,27 @@
 ---
-source: 439edc08b24b7b0a
+source:
+  start:
+    "58f760ea0cb8cda0"
+  "#what-the-window-shows":
+    "67dd11e10c6bbc45"
+  "#connect-a-subscription":
+    "7a7e19bcb81c8068"
+  "#set-it-up-on-another-computer":
+    "7d5b8745b4e7e204"
+  "#with-commands":
+    "786a954212f936e8"
+  "#if-your-first-mate-already-lives-on-another-computer":
+    "a92cf625979f9165"
+  "#the-diagnostics-notice":
+    "1391c90b9f61dd6d"
+  "#the-welcome-card":
+    "75ff0a028c6250c3"
+  "#your-first-crewmate":
+    "85583fbe60968b92"
+  "#add-your-first-project":
+    "aaad39535b001b2d"
+  "#later-launches":
+    "929dc9f5544022f1"
 title: 처음 실행하기
 description: Infinitary를 처음 열면 무엇이 보이는지, 일등항해사가 살 곳을 고르는 방법, 구독을 연결하는 방법, 그리고 첫 프로젝트를 추가하는 방법이에요.
 ---
@@ -142,8 +164,8 @@ Windows PC와 Arm Linux 컴퓨터에는 **링크 붙여넣기**와 **주소로 �
 
 일등항해사가 답할 수 있게 되면 **함께 일하는 방법**이라는 카드가 나타나요.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그리고 확인." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그리고 확인." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그 아래의 조용한 kunchenguid/firstmate용 내 프로젝트 옮겨 오기 줄, 그리고 확인." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="함께 일하는 방법 카드: 메시지 상자 위에 일등항해사가 있는 창의 작은 그림, 그 아래의 점 다섯 개와 이전, 다음 버튼, 시작 문구 세 개, 그 아래의 조용한 kunchenguid/firstmate용 내 프로젝트 옮겨 오기 줄, 그리고 확인." width="930" height="523" />
 
 창을 작게 그린 그림으로, 한 번에 한 부분씩 보여 줘요.
 **다음**과 **이전**을 눌러 메시지 상자, 카드, 선원들이 보고하는 왼쪽의 활동, 요청마다 기록이 남는 오른쪽의 작업을 보세요.
@@ -159,6 +181,7 @@ Windows PC와 Arm Linux 컴퓨터에는 **링크 붙여넣기**와 **주소로 �
 문장을 마저 쓰고 보내세요.
 시작 문구는 혼자서는 아무것도 보내지 않아요.
 다른 컴퓨터의 일등항해사를 제어하는 컴퓨터에서는 폴더 선택 창이 이 컴퓨터의 폴더를 보여 주게 되므로, **내 컴퓨터의 폴더에서 작업**이 대신 메시지 상자에 “다음 폴더에서 작업해 주세요:”를 넣어요.
+세 가지 시작 문구 아래에는 `kunchenguid/firstmate`에서 옮겨 오는 사용자를 위한 조용한 선택지가 있어요. **내 프로젝트 옮겨 오기**는 이 컴퓨터의 폴더 선택 창을 열고 선택한 폴더 경로가 담긴 이전 요청을 메시지 상자에 초안으로 넣어요(다른 컴퓨터나 전화기에서는 문구만 넣어요). [kunchenguid/firstmate에서 옮겨 오기](/ko/from-firstmate/)를 참고하세요.
 
 환영 카드에는 답장 칸이 없어요: 그 아래의 메시지 상자에 입력하면 돼요.
 언제든 **확인**을 눌러 카드를 치울 수 있어요.
@@ -175,6 +198,7 @@ Windows PC와 Arm Linux 컴퓨터에는 **링크 붙여넣기**와 **주소로 �
 신경 쓸 것은 카드뿐이에요.
 
 함께 일하는 방법 카드가 아직 열려 있으면 이 카드가 그 자리를 대신해요.
+이 카드가 열려 있는 동안 그 크루원의 첫 카드가 도착하면, 이 카드에 답장을 입력하고 있는 경우를 빼고는 이 카드가 비켜나고 답변이 바로 나타나요.
 이 카드는 한 번만 보여요.
 **확인**을 눌러도 작업은 계속되고, 그동안 다른 일을 맡겨도 돼요.
 [첫 작업](/ko/your-first-task/)을 보세요.

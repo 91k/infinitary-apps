@@ -70,7 +70,14 @@ export const PHONE_PARTS = [
   { name: "join-read", test: "testJoinAndRead", photos: false, devices: ["ipad"], why: "its Settings and approvals name This iPad, and turned it shows the wide layout's sidebar beside the stage" },
   { name: "join-activity", test: "testActivityAndCatchUp", photos: false },
   { name: "join-away", test: "testAwayLeaveAndRemoved", photos: false },
-  { name: "talk-tasks", test: "testTasksAndSteer", photos: false, devices: ["ipad"], why: "turned, Home's stage and Tasks sit beside the wide layout's sidebar, and the strip comes back from nowhere upright" },
+  { name: "task-updates-bottom", test: "testTaskListStartAtBottom", photos: false },
+  { name: "task-updates-middle", test: "testTaskListStartInMiddle", photos: false },
+  { name: "task-updates-finish", test: "testTaskListFamilyFinishes", photos: false },
+  { name: "task-updates-start", test: "testTaskListFamilyStarts", photos: false },
+  { name: "task-updates-finish-middle", test: "testTaskListFamilyFinishesInMiddle", photos: false },
+  { name: "task-updates-open-done", test: "testTaskListOpensDoneAtBottom", photos: false },
+  { name: "task-updates-short", test: "testTaskListShortListKeepsPosition", photos: false },
+  { name: "task-updates-finish-short", test: "testTaskListFamilyFinishesToFit", photos: false },
   { name: "talk-drafts", test: "testDraftsAcrossHomes", photos: false },
   { name: "cards-merge", test: "testMergeCard", photos: false },
   // INF-7850 part 2: a card's files as rows with Open, read from the computer with progress and Cancel into the system viewer.
@@ -99,6 +106,8 @@ export const PHONE_PARTS = [
   { name: "cards-new", test: "testNewCardsWalk", photos: false, devices: ["duo"], hinge: "open", why: "the report came from an iPhone Duo, and open like a book it draws the pager and its N new in the foot across both screens" },
   // INF-6388: a card from an unsafe data reader says a link or request on it may come from a stranger.
   { name: "cards-reader", test: "testReaderCardUnsafeLine", photos: false },
+  // The plain edges beside Home's shown card stand at its height after a page turn, a swipe and a pick from the menu.
+  { name: "cards-edges", test: "testCardRowEdges", photos: false },
   // INF-3124: a thread read from its start keeps its place as new lines arrive.
   { name: "cards-place", test: "testThreadKeepsItsPlace", photos: false },
   // INF-3296: notes on a card's parts and selected words, queued and sent as one reply.
@@ -162,6 +171,9 @@ export const PHONE_PARTS = [
   // INF-7521's plan, parts 2 and 3: what the captain sent, small in each place the phone draws it and large in its
   // viewer, as reads of each picture are held back, fail or find its saved copy gone.
   { name: "sent-rows", test: "testSentPicturesAndFiles", photos: false },
+  // The Crewmate tab's steer box takes a library photo (the plan to hand a whole set of pictures to a running task,
+  // part 4), so the part that steers a task runs with the parts that choose one.
+  { name: "talk-tasks", test: "testTasksAndSteer", photos: true, devices: ["ipad"], why: "turned, Home's stage and Tasks sit beside the wide layout's sidebar, and the strip comes back from nowhere upright" },
   { name: "cards-carried", test: "testCardChoiceCarries", photos: true },
   { name: "talk-compose", test: "testComposeAndSend", photos: true, devices: ["ipad"], why: "the composer turned beside the wide layout's sidebar, and the iPad's own photo picker" },
   // The last part runs every test no other part names: the app-hosted tests and any new one that

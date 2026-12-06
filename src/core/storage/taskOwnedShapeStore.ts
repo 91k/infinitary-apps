@@ -6,11 +6,11 @@ import { prepared } from "./statements";
 export const CONTRACT_FIELDS = [
   "ongoing",
   "internal_step",
+  "doer",
   "unsafe_data_reader",
   "result_schema",
   "skipped_plan_because",
   "deliverable",
-  "issue",
 ] as const satisfies readonly (keyof WorkShape)[];
 export const PROGRAM_FIELDS = [
   "program",
@@ -28,6 +28,7 @@ export const PLACEMENT_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "move_cancel",
   "home_copy",
   "away_copies",
   "start_at_approval",
@@ -106,6 +107,27 @@ export class TaskOwnedShapeStore {
       taskId,
       Object.keys(remaining).length ? JSON.stringify(remaining) : null,
     );
+  }
+
+  /**
+   * The tasks whose move off this computer waits for its safe pause, except
+   * one asked while it was out of reach, which leaves it as it is, through
+   * the sparse `task_placement_requests_computer_move` index and composing no
+   * record: the two-second load round asks it for every computer.
+   */
+  movingOffComputer(computerId: string): string[] {
+    if (!this.exists()) return [];
+    return prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT task_id FROM task_placement_requests
+       WHERE json_type(value_json, '$.computer_move') = 'object'
+         AND json_extract(value_json, '$.computer_move.phase') = 'waiting'
+         AND json_extract(value_json, '$.computer_move.from') = ?
+         AND json_type(value_json, '$.computer_move.away') IS NULL`,
+    )
+      .pluck()
+      .all(computerId) as string[];
   }
 
   private set(

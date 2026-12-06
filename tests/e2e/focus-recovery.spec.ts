@@ -7,7 +7,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp } from "./launch";
 import { promptInput } from "./prompt";
 import { expandDock, nowFrame, pressRow, recordCard } from "./rails";
-import { cardReply } from "./stack";
+import { cardReply, stageAtRest } from "./stack";
 import { typeInto } from "./windowKeys";
 
 async function launchStack() {
@@ -50,6 +50,8 @@ test("Escape from a record does not restore a stale card control", async () => {
     await pressRow(page, key);
     await expect(recordCard(page)).toHaveAttribute("data-task-record", "harbour");
     await page.mouse.click(5, 120);
+    // Escape hides a record only once it has come forward (docs/keyboard.md).
+    await stageAtRest(page);
     await page.keyboard.press("Escape");
     await expect(recordCard(page)).toHaveCount(0);
     await expect(promptInput(page)).toBeFocused();

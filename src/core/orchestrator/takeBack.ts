@@ -85,16 +85,17 @@ export function takenBackOf(tasks: TaskService, askIds: Iterable<string>): strin
 }
 
 /**
- * The asks the take-back gate counts a tool call as credited to, as the
- * delivery record credits them: the message `ask_id` names, none for an
- * empty `ask_id`, and every message the turn read for a call naming none.
+ * The asks the take-back gate counts a tool call as credited to: the message
+ * `ask_id` names; none for an empty `ask_id`; none for a filing that names an
+ * `origin` and no message, whose work answers a run, click or report and which
+ * the delivery record saves for no message either (`AskCapture.credited`);
+ * and every message the turn read otherwise.
  */
 export function creditedAsks(params: unknown, read: ReadonlySet<string>): readonly string[] {
-  const declared =
-    typeof params === "object" && params !== null
-      ? (params as Record<string, unknown>).ask_id
-      : undefined;
+  const named = typeof params === "object" && params !== null ? params : {};
+  const { ask_id: declared, origin } = named as Record<string, unknown>;
   if (typeof declared === "string") return declared ? [declared] : [];
+  if (declared === undefined && typeof origin === "string" && origin) return [];
   return [...read];
 }
 

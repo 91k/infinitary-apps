@@ -4,6 +4,8 @@ import { HOME } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { secretName as nameOf } from "@shared/secretNames";
 import {
+  type PairedCopyAnswer,
+  type PairedCopyInput,
   SAVED_DECISION_WORDS,
   SECRET_APPROVAL_CARD_WORDS,
   SECRET_ASK_CARD_WORDS,
@@ -44,10 +46,8 @@ import { escapeCardText } from "../orchestrator/cardText";
 import { hostPlatform } from "../platform";
 import { answersForUse, withoutKept } from "./answersForUse";
 import {
-  brokerCheckedFacts,
   checkedFacts,
   type SecretAsk,
-  type SecretIdentities,
   secretAllowsWhere,
   secretApprovalBody,
   secretAskOf,
@@ -58,17 +58,19 @@ import type { SecretAskAnswer, SecretAskEnded, SecretAskInput } from "./asks";
 import { SecretAsks } from "./askToKeep";
 import type { ApprovalDevice, Authority, Rule } from "./authority";
 import type { BrokeredUse, SecretBroker } from "./brokers";
-import type { SecretClipboard } from "./clipboard";
+import { copyView, type SecretClipboard } from "./clipboard";
 import { SecretUsesElsewhere } from "./elsewhere";
 import {
   askingWindow,
   fromAnotherWindow,
   ONLY_IN_ITS_OWN_WINDOW,
+  PAIRED_SECRET_COPY,
   type SecretChangeElsewhere,
   SIGNED_SECRET_REMOVALS,
 } from "./fromAWindow";
 import type { HistoryItem } from "./journal";
 import type { ProtectedSecrets, ProtectedSecretsOptions, RecoveryRestore } from "./protected";
+import { receiptView } from "./receiptView";
 import type { RecoveryFiles } from "./recoveryArchive";
 import { newReference } from "./references";
 import { type RemovalQuestion, removeRule, stopDevice, withoutRemoval } from "./removalQuestion";
@@ -86,6 +88,7 @@ import {
   type UseState,
   validInjection,
 } from "./requests";
+import { identitiesOf, savedIdentities, withUse } from "./settingsUseView";
 import { UseCards } from "./useCards";
 
 export type SecretsSettingsOptions = {
@@ -131,7 +134,7 @@ export type SecretsSettingsOptions = {
    */
   changedElsewhere?: (change: SecretChangeElsewhere) => void;
   /** This computer's name, which a refusal sent to another window names; absent, its role. */
-  homeName?: string;
+  homeName?: () => string | undefined;
   approvingMac?: (paired: string) => boolean;
   now?: ProtectedSecretsOptions["now"];
 };
@@ -300,23 +303,28 @@ export class SecretsSettings {
   private receiptChanged(receipt: UseReceipt): void {
     this.usesElsewhere.handoffs.wake(receipt.request);
     if (receipt.state !== "waiting" && receipt.state !== "executing") {
-      const group = `use-${receipt.request}`;
-      for (const [id, offer] of this.offers) if (offer.group === group) this.offers.delete(id);
-      const card = this.useCards.ended(receipt.request);
-      if (card) {
-        this.options.withdraw(
-          card,
-          receipt.state === "invalidated"
-            ? SECRET_APPROVAL_CARD_WORDS.changed
-            : "This Secrets request is no longer waiting.",
-        );
-      }
+      this.withdrawUseCard(receipt);
       this.appServices.ending.get(receipt.request)?.(receipt);
       for (const task of this.requesters.ended(receipt.request)) {
         this.options.settled?.(task, { ...receipt, state: receipt.state });
       }
     }
     this.options.changed();
+  }
+
+  private withdrawUseCard(receipt: UseReceipt): void {
+    const group = `use-${receipt.request}`;
+    for (const [id, offer] of this.offers) if (offer.group === group) this.offers.delete(id);
+    if (!this.useCards.has(receipt.request)) return;
+    const card = this.useCards.ended(receipt.request);
+    if (card) {
+      this.options.withdraw(
+        card,
+        receipt.state === "invalidated"
+          ? SECRET_APPROVAL_CARD_WORDS.changed
+          : "This Secrets request is no longer waiting.",
+      );
+    }
   }
 
   private track(owner: Owner, receipt: UseReceipt, task: string): void {
@@ -381,7 +389,6 @@ export class SecretsSettings {
     };
     if (!owner) return empty;
     const authority = owner.protected.authority();
-    const history = owner.protected.history();
     const metadata = await owner.protected.metadata();
     const availability = await owner.protected.status();
     // What the store lacks before Secrets can keep anything (`ProtectedSecrets.setup`).
@@ -391,6 +398,8 @@ export class SecretsSettings {
       allows === "elsewhere" && (!fromAnotherWindow() || askingViewLists(SIGNED_SECRET_REMOVALS))
         ? this.removalMac(authority?.devices)?.label
         : undefined;
+    const history = owner.protected.history();
+    const historyByRequest = new Map(history.map((item) => [item.request, item]));
     const snapshot: SecretsView = {
       ...empty,
       availability,
@@ -426,7 +435,9 @@ export class SecretsSettings {
               }),
         }),
       ),
-      uses: owner.requests.receipts().map((receipt) => this.receiptView(owner, receipt)),
+      uses: owner.requests
+        .receipts()
+        .map((receipt) => receiptView(owner, receipt, historyByRequest)),
       rules: withoutKept(authority?.rules ?? [], metadata),
       history,
       historyBytes: await owner.protected.storageUse(),
@@ -448,7 +459,11 @@ export class SecretsSettings {
         }),
       ),
       phones: this.phoneSetups(),
-      ...this.copyView(allows === "here"),
+      ...copyView(
+        this.options.clipboard,
+        allows === "here",
+        fromAnotherWindow() ? null : this.copied,
+      ),
       allows,
       ...(removalMac ? { removalMac } : {}),
       ...(this.options.install ? { install: this.options.install } : {}),
@@ -457,24 +472,6 @@ export class SecretsSettings {
     // Recovery can replace the owner; other changes can invalidate its snapshot
     // while native status or metadata is being read.
     return this.owner === owner && this.viewEpoch === epoch ? snapshot : this.view();
-  }
-
-  private copyView(confirms: boolean): Pick<SecretsView, "copy" | "copied"> {
-    const clipboard = this.options.clipboard;
-    if (!clipboard) return {};
-    return {
-      copy: confirms ? "ready" : "no-confirmation",
-      // What this computer's clipboard holds is this computer's own window's to see.
-      ...(this.copied && !fromAnotherWindow()
-        ? {
-            copied: {
-              ref: this.copied.ref,
-              clears: this.copied.clears,
-              concealed: clipboard.concealed,
-            },
-          }
-        : {}),
-    };
   }
 
   /**
@@ -506,6 +503,16 @@ export class SecretsSettings {
     }
     if (result === "unknown") await this.clearCopy();
     this.message = SECRET_COPY_WORDS[result];
+  }
+
+  async pairedCopy(input: PairedCopyInput): Promise<PairedCopyAnswer> {
+    const paired = askingView();
+    if (!paired || !askingViewLists(PAIRED_SECRET_COPY)) return { state: "refused" };
+    const owner = await this.ready();
+    if (!owner) return { state: "unavailable" };
+    const answer = await owner.protected.pairedCopy(paired, input);
+    if (input.proof) this.options.changed();
+    return answer;
   }
 
   private forgetCopy(): void {
@@ -582,33 +589,6 @@ export class SecretsSettings {
       lastRequest: item.requestedAt,
       ...(title ? { lastTask: title } : {}),
       ...(item.copied ? { lastCopied: true as const } : {}),
-    };
-  }
-
-  private receiptView(owner: Owner, receipt: UseReceipt): SecretsView["uses"][number] {
-    const script = owner.protected.describe(receipt.request);
-    const broker = owner.protected.describeBrokered(receipt.request);
-    const historical = owner.protected.history().find((item) => item.request === receipt.request);
-    return {
-      ...receipt,
-      reason: script?.reason ?? broker?.reason ?? historical?.reason ?? "",
-      recipient: script?.facts.executable.path ?? broker?.facts.label ?? historical?.program ?? "",
-      facts: script
-        ? checkedFacts(script.facts, script.secrets, script.computer?.label)
-        : broker
-          ? brokerCheckedFacts(broker.facts, broker.secrets)
-          : [],
-      // The record the use prepared, never a later lookup that could describe a replacement.
-      secrets: (script?.secrets ?? broker?.secrets ?? []).map(
-        ({ ref, label, version, environment }) => ({
-          ref,
-          label,
-          version,
-          environment: environment ?? "",
-        }),
-      ),
-      shortReadEligible: broker?.shortReadEligible ?? false,
-      expires: owner.requests.pending(receipt.request)?.expires ?? null,
     };
   }
 
@@ -764,7 +744,7 @@ export class SecretsSettings {
         // feed line from another window reads it.
         const refs =
           receipt && fromAnotherWindow()
-            ? this.receiptView(owner, receipt).secrets.map((secret) => secret.ref)
+            ? receiptView(owner, receipt).secrets.map((secret) => secret.ref)
             : [];
         const cancelled = await owner.requests.cancel(action.request);
         if (receipt?.state === "waiting" && cancelled?.state === "cancelled")
@@ -800,7 +780,7 @@ export class SecretsSettings {
                 this.appServices.namedFor(one.consumer)?.includes(one.ref) === false)),
         );
         // A window on another computer names the first mate's, where the secret is kept.
-        const there = fromAnotherWindow() ? (this.options.homeName ?? HOME.the) : undefined;
+        const there = fromAnotherWindow() ? (this.options.homeName?.() ?? HOME.the) : undefined;
         if (entry)
           this.askInPlace(
             `forget-${entry.ref}`,
@@ -1026,7 +1006,7 @@ export class SecretsSettings {
 
   /** What another window hears of an act only this computer's own window does. */
   private onlyThere(): string {
-    return m.settingsSecretsOnlyThere({ mac: this.options.homeName ?? HOME.the });
+    return m.settingsSecretsOnlyThere({ mac: this.options.homeName?.() ?? HOME.the });
   }
 
   /** The names Settings shows for these secrets, as one list for a feed line. */
@@ -1075,7 +1055,7 @@ export class SecretsSettings {
       ? owner.requests.receipts().flatMap((receipt) => {
           const pending = owner.requests.pending(receipt.request);
           if (!pending) return [];
-          const use = this.receiptView(owner, receipt);
+          const use = receiptView(owner, receipt);
           const identities = withUse(saved, use.secrets);
           const challenge = enrolled
             ? owner.protected.challenge(receipt.request, pending.digest, pending.expires)
@@ -1210,7 +1190,10 @@ export class SecretsSettings {
       nonce: input.nonce,
       signature: input.signature,
     };
-    const receipt = await owner.requests.approve(input.request, decision, "started");
+    // The remote approval does not go through the window's card action.
+    const receipt = await owner.requests.approve(input.request, decision, "started", (started) =>
+      this.withdrawUseCard(started),
+    );
     return { state: receipt?.state ?? "unavailable" };
   }
 
@@ -1296,7 +1279,7 @@ export class SecretsSettings {
     const saved = await savedIdentities(owner);
     const pending = owner.requests.pending(request);
     if (!pending) return;
-    const use = this.receiptView(owner, { request, state: "waiting" });
+    const use = receiptView(owner, { request, state: "waiting" });
     const ask = this.ask(owner, request);
     const words = SECRET_APPROVAL_CARD_WORDS;
     const identities = withUse(saved, use.secrets);
@@ -1766,34 +1749,4 @@ export class SecretsSettings {
   forgetHidden(ref: string): Promise<boolean> {
     return this.appServices.forgetHidden(ref);
   }
-}
-
-/** Secrets as a sentence tells them apart: name, place (empty when none) and reference. */
-function identitiesOf(
-  entries: readonly { ref: string; label: string; environment?: string }[],
-): SecretIdentities {
-  return entries.map(({ ref, label, environment }) => ({
-    ref,
-    label,
-    environment: environment ?? "",
-  }));
-}
-
-/** Every saved secret, to name a use's secrets among as Settings does; an unreadable list names none. */
-async function savedIdentities(owner: Owner): Promise<SecretIdentities> {
-  return identitiesOf(await owner.protected.metadata().catch(() => []));
-}
-
-/**
- * The use's own secrets as it prepared them, never a later replacement's name
- * or place, among every other saved secret.
- */
-function withUse(
-  saved: SecretIdentities,
-  secrets: readonly { ref: string; label: string; environment?: string }[],
-): SecretIdentities {
-  return [
-    ...identitiesOf(secrets),
-    ...saved.filter((one) => !secrets.some((secret) => secret.ref === one.ref)),
-  ];
 }

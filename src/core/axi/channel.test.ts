@@ -36,7 +36,13 @@ import { ProtectedSecrets } from "../secrets/protected";
 import { type Injection, SECRETS_COMMAND, SecretRequests } from "../secrets/requests";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { BROWSER_COMMANDS } from "./browserCommands";
-import { AxiChannel, SHELL_CAP_ENV, SHELL_STARTED_ENV, type TaskShell } from "./channel";
+import {
+  AXI_BASH_ENV,
+  AxiChannel,
+  SHELL_CAP_ENV,
+  SHELL_STARTED_ENV,
+  type TaskShell,
+} from "./channel";
 
 /**
  * The task channel for real: the shell launcher in `resources/axi-bin`,
@@ -456,6 +462,110 @@ describe("the task channel and the infinitary-browser-axi launcher", () => {
       expect(answer.exitCode).toBe(1);
       expect(decode(answer.stdout)).toMatchObject({ code: "NO_CHANNEL" });
     }
+  });
+
+  // INF-8835: a command process per ask cost waiting runs about four processors.
+  // The wrapper's claims and receipts are answered by the app itself; its other
+  // commands still run in a process of their own.
+  it("answers load claims and receipts without a command process, with the words one would print", async () => {
+    let spawns = 0;
+    const native = forkChildProcess(entry);
+    const channel = await AxiChannel.open({
+      spawner: {
+        spawn: () => {
+          spawns++;
+          return native.spawn();
+        },
+      },
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-load-"), "task-channel"),
+    });
+    channels.push(channel);
+    const claims: unknown[] = [];
+    const receipts: unknown[] = [];
+    const granted = channel.grant("load-task", {
+      load: {
+        claim: async (input) => {
+          claims.push(input);
+          return {
+            id: "6f1c1d4e-9a8b-4c3d-8e7f-1a2b3c4d5e6f",
+            taskId: "load-task",
+            demand: input.demand,
+            state: "waiting",
+            ahead: 1,
+            reason: "line",
+          };
+        },
+        receipt: async (input) => {
+          receipts.push(input);
+        },
+        read: () => ({ runs: [] }),
+      },
+    });
+    const load = (args: string[]) => shell(granted, args, {}, "infinitary-load-axi");
+    const claim = await load([
+      "claim",
+      "--pid",
+      "4242",
+      "--processors",
+      "2",
+      "--memory-mib",
+      "512",
+    ]);
+    expect(claim.exitCode).toBe(0);
+    expect(decode(claim.stdout)).toEqual({
+      state: "waiting",
+      hold: "6f1c1d4e-9a8b-4c3d-8e7f-1a2b3c4d5e6f",
+      ahead: 1,
+      reason: "line",
+      note: expect.any(String),
+      retrySeconds: 2,
+    });
+    expect(claims).toEqual([{ pid: 4242, demand: { cpu: 2, memoryBytes: 512 * 1024 ** 2 } }]);
+    const receipt = await load([
+      "receipt",
+      "--hold",
+      "6f1c1d4e-9a8b-4c3d-8e7f-1a2b3c4d5e6f",
+      "--pid",
+      "4242",
+      "--payload",
+      "4243",
+      "--started",
+      "utc:Tue Oct 27 11:03:36 2026",
+    ]);
+    expect(receipt.exitCode).toBe(0);
+    expect(decode(receipt.stdout)).toEqual({ verified: true });
+    expect(receipts).toHaveLength(1);
+    const invalid = await load(["claim", "--pid", "0", "--processors", "2", "--memory-mib", "512"]);
+    expect(invalid.exitCode).toBe(2);
+    expect(decode(invalid.stdout)).toEqual({
+      error: "Name a positive processor count and memory amount in MiB for this run.",
+      code: "VALIDATION_ERROR",
+    });
+    const unknown = await load([
+      "claim",
+      "--pid",
+      "1",
+      "--processors",
+      "2",
+      "--memory-mib",
+      "1",
+      "--hold",
+      "x",
+    ]);
+    expect(unknown.exitCode).toBe(2);
+    expect(decode(unknown.stdout)).toMatchObject({
+      error: "Unknown flag: --hold",
+      code: "VALIDATION_ERROR",
+    });
+    expect(claims).toHaveLength(1);
+    expect(spawns).toBe(0);
+    // The bare command, its help and anything else still run in a command process.
+    const help = await load(["claim", "--help"]);
+    expect(help.exitCode).toBe(0);
+    expect(decode(help.stdout)).toMatchObject({ command: "claim" });
+    expect(spawns).toBe(1);
   });
 
   it("counts the shell's limit from when the shell started, while that shell can still answer", async () => {
@@ -1158,5 +1268,42 @@ describe("the Secrets command's disposable operation proof", () => {
     }
     // A use never even read the catalog: nothing past the list is reachable from there.
     expect(lists).toBe(2);
+  });
+
+  it("sets INFINITARY_AXI_BASH on Windows grants from windowsBash and omits it elsewhere", async () => {
+    // Intent: INF-9314 part 2 item 2.
+    const winChannel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-win-"), "task-channel"),
+      platform: "win32",
+      windowsBash: () => "C:\\Program Files\\Git\\bin\\bash.exe",
+    });
+    channels.push(winChannel);
+    const winGrant = winChannel.grant("win-task", {});
+    expect(winGrant.env[AXI_BASH_ENV]).toBe("C:\\Program Files\\Git\\bin\\bash.exe");
+
+    const missingBashChannel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-win-none-"), "task-channel"),
+      platform: "win32",
+      windowsBash: () => undefined,
+    });
+    channels.push(missingBashChannel);
+    expect(missingBashChannel.grant("win-none", {}).env[AXI_BASH_ENV]).toBeUndefined();
+
+    const macChannel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: BIN_DIR,
+      version: "9.9.9-test",
+      keysDir: join(scratchDir("infinitary-axi-mac-"), "task-channel"),
+      platform: "darwin",
+      windowsBash: () => "C:\\Program Files\\Git\\bin\\bash.exe",
+    });
+    channels.push(macChannel);
+    expect(macChannel.grant("mac-task", {}).env[AXI_BASH_ENV]).toBeUndefined();
   });
 });

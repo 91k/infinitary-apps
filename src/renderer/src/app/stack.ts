@@ -1,5 +1,6 @@
 import { type Card, onStage } from "@shared/cards";
 import type { PanelCardHeight, PanelCardWidth, StoreValue } from "@shared/personal/contracts";
+import type { CardView } from "@shared/preferences";
 import { arrivedInBrowser } from "../cards/browserRequest";
 
 /**
@@ -308,37 +309,78 @@ export function pagedIndex(index: number, count: number, dir: 1 | -1): number {
 }
 
 /**
+ * What a press on "N new" marks an entry with: its update, so an update that
+ * arrives later is new to "N new" again, as on the phone (INF-7399).
+ */
+export function newKey(entry: Pick<StackEntry, "id" | "currentUpdateId" | "offerId">): string {
+  return `${entry.id}\u001f${entry.currentUpdateId ?? entry.offerId ?? ""}`;
+}
+
+/**
+ * What "N new" remembers in this window, each entry by `newKey`: the ones its
+ * presses left or showed (`passed`), the ones whose body drew at rest while
+ * shown (`drawn`), and the ones it came back to after its pass (`returned`).
+ */
+export type NewPass = { passed: string[]; drawn: string[]; returned: string[] };
+
+export const NO_NEW_PASS: NewPass = { passed: [], drawn: [], returned: [] };
+
+/**
  * The entry a press on "N new" shows (INF-4541, the phone's rule): the first
  * new entry in the pager's order besides the shown one, most important
- * first, or -1 when no other entry is new. A later press shows the next one:
- * it passes over the entries earlier presses showed (`passed`) while a new
- * one they have not shown waits, whether or not those sightings reached the
- * owner, and goes round to them only when none is left.
+ * first, or -1 when none is left. It passes over the entries earlier presses
+ * left or showed, whether or not those sightings reached the owner, and never
+ * goes round to them again (INF-7399): a card whose seen mark did not land
+ * stays new, so going round would show the same cards without end. Once it
+ * has shown each, it comes back once to one it passed before its body drew,
+ * since nobody read that one.
  */
 export function newCardIndex(
   shown: readonly StackEntry[],
   index: number,
   unread: readonly string[],
-  passed: readonly string[] = [],
+  pass: NewPass = NO_NEW_PASS,
 ): number {
   const isNew = (entry: StackEntry, i: number) => i !== index && unread.includes(entry.id);
-  const unshown = shown.findIndex((entry, i) => isNew(entry, i) && !passed.includes(entry.id));
-  return unshown >= 0 ? unshown : shown.findIndex(isNew);
+  const unshown = shown.findIndex(
+    (entry, i) => isNew(entry, i) && !pass.passed.includes(newKey(entry)),
+  );
+  if (unshown >= 0) return unshown;
+  return shown.findIndex((entry, i) => {
+    const key = newKey(entry);
+    return isNew(entry, i) && !pass.drawn.includes(key) && !pass.returned.includes(key);
+  });
 }
 
 /**
- * The entries "N new" has passed after a press from `from` brought up `to`:
- * the earlier ones still new, the one it left and the one it showed, or just
- * those two once the press went round.
+ * What "N new" remembers after a press from `from` brought up `to`: each list
+ * kept to the entries still new, then the one it left and the one it showed
+ * passed, and `to` returned to when an earlier press had already passed it.
  */
-export function passedAfterNew(
-  from: string | undefined,
-  to: string,
+export function newPassAfter(
+  shown: readonly StackEntry[],
+  from: StackEntry | undefined,
+  to: StackEntry,
   unread: readonly string[],
-  passed: readonly string[],
-): string[] {
-  const kept = passed.includes(to) ? [] : passed.filter((entry) => unread.includes(entry));
-  return [...new Set([...kept, ...(from === undefined ? [] : [from]), to])];
+  pass: NewPass,
+): NewPass {
+  const still = new Set(shown.filter((entry) => unread.includes(entry.id)).map(newKey));
+  const keep = (keys: string[]) => keys.filter((key) => still.has(key));
+  const passed = keep(pass.passed);
+  const returned = keep(pass.returned);
+  if (passed.includes(newKey(to))) returned.push(newKey(to));
+  const left = from === undefined ? [] : [newKey(from)];
+  return {
+    passed: [...new Set([...passed, ...left, newKey(to)])],
+    drawn: keep(pass.drawn),
+    returned,
+  };
+}
+
+/** `pass` with `entry`'s body noted as drawn at rest while shown. */
+export function newPassDrawn(pass: NewPass, entry: StackEntry): NewPass {
+  const key = newKey(entry);
+  return pass.drawn.includes(key) ? pass : { ...pass, drawn: [...pass.drawn, key] };
 }
 
 /** The part of the shell state the stack's reconciliation reads and writes. */
@@ -350,7 +392,25 @@ export type StackState = {
   /** Cards the project focus holds back off the stack (docs/project-focus.md). */
   heldBackCardIds: string[];
   cardsSeeded: boolean;
+  /**
+   * In the list view, whether an entry is open in front of the list
+   * (docs/renderer.md, "The list view"); false shows the list, with the
+   * shown entry as its lit row. The stack view never reads it.
+   */
+  listOpen?: boolean;
+  /** Which view the stage takes (the appearance's `cardView`); absent is the stack. */
+  cardView?: CardView;
 };
+
+/** The fewest entries the list draws: with one waiting, both views show that one, open. */
+export const LIST_LEAST = 2;
+
+/**
+ * Whether the list rests on the stage: in the list view with no entry open
+ * in front of it. Its lit row is not shown, so lighting one marks nothing seen.
+ */
+export const listRests = (s: Pick<StackState, "cardView" | "listOpen">): boolean =>
+  s.cardView === "list" && !(s.listOpen ?? false);
 
 /** First card, skipping held entries; only those left falls back to the first. */
 function firstCardIndex(shown: StackEntry[]): number {
@@ -453,6 +513,48 @@ function openerOf(shown: readonly StackEntry[], cardId: string): number {
   return shown.findIndex((entry) => entry.conversation?.opened === cardId);
 }
 
+/**
+ * The list view's return rule (docs/renderer.md, "The list view"): the list
+ * rests on the stage, and an entry open in front of it stays open until it
+ * leaves the stack, when the list shows again with the entry the stack would
+ * bring up (`departureIndex`) as its lit row. A live card the conversation
+ * opened returns to the conversation instead, which stays open. A lit row
+ * leaving the resting list opens nothing, and cards arriving or leaving
+ * elsewhere move nothing: an open entry stays open, and the list stays at rest.
+ * A lone entry shows open, as the stack shows it, and stays open when a
+ * second one arrives (`LIST_LEAST`).
+ */
+export function listOpenAfter(
+  prev: Pick<StackState, "listOpen" | "cardsSeeded">,
+  stays: boolean,
+  toOpener: boolean,
+  count: number,
+): boolean {
+  if (count < LIST_LEAST) return true;
+  if (!prev.cardsSeeded) return false;
+  if (stays) return prev.listOpen ?? false;
+  return (prev.listOpen ?? false) && toOpener;
+}
+
+/** The lines of the list view: the stack's entries in its order, then the cards put aside. */
+export type ListLines = { entries: StackEntry[]; aside: Card[] };
+
+/**
+ * What the list view draws (docs/renderer.md, "The list view"): every entry
+ * of the stack, in the stack's own order and nothing else, so the list and
+ * the pager agree; then, folded at its foot, the cards put aside that the
+ * project focus lets through, newest first.
+ */
+export function listLines(
+  s: Pick<StackState, "cards" | "heldBackCardIds" | "records">,
+  putAside: readonly Card[],
+): ListLines {
+  return {
+    entries: stackOf(s),
+    aside: [...putAside].sort((a, b) => b.createdAt - a.createdAt),
+  };
+}
+
 /** Keep local selection and project holds while applying the owner's current-update seen marks.
  * Legacy snapshots without that projection retain their window-local unread behavior.
  * `typing` says a person is typing in the shown entry, which then keeps the stage.
@@ -463,7 +565,10 @@ export function reconcileStack(
   holdsBack: (card: Card) => boolean = HOLDS_NOTHING,
   typing = false,
 ): {
-  state: Pick<StackState, "cardIndex" | "unreadCardIds" | "heldBackCardIds" | "cardsSeeded"> &
+  state: Pick<
+    StackState,
+    "cardIndex" | "unreadCardIds" | "heldBackCardIds" | "cardsSeeded" | "listOpen"
+  > &
     Partial<Pick<StackState, "records">>;
   noticed: number;
   lostCard: boolean;
@@ -559,9 +664,14 @@ export function reconcileStack(
   if (forward >= 0 && !(typing && stays >= 0)) cardIndex = forward;
   const activeCard = shown[cardIndex];
   const activeId = activeCard?.id;
+  const listOpen = listOpenAfter(prev, stays >= 0, opener >= 0, shown.length);
+  // A lit row of the resting list is not shown: it stays new (`listRests`).
+  const resting = listRests({ cardView: prev.cardView, listOpen });
   // A docked arrival is in view: news only once the owner says it was not seen.
   const unread = unseen.filter(
-    (id) => shared.has(id) || (id !== activeId && (cardIndex !== stays || id !== docking?.id)),
+    (id) =>
+      shared.has(id) ||
+      ((resting || id !== activeId) && (cardIndex !== stays || id !== docking?.id)),
   );
 
   // Nor is a card waiting on its author's first close-out: still open, only off the stage.
@@ -573,6 +683,7 @@ export function reconcileStack(
       unreadCardIds: unread,
       heldBackCardIds: heldBack,
       cardsSeeded: true,
+      listOpen,
       ...(records ? { records } : {}),
     },
     noticed: prev.cardsSeeded

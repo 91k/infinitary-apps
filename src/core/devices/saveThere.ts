@@ -3,8 +3,9 @@ import { UPDATE_RETURN_MS, WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/w
 import { WORK_UPDATE_SAVING } from "../connection/cardCompatibility";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { listsChange } from "../connection/contractChanges";
-import type { SaveThere } from "../orchestrator/crewUpdates";
+import type { CrewUpdates, SaveThere } from "../orchestrator/crewUpdates";
 import type { WorkDevices } from "../placed/workDevices";
+import type { ComputersOptions } from "./computersOptions";
 
 type SaveLink = Pick<WorkDevices, "ask" | "inReach" | "onWorkDevice" | "version">;
 
@@ -14,6 +15,26 @@ type SaveLink = Pick<WorkDevices, "ask" | "inReach" | "onWorkDevice" | "version"
  * and its close is heard on a later turn.
  */
 const ASK_AGAIN_MS = 100;
+
+/**
+ * A computer's crew pauses for its update and carries on after (docs/helper.md,
+ * "Updated by its home"); one that saves its own work stops each turn there
+ * where nothing is lost ("Saving its work before an update"). Update now
+ * (`now`) cuts its turns from here, as for one that does not save its own work.
+ */
+export function pauseTasksFor(
+  work: SaveLink,
+  updates: Pick<CrewUpdates, "pauseForUpdate">,
+): NonNullable<ComputersOptions["pauseTasks"]> {
+  return (deviceId, { caughtUp, now, ...pause }) => {
+    const there = now ? undefined : saveThereFor(work, deviceId, undefined, caughtUp);
+    return updates.pauseForUpdate(deviceId, {
+      ...pause,
+      ...(there ? { there } : {}),
+      ...(caughtUp ? { caughtUp } : {}),
+    });
+  };
+}
 
 /**
  * The save a computer that runs work does itself before its home updates it

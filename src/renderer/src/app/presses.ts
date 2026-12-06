@@ -13,6 +13,11 @@
 
 let presses = 0;
 
+/** A native focus shortcut was consumed before the page heard its keydown. */
+export function noteNativeFocusPress(): void {
+  presses += 1;
+}
+
 export function pressesSoFar(): number {
   return presses;
 }

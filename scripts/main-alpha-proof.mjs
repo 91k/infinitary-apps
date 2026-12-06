@@ -2,7 +2,7 @@
  * source. This grants no substitute for release-specific package/update gates.
  * The caller reads the run and its latest job executions from GitHub, not artifacts.
  */
-import { BATCH_PULL_CHECKS, isBatchPullRun, isConfirmJob } from "./batch-pull.mjs";
+import { batchMacReplacements, BATCH_PULL_CHECKS, isBatchPullRun, isConfirmJob } from "./batch-pull.mjs";
 import { legacyJobName } from "./ci-job-names.mjs";
 
 // Main runs no phone check (INF-2492), so every job of the run is the
@@ -196,9 +196,11 @@ const passedOn = (jobs, tree) => jobs.some((job) => green(job) &&
 function verifyBatchPullEvidence(run, named, tree) {
   const confirms = named.filter((job) => isConfirmJob(job.name));
   const confirmed = run.conclusion !== "success" && confirms.length > 0 && confirms.every(green);
-  if (run.conclusion !== "success" && !confirmed)
+  const replaced = batchMacReplacements(named, run.run_attempt);
+  const retried = replaced.size > 0;
+  if (run.conclusion !== "success" && !confirmed && !retried)
     throw new Error("A covered main push needs a successful batch run.");
-  let jobs = under(named, BATCH_PULL_CHECKS);
+  let jobs = under(named.map((job) => replaced.has(job.id) ? { ...job, conclusion: "success" } : job), BATCH_PULL_CHECKS);
   if (!passedOn(jobs, tree))
     throw new Error("The batch run swept other files than the alpha source.");
   // The confirm ran every failed job's failed files again and passed.
@@ -207,6 +209,27 @@ function verifyBatchPullEvidence(run, named, tree) {
   if (!checksPassed(jobs, "verify / "))
     throw new Error("The batch run did not complete every full-check owner successfully.");
   return { runId: run.id, attempt: run.run_attempt, url: run.html_url, journeys: everyLinuxJourney(jobs, "verify / ") };
+}
+
+// verify.yml's first job, and the Linux startup fixtures main's full check
+// runs beside verify.yml (main.yml's startup job), as a batch run names them
+// under its checks.
+const VERIFY_REQUEST = "verify / Check verification request";
+const LINUX_STARTUP = "Linux startup / Automatic startup checks (Linux)";
+
+/**
+ * Whether a batch pull request's run, by its latest jobs, ran every job main's
+ * full check runs and passed each outright: verify.yml's request, Linux checks
+ * and Mac lanes (checksPassed), and the Linux startup fixtures. A job its
+ * confirm or a Mac allocation retry stood in for does not count, since those
+ * are the batch's own workflow's verdicts, which a batch that changed its
+ * check files chose itself (scripts/batch.mjs, sortBatchPull).
+ */
+export function ranMainCheck(named) {
+  const jobs = under(named, BATCH_PULL_CHECKS);
+  const verify = jobs.filter((job) => job.name.startsWith("verify / "));
+  return checksPassed(verify, "verify / ") &&
+    [VERIFY_REQUEST, LINUX_STARTUP].every((name) => jobs.some((job) => job.name === name && green(job)));
 }
 
 /** The batch run's full check passed on exactly `tree`, the alpha source's files. */

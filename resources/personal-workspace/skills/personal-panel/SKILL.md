@@ -284,7 +284,7 @@ by a pixel. Build from these before you write your own markup:
 
 | Component | Use |
 |---|---|
-| `Row` | One list row: a status dot, a title, one trailing datum in mono. The row every list is built from; `rest` shows a fact it only hints at while the pointer or the keyboard rests on it. |
+| `Row` | One list row: a status dot, a title, one trailing datum in mono. The row every list is built from; `rest` shows a fact it only hints at while the pointer or the keyboard rests on it, and `mark` puts a task's `TaskStatusMark` in the dot's place for a row that is one task. |
 | `FeedLine` | One line of an event log: the text, and the kind over its age at the right. |
 | `MicroLabel` | The uppercase tracked label that names a region, with an optional mono count. |
 | `Empty` | One quiet line where a list would be. |

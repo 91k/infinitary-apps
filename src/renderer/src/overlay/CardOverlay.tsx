@@ -1,7 +1,7 @@
 import * as m from "@shared/i18n/messages.generated";
 import { holdsWords } from "@shared/overlayDraft";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { cardStage } from "../app/cardStage";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { cardReadyForCommands, cardStage } from "../app/cardStage";
 import { focusLanding } from "../app/focusLanding";
 import { guardLostFocus } from "../app/focusRecovery";
 import { guardHeldPresses } from "../app/heldKeys";
@@ -57,6 +57,31 @@ export function CardOverlay() {
   useEffect(() => followNotTypingKeys(), []);
   const [phase, setPhase] = useState<Phase>("starting");
   const [revealed, setRevealed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    useShellStore.setState({ cardOverlayArriving: true });
+    return () => useShellStore.setState({ cardOverlayArriving: false });
+  }, []);
+  useLayoutEffect(() => {
+    if (!revealed) return;
+    // The root owns only its entrance; direction chooses which keyframes it uses.
+    const entrance = root.current
+      ?.getAnimations()
+      .find((animation) => animation instanceof CSSAnimation);
+    const done = () => useShellStore.setState({ cardOverlayArriving: false });
+    if (!entrance || Number(entrance.effect?.getComputedTiming().endTime) <= 0) {
+      done();
+      return;
+    }
+    let mounted = true;
+    const finish = () => {
+      if (mounted) done();
+    };
+    void entrance.finished.then(finish, finish);
+    return () => {
+      mounted = false;
+    };
+  }, [revealed]);
   // No card on the stack: the message box stands alone (the captain's pick on INF-7222's plan).
   const alone = useShellStore((s) => stackOf(s).length === 0);
   const leaving = useRef(false);
@@ -161,7 +186,9 @@ export function CardOverlay() {
       }
       const stage = cardStage();
       if (stage?.maximized) {
-        stage.toggleSize();
+        const s = useShellStore.getState();
+        if (shownEntry(s)?.id === stage.shownId && cardReadyForCommands(s, stage.shownId))
+          stage.toggleSize();
         return;
       }
       const card = document.querySelector<HTMLElement>('[data-stage-entry="shown"]');
@@ -218,7 +245,7 @@ export function CardOverlay() {
   }, []);
 
   return (
-    <div data-card-overlay-root="" data-revealed={revealed ? "" : undefined}>
+    <div ref={root} data-card-overlay-root="" data-revealed={revealed ? "" : undefined}>
       {phase === "cards" && (
         <>
           <div data-stage="" tabIndex={-1}>

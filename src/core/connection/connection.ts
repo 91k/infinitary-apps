@@ -29,6 +29,7 @@ import {
   type FetchAppRefusal,
   fetchAppRequestSchema,
   invokeArgs,
+  listedChanges,
   PAIR_BODY_MAX_BYTES,
   PAIR_PATH,
   PAIR_REFUSAL_STATUS,
@@ -44,7 +45,7 @@ import {
   takesWork,
 } from "@shared/contractFeatures";
 import { COMPUTER, HOME } from "@shared/deviceNames";
-import { type DeviceRole, deviceMayBe, deviceNameSchema } from "@shared/devices";
+import { type DeviceRole, deviceMayBe, deviceNameSchema, isPhone } from "@shared/devices";
 import { type FmEvent, isStreamedEvent } from "@shared/events";
 import { HOME_MOVE_START_HERE, HOME_MOVED_LIVE } from "@shared/homeMove";
 import {
@@ -73,9 +74,12 @@ import {
   CARD_NOTE_PLACES,
   cardPushFor,
   decisionsFor,
+  FSEVENTSD_AUTO_RESTART,
+  FSEVENTSD_RESOURCE_READING,
   legacyCardSnapshot,
   lookFor,
   MERGE_CARD_FILES,
+  PLAN_STEPS_IN_BODY,
   pastCardFor,
   SENT_FILES,
   SENT_PICTURES,
@@ -93,7 +97,7 @@ import type {
   WorkDeviceContact,
   WorkDeviceVersion,
 } from "./connectionTypes";
-import { CONTRACT_CHANGES, contractChange, listsChange } from "./contractChanges";
+import { CONTRACT_CHANGES, changeLists, contractChange, listsChange } from "./contractChanges";
 import { readsFrameParts } from "./frameParts";
 import { heldAsks } from "./heldAsks";
 import { answerSource } from "./homeSource";
@@ -106,6 +110,7 @@ import {
   replayOf,
 } from "./journal";
 import { type OpenLocalDoor, openLocalDoor } from "./localDoor";
+import { FIRST_REQUEST_ID, OrderTooLongError } from "./orderFrame";
 
 /** A phone says how long its catch-up took (`catch-up-shown.md`). */
 const CATCH_UP_SHOWN_CHANGE = contractChange(CATCH_UP_SHOWN);
@@ -113,6 +118,7 @@ const CATCH_UP_SHOWN_CHANGE = contractChange(CATCH_UP_SHOWN);
 const REMOVAL_NOTICE_CHANGE = contractChange(REMOVAL_NOTICE);
 // Older views cannot read Secrets; phones approve uses without opening its Settings page.
 const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
+const PAIRED_SECRET_COPY = contractChange("paired-secret-copy");
 const SIGNED_SECRET_REMOVALS = contractChange("signed-secret-removals");
 const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
   "inf:secrets:shown",
@@ -126,6 +132,7 @@ const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>(
 const LOCAL_DOOR_NAME = "Infinitary local door";
 
 import { Outbox } from "./outbox";
+import { holdStaged, readRequest } from "./stagedText";
 import { actionReadsFor, withoutUnreadActions } from "./taskAllow";
 import {
   COMPUTER_READINGS_LIVE,
@@ -184,6 +191,14 @@ function askerOf(
   version: string,
   phone: boolean,
 ): CoreActor | null {
+  if (
+    channel === "inf:secrets:paired-copy" &&
+    (role !== "view" ||
+      device === LOCAL_DEVICE ||
+      phone ||
+      !listsChange(changes, PAIRED_SECRET_COPY))
+  )
+    return null;
   // A client of the local door asks as the window on this computer always
   // has: everything but the work requests, as the captain himself.
   if (role === "view" && device === LOCAL_DEVICE)
@@ -312,7 +327,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
   let run: Run | null = null;
   let closed = false;
   let tail = Promise.resolve();
-  let nextAsk = 1;
+  let nextAsk = FIRST_REQUEST_ID;
   /** Why changes wait while the first mate moves to another computer; null otherwise. */
   let moving: string | null = null;
   const windowAsked = heldAsks<Client>();
@@ -666,7 +681,10 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       client.role = role;
       // A replay that would weigh more than what a reload reads first reloads instead.
       const replay = replayFor(role, hello);
-      const phone = role === "view" && hello.system === "ios";
+      // Phone class comes from the kept pairing record, never a later hello's claim;
+      // a device paired before systems were kept fixes its class on its first hello.
+      const phone =
+        role === "view" && isPhone({ system: devices.systemOf(client.device.id) ?? hello.system });
       const reload = replay ? reloadBytes(phone) : undefined;
       const missed =
         replay && (reload === undefined || replayBytes(replay) <= reload) ? replay : null;
@@ -697,6 +715,9 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         // An older desktop reads a thread line strictly; a phone gets the pictures once it lists them.
         sent: listsChange(hello.changes, SENT_PICTURES),
         sentFiles: listsChange(hello.changes, SENT_FILES),
+        planSteps: listsChange(hello.changes, PLAN_STEPS_IN_BODY),
+        fseventsd: listsChange(hello.changes, FSEVENTSD_RESOURCE_READING),
+        fseventsdAutomatic: listsChange(hello.changes, FSEVENTSD_AUTO_RESTART),
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);
@@ -775,7 +796,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
             ? { startedByCommand: true }
             : {}),
           spellings: SPELLINGS,
-          ...(homeChanges.length ? { changes: homeChanges } : {}),
+          ...changeLists(homeChanges),
         }),
       );
       for (const { entry, replaced } of missed ?? [])
@@ -808,6 +829,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           takesWork: client.takesWork,
           ...(hello.changes?.length ? { changes: hello.changes } : {}),
           ...(hello.failedUpdate ? { failedUpdate: hello.failedUpdate } : {}),
+          ...(hello.systemPackage && hello.canKeepCopy ? { canKeepCopy: true } : {}),
+          ...(hello.keepsOwnCopy ? { keepsOwnCopy: true } : {}),
           ...(hello.systemPackage ? { systemPackage: hello.systemPackage } : {}),
           ...(hello.systemPackage && hello.packageKind ? { packageKind: hello.packageKind } : {}),
           ...(hello.build ? { build: hello.build } : {}),
@@ -817,8 +840,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     };
 
     const answer = async (client: Client, asked: Extract<ClientFrame, { t: "invoke" }>) => {
-      // Read in this home's own spelling, whichever the device wrote.
-      const frame = { ...asked, channel: ownChannel(asked.channel) };
+      // Read in this home's own spelling, whichever the device wrote, with each string sent ahead in place.
+      const { frame, refused } = readRequest(client, asked, ownChannel, CORE_CHANNELS);
       const reply = (outcome: { ok: true; value: unknown } | { ok: false; error: string }) => {
         let text: string;
         try {
@@ -838,10 +861,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         send(client, text);
         if (client.catchUp?.answered(frame.channel, text)) settleCatchUp(client);
       };
-      if (!CORE_CHANNELS.has(frame.channel)) {
-        reply({ ok: false, error: `${frame.channel} is not a request this home answers.` });
-        return;
-      }
+      if (refused) return reply({ ok: false, error: refused });
       const channel = frame.channel as CoreInvokeChannel;
       const actor = client.role
         ? askerOf(client.device, client.role, channel, client.changes, client.speaks, client.phone)
@@ -967,6 +987,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           liveReads: false,
           answeredByCrewmate: false,
           sent: false,
+          planSteps: false,
         },
         sharedCards: false,
         actionReads: {
@@ -978,6 +999,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           savedReset: false,
           autoSavedResets: false,
           runCard: false,
+          openWrapped: false,
         },
         streamed: "none",
         readings: "none",
@@ -1068,10 +1090,11 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         }
         if (frame.t === "hello") {
           if (client.welcomed) cut(client, CONNECTION_CLOSE.protocol, "one hello per connection");
-          else welcome(client, frame);
+          else welcome(client, listedChanges(frame));
         } else if (!client.welcomed) cut(client, CONNECTION_CLOSE.protocol, "hello first");
         else if (frame.t === "leave") leave(client);
         else if (frame.t === "shown") client.catchUp?.shown(frame.ms);
+        else if (frame.t === "stage") holdStaged(client, client.role === "view", frame);
         else if (frame.t === "result") {
           // The answer to something the home asked; one it did not ask is ignored.
           const waiting = client.asked.get(Number(frame.id));
@@ -1596,6 +1619,10 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       }
       return [...versions.values()];
     },
+    framing: (deviceId, channel) => {
+      const client = workClient(deviceId, false);
+      return client ? { id: nextAsk, spelled: channelIn(channel, client.spelling) } : undefined;
+    },
     ask: (deviceId, channel, args, askOptions) => {
       const client = workClient(deviceId, askOptions?.anyVersion === true);
       if (!client) return Promise.reject(new DeviceOutOfReachError());
@@ -1613,6 +1640,10 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error(String(error)));
       }
+      // The computer cuts the link on a longer frame, losing every order on it; this one alone is
+      // refused, and its sender keeps what it carried. A secret's order is framed only as it goes.
+      const bytes = text === undefined ? 0 : Buffer.byteLength(text, "utf8");
+      if (bytes > CONNECTION_MAX_FRAME_BYTES) return Promise.reject(new OrderTooLongError(bytes));
       return new Promise((resolve, reject) => {
         client.asked.set(id, { resolve, reject });
         // An order waits its turn for room rather than piling up behind the

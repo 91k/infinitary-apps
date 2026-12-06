@@ -1,4 +1,9 @@
-import type { AttachmentRef, SentPictureOwner, SentPictureRead } from "@shared/attachments";
+import {
+  type AttachmentRef,
+  keptFileRefSchema,
+  type SentPictureOwner,
+  type SentPictureRead,
+} from "@shared/attachments";
 import {
   type CardAnswer,
   type CardDecisionContext,
@@ -215,6 +220,8 @@ export class TaskCapture {
           return read;
         },
         ask: (askId) => this.writer.asks.get(askId),
+        typedAsk: (cardId, line) => this.writer.asks.getTypedUnder(cardId, line),
+        cardReply: (cardId, line) => this.writer.asks.cardReply(cardId, line),
         askReach: (askId) => this.writer.events.taskIdsWithRef("ask", askId).length,
       },
       id,
@@ -244,6 +251,14 @@ export class TaskCapture {
           at: saved.at,
         }
       : undefined;
+  }
+
+  /**
+   * The tasks whose `automationStart` names this run, in one seek of the
+   * saved run notes and program parents: never every task's timeline.
+   */
+  tasksOfRun(ruleId: string, run: number): string[] {
+    return this.writer.events.runTaskIds(ruleId, run, this.writer.store.shapes.exists());
   }
 
   /** The automation run this task's work came from and when that was saved, in one read. */
@@ -506,12 +521,27 @@ export class TaskCapture {
     this.writer.write(() => this.writer.asks.setCrewmateAsked(askId, at))();
   }
 
-  /** Complete text files the messages attached to this task kept at acceptance. */
+  /** Complete text and kept files the messages and card choices attached to this task kept at acceptance. */
   messageFiles(id: string): MessageFile[] {
-    return this.writer.events
-      .listFor(id)
-      .filter((event) => event.kind === "ask" && event.ref)
-      .flatMap((event) => this.writer.asks.get(event.ref as string)?.messageFiles ?? []);
+    return this.writer.events.listFor(id).flatMap((event) => {
+      if (event.kind === "card_resolved") {
+        const carried = choiceCarriedRecordSchema.safeParse(event.data?.carried);
+        return carried.success ? (carried.data.keptFiles ?? []) : [];
+      }
+      if (event.kind === "note") {
+        const origin = savedOriginOf(event);
+        if (origin?.kind === "chose" && Array.isArray(origin.keptFiles)) {
+          return origin.keptFiles.flatMap((entry) => {
+            const parsed = keptFileRefSchema.safeParse(entry);
+            return parsed.success ? [parsed.data] : [];
+          });
+        }
+        return [];
+      }
+      return event.kind === "ask" && event.ref && event.data?.refused !== true
+        ? (this.writer.asks.get(event.ref)?.messageFiles ?? [])
+        : [];
+    });
   }
 
   /**
@@ -527,7 +557,9 @@ export class TaskCapture {
           const carried = choiceCarriedRecordSchema.safeParse(event.data?.carried);
           return carried.success ? (carried.data.pictures ?? []) : [];
         }
-        return event.kind === "ask" && event.ref
+        // A message only a refused steer attached is about the task, but its
+        // pictures were never sent there.
+        return event.kind === "ask" && event.ref && event.data?.refused !== true
           ? (this.writer.asks.get(event.ref)?.attachments ?? [])
           : [];
       })
@@ -764,6 +796,7 @@ export class TaskCapture {
     via: AskAttachedVia,
     starts?: boolean,
     tie?: boolean,
+    refused?: boolean,
   ): boolean {
     const at = this.writer.now();
     const run = this.writer.write((): boolean => {
@@ -796,6 +829,7 @@ export class TaskCapture {
           // that did (`taskOrigin.ts`, `startedBy`).
           ...(starts === undefined ? {} : { starts }),
           ...(tie ? { tie: true } : {}),
+          ...(refused ? { refused: true } : {}),
           ...(ask.images.length > 0 ? { images: ask.images.length } : {}),
         },
         ref: askId,
@@ -804,6 +838,22 @@ export class TaskCapture {
       return true;
     });
     return run();
+  }
+
+  /**
+   * A steer naming these messages was recorded on the task: a refused mark
+   * an earlier steer's attachment left clears, so their pictures join the
+   * task's (`pictures`). Only an accepted steer clears it; another tool's
+   * attachment, made before its own checks, never does.
+   */
+  acceptAsks(taskId: string, askIds: readonly string[]): void {
+    const run = this.writer.write(() => {
+      for (const askId of askIds) {
+        const event = this.writer.events.askEvent(taskId, askId);
+        if (event?.data?.refused === true) this.writer.events.clearAskRefused(event.id);
+      }
+    });
+    run();
   }
 
   /**

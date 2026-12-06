@@ -1,6 +1,9 @@
 import { availableParallelism, loadavg } from "node:os";
 import { basename, join } from "node:path";
 import type { Frame, Page } from "@playwright/test";
+import type { HomeUpdate } from "@shared/homeUpdate";
+import type { RemoteLoginUpdateOptions } from "@shared/remoteLogin";
+import type { UpdateInstallOptions } from "@shared/update";
 import type { WriteAsk } from "@shared/writeAsk";
 import type { BrowserCommand, TestProject } from "vitest/node";
 import type { readerApprovalCard as ReaderApprovalCard } from "../../src/core/orchestrator/forgeApprovalCard";
@@ -8,8 +11,11 @@ import type * as SecretApprovalCard from "../../src/core/secrets/approvalCard";
 import type { HomeRead, HomeSeed, holdLine, readHome } from "./browserFreshHome";
 import type { LoadReading, ReducedMotion, SecretUseCard } from "./browserProvided";
 import { GRADES_BUDGETS } from "./budgets";
+import type { WindowAsk, wiredHomeUpdates as WiredHomeUpdates } from "./homeUpdateWired";
 import { firstmateIdleReadings, layoutReadings } from "./journeyHelperPages";
+import type * as LetGoCardTrace from "./letGoCardTrace";
 import { processorShare } from "./loadClock";
+import type * as UbuntuNowTrace from "./ubuntuNowTrace";
 
 /**
  * What a browser test asks of the page that holds it, beyond the runner's
@@ -187,15 +193,16 @@ async function wordsOnPage(page: Page, title: string, selector: string, words: s
 /**
  * The browser's own mouse pressed on the first letter of `words` in a frame
  * (`wordsOnPage`), dragged to their last letter and released, as a person
- * selects words.
+ * selects words. An overshoot moves past the last letter before releasing.
  */
 const dragAcrossWordsInFrame: BrowserCommand<
-  [title: string, selector: string, words: string]
-> = async ({ page }, title, selector, words) => {
+  [title: string, selector: string, words: string, overshootPx?: number]
+> = async ({ page }, title, selector, words, overshootPx = 0) => {
   const { start, end } = await wordsOnPage(page, title, selector, words);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 8 });
+  if (overshootPx) await page.mouse.move(end.x + overshootPx, end.y);
   await page.mouse.up();
 };
 
@@ -344,6 +351,99 @@ const secretUseCardBody: BrowserCommand<
   return offers ? `${body}<style>${secretAllowLinesHidden(offers)}</style>` : body;
 };
 
+/**
+ * A paired view's `inf:home-update:install`, answered by the home's own
+ * handler as the core wires it (`homeUpdateWired.ts`), in this process since
+ * that handler reaches Node modules the page cannot load: what it answers,
+ * and each install the window beside a command-started first mate was asked.
+ */
+const homeUpdateInstall: BrowserCommand<[options?: UpdateInstallOptions]> = async (
+  { project },
+  options,
+): Promise<{ update: HomeUpdate; windowAsked: WindowAsk[] }> => {
+  const { wiredHomeUpdates } = await project.import<{
+    wiredHomeUpdates: typeof WiredHomeUpdates;
+  }>(join(project.config.root, "tests/helpers/homeUpdateWired.ts"));
+  const { handlers, installs } = wiredHomeUpdates();
+  const install = handlers["inf:home-update:install"];
+  const update = await (options === undefined ? install() : install(options));
+  return { update, windowAsked: installs() };
+};
+
+/**
+ * One step of a let-go update card's trace (./letGoCardTrace.ts), whose home,
+ * computer and crew run in this process for the test's whole story: `start`
+ * lets a computer's release or source match by itself go and answers its card, and the
+ * others answer the window's press, its Devices list and its update as the
+ * dispatcher would, or read what the computer saw.
+ */
+const letGoCardTrace: BrowserCommand<[op: string, ...args: unknown[]]> = async (
+  { project, sessionId },
+  op,
+  ...args
+) => {
+  const trace = await project.import<typeof LetGoCardTrace>(
+    join(project.config.root, "tests/helpers/letGoCardTrace.ts"),
+  );
+  switch (op) {
+    case "start":
+      return trace.startTrace(sessionId, args[0] as LetGoCardTrace.TraceKind);
+    case "act":
+      return trace.traceAct(
+        sessionId,
+        ...(args as [string, string, "chrome" | "frame", unknown?, unknown?]),
+      );
+    case "devices":
+      return trace.traceDevices(sessionId);
+    case "update":
+      return trace.traceUpdate(sessionId, ...(args as [string, RemoteLoginUpdateOptions?]));
+    case "observed":
+      return trace.traceObserved(sessionId);
+    case "end":
+      return trace.traceEnd(sessionId);
+    default:
+      throw new Error(`No let-go card trace step ${op}`);
+  }
+};
+
+/**
+ * One step of an Ubuntu package computer's update from its Devices row
+ * (./ubuntuNowTrace.ts), whose home, computer and crew run in this process for
+ * the test's whole story: `start` starts a crewmate's turn there, `limit`
+ * passes its save's limit, `drop` and `release` drop the connection under a
+ * held install and let it fail, and the others answer the window's Devices
+ * list and update as the dispatcher would, or read what the trace saw.
+ */
+const ubuntuNowTrace: BrowserCommand<[op: string, ...args: unknown[]]> = async (
+  { project, sessionId },
+  op,
+  ...args
+) => {
+  const trace = await project.import<typeof UbuntuNowTrace>(
+    join(project.config.root, "tests/helpers/ubuntuNowTrace.ts"),
+  );
+  switch (op) {
+    case "start":
+      return trace.startTrace(sessionId);
+    case "devices":
+      return trace.traceDevices(sessionId);
+    case "update":
+      return trace.traceUpdate(sessionId, ...(args as [string, RemoteLoginUpdateOptions?]));
+    case "limit":
+      return trace.traceLimit(sessionId);
+    case "drop":
+      return trace.traceDrop(sessionId);
+    case "release":
+      return trace.traceRelease(sessionId);
+    case "observed":
+      return trace.traceObserved(sessionId);
+    case "end":
+      return trace.traceEnd(sessionId);
+    default:
+      throw new Error(`No Ubuntu trace step ${op}`);
+  }
+};
+
 export const browserCommands = {
   emulateReducedMotion,
   evaluateInFrame,
@@ -360,4 +460,7 @@ export const browserCommands = {
   holdBootLine,
   readerApprovalCardBody,
   secretUseCardBody,
+  homeUpdateInstall,
+  letGoCardTrace,
+  ubuntuNowTrace,
 };

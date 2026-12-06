@@ -1,3 +1,4 @@
+import type { UpdateInstallOptions } from "@shared/update";
 import { askingView } from "../askedFromAView";
 import type { CoreDispatcherOptions } from "../dispatcher";
 import { createHomeUpdates } from "./homeUpdate";
@@ -17,8 +18,19 @@ export function dispatcherHomeUpdates({ services, host, emit, ownWindow }: CoreD
       ? {
           window: {
             open: () => ownWindow.open(),
-            ask: async (step: "status" | "install" | "later", from?: string) =>
-              (await ownWindow.ask({ kind: "update", step, ...(from ? { from } : {}) })).status,
+            ask: async (
+              step: "status" | "install" | "later",
+              from?: string,
+              options?: UpdateInstallOptions,
+            ) =>
+              (
+                await ownWindow.ask({
+                  kind: "update",
+                  step,
+                  ...(from ? { from } : {}),
+                  ...(options?.now ? { now: true } : {}),
+                })
+              ).status,
             ...(host.openOwnWindow ? { start: host.openOwnWindow } : {}),
           },
         }
@@ -36,7 +48,8 @@ export function dispatcherHomeUpdates({ services, host, emit, ownWindow }: CoreD
   return {
     "inf:update:status": () => homeUpdates.own(),
     "inf:home-update:status": () => homeUpdates.status(),
-    "inf:home-update:install": () => homeUpdates.install(askingViewName()),
+    "inf:home-update:install": (options?: UpdateInstallOptions) =>
+      homeUpdates.install(askingViewName(), options),
     "inf:home-update:later": () => homeUpdates.later(),
   };
 }

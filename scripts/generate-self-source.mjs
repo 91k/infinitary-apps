@@ -38,7 +38,13 @@ export async function loadLiveSpecs() {
       join(repoRoot, "src/core/pi/crewmateTaskTools.ts"),
     );
     const { invokeContract, pushContract } = await runner.import(join(repoRoot, "src/shared/ipc.ts"));
+    const { fmEventSchema } = await runner.import(join(repoRoot, "src/shared/events.ts"));
+    const { SOURCE_INDEX_COMPARING_BUILDS } = await runner.import(
+      join(repoRoot, "src/core/selfSource/resolve.ts"),
+    );
     return {
+      comparingBuilds: SOURCE_INDEX_COMPARING_BUILDS,
+      events: fmEventSchema.def.options.map((schema) => schema.shape.type.value),
       tools: { firstmate: [...FIRSTMATE_TOOLS], crewmate: crewmateToolManifest() },
       ipc: { invoke: Object.keys(invokeContract), push: Object.keys(pushContract) },
     };
@@ -66,22 +72,29 @@ function outputBundleFor(sourcePath) {
   return undefined;
 }
 
-export function buildSelfMap({ version, commit, trackedFiles, sources, tools, ipc }) {
+export function buildSelfMap({
+  comparingBuilds,
+  version,
+  commit,
+  trackedFiles,
+  sources,
+  tools,
+  ipc,
+  events,
+}) {
   const cardsSrc = sources.cards;
-  const eventsSrc = sources.events;
   // One card shape (cards/tasks/agents P1): the wire has no kind; the map
   // records the presentations a card derives from what it is.
   const kindsMatch = cardsSrc.match(/CARD_PRESENTATIONS = \[([^\]]+)\] as const/);
   if (!kindsMatch) throw new Error("generate-self-source: CARD_PRESENTATIONS not found");
   const cardPresentations = quotedStrings(kindsMatch[1]);
-  const eventsBlock = eventsSrc.slice(eventsSrc.indexOf("export const fmEventSchema"));
-  const events = [...eventsBlock.matchAll(/type:\s*z\.literal\("([^"]+)"\)/g)].map((match) => match[1]);
   const modules = {};
   for (const file of trackedFiles) {
     const bundle = outputBundleFor(file);
     if (bundle) modules[file] = bundle;
   }
   return {
+    comparingBuilds,
     version,
     commit,
     modules,
@@ -125,7 +138,6 @@ export async function generateSelfSource({ outDir, writeRepoMap = false } = {}) 
     trackedFiles,
     sources: {
       cards: readFileSync(join(repoRoot, "src/shared/cards.ts"), "utf8"),
-      events: readFileSync(join(repoRoot, "src/shared/events.ts"), "utf8"),
     },
     ...(await loadLiveSpecs()),
   });

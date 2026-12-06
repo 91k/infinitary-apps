@@ -1,4 +1,6 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { FmEvent } from "@shared/events";
+import type { AntigravityHome } from "../antigravity/antigravityHome";
 import type { Batches } from "../batches/batches";
 import type { CoreServices } from "../coreServices";
 import type { startCorrections } from "../decisions/startCorrections";
@@ -72,7 +74,7 @@ export function startHomeFirstmate({
   auth,
   flagship,
   quota,
-  pressAllowance,
+  antigravity,
   vault,
   setKeepGoingOnCredits,
   redeemSavedReset,
@@ -110,7 +112,8 @@ export function startHomeFirstmate({
   computers: Pick<Computers, "list">;
   /** Whether Infinitary let its own key in at an address, which no task's SSH can use. */
   ownKeyAt: (address: string) => boolean;
-  homeComputerName: string;
+  /** This computer as every place names it: the name the person chose, or its own. */
+  homeComputerName: () => string;
   host: HostCapabilities;
   runbooks: Runbooks;
   paths: AppPaths;
@@ -126,8 +129,8 @@ export function startHomeFirstmate({
   auth: Pick<PiAuthService, "modelRuntime">;
   flagship: Flagship;
   quota: Pick<QuotaService, "refresh" | "latestModels">;
-  /** Reads the allowances read only on the person's press, such as Antigravity's (docs/quota.md). */
-  pressAllowance: () => Promise<unknown>;
+  /** Its allowance, read only on the person's press (docs/quota.md), and its seat's withheld words. */
+  antigravity: Pick<AntigravityHome, "press" | "withholdFromSeat">;
   vault: Pick<AccountVault, "get" | "codexSignedIn">;
   /** Late-bound: the credits cards are built after the first mate. */
   setKeepGoingOnCredits: CoreServices["setKeepGoingOnCredits"];
@@ -141,7 +144,7 @@ export function startHomeFirstmate({
   sessionFactories: SessionFactories;
   localSeat: FirstmateAgentOptions["localOrchestrator"];
   routing: Pick<HomeRouting, "availableModels" | "capabilityFor">;
-  slots: Pick<ModelSlots, "listedOf" | "slotsOf" | "nameOf">;
+  slots: Pick<ModelSlots, "listedOf" | "slotsOf" | "nameOf" | "view" | "routable">;
   homeQuota: Pick<HomeQuota, "contextLine">;
   repos: RepoRegistry;
   supervisor: CrewSupervisor;
@@ -160,7 +163,7 @@ export function startHomeFirstmate({
   ledger: Pick<DecisionStore, "recent" | "flagMissedEscalation">;
   preferences: ShellPreferencesService;
   personal: Pick<PersonalExtensions, "snapshot" | "remove">;
-  pluginInstaller: Pick<PluginInstaller, "uninstall" | "install">;
+  pluginInstaller: Pick<PluginInstaller, "uninstallPanel" | "install">;
   panelMounts: HomePersonal["panelMounts"];
   projectSetups: Pick<ProjectSetups, "propose">;
   projectChanges: Pick<ProjectChanges, "request">;
@@ -172,7 +175,11 @@ export function startHomeFirstmate({
     correctionCase: (request) => corrections.cases.handle(request),
     computerVersions: () =>
       runningComputerVersions({
-        home: { name: homeComputerName, version: host.app.version },
+        home: {
+          name: homeComputerName(),
+          ownName: sourceLocation.computer,
+          version: host.app.version,
+        },
         devices: computers.list(),
         running: workDevices.runningVersions(),
         ownKeyAt,
@@ -200,7 +207,7 @@ export function startHomeFirstmate({
       ),
     modelRuntime: auth.modelRuntime,
     flagship,
-    recheckAllowance: () => pressAllowance().then(() => quota.refresh("demand")),
+    recheckAllowance: () => antigravity.press().then(() => quota.refresh("demand")),
     // A run-out card's button names a computer's account by its key (`accountKey`).
     keepGoingOnCredits: (arg) => {
       const there = vault.get(arg) ? undefined : parseAccountKey(arg);
@@ -236,6 +243,8 @@ export function startHomeFirstmate({
     availableModels: routing.availableModels,
     listedModels: () => slots.listedOf(routing.availableModels()),
     slotsOf: (ref) => slots.slotsOf(ref),
+    offeredModels: () => slots.view(),
+    routingRung: () => slots.routable(routing.availableModels()).rung,
     readsPictures: (ref) => routing.capabilityFor(ref)?.input.includes("image"),
     modelName: (ref) => slots.nameOf(ref),
     quotaModels: () => quota.latestModels(),
@@ -276,7 +285,8 @@ export function startHomeFirstmate({
       preferences,
       personal: () => personal.snapshot(),
       removePersonal: (id) => personal.remove(id),
-      uninstallPlugin: (id) => pluginInstaller.uninstall(id),
+      uninstallPlugin: (id) => pluginInstaller.uninstallPanel(id),
+      runbookOwnsLayout: (id) => runbooks.ownsPanelLayout(id),
       personalWorkspaceDir: paths.personalWorkspaceDir,
       gates: () => appPanelGates({ knowledge, scheduler, keptJobs, runbooks }),
       mounts: () => panelMounts.current(),
@@ -286,5 +296,11 @@ export function startHomeFirstmate({
     changeProject: (action, value, actor) => projectChanges.request(action, value, actor),
   });
   askToConfirmDirections({ knowledge, inbox, notify: (wake) => firstmate.notifyOp(wake, "agent") });
+  // Antigravity keeps the first mate's conversation in its own history,
+  // which deleting words from outside cannot reach.
+  integrations.withholdFromFirstmateWhile(
+    () => firstmate.modelRef()?.provider === ANTIGRAVITY_PROVIDER_ID,
+  );
+  antigravity.withholdFromSeat(integrations);
   return firstmate;
 }

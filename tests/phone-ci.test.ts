@@ -15,6 +15,7 @@ import {
   smallPhoneCheck,
 } from "../scripts/affected-phone";
 import { legacyJobName } from "../scripts/ci-job-names.mjs";
+import { AFFECTED_REQUEST_TITLE } from "../scripts/phone-last-pass";
 import { PHONE_DEVICES, PHONE_PART_TIMES, PHONE_PARTS } from "../scripts/phone-test-plan";
 import { workflowString, workflowValue } from "./helpers/releaseWorkflows";
 
@@ -255,6 +256,8 @@ describe("the native gate on an affected request", () => {
     // INF-3563: the script the phone's Settings pages are built by, and the test home's accounts, rules and usage.
     "scripts/generate-phone-settings.ts",
     "tests/helpers/phoneSettings.ts",
+    // The task-list fixture owner must select its native consumers even when it changes alone.
+    "tests/helpers/phoneTaskFixtures.ts",
   ])("runs the actual workflow condition when %s changes", (path) => {
     expect(eligible(phoneDecision([path]).run)).toBe("true");
   });
@@ -1074,6 +1077,53 @@ describe("affected request routing", () => {
           matrix: jobs[0] ?? {},
         }),
       ).toBe(expected);
+  });
+});
+
+// Fix 4 of the daily velocity review, the captain's "After a pass, let a phone request find its last pass itself":
+// only an affected request of the whole change on every device carries the title the finder looks for, and a branch
+// request that names no last pass hands the found one to the chooser.
+describe("a phone request's last pass", () => {
+  const title = (inputs: Plain) => {
+    const bare = String(workflow["run-name"]).replace(/^\$\{\{\s*|\s*\}\}$/g, "");
+    const ast = new Parser(new Lexer(bare).lex().tokens, ["github", "inputs"], []).parse();
+    const contexts = {
+      github: { event_name: "workflow_dispatch" },
+      inputs: { parts: "", device: "", evidence_run: "", waits: false, tools: false, ...inputs },
+    };
+    return new Evaluator(ast, toData(contexts), new Map()).evaluate().coerceString();
+  };
+  const steps = workflow.jobs.request.steps as Step[];
+  const find = steps.find((step) => step.id === "last-pass")!;
+  const chooser = steps.find((step) => step.id === "request-select")!;
+
+  it("titles only an affected request of the whole change on every device as one a later request takes", () => {
+    expect(title({ affected: true })).toBe(AFFECTED_REQUEST_TITLE);
+    expect(title({ affected: true, last_pass: "9f74931a814210031e75483074bfb30113b22f1d" })).toBe(
+      AFFECTED_REQUEST_TITLE,
+    );
+    for (const inputs of [
+      { affected: false },
+      { affected: true, parts: "join-read" },
+      { affected: true, device: "ipad" },
+      { affected: true, waits: true },
+      { affected: true, tools: true },
+    ] as Plain[])
+      expect(title(inputs), JSON.stringify(inputs)).toBe("phone");
+  });
+
+  it("looks for the last pass on a branch, never on main, before the chooser reads it", () => {
+    const branch = {
+      github: { event_name: "workflow_dispatch", ref: "refs/heads/inf/a-change" },
+      inputs: { affected: true, evidence_run: "" },
+    };
+    expect(holds(condition(find), branch)).toBe(true);
+    expect(
+      holds(condition(find), { ...branch, github: { ...branch.github, ref: "refs/heads/main" } }),
+    ).toBe(false);
+    expect(steps.indexOf(find)).toBeLessThan(steps.indexOf(chooser));
+    expect(chooser.env?.LAST_PASS).toBe("${{ steps.last-pass.outputs.commit }}");
+    expect(find.env?.LAST_PASS).toBe("${{ inputs.last_pass }}");
   });
 });
 

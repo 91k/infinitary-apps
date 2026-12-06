@@ -1,0 +1,218 @@
+{
+  "run": {
+    "id": 46719780632,
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "event": "push",
+    "head_branch": "tmp/mac-placement-probe",
+    "head_sha": "37ad9a6f69619804faa1a641f5c318e00bf93ae8",
+    "check_suite_id": 126358653098
+  },
+  "jobs": [
+    {
+      "id": 142901710915,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "Branch push · Mac placement probe (Mac; leg in this workflow)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000055945,
+      "runner_name": "GitHub Actions 1000055945",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "id": 142901711626,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "Branch push · Mac placement probe (called workflow) / Branch push · Mac placement probe (Mac; leg in a called workflow)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "runner_id": 0,
+      "runner_name": "",
+      "steps": []
+    },
+    {
+      "id": 142921852470,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "Branch push · After the legs, unless the run was cancelled",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000056016,
+      "runner_name": "GitHub Actions 1000056016",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "id": 142921852529,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "Branch push · Read the probe's legs",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000056015,
+      "runner_name": "GitHub Actions 1000056015",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "id": 142921855050,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "${{ (((github.event_name == 'push') && 'Branch push') || 'Manual request') }} · After the legs, when the run was cancelled",
+      "status": "completed",
+      "conclusion": "skipped",
+      "runner_id": null,
+      "runner_name": null,
+      "steps": []
+    },
+    {
+      "id": 142921856207,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "${{ (((github.event_name == 'push') && 'Branch push') || 'Manual request') }} · After the legs, when a leg failed",
+      "status": "completed",
+      "conclusion": "skipped",
+      "runner_id": null,
+      "runner_name": null,
+      "steps": []
+    },
+    {
+      "id": 142922293383,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "Branch push · Mac placement probe (Mac; retry in the same attempt)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000056031,
+      "runner_name": "GitHub Actions 1000056031",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "id": 142929290730,
+      "run_id": 46719780632,
+      "run_attempt": 1,
+      "name": "Branch push · Mac placement probe verdict",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000056032,
+      "runner_name": "GitHub Actions 1000056032",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        }
+      ]
+    }
+  ],
+  "annotations": {
+    "142901711626": [
+      "The job was not acquired by Runner of type hosted even after multiple attempts",
+      "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+      "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    ]
+  },
+  "checkRuns": [
+    {
+      "id": 142929290730,
+      "name": "Branch push · Mac placement probe verdict",
+      "status": "completed",
+      "conclusion": "success",
+      "check_suite": {
+        "id": 126358653098
+      }
+    },
+    {
+      "id": 142922293383,
+      "name": "Branch push · Mac placement probe (Mac; retry in the same attempt)",
+      "status": "completed",
+      "conclusion": "success",
+      "check_suite": {
+        "id": 126358653098
+      }
+    },
+    {
+      "id": 142921856207,
+      "name": "${{ (((github.event_name == 'push') && 'Branch push') || 'Manual request') }} · After the legs, when a leg failed",
+      "status": "completed",
+      "conclusion": "skipped",
+      "check_suite": {
+        "id": 126358653098
+      }
+    },
+    {
+      "id": 142921855050,
+      "name": "${{ (((github.event_name == 'push') && 'Branch push') || 'Manual request') }} · After the legs, when the run was cancelled",
+      "status": "completed",
+      "conclusion": "skipped",
+      "check_suite": {
+        "id": 126358653098
+      }
+    },
+    {
+      "id": 142921852529,
+      "name": "Branch push · Read the probe's legs",
+      "status": "completed",
+      "conclusion": "success",
+      "check_suite": {
+        "id": 126358653098
+      }
+    },
+    {
+      "id": 142921852470,
+      "name": "Branch push · After the legs, unless the run was cancelled",
+      "status": "completed",
+      "conclusion": "success",
+      "check_suite": {
+        "id": 126358653098
+      }
+    },
+    {
+      "id": 142901711626,
+      "name": "Branch push · Mac placement probe (called workflow) / Branch push · Mac placement probe (Mac; leg in a called workflow)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "check_suite": {
+        "id": 126358653098
+      }
+    },
+    {
+      "id": 142901710915,
+      "name": "Branch push · Mac placement probe (Mac; leg in this workflow)",
+      "status": "completed",
+      "conclusion": "success",
+      "check_suite": {
+        "id": 126358653098
+      }
+    }
+  ]
+}

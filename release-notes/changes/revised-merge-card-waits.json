@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "revised-merge-card-waits",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A merge card you asked to change comes back only with the change made",
+      "body": "When you ask for a change under a merge card, the card no longer comes back while the crewmate's new commits are still unpushed, including on your other computers. Merge stays off until those commits are pushed, and the crewmate is no longer prompted to answer before the revised card is ready.",
+      "noPicture": "This changes when the existing merge card returns, not how any view looks.",
+      "noDocsSite": "The cards page already says a crewmate redraws its card once, when it has finished; this change makes that hold.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

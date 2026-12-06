@@ -1,7 +1,7 @@
 import Foundation
 
 /// INF-2928 piece 1, the captain's direction A: the phone's Tasks list is the Mac's Tasks panel (src/panels/now/rows.ts),
-/// read from one board in one pass. Pinned tasks list first, each with its parts under it (INF-3127, INF-3512). Only groups with rows show, each in the Mac's order: priority, then oldest first, and
+/// read from one board in one pass. Pinned tasks list first, each with its parts under it (INF-3127, INF-3512). Only groups with rows show, each in the Mac's order: priority, then oldest first, Backlog's tasks that could not start first (INF-8181), and
 /// Done newest closed first, with a part under its parent in the same group. A search keeps the groups, narrows them by
 /// title or key as the Mac's does, and adds the computer's older matches as Earlier. A pressed tag chip narrows every
 /// group the same way (the Mac's `tagChipsOf` and `carriesTag`, docs/task-tags.md). The phone's project focus
@@ -233,6 +233,8 @@ public struct PhoneTaskList: Sendable {
                         let (p, q) = (x.closedAt ?? 0, y.closedAt ?? 0)
                         return p != q ? p > q : a < b
                     }
+                    // INF-8181: Backlog leads with the tasks that could not start, as the Mac's `backlogOrder` does.
+                    if group == .backlog, (x.startNotice != nil) != (y.startNotice != nil) { return x.startNotice != nil }
                     let (p, q) = (x.priority ?? 0, y.priority ?? 0)
                     if p != q { return p < q }
                     return x.createdAt != y.createdAt ? x.createdAt < y.createdAt : a < b
@@ -344,6 +346,8 @@ public struct PhoneTaskList: Sendable {
         guard task.status == "open" else { return "" }
         if task.flags?.blocked == true { return PhoneTaskRowWords.blocked }
         if task.flags?.held == true { return PhoneTaskRowWords.held }
+        // The Mac's `wordOf`: a task assigned to the first mate, handed or not, says whose it is; a wait says itself first.
+        if task.firstmate != nil { return PhoneTaskRowWords.firstmate }
         if let origin = task.foundOn { return PhoneTaskRowWords.foundOn(origin) }
         return ""
     }

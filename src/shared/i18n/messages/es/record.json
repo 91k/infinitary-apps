@@ -57,6 +57,9 @@
     "other": "{count} más"
   },
   "recordFromTask": "de {key}",
+  "recordGoCaptain": "tu Iniciar le dio luz verde",
+  "recordGoFirstmate": "tu primer oficial le dio luz verde",
+  "recordGoQueued": "lo pusiste en cola, lo que le da luz verde cuando terminen sus esperas",
   "recordHelperAskFirstMate": "Pídele a tu primer oficial que cambie esto para esta tarea.",
   "recordHelperClosed": "Esta tarea está cerrada. Sus políticas se conservan como historial.",
   "recordHelperLocalCare": "La fusión local usa el cuidado Predeterminado; para las solicitudes de incorporación de cambios se sigue pidiendo Cuidadoso.",
@@ -82,6 +85,7 @@
     "other": "conocimiento: {count}"
   },
   "recordMoreValidation": "validación en vivo",
+  "recordMoveCancelling": "Cancelando la mudanza: se queda en {computer} cuando {computer} lo confirme. Los mensajes para ella esperan hasta entonces.",
   "recordMoveKeepsWorking": "Hasta entonces sigue trabajando.",
   "recordMoveMessagesWait": "Los mensajes para ella esperan hasta que esté abierta allí.",
   "recordOpenKeptEvidence": "Abrir la evidencia guardada",

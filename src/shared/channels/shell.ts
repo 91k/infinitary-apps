@@ -10,7 +10,7 @@ import { crewWordSchema, firstRunViewSchema } from "../firstRun";
 import { MAIN_COMMAND_IDS, type MainCommandId } from "../keyboard";
 import { offeredKeySchema } from "../keyboardOffer";
 import { keymapSnapshotSchema, panelCommandsSchema, savedKeymapSchema } from "../keymap";
-import { keyRemindersSchema } from "../keyReminders";
+import { keyReminderChangeSchema, keyRemindersSchema } from "../keyReminders";
 import { keptDraftSchema, lentDraftSchema } from "../overlayDraft";
 import { resetAnswerSchema } from "../reset";
 import { browserMenuPickSchema } from "../taskBrowser";
@@ -83,6 +83,14 @@ export const shellChannels = {
     effect: "change",
     surface: "host",
     request: z.tuple([runbookFolderRequestSchema]),
+    response: okSchema,
+  },
+  // The Kept working files folder (docs/task-retention.md), shown only by a
+  // window on the first mate's own computer, where the folder is.
+  "inf:app:open-kept-files": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
     response: okSchema,
   },
   // The notice over the window opened beside Infinitary started by a command
@@ -164,7 +172,7 @@ export const shellChannels = {
   "inf:keyboard:reminders:set": {
     effect: "change",
     surface: "host",
-    request: z.tuple([z.boolean()]),
+    request: z.tuple([keyReminderChangeSchema]),
     response: keyRemindersSchema,
   },
   // The card overlay's switch and key, this computer's own (docs/card-overlay.md).
@@ -266,6 +274,13 @@ export const shellChannels = {
     request: z.tuple([offeredKeySchema, z.uuid().optional()]),
     response: okSchema,
   },
+  // The trusted window accepted a command dispatched from a single-letter shortcut.
+  "inf:keyboard:letter-ran": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: okSchema,
+  },
   // While recording, keys go only to Keyboard settings, never to a command.
   "inf:keyboard:record": {
     effect: "change",
@@ -351,9 +366,20 @@ export const shellChannels = {
     request: z.tuple([z.string().min(1).max(4096).optional()]),
     response: z.string().nullable(),
   },
+  // Wrapped's Save picture (docs/usage.md, "Wrapped"): the system's save sheet
+  // on the asking window, opened in Downloads with the suggested name, then the
+  // PNG the window drew written where the person chose. Answers the saved
+  // file's name, or null when the person cancels.
+  "inf:app:save-picture": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(256), z.string().min(1)]),
+    response: z.strictObject({ savedAs: z.string() }).nullable(),
+  },
   // A File the captain dropped on an input: where it lives on disk, read by
   // the shell's own `webUtils.getPathForFile` in the preload (never a path
-  // the page names), and whether it is a regular file. Nothing is read.
+  // the page names), and whether it is a regular file; non-picture files over
+  // 25 MB up to 1 GB are stream-hashed in chunks without copying.
   "inf:files:inspect": {
     effect: "read",
     surface: "host",
@@ -361,9 +387,9 @@ export const shellChannels = {
     response: droppedPathSchema,
   },
   // The system's file picker (any file, several at once): each choice comes
-  // back read as far as its class allows - a supported picture or text file
-  // with its bytes, an unsupported format as its path only. null when the
-  // person cancels, which changes nothing.
+  // back read as far as its class allows - pictures, text, and other files up
+  // to 25 MB with their bytes, and non-picture files over 25 MB up to 1 GB as
+  // stream-hashed references. null when the person cancels, which changes nothing.
   "inf:files:choose": {
     effect: "change",
     surface: "host",

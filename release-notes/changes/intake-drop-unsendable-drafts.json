@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "intake-drop-unsendable-drafts",
+      "reason": "Adds one rule to the outside intake method page: a send task drops, with no card, a draft the method says should not be sent. It changes no code, and the live rule's prompt is brought in line by a separate step."
+    }
+  ]
+}

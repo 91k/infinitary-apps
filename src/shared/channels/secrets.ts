@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { secretBringInputSchema, secretBringSchema } from "../secretBring";
 import {
+  pairedCopyAnswerSchema,
+  pairedCopyInputSchema,
   secretActionSchema,
   secretApprovalsInputSchema,
   secretApprovalsSchema,
@@ -91,6 +93,14 @@ export const secretsChannels = {
     reach: "views",
     request: z.tuple([secretEntryInputSchema]),
     response: secretsViewSchema,
+  },
+  // The only value-bearing reply; never served to renderer IPC or command callers.
+  "inf:secrets:paired-copy": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([pairedCopyInputSchema]),
+    response: pairedCopyAnswerSchema,
   },
   "inf:secrets:action": {
     effect: "change",

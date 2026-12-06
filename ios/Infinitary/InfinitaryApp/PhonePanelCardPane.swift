@@ -9,10 +9,13 @@ struct PhonePanelCardPane: View {
     let model: PhonePanelsModel
     let shown: Bool
     let visible: Bool
+    let row: PhoneCardRow
     @Environment(\.colorScheme) private var scheme
     @Environment(PhoneMessageContext.self) private var messageContext
     /// The page's height as drawn, which a card that fills gives its page.
     @State private var pageHeight: CGFloat = 0
+    /// The card's surface as drawn, which the plain edges beside it take while it is the shown card.
+    @State private var cardHeight: CGFloat = 0
 
     private var entry: PhonePanelCardEntry? { model.cards.entry(entryID) }
     private var host: PanelWebHost? { model.cardHosts[entryID] }
@@ -28,6 +31,7 @@ struct PhonePanelCardPane: View {
                 .phoneCardSurface()
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("panel-card-\(entry.panel)-\(entry.id)")
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
                 // The card takes the stage's room before the space under it, which only fills what the card leaves.
                 .layoutPriority(1)
             }
@@ -35,6 +39,7 @@ struct PhonePanelCardPane: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onChange(of: shown, initial: true) { _, shown in if shown { _ = model.cardHost(entryID) } }
+        .onChange(of: shown ? cardHeight : nil, initial: true) { _, height in if let height { row.height = height } }
         .onChange(of: visible, initial: true) { _, visible in if visible { model.seen(entryID) } }
         // INF-1208's direction C: only the shown card speaks for its page's text box, as a computer's card does.
         .onChange(of: shown && host?.typing == true, initial: shown) { was, typing in

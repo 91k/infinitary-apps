@@ -32,6 +32,9 @@ What to do next depends on how you installed Infinitary.
 While it waits for running work, **Update later** lets the update go until you choose it again.
 Your work carries on.
 
+If running work still runs after 30 minutes, Infinitary lets the update go by itself and says which work still ran.
+**Update now** then updates without waiting: the running work stops where it is and carries on after the restart.
+
 If Infinitary could not finish restarting, the button reads **Restart**.
 Press it again once your running work stops.
 
@@ -70,6 +73,13 @@ The notice then shows a command that installs the same version by hand.
 3. Infinitary closes, the installer replaces it, and Infinitary opens again on the new version.
 
 If installing cannot finish, nothing changes and your crew's work carries on.
+
+## Stable or alpha
+
+Settings → **General** has an **Update channel** row under **Version** on a Mac copy from the downloads page, on Windows, and on Linux from the .deb or .rpm package or an AppImage.
+**Stable** follows published releases, and **Alpha** includes early releases.
+Changing channels never installs an older version: on an alpha newer than the latest stable, **Stable** waits for the next stable.
+A copy from Homebrew, Arch, Omarchy or NixOS follows the channel its package installed.
 
 ## Your other computers and your phone
 

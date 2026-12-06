@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { TURN_IMAGES_MAX, turnImageSchema } from "./cards";
+import { turnImageSchema } from "./cards";
 import { PASTE_FILES_MAX } from "./composer";
+import { picturesFit } from "./pictureSets";
 
 /**
  * The main message as the window lends it to the card overlay and the
@@ -24,14 +25,14 @@ const attachmentSchema = turnImageSchema.extend({
 const sentSchema = z.strictObject({
   text: z.string(),
   pastes: z.array(pastedTextSchema).max(PASTE_FILES_MAX),
-  attachments: z.array(attachmentSchema).max(TURN_IMAGES_MAX),
+  attachments: z.array(attachmentSchema).refine(picturesFit),
   askId: z.string().min(1).max(256).optional(),
 });
 
 export const mainDraftSchema = z.strictObject({
   text: z.string(),
   pastes: z.array(pastedTextSchema).max(PASTE_FILES_MAX),
-  attachments: z.array(attachmentSchema).max(TURN_IMAGES_MAX),
+  attachments: z.array(attachmentSchema).refine(picturesFit),
   lastSent: sentSchema.nullable(),
   replacing: z.string().min(1).max(256).nullable(),
 });

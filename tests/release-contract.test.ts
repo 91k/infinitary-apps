@@ -15,8 +15,10 @@ import {
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { buildFseventsdRestartHelper } from "../scripts/build-load-supervisor.ts";
 import { ARCHES, manifestEntry } from "../scripts/ensure-bundled-git.ts";
 import { SIGNING_TEAMS } from "../scripts/release-signing-team.ts";
+import { publishedAssetName } from "../src/core/devices/publishedBuilds";
 import { PUBLIC_RELEASE_NAMES } from "../src/core/update/releaseSource";
 import { BUNDLE_ID, HOMEPAGE, renderCask } from "../src/core/update/tapPublication";
 import {
@@ -501,6 +503,27 @@ describe("electron-builder configuration", () => {
       expect(statSync(path).mode & 0o111, name).toBe(0o111);
       expect(readFileSync(path).equals(launcher), name).toBe(true);
     }
+    // INF-9314 part 2: Windows PowerShell launchers beside every crew task command,
+    // never beside the captain's own infinitary-axi or infinitary-inbox-axi.
+    const winLaunch = join(root, "resources/axi-bin/infinitary-win-launch");
+    expect(lstatSync(winLaunch).isFile(), "infinitary-win-launch").toBe(true);
+    expect(statSync(winLaunch).mode & 0o111, "infinitary-win-launch").toBe(0o111);
+    const cmdLauncher = readFileSync(join(root, "resources/axi-bin/infinitary-load-axi.cmd"));
+    for (const name of [
+      "infinitary-browser-axi",
+      "infinitary-feedback-axi",
+      "infinitary-files-axi",
+      "infinitary-integrations-axi",
+      "infinitary-load-axi",
+      "infinitary-secrets-axi",
+      "infinitary-stops-axi",
+    ]) {
+      const cmdPath = join(root, "resources/axi-bin", `${name}.cmd`);
+      expect(lstatSync(cmdPath).isFile(), `${name}.cmd`).toBe(true);
+      expect(readFileSync(cmdPath).equals(cmdLauncher), `${name}.cmd`).toBe(true);
+    }
+    expect(existsSync(join(root, "resources/axi-bin/infinitary-axi.cmd"))).toBe(false);
+    expect(existsSync(join(root, "resources/axi-bin/infinitary-inbox-axi.cmd"))).toBe(false);
   });
 
   it("ships the app's own git helper outside the archive, executable", () => {
@@ -735,6 +758,14 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
     writeFileSync(askpass, readFileSync(join(root, "resources", "git-askpass")));
     chmodSync(askpass, 0o755);
     plantAppGit(contents);
+    buildFseventsdRestartHelper();
+    mkdirSync(join(contents, "Resources", "load-bin"));
+    const helper = join(contents, "Resources", "load-bin", "infinitary-fseventsd-restart");
+    writeFileSync(
+      helper,
+      readFileSync(join(root, "vendor", "load-bin", "infinitary-fseventsd-restart")),
+    );
+    chmodSync(helper, 0o755);
     const koffi = createRequire(require.resolve("koffi"));
     const addons: string[] = [];
     for (const name of koffiDarwinPackages()) {
@@ -764,7 +795,7 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
       const result = verifyApp(fixtureApp());
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain("7 Mach-O files, 4 single-arch under mac.x64ArchFiles");
+      expect(result.stdout).toContain("8 Mach-O files, 4 single-arch under mac.x64ArchFiles");
       expect(result.stdout).toMatch(/, git version \d+\.\d+\.\d+\)$/m);
     },
   );
@@ -780,6 +811,21 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
       "the background file (Contents/MacOS/Infinitary Background) is missing or not executable",
     );
   });
+
+  it.skipIf(!darwin)(
+    "fails a bundle without the automatic fseventsd restart program, naming it",
+    () => {
+      // docs/fseventsd.md, "Automatic restart": the opt-in job runs this program, and Login Items
+      // names the job after its release signature.
+      const app = fixtureApp();
+      rmSync(join(app, "Contents/Resources/load-bin/infinitary-fseventsd-restart"));
+      const result = verifyApp(app);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(
+        "the automatic fseventsd restart program (Contents/Resources/load-bin/infinitary-fseventsd-restart) is missing or not executable",
+      );
+    },
+  );
 
   it.skipIf(!darwin)("fails a background file built for one chip only", () => {
     const app = fixtureApp();
@@ -1347,7 +1393,7 @@ describe("update indicator alignment", () => {
 describe("the Linux packages", () => {
   const linuxConfig = loadYamlFile("electron-builder.linux.yml");
   const linux = linuxConfig.linux as {
-    target: Array<{ target: string; arch: string[] }>;
+    target: string[];
     executableName: string;
     executableArgs: unknown;
     asarUnpack: string[];
@@ -1364,12 +1410,16 @@ describe("the Linux packages", () => {
     expect(linuxConfig.appId).toBeUndefined();
   });
 
-  it("builds an Ubuntu package, a Fedora package and an AppImage for x64 only", () => {
-    expect(linux.target).toEqual([
-      { target: "deb", arch: ["x64"] },
-      { target: "rpm", arch: ["x64"] },
-      { target: "AppImage", arch: ["x64"] },
-    ]);
+  // The configuration names no chip: each build names its own on electron-builder's
+  // command line, so one configuration builds the x64 and the arm64 packages.
+  it("builds an Ubuntu package, a Fedora package and an AppImage for the chip each build names", () => {
+    expect(linux.target).toEqual(["deb", "rpm", "AppImage"]);
+    const builds = read(".github/workflows/linux-packages.yml")
+      .split("\n")
+      .filter((line) => line.includes("electron-builder --linux"));
+    expect(
+      builds.map((line) => /--linux (--\S+) --config electron-builder\.linux\.yml/.exec(line)?.[1]),
+    ).toEqual(["--x64", "--arm64"]);
   });
 
   it("installs to a folder whose path holds no space, so Chromium's sandbox helper runs", () => {
@@ -1436,21 +1486,25 @@ describe("the Linux packages", () => {
     ).toEqual(stores);
   });
 
-  it("ships only Linux x64's speech library and unpacks koffi's Linux addon", () => {
+  it.each([
+    ["x64", "arm64"],
+    ["arm64", "x64"],
+  ])("ships only Linux %s's speech library and unpacks koffi's Linux addon", (chip, other) => {
     const matches = universalMinimatch();
     const bin = "node_modules/onnxruntime-node/bin/napi-v6";
     const shared = loadYamlFile("electron-builder.yml").files as string[];
     const exclusions = [...shared, ...linux.files]
       .filter((glob) => glob.startsWith("!"))
-      .map((glob) => glob.slice(1));
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: electron-builder's own macro, which it reads in a files pattern as the chip of the build.
+      .map((glob) => glob.slice(1).replaceAll("${arch}", chip));
     const excluded = (path: string) => exclusions.some((glob) => matches(path, glob));
-    expect(excluded(`${bin}/linux/x64/libonnxruntime.so.1`)).toBe(false);
-    for (const other of ["linux/arm64", "darwin/arm64", "win32/x64"]) {
-      expect(excluded(`${bin}/${other}/onnxruntime_binding.node`), other).toBe(true);
+    expect(excluded(`${bin}/linux/${chip}/libonnxruntime.so.1`)).toBe(false);
+    for (const elsewhere of [`linux/${other}`, "darwin/arm64", "win32/x64"]) {
+      expect(excluded(`${bin}/${elsewhere}/onnxruntime_binding.node`), elsewhere).toBe(true);
     }
     expect(
       linux.asarUnpack.some((glob) =>
-        matches("node_modules/@koromix/koffi-linux-x64/koffi.node", glob),
+        matches(`node_modules/@koromix/koffi-linux-${chip}/koffi.node`, glob),
       ),
     ).toBe(true);
   });
@@ -1511,5 +1565,131 @@ describe("the Linux packages", () => {
     expect((linuxConfig.extraMetadata as { homepage?: string }).homepage).toBe(HOMEPAGE);
     expect(/^url="([^"]*)"$/m.exec(recipes.pkgbuild)?.[1]).toBe(HOMEPAGE);
     expect(/^ {4}homepage = "([^"]*)";$/m.exec(recipes.nix)?.[1]).toBe(HOMEPAGE);
+  });
+
+  // INF-9050 part arm64-publish: every alpha and stable release publishes
+  // the arm64 deb, rpm and AppImage beside x64, keyed by chip in manifest.json
+  // and publishedAssetName, and release.yml fetches both artifacts.
+  it("publishes x64 and arm64 Linux packages keyed by chip in linux-recipes, publishedBuilds and release.yml", async () => {
+    const { writeRelease } = await import("../scripts/linux-recipes.ts");
+    const dir = scratchDir("infinitary-linux-release-chips-");
+    const packages = join(dir, "packages");
+    const out = join(dir, "out");
+    mkdirSync(packages);
+    const version = "0.8.15";
+    const x64Deb = `infinitary-${version}-linux-amd64.deb`;
+    const x64Rpm = `infinitary-${version}-linux-x86_64.rpm`;
+    const x64AppImage = `infinitary-${version}-linux-x86_64.AppImage`;
+    const arm64Deb = `infinitary-${version}-linux-arm64.deb`;
+    const arm64Rpm = `infinitary-${version}-linux-aarch64.rpm`;
+    const arm64AppImage = `infinitary-${version}-linux-arm64.AppImage`;
+    for (const name of [x64Deb, x64Rpm, x64AppImage, arm64Deb, arm64Rpm, arm64AppImage]) {
+      writeFileSync(join(packages, name), `bytes:${name}`);
+    }
+    const assets = writeRelease({ version, packages, out });
+    expect(assets).toEqual(
+      expect.arrayContaining([
+        x64Deb,
+        x64Rpm,
+        x64AppImage,
+        arm64Deb,
+        arm64Rpm,
+        arm64AppImage,
+        "SHA256SUMS",
+      ]),
+    );
+    const manifest = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as Record<
+      string,
+      Record<string, Record<string, { asset: string; sha256: string }>>
+    >;
+    for (const channel of ["stable", "alpha"]) {
+      expect(Object.keys(manifest[channel]?.x64 ?? {}).sort()).toEqual([
+        "appimage",
+        "arch",
+        "deb",
+        "nix",
+        "rpm",
+      ]);
+      expect(Object.keys(manifest[channel]?.arm64 ?? {}).sort()).toEqual([
+        "appimage",
+        "deb",
+        "rpm",
+      ]);
+      expect(manifest[channel]?.arm64?.deb?.asset).toBe(arm64Deb);
+      expect(manifest[channel]?.arm64?.rpm?.asset).toBe(arm64Rpm);
+      expect(manifest[channel]?.arm64?.appimage?.asset).toBe(arm64AppImage);
+    }
+    // Missing an arm64 package is refused so a release never silently drops arm64.
+    rmSync(join(packages, arm64Deb));
+    expect(() => writeRelease({ version, packages, out: join(dir, "out-missing") })).toThrow(
+      /-arm64\.deb/,
+    );
+    expect(publishedAssetName(version, { system: "linux", chip: "x64", kind: "deb" })).toBe(x64Deb);
+    expect(publishedAssetName(version, { system: "linux", chip: "x64", kind: "appimage" })).toBe(
+      x64AppImage,
+    );
+    expect(publishedAssetName(version, { system: "linux", chip: "arm64", kind: "deb" })).toBe(
+      arm64Deb,
+    );
+    expect(publishedAssetName(version, { system: "linux", chip: "arm64", kind: "appimage" })).toBe(
+      arm64AppImage,
+    );
+    const linuxPackagesWorkflow = loadYamlFile(".github/workflows/linux-packages.yml") as {
+      on: { workflow_call: { outputs: Record<string, { value: string }> } };
+    };
+    expect(linuxPackagesWorkflow.on.workflow_call.outputs.sums_arm64?.value).toBe(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions expression syntax in workflow YAML.
+      "${{ jobs.build-arm64.outputs.sums }}",
+    );
+    const releaseText = read(".github/workflows/release.yml");
+    expect(releaseText).toContain("artifact-name: linux-packages-arm64");
+    expect(releaseText).toContain("needs.linux.outputs.sums_arm64");
+  });
+
+  it("refuses an older source predating ARM64 Linux release publication early in resolve", () => {
+    const releaseWorkflow = loadYamlFile(".github/workflows/release.yml") as {
+      jobs: { resolve: { steps: Array<{ id?: string; if?: string; run?: string }> } };
+    };
+    const capStep = releaseWorkflow.jobs.resolve.steps.find(
+      (step) => step.id === "linux-release-capability",
+    );
+    expect(capStep?.if).toBe("steps.gate.outputs.skip != 'true'");
+    expect(capStep?.run).toBeTruthy();
+    const repoDir = scratchDir("infinitary-older-alpha-cap-");
+    const isolatedEnv: NodeJS.ProcessEnv = {
+      PATH: process.env.PATH,
+      HOME: repoDir,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: repoDir, encoding: "utf8", env: isolatedEnv }).trim();
+    git("init", "--quiet");
+    mkdirSync(join(repoDir, "scripts"), { recursive: true });
+    writeFileSync(join(repoDir, "scripts", "linux-recipes.ts"), "export const x64Only = true;\n");
+    git("add", "scripts/linux-recipes.ts");
+    git("commit", "--quiet", "-m", "old alpha");
+    const oldSha = git("rev-parse", "HEAD");
+    writeFileSync(join(repoDir, "scripts", "linux-recipes.ts"), read("scripts/linux-recipes.ts"));
+    git("add", "scripts/linux-recipes.ts");
+    git("commit", "--quiet", "-m", "arm64 publish");
+    const newSha = git("rev-parse", "HEAD");
+    const runCap = (sha: string) =>
+      spawnSync("bash", ["-euo", "pipefail", "-c", capStep?.run ?? ""], {
+        cwd: repoDir,
+        encoding: "utf8",
+        env: { ...isolatedEnv, SOURCE_COMMIT: sha },
+      });
+    const oldResult = runCap(oldSha);
+    expect(oldResult.status).not.toBe(0);
+    expect(oldResult.stderr).toContain(
+      "This source predates ARM64 Linux release publication; verify and publish a new alpha first.",
+    );
+    const newResult = runCap(newSha);
+    expect(newResult.status, newResult.stderr).toBe(0);
   });
 });

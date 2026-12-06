@@ -1,7 +1,12 @@
 import type { AppFollowReason, AppFollowResult } from "@shared/appFollow";
 import { settingFrom } from "@shared/envSettings";
 import { isAlphaVersion, isNewerVersion, isStableVersion, parseSemver } from "@shared/semver";
-import type { UpdateChannel, UpdateInstallResult, UpdateStatus } from "@shared/update";
+import type {
+  UpdateChannel,
+  UpdateInstallOptions,
+  UpdateInstallResult,
+  UpdateStatus,
+} from "@shared/update";
 import { UPDATE_LATER, UPDATE_NOTICES, UPDATE_PROBLEMS } from "@shared/updateWords";
 import type { HostAppInfo } from "../host";
 import { hostEnv } from "../hostEnv";
@@ -36,7 +41,7 @@ import {
   targetsUrlOf,
   upgradeCommandFor,
 } from "./updateChannels";
-import { UpdateInstallProblem } from "./updateDownload";
+import { chooseUpdateChannel, UpdateInstallProblem } from "./updateDownload";
 import {
   type CrewWorkForUpdate,
   createUpdateSaving,
@@ -93,7 +98,7 @@ export type UpdateChecker = {
    * Installs the offered version where the app installs its own updates,
    * then starts it; answers only when it could not.
    */
-  install: () => Promise<UpdateInstallResult>;
+  install: (options?: UpdateInstallOptions) => Promise<UpdateInstallResult>;
   /**
    * Update later (docs/alpha.md, "Saving work before an update"): lets an
    * update go while it saves the crew's work, so nothing is replaced and
@@ -176,6 +181,14 @@ export type CreateUpdateCheckerOptions = {
   windowsHandOverProblem?: string;
   /** Saves the crew's work before an installed build replaces this copy. */
   saving?: UpdateSaving;
+  /**
+   * Saves the channel a person chose in Settings, which `channel` reads
+   * from then on (`chooseUpdateChannel`). Present only for a copy that takes
+   * its channel's newest from its own window, a Windows copy or a deb, rpm
+   * or AppImage one: the status then offers Stable or Alpha, as a direct
+   * Mac copy's does. Absent, the installer alone owns the channel.
+   */
+  saveChannel?: (channel: UpdateChannel) => Promise<void>;
   /**
    * The daily and monthly mark a Linux installation's read of the builds
    * file carries (`src/core/update/activeMark.ts`); absent, none.
@@ -261,6 +274,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
       updateAvailable,
       releaseUrl: offer?.url ?? null,
       upgradeCommand: readsBuilds ? "" : upgradeCommandFor(channel, tap),
+      ...(options.saveChannel ? { channelChoice: true } : {}),
     };
     if (windows) {
       // One click: the installer runs with no question and starts the new copy.
@@ -477,9 +491,9 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
   /** The install under way, which Update later waits on to answer once it let go. */
   let inFlight: Promise<UpdateInstallResult> | undefined;
 
-  function install(): Promise<UpdateInstallResult> {
-    if (inFlight) return installOnce();
-    const run = installOnce();
+  function install(asked?: UpdateInstallOptions): Promise<UpdateInstallResult> {
+    if (inFlight) return installOnce(asked);
+    const run = installOnce(asked);
     inFlight = run;
     void run.finally(() => {
       if (inFlight === run) inFlight = undefined;
@@ -516,7 +530,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
     return null;
   }
 
-  async function installOnce(): Promise<UpdateInstallResult> {
+  async function installOnce(asked?: UpdateInstallOptions): Promise<UpdateInstallResult> {
     const status = await readBeforeInstall();
     const offer = lastOffer.get(keyOf(status.channel, TAP));
     const installer = status.install ? installerFor(offer, status.channel) : null;
@@ -529,7 +543,7 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
     let later = false;
     try {
       await installer(async () => {
-        if (await saving.save()) return;
+        if (await saving.save({ ...asked, target: status.latestVersion })) return;
         later = true;
         throw new UpdateInstallProblem(UPDATE_LATER);
       });
@@ -550,9 +564,33 @@ export function createUpdateChecker(options: CreateUpdateCheckerOptions): Update
     }
   }
 
+  const { saveChannel } = options;
+  /**
+   * Saves the chosen channel, then reads its newest now. Each channel and
+   * tap keeps its own last answer, so the earlier channel's offer is never
+   * shown for the new one; an install under way refuses from the moment
+   * install() is called, its first read of the builds file included, so the
+   * copy is never replaced from a channel nobody chose any more.
+   */
+  async function setChannel(next: UpdateChannel): Promise<UpdateStatus> {
+    // install() tracks only its first caller: a second call left installing
+    // after the first ended is seen through `installing` alone.
+    if (installing || inFlight)
+      throw new Error("The update is installing. Change channels after Infinitary restarts.");
+    if (!saveChannel) throw new Error("This installation's channel belongs to its installer.");
+    await saveChannel(next);
+    for (const channel of ["stable", "alpha"] as const) {
+      lastGood.delete(keyOf(channel, TAP));
+      attemptedAt.delete(keyOf(channel, TAP));
+      lastOffer.delete(keyOf(channel, TAP));
+    }
+    return withUpdateWork(await getStatus(), saving);
+  }
+
   return {
     getStatus: async () => withUpdateWork(await getStatus(), saving),
     checkNow: async () => withUpdateWork(await checkNow(), saving),
+    ...(saveChannel ? { setChannel } : {}),
     openReleasePage,
     install,
     later: async () => {
@@ -743,6 +781,12 @@ export function createInstalledUpdateChecker(
     ...(windowsHandOver ? { windowsHandOverProblem: windowsHandOverProblem(windowsHandOver) } : {}),
     ...(overrides.buildsUrl ? { buildsUrl: overrides.buildsUrl } : {}),
     ...(linux && app.packaged ? { activeMarks: createActiveMarks(app.userDataDir) } : {}),
+    // A copy that takes its channel's newest from its own window offers
+    // Stable or Alpha in Settings, as a direct Mac copy does; Homebrew, Arch
+    // and NixOS copies follow the channel their package manager installs.
+    ...(windows || (linux?.package && INSTALLS_IN_APP[linux.package])
+      ? { saveChannel: (next: UpdateChannel) => chooseUpdateChannel(app.userDataDir, next) }
+      : {}),
     ...(linux && options.relaunch
       ? {
           installLinux: createLinuxInstaller({

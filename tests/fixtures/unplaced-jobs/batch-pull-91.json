@@ -374,6 +374,7 @@
     {
       "conclusion": "cancelled",
       "id": 139100151348,
+      "labels": ["macos-15"],
       "name": "Merge batch · Batch checks / Merge batch · Desktop checks / Merge batch · Parallel journeys (Mac; group 4/4)",
       "run_attempt": 1,
       "run_id": 45583608556,

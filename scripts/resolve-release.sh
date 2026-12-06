@@ -1,10 +1,10 @@
 #!/bin/bash
 # resolve-release.sh - the release's one source commit and its names, before
 # anything builds (docs/alpha.md "The signed channel workflow"). release.yml's
-# resolve job runs it from the workflow's own commit, in a clone with every
-# branch and tag. It reads git and the workflow commit's record of past
-# releases, never the source's files, so an older alpha's commit is resolved
-# by today's rules.
+# resolve job runs it from the workflow's own commit, in a clone of main's
+# history, the v tags and an alpha's candidate commit. It reads git and the
+# workflow commit's record of past releases, never the source's files, so an
+# older alpha's commit is resolved by today's rules.
 #
 #   alpha   CANDIDATE, the commit the release crewmate committed its notes
 #           review on: main's code plus changes under release-notes/ only.
@@ -23,7 +23,7 @@
 # either channel published there. Every version, either way, is newer than
 # both channels' archived newest (docs/release-notes.md "A fresh history").
 #
-# usage: resolve-release.sh       (run in a full clone of the product repository)
+# usage: resolve-release.sh       (run in a clone with main as origin/main, the v tags and the candidate)
 #
 # The old-cask switch (docs/alpha.md "The old-cask switch"): when the
 # workflow commit's packaging/old-cask-switch.json lists this channel, the

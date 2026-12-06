@@ -209,6 +209,41 @@ describe("R2 release object interface", () => {
     );
   });
 
+  // The captain's pick on a daily velocity review: "Write and check the alpha's feed files 16 at a
+  // time"; the pointer still moves only after every file checks.
+  it("writes and checks the feed files 16 at a time, then switches the pointer", async () => {
+    const f = releaseStorageFixture();
+    const files: Record<string, string> = { "alpha-mac.yml": '{"version":"0.8.16-alpha.40"}' };
+    for (let n = 1; n <= 40; n += 1)
+      files[`versions/0.8.16-alpha.${n}.json`] = JSON.stringify({ version: `0.8.16-alpha.${n}` });
+    const total = Object.keys(files).length;
+    let started = 0;
+    let checking = 0;
+    let most = 0;
+    let held: (() => void)[] = [];
+    await publishSnapshot(f.storage, files, null, async (key, expected) => {
+      await f.verify(key, expected);
+      expect(f.objects.has("feeds/current.json")).toBe(false);
+      started += 1;
+      checking += 1;
+      most = Math.max(most, checking);
+      // Each check waits until 16 are checking at once, or every file has started, so a loop
+      // that runs fewer at once never gets past its first files.
+      const gate = new Promise<void>((open) => held.push(open));
+      if (checking === 16 || started === total) {
+        for (const open of held) open();
+        held = [];
+      }
+      await gate;
+      checking -= 1;
+    });
+    expect(started).toBe(total);
+    expect(most).toBe(16);
+    const pointer = await f.storage.read("feeds/current.json");
+    if (!pointer) throw new Error("The pointer is missing");
+    expect(parsePointer(pointer.bytes).files).toHaveLength(total);
+  });
+
   it("refuses unsafe snapshot paths before reading objects", () => {
     for (const pointer of [
       null,

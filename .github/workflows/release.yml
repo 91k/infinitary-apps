@@ -207,15 +207,44 @@ jobs:
             echo 'Request this desktop release or rehearsal from main.' >&2
             exit 1
           fi
-      # A refused checkout waits until GitHub takes the job's token again,
-      # then runs once more (docs/testing.md, "GitHub refusing a job's token").
+      # The resolver reads main, the release tags, the workflow's own commit
+      # and an alpha's candidate, which may sit on a task branch, so this
+      # checkout fetches those alone, as the notes job's does, and none of the
+      # repository's other branches. A refused checkout waits until GitHub
+      # takes the job's token again, then runs once more (docs/testing.md,
+      # "GitHub refusing a job's token").
       - id: checkout
-        name: Checkout every branch and tag
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        name: Check out the workflow's commit with main, the release tags and the candidate
         continue-on-error: true
-        with: &resolve-checkout
-          persist-credentials: false
-          fetch-depth: 0
+        env: &resolve-checkout
+          TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+          ALSO: ${{ inputs.candidate }}
+        run: &narrow-checkout |
+          # A self-hosted machine, or this step's first try, may leave files here.
+          shopt -s dotglob
+          rm -rf -- ./*
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          # The token rides this fetch alone, never the saved config, so no
+          # later step reads it from the checkout.
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          # ALSO names one more commit a job reads, such as the phone job's
+          # release source beside the workflow's own commit.
+          # Three tries, as actions/checkout makes, for a fetch the network drops.
+          for try in 1 2 3; do
+            if git -c protocol.version=2 fetch --no-tags --no-recurse-submodules origin "$COMMIT" ${ALSO:+"$ALSO"} \
+              '+refs/heads/main:refs/remotes/origin/main' \
+              '+refs/tags/v*:refs/tags/v*'; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            sleep $((try * 10))
+          done
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          git checkout -q --force --detach "$COMMIT"
       - name: Wait until GitHub takes the job's token
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
         env:
@@ -243,10 +272,10 @@ jobs:
             echo "GitHub answered $answer to the job's token after ${waited}s; asking again in ${pause}s"
             sleep "$pause"
           done
-      - name: Checkout every branch and tag again
+      - name: Check out the workflow's commit with main, the release tags and the candidate again
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with: *resolve-checkout
+        env: *resolve-checkout
+        run: *narrow-checkout
 
       # Gate runners need Node on PATH for the resolver and destination reader.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -599,38 +628,15 @@ jobs:
       # shallow history and takes no list of refs, so this step fetches once
       # with plain git, as the branch check's own checkout does (ci.yml). It
       # may fail, waits for GitHub to take the job's token, and runs once more,
-      # as every checkout here does. The phone job's checkout runs the same.
+      # as every checkout here does. The resolve and phone jobs' checkouts run
+      # the same.
       - id: checkout
         name: Check out the source commit with main and the release tags
         continue-on-error: true
         env: &notes-checkout
           TOKEN: ${{ github.token }}
           COMMIT: ${{ needs.resolve.outputs.source_commit }}
-        run: &narrow-checkout |
-          # A self-hosted machine, or this step's first try, may leave files here.
-          shopt -s dotglob
-          rm -rf -- ./*
-          git init -q .
-          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          # The token rides this fetch alone, never the saved config, so no
-          # later step reads it from the checkout.
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
-          echo "::add-mask::$auth"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
-          # ALSO names one more commit a job reads, such as the phone job's
-          # release source beside the workflow's own commit.
-          # Three tries, as actions/checkout makes, for a fetch the network drops.
-          for try in 1 2 3; do
-            if git -c protocol.version=2 fetch --no-tags --no-recurse-submodules origin "$COMMIT" ${ALSO:+"$ALSO"} \
-              '+refs/heads/main:refs/remotes/origin/main' \
-              '+refs/tags/v*:refs/tags/v*'; then
-              break
-            fi
-            [ "$try" = 3 ] && exit 1
-            sleep $((try * 10))
-          done
-          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
-          git checkout -q --force --detach "$COMMIT"
+        run: *narrow-checkout
       - name: Wait until GitHub takes the job's token
         if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
         env:

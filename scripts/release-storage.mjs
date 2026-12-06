@@ -297,15 +297,51 @@ export async function publishDownloads(storage, { version, files, downloadBase }
   }));
 }
 
-/** Upload a complete immutable snapshot, check it publicly, then switch one pointer. */
+/**
+ * How many feed files are written, checked or read at once. A snapshot holds a small file for every
+ * published version, and one at a time each file waits on its upload and its public read in turn:
+ * alphas spent 254 to 288 seconds that way. The storage client keeps no state between requests, so
+ * concurrent files share nothing but its configuration.
+ */
+export const FEED_FILES_AT_ONCE = 16;
+
+/**
+ * Run `work` on every item, at most `limit` at a time, and resolve to the results in item order.
+ * After a failure no further item starts; the ones already running finish before the first
+ * failure is thrown, so nothing is still writing once the caller hears of it.
+ */
+export async function atMost(limit, items, work) {
+  const results = new Array(items.length);
+  let next = 0;
+  let failure = null;
+  const worker = async () => {
+    while (!failure && next < items.length) {
+      const index = next++;
+      try {
+        results[index] = await work(items[index], index);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  if (failure) throw failure.error;
+  return results;
+}
+
+/**
+ * Upload a complete immutable snapshot, check it publicly, then switch one pointer. Each file is
+ * checked after its own upload, FEED_FILES_AT_ONCE files at a time; the pointer moves only after
+ * every file checks.
+ */
 export async function publishSnapshot(storage, files, previous, verify) {
   const names = Object.keys(files).sort();
   const snapshot = hash(JSON.stringify(names.map(name => [name, hash(files[name])])));
   const prefix = `feed-snapshots/${snapshot}/`;
-  for (const name of names) {
+  await atMost(FEED_FILES_AT_ONCE, names, async (name) => {
     await storage.immutable(`${prefix}${name}`, Buffer.from(files[name]), { contentType: "application/json", cacheControl: "public, max-age=31536000, immutable" });
     await verify(`${prefix}${name}`, Buffer.from(files[name]));
-  }
+  });
   const pointer = Buffer.from(`${JSON.stringify({ schemaVersion: 1, prefix, files: names })}\n`);
   if (!previous || !previous.bytes.equals(pointer)) await storage.replacePointer(pointer, previous);
   return { snapshot, files: names };

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parsePointer, publicDigest, publishSnapshot, ReleaseStorage } from "./release-storage.mjs";
+import { atMost, FEED_FILES_AT_ONCE, parsePointer, publicDigest, publishSnapshot, ReleaseStorage } from "./release-storage.mjs";
 
 const mode = process.argv[2];
 if (mode !== "live" && mode !== "rehearsal") throw new Error("Expected live or rehearsal");
@@ -21,13 +21,13 @@ const storage = mode === "live" ? ReleaseStorage.fromEnvironment() : undefined;
 const previous = storage ? await storage.read("feeds/current.json") : null;
 if (previous && storage) {
   const pointer = parsePointer(previous.bytes);
-  for (const name of pointer.files) {
+  await atMost(FEED_FILES_AT_ONCE, pointer.files, async (name) => {
     const current = await storage.read(`${pointer.prefix}${name}`);
     if (!current) throw new Error(`Current snapshot is incomplete: ${name}`);
     const file = join(directory, name);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, current.bytes);
-  }
+  });
 }
 const environment = process.env;
 const required = (name: string) => {

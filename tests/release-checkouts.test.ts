@@ -10,7 +10,9 @@ import { scratchDir } from "./helpers/scratchDirs";
  * The release's narrowed checkouts, the velocity review's fix 3 (the
  * captain's pick "narrow the release checkouts"): the notes and phone jobs
  * read only main, the release tags and their own commits, never the
- * repository's thousand task branches. Each step runs as a runner runs it,
+ * repository's thousand task branches. The resolve job reads the same, with
+ * an alpha's candidate beside the workflow's commit (a later review's fix 5,
+ * the captain's pick "fetch only main and tags in the release's first job"). Each step runs as a runner runs it,
  * against a real git repository standing in for origin.
  */
 
@@ -31,6 +33,11 @@ const git = (cwd: string, ...args: string[]) => {
 
 describe("the release's narrowed checkouts", () => {
   it("check out the commits their jobs read", () => {
+    expect(firstCheckout("resolve").env).toEqual({
+      TOKEN: "${{ github.token }}",
+      COMMIT: "${{ github.sha }}",
+      ALSO: "${{ inputs.candidate }}",
+    });
     expect(firstCheckout("notes").env).toEqual({
       TOKEN: "${{ github.token }}",
       COMMIT: "${{ needs.resolve.outputs.source_commit }}",
@@ -42,7 +49,7 @@ describe("the release's narrowed checkouts", () => {
     });
   });
 
-  it.each(["notes", "phone"])(
+  it.each(["resolve", "notes", "phone"])(
     "the %s job fetches main, the release tags and its commits alone",
     (job) => {
       const step = firstCheckout(job);
@@ -74,8 +81,9 @@ describe("the release's narrowed checkouts", () => {
         mkdirSync(checked);
         // A file an earlier try left, which the step clears.
         writeFileSync(join(checked, ".left"), "left\n");
-        // The notes check the release source; the phone job checks out the
-        // workflow's own commit, main's newest, and reads the source beside it.
+        // The notes check the release source; the resolve and phone jobs check
+        // out the workflow's own commit, main's newest, and read the source
+        // (the resolver's alpha candidate) beside it.
         const commits = job === "notes" ? { COMMIT: source } : { COMMIT: main, ALSO: source };
         const result = spawnSync(
           "bash",

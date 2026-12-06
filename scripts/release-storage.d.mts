@@ -12,6 +12,8 @@ export class ReleaseStorage {
   immutableFile(key: string, file: string): Promise<string>;
   replacePointer(bytes: Buffer, previous: StoredObject | null): Promise<void>;
 }
+export const FEED_FILES_AT_ONCE: number;
+export function atMost<T, R>(limit: number, items: readonly T[], work: (item: T, index: number) => Promise<R>): Promise<R[]>;
 export function publishSnapshot(storage: ReleaseStorage, files: Record<string, string>, previous: StoredObject | null, verify: (key: string, expected: Buffer) => Promise<void>): Promise<{ snapshot: string; files: string[] }>;
 export function parsePointer(bytes: Buffer): { schemaVersion: 1; prefix: string; files: string[] };
 export function publicDigest(

@@ -50,6 +50,13 @@ export type Idle = z.infer<typeof idleSchema>;
 /** The window's fence, asked and pushed back with the same token (`inf:window:fence`). */
 export const windowFenceSchema = z.strictObject({ token: z.number().int().nonnegative() });
 
+/** Answer of `inf:app:open-external`: `{ ok: true }` when opened, `{ ok: false, refused: true }` when the gate refuses the address. */
+export const openExternalResultSchema = z.union([
+  okSchema,
+  z.strictObject({ ok: z.literal(false), refused: z.literal(true) }),
+]);
+export type OpenExternalResult = z.infer<typeof openExternalResultSchema>;
+
 /** The window's own shell: first launch, keys, window controls, files, voice and watching a task's browser. */
 export const shellChannels = {
   // The first launch (docs/first-launch.md): whether the stage carries the
@@ -76,7 +83,7 @@ export const shellChannels = {
     effect: "change",
     surface: "host",
     request: z.tuple([z.string().min(1).max(4096)]),
-    response: okSchema,
+    response: openExternalResultSchema,
   },
   // Local folders only, chosen by identity rather than an arbitrary renderer path.
   "inf:app:open-runbook-folder": {

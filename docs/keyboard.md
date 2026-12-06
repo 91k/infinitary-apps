@@ -104,7 +104,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `cards.minimize`, Put card aside | window, run by the shell page | ⇧⌘M |
 | `cards.minimize-all`, Put every card aside or bring them back | window, run by the shell page | ⌥⇧⌘M |
 | `cards.done`, Press the note's Done or Got it | window, run by the shell page | none: chosen by name |
-| `cards.decline`, Decline every choice on the card | window, run by the shell page | none: chosen by name (no, not now, none and reject find it too) |
+| `cards.decline`, End the card with none of its choices | window, run by the shell page | none: chosen by name (decline, no, not now, none, reject, dismiss, close, settled and no longer needed find it too) |
 | `cards.maximize`, Maximize or restore card | window, run by the shell page | none: chosen by name (full, screen, enlarge, expand and bigger find it too) |
 | `cards.find`, Find in this card | window, run by the shell page | ⌘F (Ctrl+F on Linux and Windows; search, look for, words, text, match and highlight find it too); "Finding in the shown card" |
 | `cards.find-next`, Find next match; `cards.find-previous`, Find previous match | window, run by the shell page | ⌘G and ⇧⌘G (Ctrl+G and Ctrl+Shift+G on Linux and Windows), while the find field is open |
@@ -342,7 +342,7 @@ The main process's own commands, the size keys, are never refused by the page.
   It refuses while Settings is open, in a view with changes off, and when no card is shown or put aside.
   A ⌥-click on a card's minus or a click on the resting list title bar's minus puts every card aside too, and the minus's label says so.
 - `cards.done`, Press the note's Done or Got it, presses the shown note's footer button, or the host’s Done in an answer's record, and refuses when the card has neither.
-- `cards.decline`, Decline every choice on the card, presses the shown decision's way to say no: its author's own marked choice or the app's Decline (INF-3108, `docs/card-authoring.md`); it refuses when the card has neither.
+- `cards.decline`, End the card with none of its choices, presses the shown decision's way to say no: its author's own marked choice or the app's Decline (INF-3108, `docs/card-authoring.md`); it refuses when the card has neither.
 - `cards.maximize`, Maximize or restore card, is the card's size control (the design skill's `components/cards/ResponseCard.prompt.md`, "Maximize"), with focus on that control after it.
   The card layer lends these to the commands (`cardStage.ts`) and says which entry it shows; a command acts only while the store still shows that entry.
   They work on the home screen only, and an arrow refuses at the stack's end.

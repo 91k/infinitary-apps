@@ -18,7 +18,7 @@ For x64, the packages are:
 | Any other Linux | `infinitary-<version>-linux-x86_64.AppImage` | electron-builder |
 
 For arm64, electron-builder builds `infinitary-<version>-linux-arm64.deb`, `infinitary-<version>-linux-aarch64.rpm` and `infinitary-<version>-linux-arm64.AppImage` (using electron-builder's static AppImage runtime `toolsets.appimage=1.0.3`, since its legacy FUSE 2 arm64 runtime links against unversioned `libz.so`), and `scripts/linux-recipes.ts` renders the Arch (`aarch64`) and Nix (`aarch64-linux`) recipes from the arm64 Ubuntu package.
-Every alpha and stable release publishes the arm64 Ubuntu package, Fedora package and AppImage beside the x64 files and lists them under `linux` → `arm64` in the builds file, so installed arm64 copies update inside the app.
+Every alpha and stable release publishes the arm64 Ubuntu package, Fedora package, AppImage, Arch recipe and Nix package beside the x64 files and lists them under `linux` → `arm64` in the builds file, so installed arm64 copies update inside the app or from their update notice.
 
 The app installs to `/opt/infinitary` with the command `infinitary`.
 Every package names Infinitary's website, `https://getinfinitary.com/`, as its homepage: the Ubuntu package's `Homepage` and the Fedora package's `URL` come from `extraMetadata.homepage` in `electron-builder.linux.yml`, since electron-builder otherwise names the source repository instead of the website, and the Arch recipe's `url` and the Nix package's `meta.homepage` are in their templates.
@@ -54,7 +54,7 @@ Settings reads the `/usr/bin/infinitary-axi` link as linked; the Nix link is on 
 
 ## Arch, Omarchy and NixOS
 
-The Arch recipe and the Nix package install the release's x64 Ubuntu package, so the two systems run the same bytes as Ubuntu.
+The Arch recipe and the Nix package install each chip's Ubuntu package (x64 or arm64), so the two systems run the same bytes as Ubuntu.
 `node scripts/linux-recipes.ts render --version <version> --deb <file> --out <dir>` fills their templates with the version, the Ubuntu package's name, its download address and its checksum.
 The address comes from `packaging/release-source.json` and the version's `releases/v<version>/` directory on `downloads.getinfinitary.com`, independently of Homebrew (`docs/alpha.md`).
 Before storage is configured, release publication selects `RECIPE_HOST=tap` so the recipes and newly installed copies still use the public tap's downloads.

@@ -17,7 +17,7 @@
  *     The release's Linux files, flat, as they go on the tap's release
  *     (docs/alpha.md "Builds by system and chip"): the x64 and arm64 Ubuntu
  *     packages, Fedora packages and AppImages in <packages>, each channel's
- *     Arch recipe and Nix package rendered from the x64 Ubuntu package - a
+ *     Arch recipe and Nix package rendered from each chip's Ubuntu package - a
  *     stable release renders alpha's too, for when it is handed to alpha -
  *     and SHA256SUMS over all of them. Beside them it writes manifest.json,
  *     each channel's builds by chip and kind as `scripts/tap-publication.ts
@@ -210,31 +210,34 @@ export function writeRelease(input: {
       assets.push(asset);
     }
   }
-  const debName = shared.x64.deb?.asset as string;
-  const debSha = shared.x64.deb?.sha256 as string;
   const channels: Channel[] = channelOf(version) === "alpha" ? ["alpha"] : ["stable", "alpha"];
   const manifest: Partial<Record<Channel, Record<LinuxChip, Record<string, ManifestFile>>>> = {};
   for (const channel of channels) {
-    const { pkgbuild, nix } = renderRecipes({
-      version,
-      channel,
-      debName,
-      sha256: debSha,
-      url: tapUrl(version, debName),
-    });
-    const recipes: Record<string, ManifestFile> = {};
-    for (const [kind, text, asset] of [
-      ["arch", pkgbuild, `${PACKAGE_NAMES[channel].arch}-${version}.PKGBUILD`],
-      ["nix", nix, `${PACKAGE_NAMES[channel].nix}-${version}.nix`],
-    ] as const) {
-      writeFileSync(join(input.out, asset), text);
-      recipes[kind] = { asset, sha256: sha256Of(join(input.out, asset)) };
-      assets.push(asset);
+    const channelBuilds = {} as Record<LinuxChip, Record<string, ManifestFile>>;
+    for (const chip of LINUX_CHIPS) {
+      const debName = shared[chip].deb?.asset as string;
+      const debSha = shared[chip].deb?.sha256 as string;
+      const suffix = chip === "x64" ? "" : `-${chip}`;
+      const { pkgbuild, nix } = renderRecipes({
+        version,
+        channel,
+        chip,
+        debName,
+        sha256: debSha,
+        url: tapUrl(version, debName),
+      });
+      const recipes: Record<string, ManifestFile> = {};
+      for (const [kind, text, asset] of [
+        ["arch", pkgbuild, `${PACKAGE_NAMES[channel].arch}-${version}${suffix}.PKGBUILD`],
+        ["nix", nix, `${PACKAGE_NAMES[channel].nix}-${version}${suffix}.nix`],
+      ] as const) {
+        writeFileSync(join(input.out, asset), text);
+        recipes[kind] = { asset, sha256: sha256Of(join(input.out, asset)) };
+        assets.push(asset);
+      }
+      channelBuilds[chip] = { ...shared[chip], ...recipes };
     }
-    manifest[channel] = {
-      x64: { ...shared.x64, ...recipes },
-      arm64: { ...shared.arm64 },
-    };
+    manifest[channel] = channelBuilds;
   }
   const sums = assets
     .toSorted()

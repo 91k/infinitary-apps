@@ -24822,6 +24822,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Why, in its words: “${why}”`;
   }
+  function cardCreditsKeepWaiting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متابعة الانتظار`;
+      case "de":
+        return `Weiter warten`;
+      case "es":
+        return `Seguir esperando`;
+      case "fr":
+        return `Continuer d'attendre`;
+      case "ja":
+        return `このまま待つ`;
+      case "ko":
+        return `계속 기다리기`;
+      case "pt-BR":
+        return `Continuar esperando`;
+      case "vi":
+        return `Tiếp tục chờ`;
+      case "zh-Hans":
+        return `继续等待`;
+      case "zh-Hant":
+        return `繼續等待`;
+      case "en-XA":
+        return `[Ķééþ ŵáîţîñĝ ~~~~]`;
+      case "ar-XB":
+        return `‮Keep waiting‬`;
+    }
+    return `Keep waiting`;
+  }
   function cardCrewmateAddFiles() {
     switch (currentLanguage()) {
       case "ar":
@@ -26395,6 +26424,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Put aside`;
   }
+  function cardLeaveAsideDecisionRest() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع جانبًا · لا تزال بانتظارك؛ الرفض ينهيها`;
+      case "de":
+        return `Beiseitelegen · wartet weiter auf dich; Ablehnen beendet sie`;
+      case "es":
+        return `Apartar · sigue esperándote; Rechazar la termina`;
+      case "fr":
+        return `Mettre de côté · attend toujours votre réponse ; Refuser y met fin`;
+      case "ja":
+        return `脇に置く · あなたの返答待ちのまま；お断りで終了`;
+      case "ko":
+        return `치워 두기 · 계속 답변을 기다려요; 거절하면 끝나요`;
+      case "pt-BR":
+        return `Deixar de lado · ainda espera por você; Recusar encerra`;
+      case "vi":
+        return `Đặt sang một bên · vẫn đang chờ bạn; Từ chối sẽ kết thúc thẻ`;
+      case "zh-Hans":
+        return `放到一边 · 仍在等你回复；拒绝即可结束`;
+      case "zh-Hant":
+        return `放到一旁 · 仍在等你回覆；拒絕即可結束`;
+      case "en-XA":
+        return `[Þûţ ášîðé · šţîļļ ŵáîţš öñ ýöû; Ðéçļîñé éñðš îţ ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Put aside · still waits on you; Decline ends it‬`;
+    }
+    return `Put aside · still waits on you; Decline ends it`;
+  }
   function cardLeaveAsideRest() {
     switch (currentLanguage()) {
       case "ar":
@@ -26510,6 +26568,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Hide · the task goes on‬`;
     }
     return `Hide · the task goes on`;
+  }
+  function cardLinkRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يفتح Infinitary هذا العنوان`;
+      case "de":
+        return `Infinitary hat diese Adresse nicht geöffnet`;
+      case "es":
+        return `Infinitary no abrió esta dirección`;
+      case "fr":
+        return `Infinitary n’a pas ouvert cette adresse`;
+      case "ja":
+        return `Infinitary はこのアドレスを開きませんでした`;
+      case "ko":
+        return `Infinitary가 이 주소를 열지 않았어요`;
+      case "pt-BR":
+        return `O Infinitary não abriu este endereço`;
+      case "vi":
+        return `Infinitary không mở địa chỉ này`;
+      case "zh-Hans":
+        return `Infinitary 没有打开此地址`;
+      case "zh-Hant":
+        return `Infinitary 沒有開啟此位址`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ðîð ñöţ öþéñ ţĥîš áððŕéšš ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary did not open this address‬`;
+    }
+    return `Infinitary did not open this address`;
+  }
+  function cardLinkRefusedDismiss() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تجاهل`;
+      case "de":
+        return `Ausblenden`;
+      case "es":
+        return `Descartar`;
+      case "fr":
+        return `Ignorer`;
+      case "ja":
+        return `閉じる`;
+      case "ko":
+        return `닫기`;
+      case "pt-BR":
+        return `Dispensar`;
+      case "vi":
+        return `Bỏ qua`;
+      case "zh-Hans":
+        return `关闭`;
+      case "zh-Hant":
+        return `關閉`;
+      case "en-XA":
+        return `[Ðîšɱîšš ~~~]`;
+      case "ar-XB":
+        return `‮Dismiss‬`;
+    }
+    return `Dismiss`;
   }
   function cardModelCreditsMove(input2) {
     const model = input2.model;
@@ -34677,60 +34793,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function commandCardsDecline() {
     switch (currentLanguage()) {
       case "ar":
-        return `رفض كل خيارات البطاقة`;
+        return `إنهاء البطاقة من دون أيّ من خياراتها`;
       case "de":
-        return `Jede Wahl auf der Karte ablehnen`;
+        return `Karte ohne eine der Optionen beenden`;
       case "es":
-        return `Rechazar todas las opciones de la tarjeta`;
+        return `Terminar la tarjeta sin elegir ninguna opción`;
       case "fr":
-        return `Refuser tous les choix de la carte`;
+        return `Mettre fin à la carte sans aucun de ses choix`;
       case "ja":
-        return `カードのすべての選択肢を断る`;
+        return `どの選択肢も選ばずにカードを終了`;
       case "ko":
-        return `카드의 모든 선택지 거절`;
+        return `어떤 선택지도 고르지 않고 카드 끝내기`;
       case "pt-BR":
-        return `Recusar todas as escolhas do cartão`;
+        return `Encerrar o cartão sem nenhuma das escolhas`;
       case "vi":
-        return `Từ chối mọi lựa chọn trên thẻ`;
+        return `Kết thúc thẻ mà không chọn phương án nào`;
       case "zh-Hans":
-        return `拒绝卡片上的所有选项`;
+        return `不选任何选项并结束卡片`;
       case "zh-Hant":
-        return `婉拒卡片上的所有選項`;
+        return `不選任何選項並結束卡片`;
       case "en-XA":
-        return `[Ðéçļîñé éṽéŕý çĥöîçé öñ ţĥé çáŕð ~~~~~~~~~~~]`;
+        return `[Éñð ţĥé çáŕð ŵîţĥ ñöñé öƒ îţš çĥöîçéš ~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Decline every choice on the card‬`;
+        return `‮End the card with none of its choices‬`;
     }
-    return `Decline every choice on the card`;
+    return `End the card with none of its choices`;
   }
   function commandCardsDeclineWords() {
     switch (currentLanguage()) {
       case "ar":
-        return `بطاقة, رفض, لا, ليس الآن, لا شيء`;
+        return `بطاقة, رفض, لا, ليس الآن, لا شيء, استبعاد, إغلاق, تمّ حسمه, لم يعد مطلوبًا`;
       case "de":
-        return `Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen`;
+        return `Karte, ablehnen, nein, nicht jetzt, keine, zurückweisen, verwerfen, schließen, erledigt, nicht mehr nötig`;
       case "es":
-        return `tarjeta, rechazar, no, ahora no, ninguna, descartar`;
+        return `tarjeta, rechazar, no, ahora no, ninguna, descartar, cerrar, resuelto, ya no hace falta`;
       case "fr":
-        return `carte, refuser, non, pas maintenant, aucun, rejeter`;
+        return `carte, refuser, non, pas maintenant, aucun, rejeter, écarter, fermer, réglé, plus nécessaire`;
       case "ja":
-        return `カード, 断る, いいえ, 今はしない, なし, 却下`;
+        return `カード, 断る, いいえ, 今はしない, なし, 却下, 閉じる, 解決済み, 不要`;
       case "ko":
-        return `카드, 거절, 아니요, 나중에, 없음, 거부`;
+        return `카드, 거절, 아니요, 나중에, 없음, 거부, 닫기, 해결됨, 더 이상 필요 없음`;
       case "pt-BR":
-        return `cartão, recusar, não, agora não, nenhuma, rejeitar`;
+        return `cartão, recusar, não, agora não, nenhuma, rejeitar, dispensar, fechar, resolvido, não é mais necessário`;
       case "vi":
-        return `thẻ, từ chối, không, để sau, bỏ qua`;
+        return `thẻ, từ chối, không, để sau, bỏ qua, đóng, đã giải quyết, không cần nữa`;
       case "zh-Hans":
-        return `卡片, 拒绝, 不, 暂不, 都不要, 驳回`;
+        return `卡片, 拒绝, 不, 暂不, 都不要, 驳回, 关闭, 忽略, 已解决, 不再需要`;
       case "zh-Hant":
-        return `卡片, 婉拒, 不要, 暫時不要, 都不要, 拒絕`;
+        return `卡片, 婉拒, 不要, 暫時不要, 都不要, 拒絕, 關閉, 忽略, 已解決, 不再需要`;
       case "en-XA":
-        return `[çáŕð, ðéçļîñé, ñö, ñöţ ñöŵ, ñöñé, ŕéĵéçţ ~~~~~~~~~~~~~~]`;
+        return `[çáŕð, ðéçļîñé, ñö, ñöţ ñöŵ, ñöñé, ŕéĵéçţ, ðîšɱîšš, çļöšé, šéţţļéð, ñö ļöñĝéŕ ñééðéð ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮card, decline, no, not now, none, reject‬`;
+        return `‮card, decline, no, not now, none, reject, dismiss, close, settled, no longer needed‬`;
     }
-    return `card, decline, no, not now, none, reject`;
+    return `card, decline, no, not now, none, reject, dismiss, close, settled, no longer needed`;
   }
   function commandCardsDone() {
     switch (currentLanguage()) {
@@ -60324,6 +60440,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Connect ${name}`;
   }
+  function integrationsForgeSignedIn(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم تسجيل الدخول إلى ${name}.`;
+      case "de":
+        return `Bei ${name} angemeldet.`;
+      case "es":
+        return `Sesión iniciada en ${name}.`;
+      case "fr":
+        return `Connecté à ${name}.`;
+      case "ja":
+        return `${name} にサインインしました。`;
+      case "ko":
+        return `${name}에 로그인했어요.`;
+      case "pt-BR":
+        return `Login feito no ${name}.`;
+      case "vi":
+        return `Đã đăng nhập vào ${name}.`;
+      case "zh-Hans":
+        return `已登录 ${name}。`;
+      case "zh-Hant":
+        return `已登入 ${name}。`;
+      case "en-XA":
+        return `[Šîĝñéð îñ ţö ${name}. ~~~~~]`;
+      case "ar-XB":
+        return `‮Signed in to ‬${name}‮.‬`;
+    }
+    return `Signed in to ${name}.`;
+  }
   function integrationsGoogleAgentOn() {
     switch (currentLanguage()) {
       case "ar":
@@ -63768,6 +63914,93 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Cannot merge yet: ‬${place}‮ did not give a clear answer. Your merge is kept and the app tries again shortly.‬`;
     }
     return `Cannot merge yet: ${place} did not give a clear answer. Your merge is kept and the app tries again shortly.`;
+  }
+  function knowledgeDirectionActivityNoLongerHeard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تعد مسموعة منك`;
+      case "de":
+        return `nicht mehr von dir gehört`;
+      case "es":
+        return `ya no consta que lo dijeras tú`;
+      case "fr":
+        return `n’est plus entendue de vous`;
+      case "ja":
+        return `あなたから聞いた状態ではなくなりました`;
+      case "ko":
+        return `더 이상 선장님께 들은 지시가 아니에요`;
+      case "pt-BR":
+        return `não é mais ouvida de você`;
+      case "vi":
+        return `không còn là nghe từ bạn`;
+      case "zh-Hans":
+        return `不再是听你说过的`;
+      case "zh-Hant":
+        return `不再是聽你說過的`;
+      case "en-XA":
+        return `[ñö ļöñĝéŕ ĥéáŕð ƒŕöɱ ýöû ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮no longer heard from you‬`;
+    }
+    return `no longer heard from you`;
+  }
+  function knowledgeDirectionActivityNotHeard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تُسمع منك`;
+      case "de":
+        return `nicht von dir gehört`;
+      case "es":
+        return `no consta que lo dijeras tú`;
+      case "fr":
+        return `pas entendue de vous`;
+      case "ja":
+        return `あなたから聞いていません`;
+      case "ko":
+        return `선장님께 듣지 않았어요`;
+      case "pt-BR":
+        return `não ouvida de você`;
+      case "vi":
+        return `không phải nghe từ bạn`;
+      case "zh-Hans":
+        return `没有听你说过`;
+      case "zh-Hant":
+        return `沒有聽你說過`;
+      case "en-XA":
+        return `[ñöţ ĥéáŕð ƒŕöɱ ýöû ~~~~~~]`;
+      case "ar-XB":
+        return `‮not heard from you‬`;
+    }
+    return `not heard from you`;
+  }
+  function knowledgeDirectionActivityNowHeard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أصبحت مسموعة منك الآن`;
+      case "de":
+        return `jetzt von dir gehört`;
+      case "es":
+        return `ahora consta que lo dijiste tú`;
+      case "fr":
+        return `maintenant entendue de vous`;
+      case "ja":
+        return `あなたから聞いた状態になりました`;
+      case "ko":
+        return `이제 선장님께 들은 지시예요`;
+      case "pt-BR":
+        return `agora ouvida de você`;
+      case "vi":
+        return `nay là nghe từ bạn`;
+      case "zh-Hans":
+        return `现在是听你说过的`;
+      case "zh-Hant":
+        return `現在是聽你說過的`;
+      case "en-XA":
+        return `[ñöŵ ĥéáŕð ƒŕöɱ ýöû ~~~~~~]`;
+      case "ar-XB":
+        return `‮now heard from you‬`;
+    }
+    return `now heard from you`;
   }
   function menuBrowserCopy() {
     switch (currentLanguage()) {
@@ -117788,31 +118021,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsProjectsBatchAnswerYourself() {
     switch (currentLanguage()) {
       case "ar":
-        return `أجب بنفسك`;
+        return `تولَّ الأمر بنفسك`;
       case "de":
-        return `Selbst antworten`;
+        return `Selbst eingreifen`;
       case "es":
-        return `Responder tú mismo`;
+        return `Intervenir tú mismo`;
       case "fr":
-        return `Répondre vous-même`;
+        return `Intervenir vous-même`;
       case "ja":
-        return `自分で回答する`;
+        return `自分で対応する`;
       case "ko":
-        return `직접 답하기`;
+        return `직접 개입하기`;
       case "pt-BR":
-        return `Responder você mesmo`;
+        return `Intervir você mesmo`;
       case "vi":
-        return `Tự trả lời`;
+        return `Tự can thiệp`;
       case "zh-Hans":
-        return `自己回答`;
+        return `亲自介入`;
       case "zh-Hant":
-        return `自己回答`;
+        return `親自介入`;
       case "en-XA":
-        return `[Åñšŵéŕ îţ ýöûŕšéļƒ ~~~~~~]`;
+        return `[Šţéþ îñ ýöûŕšéļƒ ~~~~~~]`;
       case "ar-XB":
-        return `‮Answer it yourself‬`;
+        return `‮Step in yourself‬`;
     }
-    return `Answer it yourself`;
+    return `Step in yourself`;
   }
   function settingsProjectsBatchChanges() {
     switch (currentLanguage()) {
@@ -117872,6 +118105,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Its checks are running now with the fix from ‬${key}‮, before you approve that fix. If they pass, approving it merges the batch as it is.‬`;
     }
     return `Its checks are running now with the fix from ${key}, before you approve that fix. If they pass, approving it merges the batch as it is.`;
+  }
+  function settingsProjectsBatchFixRefused(input2) {
+    const key = input2.key;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تضمين التصحيح من ${key}: ${reason}. لم يُرسل شيء وتبقى الدفعة معلّقة.`;
+      case "de":
+        return `Die Korrektur aus ${key} konnte nicht übernommen werden: ${reason}. Es wurde nichts gesendet und das Bündel bleibt angehalten.`;
+      case "es":
+        return `No se pudo incluir la corrección de ${key}: ${reason}. No se envió nada y el lote sigue retenido.`;
+      case "fr":
+        return `Le correctif de ${key} n’a pas pu être repris : ${reason}. Rien n’a été poussé et le lot reste en attente.`;
+      case "ja":
+        return `${key} の修正を取り込めませんでした：${reason}。何も送信されておらず、一括プルリクエストは保留のままです。`;
+      case "ko":
+        return `${key}의 수정을 포함할 수 없었어요: ${reason}. 아무것도 보내지 않았고, 일괄 끌어오기 요청은 보류 상태로 유지돼요.`;
+      case "pt-BR":
+        return `A correção de ${key} não pôde ser incluída: ${reason}. Nada foi enviado e o lote continua retido.`;
+      case "vi":
+        return `Không thể đưa bản sửa của ${key} vào lô: ${reason}. Không có gì được đẩy lên và lô vẫn đang tạm giữ.`;
+      case "zh-Hans":
+        return `无法带入 ${key} 的修正：${reason}。未推送任何内容，这批改动保持暂缓。`;
+      case "zh-Hant":
+        return `無法帶入 ${key} 的修正：${reason}。沒有傳送任何內容，批次保持暫緩。`;
+      case "en-XA":
+        return `[${key}’š ƒîẋ çöûļð ñöţ ƀé çáŕŕîéð: ${reason}. Ñöţĥîñĝ ŵáš þûšĥéð áñð ţĥé ƀáţçĥ šţáýš ĥéļð. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${key}‮’s fix could not be carried: ‬${reason}‮. Nothing was pushed and the batch stays held.‬`;
+    }
+    return `${key}’s fix could not be carried: ${reason}. Nothing was pushed and the batch stays held.`;
   }
   function settingsProjectsBatchGap() {
     switch (currentLanguage()) {
@@ -118442,6 +118706,106 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Held since ${since}: this project allows no merge that keeps one commit for each change. Allow rebase merges or merge commits where the project lives, then try again.`;
   }
+  function settingsProjectsBatchHeldNotCarried(input2) {
+    const count = formatNumber(input2.count);
+    const since = input2.since;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر ${count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "one":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "two":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "few":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا تنتظر ${count} تغييرات موافق عليها. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "many":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر ${count} تغييرًا موافقًا عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          default:
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر ${count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Seit ${since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb wartet eine bestätigte Änderung. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.`;
+          default:
+            return `Seit ${since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb warten ${count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Retenido desde las ${since}: no se pudo incluir un cambio, así que un cambio aprobado espera. Los cambios que apruebes mientras tanto esperan en fila detrás de él.`;
+          case "many":
+            return `Retenido desde las ${since}: no se pudo incluir un cambio, así que ${count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.`;
+          default:
+            return `Retenido desde las ${since}: no se pudo incluir un cambio, así que ${count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Retenu depuis ${since} : une modification n’a pas pu être reprise, donc une modification approuvée attend. Les modifications que vous approuvez entre-temps attendent à la suite.`;
+          case "many":
+            return `Retenu depuis ${since} : une modification n’a pas pu être reprise, donc ${count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.`;
+          default:
+            return `Retenu depuis ${since} : une modification n’a pas pu être reprise, donc ${count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${since} から保留中：変更を取り込めなかったため、承認済みの変更${count}件が待機しています。その間に承認した変更は、その後ろに並びます。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${since}부터 보류 중: 변경을 함께 담지 못해서 승인된 변경 ${count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Retido desde as ${since}: não foi possível incluir uma alteração, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.`;
+          case "many":
+            return `Retido desde as ${since}: não foi possível incluir uma alteração, então ${count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.`;
+          default:
+            return `Retido desde as ${since}: não foi possível incluir uma alteração, então ${count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Tạm giữ từ ${since}: một thay đổi không thể đưa vào lô nên ${count} thay đổi đã duyệt đang chờ. Các thay đổi bạn duyệt trong lúc này sẽ xếp hàng phía sau.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `自 ${since} 起暂缓：有改动无法纳入，因此有 ${count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `從 ${since} 起暫緩：有變更無法納入，所以有 ${count} 項已核准的變更在等待。這段期間你核准的變更會排在它後面。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Ĥéļð šîñçé ${since}: á çĥáñĝé çöûļð ñöţ ƀé çáŕŕîéð, šö öñé áþþŕöṽéð çĥáñĝé ŵáîţš. Çĥáñĝéš ýöû áþþŕöṽé ɱéáñŵĥîļé ŵáîţ îñ ļîñé ƀéĥîñð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[Ĥéļð šîñçé ${since}: á çĥáñĝé çöûļð ñöţ ƀé çáŕŕîéð, šö ${count} áþþŕöṽéð çĥáñĝéš ŵáîţ. Çĥáñĝéš ýöû áþþŕöṽé ɱéáñŵĥîļé ŵáîţ îñ ļîñé ƀéĥîñð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Held since ‬${since}‮: a change could not be carried, so one approved change waits. Changes you approve meanwhile wait in line behind it.‬`;
+          default:
+            return `‮Held since ‬${since}‮: a change could not be carried, so ‬${count}‮ approved changes wait. Changes you approve meanwhile wait in line behind it.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Held since ${since}: a change could not be carried, so one approved change waits. Changes you approve meanwhile wait in line behind it.`;
+      default:
+        return `Held since ${since}: a change could not be carried, so ${count} approved changes wait. Changes you approve meanwhile wait in line behind it.`;
+    }
+  }
   function settingsProjectsBatchHeldRefused(input2) {
     const detail = input2.detail;
     const since = input2.since;
@@ -118739,269 +119103,269 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `أعدّ ${key} تصحيحًا. ينضم إلى هذه الدفعة حالما توافق عليه، وتعمل الفحوصات مجددًا.`;
+        return `أعدّ ${key} تصحيحًا. وافق عليه لدمج هذه الدفعة.`;
       case "de":
-        return `${key} hat eine Korrektur erstellt. Sie kommt in dieses Bündel, sobald du sie bestätigst, und die Überprüfungen laufen erneut.`;
+        return `${key} hat eine Korrektur erstellt. Bestätige sie, um dieses Bündel zusammenzuführen.`;
       case "es":
-        return `${key} hizo una corrección. Se une a este lote en cuanto la apruebes, y las comprobaciones se ejecutan de nuevo.`;
+        return `${key} hizo una corrección. Apruébala para fusionar este lote.`;
       case "fr":
-        return `${key} a préparé un correctif. Il rejoint ce lot dès que vous l’approuvez, et les vérifications s’exécutent à nouveau.`;
+        return `${key} a préparé un correctif. Approuvez-le pour fusionner ce lot.`;
       case "ja":
-        return `${key} が修正を作りました。あなたが承認するとこの一括プルリクエストに加わり、チェックがもう一度実行されます。`;
+        return `${key} が修正しました。承認するとこのバッチがマージされます。`;
       case "ko":
-        return `${key}이(가) 수정을 만들었어요. 승인하면 이 일괄 끌어오기 요청에 들어가고 검사가 다시 실행돼요.`;
+        return `${key}이(가) 수정을 만들었습니다. 승인하면 이 배치가 병합됩니다.`;
       case "pt-BR":
-        return `${key} fez uma correção. Ela entra neste lote assim que você aprovar, e as verificações rodam de novo.`;
+        return `${key} fez uma correção. Aprove para mesclar este lote.`;
       case "vi":
-        return `${key} đã tạo một bản sửa. Bản sửa sẽ nhập vào lô này sau khi bạn duyệt, và các kiểm tra sẽ chạy lại.`;
+        return `${key} đã tạo bản sửa. Hãy duyệt để gộp lô này.`;
       case "zh-Hans":
-        return `${key} 做了一个修正。你批准后它会加入这批改动，检查会重新运行。`;
+        return `${key} 做好了修正。批准即可合并这批改动。`;
       case "zh-Hant":
-        return `${key} 做了一個修正。你核准後它會加入這個批次，檢查會重新執行。`;
+        return `${key} 做好了修正。核准即可合併這個批次。`;
       case "en-XA":
-        return `[${key} ɱáðé á ƒîẋ. Îţ ĵöîñš ţĥîš ƀáţçĥ öñçé ýöû áþþŕöṽé îţ, áñð ţĥé çĥéçķš ŕûñ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${key} ɱáðé á ƒîẋ. Åþþŕöṽé îţ ţö ɱéŕĝé ţĥîš ƀáţçĥ. ~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${key}‮ made a fix. It joins this batch once you approve it, and the checks run again.‬`;
+        return `${key}‮ made a fix. Approve it to merge this batch.‬`;
     }
-    return `${key} made a fix. It joins this batch once you approve it, and the checks run again.`;
+    return `${key} made a fix. Approve it to merge this batch.`;
   }
   function settingsProjectsBatchHeldWhoCard(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `${key} ينتظر إجابتك على بطاقته.`;
+        return `يحتاج ${key} إلى إجابتك للمتابعة.`;
       case "de":
-        return `${key} wartet auf deine Antwort auf seiner Karte.`;
+        return `${key} braucht deine Antwort, um weiterzumachen.`;
       case "es":
-        return `${key} espera tu respuesta en su tarjeta.`;
+        return `${key} necesita tu respuesta para seguir.`;
       case "fr":
-        return `${key} attend votre réponse sur sa carte.`;
+        return `${key} a besoin de votre réponse pour continuer.`;
       case "ja":
-        return `${key} がカードであなたの回答を待っています。`;
+        return `${key} が続行するため、あなたの返答が必要です。`;
       case "ko":
-        return `${key}이(가) 카드에서 답을 기다려요.`;
+        return `${key}이(가) 계속하려면 답변이 필요합니다.`;
       case "pt-BR":
-        return `${key} aguarda sua resposta no cartão.`;
+        return `${key} precisa da sua resposta para continuar.`;
       case "vi":
-        return `${key} đang chờ câu trả lời của bạn trên thẻ của nó.`;
+        return `${key} cần câu trả lời của bạn để tiếp tục.`;
       case "zh-Hans":
-        return `${key} 在它的卡片上等你回答。`;
+        return `${key} 需要你的回答才能继续。`;
       case "zh-Hant":
-        return `${key} 在它的卡片上等你回答。`;
+        return `${key} 需要你的回答才能繼續。`;
       case "en-XA":
-        return `[${key} ŵáîţš ƒöŕ ýöûŕ áñšŵéŕ öñ îţš çáŕð. ~~~~~~~~~~~~]`;
+        return `[${key} ñééðš ýöûŕ áñšŵéŕ ţö ĝö öñ. ~~~~~~~~~~]`;
       case "ar-XB":
-        return `${key}‮ waits for your answer on its card.‬`;
+        return `${key}‮ needs your answer to go on.‬`;
     }
-    return `${key} waits for your answer on its card.`;
+    return `${key} needs your answer to go on.`;
   }
   function settingsProjectsBatchHeldWhoFixing(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `${key} يصلحها: ينضم تصحيحه إلى هذه الدفعة وتعمل الفحوصات مجددًا. لا شيء مطلوب منك.`;
+        return `أعدّ ${key} تصحيحًا. سينضم إلى هذه الدفعة وتعمل الفحوصات مجددًا. لا يلزمك فعل شيء.`;
       case "de":
-        return `${key} korrigiert es: Die Korrektur kommt in dieses Bündel, und die Überprüfungen laufen erneut. Von dir wird nichts gebraucht.`;
+        return `${key} hat eine Korrektur erstellt. Sie kommt in dieses Bündel und die Überprüfungen laufen erneut. Du musst nichts tun.`;
       case "es":
-        return `${key} lo está corrigiendo: su corrección se une a este lote y las comprobaciones se ejecutan de nuevo. No se necesita nada de ti.`;
+        return `${key} hizo una corrección. Se suma a este lote y las comprobaciones se ejecutan de nuevo. No necesitas hacer nada.`;
       case "fr":
-        return `${key} le corrige : son correctif rejoint ce lot et les vérifications s’exécutent à nouveau. Rien n’est attendu de vous.`;
+        return `${key} a préparé un correctif. Il rejoint ce lot et les vérifications repartent. Rien n’est attendu de vous.`;
       case "ja":
-        return `${key} が修正しています。修正はこの一括プルリクエストに加わり、チェックがもう一度実行されます。あなたの対応は不要です。`;
+        return `${key} が修正しました。このバッチに加わり、チェックが再実行されます。あなたの操作は不要です。`;
       case "ko":
-        return `${key}이(가) 수정하고 있어요. 수정이 이 일괄 끌어오기 요청에 들어가고 검사가 다시 실행돼요. 할 일은 없어요.`;
+        return `${key}이(가) 수정을 만들었습니다. 이 배치에 합류해 검사를 다시 실행합니다. 따로 할 일은 없습니다.`;
       case "pt-BR":
-        return `${key} está corrigindo: a correção entra neste lote e as verificações rodam de novo. Nada é preciso de você.`;
+        return `${key} fez uma correção. Ela entra neste lote e as verificações rodam de novo. Nada é necessário de você.`;
       case "vi":
-        return `${key} đang sửa: bản sửa sẽ nhập vào lô này và các kiểm tra sẽ chạy lại. Bạn không cần làm gì.`;
+        return `${key} đã tạo bản sửa. Bản sửa sẽ nhập vào lô này và các kiểm tra sẽ chạy lại. Bạn không cần làm gì.`;
       case "zh-Hans":
-        return `${key} 正在修正：修正会加入这批改动，检查会重新运行。无需你做什么。`;
+        return `${key} 做好了修正。它会加入这批改动，检查会重新运行。不需要你做什么。`;
       case "zh-Hant":
-        return `${key} 正在修正：修正會加入這個批次，檢查會重新執行。不需要你做什麼。`;
+        return `${key} 做好了修正。它會加入這個批次，檢查會重新執行。不需要你做什麼。`;
       case "en-XA":
-        return `[${key} îš ƒîẋîñĝ îţ: îţš ƒîẋ ĵöîñš ţĥîš ƀáţçĥ áñð ţĥé çĥéçķš ŕûñ áĝáîñ. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${key} ɱáðé á ƒîẋ. Îţ ĵöîñš ţĥîš ƀáţçĥ áñð ţĥé çĥéçķš ŕûñ áĝáîñ. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${key}‮ is fixing it: its fix joins this batch and the checks run again. Nothing is needed from you.‬`;
+        return `${key}‮ made a fix. It joins this batch and the checks run again. Nothing is needed from you.‬`;
     }
-    return `${key} is fixing it: its fix joins this batch and the checks run again. Nothing is needed from you.`;
+    return `${key} made a fix. It joins this batch and the checks run again. Nothing is needed from you.`;
   }
   function settingsProjectsBatchHeldWhoNone() {
     switch (currentLanguage()) {
       case "ar":
-        return `لا يعمل أي إصلاح عليها بعد. أُبلغ نائب القبطان حين عُلّقت. أجب هنا، أو اطلب من نائب القبطان إصلاحًا.`;
+        return `لا أحد يصلح هذه الدفعة. أُبلغ نائب القبطان حين عُلّقت.`;
       case "de":
-        return `Noch keine Reparatur arbeitet daran. Dein erster Offizier wurde informiert, als es angehalten wurde. Antworte hier oder bitte deinen ersten Offizier um eine Reparatur.`;
+        return `Niemand korrigiert dieses Bündel. Dein Erster Offizier wurde beim Anhalten informiert.`;
       case "es":
-        return `Ninguna reparación trabaja en él todavía. Se avisó a tu primer oficial cuando quedó retenido. Responde aquí o pide una reparación a tu primer oficial.`;
+        return `Nadie está corrigiendo este lote. Se avisó a tu primer oficial cuando se retuvo.`;
       case "fr":
-        return `Aucune réparation n’y travaille encore. Votre second a été prévenu quand il a été retenu. Répondez ici, ou demandez une réparation à votre second.`;
+        return `Personne ne corrige ce lot. Votre second a été prévenu lors de la mise en attente.`;
       case "ja":
-        return `まだ修復は行われていません。保留になったときに一等航海士へ知らせました。ここで回答するか、一等航海士に修復を頼んでください。`;
+        return `このバッチを修正している人はいません。保留時に一等航海士へ伝えました。`;
       case "ko":
-        return `아직 복구가 진행되고 있지 않아요. 보류됐을 때 일등항해사에게 알렸어요. 여기서 답하거나 일등항해사에게 복구를 요청하세요.`;
+        return `이 배치를 고치는 사람이 없습니다. 보류되었을 때 일등항해사에게 알렸습니다.`;
       case "pt-BR":
-        return `Nenhum reparo está trabalhando nele ainda. Seu imediato foi avisado quando ele ficou retido. Responda aqui ou peça um reparo ao seu imediato.`;
+        return `Ninguém está corrigindo este lote. Seu imediato foi avisado quando ele ficou retido.`;
       case "vi":
-        return `Chưa có tác vụ sửa chữa nào xử lý. Thuyền phó đã được báo khi lô bị tạm giữ. Hãy trả lời tại đây, hoặc nhờ thuyền phó sửa chữa.`;
+        return `Chưa có ai đang sửa lô này. Thuyền phó của bạn đã được báo khi lô bị tạm giữ.`;
       case "zh-Hans":
-        return `还没有修复在处理它。暂缓时已告诉你的大副。你可以在这里回答，或请大副安排修复。`;
+        return `目前没人在修这批改动。暂缓时已通知你的大副。`;
       case "zh-Hant":
-        return `還沒有修復在處理它。暫緩時已告訴你的大副。你可以在這裡回答，或請大副安排修復。`;
+        return `目前沒人在修這個批次。暫緩時已通知你的大副。`;
       case "en-XA":
-        return `[Ñö ŕéþáîŕ îš ŵöŕķîñĝ öñ îţ ýéţ. Ýöûŕ ƒîŕšţ ɱáţé ŵáš ţöļð ŵĥéñ îţ ĥéļð. Åñšŵéŕ îţ ĥéŕé, öŕ ášķ ýöûŕ ƒîŕšţ ɱáţé ƒöŕ á ŕéþáîŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ñö öñé îš ƒîẋîñĝ ţĥîš ƀáţçĥ. Ýöûŕ ƒîŕšţ ɱáţé ŵáš ţöļð ŵĥéñ îţ ĥéļð. ~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮No repair is working on it yet. Your first mate was told when it held. Answer it here, or ask your first mate for a repair.‬`;
+        return `‮No one is fixing this batch. Your first mate was told when it held.‬`;
     }
-    return `No repair is working on it yet. Your first mate was told when it held. Answer it here, or ask your first mate for a repair.`;
+    return `No one is fixing this batch. Your first mate was told when it held.`;
   }
   function settingsProjectsBatchHeldWhoOwn(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `${key} يصلح تغييره وسيتولى التعليق بنفسه. لا شيء مطلوب منك.`;
+        return `يصلح ${key} تغييره الخاص. لا يلزمك فعل شيء.`;
       case "de":
-        return `${key} repariert die eigene Änderung und beantwortet das Anhalten selbst. Von dir wird nichts gebraucht.`;
+        return `${key} korrigiert die eigene Änderung. Du musst nichts tun.`;
       case "es":
-        return `${key} está reparando su propio cambio y resolverá la retención por sí mismo. No se necesita nada de ti.`;
+        return `${key} está corrigiendo su propio cambio. No necesitas hacer nada.`;
       case "fr":
-        return `${key} répare sa propre modification et lèvera la retenue lui-même. Rien n’est attendu de vous.`;
+        return `${key} corrige son propre changement. Rien n’est attendu de vous.`;
       case "ja":
-        return `${key} が自分の変更を修復しており、保留への対応も行います。あなたの対応は不要です。`;
+        return `${key} が自身の変更を修正しています。あなたの操作は不要です。`;
       case "ko":
-        return `${key}이(가) 자기 변경을 복구하고 있고 보류도 직접 해결해요. 할 일은 없어요.`;
+        return `${key}이(가) 자신의 변경을 고치고 있습니다. 따로 할 일은 없습니다.`;
       case "pt-BR":
-        return `${key} está reparando a própria alteração e resolve a retenção sozinho. Nada é preciso de você.`;
+        return `${key} está corrigindo a própria alteração. Nada é necessário de você.`;
       case "vi":
-        return `${key} đang tự sửa thay đổi của mình và sẽ tự xử lý phần tạm giữ. Bạn không cần làm gì.`;
+        return `${key} đang tự sửa thay đổi của mình. Bạn không cần làm gì.`;
       case "zh-Hans":
-        return `${key} 正在修复自己的改动，并会自行处理暂缓。无需你做什么。`;
+        return `${key} 正在修正自己的改动。不需要你做什么。`;
       case "zh-Hant":
-        return `${key} 正在修復自己的變更，並會自行處理暫緩。不需要你做什麼。`;
+        return `${key} 正在修正自己的變更。不需要你做什麼。`;
       case "en-XA":
-        return `[${key} îš ŕéþáîŕîñĝ îţš öŵñ çĥáñĝé áñð áñšŵéŕš ţĥé ĥöļð îţšéļƒ. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${key} îš ƒîẋîñĝ îţš öŵñ çĥáñĝé. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${key}‮ is repairing its own change and answers the hold itself. Nothing is needed from you.‬`;
+        return `${key}‮ is fixing its own change. Nothing is needed from you.‬`;
     }
-    return `${key} is repairing its own change and answers the hold itself. Nothing is needed from you.`;
+    return `${key} is fixing its own change. Nothing is needed from you.`;
   }
   function settingsProjectsBatchHeldWhoPassed(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `أعاد ${key} تشغيل الفحص الفاشل فنجح. تُدمج الدفعة حالما تنجح الفحوصات الأخرى.`;
+        return `أعاد ${key} تشغيل الفحص الفاشل ونجح. لا يلزمك فعل شيء.`;
       case "de":
-        return `${key} hat die fehlgeschlagene Überprüfung wiederholt, und sie hat bestanden. Das Bündel wird zusammengeführt, sobald die übrigen Überprüfungen bestanden sind.`;
+        return `${key} hat die fehlgeschlagene Überprüfung erneut ausgeführt und sie hat bestanden. Du musst nichts tun.`;
       case "es":
-        return `${key} repitió la comprobación fallida y se superó. El lote se fusiona en cuanto se superen las demás comprobaciones.`;
+        return `${key} volvió a ejecutar la comprobación que falló y se superó. No necesitas hacer nada.`;
       case "fr":
-        return `${key} a relancé la vérification en échec, et elle a réussi. Le lot sera fusionné dès que les autres vérifications auront réussi.`;
+        return `${key} a relancé la vérification en échec et elle a réussi. Rien n’est attendu de vous.`;
       case "ja":
-        return `${key} が失敗したチェックを再実行し、合格しました。ほかのチェックが合格するとマージされます。`;
+        return `${key} が失敗したチェックを再実行し、通過しました。あなたの操作は不要です。`;
       case "ko":
-        return `${key}이(가) 실패한 검사를 다시 실행했고 통과했어요. 다른 검사가 통과하면 병합돼요.`;
+        return `${key}이(가) 실패한 검사를 다시 실행해 통과했습니다. 따로 할 일은 없습니다.`;
       case "pt-BR":
-        return `${key} rodou de novo a verificação que falhou, e ela passou. O lote é mesclado assim que as outras verificações passarem.`;
+        return `${key} rodou de novo a verificação que falhou e ela passou. Nada é necessário de você.`;
       case "vi":
-        return `${key} đã chạy lại kiểm tra bị thất bại và kết quả đạt. Lô sẽ gộp khi các kiểm tra khác đạt.`;
+        return `${key} đã chạy lại kiểm tra bị thất bại và kết quả đạt. Bạn không cần làm gì.`;
       case "zh-Hans":
-        return `${key} 重新运行了未通过的检查，结果通过了。其他检查通过后，这批改动就会合并。`;
+        return `${key} 重跑了未通过的检查并已通过。不需要你做什么。`;
       case "zh-Hant":
-        return `${key} 重新執行了未通過的檢查，結果通過了。其他檢查通過後，批次就會合併。`;
+        return `${key} 重跑了未通過的檢查並已通過。不需要你做什麼。`;
       case "en-XA":
-        return `[${key} ŕáñ ţĥé ƒáîļéð çĥéçķ áĝáîñ áñð îţ þáššéð. Ţĥé ƀáţçĥ ɱéŕĝéš öñçé ţĥé öţĥéŕ çĥéçķš þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${key} ŕáñ ţĥé ƒáîļéð çĥéçķ áĝáîñ áñð îţ þáššéð. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${key}‮ ran the failed check again and it passed. The batch merges once the other checks pass.‬`;
+        return `${key}‮ ran the failed check again and it passed. Nothing is needed from you.‬`;
     }
-    return `${key} ran the failed check again and it passed. The batch merges once the other checks pass.`;
+    return `${key} ran the failed check again and it passed. Nothing is needed from you.`;
   }
   function settingsProjectsBatchHeldWhoPassedUnnamed() {
     switch (currentLanguage()) {
       case "ar":
-        return `نجح الفحص الفاشل عند إعادة تشغيله. تُدمج الدفعة حالما تنجح الفحوصات الأخرى.`;
+        return `نجح الفحص الفاشل عند إعادة تشغيله. لا يلزمك فعل شيء.`;
       case "de":
-        return `Die fehlgeschlagene Überprüfung hat bei der Wiederholung bestanden. Das Bündel wird zusammengeführt, sobald die übrigen Überprüfungen bestanden sind.`;
+        return `Die fehlgeschlagene Überprüfung hat beim erneuten Lauf bestanden. Du musst nichts tun.`;
       case "es":
-        return `La comprobación fallida se superó al repetirla. El lote se fusiona en cuanto se superen las demás comprobaciones.`;
+        return `La comprobación que falló se superó al volver a ejecutarse. No necesitas hacer nada.`;
       case "fr":
-        return `La vérification en échec a réussi à la relance. Le lot sera fusionné dès que les autres vérifications auront réussi.`;
+        return `La vérification en échec a réussi en étant relancée. Rien n’est attendu de vous.`;
       case "ja":
-        return `失敗したチェックは再実行で合格しました。ほかのチェックが合格するとマージされます。`;
+        return `失敗したチェックは再実行で通過しました。あなたの操作は不要です。`;
       case "ko":
-        return `실패한 검사가 다시 실행해서 통과했어요. 다른 검사가 통과하면 병합돼요.`;
+        return `실패한 검사가 다시 실행되어 통과했습니다. 따로 할 일은 없습니다.`;
       case "pt-BR":
-        return `A verificação que falhou passou ao rodar de novo. O lote é mesclado assim que as outras verificações passarem.`;
+        return `A verificação que falhou passou ao rodar de novo. Nada é necessário de você.`;
       case "vi":
-        return `Lần chạy lại đã vượt qua kiểm tra bị thất bại. Lô sẽ gộp khi các kiểm tra khác đạt.`;
+        return `Kiểm tra bị thất bại đã đạt khi chạy lại. Bạn không cần làm gì.`;
       case "zh-Hans":
-        return `未通过的检查重新运行后通过了。其他检查通过后，这批改动就会合并。`;
+        return `未通过的检查重跑后已通过。不需要你做什么。`;
       case "zh-Hant":
-        return `未通過的檢查重新執行後通過了。其他檢查通過後，批次就會合併。`;
+        return `未通過的檢查重跑後已通過。不需要你做什麼。`;
       case "en-XA":
-        return `[Å ŕéŕûñ þáššéð ţĥé ƒáîļéð çĥéçķ. Ţĥé ƀáţçĥ ɱéŕĝéš öñçé ţĥé öţĥéŕ çĥéçķš þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥé ƒáîļéð çĥéçķ þáššéð ŵĥéñ ŕûñ áĝáîñ. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮A rerun passed the failed check. The batch merges once the other checks pass.‬`;
+        return `‮The failed check passed when run again. Nothing is needed from you.‬`;
     }
-    return `A rerun passed the failed check. The batch merges once the other checks pass.`;
+    return `The failed check passed when run again. Nothing is needed from you.`;
   }
   function settingsProjectsBatchHeldWhoRepairing(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `${key} يصلحها وسيتولى التعليق بنفسه. لا شيء مطلوب منك.`;
+        return `يصلح ${key} الفحوصات الفاشلة. لا يلزمك فعل شيء.`;
       case "de":
-        return `${key} repariert es und beantwortet das Anhalten selbst. Von dir wird nichts gebraucht.`;
+        return `${key} korrigiert die fehlgeschlagenen Überprüfungen. Du musst nichts tun.`;
       case "es":
-        return `${key} lo está reparando y resolverá la retención por sí mismo. No se necesita nada de ti.`;
+        return `${key} está corrigiendo las comprobaciones fallidas. No necesitas hacer nada.`;
       case "fr":
-        return `${key} le répare et lèvera la retenue lui-même. Rien n’est attendu de vous.`;
+        return `${key} corrige les vérifications en échec. Rien n’est attendu de vous.`;
       case "ja":
-        return `${key} が修復しており、保留への対応も行います。あなたの対応は不要です。`;
+        return `${key} が失敗したチェックを修正しています。あなたの操作は不要です。`;
       case "ko":
-        return `${key}이(가) 복구하고 있고 보류도 직접 해결해요. 할 일은 없어요.`;
+        return `${key}이(가) 실패한 검사를 고치고 있습니다. 따로 할 일은 없습니다.`;
       case "pt-BR":
-        return `${key} está reparando e resolve a retenção sozinho. Nada é preciso de você.`;
+        return `${key} está corrigindo as verificações que falharam. Nada é necessário de você.`;
       case "vi":
-        return `${key} đang sửa chữa và sẽ tự xử lý phần tạm giữ. Bạn không cần làm gì.`;
+        return `${key} đang sửa các kiểm tra thất bại. Bạn không cần làm gì.`;
       case "zh-Hans":
-        return `${key} 正在修复，并会自行处理暂缓。无需你做什么。`;
+        return `${key} 正在修正未通过的检查。不需要你做什么。`;
       case "zh-Hant":
-        return `${key} 正在修復，並會自行處理暫緩。不需要你做什麼。`;
+        return `${key} 正在修正未通過的檢查。不需要你做什麼。`;
       case "en-XA":
-        return `[${key} îš ŕéþáîŕîñĝ îţ áñð áñšŵéŕš ţĥé ĥöļð îţšéļƒ. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${key} îš ƒîẋîñĝ ţĥé ƒáîļéð çĥéçķš. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${key}‮ is repairing it and answers the hold itself. Nothing is needed from you.‬`;
+        return `${key}‮ is fixing the failed checks. Nothing is needed from you.‬`;
     }
-    return `${key} is repairing it and answers the hold itself. Nothing is needed from you.`;
+    return `${key} is fixing the failed checks. Nothing is needed from you.`;
   }
   function settingsProjectsBatchHeldWhoSentBack(input2) {
     const key = input2.key;
     switch (currentLanguage()) {
       case "ar":
-        return `${key} أرجع تغييرات ويصلح الباقي، والدفعة تنتظر تصحيحه. لا شيء مطلوب منك.`;
+        return `أخرج ${key} التغييرات التي فشلت ويصلح الباقي. لا يلزمك فعل شيء.`;
       case "de":
-        return `${key} hat Änderungen zurückgeschickt und korrigiert den Rest, und das Bündel wartet auf die Korrektur. Von dir wird nichts gebraucht.`;
+        return `${key} hat die fehlgeschlagenen Änderungen herausgenommen und korrigiert den Rest. Du musst nichts tun.`;
       case "es":
-        return `${key} devolvió cambios y está corrigiendo el resto, y el lote espera su corrección. No se necesita nada de ti.`;
+        return `${key} sacó los cambios que fallaron y está corrigiendo el resto. No necesitas hacer nada.`;
       case "fr":
-        return `${key} a renvoyé des modifications et corrige le reste, et le lot attend son correctif. Rien n’est attendu de vous.`;
+        return `${key} a retiré les changements en échec et corrige le reste. Rien n’est attendu de vous.`;
       case "ja":
-        return `${key} が変更を差し戻して残りを修正しており、一括プルリクエストはその修正を待っています。あなたの対応は不要です。`;
+        return `${key} が失敗した変更を外し、残りを修正しています。あなたの操作は不要です。`;
       case "ko":
-        return `${key}이(가) 변경을 돌려보내고 나머지를 수정하고 있으며, 일괄 끌어오기 요청은 그 수정을 기다려요. 할 일은 없어요.`;
+        return `${key}이(가) 실패한 변경을 빼고 나머지를 고치고 있습니다. 따로 할 일은 없습니다.`;
       case "pt-BR":
-        return `${key} devolveu alterações e está corrigindo o resto, e o lote aguarda a correção. Nada é preciso de você.`;
+        return `${key} tirou as alterações que falharam e está corrigindo o resto. Nada é necessário de você.`;
       case "vi":
-        return `${key} đã gửi trả lại một số thay đổi và đang sửa phần còn lại; lô đang chờ bản sửa đó. Bạn không cần làm gì.`;
+        return `${key} đã rút các thay đổi thất bại ra và đang sửa phần còn lại. Bạn không cần làm gì.`;
       case "zh-Hans":
-        return `${key} 退回了一些改动，正在修正其余部分，这批改动在等它的修正。无需你做什么。`;
+        return `${key} 移除了未通过的改动，正在修正其余部分。不需要你做什么。`;
       case "zh-Hant":
-        return `${key} 退回了一些變更，正在修正其餘部分，批次在等它的修正。不需要你做什麼。`;
+        return `${key} 移除了未通過的變更，正在修正其餘部分。不需要你做什麼。`;
       case "en-XA":
-        return `[${key} šéñţ çĥáñĝéš ƀáçķ áñð îš ƒîẋîñĝ ţĥé ŕéšţ, áñð ţĥé ƀáţçĥ ŵáîţš ƒöŕ îţš ƒîẋ. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${key} ţööķ öûţ ţĥé çĥáñĝéš ţĥáţ ƒáîļéð áñð îš ƒîẋîñĝ ţĥé ŕéšţ. Ñöţĥîñĝ îš ñééðéð ƒŕöɱ ýöû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${key}‮ sent changes back and is fixing the rest, and the batch waits for its fix. Nothing is needed from you.‬`;
+        return `${key}‮ took out the changes that failed and is fixing the rest. Nothing is needed from you.‬`;
     }
-    return `${key} sent changes back and is fixing the rest, and the batch waits for its fix. Nothing is needed from you.`;
+    return `${key} took out the changes that failed and is fixing the rest. Nothing is needed from you.`;
   }
   function settingsProjectsBatchLatestReport(input2) {
     const report = input2.report;
@@ -119032,6 +119396,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Its latest report: ‬${report}`;
     }
     return `Its latest report: ${report}`;
+  }
+  function settingsProjectsBatchMemberRefused(input2) {
+    const key = input2.key;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تضمين ${key}: ${reason}. لم يُرسل شيء وتبقى الدفعة معلّقة.`;
+      case "de":
+        return `${key} konnte nicht übernommen werden: ${reason}. Es wurde nichts gesendet und das Bündel bleibt angehalten.`;
+      case "es":
+        return `No se pudo incluir ${key}: ${reason}. No se envió nada y el lote sigue retenido.`;
+      case "fr":
+        return `${key} n’a pas pu être repris : ${reason}. Rien n’a été poussé et le lot reste en attente.`;
+      case "ja":
+        return `${key} を取り込めませんでした：${reason}。何も送信されておらず、一括プルリクエストは保留のままです。`;
+      case "ko":
+        return `${key}을(를) 포함할 수 없었어요: ${reason}. 아무것도 보내지 않았고, 일괄 끌어오기 요청은 보류 상태로 유지돼요.`;
+      case "pt-BR":
+        return `${key} não pôde ser incluído: ${reason}. Nada foi enviado e o lote continua retido.`;
+      case "vi":
+        return `Không thể đưa ${key} vào lô: ${reason}. Không có gì được đẩy lên và lô vẫn đang tạm giữ.`;
+      case "zh-Hans":
+        return `无法带入 ${key}：${reason}。未推送任何内容，这批改动保持暂缓。`;
+      case "zh-Hant":
+        return `無法帶入 ${key}：${reason}。沒有傳送任何內容，批次保持暫緩。`;
+      case "en-XA":
+        return `[${key} çöûļð ñöţ ƀé çáŕŕîéð: ${reason}. Ñöţĥîñĝ ŵáš þûšĥéð áñð ţĥé ƀáţçĥ šţáýš ĥéļð. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${key}‮ could not be carried: ‬${reason}‮. Nothing was pushed and the batch stays held.‬`;
+    }
+    return `${key} could not be carried: ${reason}. Nothing was pushed and the batch stays held.`;
   }
   function settingsProjectsBatchNeedsChange() {
     switch (currentLanguage()) {
@@ -119149,6 +119544,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Open ‬${label}`;
     }
     return `Open ${label}`;
+  }
+  function settingsProjectsBatchOpenCard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `افتح بطاقتها`;
+      case "de":
+        return `Karte öffnen`;
+      case "es":
+        return `Abrir su tarjeta`;
+      case "fr":
+        return `Ouvrir sa carte`;
+      case "ja":
+        return `カードを開く`;
+      case "ko":
+        return `카드 열기`;
+      case "pt-BR":
+        return `Abrir cartão`;
+      case "vi":
+        return `Mở thẻ`;
+      case "zh-Hans":
+        return `打开卡片`;
+      case "zh-Hant":
+        return `開啟卡片`;
+      case "en-XA":
+        return `[Öþéñ îţš çáŕð ~~~~~]`;
+      case "ar-XB":
+        return `‮Open its card‬`;
+    }
+    return `Open its card`;
   }
   function settingsProjectsBatchOpenTask(input2) {
     const key = input2.key;
@@ -119296,6 +119720,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Combining the batch again. Its checks run on the new version.‬`;
     }
     return `Combining the batch again. Its checks run on the new version.`;
+  }
+  function settingsProjectsBatchReviewFix() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `راجع التصحيح`;
+      case "de":
+        return `Korrektur prüfen`;
+      case "es":
+        return `Revisar la corrección`;
+      case "fr":
+        return `Examiner le correctif`;
+      case "ja":
+        return `修正を確認`;
+      case "ko":
+        return `수정 검토`;
+      case "pt-BR":
+        return `Revisar a correção`;
+      case "vi":
+        return `Xem bản sửa`;
+      case "zh-Hans":
+        return `查看修正`;
+      case "zh-Hant":
+        return `檢視修正`;
+      case "en-XA":
+        return `[Ŕéṽîéŵ ţĥé ƒîẋ ~~~~~]`;
+      case "ar-XB":
+        return `‮Review the fix‬`;
+    }
+    return `Review the fix`;
   }
   function settingsProjectsBatchSendBack() {
     switch (currentLanguage()) {
@@ -119453,6 +119906,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Try again‬`;
     }
     return `Try again`;
+  }
+  function settingsProjectsBatchTryAgainEffect() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إعادة المحاولة تدمج الدفعة مجددًا وتعيد تشغيل كل الفحوصات.`;
+      case "de":
+        return `Erneut versuchen setzt das Bündel neu zusammen und führt alle Überprüfungen noch einmal aus.`;
+      case "es":
+        return `Volver a intentar vuelve a combinar el lote y ejecuta de nuevo todas las comprobaciones.`;
+      case "fr":
+        return `Réessayer recombine le lot et relance toutes les vérifications.`;
+      case "ja":
+        return `再試行するとバッチを組み直し、すべてのチェックをやり直します。`;
+      case "ko":
+        return `다시 시도하면 배치를 다시 묶고 모든 검사를 처음부터 다시 실행합니다.`;
+      case "pt-BR":
+        return `Tentar de novo combina o lote novamente e roda todas as verificações outra vez.`;
+      case "vi":
+        return `Thử lại sẽ kết hợp lại lô và chạy lại mọi kiểm tra.`;
+      case "zh-Hans":
+        return `重试会重新组合这批改动，并把所有检查重跑一遍。`;
+      case "zh-Hant":
+        return `再試一次會重新組合這個批次，並將所有檢查重跑一遍。`;
+      case "en-XA":
+        return `[Ţŕý áĝáîñ çöɱƀîñéš ţĥé ƀáţçĥ áĝáîñ áñð ŕûñš éṽéŕý çĥéçķ öṽéŕ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Try again combines the batch again and runs every check over.‬`;
+    }
+    return `Try again combines the batch again and runs every check over.`;
   }
   function settingsProjectsBatchWaiting() {
     switch (currentLanguage()) {
@@ -160959,6 +161441,93 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${name} is already one of your projects. Type what you want done with it in the message box.`;
   }
+  function welcomeGreetingStartersLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أو ابدأ بواحدة من هذه:`;
+      case "de":
+        return `Oder starte mit einem hiervon:`;
+      case "es":
+        return `O empieza con una de estas:`;
+      case "fr":
+        return `Ou commencez par l’une de celles-ci :`;
+      case "ja":
+        return `または、こちらから始めてみてください：`;
+      case "ko":
+        return `또는 여기서 시작해 보세요:`;
+      case "pt-BR":
+        return `Ou comece por um destes:`;
+      case "vi":
+        return `Hoặc bắt đầu bằng một gợi ý mở đầu:`;
+      case "zh-Hans":
+        return `或者从这里开始：`;
+      case "zh-Hant":
+        return `或是從這裡開始：`;
+      case "en-XA":
+        return `[Öŕ šţáŕţ ŵîţĥ öñé: ~~~~~~]`;
+      case "ar-XB":
+        return `‮Or start with one:‬`;
+    }
+    return `Or start with one:`;
+  }
+  function welcomeGreetingSub() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أخبرني في مربع الرسالة.`;
+      case "de":
+        return `Sag es mir im Nachrichtenfeld.`;
+      case "es":
+        return `Dímelo en el cuadro de mensaje.`;
+      case "fr":
+        return `Dites-le-moi dans la zone de message.`;
+      case "ja":
+        return `メッセージ欄で教えてください。`;
+      case "ko":
+        return `메시지 상자에 알려 주세요.`;
+      case "pt-BR":
+        return `Me diga na caixa de mensagem.`;
+      case "vi":
+        return `Hãy cho tôi biết trong ô tin nhắn.`;
+      case "zh-Hans":
+        return `在消息框里告诉我。`;
+      case "zh-Hant":
+        return `在訊息框告訴我。`;
+      case "en-XA":
+        return `[Ţéļļ ɱé îñ ţĥé ɱéššáĝé ƀöẋ. ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tell me in the message box.‬`;
+    }
+    return `Tell me in the message box.`;
+  }
+  function welcomeGreetingTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ما الذي نعمل عليه أولًا؟`;
+      case "de":
+        return `Woran sollen wir zuerst arbeiten?`;
+      case "es":
+        return `¿En qué trabajamos primero?`;
+      case "fr":
+        return `Sur quoi travaillons-nous en premier ?`;
+      case "ja":
+        return `最初に何に取り組みましょうか？`;
+      case "ko":
+        return `무엇부터 함께 시작할까요?`;
+      case "pt-BR":
+        return `No que vamos trabalhar primeiro?`;
+      case "vi":
+        return `Chúng ta nên làm gì trước tiên?`;
+      case "zh-Hans":
+        return `我们先做什么？`;
+      case "zh-Hant":
+        return `我們先做什麼？`;
+      case "en-XA":
+        return `[Ŵĥáţ šĥöûļð ŵé ŵöŕķ öñ ƒîŕšţ? ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮What should we work on first?‬`;
+    }
+    return `What should we work on first?`;
+  }
   function welcomeLabelActivity() {
     switch (currentLanguage()) {
       case "ar":
@@ -161075,6 +161644,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Next`;
   }
+  function welcomeStarterBuild() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بناء شيء جديد`;
+      case "de":
+        return `Etwas Neues bauen`;
+      case "es":
+        return `Crear algo nuevo`;
+      case "fr":
+        return `Créer quelque chose de nouveau`;
+      case "ja":
+        return `新しいものを作る`;
+      case "ko":
+        return `새로운 것 만들기`;
+      case "pt-BR":
+        return `Criar algo novo`;
+      case "vi":
+        return `Tạo một thứ mới`;
+      case "zh-Hans":
+        return `做一个新东西`;
+      case "zh-Hant":
+        return `做一個新東西`;
+      case "en-XA":
+        return `[Ɓûîļð šöɱéţĥîñĝ ñéŵ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Build something new‬`;
+    }
+    return `Build something new`;
+  }
+  function welcomeStarterBuildWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ابنِ لي `;
+      case "de":
+        return `Bau mir `;
+      case "es":
+        return `Créame `;
+      case "fr":
+        return `Crée-moi `;
+      case "ja":
+        return `次を作ってください：`;
+      case "ko":
+        return `다음을 만들어 주세요: `;
+      case "pt-BR":
+        return `Crie para mim `;
+      case "vi":
+        return `Tạo cho tôi `;
+      case "zh-Hans":
+        return `帮我做一个`;
+      case "zh-Hant":
+        return `幫我做一個`;
+      case "en-XA":
+        return `[Ɓûîļð ɱé  ~~~]`;
+      case "ar-XB":
+        return `‮Build me ‬`;
+    }
+    return `Build me `;
+  }
   function welcomeStarterClone() {
     switch (currentLanguage()) {
       case "ar":
@@ -161132,6 +161759,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Clone the project at ‬`;
     }
     return `Clone the project at `;
+  }
+  function welcomeStarterFind() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البحث عن معلومة`;
+      case "de":
+        return `Etwas herausfinden`;
+      case "es":
+        return `Averiguar algo`;
+      case "fr":
+        return `Se renseigner sur quelque chose`;
+      case "ja":
+        return `何か調べる`;
+      case "ko":
+        return `무언가 알아보기`;
+      case "pt-BR":
+        return `Descobrir algo`;
+      case "vi":
+        return `Tìm hiểu một điều gì đó`;
+      case "zh-Hans":
+        return `查点东西`;
+      case "zh-Hant":
+        return `查些資料`;
+      case "en-XA":
+        return `[Ƒîñð šöɱéţĥîñĝ öûţ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Find something out‬`;
+    }
+    return `Find something out`;
+  }
+  function welcomeStarterFindWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ابحث عن `;
+      case "de":
+        return `Finde heraus, `;
+      case "es":
+        return `Averigua `;
+      case "fr":
+        return `Renseigne-toi sur `;
+      case "ja":
+        return `次を調べてください：`;
+      case "ko":
+        return `다음을 알아봐 주세요: `;
+      case "pt-BR":
+        return `Descubra `;
+      case "vi":
+        return `Tìm hiểu `;
+      case "zh-Hans":
+        return `帮我查一下`;
+      case "zh-Hant":
+        return `幫我查一下`;
+      case "en-XA":
+        return `[Ƒîñð öûţ  ~~~]`;
+      case "ar-XB":
+        return `‮Find out ‬`;
+    }
+    return `Find out `;
   }
   function welcomeStarterFirstmate() {
     switch (currentLanguage()) {
@@ -161278,6 +161963,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Work in a folder on my computer‬`;
     }
     return `Work in a folder on my computer`;
+  }
+  function welcomeStarterFolderDraftProject(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `في ${name}، `;
+      case "de":
+        return `In ${name}: `;
+      case "es":
+        return `En ${name}, `;
+      case "fr":
+        return `Dans ${name}, `;
+      case "ja":
+        return `${name} で、`;
+      case "ko":
+        return `${name}에서 `;
+      case "pt-BR":
+        return `Em ${name}, `;
+      case "vi":
+        return `Trong ${name}, `;
+      case "zh-Hans":
+        return `在 ${name} 里，`;
+      case "zh-Hant":
+        return `在 ${name} 裡，`;
+      case "en-XA":
+        return `[Îñ ${name},  ~~]`;
+      case "ar-XB":
+        return `‮In ‬${name}‮, ‬`;
+    }
+    return `In ${name}, `;
   }
   function welcomeStarterFolderWords() {
     switch (currentLanguage()) {
@@ -163238,6 +163953,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardConsentUsesEvents,
     cardConsentUsesLine,
     cardConsentUsesWhy,
+    cardCreditsKeepWaiting,
     cardCrewmateAddFiles,
     cardCrewmateLog,
     cardCrewmateSendFailed,
@@ -163282,10 +163998,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardLastPartWaiting,
     cardLastPartWays,
     cardLeaveAside,
+    cardLeaveAsideDecisionRest,
     cardLeaveAsideRest,
     cardLeaveHide,
     cardLeaveHidePanelRest,
     cardLeaveHideRest,
+    cardLinkRefused,
+    cardLinkRefusedDismiss,
     cardModelCreditsMove,
     cardModelCreditsOthers,
     cardModelCreditsSpent,
@@ -164368,6 +165087,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferNotNow,
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
+    integrationsForgeSignedIn,
     integrationsGoogleAgentOn,
     integrationsGoogleAgentRefused,
     integrationsGoogleAgentRefusedDetail,
@@ -164476,6 +165196,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     keptReviewUnnamed,
     keptSignIn,
     keptUnclear,
+    knowledgeDirectionActivityNoLongerHeard,
+    knowledgeDirectionActivityNotHeard,
+    knowledgeDirectionActivityNowHeard,
     menuBrowserCopy,
     menuBrowserPaste,
     menuBrowserSelectAll,
@@ -166189,6 +166912,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsBatchAnswerYourself,
     settingsProjectsBatchChanges,
     settingsProjectsBatchCheckingFix,
+    settingsProjectsBatchFixRefused,
     settingsProjectsBatchGap,
     settingsProjectsBatchGapDescription,
     settingsProjectsBatchGapHours,
@@ -166199,6 +166923,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsBatchHeldChecks,
     settingsProjectsBatchHeldChecksUnnamed,
     settingsProjectsBatchHeldNoWay,
+    settingsProjectsBatchHeldNotCarried,
     settingsProjectsBatchHeldRefused,
     settingsProjectsBatchHeldRules,
     settingsProjectsBatchHeldTitleApprove,
@@ -166219,18 +166944,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsBatchHeldWhoRepairing,
     settingsProjectsBatchHeldWhoSentBack,
     settingsProjectsBatchLatestReport,
+    settingsProjectsBatchMemberRefused,
     settingsProjectsBatchNeedsChange,
     settingsProjectsBatchNeedsReason,
     settingsProjectsBatchNoHost,
     settingsProjectsBatchOpen,
+    settingsProjectsBatchOpenCard,
     settingsProjectsBatchOpenTask,
     settingsProjectsBatchOwn,
     settingsProjectsBatchReason,
     settingsProjectsBatchReasonPlaceholder,
     settingsProjectsBatchRetried,
+    settingsProjectsBatchReviewFix,
     settingsProjectsBatchSendBack,
     settingsProjectsBatchSentBack,
     settingsProjectsBatchTryAgain,
+    settingsProjectsBatchTryAgainEffect,
     settingsProjectsBatchWaiting,
     settingsProjectsBatchWaitingSince,
     settingsProjectsBatchWaitingSinceHost,
@@ -167573,17 +168302,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     welcomeFolderAdded,
     welcomeFolderAddedGit,
     welcomeFolderAlreadyAdded,
+    welcomeGreetingStartersLead,
+    welcomeGreetingSub,
+    welcomeGreetingTitle,
     welcomeLabelActivity,
     welcomeLabelBox,
     welcomeLabelTasks,
     welcomeNext,
+    welcomeStarterBuild,
+    welcomeStarterBuildWords,
     welcomeStarterClone,
     welcomeStarterCloneWords,
+    welcomeStarterFind,
+    welcomeStarterFindWords,
     welcomeStarterFirstmate,
     welcomeStarterFirstmateDraftPath,
     welcomeStarterFirstmateLead,
     welcomeStarterFirstmateWords,
     welcomeStarterFolder,
+    welcomeStarterFolderDraftProject,
     welcomeStarterFolderWords,
     welcomeStarterNew,
     welcomeStarterNewWords,
@@ -168201,6 +168938,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardConsentUsesEvents": ["count", "integration", "names"],
     "cardConsentUsesLine": ["integration", "names"],
     "cardConsentUsesWhy": ["why"],
+    "cardCreditsKeepWaiting": [],
     "cardCrewmateAddFiles": [],
     "cardCrewmateLog": [],
     "cardCrewmateSendFailed": [],
@@ -168245,10 +168983,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardLastPartWaiting": [],
     "cardLastPartWays": [],
     "cardLeaveAside": [],
+    "cardLeaveAsideDecisionRest": [],
     "cardLeaveAsideRest": [],
     "cardLeaveHide": [],
     "cardLeaveHidePanelRest": [],
     "cardLeaveHideRest": [],
+    "cardLinkRefused": [],
+    "cardLinkRefusedDismiss": [],
     "cardModelCreditsMove": ["model"],
     "cardModelCreditsOthers": [],
     "cardModelCreditsSpent": ["account", "model"],
@@ -169331,6 +170072,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferNotNow": [],
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
+    "integrationsForgeSignedIn": ["name"],
     "integrationsGoogleAgentOn": [],
     "integrationsGoogleAgentRefused": [],
     "integrationsGoogleAgentRefusedDetail": [],
@@ -169439,6 +170181,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "keptReviewUnnamed": ["place"],
     "keptSignIn": ["place"],
     "keptUnclear": ["place"],
+    "knowledgeDirectionActivityNoLongerHeard": [],
+    "knowledgeDirectionActivityNotHeard": [],
+    "knowledgeDirectionActivityNowHeard": [],
     "menuBrowserCopy": [],
     "menuBrowserPaste": [],
     "menuBrowserSelectAll": [],
@@ -171152,6 +171897,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsBatchAnswerYourself": [],
     "settingsProjectsBatchChanges": [],
     "settingsProjectsBatchCheckingFix": ["key"],
+    "settingsProjectsBatchFixRefused": ["key", "reason"],
     "settingsProjectsBatchGap": [],
     "settingsProjectsBatchGapDescription": [],
     "settingsProjectsBatchGapHours": ["count"],
@@ -171162,6 +171908,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsBatchHeldChecks": ["checks", "count", "since"],
     "settingsProjectsBatchHeldChecksUnnamed": ["count", "since"],
     "settingsProjectsBatchHeldNoWay": ["since"],
+    "settingsProjectsBatchHeldNotCarried": ["count", "since"],
     "settingsProjectsBatchHeldRefused": ["detail", "since"],
     "settingsProjectsBatchHeldRules": ["since"],
     "settingsProjectsBatchHeldTitleApprove": [],
@@ -171182,18 +171929,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsBatchHeldWhoRepairing": ["key"],
     "settingsProjectsBatchHeldWhoSentBack": ["key"],
     "settingsProjectsBatchLatestReport": ["report"],
+    "settingsProjectsBatchMemberRefused": ["key", "reason"],
     "settingsProjectsBatchNeedsChange": [],
     "settingsProjectsBatchNeedsReason": [],
     "settingsProjectsBatchNoHost": [],
     "settingsProjectsBatchOpen": ["label"],
+    "settingsProjectsBatchOpenCard": [],
     "settingsProjectsBatchOpenTask": ["key"],
     "settingsProjectsBatchOwn": [],
     "settingsProjectsBatchReason": ["title"],
     "settingsProjectsBatchReasonPlaceholder": [],
     "settingsProjectsBatchRetried": [],
+    "settingsProjectsBatchReviewFix": [],
     "settingsProjectsBatchSendBack": [],
     "settingsProjectsBatchSentBack": ["count"],
     "settingsProjectsBatchTryAgain": [],
+    "settingsProjectsBatchTryAgainEffect": [],
     "settingsProjectsBatchWaiting": [],
     "settingsProjectsBatchWaitingSince": ["place", "since"],
     "settingsProjectsBatchWaitingSinceHost": ["since"],
@@ -172536,17 +173287,25 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "welcomeFolderAdded": ["name"],
     "welcomeFolderAddedGit": ["name"],
     "welcomeFolderAlreadyAdded": ["name"],
+    "welcomeGreetingStartersLead": [],
+    "welcomeGreetingSub": [],
+    "welcomeGreetingTitle": [],
     "welcomeLabelActivity": [],
     "welcomeLabelBox": [],
     "welcomeLabelTasks": [],
     "welcomeNext": [],
+    "welcomeStarterBuild": [],
+    "welcomeStarterBuildWords": [],
     "welcomeStarterClone": [],
     "welcomeStarterCloneWords": [],
+    "welcomeStarterFind": [],
+    "welcomeStarterFindWords": [],
     "welcomeStarterFirstmate": [],
     "welcomeStarterFirstmateDraftPath": ["path"],
     "welcomeStarterFirstmateLead": [],
     "welcomeStarterFirstmateWords": [],
     "welcomeStarterFolder": [],
+    "welcomeStarterFolderDraftProject": ["name"],
     "welcomeStarterFolderWords": [],
     "welcomeStarterNew": [],
     "welcomeStarterNewWords": [],
@@ -172793,6 +173552,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "restore-account",
     "move-flagship",
     "decline-move-back",
+    "decline-offer",
     "retry-firstmate",
     "try-again",
     "keep-going-on-credits",
@@ -174317,7 +175077,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   ]);
   object({
     op: _enum(["add", "revise", "retire"]),
-    direction: knowledgeDirectionRowSchema
+    direction: knowledgeDirectionRowSchema,
+    /** Whether the direction's previous revision was heard from the captain; absent on add. */
+    wasHeard: boolean().optional()
   });
   const knowledgeEntryArgsSchema = strictObject({
     id: entryIdSchema,
@@ -185397,12 +186159,12 @@ ${REVISION_HIGHLIGHT_STYLE}`;
       box: welcomeLabelBox()
     };
   }
-  const WELCOME_WORDS = english(chapterWords);
-  const WELCOME_STARTERS_LEAD = english(() => welcomeStartersLead());
+  english(chapterWords);
+  english(() => welcomeStartersLead());
   const WELCOME_STARTERS = english(starters);
-  const WELCOME_FIRSTMATE_STARTER = english(firstmateStarter);
-  const WELCOME_LABELS = english(labels);
-  const WELCOME_FOLDER_STARTER = WELCOME_STARTERS[2];
+  english(firstmateStarter);
+  english(labels);
+  WELCOME_STARTERS[2];
   const WELCOME_CHAPTERS = 5;
   const round = (value) => Math.round(value * 10) / 10;
   const wire = (near) => `color-mix(in srgb,var(--wire-accent) ${Math.round(near * 100)}%,var(--wire-dim))`;
@@ -185597,20 +186359,6 @@ ${STAGE_PART}
 ${startersHtml()}`;
   }
   english(welcomeBody);
-  `<p>A picture of the window, one part per press, each with its words:</p>
-<ul>
-<li>The message box: ${WELCOME_WORDS.box}</li>
-<li>A card: ${WELCOME_WORDS.card}</li>
-<li>${WELCOME_LABELS.activity}, on the left: ${WELCOME_WORDS.activity}</li>
-<li>${WELCOME_LABELS.tasks}, on the right: ${WELCOME_WORDS.tasks}</li>
-</ul>
-<p>${WELCOME_STARTERS_LEAD} ${WELCOME_STARTERS.map(
-    (starter) => starter === WELCOME_FOLDER_STARTER ? (
-      // i18n-exempt: the answer the record keeps, served to the first mate
-      `${starter.label} (opens the system's folder picker and adds the chosen folder as a project; a window on another computer puts “${starter.words.trim()}” in the message box)`
-    ) : `${starter.label} (puts “${starter.words.trim()}” in the message box)`
-  ).join(", ")}. ${// i18n-exempt: the answer the record keeps, served to the first mate
-  `${WELCOME_FIRSTMATE_STARTER.lead} ${WELCOME_FIRSTMATE_STARTER.label} (opens the system's folder picker and puts “${WELCOME_FIRSTMATE_STARTER.words.trim()}” with the chosen folder path in the message box; a window on another computer puts “${WELCOME_FIRSTMATE_STARTER.words.trim()}” in the message box)`}.</p>`;
   function appBodyOf(saved) {
     return saved.includes(WELCOME_BODY_MARK) ? welcomeBody() : void 0;
   }
@@ -187198,7 +187946,7 @@ ${startersHtml()}`;
         base: string()
       }).optional()
     }).optional(),
-    /** Declared the held batch's fix: it joins that batch and ends the hold. */
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.fixes` on load. */
     fix: literal(true).optional(),
     /**
      * The held batch version a fix was built on, once its approval or a combine
@@ -187249,6 +187997,58 @@ ${startersHtml()}`;
      */
     notRun: array(string()).optional()
   });
+  const batchTrialSchema = object({
+    /** The fix's task, whose story was confirmed. */
+    task: string(),
+    /** The fix's confirmed version on its own branch. */
+    version: string(),
+    head: string(),
+    base: string(),
+    /** The held members, then the fix, each with its commit at `head`. */
+    members: array(batchMemberSchema),
+    at: number(),
+    /** The checks that failed at `head` as last read; gone once they read otherwise. */
+    failed: array(string()).optional(),
+    /**
+     * The commit of generated files the project's checks added on the run, written again
+     * on it and pushed: `head` then names it (docs/forge.md, "A generated commit").
+     */
+    generated: string().optional()
+  });
+  const batchRepairRefusalSchema = object({
+    head: string(),
+    reason: string(),
+    at: number(),
+    /** Whether the refusal came from an ended approval or from a combine failure. */
+    cause: _enum(["approval", "combine"]).optional()
+  });
+  const batchRepairFixSchema = object({
+    taskId: string(),
+    /** The exact commit its task had committed as it declared it. */
+    boundCommit: string().optional(),
+    /** The held version it builds on, once verified by an approval or combine. */
+    base: string().optional(),
+    /** The approved version of the fix, when approved in line or promoted. */
+    approved: string().optional(),
+    /** The batch's early run with this fix before approval. */
+    trial: batchTrialSchema.optional(),
+    /** Why this fix could not be carried by a combine or early run; clears on a new version. */
+    refusal: batchRepairRefusalSchema.optional()
+  });
+  const batchRepairMemberSchema = object({
+    taskId: string(),
+    head: string(),
+    /** Why this member could not be carried (for example, its approval ended while held). */
+    refusal: batchRepairRefusalSchema.optional()
+  });
+  const batchRepairSetSchema = object({
+    held: array(string()),
+    members: array(batchRepairMemberSchema),
+    sentBack: array(string()),
+    fixes: array(batchRepairFixSchema),
+    awaits: string().optional(),
+    passed: object({ head: string(), checks: array(string()) }).optional()
+  });
   const openBatchSchema = object({
     /** Approved repository address when this batch branch was first pushed. */
     origin: string().nullable().optional(),
@@ -187282,20 +188082,9 @@ ${startersHtml()}`;
     unconfirmed: object({ head: string(), mergeTask: string().optional(), pending: number().optional() }).optional(),
     /** Its members, or the words of one, changed since it was pushed: the next pass combines it again. */
     stale: literal(true).optional(),
-    /**
-     * The repair whose declaration sent changes back beside its own fix: the
-     * batch stays held at its version until that task's change is approved,
-     * even once every member has left. Empty once that task closed first: the
-     * batch stays held until another declared fix is approved or Try again.
-     */
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.awaits` on load. */
     awaits: string().optional(),
-    /**
-     * Its repair's judgment that the held version passed on a rerun of its
-     * failed checks, such as the project's own rerun of the failed tests: at
-     * `head`, the failed checks named in `checks` are answered, and the batch
-     * merges once every other check passed. A fix declared meanwhile goes to
-     * the next batch. A combine at a new version drops it.
-     */
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.passed` on load. */
     passed: object({ head: string(), checks: array(string()) }).optional(),
     /** How many times it was held, counted at each fresh hold; absent before its first. */
     holds: number().int().positive().optional(),
@@ -187314,34 +188103,8 @@ ${startersHtml()}`;
      * then `head`. Taken once per combine; the next combine starts without it.
      */
     generated: string().optional(),
-    /**
-     * The batch's own checks run early on a held batch's declared fix
-     * (docs/forge.md, "A held batch"): once the fix's story is confirmed on
-     * its own branch at `version`, built on the newest held version, the held
-     * members plus the fix's own difference are combined at `head` and pushed
-     * to the batch's branch and pull request, while `head` and `members` above
-     * stay the held version. The fix is no member until approved; approved at
-     * `version` with the checks at `head` passed, the batch merges `head` as it
-     * is. `failed` names the checks that failed there.
-     */
-    trial: object({
-      /** The fix's task, whose story was confirmed. */
-      task: string(),
-      /** The fix's confirmed version on its own branch. */
-      version: string(),
-      head: string(),
-      base: string(),
-      /** The held members, then the fix, each with its commit at `head`. */
-      members: array(batchMemberSchema),
-      at: number(),
-      /** The checks that failed at `head` as last read; gone once they read otherwise. */
-      failed: array(string()).optional(),
-      /**
-       * The commit of generated files the project's checks added on the run, written again
-       * on it and pushed: `head` then names it (docs/forge.md, "A generated commit").
-       */
-      generated: string().optional()
-    }).optional()
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.fixes[].trial` on read. */
+    trial: batchTrialSchema.optional()
   });
   const batchReceiptSchema = object({
     taskId: string(),
@@ -187481,31 +188244,21 @@ ${startersHtml()}`;
     leftOut: array(batchLeftOutSchema),
     /** The merges the project allows, as last read where it lives. */
     ways: mergeWaysSchema.optional(),
-    /** Tasks whose change a repair declared the held batch's fix. */
+    /**
+     * The held batch's one repair set (`BatchRepairSet`): replaces `fixes`, `held`, `fixBases`,
+     * `fixHeads`, `open.awaits`, `open.trial`, `open.passed` and `line[].fix`, and outlives the
+     * batch while a declared fix is outstanding.
+     */
+    repairSet: batchRepairSetSchema.optional(),
+    /** Legacy read-only field mapped into `repairSet` on read. */
     fixes: array(string()).optional(),
     /** Every send-back of an open task's change, oldest first (`BatchSendBack`). */
     sentBack: array(batchSendBackSchema).optional(),
-    /**
-     * Every version of the project's batch that held, newest first, kept
-     * while a declared fix is outstanding and otherwise until a batch merges
-     * or ends, through each combine and a batch closed and put back in line:
-     * a declared fix built on one of them
-     * combines as its own difference from that version, so it can change what
-     * members wrote, and never carries a change sent back.
-     */
+    /** Legacy read-only field mapped into `repairSet` on read. */
     held: array(string()).optional(),
-    /**
-     * The held version each declared fix was verified to build on, by task,
-     * kept with its repair, not with the change in line or in the batch, until
-     * a batch merges with the fix or its task closes: every later version of
-     * the fix is carried from it, or left out when it no longer builds on it.
-     */
+    /** Legacy read-only field mapped into `repairSet` on read. */
     fixBases: record(string(), string()).optional(),
-    /**
-     * The exact commit each declared fix's task had committed as it declared
-     * it, by task, kept as long as the declaration: another task's change
-     * approved at that commit, and no other, carries the same declaration.
-     */
+    /** Legacy read-only field mapped into `repairSet` on read. */
     fixHeads: record(string(), string()).optional(),
     /**
      * When the project's last batch formed from the line (epoch ms): a

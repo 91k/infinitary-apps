@@ -44,6 +44,7 @@ import {
   savedServedStartersSchema,
   servedBaselinesSchema,
 } from "@shared/modelSlots";
+import { type OfferDecline, offerDeclinesSchema } from "@shared/offerAnswers";
 import { ownColorThemesSchema } from "@shared/ownColorThemes";
 import type { OwnList, OwnListChange } from "@shared/ownList";
 import {
@@ -1066,5 +1067,18 @@ export class SettingsStore {
 
   setSupervisionSessionFile(path: string | null): void {
     this.set("supervision-session-file", path);
+  }
+
+  /**
+   * Declined app-raised offers kept at the home (INF-9313 part 2): offer kind,
+   * subject, choices offered and when the no came. An unreadable record is empty.
+   */
+  getOfferDeclines(): OfferDecline[] {
+    const parsed = offerDeclinesSchema.safeParse(this.get("app-offer-declines"));
+    return parsed.success ? parsed.data : [];
+  }
+
+  setOfferDeclines(entries: readonly OfferDecline[]): void {
+    this.set("app-offer-declines", entries);
   }
 }

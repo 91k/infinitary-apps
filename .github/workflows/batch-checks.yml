@@ -256,7 +256,7 @@ jobs:
       hosted: true
       mac_runner: ${{ fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
       native_runner: *batch-native
-      batch_retry_lanes: ${{ needs.read-mac-retry.outputs.lanes }}
+      lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The critical path (INF-2507; docs/testing.md, "The critical path") on the
   # batch's version, in a job of its own, so the batch's check runs it

@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { selectLanes } from "../scripts/check-lanes.mjs";
 import { sharesOneApp } from "../scripts/e2e-alone.ts";
 import { budget, linuxParts } from "../scripts/journey-budget.ts";
 import {
@@ -334,12 +335,16 @@ describe("each Mac job's kind", () => {
       const inputs = {
         mac_runner: workflowValue(passed.mac_runner!, { vars }),
         native_runner: workflowValue(passed.native_runner!, { vars }),
-        batch_retry_lanes:
-          passed.batch_retry_lanes && workflowValue(passed.batch_retry_lanes, { needs }),
+        lanes: passed.lanes ? (workflowValue(passed.lanes, { needs }) as string) : "",
       };
+      // verify.yml's request job selects the named lanes (scripts/check-lanes.mjs).
+      const request = inputs.lanes
+        ? { outputs: { lanes: JSON.stringify(selectLanes(JSON.parse(inputs.lanes)).lanes) } }
+        : {};
       const lanes = workflowValue(String(verify.strategy?.matrix?.lane), {
         inputs,
         vars,
+        needs: { request },
       }) as string[];
       const placed = Object.fromEntries(
         lanes.map((lane) => [
@@ -583,6 +588,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The swept batch and main's sort of each push (INF-2430's plan, piece 3).
     "main.yml:sort",
     "main.yml:covered",
+    // Main's mark of a push a batch partly covered.
+    "main.yml:partial",
     // Main's stop on a push that merged an outside pull request (INF-6982).
     "main.yml:outside",
     // Main's last job, which dispatches its alpha cut (INF-3738).

@@ -5,7 +5,7 @@ source:
   "#on-a-mac":
     "41e34bebe6aafab9"
   "#on-linux":
-    "1b2a1fa32e713126"
+    "ecca2a66dbe6c87a"
   "#on-windows":
     "58efc96df0345ded"
   "#on-iphone-and-ipad":
@@ -30,7 +30,7 @@ Wählst du stattdessen das **ZIP**, öffne es und verschieb die entpackte Infini
 ## Auf Linux {#on-linux}
 
 Wähl das **.deb**-Paket für Ubuntu oder Debian oder das **.rpm**-Paket für Fedora und öffne es mit der Software-Installation deines Systems.
-Auf x64 nutz das Arch-Paketrezept für Arch oder Omarchy und das Nix-Rezept für NixOS; auf ARM64 nutz auf diesen Systemen das AppImage.
+Für Arch oder Omarchy nutz das Arch-Paketrezept; für NixOS das Nix-Rezept.
 Auf anderen x64- oder ARM64-Linux-Systemen lade das **AppImage** herunter, erlaube ihm in den Dateieigenschaften, als Programm zu laufen, und öffne es dann.
 Mit einem AppImage kann dein Computer nicht bestätigen, dass du es bist, deshalb lassen sich die Nutzungen deiner Crew dort nur von einem Telefon oder Mac erlauben, das sie freigibt; die .deb-, .rpm- und Arch-Pakete bestätigen dich auf dem Computer selbst.
 

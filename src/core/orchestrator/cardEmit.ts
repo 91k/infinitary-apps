@@ -655,11 +655,12 @@ export class CardEmits {
   }
 
   /**
-   * A decision asking a question the captain already answered on another
-   * closed card (INF-6523 part 4, `answeredQuestionRefusal`): read on the
-   * emitting task's cards and, for a reviewer, on every review of the same
-   * builder, since each round's Review finding card asks about one work.
-   * `asks_again` names the earlier card the author re-asks on purpose.
+   * A decision asking a question the captain already answered or declined on
+   * another closed card (INF-6523 part 4, INF-9684 part 3,
+   * `answeredQuestionRefusal`): read on the emitting task's cards and, for a
+   * builder or any independent review of it, across the builder and every
+   * review in that chain, matching `asksAbout`. `asks_again` names the
+   * earlier card the author re-asks on purpose.
    */
   private refuseAnsweredQuestion(
     resolved: string | undefined,
@@ -668,12 +669,10 @@ export class CardEmits {
   ): void {
     if (input.actions.length === 0 || !context.taskId || context.asksAgain === false) return;
     const scope = new Set([context.taskId]);
-    const builder = context.factsOf ?? (input.reviewTaskId ? context.taskId : undefined);
-    if (builder) {
-      scope.add(builder);
-      for (const child of this.host.tasks.graph.children(builder))
-        if (child.shape?.kind === "review") scope.add(child.id);
-    }
+    const builder = context.factsOf ?? context.taskId;
+    scope.add(builder);
+    for (const child of this.host.tasks.graph.children(builder))
+      if (child.shape?.kind === "review") scope.add(child.id);
     const store = this.host.cardStore;
     const earlier = () =>
       [...scope].flatMap((id) =>

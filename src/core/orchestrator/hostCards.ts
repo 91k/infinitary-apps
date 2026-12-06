@@ -18,6 +18,7 @@ import {
 import * as m from "@shared/i18n/messages.generated";
 import { cardWordsMark, englishOf, type Said, said, saidMark } from "@shared/i18n/said";
 import { INTEGRATIONS_WORDS } from "@shared/integrations";
+import { encodeDeclineOffer, normalizeOfferChoices } from "@shared/offerAnswers";
 import { SAVED_RESETS_PAGE } from "@shared/quota";
 import type { PlaceWords, SignInPlace } from "@shared/signIns";
 import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
@@ -441,12 +442,26 @@ export function savedResetsWords(
   return `${now} ${link}${cardWordsMark([USE_SAVED_RESET_SAID, ...labels])}`;
 }
 
+/** The non-decline choices a credits run-out card offers for one account. */
+export function creditsOfferChoices(input: {
+  credits?: unknown;
+  savedResets?: { provider: string; count: number };
+  offerAutoResets?: boolean;
+}): string[] {
+  const resetsPage = Boolean(input.savedResets && SAVED_RESETS_PAGE[input.savedResets.provider]);
+  const choices: string[] = [];
+  if (input.credits) choices.push("keep-going");
+  if (resetsPage) choices.push("saved-reset");
+  if (resetsPage && input.offerAutoResets) choices.push("auto-resets");
+  return normalizeOfferChoices(choices);
+}
+
 /**
- * The crew's run-out card (INF-4104 piece 2): crew work would drop to a
- * weaker model or wait because an account's allowance is spent, while its
- * provider says the account has credits and its Keep going on credits
- * switch is off. Its one choice turns the switch on; the app's Decline
- * leaves it off. The host raises it once per account until its allowance answers again.
+ * The crew's run-out card (INF-4104 piece 2; INF-9313 part 2): crew work
+ * would drop to a weaker model or wait because an account's allowance is
+ * spent, while its provider says the account has credits or a saved reset
+ * and its Keep going on credits switch is off. Keep waiting records a no for
+ * that account and computer while the card offers the same choices.
  */
 export function creditsOfferCard(input: {
   accountId: string;
@@ -483,6 +498,11 @@ export function creditsOfferCard(input: {
     : "";
   const key = computer ? `${input.accountId}@${computer.deviceId}` : input.accountId;
   const { credits } = input;
+  const choices = creditsOfferChoices({
+    credits,
+    savedResets: input.savedResets,
+    offerAutoResets: input.offerAutoResets,
+  });
   const waits = computer
     ? saidMark(said("cardSavedResetCrewWaitsThere", { where: computer.said.where }))
     : saidMark(said("cardSavedResetCrewWaits"));
@@ -501,6 +521,17 @@ export function creditsOfferCard(input: {
       ...(credits ? [keepGoingAction(key, true)] : []),
       ...(resetsPage ? [redeemSavedResetAction(key, !credits)] : []),
       ...(auto ? [autoResetsAction(key)] : []),
+      {
+        id: "keep-waiting",
+        label: m.cardCreditsKeepWaiting(),
+        variant: "secondary",
+        declines: true,
+        effect: {
+          kind: "host",
+          op: "decline-offer",
+          arg: encodeDeclineOffer({ kind: "credits", subject: key, choices }),
+        },
+      },
     ],
   };
 }
@@ -989,6 +1020,11 @@ export function claudeSwitchArg(from: string, to: string, tasks: readonly string
   return `${from}:${to}:${tasks.join(",")}`;
 }
 
+/** The choice signature a Claude switch card offers, used to match a recorded Keep waiting. */
+export function claudeSwitchChoices(to: string, tasks: readonly string[]): string[] {
+  return normalizeOfferChoices([`to:${to}`, ...tasks.map((id) => `task:${id}`)]);
+}
+
 /**
  * The offer to move work waiting on a spent Claude account to another one
  * with allowance (docs/claude-client.md, "Moving work between Claude
@@ -1066,6 +1102,18 @@ export function claudeSwitchCard(input: {
         label: m.cardClaudeSwitchKeepWaiting(),
         variant: "secondary",
         declines: true,
+        effect: {
+          kind: "host",
+          op: "decline-offer",
+          arg: encodeDeclineOffer({
+            kind: "claude-switch",
+            subject: input.from.id,
+            choices: claudeSwitchChoices(
+              input.to.id,
+              input.tasks.map((task) => task.id),
+            ),
+          }),
+        },
       },
     ],
   });

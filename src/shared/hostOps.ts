@@ -3,7 +3,9 @@
  * agent-down set, the consent card, and the idle-stall card): re-run an
  * account's sign-in (`arg` = account id), move the Firstmate flagship to
  * another provider (`arg` = provider id), decline a move-back offer and keep
- * the current first mate provider (`decline-move-back`), retry the failed Firstmate turn,
+ * the current first mate provider (`decline-move-back`), record a no on an
+ * app-raised offer (`decline-offer`, `arg` = JSON `DeclineOfferArg`; INF-9313
+ * part 2), retry the failed Firstmate turn,
  * try a refused account again (`arg` = account id; the only way a refusal
  * clears on the captain's word, W1 S9), turn an account's Keep going on
  * credits switch on from a run-out card (`arg` = account id; docs/quota.md),
@@ -59,6 +61,7 @@ export const HOST_OPS = [
   "restore-account",
   "move-flagship",
   "decline-move-back",
+  "decline-offer",
   "retry-firstmate",
   "try-again",
   "keep-going-on-credits",

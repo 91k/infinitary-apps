@@ -38,6 +38,7 @@ export const STEP_MODULES: Record<IntakeStep, { modules: readonly string[]; case
       "inc-23-proposer-skip-with-welcome-words",
       "inc-24-proposer-paged-waiting-tasks",
       "inc-26-proposer-existing-work-and-new",
+      "inc-31-proposer-outside-request-first",
     ],
   },
   send: {
@@ -85,6 +86,7 @@ export const SECTION_TO_STEPS: Readonly<Record<string, readonly IntakeStep[]>> =
   "Check starts": ["proposer", "send"],
   "Once main passes": ["reader", "proposer"],
   "After the click": ["proposer"],
+  "The outside request first": ["proposer"],
   "The review": ["wake", "proposer"],
   "Carrying it to the merge": ["wake"],
   "The send task": ["wake", "proposer", "send"],

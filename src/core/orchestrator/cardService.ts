@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { withAppDecline } from "@shared/cardDecline";
+import { appDeclineOf, withAppDecline } from "@shared/cardDecline";
 import {
   ANSWER_DONE_LABEL,
   cardCornerOf,
@@ -779,14 +779,14 @@ export class CardService {
    */
   private onTheStage(card: Card): Card {
     const shown = this.stageVersion(card);
+    const kind = cardPresentation(shown);
     const record = card.taskId ? this.host.tasks.get(card.taskId) : undefined;
     const answer = record && this.answerNoteForTask(record.id);
     return {
       ...shown,
-      corner: cardCornerOf(cardPresentation(shown)),
-      ...(cardPresentation(shown) === "note"
-        ? { noteDone: noteDoneOf(record?.key, answer?.id === shown.id) }
-        : {}),
+      corner:
+        kind === "decision" && !appDeclineOf(shown) ? cardCornerOf("note") : cardCornerOf(kind),
+      ...(kind === "note" ? { noteDone: noteDoneOf(record?.key, answer?.id === shown.id) } : {}),
       // A phone from before every note had its button still draws Done here.
       ...(answer?.id === shown.id && record
         ? {
@@ -960,7 +960,7 @@ export class CardService {
       // putting it away never resolves it. Words about someone else's card
       // are a steer to that author, not permission to withdraw it.
       throw new Error(
-        `Card "${id}" is not yours to close: only its author withdraws it, and only the captain dismisses a card they are looking at. To change what it says, revise it yourself under its full id with expected_revision, or write on its thread with reply.`,
+        `Card "${id}" is not yours to close: only its author withdraws it, and the captain ends a card with Decline or a choice. To pass the captain's words to its author, write on its thread with reply, or revise it under its full id with expected_revision; once its task has closed, tell the captain that Decline ends it.`,
       );
     }
     if (actor.kind === "crewmate" && card.taskId !== actor.taskId) {

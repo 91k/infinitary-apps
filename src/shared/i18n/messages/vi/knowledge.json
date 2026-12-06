@@ -1,4 +1,7 @@
 {
+  "knowledgeDirectionActivityNoLongerHeard": "không còn là nghe từ bạn",
+  "knowledgeDirectionActivityNotHeard": "không phải nghe từ bạn",
+  "knowledgeDirectionActivityNowHeard": "nay là nghe từ bạn",
   "knowledgePanelAbout": "Về mục này",
   "knowledgePanelAdvice": "Lời khuyên",
   "knowledgePanelAliases": "Còn được gọi là: {aliases}",

@@ -47,6 +47,10 @@ export function workflowValue(
     cancelled: false,
   },
 ): unknown {
+  // A job's `needs` holds only the jobs a scenario gives: an expression that
+  // reads another job's outputs, such as verify.yml's lanes from its request
+  // job, reads them unset rather than failing to parse.
+  contexts = { needs: {}, ...contexts };
   const expression = value.trim().replace(/^\$\{\{\s*([\s\S]*?)\s*\}\}$/, "$1");
   const functions = Object.entries(status).map(([name, result]) => ({
     name,
@@ -485,7 +489,11 @@ export function verifyLinuxTests(given: Record<string, unknown>): {
   const job = verify.jobs["linux-tests"];
   if (!job) throw new Error("verify.yml has no linux-tests job");
   if (job.if !== undefined && workflowValue(job.if, { inputs }) !== true) return [];
-  const entries = (job.strategy?.matrix.include ?? []) as Record<string, unknown>[];
+  // The groups a call runs when it names no lanes, from the matrix's own list.
+  const listed = job.strategy?.matrix.include ?? [];
+  const entries = (
+    typeof listed === "string" ? workflowValue(listed, { inputs }) : listed
+  ) as Record<string, unknown>[];
   return entries.map((matrix) => {
     const contexts = { inputs, matrix };
     // On a passing run every earlier step succeeded.

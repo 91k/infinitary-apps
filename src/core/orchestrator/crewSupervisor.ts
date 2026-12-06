@@ -1471,6 +1471,15 @@ export class CrewSupervisor {
     }
   }
 
+  /** Wake the first mate once if a first-mate card's open-effect sign-in for `host` completed. */
+  finishCardForgeSignIn(
+    host: string,
+    name?: string,
+    options?: { suppressWake?: boolean },
+  ): boolean {
+    return this.cardActions.finishForgeSignIn(host, name, options);
+  }
+
   /**
    * The retention purge control (D-13): the one destructive control. Every
    * task, its worktree, its session JSONL, its cards, lane, timeline and

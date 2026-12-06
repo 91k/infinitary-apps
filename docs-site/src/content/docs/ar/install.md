@@ -5,7 +5,7 @@ source:
   "#on-a-mac":
     "41e34bebe6aafab9"
   "#on-linux":
-    "1b2a1fa32e713126"
+    "ecca2a66dbe6c87a"
   "#on-windows":
     "58efc96df0345ded"
   "#on-iphone-and-ipad":
@@ -30,7 +30,7 @@ description: نزّل الإصدار المستقر من Infinitary لـ Mac أ�
 ## على Linux {#on-linux}
 
 اختر حزمة **.deb** لـ Ubuntu أو Debian، أو حزمة **.rpm** لـ Fedora، وافتحها بمثبّت البرامج في نظامك.
-على معالج x64، استخدم وصفة حزمة Arch لـ Arch أو Omarchy، ووصفة Nix لـ NixOS؛ وعلى معالج ARM64، استخدم AppImage على تلك الأنظمة.
+لـ Arch أو Omarchy، استخدم وصفة حزمة Arch؛ ولـ NixOS، استخدم وصفة Nix.
 على أنظمة Linux الأخرى بمعالج x64 أو ARM64، نزّل **AppImage**، واسمح بتشغيله كبرنامج من خصائص الملف، ثم افتحه.
 لا يتيح AppImage لحاسوبك التأكد من أنك أنت، لذا لا يمكن السماح باستخدام طاقمك للأسرار هناك إلا من هاتف أو Mac يوافق عليه؛ أما حزم .deb و.rpm وArch فتتأكد منك على الحاسوب نفسه.
 

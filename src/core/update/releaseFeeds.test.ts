@@ -197,6 +197,8 @@ describe("public release feeds without cask publication", () => {
       deb: { asset: `infinitary-${version}-linux-arm64.deb`, sha256 },
       rpm: { asset: `infinitary-${version}-linux-aarch64.rpm`, sha256 },
       appimage: { asset: `infinitary-${version}-linux-arm64.AppImage`, sha256 },
+      arch: { asset: `infinitary-alpha-bin-${version}-arm64.PKGBUILD`, sha256 },
+      nix: { asset: `infinitary-alpha-${version}-arm64.nix`, sha256 },
     };
     pub.publication.linux = {
       alpha: {
@@ -217,6 +219,12 @@ describe("public release feeds without cask publication", () => {
     );
     expect(parsed?.channels.alpha?.systems.linux?.arm64?.appimage?.url).toBe(
       `${releaseSource.downloadBase}releases/v${version}/${arm64.appimage.asset}`,
+    );
+    expect(parsed?.channels.alpha?.systems.linux?.arm64?.arch?.url).toBe(
+      `${releaseSource.downloadBase}releases/v${version}/${arm64.arch.asset}`,
+    );
+    expect(parsed?.channels.alpha?.systems.linux?.arm64?.nix?.url).toBe(
+      `${releaseSource.downloadBase}releases/v${version}/${arm64.nix.asset}`,
     );
   });
 });

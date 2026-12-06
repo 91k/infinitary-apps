@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-673-vietnamese-pages",
+      "reason": "Brings five Vietnamese documentation pages and the Vietnamese Keyboard page up to date with English edits made beside them (the first-launch greeting, ways to end a card, held batch buttons and the Linux package recipes), which the Vietnamese documentation site's own exclusion covers; nothing in the app changes."
+    }
+  ]
+}

@@ -3,7 +3,7 @@ source:
   start:
     "0f902e32a5ab69d0"
   "#how-a-move-works":
-    "5475238e63f55479"
+    "62a27c54262907d7"
   "#what-comes-over":
     "0829cfda17c5cae8"
   "#what-stays-behind":
@@ -19,7 +19,7 @@ Thư mục `kunchenguid/firstmate` của bạn không bao giờ bị thay đổi
 
 ## Việc chuyển diễn ra thế nào {#how-a-move-works}
 
-1. Nhấn **Chuyển các dự án của tôi sang đây** trên thẻ chào mừng, nhấn **Chuyển thiết lập kunchenguid/firstmate sang đây** trong Cài đặt → **Dự án** (hoặc chạy lệnh cùng tên), hoặc hỏi thẳng thuyền phó của bạn và nêu đường dẫn đến thư mục `kunchenguid/firstmate` của bạn.
+1. Nhấn **Chuyển các dự án của tôi sang đây** bên dưới các gợi ý mở đầu của lần mở đầu tiên, nhấn **Chuyển thiết lập kunchenguid/firstmate sang đây** trong Cài đặt → **Dự án** (hoặc chạy lệnh cùng tên), hoặc hỏi thẳng thuyền phó của bạn và nêu đường dẫn đến thư mục `kunchenguid/firstmate` của bạn.
    Trên máy tính của thuyền phó, các nút và lệnh này mở trình chọn thư mục và soạn sẵn yêu cầu kèm đường dẫn của thư mục đó trong ô tin nhắn mà không gửi đi.
 2. Một thủy thủ đọc thư mục đó và mọi thư mục gốc second-mate cục bộ mà không thay đổi tệp nào, rồi báo cáo các dự án tìm thấy.
 3. Thuyền phó của bạn đề xuất các dự án đó trên thẻ thiết lập dự án của chính Infinitary.

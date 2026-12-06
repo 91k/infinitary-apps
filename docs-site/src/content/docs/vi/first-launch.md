@@ -14,12 +14,12 @@ source:
     "a92cf625979f9165"
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
-  "#the-welcome-card":
-    "75ff0a028c6250c3"
+  "#what-greets-you-after-sign-in":
+    "b46ed796cb1e9b44"
   "#your-first-crewmate":
-    "85583fbe60968b92"
+    "fcdc6b0e84fb759e"
   "#add-your-first-project":
-    "aaad39535b001b2d"
+    "c9e6ee30d7a4c9d6"
   "#later-launches":
     "929dc9f5544022f1"
 title: Lần mở đầu tiên
@@ -160,31 +160,26 @@ Chọn **OK** để giữ Chẩn đoán bật, hoặc **Tắt**.
 Bạn có thể đổi lại sau trong [Cài đặt](/vi/settings/#general).
 Xem [Những gì rời khỏi máy tính của bạn](/vi/what-leaves-your-computer/).
 
-## Thẻ chào mừng {#the-welcome-card}
+## Những gì chào đón bạn sau khi đăng nhập {#what-greets-you-after-sign-in}
 
-Khi thuyền phó của bạn có thể trả lời, một thẻ có tiêu đề **Cách chúng ta làm việc** xuất hiện.
+Khi thuyền phó của bạn có thể trả lời, khoảng trống giữa cửa sổ hỏi **Chúng ta nên làm gì trước tiên?** bên dưới thuyền phó, với **Hãy cho tôi biết trong ô tin nhắn.** ở bên dưới.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="Thẻ Cách chúng ta làm việc: một ảnh nhỏ của cửa sổ với thuyền phó phía trên ô tin nhắn, năm dấu chấm cùng Quay lại và Tiếp theo bên dưới, ba gợi ý mở đầu, dòng nhạt hơn Chuyển các dự án của tôi sang đây dành cho kunchenguid/firstmate bên dưới chúng, và Đã hiểu." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="Thẻ Cách chúng ta làm việc: một ảnh nhỏ của cửa sổ với thuyền phó phía trên ô tin nhắn, năm dấu chấm cùng Quay lại và Tiếp theo bên dưới, ba gợi ý mở đầu, dòng nhạt hơn Chuyển các dự án của tôi sang đây dành cho kunchenguid/firstmate bên dưới chúng, và Đã hiểu." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="Khoảng trống giữa cửa sổ sau khi đăng nhập: thuyền phó phía trên Chúng ta nên làm gì trước tiên?, Hãy cho tôi biết trong ô tin nhắn., Hoặc bắt đầu bằng một gợi ý mở đầu:, bốn gợi ý mở đầu (Tạo một thứ mới, Làm việc trong một thư mục trên máy tính của tôi, Clone một dự án, Tìm hiểu một điều gì đó), và dòng nhạt hơn Chuyển các dự án của tôi sang đây dành cho kunchenguid/firstmate phía trên ô tin nhắn." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="Khoảng trống giữa cửa sổ sau khi đăng nhập: thuyền phó phía trên Chúng ta nên làm gì trước tiên?, Hãy cho tôi biết trong ô tin nhắn., Hoặc bắt đầu bằng một gợi ý mở đầu:, bốn gợi ý mở đầu (Tạo một thứ mới, Làm việc trong một thư mục trên máy tính của tôi, Clone một dự án, Tìm hiểu một điều gì đó), và dòng nhạt hơn Chuyển các dự án của tôi sang đây dành cho kunchenguid/firstmate phía trên ô tin nhắn." width="930" height="523" />
 
-Đó là một ảnh nhỏ của cửa sổ, mỗi lần hiển thị một phần.
-Nhấn **Tiếp theo** và **Quay lại** để xem ô tin nhắn, một thẻ, Hoạt động ở bên trái nơi các thủy thủ báo cáo, và Tác vụ ở bên phải nơi mỗi yêu cầu đều có hồ sơ.
+Bên dưới **Hoặc bắt đầu bằng một gợi ý mở đầu:** có bốn gợi ý mở đầu:
 
-Bên dưới ảnh ghi “Để bắt đầu, hãy nhấn một mục và hoàn thành câu:”, kèm ba gợi ý mở đầu:
-
-- **Clone một dự án** đặt “Clone dự án tại” vào ô tin nhắn.
-- **Bắt đầu dự án mới** đặt “Bắt đầu dự án mới tên là” vào ô tin nhắn.
-- **Làm việc trong một thư mục trên máy tính của tôi** mở trình chọn thư mục của máy tính bạn.
-  Thư mục bạn chọn trở thành một dự án, và một dòng dưới tiêu đề của thẻ ghi tên dự án đó.
-  Một thư mục chưa phải là dự án git sẽ được thêm git, với một commit đầu tiên trống.
+- **Tạo một thứ mới** đặt “Tạo cho tôi ” vào ô tin nhắn.
+- **Làm việc trong một thư mục trên máy tính của tôi** mở trình chọn thư mục của máy tính bạn, thêm thư mục bạn chọn làm một dự án (khởi tạo git với một commit đầu tiên trống nếu thư mục chưa phải là dự án git), và đặt “Trong `<project>`, ” vào ô tin nhắn.
+- **Clone một dự án** đặt “Clone dự án tại ” vào ô tin nhắn.
+- **Tìm hiểu một điều gì đó** đặt “Tìm hiểu ” vào ô tin nhắn.
 
 Hãy hoàn thành câu và gửi đi.
 Một gợi ý mở đầu tự nó không gửi gì cả.
-Trên một máy tính điều khiển thuyền phó ở máy tính khác, **Làm việc trong một thư mục trên máy tính của tôi** sẽ đặt “Làm việc trong thư mục” vào ô tin nhắn, vì trình chọn thư mục sẽ hiển thị các thư mục của máy tính này.
-Bên dưới ba gợi ý mở đầu có một lựa chọn nhạt hơn dành cho những ai chuyển từ `kunchenguid/firstmate`: **Chuyển các dự án của tôi sang đây** mở trình chọn thư mục của máy tính bạn và soạn sẵn yêu cầu chuyển đổi kèm đường dẫn của thư mục đó trong ô tin nhắn (hoặc chỉ soạn sẵn lời nhắn khi dùng từ máy tính khác hoặc điện thoại của bạn); xem [Chuyển từ kunchenguid/firstmate](/vi/from-firstmate/).
+Trên một máy tính điều khiển thuyền phó ở máy tính khác, hoặc trên iPhone và iPad, **Làm việc trong một thư mục trên máy tính của tôi** sẽ đặt “Làm việc trong thư mục ” vào ô tin nhắn, vì trình chọn thư mục sẽ hiển thị nhầm các thư mục của một máy tính khác.
+Bên dưới bốn gợi ý mở đầu có một lựa chọn nhạt hơn dành cho những ai chuyển từ `kunchenguid/firstmate`: **Chuyển các dự án của tôi sang đây** mở trình chọn thư mục của máy tính bạn và soạn sẵn yêu cầu chuyển đổi kèm đường dẫn của thư mục đó trong ô tin nhắn (hoặc chỉ soạn sẵn lời nhắn khi dùng từ máy tính khác hoặc điện thoại của bạn); xem [Chuyển từ kunchenguid/firstmate](/vi/from-firstmate/).
 
-Thẻ chào mừng không có ô trả lời: ô tin nhắn bên dưới nó là nơi bạn nhập.
-Nhấn **Đã hiểu** để cất thẻ đi bất cứ lúc nào bạn muốn.
+Lời chào biến mất ngay khi bạn gửi tin nhắn đầu tiên, nên thẻ đầu tiên bạn thấy là câu trả lời cho chính yêu cầu của bạn.
 
 ## Thủy thủ đầu tiên của bạn {#your-first-crewmate}
 
@@ -197,7 +192,6 @@ Thẻ cho biết thủy thủ làm việc ở chế độ nền, việc này có
 Khi thủy thủ có câu trả lời, hoặc cần bạn lựa chọn, nó sẽ quay lại dưới dạng một thẻ.
 Thẻ là phần duy nhất cần đến bạn.
 
-Nếu thẻ Cách chúng ta làm việc vẫn đang mở, thẻ này sẽ thế chỗ.
 Nếu thẻ đầu tiên của thủy thủ đó đến trong khi thẻ này vẫn đang hiển thị, thẻ này sẽ nhường chỗ để câu trả lời được ưu tiên, trừ khi bạn đang nhập trả lời trong đó.
 Thẻ chỉ hiển thị một lần.
 Nhấn **Đã hiểu**; công việc vẫn tiếp tục, và trong lúc đó bạn có thể yêu cầu việc khác.
@@ -206,7 +200,7 @@ Xem [Tác vụ đầu tiên của bạn](/vi/your-first-task/).
 ## Thêm dự án đầu tiên của bạn {#add-your-first-project}
 
 Thuyền phó của bạn cần một dự án để làm việc.
-Cách dễ nhất là một gợi ý mở đầu trên thẻ chào mừng, hoặc cùng những lời đó trong tin nhắn của chính bạn.
+Cách dễ nhất là một gợi ý mở đầu trên màn hình lời chào, hoặc cùng những lời đó trong tin nhắn của chính bạn.
 
 **Làm việc trong một thư mục trên máy tính của tôi** thêm ngay thư mục bạn chọn.
 Với các gợi ý mở đầu khác, thuyền phó hiển thị một thẻ ghi tên dự án và cách dự án sẽ được thiết lập.

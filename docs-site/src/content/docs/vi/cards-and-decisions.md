@@ -7,9 +7,9 @@ source:
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
-    "2df084835111aaa8"
+    "bf6b3aee1900440d"
   "#answering-a-decision":
-    "f8589edcef5be450"
+    "1a7c11089dffd9a4"
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
@@ -17,17 +17,19 @@ source:
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
-    "0f0199e57c015636"
+    "991e188c22a3d426"
+  "#when-a-card-no-longer-fits":
+    "7933ab3dbe226270"
   "#finding-words-in-a-card":
     "b8d71a7e044ef381"
   "#links-in-a-card":
     "258c94a7e72b5fe8"
   "#merge-cards":
-    "ab5bbeeb4528aa03"
+    "a40769bf23778a27"
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "b775d81ff78d7033"
+    "74377ec88be08c7d"
 title: Thẻ và quyết định
 description: Cách thuyền phó và thủy thủ đoàn của bạn mang đến cho bạn câu trả lời và quyết định dưới dạng thẻ, và cách trả lời chúng.
 ---
@@ -74,7 +76,7 @@ Thẻ thuộc một trong hai loại, được ghi ở đầu thẻ:
 - **Quyết định** đề nghị bạn chọn.
   Nó đưa ra hai hoặc ba lựa chọn, và lựa chọn mà người viết đề xuất là nút chính.
 
-Hầu hết các quyết định còn có một nút **Từ chối** kín đáo, để nói không với mọi lựa chọn.
+Hầu hết các quyết định còn có một nút **Từ chối** kín đáo, để kết thúc thẻ mà không chọn lựa chọn nào; hãy gõ vào ô bên dưới nếu bạn muốn nói lý do.
 
 ## Trả lời một quyết định {#answering-a-decision}
 
@@ -90,6 +92,7 @@ Nhấp vào bên trong thẻ không bao giờ tự gửi đi điều gì.
 - Câu hỏi bạn có thể bỏ qua thì gắn nhãn **Mặc định** cho lựa chọn đó.
   Nếu bạn để nguyên câu hỏi, câu trả lời của bạn là lựa chọn mặc định.
 - Một con số cạnh các nút cho biết còn bao nhiêu câu hỏi cần trả lời.
+  Khi các nút không vừa trên một hàng, con số đó và **Từ chối** nằm cạnh ô trả lời.
 - Mỗi câu hỏi có lựa chọn đều kết thúc bằng **Điều khác**.
   Chọn nó và viết câu trả lời của riêng bạn vào ô vừa mở ra.
 
@@ -156,11 +159,23 @@ Mỗi thẻ có một dấu trừ ở góc, **Đặt sang một bên**.
 Nó ẩn thẻ mà không trả lời.
 Các lựa chọn của bạn và mọi thứ bạn đã gõ vẫn được giữ cùng thẻ.
 Thẻ chờ dưới Đang chờ bạn trong Tác vụ, và trở lại khi người viết thay đổi nó.
+Với một quyết định, công việc đang chờ quyết định đó vẫn bị tạm giữ cho đến khi bạn trả lời hoặc nhấn **Từ chối**.
 
 - **Đặt thẻ sang một bên**: ⇧⌘M (Ctrl+Shift+M trên Linux và Windows).
 - **Đặt mọi thẻ sang một bên hoặc đưa chúng trở lại**: ⌥⇧⌘M (Ctrl+Alt+Shift+M trên Linux và Windows).
 
 Để đưa một thẻ trở lại, hãy nhấp vào tác vụ của nó trong Tác vụ.
+
+## Khi một thẻ không còn phù hợp {#when-a-card-no-longer-fits}
+
+Mỗi lý do khiến bạn muốn một thẻ biến mất có một cách riêng:
+
+- **Không, không lựa chọn nào cả**: nhấn **Từ chối**. Thẻ đóng lại, và người viết tiếp tục mà không dùng các lựa chọn đó.
+- **Đã giải quyết ở nơi khác**: gõ nơi việc đó đã được giải quyết rồi nhấn **Từ chối**. Thẻ đóng lại, và người viết đọc công việc đó rồi tiếp tục từ đó mà không làm lại hay hoàn tác nó.
+- **Không còn áp dụng**: gõ lý do rồi nhấn **Từ chối**. Thẻ đóng lại, và người viết bỏ câu hỏi đó.
+- **Chưa phải lúc**: nhấn **Đặt sang một bên**. Thẻ được ẩn đi, và công việc của nó vẫn chờ bạn.
+- **Muốn trao đổi thêm**: gõ lời của bạn rồi nhấn **Chat**. Thẻ vẫn mở trong khi người viết trả lời, sửa lại hoặc rút lại thẻ.
+- **Đã xem và xong**: nhấn **Đóng** trên một thẻ đã kết thúc, hoặc **Đã hiểu** trên một ghi chú. Thẻ rời khỏi màn hình của bạn và hồ sơ vẫn giữ nguyên.
 
 ## Tìm từ trong thẻ {#finding-words-in-a-card}
 
@@ -208,6 +223,7 @@ Không có điểm tổng.
 **Tệp để lưu.**
 Một thay đổi có thể mang theo tệp để bạn giữ, chẳng hạn một tài liệu mà nó sửa hoặc một bức ảnh được tạo từ nó.
 Mỗi tệp có một hàng với **Lưu**, và không gì đến được máy tính của bạn cho đến khi bạn nhấn nút đó.
+Khi lời của thẻ cần thêm chỗ, từ hai tệp trở lên được gấp lại thành một hàng nêu tên chúng, với **Hiện tất cả** và **Lưu tất cả**.
 Một tệp trong thay đổi lấy từ phiên bản đang được đề xuất, và hàng của nó cho biết khi tệp được tạo từ một phiên bản trước đó.
 
 **Các nút.**
@@ -240,5 +256,5 @@ Nếu không được, hãy dán những gì bạn thấy vào ô của thẻ v�
 
 Một thẻ bạn đã trả lời được giữ lại.
 Mở tác vụ của nó và chọn thẻ mục **Thẻ** để đọc lại, kèm lựa chọn của bạn.
-Nếu thẻ mang theo tệp, chúng lại xuất hiện bên dưới với **Lưu** (hoặc **Mở** khi đã lưu) và **Lưu tất cả** khi có từ năm tệp trở lên được gấp lại, lấy từ phiên bản mới nhất của thẻ; không gì được sao chép cho đến khi bạn nhấn chúng.
+Nếu thẻ mang theo tệp, chúng lại xuất hiện bên dưới với **Lưu** (hoặc **Mở** khi đã lưu) và **Lưu tất cả** khi chúng được gấp lại, lấy từ phiên bản mới nhất của thẻ; không gì được sao chép cho đến khi bạn nhấn chúng.
 [Toàn bộ cuộc trò chuyện](/vi/the-first-mate/#the-whole-conversation) cũng liệt kê các thẻ bạn đã trả lời, trong chế độ xem **Thẻ** của nó.

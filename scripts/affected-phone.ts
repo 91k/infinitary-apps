@@ -1209,6 +1209,23 @@ export function sinceDiff(changeDiff: string, passEdit: string, nowEdit: string)
   }).join("");
 }
 
+/**
+ * Fix 6 of the Dec 5 daily velocity review: the test diff a request after a pass reads, with each of `files` the
+ * change's own edits since the pass name but the whole change no longer edits added as `sincePass` reads it, the file's
+ * diff from the passed version to now. Such a file is one the change edited at its pass and no longer does, such as an
+ * edit that reached main through a batch the branch is now built on; its whole-change diff is empty, and partReach
+ * counts every part edited for a changed test file it cannot find in the diff. A file whose version now is the one that
+ * passed gets a section with no hunk, so it reaches no part.
+ */
+export function withPassDiffs(testDiff: string, files: readonly string[], sincePass: (path: string) => string): string {
+  const read = diffHunks(testDiff);
+  const added = files.filter((path) => !read.has(path)).map((path) => {
+    const diff = sincePass(path);
+    return diffHunks(diff).has(path) ? diff : `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n`;
+  });
+  return [testDiff, ...added].filter(Boolean).map((each) => each.endsWith("\n") ? each : `${each}\n`).join("");
+}
+
 function main(): void {
   const { values } = parseArgs({ options: {
     base: { type: "string", default: "origin/main" },
@@ -1284,6 +1301,10 @@ function main(): void {
     let testDiff: string | undefined;
     try {
       testDiff = testSpec.length ? changeDiff(testSpec) : "";
+      if (since && testSpec.length) {
+        const pass = since.commit;
+        testDiff = withPassDiffs(testDiff, testSpec, (path) => git(["diff", "-U0", "--no-renames", pass, values.head, "--", path]));
+      }
     } catch { /* Counted as every part edited. */ }
     const generated = new Map<string, string[] | undefined>();
     const changedGenerated = decision.reasons.filter((path) =>

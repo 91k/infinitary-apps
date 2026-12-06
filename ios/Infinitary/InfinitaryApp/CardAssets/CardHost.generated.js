@@ -8107,6 +8107,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `주소가 복사되었습니다.`;
       case "pt-BR":
         return `Endereço copiado.`;
+      case "vi":
+        return `Đã sao chép địa chỉ.`;
       case "zh-Hans":
         return `地址已复制。`;
       case "zh-Hant":
@@ -8427,6 +8429,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `주소 복사`;
       case "pt-BR":
         return `Copiar endereço`;
+      case "vi":
+        return `Sao chép địa chỉ`;
       case "zh-Hans":
         return `复制地址`;
       case "zh-Hant":
@@ -8602,6 +8606,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 여세요.`;
       case "pt-BR":
         return `Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador.`;
+      case "vi":
+        return `Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt.`;
       case "zh-Hans":
         return `未打开浏览器。请复制下方的登录地址并在浏览器中打开。`;
       case "zh-Hant":
@@ -8629,6 +8635,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `브라우저가 열리지 않았습니다. 아래 로그인 주소를 복사해 브라우저에서 열거나 취소하고 Device code login (headless)을 선택하세요.`;
       case "pt-BR":
         return `Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador, ou cancele e escolha Device code login (headless).`;
+      case "vi":
+        return `Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt, hoặc hủy và chọn Device code login (headless).`;
       case "zh-Hans":
         return `未打开浏览器。请复制下方的登录地址并在浏览器中打开，或取消并选择 Device code login (headless)。`;
       case "zh-Hant":
@@ -8716,6 +8724,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `이 링크를 브라우저에서 열 수 없습니다.`;
       case "pt-BR":
         return `Não foi possível abrir um navegador para este link.`;
+      case "vi":
+        return `Không thể mở trình duyệt cho liên kết này.`;
       case "zh-Hans":
         return `无法在浏览器中打开此链接。`;
       case "zh-Hant":
@@ -149807,6 +149817,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `Wrapped ${year}`;
       case "pt-BR":
+        return `Wrapped ${year}`;
+      case "vi":
         return `Wrapped ${year}`;
       case "zh-Hans":
         return `Wrapped ${year}`;

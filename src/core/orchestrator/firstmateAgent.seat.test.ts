@@ -1060,6 +1060,8 @@ describe("the seat's other ways: Settings, the way back, holds and moves (INF-26
   // Formal verification (bounded check, INF-9313 part 1):
   // Rule: After Stay, no move-back offer is raised until the person moves the
   // first mate off a paused account again.
+  // Its 258 sequences each move a fresh seat: 7.5 s on Linux when the 5 s default
+  // ended it, 2.1 s at the fastest on a Mac (docs/test-cohorts.md, "Budgets").
   it("bounded check: after Stay, no move-back offer is raised until a new move off a paused account", async () => {
     type Op = "pause" | "serve" | "stay" | "moveOffPaused" | "settingsPick" | "restart";
     const ops: readonly Op[] = [
@@ -1172,7 +1174,7 @@ describe("the seat's other ways: Settings, the way back, holds and moves (INF-26
         }
       }
     }
-  });
+  }, 40_000);
 
   it("the way back clicked mid-turn is saved at once and opens its seat at the next idle boundary", async () => {
     const { t, back } = await movedOffClaude();

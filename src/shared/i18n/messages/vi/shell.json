@@ -131,6 +131,7 @@
   "shellTopBarMinimize": "Thu nhỏ",
   "shellTopBarRestore": "Khôi phục",
   "shellTopBarSettings": "Cài đặt",
+  "shellTopBarWrapped": "Wrapped {year}",
   "shellTranscribeFailed": "Không thể chuyển lời nói thành chữ. Bạn vẫn có thể gõ.",
   "shellUpdateAlpha": "Cập nhật bản thử nghiệm",
   "shellUpdateAvailable": "Có bản cập nhật: {version}",

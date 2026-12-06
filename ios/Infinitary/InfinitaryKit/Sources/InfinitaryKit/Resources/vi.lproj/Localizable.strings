@@ -53,6 +53,7 @@
 "accountsCodeStepEnter" = "Nhập mã này trên %1$@:";
 "accountsCodeStepWaiting" = "Đang chờ %1$@...";
 "accountsConnectAddAnother" = "Thêm một tài khoản %1$@ khác";
+"accountsConnectAddressCopied" = "Đã sao chép địa chỉ.";
 "accountsConnectAntigravityLoginOn" = "Antigravity dùng tài khoản đăng nhập trên %1$@";
 "accountsConnectAntigravityLoginThere" = "Antigravity dùng tài khoản đăng nhập ở đó";
 "accountsConnectBrowser" = "Đăng nhập bằng trình duyệt của bạn";
@@ -63,13 +64,17 @@
 "accountsConnectClaudeSignInRestThere" = "Claude dùng tài khoản đăng nhập Claude ở đó: %1$@. Để dùng một tài khoản Claude khác, hãy đăng nhập vào tài khoản đó trong terminal ở đó, và Infinitary sẽ làm theo.";
 "accountsConnectConnected" = "Đã kết nối %1$@";
 "accountsConnectConnecting" = "Đang kết nối...";
+"accountsConnectCopyAddress" = "Sao chép địa chỉ";
 "accountsConnectCrewOnly" = "chỉ dành cho thủy thủ đoàn";
 "accountsConnectCustomApi" = "API tùy chỉnh";
 "accountsConnectHow" = "Bạn muốn kết nối %1$@ theo cách nào?";
 "accountsConnectInstallClaudeThere" = "hãy cài đặt Claude Code ở đó trước";
 "accountsConnectKeyWhere" = "Sao chép khóa của bạn từ %2$@ sau khi đăng ký %1$@.";
+"accountsConnectNoBrowser" = "Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt.";
+"accountsConnectNoBrowserCodex" = "Không có trình duyệt nào được mở. Hãy sao chép địa chỉ đăng nhập bên dưới và mở nó trong trình duyệt, hoặc hủy và chọn Device code login (headless).";
 "accountsConnectNotSignedIn" = "chưa đăng nhập";
 "accountsConnectNotSignedInYet" = "%2$@ chưa đăng nhập trên %1$@.";
+"accountsConnectOpenFailed" = "Không thể mở trình duyệt cho liên kết này.";
 "accountsConnectOpenSignIn" = "Mở trang đăng nhập";
 "accountsConnectProvider" = "Kết nối %1$@";
 "accountsConnectSubmit" = "Gửi";
@@ -5576,6 +5581,7 @@
 "shellTopBarMinimize" = "Thu nhỏ";
 "shellTopBarRestore" = "Khôi phục";
 "shellTopBarSettings" = "Cài đặt";
+"shellTopBarWrapped" = "Wrapped %1$@";
 "shellTranscribeFailed" = "Không thể chuyển lời nói thành chữ. Bạn vẫn có thể gõ.";
 "shellUpdateAlpha" = "Cập nhật bản thử nghiệm";
 "shellUpdateAvailable" = "Có bản cập nhật: %1$@";

@@ -545,6 +545,18 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  // The measured test times' refresh (test-times.yml, docs/test-cohorts.md
+  // "Balanced groups"): its daily run, and a run started by hand.
+  {
+    file: "test-times.yml",
+    trigger: "Daily",
+    scenario: { github: { event_name: "schedule" } },
+  },
+  {
+    file: "test-times.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
   // The feedback labels (feedback-labels.yml, docs/feedback.md "Triage"): a
   // new issue whose body carries the app's feedback mark.
   {

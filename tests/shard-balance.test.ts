@@ -1,7 +1,10 @@
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { balanceShards, readShardTimings } from "../scripts/shard-balance.ts";
+import type { TestSpecification } from "vitest/node";
+import { balanceShards, REACH_TIMINGS_FILE, readShardTimings } from "../scripts/shard-balance.ts";
 import { timingsFromReports } from "../scripts/shard-timings.ts";
+import TimeBalancedSequencer from "./helpers/timeBalancedSequencer.ts";
 
 // INF-2674, the captain: "split main's unit tests into groups by measured
 // time instead of by file name". The fixture is the committed record of
@@ -80,5 +83,34 @@ describe("timingsFromReports", () => {
       },
     ]);
     expect(result).toEqual({ "tests/shard-balance.test.ts": 1.5 });
+  });
+});
+
+// INF-9365's velocity review, the captain's pick "Split the browser tests into
+// three jobs beside the others": the three groups split the browser files by
+// their measured times, so no group runs far past the others. The fixture is
+// the committed record's browser files.
+describe("TimeBalancedSequencer", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const reach = readShardTimings(REACH_TIMINGS_FILE);
+  const browserFiles = Object.keys(reach).filter((file) => file.startsWith("tests/browser/"));
+  const group = (index: number) =>
+    new TimeBalancedSequencer({
+      config: { root, shard: { index, count: 3 } },
+    } as ConstructorParameters<typeof TimeBalancedSequencer>[0]).shard(
+      browserFiles.map((file) => ({
+        moduleId: join(root, file),
+        project: { name: "browser (chromium)", config: { browser: { enabled: true } } },
+      })) as unknown as TestSpecification[],
+    );
+
+  it("splits a run of browser files alone into groups of about the same measured time", async () => {
+    const groups = (await Promise.all([1, 2, 3].map(group))).map((specs) =>
+      specs.map((spec) => spec.moduleId.slice(root.length)),
+    );
+    expect(groups.flat().toSorted()).toEqual(browserFiles.toSorted());
+    const times = groups.map((files) => files.reduce((sum, file) => sum + (reach[file] ?? 0), 0));
+    const slowest = Math.max(...browserFiles.map((file) => reach[file] ?? 0));
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThanOrEqual(slowest);
   });
 });

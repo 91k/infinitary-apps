@@ -324,20 +324,30 @@ jobs:
         timeout-minutes: 30
 
   # The browser layer (docs/testing.md, "The browser layer"): every browser
-  # file, about three minutes, when the version touches the renderer or its
-  # browser tests; otherwise reached-tests runs the browser files that read a
-  # changed file. It starts beside the other jobs on every change, so the
-  # browser tests no longer wait for the tests a change reaches on one
-  # machine (INF-7808's velocity review, the captain's pick "Run every
-  # browser test in its own job, beside the branch check's other jobs"); a
-  # change that does not touch them stops it after its paths step. A
-  # requested sweep runs them in unit-tests, and the swept batch on every
-  # approved change.
+  # file, in three groups on three machines, when the version touches the
+  # renderer or its browser tests; otherwise reached-tests runs the browser
+  # files that read a changed file. It starts beside the other jobs on every
+  # change, so the browser tests no longer wait for the tests a change
+  # reaches on one machine (INF-7808's velocity review, the captain's pick
+  # "Run every browser test in its own job, beside the branch check's other
+  # jobs"); a change that does not touch them stops each group after its
+  # paths step. One job took a median 8.4 minutes and ended 11 of 28 checks
+  # that ran it, so the files split three ways by their measured times
+  # (tests/helpers/timeBalancedSequencer.ts), each group about four minutes
+  # with its minute of setup (INF-9365's velocity review, the
+  # captain's pick "Split the browser tests into three jobs beside the
+  # others"). A requested sweep runs them in unit-tests, and the swept batch
+  # on every approved change.
   browser-tests:
     if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && !(github.event_name == 'pull_request' && startsWith(github.head_ref, 'infinitary-batch/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == github.event.repository.default_branch) }}
-    name: ${{ github.event_name == 'pull_request' && 'Pull request · Browser tests (Linux)' || github.event_name == 'push' && 'Branch push · Browser tests (Linux)' || 'Manual request · Browser tests (Linux)' }}
+    name: ${{ format('{0} · Browser tests (Linux; group {1}/{2})', github.event_name == 'pull_request' && 'Pull request' || github.event_name == 'push' && 'Branch push' || 'Manual request', matrix.group, strategy.job-total) }}
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    strategy:
+      # Every group runs, so one push shows each failing browser file.
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
     steps:
       # The code checks' two checkout steps, which say why.
       - *pull-request-checkout
@@ -379,7 +389,10 @@ jobs:
         if: ${{ steps.paths.outputs.browser == 'true' }}
       - name: Browser tests
         if: ${{ steps.paths.outputs.browser == 'true' }}
-        run: pnpm test --project browser
+        run: pnpm test --project browser --shard="$GROUP/$GROUPS"
+        env:
+          GROUP: ${{ matrix.group }}
+          GROUPS: ${{ strategy.job-total }}
         timeout-minutes: 30
 
   # The parts past the first of the tests a change reaches, one machine per

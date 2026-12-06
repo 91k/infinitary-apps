@@ -12,8 +12,9 @@
 // checkout, such as a downloaded one, names each file by that checkout's path,
 // so each file is named by its path from the repository root it shares with
 // this one. A file measured in several reports takes the longest, so a slow run
-// is not understated. Run it again when files move or a group drifts apart, and
-// commit the result.
+// is not understated. .github/workflows/test-times.yml runs it once a day on
+// the newest passed merge batch's reports and keeps a changed result for a
+// commit.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

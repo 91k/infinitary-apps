@@ -682,6 +682,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "docs-site.yml:build-and-check",
       // INF-7175: a dealt phone check's join of its jobs' part times reads small JSON files with plain Node.
       "phone.yml:part-times",
+      // The measured test times' daily refresh rebuilds two JSON records with plain Node.
+      "test-times.yml:refresh",
     ],
     light_gate: ["journeys.yml:replace-older-request"],
     // The batch's watch polls its run for about 40 minutes, so the project's

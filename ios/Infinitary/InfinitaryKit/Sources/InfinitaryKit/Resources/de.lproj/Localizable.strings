@@ -5270,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "Keine Aufgabennutzung in dieser Auswahl.";
 "settingsUsageRecentFailed" = "Die letzten Aufgaben konnten gerade nicht gelesen werden.";
 "settingsUsageRecentHeading" = "Letzte Aufgaben";
-"settingsUsageRecentLead" = "Neueste Aufgaben zuerst · Beträge im gewählten Zeitraum";
+"settingsUsageRecentLead" = "Beträge im gewählten Zeitraum";
 "settingsUsageRecentList" = "Letzte Aufgaben";
 "settingsUsageRecentReading" = "Letzte Aufgaben werden gelesen …";
 "settingsUsageRecentTokensLegend" = "Eingabe enthält keine zwischengespeicherten Tokens. Die Summe zählt jede Kategorie einmal.";
@@ -5288,6 +5288,9 @@
 "settingsUsageScopeTask" = "Aufgabenarbeit";
 "settingsUsageSeeMore" = "Mehr anzeigen";
 "settingsUsageShowAs" = "Nutzung anzeigen als";
+"settingsUsageSortHighestCost" = "Höchste Kosten";
+"settingsUsageSortLabel" = "Sortieren";
+"settingsUsageSortNewest" = "Neueste";
 "settingsUsageSplitFor" = "Nach Kategorie aufgeteilt für %2$@ von %1$@ Einträgen mit Preis.";
 "settingsUsageSubtotal" = "Zwischensumme";
 "settingsUsageSummary" = "%2$@ Tokens · %1$@";

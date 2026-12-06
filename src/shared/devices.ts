@@ -1267,6 +1267,7 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      * Integrations may cancel or reopen one attempt alone (docs/integrations.md).
      */
     signInAttempts: z.literal(true).optional(),
+    homeUsageTaskSort: z.literal(true).optional(),
     heardAt: z.number().int().nonnegative().nullable(),
     caughtUp: z.number().int().nonnegative(),
     /**

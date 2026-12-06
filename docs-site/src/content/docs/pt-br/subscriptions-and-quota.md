@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Assinaturas e franquia
@@ -309,6 +309,7 @@ Uma linha que sobe indica que as tarefas estão exigindo mais trabalho do que an
 **Projetos** e **Tipos** restringem o gráfico ao trabalho que você quer comparar.
 
 **Tarefas recentes** lista o que cada tarefa usou.
+Use **Ordenar** para mostrar primeiro as mais recentes ou o maior custo estimado; **Ver mais** acrescenta dez tarefas por vez.
 
 **Wrapped**, ao lado dos marcos, desenha uma imagem do que sua tripulação fez, para você publicar.
 Escolha um **Estilo**, as **Cores** e um **Período**, e adicione seu nome se quiser.

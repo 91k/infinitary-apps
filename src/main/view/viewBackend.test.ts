@@ -493,6 +493,30 @@ it("passes a pointing event on live, and drops one a welcome sends again after a
   expect(events).toEqual([changed, changed, settings, record]);
 });
 
+it("offers Recent tasks cost sorting only when the connected home lists it", async () => {
+  for (const supported of [false, true]) {
+    const at = await home(supported ? {} : { changes: [] });
+    const grant = await at.join("view", "Test computer");
+    const connected = vi.fn();
+    const view = new ViewBackend({
+      joined: new JoinedHome(scratchDir("view-usage-sort-")),
+      onConnected: connected,
+      record: { version: 1, grant, name: null, joinedAt: 1 },
+      broadcast: () => {},
+      notifications: { supported: () => false, focused: () => true, show: () => {} },
+      onThisMac: () => {},
+      onRemoved: () => {},
+      updates: unusedUpdates,
+    });
+    views.push(view);
+    await expect.poll(() => connected.mock.calls.length, { timeout: 4000, interval: 10 }).toBe(1);
+    const mac = view.thisMac();
+    expect(mac.role).toBe("view");
+    if (mac.role !== "view") throw new Error("Expected a paired view");
+    expect(mac.homeUsageTaskSort === true).toBe(supported);
+  }
+});
+
 function pressView(
   prefix: string,
   changes: () => HomeLinkState["homeChanges"],

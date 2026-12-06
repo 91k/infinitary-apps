@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Abos und Kontingent
@@ -309,6 +309,7 @@ Eine steigende Linie heißt, dass Aufgaben mehr Arbeit brauchen als zuvor.
 **Projekte** und **Arten** grenzen das Diagramm auf die Arbeit ein, die du vergleichen willst.
 
 **Letzte Aufgaben** listet auf, was jede Aufgabe genutzt hat.
+Mit **Sortieren** stehen die neuesten Aufgaben oder die höchsten geschätzten Kosten zuerst; **Mehr anzeigen** ergänzt jeweils zehn Aufgaben.
 
 **Wrapped** neben den Meilensteinen zeichnet ein Bild davon, was deine Crew geschafft hat, zum Posten.
 Wähl einen **Stil**, **Farben** und einen **Zeitraum**, und füg auf Wunsch deinen Namen hinzu.

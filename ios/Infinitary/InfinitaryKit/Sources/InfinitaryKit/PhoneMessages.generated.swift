@@ -5493,6 +5493,9 @@ public enum PhoneMessages {
     public static func `settingsUsageScopeTask`() -> String { PhoneWords.format("settingsUsageScopeTask", []) }
     public static func `settingsUsageSeeMore`() -> String { PhoneWords.format("settingsUsageSeeMore", []) }
     public static func `settingsUsageShowAs`() -> String { PhoneWords.format("settingsUsageShowAs", []) }
+    public static func `settingsUsageSortHighestCost`() -> String { PhoneWords.format("settingsUsageSortHighestCost", []) }
+    public static func `settingsUsageSortLabel`() -> String { PhoneWords.format("settingsUsageSortLabel", []) }
+    public static func `settingsUsageSortNewest`() -> String { PhoneWords.format("settingsUsageSortNewest", []) }
     public static func `settingsUsageSplitFor`(`priced`: String, `split`: String) -> String { PhoneWords.format("settingsUsageSplitFor", [`priced`, `split`]) }
     public static func `settingsUsageSubtotal`() -> String { PhoneWords.format("settingsUsageSubtotal", []) }
     public static func `settingsUsageSummary`(`period`: String, `tokens`: String) -> String { PhoneWords.format("settingsUsageSummary", [`period`, `tokens`]) }
@@ -11617,6 +11620,9 @@ extension PhoneWords {
         "settingsUsageScopeTask": [],
         "settingsUsageSeeMore": [],
         "settingsUsageShowAs": [],
+        "settingsUsageSortHighestCost": [],
+        "settingsUsageSortLabel": [],
+        "settingsUsageSortNewest": [],
         "settingsUsageSplitFor": ["priced", "split"],
         "settingsUsageSubtotal": [],
         "settingsUsageSummary": ["period", "tokens"],

@@ -5270,7 +5270,7 @@
 "settingsUsageRecentEmpty" = "No task usage in this selection.";
 "settingsUsageRecentFailed" = "Recent tasks could not be read just now.";
 "settingsUsageRecentHeading" = "Recent tasks";
-"settingsUsageRecentLead" = "Newest tasks first · Amounts in the selected period";
+"settingsUsageRecentLead" = "Amounts in the selected period";
 "settingsUsageRecentList" = "Recent tasks";
 "settingsUsageRecentReading" = "Reading recent tasks…";
 "settingsUsageRecentTokensLegend" = "Input excludes cached tokens. Total counts each category once.";
@@ -5288,6 +5288,9 @@
 "settingsUsageScopeTask" = "Task work";
 "settingsUsageSeeMore" = "See more";
 "settingsUsageShowAs" = "Show usage as";
+"settingsUsageSortHighestCost" = "Highest cost";
+"settingsUsageSortLabel" = "Sort";
+"settingsUsageSortNewest" = "Newest";
 "settingsUsageSplitFor" = "Split by category for %2$@ of %1$@ priced records.";
 "settingsUsageSubtotal" = "Subtotal";
 "settingsUsageSummary" = "%2$@ tokens · %1$@";

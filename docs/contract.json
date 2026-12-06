@@ -112329,6 +112329,13 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5000
+              },
+              "sort": {
+                "type": "string",
+                "enum": [
+                  "newest",
+                  "highest-cost"
+                ]
               }
             },
             "required": [
@@ -112370,6 +112377,13 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 5000
+              },
+              "sort": {
+                "type": "string",
+                "enum": [
+                  "newest",
+                  "highest-cost"
+                ]
               }
             },
             "required": [

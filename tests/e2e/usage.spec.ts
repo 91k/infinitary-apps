@@ -27,6 +27,7 @@ import {
   focusOnModel,
   focusOnTask,
   SEEDED_COST_PROJECT,
+  SEEDED_TASKS,
   SEEDED_USAGE_TASKS,
   seedCostPerTaskLedger,
   seedTokenCoverageLedger,
@@ -132,6 +133,57 @@ test("Usage shows the recorded model usage and keeps the chosen unit, all from t
         )
         .toBe("usd");
     });
+  } finally {
+    await launched.close();
+  }
+});
+
+test("Recent tasks sort by cost before paging, using the keyboard", async () => {
+  const userDataDir = scratchDir("usage-sort-");
+  seedUsageLedger(userDataDir, { reverseChronology: true });
+  const launched = await launchApp({ userDataDir, withMockProvider: true });
+  try {
+    const { app, page } = launched;
+    const usage = usageTab(page);
+    await runFromSearch(app, page, "settings.usage");
+    const sort = usage.section.locator("[data-usage-sort]");
+    const highestCostTitle = SEEDED_TASKS[0]?.[0];
+    const newestTitle = SEEDED_TASKS[SEEDED_TASKS.length - 1]?.[0];
+    if (!highestCostTitle || !newestTitle) throw new Error("The usage ledger needs seeded tasks");
+    await expect(sort).toHaveValue("newest");
+    await expect(usage.tasks.first()).toContainText(newestTitle);
+    await focusOn(sort);
+    await typeInto(sort, "h");
+    await expect(sort).toHaveValue("highest-cost");
+    await expect(usage.tasks.first()).toContainText(highestCostTitle);
+    await expect(usage.tasks).toHaveCount(10);
+    await pressKey(usage.more, "Enter");
+    await expect(usage.tasks).toHaveCount(20);
+    await expect(usage.tasks.first()).toContainText(highestCostTitle);
+    const firstAdded = await usage.tasks.nth(10).getAttribute("data-usage-task");
+    expect(firstAdded).not.toBeNull();
+    await expect.poll(() => focusOnTask(page)).toBe(firstAdded);
+    await runFromSearch(app, page, "usage.unit");
+    await expect(usage.tasks).toHaveCount(20);
+    await expect(sort).toHaveValue("highest-cost");
+    await focusOn(usage.period);
+    await typeInto(usage.period, "All");
+    await expect(usage.period).toHaveValue("all");
+    await expect(usage.tasks).toHaveCount(10);
+    await expect(sort).toHaveValue("highest-cost");
+    await expect(usage.tasks.first()).toContainText(highestCostTitle);
+    await focusOn(sort);
+    await typeInto(sort, "n");
+    await expect(sort).toHaveValue("newest");
+    await expect(usage.tasks.first()).toContainText(newestTitle);
+    await focusOn(usage.period);
+    await focusOn(sort);
+    await typeInto(sort, "h");
+    await expect(sort).toHaveValue("highest-cost");
+    await pressKey(sort, "Escape");
+    await expect(usage.section).toBeHidden();
+    await runFromSearch(app, page, "settings.usage");
+    await expect(sort).toHaveValue("newest");
   } finally {
     await launched.close();
   }

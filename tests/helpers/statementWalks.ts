@@ -104,6 +104,12 @@ export const WALKS: Record<string, { walks: string[]; reason: string }> = {
       reason:
         "the usage totals' per-task rows, read when the captain opens Settings, Usage: one row per day, task and model (usageDays.ts)",
     },
+  "WITH recorded AS ( SELECT d.* FROM usage_days d JOIN tasks t ON t.id = d.task_id WHERE d.task_id <> @firstmate AND (@since IS NULL OR d.day >= @since) ), summed AS ( SELECT task_id, COALESCE(SUM(records), 0) AS records, COALESCE(SUM(counted), 0) AS counted, COALESCE(SUM(reported_input), 0) AS reported_input, COALESCE(SUM(reported_output), 0) AS reported_output, COALESCE(SUM(reported_cache_read), 0) AS reported_cache_read, COALESCE(SUM(reported_cache_write), 0) AS reported_cache_write, COALESCE(SUM(input), 0) AS input, COALESCE(SUM(output), 0) AS output, COALESCE(SUM(cache_read), 0) AS cache_read, COALESCE(SUM(cache_write), 0) AS cache_write, SUM(cost) AS cost, COALESCE(SUM(priced), 0) AS priced, SUM(cost_input) AS cost_input, SUM(cost_output) AS cost_output, SUM(cost_cache_read) AS cost_cache_read, SUM(cost_cache_write) AS cost_cache_write, COALESCE(SUM(split), 0) AS split, COALESCE(SUM(cost_reported_input), 0) AS cost_reported_input, COALESCE(SUM(cost_reported_output), 0) AS cost_reported_output, COALESCE(SUM(cost_reported_cache_read), 0) AS cost_reported_cache_read, COALESCE(SUM(cost_reported_cache_write), 0) AS cost_reported_cache_write FROM recorded GROUP BY task_id ) SELECT summed.*, t.key, t.title, t.created_at, p.name AS project FROM summed JOIN tasks t ON t.id = summed.task_id LEFT JOIN projects p ON p.id = t.project_id ORDER BY summed.cost DESC, t.created_at DESC, t.id DESC LIMIT @limit":
+    {
+      walks: ["SCAN d USING INDEX usage_days_key", "USE TEMP B-TREE FOR ORDER BY"],
+      reason:
+        "the usage totals' per-task cost order sorts matching daily aggregates before the page limit, one row per day, task and model (usageDays.ts)",
+    },
   "SELECT DISTINCT extension_id FROM plugin_kv ORDER BY extension_id": {
     walks: ["SCAN plugin_kv USING COVERING INDEX sqlite_autoindex_plugin_kv_1"],
     reason: "one row per key a personal panel saves, read when the panels' data is listed",

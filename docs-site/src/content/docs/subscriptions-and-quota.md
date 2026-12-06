@@ -268,6 +268,7 @@ A line that climbs means tasks are taking more work than before.
 **Projects** and **Kinds** narrow it to the work you want to compare.
 
 **Recent tasks** lists what each task used.
+Use **Sort** to show newest tasks or the highest estimated cost first; **See more** adds ten tasks at a time.
 
 **Wrapped**, beside the milestones, draws a picture of what your crew did, for you to post.
 Choose a **Look**, **Colors** and a **Period**, and add your name if you like.

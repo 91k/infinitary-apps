@@ -4,6 +4,11 @@ What a client of the home is written against: `docs/contract.json`, every core r
 A paired view, the helper and a native app read the same file.
 How the connection carries it is `docs/connection.md`; how a device pairs is `docs/devices.md`.
 
+## Recent task ordering
+
+`usage-task-sort` adds an optional sort to the Recent tasks read.
+A view offers Highest cost only when its home lists that change, and otherwise sends the original newest-order request without the field.
+
 ## Shared card sightings
 
 `card-current-update-seen` adds optional `currentUpdateId` and `currentUpdateSeen` snapshot fields and a separate `inf:cards:seen-update(cardId, lifecycleId, updateId)` request.

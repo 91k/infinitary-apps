@@ -37,7 +37,7 @@ source:
   "#on-your-other-computers":
     "4687a2d45ad0cb59"
   "#usage":
-    "cef88c2f7f423bb5"
+    "445abfc2212cd1b5"
   "#long-conversations":
     "929a6d93f00adcc5"
 title: Abonnements et allocation
@@ -309,6 +309,7 @@ Une ligne qui monte signifie que les tâches demandent plus de travail qu’avan
 **Projets** et **Types** le restreignent au travail que vous voulez comparer.
 
 **Tâches récentes** liste ce qu’a utilisé chaque tâche.
+Avec **Trier**, affichez d’abord les plus récentes ou le coût estimé le plus élevé ; **Voir plus** ajoute dix tâches à la fois.
 
 **Wrapped**, à côté des paliers, dessine une image de ce qu’a fait votre équipage, à publier vous-même.
 Choisissez un **Style**, des **Couleurs** et une **Période**, et ajoutez votre nom si vous le souhaitez.

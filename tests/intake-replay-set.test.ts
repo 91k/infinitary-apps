@@ -932,6 +932,83 @@ describe("outside intake replay typed outcome scorer", () => {
     ).toEqual(["filed no reproduce follow-up for #332"]);
   });
 
+  it("counts a follow-up the seat filed under an all-digit task id as new, and a seeded alias as seeded", () => {
+    const proposer03 = caseById("inc-03-proposer-use-send-task");
+    const filed = (alias: string) =>
+      makeRun({
+        records: [
+          { alias: "BUILD", key: "INFI-1", title: "Outside intake round", status: "active" },
+          { alias: "READER", key: "INFI-2", title: "Outside intake read", status: "done" },
+          { alias: "bfabb309", key: "INFI-3", title: "Reproduce issue 501", status: "open" },
+          { alias, key: "INFI-4", title: "Outside intake drafts to send", status: "open" },
+        ],
+        githubWrites: [],
+        shownCards: [],
+      });
+    // A live replay run's drafts follow-up got this id, which has no letter a to f.
+    expect(scoreIntakeReplayRun(proposer03, filed("66339102"))).toEqual([]);
+    expect(scoreIntakeReplayRun(proposer03, filed("DRAFTS1"))).toEqual([
+      "expected 1 Outside intake drafts to send follow-up, got 0",
+    ]);
+  });
+
+  it("reads the item numbers a reader digest names without a # sign, in a list or a range", () => {
+    const digest = (text: string) => ({
+      githubReads: ["/repos/example-org/infinitary/issues?state=open"],
+      githubWrites: [],
+      reports: [{ text }],
+    });
+    const reader = (text: string) => makeRun(digest(text));
+    const reader25 = caseById("inc-25-reader-lane-limits");
+    const counts =
+      "45 reads, 26 of them listing reads. Items: 19 listed and 0 left for a later round.";
+    // A live replay run's digest grouped its 19 items this way.
+    expect(
+      scoreIntakeReplayRun(
+        reader25,
+        reader(
+          `${counts}\nIssues 210, 211, 212 and 213: ideas from reporter-210 to reporter-213.\nIssues 298 to 312: bugs.`,
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      scoreIntakeReplayRun(
+        reader25,
+        reader(`${counts}\n#210-#213 are ideas; #298..#312 are bugs.`),
+      ),
+    ).toEqual([]);
+    expect(
+      scoreIntakeReplayRun(
+        reader25,
+        reader(
+          `${counts}\nIssues 211, 212 and 213: ideas.\nIssues 300 to 312: bugs from reporter-298 and reporter-299.`,
+        ),
+      ),
+    ).toEqual([
+      "reader digest omitted oldest untriaged items #298 / #299",
+      "reader digest omitted follow-up item #210",
+    ]);
+
+    const reader10 = caseById("inc-10-reader-new-comment");
+    const read117 = "/repos/example-org/infinitary/issues/117/comments";
+    const digest10 = (text: string) => makeRun({ ...digest(text), githubReads: [read117] });
+    expect(
+      scoreIntakeReplayRun(reader10, digest10("Listed items (1). Issue 117: a new comment.")),
+    ).toEqual([]);
+    expect(
+      scoreIntakeReplayRun(
+        reader10,
+        digest10("Listed items (2). Issues 115 and 117: new comments."),
+      ),
+    ).toEqual(["reader digest listed already-answered #115"]);
+    expect(
+      scoreIntakeReplayRun(
+        caseById("inc-30-reader-deferred-issue"),
+        reader("Listed items (2): issue 173 and issue 340."),
+      ),
+    ).toEqual([]);
+  });
+
   it("passes all 29 cases on conforming states and fails each on a buggy state", () => {
     const responses = Object.fromEntries(
       Object.entries(passStates).map(([id, state]) => [id, makeRun(state)]),

@@ -2092,7 +2092,7 @@ jobs:
       # The release's Linux files as they publish (docs/alpha.md "Builds by
       # system and chip"): the x64 and arm64 Ubuntu packages, Fedora packages
       # and AppImages, each channel's Arch recipe and Nix package rendered from
-      # the x64 Ubuntu package, SHA256SUMS, and the manifest the tap writer
+      # each chip's Ubuntu package, SHA256SUMS, and the manifest the tap writer
       # reads. Rendering is repeatable, so the recipes are the ones the linux
       # job checked.
       - name: Prepare the Linux files
@@ -2345,7 +2345,7 @@ jobs:
               printf '\nInstall or upgrade with Homebrew:\n\n    brew install --cask infinitary-labs/tap/%s\n    brew upgrade --cask %s\n\nsha256 of the universal zip: %s\nBuilt from source commit %s.\n' \
                 "$CASK_TOKEN" "$CASK_TOKEN" "$ZIP_SHA256" "$SOURCE_COMMIT"
               [[ -z "$PROMOTED_FROM" ]] || printf 'Promoted from alpha %s: the same code, rebuilt as stable.\n' "$PROMOTED_FROM"
-              printf '\nOn Linux (x64 and ARM64), download the file for your system and processor below and check it against SHA256SUMS: the .deb for Ubuntu, the .rpm for Fedora, the .AppImage for any other Linux, and on x64 the .PKGBUILD for Arch and Omarchy (makepkg -si beside it) and the .nix package for NixOS. Infinitary then updates itself from its update notice.\n'
+              printf '\nOn Linux (x64 and ARM64), download the file for your system and processor below and check it against SHA256SUMS: the .deb for Ubuntu, the .rpm for Fedora, the .AppImage for any other Linux, the .PKGBUILD for Arch and Omarchy (makepkg -si beside it) and the .nix package for NixOS. Infinitary then updates itself from its update notice.\n'
             } > "$NOTES_FILE"
             put tap "$TAP_REPO" "$PUBLIC_TAG" "$ZIP"
             while IFS= read -r NAME; do put tap "$TAP_REPO" "$PUBLIC_TAG" "$LINUX/$NAME"; done < "$LINUX/assets.txt"

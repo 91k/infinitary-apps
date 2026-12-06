@@ -5,7 +5,7 @@ source:
   "#on-a-mac":
     "41e34bebe6aafab9"
   "#on-linux":
-    "1b2a1fa32e713126"
+    "ecca2a66dbe6c87a"
   "#on-windows":
     "58efc96df0345ded"
   "#on-iphone-and-ipad":
@@ -30,7 +30,7 @@ Si vous choisissez plutôt le **ZIP**, ouvrez-le et déplacez l’app Infinitary
 ## Sous Linux {#on-linux}
 
 Choisissez le paquet **.deb** pour Ubuntu ou Debian, ou le paquet **.rpm** pour Fedora, et ouvrez-le avec l’installateur de logiciels de votre système.
-Sur x64, utilisez la recette de paquet Arch pour Arch ou Omarchy, et la recette Nix pour NixOS ; sur ARM64, utilisez l’AppImage sur ces systèmes.
+Pour Arch ou Omarchy, utilisez la recette de paquet Arch ; pour NixOS, utilisez la recette Nix.
 Sur les autres systèmes Linux x64 ou ARM64, téléchargez l’**AppImage**, autorisez son exécution comme programme dans les propriétés du fichier, puis ouvrez-la.
 Une AppImage ne permet pas à votre ordinateur de confirmer que c’est vous, donc les utilisations de secrets par votre équipage n’y peuvent être autorisées que depuis un téléphone ou un Mac qui les approuve ; les paquets .deb, .rpm et Arch vous confirment sur l’ordinateur lui-même.
 

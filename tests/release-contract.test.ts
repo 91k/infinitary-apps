@@ -1555,7 +1555,27 @@ describe("the Linux packages", () => {
     );
     expect(stable.pkgbuild).toMatch(/^replaces=\('firstmate-3000' 'firstmate-3000-bin'\)$/m);
     expect(stable.nix).toContain('pname = "infinitary";');
-    for (const rendered of [alpha.pkgbuild, alpha.nix, stable.pkgbuild, stable.nix]) {
+    const arm64 = renderRecipes({
+      version: "0.4.0",
+      debName: "infinitary-0.4.0-linux-arm64.deb",
+      sha256,
+      url: tapUrl("0.4.0", "infinitary-0.4.0-linux-arm64.deb"),
+    });
+    expect(arm64.pkgbuild).toMatch(/^arch=\('aarch64'\)$/m);
+    expect(arm64.pkgbuild).toContain("infinitary-0.4.0-linux-arm64.deb");
+    expect(arm64.nix).toContain('platforms = [ "aarch64-linux" ];');
+    expect(arm64.nix).toContain('autoPatchelfIgnoreMissingDeps = [ "libc.musl-aarch64.so.1" ];');
+    expect(arm64.nix).toContain(
+      buildDownloadUrl("0.4.0", "infinitary-0.4.0-linux-arm64.deb", PUBLIC_RELEASE_NAMES),
+    );
+    for (const rendered of [
+      alpha.pkgbuild,
+      alpha.nix,
+      stable.pkgbuild,
+      stable.nix,
+      arm64.pkgbuild,
+      arm64.nix,
+    ]) {
       expect(rendered).not.toMatch(/@[A-Z0-9]+@/);
     }
     expect(() =>
@@ -1608,6 +1628,14 @@ describe("the Linux packages", () => {
         arm64Deb,
         arm64Rpm,
         arm64AppImage,
+        `infinitary-bin-${version}.PKGBUILD`,
+        `infinitary-${version}.nix`,
+        `infinitary-bin-${version}-arm64.PKGBUILD`,
+        `infinitary-${version}-arm64.nix`,
+        `infinitary-alpha-bin-${version}.PKGBUILD`,
+        `infinitary-alpha-${version}.nix`,
+        `infinitary-alpha-bin-${version}-arm64.PKGBUILD`,
+        `infinitary-alpha-${version}-arm64.nix`,
         "SHA256SUMS",
       ]),
     );
@@ -1615,7 +1643,10 @@ describe("the Linux packages", () => {
       string,
       Record<string, Record<string, { asset: string; sha256: string }>>
     >;
-    for (const channel of ["stable", "alpha"]) {
+    const sums = readFileSync(join(out, "SHA256SUMS"), "utf8");
+    for (const channel of ["stable", "alpha"] as const) {
+      const archPkg = channel === "alpha" ? "infinitary-alpha-bin" : "infinitary-bin";
+      const nixPkg = channel === "alpha" ? "infinitary-alpha" : "infinitary";
       expect(Object.keys(manifest[channel]?.x64 ?? {}).sort()).toEqual([
         "appimage",
         "arch",
@@ -1625,12 +1656,28 @@ describe("the Linux packages", () => {
       ]);
       expect(Object.keys(manifest[channel]?.arm64 ?? {}).sort()).toEqual([
         "appimage",
+        "arch",
         "deb",
+        "nix",
         "rpm",
       ]);
       expect(manifest[channel]?.arm64?.deb?.asset).toBe(arm64Deb);
       expect(manifest[channel]?.arm64?.rpm?.asset).toBe(arm64Rpm);
       expect(manifest[channel]?.arm64?.appimage?.asset).toBe(arm64AppImage);
+      const arm64ArchAsset = `${archPkg}-${version}-arm64.PKGBUILD`;
+      const arm64NixAsset = `${nixPkg}-${version}-arm64.nix`;
+      expect(manifest[channel]?.arm64?.arch?.asset).toBe(arm64ArchAsset);
+      expect(manifest[channel]?.arm64?.nix?.asset).toBe(arm64NixAsset);
+      expect(sums).toContain(`${manifest[channel]?.arm64?.arch?.sha256}  ${arm64ArchAsset}\n`);
+      expect(sums).toContain(`${manifest[channel]?.arm64?.nix?.sha256}  ${arm64NixAsset}\n`);
+      const arm64Pkgbuild = readFileSync(join(out, arm64ArchAsset), "utf8");
+      expect(arm64Pkgbuild).toMatch(/^arch=\('aarch64'\)$/m);
+      expect(arm64Pkgbuild).toContain(arm64Deb);
+      expect(arm64Pkgbuild).toContain(`sha256sums=('${manifest[channel]?.arm64?.deb?.sha256}')`);
+      const arm64Nix = readFileSync(join(out, arm64NixAsset), "utf8");
+      expect(arm64Nix).toContain('platforms = [ "aarch64-linux" ];');
+      expect(arm64Nix).toContain('autoPatchelfIgnoreMissingDeps = [ "libc.musl-aarch64.so.1" ];');
+      expect(arm64Nix).toContain(arm64Deb);
     }
     // Missing an arm64 package is refused so a release never silently drops arm64.
     rmSync(join(packages, arm64Deb));

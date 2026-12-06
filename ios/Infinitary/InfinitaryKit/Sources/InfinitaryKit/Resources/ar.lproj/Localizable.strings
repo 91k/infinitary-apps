@@ -1763,6 +1763,7 @@
 "integrationsConnectOfferNotNow" = "ليس الآن";
 "integrationsConnectOfferOpen" = "افتح التكاملات لتسجيل الدخول إلى %1$@.";
 "integrationsConnectOfferTitle" = "ربط %1$@";
+"integrationsForgeSignedIn" = "تم تسجيل الدخول إلى %1$@.";
 "integrationsGoogleAgentOn" = "صارت Google تقبل عميلك.";
 "integrationsGoogleAgentRefused" = "ميّز عميلك للوكلاء";
 "integrationsGoogleAgentRefusedDetail" = "لا تقبل خوادم Gmail والتقويم وDrive من Google إلا عميلًا محددًا لوكيل مدعوم بالذكاء الاصطناعي. افتح عميلك في Google Cloud، وحدّد «Use this client for an AI-powered agent» واحفظ. يتحقق Infinitary مجددًا عند عودتك.";

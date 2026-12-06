@@ -1763,6 +1763,7 @@
 "integrationsConnectOfferNotNow" = "暫時不要";
 "integrationsConnectOfferOpen" = "開啟「整合」登入 %1$@。";
 "integrationsConnectOfferTitle" = "連結 %1$@";
+"integrationsForgeSignedIn" = "已登入 %1$@。";
 "integrationsGoogleAgentOn" = "Google 現在接受你的用戶端了。";
 "integrationsGoogleAgentRefused" = "請把你的用戶端標示為供代理程式使用";
 "integrationsGoogleAgentRefusedDetail" = "Google 的 Gmail、日曆和雲端硬碟伺服器只接受標記為 AI 代理使用的用戶端。在 Google Cloud 中開啟你的用戶端，勾選「Use this client for an AI-powered agent」並儲存。你回來時，Infinitary 會再次檢查。";

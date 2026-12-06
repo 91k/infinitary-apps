@@ -183,6 +183,18 @@ export type CaptainFacts =
     }
   | {
       /**
+       * A forge sign-in the captain started from a first mate card's open
+       * effect reached `ok` (issue #613): told once when no waiting project
+       * setup already resumed for that host.
+       */
+      kind: "forge-sign-in";
+      host: string;
+      name: string;
+      card: { id: string; title: string };
+      actionLabel: string;
+    }
+  | {
+      /**
        * An add by address the captain started from the first mate's add
        * card ended (docs/devices.md, "Asking the first mate"): the computer
        * is on the list, with the lines that finished the add, or the add was
@@ -878,6 +890,9 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
   "project-change": (facts) =>
     `The captain answered the app’s project change card “${facts.title}”: ${facts.outcome}.${facts.reason ? ` ${facts.reason}` : ""} Read the current project values before starting work. This is an outcome, not permission for another change.`,
   "project-setup": (facts) => renderProjectSetup(facts),
+  "forge-sign-in": (facts) =>
+    // i18n-exempt: a wake served to the first mate, never shown to a person
+    `[fm-op] the captain finished signing in to ${facts.name} (${facts.host}) after choosing ${facts.actionLabel} on card "${facts.card.title}" (${facts.card.id}). Continue from where that card left off.`,
   "device-add": (facts) => renderDeviceAdd(facts),
   "crewmate-tab-line": (facts) =>
     [CREWMATE_TAB_STEER_LEAD, crewmateTabLine(facts), ...(facts.files ? [facts.files] : [])].join(

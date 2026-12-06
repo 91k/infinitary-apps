@@ -60,6 +60,7 @@ import { carriedText, type WakeChoice } from "./captainWakes";
 import { CardBrowserClicks } from "./cardBrowserClicks";
 import { cardEmitter, FIRSTMATE_CARD_PREFIX } from "./cardEmit";
 import type { CardInteractionEvidence } from "./cardEvidence";
+import { CardForgeSignIns } from "./cardForgeSignIns";
 import type { CardService } from "./cardService";
 import {
   chromeValue,
@@ -140,9 +141,12 @@ function mergeBehindRefusal(behind: MergeBehind | undefined): string {
  * request card's browser (`CardBrowserClicks`) and the held writes a card
  * answers (`CardWriteAsks`).
  */
+export { forgeHostOfSignIn } from "./cardForgeSignIns";
+
 export class CardActions {
   readonly merges: MergeCardActions;
   private readonly browsers: CardBrowserClicks;
+  private readonly forgeSignIns: CardForgeSignIns;
   private readonly writeAsks: CardWriteAsks;
 
   constructor(private readonly core: CrewCore) {
@@ -152,7 +156,12 @@ export class CardActions {
       steerChoice: (taskId, card, source, choice, browserGone) =>
         this.steerChoice(taskId, card, source, choice, browserGone),
     });
+    this.forgeSignIns = new CardForgeSignIns(core);
     this.writeAsks = new CardWriteAsks(core);
+  }
+
+  finishForgeSignIn(host: string, name?: string, options?: { suppressWake?: boolean }): boolean {
+    return this.forgeSignIns.finish(host, name, options);
   }
 
   /** A reply as a window or the phone sends it (`inf:cards:reply`), with the filter it came with. */
@@ -1140,6 +1149,13 @@ export class CardActions {
           return effect.savedSignIn
             ? this.browsers.grantSavedSignInFromCard(card, told)
             : this.browsers.openBrowserFromCard(card, told);
+        }
+        if (card.author === "firstmate" && effect.signIn) {
+          this.forgeSignIns.record(effect.signIn, {
+            cardId: card.id,
+            cardTitle: card.title,
+            actionLabel: chosen.label,
+          });
         }
         return {
           effect: {

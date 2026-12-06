@@ -1763,6 +1763,7 @@
 "integrationsConnectOfferNotNow" = "Nicht jetzt";
 "integrationsConnectOfferOpen" = "Öffne Integrationen, um dich bei %1$@ anzumelden.";
 "integrationsConnectOfferTitle" = "%1$@ verbinden";
+"integrationsForgeSignedIn" = "Bei %1$@ angemeldet.";
 "integrationsGoogleAgentOn" = "Google nimmt deinen Client jetzt an.";
 "integrationsGoogleAgentRefused" = "Client für Agenten kennzeichnen";
 "integrationsGoogleAgentRefusedDetail" = "Die Gmail-, Kalender- und Drive-Server von Google nehmen nur einen Client an, der für einen KI-gestützten Agenten gekennzeichnet ist. Öffne deinen Client in Google Cloud, setz das Häkchen bei „Use this client for an AI-powered agent“ und speichere. Infinitary prüft erneut, wenn du zurückkommst.";

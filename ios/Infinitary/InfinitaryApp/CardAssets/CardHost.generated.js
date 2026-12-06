@@ -60382,6 +60382,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Connect ${name}`;
   }
+  function integrationsForgeSignedIn(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم تسجيل الدخول إلى ${name}.`;
+      case "de":
+        return `Bei ${name} angemeldet.`;
+      case "es":
+        return `Sesión iniciada en ${name}.`;
+      case "fr":
+        return `Connecté à ${name}.`;
+      case "ja":
+        return `${name} にサインインしました。`;
+      case "ko":
+        return `${name}에 로그인했어요.`;
+      case "pt-BR":
+        return `Login feito no ${name}.`;
+      case "zh-Hans":
+        return `已登录 ${name}。`;
+      case "zh-Hant":
+        return `已登入 ${name}。`;
+      case "en-XA":
+        return `[Šîĝñéð îñ ţö ${name}. ~~~~~]`;
+      case "ar-XB":
+        return `‮Signed in to ‬${name}‮.‬`;
+    }
+    return `Signed in to ${name}.`;
+  }
   function integrationsGoogleAgentOn() {
     switch (currentLanguage()) {
       case "ar":
@@ -164282,6 +164310,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     integrationsConnectOfferNotNow,
     integrationsConnectOfferOpen,
     integrationsConnectOfferTitle,
+    integrationsForgeSignedIn,
     integrationsGoogleAgentOn,
     integrationsGoogleAgentRefused,
     integrationsGoogleAgentRefusedDetail,
@@ -169242,6 +169271,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integrationsConnectOfferNotNow": [],
     "integrationsConnectOfferOpen": ["name"],
     "integrationsConnectOfferTitle": ["name"],
+    "integrationsForgeSignedIn": ["name"],
     "integrationsGoogleAgentOn": [],
     "integrationsGoogleAgentRefused": [],
     "integrationsGoogleAgentRefusedDetail": [],

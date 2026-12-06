@@ -1040,7 +1040,13 @@ export async function createServices(
   });
   // A sign-in where projects live, as the captain meets it (PR 1.2), and
   // the first read of every sign-in, below the UI.
-  forges.attachCrew({ supervisor, tasks, broadcastEvent, settings });
+  forges.attachCrew({
+    supervisor,
+    tasks,
+    broadcastEvent,
+    settings,
+    resumeProjectSetups: (host) => projectSetups.resumeAfterSignIn(host),
+  });
   // The quiet-crewmate watchdog (P4): a stalled turn surfaces instead of
   // spinning forever; escalation only, never an automatic interrupt.
   supervisor.watch.startWatchdog(ticker);

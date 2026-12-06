@@ -1860,6 +1860,7 @@
   {"said":{"m":"integrationsConnectOfferNotNow"},"words":"Not now"},
   {"said":{"m":"integrationsConnectOfferOpen","a":{"name":"‹name›"}},"words":"Open Integrations to sign in to ‹name›."},
   {"said":{"m":"integrationsConnectOfferTitle","a":{"name":"‹name›"}},"words":"Connect ‹name›"},
+  {"said":{"m":"integrationsForgeSignedIn","a":{"name":"‹name›"}},"words":"Signed in to ‹name›."},
   {"said":{"m":"integrationsGoogleAgentOn"},"words":"Google now takes your client."},
   {"said":{"m":"integrationsGoogleAgentRefused"},"words":"Mark your client for agents"},
   {"said":{"m":"integrationsGoogleAgentRefusedDetail"},"words":"Google's Gmail, Calendar and Drive servers only take a client marked for an AI-powered agent. Open your client in Google Cloud, tick “Use this client for an AI-powered agent” and save. Infinitary checks again when you come back."},

@@ -11,7 +11,6 @@
   "batchesControlStopUnconfirmed": "Lệnh gộp của {label} đã được gửi đi nên không thể dừng nữa.",
   "batchesControlStopUnread": "Ứng dụng đã yêu cầu đóng {label} nhưng không đọc lại được từ nơi lưu trữ dự án, nên không biết lô đã đóng chưa. Các lô mới đã được tạm dừng, và ứng dụng sẽ đọc lại ở lượt kế tiếp.",
   "batchesPanelAfter": "sau #{number}",
-  "batchesPanelAnswerYourself": "Tự trả lời",
   "batchesPanelBatchTitle": {
     "plural": "count",
     "other": "Lô #{number} · {count} thay đổi"
@@ -32,10 +31,7 @@
   "batchesPanelCombining": "đang kết hợp",
   "batchesPanelEmpty": "Chưa có lô nào trong dự án này",
   "batchesPanelEndedTook": "{time} · mất {took}",
-  "batchesPanelFailed": {
-    "plural": "count",
-    "other": "{count} thất bại, đầu tiên là {first}"
-  },
+  "batchesPanelFailed": "Thất bại: {names}",
   "batchesPanelFailedNames": "Các kiểm tra thất bại: {names}",
   "batchesPanelFix": "bản sửa {keys}",
   "batchesPanelHeld": "đang tạm giữ {duration}",
@@ -93,6 +89,7 @@
   "batchesPanelNextReviewSentence": "{key} đang rà soát phiên bản mới.",
   "batchesPanelNoneWaiting": "Không có thay đổi nào đang chờ",
   "batchesPanelNothingToControl": "Hiện không có mục nào ở đây nhận thao tác đó.",
+  "batchesPanelOpenCard": "Mở thẻ",
   "batchesPanelOpenSettings": "Mở trong Cài đặt",
   "batchesPanelOpenTask": "Mở {key}",
   "batchesPanelOpening": "đang mở",
@@ -117,6 +114,7 @@
   "batchesPanelRepairing": "đang sửa {duration}",
   "batchesPanelRerunPassed": "chạy lại đã đạt",
   "batchesPanelResume": "Tiếp tục",
+  "batchesPanelReviewFix": "Xem bản sửa",
   "batchesPanelStartNow": "Bắt đầu ngay",
   "batchesPanelStateChecking": "Đang kiểm tra từ {time}",
   "batchesPanelStateCombining": "Đang kết hợp lại các thay đổi trên nhánh chính mới nhất",
@@ -134,6 +132,7 @@
   "batchesPanelStoppedNumber": "#{number} do bạn dừng",
   "batchesPanelTitle": "Lô",
   "batchesPanelTryAgain": "Thử lại",
+  "batchesPanelTryAgainEffect": "Thử lại sẽ kết hợp lại lô và chạy lại mọi kiểm tra.",
   "batchesPanelWaiting": {
     "plural": "count",
     "other": "{count} thay đổi đang chờ"
@@ -156,16 +155,20 @@
   "batchesPanelWaitsRebuildingAhead": "Đang xây dựng lại cho lô tiếp theo (không khớp với {key})",
   "batchesPanelWaitsRepair": "Đang chờ một lượt sửa chữa trước đó rồi mới xây dựng lại",
   "batchesPanelWaitsRepairAhead": "Đang chờ lượt sửa chữa của {key} rồi mới xây dựng lại",
-  "batchesPanelWhoApprove": "{key} đã tạo bản sửa. Bản sửa đang chờ bạn phê duyệt.",
-  "batchesPanelWhoCard": "{key} đang chờ câu trả lời của bạn trên thẻ.",
-  "batchesPanelWhoFixing": "{key} đang sửa. Bản sửa sẽ vào lô này và các kiểm tra sẽ chạy lại.",
+  "batchesPanelWhoApprove": "{key} đã tạo bản sửa. Hãy duyệt để gộp lô này.",
+  "batchesPanelWhoCard": "{key} cần câu trả lời của bạn để tiếp tục.",
+  "batchesPanelWhoFixing": "{key} đã tạo bản sửa. Bản sửa sẽ vào lô này và các kiểm tra sẽ chạy lại.",
   "batchesPanelWhoNoWay": "Cài đặt gộp của dự án từ chối cách gộp này.",
-  "batchesPanelWhoNone": "Chưa có lượt sửa chữa nào đang chạy. Thuyền phó của bạn đã được báo khi lô bị tạm giữ.",
-  "batchesPanelWhoOwn": "{key} đang sửa thay đổi của chính nó",
-  "batchesPanelWhoPassed": "Lần chạy lại đã qua kiểm tra từng thất bại. Lô sẽ gộp khi các kiểm tra khác đạt.",
+  "batchesPanelWhoNone": "Chưa có ai đang sửa lô này. Thuyền phó của bạn đã được báo khi lô bị tạm giữ.",
+  "batchesPanelWhoOwn": "{key} đang sửa thay đổi của chính nó. Bạn không cần làm gì.",
+  "batchesPanelWhoPassed": "Kiểm tra từng thất bại đã đạt khi chạy lại. Lô sẽ gộp ở lượt kiểm tra tiếp theo của ứng dụng. Bạn không cần làm gì.",
+  "batchesPanelWhoPassedRunning": {
+    "plural": "count",
+    "other": "Kiểm tra từng thất bại đã đạt khi chạy lại. Lô sẽ tự động gộp sau khi {count} kiểm tra còn lại hoàn tất. Bạn không cần làm gì."
+  },
   "batchesPanelWhoRefused": "Tại nơi lưu trữ dự án, lệnh gộp đã bị từ chối.",
-  "batchesPanelWhoRepairing": "{key} đang sửa",
+  "batchesPanelWhoRepairing": "{key} đang sửa các kiểm tra thất bại. Bạn không cần làm gì.",
   "batchesPanelWhoRule": "Một quy tắc tại nơi lưu trữ dự án đang giữ lô này, chẳng hạn yêu cầu rà soát.",
-  "batchesPanelWhoSentBack": "{key} đã gửi trả lại các thay đổi và đang sửa phần còn lại. Lô đang chờ bản sửa của tác vụ này.",
+  "batchesPanelWhoSentBack": "{key} đã rút các thay đổi thất bại ra và đang sửa phần còn lại.",
   "batchesReadWords": "các lô thay đổi đã duyệt của bạn"
 }

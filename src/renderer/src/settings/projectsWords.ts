@@ -141,6 +141,15 @@ export const BATCH_HOLD_WORDS = {
   get tryAgain() {
     return m.settingsProjectsBatchTryAgain();
   },
+  get tryAgainEffect() {
+    return m.settingsProjectsBatchTryAgainEffect();
+  },
+  get reviewFix() {
+    return m.settingsProjectsBatchReviewFix();
+  },
+  get openCard() {
+    return m.settingsProjectsBatchOpenCard();
+  },
   get changes() {
     return m.settingsProjectsBatchChanges();
   },

@@ -1868,6 +1868,9 @@
 "keptReviewUnnamed" = "Esperando revisión: %1$@ retiene la fusión por una aprobación obligatoria. Tu fusión queda pendiente y se hace cuando se apruebe.";
 "keptSignIn" = "Todavía no se puede fusionar: hace falta el inicio de sesión de la app en %1$@. Tu fusión queda pendiente y se hace cuando vuelvas a iniciar sesión.";
 "keptUnclear" = "Todavía no se puede fusionar: %1$@ no dio una respuesta clara. Tu fusión queda pendiente y la app lo vuelve a intentar en breve.";
+"knowledgeDirectionActivityNoLongerHeard" = "ya no consta que lo dijeras tú";
+"knowledgeDirectionActivityNotHeard" = "no consta que lo dijeras tú";
+"knowledgeDirectionActivityNowHeard" = "ahora consta que lo dijiste tú";
 "knowledgePanelAbout" = "Sobre";
 "knowledgePanelAdvice" = "Consejo";
 "knowledgePanelAliases" = "También aparece como: %1$@";

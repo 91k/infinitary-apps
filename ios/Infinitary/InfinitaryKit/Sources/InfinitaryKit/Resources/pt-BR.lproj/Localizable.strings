@@ -1868,6 +1868,9 @@
 "keptReviewUnnamed" = "Aguardando revisão: o %1$@ retém a mesclagem por uma aprovação obrigatória. Sua mesclagem está guardada e acontece assim que for aprovada.";
 "keptSignIn" = "Ainda não é possível mesclar: o app precisa do login no %1$@. Sua mesclagem está guardada e acontece assim que você fizer login de novo.";
 "keptUnclear" = "Ainda não é possível mesclar: o %1$@ não deu uma resposta clara. Sua mesclagem está guardada e o app tenta de novo em breve.";
+"knowledgeDirectionActivityNoLongerHeard" = "não é mais ouvida de você";
+"knowledgeDirectionActivityNotHeard" = "não ouvida de você";
+"knowledgeDirectionActivityNowHeard" = "agora ouvida de você";
 "knowledgePanelAbout" = "Sobre";
 "knowledgePanelAdvice" = "Conselho";
 "knowledgePanelAliases" = "Também encontrado como: %1$@";

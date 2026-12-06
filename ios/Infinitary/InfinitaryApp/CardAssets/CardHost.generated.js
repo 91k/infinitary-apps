@@ -63855,6 +63855,87 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Cannot merge yet: ${place} did not give a clear answer. Your merge is kept and the app tries again shortly.`;
   }
+  function knowledgeDirectionActivityNoLongerHeard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تعد مسموعة منك`;
+      case "de":
+        return `nicht mehr von dir gehört`;
+      case "es":
+        return `ya no consta que lo dijeras tú`;
+      case "fr":
+        return `n’est plus entendue de vous`;
+      case "ja":
+        return `あなたから聞いた状態ではなくなりました`;
+      case "ko":
+        return `더 이상 선장님께 들은 지시가 아니에요`;
+      case "pt-BR":
+        return `não é mais ouvida de você`;
+      case "zh-Hans":
+        return `不再是听你说过的`;
+      case "zh-Hant":
+        return `不再是聽你說過的`;
+      case "en-XA":
+        return `[ñö ļöñĝéŕ ĥéáŕð ƒŕöɱ ýöû ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮no longer heard from you‬`;
+    }
+    return `no longer heard from you`;
+  }
+  function knowledgeDirectionActivityNotHeard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم تُسمع منك`;
+      case "de":
+        return `nicht von dir gehört`;
+      case "es":
+        return `no consta que lo dijeras tú`;
+      case "fr":
+        return `pas entendue de vous`;
+      case "ja":
+        return `あなたから聞いていません`;
+      case "ko":
+        return `선장님께 듣지 않았어요`;
+      case "pt-BR":
+        return `não ouvida de você`;
+      case "zh-Hans":
+        return `没有听你说过`;
+      case "zh-Hant":
+        return `沒有聽你說過`;
+      case "en-XA":
+        return `[ñöţ ĥéáŕð ƒŕöɱ ýöû ~~~~~~]`;
+      case "ar-XB":
+        return `‮not heard from you‬`;
+    }
+    return `not heard from you`;
+  }
+  function knowledgeDirectionActivityNowHeard() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أصبحت مسموعة منك الآن`;
+      case "de":
+        return `jetzt von dir gehört`;
+      case "es":
+        return `ahora consta que lo dijiste tú`;
+      case "fr":
+        return `maintenant entendue de vous`;
+      case "ja":
+        return `あなたから聞いた状態になりました`;
+      case "ko":
+        return `이제 선장님께 들은 지시예요`;
+      case "pt-BR":
+        return `agora ouvida de você`;
+      case "zh-Hans":
+        return `现在是听你说过的`;
+      case "zh-Hant":
+        return `現在是聽你說過的`;
+      case "en-XA":
+        return `[ñöŵ ĥéáŕð ƒŕöɱ ýöû ~~~~~~]`;
+      case "ar-XB":
+        return `‮now heard from you‬`;
+    }
+    return `now heard from you`;
+  }
   function menuBrowserCopy() {
     switch (currentLanguage()) {
       case "ar":
@@ -164419,6 +164500,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     keptReviewUnnamed,
     keptSignIn,
     keptUnclear,
+    knowledgeDirectionActivityNoLongerHeard,
+    knowledgeDirectionActivityNotHeard,
+    knowledgeDirectionActivityNowHeard,
     menuBrowserCopy,
     menuBrowserPaste,
     menuBrowserSelectAll,
@@ -169380,6 +169464,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "keptReviewUnnamed": ["place"],
     "keptSignIn": ["place"],
     "keptUnclear": ["place"],
+    "knowledgeDirectionActivityNoLongerHeard": [],
+    "knowledgeDirectionActivityNotHeard": [],
+    "knowledgeDirectionActivityNowHeard": [],
     "menuBrowserCopy": [],
     "menuBrowserPaste": [],
     "menuBrowserSelectAll": [],
@@ -174254,7 +174341,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   ]);
   object({
     op: _enum(["add", "revise", "retire"]),
-    direction: knowledgeDirectionRowSchema
+    direction: knowledgeDirectionRowSchema,
+    /** Whether the direction's previous revision was heard from the captain; absent on add. */
+    wasHeard: boolean().optional()
   });
   const knowledgeEntryArgsSchema = strictObject({
     id: entryIdSchema,

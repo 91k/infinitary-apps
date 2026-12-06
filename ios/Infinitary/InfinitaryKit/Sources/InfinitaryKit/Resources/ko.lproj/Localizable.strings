@@ -1868,6 +1868,9 @@
 "keptReviewUnnamed" = "검토를 기다려요: 필수 승인 때문에 %1$@에서 병합을 막고 있어요. 병합 승인은 유지되며, 승인되면 병합해요.";
 "keptSignIn" = "아직 병합할 수 없어요: 앱의 %1$@ 로그인이 필요해요. 병합 승인은 유지되며, 다시 로그인하면 병합해요.";
 "keptUnclear" = "아직 병합할 수 없어요: %1$@에서 분명한 답을 주지 않았어요. 병합 승인은 유지되며, 앱이 곧 다시 시도해요.";
+"knowledgeDirectionActivityNoLongerHeard" = "더 이상 선장님께 들은 지시가 아니에요";
+"knowledgeDirectionActivityNotHeard" = "선장님께 듣지 않았어요";
+"knowledgeDirectionActivityNowHeard" = "이제 선장님께 들은 지시예요";
 "knowledgePanelAbout" = "다루는 개념";
 "knowledgePanelAdvice" = "조언";
 "knowledgePanelAliases" = "다른 이름: %1$@";

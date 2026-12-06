@@ -1945,6 +1945,9 @@ public enum PhoneMessages {
     public static func `keptReviewUnnamed`(`place`: String) -> String { PhoneWords.format("keptReviewUnnamed", [`place`]) }
     public static func `keptSignIn`(`place`: String) -> String { PhoneWords.format("keptSignIn", [`place`]) }
     public static func `keptUnclear`(`place`: String) -> String { PhoneWords.format("keptUnclear", [`place`]) }
+    public static func `knowledgeDirectionActivityNoLongerHeard`() -> String { PhoneWords.format("knowledgeDirectionActivityNoLongerHeard", []) }
+    public static func `knowledgeDirectionActivityNotHeard`() -> String { PhoneWords.format("knowledgeDirectionActivityNotHeard", []) }
+    public static func `knowledgeDirectionActivityNowHeard`() -> String { PhoneWords.format("knowledgeDirectionActivityNowHeard", []) }
     public static func `knowledgePanelAbout`() -> String { PhoneWords.format("knowledgePanelAbout", []) }
     public static func `knowledgePanelAdvice`() -> String { PhoneWords.format("knowledgePanelAdvice", []) }
     public static func `knowledgePanelAliases`(`aliases`: String) -> String { PhoneWords.format("knowledgePanelAliases", [`aliases`]) }
@@ -8140,6 +8143,9 @@ extension PhoneWords {
         "keptReviewUnnamed": ["place"],
         "keptSignIn": ["place"],
         "keptUnclear": ["place"],
+        "knowledgeDirectionActivityNoLongerHeard": [],
+        "knowledgeDirectionActivityNotHeard": [],
+        "knowledgeDirectionActivityNowHeard": [],
         "knowledgePanelAbout": [],
         "knowledgePanelAdvice": [],
         "knowledgePanelAliases": ["aliases"],

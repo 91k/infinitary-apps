@@ -1868,6 +1868,9 @@
 "keptReviewUnnamed" = "En attente de revue : %1$@ retient la fusion pour une approbation requise. Votre fusion est conservée et s’exécutera une fois approuvée.";
 "keptSignIn" = "Fusion impossible pour l’instant : la connexion %1$@ de l’app est nécessaire. Votre fusion est conservée et s’exécutera dès que vous vous reconnecterez.";
 "keptUnclear" = "Fusion impossible pour l’instant : %1$@ n’a pas donné de réponse claire. Votre fusion est conservée et l’app réessaie sous peu.";
+"knowledgeDirectionActivityNoLongerHeard" = "n’est plus entendue de vous";
+"knowledgeDirectionActivityNotHeard" = "pas entendue de vous";
+"knowledgeDirectionActivityNowHeard" = "maintenant entendue de vous";
 "knowledgePanelAbout" = "Concerne";
 "knowledgePanelAdvice" = "Conseil";
 "knowledgePanelAliases" = "Aussi trouvé sous : %1$@";

@@ -1868,6 +1868,9 @@
 "keptReviewUnnamed" = "Wartet auf Review: %1$@ hält das Zusammenführen für eine erforderliche Genehmigung zurück. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.";
 "keptSignIn" = "Noch kein Zusammenführen möglich: Die App braucht ihre Anmeldung bei %1$@. Dein Zusammenführen bleibt vorgemerkt und läuft, sobald du dich erneut anmeldest.";
 "keptUnclear" = "Noch kein Zusammenführen möglich: %1$@ hat keine eindeutige Antwort gegeben. Dein Zusammenführen bleibt vorgemerkt, und die App versucht es gleich noch einmal.";
+"knowledgeDirectionActivityNoLongerHeard" = "nicht mehr von dir gehört";
+"knowledgeDirectionActivityNotHeard" = "nicht von dir gehört";
+"knowledgeDirectionActivityNowHeard" = "jetzt von dir gehört";
 "knowledgePanelAbout" = "Worum es geht";
 "knowledgePanelAdvice" = "Rat";
 "knowledgePanelAliases" = "Auch zu finden als: %1$@";

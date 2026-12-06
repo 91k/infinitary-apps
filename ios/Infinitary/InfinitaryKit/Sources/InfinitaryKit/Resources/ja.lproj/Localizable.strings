@@ -1868,6 +1868,9 @@
 "keptReviewUnnamed" = "レビュー待ち：必須の承認のため、%1$@ がマージを保留しています。マージの承認はそのまま残り、承認されたら実行されます。";
 "keptSignIn" = "まだマージできません：アプリの %1$@ サインインが必要です。マージの承認はそのまま残り、もう一度サインインすると実行されます。";
 "keptUnclear" = "まだマージできません：%1$@ から明確な応答がありませんでした。マージの承認はそのまま残り、アプリがまもなく再試行します。";
+"knowledgeDirectionActivityNoLongerHeard" = "あなたから聞いた状態ではなくなりました";
+"knowledgeDirectionActivityNotHeard" = "あなたから聞いていません";
+"knowledgeDirectionActivityNowHeard" = "あなたから聞いた状態になりました";
 "knowledgePanelAbout" = "対象";
 "knowledgePanelAdvice" = "助言";
 "knowledgePanelAliases" = "別名：%1$@";

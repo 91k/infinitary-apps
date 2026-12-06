@@ -53,6 +53,7 @@
 "accountsCodeStepEnter" = "أدخل هذا الرمز على %1$@:";
 "accountsCodeStepWaiting" = "في انتظار %1$@...";
 "accountsConnectAddAnother" = "إضافة حساب %1$@ آخر";
+"accountsConnectAddressCopied" = "تم نسخ العنوان.";
 "accountsConnectAntigravityLoginOn" = "يستخدم Antigravity تسجيل الدخول على %1$@";
 "accountsConnectAntigravityLoginThere" = "يستخدم Antigravity تسجيل الدخول هناك";
 "accountsConnectBrowser" = "تسجيل الدخول عبر متصفحك";
@@ -63,13 +64,17 @@
 "accountsConnectClaudeSignInRestThere" = "يستخدم Claude تسجيل الدخول إلى Claude هناك: %1$@. لاستخدام حساب Claude آخر، سجّل الدخول إليه في طرفية هناك، وسيتبعه Infinitary.";
 "accountsConnectConnected" = "%1$@ متصل";
 "accountsConnectConnecting" = "جارٍ الربط...";
+"accountsConnectCopyAddress" = "نسخ العنوان";
 "accountsConnectCrewOnly" = "للطاقم فقط";
 "accountsConnectCustomApi" = "API مخصصة";
 "accountsConnectHow" = "كيف تريد ربط %1$@؟";
 "accountsConnectInstallClaudeThere" = "ثبّت Claude Code هناك أولًا";
 "accountsConnectKeyWhere" = "انسخ مفتاحك من %2$@ بعد اشتراكك في %1$@.";
+"accountsConnectNoBrowser" = "لم يُفتح أي متصفح. انسخ عنوان تسجيل الدخول أدناه وافتحه في متصفح.";
+"accountsConnectNoBrowserCodex" = "لم يُفتح أي متصفح. انسخ عنوان تسجيل الدخول أدناه وافتحه في متصفح، أو ألغِ واختر Device code login (headless).";
 "accountsConnectNotSignedIn" = "لم يُسجَّل الدخول";
 "accountsConnectNotSignedInYet" = "لم يُسجَّل الدخول إلى %2$@ على %1$@ بعد.";
+"accountsConnectOpenFailed" = "تعذّر فتح متصفح لهذا الرابط.";
 "accountsConnectOpenSignIn" = "فتح صفحة تسجيل الدخول";
 "accountsConnectProvider" = "ربط %1$@";
 "accountsConnectSubmit" = "إرسال";

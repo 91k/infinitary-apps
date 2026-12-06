@@ -21237,6 +21237,12 @@
                           },
                           "expiresAt": {
                             "type": "number"
+                          },
+                          "openFailed": {
+                            "type": "boolean"
+                          },
+                          "deviceCodeOption": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -21375,6 +21381,12 @@
                           },
                           "expiresAt": {
                             "type": "number"
+                          },
+                          "openFailed": {
+                            "type": "boolean"
+                          },
+                          "deviceCodeOption": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -131241,6 +131253,12 @@
                           },
                           "expiresAt": {
                             "type": "number"
+                          },
+                          "openFailed": {
+                            "type": "boolean"
+                          },
+                          "deviceCodeOption": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -137785,6 +137803,12 @@
           },
           "expiresAt": {
             "type": "number"
+          },
+          "openFailed": {
+            "type": "boolean"
+          },
+          "deviceCodeOption": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -150134,6 +150158,12 @@
                           },
                           "expiresAt": {
                             "type": "number"
+                          },
+                          "openFailed": {
+                            "type": "boolean"
+                          },
+                          "deviceCodeOption": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -150272,6 +150302,12 @@
                           },
                           "expiresAt": {
                             "type": "number"
+                          },
+                          "openFailed": {
+                            "type": "boolean"
+                          },
+                          "deviceCodeOption": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -150493,6 +150529,12 @@
                       },
                       "expiresAt": {
                         "type": "number"
+                      },
+                      "openFailed": {
+                        "type": "boolean"
+                      },
+                      "deviceCodeOption": {
+                        "type": "boolean"
                       }
                     },
                     "required": [

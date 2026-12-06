@@ -53,6 +53,7 @@
 "accountsCodeStepEnter" = "Digite este código no %1$@:";
 "accountsCodeStepWaiting" = "Esperando %1$@...";
 "accountsConnectAddAnother" = "Adicionar outra conta do %1$@";
+"accountsConnectAddressCopied" = "Endereço copiado.";
 "accountsConnectAntigravityLoginOn" = "O Antigravity usa o login de %1$@";
 "accountsConnectAntigravityLoginThere" = "O Antigravity usa o login de lá";
 "accountsConnectBrowser" = "Fazer login pelo navegador";
@@ -63,13 +64,17 @@
 "accountsConnectClaudeSignInRestThere" = "O Claude usa o login do Claude de lá: %1$@. Para usar outra conta do Claude, faça login nela em um terminal de lá, e o Infinitary acompanha.";
 "accountsConnectConnected" = "%1$@ está conectado";
 "accountsConnectConnecting" = "Conectando...";
+"accountsConnectCopyAddress" = "Copiar endereço";
 "accountsConnectCrewOnly" = "só tripulação";
 "accountsConnectCustomApi" = "API personalizada";
 "accountsConnectHow" = "Como você quer conectar %1$@?";
 "accountsConnectInstallClaudeThere" = "instale o Claude Code lá primeiro";
 "accountsConnectKeyWhere" = "Copie sua chave no %2$@ depois de assinar o %1$@.";
+"accountsConnectNoBrowser" = "Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador.";
+"accountsConnectNoBrowserCodex" = "Nenhum navegador foi aberto. Copie o endereço de login abaixo e abra-o em um navegador, ou cancele e escolha Device code login (headless).";
 "accountsConnectNotSignedIn" = "sem login";
 "accountsConnectNotSignedInYet" = "%2$@ ainda não tem login feito em %1$@.";
+"accountsConnectOpenFailed" = "Não foi possível abrir um navegador para este link.";
 "accountsConnectOpenSignIn" = "Abrir a página de login";
 "accountsConnectProvider" = "Conectar %1$@";
 "accountsConnectSubmit" = "Enviar";

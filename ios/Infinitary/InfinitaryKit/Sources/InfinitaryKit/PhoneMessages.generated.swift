@@ -58,6 +58,7 @@ public enum PhoneMessages {
     public static func `accountsCodeStepEnter`(`site`: String) -> String { PhoneWords.format("accountsCodeStepEnter", [`site`]) }
     public static func `accountsCodeStepWaiting`(`site`: String) -> String { PhoneWords.format("accountsCodeStepWaiting", [`site`]) }
     public static func `accountsConnectAddAnother`(`provider`: String) -> String { PhoneWords.format("accountsConnectAddAnother", [`provider`]) }
+    public static func `accountsConnectAddressCopied`() -> String { PhoneWords.format("accountsConnectAddressCopied", []) }
     public static func `accountsConnectAntigravityLoginOn`(`here`: String) -> String { PhoneWords.format("accountsConnectAntigravityLoginOn", [`here`]) }
     public static func `accountsConnectAntigravityLoginThere`() -> String { PhoneWords.format("accountsConnectAntigravityLoginThere", []) }
     public static func `accountsConnectBrowser`() -> String { PhoneWords.format("accountsConnectBrowser", []) }
@@ -68,13 +69,17 @@ public enum PhoneMessages {
     public static func `accountsConnectClaudeSignInRestThere`(`account`: String) -> String { PhoneWords.format("accountsConnectClaudeSignInRestThere", [`account`]) }
     public static func `accountsConnectConnected`(`provider`: String) -> String { PhoneWords.format("accountsConnectConnected", [`provider`]) }
     public static func `accountsConnectConnecting`() -> String { PhoneWords.format("accountsConnectConnecting", []) }
+    public static func `accountsConnectCopyAddress`() -> String { PhoneWords.format("accountsConnectCopyAddress", []) }
     public static func `accountsConnectCrewOnly`() -> String { PhoneWords.format("accountsConnectCrewOnly", []) }
     public static func `accountsConnectCustomApi`() -> String { PhoneWords.format("accountsConnectCustomApi", []) }
     public static func `accountsConnectHow`(`provider`: String) -> String { PhoneWords.format("accountsConnectHow", [`provider`]) }
     public static func `accountsConnectInstallClaudeThere`() -> String { PhoneWords.format("accountsConnectInstallClaudeThere", []) }
     public static func `accountsConnectKeyWhere`(`provider`: String, `site`: String) -> String { PhoneWords.format("accountsConnectKeyWhere", [`provider`, `site`]) }
+    public static func `accountsConnectNoBrowser`() -> String { PhoneWords.format("accountsConnectNoBrowser", []) }
+    public static func `accountsConnectNoBrowserCodex`() -> String { PhoneWords.format("accountsConnectNoBrowserCodex", []) }
     public static func `accountsConnectNotSignedIn`() -> String { PhoneWords.format("accountsConnectNotSignedIn", []) }
     public static func `accountsConnectNotSignedInYet`(`here`: String, `provider`: String) -> String { PhoneWords.format("accountsConnectNotSignedInYet", [`here`, `provider`]) }
+    public static func `accountsConnectOpenFailed`() -> String { PhoneWords.format("accountsConnectOpenFailed", []) }
     public static func `accountsConnectOpenSignIn`() -> String { PhoneWords.format("accountsConnectOpenSignIn", []) }
     public static func `accountsConnectProvider`(`provider`: String) -> String { PhoneWords.format("accountsConnectProvider", [`provider`]) }
     public static func `accountsConnectSubmit`() -> String { PhoneWords.format("accountsConnectSubmit", []) }
@@ -6245,6 +6250,7 @@ extension PhoneWords {
         "accountsCodeStepEnter": ["site"],
         "accountsCodeStepWaiting": ["site"],
         "accountsConnectAddAnother": ["provider"],
+        "accountsConnectAddressCopied": [],
         "accountsConnectAntigravityLoginOn": ["here"],
         "accountsConnectAntigravityLoginThere": [],
         "accountsConnectBrowser": [],
@@ -6255,13 +6261,17 @@ extension PhoneWords {
         "accountsConnectClaudeSignInRestThere": ["account"],
         "accountsConnectConnected": ["provider"],
         "accountsConnectConnecting": [],
+        "accountsConnectCopyAddress": [],
         "accountsConnectCrewOnly": [],
         "accountsConnectCustomApi": [],
         "accountsConnectHow": ["provider"],
         "accountsConnectInstallClaudeThere": [],
         "accountsConnectKeyWhere": ["provider", "site"],
+        "accountsConnectNoBrowser": [],
+        "accountsConnectNoBrowserCodex": [],
         "accountsConnectNotSignedIn": [],
         "accountsConnectNotSignedInYet": ["here", "provider"],
+        "accountsConnectOpenFailed": [],
         "accountsConnectOpenSignIn": [],
         "accountsConnectProvider": ["provider"],
         "accountsConnectSubmit": [],

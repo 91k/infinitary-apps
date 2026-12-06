@@ -53,6 +53,7 @@
 "accountsCodeStepEnter" = "%1$@ でこのコードを入力してください：";
 "accountsCodeStepWaiting" = "%1$@ を待っています...";
 "accountsConnectAddAnother" = "%1$@ アカウントをもう1つ追加";
+"accountsConnectAddressCopied" = "アドレスをコピーしました。";
 "accountsConnectAntigravityLoginOn" = "Antigravity は %1$@ のログインを使います";
 "accountsConnectAntigravityLoginThere" = "Antigravity はそちらのログインを使います";
 "accountsConnectBrowser" = "ブラウザでサインイン";
@@ -63,13 +64,17 @@
 "accountsConnectClaudeSignInRestThere" = "Claude はそちらの Claude のサインインを使います: %1$@。別の Claude アカウントを使うには、そちらのターミナルでそのアカウントにサインインしてください。Infinitary はそれに従います。";
 "accountsConnectConnected" = "%1$@ に接続済み";
 "accountsConnectConnecting" = "接続中...";
+"accountsConnectCopyAddress" = "アドレスをコピー";
 "accountsConnectCrewOnly" = "乗組員のみ";
 "accountsConnectCustomApi" = "カスタム API";
 "accountsConnectHow" = "%1$@ にどの方法で接続しますか？";
 "accountsConnectInstallClaudeThere" = "先にそちらに Claude Code をインストールしてください";
 "accountsConnectKeyWhere" = "%1$@ を購読したあと、%2$@ からキーをコピーしてください。";
+"accountsConnectNoBrowser" = "ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開いてください。";
+"accountsConnectNoBrowserCodex" = "ブラウザーが開きませんでした。下のサインインアドレスをコピーしてブラウザーで開くか、キャンセルして Device code login (headless) を選んでください。";
 "accountsConnectNotSignedIn" = "未サインイン";
 "accountsConnectNotSignedInYet" = "%1$@ ではまだ %2$@ にサインインしていません。";
+"accountsConnectOpenFailed" = "このリンクをブラウザーで開けませんでした。";
 "accountsConnectOpenSignIn" = "サインインページを開く";
 "accountsConnectProvider" = "%1$@ に接続";
 "accountsConnectSubmit" = "送信";

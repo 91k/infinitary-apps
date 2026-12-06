@@ -319,12 +319,15 @@ export class AntigravityAuthBackend implements AccountBackend {
       const link = signInLink(output);
       if (!link) return;
       asked = true;
-      bridge.openExternal(link).catch(() => {});
-      bridge.notify({
+      const notice = {
         ...where,
-        kind: "auth_url",
+        kind: "auth_url" as const,
         message: ANTIGRAVITY_LOGIN_WORDS.finish,
         url: link,
+      };
+      bridge.notify(notice);
+      void bridge.openExternal(link).catch(() => {
+        bridge.notify({ ...notice, openFailed: true });
       });
       bridge
         .prompt({

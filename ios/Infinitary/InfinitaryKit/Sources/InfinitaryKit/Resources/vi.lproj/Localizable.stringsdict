@@ -2579,6 +2579,20 @@
       <string>Tạm giữ từ %2$@: các kiểm tra thất bại nên %1$ld thay đổi đã duyệt đang chờ. Các thay đổi bạn duyệt trong lúc này sẽ xếp hàng phía sau.</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>Tạm giữ từ %2$@: một thay đổi không thể đưa vào lô nên %1$ld thay đổi đã duyệt đang chờ. Các thay đổi bạn duyệt trong lúc này sẽ xếp hàng phía sau.</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

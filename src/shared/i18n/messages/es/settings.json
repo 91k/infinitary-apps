@@ -1101,6 +1101,7 @@
   "settingsProjectsBatchAnswerYourself": "Intervenir tú mismo",
   "settingsProjectsBatchChanges": "Cambios para devolver",
   "settingsProjectsBatchCheckingFix": "Sus comprobaciones se están ejecutando ahora con la corrección de {key}, antes de que la apruebes. Si se superan, al aprobarla el lote se fusiona tal como está.",
+  "settingsProjectsBatchFixRefused": "No se pudo incluir la corrección de {key}: {reason}. No se envió nada y el lote sigue retenido.",
   "settingsProjectsBatchGap": "Cuándo empieza un lote",
   "settingsProjectsBatchGapDescription": "Un intervalo más largo pone más cambios aprobados en cada lote, así que sus comprobaciones se ejecutan menos a menudo. La reparación de un lote retenido nunca espera.",
   "settingsProjectsBatchGapHours": {
@@ -1131,6 +1132,12 @@
     "other": "Retenido desde las {since}: sus comprobaciones fallaron, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él."
   },
   "settingsProjectsBatchHeldNoWay": "Retenido desde las {since}: este proyecto no permite ninguna fusión que conserve una confirmación por cada cambio. Permite las fusiones con cambio de base (rebase) o las confirmaciones de fusión donde se aloja el proyecto y vuelve a intentarlo.",
+  "settingsProjectsBatchHeldNotCarried": {
+    "plural": "count",
+    "one": "Retenido desde las {since}: no se pudo incluir un cambio, así que un cambio aprobado espera. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "many": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.",
+    "other": "Retenido desde las {since}: no se pudo incluir un cambio, así que {count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él."
+  },
   "settingsProjectsBatchHeldRefused": "Retenido desde las {since}: la fusión se rechazó donde se aloja el proyecto: {detail}",
   "settingsProjectsBatchHeldRules": "Retenido desde las {since}: sus comprobaciones se superaron, pero lo retiene una regla donde se aloja el proyecto, como una revisión obligatoria. Se fusiona solo en cuanto esa regla lo permita.",
   "settingsProjectsBatchHeldTitleApprove": "Lote retenido: su corrección espera tu aprobación",
@@ -1151,6 +1158,7 @@
   "settingsProjectsBatchHeldWhoRepairing": "{key} está corrigiendo las comprobaciones fallidas. No necesitas hacer nada.",
   "settingsProjectsBatchHeldWhoSentBack": "{key} sacó los cambios que fallaron y está corrigiendo el resto. No necesitas hacer nada.",
   "settingsProjectsBatchLatestReport": "Su último informe: {report}",
+  "settingsProjectsBatchMemberRefused": "No se pudo incluir {key}: {reason}. No se envió nada y el lote sigue retenido.",
   "settingsProjectsBatchNeedsChange": "Primero elige los cambios que quieres devolver.",
   "settingsProjectsBatchNeedsReason": "Primero di por qué se devuelve cada cambio elegido.",
   "settingsProjectsBatchNoHost": "Aquí no se ofrecen solicitudes de incorporación de cambios por lotes: Infinitary no puede abrir ni fusionar una solicitud de incorporación de cambios por lotes en el sitio que aloja este proyecto.",

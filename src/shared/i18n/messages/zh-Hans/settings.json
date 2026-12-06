@@ -1059,6 +1059,7 @@
   "settingsProjectsBatchAnswerYourself": "亲自介入",
   "settingsProjectsBatchChanges": "要退回的改动",
   "settingsProjectsBatchCheckingFix": "在你批准 {key} 的修正之前，检查正在带上这个修正运行。若检查通过，批准该修正即会按原样合并这批改动。",
+  "settingsProjectsBatchFixRefused": "无法带入 {key} 的修正：{reason}。未推送任何内容，这批改动保持暂缓。",
   "settingsProjectsBatchGap": "何时开始一批改动",
   "settingsProjectsBatchGapDescription": "间隔越长，每批包含的已批准改动越多，检查运行得越少。暂缓的这批改动，其修复从不等待。",
   "settingsProjectsBatchGapHours": {
@@ -1081,6 +1082,10 @@
     "other": "自 {since} 起暂缓：检查未通过，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。"
   },
   "settingsProjectsBatchHeldNoWay": "自 {since} 起暂缓：这个项目不允许任何能为每个改动保留一个提交的合并方式。请在项目托管处允许变基合并或合并提交，然后重试。",
+  "settingsProjectsBatchHeldNotCarried": {
+    "plural": "count",
+    "other": "自 {since} 起暂缓：有改动无法纳入，因此有 {count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。"
+  },
   "settingsProjectsBatchHeldRefused": "自 {since} 起暂缓：合并在项目托管处被拒绝：{detail}",
   "settingsProjectsBatchHeldRules": "自 {since} 起暂缓：检查已通过，但项目托管处的一条规则暂缓了它，例如必需的审查。等这条规则放行后，它会自行合并。",
   "settingsProjectsBatchHeldTitleApprove": "这批改动已暂缓：它的修正在等你批准",
@@ -1101,6 +1106,7 @@
   "settingsProjectsBatchHeldWhoRepairing": "{key} 正在修正未通过的检查。不需要你做什么。",
   "settingsProjectsBatchHeldWhoSentBack": "{key} 移除了未通过的改动，正在修正其余部分。不需要你做什么。",
   "settingsProjectsBatchLatestReport": "它的最新报告：{report}",
+  "settingsProjectsBatchMemberRefused": "无法带入 {key}：{reason}。未推送任何内容，这批改动保持暂缓。",
   "settingsProjectsBatchNeedsChange": "请先选择要退回的改动。",
   "settingsProjectsBatchNeedsReason": "请先说明每个所选改动退回的原因。",
   "settingsProjectsBatchNoHost": "这里不提供批量拉取请求：Infinitary 无法在这个项目的托管平台上创建并合并批量拉取请求。",

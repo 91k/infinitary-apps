@@ -1059,6 +1059,7 @@
   "settingsProjectsBatchAnswerYourself": "Tự can thiệp",
   "settingsProjectsBatchChanges": "Các thay đổi cần gửi trả lại",
   "settingsProjectsBatchCheckingFix": "Các kiểm tra của lô đang chạy với bản sửa từ {key} trước khi bạn duyệt bản sửa đó. Nếu đạt, việc duyệt sẽ gộp lô nguyên trạng.",
+  "settingsProjectsBatchFixRefused": "Không thể đưa bản sửa của {key} vào lô: {reason}. Không có gì được đẩy lên và lô vẫn đang tạm giữ.",
   "settingsProjectsBatchGap": "Thời điểm bắt đầu một lô",
   "settingsProjectsBatchGapDescription": "Khoảng cách giữa các lô càng dài thì mỗi lô gom được càng nhiều thay đổi đã duyệt, giúp các kiểm tra chạy ít lần hơn. Việc sửa chữa một lô đang tạm giữ không bao giờ phải chờ.",
   "settingsProjectsBatchGapHours": {
@@ -1081,6 +1082,10 @@
     "other": "Tạm giữ từ {since}: các kiểm tra thất bại nên {count} thay đổi đã duyệt đang chờ. Các thay đổi bạn duyệt trong lúc này sẽ xếp hàng phía sau."
   },
   "settingsProjectsBatchHeldNoWay": "Tạm giữ từ {since}: dự án này không cho phép kiểu gộp nào giữ một commit cho mỗi thay đổi. Hãy bật gộp kiểu rebase hoặc commit gộp tại nơi lưu trữ dự án, rồi thử lại.",
+  "settingsProjectsBatchHeldNotCarried": {
+    "plural": "count",
+    "other": "Tạm giữ từ {since}: một thay đổi không thể đưa vào lô nên {count} thay đổi đã duyệt đang chờ. Các thay đổi bạn duyệt trong lúc này sẽ xếp hàng phía sau."
+  },
   "settingsProjectsBatchHeldRefused": "Tạm giữ từ {since}: thao tác gộp bị từ chối tại nơi lưu trữ dự án: {detail}",
   "settingsProjectsBatchHeldRules": "Tạm giữ từ {since}: các kiểm tra đã đạt, nhưng một quy tắc tại nơi lưu trữ dự án đang giữ lại, chẳng hạn yêu cầu rà soát. Lô sẽ tự động gộp ngay khi quy tắc đó cho phép.",
   "settingsProjectsBatchHeldTitleApprove": "Lô đang tạm giữ: bản sửa đang chờ bạn duyệt",
@@ -1101,6 +1106,7 @@
   "settingsProjectsBatchHeldWhoRepairing": "{key} đang sửa các kiểm tra thất bại. Bạn không cần làm gì.",
   "settingsProjectsBatchHeldWhoSentBack": "{key} đã rút các thay đổi thất bại ra và đang sửa phần còn lại. Bạn không cần làm gì.",
   "settingsProjectsBatchLatestReport": "Báo cáo gần nhất: {report}",
+  "settingsProjectsBatchMemberRefused": "Không thể đưa {key} vào lô: {reason}. Không có gì được đẩy lên và lô vẫn đang tạm giữ.",
   "settingsProjectsBatchNeedsChange": "Hãy chọn các thay đổi cần gửi trả lại trước.",
   "settingsProjectsBatchNeedsReason": "Hãy nêu lý do gửi trả lại cho từng thay đổi đã chọn trước.",
   "settingsProjectsBatchNoHost": "Không hỗ trợ pull request theo lô tại đây: Infinitary không thể mở và gộp pull request theo lô tại nơi lưu trữ dự án này.",

@@ -117948,6 +117948,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Its checks are running now with the fix from ${key}, before you approve that fix. If they pass, approving it merges the batch as it is.`;
   }
+  function settingsProjectsBatchFixRefused(input2) {
+    const key = input2.key;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تضمين التصحيح من ${key}: ${reason}. لم يُرسل شيء وتبقى الدفعة معلّقة.`;
+      case "de":
+        return `Die Korrektur aus ${key} konnte nicht übernommen werden: ${reason}. Es wurde nichts gesendet und das Bündel bleibt angehalten.`;
+      case "es":
+        return `No se pudo incluir la corrección de ${key}: ${reason}. No se envió nada y el lote sigue retenido.`;
+      case "fr":
+        return `Le correctif de ${key} n’a pas pu être repris : ${reason}. Rien n’a été poussé et le lot reste en attente.`;
+      case "ja":
+        return `${key} の修正を取り込めませんでした：${reason}。何も送信されておらず、一括プルリクエストは保留のままです。`;
+      case "ko":
+        return `${key}의 수정을 포함할 수 없었어요: ${reason}. 아무것도 보내지 않았고, 일괄 끌어오기 요청은 보류 상태로 유지돼요.`;
+      case "pt-BR":
+        return `A correção de ${key} não pôde ser incluída: ${reason}. Nada foi enviado e o lote continua retido.`;
+      case "vi":
+        return `Không thể đưa bản sửa của ${key} vào lô: ${reason}. Không có gì được đẩy lên và lô vẫn đang tạm giữ.`;
+      case "zh-Hans":
+        return `无法带入 ${key} 的修正：${reason}。未推送任何内容，这批改动保持暂缓。`;
+      case "zh-Hant":
+        return `無法帶入 ${key} 的修正：${reason}。沒有傳送任何內容，批次保持暫緩。`;
+      case "en-XA":
+        return `[${key}’š ƒîẋ çöûļð ñöţ ƀé çáŕŕîéð: ${reason}. Ñöţĥîñĝ ŵáš þûšĥéð áñð ţĥé ƀáţçĥ šţáýš ĥéļð. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${key}‮’s fix could not be carried: ‬${reason}‮. Nothing was pushed and the batch stays held.‬`;
+    }
+    return `${key}’s fix could not be carried: ${reason}. Nothing was pushed and the batch stays held.`;
+  }
   function settingsProjectsBatchGap() {
     switch (currentLanguage()) {
       case "ar":
@@ -118516,6 +118547,106 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Held since ‬${since}‮: this project allows no merge that keeps one commit for each change. Allow rebase merges or merge commits where the project lives, then try again.‬`;
     }
     return `Held since ${since}: this project allows no merge that keeps one commit for each change. Allow rebase merges or merge commits where the project lives, then try again.`;
+  }
+  function settingsProjectsBatchHeldNotCarried(input2) {
+    const count = formatNumber(input2.count);
+    const since = input2.since;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر ${count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "one":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "two":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "few":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا تنتظر ${count} تغييرات موافق عليها. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          case "many":
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر ${count} تغييرًا موافقًا عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+          default:
+            return `معلّقة منذ ${since}: تعذّر تضمين أحد التغييرات، لذا ينتظر ${count} تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Seit ${since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb wartet eine bestätigte Änderung. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.`;
+          default:
+            return `Seit ${since} angehalten: Eine Änderung konnte nicht übernommen werden, deshalb warten ${count} bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Retenido desde las ${since}: no se pudo incluir un cambio, así que un cambio aprobado espera. Los cambios que apruebes mientras tanto esperan en fila detrás de él.`;
+          case "many":
+            return `Retenido desde las ${since}: no se pudo incluir un cambio, así que ${count} de cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.`;
+          default:
+            return `Retenido desde las ${since}: no se pudo incluir un cambio, así que ${count} cambios aprobados esperan. Los cambios que apruebes mientras tanto esperan en fila detrás de él.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Retenu depuis ${since} : une modification n’a pas pu être reprise, donc une modification approuvée attend. Les modifications que vous approuvez entre-temps attendent à la suite.`;
+          case "many":
+            return `Retenu depuis ${since} : une modification n’a pas pu être reprise, donc ${count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.`;
+          default:
+            return `Retenu depuis ${since} : une modification n’a pas pu être reprise, donc ${count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${since} から保留中：変更を取り込めなかったため、承認済みの変更${count}件が待機しています。その間に承認した変更は、その後ろに並びます。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${since}부터 보류 중: 변경을 함께 담지 못해서 승인된 변경 ${count}개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Retido desde as ${since}: não foi possível incluir uma alteração, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.`;
+          case "many":
+            return `Retido desde as ${since}: não foi possível incluir uma alteração, então ${count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.`;
+          default:
+            return `Retido desde as ${since}: não foi possível incluir uma alteração, então ${count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `Tạm giữ từ ${since}: một thay đổi không thể đưa vào lô nên ${count} thay đổi đã duyệt đang chờ. Các thay đổi bạn duyệt trong lúc này sẽ xếp hàng phía sau.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `自 ${since} 起暂缓：有改动无法纳入，因此有 ${count} 个已批准的改动在等待。这期间你批准的改动会排在它后面。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `從 ${since} 起暫緩：有變更無法納入，所以有 ${count} 項已核准的變更在等待。這段期間你核准的變更會排在它後面。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Ĥéļð šîñçé ${since}: á çĥáñĝé çöûļð ñöţ ƀé çáŕŕîéð, šö öñé áþþŕöṽéð çĥáñĝé ŵáîţš. Çĥáñĝéš ýöû áþþŕöṽé ɱéáñŵĥîļé ŵáîţ îñ ļîñé ƀéĥîñð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+          default:
+            return `[Ĥéļð šîñçé ${since}: á çĥáñĝé çöûļð ñöţ ƀé çáŕŕîéð, šö ${count} áþþŕöṽéð çĥáñĝéš ŵáîţ. Çĥáñĝéš ýöû áþþŕöṽé ɱéáñŵĥîļé ŵáîţ îñ ļîñé ƀéĥîñð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Held since ‬${since}‮: a change could not be carried, so one approved change waits. Changes you approve meanwhile wait in line behind it.‬`;
+          default:
+            return `‮Held since ‬${since}‮: a change could not be carried, so ‬${count}‮ approved changes wait. Changes you approve meanwhile wait in line behind it.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Held since ${since}: a change could not be carried, so one approved change waits. Changes you approve meanwhile wait in line behind it.`;
+      default:
+        return `Held since ${since}: a change could not be carried, so ${count} approved changes wait. Changes you approve meanwhile wait in line behind it.`;
+    }
   }
   function settingsProjectsBatchHeldRefused(input2) {
     const detail = input2.detail;
@@ -119107,6 +119238,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Its latest report: ‬${report}`;
     }
     return `Its latest report: ${report}`;
+  }
+  function settingsProjectsBatchMemberRefused(input2) {
+    const key = input2.key;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر تضمين ${key}: ${reason}. لم يُرسل شيء وتبقى الدفعة معلّقة.`;
+      case "de":
+        return `${key} konnte nicht übernommen werden: ${reason}. Es wurde nichts gesendet und das Bündel bleibt angehalten.`;
+      case "es":
+        return `No se pudo incluir ${key}: ${reason}. No se envió nada y el lote sigue retenido.`;
+      case "fr":
+        return `${key} n’a pas pu être repris : ${reason}. Rien n’a été poussé et le lot reste en attente.`;
+      case "ja":
+        return `${key} を取り込めませんでした：${reason}。何も送信されておらず、一括プルリクエストは保留のままです。`;
+      case "ko":
+        return `${key}을(를) 포함할 수 없었어요: ${reason}. 아무것도 보내지 않았고, 일괄 끌어오기 요청은 보류 상태로 유지돼요.`;
+      case "pt-BR":
+        return `${key} não pôde ser incluído: ${reason}. Nada foi enviado e o lote continua retido.`;
+      case "vi":
+        return `Không thể đưa ${key} vào lô: ${reason}. Không có gì được đẩy lên và lô vẫn đang tạm giữ.`;
+      case "zh-Hans":
+        return `无法带入 ${key}：${reason}。未推送任何内容，这批改动保持暂缓。`;
+      case "zh-Hant":
+        return `無法帶入 ${key}：${reason}。沒有傳送任何內容，批次保持暫緩。`;
+      case "en-XA":
+        return `[${key} çöûļð ñöţ ƀé çáŕŕîéð: ${reason}. Ñöţĥîñĝ ŵáš þûšĥéð áñð ţĥé ƀáţçĥ šţáýš ĥéļð. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${key}‮ could not be carried: ‬${reason}‮. Nothing was pushed and the batch stays held.‬`;
+    }
+    return `${key} could not be carried: ${reason}. Nothing was pushed and the batch stays held.`;
   }
   function settingsProjectsBatchNeedsChange() {
     switch (currentLanguage()) {
@@ -166571,6 +166733,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsBatchAnswerYourself,
     settingsProjectsBatchChanges,
     settingsProjectsBatchCheckingFix,
+    settingsProjectsBatchFixRefused,
     settingsProjectsBatchGap,
     settingsProjectsBatchGapDescription,
     settingsProjectsBatchGapHours,
@@ -166581,6 +166744,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsBatchHeldChecks,
     settingsProjectsBatchHeldChecksUnnamed,
     settingsProjectsBatchHeldNoWay,
+    settingsProjectsBatchHeldNotCarried,
     settingsProjectsBatchHeldRefused,
     settingsProjectsBatchHeldRules,
     settingsProjectsBatchHeldTitleApprove,
@@ -166601,6 +166765,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsBatchHeldWhoRepairing,
     settingsProjectsBatchHeldWhoSentBack,
     settingsProjectsBatchLatestReport,
+    settingsProjectsBatchMemberRefused,
     settingsProjectsBatchNeedsChange,
     settingsProjectsBatchNeedsReason,
     settingsProjectsBatchNoHost,
@@ -171548,6 +171713,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsBatchAnswerYourself": [],
     "settingsProjectsBatchChanges": [],
     "settingsProjectsBatchCheckingFix": ["key"],
+    "settingsProjectsBatchFixRefused": ["key", "reason"],
     "settingsProjectsBatchGap": [],
     "settingsProjectsBatchGapDescription": [],
     "settingsProjectsBatchGapHours": ["count"],
@@ -171558,6 +171724,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsBatchHeldChecks": ["checks", "count", "since"],
     "settingsProjectsBatchHeldChecksUnnamed": ["count", "since"],
     "settingsProjectsBatchHeldNoWay": ["since"],
+    "settingsProjectsBatchHeldNotCarried": ["count", "since"],
     "settingsProjectsBatchHeldRefused": ["detail", "since"],
     "settingsProjectsBatchHeldRules": ["since"],
     "settingsProjectsBatchHeldTitleApprove": [],
@@ -171578,6 +171745,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsBatchHeldWhoRepairing": ["key"],
     "settingsProjectsBatchHeldWhoSentBack": ["key"],
     "settingsProjectsBatchLatestReport": ["report"],
+    "settingsProjectsBatchMemberRefused": ["key", "reason"],
     "settingsProjectsBatchNeedsChange": [],
     "settingsProjectsBatchNeedsReason": [],
     "settingsProjectsBatchNoHost": [],
@@ -187590,7 +187758,7 @@ ${startersHtml()}`;
         base: string()
       }).optional()
     }).optional(),
-    /** Declared the held batch's fix: it joins that batch and ends the hold. */
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.fixes` on load. */
     fix: literal(true).optional(),
     /**
      * The held batch version a fix was built on, once its approval or a combine
@@ -187641,6 +187809,58 @@ ${startersHtml()}`;
      */
     notRun: array(string()).optional()
   });
+  const batchTrialSchema = object({
+    /** The fix's task, whose story was confirmed. */
+    task: string(),
+    /** The fix's confirmed version on its own branch. */
+    version: string(),
+    head: string(),
+    base: string(),
+    /** The held members, then the fix, each with its commit at `head`. */
+    members: array(batchMemberSchema),
+    at: number(),
+    /** The checks that failed at `head` as last read; gone once they read otherwise. */
+    failed: array(string()).optional(),
+    /**
+     * The commit of generated files the project's checks added on the run, written again
+     * on it and pushed: `head` then names it (docs/forge.md, "A generated commit").
+     */
+    generated: string().optional()
+  });
+  const batchRepairRefusalSchema = object({
+    head: string(),
+    reason: string(),
+    at: number(),
+    /** Whether the refusal came from an ended approval or from a combine failure. */
+    cause: _enum(["approval", "combine"]).optional()
+  });
+  const batchRepairFixSchema = object({
+    taskId: string(),
+    /** The exact commit its task had committed as it declared it. */
+    boundCommit: string().optional(),
+    /** The held version it builds on, once verified by an approval or combine. */
+    base: string().optional(),
+    /** The approved version of the fix, when approved in line or promoted. */
+    approved: string().optional(),
+    /** The batch's early run with this fix before approval. */
+    trial: batchTrialSchema.optional(),
+    /** Why this fix could not be carried by a combine or early run; clears on a new version. */
+    refusal: batchRepairRefusalSchema.optional()
+  });
+  const batchRepairMemberSchema = object({
+    taskId: string(),
+    head: string(),
+    /** Why this member could not be carried (for example, its approval ended while held). */
+    refusal: batchRepairRefusalSchema.optional()
+  });
+  const batchRepairSetSchema = object({
+    held: array(string()),
+    members: array(batchRepairMemberSchema),
+    sentBack: array(string()),
+    fixes: array(batchRepairFixSchema),
+    awaits: string().optional(),
+    passed: object({ head: string(), checks: array(string()) }).optional()
+  });
   const openBatchSchema = object({
     /** Approved repository address when this batch branch was first pushed. */
     origin: string().nullable().optional(),
@@ -187674,20 +187894,9 @@ ${startersHtml()}`;
     unconfirmed: object({ head: string(), mergeTask: string().optional(), pending: number().optional() }).optional(),
     /** Its members, or the words of one, changed since it was pushed: the next pass combines it again. */
     stale: literal(true).optional(),
-    /**
-     * The repair whose declaration sent changes back beside its own fix: the
-     * batch stays held at its version until that task's change is approved,
-     * even once every member has left. Empty once that task closed first: the
-     * batch stays held until another declared fix is approved or Try again.
-     */
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.awaits` on load. */
     awaits: string().optional(),
-    /**
-     * Its repair's judgment that the held version passed on a rerun of its
-     * failed checks, such as the project's own rerun of the failed tests: at
-     * `head`, the failed checks named in `checks` are answered, and the batch
-     * merges once every other check passed. A fix declared meanwhile goes to
-     * the next batch. A combine at a new version drops it.
-     */
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.passed` on load. */
     passed: object({ head: string(), checks: array(string()) }).optional(),
     /** How many times it was held, counted at each fresh hold; absent before its first. */
     holds: number().int().positive().optional(),
@@ -187706,34 +187915,8 @@ ${startersHtml()}`;
      * then `head`. Taken once per combine; the next combine starts without it.
      */
     generated: string().optional(),
-    /**
-     * The batch's own checks run early on a held batch's declared fix
-     * (docs/forge.md, "A held batch"): once the fix's story is confirmed on
-     * its own branch at `version`, built on the newest held version, the held
-     * members plus the fix's own difference are combined at `head` and pushed
-     * to the batch's branch and pull request, while `head` and `members` above
-     * stay the held version. The fix is no member until approved; approved at
-     * `version` with the checks at `head` passed, the batch merges `head` as it
-     * is. `failed` names the checks that failed there.
-     */
-    trial: object({
-      /** The fix's task, whose story was confirmed. */
-      task: string(),
-      /** The fix's confirmed version on its own branch. */
-      version: string(),
-      head: string(),
-      base: string(),
-      /** The held members, then the fix, each with its commit at `head`. */
-      members: array(batchMemberSchema),
-      at: number(),
-      /** The checks that failed at `head` as last read; gone once they read otherwise. */
-      failed: array(string()).optional(),
-      /**
-       * The commit of generated files the project's checks added on the run, written again
-       * on it and pushed: `head` then names it (docs/forge.md, "A generated commit").
-       */
-      generated: string().optional()
-    }).optional()
+    /** Legacy read-only field mapped into `BatchRecord.repairSet.fixes[].trial` on read. */
+    trial: batchTrialSchema.optional()
   });
   const batchReceiptSchema = object({
     taskId: string(),
@@ -187873,31 +188056,21 @@ ${startersHtml()}`;
     leftOut: array(batchLeftOutSchema),
     /** The merges the project allows, as last read where it lives. */
     ways: mergeWaysSchema.optional(),
-    /** Tasks whose change a repair declared the held batch's fix. */
+    /**
+     * The held batch's one repair set (`BatchRepairSet`): replaces `fixes`, `held`, `fixBases`,
+     * `fixHeads`, `open.awaits`, `open.trial`, `open.passed` and `line[].fix`, and outlives the
+     * batch while a declared fix is outstanding.
+     */
+    repairSet: batchRepairSetSchema.optional(),
+    /** Legacy read-only field mapped into `repairSet` on read. */
     fixes: array(string()).optional(),
     /** Every send-back of an open task's change, oldest first (`BatchSendBack`). */
     sentBack: array(batchSendBackSchema).optional(),
-    /**
-     * Every version of the project's batch that held, newest first, kept
-     * while a declared fix is outstanding and otherwise until a batch merges
-     * or ends, through each combine and a batch closed and put back in line:
-     * a declared fix built on one of them
-     * combines as its own difference from that version, so it can change what
-     * members wrote, and never carries a change sent back.
-     */
+    /** Legacy read-only field mapped into `repairSet` on read. */
     held: array(string()).optional(),
-    /**
-     * The held version each declared fix was verified to build on, by task,
-     * kept with its repair, not with the change in line or in the batch, until
-     * a batch merges with the fix or its task closes: every later version of
-     * the fix is carried from it, or left out when it no longer builds on it.
-     */
+    /** Legacy read-only field mapped into `repairSet` on read. */
     fixBases: record(string(), string()).optional(),
-    /**
-     * The exact commit each declared fix's task had committed as it declared
-     * it, by task, kept as long as the declaration: another task's change
-     * approved at that commit, and no other, carries the same declaration.
-     */
+    /** Legacy read-only field mapped into `repairSet` on read. */
     fixHeads: record(string(), string()).optional(),
     /**
      * When the project's last batch formed from the line (epoch ms): a

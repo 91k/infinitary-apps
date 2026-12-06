@@ -2947,6 +2947,22 @@
       <string>Seit %2$@ angehalten: Die Überprüfungen sind fehlgeschlagen, deshalb warten %1$ld bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Seit %2$@ angehalten: Eine Änderung konnte nicht übernommen werden, deshalb wartet eine bestätigte Änderung. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.</string>
+      <key>other</key>
+      <string>Seit %2$@ angehalten: Eine Änderung konnte nicht übernommen werden, deshalb warten %1$ld bestätigte Änderungen. Änderungen, die du inzwischen bestätigst, warten dahinter in der Reihe.</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

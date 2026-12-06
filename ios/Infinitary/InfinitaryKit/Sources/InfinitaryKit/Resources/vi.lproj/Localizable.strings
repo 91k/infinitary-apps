@@ -4571,6 +4571,7 @@
 "settingsProjectsBatchAnswerYourself" = "Tự can thiệp";
 "settingsProjectsBatchChanges" = "Các thay đổi cần gửi trả lại";
 "settingsProjectsBatchCheckingFix" = "Các kiểm tra của lô đang chạy với bản sửa từ %1$@ trước khi bạn duyệt bản sửa đó. Nếu đạt, việc duyệt sẽ gộp lô nguyên trạng.";
+"settingsProjectsBatchFixRefused" = "Không thể đưa bản sửa của %1$@ vào lô: %2$@. Không có gì được đẩy lên và lô vẫn đang tạm giữ.";
 "settingsProjectsBatchGap" = "Thời điểm bắt đầu một lô";
 "settingsProjectsBatchGapDescription" = "Khoảng cách giữa các lô càng dài thì mỗi lô gom được càng nhiều thay đổi đã duyệt, giúp các kiểm tra chạy ít lần hơn. Việc sửa chữa một lô đang tạm giữ không bao giờ phải chờ.";
 "settingsProjectsBatchGapNow" = "Ngay khi một thay đổi được duyệt";
@@ -4597,6 +4598,7 @@
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ đang sửa các kiểm tra thất bại. Bạn không cần làm gì.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ đã rút các thay đổi thất bại ra và đang sửa phần còn lại. Bạn không cần làm gì.";
 "settingsProjectsBatchLatestReport" = "Báo cáo gần nhất: %1$@";
+"settingsProjectsBatchMemberRefused" = "Không thể đưa %1$@ vào lô: %2$@. Không có gì được đẩy lên và lô vẫn đang tạm giữ.";
 "settingsProjectsBatchNeedsChange" = "Hãy chọn các thay đổi cần gửi trả lại trước.";
 "settingsProjectsBatchNeedsReason" = "Hãy nêu lý do gửi trả lại cho từng thay đổi đã chọn trước.";
 "settingsProjectsBatchNoHost" = "Không hỗ trợ pull request theo lô tại đây: Infinitary không thể mở và gộp pull request theo lô tại nơi lưu trữ dự án này.";

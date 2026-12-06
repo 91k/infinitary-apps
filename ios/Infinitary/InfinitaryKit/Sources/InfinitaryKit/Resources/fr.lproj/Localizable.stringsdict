@@ -3315,6 +3315,24 @@
       <string>Retenu depuis %2$@ : ses vérifications ont échoué, donc %1$ld modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Retenu depuis %2$@ : une modification n’a pas pu être reprise, donc une modification approuvée attend. Les modifications que vous approuvez entre-temps attendent à la suite.</string>
+      <key>many</key>
+      <string>Retenu depuis %2$@ : une modification n’a pas pu être reprise, donc %1$ld modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.</string>
+      <key>other</key>
+      <string>Retenu depuis %2$@ : une modification n’a pas pu être reprise, donc %1$ld modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

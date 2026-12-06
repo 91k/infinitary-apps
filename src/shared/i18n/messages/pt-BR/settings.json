@@ -1101,6 +1101,7 @@
   "settingsProjectsBatchAnswerYourself": "Intervir você mesmo",
   "settingsProjectsBatchChanges": "Alterações para devolver",
   "settingsProjectsBatchCheckingFix": "As verificações estão rodando agora com a correção de {key}, antes de você aprová-la. Se passarem, aprovar a correção mescla o lote como está.",
+  "settingsProjectsBatchFixRefused": "A correção de {key} não pôde ser incluída: {reason}. Nada foi enviado e o lote continua retido.",
   "settingsProjectsBatchGap": "Quando um lote começa",
   "settingsProjectsBatchGapDescription": "Um intervalo maior coloca mais alterações aprovadas em cada lote, então as verificações rodam com menos frequência. O reparo de um lote retido nunca espera.",
   "settingsProjectsBatchGapHours": {
@@ -1131,6 +1132,12 @@
     "other": "Retido desde as {since}: as verificações falharam, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele."
   },
   "settingsProjectsBatchHeldNoWay": "Retido desde as {since}: este projeto não permite nenhuma mesclagem que mantenha um commit para cada alteração. Permita mesclagens com rebase ou commits de mesclagem onde o projeto fica e tente de novo.",
+  "settingsProjectsBatchHeldNotCarried": {
+    "plural": "count",
+    "one": "Retido desde as {since}: não foi possível incluir uma alteração, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "many": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.",
+    "other": "Retido desde as {since}: não foi possível incluir uma alteração, então {count} alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele."
+  },
   "settingsProjectsBatchHeldRefused": "Retido desde as {since}: a mesclagem foi recusada onde o projeto fica: {detail}",
   "settingsProjectsBatchHeldRules": "Retido desde as {since}: as verificações passaram, mas uma regra onde o projeto fica o retém, como uma revisão obrigatória. Ele é mesclado sozinho assim que essa regra permitir.",
   "settingsProjectsBatchHeldTitleApprove": "Lote retido: a correção aguarda sua aprovação",
@@ -1151,6 +1158,7 @@
   "settingsProjectsBatchHeldWhoRepairing": "{key} está corrigindo as verificações que falharam. Nada é necessário de você.",
   "settingsProjectsBatchHeldWhoSentBack": "{key} tirou as alterações que falharam e está corrigindo o resto. Nada é necessário de você.",
   "settingsProjectsBatchLatestReport": "Último relatório: {report}",
+  "settingsProjectsBatchMemberRefused": "{key} não pôde ser incluído: {reason}. Nada foi enviado e o lote continua retido.",
   "settingsProjectsBatchNeedsChange": "Primeiro escolha as alterações para devolver.",
   "settingsProjectsBatchNeedsReason": "Primeiro diga por que cada alteração escolhida volta.",
   "settingsProjectsBatchNoHost": "Solicitações de pull em lote não são oferecidas aqui: o Infinitary não consegue abrir e mesclar uma solicitação de pull em lote onde este projeto fica.",

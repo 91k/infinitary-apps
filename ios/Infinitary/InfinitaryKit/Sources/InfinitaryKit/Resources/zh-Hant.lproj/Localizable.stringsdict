@@ -2579,6 +2579,20 @@
       <string>從 %2$@ 起暫緩：檢查未通過，所以有 %1$ld 項已核准的變更在等待。這段期間你核准的變更會排在它後面。</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>從 %2$@ 起暫緩：有變更無法納入，所以有 %1$ld 項已核准的變更在等待。這段期間你核准的變更會排在它後面。</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

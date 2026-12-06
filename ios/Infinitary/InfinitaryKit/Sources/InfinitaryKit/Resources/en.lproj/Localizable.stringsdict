@@ -2947,6 +2947,22 @@
       <string>Held since %2$@: its checks failed, so %1$ld approved changes wait. Changes you approve meanwhile wait in line behind it.</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Held since %2$@: a change could not be carried, so one approved change waits. Changes you approve meanwhile wait in line behind it.</string>
+      <key>other</key>
+      <string>Held since %2$@: a change could not be carried, so %1$ld approved changes wait. Changes you approve meanwhile wait in line behind it.</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

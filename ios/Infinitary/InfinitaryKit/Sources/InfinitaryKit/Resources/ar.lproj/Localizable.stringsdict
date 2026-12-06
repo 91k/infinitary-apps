@@ -4419,6 +4419,30 @@
       <string>معلّقة منذ %2$@: فشلت فحوصاتها، لذا ينتظر %1$ld تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>معلّقة منذ %2$@: تعذّر تضمين أحد التغييرات، لذا ينتظر %1$ld تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.</string>
+      <key>one</key>
+      <string>معلّقة منذ %2$@: تعذّر تضمين أحد التغييرات، لذا ينتظر تغيير واحد موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.</string>
+      <key>two</key>
+      <string>معلّقة منذ %2$@: تعذّر تضمين أحد التغييرات، لذا ينتظر تغييران موافق عليهما. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.</string>
+      <key>few</key>
+      <string>معلّقة منذ %2$@: تعذّر تضمين أحد التغييرات، لذا تنتظر %1$ld تغييرات موافق عليها. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.</string>
+      <key>many</key>
+      <string>معلّقة منذ %2$@: تعذّر تضمين أحد التغييرات، لذا ينتظر %1$ld تغييرًا موافقًا عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.</string>
+      <key>other</key>
+      <string>معلّقة منذ %2$@: تعذّر تضمين أحد التغييرات، لذا ينتظر %1$ld تغيير موافق عليه. التغييرات التي توافق عليها في هذه الأثناء تنتظر في الصف خلفها.</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

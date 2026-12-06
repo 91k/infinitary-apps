@@ -4577,6 +4577,7 @@
 "settingsProjectsBatchAnswerYourself" = "Selbst eingreifen";
 "settingsProjectsBatchChanges" = "Änderungen zum Zurückschicken";
 "settingsProjectsBatchCheckingFix" = "Die Überprüfungen laufen jetzt mit der Korrektur aus %1$@, bevor du sie freigibst. Sind sie erfolgreich, wird das Bündel mit deiner Freigabe so zusammengeführt, wie es ist.";
+"settingsProjectsBatchFixRefused" = "Die Korrektur aus %1$@ konnte nicht übernommen werden: %2$@. Es wurde nichts gesendet und das Bündel bleibt angehalten.";
 "settingsProjectsBatchGap" = "Wann ein Bündel startet";
 "settingsProjectsBatchGapDescription" = "Ein längerer Abstand bringt mehr bestätigte Änderungen in jedes Bündel, sodass seine Überprüfungen seltener laufen. Die Reparatur eines angehaltenen Bündels wartet nie darauf.";
 "settingsProjectsBatchGapNow" = "Sobald eine Änderung bestätigt ist";
@@ -4603,6 +4604,7 @@
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ korrigiert die fehlgeschlagenen Überprüfungen. Du musst nichts tun.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ hat die fehlgeschlagenen Änderungen herausgenommen und korrigiert den Rest. Du musst nichts tun.";
 "settingsProjectsBatchLatestReport" = "Letzter Bericht: %1$@";
+"settingsProjectsBatchMemberRefused" = "%1$@ konnte nicht übernommen werden: %2$@. Es wurde nichts gesendet und das Bündel bleibt angehalten.";
 "settingsProjectsBatchNeedsChange" = "Wähl zuerst die Änderungen, die zurückgehen sollen.";
 "settingsProjectsBatchNeedsReason" = "Schreib zuerst zu jeder gewählten Änderung, warum sie zurückgeht.";
 "settingsProjectsBatchNoHost" = "Gebündelte Pull Requests gibt es hier nicht: Infinitary kann dort, wo dieses Projekt liegt, keinen gebündelten Pull Request öffnen und zusammenführen.";

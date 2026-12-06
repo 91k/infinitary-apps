@@ -3315,6 +3315,24 @@
       <string>Retido desde as %2$@: as verificações falharam, então %1$ld alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Retido desde as %2$@: não foi possível incluir uma alteração, então uma alteração aprovada aguarda. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.</string>
+      <key>many</key>
+      <string>Retido desde as %2$@: não foi possível incluir uma alteração, então %1$ld alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.</string>
+      <key>other</key>
+      <string>Retido desde as %2$@: não foi possível incluir uma alteração, então %1$ld alterações aprovadas aguardam. As alterações que você aprovar enquanto isso aguardam na fila atrás dele.</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

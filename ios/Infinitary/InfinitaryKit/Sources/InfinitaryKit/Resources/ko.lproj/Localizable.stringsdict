@@ -2551,6 +2551,20 @@
       <string>%2$@부터 보류 중: 검사가 실패해서 승인된 변경 %1$ld개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요.</string>
     </dict>
   </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$@부터 보류 중: 변경을 함께 담지 못해서 승인된 변경 %1$ld개가 기다려요. 그동안 승인한 변경은 그 뒤에 줄을 서요.</string>
+    </dict>
+  </dict>
   <key>settingsProjectsBatchSentBack</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

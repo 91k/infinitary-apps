@@ -1101,6 +1101,7 @@
   "settingsProjectsBatchAnswerYourself": "Intervenir vous-même",
   "settingsProjectsBatchChanges": "Modifications à renvoyer",
   "settingsProjectsBatchCheckingFix": "Ses vérifications tournent maintenant avec le correctif de {key}, avant que vous l’approuviez. Si elles réussissent, l’approuver fusionne le lot tel quel.",
+  "settingsProjectsBatchFixRefused": "Le correctif de {key} n’a pas pu être repris : {reason}. Rien n’a été poussé et le lot reste en attente.",
   "settingsProjectsBatchGap": "Quand un lot démarre",
   "settingsProjectsBatchGapDescription": "Un intervalle plus long met plus de modifications approuvées dans chaque lot, donc ses vérifications s’exécutent moins souvent. La réparation d’un lot retenu n’attend jamais.",
   "settingsProjectsBatchGapHours": {
@@ -1131,6 +1132,12 @@
     "other": "Retenu depuis {since} : ses vérifications ont échoué, donc {count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite."
   },
   "settingsProjectsBatchHeldNoWay": "Retenu depuis {since} : ce projet n’autorise aucune fusion qui garde un commit par modification. Autorisez la fusion par rebasage (rebase) ou les commits de fusion là où le projet est hébergé, puis réessayez.",
+  "settingsProjectsBatchHeldNotCarried": {
+    "plural": "count",
+    "one": "Retenu depuis {since} : une modification n’a pas pu être reprise, donc une modification approuvée attend. Les modifications que vous approuvez entre-temps attendent à la suite.",
+    "many": "Retenu depuis {since} : une modification n’a pas pu être reprise, donc {count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite.",
+    "other": "Retenu depuis {since} : une modification n’a pas pu être reprise, donc {count} modifications approuvées attendent. Les modifications que vous approuvez entre-temps attendent à la suite."
+  },
   "settingsProjectsBatchHeldRefused": "Retenu depuis {since} : la fusion a été refusée là où le projet est hébergé : {detail}",
   "settingsProjectsBatchHeldRules": "Retenu depuis {since} : ses vérifications ont réussi, mais une règle le retient là où le projet est hébergé, par exemple une revue requise. Il sera fusionné tout seul dès que cette règle le laissera passer.",
   "settingsProjectsBatchHeldTitleApprove": "Lot retenu : son correctif attend votre approbation",
@@ -1151,6 +1158,7 @@
   "settingsProjectsBatchHeldWhoRepairing": "{key} corrige les vérifications en échec. Rien n’est attendu de vous.",
   "settingsProjectsBatchHeldWhoSentBack": "{key} a retiré les changements en échec et corrige le reste. Rien n’est attendu de vous.",
   "settingsProjectsBatchLatestReport": "Son dernier rapport : {report}",
+  "settingsProjectsBatchMemberRefused": "{key} n’a pas pu être repris : {reason}. Rien n’a été poussé et le lot reste en attente.",
   "settingsProjectsBatchNeedsChange": "Choisissez d’abord les modifications à renvoyer.",
   "settingsProjectsBatchNeedsReason": "Indiquez d’abord pourquoi chaque modification choisie est renvoyée.",
   "settingsProjectsBatchNoHost": "Les demandes de tirage groupées ne sont pas proposées ici : Infinitary ne peut pas ouvrir ni fusionner une demande de tirage groupée chez l’hébergeur de ce projet.",

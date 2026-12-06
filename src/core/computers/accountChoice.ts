@@ -122,6 +122,12 @@ export type AccountSelectorsOptions = {
   decisions: AccountSelectorOptions["decisions"];
   marks: SelectionMarks;
   now: () => number;
+  /**
+   * The read projection each computer's selector runs a resume's or a
+   * pick's reads in (`AccountSelectorOptions.readFacts`): its last report
+   * is narrowed once per run of reads, not once per account lookup.
+   */
+  readFacts?: AccountSelectorOptions["readFacts"];
 };
 
 /**
@@ -166,6 +172,7 @@ export class AccountSelectors {
       projectOf: this.options.projectOf,
       now: this.options.now,
       recordAs: { computer: deviceId, key: (accountId) => accountKey(deviceId, accountId) },
+      ...(this.options.readFacts ? { readFacts: this.options.readFacts } : {}),
     });
   }
 }

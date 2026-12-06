@@ -2,6 +2,7 @@ import { type ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { ClaudeComputers } from "../../src/core/accounts/claudeAccountCardsHost";
 import {
   AccountSelectors,
+  type AccountSelectorsOptions,
   choiceThere,
   SelectionMarks,
   selectorsAttachment,
@@ -27,6 +28,8 @@ export function computerSelectors(
     /** This Mac's own selector, over its vault; absent, one that holds no account. */
     home?: AccountSelector;
     projectOf?: (taskId: string) => string | null;
+    /** The read projection each computer's selector runs its reads in (`AccountSelectorsOptions.readFacts`). */
+    readFacts?: AccountSelectorsOptions["readFacts"];
   } = {},
 ): AccountSelectors {
   const now = options.now ?? Date.now;
@@ -57,6 +60,7 @@ export function computerSelectors(
     decisions,
     marks: new SelectionMarks(now),
     now,
+    ...(options.readFacts ? { readFacts: options.readFacts } : {}),
   });
 }
 

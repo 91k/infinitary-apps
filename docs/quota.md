@@ -344,6 +344,7 @@ Only the home picks, on this Mac and for every computer, so a computer that runs
 - A task uses only the accounts whose Use on allows its project, on every computer (`AccountSelector.allows`, `usedOn`; `docs/subscriptions-tab.md`, "Use on"): this Mac's from its vault, a computer that runs work's from its rows (`AccountPool.limitedToSync`).
   Work tied to no project, and the first mate's own moves, use only accounts on All projects.
 - Each pick records every account it weighed, why each was passed over and why the winner won (`account-candidates`), with the computer named for a computer that runs work's pick and each account by its key there.
+- A resume's check and a pick ask the accounts one lookup at a time, and a computer that runs work's pool reads its last report anew for each, narrowing it against the kept models in settings: each run of a resume's or a pick's lookups shares one read projection of the task record and the facts it composes (`AccountSelectorOptions.readFacts`, `TaskService.readProjection`), so it narrows that report once, however many accounts the computer holds.
 - What stops a task's turns reads the computer it runs on, too: a cut-off or a hold on its model there holds its lane (`AccountServeability`, over that computer's rows), and a task waiting for an allowance's reset goes on once that computer's own sign-ins have room (`quotaGateWhere`).
 
 ## Credits past the allowance

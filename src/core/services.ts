@@ -512,6 +512,8 @@ export async function createServices(
     placedWork,
     ledger,
     tasks,
+    // A resume or pick on a computer that runs work narrows its last report once per run of reads.
+    readFacts: (read) => tasks.readProjection(read),
     ticker,
   });
   const {

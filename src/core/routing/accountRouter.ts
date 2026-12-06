@@ -92,6 +92,13 @@ export type AccountSelectorOptions = {
    * home (`accountKey`). Absent for the home, whose rows name its own ids.
    */
   recordAs?: { computer: string; key: (accountId: string) => string };
+  /**
+   * Runs one synchronous run of a resume's or a pick's reads inside one read
+   * projection of the task record and the facts it composes, the computers'
+   * sign-ins and settings among them (`TaskService.readProjection`); absent,
+   * each read goes to its source.
+   */
+  readFacts?: <T>(read: () => T) => T;
 };
 
 export class AccountSelector {
@@ -167,20 +174,24 @@ export class AccountSelector {
     const placed = await this.options.placedWork?.prepare(
       this.options.quota.latest()?.providers ?? [],
     );
-    const decision = this.decide(piProviderId, crew, placed, taskId);
+    const decision = this.readFacts(() => this.decide(piProviderId, crew, placed, taskId));
     if (!decision) return { record: () => {}, selected: () => {} };
     const as = this.options.recordAs;
     const key = (accountId: string) => (as ? as.key(accountId) : accountId);
     const record = () => {
+      const skipped = this.readFacts(() => ({
+        leftOut: this.leftOutReasons(piProviderId, decision.project),
+        withheld: this.withheldElsewhere(piProviderId),
+      }));
       this.options.decisions.recordAccount({
         taskId,
         provider: piProviderId,
         accountId: decision.accountId ? key(decision.accountId) : null,
         reasons: [
-          ...this.leftOutReasons(piProviderId, decision.project),
+          ...skipped.leftOut,
           ...decision.reasons,
           ...heldReadings(decision.pool, Date.now()),
-          ...this.withheldElsewhere(piProviderId),
+          ...skipped.withheld,
         ],
         facts: {
           kind: "account-candidates",
@@ -222,35 +233,17 @@ export class AccountSelector {
     record?(): void;
     selected?(): void;
   }> {
-    const project = this.projectOf(taskId);
-    const account = accountId
-      ? this.options.pool.list().find((row) => row.id === accountId)
-      : undefined;
-    const serves =
-      !model ||
-      this.candidatesFor(model.provider, model.id, undefined, project).some(
-        (row) => row.accountId === accountId,
-      );
-    const activeAllowed =
-      !account ||
-      !isOneActiveProvider(account.providerId) ||
-      this.options.pool.pinnedAccount(account.providerId) === accountId;
-    if (
-      accountId &&
-      account?.enabled &&
-      activeAllowed &&
-      serves &&
-      this.options.pool.connectedSync(accountId) !== false &&
-      this.allows(accountId, project)
-    )
-      return { accountId, changed: false };
+    const ran = this.readFacts(() => this.resumeKeeps(taskId, accountId, model));
+    if (accountId && ran.keeps) return { accountId, changed: false };
     // With no account left to bind, Use on is the cause only when an account
     // that is on would serve the model but leaves the project out.
     const leftOut = (provider: string, model?: string) =>
-      this.servesProject(provider, taskId, model) ? {} : { leftOut: true as const };
+      this.readFacts(() => this.servesProject(provider, taskId, model))
+        ? {}
+        : { leftOut: true as const };
     const routed = this.options.decisions.latestRouting(taskId);
     if (!routed?.provider)
-      return { changed: Boolean(accountId), ...(account ? leftOut(account.providerId) : {}) };
+      return { changed: Boolean(accountId), ...(ran.providerId ? leftOut(ran.providerId) : {}) };
     const pick = await this.pickForSpawn(
       taskId,
       routed.provider,
@@ -264,6 +257,38 @@ export class AccountSelector {
       record: pick.record,
       selected: pick.selected,
     };
+  }
+
+  /**
+   * Whether a resume keeps `accountId` (`reselectForResume`), and that
+   * account's provider while the pool still lists it.
+   */
+  private resumeKeeps(
+    taskId: string,
+    accountId: string | null,
+    model: { provider: string; id: string } | undefined,
+  ): { keeps: boolean; providerId?: string } {
+    const project = this.projectOf(taskId);
+    const account = accountId
+      ? this.options.pool.list().find((row) => row.id === accountId)
+      : undefined;
+    const serves =
+      !model ||
+      this.candidatesFor(model.provider, model.id, undefined, project).some(
+        (row) => row.accountId === accountId,
+      );
+    const activeAllowed =
+      !account ||
+      !isOneActiveProvider(account.providerId) ||
+      this.options.pool.pinnedAccount(account.providerId) === accountId;
+    const keeps =
+      accountId !== null &&
+      account?.enabled === true &&
+      activeAllowed &&
+      serves &&
+      this.options.pool.connectedSync(accountId) !== false &&
+      this.allows(accountId, project);
+    return { keeps, ...(account ? { providerId: account.providerId } : {}) };
   }
 
   /**
@@ -349,6 +374,15 @@ export class AccountSelector {
   /** The project a task is in, or null for work tied to no project. */
   projectOf(taskId: string | undefined): string | null {
     return taskId ? (this.options.projectOf?.(taskId) ?? null) : null;
+  }
+
+  /**
+   * Each lookup reads the pool anew, and a computer's pool narrows its last
+   * report against the kept models in settings on every read: a run of
+   * lookups inside one projection narrows that report once.
+   */
+  private readFacts<T>(read: () => T): T {
+    return this.options.readFacts ? this.options.readFacts(read) : read();
   }
 
   private decide(

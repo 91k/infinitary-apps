@@ -16,7 +16,7 @@ import type { QuotaService } from "../quota/quotaService";
 import type { StandIns } from "../standIns";
 import type { DecisionStore } from "../storage/decisionStore";
 import type { SettingsStore } from "../storage/settingsStore";
-import { AccountSelector } from "./accountRouter";
+import { AccountSelector, type AccountSelectorOptions } from "./accountRouter";
 import { computerBoardModels } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
 import type { PlacedWorkScores } from "./placedWork";
@@ -64,6 +64,11 @@ export function startHomeRouting(options: {
   ledger: DecisionStore;
   /** The task record each task's project is read from, for Use on (`taskProjects`). */
   tasks: ProjectTasks;
+  /**
+   * The read projection every computer's selector runs a resume's or a
+   * pick's reads in (`AccountSelectorOptions.readFacts`).
+   */
+  readFacts?: AccountSelectorOptions["readFacts"];
   ticker: Ticker;
   /** A committed crew decision dropped a level or waits on these providers' spent allowance. */
   onSpentAt?: (piProviders: string[], deviceId?: string) => void;
@@ -219,6 +224,7 @@ export function startHomeRouting(options: {
     decisions: ledger,
     accountModels: () => vault.availableModelsByAccount(),
     projectOf,
+    ...(options.readFacts ? { readFacts: options.readFacts } : {}),
   });
   const selectors = new AccountSelectors({
     home: accounts,
@@ -227,6 +233,7 @@ export function startHomeRouting(options: {
     decisions: ledger,
     marks: new SelectionMarks(ticker.now),
     now: ticker.now,
+    ...(options.readFacts ? { readFacts: options.readFacts } : {}),
   });
   const router = new Router({
     quota,

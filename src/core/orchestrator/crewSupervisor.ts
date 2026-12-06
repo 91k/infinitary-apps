@@ -385,7 +385,7 @@ export class CrewSupervisor {
       },
       closeAnsweredTask: (card, action, by, carried) =>
         this.settling.declared.closeAnsweredTask(card, action, by, carried),
-      settleFacts: (taskId, part) => this.settleFacts.strip(taskId, part),
+      settleFacts: (taskId, part, target) => this.settleFacts.strip(taskId, part, target),
       mergeLabel: (card) => this.cardActions.merges.mergeLabel(card),
       mergeAnyway: (card) => this.cardActions.merges.mergeAnyway(card),
       mergeBehind: (card) => this.cardActions.merges.mergeBehind(card),

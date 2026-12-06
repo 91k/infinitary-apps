@@ -7,7 +7,7 @@ import {
   NOTE_GOT_IT_LABEL,
   noteDoneOf,
 } from "@shared/cardLeave";
-import type { CardRevisionLinks, ChoiceCarriedRecord, TaskFactsPart } from "@shared/cards";
+import type { CardRevisionLinks, ChoiceCarriedRecord } from "@shared/cards";
 import {
   type Card,
   type CardAnswer,
@@ -61,7 +61,12 @@ import type { WakeCard } from "./reportWakes";
 import { requiredActionCard, requiredActionProvenance } from "./requiredActionCard";
 import { asksAbout, openReviewQuestions, reviewedTaskOf } from "./reviewCard";
 import { isRunCard, RunCards } from "./runCards";
-import { type MergeBehind, settleCardFacts } from "./settleCardFacts";
+import {
+  type MergeBehind,
+  settleCardFacts,
+  settleFactsOwners,
+  settleFactsTargetOf,
+} from "./settleCardFacts";
 import { type OpenMergeAction, openMergeActionIn } from "./settleHost";
 import { withMergeLine } from "./settleWords";
 import { seenMergeOf } from "./sinceSeen";
@@ -305,14 +310,7 @@ export class CardService {
   }
 
   private refreshSettleFactsInProjection(taskIds?: readonly string[]): void {
-    // The saved and shown revisions carry the same current task facts.
-    // A new owner per pass keeps time wording fresh even in an outer read;
-    // the task projection invalidates both records and facts after a write.
-    // One owner for each part of the strip a card may carry (`taskFactsPartOf`).
-    const factsOwners = {
-      whole: Symbol("settle facts"),
-      reference: Symbol("settle facts reference"),
-    } satisfies Record<TaskFactsPart, symbol>;
+    const ownerFor = settleFactsOwners();
     let changed = false;
     const fellBehind = new Map<string, MergeBehind>();
     const refreshed = (card: Card): Card => {
@@ -327,8 +325,11 @@ export class CardService {
       return settleCardFacts(card, {
         facts: (part) => {
           const record = this.host.tasks.get(taskId);
-          const read = () => this.host.settleFacts(taskId, part);
-          return record ? this.host.tasks.projectedFact(record, factsOwners[part], read) : read();
+          const target = settleFactsTargetOf(card, record);
+          const read = () => this.host.settleFacts(taskId, part, target);
+          return record
+            ? this.host.tasks.projectedFact(record, ownerFor(part, target), read)
+            : read();
         },
         othersOpen: () => this.othersOpen(taskId, card.id),
         mergeLabel: (shown) => this.host.mergeLabel?.(shown),

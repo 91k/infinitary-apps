@@ -19,6 +19,7 @@
   "settingsAddProjectAlreadyAdded": "{name} is already added. Its row is open.",
   "settingsAddProjectClose": "Close",
   "settingsAddProjectFind": "Find a repo",
+  "settingsAddProjectFirstmate": "Migrate a kunchenguid/firstmate setup",
   "settingsAddProjectFolderHere": "Folder on this computer",
   "settingsAddProjectFolderOn": "Folder on {computer}",
   "settingsAddProjectFolderPathOn": "The folder's path on {computer}",

@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "筛选, 聚焦, 项目, 清除";
 "commandProjectFocusOpen" = "聚焦于一个项目";
 "commandProjectFocusOpenWords" = "筛选, 项目, 标签";
+"commandProjectsMoveFromFirstmate" = "迁移 kunchenguid/firstmate 配置";
+"commandProjectsMoveFromFirstmateWords" = "迁移, 导入, 迁入, 项目, firstmate, kunchenguid";
 "commandRegionsDown" = "前往窗口下方的部分";
 "commandRegionsDownWords" = "窗格, 面板, 下";
 "commandRegionsLeft" = "前往窗口左侧的部分";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ 已添加过。它的行已打开。";
 "settingsAddProjectClose" = "关闭";
 "settingsAddProjectFind" = "查找仓库";
+"settingsAddProjectFirstmate" = "迁移 kunchenguid/firstmate 配置";
 "settingsAddProjectFolderHere" = "这台电脑上的文件夹";
 "settingsAddProjectFolderOn" = "%1$@ 上的文件夹";
 "settingsAddProjectFolderPathOn" = "该文件夹在 %1$@ 上的路径";
@@ -5842,6 +5845,10 @@
 "welcomeNext" = "下一步";
 "welcomeStarterClone" = "克隆一个项目";
 "welcomeStarterCloneWords" = "克隆这个地址的项目：";
+"welcomeStarterFirstmate" = "迁入我的项目";
+"welcomeStarterFirstmateDraftPath" = "把 %1$@ 处的 kunchenguid/firstmate 文件夹中的项目迁移过来";
+"welcomeStarterFirstmateLead" = "之前在终端里用过 kunchenguid/firstmate？";
+"welcomeStarterFirstmateWords" = "把这个 kunchenguid/firstmate 文件夹中的项目迁移过来：";
 "welcomeStarterFolder" = "在我电脑上的一个文件夹里工作";
 "welcomeStarterFolderWords" = "在这个文件夹里工作：";
 "welcomeStarterNew" = "新建一个项目";

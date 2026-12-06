@@ -3,7 +3,7 @@ source:
   start:
     "0f902e32a5ab69d0"
   "#how-a-move-works":
-    "845306dcda8896d6"
+    "5475238e63f55479"
   "#what-comes-over":
     "0829cfda17c5cae8"
   "#what-stays-behind":
@@ -19,7 +19,8 @@ Dein `kunchenguid/firstmate`-Ordner wird nie verändert, sodass er während und 
 
 ## So läuft ein Umzug ab {#how-a-move-works}
 
-1. Bitte deinen Ersten Offizier, deine Projekte zu übernehmen, und nenne den Pfad zu deinem `kunchenguid/firstmate`-Ordner.
+1. Drück auf der Willkommenskarte **Meine Projekte übernehmen**, in den Einstellungen → **Projekte** **Ein kunchenguid/firstmate-Setup übernehmen** (oder führe den gleichnamigen Befehl aus) oder bitte deinen Ersten Offizier direkt und nenne den Pfad zu deinem `kunchenguid/firstmate`-Ordner.
+   Auf dem Computer deines Ersten Offiziers öffnen die Schaltflächen und der Befehl die Ordnerauswahl und entwerfen die Bitte mit dem Pfad dieses Ordners im Nachrichtenfeld, ohne sie abzuschicken.
 2. Ein Crewmitglied liest diesen Ordner und alle lokalen Second-Mate-Ordner ohne eine Datei zu ändern und meldet die gefundenen Projekte.
 3. Dein Erster Offizier schlägt diese Projekte auf der eigenen Projekt-Einrichtungskarte von Infinitary vor.
    Wähle aus, was hinzugefügt wird, und passe die Einstellungen einzelner Projekte vor dem Bestätigen an.

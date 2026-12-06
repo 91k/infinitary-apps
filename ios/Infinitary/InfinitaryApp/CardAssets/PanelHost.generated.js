@@ -36377,6 +36377,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `filter, project, pill`;
   }
+  function commandProjectsMoveFromFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ترحيل إعداد kunchenguid/firstmate`;
+      case "de":
+        return `Ein kunchenguid/firstmate-Setup übernehmen`;
+      case "es":
+        return `Migrar una configuración de kunchenguid/firstmate`;
+      case "fr":
+        return `Migrer une configuration kunchenguid/firstmate`;
+      case "ja":
+        return `kunchenguid/firstmate の環境を移行`;
+      case "ko":
+        return `kunchenguid/firstmate 설정 옮겨 오기`;
+      case "pt-BR":
+        return `Migrar uma configuração do kunchenguid/firstmate`;
+      case "zh-Hans":
+        return `迁移 kunchenguid/firstmate 配置`;
+      case "zh-Hant":
+        return `移轉 kunchenguid/firstmate 設定`;
+      case "en-XA":
+        return `[Ṁîĝŕáţé á ķûñçĥéñĝûîð/ƒîŕšţɱáţé šéţûþ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Migrate a kunchenguid/firstmate setup‬`;
+    }
+    return `Migrate a kunchenguid/firstmate setup`;
+  }
+  function commandProjectsMoveFromFirstmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نقل, ترحيل, استيراد, مشاريع, firstmate, kunchenguid`;
+      case "de":
+        return `umziehen, migrieren, übernehmen, importieren, Projekte, firstmate, kunchenguid`;
+      case "es":
+        return `migrar, mover, importar, proyectos, firstmate, kunchenguid`;
+      case "fr":
+        return `migrer, déplacer, importer, projets, firstmate, kunchenguid`;
+      case "ja":
+        return `移行, インポート, 移す, プロジェクト, firstmate, kunchenguid`;
+      case "ko":
+        return `이전, 옮기기, 가져오기, 프로젝트, firstmate, kunchenguid`;
+      case "pt-BR":
+        return `migrar, mover, importar, projetos, firstmate, kunchenguid`;
+      case "zh-Hans":
+        return `迁移, 导入, 迁入, 项目, firstmate, kunchenguid`;
+      case "zh-Hant":
+        return `移轉, 遷移, 匯入, 專案, firstmate, kunchenguid`;
+      case "en-XA":
+        return `[ɱöṽé, ɱîĝŕáţé, îɱþöŕţ, þŕöĵéçţš, ƒîŕšţɱáţé, ķûñçĥéñĝûîð ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮move, migrate, import, projects, firstmate, kunchenguid‬`;
+    }
+    return `move, migrate, import, projects, firstmate, kunchenguid`;
+  }
   function commandRegionsDown() {
     switch (currentLanguage()) {
       case "ar":
@@ -80682,6 +80736,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Find a repo‬`;
     }
     return `Find a repo`;
+  }
+  function settingsAddProjectFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ترحيل إعداد kunchenguid/firstmate`;
+      case "de":
+        return `Ein kunchenguid/firstmate-Setup übernehmen`;
+      case "es":
+        return `Migrar una configuración de kunchenguid/firstmate`;
+      case "fr":
+        return `Migrer une configuration kunchenguid/firstmate`;
+      case "ja":
+        return `kunchenguid/firstmate の環境を移行`;
+      case "ko":
+        return `kunchenguid/firstmate 설정 옮겨 오기`;
+      case "pt-BR":
+        return `Migrar uma configuração do kunchenguid/firstmate`;
+      case "zh-Hans":
+        return `迁移 kunchenguid/firstmate 配置`;
+      case "zh-Hant":
+        return `移轉 kunchenguid/firstmate 設定`;
+      case "en-XA":
+        return `[Ṁîĝŕáţé á ķûñçĥéñĝûîð/ƒîŕšţɱáţé šéţûþ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Migrate a kunchenguid/firstmate setup‬`;
+    }
+    return `Migrate a kunchenguid/firstmate setup`;
   }
   function settingsAddProjectFolderHere() {
     switch (currentLanguage()) {
@@ -148713,6 +148794,115 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Clone the project at `;
   }
+  function welcomeStarterFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل مشاريعي`;
+      case "de":
+        return `Meine Projekte übernehmen`;
+      case "es":
+        return `Traer mis proyectos`;
+      case "fr":
+        return `Migrer mes projets`;
+      case "ja":
+        return `プロジェクトを移す`;
+      case "ko":
+        return `내 프로젝트 옮겨 오기`;
+      case "pt-BR":
+        return `Trazer meus projetos`;
+      case "zh-Hans":
+        return `迁入我的项目`;
+      case "zh-Hant":
+        return `移入我的專案`;
+      case "en-XA":
+        return `[Ṁöṽé ɱý þŕöĵéçţš öṽéŕ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move my projects over‬`;
+    }
+    return `Move my projects over`;
+  }
+  function welcomeStarterFirstmateDraftPath(input2) {
+    const path = input2.path;
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل مشاريعي من مجلد kunchenguid/firstmate في ${path}`;
+      case "de":
+        return `Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter ${path}`;
+      case "es":
+        return `Migra mis proyectos desde la carpeta de kunchenguid/firstmate en ${path}`;
+      case "fr":
+        return `Migre mes projets depuis le dossier kunchenguid/firstmate situé dans ${path}`;
+      case "ja":
+        return `${path} にある kunchenguid/firstmate フォルダーからプロジェクトを移してください`;
+      case "ko":
+        return `${path}에 있는 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요`;
+      case "pt-BR":
+        return `Migre meus projetos da pasta do kunchenguid/firstmate em ${path}`;
+      case "zh-Hans":
+        return `把 ${path} 处的 kunchenguid/firstmate 文件夹中的项目迁移过来`;
+      case "zh-Hant":
+        return `把位於 ${path} 的 kunchenguid/firstmate 資料夾中的專案移轉過來`;
+      case "en-XA":
+        return `[Ṁöṽé ɱý þŕöĵéçţš öṽéŕ ƒŕöɱ ţĥé ķûñçĥéñĝûîð/ƒîŕšţɱáţé ƒöļðéŕ áţ ${path} ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move my projects over from the kunchenguid/firstmate folder at ‬${path}`;
+    }
+    return `Move my projects over from the kunchenguid/firstmate folder at ${path}`;
+  }
+  function welcomeStarterFirstmateLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هل استخدمت kunchenguid/firstmate في الطرفية من قبل؟`;
+      case "de":
+        return `Hast du kunchenguid/firstmate zuvor im Terminal genutzt?`;
+      case "es":
+        return `¿Usabas kunchenguid/firstmate en la terminal?`;
+      case "fr":
+        return `Vous utilisiez kunchenguid/firstmate dans un terminal ?`;
+      case "ja":
+        return `ターミナルで kunchenguid/firstmate を使っていましたか？`;
+      case "ko":
+        return `터미널에서 kunchenguid/firstmate를 사용하셨나요?`;
+      case "pt-BR":
+        return `Já usava kunchenguid/firstmate no terminal?`;
+      case "zh-Hans":
+        return `之前在终端里用过 kunchenguid/firstmate？`;
+      case "zh-Hant":
+        return `之前在終端機裡用過 kunchenguid/firstmate？`;
+      case "en-XA":
+        return `[Ûšéð ķûñçĥéñĝûîð/ƒîŕšţɱáţé îñ á ţéŕɱîñáļ ƀéƒöŕé? ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Used kunchenguid/firstmate in a terminal before?‬`;
+    }
+    return `Used kunchenguid/firstmate in a terminal before?`;
+  }
+  function welcomeStarterFirstmateWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `انقل مشاريعي من مجلد kunchenguid/firstmate في `;
+      case "de":
+        return `Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter `;
+      case "es":
+        return `Migra mis proyectos desde la carpeta de kunchenguid/firstmate en `;
+      case "fr":
+        return `Migre mes projets depuis le dossier kunchenguid/firstmate situé dans `;
+      case "ja":
+        return `次の kunchenguid/firstmate フォルダーからプロジェクトを移してください：`;
+      case "ko":
+        return `다음 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요: `;
+      case "pt-BR":
+        return `Migre meus projetos da pasta do kunchenguid/firstmate em `;
+      case "zh-Hans":
+        return `把这个 kunchenguid/firstmate 文件夹中的项目迁移过来：`;
+      case "zh-Hant":
+        return `把這個 kunchenguid/firstmate 資料夾中的專案移轉過來：`;
+      case "en-XA":
+        return `[Ṁöṽé ɱý þŕöĵéçţš öṽéŕ ƒŕöɱ ţĥé ķûñçĥéñĝûîð/ƒîŕšţɱáţé ƒöļðéŕ áţ  ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Move my projects over from the kunchenguid/firstmate folder at ‬`;
+    }
+    return `Move my projects over from the kunchenguid/firstmate folder at `;
+  }
   function welcomeStarterFolder() {
     switch (currentLanguage()) {
       case "ar":
@@ -151025,6 +151215,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandProjectFocusClearWords,
     commandProjectFocusOpen,
     commandProjectFocusOpenWords,
+    commandProjectsMoveFromFirstmate,
+    commandProjectsMoveFromFirstmateWords,
     commandRegionsDown,
     commandRegionsDownWords,
     commandRegionsLeft,
@@ -152510,6 +152702,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsAddProjectAlreadyAdded,
     settingsAddProjectClose,
     settingsAddProjectFind,
+    settingsAddProjectFirstmate,
     settingsAddProjectFolderHere,
     settingsAddProjectFolderOn,
     settingsAddProjectFolderPathOn,
@@ -154863,6 +155056,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     welcomeNext,
     welcomeStarterClone,
     welcomeStarterCloneWords,
+    welcomeStarterFirstmate,
+    welcomeStarterFirstmateDraftPath,
+    welcomeStarterFirstmateLead,
+    welcomeStarterFirstmateWords,
     welcomeStarterFolder,
     welcomeStarterFolderWords,
     welcomeStarterNew,
@@ -155900,6 +156097,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandProjectFocusClearWords": [],
     "commandProjectFocusOpen": [],
     "commandProjectFocusOpenWords": [],
+    "commandProjectsMoveFromFirstmate": [],
+    "commandProjectsMoveFromFirstmateWords": [],
     "commandRegionsDown": [],
     "commandRegionsDownWords": [],
     "commandRegionsLeft": [],
@@ -157385,6 +157584,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsAddProjectAlreadyAdded": ["name"],
     "settingsAddProjectClose": [],
     "settingsAddProjectFind": [],
+    "settingsAddProjectFirstmate": [],
     "settingsAddProjectFolderHere": [],
     "settingsAddProjectFolderOn": ["computer"],
     "settingsAddProjectFolderPathOn": ["computer"],
@@ -159738,6 +159938,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "welcomeNext": [],
     "welcomeStarterClone": [],
     "welcomeStarterCloneWords": [],
+    "welcomeStarterFirstmate": [],
+    "welcomeStarterFirstmateDraftPath": ["path"],
+    "welcomeStarterFirstmateLead": [],
+    "welcomeStarterFirstmateWords": [],
     "welcomeStarterFolder": [],
     "welcomeStarterFolderWords": [],
     "welcomeStarterNew": [],
@@ -160964,6 +161168,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return searchWords(commandSecretsMoveWords());
       },
       section: "secrets"
+    },
+    // INF-9424's plan, part 3: picks a kunchenguid/firstmate folder (or drafts
+    // the words alone in a view) and goes home with the migration ask drafted in
+    // the message box without sending; no default key.
+    "projects.move-from-firstmate": {
+      get label() {
+        return commandProjectsMoveFromFirstmate();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandProjectsMoveFromFirstmateWords());
+      }
     },
     // Every running automation paused at once, as Settings → Automation's
     // Pause all does; it opens Automation so the change is seen. No default key.

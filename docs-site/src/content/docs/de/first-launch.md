@@ -15,7 +15,7 @@ source:
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
   "#the-welcome-card":
-    "34932e8bd0992a07"
+    "75ff0a028c6250c3"
   "#your-first-crewmate":
     "0473b70610543764"
   "#add-your-first-project":
@@ -164,8 +164,8 @@ Siehe [Was deinen Computer verlässt](/de/what-leaves-your-computer/).
 
 Sobald dein erster Offizier antworten kann, erscheint eine Karte mit dem Titel **So arbeiten wir**.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege und „Verstanden“." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege und „Verstanden“." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege, die ruhigere Zeile „Meine Projekte übernehmen“ für kunchenguid/firstmate darunter und „Verstanden“." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="Die Karte „So arbeiten wir“: ein kleines Bild des Fensters mit dem ersten Offizier über dem Nachrichtenfeld, darunter fünf Punkte mit „Zurück“ und „Weiter“, die drei Einstiege, die ruhigere Zeile „Meine Projekte übernehmen“ für kunchenguid/firstmate darunter und „Verstanden“." width="930" height="523" />
 
 Sie ist ein kleines Bild des Fensters, das jeweils einen Teil zeigt.
 Mit **Weiter** und **Zurück** siehst du das Nachrichtenfeld, eine Karte, links die Aktivität, wo Crewmitglieder berichten, und rechts die Aufgaben, wo jede Bitte ein Protokoll bekommt.
@@ -181,6 +181,7 @@ Unter dem Bild steht „Drück zum Anfangen auf einen und vervollständige den S
 Vervollständige den Satz und sende ihn ab.
 Ein Einstieg sendet von sich aus nichts.
 Auf einem Computer, der einen ersten Offizier auf einem anderen Computer steuert, setzt **In einem Ordner auf meinem Computer arbeiten** stattdessen „Arbeite im Ordner“ ins Nachrichtenfeld, da die Ordnerauswahl die Ordner dieses Computers zeigen würde.
+Unter den drei Einstiegen gibt es eine ruhigere Option für alle, die von `kunchenguid/firstmate` kommen: **Meine Projekte übernehmen** öffnet die Ordnerauswahl deines Computers und entwirft die Umzugsbitte mit dem Pfad dieses Ordners im Nachrichtenfeld (oder entwirft von einem anderen Computer oder deinem Telefon nur den Text); siehe [Von kunchenguid/firstmate umziehen](/de/from-firstmate/).
 
 Die Willkommenskarte hat kein Antwortfeld: Das Nachrichtenfeld darunter ist der Ort, an dem du tippst.
 Drück **Verstanden**, um sie wegzulegen, wann immer du willst.

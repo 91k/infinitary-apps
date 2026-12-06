@@ -17,6 +17,7 @@
   "settingsAddProjectAlreadyAdded": "{name} はすでに追加されています。その行を開きました。",
   "settingsAddProjectClose": "閉じる",
   "settingsAddProjectFind": "リポジトリを検索",
+  "settingsAddProjectFirstmate": "kunchenguid/firstmate の環境を移行",
   "settingsAddProjectFolderHere": "このコンピューターのフォルダ",
   "settingsAddProjectFolderOn": "{computer} のフォルダ",
   "settingsAddProjectFolderPathOn": "{computer} 上のフォルダのパス",

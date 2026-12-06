@@ -15,7 +15,7 @@ source:
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
   "#the-welcome-card":
-    "34932e8bd0992a07"
+    "75ff0a028c6250c3"
   "#your-first-crewmate":
     "0473b70610543764"
   "#add-your-first-project":
@@ -164,8 +164,8 @@ Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/).
 
 Assim que seu imediato consegue responder, aparece um cartão chamado **Como trabalhamos**.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="O cartão Como trabalhamos: uma pequena imagem da janela com o imediato acima da caixa de mensagem, cinco pontos com Voltar e Avançar abaixo dela, os três pontos de partida e Entendi." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="O cartão Como trabalhamos: uma pequena imagem da janela com o imediato acima da caixa de mensagem, cinco pontos com Voltar e Avançar abaixo dela, os três pontos de partida e Entendi." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="O cartão Como trabalhamos: uma pequena imagem da janela com o imediato acima da caixa de mensagem, cinco pontos com Voltar e Avançar abaixo dela, os três pontos de partida, a linha mais discreta Trazer meus projetos para kunchenguid/firstmate abaixo deles e Entendi." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="O cartão Como trabalhamos: uma pequena imagem da janela com o imediato acima da caixa de mensagem, cinco pontos com Voltar e Avançar abaixo dela, os três pontos de partida, a linha mais discreta Trazer meus projetos para kunchenguid/firstmate abaixo deles e Entendi." width="930" height="523" />
 
 Ele é uma pequena imagem da janela que mostra uma parte de cada vez.
 Pressione **Avançar** e **Voltar** para ver a caixa de mensagem, um cartão, a Atividade à esquerda, onde os tripulantes relatam, e as Tarefas à direita, onde todo pedido ganha um registro.
@@ -181,6 +181,7 @@ Abaixo da imagem, ele diz “Para começar, pressione um e complete a frase:”,
 Complete a frase e envie.
 O ponto de partida não envia nada sozinho.
 Em um computador que controla um imediato em outro computador, **Trabalhar em uma pasta do meu computador** coloca “Trabalhe na pasta” na caixa de mensagem em vez disso, já que o seletor de pastas mostraria as pastas deste computador.
+Abaixo dos três pontos de partida há uma opção mais discreta para quem vem do `kunchenguid/firstmate`: **Trazer meus projetos** abre o seletor de pastas do seu computador e prepara o pedido de migração com o caminho dessa pasta na caixa de mensagem (ou prepara só o texto a partir de outro computador ou do seu telefone); veja [Migrar do kunchenguid/firstmate](/pt-br/from-firstmate/).
 
 O cartão de boas-vindas não tem campo de resposta: é na caixa de mensagem abaixo dele que você digita.
 Pressione **Entendi** para guardá-lo quando quiser.

@@ -1123,6 +1123,8 @@ public enum PhoneMessages {
     public static func `commandProjectFocusClearWords`() -> String { PhoneWords.format("commandProjectFocusClearWords", []) }
     public static func `commandProjectFocusOpen`() -> String { PhoneWords.format("commandProjectFocusOpen", []) }
     public static func `commandProjectFocusOpenWords`() -> String { PhoneWords.format("commandProjectFocusOpenWords", []) }
+    public static func `commandProjectsMoveFromFirstmate`() -> String { PhoneWords.format("commandProjectsMoveFromFirstmate", []) }
+    public static func `commandProjectsMoveFromFirstmateWords`() -> String { PhoneWords.format("commandProjectsMoveFromFirstmateWords", []) }
     public static func `commandRegionsDown`() -> String { PhoneWords.format("commandRegionsDown", []) }
     public static func `commandRegionsDownWords`() -> String { PhoneWords.format("commandRegionsDownWords", []) }
     public static func `commandRegionsLeft`() -> String { PhoneWords.format("commandRegionsLeft", []) }
@@ -3709,6 +3711,7 @@ public enum PhoneMessages {
     public static func `settingsAddProjectAlreadyAdded`(`name`: String) -> String { PhoneWords.format("settingsAddProjectAlreadyAdded", [`name`]) }
     public static func `settingsAddProjectClose`() -> String { PhoneWords.format("settingsAddProjectClose", []) }
     public static func `settingsAddProjectFind`() -> String { PhoneWords.format("settingsAddProjectFind", []) }
+    public static func `settingsAddProjectFirstmate`() -> String { PhoneWords.format("settingsAddProjectFirstmate", []) }
     public static func `settingsAddProjectFolderHere`() -> String { PhoneWords.format("settingsAddProjectFolderHere", []) }
     public static func `settingsAddProjectFolderOn`(`computer`: String) -> String { PhoneWords.format("settingsAddProjectFolderOn", [`computer`]) }
     public static func `settingsAddProjectFolderPathOn`(`computer`: String) -> String { PhoneWords.format("settingsAddProjectFolderPathOn", [`computer`]) }
@@ -6062,6 +6065,10 @@ public enum PhoneMessages {
     public static func `welcomeNext`() -> String { PhoneWords.format("welcomeNext", []) }
     public static func `welcomeStarterClone`() -> String { PhoneWords.format("welcomeStarterClone", []) }
     public static func `welcomeStarterCloneWords`() -> String { PhoneWords.format("welcomeStarterCloneWords", []) }
+    public static func `welcomeStarterFirstmate`() -> String { PhoneWords.format("welcomeStarterFirstmate", []) }
+    public static func `welcomeStarterFirstmateDraftPath`(`path`: String) -> String { PhoneWords.format("welcomeStarterFirstmateDraftPath", [`path`]) }
+    public static func `welcomeStarterFirstmateLead`() -> String { PhoneWords.format("welcomeStarterFirstmateLead", []) }
+    public static func `welcomeStarterFirstmateWords`() -> String { PhoneWords.format("welcomeStarterFirstmateWords", []) }
     public static func `welcomeStarterFolder`() -> String { PhoneWords.format("welcomeStarterFolder", []) }
     public static func `welcomeStarterFolderWords`() -> String { PhoneWords.format("welcomeStarterFolderWords", []) }
     public static func `welcomeStarterNew`() -> String { PhoneWords.format("welcomeStarterNew", []) }
@@ -7232,6 +7239,8 @@ extension PhoneWords {
         "commandProjectFocusClearWords": [],
         "commandProjectFocusOpen": [],
         "commandProjectFocusOpenWords": [],
+        "commandProjectsMoveFromFirstmate": [],
+        "commandProjectsMoveFromFirstmateWords": [],
         "commandRegionsDown": [],
         "commandRegionsDownWords": [],
         "commandRegionsLeft": [],
@@ -9818,6 +9827,7 @@ extension PhoneWords {
         "settingsAddProjectAlreadyAdded": ["name"],
         "settingsAddProjectClose": [],
         "settingsAddProjectFind": [],
+        "settingsAddProjectFirstmate": [],
         "settingsAddProjectFolderHere": [],
         "settingsAddProjectFolderOn": ["computer"],
         "settingsAddProjectFolderPathOn": ["computer"],
@@ -12171,6 +12181,10 @@ extension PhoneWords {
         "welcomeNext": [],
         "welcomeStarterClone": [],
         "welcomeStarterCloneWords": [],
+        "welcomeStarterFirstmate": [],
+        "welcomeStarterFirstmateDraftPath": ["path"],
+        "welcomeStarterFirstmateLead": [],
+        "welcomeStarterFirstmateWords": [],
         "welcomeStarterFolder": [],
         "welcomeStarterFolderWords": [],
         "welcomeStarterNew": [],

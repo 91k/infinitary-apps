@@ -180,6 +180,8 @@
   "commandProjectFocusClearWords": "filter, focus, project, clear",
   "commandProjectFocusOpen": "Focus on a project",
   "commandProjectFocusOpenWords": "filter, project, pill",
+  "commandProjectsMoveFromFirstmate": "Migrate a kunchenguid/firstmate setup",
+  "commandProjectsMoveFromFirstmateWords": "move, migrate, import, projects, firstmate, kunchenguid",
   "commandRegionsDown": "Go to the part of the window below",
   "commandRegionsDownWords": "pane, panel, down",
   "commandRegionsLeft": "Go to the part of the window on the left",

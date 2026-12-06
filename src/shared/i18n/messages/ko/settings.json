@@ -17,6 +17,7 @@
   "settingsAddProjectAlreadyAdded": "{name}은(는) 이미 추가되어 있어요. 해당 행이 열려 있어요.",
   "settingsAddProjectClose": "닫기",
   "settingsAddProjectFind": "프로젝트 찾기",
+  "settingsAddProjectFirstmate": "kunchenguid/firstmate 설정 옮겨 오기",
   "settingsAddProjectFolderHere": "이 컴퓨터의 폴더",
   "settingsAddProjectFolderOn": "{computer}의 폴더",
   "settingsAddProjectFolderPathOn": "{computer}에 있는 폴더 경로",

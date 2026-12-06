@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "filtrar, enfocar, proyecto, borrar";
 "commandProjectFocusOpen" = "Centrarse en un proyecto";
 "commandProjectFocusOpenWords" = "filtrar, proyecto, etiqueta";
+"commandProjectsMoveFromFirstmate" = "Migrar una configuración de kunchenguid/firstmate";
+"commandProjectsMoveFromFirstmateWords" = "migrar, mover, importar, proyectos, firstmate, kunchenguid";
 "commandRegionsDown" = "Ir a la parte de la ventana de abajo";
 "commandRegionsDownWords" = "sección, panel, abajo";
 "commandRegionsLeft" = "Ir a la parte de la ventana de la izquierda";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ ya está agregado. Su fila está abierta.";
 "settingsAddProjectClose" = "Cerrar";
 "settingsAddProjectFind" = "Buscar un repositorio";
+"settingsAddProjectFirstmate" = "Migrar una configuración de kunchenguid/firstmate";
 "settingsAddProjectFolderHere" = "Carpeta en esta computadora";
 "settingsAddProjectFolderOn" = "Carpeta en %1$@";
 "settingsAddProjectFolderPathOn" = "La ruta de la carpeta en %1$@";
@@ -5842,6 +5845,10 @@
 "welcomeNext" = "Siguiente";
 "welcomeStarterClone" = "Clonar un proyecto";
 "welcomeStarterCloneWords" = "Clona el proyecto de ";
+"welcomeStarterFirstmate" = "Traer mis proyectos";
+"welcomeStarterFirstmateDraftPath" = "Migra mis proyectos desde la carpeta de kunchenguid/firstmate en %1$@";
+"welcomeStarterFirstmateLead" = "¿Usabas kunchenguid/firstmate en la terminal?";
+"welcomeStarterFirstmateWords" = "Migra mis proyectos desde la carpeta de kunchenguid/firstmate en ";
 "welcomeStarterFolder" = "Trabajar en una carpeta de mi computadora";
 "welcomeStarterFolderWords" = "Trabaja en la carpeta ";
 "welcomeStarterNew" = "Empezar un proyecto nuevo";

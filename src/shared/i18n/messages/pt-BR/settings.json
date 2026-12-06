@@ -21,6 +21,7 @@
   "settingsAddProjectAlreadyAdded": "{name} já foi adicionado. A linha dele está aberta.",
   "settingsAddProjectClose": "Fechar",
   "settingsAddProjectFind": "Buscar um repositório",
+  "settingsAddProjectFirstmate": "Migrar uma configuração do kunchenguid/firstmate",
   "settingsAddProjectFolderHere": "Pasta neste computador",
   "settingsAddProjectFolderOn": "Pasta em {computer}",
   "settingsAddProjectFolderPathOn": "O caminho da pasta em {computer}",

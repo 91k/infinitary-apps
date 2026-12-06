@@ -27,6 +27,7 @@
   "settingsAddProjectAlreadyAdded": "{name} مضاف بالفعل. صفه مفتوح.",
   "settingsAddProjectClose": "إغلاق",
   "settingsAddProjectFind": "البحث عن مستودع",
+  "settingsAddProjectFirstmate": "ترحيل إعداد kunchenguid/firstmate",
   "settingsAddProjectFolderHere": "مجلد على هذا الحاسوب",
   "settingsAddProjectFolderOn": "مجلد على {computer}",
   "settingsAddProjectFolderPathOn": "مسار المجلد على {computer}",

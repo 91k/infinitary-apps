@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "filter, focus, project, clear";
 "commandProjectFocusOpen" = "Focus on a project";
 "commandProjectFocusOpenWords" = "filter, project, pill";
+"commandProjectsMoveFromFirstmate" = "Migrate a kunchenguid/firstmate setup";
+"commandProjectsMoveFromFirstmateWords" = "move, migrate, import, projects, firstmate, kunchenguid";
 "commandRegionsDown" = "Go to the part of the window below";
 "commandRegionsDownWords" = "pane, panel, down";
 "commandRegionsLeft" = "Go to the part of the window on the left";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ is already added. Its row is open.";
 "settingsAddProjectClose" = "Close";
 "settingsAddProjectFind" = "Find a repo";
+"settingsAddProjectFirstmate" = "Migrate a kunchenguid/firstmate setup";
 "settingsAddProjectFolderHere" = "Folder on this computer";
 "settingsAddProjectFolderOn" = "Folder on %1$@";
 "settingsAddProjectFolderPathOn" = "The folder's path on %1$@";
@@ -5842,6 +5845,10 @@
 "welcomeNext" = "Next";
 "welcomeStarterClone" = "Clone a project";
 "welcomeStarterCloneWords" = "Clone the project at ";
+"welcomeStarterFirstmate" = "Move my projects over";
+"welcomeStarterFirstmateDraftPath" = "Move my projects over from the kunchenguid/firstmate folder at %1$@";
+"welcomeStarterFirstmateLead" = "Used kunchenguid/firstmate in a terminal before?";
+"welcomeStarterFirstmateWords" = "Move my projects over from the kunchenguid/firstmate folder at ";
 "welcomeStarterFolder" = "Work in a folder on my computer";
 "welcomeStarterFolderWords" = "Work in the folder ";
 "welcomeStarterNew" = "Start a new project";

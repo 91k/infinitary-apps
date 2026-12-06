@@ -3,7 +3,7 @@ source:
   start:
     "0f902e32a5ab69d0"
   "#how-a-move-works":
-    "845306dcda8896d6"
+    "5475238e63f55479"
   "#what-comes-over":
     "0829cfda17c5cae8"
   "#what-stays-behind":
@@ -19,7 +19,8 @@ description: kunchenguid/firstmate 폴더를 건드리지 않고 프로젝트, �
 
 ## 옮기는 과정 {#how-a-move-works}
 
-1. 일등항해사에게 프로젝트를 옮겨 달라고 요청하며 `kunchenguid/firstmate` 폴더 경로를 알려 주세요.
+1. 환영 카드에서 **내 프로젝트 옮겨 오기**를 누르거나, 설정 → **프로젝트**에서 **kunchenguid/firstmate 설정 옮겨 오기**(또는 같은 이름의 명령)를 실행하거나, 일등항해사에게 직접 요청하며 `kunchenguid/firstmate` 폴더 경로를 알려 주세요.
+   일등항해사의 컴퓨터에서는 버튼과 명령이 폴더 선택 창을 열고 선택한 폴더 경로가 담긴 요청을 보내지 않고 메시지 상자에 초안으로 넣어요.
 2. 선원이 해당 폴더와 로컬 세컨드메이트 홈을 파일 하나도 바꾸지 않고 읽은 뒤, 찾은 프로젝트를 보고해요.
 3. 일등항해사가 Infinitary의 프로젝트 설정 카드에 그 프로젝트들을 제안해요.
    추가할 프로젝트를 고르고 확인하기 전에 각 프로젝트 설정을 조정할 수 있어요.

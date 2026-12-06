@@ -547,6 +547,8 @@ const REFUSALS: Readonly<
     (s.secretsShown ? null : m.refuseSecretsIsNotInThisBuild()) ??
     secretsMoveRefusal(s) ??
     mainMessageRefusal(s),
+  // Only while the message box takes words.
+  "projects.move-from-firstmate": mainMessageRefusal,
   "automation.pause-all": () => null,
   // This window's own music, wherever the first mate lives.
   "ambient.toggle": () => null,

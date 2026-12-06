@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "篩選, 聚焦, 專案, 清除";
 "commandProjectFocusOpen" = "聚焦在一個專案";
 "commandProjectFocusOpenWords" = "篩選, 專案, 標籤";
+"commandProjectsMoveFromFirstmate" = "移轉 kunchenguid/firstmate 設定";
+"commandProjectsMoveFromFirstmateWords" = "移轉, 遷移, 匯入, 專案, firstmate, kunchenguid";
 "commandRegionsDown" = "前往視窗下方的部分";
 "commandRegionsDownWords" = "窗格, 面板, 下";
 "commandRegionsLeft" = "前往視窗左側的部分";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ 已經加入過了。它的那一列已開啟。";
 "settingsAddProjectClose" = "關閉";
 "settingsAddProjectFind" = "尋找存放庫";
+"settingsAddProjectFirstmate" = "移轉 kunchenguid/firstmate 設定";
 "settingsAddProjectFolderHere" = "這台電腦上的資料夾";
 "settingsAddProjectFolderOn" = "%1$@ 上的資料夾";
 "settingsAddProjectFolderPathOn" = "這個資料夾在 %1$@ 上的路徑";
@@ -5842,6 +5845,10 @@
 "welcomeNext" = "下一步";
 "welcomeStarterClone" = "複製一個專案";
 "welcomeStarterCloneWords" = "複製這個網址的專案：";
+"welcomeStarterFirstmate" = "移入我的專案";
+"welcomeStarterFirstmateDraftPath" = "把位於 %1$@ 的 kunchenguid/firstmate 資料夾中的專案移轉過來";
+"welcomeStarterFirstmateLead" = "之前在終端機裡用過 kunchenguid/firstmate？";
+"welcomeStarterFirstmateWords" = "把這個 kunchenguid/firstmate 資料夾中的專案移轉過來：";
 "welcomeStarterFolder" = "在我電腦上的資料夾裡工作";
 "welcomeStarterFolderWords" = "在這個資料夾裡工作：";
 "welcomeStarterNew" = "開始一個新專案";

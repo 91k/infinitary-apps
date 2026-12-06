@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "필터, 집중, 프로젝트, 지우기";
 "commandProjectFocusOpen" = "프로젝트에 집중";
 "commandProjectFocusOpenWords" = "필터, 프로젝트, 알약";
+"commandProjectsMoveFromFirstmate" = "kunchenguid/firstmate 설정 옮겨 오기";
+"commandProjectsMoveFromFirstmateWords" = "이전, 옮기기, 가져오기, 프로젝트, firstmate, kunchenguid";
 "commandRegionsDown" = "창의 아래 부분으로 이동";
 "commandRegionsDownWords" = "창, 패널, 아래";
 "commandRegionsLeft" = "창의 왼쪽 부분으로 이동";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@은(는) 이미 추가되어 있어요. 해당 행이 열려 있어요.";
 "settingsAddProjectClose" = "닫기";
 "settingsAddProjectFind" = "프로젝트 찾기";
+"settingsAddProjectFirstmate" = "kunchenguid/firstmate 설정 옮겨 오기";
 "settingsAddProjectFolderHere" = "이 컴퓨터의 폴더";
 "settingsAddProjectFolderOn" = "%1$@의 폴더";
 "settingsAddProjectFolderPathOn" = "%1$@에 있는 폴더 경로";
@@ -5844,6 +5847,10 @@
 "welcomeNext" = "다음";
 "welcomeStarterClone" = "프로젝트 복제";
 "welcomeStarterCloneWords" = "다음 주소의 프로젝트를 복제해 주세요: ";
+"welcomeStarterFirstmate" = "내 프로젝트 옮겨 오기";
+"welcomeStarterFirstmateDraftPath" = "%1$@에 있는 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요";
+"welcomeStarterFirstmateLead" = "터미널에서 kunchenguid/firstmate를 사용하셨나요?";
+"welcomeStarterFirstmateWords" = "다음 kunchenguid/firstmate 폴더에서 내 프로젝트를 옮겨 와 주세요: ";
 "welcomeStarterFolder" = "내 컴퓨터의 폴더에서 작업";
 "welcomeStarterFolderWords" = "다음 폴더에서 작업해 주세요: ";
 "welcomeStarterNew" = "새 프로젝트 시작";

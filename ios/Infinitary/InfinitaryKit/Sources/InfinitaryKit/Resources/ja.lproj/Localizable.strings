@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "フィルター, 絞り込み, プロジェクト, 解除";
 "commandProjectFocusOpen" = "プロジェクトに絞り込む";
 "commandProjectFocusOpenWords" = "フィルター, 絞り込み, プロジェクト";
+"commandProjectsMoveFromFirstmate" = "kunchenguid/firstmate の環境を移行";
+"commandProjectsMoveFromFirstmateWords" = "移行, インポート, 移す, プロジェクト, firstmate, kunchenguid";
 "commandRegionsDown" = "ウインドウの下の部分へ移動";
 "commandRegionsDownWords" = "ペイン, パネル, 下";
 "commandRegionsLeft" = "ウインドウの左の部分へ移動";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ はすでに追加されています。その行を開きました。";
 "settingsAddProjectClose" = "閉じる";
 "settingsAddProjectFind" = "リポジトリを検索";
+"settingsAddProjectFirstmate" = "kunchenguid/firstmate の環境を移行";
 "settingsAddProjectFolderHere" = "このコンピューターのフォルダ";
 "settingsAddProjectFolderOn" = "%1$@ のフォルダ";
 "settingsAddProjectFolderPathOn" = "%1$@ 上のフォルダのパス";
@@ -5842,6 +5845,10 @@
 "welcomeNext" = "次へ";
 "welcomeStarterClone" = "プロジェクトをクローン";
 "welcomeStarterCloneWords" = "次の場所にあるプロジェクトをクローンしてください：";
+"welcomeStarterFirstmate" = "プロジェクトを移す";
+"welcomeStarterFirstmateDraftPath" = "%1$@ にある kunchenguid/firstmate フォルダーからプロジェクトを移してください";
+"welcomeStarterFirstmateLead" = "ターミナルで kunchenguid/firstmate を使っていましたか？";
+"welcomeStarterFirstmateWords" = "次の kunchenguid/firstmate フォルダーからプロジェクトを移してください：";
 "welcomeStarterFolder" = "手元のコンピューターのフォルダで作業";
 "welcomeStarterFolderWords" = "次のフォルダで作業してください：";
 "welcomeStarterNew" = "新しいプロジェクトを始める";

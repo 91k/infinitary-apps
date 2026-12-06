@@ -19,6 +19,7 @@
   "settingsAddProjectAlreadyAdded": "{name} ist schon hinzugefügt. Seine Zeile ist offen.",
   "settingsAddProjectClose": "Schließen",
   "settingsAddProjectFind": "Projekt suchen",
+  "settingsAddProjectFirstmate": "Ein kunchenguid/firstmate-Setup übernehmen",
   "settingsAddProjectFolderHere": "Ordner auf diesem Computer",
   "settingsAddProjectFolderOn": "Ordner auf {computer}",
   "settingsAddProjectFolderPathOn": "Der Pfad des Ordners auf {computer}",

@@ -28,6 +28,7 @@ import { pluginHost } from "../plugins/host";
 import { panelCommandRefusal, runPanelCommand } from "../plugins/panelCommands";
 import { boardOnScreen } from "../plugins/reads/appExecutor";
 import { offersReader, openReaderSheet } from "../settings/AllowanceReaderSheet";
+import { startFirstmateMove } from "../settings/firstmateMove";
 import { HOME_UPDATE_ROW } from "../settings/HomeUpdateRow";
 import { checkModels, offersModelCheck } from "../settings/modelChecks";
 import { startSecretsMove } from "../settings/secretsMove";
@@ -541,6 +542,9 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "settings.secrets": () => openSettingsAt("secrets", "[data-secrets-heading]"),
   "secrets.move": () => {
     startSecretsMove();
+  },
+  "projects.move-from-firstmate": () => {
+    void startFirstmateMove({ goHome: true });
   },
   "automation.pause-all": () => {
     openAutomation();

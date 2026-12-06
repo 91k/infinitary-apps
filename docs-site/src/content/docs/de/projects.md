@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "2fe0e25aa7c9818f"
+    "3fcd99fdee5c949d"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "b100558eb59d9466"
   "#several-repositories-in-one-project":
@@ -46,7 +46,7 @@ Du kannst ein Projekt auf zwei Wegen hinzufügen.
 - **Füg es selbst hinzu.**
   Öffne **Einstellungen → Projekte** und nutze die Zeile **Projekt hinzufügen** am Ende der Liste.
 
-Die Zeile **Projekt hinzufügen** hat drei Schaltflächen:
+Die Zeile **Projekt hinzufügen** hat vier Schaltflächen:
 
 1. **Ordner auf diesem Computer** fügt einen Ordner hinzu, den du schon hast.
    Wenn der Ordner noch kein git nutzt, startet Infinitary dort git mit einem leeren ersten Commit.
@@ -54,6 +54,7 @@ Die Zeile **Projekt hinzufügen** hat drei Schaltflächen:
    Wähl es unter **Deine Projekte auf GitHub**, such es mit **Projekt suchen** oder füg seinen Link ein.
    Bei vielen Projekten sind vielleicht nicht alle geprüft, und die Liste sagt das; füg den Link ein, um ein fehlendes Projekt hinzuzufügen.
 3. **Neues Projekt** startet ein leeres Projekt mit dem Namen, den du eintippst.
+4. **Ein kunchenguid/firstmate-Setup übernehmen** öffnet auf dem Computer deines ersten Offiziers die Ordnerauswahl und entwirft die Umzugsbitte mit dem Pfad dieses Ordners im Nachrichtenfeld, ohne sie abzuschicken (oder entwirft von einem anderen Computer nur den Text); siehe [Von kunchenguid/firstmate umziehen](/de/from-firstmate/).
 
 Ein geklontes oder neues Projekt kommt in deinen Projektordner.
 Die Zeile **Neue Projekte kommen in** zeigt diesen Ordner, und **Ordner wählen** ändert ihn.

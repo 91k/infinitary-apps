@@ -15,7 +15,7 @@ source:
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
   "#the-welcome-card":
-    "34932e8bd0992a07"
+    "75ff0a028c6250c3"
   "#your-first-crewmate":
     "0473b70610543764"
   "#add-your-first-project":
@@ -164,8 +164,8 @@ Windows PC 和 Arm Linux 电脑只显示“**粘贴它的链接**”和“**通�
 
 当你的大副可以回答后，会出现一张标题为“**我们如何协作**”的卡片。
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="“我们如何协作”卡片：一幅窗口的小图，大副位于消息框上方，下面是五个圆点以及“上一步”和“下一步”，还有三个开头语和“知道了”。" width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="“我们如何协作”卡片：一幅窗口的小图，大副位于消息框上方，下面是五个圆点以及“上一步”和“下一步”，还有三个开头语和“知道了”。" width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="“我们如何协作”卡片：一幅窗口的小图，大副位于消息框上方，下面是五个圆点以及“上一步”和“下一步”，还有三个开头语、下方更低调的 kunchenguid/firstmate“迁入我的项目”一行，以及“知道了”。" width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="“我们如何协作”卡片：一幅窗口的小图，大副位于消息框上方，下面是五个圆点以及“上一步”和“下一步”，还有三个开头语、下方更低调的 kunchenguid/firstmate“迁入我的项目”一行，以及“知道了”。" width="930" height="523" />
 
 它是窗口的一幅小图，每次展示一个部分。
 点击“**下一步**”和“**上一步**”，依次查看消息框、一张卡片、左侧供船员们汇报的动态，以及右侧为每个请求留下记录的任务。
@@ -181,6 +181,7 @@ Windows PC 和 Arm Linux 电脑只显示“**粘贴它的链接**”和“**通�
 把句子写完，然后发送。
 开头语本身不会发送任何内容。
 如果这台电脑控制的是另一台电脑上的大副，“**在我电脑上的一个文件夹里工作**”会改为把“在这个文件夹里工作：”放进消息框，因为文件夹选择器显示的会是这台电脑上的文件夹。
+三个开头语下方还有一个更低调的选项，供从 `kunchenguid/firstmate` 迁来的用户使用：“**迁入我的项目**”会打开这台电脑的文件夹选择器，并把带该文件夹路径的迁移请求草稿放进消息框（在另一台电脑或手机上只放提示词）；请参阅[从 kunchenguid/firstmate 迁移](/zh-hans/from-firstmate/)。
 
 欢迎卡片没有回复框：你在它下面的消息框中输入。
 你可以随时点击“**知道了**”收起它。

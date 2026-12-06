@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "2fe0e25aa7c9818f"
+    "3fcd99fdee5c949d"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "b100558eb59d9466"
   "#several-repositories-in-one-project":
@@ -46,7 +46,7 @@ description: 如何把專案加入 Infinitary、在一個專案裡放進多個�
 - **自己加入。**
   打開 **設定 → 專案**，使用清單最下方的 **加入專案** 這一列。
 
-**加入專案** 這一列有三個按鈕：
+**加入專案** 這一列有四個按鈕：
 
 1. **這台電腦上的資料夾** 會加入你已經有的資料夾。
    如果這個資料夾還沒有使用 git，Infinitary 會在裡面啟用 git，並建立一個空白的第一次提交。
@@ -54,6 +54,7 @@ description: 如何把專案加入 Infinitary、在一個專案裡放進多個�
    從 **你的 GitHub 存放庫** 裡挑選、用 **尋找存放庫** 搜尋，或貼上它的連結。
    存放庫很多時，可能有些沒有被讀到，清單會註明這一點；要加入缺少的存放庫，貼上它的連結即可。
 3. **新專案** 會用你輸入的名稱建立一個空白專案。
+4. **移轉 kunchenguid/firstmate 設定** 會開啟大副所在電腦的資料夾選擇器，將附帶該資料夾路徑的移轉請求草稿放入訊息框而不送出（在另一台電腦上則只放入文字）；請看[從 kunchenguid/firstmate 移轉](/zh-hant/from-firstmate/)。
 
 複製的專案和新專案會放進你的專案資料夾。
 **新專案存放在** 這一行會顯示那個資料夾，**選擇資料夾** 可以更換它。

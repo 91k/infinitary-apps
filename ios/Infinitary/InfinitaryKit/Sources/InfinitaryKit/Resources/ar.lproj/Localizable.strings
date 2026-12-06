@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "تصفية, تركيز, مشروع, مسح";
 "commandProjectFocusOpen" = "التركيز على مشروع";
 "commandProjectFocusOpenWords" = "تصفية, مشروع, شارة";
+"commandProjectsMoveFromFirstmate" = "ترحيل إعداد kunchenguid/firstmate";
+"commandProjectsMoveFromFirstmateWords" = "نقل, ترحيل, استيراد, مشاريع, firstmate, kunchenguid";
 "commandRegionsDown" = "الانتقال إلى الجزء السفلي من النافذة";
 "commandRegionsDownWords" = "جزء, لوحة, أسفل";
 "commandRegionsLeft" = "الانتقال إلى الجزء الأيسر من النافذة";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ مضاف بالفعل. صفه مفتوح.";
 "settingsAddProjectClose" = "إغلاق";
 "settingsAddProjectFind" = "البحث عن مستودع";
+"settingsAddProjectFirstmate" = "ترحيل إعداد kunchenguid/firstmate";
 "settingsAddProjectFolderHere" = "مجلد على هذا الحاسوب";
 "settingsAddProjectFolderOn" = "مجلد على %1$@";
 "settingsAddProjectFolderPathOn" = "مسار المجلد على %1$@";
@@ -5842,6 +5845,10 @@
 "welcomeNext" = "التالي";
 "welcomeStarterClone" = "استنساخ مشروع";
 "welcomeStarterCloneWords" = "استنسخ المشروع من ";
+"welcomeStarterFirstmate" = "انقل مشاريعي";
+"welcomeStarterFirstmateDraftPath" = "انقل مشاريعي من مجلد kunchenguid/firstmate في %1$@";
+"welcomeStarterFirstmateLead" = "هل استخدمت kunchenguid/firstmate في الطرفية من قبل؟";
+"welcomeStarterFirstmateWords" = "انقل مشاريعي من مجلد kunchenguid/firstmate في ";
 "welcomeStarterFolder" = "العمل في مجلد على حاسوبي";
 "welcomeStarterFolderWords" = "اعمل في المجلد ";
 "welcomeStarterNew" = "بدء مشروع جديد";

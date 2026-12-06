@@ -1064,6 +1064,8 @@
 "commandProjectFocusClearWords" = "Filter, Fokus, Projekt, zurücksetzen, aufheben";
 "commandProjectFocusOpen" = "Auf ein Projekt konzentrieren";
 "commandProjectFocusOpenWords" = "Filter, filtern, Projekt";
+"commandProjectsMoveFromFirstmate" = "Ein kunchenguid/firstmate-Setup übernehmen";
+"commandProjectsMoveFromFirstmateWords" = "umziehen, migrieren, übernehmen, importieren, Projekte, firstmate, kunchenguid";
 "commandRegionsDown" = "Zum Teil des Fensters darunter gehen";
 "commandRegionsDownWords" = "Bereich, Panel, unten, runter";
 "commandRegionsLeft" = "Zum Teil des Fensters links gehen";
@@ -3544,6 +3546,7 @@
 "settingsAddProjectAlreadyAdded" = "%1$@ ist schon hinzugefügt. Seine Zeile ist offen.";
 "settingsAddProjectClose" = "Schließen";
 "settingsAddProjectFind" = "Projekt suchen";
+"settingsAddProjectFirstmate" = "Ein kunchenguid/firstmate-Setup übernehmen";
 "settingsAddProjectFolderHere" = "Ordner auf diesem Computer";
 "settingsAddProjectFolderOn" = "Ordner auf %1$@";
 "settingsAddProjectFolderPathOn" = "Der Pfad des Ordners auf %1$@";
@@ -5842,6 +5845,10 @@
 "welcomeNext" = "Weiter";
 "welcomeStarterClone" = "Ein Projekt klonen";
 "welcomeStarterCloneWords" = "Klone das Projekt unter ";
+"welcomeStarterFirstmate" = "Meine Projekte übernehmen";
+"welcomeStarterFirstmateDraftPath" = "Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter %1$@";
+"welcomeStarterFirstmateLead" = "Hast du kunchenguid/firstmate zuvor im Terminal genutzt?";
+"welcomeStarterFirstmateWords" = "Übernimm meine Projekte aus dem kunchenguid/firstmate-Ordner unter ";
 "welcomeStarterFolder" = "In einem Ordner auf meinem Computer arbeiten";
 "welcomeStarterFolderWords" = "Arbeite im Ordner ";
 "welcomeStarterNew" = "Ein neues Projekt starten";

@@ -17,6 +17,7 @@
   "settingsAddProjectAlreadyAdded": "{name} 已經加入過了。它的那一列已開啟。",
   "settingsAddProjectClose": "關閉",
   "settingsAddProjectFind": "尋找存放庫",
+  "settingsAddProjectFirstmate": "移轉 kunchenguid/firstmate 設定",
   "settingsAddProjectFolderHere": "這台電腦上的資料夾",
   "settingsAddProjectFolderOn": "{computer} 上的資料夾",
   "settingsAddProjectFolderPathOn": "這個資料夾在 {computer} 上的路徑",

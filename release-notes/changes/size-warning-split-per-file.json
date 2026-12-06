@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "size-warning-split-per-file",
+      "reason": "Repository process only: the size warning names each file at its line so each gets a split task of its own; nothing a person sees changes."
+    }
+  ]
+}

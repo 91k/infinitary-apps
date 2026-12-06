@@ -5,8 +5,9 @@ name: size-warning
 # 2,000-line ceiling; this check fails within 25 lines of the 1,800-line
 # warning line or past it, after a change reaches main. Nothing waits on it: no pull request starts it, and
 # the batch, main's release check, the alpha and every release never read it.
-# A red run on main starts one split task through an Automation rule on
-# "A workflow run fails".
+# A red run on main starts split tasks through an Automation rule on
+# "A workflow run fails": one for each file its last step names at or past
+# the line, or one for the largest file when none is there yet.
 
 on:
   push:
@@ -51,3 +52,8 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/file-sizes.ts --warn
+      # The files at or past the line, one path a line, each of which gets a
+      # split task of its own.
+      - name: Files that each get a split task
+        if: failure()
+        run: node scripts/file-sizes.ts --splits

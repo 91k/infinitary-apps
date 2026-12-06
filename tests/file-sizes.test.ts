@@ -7,6 +7,7 @@ import {
   SIZE_WARNING_LINE,
   sizeHeadroom,
   sizeProblems,
+  sizeSplits,
   sizeWarnings,
 } from "../scripts/file-sizes";
 
@@ -105,6 +106,30 @@ describe("the size check", () => {
 
     it("leaves a listed file to the list that owns its split", () => {
       expect(sizeWarnings({ [LISTED]: OVER }, [LISTED])).toEqual([]);
+      expect(sizeSplits({ [LISTED]: OVER }, [LISTED])).toEqual([]);
+    });
+
+    // INF-9365's fix 2, the captain's pick: "Have the size warning start one
+    // split task for each file it names at the line ... instead of one task
+    // per red run". Six files sat at exactly 1,800 lines while one red run
+    // started one task.
+    it("gives each file at or past the line a split task of its own, largest first", () => {
+      const sizes = {
+        [WAITS]: SIZE_WARNING_LINE,
+        [WAKES]: SIZE_WARNING_LINE,
+        [SHELL]: SIZE_WARNING_LINE + 1,
+        "src/core/orchestrator/starts.ts": SIZE_WARNING_LINE - 1,
+      };
+      expect(sizeSplits(sizes, [])).toEqual([SHELL, WAITS, WAKES]);
+      expect(sizeWarnings(sizes, [])[1]).toBe(
+        `${WAITS}: 1800 lines, at the 1800-line warning line, so every change that grows it is refused; split it along its owners now`,
+      );
+    });
+
+    it("gives no file a task of its own while every warned file is below the line", () => {
+      const sizes = { [WAKES]: SIZE_WARNING_LINE - 1, [SHELL]: 1775 };
+      expect(sizeWarnings(sizes, [])).toHaveLength(2);
+      expect(sizeSplits(sizes, [])).toEqual([]);
     });
 
     it("warns below the ceiling, where the size check still passes", () => {

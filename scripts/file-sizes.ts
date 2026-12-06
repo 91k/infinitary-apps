@@ -15,7 +15,9 @@
  * `SIZE_WARNING_LEAD` lines of it or past it, largest first, less the files
  * on `OVER_CEILING`, whose splits the list already owns; `size-warning.yml`
  * runs it after a change reaches main, and nothing waits on it, so a file is
- * split before the headroom refuses changes that grow it.
+ * split before the headroom refuses changes that grow it. `--splits` names
+ * the warned files at or past the line, each of which a red run gives a
+ * split task of its own.
  *
  * The headroom (docs/testing.md, "The size check's headroom") reads the same
  * line against a change: `--headroom --base <commit>` refuses a code file the
@@ -26,6 +28,8 @@
  *   node scripts/file-sizes.ts          exits 1 naming each file out of step
  *   node scripts/file-sizes.ts --list   every code file over the ceiling, with its lines
  *   node scripts/file-sizes.ts --warn   exits 1 naming each code file within 25 lines of the warning line or past it
+ *   node scripts/file-sizes.ts --splits each warned code file at or past the warning line, one path a line:
+ *                                       the files a red warning run starts one split task each for
  *   node scripts/file-sizes.ts --headroom --base <commit>
  *                                       exits 1 naming each code file the change grows past the warning line
  */
@@ -98,21 +102,41 @@ export function sizeProblems(sizes: Record<string, number>, listed: readonly str
   return problems;
 }
 
-/**
- * Each code file within `SIZE_WARNING_LEAD` lines of the warning line or past
- * it, and not on the list, largest first and by path among equals, as one
- * line: the first is the file the next split takes.
- */
-export function sizeWarnings(sizes: Record<string, number>, listed: readonly string[]): string[] {
+function warnedFiles(sizes: Record<string, number>, listed: readonly string[]): [string, number][] {
   const onList = new Set(listed);
   return Object.entries(sizes)
     .filter(([path, lines]) => lines >= SIZE_WARNING_LINE - SIZE_WARNING_LEAD && !onList.has(path))
-    .sort(([pathA, a], [pathB, b]) => b - a || pathA.localeCompare(pathB))
-    .map(([path, lines]) =>
-      lines > SIZE_WARNING_LINE
-        ? `${path}: ${lines} lines, over the ${SIZE_WARNING_LINE}-line warning line; split it along its owners before it reaches the ${SIZE_CEILING}-line ceiling`
+    .sort(([pathA, a], [pathB, b]) => b - a || pathA.localeCompare(pathB));
+}
+
+/**
+ * Each code file within `SIZE_WARNING_LEAD` lines of the warning line or past
+ * it, and not on the list, largest first and by path among equals, as one
+ * line. A file at or past the line says so: each of those gets a split task
+ * of its own (`sizeSplits`).
+ */
+export function sizeWarnings(sizes: Record<string, number>, listed: readonly string[]): string[] {
+  return warnedFiles(sizes, listed).map(([path, lines]) =>
+    lines > SIZE_WARNING_LINE
+      ? `${path}: ${lines} lines, over the ${SIZE_WARNING_LINE}-line warning line; split it along its owners before it reaches the ${SIZE_CEILING}-line ceiling`
+      : lines === SIZE_WARNING_LINE
+        ? `${path}: ${lines} lines, at the ${SIZE_WARNING_LINE}-line warning line, so every change that grows it is refused; split it along its owners now`
         : `${path}: ${lines} lines, within ${SIZE_WARNING_LEAD} lines of the ${SIZE_WARNING_LINE}-line warning line; split it along its owners before a change that grows it is refused`,
-    );
+  );
+}
+
+/**
+ * The files a red warning run starts one split task each for (INF-9365's
+ * fix 2, the captain's pick: "start one split task for each file it names at
+ * the line"): every warned file at or past the warning line, where the
+ * headroom already refuses any change that grows it, largest first. Empty
+ * when every warned file is still below the line; the run then starts one
+ * split task for the largest.
+ */
+export function sizeSplits(sizes: Record<string, number>, listed: readonly string[]): string[] {
+  return warnedFiles(sizes, listed)
+    .filter(([, lines]) => lines >= SIZE_WARNING_LINE)
+    .map(([path]) => path);
 }
 
 /**
@@ -197,6 +221,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (process.argv.includes("--list")) {
     for (const [path, lines] of Object.entries(treeSizes()).filter(([, lines]) => lines > SIZE_CEILING).sort(([, a], [, b]) => b - a))
       console.log(`${String(lines).padStart(7)}  ${path}`);
+  } else if (process.argv.includes("--splits")) {
+    for (const path of sizeSplits(treeSizes(), OVER_CEILING)) console.log(path);
   } else if (process.argv.includes("--warn")) {
     const warnings = sizeWarnings(treeSizes(), OVER_CEILING);
     if (warnings.length) {

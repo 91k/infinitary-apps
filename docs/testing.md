@@ -270,9 +270,12 @@ The warning line, `SIZE_WARNING_LINE` at 1,800 lines, gives that split room befo
   A renamed file is measured at the base under its old name, so moving a large file is not growth.
   The branch check's code checks run it against the change's base ("A pushed branch"), and `pnpm check:changed` runs it against the same base before each push, uncommitted edits included ("Where the heavy checks run"); `tests/release-workflows-pr-checks.test.ts` holds the step.
   The batch never reads it, since the ceiling already holds the combined version.
-- **The split task.**
-  An Automation rule on GitHub's "A workflow run fails", filtered to workflow `size-warning` on branch `main`, files and starts one split task unless one is already open.
-  The task splits the first file the run names, the largest, along its owners, with no test or behavior lost; the next red run starts the next.
+- **The split tasks.**
+  An Automation rule on GitHub's "A workflow run fails", filtered to workflow `size-warning` on branch `main`, starts one split task for each file at or past the warning line, skipping a file an open split task already names (INF-9365's fix 2, the captain's pick: "start one split task for each file it names at the line").
+  Each such file already has every change that grows it refused by the headroom, so starting one task a red run left the rest refusing changes until later red runs reached them.
+  The run's last step, `node scripts/file-sizes.ts --splits`, prints those files one path a line, largest first; the warning names each of them as at or over the line.
+  When no warned file has reached the line, the rule starts one split task for the largest unless a split task is already open.
+  Each task splits its file along its owners, with no test or behavior lost.
   A split that only moves code merges on its own once its checks pass, under the captain's standing direction; one that changes how the product behaves asks before it merges.
 
 ## Measuring coverage

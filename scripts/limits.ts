@@ -147,6 +147,23 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a session whose tool list the program would cut refuses to open naming the tools, and a call of a cut tool stops the turn naming it; the app's tools are made smaller in a change",
     ),
   },
+  "src/core/axi/appToolAnswers.ts": {
+    TASK_KEY_FIELD_LIMIT: physical(
+      "longer fields are named in omitted with their character size and read whole via tasks --key <KEY> --field <name>",
+    ),
+    TASK_KEY_GOAL_LIMIT: physical(
+      "a longer goal is named in omitted with its character size and read whole via tasks --key <KEY> --field goal",
+    ),
+    TASK_CARD_BODY_LIMIT: physical(
+      "card bodies past it are omitted with their size and read whole via tasks --card <id>, --field card_words, --field card, or --field resolution",
+    ),
+    RATE_LIMIT_LOW_WATERMARK: physical(
+      "only hides plentiful rateLimit metadata on command output; remaining below it is always shown and direct tools keep the full header",
+    ),
+    WORKFLOW_INLINE_STEPS_LIMIT: physical(
+      "summarizes passing steps by state and always lists every non-success step; full steps remain on the direct read_workflow tool",
+    ),
+  },
   "src/core/axi/commandDoor.ts": {
     WATCH_WAIT_CEILING_MS: physical(
       "watch answers what it has with its cursor; the next watch --after reads on",

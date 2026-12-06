@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { encode } from "@toon-format/toon";
 import { AxiError } from "axi-sdk-js";
+import { shapeAppToolAnswer } from "./appToolAnswers";
 import { appToolCommandSpec } from "./appToolRegistry";
 import type { AxiArguments, AxiCommand, AxiFlagKind, TaskAxiCli } from "./cli";
 import type { ChannelReply } from "./protocol";
@@ -466,26 +467,38 @@ export function parseAppToolParams(
   return { ...params };
 }
 
-function answerOutput(answer: AppToolAnswer, help: string[]): string {
+export type AnswerShapeContext = {
+  readonly toolName: string;
+  readonly params: Record<string, unknown>;
+};
+
+function encodeWithHelp(data: Record<string, unknown>, help: string[]): string {
+  if (Object.hasOwn(data, "help") || help.length === 0) {
+    return help.length > 0 ? `${encode(data)}\n${encode({ help })}\n` : `${encode(data)}\n`;
+  }
+  return `${encode({ ...data, help })}\n`;
+}
+
+function answerOutput(
+  commandName: string,
+  verb: string,
+  answer: AppToolAnswer,
+  help: string[],
+  context?: AnswerShapeContext,
+): string {
   if (answer.data) {
-    if (Object.hasOwn(answer.data, "help") || help.length === 0) {
-      return help.length > 0
-        ? `${encode(answer.data)}\n${encode({ help })}\n`
-        : `${encode(answer.data)}\n`;
-    }
-    return `${encode({ ...answer.data, help })}\n`;
+    return encodeWithHelp(answer.data, help);
   }
   const text = answer.text ?? "";
+  if (context) {
+    const shaped = shapeAppToolAnswer(commandName, verb, context.toolName, context.params, text);
+    return encodeWithHelp(shaped.data, shaped.help);
+  }
   if (text.trim().length > 0) {
     try {
       const parsed: unknown = JSON.parse(text);
       if (isRecord(parsed)) {
-        if (Object.hasOwn(parsed, "help") || help.length === 0) {
-          return help.length > 0
-            ? `${encode(parsed)}\n${encode({ help })}\n`
-            : `${encode(parsed)}\n`;
-        }
-        return `${encode({ ...parsed, help })}\n`;
+        return encodeWithHelp(parsed, help);
       }
       return `${encode({ result: parsed, ...(help.length > 0 ? { help } : {}) })}\n`;
     } catch {
@@ -509,11 +522,12 @@ export function renderAppToolReply(
   verb: string,
   reply: AppToolReply,
   help: string[],
+  context?: AnswerShapeContext,
 ): string {
   switch (reply.kind) {
     case "answer":
       if (reply.answer.refused) refusal(reply.answer);
-      return answerOutput(reply.answer, help);
+      return answerOutput(commandName, verb, reply.answer, help, context);
     case "running":
       // i18n-exempt: served to the crew in English
       return `${encode({
@@ -528,7 +542,11 @@ export function renderAppToolReply(
       // i18n-exempt: served to the crew in English
       const lead = `Your earlier ${reply.command} finished, so this ${verb} was not run; run it again if you still need it`;
       if (reply.answer.refused) refusal(reply.answer, `${lead}: `);
-      return `${encode({ earlier: lead })}\n${answerOutput(reply.answer, help)}`;
+      const earlierTool = appToolCommandSpec(commandName)?.verbs.find(
+        (v) => v.verb === reply.command,
+      )?.tool;
+      const earlierContext = earlierTool ? { toolName: earlierTool, params: {} } : undefined;
+      return `${encode({ earlier: lead })}\n${answerOutput(commandName, reply.command, reply.answer, help, earlierContext)}`;
     }
     case "busy":
       // i18n-exempt: served to the crew in English
@@ -644,7 +662,10 @@ function buildVerbCommand(
     run: async (args, connection) => {
       const params = parseAppToolParams(commandName, verb, tool, args, cwd);
       const reply = await connection.call(verb, "app.call", { tool: tool.name, params });
-      return renderAppToolReply(commandName, verb, reply, answerHelp);
+      return renderAppToolReply(commandName, verb, reply, answerHelp, {
+        toolName: tool.name,
+        params,
+      });
     },
   };
 }

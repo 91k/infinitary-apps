@@ -90,7 +90,7 @@ The selected Cloudflare snapshot serves `feeds/latest-mac.yml` for Stable and `f
 The same snapshot carries schema-1 `infinitary-updates.json`, `infinitary-builds.json`, and `versions/<version>.json` with immutable ZIP and disk-image identities.
 `releaseFeedFiles` reuses the existing forward-only target and builds producers and validates URLs against the configured destination.
 
-The builds file carries `macos` → `arm64` and `x64` → `zip` and `dmg`, `linux` → `x64` → `deb`, `rpm`, `appimage`, `arch` and `nix`, and `windows` → `x64` → `exe`, the unsigned installer the release's Windows check tested (`docs/windows.md`, "Published on every release").
+The builds file carries `macos` → `arm64` and `x64` → `zip` and `dmg`, `linux` → `x64` → `deb`, `rpm`, `appimage`, `arch` and `nix`, `linux` → `arm64` → `deb`, `rpm` and `appimage`, and `windows` → `x64` → `exe`, the unsigned installer the release's Windows check tested (`docs/windows.md`, "Published on every release").
 The feed writer runs the app's own builds reader on the next file and refuses one it would not accept, before the feed switches.
 Every build names a file on that version's release and its SHA-256.
 Both channels naming one version must agree on channel-neutral bytes; the Arch and Nix recipes may differ because their package names encode the channel.
@@ -357,7 +357,7 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   Only after every check passed does it switch the Homebrew casks, the old cask and the feeds; a rehearsal runs its tap and feed rehearsals on the handoff's own copies instead.
   The Apple signing material stays on the real Mac; the upload job holds the upload keys - the workflow token that writes, the storage keys and both tap tokens - and the virtual Mac holds only the tap tokens and storage keys its switch steps write with (`tests/release-workflows-resolve.test.ts`, "pins which machine holds which key").
   Rerunning only the upload or publication job reuses the signing job's handoff from whichever attempt produced it; rerunning the signing job hands off anew, and the record's immutable adoption still decides which bytes publish.
-  The handoff and upload code lives in the workflow itself, so an older alpha promoted to stable needs none of it in its source.
+  The handoff and upload code lives in the workflow itself, though promoting an alpha cut before ARM64 Linux release publication is refused early in `resolve` with a message asking for a new alpha first.
 - **Signing steps that overlap (INF-3193).**
   Most of the disk image's time is Apple's notarization wait, so the signing job starts the disk image in the background once the zip is built and the record read.
   Meanwhile it runs the zip's Gatekeeper and launch gates and uploads the zip's artifact; then it waits for the disk image, prints its log, fails on its exit status, and uploads the manifest and the disk image.

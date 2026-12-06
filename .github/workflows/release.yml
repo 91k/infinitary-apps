@@ -415,6 +415,23 @@ jobs:
           appendFileSync(process.env.GITHUB_OUTPUT, `repository=${c.repository}\ndownload_base=${base.href}\n`);
           JS
 
+      # A stable promoted from an alpha cut before ARM64 Linux release publication
+      # would otherwise run that alpha's single-chip scripts/linux-recipes.ts and
+      # fail an hour later after signing; refuse in seconds instead.
+      - name: Require an ARM64-capable Linux release script
+        id: linux-release-capability
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          SOURCE_COMMIT: ${{ steps.resolve.outputs.source_commit }}
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          const script = execFileSync('git', ['show', `${process.env.SOURCE_COMMIT}:scripts/linux-recipes.ts`], { encoding: 'utf8' });
+          if (!script.includes('"-aarch64.rpm"') || !script.includes('"-arm64.AppImage"')) {
+            throw new Error('This source predates ARM64 Linux release publication; verify and publish a new alpha first.');
+          }
+          JS
+
       # The Apple team the source names signs it, with the secrets that hold
       # that team's material, so a stable promoting an alpha an earlier team
       # signed still signs as that alpha's electron-builder.yml asks. A team
@@ -1794,7 +1811,8 @@ jobs:
     if: ${{ always() && !cancelled() && needs.resolve.result == 'success' && (needs.resolve.outputs.installer_source == '' || needs.signed-installer.result == 'success') && needs.notes.result == 'success' && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.phone.result == 'success' && needs.release.result == 'success' && ((needs.resolve.outputs.verify_required == 'true' && (needs.verify.result == 'success' || needs.mac-retry.result == 'success' || (needs.resolve.outputs.main_journeys == 'true' && needs.verify.result == 'skipped')) && needs.update.result == 'success') || (needs.resolve.outputs.verify_required == 'false' && needs.verify.result == 'skipped' && needs.update.result == 'skipped')) }}
     # A release's Linux jobs run on GitHub's hosted machines (docs/testing.md, "A release's hosted machines").
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Run 129's Cloudflare upload took ~22 min for ~1.8 GB; ARM64 adds ~700 MB.
+    timeout-minutes: 50
     concurrency:
       group: ${{ format('release-upload-{0}-{1}', needs.resolve.outputs.version, needs.resolve.outputs.dry_run) }}
       cancel-in-progress: false
@@ -1965,26 +1983,40 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: *upload-tooling
 
-      # The Linux packages the linux job built and checked, from this run;
-      # every check passed before this job started. This job's own copy is
-      # checked against the linux job's SHA256SUMS before anything renders or
-      # publishes it; a damaged copy is fetched once more, and a second fails
-      # the job naming each file (.github/actions/linux-packages). A fetch
-      # gets ten minutes and a slow or failed one is tried once more from the
-      # start, as a check job's is (linux-packages.yml).
+      # The Linux packages the linux job built and checked, from this run, for
+      # both x64 and arm64; every check passed before this job started. Each
+      # chip's copy is checked against the linux job's SHA256SUMS before
+      # anything renders or publishes it; a damaged copy is fetched once more,
+      # and a second fails the job naming each file (.github/actions/linux-packages).
+      # A fetch gets ten minutes and a slow or failed one is tried once more
+      # from the start, as a check job's is (linux-packages.yml).
       - id: packages
-        name: Fetch the Linux packages
+        name: Fetch the Linux x64 packages
         timeout-minutes: 10
         continue-on-error: true
         uses: ./.release-tooling/.github/actions/linux-packages
         with: &upload-packages
           sums: ${{ needs.linux.outputs.sums }}
-          path: ${{ runner.temp }}/linux-packages
-      - name: Fetch the Linux packages again
+          path: ${{ runner.temp }}/linux-packages-x64
+      - name: Fetch the Linux x64 packages again
         if: steps.packages.outcome == 'failure'
         timeout-minutes: 10
         uses: ./.release-tooling/.github/actions/linux-packages
         with: *upload-packages
+      - id: packages-arm64
+        name: Fetch the Linux arm64 packages
+        timeout-minutes: 10
+        continue-on-error: true
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: &upload-packages-arm64
+          artifact-name: linux-packages-arm64
+          sums: ${{ needs.linux.outputs.sums_arm64 }}
+          path: ${{ runner.temp }}/linux-packages-arm64
+      - name: Fetch the Linux arm64 packages again
+        if: steps.packages-arm64.outcome == 'failure'
+        timeout-minutes: 10
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: *upload-packages-arm64
 
       # The release's Windows installer, the one the windows job built and its
       # fresh Windows 11 check installed and ran (docs/windows.md): checked
@@ -2029,10 +2061,11 @@ jobs:
           JS
 
       # The release's Linux files as they publish (docs/alpha.md "Builds by
-      # system and chip"): the three packages, each channel's Arch recipe and
-      # Nix package rendered from the Ubuntu package, SHA256SUMS, and the
-      # manifest the tap writer reads. Rendering is repeatable, so the
-      # recipes are the ones the linux job checked.
+      # system and chip"): the x64 and arm64 Ubuntu packages, Fedora packages
+      # and AppImages, each channel's Arch recipe and Nix package rendered from
+      # the x64 Ubuntu package, SHA256SUMS, and the manifest the tap writer
+      # reads. Rendering is repeatable, so the recipes are the ones the linux
+      # job checked.
       - name: Prepare the Linux files
         id: linux-files
         env:
@@ -2041,7 +2074,9 @@ jobs:
           set -euo pipefail
           rm -rf "$RUNNER_TEMP/linux-release"
           node scripts/linux-recipes.ts release --version "$VERSION" \
-            --packages "$RUNNER_TEMP/linux-packages" --out "$RUNNER_TEMP/linux-release"
+            --packages "$RUNNER_TEMP/linux-packages-x64" \
+            --packages "$RUNNER_TEMP/linux-packages-arm64" \
+            --out "$RUNNER_TEMP/linux-release"
           cat "$RUNNER_TEMP/linux-release/SHA256SUMS"
 
       # Every place read before any write, the record's zip included, each
@@ -2084,8 +2119,7 @@ jobs:
           [[ "$DIRECT" != true ]] || cp "$DMG" "$CHOSEN/"
           [[ -z "$WINDOWS_NAME" ]] || cp "$WINDOWS" "$CHOSEN/"
           for ENDING in .deb .rpm .AppImage; do
-            FILE="$(find "$LINUX" -maxdepth 1 -name "*$ENDING" | head -n 1)"
-            cp "$FILE" "$CHOSEN/"
+            cp "$LINUX"/*"$ENDING" "$CHOSEN/"
           done
           NAMES="$(ls "$CHOSEN")"
           # One set of bytes for each name: a copy a place holds wins over
@@ -2282,7 +2316,7 @@ jobs:
               printf '\nInstall or upgrade with Homebrew:\n\n    brew install --cask infinitary-labs/tap/%s\n    brew upgrade --cask %s\n\nsha256 of the universal zip: %s\nBuilt from source commit %s.\n' \
                 "$CASK_TOKEN" "$CASK_TOKEN" "$ZIP_SHA256" "$SOURCE_COMMIT"
               [[ -z "$PROMOTED_FROM" ]] || printf 'Promoted from alpha %s: the same code, rebuilt as stable.\n' "$PROMOTED_FROM"
-              printf '\nOn Linux (x64), download the file for your system below and check it against SHA256SUMS: the .deb for Ubuntu, the .rpm for Fedora, the .AppImage for any other Linux, the .PKGBUILD for Arch and Omarchy (makepkg -si beside it) and the .nix package for NixOS. Infinitary then updates itself from its update notice.\n'
+              printf '\nOn Linux (x64 and ARM64), download the file for your system and processor below and check it against SHA256SUMS: the .deb for Ubuntu, the .rpm for Fedora, the .AppImage for any other Linux, and on x64 the .PKGBUILD for Arch and Omarchy (makepkg -si beside it) and the .nix package for NixOS. Infinitary then updates itself from its update notice.\n'
             } > "$NOTES_FILE"
             put tap "$TAP_REPO" "$PUBLIC_TAG" "$ZIP"
             while IFS= read -r NAME; do put tap "$TAP_REPO" "$PUBLIC_TAG" "$LINUX/$NAME"; done < "$LINUX/assets.txt"
@@ -2641,19 +2675,34 @@ jobs:
           merge-multiple: true
 
       - id: packages
-        name: Fetch the Linux packages
+        name: Fetch the Linux x64 packages
         if: ${{ needs.resolve.outputs.dry_run == 'true' }}
         timeout-minutes: 10
         continue-on-error: true
         uses: ./.release-tooling/.github/actions/linux-packages
         with: &rehearsal-packages
           sums: ${{ needs.linux.outputs.sums }}
-          path: ${{ runner.temp }}/linux-packages
-      - name: Fetch the Linux packages again
+          path: ${{ runner.temp }}/linux-packages-x64
+      - name: Fetch the Linux x64 packages again
         if: ${{ needs.resolve.outputs.dry_run == 'true' && steps.packages.outcome == 'failure' }}
         timeout-minutes: 10
         uses: ./.release-tooling/.github/actions/linux-packages
         with: *rehearsal-packages
+      - id: packages-arm64
+        name: Fetch the Linux arm64 packages
+        if: ${{ needs.resolve.outputs.dry_run == 'true' }}
+        timeout-minutes: 10
+        continue-on-error: true
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: &rehearsal-packages-arm64
+          artifact-name: linux-packages-arm64
+          sums: ${{ needs.linux.outputs.sums_arm64 }}
+          path: ${{ runner.temp }}/linux-packages-arm64
+      - name: Fetch the Linux arm64 packages again
+        if: ${{ needs.resolve.outputs.dry_run == 'true' && steps.packages-arm64.outcome == 'failure' }}
+        timeout-minutes: 10
+        uses: ./.release-tooling/.github/actions/linux-packages
+        with: *rehearsal-packages-arm64
 
       - name: Fetch the Windows installer
         if: ${{ needs.resolve.outputs.dry_run == 'true' }}
@@ -2676,7 +2725,9 @@ jobs:
           LINUX="$RUNNER_TEMP/linux-release"
           rm -rf "$LINUX"
           node scripts/linux-recipes.ts release --version "$VERSION" \
-            --packages "$RUNNER_TEMP/linux-packages" --out "$LINUX" >/dev/null
+            --packages "$RUNNER_TEMP/linux-packages-x64" \
+            --packages "$RUNNER_TEMP/linux-packages-arm64" \
+            --out "$LINUX" >/dev/null
           diff "$LINUX/assets.txt" "$RUNNER_TEMP/expected/linux.txt"
           while IFS= read -r NAME; do cp "$LINUX/$NAME" "$DIR/"; done < "$LINUX/assets.txt"
           (cd "$DIR" && shasum -a 256 -c "$RUNNER_TEMP/expected/files.sha256")

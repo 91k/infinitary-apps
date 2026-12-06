@@ -29,6 +29,7 @@ Each card becomes one row, in the same order as the stack, with its kind, its ta
 Press a row, or move to it with ↑ and ↓ and press Enter, to open its card.
 Once you answer or put the card aside, the list comes back with the next card selected; Esc or **Back to list** returns without answering.
 Under the pointer, a row offers **Put aside**, and a note also offers its own check, so you can handle it without opening it.
+The minus at the top right of the list's title bar puts every card aside at once, as ⌥⇧⌘M (Ctrl+Alt+Shift+M on Linux and Windows) does, to clear the middle of the window.
 Cards you put aside are folded at the foot of the list.
 Press **Stack** to go back to one card at a time; the app remembers your choice.
 

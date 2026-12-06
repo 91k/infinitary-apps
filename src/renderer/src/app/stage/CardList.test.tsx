@@ -1,8 +1,9 @@
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
+import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { CardList, rowMark } from "./CardList";
+import { describe, expect, it, vi } from "vitest";
+import { CardList, CardListHead, rowMark } from "./CardList";
 
 const sampleCard = (id: string, title: string): Card => ({
   id,
@@ -47,6 +48,7 @@ describe("CardList working and unread dot", () => {
         onLight={() => {}}
         onOpen={() => {}}
         onPutAside={() => {}}
+        onPutAllAside={() => {}}
         onDone={() => {}}
         onBringBack={() => {}}
       />,
@@ -82,5 +84,66 @@ describe("CardList working and unread dot", () => {
     const neitherRow = rowHtml("c-neither");
     expect(neitherRow).not.toContain("data-list-row-dot=");
     expect(neitherRow).not.toContain("aria-describedby=");
+  });
+});
+
+// The captain's ask (INF-9496): add a title bar ("Waiting on you") to the
+// resting card list with a top-right put-aside button that minimizes all cards.
+describe("CardList title bar", () => {
+  it("renders the Waiting on you title and Put every card aside button before the rows", () => {
+    const html = renderToStaticMarkup(
+      <CardList
+        entries={[
+          sampleCard("c-1", "Approve the outline for the setup guide"),
+          sampleCard("c-2", "Ship the rate limit fix today?"),
+        ]}
+        aside={[]}
+        lit={0}
+        unreadIds={["c-1"]}
+        width={800}
+        resting
+        minimizeAllKeys={{
+          keys: "⌥⇧⌘M",
+          "aria-keyshortcuts": "Alt+Shift+Meta+M",
+          "data-key-command": "cards.minimize-all",
+        }}
+        onLight={() => {}}
+        onOpen={() => {}}
+        onPutAside={() => {}}
+        onPutAllAside={() => {}}
+        onDone={() => {}}
+        onBringBack={() => {}}
+      />,
+    );
+
+    expect(html).toContain(`data-card-list-title=""`);
+    expect(html).toContain(`>${m.uiCardListTitle()}<`);
+    expect(html).toContain(`data-card-list-put-all-aside=""`);
+    expect(html).toContain(`aria-label="${m.uiCardPutEveryCardAside()}"`);
+    expect(html).toContain(`aria-description="${m.uiCardPutEveryCardAsideRest()}"`);
+    expect(html).toContain('aria-keyshortcuts="Alt+Shift+Meta+M"');
+    expect(html).toContain('data-key-command="cards.minimize-all"');
+    expect(html).toContain("max-height:calc(min(60vh, 528px) - 48px)");
+    expect(html.indexOf("data-card-list-put-all-aside")).toBeLessThan(
+      html.indexOf('role="listbox"'),
+    );
+  });
+
+  it("calls onPutAllAside once per click on the head minus without opening a row", () => {
+    const onPutAllAside = vi.fn();
+    const onOpen = vi.fn();
+    const head = CardListHead({
+      minimizeAllKeys: {
+        keys: "⌥⇧⌘M",
+        "aria-keyshortcuts": "Alt+Shift+Meta+M",
+        "data-key-command": "cards.minimize-all",
+      },
+      onPutAllAside,
+    }) as ReactElement<{ children: [ReactElement, ReactElement<{ onClick: () => void }>] }>;
+
+    const button = head.props.children[1];
+    button.props.onClick();
+    expect(onPutAllAside).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

@@ -5865,11 +5865,13 @@ public enum PhoneMessages {
     public static func `uiCardListLabel`() -> String { PhoneWords.format("uiCardListLabel", []) }
     public static func `uiCardListShow`() -> String { PhoneWords.format("uiCardListShow", []) }
     public static func `uiCardListStack`() -> String { PhoneWords.format("uiCardListStack", []) }
+    public static func `uiCardListTitle`() -> String { PhoneWords.format("uiCardListTitle", []) }
     public static func `uiCardListWorking`() -> String { PhoneWords.format("uiCardListWorking", []) }
     public static func `uiCardMaximize`() -> String { PhoneWords.format("uiCardMaximize", []) }
     public static func `uiCardNextQuestion`() -> String { PhoneWords.format("uiCardNextQuestion", []) }
     public static func `uiCardPreviousQuestion`() -> String { PhoneWords.format("uiCardPreviousQuestion", []) }
     public static func `uiCardPutEveryCardAside`() -> String { PhoneWords.format("uiCardPutEveryCardAside", []) }
+    public static func `uiCardPutEveryCardAsideRest`() -> String { PhoneWords.format("uiCardPutEveryCardAsideRest", []) }
     public static func `uiCardRestore`() -> String { PhoneWords.format("uiCardRestore", []) }
     public static func `uiCardStackNew`(`count`: Int) -> String { PhoneWords.format("uiCardStackNew", [`count`]) }
     public static func `uiCardStackNext`() -> String { PhoneWords.format("uiCardStackNext", []) }
@@ -11981,11 +11983,13 @@ extension PhoneWords {
         "uiCardListLabel": [],
         "uiCardListShow": [],
         "uiCardListStack": [],
+        "uiCardListTitle": [],
         "uiCardListWorking": [],
         "uiCardMaximize": [],
         "uiCardNextQuestion": [],
         "uiCardPreviousQuestion": [],
         "uiCardPutEveryCardAside": [],
+        "uiCardPutEveryCardAsideRest": [],
         "uiCardRestore": [],
         "uiCardStackNew": ["count"],
         "uiCardStackNext": [],

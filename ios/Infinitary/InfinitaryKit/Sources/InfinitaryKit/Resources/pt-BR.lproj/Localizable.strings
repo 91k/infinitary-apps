@@ -5653,11 +5653,13 @@
 "uiCardListLabel" = "Cartões esperando por você";
 "uiCardListShow" = "Lista";
 "uiCardListStack" = "Pilha";
+"uiCardListTitle" = "Aguardando você";
 "uiCardListWorking" = "Tripulante trabalhando";
 "uiCardMaximize" = "Maximizar o cartão";
 "uiCardNextQuestion" = "Próxima pergunta";
 "uiCardPreviousQuestion" = "Pergunta anterior";
 "uiCardPutEveryCardAside" = "Deixar todos os cartões de lado";
+"uiCardPutEveryCardAsideRest" = "Deixar todos os cartões de lado · cada um aguarda em Tarefas, volta quando mudar";
 "uiCardRestore" = "Restaurar o cartão";
 "uiCardStackNext" = "Próximo cartão";
 "uiCardStackPrevious" = "Cartão anterior";

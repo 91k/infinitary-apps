@@ -142535,6 +142535,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Stack`;
   }
+  function uiCardListTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظارك`;
+      case "de":
+        return `Wartet auf dich`;
+      case "es":
+        return `Esperándote`;
+      case "fr":
+        return `En attente de vous`;
+      case "ja":
+        return `あなた待ち`;
+      case "ko":
+        return `선장님을 기다림`;
+      case "pt-BR":
+        return `Aguardando você`;
+      case "zh-Hans":
+        return `等你处理`;
+      case "zh-Hant":
+        return `等你處理`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ öñ ýöû ~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting on you‬`;
+    }
+    return `Waiting on you`;
+  }
   function uiCardListWorking() {
     switch (currentLanguage()) {
       case "ar":
@@ -142669,6 +142696,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Put every card aside‬`;
     }
     return `Put every card aside`;
+  }
+  function uiCardPutEveryCardAsideRest() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وضع كل البطاقات جانبًا · كلٌّ منها ينتظر في المهام ويعود عندما يتغيّر`;
+      case "de":
+        return `Alle Karten beiseitelegen · jede wartet in Aufgaben, kommt zurück, sobald sich etwas ändert`;
+      case "es":
+        return `Apartar todas las tarjetas · cada una espera en Tareas y vuelve cuando cambie`;
+      case "fr":
+        return `Mettre toutes les cartes de côté · chacune attend dans Tâches, revient dès qu’elle change`;
+      case "ja":
+        return `すべてのカードを脇に置く · 各カードはタスクで待機し、変化があると戻ります`;
+      case "ko":
+        return `모든 카드 치워 두기 · 각 카드는 작업에서 기다리다가 바뀌면 다시 나와요`;
+      case "pt-BR":
+        return `Deixar todos os cartões de lado · cada um aguarda em Tarefas, volta quando mudar`;
+      case "zh-Hans":
+        return `把所有卡片放到一边 · 每张都在任务中等候，有变化时再回来`;
+      case "zh-Hant":
+        return `把所有卡片放到一旁 · 每張都留在任務中，有變動時再回來`;
+      case "en-XA":
+        return `[Þûţ éṽéŕý çáŕð ášîðé · éáçĥ ŵáîţš îñ Ţášķš, ƀáçķ ŵĥéñ îţ çĥáñĝéš ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Put every card aside · each waits in Tasks, back when it changes‬`;
+    }
+    return `Put every card aside · each waits in Tasks, back when it changes`;
   }
   function uiCardRestore() {
     switch (currentLanguage()) {
@@ -154634,11 +154688,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uiCardListLabel,
     uiCardListShow,
     uiCardListStack,
+    uiCardListTitle,
     uiCardListWorking,
     uiCardMaximize,
     uiCardNextQuestion,
     uiCardPreviousQuestion,
     uiCardPutEveryCardAside,
+    uiCardPutEveryCardAsideRest,
     uiCardRestore,
     uiCardStackNew,
     uiCardStackNext,
@@ -159516,11 +159572,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "uiCardListLabel": [],
     "uiCardListShow": [],
     "uiCardListStack": [],
+    "uiCardListTitle": [],
     "uiCardListWorking": [],
     "uiCardMaximize": [],
     "uiCardNextQuestion": [],
     "uiCardPreviousQuestion": [],
     "uiCardPutEveryCardAside": [],
+    "uiCardPutEveryCardAsideRest": [],
     "uiCardRestore": [],
     "uiCardStackNew": ["count"],
     "uiCardStackNext": [],

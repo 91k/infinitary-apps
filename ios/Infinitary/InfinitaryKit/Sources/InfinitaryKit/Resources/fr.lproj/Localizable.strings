@@ -5653,11 +5653,13 @@
 "uiCardListLabel" = "Cartes qui vous attendent";
 "uiCardListShow" = "Liste";
 "uiCardListStack" = "Pile";
+"uiCardListTitle" = "En attente de vous";
 "uiCardListWorking" = "Équipier au travail";
 "uiCardMaximize" = "Agrandir la carte";
 "uiCardNextQuestion" = "Question suivante";
 "uiCardPreviousQuestion" = "Question précédente";
 "uiCardPutEveryCardAside" = "Mettre toutes les cartes de côté";
+"uiCardPutEveryCardAsideRest" = "Mettre toutes les cartes de côté · chacune attend dans Tâches, revient dès qu’elle change";
 "uiCardRestore" = "Restaurer la carte";
 "uiCardStackNext" = "Carte suivante";
 "uiCardStackPrevious" = "Carte précédente";

@@ -8,7 +8,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { launchApp, shippedChromiumEntry } from "./launch";
 import { promptInput } from "./prompt";
 import { expectNoCard, shownCard } from "./stack";
-import { regionAfter } from "./windowKeys";
+import { pressWindowKey, regionAfter } from "./windowKeys";
 
 // The card list view (the captain's ask: "switch between the stack view and
 // the list view ... jump straight to a card i want to handle - once i dealt
@@ -146,6 +146,31 @@ test("the card list opens a card, goes back, and returns once the card is handle
       at = await regionAfter(second.app, second.page, at, "F6");
     expect(at).toBe("card");
     await expect(list(second.page).getByRole("listbox")).toBeFocused();
+
+    // The title bar's minus puts every card aside, clearing the stage, and
+    // ⌥⇧⌘M brings every put-aside card back into the list (INF-9496).
+    await expect(list(second.page).locator("[data-card-list-title]")).toHaveText(
+      m.uiCardListTitle(),
+    );
+    await list(second.page).locator("[data-card-list-put-all-aside]").click();
+    await expect(list(second.page)).toHaveCount(0);
+    await expect(promptInput(second.page)).toBeFocused();
+    await expect
+      .poll(() =>
+        second.page.evaluate(async () =>
+          Object.fromEntries(
+            (await window.infinitary.cards.list()).map((card) => [
+              card.id,
+              card.minimized === true,
+            ]),
+          ),
+        ),
+      )
+      .toEqual({ "list-1": true, "list-3": true, "list-4": true });
+    await pressWindowKey(second.app, "m", ["meta", "alt", "shift"]);
+    await expect(list(second.page)).toBeVisible();
+    await expect(rows(second.page)).toHaveCount(3);
+
     await viewSwitch(second.page, "stack").click();
     await expect(list(second.page)).toHaveCount(0);
   } finally {

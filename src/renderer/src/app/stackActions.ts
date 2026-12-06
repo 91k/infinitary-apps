@@ -783,7 +783,14 @@ export function stackSlice(set: ShellSet, get: ShellGet): StackSlice {
       if (back.length === 0) return;
       void Promise.allSettled(
         back.map((card) => window.infinitary.cards.minimize(card.id, false)),
-      ).then(() => readCardsAgain(get).catch(() => {}));
+      ).then(async () => {
+        await readCardsAgain(get).catch(() => {});
+        // Unminimizing cards one by one can push count=1 first and flip listOpen
+        // to true; once every card is back in list view, rest on the list again.
+        if (get().cardView === "list" && stackOf(get()).length >= LIST_LEAST) {
+          set({ listOpen: false });
+        }
+      });
     },
     prevCard: () => set((s) => pageTo(s, -1)),
     nextCard: () => set((s) => pageTo(s, 1)),

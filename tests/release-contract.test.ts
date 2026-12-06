@@ -1392,7 +1392,7 @@ describe("update indicator alignment", () => {
 describe("the Linux packages", () => {
   const linuxConfig = loadYamlFile("electron-builder.linux.yml");
   const linux = linuxConfig.linux as {
-    target: Array<{ target: string; arch: string[] }>;
+    target: string[];
     executableName: string;
     executableArgs: unknown;
     asarUnpack: string[];
@@ -1409,12 +1409,16 @@ describe("the Linux packages", () => {
     expect(linuxConfig.appId).toBeUndefined();
   });
 
-  it("builds an Ubuntu package, a Fedora package and an AppImage for x64 only", () => {
-    expect(linux.target).toEqual([
-      { target: "deb", arch: ["x64"] },
-      { target: "rpm", arch: ["x64"] },
-      { target: "AppImage", arch: ["x64"] },
-    ]);
+  // The configuration names no chip: each build names its own on electron-builder's
+  // command line, so one configuration builds the x64 and the arm64 packages.
+  it("builds an Ubuntu package, a Fedora package and an AppImage for the chip each build names", () => {
+    expect(linux.target).toEqual(["deb", "rpm", "AppImage"]);
+    const builds = read(".github/workflows/linux-packages.yml")
+      .split("\n")
+      .filter((line) => line.includes("electron-builder --linux"));
+    expect(
+      builds.map((line) => /--linux (--\S+) --config electron-builder\.linux\.yml/.exec(line)?.[1]),
+    ).toEqual(["--x64", "--arm64"]);
   });
 
   it("installs to a folder whose path holds no space, so Chromium's sandbox helper runs", () => {
@@ -1481,21 +1485,25 @@ describe("the Linux packages", () => {
     ).toEqual(stores);
   });
 
-  it("ships only Linux x64's speech library and unpacks koffi's Linux addon", () => {
+  it.each([
+    ["x64", "arm64"],
+    ["arm64", "x64"],
+  ])("ships only Linux %s's speech library and unpacks koffi's Linux addon", (chip, other) => {
     const matches = universalMinimatch();
     const bin = "node_modules/onnxruntime-node/bin/napi-v6";
     const shared = loadYamlFile("electron-builder.yml").files as string[];
     const exclusions = [...shared, ...linux.files]
       .filter((glob) => glob.startsWith("!"))
-      .map((glob) => glob.slice(1));
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: electron-builder's own macro, which it reads in a files pattern as the chip of the build.
+      .map((glob) => glob.slice(1).replaceAll("${arch}", chip));
     const excluded = (path: string) => exclusions.some((glob) => matches(path, glob));
-    expect(excluded(`${bin}/linux/x64/libonnxruntime.so.1`)).toBe(false);
-    for (const other of ["linux/arm64", "darwin/arm64", "win32/x64"]) {
-      expect(excluded(`${bin}/${other}/onnxruntime_binding.node`), other).toBe(true);
+    expect(excluded(`${bin}/linux/${chip}/libonnxruntime.so.1`)).toBe(false);
+    for (const elsewhere of [`linux/${other}`, "darwin/arm64", "win32/x64"]) {
+      expect(excluded(`${bin}/${elsewhere}/onnxruntime_binding.node`), elsewhere).toBe(true);
     }
     expect(
       linux.asarUnpack.some((glob) =>
-        matches("node_modules/@koromix/koffi-linux-x64/koffi.node", glob),
+        matches(`node_modules/@koromix/koffi-linux-${chip}/koffi.node`, glob),
       ),
     ).toBe(true);
   });

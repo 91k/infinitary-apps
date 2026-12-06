@@ -193,7 +193,9 @@ describe("FirstmateAgent capture", () => {
         user_words: "review the queue",
         origin: "r-unknown",
       }),
-    ).rejects.toThrow(/origin must name/);
+    ).rejects.toThrow(
+      'origin "r-unknown" names no automation run, card choice or crewmate report this turn has read.',
+    );
     const audit = tasks.get("audit");
     await tools.get("create_task")?.execute("named", {
       title: "Read the slow journeys' logs",

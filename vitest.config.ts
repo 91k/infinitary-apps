@@ -180,6 +180,11 @@ const isolatedUnit = [
   // Its Photos readiness checks replace child_process.spawn with an owned stream.
   "tests/phone-photos.test.ts",
   "tests/phone-logs.test.ts",
+  // It loads electron-builder's file matcher, whose builder-util installs
+  // source-map-support for the whole process; every later stack in a shared
+  // worker then names compiled lines, and the statement census names the wrong
+  // source line.
+  "tests/linux-native-modules.test.ts",
   // Its fixed-clock migration comparison must not inherit a warmed template.
   "tests/helpers/database.test.ts",
   // It loads the Claude SDK through the seat's harness.

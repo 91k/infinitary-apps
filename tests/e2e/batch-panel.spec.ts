@@ -27,7 +27,7 @@ import { heroShot, regionShot, windowShot } from "./pictures";
 import { seedHostedOrigins, seedProject } from "./projectSeed";
 import { nowRow, openGroup, recordCard } from "./rails";
 import { settingsSection } from "./settings";
-import { minimizeForLegacyView, shownCard } from "./stack";
+import { minimizeForLegacyView, shownCard, stageAtRest } from "./stack";
 import {
   commandSearch,
   focusOn,
@@ -1071,10 +1071,9 @@ test("a mouse press on Resume or Start now counts after command search closes ba
     const refused = body.locator("[data-batches-refused]");
     await expect(paused).toBeVisible({ timeout: 30_000 });
     await panelHeaderButton(page, PANEL, "open").click();
+    const details = shownPanelCardBody(page, PANEL, "details");
     // A heading in the details card: a press there focuses the card and runs nothing.
-    const card = shownPanelCardBody(page, PANEL, "details")
-      .locator("[data-batches-details] h3")
-      .first();
+    const card = details.locator("[data-batches-details] h3").first();
     await expect(card).toBeVisible();
     const pageNamesCard = () =>
       page.evaluate(
@@ -1083,8 +1082,29 @@ test("a mouse press on Resume or Start now counts after command search closes ba
           document.activeElement.closest("[data-panel-card-page]") !== null,
       );
     // The captain's own press in the card, then command search opened and closed back into it.
+    // The press is aimed once the host has given the card's frame the height its page draws and
+    // the stage has centred the card at it, as the captain clicks a card that has come to rest:
+    // after Resume the card's page drops its paused heading, the host shortens the card a few
+    // frames later and the stage moves it down, so a press aimed in between lands on the card's
+    // title row in the window's own page and focus never goes into the card's frame (INF-9563).
+    // Command search opens only once the press has put focus in the card: the card's page handles
+    // the press in its own process, and command search opened before it has gives focus back to
+    // what held it before the press.
     const closeSearchIntoCard = async () => {
+      await expect
+        .poll(
+          () =>
+            details
+              .locator("body")
+              .evaluate((drawn) => innerHeight === Math.ceil(drawn.getBoundingClientRect().height)),
+          { message: "the host has sized the details card to its page before the press" },
+        )
+        .toBe(true);
+      await stageAtRest(page);
       await pressPointer(page, card);
+      await expect
+        .poll(pageNamesCard, { message: "the press has put focus in the card" })
+        .toBe(true);
       await pressWindowKey(app, "k", ["meta"]);
       await expect(commandSearch(page).dialog).toBeVisible();
       await pressWindowKey(app, "Escape");
@@ -1104,6 +1124,9 @@ test("a mouse press on Resume or Start now counts after command search closes ba
       await pressPointer(page, at("resume"));
       await expect(paused).toHaveCount(0);
       await expect(refused).toHaveCount(0);
+      // The details card's page hears the batches apart from the panel's, and may drop its paused
+      // heading after the panel has.
+      await expect(details.locator("[data-batches-details-paused]")).toHaveCount(0);
     });
 
     await test.step("the captain's own press on Start now forms the next batch at once", async () => {

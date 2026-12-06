@@ -1119,9 +1119,9 @@ A merge that skips the branch rules (FI3-1571 piece 2) is the same request, prep
 The captain's answer: every rule the account may skip, failed checks included.
 `check_change` with `pull` and `skipRules` - the version the crewmate read and `squash` - stores a review on GitHub only, including GitHub Enterprise.
 It is stored only at that version, when a rule or a failed check holds the pull request, every check has finished, and squash is allowed.
-GitHub must also say this sign-in may skip every rule set holding the default branch: `GET .../rules/branches/{branch}`, then each rule set's `current_user_can_bypass` (always, pull requests only or exempt; `GitHubForge.branchRules`).
+GitHub must also say this sign-in may skip every rule set holding a merge to the default branch: `GET .../rules/branches/{branch}`, then each rule set's `current_user_can_bypass` (always, pull requests only or exempt; `GitHubForge.branchRules`).
 A conflict, a draft, GitHub still working it out, or a hold outside the rule sets, such as classic branch protection, is refused.
-The review names each rule that can hold a merge, in plain words with its rule set (`mergeRuleWords`), and each failed check; rules that only guard creating, deleting or force-pushing the branch are not named.
+The review names each rule that can hold a merge, in plain words with its rule set (`mergeRuleWords`), and each failed check; rules that only guard creating, deleting or force-pushing the branch, or the repository itself (creating, deleting, renaming, transferring, visibility), are not named and need no permission to skip.
 The host draws them at the end of the card (`.inf-call`, `src/core/orchestrator/requestStrips.ts`) and names the button "Merge, skipping the rules".
 Before the card goes up and again on the click, the host reads it fresh: a moved version, a closed pull request, or a rule or failed check the review did not name sends nothing.
 Only the captain's click sends it; who merges, `settle_task` and a kept merge approval never do, and an ordinary review never sets `bypass_rules`.

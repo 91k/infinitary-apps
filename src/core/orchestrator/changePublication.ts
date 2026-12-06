@@ -44,7 +44,7 @@ import type { StartingCommit } from "./changePresentations";
 import type { DraftReadiness } from "./draftReadiness";
 import { mergedAheadWords, mergedStory } from "./mergedStory";
 import { publicationRepo } from "./publicationRepo";
-import { carryPassedReview, taskChangeReader } from "./reviewCarry";
+import { carryPassedReview, sameFilesOf, taskChangeReader } from "./reviewCarry";
 
 /**
  * A task's change offered where the project lives: its saved change story
@@ -57,6 +57,12 @@ export const BATCH_OPEN_WORDS = {
     `Confirmed the story on the pushed branch ${branch}. This project merges approved changes together, as one batch pull request, so this change opens no pull request of its own: its story is published on its batch's pull request once the change is approved. Read its checks with check_change, which reads the checks the project runs on the pushed branch; if the project runs none there, declare that with check_change absentChecks after the local gate. Then show the merge card: the captain's click on it, or the task's autonomy, puts this version in line for the project's next batch, where it merges as one commit of its own. If the rest of your work needs this merged first, list it in the story's afterMerge and end this task with the merge card.`,
   around:
     "This change has no pull request of its own: it merges in this project's batch, so there are no words around its story to change. Pass presentation alone.",
+  /** A confirm that restarts a passed early run with the same files (INF-8069 / INF-9435). */
+  // i18n-exempt: served to the crewmate in open_change's answer, never shown to a person
+  replacesPassedTrial: (head: string, cause: "words" | "version" = "words", version?: string) =>
+    cause === "version"
+      ? `Note: this restarts the passed early run at ${head} with the same files, because it confirms a new commit instead of ${version ?? "the earlier version"}. Keeping the earlier commit keeps that passed run.`
+      : `Note: this restarts the passed early run at ${head} with the same files, because the story's title or What changed moved. Keeping the earlier title and What changed keeps that passed run.`,
   /** A branch renamed from the task's own, which would open a pull request that merges alone (INF-7081). */
   // i18n-exempt: served to the crewmate in open_change's and show_merge_card's answers, never shown to a person
   renamed: (own: string, renamed: string) =>
@@ -726,13 +732,19 @@ export class ChangePublication {
         // A story revised under a kept approval: the change keeps its
         // place in line or in its batch, which takes the story's words.
         // A held batch's declared fix also starts the batch's own checks with it.
-        await this.context.batches?.revise(batched.id, {
-          taskId,
-          branch,
-          head: confirmed.headSha,
-          ...presentations.batchCommit(taskId, branch, confirmed.headSha),
-        });
-        return BATCH_OPEN_WORDS.confirmed(branch);
+        const revised = await this.context.batches?.revise(
+          batched.id,
+          {
+            taskId,
+            branch,
+            head: confirmed.headSha,
+            ...presentations.batchCommit(taskId, branch, confirmed.headSha),
+          },
+          sameFilesOf(this.options.tasks.get(taskId)?.delivery),
+        );
+        return revised?.replacedPassedTrial
+          ? `${BATCH_OPEN_WORDS.confirmed(branch)}\n\n${BATCH_OPEN_WORDS.replacesPassedTrial(revised.replacedPassedTrial.head, revised.replacedPassedTrial.cause, revised.replacedPassedTrial.version)}`
+          : BATCH_OPEN_WORDS.confirmed(branch);
       }
       // A project whose merges need a review gets the crew's own pull request
       // as a draft, so no teammate is asked before the captain's click

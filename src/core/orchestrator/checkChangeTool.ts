@@ -1,3 +1,4 @@
+import { repairTrialOf } from "@shared/batches";
 import type { CheckChangeInput } from "@shared/checkRepair";
 import { checksThatRan } from "@shared/checkSnapshot";
 import { type BatchPassedRefusal, NO_DECLARED_FIX_REFUSAL } from "../batches/batches";
@@ -48,15 +49,27 @@ export const BATCH_DECLARATION_WORDS = {
     "not-held":
       "Batch declaration refused: the batch is no longer held, so there is nothing to answer.",
     "other-version":
-      "Batch declaration refused: passed names a version the batch is not held at. Read the batch again and name its held version.",
+      "Batch declaration refused: passed names neither the batch's held version nor its early run's version. Read the batch again and name one of them.",
     "not-checks":
       "Batch declaration refused: the batch is held for something other than its checks, so passed answers nothing.",
     "sent-back":
       "Batch declaration refused: the batch waits for a fix after changes were sent back, and its held version still carries them, so it cannot merge as it is.",
+    "no-failed-checks":
+      "Batch declaration refused: no failed checks are recorded at that version yet, so passed answers nothing. Wait for the check reading before declaring passed.",
   } satisfies Record<BatchPassedRefusal, string>,
   // i18n-exempt: a tool answer served to the agent, not shown to a person
-  passedRecorded: (fix: boolean) =>
-    `Recorded: the held version passed on its rerun. Its failed checks are answered at that version, and the batch merges once every other check passes.${fix ? " This task's change is declared its fix too: it goes to the next batch with the changes waiting in line, so push it, confirm its story with open_change and show its merge card as usual." : ""} If a check fails that you did not answer, the batch holds again.`,
+  passedTrialWithWithdraw:
+    "Batch declaration refused: cannot withdraw this task's fix declaration beside passed for its own early run, because withdrawing the fix drops that early run. Declare passed alone, or withdraw the fix without passed.",
+  // i18n-exempt: a tool answer served to the agent, not shown to a person
+  passedOtherVersion: (held: string, trial?: string) =>
+    trial
+      ? `Batch declaration refused: passed names a version that is neither the held version (${held}) nor the early run's version (${trial}). Read the batch again and name one of them.`
+      : `Batch declaration refused: passed names a version that is neither the held version (${held}) nor an early run's version. Read the batch again and name ${held}.`,
+  // i18n-exempt: a tool answer served to the agent, not shown to a person
+  passedRecorded: (fix: boolean, trial = false) =>
+    trial
+      ? `Recorded: the early run passed on its rerun. Its failed checks are answered at that version while the held version stays held; once every other check passes and the fix is approved at that version and words, that commit merges as it is. If a check fails that you did not answer, the early run fails again.`
+      : `Recorded: the held version passed on its rerun. Its failed checks are answered at that version, and the batch merges once every other check passes.${fix ? " This task's change is declared its fix too: it goes to the next batch with the changes waiting in line, so push it, confirm its story with open_change and show its merge card as usual." : ""} If a check fails that you did not answer, the batch holds again.`,
   reason: (task: string) =>
     `Batch declaration refused: ${task} has no reason. Its crewmate reads the reason, so say what its change broke.`,
   notMember: (task: string, members: readonly string[]) =>
@@ -462,6 +475,18 @@ export class CheckChangeTool {
         // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
         return `Batch declaration refused: ${NO_DECLARED_FIX_REFUSAL}`;
       }
+      const beforeRecord = batches.record(repoId);
+      const trialBefore = repairTrialOf(beforeRecord);
+      // Withdrawing the fix that owns the early run drops that run, so refuse fix false beside
+      // an early-run pass before recording anything.
+      if (batch.fix === false && trialBefore && trialBefore.head === passed) {
+        const ownsTrial =
+          trialBefore.task === record.id ||
+          beforeRecord.repairSet?.fixes.some(
+            (fix) => fix.taskId === record.id && fix.trial?.head === passed,
+          );
+        if (ownsTrial) return BATCH_DECLARATION_WORDS.passedTrialWithWithdraw;
+      }
       const refused = await batches.declarePassed(
         repoId,
         passed,
@@ -469,13 +494,22 @@ export class CheckChangeTool {
         record.id,
         at,
       );
+      if (refused === "other-version") {
+        const current = batches.record(repoId);
+        const heldHead = current.open?.hold?.head;
+        const trialHead = repairTrialOf(current)?.head;
+        return heldHead
+          ? BATCH_DECLARATION_WORDS.passedOtherVersion(heldHead, trialHead)
+          : BATCH_DECLARATION_WORDS.passed["other-version"];
+      }
       if (refused) return BATCH_DECLARATION_WORDS.passed[refused];
       if (batch.fix === false) {
         const withdrawRefused = await batches.withdrawFix(repoId, record.id);
         // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
         if (withdrawRefused) return `Batch declaration refused: ${withdrawRefused}`;
       }
-      return BATCH_DECLARATION_WORDS.passedRecorded(batch.fix === true);
+      const onTrial = Boolean(trialBefore && trialBefore.head === passed);
+      return BATCH_DECLARATION_WORDS.passedRecorded(batch.fix === true, onTrial);
     }
     if (batch.fix === true && back.length === 0) {
       const refused = await batches.declareFix(repoId, record.id, at, open.hold.head);

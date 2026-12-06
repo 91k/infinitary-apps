@@ -740,7 +740,7 @@ describe("a repair's answer to its project's held batch", () => {
     const at = await held();
     const tool = at.service.checkTool;
     expect(await tool.checkForCrew(TASK, { batch: { passed: PARSER_HEAD, evidence } })).toBe(
-      BATCH_DECLARATION_WORDS.passed["other-version"],
+      BATCH_DECLARATION_WORDS.passedOtherVersion(at.forge.batchHead),
     );
     expect(
       await tool.checkForCrew(TASK, {
@@ -803,7 +803,7 @@ describe("a repair's answer to its project's held batch", () => {
       await tool.checkForCrew(TASK, {
         batch: { fix: false, passed: PARSER_HEAD, evidence },
       }),
-    ).toBe(BATCH_DECLARATION_WORDS.passed["other-version"]);
+    ).toBe(BATCH_DECLARATION_WORDS.passedOtherVersion(at.forge.batchHead));
     expect(repairFixesOf(at.batches.record(REPO))).toEqual([TASK]);
 
     // Valid passed + fix false -> records passed and withdraws the fix.
@@ -820,5 +820,97 @@ describe("a repair's answer to its project's held batch", () => {
         batch: { fix: false, passed: at.forge.batchHead, evidence },
       }),
     ).toContain("Batch declaration refused");
+  });
+
+  // Intent: INF-9435 approved plan part 3 (absorbs INF-8069): batch.passed names both accepted
+  // versions on other-version refusal, accepts the early run's version, and open_change warns
+  // when confirming new words would replace a passed early run with the same files.
+  it("names both held and early-run versions on passed refusal, accepts the early run's version, and warns before replacing a passed early run with the same files", async () => {
+    const at = await held({ fixOnHeld: true });
+    const tool = at.service.checkTool;
+    const heldHead = at.forge.batchHead;
+
+    expect(await tool.checkForCrew(TASK, { batch: { fix: true, evidence } })).toBe(
+      BATCH_DECLARATION_WORDS.fix,
+    );
+    await at.confirmed();
+    await at.pass();
+    const trialHead = repairTrialOf(at.batches.record(REPO))?.head as string;
+    expect(trialHead).toBeDefined();
+    expect(trialHead).not.toBe(heldHead);
+
+    // Other-version refusal names both the held version and the early run's version.
+    expect(await tool.checkForCrew(TASK, { batch: { passed: PARSER_HEAD, evidence } })).toBe(
+      BATCH_DECLARATION_WORDS.passedOtherVersion(heldHead, trialHead),
+    );
+
+    // Refused before any failure is recorded on the early run.
+    expect(await tool.checkForCrew(TASK, { batch: { passed: trialHead, evidence } })).toBe(
+      BATCH_DECLARATION_WORDS.passed["no-failed-checks"],
+    );
+
+    // Accepting passed at the early run's version answers only that run and leaves the held version held.
+    at.forge.atHead[trialHead] = [{ name: "mac-test", state: "failure" }];
+    await at.pass();
+    expect(repairTrialOf(at.batches.record(REPO))?.failed).toEqual(["mac-test"]);
+
+    // Withdrawing the fix that owns the early run beside passed for that run is refused cleanly.
+    expect(
+      await tool.checkForCrew(TASK, { batch: { passed: trialHead, fix: false, evidence } }),
+    ).toBe(BATCH_DECLARATION_WORDS.passedTrialWithWithdraw);
+    expect(at.batches.record(REPO).repairSet?.passed).toBeUndefined();
+    expect(repairFixesOf(at.batches.record(REPO))).toEqual([TASK]);
+    expect(repairTrialOf(at.batches.record(REPO))?.head).toBe(trialHead);
+
+    expect(await tool.checkForCrew(TASK, { batch: { passed: trialHead, evidence } })).toBe(
+      BATCH_DECLARATION_WORDS.passedRecorded(false, true),
+    );
+    await at.pass();
+    expect(repairTrialOf(at.batches.record(REPO))?.passed).toBe(true);
+    expect(at.open()?.hold?.head).toBe(heldHead);
+
+    // Reconfirming with new story words at the same commit names the passed run and says words moved.
+    const rewordedStory: ChangePresentation = {
+      ...STORY,
+      revision: 2,
+      whatChanged: ["Reworded what changed without touching files."],
+    };
+    at.tasks.delivery.updateChangePresentation(TASK, (current) =>
+      current
+        ? { ...current, revisions: [...current.revisions, rewordedStory] }
+        : { revisions: [rewordedStory], receipts: [] },
+    );
+    expect(await at.service.publication.open(TASK, { title: STORY.title, presentation: 2 })).toBe(
+      `${BATCH_OPEN_WORDS.confirmed(BRANCH)}\n\n${BATCH_OPEN_WORDS.replacesPassedTrial(trialHead, "words", HEAD)}`,
+    );
+
+    // Pass the restarted run, then confirm a new commit with the same files: names the new-commit cause.
+    await at.pass();
+    const secondTrialHead = repairTrialOf(at.batches.record(REPO))?.head as string;
+    at.forge.atHead[secondTrialHead] = [{ name: "mac-test", state: "success" }];
+    await at.pass();
+    expect(repairTrialOf(at.batches.record(REPO))?.passed).toBe(true);
+
+    const newHead = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432";
+    const sameTree = "1111111111111111111111111111111111111111";
+    const sameReading = "2222222222222222222222222222222222222222";
+    at.forge.pushed = newHead;
+    seedDelivery(at.tasks, TASK, {
+      versionTrees: { [HEAD]: sameTree, [newHead]: sameTree },
+      versionReadings: { [HEAD]: sameReading, [newHead]: sameReading },
+    });
+    const newCommitStory: ChangePresentation = {
+      ...rewordedStory,
+      revision: 3,
+      head: newHead,
+    };
+    at.tasks.delivery.updateChangePresentation(TASK, (current) =>
+      current
+        ? { ...current, revisions: [...current.revisions, newCommitStory] }
+        : { revisions: [newCommitStory], receipts: [] },
+    );
+    expect(await at.service.publication.open(TASK, { title: STORY.title, presentation: 3 })).toBe(
+      `${BATCH_OPEN_WORDS.confirmed(BRANCH)}\n\n${BATCH_OPEN_WORDS.replacesPassedTrial(secondTrialHead, "version", HEAD)}`,
+    );
   });
 });

@@ -863,6 +863,8 @@ export function promoted(record: BatchRecord, approved: BatchChange): BatchRecor
         const { awaits: _a, passed: _p, ...rsRest } = rs;
         return {
           ...rsRest,
+          // Keep a declared pass on the promoted early run so the immediate follow() answers those checks.
+          ...(rs.passed?.head === trial.head ? { passed: rs.passed } : {}),
           members: nextMembers.map(({ taskId, head }) => ({ taskId, head })),
           sentBack: [],
           fixes: rsRest.fixes.map(({ trial: _t, refusal: _r, ...f }) => f),

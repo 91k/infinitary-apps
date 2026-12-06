@@ -17365,6 +17365,8 @@ ${events}` : prompt;
     at: number(),
     /** The checks that failed at `head` as last read; gone once they read otherwise. */
     failed: array(string()).optional(),
+    /** Whether checks at `head` last read green (including a declared pass); gone when red, pending or replaced. */
+    passed: literal(true).optional(),
     /**
      * The commit of generated files the project's checks added on the run, written again
      * on it and pushed: `head` then names it (docs/forge.md, "A generated commit").

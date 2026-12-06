@@ -47,6 +47,7 @@ The tests, test data, generated files, check lists, pinned versions and comments
   Push it, confirm its story with `open_change` and show its merge card as for any change.
   Once its story is confirmed, the batch runs its own checks at the held version plus your fix, on the batch's pull request, before any approval; read them there, and never run the full set on a pull request of the fix's own.
   If they fail, you hear it: repair the fix in a new version on the same held version and confirm its story again, and the batch runs its checks with that version.
+  Once the early run passed, keep the fix's title and What changed unless its files change: confirming new words restarts the run.
   Approved at the version whose run passed, the batch merges as it is; approved otherwise, it joins the held changes alone and ends the hold; changes waiting in line go up in the next batch.
   A change already approved at its current version joins as you declare it, with no new merge card.
   If a combine or early run cannot carry your fix (it conflicts, no longer builds on its held base, or its base cannot be read), nothing is pushed, the batch stays held, and you hear why once: rebuild the fix on its base and confirm or approve a new version, or withdraw your declaration with `check_change` `batch.fix` `false` (with `batch.evidence`).
@@ -61,10 +62,12 @@ The tests, test data, generated files, check lists, pinned versions and comments
 - **Both at once.** When some changes must go back and the rest can be fixed forward, give `batch.sendBack` and `batch.fix` in the same declaration.
   The named changes leave, and the batch stays held at its version, combining nothing, until your fix is approved, even once every change has left it; then it is combined once, with the fix and the remaining changes alone, unless the batch's own run with your fix, without them, passed at the approved version: then that run merges as it is.
   Build that fix on the held version too: the batch takes only its own difference, never the work of a change sent back.
-- **Merge the version that passed on a rerun.** When a rerun already passed every failed test on the held version, such as a step of the batch's own run that runs the failed tests again, or the failed checks run again where the project lives, the version merges as it is.
-  Declare it with `check_change` `batch.passed`, naming the held version by its full commit id: the failed checks it held for are answered at that version, and the batch merges once every other check passed.
-  A check that fails later, one you did not answer, holds it again.
-  A fix that only changes tests, such as one for the flaky test that failed, does not hold the batch: declare it beside (`batch.fix` with `batch.passed`), or later as usual, and once approved it goes to the next batch with the changes waiting in line.
+- **Merge the version that passed on a rerun.** When a rerun already passed every failed test on the held version or on the early run with your fix, such as a step of the batch's own run that runs the failed tests again, or the failed checks run again where the project lives, that version stands as passed.
+  Declare it with `check_change` `batch.passed`, naming the held version or the early run's version by its full commit id: only the failed checks named at that version are answered there, and every other check still counts.
+  At the held version, the batch merges once every other check passed.
+  At the early run's version, the held version stays held with its own failed checks, and once every other check on the early run passed and your fix is approved at that version and words, that commit merges as it is.
+  A check that fails later, one you did not answer, holds the batch or fails the early run again.
+  For a pass at the held version, a fix that only changes tests, such as one for the flaky test that failed, does not hold the batch: declare it beside (`batch.fix` with `batch.passed`), or later as usual, and once approved it goes to the next batch with the changes waiting in line.
   Never beside `batch.sendBack`: the held version still carries the changes sent back.
   When a change's code under test must change, the version does not pass as it is, whatever a rerun said: fix forward or send it back.
 - **Run the failed checks again, for a flake.** Only when the accounting shows that no change in the batch caused the failure and the evidence shows it is intermittent, and no rerun has passed them yet.

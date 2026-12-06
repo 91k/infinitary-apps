@@ -561,4 +561,100 @@ describe("a held batch's early run with its declared fix", () => {
     );
     expect(home.heard.repairRefused).toHaveLength(1);
   });
+
+  // Intent: INF-9435 approved plan part 3 (absorbs INF-8069): a confirm that would replace a
+  // passed early run with the same files says so, while identical words, changed files, or an
+  // unpassed run do not.
+  it("reports replacedPassedTrial when confirming new words with the same files after an early run passed", async () => {
+    const { home } = await heldWithFix();
+    await confirm(home, FIX);
+    const firstHead = repairTrialOf(home.record())?.head as string;
+
+    // While checks are still running (not passed), rewording does not report a passed-run replacement.
+    const whileRunning = await home.batches.revise(REPO, {
+      taskId: FIX.taskId,
+      branch: FIX.branch,
+      head: FIX.head,
+      title: FIX.title,
+      body: "- Updated while running.",
+    });
+    expect(whileRunning.replacedPassedTrial).toBeUndefined();
+    await home.pass();
+    const secondHead = repairTrialOf(home.record())?.head as string;
+    expect(secondHead).not.toBe(firstHead);
+
+    // Once the early run passes, trial.passed is recorded.
+    home.host.report([passed("build"), passed("unit-tests")]);
+    await home.pass();
+    expect(repairTrialOf(home.record())?.passed).toBe(true);
+
+    // Identical title and body do not restart or warn.
+    const sameWords = await home.batches.revise(REPO, {
+      taskId: FIX.taskId,
+      branch: FIX.branch,
+      head: FIX.head,
+      title: FIX.title,
+      body: "- Updated while running.",
+    });
+    expect(sameWords.replacedPassedTrial).toBeUndefined();
+
+    // Changed files (different commit where sameFiles is false) do not emit the same-files warning.
+    const changedFiles = await home.batches.revise(
+      REPO,
+      {
+        taskId: FIX.taskId,
+        branch: FIX.branch,
+        head: FIX_AGAIN.head,
+        title: FIX.title,
+        body: "- Different files.",
+      },
+      () => false,
+    );
+    expect(changedFiles.replacedPassedTrial).toBeUndefined();
+    await home.pass();
+
+    // Pass the new run, then reword What changed at the same commit: replacedPassedTrial names it.
+    const passedHead = repairTrialOf(home.record())?.head as string;
+    home.host.report([passed("build"), passed("unit-tests")]);
+    await home.pass();
+    expect(repairTrialOf(home.record())?.passed).toBe(true);
+
+    const reworded = await home.batches.revise(REPO, {
+      taskId: FIX.taskId,
+      branch: FIX.branch,
+      head: FIX_AGAIN.head,
+      title: FIX.title,
+      body: "- Reworded What changed with identical files.",
+    });
+    expect(reworded.replacedPassedTrial).toEqual({
+      head: passedHead,
+      cause: "words",
+      version: FIX_AGAIN.head,
+    });
+    await home.pass();
+
+    // Pass the run again, then confirm a new commit with identical files (sameFiles true):
+    // replacedPassedTrial names the run with cause "version" and the earlier commit.
+    const thirdPassedHead = repairTrialOf(home.record())?.head as string;
+    home.host.report([passed("build"), passed("unit-tests")]);
+    await home.pass();
+    expect(repairTrialOf(home.record())?.passed).toBe(true);
+
+    const newCommitSameFiles = await home.batches.revise(
+      REPO,
+      {
+        taskId: FIX.taskId,
+        branch: FIX.branch,
+        head: FIX.head,
+        title: FIX.title,
+        body: "- Reworded What changed with identical files.",
+      },
+      () => true,
+    );
+    expect(newCommitSameFiles.replacedPassedTrial).toEqual({
+      head: thirdPassedHead,
+      cause: "version",
+      version: FIX_AGAIN.head,
+    });
+  });
 });

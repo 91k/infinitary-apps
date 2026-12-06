@@ -75,7 +75,7 @@ export const CHECK_CHANGE_TOOL_DESCRIPTION = [
  * its crewmate reads before declaring (docs/forge.md, "Batches of your own").
  */
 export const BATCH_DECLARATION_DESCRIPTION = [
-  "From the task repairing a held batch in your project, declared as the batch-repair skill says, which you read first: fix true makes your own change its fix; sendBack names each change at fault by task key, with the reason its crewmate reads; passed, never beside sendBack, names the held version when a rerun passed its failed checks;",
+  "From the task repairing a held batch in your project, declared as the batch-repair skill says, which you read first: fix true makes your own change its fix; sendBack names each change at fault by task key, with the reason its crewmate reads; passed, never beside sendBack, names the held version or the early run's version when a rerun passed its failed checks;",
   "evidence accounts for every failed test against every change. Give fix, sendBack, passed, or fix with one of them.",
 ].join(" ");
 

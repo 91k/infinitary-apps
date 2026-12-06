@@ -1,4 +1,4 @@
-import type { BatchChange } from "@shared/batches";
+import { type BatchChange, repairTrialOf } from "@shared/batches";
 import { describe, expect, it } from "vitest";
 import { failed, passed, REPO, running, setup } from "../../../tests/helpers/batchesHarness";
 
@@ -137,5 +137,294 @@ describe("a held batch whose version passes on a rerun", () => {
     fresh.approve(EXPORT);
     await fresh.pass();
     expect(await fresh.batches.declarePassed(REPO, fresh.open().head)).toBe("not-held");
+  });
+
+  // Intent: INF-9435 approved plan part 3 (absorbs INF-8069): batch.passed accepts the early
+  // run's version as well as the held version, answers only the failed checks named there,
+  // leaves the held version held, and lets the fix approved at that version merge that commit.
+  it("credits a declared pass at the early run's version, leaves the held version held, and merges that commit when the fix is approved", async () => {
+    const home = await heldBatch();
+    const held = home.open();
+    home.builtOn.set(FIX.head, held.head);
+    expect(await home.batches.declareFix(REPO, FIX.taskId, FIX.head)).toBeUndefined();
+    const { taskId, branch, head, title, body } = FIX;
+    await home.batches.revise(REPO, { taskId, branch, head, title, body });
+    await home.pass();
+
+    const trial = repairTrialOf(home.record());
+    expect(trial).toBeDefined();
+    const trialHead = trial?.head as string;
+    expect(trialHead).not.toBe(held.head);
+
+    // One check fails on the early run; the held version's own hold stays unchanged.
+    home.host.report([passed("build"), passed("unit-tests"), failed("mac-test")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(repairTrialOf(home.record())?.failed).toEqual(["mac-test"]);
+
+    expect(
+      await home.batches.declarePassed(REPO, trialHead, undefined, FIX.taskId),
+    ).toBeUndefined();
+    expect(home.record().repairSet?.passed).toEqual({ head: trialHead, checks: ["mac-test"] });
+    // The held version stays held with its own failed checks; nothing merges before approval.
+    expect(home.open().hold).toMatchObject({ head: held.head, checks: ["unit-tests", "lint"] });
+    await home.pass();
+    expect(home.host.merges).toEqual([]);
+    expect(home.open().hold).toMatchObject({ head: held.head, checks: ["unit-tests", "lint"] });
+    expect(repairTrialOf(home.record())?.failed).toBeUndefined();
+    expect(repairTrialOf(home.record())?.passed).toBe(true);
+
+    // Approving the fix at the credited early run's version and words merges that exact commit.
+    home.approve(FIX);
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.head)).toEqual([trialHead]);
+    expect(home.record().open).toBeUndefined();
+    expect(home.record().receipts.map((receipt) => receipt.taskId)).toEqual([
+      "t-parser",
+      "t-export",
+      "t-fix",
+    ]);
+  });
+
+  it("keeps the early run failed when a check it did not answer fails at the early run's version", async () => {
+    const home = await heldBatch();
+    const held = home.open();
+    home.builtOn.set(FIX.head, held.head);
+    expect(await home.batches.declareFix(REPO, FIX.taskId, FIX.head)).toBeUndefined();
+    const { taskId, branch, head, title, body } = FIX;
+    await home.batches.revise(REPO, { taskId, branch, head, title, body });
+    await home.pass();
+
+    const trialHead = repairTrialOf(home.record())?.head as string;
+    home.host.report([passed("build"), failed("mac-test"), running("windows-test")]);
+    home.host.ready("clean");
+    await home.pass();
+    expect(repairTrialOf(home.record())?.failed).toEqual(["mac-test"]);
+
+    expect(await home.batches.declarePassed(REPO, trialHead)).toBeUndefined();
+    home.host.report([passed("build"), failed("mac-test"), failed("windows-test")]);
+    await home.pass();
+
+    expect(repairTrialOf(home.record())?.failed).toEqual(["windows-test"]);
+    expect(repairTrialOf(home.record())?.passed).toBeUndefined();
+    expect(home.open().hold).toMatchObject({ head: held.head, checks: ["unit-tests", "lint"] });
+    expect(home.host.merges).toEqual([]);
+
+    // Crediting the later failure at the same early-run commit unions with the first credited check
+    // instead of dropping mac-test, so the run passes and merges when the fix is approved.
+    expect(await home.batches.declarePassed(REPO, trialHead)).toBeUndefined();
+    expect(home.record().repairSet?.passed).toEqual({
+      head: trialHead,
+      checks: ["mac-test", "windows-test"],
+    });
+    await home.pass();
+    expect(repairTrialOf(home.record())?.failed).toBeUndefined();
+    expect(repairTrialOf(home.record())?.passed).toBe(true);
+
+    home.approve(FIX);
+    await home.pass();
+    expect(home.host.merges.map((merge) => merge.head)).toEqual([trialHead]);
+  });
+
+  it("refuses declarePassed when no failed checks are recorded yet at that version and unions repeated passes on the held version", async () => {
+    const home = await heldBatch();
+    const held = home.open();
+    home.builtOn.set(FIX.head, held.head);
+    expect(await home.batches.declareFix(REPO, FIX.taskId, FIX.head)).toBeUndefined();
+    const { taskId, branch, head, title, body } = FIX;
+    await home.batches.revise(REPO, { taskId, branch, head, title, body });
+    await home.pass();
+
+    // Before the early run has any failed checks read, declaring passed there is refused.
+    const trialHead = repairTrialOf(home.record())?.head as string;
+    expect(await home.batches.declarePassed(REPO, trialHead)).toBe("no-failed-checks");
+    expect(home.record().repairSet?.passed).toBeUndefined();
+
+    // On the held version, a second pass after a later check fails unions with the earlier pass.
+    const heldOnly = await heldBatch();
+    const heldVersion = heldOnly.open();
+    heldOnly.host.report([
+      passed("build"),
+      failed("unit-tests"),
+      failed("lint"),
+      failed("journeys"),
+    ]);
+    heldOnly.host.ready("clean");
+    expect(await heldOnly.batches.declarePassed(REPO, heldVersion.head)).toBeUndefined();
+    await heldOnly.pass();
+    expect(heldOnly.open().hold).toMatchObject({ head: heldVersion.head, checks: ["journeys"] });
+
+    expect(await heldOnly.batches.declarePassed(REPO, heldVersion.head)).toBeUndefined();
+    expect(heldOnly.record().repairSet?.passed).toEqual({
+      head: heldVersion.head,
+      checks: ["unit-tests", "lint", "journeys"],
+    });
+    await heldOnly.pass();
+    expect(heldOnly.host.merges.map((merge) => merge.head)).toEqual([heldVersion.head]);
+  });
+
+  it("accepts declarePassed at the early run's version after a send-back beside a fix while refusing the held version", async () => {
+    const home = await heldBatch();
+    const held = home.open();
+    home.builtOn.set(FIX.head, held.head);
+    expect(
+      await home.batches.answer(
+        REPO,
+        {
+          action: "send-back",
+          head: held.head,
+          changes: [{ taskId: "t-parser", reason: "its date test fails" }],
+        },
+        FIX.taskId,
+        FIX.taskId,
+        FIX.head,
+      ),
+    ).toBeUndefined();
+    const { taskId, branch, head, title, body } = FIX;
+    await home.batches.revise(REPO, { taskId, branch, head, title, body });
+    await home.pass();
+
+    const trialHead = repairTrialOf(home.record())?.head as string;
+    home.host.report([passed("build"), failed("mac-test")]);
+    home.host.ready("clean");
+    await home.pass();
+
+    expect(await home.batches.declarePassed(REPO, held.head)).toBe("sent-back");
+    expect(await home.batches.declarePassed(REPO, trialHead)).toBeUndefined();
+    home.approve(FIX);
+    await home.pass();
+
+    expect(home.host.merges.map((merge) => merge.head)).toEqual([trialHead]);
+    expect(home.record().receipts.map((receipt) => receipt.taskId)).toEqual(["t-export", "t-fix"]);
+  });
+});
+
+// Formal verification (INF-9435 approved plan part 3):
+// Rule: A declared pass answers failed checks only at the version it names and never ends the
+// held version's hold.
+// Method: fixed-seed property test over declarePassed and follow across generated sequences of
+// check states, early runs, declared passes, and fix approvals.
+describe("property: a declared pass answers failed checks only at its named version and never ends the held version's hold", () => {
+  const SEED = 0x9435;
+  const CASES = 30;
+  const STEPS = 10;
+  const CHECKS = ["build", "unit-tests", "lint", "mac-test", "windows-test"] as const;
+
+  function rng(seed: number) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+    };
+  }
+
+  it("holds across 30 seeded sequences of declarePassed, check readings, early runs, and approvals", async () => {
+    const next = rng(SEED);
+    for (let c = 0; c < CASES; c++) {
+      const home = await heldBatch();
+      const held = home.open();
+      home.builtOn.set(FIX.head, held.head);
+      expect(await home.batches.declareFix(REPO, FIX.taskId, FIX.head)).toBeUndefined();
+      await home.pass();
+
+      let trialStarted = false;
+      let fixApproved = false;
+      let lastReport: ReturnType<typeof passed>[] = [
+        passed("build"),
+        failed("unit-tests"),
+        failed("lint"),
+      ];
+
+      for (let s = 0; s < STEPS; s++) {
+        if (!home.record().open) break;
+        const where = `case ${c} step ${s}`;
+        const roll = next();
+
+        if (!trialStarted && roll < 0.35) {
+          const { taskId, branch, head, title, body } = FIX;
+          await home.batches.revise(REPO, { taskId, branch, head, title, body });
+          await home.pass();
+          trialStarted = Boolean(repairTrialOf(home.record()));
+        } else if (roll < 0.6) {
+          // Report a random combination of check states on the current PR head.
+          const states = CHECKS.map((name) => {
+            const r = next();
+            return r < 0.55 ? passed(name) : r < 0.85 ? failed(name) : running(name);
+          });
+          lastReport = states;
+          home.host.report(states);
+          if (next() < 0.7) home.host.ready("clean");
+        } else if (roll < 0.85) {
+          // Declare passed at the held version, the early run's version, or an unrelated version.
+          const trial = repairTrialOf(home.record());
+          const targetRoll = next();
+          const target =
+            targetRoll < 0.45 && trial ? trial.head : targetRoll < 0.8 ? held.head : PARSER.head;
+          const beforePassed = home.record().repairSet?.passed;
+          const beforeHold = home.record().open?.hold;
+          const refused = await home.batches.declarePassed(REPO, target);
+          if (target === PARSER.head) {
+            expect(refused, where).toBe(beforeHold ? "other-version" : "not-held");
+            expect(home.record().repairSet?.passed, where).toEqual(beforePassed);
+          } else if (refused === undefined && trial && target === trial.head) {
+            // Declaring a pass at the early run's version must never end the held version's hold.
+            expect(home.record().open?.hold, where).toEqual(beforeHold);
+            expect(home.record().repairSet?.passed?.head, where).toBe(trial.head);
+          }
+        } else if (!fixApproved) {
+          home.approve(FIX);
+          fixApproved = true;
+        }
+
+        const beforePass = home.record();
+        const trialBefore = repairTrialOf(beforePass);
+        const passedBefore = beforePass.repairSet?.passed;
+        await home.pass();
+        const afterPass = home.record();
+        const trialAfter = repairTrialOf(afterPass);
+
+        // Invariant 1: a pass declared at the early run's version never ends the held version's
+        // hold while the batch has not promoted and merged that early run.
+        if (
+          passedBefore &&
+          trialBefore &&
+          passedBefore.head === trialBefore.head &&
+          afterPass.open &&
+          afterPass.open.head === held.head
+        ) {
+          expect(afterPass.open.hold?.head, where).toBe(held.head);
+        }
+
+        // Invariant 2: any red check at the active head that is NOT answered by a declared pass
+        // naming that exact head must never be treated as passing.
+        const redNames = lastReport
+          .filter((item) => item.state === "failure")
+          .map((item) => item.name);
+        if (trialBefore && trialAfter && trialAfter.head === trialBefore.head) {
+          const answeredAtTrial = passedBefore?.head === trialAfter.head ? passedBefore.checks : [];
+          const unanswered = redNames.filter((name) => !answeredAtTrial.includes(name));
+          if (unanswered.length > 0) {
+            expect(trialAfter.passed, where).toBeUndefined();
+            expect(
+              home.host.merges.some((m) => m.head === trialAfter.head),
+              where,
+            ).toBe(false);
+          }
+        }
+        if (!trialBefore && afterPass.open?.head === held.head) {
+          const answeredAtHeld = passedBefore?.head === held.head ? passedBefore.checks : [];
+          const unanswered = redNames.filter((name) => !answeredAtHeld.includes(name));
+          if (unanswered.length > 0) {
+            expect(
+              home.host.merges.some((m) => m.head === held.head),
+              where,
+            ).toBe(false);
+          }
+        }
+      }
+    }
   });
 });

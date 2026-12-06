@@ -61,31 +61,28 @@ export type TrialOwner = {
 export type ConfirmedFix = Pick<BatchChange, "taskId" | "branch" | "head" | "title" | "body">;
 
 /**
- * Start the early run for a fix whose story was just confirmed: the batch is held for its
- * checks at its version, no rerun is declared passed there, the version carries a declared
- * fix (after a send-back beside a fix, the awaited one) and is not approved yet. The held
- * members, less any sent back, and the fix's own difference from the newest held version are
- * combined, pushed to the batch's branch and pull request, and kept as the run; the line does
- * not join. Anything else starts nothing and pushes nothing: the batch goes on as without it.
+ * Resolve whether `fix` would start or restart an early run on `repoId`, shared by `startTrial`
+ * and `Batches.revise` so their eligibility guards cannot drift.
  */
-export async function startTrial(owner: TrialOwner, repoId: string, fix: ConfirmedFix) {
+export function trialStartTarget(owner: TrialOwner, repoId: string, fix: ConfirmedFix) {
   const { options } = owner;
   const repo = options.repos.get(repoId);
   const record = owner.record(repoId);
   const open = record.open;
   const hold = open?.hold;
   const rs = record.repairSet;
-  if (!repo || !open || !hold || open.number === undefined) return;
+  if (!repo || !open || !hold || open.number === undefined) return undefined;
   if (hold.reason !== "checks" || hold.head !== open.head || !owner.atBatchAddress(repo, open))
-    return;
-  if (rs?.passed?.head === open.head || open.unconfirmed || open.queued) return;
+    return undefined;
+  if (rs?.passed?.head === open.head || open.unconfirmed || open.queued) return undefined;
   // Do not start an early run while a held member or joined fix holds an active refusal.
-  if (hasMemberRefusal(record) || hasJoinedFixRefusal(record)) return;
+  if (hasMemberRefusal(record) || hasJoinedFixRefusal(record)) return undefined;
   const repair = declarationOf(record, fix);
-  if (!repair || !options.live(fix.taskId)) return;
-  if (rs?.awaits && !declarationsOf(record, fix).includes(rs.awaits)) return;
+  if (!repair || !options.live(fix.taskId)) return undefined;
+  if (rs?.awaits && !declarationsOf(record, fix).includes(rs.awaits)) return undefined;
   // Approved already at this version: it joins the held changes as without a run.
-  if (record.line.some((entry) => entry.taskId === fix.taskId && entry.head === fix.head)) return;
+  if (record.line.some((entry) => entry.taskId === fix.taskId && entry.head === fix.head))
+    return undefined;
   const currentTrial = repairTrialOf(record);
   const earlier = currentTrial?.members.at(-1);
   if (
@@ -94,7 +91,23 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
     earlier?.title === fix.title &&
     earlier.body === fix.body
   )
-    return;
+    return undefined;
+  return { repo, record, open, hold, rs, repair, currentTrial };
+}
+
+/**
+ * Start the early run for a fix whose story was just confirmed: the batch is held for its
+ * checks at its version, no rerun is declared passed there, the version carries a declared
+ * fix (after a send-back beside a fix, the awaited one) and is not approved yet. The held
+ * members, less any sent back, and the fix's own difference from the newest held version are
+ * combined, pushed to the batch's branch and pull request, and kept as the run; the line does
+ * not join. Anything else starts nothing and pushes nothing: the batch goes on as without it.
+ */
+export async function startTrial(owner: TrialOwner, repoId: string, fix: ConfirmedFix) {
+  const target = trialStartTarget(owner, repoId, fix);
+  if (!target) return;
+  const { options } = owner;
+  const { repo, record, open, hold, rs, repair, currentTrial } = target;
   const forge = options.forgeFor(repo);
   const at = options.now();
   const heldBase = rs?.fixes.find((f) => f.taskId === repair)?.base;
@@ -264,7 +277,7 @@ export async function followTrial(
       if (written === null) return record;
       if (written) {
         const taken = { ...trial, head: written, generated: written };
-        const { failed: _failed, ...run } = taken;
+        const { failed: _failed, passed: _passed, ...run } = taken;
         return owner.save(repo.id, setTrial(record, repair, run));
       }
     }
@@ -289,10 +302,17 @@ export async function followTrial(
     title: pull.title ?? "",
   };
   const checks = await forge.checks(change);
-  owner.read(repo.id, trial.head, checks.items);
+  const answered =
+    record.repairSet?.passed?.head === trial.head ? record.repairSet.passed.checks : [];
+  const items = checks.items.map((item) =>
+    isRedCheckState(item.state) && answered.includes(item.name)
+      ? { ...item, state: "success" as const }
+      : item,
+  );
+  owner.read(repo.id, trial.head, items);
   const summary = checkSnapshotSummary({
     headSha: trial.head,
-    items: checks.items,
+    items,
     ...(checks.complete !== undefined ? { complete: checks.complete } : {}),
     ...(checks.problem ? { problem: checks.problem } : {}),
     absenceDeclared: trial.members.every((member) =>
@@ -300,27 +320,27 @@ export async function followTrial(
     ),
   });
   if (summary.overall === "red") {
-    const failed = checks.items
-      .filter((item) => isRedCheckState(item.state))
-      .map((item) => item.name);
+    const failed = items.filter((item) => isRedCheckState(item.state)).map((item) => item.name);
     const inLine = approvedFixInLine(options, repo, record);
     const current = inLine === record ? record : owner.save(repo.id, inLine);
-    if (JSON.stringify(trial.failed) === JSON.stringify(failed)) return current;
-    const saved = owner.save(repo.id, setTrial(current, repair, { ...trial, failed }));
+    if (!trial.passed && JSON.stringify(trial.failed) === JSON.stringify(failed)) return current;
+    const { passed: _passed, ...run } = trial;
+    const saved = owner.save(repo.id, setTrial(current, repair, { ...run, failed }));
     if (!trial.failed) {
       options.note(BATCH_WORDS.trialFailed(repo.name, owner.label(repo, open), failed));
       options.trialFailed?.({
         repo,
         open: saved.open as OpenBatch,
-        trial: { ...trial, failed },
+        trial: { ...run, failed },
       });
       if (approved) options.settle([trial.task]);
     }
     return saved;
   }
-  if (trial.failed) {
-    const { failed: _failed, ...run } = trial;
-    record = owner.save(repo.id, setTrial(record, repair, run));
+  const green = summary.overall === "green";
+  if (trial.failed || Boolean(trial.passed) !== green) {
+    const { failed: _failed, passed: _passed, ...run } = trial;
+    record = owner.save(repo.id, setTrial(record, repair, green ? { ...run, passed: true } : run));
   }
   if (!approved) return record;
   // Never promote or recombine while a held member's approval ended (promoting would

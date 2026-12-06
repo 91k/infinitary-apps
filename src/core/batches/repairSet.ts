@@ -317,10 +317,13 @@ export function trialStands(record: BatchRecord): boolean {
 export function withoutTrial(record: BatchRecord): BatchRecord {
   const rs = record.repairSet;
   if (!rs?.fixes.some((fix) => fix.trial)) return record;
+  const { passed, ...rsRest } = rs;
+  const keepPassed = passed !== undefined && passed.head === record.open?.head ? { passed } : {};
   return {
     ...record,
     repairSet: {
-      ...rs,
+      ...rsRest,
+      ...keepPassed,
       fixes: rs.fixes.map(({ trial: _trial, ...fix }) => fix),
     },
   };
@@ -330,10 +333,16 @@ export function withoutTrial(record: BatchRecord): BatchRecord {
 export function setTrial(record: BatchRecord, repair: string, trial: BatchTrial): BatchRecord {
   const rs = record.repairSet;
   if (!rs) return record;
+  const { passed, ...rsRest } = rs;
+  const keepPassed =
+    passed !== undefined && (passed.head === record.open?.hold?.head || passed.head === trial.head)
+      ? { passed }
+      : {};
   return {
     ...record,
     repairSet: {
-      ...rs,
+      ...rsRest,
+      ...keepPassed,
       fixes: rs.fixes.map((fix) => {
         if (fix.taskId !== repair) {
           const { trial: _other, ...rest } = fix;
@@ -423,7 +432,7 @@ export function clearMemberRefusal(
  * held for its checks and the record holds no answer to that hold: no fix
  * of its own declared, no fix awaited after its send-back, no send-back
  * made since the hold began, and no rerun declared passed at the held
- * version. A hold for the project's merge setting or a rule where it lives
+ * version or its early run's version. A hold for the project's merge setting or a rule where it lives
  * asks nothing of a repair, and a batch no longer held owes nothing.
  */
 export function repairUnanswered(record: BatchRecord, taskId: string): boolean {
@@ -432,7 +441,9 @@ export function repairUnanswered(record: BatchRecord, taskId: string): boolean {
   const rs = record.repairSet;
   if (!open || hold?.reason !== "checks" || open.repair !== taskId) return false;
   if (rs?.fixes.some((f) => f.taskId === taskId) || rs?.awaits === taskId) return false;
-  if (rs?.passed?.head === hold.head) return false;
+  const trial = repairTrialOf(record);
+  if (rs?.passed && (rs.passed.head === hold.head || (trial && rs.passed.head === trial.head)))
+    return false;
   // A send-back is saved before the combine it starts, which may not finish: the hold can outlive it.
   return !record.sentBack?.some((entry) => entry.number === open.number && entry.at >= hold.at);
 }

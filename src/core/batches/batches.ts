@@ -95,6 +95,7 @@ import {
   type Standing,
   sentBackOf,
   standing,
+  trialStands,
   unfixed,
   withBases,
   withdraw,
@@ -111,6 +112,7 @@ import {
   mergedAtTrial,
   startTrial,
   type TrialOwner,
+  trialStartTarget,
 } from "./trial";
 import { BATCH_WORDS } from "./words";
 
@@ -510,7 +512,10 @@ export class Batches {
   async revise(
     repoId: string,
     change: Omit<ConfirmedFix, "branch"> & Partial<Pick<ConfirmedFix, "branch">>,
-  ): Promise<void> {
+    sameFiles?: (first: string, second: string) => boolean,
+  ): Promise<{
+    replacedPassedTrial?: { head: string; cause: "words" | "version"; version: string };
+  }> {
     let member = false;
     const changed = await this.write(repoId, (record) => {
       const restored = [...record.line, ...(record.open?.members ?? [])].find(
@@ -538,13 +543,33 @@ export class Batches {
       if (member) this.stories.described.delete(repoId);
       return JSON.stringify(next) === JSON.stringify(record) ? record : next;
     });
-    // A held batch's declared fix starts the batch's own checks with it (`startTrial`).
+    // Check before kicking off `startTrial` whether this confirm will restart an already-passed
+    // early run with the same files, sharing `trialStartTarget` so eligibility cannot drift.
     const { branch } = change;
+    const target = branch
+      ? trialStartTarget(this.trials, repoId, { ...change, branch })
+      : undefined;
+    const trial = target?.currentTrial;
+    const replacedPassedTrial =
+      target &&
+      trial?.passed &&
+      !trial.failed &&
+      trial.task === change.taskId &&
+      trialStands(target.record) &&
+      (trial.version === change.head || Boolean(sameFiles?.(trial.version, change.head)))
+        ? {
+            head: trial.head,
+            cause: (trial.version !== change.head ? "version" : "words") as "words" | "version",
+            version: trial.version,
+          }
+        : undefined;
+    // A held batch's declared fix starts the batch's own checks with it (`startTrial`).
     if (branch)
       void this.serial(repoId, () => startTrial(this.trials, repoId, { ...change, branch })).catch(
         (caught: unknown) => console.warn(`[batches] ${repoId}: ${gitFailure(caught)}`),
       );
     if (changed || member) void this.pass(repoId);
+    return replacedPassedTrial ? { replacedPassedTrial } : {};
   }
 
   /** What an early run with a held batch's fix reaches of this owner (`TrialOwner`). */

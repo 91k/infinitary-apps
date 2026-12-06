@@ -6,7 +6,8 @@ Every alpha and stable publishes them at the configured public destination besid
 
 ## What is built
 
-`linux-packages.yml` builds them on Ubuntu 24.04 from `electron-builder.linux.yml`, which extends `electron-builder.yml`:
+`linux-packages.yml` builds them from one chip-aware `electron-builder.linux.yml` (which extends `electron-builder.yml`): x64 on Ubuntu 24.04 and arm64 on GitHub's hosted `ubuntu-24.04-arm`.
+For x64, the packages are:
 
 | System | Package | Made by |
 | --- | --- | --- |
@@ -16,6 +17,9 @@ Every alpha and stable publishes them at the configured public destination besid
 | NixOS | `infinitary`, or `infinitary-alpha` for an alpha | `packaging/linux/nix/package.nix.in` |
 | Any other Linux | `infinitary-<version>-linux-x86_64.AppImage` | electron-builder |
 
+For arm64, electron-builder builds `infinitary-<version>-linux-arm64.deb`, `infinitary-<version>-linux-aarch64.rpm` and `infinitary-<version>-linux-arm64.AppImage` (using electron-builder's static AppImage runtime `toolsets.appimage=1.0.3`, since its legacy FUSE 2 arm64 runtime links against unversioned `libz.so`), and `scripts/linux-recipes.ts` renders the Arch (`aarch64`) and Nix (`aarch64-linux`) recipes from the arm64 Ubuntu package.
+Only x64 packages are published by releases today; the arm64 packages are built and checked in `linux-packages.yml` and kept on the run's `linux-packages-arm64` artifact.
+
 The app installs to `/opt/infinitary` with the command `infinitary`.
 Every package names Infinitary's website, `https://getinfinitary.com/`, as its homepage: the Ubuntu package's `Homepage` and the Fedora package's `URL` come from `extraMetadata.homepage` in `electron-builder.linux.yml`, since electron-builder otherwise names the source repository instead of the website, and the Arch recipe's `url` and the Nix package's `meta.homepage` are in their templates.
 Each package names itself in the app's resources folder, `resources/package-type` (`deb`, `rpm`, `arch` or `nix`), which the update notice reads to know how this installation updates; the deb and rpm get theirs from `packaging/linux/package-type/` through electron-builder's `fpm` option, and the AppImage is told by its runtime instead.
@@ -23,10 +27,10 @@ The install folder takes the package's name rather than the app's because Chromi
 Each package carries only Linux's own speech library and koffi's Linux addon, unpacked from the archive.
 The electron fuses are the Mac's (`docs/architecture.md` section 4).
 The build rebuilds no native module for Electron (`npmRebuild: false` in `electron-builder.linux.yml`).
-The one native module the app ships with a `binding.gyp`, better-sqlite3, carries a Node-API build for Linux x64 that Electron loads as it is, and its `binding.gyp` builds nothing beside that build.
+The one native module the app ships with a `binding.gyp`, better-sqlite3, carries Node-API builds for Linux x64 and arm64 that Electron loads as they are, and its `binding.gyp` builds nothing beside those builds.
 So a rebuild would only download Electron's headers to build nothing, and that download fails when the network stalls for half a second.
 Its client, node-gyp, gives each of the server's IPv4 addresses a quarter of a second (Node's address-family autoselection), the IPv6 addresses fail at once on a machine with no IPv6 route, such as the PC's virtual machines, and it does not try again after a connection times out.
-`tests/linux-native-modules.test.ts` holds every production dependency with a `binding.gyp` to a Node-API build of its own for Linux x64, since one built for a single Node's ABI would load in Node and fail in the packaged app.
+`tests/linux-native-modules.test.ts` holds every production dependency with a `binding.gyp` to a Node-API build of its own for Linux x64 and arm64, since one built for a single Node's ABI would load in Node and fail in the packaged app, and checks that `electron-builder.linux.yml` keeps only the target chip's Linux glibc native files.
 
 ## The old program path
 
@@ -186,6 +190,8 @@ They take the action and its script from the workflow's own commit, as they take
 - the Arch recipe, built with `makepkg` and installed with `pacman`, in a clean `archlinux:latest` container;
 - the AppImage in a clean `fedora:latest` container with a desktop's libraries and no git, where it must ask for git and quit when told to, and then, with git installed, the journey below; the check finds, photographs and answers that question with xdotool and ImageMagick from the same container's packages;
 - the Nix package, built with `nix-build` against nixos-26.05 and run from the Nix store on the runner.
+
+On arm64 (`build-arm64` and `check-arm64`, always on GitHub's hosted `ubuntu-24.04-arm`), the same journey runs on the Ubuntu 24.04 machine with AppArmor's restriction on, `ubuntu:24.04` and `ubuntu:26.04` containers, a `fedora:latest` container, a `menci/archlinuxarm:latest` container (since Arch's official image is x64 only), the AppImage in a `fedora:latest` container, and Nix on the runner.
 
 Every job runs on the label the repository variable `LINUX_RUNNER` names, the PC's fresh virtual machines, and the 26.04 machine on that label with `-2604` (`shell-pc-linux-2604`); with the variable unset, each runs on GitHub's hosted Ubuntu of its release (`docs/testing.md`, "Notes").
 A publishing release uses `RELEASE_LINUX_PACKAGES_RUNNER` for the build and checks when set, adding `-2604` for the Ubuntu 26.04 host check.

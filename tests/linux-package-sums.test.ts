@@ -178,7 +178,7 @@ type Step = {
 
 const ACTION = ".github/actions/linux-packages";
 const action = loadYamlFile(`${ACTION}/action.yml`) as {
-  inputs: Record<string, { required?: boolean }>;
+  inputs: Record<string, { required?: boolean; default?: string }>;
   runs: { using: string; steps: Step[] };
 };
 
@@ -213,9 +213,12 @@ function fetchInJob(
   installed: string | undefined;
 } {
   const build = given?.build ?? built();
-  const inputs = given?.inputs ?? {
-    sums: build.sums,
-    path: join(scratchDir("linux-package-job-"), "linux-packages"),
+  const inputs = {
+    "artifact-name": action.inputs["artifact-name"]?.default ?? "linux-packages",
+    ...(given?.inputs ?? {
+      sums: build.sums,
+      path: join(scratchDir("linux-package-job-"), "linux-packages"),
+    }),
   };
   const { path } = inputs;
   const steps: Record<string, { outcome: string; outputs: Record<string, string> }> = {};
@@ -232,7 +235,7 @@ function fetchInJob(
     const outputs: Record<string, string> = {};
     let ok = true;
     if (step.uses?.startsWith("actions/download-artifact@")) {
-      expect(step.with?.name).toBe("linux-packages");
+      expect(workflowString(step.with?.name ?? "", { inputs })).toBe(inputs["artifact-name"]);
       // The download lands where the step says, which must be the job's folder.
       const into = workflowString(step.with?.path ?? "", { inputs });
       expect(into).toBe(path);
@@ -271,11 +274,13 @@ describe("the check job's fetch of the Linux packages", () => {
   it("takes the build's list and the folder, and runs as a composite action", () => {
     expect(action.runs.using).toBe("composite");
     expect(Object.keys(action.inputs).toSorted()).toEqual([
+      "artifact-name",
       "github-token",
       "path",
       "run-id",
       "sums",
     ]);
+    expect(action.inputs["artifact-name"]?.default).toBe("linux-packages");
     expect([action.inputs.path?.required, action.inputs.sums?.required]).toEqual([true, true]);
   });
 

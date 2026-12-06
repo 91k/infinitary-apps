@@ -36,6 +36,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-alpha\.(0|[1-9]\d*))?$/;
 
 type Channel = "stable" | "alpha";
+export type LinuxChip = "x64" | "arm64";
+
+const CHIP_FIELDS: Record<LinuxChip, { arch: string; nixPlatform: string; muslLibc: string }> = {
+  x64: { arch: "x86_64", nixPlatform: "x86_64-linux", muslLibc: "libc.musl-x86_64.so.1" },
+  arm64: { arch: "aarch64", nixPlatform: "aarch64-linux", muslLibc: "libc.musl-aarch64.so.1" },
+};
+
+function chipOfDeb(debName: string): LinuxChip {
+  return debName.endsWith("-arm64.deb") ? "arm64" : "x64";
+}
 
 export type RecipeInput = {
   /** The logical version: X.Y.Z or X.Y.Z-alpha.N. */
@@ -45,6 +55,8 @@ export type RecipeInput = {
    * stable version handed to alpha takes alpha's package names.
    */
   channel?: Channel;
+  /** The Linux chip this recipe targets; inferred from debName when omitted. */
+  chip?: LinuxChip;
   debName: string;
   /** Its SHA-256, in hex. */
   sha256: string;
@@ -108,11 +120,14 @@ export function renderRecipes(input: RecipeInput): { pkgbuild: string; nix: stri
     throw new Error(`stable never carries the alpha version ${input.version}`);
   }
   const other: Channel = channel === "alpha" ? "stable" : "alpha";
+  const chip = input.chip ?? chipOfDeb(input.debName);
+  const chipFields = CHIP_FIELDS[chip];
   const marker = JSON.stringify({ schemaVersion: 1, channel, version: input.version });
   const pkgbuild = fill(readFileSync(join(root, "packaging/linux/aur/PKGBUILD.in"), "utf8"), {
     PKGNAME: PACKAGE_NAMES[channel].arch,
     // Arch versions take no hyphen.
     PKGVER: input.version.replace("-", "_"),
+    ARCH: chipFields.arch,
     CONFLICTS: `'infinitary' 'firstmate-3000' '${PACKAGE_NAMES[other].arch}'`,
     REPLACES: `'firstmate-3000' '${FIRSTMATE_ARCH_NAMES[channel]}'`,
     DEBNAME: input.debName,
@@ -125,6 +140,8 @@ export function renderRecipes(input: RecipeInput): { pkgbuild: string; nix: stri
     VERSION: input.version,
     URL: input.url,
     HASH: `sha256-${Buffer.from(input.sha256, "hex").toString("base64")}`,
+    MUSLLIBC: chipFields.muslLibc,
+    NIXPLATFORM: chipFields.nixPlatform,
     MARKER: marker,
   });
   return { pkgbuild, nix };

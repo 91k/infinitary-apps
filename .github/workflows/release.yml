@@ -1736,6 +1736,7 @@ jobs:
           - journeys-full-source-desktop-6
           - sign
           - linux-packages-build
+          - linux-packages-build-arm64
           - linux-packages-check-ubuntu-host-ubuntu-24.04
           - linux-packages-check-ubuntu-host-ubuntu-26.04
           - linux-packages-check-ubuntu-ubuntu:24.04
@@ -1744,6 +1745,13 @@ jobs:
           - linux-packages-check-arch-archlinux:latest
           - linux-packages-check-appimage-fedora:latest
           - linux-packages-check-nix-ubuntu-24.04
+          - linux-packages-check-arm64-ubuntu-host-ubuntu-24.04-arm
+          - linux-packages-check-arm64-ubuntu-ubuntu:24.04
+          - linux-packages-check-arm64-ubuntu-ubuntu:26.04
+          - linux-packages-check-arm64-fedora-fedora:latest
+          - linux-packages-check-arm64-arch-menci/archlinuxarm:latest
+          - linux-packages-check-arm64-appimage-fedora:latest
+          - linux-packages-check-arm64-nix-ubuntu-24.04-arm
           - windows-build
           - windows-check
           - mac-installer-build

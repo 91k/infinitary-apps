@@ -9,7 +9,7 @@ source:
   "#notes-and-decisions":
     "bf6b3aee1900440d"
   "#answering-a-decision":
-    "f8589edcef5be450"
+    "1a7c11089dffd9a4"
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
@@ -25,11 +25,11 @@ source:
   "#links-in-a-card":
     "258c94a7e72b5fe8"
   "#merge-cards":
-    "ab5bbeeb4528aa03"
+    "a40769bf23778a27"
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "b775d81ff78d7033"
+    "74377ec88be08c7d"
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -92,6 +92,7 @@ Hacer clic dentro de la tarjeta nunca envía nada por sí solo.
 - Una pregunta que puedes omitir marca esa opción como **Predeterminada**.
   Si no tocas la pregunta, tu respuesta es la predeterminada.
 - Un contador junto a los botones dice cuántas preguntas todavía necesitan respuesta.
+  Cuando los botones no caben en una fila, el contador y **Rechazar** se colocan junto al campo de respuesta.
 - Cada pregunta con opciones termina con **Otra cosa**.
   Elígela y escribe tu propia respuesta en el campo que se abre.
 
@@ -222,6 +223,7 @@ No hay una puntuación global.
 **Archivos para guardar.**
 Un cambio puede traerte archivos para conservar, como un documento que edita o una imagen hecha a partir de él.
 Cada uno tiene una fila con **Guardar**, y nada llega a tu computadora hasta que lo pulsas.
+Cuando las palabras de la tarjeta necesitan el espacio, dos o más archivos se pliegan en una sola fila que los nombra, con **Mostrar todo** y **Guardar todo**.
 Un archivo del cambio sale de la versión que se ofrece, y la fila indica cuándo un archivo se hizo a partir de una versión anterior.
 
 **Los botones.**
@@ -254,5 +256,5 @@ Si no funcionó, pega lo que viste en su campo y elige **Falló**, y tu primer o
 
 Una tarjeta que respondiste se guarda.
 Abre su tarea y elige la pestaña **Tarjetas** para volver a leerla, con lo que elegiste.
-Si la tarjeta traía archivos, vuelven a aparecer debajo con **Guardar** (o **Abrir** una vez guardados) y **Guardar todo** cuando se pliegan cinco o más, desde la última versión de la tarjeta; nada se copia hasta que los presionas.
+Si la tarjeta traía archivos, vuelven a aparecer debajo con **Guardar** (o **Abrir** una vez guardados) y **Guardar todo** cuando se pliegan, desde la última versión de la tarjeta; nada se copia hasta que los presionas.
 [Toda la conversación](/es/the-first-mate/#the-whole-conversation) también enumera las tarjetas que respondiste, en su vista **Tarjetas**.

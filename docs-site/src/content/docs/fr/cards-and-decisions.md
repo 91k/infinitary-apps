@@ -9,7 +9,7 @@ source:
   "#notes-and-decisions":
     "bf6b3aee1900440d"
   "#answering-a-decision":
-    "f8589edcef5be450"
+    "1a7c11089dffd9a4"
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
@@ -25,11 +25,11 @@ source:
   "#links-in-a-card":
     "258c94a7e72b5fe8"
   "#merge-cards":
-    "ab5bbeeb4528aa03"
+    "a40769bf23778a27"
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "b775d81ff78d7033"
+    "74377ec88be08c7d"
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -92,6 +92,7 @@ Cliquer dans la carte n’envoie jamais rien à lui seul.
 - Une question que vous pouvez passer étiquette plutôt cette option **Par défaut**.
   Si vous ne touchez pas à la question, votre réponse est celle par défaut.
 - Un compteur près des boutons indique combien de questions attendent encore une réponse.
+  Quand les boutons ne tiennent pas sur une ligne, le compteur et **Refuser** se placent à côté du champ de réponse.
 - Chaque question à options se termine par **Autre chose**.
   Choisissez-la et écrivez votre propre réponse dans le champ qui s’ouvre.
 
@@ -222,6 +223,7 @@ Il n’y a pas de note globale.
 **Fichiers à enregistrer.**
 Un changement peut apporter des fichiers à conserver, comme un document qu’il modifie ou une image créée à partir de lui.
 Chacun a une ligne avec **Enregistrer**, et rien n’arrive sur votre ordinateur avant que vous appuyiez dessus.
+Quand les mots de la carte ont besoin de la place, deux fichiers ou plus se replient en une seule ligne qui les nomme, avec **Tout afficher** et **Tout enregistrer**.
 Un fichier de la modification vient de la version proposée, et la ligne indique quand un fichier a été créé à partir d’une version précédente.
 
 **Les boutons.**
@@ -254,5 +256,5 @@ Si cela n’a pas marché, collez ce que vous avez vu dans son champ et choisiss
 
 Une carte à laquelle vous avez répondu est gardée.
 Ouvrez sa tâche et choisissez l’onglet **Cartes** pour la relire, avec ce que vous avez choisi.
-Si la carte contenait des fichiers, ils réapparaissent dessous avec **Enregistrer** (ou **Ouvrir** une fois enregistrés) et **Tout enregistrer** quand cinq fichiers ou plus se replient, depuis la dernière version de la carte ; rien n’est copié tant que vous n’appuyez pas dessus.
+Si la carte contenait des fichiers, ils réapparaissent dessous avec **Enregistrer** (ou **Ouvrir** une fois enregistrés) et **Tout enregistrer** quand ils se replient, depuis la dernière version de la carte ; rien n’est copié tant que vous n’appuyez pas dessus.
 [Toute la conversation](/fr/the-first-mate/#the-whole-conversation) liste aussi les cartes auxquelles vous avez répondu, dans sa vue **Cartes**.

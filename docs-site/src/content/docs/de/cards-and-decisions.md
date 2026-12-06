@@ -9,7 +9,7 @@ source:
   "#notes-and-decisions":
     "bf6b3aee1900440d"
   "#answering-a-decision":
-    "f8589edcef5be450"
+    "1a7c11089dffd9a4"
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
@@ -25,11 +25,11 @@ source:
   "#links-in-a-card":
     "258c94a7e72b5fe8"
   "#merge-cards":
-    "ab5bbeeb4528aa03"
+    "a40769bf23778a27"
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "b775d81ff78d7033"
+    "74377ec88be08c7d"
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -92,6 +92,7 @@ Ein Klick in die Karte sendet nie von selbst etwas.
 - Eine Frage, die du überspringen darfst, kennzeichnet diese Möglichkeit stattdessen mit **Standard**.
   Lässt du die Frage unberührt, ist deine Antwort der Standard.
 - Eine Zahl bei den Schaltflächen sagt, wie viele Fragen noch eine Antwort brauchen.
+  Passen die Schaltflächen nicht in eine Zeile, stehen die Zahl und **Ablehnen** neben dem Antwortfeld.
 - Jede Frage mit Möglichkeiten endet mit **Etwas anderes**.
   Wähl es und schreib deine eigene Antwort in das Feld, das sich öffnet.
 
@@ -222,6 +223,7 @@ Es gibt keine Gesamtnote.
 **Dateien zum Sichern.**
 Eine Änderung kann dir Dateien zum Behalten mitbringen, etwa ein Dokument, das sie bearbeitet, oder ein daraus erstelltes Bild.
 Jede hat eine Zeile mit **Sichern**, und nichts erreicht deinen Computer, bevor du darauf drückst.
+Brauchen die Worte der Karte den Platz, klappen zwei oder mehr Dateien zu einer Zeile ein, die sie nennt, mit **Alle anzeigen** und **Alle sichern**.
 Eine Datei in der Änderung stammt aus der angebotenen Version, und die Zeile sagt, wenn eine Datei aus einer früheren Version erstellt wurde.
 
 **Die Schaltflächen.**
@@ -254,5 +256,5 @@ Hat es nicht funktioniert, füg in ihr Feld ein, was du gesehen hast, und wähl 
 
 Eine Karte, die du beantwortet hast, bleibt erhalten.
 Öffne ihre Aufgabe und wähl den Tab **Karten**, um sie noch einmal zu lesen, zusammen mit dem, was du gewählt hast.
-Wenn die Karte Dateien enthielt, erscheinen sie wieder darunter mit **Sichern** (oder **Öffnen**, sobald gesichert) und **Alle sichern**, wenn fünf oder mehr eingeklappt sind, jeweils aus der neuesten Version der Karte; nichts wird kopiert, bis du darauf drückst.
+Wenn die Karte Dateien enthielt, erscheinen sie wieder darunter mit **Sichern** (oder **Öffnen**, sobald gesichert) und **Alle sichern**, wenn sie eingeklappt sind, jeweils aus der neuesten Version der Karte; nichts wird kopiert, bis du darauf drückst.
 Auch [die ganze Unterhaltung](/de/the-first-mate/#the-whole-conversation) listet in ihrer Ansicht **Karten** die Karten, die du beantwortet hast.

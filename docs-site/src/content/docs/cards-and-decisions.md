@@ -61,6 +61,7 @@ Clicking inside the card never sends anything on its own.
 - A question you may skip tags that option **Default** instead.
   If you leave the question untouched, your answer is the default.
 - A count by the buttons says how many questions still need an answer.
+  When the buttons would not fit on one row, the count and **Decline** sit beside the reply field.
 - Each question with options ends with **Something else**.
   Pick it and write your own answer in the field that opens.
 
@@ -191,6 +192,7 @@ There is no overall score.
 **Files to save.**
 A change can bring files for you to keep, such as a document it edits or a picture made from it.
 Each has a row with **Save**, and nothing reaches your computer until you press it.
+When the card's words need the room, two or more files fold to one row that names them, with **Show all** and **Save all**.
 A file in the change comes from the version on offer, and the row says when a file was made from an earlier version.
 
 **The buttons.**
@@ -223,5 +225,5 @@ If it did not work, paste what you saw into its field and choose **It failed**, 
 
 A card you answered is kept.
 Open its task and choose the **Cards** tab to read it again, with what you chose.
-If the card carried files, they appear under it again with **Save** (or **Open** once saved) and **Save all** when five or more fold, from the card's latest version; nothing is copied until you press them.
+If the card carried files, they appear under it again with **Save** (or **Open** once saved) and **Save all** when they fold, from the card's latest version; nothing is copied until you press them.
 [The whole conversation](/the-first-mate/#the-whole-conversation) lists the cards you answered too, in its **Cards** view.

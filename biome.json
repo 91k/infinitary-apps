@@ -381,6 +381,7 @@
         "!src/core/dispatcher.placement.test.ts",
         "!src/core/core.contract.test.ts",
         "!src/core/core.projects.test.ts",
+        "!src/core/core.projectAccountChoices.integration.test.ts",
         "!src/core/core.settings.test.ts",
         "!src/core/core.settings.trail.test.ts",
         "!src/core/core.settingsParity.test.ts",
@@ -546,6 +547,7 @@
         "!src/core/files/fileReachLocks.integration.test.ts",
         "!src/core/program/programRunner.test.ts",
         "!src/core/axi/channel.test.ts",
+        "!src/core/axi/windowsLauncher.integration.test.ts",
         "!src/core/axi/secretTaskFolder.test.ts",
         "!src/core/axi/captainCommands.test.ts",
         "!src/core/integrations/providers/inbox.test.ts",
@@ -645,6 +647,7 @@
         "!tests/phone-reading-note.test.ts",
         "!tests/phone-card-readiness.test.ts",
         "!tests/phone-background-waits.test.ts",
+        "!tests/phone-disk-isolation.test.ts",
         "!tests/phone-settings-pages.test.ts",
         "!tests/virtual-mac-phone.test.ts",
         "!tests/phone-release-process.test.ts",
@@ -695,7 +698,9 @@
         "!src/core/update/sourceUpdates.test.ts",
         "!src/core/tasks/firstTag.integration.test.ts",
         "!tests/app-store-checkout.test.ts",
-        "!tests/phone-since-pass-git.test.ts"
+        "!tests/phone-since-pass-git.test.ts",
+        "!tests/intake-scripts.test.ts",
+        "!tests/intake-replay-set.test.ts"
       ],
       "plugins": ["./tests/lint/unit-cohort.grit"]
     }

@@ -76,13 +76,19 @@ one() {
 
 mkdir -p "$EVIDENCE"
 DEB="$(one '*.deb')"
-UBUNTU_MIRRORS=http://azure.archive.ubuntu.com/ubuntu/
+# azure.archive.ubuntu.com serves x86_64/i386 only; arm64 uses ports.ubuntu.com
+# (already in the image's ubuntu.sources) after any runner mirror in apt-mirrors.txt.
+UBUNTU_MIRRORS=""
+if [[ "$(uname -m)" == x86_64 ]]; then
+  UBUNTU_MIRRORS=http://azure.archive.ubuntu.com/ubuntu/
+fi
 SHARED_APT=()
 if [[ "$SYSTEM" == ubuntu ]]; then
   SHARED_APT=(-v "$(mktemp -d):/var/cache/infinitary-apt" -e UBUNTU_APT=/var/cache/infinitary-apt)
 fi
 if [[ -f /etc/apt/apt-mirrors.txt ]]; then
   UBUNTU_MIRRORS="$(awk '$1 ~ /^http:\/\// { print $1 }' /etc/apt/apt-mirrors.txt | xargs) $UBUNTU_MIRRORS"
+  UBUNTU_MIRRORS="$(echo "$UBUNTU_MIRRORS" | xargs)"
 fi
 NODE="$(command -v node)"
 NODE_DIR="$(dirname "$(dirname "$NODE")")"
@@ -199,9 +205,17 @@ start_box() {
 # the sandbox, and the app says so (docs/linux-packages.md, "The sandbox").
 # The installed box, copied as an image, runs once more that way, as the
 # person: --version must answer with the package's version, which the
-# launcher gives before Chromium starts, and a run must say its sandbox is off and reach its running line. Chromium may
-# still stop its GPU process fatally once the run is told to stop, with no
-# screen to draw on, so only what comes before the run's stop is judged.
+# launcher gives before Chromium starts, and a run must say its sandbox is
+# off and reach its running line. Only what comes before the run's stop
+# line is judged.
+#
+# The run is told to stop as the app's own service and stop request tell it
+# (KillMode=mixed, requestRunStop): by a signal to its process alone, hence
+# timeout's --foreground. timeout's default signals the whole process group,
+# so Chromium's zygote dies at the same moment the app starts to stop, the
+# GPU process cannot start again, and Chromium aborts with "GPU process
+# isn't usable", sometimes before the app writes its stop line, where it
+# reads as an abort at start.
 SANDBOX_OFF_WORDS="Infinitary cannot turn its sandbox on here."
 RUNNING_WORDS="Infinitary is running here with no window, started by a command."
 judge_container_without_sandbox() {
@@ -224,7 +238,7 @@ container_without_sandbox() {
     if unshare -Ur true 2>/dev/null; then echo "unshare: a user namespace"; else echo "unshare: none"; fi
     stat -c "helper: %a %U" /opt/infinitary/chrome-sandbox
     timeout 60 infinitary --version > version.log 2>&1; echo "version exit: $?"; cat version.log
-    timeout 30 infinitary run > run.log 2>&1; echo "run exit: $?"; cat run.log' | tee "$out" || true
+    timeout --foreground --kill-after=30 30 infinitary run > run.log 2>&1; echo "run exit: $?"; cat run.log' | tee "$out" || true
   docker rmi -f "$snapshot" >/dev/null
   judge_container_without_sandbox "$out"
 }
@@ -290,7 +304,7 @@ case "$SYSTEM" in
     in_box "useradd -m builder && mkdir /tmp/build && cp '$PACKAGES/aur/PKGBUILD' '$DEB' /tmp/build/ && chown -R builder /tmp/build"
     # The recipe is built as a person, with its checksum checked.
     in_box "cd /tmp/build && su builder -c 'makepkg --cleanbuild --nodeps'"
-    in_box "pacman -U --noconfirm /tmp/build/*.pkg.tar.zst"
+    in_box "pacman -U --noconfirm /tmp/build/*.pkg.tar.*"
     in_box "$MENU_ENTRY" || fail "the menu entry does not start the package's launcher"
     in_box "pacman -Qi \$(pacman -Qq | grep '^infinitary')" | tee "$EVIDENCE/pacman.txt"
     # Each optional dependency's name, in order, from the field and its
@@ -318,9 +332,16 @@ case "$SYSTEM" in
     # GTK's hidden leader window carries the app's name, "infinitary".
     for _ in $(seq 1 60); do
       on_screen xdotool search --onlyvisible --name '^Infinitary$' >/dev/null 2>&1 && break
+      in_box "test -f /tmp/person/no-git.exit" && break
       sleep 1
     done
-    WINDOW="$(on_screen xdotool search --onlyvisible --name '^Infinitary$' | head -n 1)" || fail "no question appeared"
+    WINDOW="$(on_screen xdotool search --onlyvisible --name '^Infinitary$' | head -n 1 || true)"
+    if [[ -z "$WINDOW" ]]; then
+      in_box "cat /tmp/person/no-git.log" > "$EVIDENCE/no-git.log" 2>/dev/null || true
+      cat "$EVIDENCE/no-git.log" >&2 || true
+      in_box "test -f /tmp/person/no-git.exit && echo \"no-git exit: \$(cat /tmp/person/no-git.exit)\"" >&2 || true
+      fail "no question appeared"
+    fi
     sleep 2
     on_screen import -window root "$EVIDENCE/no-git-ask.png"
     # No window manager runs here to give the question the keyboard, so the

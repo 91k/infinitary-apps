@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "ca32eb548c326b3b"
+    "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
@@ -17,9 +17,9 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "55f015262c96ec01"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
-    "411b92cca3d5d56c"
+    "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
   "#remove-a-project":
@@ -40,13 +40,13 @@ Vos projets sont listés dans **Réglages → Projets**, et appuyer sur la ligne
 Vous pouvez ajouter un projet de deux façons.
 
 - **Demandez à votre second.**
-  Dites sur quel projet travailler, par exemple « Cloner le projet à l’adresse » suivi de son lien.
-  Votre second vous apporte une carte qui nomme le projet et ses réglages.
-  Rien n’est ajouté tant que vous n’appuyez pas sur **Ajouter un projet** sur cette carte.
+  Dites sur quel projet travailler, par exemple « Cloner le projet à l’adresse » suivi de son lien, ou demandez un travail à lancer dans un nouveau projet.
+  Lorsque votre demande nomme un travail à faire, la carte de configuration met ce travail en tête, replie les réglages suggérés sur une ligne et démarre lorsque vous appuyez sur **Démarrer**.
+  Lorsqu’il n’y a pas encore de travail à lancer, la carte nomme le projet et ses réglages, et rien n’est ajouté tant que vous n’appuyez pas sur **Ajouter un projet**.
 - **Ajoutez-le vous-même.**
   Ouvrez **Réglages → Projets** et utilisez la ligne **Ajouter un projet** au pied de la liste.
 
-La ligne **Ajouter un projet** a trois boutons :
+La ligne **Ajouter un projet** a quatre boutons :
 
 1. **Dossier sur cet ordinateur** ajoute un dossier que vous avez déjà.
    Si le dossier n’utilise pas encore git, Infinitary y initialise git avec un premier commit vide.
@@ -54,6 +54,7 @@ La ligne **Ajouter un projet** a trois boutons :
    Choisissez-le dans **Vos dépôts GitHub**, utilisez **Trouver un dépôt** pour chercher, ou collez son lien.
    Avec beaucoup de dépôts, certains peuvent ne pas avoir été vérifiés, et la liste le signale ; collez un lien pour en ajouter un qui manque.
 3. **Nouveau projet** démarre un projet vide avec le nom que vous tapez.
+4. **Migrer une configuration kunchenguid/firstmate** ouvre le sélecteur de dossier sur l’ordinateur de votre second et prépare la demande de migration avec le chemin de ce dossier dans la zone de message sans l’envoyer (ou prépare seulement le texte depuis un autre ordinateur) ; voir [Migrer depuis kunchenguid/firstmate](/fr/from-firstmate/).
 
 Un projet cloné ou nouveau va dans votre dossier de projets.
 La ligne **Les nouveaux projets vont dans** affiche ce dossier, et **Choisir un dossier** le change.
@@ -64,6 +65,8 @@ Tapez jusqu’à quatre lettres ou chiffres, et les tâches du prochain projet s
 Laissez-la vide, et Infinitary fabrique une clé à partir du nom du projet.
 
 Pour un projet chez un autre hébergeur, demandez à votre second.
+
+Si des comptes sont limités à certains projets, **Ajouter un projet** les affiche avec des cases non cochées. Cochez uniquement ceux que le nouveau projet pourra utiliser. Les comptes réglés sur **Tous les projets** l’incluent déjà.
 
 ## Votre connexion GitHub, GitLab ou Bitbucket {#your-github-gitlab-or-bitbucket-sign-in}
 
@@ -210,9 +213,16 @@ Désactivez-le, et le travail qui réussit les vérifications peut fusionner san
 Tant qu’elle est activée, chaque demande de tirage s’ouvre en brouillon, et **Envoyer en revue** sur sa carte la marque comme prête pour la revue.
 Si l’hébergeur du projet refuse les brouillons, la demande de tirage ne s’ouvre pas tant que vous ne désactivez pas cette option.
 
+**Cartes de décision** décide qui répond aux cartes de décision d’un équipier dans ce dépôt.
+**Me demander**, le réglage par défaut, vous attend sur chaque carte.
+**Proposer les choix par défaut** vous attend toujours, avec les réponses recommandées de chaque carte déjà cochées : un clic sur son option proposée les accepte.
+**Décider automatiquement** prend aussitôt l’option proposée et les réponses recommandées de chaque carte, et une note montre ce qui a été décidé ; répondez dessous pour changer de cap.
+La fusion, les secrets, les dépenses, les connexions et les autres consentements vous sont toujours demandés.
+Pour le régler sur une seule tâche, demandez à votre second.
+
 **Soin** règle le degré de vérification du travail : **Rapide**, **Par défaut** ou **Minutieux**.
 La description d’une demande de tirage contient l’histoire du changement, sans lignes cachées.
-Sur GitHub, un changement **Minutieux** la termine par une fiche de revue seulement quand les vérifications du projet en lisent une.
+Sur GitHub, un changement **Minutieux** la termine par une fiche de revue, masquée sur la page, seulement quand les vérifications du projet en lisent une.
 
 **Signaler l’aide de l’IA** est activé pour un projet dont les changements passent par des demandes de tirage.
 Quand un équipier relit la demande de tirage d’une autre personne, le commentaire qu’il publie commence par une ligne qui dit qu’un équipier d’Infinitary l’a écrit.
@@ -238,7 +248,7 @@ Un dépôt peut définir son propre **Périmètre**, son **Soin** et **Exiger le
 - Dans un projet de plusieurs dépôts, chaque fichier ne règle que son propre dépôt.
 - Une modification que tu as fusionnée toi-même s’applique tout de suite.
   Toute autre modification attend sur la page du dépôt avec **Avant**, **Après** et **Appliquer**.
-- Les étiquettes, **Où vont les modifications**, **Demander avant de fusionner** et la limite de coût restent dans les Réglages.
+- Les étiquettes, **Où vont les modifications**, **Demander avant de fusionner**, **Cartes de décision** et la limite de coût restent dans les Réglages.
 
 ## Les comptes d’un projet {#the-accounts-a-project-uses}
 

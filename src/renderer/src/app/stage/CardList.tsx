@@ -8,30 +8,39 @@ import { taskKeyIndex } from "../../cards/taskLinks";
 import { cardKindChip } from "../../design/cards/ResponseCard";
 import { Badge, type BadgeTone } from "../../design/core/Badge";
 import { IconButton } from "../../design/core/IconButton";
-import { isHeldEntry, type StackEntry } from "../stack";
+import { useRestLabel } from "../../design/core/restLabel";
+import { StatusDot } from "../../design/core/StatusDot";
+import type { CommandKeys } from "../keyHints";
+import { isHeldEntry, pagedIndex, type StackEntry } from "../stack";
+import "./cardList.css";
 
 /**
- * The card list (design skill CardStack, "The list view"): the entries the
- * stack holds, one 44 px row each in the pager's order, and the cards put
- * aside folded at its foot. It is one Tab stop: the lit row is the stack's
- * shown entry (`cardIndex`), so the window's card commands act on it, and
- * opening a row shows that entry in front of the list.
+ * The card list (design skill CardStack, "The list view"): a 48 px head with
+ * the title and put-every-card-aside button, the entries the stack holds
+ * (one 44 px row each in the pager's order), and the cards put aside folded
+ * at its foot. The head's minus is a Tab stop before the listbox; F6 lands on
+ * the listbox's lit row (`cardIndex`), so the window's card commands act on
+ * it, and opening a row shows that entry in front of the list.
  */
 export type CardListProps = {
   entries: readonly StackEntry[];
   aside: readonly Card[];
   lit: number;
   unreadIds: readonly string[];
+  workingIds?: readonly string[];
   width: number;
   /** The list itself is in front, no entry open over it: it takes the keyboard and the pointer. */
   resting: boolean;
+  minimizeAllKeys?: CommandKeys;
   onLight: (index: number) => void;
   onOpen: (index: number) => void;
   onPutAside: (entry: StackEntry) => void;
+  onPutAllAside: () => void;
   onDone: (card: Card) => void;
   onBringBack: (card: Card) => void;
 };
 
+const HEAD_HEIGHT = 48;
 const ROW_HEIGHT = 44;
 /** Two 28 px buttons and their gap: the time and the quick actions share it, so nothing moves. */
 const QUICK_WIDTH = 28 * 2 + 4;
@@ -82,16 +91,49 @@ const icon = (path: React.ReactNode) => (
   </svg>
 );
 
+export type RowMark = "working" | "unread" | "none";
+
+/** Which dot a row's left cell draws (INF-9455): working wins over unread. */
+export function rowMark(working: boolean, unread: boolean): RowMark {
+  if (working) return "working";
+  if (unread) return "unread";
+  return "none";
+}
+
+function WorkingDot({ id }: { id: string }) {
+  const label = m.uiCardListWorking();
+  const rest = useRestLabel(label, { fact: true });
+  return (
+    <span
+      id={id}
+      data-list-row-dot="working"
+      {...rest}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: 6,
+        height: 6,
+      }}
+    >
+      <StatusDot tone="busy" label={label} nativeTitle={false} />
+    </span>
+  );
+}
+
 export function CardList({
   entries,
   aside,
   lit,
   unreadIds,
+  workingIds = [],
   width,
   resting,
+  minimizeAllKeys,
   onLight,
   onOpen,
   onPutAside,
+  onPutAllAside,
   onDone,
   onBringBack,
 }: CardListProps) {
@@ -122,14 +164,17 @@ export function CardList({
     row?.scrollIntoView({ block: "nearest" });
   }, [litIndex]);
 
+  // ↓ and ↑ go round past either end, as the pager's arrows do (INF-4541),
+  // so neither they nor a key given Move down or Move up, which presses
+  // them, dead-ends on the first or last row.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
     const last = entries.length - 1;
     const to =
       event.key === "ArrowDown"
-        ? Math.min(last, litIndex + 1)
+        ? pagedIndex(litIndex, entries.length, 1)
         : event.key === "ArrowUp"
-          ? Math.max(0, litIndex - 1)
+          ? pagedIndex(litIndex, entries.length, -1)
           : event.key === "Home"
             ? 0
             : event.key === "End"
@@ -165,6 +210,7 @@ export function CardList({
           overflow: "hidden",
         }}
       >
+        <CardListHead minimizeAllKeys={minimizeAllKeys} onPutAllAside={onPutAllAside} />
         <div
           ref={listRef}
           role="listbox"
@@ -176,7 +222,7 @@ export function CardList({
           data-window-region={resting ? "card" : undefined}
           data-card-list-rows=""
           style={{
-            maxHeight: "min(60vh, 528px)",
+            maxHeight: `calc(min(60vh, 528px) - ${HEAD_HEIGHT}px)`,
             overflowY: "auto",
             outline: "none",
             padding: "var(--space-1) 0",
@@ -190,6 +236,7 @@ export function CardList({
               index={index}
               lit={index === litIndex}
               fresh={unreadIds.includes(entry.id)}
+              working={workingIds.includes(entry.id)}
               onPress={() => onOpen(index)}
               onPutAside={() => onPutAside(entry)}
               onDone={onDone}
@@ -235,7 +282,12 @@ export function CardList({
             </button>
             {asideOpen &&
               aside.map((card) => (
-                <AsideRow key={card.id} card={card} onPress={() => onBringBack(card)} />
+                <AsideRow
+                  key={card.id}
+                  card={card}
+                  working={workingIds.includes(card.id)}
+                  onPress={() => onBringBack(card)}
+                />
               ))}
           </div>
         )}
@@ -262,14 +314,10 @@ function useCardRow(card: Card): RowFacts {
   };
 }
 
-/** The lit row as command search lights its row; the pointer's row a quieter fill. */
-const rowFill = (lit: boolean, hover: boolean) =>
-  lit ? "var(--accent-dim)" : hover ? "color-mix(in srgb, var(--fg-1) 5%, transparent)" : undefined;
-
 /** The kind chip's column fits the widest chip, so every row's key and title line up. */
 const CHIP_WIDTH = 104;
 
-const rowGrid = (fill: string | undefined): React.CSSProperties => ({
+const rowGrid: React.CSSProperties = {
   display: "grid",
   gridTemplateColumns: `6px ${CHIP_WIDTH}px 72px minmax(0, 1fr) ${QUICK_WIDTH}px`,
   alignItems: "center",
@@ -277,9 +325,8 @@ const rowGrid = (fill: string | undefined): React.CSSProperties => ({
   height: ROW_HEIGHT,
   padding: "0 var(--space-3) 0 var(--space-4)",
   cursor: "pointer",
-  background: fill,
   transition: "background-color var(--dur-fast) var(--ease-out)",
-});
+};
 
 const ellipsis: React.CSSProperties = {
   overflow: "hidden",
@@ -287,12 +334,75 @@ const ellipsis: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
+export function CardListHead({
+  minimizeAllKeys,
+  onPutAllAside,
+}: {
+  minimizeAllKeys?: CommandKeys;
+  onPutAllAside: () => void;
+}) {
+  return (
+    <div
+      data-card-list-head=""
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "var(--space-3)",
+        height: HEAD_HEIGHT,
+        paddingInlineStart: 20,
+        paddingInlineEnd: 12,
+        borderBottom: "1px solid var(--line-1)",
+      }}
+    >
+      <span
+        data-card-list-title=""
+        style={{
+          ...ellipsis,
+          minWidth: 0,
+          fontSize: "var(--text-md)",
+          fontWeight: 500,
+          color: "var(--fg-1)",
+          letterSpacing: "var(--tracking-display)",
+        }}
+      >
+        {m.uiCardListTitle()}
+      </span>
+      <IconButton
+        data-card-list-put-all-aside=""
+        label={m.uiCardPutEveryCardAside()}
+        restWords={m.uiCardPutEveryCardAsideRest()}
+        tone="neutral"
+        keys={minimizeAllKeys?.keys}
+        aria-keyshortcuts={minimizeAllKeys?.["aria-keyshortcuts"]}
+        data-key-command={minimizeAllKeys?.["data-key-command"]}
+        onClick={onPutAllAside}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {minusIcon}
+        </svg>
+      </IconButton>
+    </div>
+  );
+}
+
 function ListRow({
   id,
   entry,
   index,
   lit,
   fresh,
+  working,
   onPress,
   onPutAside,
   onDone,
@@ -302,17 +412,19 @@ function ListRow({
   index: number;
   lit: boolean;
   fresh: boolean;
+  working: boolean;
   onPress: () => void;
   onPutAside: () => void;
   onDone: (card: Card) => void;
 }) {
-  const [hover, setHover] = useState(false);
   const held = isHeldEntry(entry);
   const card = useCardRow(entry);
   const heading = held ? heldHeading(entry) : null;
   const done = held ? undefined : doneOf(entry);
   const facts = heading ?? card;
   const newCard = fresh && !held;
+  const mark = rowMark(working, newCard);
+  const workingId = `${id}-working`;
   // The row's minus is the entry's own corner: a held view's Hide, a card's
   // corner words as its head draws them (an ended card's minus closes it).
   const leave = held
@@ -328,24 +440,29 @@ function ListRow({
       role="option"
       tabIndex={-1}
       aria-selected={lit}
+      aria-describedby={mark === "working" ? workingId : undefined}
       data-list-index={index}
       data-list-row-id={entry.id}
       data-list-row-new={newCard ? "" : undefined}
+      data-list-row-working={working ? "" : undefined}
       data-list-row-lit={lit ? "" : undefined}
       onClick={onPress}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-      style={rowGrid(rowFill(lit, hover))}
+      style={rowGrid}
     >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 6,
-          height: 6,
-          borderRadius: "50%",
-          background: newCard ? "var(--accent)" : "transparent",
-        }}
-      />
+      {mark === "working" ? (
+        <WorkingDot id={workingId} />
+      ) : (
+        <span
+          aria-hidden="true"
+          data-list-row-dot={mark === "unread" ? "unread" : undefined}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: "50%",
+            background: mark === "unread" ? "var(--accent)" : "transparent",
+          }}
+        />
+      )}
       <span style={{ display: "inline-flex" }}>
         {!held && (
           <Badge tone={card.chip.tone} dot>
@@ -400,8 +517,6 @@ function ListRow({
               fontSize: "var(--text-xs)",
               color: "var(--fg-3)",
               fontVariantNumeric: "tabular-nums",
-              opacity: hover ? 0 : 1,
-              transition: "opacity var(--dur-fast) var(--ease-out)",
             }}
           >
             {arrived(entry.createdAt)}
@@ -414,8 +529,6 @@ function ListRow({
           style={{
             display: "inline-flex",
             gap: 4,
-            opacity: hover ? 1 : 0,
-            transition: "opacity var(--dur-fast) var(--ease-out)",
           }}
         >
           {done && (
@@ -450,22 +563,33 @@ function ListRow({
   );
 }
 
-function AsideRow({ card, onPress }: { card: Card; onPress: () => void }) {
+function AsideRow({
+  card,
+  working,
+  onPress,
+}: {
+  card: Card;
+  working: boolean;
+  onPress: () => void;
+}) {
   const row = useCardRow(card);
+  const workingId = useId();
   return (
     <button
       type="button"
       data-list-aside-row={card.id}
+      data-list-row-working={working ? "" : undefined}
+      aria-describedby={working ? workingId : undefined}
       onClick={onPress}
       style={{
         all: "unset",
         boxSizing: "border-box",
         width: "100%",
-        ...rowGrid(undefined),
+        ...rowGrid,
         opacity: 0.72,
       }}
     >
-      <span />
+      {working ? <WorkingDot id={workingId} /> : <span />}
       <span style={{ display: "inline-flex" }}>
         <Badge tone={row.chip.tone} dot>
           {row.chip.label}

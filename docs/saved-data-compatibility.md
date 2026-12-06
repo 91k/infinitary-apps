@@ -325,12 +325,30 @@ A task's delivery may also carry `servedSectionAsks`, the card sections its crew
 An older build refuses to show or republish a saved story with `cardSections`, because its schema is strict, so such a change waits for a build that knows the field, or for a new story revision without it.
 The format revision therefore stays at 1.
 
+## Decision cards on a repository and a task
+
+A repository's Decision cards value is the nullable `repos.decision_cards` column (`docs/fleet.md`, "Decision cards"), added null on every existing row, which reads Ask me.
+A task's own value is an optional `decisionCards` in its shape's live policies, so no migration adds it, and a task saved before it follows its repository.
+A value a newer build saved that this build does not know reads Ask me (`decisionCardsOf`), so an older reader never chooses on a card the newer setting would leave alone.
+An older build ignores the column and the field and asks the captain on every card.
+The app's automatic choice saves its card's resolution as `host:<action>` and adds an optional `automatic` to its `action` observation; an older build reads that resolution as an agent's close, as it reads `script:<action>`, and that observation as unreadable, because its schema is strict, so the past card reads as ended with no choice there; nothing is rewritten.
+The format revision therefore stays at 1.
+
 ## Text files a card's choice sent
 
-What a card's field sent with a choice (`ChoiceCarriedRecord`) may carry an optional `sentFiles`: each text file by name, size and whether it was pasted (docs/composer.md, "Files you sent").
+What a card's field sent with a choice (`ChoiceCarriedRecord`) may carry an optional `sentFiles`: each file by name, size and whether it was pasted (docs/composer.md, "Files you sent").
 It is saved wherever that record is, as JSON inside a card's `action` observation and its `card_resolved` event, so no migration adds it.
 Choices saved before it read the same and draw no file row.
 An older build reads a record holding `sentFiles` as unreadable, because its schema is strict, so it reads that choice as one that carried nothing; nothing is rewritten or deleted, and a build that knows the field reads it whole again.
+The format revision therefore stays at 1.
+
+## Attached files kept with a message or a card's choice
+
+A message to the first mate that carried non-text or >5 MB files stores each kept copy's metadata (`{ kind: "file", name, path, bytes, sha256 }`) or, for a >25 MB file up to 1 GB that stays on its computer, its reference (`{ kind: "reference", name, path, bytes, sha256, computer, computerId }`) inside `captain_asks.images_json`, alongside its pictures and text-file entries, with kept copies in `<userData>/attachments/<messageId>/` and nothing copied for references (`docs/composer.md`, "Files").
+What a card's field sent with a choice (`ChoiceCarriedRecord`) may also carry an optional `keptFiles` array of the same `kind: "file"` and `kind: "reference"` entries so a task started from that choice can hand copies over or brief the crewmate to copy references (`docs/task-capture.md`).
+A task filed or started from a first-mate card choice or answer-closing choice also keeps that optional `keptFiles` array on its saved `"chose"` origin inside the task's `note` event (`data.origin.keptFiles`), so a start that waits in the queue or resumes after a relaunch still reads and hands over the copies or references.
+All three live in existing JSON columns (`captain_asks.images_json`, card `action` observations, `card_resolved` events, and `task_events` `note` events), so no migration adds them, and rows saved before them read the same.
+An older build skips `kind: "file"` and `kind: "reference"` entries in `captain_asks.images_json` (pictures and text files on the same row still read as before), ignores the extra `keptFiles` property on a saved `"chose"` origin (reading its card, choice and written words as before), and reads a `ChoiceCarriedRecord` holding `keptFiles` as unreadable because its schema is strict, so it reads that choice as having carried nothing; nothing is rewritten or deleted, and a build that knows the fields reads them whole again.
 The format revision therefore stays at 1.
 
 ## A message's receipt for the files it sent
@@ -661,6 +679,11 @@ Its conversation's id is a settings row of its own, `firstmate-antigravity-sessi
 Forgetting the first mate clears both; nothing else writes them, and no migration or saved-data format revision is needed.
 An older build has no Antigravity seat, so it treats a first mate choice on that account as one it cannot seat, and it leaves the row and the folder untouched.
 
+Each Antigravity account signed in after per-account folders landed keeps its agy folder at `accounts/google-antigravity/<id>/home/.gemini` (mode `0700`) and writes `antigravity-folder.json` (`{ "version": 1 }`) in its vault directory; the first mate seat (`firstmate/antigravity/antigravity-cli`) and crewmates (`<task>/sessions/antigravity/antigravity-cli`) keep their own real `antigravity-cli` folders and conversations, linking only `antigravity-oauth-token` to `<account>/home/.gemini/antigravity-cli/antigravity-oauth-token` (symlink on macOS/Linux, hard link on Windows) and running with `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`.
+Removing the account empties the shared token inode (clearing any Windows hard links left in task or seat folders even if ACP logout fails or unlinks the account's copy) and deletes its `home` folder without touching any task's or the seat's `antigravity-cli` conversations, and forgetting the first mate removes `firstmate/antigravity` (including its `agy` conversation copy) while leaving the account's token file intact.
+An account connected before this change has no `antigravity-folder.json` and keeps using the Terminal's Keychain sign-in until one sign-in asked on a card moves it into its own folder.
+On a downgrade to a build that predates per-account folders, the older build ignores `antigravity-folder.json` and spawns `agy` without `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`: its seat or crewmate can follow the leftover `antigravity-oauth-token` link without the file-token switch, which on `agy` falls back to the Terminal's Keychain sign-in or moves a refreshed file token into the shared Keychain item (the INF-8994 risk).
+
 ## What the team queue left saved
 
 Infinitary no longer ships or reads a team queue in a project (`docs/forge.md`, "A project that still carries the team queue's files"), and what earlier builds saved for it stays where it is.
@@ -886,3 +909,9 @@ Every project saved before it keeps null, which opens the crew's pull requests r
 A task's delivery may carry `reviewDraft`, the crew's draft pull request and the one time an approved merge marked it ready; an older build ignores it and reads that pull request as any draft, so its merge waits on `draft`.
 An older build refuses the profile, because its migration history names a migration it does not know ("Before services start").
 No published view reads the column; undoing it drops the column and removes the migration's history row.
+
+## One list of own styles and themes
+
+The person's own styles and themes stay in the rows they were saved in, `ambient-own-styles` and `own-color-themes`, now kept only by the first mate's computer (`docs/view.md`, "Your own styles and themes"), so no migration moves them.
+A computer controlling another keeps its look's lists as before, in `appearance.json` and `own-color-themes.json`, and adds `own-list-joined.json` once its list joined; an older build ignores that file and reads the lists, which then hold the joined copy.
+Nothing is dropped on the join: a theme or style whose name is taken by different content is kept under a new name, and a pick of it follows the new id.

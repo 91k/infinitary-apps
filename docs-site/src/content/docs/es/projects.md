@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "ca32eb548c326b3b"
+    "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
@@ -17,9 +17,9 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "55f015262c96ec01"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
-    "411b92cca3d5d56c"
+    "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
   "#remove-a-project":
@@ -40,13 +40,13 @@ Tus proyectos aparecen en **Configuración → Proyectos**, y presionar la líne
 Puedes agregar un proyecto de dos formas.
 
 - **Pídeselo a tu primer oficial.**
-  Di en qué proyecto trabajar, por ejemplo «Clona el proyecto en» seguido de su enlace.
-  Tu primer oficial te trae una tarjeta que nombra el proyecto y sus ajustes.
-  No se agrega nada hasta que presionas **Agregar proyecto** en esa tarjeta.
+  Di en qué proyecto trabajar, por ejemplo «Clona el proyecto en» seguido de su enlace, o pide trabajo para iniciar en un proyecto nuevo.
+  Cuando tu petición nombra trabajo por hacer, la tarjeta de configuración empieza con ese trabajo, pliega los ajustes sugeridos en una línea y comienza cuando presionas **Empezar**.
+  Cuando aún no hay trabajo por iniciar, la tarjeta nombra el proyecto y sus ajustes, y no se agrega nada hasta que presionas **Agregar proyecto**.
 - **Agrégalo tú mismo.**
   Abre **Configuración → Proyectos** y usa la fila **Agregar proyecto** al pie de la lista.
 
-La fila **Agregar proyecto** tiene tres botones:
+La fila **Agregar proyecto** tiene cuatro botones:
 
 1. **Carpeta en esta computadora** agrega una carpeta que ya tienes.
    Si la carpeta todavía no usa git, Infinitary inicia git ahí con una primera confirmación vacía.
@@ -54,6 +54,7 @@ La fila **Agregar proyecto** tiene tres botones:
    Elígelo en **Tus repositorios de GitHub**, usa **Buscar un repositorio** para buscar, o pega su enlace.
    Con muchos repositorios, puede que algunos no se hayan revisado, y la lista lo dice; pega un enlace para agregar uno que falte.
 3. **Proyecto nuevo** empieza un proyecto vacío con el nombre que escribas.
+4. **Migrar una configuración de kunchenguid/firstmate** abre el selector de carpetas en la computadora de tu primer oficial y redacta el pedido de migración con la ruta de esa carpeta en el cuadro de mensaje sin enviarlo (o redacta solo las palabras desde otra computadora); consulta [Migrar desde kunchenguid/firstmate](/es/from-firstmate/).
 
 Un proyecto clonado o nuevo va a tu carpeta de proyectos.
 La línea **Los proyectos nuevos van en** muestra esa carpeta, y **Elegir carpeta** la cambia.
@@ -64,6 +65,8 @@ Escribe hasta cuatro letras o dígitos, y las tareas del siguiente proyecto se n
 Déjala vacía, e Infinitary crea una clave a partir del nombre del proyecto.
 
 Para un proyecto alojado en otro sitio, pídeselo a tu primer oficial.
+
+Si hay cuentas limitadas a proyectos seleccionados, **Añadir proyecto** las muestra con casillas sin marcar. Marca solo las cuentas que puede usar el proyecto nuevo. Las configuradas para **Todos los proyectos** ya lo incluyen.
 
 ## Tu inicio de sesión de GitHub, GitLab o Bitbucket {#your-github-gitlab-or-bitbucket-sign-in}
 
@@ -210,9 +213,16 @@ Desactívalo, y el trabajo que supera las comprobaciones puede fusionarse sin pr
 Mientras está activada, cada solicitud de incorporación de cambios se abre como borrador, y **Enviar a revisión** en su tarjeta la marca como lista para revisión.
 Si el servicio del proyecto rechaza los borradores, la solicitud no se abre hasta que desactives esta opción.
 
+**Tarjetas de decisión** decide quién responde las tarjetas de decisión de un tripulante en este repositorio.
+**Preguntarme**, la opción predeterminada, te espera en cada tarjeta.
+**Recomendar por defecto** sigue esperándote, con las respuestas recomendadas de cada tarjeta ya marcadas, así que un toque en su opción sugerida las acepta.
+**Decidir automáticamente** toma al instante la opción sugerida y las respuestas recomendadas de cada tarjeta, y una nota muestra lo decidido; responde debajo para cambiar el rumbo.
+Fusionar, secretos, gastos, inicios de sesión y otros consentimientos siempre te los pregunta.
+Para fijarlo en una sola tarea, pídeselo a tu primer oficial.
+
 **Cuidado** define con qué minuciosidad se comprueba el trabajo: **Rápido**, **Predeterminado** o **Cuidadoso**.
 La descripción de una solicitud de incorporación de cambios contiene la historia del cambio sin líneas ocultas.
-En GitHub, un cambio **Cuidadoso** la termina con un registro de revisión solo cuando las comprobaciones del proyecto leen uno.
+En GitHub, un cambio **Cuidadoso** la termina con un registro de revisión, oculto en la página, solo cuando las comprobaciones del proyecto leen uno.
 
 **Indicar la ayuda de IA** está activado en un proyecto cuyos cambios pasan por solicitudes de incorporación de cambios.
 Cuando un tripulante revisa la solicitud de incorporación de cambios de otra persona, el comentario que publica empieza con una línea que dice que lo escribió un tripulante de Infinitary.
@@ -238,7 +248,7 @@ Un repositorio puede fijar su propio **Alcance**, **Cuidado** y **Exigir comprob
 - En un proyecto de varios repositorios, cada archivo fija solo su propio repositorio.
 - Un cambio que fusionaste tú surte efecto enseguida.
   Cualquier otro cambio espera en la página del repositorio con **Antes**, **Después** y **Aplicar**.
-- Las etiquetas, **Adónde van los cambios**, **Preguntar antes de fusionar** y el límite de coste se quedan en Configuración.
+- Las etiquetas, **Adónde van los cambios**, **Preguntar antes de fusionar**, **Tarjetas de decisión** y el límite de coste se quedan en Configuración.
 
 ## Las cuentas de un proyecto {#the-accounts-a-project-uses}
 

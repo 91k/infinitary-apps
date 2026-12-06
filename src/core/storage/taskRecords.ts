@@ -19,6 +19,7 @@ export type * from "./taskRecordTypes";
 import { isHostRaisedShape } from "./changeProjection";
 import { ChangeStore } from "./changeStore";
 import type { AppDatabase } from "./db";
+import { indexedBy } from "./indexReadiness";
 import { KeptTaskRecords } from "./keptTaskRecords";
 import { prepared } from "./statements";
 import {
@@ -1057,7 +1058,7 @@ export class TaskStore {
     const ids = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT p.task_id FROM task_permissions p INDEXED BY task_permissions_unfiled_chain
+      `SELECT p.task_id FROM task_permissions p ${indexedBy(this.db, "task_permissions_unfiled_chain")}
        JOIN tasks t ON t.id = p.task_id
        WHERE (${UNFILED_CHAIN}) = 1 AND t.status = 'done'`,
     )

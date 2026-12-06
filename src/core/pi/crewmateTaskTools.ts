@@ -1,11 +1,21 @@
 import { HOLD_KINDS, type HoldKind } from "@shared/holds";
-import { type LiveValidationInput, liveValidationInputSchema } from "@shared/liveValidation";
+import {
+  type LiveValidationInput,
+  liveValidationInputSchema,
+  observationEvidenceRefRefusal,
+} from "@shared/liveValidation";
 import { RECOVERY_APPROACHES, type RecoveryApproach } from "@shared/recovery";
 import type { WorkTool } from "@shared/workTools";
 import { Type } from "typebox";
 import { KNOWLEDGE_TOOL, RECORD_KNOWLEDGE_TOOL } from "../knowledge/knowledgeTools";
 import { ORDINARY_NOTE_READ_ACK } from "../prompts/cardContract";
-import { type CrewmateTool, callWithSignal, crewmateTool, stringEnum } from "../session/tools";
+import {
+  type CrewmateTool,
+  callWithSignal,
+  crewmateTool,
+  parseWithZodRefusal,
+  stringEnum,
+} from "../session/tools";
 import { keepHandoverFiles } from "../tasks/handoverFiles";
 import { DELIVERED_ASK_LIMIT } from "../tasks/reportEntry";
 import { cardPictureRoot } from "./cardImages";
@@ -402,7 +412,15 @@ export const REPORT_TOOL = crewmateTool({
             ...(params.validation
               ? {
                   validation: await keepValidationEvidence(
-                    liveValidationInputSchema.parse(params.validation),
+                    (() => {
+                      const refProblem = observationEvidenceRefRefusal(params.validation);
+                      if (refProblem) throw new Error(`Live validation refused: ${refProblem}`);
+                      return parseWithZodRefusal(liveValidationInputSchema, params.validation, {
+                        prefix: "validation",
+                        // i18n-exempt: refusal served only to the crewmate
+                        lead: "Live validation refused",
+                      });
+                    })(),
                     cardPictureRoot(delegate),
                   ),
                 }

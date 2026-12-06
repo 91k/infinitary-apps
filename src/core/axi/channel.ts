@@ -30,8 +30,10 @@ import {
   isIntegrationAnswer,
   type TaskIntegrations,
 } from "../integrations";
+import { windowsBash } from "../pi/windowsBash";
 import { type LoadClaim, type LoadReceipt, loadWaitWords, type TaskLoad } from "../placed/loadLine";
 import { claimShellGroup, type ShellGroups } from "../placed/shellGroups";
+import { hostPlatform } from "../platform";
 import type { SecretAskInput } from "../secrets/asks";
 import type { SecretBringRequest } from "../secrets/bring";
 import {
@@ -191,17 +193,22 @@ export type AxiChannelOptions = {
    */
   answering?: (shell: string) => void;
   /**
-   * Where a Claude crewmate's shell that names itself is kept
+   * Where a crewmate's shell that names itself is kept
    * (`CREW_SHELL_PROGRAM`), so the command door refuses what it leaves
    * running until its task closes. Without it, nothing is kept.
    */
   shellGroups?: Pick<ShellGroups, "add">;
+  /** On Windows, the Git Bash the task commands' `.cmd` launchers run in (tests); absent asks `windowsBash`. */
+  windowsBash?: () => string | undefined;
+  /** Platform override for tests; defaults to `hostPlatform()`. */
+  platform?: NodeJS.Platform;
 };
 
-/** The variables a task's shell carries (`resources/axi-bin/infinitary-axi` reads them). */
+/** The variables a task's shell carries (`resources/axi-bin/infinitary-axi` and its Windows `.cmd` launchers read them). */
 export const AXI_ADDRESS_ENV = "INFINITARY_AXI_ADDRESS";
 export const AXI_KEY_ENV = "INFINITARY_AXI_KEY";
 export const AXI_VERSION_ENV = "INFINITARY_AXI_VERSION";
+export const AXI_BASH_ENV = "INFINITARY_AXI_BASH";
 export { SHELL_CAP_ENV, SHELL_ID_ENV, SHELL_STARTED_ENV } from "../hostEnv";
 
 /** The header a request carries its key in; the key file is that one header line. */
@@ -394,11 +401,16 @@ export class AxiChannel {
     } else {
       grant.tools = tools;
     }
+    const bash =
+      (this.options.platform ?? hostPlatform()) === "win32"
+        ? (this.options.windowsBash ?? windowsBash)()
+        : undefined;
     return {
       env: {
         [AXI_ADDRESS_ENV]: this.address,
         [AXI_KEY_ENV]: grant.keyFile,
         [AXI_VERSION_ENV]: this.options.version,
+        ...(bash ? { [AXI_BASH_ENV]: bash } : {}),
         // A new task shell is not nested inside the program that started the app.
         ...(tools.load ? { INFINITARY_LOAD_HOLD: "" } : {}),
       },
@@ -541,9 +553,9 @@ export class AxiChannel {
       return;
     }
     const form = new URLSearchParams(body);
-    // A Claude crewmate's shell naming its process number: no command runs,
-    // and its answer says nothing either way, so the command it runs next
-    // starts as it would have.
+    // A crewmate's shell (Claude's prefix or a Windows `.cmd` launcher) naming
+    // its process number: no command runs, and its answer says nothing either
+    // way, so the command it runs next starts as it would have.
     if (form.get("tool") === CREW_SHELL_PROGRAM) {
       const pid = Number(form.get("pid"));
       const groups = this.options.shellGroups;

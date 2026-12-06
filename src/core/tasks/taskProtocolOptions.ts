@@ -74,7 +74,9 @@ export type TaskProtocolOptions = {
   /** Deliver the focusable stack before any board shortcuts to it. */
   beforePush?: () => void;
   /** Mark and time each board push for the freeze recorder (`PassSteps.run`). */
-  step?: <T>(name: string, run: () => T) => T;
+  step?: <T>(name: string, run: () => T, options?: { triggers?: readonly string[] }) => T;
+  /** The step synchronously running right now, to name what set off a board push (`PassSteps.current`). */
+  currentStep?: () => string | null;
   /**
    * The slot each work task's crewmate is served on (`TaskView.tier`),
    * read for the rows a view shows; absent means every tier reads null.

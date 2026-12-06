@@ -129,7 +129,7 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // INF-6293: the tradeoff chart is one shared block, said here once for
   // every author and card; a review or pull request comment card adds only
   // that its table is required with the as-built row.
-  "A question whose options differ under two or more whole-product qualities carries a <table data-inf-tradeoff> under its options, which the app draws as a chart: a first row of an empty cell and a cell per heading, then a <tr data-inf-option=\"value\"> per option naming its own input's value, the option in a few words, and in each heading's cell data-inf-level high, medium or low (high is always better) with a few words. Headings are qualities wanted more of, named positively so high is better (save cost, never cost; easy to undo, never hard to undo), in one or two words that fit any change, the fewest that show the difference; choose whichever the choice turns on, such as user experience, security, privacy, reliability, control, save cost, maintainability or ship fast. Its options' labels are a dozen words at most; one line names headings where options are level, one the pick and what it gives up. An option for what the project does now marks its input data-inf-current, tagged As built, and has its row. No table for a look, wording or layout, one quality, a yes or no, a consent or the careful-review list.",
+  "A question whose options differ under two or more whole-product qualities carries a <table data-inf-tradeoff> inside its <fieldset>, after its options, which the app draws as a chart: a first row of an empty cell and a cell per heading, then a <tr data-inf-option=\"value\"> per option naming its own input's value, the option in a few words, and in each heading's cell data-inf-level high, medium or low (high is always better) with a few words. Headings are qualities wanted more of, named positively so high is better (save cost, never cost; easy to undo, never hard to undo), in one or two words that fit any change, the fewest that show the difference; choose whichever the choice turns on, such as user experience, security, privacy, reliability, control, save cost, maintainability or ship fast. Its options' labels are a dozen words at most; one line names headings where options are level, one the pick and what it gives up. An option for what the project does now marks its input data-inf-current, tagged As built, and has its row. No table for a look, wording or layout, one quality, a yes or no, a consent or the careful-review list.",
   readBy(
     ["answer"],
     "A preview or drawing of a project's screens takes that project's own look from its source (colors, type, spacing, controls; for Infinitary, the design system above). It may bring its own <style>, classes, CSS lengths and colors, and data-* hooks for its script, and restyles every element it draws. The card's own answer, explanation and questions keep the app's look. A preview loads a font file only by path: an @font-face src url() naming a WOFF2, WOFF, TTF or OTF file by its working-copy path or absolute evidence-folder path, which the host checks, keeps and serves like a picture; nothing else loads.",
@@ -428,9 +428,13 @@ const ACTIONS_EFFECTS =
   "Action buttons: id (stable, kebab-case), label (sentence case), default true on exactly one, optional effect, danger and declines. declines true marks your own way to say no to every choice, such as Not now or Abandon; without one the app adds Decline, reaching you as that no. effect is kind merge with after close (ends the task once nothing else is open) or continue, review (check_change pull's id; omit for your current change) and asks_first (why a standing direction leaves this merge to the captain); or kind settle with mode discard and confirm; proceed_with_open true settles a task with open children, keeping them planned, when a refusal names it;";
 const ACTIONS_OPEN_TARGETS =
   " or kind open with target settings|subscriptions|projects and sign_in naming the host whose sign-in the projects section starts, exactly as a not-signed-in refusal's way names it";
-const ACTIONS_OPEN = `${ACTIONS_OPEN_TARGETS}.`;
-/** The Firstmate's open effect also makes a Choose folder button (docs/fleet.md, "A folder that is not there"). */
-const ACTIONS_OPEN_FOLDER = `${ACTIONS_OPEN_TARGETS}; folder true with target projects makes a Choose folder button, adding the folder the captain picks as a project.`;
+/** A crewmate's reader for an account's allowance reader sheet (docs/quota.md, "Offering a reader"). */
+const ACTIONS_OPEN_READER = `${ACTIONS_OPEN_TARGETS}; reader_account (an account id) and reader_command with target subscriptions open that account's allowance reader sheet filled in, which only the captain's Save sets.`;
+/**
+ * The Firstmate's open effect also makes a Choose folder button (docs/fleet.md,
+ * "A folder that is not there") and opens Wrapped (docs/usage.md, "The December door").
+ */
+const ACTIONS_OPEN_FOLDER = `${ACTIONS_OPEN_TARGETS}; folder true with target projects makes a Choose folder button, adding the folder the captain picks as a project; target wrapped opens the captain's Wrapped picture, so an ask to see Wrapped gets a decision whose default action, Open Wrapped, opens it.`;
 
 /**
  * A put-off choice ("Not until…", INF-3846 piece 3): the app keeps the card
@@ -463,7 +467,7 @@ export const CARD_PARAMS = {
     "Body: short text narrow; wide 800 px; full ≤1,040 px; pass it only to require more room; it only widens.",
   actions: `${ACTIONS_EFFECTS}${ACTIONS_OPEN_FOLDER}${ACTIONS_UNTIL}`,
   /** A crewmate's actions, which may also ask to send a write it kept (FI3-1571 piece 4). */
-  crewActions: `${ACTIONS_EFFECTS} or kind request_write with ask naming the id github_write returned;${ACTIONS_OPEN}${ACTIONS_UNTIL}`,
+  crewActions: `${ACTIONS_EFFECTS} or kind request_write with ask naming the id github_write returned;${ACTIONS_OPEN_READER}${ACTIONS_UNTIL}`,
   risk: RISK_PARAM,
   asking: "True on a question card, not a ready plan.",
   design_only: "True only as the declared design-only fact.",

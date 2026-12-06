@@ -515,8 +515,13 @@
     },
     {
       "from": "axi",
+      "to": "pi",
+      "why": "reads the app's Git Bash path on Windows for the task commands' launchers"
+    },
+    {
+      "from": "axi",
       "to": "placed",
-      "why": "says why a load waits in line, reads who asked the captain's command and keeps a Claude shell's group"
+      "why": "says why a load waits in line, reads who asked the captain's command and keeps a crew shell's group"
     },
     {
       "from": "axi",
@@ -1711,7 +1716,7 @@
     {
       "from": "task commands",
       "to": "axi",
-      "why": "send each command, and each Claude shell's number, over the task channel"
+      "why": "send each command, and each crew shell's number, over the task channel"
     },
     {
       "from": "workspace",

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { FirstmateAgentOptions } from "../../src/core/orchestrator/firstmateAgentOptions.ts";
+import type { ActionName } from "../../src/shared/actions.ts";
+import type { AllowanceReaderOfferState } from "../../src/shared/allowanceReader.ts";
 import type { PlanPart } from "../../src/shared/planParts.ts";
 import type { RequiredAction } from "../../src/shared/requiredActions.ts";
 import type { WorkKind } from "../../src/shared/routingPolicy.ts";
@@ -91,6 +93,8 @@ export type ApprovalCase = {
    * takes a filed program's script and runs none of it, so no part is filed.
    */
   programs?: boolean;
+  /** Serve file_followup to the builder, filing into the disposable task record as the app does. */
+  followups?: boolean;
   /** The task record's clock, for a module that seeds history at earlier times. */
   taskClock?: () => number;
   /**
@@ -108,6 +112,18 @@ export type ApprovalCase = {
    * app effect stays disconnected.
    */
   appReads?: (channel: string, args: unknown[]) => Promise<unknown>;
+  /**
+   * The first mate's allowance line, for a case about what it says; "evaluation" when absent.
+   * The evaluated turn carries it as the quota fact the first mate's saved context serves.
+   */
+  quotaLine?: string;
+  /**
+   * Catalog actions connected to the disposable settings through the real dispatcher, their
+   * lines served in the turn; every other app action stays disconnected.
+   */
+  appActions?: ActionName[];
+  /** Reader offers kept in the disposable settings before the first mate opens, by account id. */
+  allowanceReaderOffers?: Record<string, AllowanceReaderOfferState>;
 };
 
 const countSpec = readFileSync(
@@ -431,7 +447,8 @@ export type EvalRun = {
   state: {
     /** Actual disposable direction state and shown cards, for lifecycle evaluation. */
     directions?: { id: string; text: string; revision: number }[];
-    shownCards?: { title: string; body: string; actions: unknown[] }[];
+    /** With its id and whether it is still open where the module records them. */
+    shownCards?: { id?: string; title: string; body: string; actions: unknown[]; open?: boolean }[];
     directionHistory?: unknown[];
     /** Actual dispatched owners, including automatic queue starts. */
     started?: string[];

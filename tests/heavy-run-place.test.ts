@@ -43,6 +43,14 @@ import { scratchDir } from "./helpers/scratchDirs";
 // The wrappers ask again on the line's two-second cadence and the line looks
 // for ended groups on it; the budget covers those boundaries and the channel's start.
 vi.setConfig({ testTimeout: 25_000 });
+/**
+ * The local vitest run starts a whole vitest from cold inside those
+ * boundaries - the repository's config, its global setup and a worker - so it
+ * has its own budget: five times its fastest run on the Linux check, 17.8 s
+ * (docs/test-cohorts.md, "Budgets"). Beside the integration group's other
+ * workers that start outgrows the file's budget.
+ */
+const COLD_VITEST_BUDGET_MS = 90_000;
 
 // The ordinary-use Mac reading recorded by SCR-380 (src/core/placed/loadLine.integration.test.ts).
 const reading: ResourceObservation = {
@@ -495,7 +503,9 @@ describe("repo checks and local Vitest runs in this computer's load line", () =>
     }
   });
 
-  it("a local vitest run asks the line sized to its files before workers start and releases on exit", async () => {
+  it("a local vitest run asks the line sized to its files before workers start and releases on exit", {
+    timeout: COLD_VITEST_BUDGET_MS,
+  }, async () => {
     const { line, shell, runs } = await computerLine();
     const needs = vitestRunNeeds(1).needs;
     const env: NodeJS.ProcessEnv = {

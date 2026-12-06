@@ -173,6 +173,11 @@ export class CrewSupervisor {
   private disposed = false;
   private readonly now: () => number;
   private hooks: FirstmateHooks = { notifyOp: () => {}, retryConverse: () => {} };
+  /** The account a started task is bound to on its computer. */
+  boundAccount(taskId: string): string | undefined {
+    return this.ladder.accountOf(taskId);
+  }
+
   /** The idle ladder and the holds: the witnesses, the gate, the caps and the ready sweep. */
   private readonly ladder: IdleLadder;
   /** Each task's posture, and the wait facts read from the same snapshot. */
@@ -315,7 +320,7 @@ export class CrewSupervisor {
       closeCard: (cardId, actor, reason) => this.closeCard(cardId, actor, reason),
       openReviewOf: (builderId) => this.reviewReads.openReviewOf(builderId),
       policiesChanged: (taskId, edits, before) => this.policiesChanged(taskId, edits, before),
-      refreshReview: (task) => this.reviewReads.refreshReview(task),
+      refreshReview: (task, rows) => this.reviewReads.refreshReview(task, rows),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       reviewToReread: (builder) => this.reviewReads.reviewToReread(builder),
       routeCrewEvent: (taskId, wake, origin) => this.routeCrewEvent(taskId, wake, origin),
@@ -380,7 +385,7 @@ export class CrewSupervisor {
       },
       closeAnsweredTask: (card, action, by, carried) =>
         this.settling.declared.closeAnsweredTask(card, action, by, carried),
-      settleFacts: (taskId, part) => this.settleFacts.strip(taskId, part),
+      settleFacts: (taskId, part, target) => this.settleFacts.strip(taskId, part, target),
       mergeLabel: (card) => this.cardActions.merges.mergeLabel(card),
       mergeAnyway: (card) => this.cardActions.merges.mergeAnyway(card),
       mergeBehind: (card) => this.cardActions.merges.mergeBehind(card),
@@ -418,7 +423,12 @@ export class CrewSupervisor {
         this.askEnding.captainResponded(card, response, action);
         this.hooks.asksMoved?.();
       },
-      cardPlaced: () => this.hooks.cardPlaced?.(),
+      cardPlaced: (card) => {
+        this.hooks.cardPlaced?.();
+        options.onCardPlaced?.(card);
+      },
+      chooseAutomatically: (card) => this.cardActions.chooseAutomatically(card.id),
+      recommendAgain: (card) => this.cardActions.recommendAgain(card.id),
       checkCardResponse: (_taskId, response, card) =>
         this.reportIntake.checkCardResponse(response, card),
       submitCardResponse: (taskId, response, text, line) => {
@@ -453,6 +463,7 @@ export class CrewSupervisor {
         await this.starts.dispatchQueuedTask(taskId);
       },
       disposed: () => this.disposed,
+      heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
     });
     this.moves = new TaskMoves(options, {
       now: this.now,
@@ -644,6 +655,7 @@ export class CrewSupervisor {
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
       startTask: (spec) => this.starts.startTask(spec),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
+      heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
     });
     this.crewmateCards = new CrewmateCards(options, {
       now: this.now,
@@ -820,6 +832,7 @@ export class CrewSupervisor {
       outsideOwner: (record) => this.ladder.declaredOutside(record),
     });
     this.holdReadable = true;
+    this.starts.spent.withdrawLeftovers();
     this.cards.recheckHeld("restart");
   }
 
@@ -1041,7 +1054,7 @@ export class CrewSupervisor {
       cards: this.cards,
       intake: this.intake,
       pendingStarts: {
-        has: (taskId) => this.hostOps.pendingStarts.has(taskId),
+        has: (taskId) => this.hostOps.captainStartPending(taskId),
         forget: (taskId) => this.hostOps.forgetPendingStart(taskId),
       },
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
@@ -1190,6 +1203,10 @@ export class CrewSupervisor {
     const record = this.options.tasks.get(taskId);
     const policies = this.options.tasks.policiesOf(record);
     if (!record || !policies) return "";
+    // Decision cards alone is no merge policy: its crewmate hears it on the
+    // card the app chooses for it, and nothing here moves.
+    const { decisionCards: _cards, ...merging } = edits;
+    if (Object.values(merging).every((value) => value === undefined)) return "";
     const guidance = this.briefs.addedGuidance(taskId, before, policies);
     if (guidance.length > 0) this.briefs.noteAddedWakes(taskId, before, policies);
     const wake: TypedWake = {

@@ -241,7 +241,12 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       forgetKept: (id) => invoke("inf:automation:kept-forget", id),
     },
     repos: {
-      setup: (spec) => readableRequest("inf:repos:setup", () => invoke("inf:repos:setup", spec)),
+      setup: (spec, accounts) =>
+        readableRequest("inf:repos:setup", () =>
+          accounts?.length
+            ? invoke("inf:repos:setup", spec, accounts)
+            : invoke("inf:repos:setup", spec),
+        ),
       offerFolder: (path) => invoke("inf:repos:offer-folder", path),
       removal: (repoId) => invoke("inf:repos:removal", repoId),
       remove: (repoId) =>
@@ -577,6 +582,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       setAppearance: (appearance) =>
         readableRequest("inf:settings:appearance:set", () =>
           invoke("inf:settings:appearance:set", appearance),
+        ),
+      removeOwn: (removal) =>
+        readableRequest("inf:settings:own-list:remove", () =>
+          invoke("inf:settings:own-list:remove", removal),
         ),
       getLayout: () => invoke("inf:settings:layout:get"),
       setLayout: (layout, move) => invoke("inf:settings:layout:set", layout, move),

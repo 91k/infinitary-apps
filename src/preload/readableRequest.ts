@@ -9,6 +9,11 @@ const INTEGRATION_SIGN_IN = {
   prefix: "",
 } as const;
 
+const APPEARANCE_SAVE = {
+  fallback: "Could not save this setting. Please try again.",
+  prefix: "Could not save this setting: ",
+} as const;
+
 const PROJECT_CHANGE = {
   fallback: "Could not save this project change. Please try again.",
   prefix: "",
@@ -152,10 +157,9 @@ export const REQUEST_COPY = {
     fallback: "Could not change Firstmate's model. Please try again.",
     prefix: "Could not change Firstmate's model: ",
   },
-  "inf:settings:appearance:set": {
-    fallback: "Could not save this setting. Please try again.",
-    prefix: "Could not save this setting: ",
-  },
+  "inf:settings:appearance:set": APPEARANCE_SAVE,
+  // Remove in Settings saves the look the same way.
+  "inf:settings:own-list:remove": APPEARANCE_SAVE,
   "inf:settings:panels:set": {
     fallback: "Could not change your panels. Please try again.",
     prefix: "Could not change your panels: ",

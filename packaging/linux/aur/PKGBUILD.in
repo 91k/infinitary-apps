@@ -6,7 +6,7 @@ pkgname=@PKGNAME@
 pkgver=@PKGVER@
 pkgrel=1
 pkgdesc="Your own AI studio: a first mate and crew that work for you"
-arch=('x86_64')
+arch=('@ARCH@')
 url="https://getinfinitary.com/"
 license=('MIT')
 # git: Linux ships no git of its own; the app's crew works through the system's.

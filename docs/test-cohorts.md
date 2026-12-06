@@ -256,7 +256,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/control-connection.test.ts` | real loopback POSTs across a frozen disposable control server, plus finite idle expiry | 20 s |
 | `tests/load-clock.test.ts` | five real Playwright runs of a fixture config, four process groups frozen with SIGSTOP and let go, the longest waiting out its 20 s cap | 60 s |
 | `tests/starve-check.test.ts` | the load controller over real detached process trees, children stopped at birth, a parent waiting in vfork on its stopped child, another user's descendant, cancellation and its experiment limit | 25 s |
-| `tests/heavy-run-place.test.ts` | the real task channel, command processes and native load wrappers over a disposable line on its two-second cadence; two real Playwright runs of a fixture config through the e2e global setup, one admitted by the line and one from a shell with no line, a client process killed while holding, and a nested run; three Playwright listings of the e2e config alone, which load no spec, so their work does not grow with the suite | 25 s (fastest slowest case 4.4 s on a Mac; a listing 1.2 s cold) |
+| `tests/heavy-run-place.test.ts` | the real task channel, command processes and native load wrappers over a disposable line on its two-second cadence; two real Playwright runs of a fixture config through the e2e global setup, one admitted by the line and one from a shell with no line, a client process killed while holding, and a nested run; three Playwright listings of the e2e config alone, which load no spec, so their work does not grow with the suite; a local vitest run of one file, started from cold through the repository's own config and global setup | 25 s (fastest slowest case 4.4 s on a Mac; a listing 1.2 s cold); 90 s on the local vitest run (Linux check fastest 17.8 s) |
 | `tests/heavy-run-place-phone.test.ts` | the same task channel, command processes and line, with the `test:phone` gate's group stopped while it waits; macOS only, on the Mac lane's list | 25 s (2.6 s on a Mac) |
 | `tests/phone-activity.test.ts` | two live phone-activity supervisors, real process-start readings and private atomic files through cleanup | 5 s default |
 | `tests/phone-deadlines.test.ts` | a stand-in command that never returns, with a child of its own, ended at its deadline through real `ps` readings and signals, and a stand-in log read the same way (INF-5387's plan, piece 1) | 25 s on the case that ends the hung command (Mac fastest 4.3 s, nearly all of it its 1 s deadline and the 3 s `sample` of each process); 5 s default elsewhere |
@@ -346,6 +346,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/core.settings.trail.test.ts` | the whole core: git at the run's own priority, the login shell, the MCP stand-in as a Node child | 60 s on its boot; 20 s on adding three MCP servers (Linux fastest 3.567 s, three child starts) |
 | `src/core/core.settingsParity.test.ts` | the whole core: git at the run's own priority, the login shell, a kept job's check as a shell command | 60 s on its boot |
 | `src/core/core.projects.test.ts` | the whole core: git at the run's own priority, the login shell | 60 s on its boot |
+| `src/core/core.projectAccountChoices.integration.test.ts` | real project setup and account storage, with disposable local Git repositories | 60 s, including boot |
 | `src/core/core.capture.test.ts` | the whole core, real git, the e2e mock provider's Firstmate and crewmate sessions | 120 s on its boot and on each captain turn |
 | `src/core/core.boot.test.ts` | the whole core, booted once per case, real git | 60 s default per boot |
 | `src/core/core.connection.test.ts` | the whole core and its connection on loopback, the e2e mock provider | 60 to 120 s on its boots |
@@ -391,7 +392,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/orchestrator/firstmateAgent.lane.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.provenance.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.reply.test.ts` | real git, at the run's own priority | 5 s default |
-| `src/core/orchestrator/firstmateAgent.seat.test.ts` | real git, at the run's own priority | 5 s default |
+| `src/core/orchestrator/firstmateAgent.seat.test.ts` | real git, at the run's own priority | 5 s default, 40 s for the bounded check over every Stay sequence (Linux 7.5 s when the 5 s default ended it, Mac fastest 2.1 s) |
 | `src/core/orchestrator/firstmateAgent.tools.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.turns.test.ts` | real git, at the run's own priority | 5 s default |
 | `tests/ensure-electron-installed.test.ts` | node, a shell, electron-builder's own argument reader and Electron download against a local stand-in for GitHub's release server | 5 s default, 10 s on the package steps (Mac slowest case 1.0 s) |

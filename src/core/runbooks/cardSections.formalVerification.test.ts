@@ -378,15 +378,18 @@ Ran the meter's unit tests three times\\.`);
     const [two] = filledSections([{ id: "formal-verification", data: TWO_RULES }], lookup);
     expect(one?.foot?.label.en).toBe("Formal verification");
     expect(one?.foot?.label.de).toBe("Formale Verifikation");
+    expect(one?.foot?.label.vi).toBe("Xác minh hình thức");
     expect(one?.foot?.value.en).toBe("1 rule");
     expect(two?.foot?.value.en).toBe("2 rules");
     expect(one?.foot?.value.de).toBe("1 Regel");
+    expect(one?.foot?.value.vi).toBe("1 quy tắc");
+    expect(two?.foot?.value.vi).toBe("2 quy tắc");
     // The strip's hover words give each rule, then its label and what the check covered.
     expect(one?.foot?.rest).toBe(
       "Loading a saved meter reading gives back exactly the reading that was saved, unit included. Property test: 2,000 cases tried.",
     );
     expect(Object.keys(one?.foot?.value ?? {}).sort()).toEqual(
-      ["ar", "de", "en", "es", "fr", "ja", "ko", "pt-BR", "zh-Hans", "zh-Hant"].sort(),
+      ["ar", "de", "en", "es", "fr", "ja", "ko", "pt-BR", "vi", "zh-Hans", "zh-Hant"].sort(),
     );
   });
 
@@ -402,21 +405,21 @@ Ran the meter's unit tests three times\\.`);
       unknown: [UNCHECKED[1] as string],
     };
     for (const [rules, path] of [
-      [[{ ...words, method: "property", cases: 2000 }], "rules.0"],
-      [[{ ...words, method: "proof", cases: 2000, seed: "1" }], "rules.0"],
-      [[{ ...words, method: "bounded" }], "rules.0"],
+      [[{ ...words, method: "property", cases: 2000 }], "rules[0]"],
+      [[{ ...words, method: "proof", cases: 2000, seed: "1" }], "rules[0]"],
+      [[{ ...words, method: "bounded" }], "rules[0]"],
       [Array.from({ length: 7 }, () => ({ ...words, method: "proof" })), "rules"],
       // INF-8540: a spec check exists only in the list shape, a property test there says what
       // each case varied, and a rule never mixes the two shapes.
-      [[{ ...words, method: "spec", bound: "3 actors" }], "rules.0"],
-      [[{ ...listed, method: "property", cases: 2000, seed: "1" }], "rules.0"],
-      [[{ ...listed, method: "proof", unchecked: words.unchecked }], "rules.0"],
-      [[{ ...listed, method: "proof", breaks: [] }], "rules.0"],
+      [[{ ...words, method: "spec", bound: "3 actors" }], "rules[0]"],
+      [[{ ...listed, method: "property", cases: 2000, seed: "1" }], "rules[0]"],
+      [[{ ...listed, method: "proof", unchecked: words.unchecked }], "rules[0]"],
+      [[{ ...listed, method: "proof", breaks: [] }], "rules[0]"],
     ] satisfies [Rule[], string][]) {
       expect(() =>
         filledSections([{ id: "formal-verification", data: { rules } }], lookup),
       ).toThrow(
-        `the Formal verification section's data does not match sections/rules.schema.json: at ${path}`,
+        `the Formal verification section's data does not match sections/rules.schema.json: ${path}`,
       );
     }
   });

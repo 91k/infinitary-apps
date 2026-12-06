@@ -378,6 +378,8 @@ test("a sign-in kept in this computer's profile signs in a later task on the cap
       await expect.poll(pageCookies).not.toContain("who");
       const current = (await detailTitled(second)) as TaskDetail;
       expect(current.browser).not.toHaveProperty("saved");
+      expect(current.browser).not.toHaveProperty("kept");
+      await expect.poll(() => pageSays(app, clubUrl, "state")).toBe("Not signed in");
       expect(current.events.map((event) => event.text)).toContain(
         `your sign-in at ${site} was removed, and its browser signed out of it`,
       );
@@ -535,6 +537,8 @@ test("a site that keeps its sign-in in its own page storage stays signed in for 
       await closeSettings();
       expect(savedSignInFiles()).toEqual([]);
       await expect.poll(pageStorage).toEqual({});
+      expect((await detailTitled(second))?.browser).not.toHaveProperty("kept");
+      await expect.poll(() => pageSays(app, clubUrl, "state")).toBe("Not signed in");
       expect(await page.evaluate((id) => window.infinitary.browser.stop(id), b.id)).toEqual({
         ok: true,
       });

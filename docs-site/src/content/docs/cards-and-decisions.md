@@ -25,10 +25,11 @@ The keys on this page are the standard ones; [Keyboard](/keyboard/) lists every 
 ## The list
 
 To see every waiting card at once, press **List** to the left of the card numbers, or ⇧⌘U (Ctrl+Shift+U on Linux and Windows).
-Each card becomes one row, in the same order as the stack, with its kind, its task key, its title and when it arrived; a dot marks a card you have not read.
+Each card becomes one row, in the same order as the stack, with its kind, its task key, its title and when it arrived; a blue dot marks a card you have not read, and an orange dot marks one whose crewmate is working now (replacing the blue dot while its title stays bright and bold).
 Press a row, or move to it with ↑ and ↓ and press Enter, to open its card.
 Once you answer or put the card aside, the list comes back with the next card selected; Esc or **Back to list** returns without answering.
 Under the pointer, a row offers **Put aside**, and a note also offers its own check, so you can handle it without opening it.
+The minus at the top right of the list's title bar puts every card aside at once, as ⌥⇧⌘M (Ctrl+Alt+Shift+M on Linux and Windows) does, to clear the middle of the window.
 Cards you put aside are folded at the foot of the list.
 Press **Stack** to go back to one card at a time; the app remembers your choice.
 
@@ -94,12 +95,13 @@ You can also select words in the card and press **Annotate** under them.
 A right-click on selected words in Infinitary's main window opens a menu with **Copy**; in a text field it also has **Cut**, **Paste** and **Select All**.
 A web page on a task's Browser tab, an opened picture and the knowledge graph keep their own right-click.
 
-You can select words with the keyboard too, as Vim's visual mode does.
-With the Vim or Tmux keys, press `v` on a card; with other keys, search commands for **Select words in the card**.
-The selection starts where you clicked or on words you selected with the pointer, else on the match you found, else on the first words in view.
-The arrow keys grow it, and with Vim or Tmux so do `w`, `b` and `e` by word, `0` and `$` to a line's ends, `{` and `}` by part, and `o` to swap its ends.
-Press Enter to write a note on the words, `y` to copy them, or Escape to stop.
-A strip at the bottom of the window lists the keys while you select, and `V` (Shift+V) points at the whole part instead.
+You can also move a cursor through a card's words and select or answer from the keyboard, like Vim's normal and visual modes.
+With the Vim or Tmux keys, pressing a move key on a card (`h`, `j`, `k`, `l`, `w`, `b`, `e`, `0`, `$`, `G`, ←, →, Home or End) shows the cursor where you clicked or at the first words in view, while ↑, ↓ and Space still scroll and carry the cursor along.
+With other keys, search commands for **Move a cursor in the card** (or **Select words in the card** to select straight away).
+On a decision card, use `{` and `}` with Vim or Tmux (or **Next question** and **Previous question** with other keys) to step between questions and onto the footer buttons past the last one; Space picks an option, Enter picks a radio choice and moves to the next question, `1` to `9` pick an option by number, and `i` or Enter opens a text field to type with Escape returning to the cursor.
+From the cursor, press Shift with an arrow (or `v` with Vim or Tmux) to select words, grow the selection with the move keys (`o` swaps its ends under Vim or Tmux), and press Enter to write a note, `y` to copy, or `V` (Shift+V) under Vim or Tmux to point at the whole part.
+Escape leaves selection back to the cursor and a second Escape hides the cursor; after you queue a note, the cursor returns to the end of those words.
+A strip at the bottom of the window lists the active keys for each mode.
 
 Each note waits in the thread, marked **Not sent**, with **Edit** and **Remove**.
 **Point at** turns off after each note, so press it again for the next part.

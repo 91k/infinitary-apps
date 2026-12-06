@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#the-list":
-    "14ed0ede60e3adc8"
+    "849a894a786ac0a8"
   "#notes-and-decisions":
     "2df084835111aaa8"
   "#answering-a-decision":
@@ -13,7 +13,7 @@ source:
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
-    "b9793be4c8133e9c"
+    "e8a0fea915178768"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -54,10 +54,11 @@ As teclas desta página são as padrão; [Teclado](/pt-br/keyboard/) lista todas
 ## A lista {#the-list}
 
 Para ver todos os cartões em espera de uma vez, pressione **Lista** à esquerda dos números dos cartões, ou ⇧⌘U (Ctrl+Shift+U no Linux e no Windows).
-Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tarefa, o título e quando chegou; um ponto marca um cartão que você ainda não leu.
+Cada cartão vira uma linha, na mesma ordem da pilha, com o tipo, a chave da tarefa, o título e quando chegou; um ponto azul marca um cartão que você ainda não leu, e um ponto laranja marca um cujo tripulante está trabalhando agora (substituindo o ponto azul enquanto o título continua claro e em negrito).
 Pressione uma linha, ou vá até ela com ↑ e ↓ e pressione Enter, para abrir o cartão.
 Depois que você responde ou deixa o cartão de lado, a lista volta com o próximo cartão selecionado; Esc ou **Voltar à lista** volta sem responder.
 Sob o ponteiro, uma linha oferece **Deixar de lado**, e uma nota oferece também a própria marca, para você resolvê-la sem abrir.
+O sinal de menos no canto superior direito da barra de título da lista deixa todos os cartões de lado de uma vez, como faz ⌥⇧⌘M (Ctrl+Alt+Shift+M no Linux e no Windows), para liberar o meio da janela.
 Os cartões deixados de lado ficam recolhidos no fim da lista.
 Pressione **Pilha** para voltar a ver um cartão por vez; o app lembra a sua escolha.
 
@@ -123,12 +124,13 @@ Ao lado, **Copiar** copia as palavras selecionadas por inteiro, como o ⌘C (Ctr
 Um clique com o botão direito em palavras selecionadas na janela principal do Infinitary abre um menu com **Copiar**; em um campo de texto, ele também tem **Recortar**, **Colar** e **Selecionar Tudo**.
 Uma página da web na aba Navegador de uma tarefa, uma imagem aberta e o grafo de conhecimento mantêm o próprio clique com o botão direito.
 
-Você também pode selecionar palavras pelo teclado, como no modo visual do Vim.
-Com as teclas do Vim ou do Tmux, pressione `v` em um cartão; com outras teclas, procure **Selecionar palavras no cartão** nos comandos.
-A seleção começa onde você clicou ou nas palavras que você selecionou com o ponteiro, senão na ocorrência encontrada, senão nas primeiras palavras visíveis.
-As setas a aumentam, e com Vim ou Tmux também `w`, `b` e `e` por palavra, `0` e `$` até as pontas de uma linha, `{` e `}` por parte, e `o` para trocar as pontas.
-Pressione Enter para escrever uma nota sobre as palavras, `y` para copiá-las ou Esc para parar.
-Enquanto você seleciona, uma faixa no pé da janela mostra as teclas, e `V` (Shift+V) aponta para a parte inteira.
+Você também pode mover um cursor pelas palavras de um cartão e selecionar ou responder pelo teclado, como nos modos normal e visual do Vim.
+Com as teclas do Vim ou do Tmux, pressionar uma tecla de movimento em um cartão (`h`, `j`, `k`, `l`, `w`, `b`, `e`, `0`, `$`, `G`, ←, →, Home ou End) mostra o cursor onde você clicou ou nas primeiras palavras visíveis, enquanto ↑, ↓ e Espaço continuam rolando e levando o cursor junto.
+Com outras teclas, procure **Mover um cursor no cartão** nos comandos (ou **Selecionar palavras no cartão** para selecionar direto).
+Em um cartão de decisão, use `{` e `}` com Vim ou Tmux (ou **Próxima pergunta** e **Pergunta anterior** com outras teclas) para passar entre perguntas e para os botões do rodapé depois da última; Espaço escolhe uma opção, Enter escolhe uma opção única e passa à próxima pergunta, `1` a `9` escolhem por número, e `i` ou Enter abrem um campo de texto onde Esc volta ao cursor.
+A partir do cursor, pressione Shift com uma seta (ou `v` com Vim ou Tmux) para selecionar palavras, amplie a seleção com as teclas de movimento (`o` troca as pontas com Vim ou Tmux) e pressione Enter para escrever uma nota, `y` para copiar ou `V` (Shift+V) com Vim ou Tmux para apontar para a parte inteira.
+Esc sai da seleção de volta ao cursor e um segundo Esc oculta o cursor; depois de colocar uma nota na fila, o cursor volta ao fim dessas palavras.
+Uma faixa no pé da janela lista as teclas ativas de cada modo.
 
 Cada nota espera na conversa do cartão, marcada **Não enviada**, com **Editar** e **Remover**.
 **Apontar para** se desliga depois de cada nota, então pressione de novo para a próxima parte.

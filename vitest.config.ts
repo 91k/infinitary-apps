@@ -66,6 +66,8 @@ const isolatedUnit = [
   "src/core/claude/claudeClassifierSession.test.ts",
   "src/core/claude/claudeFirstmateSession.test.ts",
   // Importing the Claude SDK writes a process environment variable.
+  "src/core/claude/claudeClientTools.test.ts",
+  // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeFolderMove.test.ts",
   // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeFileEvents.test.ts",
@@ -77,6 +79,8 @@ const isolatedUnit = [
   "src/core/claude/claudeSession.record.test.ts",
   "src/core/claude/claudeSession.test.ts",
   "src/core/claude/claudeStoreLease.test.ts",
+  // Importing the Claude SDK writes a process environment variable.
+  "src/core/claude/claudeToolValidation.test.ts",
   // Reads which Claude Code plugins are on through the Claude SDK's reader.
   "src/core/pi/codingSession.projectResources.test.ts",
   "tests/crewmate-fixed-context.test.ts",
@@ -141,6 +145,9 @@ const isolatedUnit = [
   "src/main/work.test.ts",
   "src/renderer/src/app/appearance.test.ts",
   "src/renderer/src/app/cardActions.test.ts",
+  // Its draftFill mock must reach cardDrafts.ts, which any file loading the
+  // window store has already loaded unmocked.
+  "src/renderer/src/app/cardDrafts.test.ts",
   "src/renderer/src/app/commandRefusals.test.ts",
   "src/renderer/src/app/composer.test.ts",
   "src/renderer/src/app/savedCardAnswers.test.ts",
@@ -178,6 +185,11 @@ const isolatedUnit = [
   // Its Photos readiness checks replace child_process.spawn with an owned stream.
   "tests/phone-photos.test.ts",
   "tests/phone-logs.test.ts",
+  // It loads electron-builder's file matcher, whose builder-util installs
+  // source-map-support for the whole process; every later stack in a shared
+  // worker then names compiled lines, and the statement census names the wrong
+  // source line.
+  "tests/linux-native-modules.test.ts",
   // Its fixed-clock migration comparison must not inherit a warmed template.
   "tests/helpers/database.test.ts",
   // It loads the Claude SDK through the seat's harness.

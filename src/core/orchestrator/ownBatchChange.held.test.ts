@@ -199,6 +199,191 @@ describe("a repair's answer to its project's held batch", () => {
     expect(at.open()?.hold).toBeDefined();
   });
 
+  // Intent: INF-9435's approved plan, part 1 (refuse-batch-beside): check_change reads batch
+  // before change and pull, and refuses it in words, recording nothing, when sent beside pull,
+  // skipRules, another declaration, absentChecks, or a change that is not the current one.
+  it("refuses a batch declaration beside pull, skipRules, or any other declaration without recording anything", async () => {
+    const at = await held();
+    const tool = at.service.checkTool;
+    const batchNumber = at.forge.batch?.number as number;
+    const batch = { fix: true, evidence };
+    const cases: [string, Parameters<typeof tool.checkForCrew>[1]][] = [
+      ["pull", { batch, pull: batchNumber }],
+      ["skipRules", { batch, skipRules: { headSha: HEAD, method: "squash" } }],
+      [
+        "pull, skipRules",
+        { batch, pull: batchNumber, skipRules: { headSha: HEAD, method: "squash" } },
+      ],
+      [
+        "pull, declaration",
+        {
+          batch,
+          pull: batchNumber,
+          declaration: { headSha: HEAD, verdict: "flake", evidence: "Runner lost disk." },
+        },
+      ],
+      [
+        "declaration",
+        {
+          batch,
+          declaration: { headSha: HEAD, verdict: "flake", evidence: "Runner lost disk." },
+        },
+      ],
+      [
+        "diagnosis",
+        {
+          batch,
+          diagnosis: {
+            headSha: HEAD,
+            check: "unit-tests",
+            classification: "own-regression",
+            evidence: "Fails locally.",
+          },
+        },
+      ],
+      [
+        "repair",
+        {
+          batch,
+          repair: {
+            id: "r1",
+            sourceHead: PARSER_HEAD,
+            headSha: HEAD,
+            check: "unit-tests",
+            evidence: "Fixed date parsing.",
+          },
+        },
+      ],
+      [
+        "rerun",
+        {
+          batch,
+          rerun: { headSha: HEAD, check: "unit-tests", evidence: "Transient runner error." },
+        },
+      ],
+      [
+        "conflictRepair",
+        {
+          batch,
+          conflictRepair: {
+            fromHead: PARSER_HEAD,
+            toHead: HEAD,
+            newBase: EXPORT_HEAD,
+            impact: "none",
+            changedPaths: [],
+            evidence: "Rebased cleanly.",
+            validation: "Unit tests pass.",
+          },
+        },
+      ],
+      [
+        "captainGuidance",
+        {
+          batch,
+          captainGuidance: { mark: 1, impact: "none", evidence: "Note only." },
+        },
+      ],
+    ];
+
+    at.forge.calls.length = 0;
+    for (const [beside, input] of cases) {
+      expect(await tool.checkForCrew(TASK, input)).toBe(
+        `Batch declaration refused: send batch on its own, not beside ${beside}.`,
+      );
+      expect(at.batches.record(REPO).fixes).toBeUndefined();
+      expect(at.open()?.hold).toBeDefined();
+      expect(at.tasks.get(TASK)?.delivery?.checkTarget).toBeUndefined();
+      expect(at.tasks.get(TASK)?.delivery?.mergeReviews).toBeUndefined();
+      expect(at.tasks.get(TASK)?.delivery?.ciRepair).toBeUndefined();
+      expect(at.forge.calls).toEqual([]);
+    }
+  });
+
+  // Intent: INF-9435's approved plan, part 1 (refuse-batch-beside): a batch declaration sent
+  // beside a change id that is not the task's current change is refused and switches nothing,
+  // while naming the current change id is accepted.
+  it("refuses a batch declaration beside a change that is not current and accepts one beside the current change", async () => {
+    const at = await held();
+    const tool = at.service.checkTool;
+    const batchNumber = at.forge.batch?.number as number;
+
+    // An unknown change id is not the current change.
+    expect(
+      await tool.checkForCrew(TASK, {
+        batch: { fix: true, evidence },
+        change: "not-a-change",
+      }),
+    ).toBe("Batch declaration refused: send batch on its own, not beside change.");
+    expect(at.batches.record(REPO).fixes).toBeUndefined();
+
+    // Seed the task's own change and select the held batch's PR as the current change.
+    await tool.checkForCrew(TASK);
+    const ownId = at.tasks.changeFor(TASK)?.id as string;
+    expect(ownId).toBeTruthy();
+    await tool.checkForCrew(TASK, { pull: batchNumber });
+    const batchChangeId = at.tasks
+      .changesFor(TASK)
+      .find((change) => change.handle?.number === batchNumber)?.id as string;
+    expect(batchChangeId).toBeTruthy();
+    expect(batchChangeId).not.toBe(ownId);
+    expect(at.tasks.get(TASK)?.delivery?.checkTarget).toMatchObject({ number: batchNumber });
+
+    // With the batch PR selected, naming the task's own change is refused and switches nothing.
+    expect(
+      await tool.checkForCrew(TASK, {
+        batch: { fix: true, evidence },
+        change: ownId,
+      }),
+    ).toBe("Batch declaration refused: send batch on its own, not beside change.");
+    expect(at.batches.record(REPO).fixes).toBeUndefined();
+    expect(at.tasks.get(TASK)?.delivery?.checkTarget).toMatchObject({ number: batchNumber });
+
+    // Naming the currently selected batch PR change is accepted.
+    expect(
+      await tool.checkForCrew(TASK, {
+        batch: { fix: true, evidence },
+        change: batchChangeId,
+      }),
+    ).toBe(BATCH_DECLARATION_WORDS.fix);
+    expect(at.batches.record(REPO).fixes).toEqual([TASK]);
+    expect(at.tasks.get(TASK)?.delivery?.checkTarget).toMatchObject({ number: batchNumber });
+
+    // On a fresh held batch where the task's own change is current (and the batch PR's review
+    // was evicted), naming the non-current batch PR is refused without reading the forge.
+    const ownCurrent = await held();
+    const ownTool = ownCurrent.service.checkTool;
+    const ownBatchNumber = ownCurrent.forge.batch?.number as number;
+    await ownTool.checkForCrew(TASK);
+    const ownChangeId = ownCurrent.tasks.changeFor(TASK)?.id as string;
+    await ownTool.checkForCrew(TASK, { pull: ownBatchNumber });
+    const evictedBatchId = ownCurrent.tasks
+      .changesFor(TASK)
+      .find((change) => change.handle?.number === ownBatchNumber)?.id as string;
+    await ownTool.checkForCrew(TASK, { change: ownChangeId });
+    seedDelivery(ownCurrent.tasks, TASK, { mergeReviews: [] });
+    ownCurrent.forge.calls.length = 0;
+
+    expect(
+      await ownTool.checkForCrew(TASK, {
+        batch: { fix: true, evidence },
+        change: evictedBatchId,
+      }),
+    ).toBe("Batch declaration refused: send batch on its own, not beside change.");
+    expect(ownCurrent.batches.record(REPO).fixes).toBeUndefined();
+    expect(ownCurrent.tasks.get(TASK)?.delivery?.checkTarget).toBeUndefined();
+    expect(ownCurrent.forge.calls).toEqual([]);
+
+    // Naming the task's own current change is accepted.
+    expect(
+      await ownTool.checkForCrew(TASK, {
+        batch: { fix: true, evidence },
+        change: ownChangeId,
+      }),
+    ).toBe(BATCH_DECLARATION_WORDS.fix);
+    expect(ownCurrent.batches.record(REPO).fixes).toEqual([TASK]);
+    expect(ownCurrent.tasks.get(TASK)?.delivery?.checkTarget).toBeUndefined();
+  });
+
   // Intent: the captain's approved plan to stop changes bouncing between batches, piece 3:
   // one declaration sends the change at fault back and declares the repair's own change the
   // fix, which the old route refused.

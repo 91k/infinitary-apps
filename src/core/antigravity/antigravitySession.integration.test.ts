@@ -14,7 +14,7 @@ import type { ModelSession, SessionEvent, SessionResume } from "../session/sessi
 import { type BoundTool, bindTools, boundTool } from "../session/tools";
 import { readSession, sessionAssistantLines, sessionToolCalls } from "../storage/sessionReader";
 import { AntigravityOffers } from "./antigravityModels";
-import { ANTIGRAVITY_WORDS } from "./antigravitySession";
+import { ANTIGRAVITY_WINDOWS_SHELL, ANTIGRAVITY_WORDS } from "./antigravitySession";
 import { createAntigravitySessionFactory } from "./session";
 
 /**
@@ -58,6 +58,7 @@ function setUp(
     offers?: AntigravityOffers;
     openWaitMs?: number;
     tools?: BoundTool[];
+    platform?: NodeJS.Platform;
   } = {},
 ) {
   const home = scratchDir("infinitary-antigravity-");
@@ -81,6 +82,7 @@ function setUp(
     onTurn: (running) => turnMarks.push(running),
     ...(options.openWaitMs ? { openWaitMs: options.openWaitMs } : {}),
     ...(options.offers ? { onOffered: options.offers.note.bind(options.offers) } : {}),
+    ...(options.platform ? { platform: options.platform } : {}),
     launch: () => {
       const args = [STAND_IN, scenarioPath, logPath];
       launches.push(args);
@@ -297,6 +299,32 @@ describe("an Antigravity crewmate", () => {
     );
   });
 
+  // Intent: INF-9508 - Orchestrator models work only inside Antigravity.
+  it("refuses a wanted Orchestrator model and stops a turn moved to one", async () => {
+    const ORCH = { id: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" };
+    await expect(
+      setUp({ models: [ORCH, GEMINI], turns: [] }, { model: ORCH.id }).start(),
+    ).rejects.toThrow(
+      "Orchestrator (Neon) works only inside Antigravity, so Infinitary cannot run it.",
+    );
+    const run = setUp({
+      models: [GEMINI, ORCH],
+      resume: true,
+      turns: [[{ moveModel: ORCH.id }, { wait: "cancel" }], [{ say: "Back on Gemini." }]],
+    });
+    const session = await run.start();
+    await session.prompt("Go.");
+    expect(run.events).toContainEqual({
+      type: "turn_failed",
+      taskId: "task-1",
+      error: "Orchestrator (Neon) works only inside Antigravity, so Infinitary cannot run it.",
+    });
+    expect(run.events).not.toContainEqual({
+      type: "model_served",
+      model: { provider: "google-antigravity", id: ORCH.id },
+    });
+  });
+
   it("ends a turn at once when the program moves it off Gemini, and the next prompt chooses Gemini", async () => {
     // INF-7957's approved plan keeps Gemini-only work: no step of a turn runs
     // on another model while a move back is pending.
@@ -369,6 +397,21 @@ describe("an Antigravity crewmate", () => {
     expect(started.map((entry) => entry.started)).toEqual([{ geminiDir: own }]);
     expect(own.startsWith(run.personHome)).toBe(false);
     expect(statSync(own).mode & 0o777).toBe(0o700);
+  });
+
+  it("tells a Windows crewmate that its commands run in PowerShell and task commands run by name", async () => {
+    // Intent: INF-9314 part 2 item 5.
+    const win = setUp({ turns: [[{ say: "Ready." }]] }, { platform: "win32" });
+    await (await win.start()).prompt("Begin.");
+    const winLead = win.prompts()[0]?.[0] ?? "";
+    expect(winLead).toContain(ANTIGRAVITY_WINDOWS_SHELL);
+
+    for (const platform of ["darwin", "linux"] as const) {
+      const other = setUp({ turns: [[{ say: "Ready." }]] }, { platform });
+      await (await other.start()).prompt("Begin.");
+      const otherLead = other.prompts()[0]?.[0] ?? "";
+      expect(otherLead, platform).not.toContain(ANTIGRAVITY_WINDOWS_SHELL);
+    }
   });
 
   it("serves its tools to a program that names no MCP capability but lists them, as the installed 1.5.6 does", async () => {

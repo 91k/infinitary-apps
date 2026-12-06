@@ -22,11 +22,13 @@ import { sha256OfFile } from "../tasks/handoverFiles";
 import { TaskGraph } from "../tasks/taskGraph";
 import type { TaskService } from "../tasks/taskService";
 import { checkedOutRefFor } from "../workspace/workspaceService";
+import { decisionCardsBriefLine } from "./automaticChoice";
 import type { CardService } from "./cardService";
 import { otherCheckedOutBranch } from "./checkedOutHead";
 import { programsWithheld } from "./crewmatePrograms";
 import { type CrewmateProcedureFacts, crewmateProcedureFor } from "./crewSession";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { handedFilesLines, referencedFilesLines } from "./handedPictures";
 import {
   type BasisBriefFacts,
   type BriefPart,
@@ -53,6 +55,7 @@ import {
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
 import {
   HANDOVER_UPDATE_REFUSAL,
+  handOverFiles,
   handOverPicture,
   handOverRead,
   handoverHost,
@@ -177,13 +180,19 @@ export class CrewBrief {
     const sources = briefSources(tasks, taskId, basis);
     const refs = briefPictureRefs(tasks, sources, extra);
     const files = [...sources.flatMap((id) => tasks.capture.messageFiles(id)), ...extraFiles];
-    const host = handoverHost(
-      this.host.machineOf(taskId),
-      this.options.machines,
-      (path, name, sha256) =>
-        this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
+    const dedupedFiles = [...new Map(files.map((file) => [file.sha256, file])).values()];
+    const binaryFiles = dedupedFiles.filter((file) => file.kind === "file");
+    const referencedFiles = dedupedFiles.filter(
+      (file): file is Extract<MessageFile, { kind: "reference" }> => file.kind === "reference",
     );
-    if (!host.receives && (refs.length || files.length)) throw new Error(HANDOVER_UPDATE_REFUSAL);
+    const textFiles = dedupedFiles.filter((file) => file.kind === "text");
+    const taskMachine = this.host.machineOf(taskId);
+    const host = handoverHost(taskMachine, this.options.machines, (path, name, sha256) =>
+      this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
+    );
+    if (!host.receives && (refs.length || binaryFiles.length || textFiles.length)) {
+      throw new Error(HANDOVER_UPDATE_REFUSAL);
+    }
     const deliver = host.deliver;
     const facts: BriefPictures = { riding: [], more: [], missing: 0 };
     const riding: AttachmentRef[] = [];
@@ -209,16 +218,22 @@ export class CrewBrief {
       if (named) facts.more.push(named);
       else facts.missing += 1;
     }
+    const binaryHanded =
+      binaryFiles.length > 0 ? await handOverFiles(host, binaryFiles) : undefined;
+    const textLines = await Promise.all(
+      textFiles.map(async (file) => {
+        if ((await sha256OfFile(file.path)) !== file.sha256)
+          throw new Error(`The attached file ${file.name} changed.`);
+        return `Attached file ${file.name}: ${await deliver(file.path, file.name, file.sha256)} (the full copy in your hand-over folder).`;
+      }),
+    );
+    const refLines = referencedFilesLines(referencedFiles, taskMachine);
     return {
       section: [
         renderPicturesSection(facts),
-        ...(await Promise.all(
-          [...new Map(files.map((file) => [file.sha256, file])).values()].map(async (file) => {
-            if ((await sha256OfFile(file.path)) !== file.sha256)
-              throw new Error(`The attached file ${file.name} changed.`);
-            return `Attached file ${file.name}: ${await deliver(file.path, file.name, file.sha256)} (the full copy in your hand-over folder).`;
-          }),
-        )),
+        binaryHanded ? handedFilesLines(binaryHanded.handed, binaryHanded.missing) : "",
+        refLines,
+        ...textLines,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -261,6 +276,10 @@ export class CrewBrief {
       sections.push([
         `Current task policies: ${JSON.stringify(policies)}. Read current policies before pushing or merging; later policy notices supersede this brief, not the scope.`,
       ]);
+    // Only a setting other than Ask me is news: Ask me is how every card has waited.
+    const cards = record ? this.options.tasks.decisionCardsOf(record) : undefined;
+    if (cards && cards.value !== "ask")
+      sections.push([decisionCardsBriefLine(cards.value, cards.source)]);
     // What the captain already allowed when work (re)starts: the override
     // standing on the task (INF-1216) and each yes the app recorded on it or
     // on the work it does again (INF-3170 piece 2). A reviewer reads the

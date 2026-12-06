@@ -19,6 +19,7 @@ import {
 } from "@shared/plugins/manifest";
 import { panelCardsProblem } from "@shared/plugins/panelCards";
 import { runbookPanelId, runbookPanelSlice } from "@shared/runbooks";
+import { zodRefusal } from "@shared/zodRefusal";
 import { compilePersonalModule, PERSONAL_ENTRY_FILES } from "../personal/compiler";
 import { errorText } from "../personal/errorText";
 import { extensionSources } from "../personal/liveWorkspace";
@@ -522,9 +523,9 @@ export async function checkPluginTree(
   }
   const parsed = personalManifestSchema.safeParse(raw);
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const where = issue && issue.path.length > 0 ? ` at ${issue.path.join(".")}` : "";
-    return { refusal: `its manifest.json${where} is not one this app reads (${issue?.message}).` };
+    return {
+      refusal: `its manifest.json is not one this app reads: ${zodRefusal(parsed.error, { input: raw, root: "manifest.json" })}`,
+    };
   }
   const manifest = parsed.data;
   if (!options.inRunbook && (!manifest.name || !manifest.version)) {

@@ -975,4 +975,16 @@ describe('Yes, and make it standing on a crewmate\'s kept write (docs/forge.md, 
       }).ok,
     ).toBe(false);
   });
+
+  // INF-9094 part 4: replying to an unknown card lists open cards.
+  it("lists open cards when replyToCard names an unknown card", async () => {
+    const h = await askedStanding(vi.fn(async () => sent()));
+    expect(() => h.supervisor.cardActions.replyToCard("card-missing", "Hello")).toThrow(
+      `Unknown card "card-missing". Open cards: "${h.card.id}".`,
+    );
+    h.supervisor.cards.close(h.card.id, { kind: "crewmate", taskId: h.taskId });
+    expect(() => h.supervisor.cardActions.replyToCard("card-missing", "Hello")).toThrow(
+      'Unknown card "card-missing". No cards are open.',
+    );
+  });
 });

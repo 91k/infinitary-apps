@@ -109,7 +109,7 @@ export type CrewCore = {
     before?: EffectiveTaskPolicies | null,
   ): string;
   /** Refresh only between review turns; never move a checkout under a running reviewer. */
-  refreshReview(task: TaskRuntime): Promise<string | undefined>;
+  refreshReview(task: TaskRuntime, rows?: readonly number[]): Promise<string | undefined>;
   /** The builder a review task reads: its parent, the one stored join. */
   reviewBuilderOf(record: PlacementRecord | undefined): TaskRecord | undefined;
   /** A builder's open review whose last verdict was findings or blocked, while no cap holds its re-reviews. */

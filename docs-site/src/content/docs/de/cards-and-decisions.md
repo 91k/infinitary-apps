@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#the-list":
-    "14ed0ede60e3adc8"
+    "849a894a786ac0a8"
   "#notes-and-decisions":
     "2df084835111aaa8"
   "#answering-a-decision":
@@ -13,7 +13,7 @@ source:
   "#the-reply-field-and-the-thread":
     "f631f5ce0887530a"
   "#pointing-at-part-of-a-card":
-    "b9793be4c8133e9c"
+    "e8a0fea915178768"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -54,10 +54,11 @@ Die Tasten auf dieser Seite sind die Standardtasten; [Tastatur](/de/keyboard/) l
 ## Die Liste {#the-list}
 
 Um alle wartenden Karten auf einmal zu sehen, drücke **Liste** links neben den Kartennummern oder ⇧⌘U (Ctrl+Shift+U unter Linux und Windows).
-Jede Karte wird zu einer Zeile, in derselben Reihenfolge wie der Stapel, mit ihrer Art, ihrem Aufgabenschlüssel, ihrem Titel und wann sie ankam; ein Punkt markiert eine Karte, die du noch nicht gelesen hast.
+Jede Karte wird zu einer Zeile, in derselben Reihenfolge wie der Stapel, mit ihrer Art, ihrem Aufgabenschlüssel, ihrem Titel und wann sie ankam; ein blauer Punkt markiert eine Karte, die du noch nicht gelesen hast, und ein orangefarbener Punkt eine, an der gerade ein Crewmitglied arbeitet (er ersetzt den blauen Punkt, während der Titel hell und fett bleibt).
 Drücke eine Zeile oder geh mit ↑ und ↓ zu ihr und drücke Enter, um ihre Karte zu öffnen.
 Sobald du die Karte beantwortest oder beiseitelegst, kommt die Liste zurück, mit der nächsten Karte ausgewählt; Esc oder **Zurück zur Liste** kehrt zurück, ohne zu antworten.
 Unter dem Mauszeiger bietet eine Zeile **Beiseitelegen** an, und eine Notiz zusätzlich ihr eigenes Häkchen, sodass du sie erledigen kannst, ohne sie zu öffnen.
+Das Minus oben rechts in der Titelleiste der Liste legt alle Karten auf einmal beiseite, wie ⌥⇧⌘M (Ctrl+Alt+Shift+M unter Linux und Windows), und macht die Fenstermitte frei.
 Karten, die du beiseitegelegt hast, liegen zusammengeklappt am Ende der Liste.
 Drücke **Stapel**, um wieder eine Karte nach der anderen zu sehen; die App merkt sich deine Wahl.
 
@@ -123,12 +124,13 @@ Daneben steht **Kopieren**, das die markierten Worte vollständig kopiert, wie �
 Ein Rechtsklick auf markierte Worte im Hauptfenster von Infinitary öffnet ein Menü mit **Kopieren**, in einem Textfeld auch mit **Ausschneiden**, **Einsetzen** und **Alles auswählen**.
 Eine Webseite im Browser-Tab einer Aufgabe, ein geöffnetes Bild und der Wissensgraph behalten ihren eigenen Rechtsklick.
 
-Du kannst Worte auch mit der Tastatur markieren, wie im visuellen Modus von Vim.
-Mit den Vim- oder Tmux-Tasten drückst du `v` auf einer Karte; mit anderen Tasten suchst du in den Befehlen nach **Wörter in der Karte auswählen**.
-Die Auswahl beginnt dort, wo du geklickt hast, oder bei Worten, die du mit dem Zeiger markiert hast, sonst beim gefundenen Treffer, sonst bei den ersten sichtbaren Worten.
-Die Pfeiltasten erweitern sie, mit Vim oder Tmux auch `w`, `b` und `e` wortweise, `0` und `$` bis zu den Enden einer Zeile, `{` und `}` absatzweise und `o`, das ihre Enden tauscht.
-Drücke die Eingabetaste, um eine Notiz zu den Worten zu schreiben, `y`, um sie zu kopieren, oder Escape, um aufzuhören.
-Während du markierst, nennt ein Streifen unten im Fenster die Tasten, und `V` (Umschalt+V) zeigt stattdessen auf den ganzen Teil.
+Du kannst auch einen Cursor durch die Worte einer Karte bewegen und mit der Tastatur markieren oder antworten, wie im Normal- und visuellen Modus von Vim.
+Mit den Vim- oder Tmux-Tasten zeigt eine Bewegungstaste auf einer Karte (`h`, `j`, `k`, `l`, `w`, `b`, `e`, `0`, `$`, `G`, ←, →, Pos1 oder Ende) den Cursor dort, wo du geklickt hast, oder bei den ersten sichtbaren Worten, während ↑, ↓ und Leertaste weiter scrollen und den Cursor mitnehmen.
+Mit anderen Tasten suchst du in den Befehlen nach **Cursor in der Karte bewegen** (oder **Wörter in der Karte auswählen**, um sofort zu markieren).
+Auf einer Entscheidungskarte springst du mit `{` und `}` unter Vim oder Tmux (oder **Nächste Frage** und **Vorherige Frage** mit anderen Tasten) zwischen Fragen und nach der letzten auf die unteren Schaltflächen; Leertaste wählt eine Option, Eingabetaste wählt eine Einzeloption und geht zur nächsten Frage, `1` bis `9` wählen nach Nummer, und `i` oder Eingabetaste öffnen ein Textfeld, aus dem Escape zurück zum Cursor führt.
+Vom Cursor aus startet Umschalt mit einem Pfeil (oder `v` unter Vim oder Tmux) die Wortauswahl, Bewegungstasten erweitern sie (`o` tauscht die Enden unter Vim oder Tmux), und Eingabetaste schreibt eine Notiz, `y` kopiert und `V` (Umschalt+V) unter Vim oder Tmux zeigt auf den ganzen Teil.
+Escape kehrt aus der Auswahl zum Cursor zurück und ein zweites Escape blendet den Cursor aus; nachdem du eine Notiz eingereiht hast, kehrt der Cursor an das Ende dieser Worte zurück.
+Ein Streifen unten im Fenster nennt die aktiven Tasten jedes Modus.
 
 Jede Notiz wartet im Verlauf, mit **Nicht gesendet** gekennzeichnet, mit **Bearbeiten** und **Entfernen**.
 **Zeigen auf** schaltet sich nach jeder Notiz aus, drück es also für den nächsten Teil noch einmal.

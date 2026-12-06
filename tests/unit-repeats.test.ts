@@ -271,7 +271,11 @@ describe("the pull request's direct-reader round", () => {
   it("runs an edited Mac-listed test on Linux too", () => {
     const mac = "src/main/host/darwinFreshAuthentication.test.ts";
     expect(MAC_UNIT_FILES).toContain(mac);
-    expect(selectLinuxReach([mac])).toEqual({ run: [mac], elsewhere: [] });
+    // INF-9437: any edited test file also selects tests/mac-unit-gates.test.ts.
+    expect(selectLinuxReach([mac])).toEqual({
+      run: [mac, "tests/mac-unit-gates.test.ts"],
+      elsewhere: [],
+    });
   });
 
   it("lists an edited probe or browser test apart, as it does a reader", () => {
@@ -484,7 +488,7 @@ describe("the pull request's direct-reader round", () => {
     });
 
     it("keeps a selection too light for two parts of REACH_PART_FLOOR whole", () => {
-      const { run } = selectLinuxReach(["src/shared/actions.ts"]);
+      const { run } = selectLinuxReach(["src/shared/ambient.ts"]);
       expect(run.length).toBeGreaterThan(0);
       expect(seconds(run)).toBeLessThan(2 * REACH_PART_FLOOR);
       expect(reachParts(run, timings)).toEqual([run]);

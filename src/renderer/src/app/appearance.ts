@@ -2,6 +2,7 @@ import type { SavedOwnStyle } from "@shared/ambientOwn";
 import { themeOf } from "@shared/colorThemes";
 import type { FontChoices, FontSlot } from "@shared/fonts";
 import type { SavedOwnTheme } from "@shared/ownColorThemes";
+import type { OwnListRemoval } from "@shared/ownList";
 import {
   type Appearance,
   type CardView,
@@ -75,6 +76,8 @@ export type AppearanceSlice = {
   usageUnit: UsageUnit;
   /** The Wrapped view's last options as saved, or null before any (docs/usage.md, "Wrapped"). */
   usageWrapped: UsageWrappedSaved | null;
+  /** The local day Wrapped last opened, or null before any (docs/usage.md, "The December door"). */
+  usageWrappedOpened: string | null;
   /**
    * The language the captain chose in Settings → Appearance, or null to
    * follow the computer (docs/i18n.md, "The language choice").
@@ -110,6 +113,8 @@ export type AppearanceSlice = {
   removeAmbientOwnStyle: (id: string) => void;
   setUsageUnit: (unit: UsageUnit) => void;
   setUsageWrapped: (choices: UsageWrappedSaved) => void;
+  /** Keeps `day` as the day Wrapped last opened, unless it is already that day. */
+  markWrappedOpened: (day: string) => void;
 };
 
 /** The window's state for a saved look. Idempotent, so an echo of its own write is a no-op. */
@@ -133,6 +138,7 @@ function lookOf(s: ShellState, appearance: Appearance): Partial<ShellState> {
     ambientOwnStyles: appearance.ambientOwnStyles ?? NO_OWN_STYLES,
     usageUnit: appearance.usageUnit ?? DEFAULT_USAGE_UNIT,
     usageWrapped: appearance.usageWrapped ?? null,
+    usageWrappedOpened: appearance.usageWrappedOpened ?? null,
     language: appearance.language ?? null,
     fonts: appearance.fonts ?? NO_FONTS,
   } satisfies Partial<ShellState>;
@@ -191,9 +197,18 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
    * keeps the look as sent, src/main/view/viewLook.ts), never over a choice
    * still shown but not saved: the wash after a refused theme keeps the saved theme.
    */
-  function saveAppearance(choice: AppearanceChoice, change: Partial<Appearance>): void {
-    void appearanceSave.save(() => {
+  function saveAppearance(
+    choice: AppearanceChoice,
+    change: Partial<Appearance>,
+    removal?: OwnListRemoval,
+  ): void {
+    void appearanceSave.save(async () => {
       appearanceChoice = choice;
+      // Remove takes the item off the one list before this window's pick that
+      // gave way is saved, so the save's answer never brings it back. A window
+      // facing a first mate from before the one list keeps its own, which the
+      // save then carries.
+      if (removal) await window.infinitary.settings.removeOwn(removal);
       const s = get();
       const saved = appearanceSave.state.value ?? {
         theme: s.theme,
@@ -214,6 +229,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
         ambientOwnStyles: s.ambientOwnStyles,
         usageUnit: s.usageUnit,
         ...(s.usageWrapped ? { usageWrapped: s.usageWrapped } : {}),
+        ...(s.usageWrappedOpened ? { usageWrappedOpened: s.usageWrappedOpened } : {}),
         ...(s.language ? { language: s.language } : {}),
         ...(Object.keys(s.fonts).length > 0 ? { fonts: s.fonts } : {}),
       };
@@ -242,6 +258,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     ambientOwnStyles: NO_OWN_STYLES,
     usageUnit: DEFAULT_USAGE_UNIT,
     usageWrapped: null,
+    usageWrappedOpened: null,
     language: null,
     fonts: NO_FONTS,
     appearanceError: null,
@@ -285,7 +302,11 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
       const colorTheme = s.colorTheme === id ? null : s.colorTheme;
       set({ ownColorThemes, colorTheme });
       // The Theme row holds Remove, so a refusal is told there.
-      saveAppearance("theme", { ownColorThemes, colorTheme: colorTheme ?? undefined });
+      saveAppearance(
+        "theme",
+        { ownColorThemes, colorTheme: colorTheme ?? undefined },
+        { kind: "theme", id },
+      );
     },
     setWashStrength: (washStrength) => {
       set({ washStrength });
@@ -327,7 +348,7 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
       const ambientOwnStyles = s.ambientOwnStyles.filter((style) => style.id !== id);
       const ambientStyle = s.ambientStyle === id ? DEFAULT_AMBIENT_STYLE : s.ambientStyle;
       set({ ambientOwnStyles, ambientStyle });
-      saveAppearance("ambientOwnStyles", { ambientOwnStyles, ambientStyle });
+      saveAppearance("ambientOwnStyles", { ambientOwnStyles, ambientStyle }, { kind: "style", id });
     },
     setUsageUnit: (usageUnit) => {
       set({ usageUnit });
@@ -336,6 +357,11 @@ export function appearanceSlice(set: ShellSet, get: ShellGet): AppearanceSlice {
     setUsageWrapped: (usageWrapped) => {
       set({ usageWrapped });
       saveAppearance("usageWrapped", { usageWrapped });
+    },
+    markWrappedOpened: (usageWrappedOpened) => {
+      if (get().usageWrappedOpened === usageWrappedOpened) return;
+      set({ usageWrappedOpened });
+      saveAppearance("usageWrappedOpened", { usageWrappedOpened });
     },
     // Following the computer is a look with no language: the core removes
     // the saved choice (src/core/storage/settingsStore.ts).

@@ -57,13 +57,13 @@ function page(next: () => number, index: number): { entry: Page; wrong?: string 
   };
   if (next() < 0.5) entry.note = pickFrom(next, NOTES);
   const roll = next();
-  if (roll < 0.08) return { entry: { ...entry, result: "maybe" }, wrong: `pages.${index}.result` };
+  if (roll < 0.08) return { entry: { ...entry, result: "maybe" }, wrong: `pages[${index}].result` };
   if (roll < 0.16) {
     const { result: _dropped, ...rest } = entry;
-    return { entry: rest, wrong: `pages.${index}.result` };
+    return { entry: rest, wrong: `pages[${index}].result` };
   }
-  if (roll < 0.22) return { entry: { ...entry, page: "" }, wrong: `pages.${index}.page` };
-  if (roll < 0.28) return { entry: { ...entry, score: 3 }, wrong: `pages.${index}` };
+  if (roll < 0.22) return { entry: { ...entry, page: "" }, wrong: `pages[${index}].page` };
+  if (roll < 0.28) return { entry: { ...entry, score: 3 }, wrong: `pages[${index}]` };
   return { entry };
 }
 
@@ -88,9 +88,17 @@ describe("a declared section filled when the story is saved", () => {
       const fill = () => filledSections([{ id: "screen-reader", data }], lookup);
       if (wrong) {
         refused++;
-        expect(fill, context).toThrow(
-          `the Screen reader section's data does not match sections/pages.schema.json: at ${wrong},`,
+        let message = "";
+        try {
+          fill();
+        } catch (error) {
+          message = error instanceof Error ? error.message : String(error);
+        }
+        expect(message, context).toContain(
+          "the Screen reader section's data does not match sections/pages.schema.json:",
         );
+        const folded = wrong.replace(/\[\d+\]/, "[*]");
+        expect(message.includes(wrong) || message.includes(folded), context).toBe(true);
         continue;
       }
       const [section] = fill();

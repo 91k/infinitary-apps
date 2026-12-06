@@ -5,10 +5,10 @@ import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
-import { launchApp } from "./launch";
+import { launchApp, shippedChromiumEntry } from "./launch";
 import { promptInput } from "./prompt";
 import { expectNoCard, shownCard } from "./stack";
-import { regionAfter } from "./windowKeys";
+import { pressWindowKey, regionAfter } from "./windowKeys";
 
 // The card list view (the captain's ask: "switch between the stack view and
 // the list view ... jump straight to a card i want to handle - once i dealt
@@ -33,11 +33,18 @@ const litRow = (page: Page) => list(page).locator('[role="option"][aria-selected
 const viewSwitch = (page: Page, to: "list" | "stack" | "back") =>
   page.locator(`[data-card-view-switch="${to}"] button`);
 
-function seed(userDataDir: string): void {
+type SeedRow = {
+  readonly id: string;
+  readonly task: string;
+  readonly title: string;
+  readonly note?: true;
+};
+
+function seed(userDataDir: string, items: readonly SeedRow[] = seeds): void {
   const db = openDatabase(userDataDir);
   const tasks = new TaskService({ db, strict: true });
   const cards = new CardStore(db);
-  seeds.forEach((row, index) => {
+  items.forEach((row, index) => {
     const task = seedTask(tasks, { id: `task-${row.id}`, title: row.task, status: "idle" });
     cards.upsert({
       id: row.id,
@@ -49,14 +56,13 @@ function seed(userDataDir: string): void {
       priority: 20,
       status: "ready",
       // A note offers only its acknowledgement.
-      actions:
-        "note" in row
-          ? []
-          : [
-              { id: "yes", label: "Approve", default: true },
-              { id: "no", label: "Not now" },
-            ],
-      createdAt: Date.now() - (seeds.length - index) * 600_000,
+      actions: row.note
+        ? []
+        : [
+            { id: "yes", label: "Approve", default: true },
+            { id: "no", label: "Not now" },
+          ],
+      createdAt: Date.now() - (items.length - index) * 600_000,
     });
   });
   db.close();
@@ -140,10 +146,95 @@ test("the card list opens a card, goes back, and returns once the card is handle
       at = await regionAfter(second.app, second.page, at, "F6");
     expect(at).toBe("card");
     await expect(list(second.page).getByRole("listbox")).toBeFocused();
+
+    // The title bar's minus puts every card aside, clearing the stage, and
+    // ⌥⇧⌘M brings every put-aside card back into the list (INF-9496).
+    await expect(list(second.page).locator("[data-card-list-title]")).toHaveText(
+      m.uiCardListTitle(),
+    );
+    await list(second.page).locator("[data-card-list-put-all-aside]").click();
+    await expect(list(second.page)).toHaveCount(0);
+    await expect(promptInput(second.page)).toBeFocused();
+    await expect
+      .poll(() =>
+        second.page.evaluate(async () =>
+          Object.fromEntries(
+            (await window.infinitary.cards.list()).map((card) => [
+              card.id,
+              card.minimized === true,
+            ]),
+          ),
+        ),
+      )
+      .toEqual({ "list-1": true, "list-3": true, "list-4": true });
+    await pressWindowKey(second.app, "m", ["meta", "alt", "shift"]);
+    await expect(list(second.page)).toBeVisible();
+    await expect(rows(second.page)).toHaveCount(3);
+
     await viewSwitch(second.page, "stack").click();
     await expect(list(second.page)).toHaveCount(0);
   } finally {
     await second.close();
+  }
+});
+
+// The captain's report (INF-9431/INF-9432): using a row's hover button to put
+// aside or close a row shifts the next row under the stationary pointer, and
+// its hover buttons must appear immediately without leaving and re-entering.
+// Runs with Chromium's shipped BoundaryEventDispatchTracksNodeRemoval enabled,
+// which Playwright's Electron launcher otherwise turns off.
+// biome-ignore lint/correctness/noEmptyPattern: Playwright fixture signature.
+test("a row that shifts under the stationary pointer shows its hover buttons immediately", async ({}) => {
+  const userDataDir = scratchDir("infinitary-card-list-hover-");
+  const hoverSeeds = [seeds[0], seeds[4], seeds[1], seeds[2], seeds[3]] as const;
+  seed(userDataDir, hoverSeeds);
+  const launched = await launchApp({
+    userDataDir,
+    withMockProvider: true,
+    entry: shippedChromiumEntry(),
+  });
+  try {
+    const { page } = launched;
+    await expect(shownCard(page, hoverSeeds[0].title)).toBeVisible();
+    await viewSwitch(page, "list").click();
+    await expect(rows(page)).toHaveCount(5);
+
+    const row = (id: string) => list(page).locator(`[data-list-row-id="${id}"]`);
+    const quick = (id: string) => row(id).locator("[data-list-row-quick]");
+    const time = (id: string) => row(id).locator("[data-list-row-time]");
+
+    // Put aside row 1 without moving the pointer; the note (list-5) slides under it.
+    const minus = row("list-1").locator("[data-list-put-aside]");
+    const minusBox = await minus.boundingBox();
+    if (!minusBox) throw new Error("missing put-aside button bounds");
+    const mx = minusBox.x + minusBox.width / 2;
+    const my = minusBox.y + minusBox.height / 2;
+    await page.mouse.move(mx - 120, my, { steps: 2 });
+    await page.mouse.move(mx, my, { steps: 4 });
+    await expect(quick("list-1")).toHaveCSS("opacity", "1");
+    await page.mouse.down();
+    await page.mouse.up();
+
+    await expect(rows(page)).toHaveCount(4);
+    await expect(quick("list-5")).toHaveCSS("opacity", "1");
+    await expect(time("list-5")).toHaveCSS("opacity", "0");
+
+    // Close the shifted-in note with its check button without moving; list-2 slides under it.
+    const check = row("list-5").locator("[data-answer-done-control]");
+    const checkBox = await check.boundingBox();
+    if (!checkBox) throw new Error("missing note done button bounds");
+    const cx = checkBox.x + checkBox.width / 2;
+    const cy = checkBox.y + checkBox.height / 2;
+    await page.mouse.move(cx, cy, { steps: 4 });
+    await expect(quick("list-5")).toHaveCSS("opacity", "1");
+    await page.mouse.down();
+    await page.mouse.up();
+
+    await expect(rows(page)).toHaveCount(3);
+    await expect(quick("list-2")).toHaveCSS("opacity", "1");
+    await expect(time("list-2")).toHaveCSS("opacity", "0");
+  } finally {
+    await launched.close();
   }
 });
 

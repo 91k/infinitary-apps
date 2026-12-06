@@ -220,7 +220,7 @@ export const FRAME_BRIDGE_SCRIPT = `(function () {
   var documentId = Date.now().toString(36) + Math.random().toString(36).slice(2);
   var capped = new WeakSet();
   var theme = document.documentElement.getAttribute("data-theme") || "dark";
-  var form = { on: false, locked: false, fill: null, filling: false, applying: false, staged: {}, appliers: {}, waiting: {}, touched: {}, first: new WeakMap(), last: "", steps: undefined, fields: new WeakMap(), current: null };
+  var form = { on: false, locked: false, fill: null, filling: false, applying: false, staged: {}, appliers: {}, waiting: {}, unshown: {}, touched: {}, first: new WeakMap(), last: "", steps: undefined, fields: new WeakMap(), current: null };
   var KEY_IN_TEXT = new RegExp(${JSON.stringify(`${TASK_KEY_IN_TEXT}|${KNOWLEDGE_ID_IN_TEXT}`)}, "g");
   var UNLINKED = "a, button, summary, input, select, option, textarea, script, style, svg, [role=button], [data-inf-action], [data-inf-draft], [contenteditable]";
   var ADDRESS_IN_TEXT = new RegExp(${JSON.stringify(URL_IN_TEXT)}, "gi");
@@ -535,7 +535,18 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       if (pointFromVisual) visualToPart();
     } else if (data.type === "visual") {
       if (data.document !== documentId) return;
-      if (data.on === true) visualStart(data); else visualEnd(false, true);
+      if (data.on === true) visualStart(data);
+      else if (data.leaveToCursor === true && visual.mode === "visual") visualLeaveToCursor();
+      else visualEnd(false, true);
+    } else if (data.type === "cursor-key") {
+      if (data.document !== documentId) return;
+      cursorKey(data);
+    } else if (data.type === "cursor-scroll") {
+      if (data.document !== documentId) return;
+      cursorScroll(data);
+    } else if (data.type === "cursor-question") {
+      if (data.document !== documentId) return;
+      cursorStepQuestion(data.step === -1 ? -1 : 1, data.fromButtons === true, data.top);
     } else if (data.type === "annotate-selection") {
       // The phone's own Annotate in the selection's menu: the words selected now open the popover with its comment ready.
       if (data.document === documentId) selectedAnnotation(true);
@@ -947,4 +958,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-39FUu7g/Ndm64J5sgsPqU+QzyYd2RfT+l4QQHUAg0uk=";
+export const FRAME_BRIDGE_SHA256 = "sha256-hnpsu823Gnaom6oi7E72r5VVyngMWa7TbNS7Uug+NnM=";

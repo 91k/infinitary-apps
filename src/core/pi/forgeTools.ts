@@ -14,7 +14,13 @@ import {
 } from "@shared/checkRepair";
 import { Type } from "typebox";
 import { githubRead } from "../session/githubRead";
-import { callWithSignal, crewmateTool, stringEnum, zodParameter } from "../session/tools";
+import {
+  callWithSignal,
+  crewmateTool,
+  parseWithZodRefusal,
+  stringEnum,
+  zodParameter,
+} from "../session/tools";
 import { cardFileRoot } from "./cardFiles";
 import { cardPictureRoot } from "./cardImages";
 import { stageChangePresentation } from "./changePresentation";
@@ -239,7 +245,11 @@ export const OPEN_CHANGE_TOOL = crewmateTool({
   bind: ({ onOpenChange }) =>
     onOpenChange &&
     (async (params, signal) => ({
-      text: await callWithSignal(onOpenChange, [openChangeInputSchema.parse(params)], signal),
+      text: await callWithSignal(
+        onOpenChange,
+        [parseWithZodRefusal(openChangeInputSchema, params)],
+        signal,
+      ),
     })),
 });
 

@@ -375,6 +375,26 @@ describe("the task browser's connection guard", () => {
     ]);
   });
 
+  // INF-9453, part 3: Azure's 168.63.129.16 is on the never-reach list and
+  // must be refused even when a listed private name resolves to it.
+  it("refuses a listed name that resolves to Azure's never-reach address", async () => {
+    const { port } = await site();
+    const { guard, connects, refused } = await guarded(
+      {
+        "azure.corp.example": ["168.63.129.16", "::ffff:168.63.129.16", "64:ff9b::a83f:8110"],
+      },
+      port,
+      [".corp.example"],
+    );
+    expect(await exchange(guard, connectTo("azure.corp.example:443", guard))).toMatch(
+      /^HTTP\/1\.1 403 /,
+    );
+    expect(connects).toEqual([]);
+    expect(refused.map(({ host, kind, listed }) => ({ host, kind, listed }))).toEqual([
+      { host: "azure.corp.example", kind: "private", listed: true },
+    ]);
+  });
+
   // INF-3116, answer 4: a listed site opens over plain http too.
   it("carries a plain http request for a listed name to the address it checked", async () => {
     const { port } = await webSite();

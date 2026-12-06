@@ -813,9 +813,7 @@ export class AutomaticPlacement {
     const reading = id
       ? this.options.work.ask(id, PLACEMENT_FACTS_ORDER, [request]).then((raw) => {
           const answer = placementFactsAnswerSchema.parse(raw);
-          const signIns = this.options.protectedIds
-            ? narrowServedThere(answer.signIns, this.options.protectedIds)
-            : answer.signIns;
+          const signIns = narrowServedThere(answer.signIns, this.options.protectedIds);
           const pool = actualComputerPool(
             id,
             signIns,

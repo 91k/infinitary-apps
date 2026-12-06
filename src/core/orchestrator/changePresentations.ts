@@ -35,6 +35,7 @@ import {
   storyAtOrigin,
   widenedAudience,
 } from "@shared/presentationDestination";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import type { NamingRule } from "../../shared/runbooks";
 import {
   AttachmentUploadError,
@@ -158,6 +159,10 @@ export type StartingCommit = "descends" | "missing" | "unrelated" | "unread";
 type ReadStartingCommit = (taskId: string, base: string, head: string) => Promise<StartingCommit>;
 
 /** Serialization, retained receipts and the all-files-first barrier; never merge authority. */
+// i18n-exempt: refusal served only to the crewmate
+export const parseStory = (input: unknown): ChangePresentation =>
+  parseWithZodRefusal(changePresentationSchema, input, { prefix: "story", lead: "Story refused" });
+
 export class ChangePresentations {
   private readonly active = new Map<string, ReadonlySet<string>>();
 
@@ -296,7 +301,7 @@ export class ChangePresentations {
             staged.version === 2 && given
               ? filledSections(given, (id) => this.options.cardSection?.(taskId, id))
               : undefined;
-          const story = changePresentationSchema.parse({
+          const story = parseStory({
             ...rest,
             ...(cardSections ? { cardSections } : {}),
             ...(staged.files
@@ -921,7 +926,7 @@ export class ChangePresentations {
           current.label === newest.liveValidation.label)
       )
         return undefined;
-      const story = changePresentationSchema.parse({
+      const story = parseStory({
         ...newest,
         revision: newest.revision + 1,
         liveValidation: storyValidationOf(delivery, newest.head, newest.validationRows),
@@ -1588,7 +1593,7 @@ export class ChangePresentations {
     if (!story.files?.length || !this.options.retakeFiles) return story;
     const files = await this.options.retakeFiles(story.taskId, story.files, story.head, branch);
     const { files: _files, ...rest } = story;
-    return changePresentationSchema.parse({ ...rest, ...(files.length ? { files } : {}) });
+    return parseStory({ ...rest, ...(files.length ? { files } : {}) });
   }
 
   private current(taskId: string, branch: string, revision: number): ChangePresentation {
@@ -1599,7 +1604,7 @@ export class ChangePresentations {
       throw new Error(
         `Use the newest prepared story revision: ${story ? `the newest for ${branch} is revision ${story.revision}, not ${revision}` : `${branch} has no prepared story`}.`,
       );
-    return changePresentationSchema.parse(story);
+    return parseStory(story);
   }
   /** The story ledger of the change on `branch`; undefined names the task's current change. */
   private ledger(
@@ -1663,7 +1668,7 @@ export class ChangePresentations {
   ): Promise<ChangePresentation> {
     const current = await storyDestination(forge);
     return widenedAudience(story.destination, current)
-      ? changePresentationSchema.parse({ ...story, destination: current })
+      ? parseStory({ ...story, destination: current })
       : story;
   }
   private async validateCurrent(

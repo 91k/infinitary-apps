@@ -9,7 +9,13 @@ import {
 import { openStyleList } from "../ambient/styleList";
 import { openCardFind, stepCardFind, useCardFind } from "../cards/cardFind";
 import { cardTaskOf } from "../cards/cardTask";
-import { selectCardWords, shownBodyFrame } from "../cards/cardVisual";
+import {
+  handleFrameCursorMove,
+  selectCardWords,
+  shownBodyFrame,
+  startCardCursor,
+  stepCardCursorQuestion,
+} from "../cards/cardVisual";
 import { askQuestionStep } from "../cards/questionEvent";
 import {
   isRecordView,
@@ -28,6 +34,7 @@ import { pluginHost } from "../plugins/host";
 import { panelCommandRefusal, runPanelCommand } from "../plugins/panelCommands";
 import { boardOnScreen } from "../plugins/reads/appExecutor";
 import { offersReader, openReaderSheet } from "../settings/AllowanceReaderSheet";
+import { startFirstmateMove } from "../settings/firstmateMove";
 import { HOME_UPDATE_ROW } from "../settings/HomeUpdateRow";
 import { checkModels, offersModelCheck } from "../settings/modelChecks";
 import { startSecretsMove } from "../settings/secretsMove";
@@ -450,13 +457,18 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
     if (windowCommandRefusal("cards.find") === null) openCardFind(false);
     else runWindowCommand(FIND_A_TASK, via);
   },
+  "cards.cursor": () => startCardCursor(),
   "cards.select-words": () => selectCardWords(),
   "cards.next-revision": () =>
     toShownPart(cardBody, (body) =>
       body.dispatchEvent(new Event("fm-next-revision", { bubbles: true })),
     ),
-  "cards.next-question": () => toShownPart(cardBody, (body) => askQuestionStep(body, 1)),
-  "cards.previous-question": () => toShownPart(cardBody, (body) => askQuestionStep(body, -1)),
+  "cards.next-question": () => {
+    if (!stepCardCursorQuestion(1)) toShownPart(cardBody, (body) => askQuestionStep(body, 1));
+  },
+  "cards.previous-question": () => {
+    if (!stepCardCursorQuestion(-1)) toShownPart(cardBody, (body) => askQuestionStep(body, -1));
+  },
   "cards.unanswered-question": () =>
     toShownPart(cardBody, (body) => askQuestionStep(body, 1, true)),
   // The picture viewer's own Point at while it is open, a Browser tab's over its page, else the card's.
@@ -541,6 +553,9 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   "settings.secrets": () => openSettingsAt("secrets", "[data-secrets-heading]"),
   "secrets.move": () => {
     startSecretsMove();
+  },
+  "projects.move-from-firstmate": () => {
+    void startFirstmateMove({ goHome: true });
   },
   "automation.pause-all": () => {
     openAutomation();
@@ -853,7 +868,9 @@ export function followShellCommands(): () => void {
       void window.infinitary.keyboard.letterCommandRan().catch(() => {});
   });
   // A movement command's key for a frame (docs/keyboard.md, "Moving by a key of your own").
-  const stopMoves = window.infinitary.keyboard.onMove(({ key, frame }) => moveInFrame(key, frame));
+  const stopMoves = window.infinitary.keyboard.onMove(({ key, frame }) => {
+    if (!handleFrameCursorMove(key, frame)) moveInFrame(key, frame);
+  });
   const stop = () => {
     stopCommands();
     stopMoves();

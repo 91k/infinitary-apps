@@ -65,6 +65,12 @@ Each account without write access to the project may have at most 3 pull request
   Plain branches and local-only changes keep the same story on their completion card; existing PRs that predate stories keep the five-heading format.
   Evidence files are never committed; release-note hero pictures remain part of the change.
 
+## Translations
+
+The maintainers' crew writes every catalog language for each change that adds or rewords English, in the app catalog and on the docs site (`docs/i18n.md`, "Translating").
+Native speakers are welcome to send corrections as pull requests touching only their language's lines (under `src/shared/i18n/messages/<tag>/` or `docs-site/src/content/docs/<tag>/`) and its glossary (`.claude/skills/infinitary-design/copy/glossary/<tag>.md`).
+When a correction changes a term in the glossary, update every place that uses that term in the same pull request so the wording stays consistent.
+
 ## Reporting a security issue
 
 Write privately to Infinitary Labs, Inc. at help@getinfinitary.com rather than opening an issue.

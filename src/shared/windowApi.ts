@@ -100,6 +100,7 @@ import type { ModelCheck } from "./modelCheck";
 import type { ModelSlotsView, ReasoningChoice, Slot } from "./modelSlots";
 import type { NearbyMacsView } from "./nearbyMacs";
 import type { ObserveSessionDetail, ObserveSessionSummary } from "./observe";
+import type { OwnList, OwnListRemoval } from "./ownList";
 import type { UpdateAsked } from "./ownWindow";
 import type {
   PanelIntegrationsRequest,
@@ -143,6 +144,7 @@ import type {
 } from "./remoteLogin";
 import type {
   FolderOffer,
+  ProjectAccountRef,
   ProjectsFolderView,
   RepoMoveResult,
   RepoMoveTarget,
@@ -419,7 +421,7 @@ export type FirstmateApi = {
     forgetKept: (id: string) => Promise<{ id: string }>;
   };
   repos: {
-    setup: (spec: RepoSetupSpec) => Promise<RepoSetupResult>;
+    setup: (spec: RepoSetupSpec, accounts?: ProjectAccountRef[]) => Promise<RepoSetupResult>;
     /** A folder dropped on the main message box: its setup card goes up, or the project it already is. */
     offerFolder: (path: string) => Promise<FolderOffer>;
     /** The tasks still on a project; any of them blocks `remove`. */
@@ -965,6 +967,8 @@ export type FirstmateApi = {
     setNotifications: (enabled: boolean) => Promise<boolean>;
     getAppearance: () => Promise<Appearance>;
     setAppearance: (appearance: Appearance) => Promise<Appearance>;
+    /** Removes one own style or theme from the one list, so from every computer. */
+    removeOwn: (removal: OwnListRemoval) => Promise<OwnList>;
     /** How the app is arranged: today, which rail panels are collapsed. */
     getLayout: () => Promise<Layout>;
     /** `move` names the one panel the captain moved, for the Activity line. */

@@ -3,7 +3,7 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "ca32eb548c326b3b"
+    "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
     "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
@@ -17,9 +17,9 @@ source:
   "#focus-on-one-project":
     "58fa9c4d1d0c5fd9"
   "#how-changes-reach-your-project":
-    "55f015262c96ec01"
+    "abce4929684ec4df"
   "#settings-from-a-projects-files":
-    "411b92cca3d5d56c"
+    "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
   "#remove-a-project":
@@ -40,13 +40,13 @@ Deine Projekte stehen unter **Einstellungen → Projekte**, und wenn du auf die 
 Du kannst ein Projekt auf zwei Wegen hinzufügen.
 
 - **Bitte deinen ersten Offizier.**
-  Sag, an welchem Projekt gearbeitet werden soll, zum Beispiel „Klone das Projekt unter“ und dann seinen Link.
-  Dein erster Offizier bringt dir eine Karte, die das Projekt und seine Einstellungen nennt.
-  Es wird nichts hinzugefügt, bis du auf dieser Karte **Projekt hinzufügen** drückst.
+  Sag, an welchem Projekt gearbeitet werden soll, zum Beispiel „Klone das Projekt unter“ und dann seinen Link, oder bitte um Arbeit in einem neuen Projekt.
+  Wenn deine Bitte konkrete Arbeit nennt, stellt die Einrichtungskarte diese Arbeit voran, klappt die vorgeschlagenen Einstellungen in einer Zeile ein und startet, sobald du **Starten** drückst.
+  Wenn noch keine Arbeit ansteht, nennt die Karte das Projekt und seine Einstellungen, und es wird nichts hinzugefügt, bis du **Projekt hinzufügen** drückst.
 - **Füg es selbst hinzu.**
   Öffne **Einstellungen → Projekte** und nutze die Zeile **Projekt hinzufügen** am Ende der Liste.
 
-Die Zeile **Projekt hinzufügen** hat drei Schaltflächen:
+Die Zeile **Projekt hinzufügen** hat vier Schaltflächen:
 
 1. **Ordner auf diesem Computer** fügt einen Ordner hinzu, den du schon hast.
    Wenn der Ordner noch kein git nutzt, startet Infinitary dort git mit einem leeren ersten Commit.
@@ -54,6 +54,7 @@ Die Zeile **Projekt hinzufügen** hat drei Schaltflächen:
    Wähl es unter **Deine Projekte auf GitHub**, such es mit **Projekt suchen** oder füg seinen Link ein.
    Bei vielen Projekten sind vielleicht nicht alle geprüft, und die Liste sagt das; füg den Link ein, um ein fehlendes Projekt hinzuzufügen.
 3. **Neues Projekt** startet ein leeres Projekt mit dem Namen, den du eintippst.
+4. **Ein kunchenguid/firstmate-Setup übernehmen** öffnet auf dem Computer deines ersten Offiziers die Ordnerauswahl und entwirft die Umzugsbitte mit dem Pfad dieses Ordners im Nachrichtenfeld, ohne sie abzuschicken (oder entwirft von einem anderen Computer nur den Text); siehe [Von kunchenguid/firstmate umziehen](/de/from-firstmate/).
 
 Ein geklontes oder neues Projekt kommt in deinen Projektordner.
 Die Zeile **Neue Projekte kommen in** zeigt diesen Ordner, und **Ordner wählen** ändert ihn.
@@ -64,6 +65,8 @@ Gib bis zu vier Buchstaben oder Ziffern ein, und die Aufgaben des nächsten Proj
 Lass es leer, und Infinitary bildet ein Kürzel aus dem Namen des Projekts.
 
 Für ein Projekt bei einem anderen Host frag deinen ersten Offizier.
+
+Wenn Konten auf ausgewählte Projekte beschränkt sind, listet **Projekt hinzufügen** sie mit leeren Kontrollkästchen auf. Markiere nur die Konten, die das neue Projekt verwenden darf. Bei **Alle Projekte** ist es bereits eingeschlossen.
 
 ## Deine Anmeldung bei GitHub, GitLab oder Bitbucket {#your-github-gitlab-or-bitbucket-sign-in}
 
@@ -210,9 +213,16 @@ Schalte es aus, und Arbeit, die die Überprüfungen besteht, darf ohne Rückfrag
 Solange es an ist, öffnet sich jeder Pull Request als Entwurf, und **Zum Review senden** auf seiner Karte markiert ihn als bereit zum Review.
 Wo der Host des Projekts Entwürfe ablehnt, öffnet sich der Pull Request erst, wenn du dies ausschaltest.
 
+**Entscheidungskarten** legt fest, wer in diesem Repository die Entscheidungskarten eines Crewmitglieds beantwortet.
+**Mich fragen**, die Voreinstellung, wartet bei jeder Karte auf dich.
+**Standards vorschlagen** wartet weiter auf dich, mit den empfohlenen Antworten jeder Karte schon ausgewählt, sodass ein Klick auf ihre vorgeschlagene Wahl sie übernimmt.
+**Automatisch entscheiden** übernimmt sofort die vorgeschlagene Wahl und die empfohlenen Antworten jeder Karte, und ein Hinweis zeigt, was entschieden wurde; antworte darunter, um umzusteuern.
+Zusammenführen, Geheimnisse, Ausgaben, Anmeldungen und andere Zustimmungen fragen immer dich.
+Um es nur für eine Aufgabe festzulegen, bitte deinen ersten Offizier.
+
 **Sorgfalt** legt fest, wie gründlich Arbeit geprüft wird: **Schnell**, **Standard** oder **Sorgfältig**.
 Die Beschreibung eines Pull Requests enthält die Geschichte der Änderung ohne versteckte Zeilen.
-Auf GitHub endet sie bei einer **Sorgfältig** geprüften Änderung nur dann mit einem Prüfnachweis, wenn die Überprüfungen des Projekts einen lesen.
+Auf GitHub endet sie bei einer **Sorgfältig** geprüften Änderung nur dann mit einem Prüfnachweis, der auf der Seite nicht zu sehen ist, wenn die Überprüfungen des Projekts einen lesen.
 
 **KI-Unterstützung offenlegen** ist bei einem Projekt an, dessen Änderungen über Pull Requests laufen.
 Wenn ein Crewmitglied den Pull Request einer anderen Person prüft, beginnt sein Kommentar mit einer Zeile, die sagt, dass ein Infinitary-Crewmitglied ihn geschrieben hat.
@@ -238,7 +248,7 @@ Ein Repository kann seinen eigenen **Umfang**, seine **Sorgfalt** und **Überpr�
 - In einem Projekt mit mehreren Repositorys legt jede Datei nur ihr eigenes Repository fest.
 - Eine Änderung, die du selbst zusammengeführt hast, gilt sofort.
   Jede andere Änderung wartet auf der Seite des Repositorys mit **Vorher**, **Nachher** und **Übernehmen**.
-- Tags, **Wohin Änderungen gehen**, **Vor dem Zusammenführen fragen** und das Kostenlimit bleiben in den Einstellungen.
+- Tags, **Wohin Änderungen gehen**, **Vor dem Zusammenführen fragen**, **Entscheidungskarten** und das Kostenlimit bleiben in den Einstellungen.
 
 ## Die Konten eines Projekts {#the-accounts-a-project-uses}
 

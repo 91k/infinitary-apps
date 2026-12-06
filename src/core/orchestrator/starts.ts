@@ -55,7 +55,9 @@ import { lostComputer, lostStartLine, lostTwiceReason, type StartStep } from "./
 import { namedModelDiffers, namedModelFor, namedModelServed } from "./namedModel";
 import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHold";
 import { servedTaskTitle, withReaderDataReminder } from "./readerData";
+import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
+import { noModelHere, noModelThere, SpentStarts } from "./spentStarts";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
 import { computerLeftOutWake, namedModelWaitWake, systemWaitWake } from "./startWakes";
 import { heldForUseOn, heldWithNoModel } from "./useOnHold";
@@ -223,10 +225,12 @@ export class CrewStarts {
 
   private readonly settle: StartSettle;
   readonly reasoning: ReasoningHolds;
+  readonly spent: SpentStarts;
 
   constructor(private readonly core: CrewCore) {
     this.settle = new StartSettle(core, this.lostAt);
     this.reasoning = new ReasoningHolds(core);
+    this.spent = new SpentStarts(core);
   }
 
   /**
@@ -434,19 +438,13 @@ export class CrewStarts {
         !placed &&
         this.core.options.accountlessServes?.() === false
       ) {
-        throw new Error(
-          "No signed-in model can take this task now. Check your accounts and their allowance in Settings → Intelligence.",
-        );
+        throw noModelHere(spec.routed);
       }
       // A task on a computer that runs work takes a model only that
       // computer's own subscriptions serve; with none, it does not start,
       // and nothing is made there for it.
-      if (placed && spec.routed && !spec.routed.choice) {
-        const who = this.core.options.machines?.placeOf(machine).who ?? "That computer";
-        throw new Error(
-          `${who} has no subscription of its own that can take this task now. Sign it in to one in Settings → Intelligence.`,
-        );
-      }
+      if (placed && spec.routed && !spec.routed.choice)
+        throw noModelThere(spec.routed, machine, this.core.options.machines?.placeOf(machine).who);
       if (placed) {
         const machines = this.core.options.machines;
         if (!machines?.folders(machine, taskId))
@@ -819,7 +817,7 @@ export class CrewStarts {
           record.placement.snapshot.orderId,
           "ended",
         );
-      if (!current) throw new StartFailure(message);
+      if (!current) throw new StartFailure(message, { cause: caught });
       const forge = caught instanceof ForgeAuthRequiredError;
       // Its answer named the task, or the captain started it from the
       // backlog: the working copy stays for the start that tries again.
@@ -827,7 +825,8 @@ export class CrewStarts {
       const keep = !forge && !held && (spec.asked || spec.backlog);
       if (spec.fresh && !forge && !keep && !backInLine && !held) {
         await this.core.sessions.cleanupFailedSpawn(task);
-        throw new StartFailure(message);
+        this.spent.failed(taskId, caught); // Asks the captain, as a queued start does; nothing is listed.
+        throw new StartFailure(message, { cause: caught });
       }
       await task.unsubscribe?.();
       task.session?.dispose();
@@ -870,7 +869,7 @@ export class CrewStarts {
       );
       // A review held for its sign-in is queued: nobody waits on it to fail.
       if (forge && spec.fresh) return { taskId, crewmate: "queued" };
-      throw new StartFailure(reason ?? message);
+      throw new StartFailure(reason ?? message, { cause: caught });
     }
     this.lostAt.delete(taskId);
     this.core.options.broadcastEvent({
@@ -1003,15 +1002,14 @@ export class CrewStarts {
   }
 
   /**
-   * Dispatch one queued row through the shared start path. `requested` is a
-   * start someone asked for (`startQueuedNow`): its asker already knows, so
-   * no queued-started wake follows, and a failure says who asked. `from`
-   * writes the start on the history as the captain's task card click.
-   * `message` is the spawning message's pictures and files, for a start
-   * made before that message attaches to the task; a later start reads
-   * them from the record.
+   * Dispatch one queued row through the shared start path; resolves true
+   * when the start failed and its failure was told. `requested` is a start
+   * someone asked for (`startQueuedNow`): its asker already knows, so no
+   * queued-started wake follows, and a failure says who asked. `from` writes
+   * the start on the history as the captain's task card click. `message` is
+   * the spawning message's pictures and files, for a start made before that
+   * message attaches to the task; a later one reads them from the record.
    */
-  /** Resolves true when the start failed and its failure was told. */
   async dispatchQueuedTask(
     taskId: string,
     options: DispatchOptions = {},
@@ -1021,7 +1019,7 @@ export class CrewStarts {
     // waits on that start instead of comparing computers for it again.
     const running = this.dispatching.get(taskId);
     if (running && !options.requested) return running;
-    const dispatch = this.dispatchOnce(taskId, options);
+    const dispatch = keepAskedGo(this.core, taskId, options, this.dispatchOnce(taskId, options));
     this.dispatching.set(taskId, dispatch);
     try {
       return await dispatch;
@@ -1166,6 +1164,7 @@ export class CrewStarts {
           if (this.core.disposed()) return;
           const reason = startFailureReason(caught);
           this.settle.settleOutsideStart(taskId, caught, true, false);
+          if (this.spent.failed(taskId, caught)) return;
           const open = this.core.options.tasks.get(taskId)?.status === "open";
           this.core.routeCrewEvent(
             taskId,
@@ -1207,6 +1206,7 @@ export class CrewStarts {
     // The ready sweep's start, or any other, on a task assigned to the first mate.
     if (assignedToFirstmate(record))
       return void handToFirstmate(this.core, record, options.requested ?? { by: "host" });
+    if (heldForGo(this.core, record, options.requested)) return;
     // A start that lost a computer it needs waits for that computer to be
     // back, and its next start is a recovery nobody needs to hear of
     // (INF-5142 part 4). One whose computer is gone from the list waits no more.
@@ -1529,23 +1529,24 @@ export class CrewStarts {
       const message = caught instanceof Error ? caught.message : String(caught);
       this.settle.settleOutsideStart(taskId, caught, asked, !options.requested);
       const current = this.core.options.tasks.get(taskId);
-      this.core.routeCrewEvent(
-        taskId,
-        {
-          facts: {
-            kind: "queued-start-failed",
-            task: { id: taskId, title: record?.title ?? originalTitle },
-            error: capWithOverflow(
-              options.requested?.behind ? startFailureReason(caught) : message,
-              "queue-start-failure",
-            ),
-            ...(options.requested?.by === "captain" ? { by: "captain" as const } : {}),
-            ...(options.requested?.behind ? { asked: true as const } : {}),
-            ...(asked && current?.status === "open" ? { open: true as const } : {}),
+      if (!this.spent.failed(taskId, caught))
+        this.core.routeCrewEvent(
+          taskId,
+          {
+            facts: {
+              kind: "queued-start-failed",
+              task: { id: taskId, title: record?.title ?? originalTitle },
+              error: capWithOverflow(
+                options.requested?.behind ? startFailureReason(caught) : message,
+                "queue-start-failure",
+              ),
+              ...(options.requested?.by === "captain" ? { by: "captain" as const } : {}),
+              ...(options.requested?.behind ? { asked: true as const } : {}),
+              ...(asked && current?.status === "open" ? { open: true as const } : {}),
+            },
           },
-        },
-        "agent",
-      );
+          "agent",
+        );
       this.core.facts.broadcastCrewCounts();
       return true;
     }
@@ -1619,9 +1620,8 @@ export class CrewStarts {
       const by = audience === "captain" ? "captain" : "firstmate";
       return handToFirstmate(this.core, record, { by, from, panel }, handle);
     }
-    // The captain's Start goes to the Firstmate first, so his standing
-    // directions apply before a crewmate begins. The Firstmate's own
-    // start_now on that pending Start is the same press, finished.
+    // The captain's Start waits for the Firstmate, so his standing directions apply first;
+    // its start_now finishes that press, or gives the ready sweep's pending start its go.
     const pending = this.core.hostOps.pendingStarts.get(record.id);
     if (pending) {
       this.core.hostOps.pendingStarts.delete(record.id);
@@ -1634,7 +1634,7 @@ export class CrewStarts {
     ) {
       return `${handle} is starting. Your first mate applies your standing directions first.`;
     }
-    const asCaptain = audience === "captain" || pending !== undefined;
+    const asCaptain = audience === "captain" || (pending !== undefined && !pending.ready);
     // A refused or deferred start above changes nothing (INF-7712 part 1).
     if (asCaptain || options.captainAsked) this.captainStarts.add(record.id);
     // Publish before classification and routing, so both surfaces leave

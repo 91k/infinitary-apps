@@ -90,7 +90,7 @@ The selected Cloudflare snapshot serves `feeds/latest-mac.yml` for Stable and `f
 The same snapshot carries schema-1 `infinitary-updates.json`, `infinitary-builds.json`, and `versions/<version>.json` with immutable ZIP and disk-image identities.
 `releaseFeedFiles` reuses the existing forward-only target and builds producers and validates URLs against the configured destination.
 
-The builds file carries `macos` → `arm64` and `x64` → `zip` and `dmg`, `linux` → `x64` → `deb`, `rpm`, `appimage`, `arch` and `nix`, and `windows` → `x64` → `exe`, the unsigned installer the release's Windows check tested (`docs/windows.md`, "Published on every release").
+The builds file carries `macos` → `arm64` and `x64` → `zip` and `dmg`, `linux` → `x64` → `deb`, `rpm`, `appimage`, `arch` and `nix`, `linux` → `arm64` → `deb`, `rpm` and `appimage`, and `windows` → `x64` → `exe`, the unsigned installer the release's Windows check tested (`docs/windows.md`, "Published on every release").
 The feed writer runs the app's own builds reader on the next file and refuses one it would not accept, before the feed switches.
 Every build names a file on that version's release and its SHA-256.
 Both channels naming one version must agree on channel-neutral bytes; the Arch and Nix recipes may differ because their package names encode the channel.
@@ -177,7 +177,7 @@ The Mac updater asks once the download is done and before native installation; t
 - **Running work finishes first.**
   Each running turn stops safely (`ModelSession.stopSafely`, `src/core/session/session.ts`): a call it already began finishes and its result is kept in the conversation, a call asked for after the stop is refused and tells the model why, and only then is the turn cut.
   Pi's gate is its `beforeToolCall`; Claude's is a `PreToolUse` hook (`docs/claude-client.md`).
-  A Claude call the client begins with its hooks off, as a staged skill turns them off, is waited for once the client says it began.
+  A Claude call the client begins with its hooks off, as a staged skill that declares hooks turns them off, is waited for once the client says it began.
 - **A limit of 30 minutes.**
   The save waits while the calls run, for at most `UPDATE_SAVE_LIMIT_MS` (30 minutes, `src/shared/workUpdate.ts`) counted from its start, and the update panel names each task whose running work it waits for and when the limit passes: Waiting for “Release notes” to finish what it is running.
   A save still waiting then lets the update go as Update later does: nothing is replaced, the work carries on, the install answers that it waits, and the feed says the update was let go, naming the tasks whose work still ran (`updateLetGoFeed`).
@@ -308,8 +308,8 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   It then lays out the Linux files (`linux-files`) from that copy and uploads them beside the zip to every place, adopting any package a retry finds already published on one of them.
   The publication job fetches every Linux file back from each place like the zip - the public copies without a credential - and compares it and its sidecar with the upload job's list before the feed commit writes the builds file.
 - **Full alpha checks, inherited stable checks (FI3-482).**
-  Every alpha needs every Playwright journey passed on its exact files, on Linux in shards (`docs/testing.md`, "The Linux source desktop") and on the Mac where its sweep requires it, since main runs none of the old journey set (INF-2480, the captain: "old set at the release check only, from the first piece on").
-  An automatic alpha whose files a green swept batch checked with every journey reuses that run, including its Linux-only coverage of pure renderer journeys in a mixed Mac batch, and runs no lane itself (the captain on INF-2508: "Keep every journey in the batch, and let an alpha reuse them"; `docs/testing.md`, "The swept batch").
+  Every alpha needs every Playwright journey passed on its exact files, on Linux in shards (`docs/testing.md`, "The Linux source desktop") and on the Mac, since main runs none of the old journey set (INF-2480, the captain: "old set at the release check only, from the first piece on").
+  An automatic alpha whose files a green swept batch checked with every journey reuses that run and runs no lane itself (the captain on INF-2508: "Keep every journey in the batch, and let an alpha reuse them"; `docs/testing.md`, "The swept batch").
   Any other automatic alpha calls `verify.yml` with `part: journeys` for them, and reuses the rest of the completed rolling-main run's full check without running it again: its Linux checks, the `linux-checks` lane's typecheck, lint, adherence lint and build and every Linux test group's unit, integration, probe and browser tests, and its Mac lanes' macOS unit tests, tests tagged `MAC_ONLY_TAG`, installed Claude client check, replay gate, and development package with its signature, data-folder and bundled-git checks.
   Since INF-2779 the full check's Mac work is native tests, replay and package; parallel journeys; and, since INF-6249, desktop journeys in two groups (`docs/testing.md`, "E2E scheduling and launch diagnostics").
   The journeys part runs only the two journey jobs, each with only the install, the build, the recorder and the suite.
@@ -357,7 +357,7 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   Only after every check passed does it switch the Homebrew casks, the old cask and the feeds; a rehearsal runs its tap and feed rehearsals on the handoff's own copies instead.
   The Apple signing material stays on the real Mac; the upload job holds the upload keys - the workflow token that writes, the storage keys and both tap tokens - and the virtual Mac holds only the tap tokens and storage keys its switch steps write with (`tests/release-workflows-resolve.test.ts`, "pins which machine holds which key").
   Rerunning only the upload or publication job reuses the signing job's handoff from whichever attempt produced it; rerunning the signing job hands off anew, and the record's immutable adoption still decides which bytes publish.
-  The handoff and upload code lives in the workflow itself, so an older alpha promoted to stable needs none of it in its source.
+  The handoff and upload code lives in the workflow itself, though promoting an alpha cut before ARM64 Linux release publication is refused early in `resolve` with a message asking for a new alpha first.
 - **Signing steps that overlap (INF-3193).**
   Most of the disk image's time is Apple's notarization wait, so the signing job starts the disk image in the background once the zip is built and the record read.
   Meanwhile it runs the zip's Gatekeeper and launch gates and uploads the zip's artifact; then it waits for the disk image, prints its log, fails on its exit status, and uploads the manifest and the disk image.
@@ -493,11 +493,14 @@ Upload credentials are passed only through the recipient's environment and signe
 
 `scripts/publish-downloads.ts`, the workflow's own copy as with the feed writer, uploads the finalized release-record bytes to `releases/v<version>/<asset>` and adds a SHA-256 sidecar for every asset.
 The S3-compatible uploader signs each payload's SHA-256 and uses `If-None-Match: *`; an existing object is accepted only after its digest agrees, never overwritten.
+Every asset goes at once (`publishDownloads` in `scripts/release-storage.mjs`): its upload, its sidecar and both public read-backs run beside every other asset's, so the step takes about as long as its largest file; the storage client keeps no state between requests, so concurrent calls share nothing.
+Every asset finishes whatever happens to another, so a rerun keeps everything that landed; once all have ended, the step lists each asset in publishing order with its size, upload seconds, read-back seconds and how many times the read-back resumed, names each asset that did not publish, and fails if any did not.
 An upload that R2 answers with a server error, timeout or request to slow down (HTTP 5xx, 408 or 429), or whose connection is lost, says nothing about the object, so it is tried again 30 seconds later, for up to 30 minutes a write, each wait named in the log by the object's key alone.
 The condition makes that safe: a later try either creates the object or is refused because an earlier try took it, and then the digest of the copy R2 holds still has to agree.
 The release verifies every asset and sidecar through unsigned HTTPS before the signed ZIP and disk-image gates and before advancing any direct channel.
 A read the network drops part way continues at once from the byte it reached with a range request (`publicDigest` in `scripts/release-storage.mjs`, which the snapshot check below shares).
 A connection lost before it brought another byte, or a server error, timeout or request to slow down (HTTP 5xx, 408 or 429), says nothing about the file, so it is tried again 30 seconds later, each wait named in the log, for up to 30 minutes since the last try that brought bytes, the same patience as the fetch-back's keyless downloads; then the read ends.
+The upload job's own 30-minute limit can end a wait first; since the assets go at once, a wait has most of that limit left rather than what one asset after another would leave.
 An answer about the file, such as a refusal or a range the site did not continue, fails at once, and the digest still has to agree.
 Every historical version remains downloadable.
 Release objects and snapshot objects carry `Cache-Control: public, max-age=31536000, immutable`; the download service caches Linux file types as well as ZIPs and disk images.
@@ -738,6 +741,7 @@ The first line and the first image both show every merged change since the previ
 The post lists the picked highlight titles, lead first, and links the version's full notes.
 To fit X's 280 weight limit, it drops the link's lead-in, then shortens the first line, then drops titles from the end without dropping their pictures.
 The card uses the project fonts in a 1600 × 900 PNG, followed by the available dark hero pictures at the stable's tag, in pick order, each with its note's alt text.
+The card's last line, and its alt text, read `N days since <previous stable>` (`1 day` for one), counted in calendar days on Pacific time between the two stables' release records' publication dates; it names no date.
 
 To connect, configure the X app for confidential OAuth 2.0 user context, with callback `http://127.0.0.1:8765/callback` and scopes `tweet.read tweet.write users.read media.write offline.access`.
 Keep the client ID and secret and the GitHub token in the `release-announcement` environment as `INFINITARY_X_CLIENT_ID`, `INFINITARY_X_CLIENT_SECRET` and `INFINITARY_X_GRANT_WRITER`.

@@ -47,10 +47,12 @@ export const planEventSchema = z.object({
 });
 export type PlanEvent = z.infer<typeof planEventSchema>;
 
+export const PLAN_PART_GOAL_MAX = 2000;
+
 export const planPartSchema = z.object({
   id: partIdSchema,
   title: z.string().trim().min(1).max(TASK_TITLE_MAX),
-  goal: z.string().trim().min(1).max(2000),
+  goal: z.string().trim().min(1).max(PLAN_PART_GOAL_MAX),
   /** The project's name or id; the plan's own when absent. */
   repo: z.string().trim().min(1).max(200).optional(),
   /** plan: a read-only plan of its own, filed when its needs clear. */
@@ -103,7 +105,7 @@ export const planChangeSchema = z.object({
   /** Files a part whose `when` the captain's answers did not meet. */
   include: z.literal(true).optional(),
   title: z.string().trim().min(1).max(TASK_TITLE_MAX).optional(),
-  goal: z.string().trim().min(1).max(2000).optional(),
+  goal: z.string().trim().min(1).max(PLAN_PART_GOAL_MAX).optional(),
   repo: z.string().trim().min(1).max(200).optional(),
   needs: z.array(planNeedSchema).max(20).optional(),
   /** Sets the part's outside event, or with null files it without one. */

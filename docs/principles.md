@@ -71,7 +71,7 @@ So the host hard-codes only what is closed: a typed fact it holds, consent for a
 Everything else is a verdict: what a person meant, what should happen next, how much is enough.
 A verdict goes to the agent: give it the fact, the primitive and the evidence, say the goal in its instructions, and record what it declared.
 A number, a category or an order the host made up is a verdict, not a fact.
-Where such a limit stays, the agent reads it, a refusal names the fact it rests on, and a way out is typed beside it.
+Where such a limit stays, the agent reads it, a refusal names the fact it rests on ([A refusal carries what passes](#a-refusal-carries-what-passes-captain-2026-12-04)), and a way out is typed beside it.
 Code that compensates for what a model cannot yet do is a ceiling: prefer the fact and the primitive, and remove the compensation when no model needs it.
 When a rule breaks on a case, the fix generalizes the primitive or the goal; it never adds the case.
 Instructions follow the same rule: they say goals and boundaries once, not a list of cases, and they are measured by replay, never enforced by a word list.
@@ -138,6 +138,20 @@ A difference between the home and another computer stands only for one of seven 
 7. **Captain**: the captain recorded a choice that keeps them apart.
 
 How a feature does this is `docs/helper.md`, "A new feature"; `node scripts/second-copies.ts`, run by `pnpm check`, keeps today's second copies from growing.
+
+## A refusal carries what passes (captain, 2026-12-04)
+
+When the app refuses a call from the first mate or a crewmate, the refusal holds all the app knows that the next call needs.
+One corrected call then passes, with no read in between.
+It names each argument at fault by the tool's own parameter names, and every fault the check found, not only the first.
+Where the fault is a measure, it says what came: the length, count, size or type that was sent.
+It says what passes: the limit, the current value of what moved, or the expected shape with one example.
+For a reference into a list the app holds, it names the values that list allows.
+The way out is typed beside it, as "Build the agent's reach, never its verdicts" already asks.
+It prints only what the caller may already read: never a secret, a file's contents, another project's facts or what a fenced reader may not see.
+A long list prints its count, its first names and the read that lists the rest.
+A limit a model must plan its words around is also in the tool's description; every other limit lives in its refusal alone.
+No validator's raw output reaches an agent: one translator words every schema refusal.
 
 ## The iOS app adds no feature the desktop app lacks (captain, 2026-10-25)
 

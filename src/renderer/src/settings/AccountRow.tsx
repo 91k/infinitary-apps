@@ -1,7 +1,7 @@
 import { ACCOUNT_LABEL_MAX, type AccountView, standingCutOff } from "@shared/accounts";
 import { hereAs } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
-import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID, isOneActiveProvider } from "@shared/providers";
 import { allowanceProviderOf, type QuotaProviderView, savedResetsNow } from "@shared/quota";
 import type React from "react";
 import { useEffect, useState } from "react";
@@ -131,21 +131,32 @@ export function accountSettingItems(
     onSetEnabled: (enabled: boolean) => void;
   },
   off?: string,
-): { prefer: RowMenuItem; paused: RowMenuItem; rename: RowMenuItem | null } {
+): { prefer: RowMenuItem | null; paused: RowMenuItem; rename: RowMenuItem | null } {
   const dim = off ? { detail: off, disabled: true } : {};
+  const oneActive = isOneActiveProvider(account.providerId);
   return {
-    prefer: {
-      id: "prefer",
-      label: m.settingsSubscriptionsMenuPrefer(),
-      checked: account.pinned,
-      trailing: (
-        <span style={{ color: "var(--accent)", fontFamily: "var(--font-mono)" }}>
-          {CREW_PREFERRED_MARK}
-        </span>
-      ),
-      onSelect: on.onTogglePin,
-      ...dim,
-    },
+    prefer: oneActive
+      ? account.pinned
+        ? null
+        : {
+            id: "make-active",
+            label: m.settingsSubscriptionsMenuMakeActive(),
+            onSelect: on.onTogglePin,
+            ...(account.enabled ? {} : { disabled: true }),
+            ...dim,
+          }
+      : {
+          id: "prefer",
+          label: m.settingsSubscriptionsMenuPrefer(),
+          checked: account.pinned,
+          trailing: (
+            <span style={{ color: "var(--accent)", fontFamily: "var(--font-mono)" }}>
+              {CREW_PREFERRED_MARK}
+            </span>
+          ),
+          onSelect: on.onTogglePin,
+          ...dim,
+        },
     paused: {
       id: "pause",
       label: m.settingsMenuPaused(),
@@ -232,6 +243,7 @@ export function AccountRow({
   onCheckModels,
   modelCheck,
   useOn,
+  onAnswerUseOn,
   reader,
   off = {},
   arrived = false,
@@ -282,6 +294,7 @@ export function AccountRow({
   modelCheck?: ModelCheckLine;
   /** Its Use on item and checklist (docs/subscriptions-tab.md, "Use on"); absent where the row offers none. */
   useOn?: UseOnOffer;
+  onAnswerUseOn?: () => void;
   /**
    * Its allowance reader (docs/quota.md, "An allowance reader"), saved on
    * the computer the account is on: absent where the row offers none.
@@ -311,10 +324,16 @@ export function AccountRow({
   }, [renaming, account.label]);
   const here = useHereAs();
   const readerOpen = useReaderSheet((state) => state.open === account.id);
+  const readerDraft = useReaderSheet((state) =>
+    state.open === account.id ? state.draft : undefined,
+  );
+  const readerFill = useReaderSheet((state) => state.fill);
   // On a computer that runs work, its terminal is not the person's: a row
   // there names that computer's sign-in instead (below).
-  const terminalThere = place !== undefined && account.claudeLogin === "terminal";
-  const { claudeLogin: _terminal, ...withoutLogin } = account;
+  const terminalThere =
+    place !== undefined &&
+    (account.claudeLogin === "terminal" || account.antigravityLogin === "terminal");
+  const { claudeLogin: _terminal, antigravityLogin: _agyTerminal, ...withoutLogin } = account;
   // The once-more sign-in into a folder of its own still shows its button there.
   const view = ownFolderSignIn(
     rowView(terminalThere ? withoutLogin : account, quotaRow, Date.now()),
@@ -456,19 +475,28 @@ export function AccountRow({
                   <span className="fm-subs-prov-inline">{providerName} · </span>
                   {account.label}
                 </span>
-                {account.pinned && (
-                  <AccountMark
-                    words={SUBSCRIPTIONS_WORDS.crewPreferredMarkTitle}
-                    data-crew-preferred=""
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: "var(--text-sm)",
-                      color: "var(--accent)",
-                    }}
-                  >
-                    {CREW_PREFERRED_MARK}
-                  </AccountMark>
-                )}
+                {account.pinned &&
+                  (isOneActiveProvider(account.providerId) ? (
+                    <AccountMark
+                      words={m.settingsSubscriptionsActiveTagTitle()}
+                      data-active-account=""
+                      style={{ ...TAG_STYLE, color: "var(--accent)" }}
+                    >
+                      {m.settingsSubscriptionsActiveTag()}
+                    </AccountMark>
+                  ) : (
+                    <AccountMark
+                      words={SUBSCRIPTIONS_WORDS.crewPreferredMarkTitle}
+                      data-crew-preferred=""
+                      style={{
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "var(--text-sm)",
+                        color: "var(--accent)",
+                      }}
+                    >
+                      {CREW_PREFERRED_MARK}
+                    </AccountMark>
+                  ))}
                 {isFlagship && (
                   <AccountMark
                     words={SUBSCRIPTIONS_WORDS.firstmateAccountTagTitle}
@@ -577,12 +605,16 @@ export function AccountRow({
             : modelCheck.text}
         </div>
       )}
-      {useOnOpen && useOn && (
+      {(useOnOpen || onAnswerUseOn) && useOn && (
         <UseOnPanel
           account={account.label}
           useOn={account.useOn}
           offer={useOn}
-          onClose={() => setUseOnOpen(false)}
+          newAccount={Boolean(onAnswerUseOn)}
+          onClose={() => {
+            setUseOnOpen(false);
+            onAnswerUseOn?.();
+          }}
         />
       )}
       {resetArmed && (
@@ -616,7 +648,13 @@ export function AccountRow({
         </div>
       )}
       {readerOpen && reader && !off.reader && (
-        <AllowanceReaderSheet account={account} actions={reader} />
+        // Each fill redraws the sheet, so a card's command replaces whatever the sheet showed.
+        <AllowanceReaderSheet
+          key={readerFill}
+          account={account}
+          actions={reader}
+          {...(readerDraft !== undefined ? { draft: readerDraft } : {})}
+        />
       )}
     </>
   );

@@ -1,7 +1,8 @@
 import type { AccountView } from "@shared/accounts";
+import { readerSheetAccount } from "@shared/allowanceReader";
 import * as m from "@shared/i18n/messages.generated";
 import type { AuthNotice, AuthPromptView, ProviderView } from "@shared/providers";
-import { catalogEntry } from "@shared/providers";
+import { catalogEntry, isOneActiveProvider } from "@shared/providers";
 import type {
   PiModelRefView,
   QuotaProviderView,
@@ -12,9 +13,11 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CustomApiAccountsSection } from "../accounts/CustomApiConnections";
 import {
+  addWithAccountUseQuestion,
   answeredSignInPrompt,
   forgetSignInNotice,
   lastSignInNotice,
+  pendingAccountUseQuestions,
   runAccountAdd,
   runningAdd,
   subscribeSignInFlight,
@@ -25,6 +28,7 @@ import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
 import { Button, Switch } from "../design";
 import { type AccountActions, AccountGroup, LABEL_STYLE } from "./AccountGroup";
+import { openReaderSheet, useReaderSheet } from "./AllowanceReaderSheet";
 import { HOME_GROUP } from "./accountArrival";
 import { clockOf, rowView } from "./accountRows";
 import { CostLimitRow } from "./CostLimitRow";
@@ -123,8 +127,9 @@ export function firstmateAccountChoices(
   now: number,
 ): FirstmateAccountChoice[] {
   if (!providerId) return [];
+  const oneActive = isOneActiveProvider(providerId);
   const choices = accounts
-    .filter((account) => account.providerId === providerId)
+    .filter((account) => account.providerId === providerId && (!oneActive || account.pinned))
     .map((account): FirstmateAccountChoice => {
       const view = rowView(account, quotaRowFor(account), now);
       const blocked =
@@ -334,10 +339,12 @@ export function SubscriptionsTab() {
     setEnterpriseHost(host);
     cancelled.current = false;
     void runAccountAdd(provider.id, () =>
-      window.infinitary.accounts.add(
-        provider.id,
-        type,
-        host ? { enterpriseHost: host } : undefined,
+      addWithAccountUseQuestion(() =>
+        window.infinitary.accounts.add(
+          provider.id,
+          type,
+          host ? { enterpriseHost: host } : undefined,
+        ),
       ),
     )
       .then((added) => {
@@ -345,7 +352,8 @@ export function SubscriptionsTab() {
         void window.infinitary.app.controlWindow("front").catch(() => {});
         // Invite a rename right away ("Personal", "Work #2" are editable),
         // unless the sign-in named the account itself.
-        if (!added.identity) setInviteRename(added.id);
+        if (!added.identity && !pendingAccountUseQuestions().has(added.id))
+          setInviteRename(added.id);
       })
       .catch((caught) => ended(provider.id, undefined, caught))
       .finally(() => {
@@ -488,6 +496,20 @@ export function SubscriptionsTab() {
     useShellStore.getState().clearPendingUseSavedReset();
     applySavedReset(account);
   }, [pendingUseSavedReset, accounts, applySavedReset]);
+
+  // An account's reader sheet a card or the first mate named (`reader:<id>`):
+  // it opens under that account's row, here or on a computer that runs work,
+  // keeping a draft a card's button already put in it.
+  const readerArrival = useShellStore((s) =>
+    s.settingsItem?.section === "subscriptions"
+      ? readerSheetAccount(s.settingsItem.item)
+      : undefined,
+  );
+  useEffect(() => {
+    if (readerArrival === undefined) return;
+    useShellStore.getState().clearSettingsItem();
+    if (useReaderSheet.getState().open !== readerArrival) openReaderSheet(readerArrival);
+  }, [readerArrival]);
 
   /**
    * One edit of an account, then the list as saved: the row shows what is

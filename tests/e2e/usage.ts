@@ -142,7 +142,13 @@ export function focusOnModel(page: Page): Promise<string | null> {
 }
 
 /** The seeded ledger's tasks: title, project, saved kind (none for an older task), tokens, estimate. */
-const SEEDED_TASKS: readonly [string, "fm" | "web", WorkKind | null, number, number | null][] = [
+export const SEEDED_TASKS: readonly [
+  string,
+  "fm" | "web",
+  WorkKind | null,
+  number,
+  number | null,
+][] = [
   ["Build command search", "fm", "implement", 6_800_000, 10.5],
   ["Repair the project picker", "fm", "fix", 5_400_000, 8.2],
   ["Refresh the homepage", "web", "implement", 2_100_000, 3.75],
@@ -217,7 +223,10 @@ function seedUsageProjects(db: AppDatabase, userDataDir: string, now: number): v
  * the way Claude prices, unpriced, or missing a category - the Firstmate's
  * own conversation and a model call made for no task.
  */
-export function seedUsageLedger(userDataDir: string): void {
+export function seedUsageLedger(
+  userDataDir: string,
+  options: { reverseChronology?: boolean } = {},
+): void {
   const db = openDatabase(userDataDir);
   const now = Date.now();
   const HOUR = 3_600_000;
@@ -229,7 +238,8 @@ export function seedUsageLedger(userDataDir: string): void {
   const usage = new UsageStore(db);
   const codex = { provider: "openai-codex", id: starterFor("openai-codex", "medium") };
   const claudeModel = { provider: "anthropic-claude", id: starterFor("anthropic-claude", "high") };
-  [...SEEDED_TASKS].reverse().forEach(([title, project, kind, tokens, usd], index) => {
+  const chronological = options.reverseChronology ? SEEDED_TASKS : [...SEEDED_TASKS].reverse();
+  chronological.forEach(([title, project, kind, tokens, usd], index) => {
     clock += 5 * HOUR;
     const id = `usage-${index}`;
     seedTask(tasks, {

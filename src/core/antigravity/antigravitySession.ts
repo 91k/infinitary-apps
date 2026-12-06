@@ -10,6 +10,7 @@ import * as m from "@shared/i18n/messages.generated";
 import type { Reasoning } from "@shared/reasoning";
 import { hostEnv, withTaskShell } from "../hostEnv";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
+import { hostPlatform } from "../platform";
 import { stageRunbookSkills } from "../runbooks/runbooks";
 import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
 import {
@@ -31,9 +32,10 @@ import { claimStagingFolder, type StagingFolder } from "../session/stagingFolder
 import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import { ACP_AUTH_REQUIRED, AcpConnection, AcpError, AcpTimeout, isRecord } from "./acpConnection";
 import {
+  antigravityModelRefusal,
   chooseGeminiModel,
   contentText,
-  isGeminiModel,
+  isOfferedAntigravityModel,
   type ModelChoice,
   modelChoiceOf,
   type OfferedModel,
@@ -49,6 +51,12 @@ import {
 } from "./acpReading";
 import { AcpToolServer } from "./acpToolServer";
 import { resolveAgyExecutable } from "./agyExecutable";
+import {
+  applyAntigravityLink,
+  buildAgyFolderLaunch,
+  hasAntigravityTokenFile,
+  unlinkAntigravityToken,
+} from "./antigravityFolder";
 import { AntigravityRecord } from "./antigravityRecord";
 import { withoutKeptAnswers, withoutKeptWords } from "./seatOutsideWords";
 import { agyCut, agyFieldGuide, agyNotEnabled } from "./toolBudget";
@@ -266,6 +274,11 @@ export type AntigravitySessionDeps = {
    * `--gemini-dir`); without it the seat is refused.
    */
   seatHome?: string;
+  /**
+   * Returns the `.gemini` folder for a folder-isolated Antigravity account, or
+   * undefined for a legacy terminal account.
+   */
+  accountFolder?: (accountId: string) => string | undefined;
   /** The models the program offered when a conversation opened, for the account's own list. */
   onOffered?: (accountId: string, models: readonly OfferedModel[]) => void;
   /**
@@ -284,8 +297,19 @@ export type AntigravitySessionDeps = {
    * the kinds the app keeps for a while (`IntegrationsService.kept`).
    */
   seatWithheld?: () => readonly string[];
+  /** Platform override for tests; defaults to `hostPlatform()`. */
+  platform?: NodeJS.Platform;
 };
 
+/**
+ * What an Antigravity crewmate on Windows is told about its shell
+ * (docs/antigravity-client.md, "Instructions"): the program runs commands in
+ * PowerShell there (PowerShell 7 when installed, else Windows PowerShell 5.1),
+ * not bash, and the task commands' Windows launchers run in PowerShell by name.
+ */
+// i18n-exempt: served to the crewmate's model, never shown
+export const ANTIGRAVITY_WINDOWS_SHELL =
+  "On Windows, your shell commands run in PowerShell (PowerShell 7 when installed, otherwise Windows PowerShell 5.1), not bash. Infinitary's task commands (such as infinitary-load-axi, infinitary-stops-axi, infinitary-browser-axi, infinitary-secrets-axi, infinitary-files-axi and infinitary-integrations-axi) run there by name. When calling a task command from PowerShell, pass compact JSON (no spaces outside JSON strings, using \\u0022 for a quote inside a JSON string), use single quotes inside plain words, wrap a spaceless word holding & | < > in double quotes inside single quotes (as '\"R&D\"'), and pass untrusted text through a file where the command takes one (such as infinitary-feedback-axi draft --body-file). Quote browser refs such as '@g1:e5' or write them without @ (g1:e5), because PowerShell reads a bare @ref as splatting.";
 /** A refusal that carries the class it was typed with, when the program typed it. */
 class AntigravityRefusal extends Error {
   constructor(
@@ -641,18 +665,55 @@ export class AntigravitySession implements ModelSession {
     const env = withTaskShell(hostEnv(), this.spec.shell);
     const found = (this.deps.launch ?? defaultAgyLaunch)(env);
     if (!found) throw new Error(ANTIGRAVITY_WORDS.missing);
+    const accountGeminiDir =
+      this.spec.binding.backend === "antigravity"
+        ? this.deps.accountFolder?.(this.spec.binding.accountId)
+        : undefined;
     let launch = found;
-    if (this.seat) {
+    let launchEnv = env;
+    if (accountGeminiDir) {
+      if (!hasAntigravityTokenFile(accountGeminiDir)) throw signedOut();
+      if (this.seat) {
+        const seatHome = await this.writeSeatHome();
+        const built = buildAgyFolderLaunch({
+          kind: "seat",
+          baseArgs: found.args,
+          geminiDir: accountGeminiDir,
+          seatHome,
+          seatAgent: ANTIGRAVITY_SEAT_AGENT,
+          env,
+        });
+        if (built.link) applyAntigravityLink(built.link);
+        launch = { command: found.command, args: built.args };
+        launchEnv = built.env;
+      } else {
+        const crewHome = await this.crewHome();
+        const built = buildAgyFolderLaunch({
+          kind: "crewmate",
+          baseArgs: found.args,
+          geminiDir: accountGeminiDir,
+          crewHome,
+          env,
+        });
+        if (built.link) applyAntigravityLink(built.link);
+        launch = { command: found.command, args: built.args };
+        launchEnv = built.env;
+      }
+    } else if (this.seat) {
       const seatHome = await this.writeSeatHome();
+      unlinkAntigravityToken(seatHome);
       launch = {
         ...found,
         args: [...found.args, "--gemini-dir", seatHome, "--agent", ANTIGRAVITY_SEAT_AGENT],
       };
     } else {
-      launch = { ...found, args: [...found.args, "--gemini-dir", await this.crewHome()] };
+      const crewHome = await this.crewHome();
+      unlinkAntigravityToken(crewHome);
+      launch = { ...found, args: [...found.args, "--gemini-dir", crewHome] };
     }
-    const acp = new AcpConnection({ ...launch, cwd: this.spec.cwd, env }, (method, params) =>
-      this.answerRequest(method, params),
+    const acp = new AcpConnection(
+      { ...launch, cwd: this.spec.cwd, env: launchEnv },
+      (method, params) => this.answerRequest(method, params),
     );
     acp.onNotification((method, params) => this.onNotification(acp, method, params));
     acp.onExit(() => this.onExit(acp));
@@ -913,8 +974,8 @@ export class AntigravitySession implements ModelSession {
           })
         : undefined;
       throw new Error(
-        other && !isGeminiModel(other)
-          ? m.accountsAntigravityNotGemini({ model: other.name })
+        other && !isOfferedAntigravityModel(other)
+          ? antigravityModelRefusal(other)
           : m.accountsAntigravityModelUnconfirmed(),
       );
     }
@@ -1191,7 +1252,7 @@ export class AntigravitySession implements ModelSession {
       id: choice.current,
       name: this.model?.id === choice.current ? this.model.name : choice.current,
     };
-    if (isGeminiModel(known)) {
+    if (isOfferedAntigravityModel(known)) {
       this.serve(known);
       return;
     }
@@ -1205,7 +1266,7 @@ export class AntigravitySession implements ModelSession {
     if (!live) return;
     const turn = this.turn;
     if (turn.kind === "running") {
-      this.finish(turn, { error: m.accountsAntigravityNotGemini({ model: known.name }) });
+      this.finish(turn, { error: antigravityModelRefusal(known) });
     }
     this.live = undefined;
     void live.acp.close(500);
@@ -1459,6 +1520,9 @@ export class AntigravitySession implements ModelSession {
     const parts = [this.spec.instructions.base];
     if (this.instructions?.text) parts.push(this.instructions.text);
     if (this.fieldGuide) parts.push(this.fieldGuide);
+    if ((this.deps.platform ?? hostPlatform()) === "win32") {
+      parts.push(ANTIGRAVITY_WINDOWS_SHELL);
+    }
     const project = projectInstructions(this.spec.cwd);
     if (project) {
       parts.push(
@@ -1541,9 +1605,11 @@ export class AntigravitySession implements ModelSession {
    * Antigravity folder: the program loads the rules, skills, hooks and MCP
    * servers it finds there, which nothing in `agy acp` turns off, and their
    * tools and skills share its 20,000-token budget with the app's own, so a
-   * person's skills could make it cut one of the app's tools. The program
-   * keeps its copy of each conversation here, which a later session of the
-   * task reopens.
+   * person's skills could make it cut one of the app's tools. For a folder
+   * account, `antigravity-cli` stays a real directory inside this folder so
+   * each task keeps its own `agy` conversations (`conversations/`, `brain/`),
+   * and only `antigravity-cli/antigravity-oauth-token` links to the account's
+   * token file (symlink on POSIX, hard link on Windows) without copying it.
    */
   private async crewHome(): Promise<string> {
     const home = join(this.recordDir, "antigravity");

@@ -21,7 +21,7 @@ import type { FrameAnswers } from "@shared/plugins/bridge";
 import type { Theme } from "@shared/preferences";
 import { secretBringRows } from "@shared/secretBring";
 import { secretKeepFields } from "@shared/secrets";
-import { isWelcomeFolderStarter, wordedTitle } from "@shared/welcome";
+import { isWelcomeFirstmateStarter, isWelcomeFolderStarter, wordedTitle } from "@shared/welcome";
 import {
   type CSSProperties,
   useCallback,
@@ -67,6 +67,7 @@ import { focusWithRing } from "../../design/focus";
 import { useConnectionNoticeCovers } from "../../devices/RemoteControl";
 import { changesOff, changesOffWords, doneThereWords, isView } from "../../devices/viewWords";
 import type { CardKindContribution } from "../../plugins/contributions";
+import { startFirstmateMove } from "../../settings/firstmateMove";
 import type { CardMount } from "../cardActions";
 import { mainMessageRefusal } from "../composer";
 import { useCommandKeys } from "../keyHints";
@@ -238,7 +239,9 @@ export function StackedCard({
   const notesFirst = noteCount > 0;
   // Counted wherever the field is drawn, the thread beside the card included: a press takes them all.
   const pictureCount = useShellStore((s) => s.replyImages[card.id]?.length ?? 0);
-  const fileCount = useShellStore((s) => s.replyPastes[card.id]?.length ?? 0);
+  const fileCount = useShellStore(
+    (s) => (s.replyPastes[card.id]?.length ?? 0) + (s.replyFiles[card.id]?.length ?? 0),
+  );
   const pendingReplyWords = notesFirst ? m.shellCardNotesFirst() : CARD_FILES_FIRST;
   const filesFirst =
     !carries && (notesFirst || (reply !== undefined && (pictureCount > 0 || fileCount > 0)));
@@ -807,13 +810,15 @@ export function StackedCard({
             onPicture={onPicture}
             onSound={(clip) => playCardSound(card.id, clip)}
             // A starter's words go to the main message box without sending;
-            // the welcome's folder starter opens the system's folder picker
-            // instead on the first mate's own computer.
+            // the welcome's folder and kunchenguid/firstmate starters open
+            // the system's folder picker instead on the first mate's own computer.
             onDraft={(text) => {
               const shell = useShellStore.getState();
               if (mainMessageRefusal(shell) !== null) return;
               if (isWelcomeFolderStarter(card.body, text) && !isView(shell.thisMac))
                 void addPickedFolder(card.id);
+              else if (isWelcomeFirstmateStarter(card.body, text) && !isView(shell.thisMac))
+                void draftPickedFirstmateFolder(card.id);
               else shell.beginDraft(text);
             }}
             form={{
@@ -853,6 +858,21 @@ async function addPickedFolder(cardId: string): Promise<void> {
   }
   sayFolderAdded(cardId, folderAddedWords(pick.result));
   useShellStore.getState().focusMainMessage();
+}
+
+/**
+ * The welcome's kunchenguid/firstmate starter (docs/first-launch.md, "The welcome"):
+ * picks the folder and drafts the migration ask in the message box without sending;
+ * a refusal takes the card's error line, and a cancel changes nothing.
+ */
+async function draftPickedFirstmateFolder(cardId: string): Promise<void> {
+  useShellStore.setState((s) => ({ cardActionErrors: withoutKey(s.cardActionErrors, cardId) }));
+  const outcome = await startFirstmateMove({ goHome: false });
+  if (outcome.kind === "refused") {
+    useShellStore.setState((s) => ({
+      cardActionErrors: { ...s.cardActionErrors, [cardId]: outcome.text },
+    }));
+  }
 }
 
 function AnswerDone({ done }: { done: NonNullable<Card["answerDone"]> }) {

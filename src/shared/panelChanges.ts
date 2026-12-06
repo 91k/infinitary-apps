@@ -16,7 +16,8 @@ import type { ActionName } from "./actions";
  * consent card, deletes, or moves the first mate's record. Some of what it
  * may change does widen how far the app goes on its own, each by the
  * captain's choice of the setting on that card: a project's merging without
- * asking (`autonomy`) or with no checks required (`requireChecks`), a lifted
+ * asking (`autonomy`), choosing on its crew's decision cards
+ * (`decisionCards`) or with no checks required (`requireChecks`), a lifted
  * cost limit, and an automation's prompt, which runs as the captain's
  * scheduled words. Where a project's code lives or is pushed never changes
  * from a panel (`personal/panelChange.ts`).
@@ -113,6 +114,10 @@ export const PANEL_CHANGES = {
     "Lets work spend an account's saved resets with no click",
   ],
   "account-disconnect": ["credential", "Forgets an account's sign-in"],
+  "allowance-reader-offer": [
+    "not-a-setting",
+    "The first mate's own record of its offer to have a crewmate write a reader, not a setting",
+  ],
   "projects-folder": true,
   "custom-connection-file": true,
   "project-batch-answer": true,

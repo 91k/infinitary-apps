@@ -156,6 +156,8 @@ export type FirstmateHooks = {
    * one model of it given as `provider/model` (the pictures card).
    */
   moveFlagship?: (target: string) => void;
+  /** The move-back card's "Stay on <current provider>": clears the pending way back. */
+  declineMoveBack?: () => void;
   /**
    * A pause card's "Try again": a refusal clears and the lane drains once;
    * on a spent allowance it rechecks, or attempts once when its argument
@@ -226,6 +228,8 @@ export type AccountAttachment = {
   ): ResumeAccount | Promise<ResumeAccount>;
   /** An account's label, on the computer the task runs on (absent or null, this Mac). */
   labelOf(accountId: string, deviceId?: string | null): string | undefined;
+  /** An account's provider id, on the computer the task runs on (absent or null, this Mac). */
+  providerOf?(accountId: string, deviceId?: string | null): string | undefined;
   /**
    * Where a Claude account's access comes from when it is not a
    * subscription: one of this Mac's by its id, a computer's by its key there.
@@ -246,11 +250,30 @@ export type AccountAttachment = {
    */
   serves?(accountId: string, model: { provider: string; id: string }, taskId: string): boolean;
   /**
+   * Whether the account's own model list offers `model` (ignoring allowance,
+   * health, and pin). True when the account has no non-empty list on hand.
+   */
+  offersModel?(
+    accountId: string,
+    model: { provider: string; id: string },
+    deviceId?: string | null,
+  ): boolean;
+  /** The active account (pin) of a one-active provider on `deviceId` (null = home). */
+  activeAccount?(providerId: string, deviceId?: string | null): string | undefined;
+  /**
    * Whether the account's Use on allows the task's project (`usedOn`): one of
    * this Mac's by its id, or a computer's own by its key (`accountKey`), read
    * from what that computer last said. Every move onto an account asks it.
    */
   allowsTask?(accountId: string, taskId: string): boolean;
+  /**
+   * If `toAccountKey` (or `account@deviceId`) belongs to a one-active provider,
+   * set it as the provider's active account (pin), rebind the seat at its next
+   * idle boundary when on that provider, and move every started task on other
+   * accounts of that provider (including `fromAccountKey`). Answers true when
+   * handled as a one-active switch.
+   */
+  activateOneActive?(toAccountKey: string, fromAccountKey?: string): Promise<boolean>;
 };
 
 export type CrewSupervisorOptions = {
@@ -821,6 +844,15 @@ export type CrewSupervisorOptions = {
   };
   broadcastEvent: (event: FmEvent) => void;
   broadcastCards: (cards: Card[]) => void;
+  /** A card was placed or released onto the stack (`CardService`). */
+  onCardPlaced?: (card: Card) => void;
+  /**
+   * Picks answers in an open card's unsent draft, as a window's pick would
+   * (Recommend defaults, docs/fleet.md "Decision cards"), through the drafts'
+   * one writer (`CardDrafts.prefill`): `answers` is the card's newest
+   * recommendation, and a question the captain picked keeps their pick.
+   */
+  prefillCard?: (cardId: string, lifecycle: string | undefined, answers: CardAnswer[]) => void;
   presentationChanged?: () => void;
   crewSpeed?: (model: { provider: string; id: string }) => import("@shared/crewSpeed").CrewSpeed;
   /** A model by the name Settings → Models gives it (`ModelSlots.nameOf`); its id when absent. */

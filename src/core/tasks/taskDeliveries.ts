@@ -44,6 +44,7 @@ import {
   withWriteAsk,
   withWriteAskOutcome,
 } from "@shared/writeAsk";
+import { zodRefusal } from "@shared/zodRefusal";
 import { renderFollowupBrief } from "../orchestrator/intentBrief";
 import {
   currentChange,
@@ -1545,10 +1546,11 @@ export class TaskDeliveries {
           input.patch[field] !== undefined ? [[field, input.patch[field]]] : [],
         ),
       ) as RequiredActionText;
-      const parsed = requiredActionSchema.safeParse({ ...requirement.action, ...patch });
+      const candidate = { ...requirement.action, ...patch };
+      const parsed = requiredActionSchema.safeParse(candidate);
       if (!parsed.success) {
         return refuse(
-          `The corrected words do not fit a required action: ${parsed.error.issues[0]?.message ?? "invalid"}.`,
+          `The corrected words do not fit a required action: ${zodRefusal(parsed.error, { input: candidate, prefix: "patch" })}`,
         );
       }
       const next: RequiredAction = parsed.data;

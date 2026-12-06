@@ -1,3 +1,8 @@
+import {
+  type AllowanceReaderOfferState,
+  type AllowanceReaderOffers,
+  allowanceReaderOffersSchema,
+} from "@shared/allowanceReader";
 import { ownStylesSchema } from "@shared/ambientOwn";
 import { colorThemeSchema } from "@shared/colorThemes";
 import { type CostLimit, costLimitSchema, DEFAULT_COST_LIMIT } from "@shared/costLimit";
@@ -40,6 +45,7 @@ import {
   servedBaselinesSchema,
 } from "@shared/modelSlots";
 import { ownColorThemesSchema } from "@shared/ownColorThemes";
+import type { OwnList, OwnListChange } from "@shared/ownList";
 import {
   type Appearance,
   ambientStyleSchema,
@@ -137,6 +143,11 @@ const languageRowSchema = z.strictObject({ language: languageChoiceSchema });
 /** The `usage-wrapped` row: the Wrapped view's last options (docs/usage.md, "Wrapped"). */
 const usageWrappedRowSchema = z.strictObject({ choices: usageWrappedSavedSchema });
 
+/** The `usage-wrapped-opened` row: the local day Wrapped last opened (docs/usage.md, "The December door"). */
+const usageWrappedOpenedRowSchema = z.strictObject({
+  on: appearanceSchema.shape.usageWrappedOpened.unwrap(),
+});
+
 /** The `fonts` row: the fonts the captain chose (docs/fonts.md). */
 const fontsRowSchema = z.strictObject({ fonts: fontChoicesSchema });
 
@@ -187,6 +198,19 @@ export class SettingsStore {
 
   setAllowancePrices(prices: Record<string, number>): void {
     this.set("allowance-prices", prices);
+  }
+
+  /** The first mate's reader offers by account id (docs/quota.md, "Offering a reader"). */
+  allowanceReaderOffers(): AllowanceReaderOffers {
+    const parsed = allowanceReaderOffersSchema.safeParse(this.get("allowance-reader-offers"));
+    return parsed.success ? parsed.data : {};
+  }
+
+  setAllowanceReaderOffer(accountId: string, state: AllowanceReaderOfferState, at: number): void {
+    this.set("allowance-reader-offers", {
+      ...this.allowanceReaderOffers(),
+      [accountId]: { state, at },
+    });
   }
 
   constructor(
@@ -433,6 +457,7 @@ export class SettingsStore {
     const language = languageRowSchema.safeParse(this.get("language"));
     const fonts = fontsRowSchema.safeParse(this.get("fonts"));
     const wrapped = usageWrappedRowSchema.safeParse(this.get("usage-wrapped"));
+    const opened = usageWrappedOpenedRowSchema.safeParse(this.get("usage-wrapped-opened"));
     const ambient = ambientMusicRowSchema.safeParse(this.get("ambient-music"));
     const style = ambientStyleRowSchema.safeParse(this.get("ambient-style"));
     const own = ambientOwnRowSchema.safeParse(this.get("ambient-own-styles"));
@@ -457,6 +482,7 @@ export class SettingsStore {
         : {}),
       ...(style.success ? { ambientStyle: style.data.style } : {}),
       ...(wrapped.success ? { usageWrapped: wrapped.data.choices } : {}),
+      ...(opened.success ? { usageWrappedOpened: opened.data.on } : {}),
       ...(own.success && own.data.styles.length > 0 ? { ambientOwnStyles: own.data.styles } : {}),
       ...(ownThemes.success && ownThemes.data.themes.length > 0
         ? { ownColorThemes: ownThemes.data.themes }
@@ -484,14 +510,15 @@ export class SettingsStore {
    * project is `crew-grouping`, kept only while chosen, as the list view is
    * `card-view`. A look saved paused, by this
    * build's read of the old `ambient-paused` row or by an older view, is
-   * saved off and the row removed (`foldAmbientPause`). The person's own styles go to
-   * `ambient-own-styles`; a look without them keeps the saved ones, and an
-   * empty list removes the row. The color theme goes to `color-theme` with
+   * saved off and the row removed (`foldAmbientPause`). The person's own
+   * styles and color themes are never saved here: they are the one list every
+   * window shows, and `setOwnList` alone writes it, so a look carrying an older
+   * copy of it changes nothing. The color theme goes to `color-theme` with
    * its base, and a look without one removes the row, as the language does:
-   * picking Dark or Light is a look with no color theme. The person's own
-   * color themes go to `own-color-themes` as own styles go to theirs. The
-   * Wrapped view's options go to `usage-wrapped`, and a look without them,
-   * such as an older view's, keeps the saved ones.
+   * picking Dark or Light is a look with no color theme. The
+   * Wrapped view's options go to `usage-wrapped` and the day it last opened
+   * to `usage-wrapped-opened`, and a look without them, such as an older
+   * view's, keeps the saved ones.
    */
   setAppearance(appearance: Appearance): void {
     const {
@@ -510,12 +537,13 @@ export class SettingsStore {
       ambientPlaysWhenAway,
       ambientVolume,
       ambientStyle,
-      ambientOwnStyles,
+      ambientOwnStyles: _ownStyles,
       colorTheme,
-      ownColorThemes,
+      ownColorThemes: _ownThemes,
       crewGrouping,
       cardView,
       usageWrapped,
+      usageWrappedOpened,
       ...look
     } = foldAmbientPause({
       ...was,
@@ -528,14 +556,8 @@ export class SettingsStore {
       });
     if (ambientStyle !== undefined) this.set("ambient-style", { style: ambientStyle });
     if (usageWrapped !== undefined) this.set("usage-wrapped", { choices: usageWrapped });
-    if (ambientOwnStyles !== undefined) {
-      if (ambientOwnStyles.length === 0) this.remove("ambient-own-styles");
-      else this.set("ambient-own-styles", { styles: ambientOwnStyles });
-    }
-    if (ownColorThemes !== undefined) {
-      if (ownColorThemes.length === 0) this.remove("own-color-themes");
-      else this.set("own-color-themes", { themes: ownColorThemes });
-    }
+    if (usageWrappedOpened !== undefined)
+      this.set("usage-wrapped-opened", { on: usageWrappedOpened });
     this.remove("ambient-paused");
     if (ambientPlaysWhenAway) this.set("ambient-away-plays", true);
     else this.remove("ambient-away-plays");
@@ -556,6 +578,34 @@ export class SettingsStore {
         keep: keepCardsMaximized ?? false,
         maximized: cardsMaximized ?? false,
       });
+  }
+
+  /**
+   * The person's own styles and color themes, the one list every window shows
+   * (docs/themes.md, "Your own themes"), from the rows an older build keeps in
+   * its look, so a build from before the list still reads them as its own. A
+   * row that cannot be read is none.
+   */
+  getOwnList(): OwnList {
+    const styles = ambientOwnRowSchema.safeParse(this.get("ambient-own-styles"));
+    const themes = ownColorThemesRowSchema.safeParse(this.get("own-color-themes"));
+    return {
+      styles: styles.success ? styles.data.styles : [],
+      themes: themes.success ? themes.data.themes : [],
+    };
+  }
+
+  /** Saves either half given; an empty half removes its row. */
+  setOwnList(change: OwnListChange): OwnList {
+    if (change.styles !== undefined) {
+      if (change.styles.length === 0) this.remove("ambient-own-styles");
+      else this.set("ambient-own-styles", { styles: change.styles });
+    }
+    if (change.themes !== undefined) {
+      if (change.themes.length === 0) this.remove("own-color-themes");
+      else this.set("own-color-themes", { themes: change.themes });
+    }
+    return this.getOwnList();
   }
 
   /**

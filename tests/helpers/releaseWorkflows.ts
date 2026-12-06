@@ -228,8 +228,6 @@ export const VERIFY_E2E_RUN = [
   "fi",
   'if [ "${LANE#desktop-}" != "$LANE" ]; then',
   '  node scripts/journey-groups.ts --platform "$platform" --lane desktop --group "${LANE#desktop-}/2" -- --no-deps --project=desktop "$workers"',
-  'elif [ -n "$HOSTED_GROUP_RUNNER" ]; then',
-  '  node scripts/journey-groups.ts --batch-mac "$LANE" -- --no-deps --project=application "$workers" --pass-with-no-tests',
   "else",
   "  parallel=1",
   '  [ "$LANE" = parallel ] || [ "$platform" = mac ] || parallel=4',
@@ -621,12 +619,10 @@ export function journeysRun(
     cores,
     hosted = false,
     part = "",
-    hostedGroupRunner = "",
   }: {
     cores?: string;
     hosted?: boolean;
     part?: string;
-    hostedGroupRunner?: string;
   },
 ): string {
   const verify = loadYamlFile(".github/workflows/verify.yml") as {
@@ -650,7 +646,6 @@ export function journeysRun(
       INFINITARY_E2E_TAG: "",
       LANE: lane,
       PART: part,
-      HOSTED_GROUP_RUNNER: hostedGroupRunner,
       RUNNER_KIND: hosted ? "github-hosted" : "self-hosted",
       ...(cores === undefined ? {} : { RUNNER_UP_CORES: cores }),
     },

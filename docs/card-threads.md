@@ -93,7 +93,7 @@ Cancellation and terminal session failure close the task and retire all its open
 Card rows, revisions and threads remain on the record; they do not return after restart.
 A recoverable provider-failed turn or interruption is still an idle boundary, not a task close.
 Emission also rechecks the task at publication, so a completion check that finishes after closure cannot recreate a retired choice.
-A task that closes done keeps its crewmate's notes and the first mate's notes (cards with no actions) on the stack until the captain closes them.
+A task that closes done keeps its crewmate's notes, the first mate's notes (cards with no actions) and the app's note of an automatic choice (`docs/fleet.md`, "Decision cards") on the stack until the captain closes them.
 A note asks nothing, so the close does not answer it, and an unread note must not vanish (FI3-419, FI3-1581).
 A question card still comes down with the close, and a dropped or cancelled task still retires everything.
 The crewmate is gone, so a captain reply on its kept note goes to the first mate, as on its own cards: its closing words land in the note's thread (`recordFirstmateThreadAnswer`), its reply naming the captain's message answers it, its turn's end after that answer releases the wait (`closeOut`), and the WI-12 refusal does not send it to steer a crewmate that is gone, so a card of its own on that task shows.
@@ -358,7 +358,7 @@ The thread draws them small under the captain's words instead of that line, each
 
 `inf:cards:reply` takes the same union converse does (words, or `{ text?, images? }`).
 An image-only reply is stored as `"sent a picture"`.
-The reply row pastes pictures the way the main input does, and takes dropped and chosen files exactly as it does (`docs/composer.md`, "Files"): supported files as named chips, an unsupported format as its path typed into the reply, always to this card's recorded author.
+The reply row pastes pictures the way the main input does, and takes dropped and chosen files exactly as it does (`docs/composer.md`, "Files"): pictures, text, and other files up to 25 MB as chips, and non-picture files over 25 MB up to 1 GB as reference chips staying on their computer, always to this card's recorded author.
 Its field is the composer's own (`ComposerField`, `docs/composer.md` "The card reply row"): the same keys, growth to 5 lines, and the count and refusal against `CARD_REPLY_MAX_CHARS`.
 Thread messages keep their line breaks.
 

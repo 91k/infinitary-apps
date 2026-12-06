@@ -13,13 +13,13 @@ Your projects are listed in **Settings → Projects**, and pressing a project's 
 You can add a project in two ways.
 
 - **Ask your first mate.**
-  Say which project to work on, for example "Clone the project at" followed by its link.
-  Your first mate brings you a card that names the project and its settings.
-  Nothing is added until you press **Add project** on that card.
+  Say which project to work on, for example "Clone the project at" followed by its link, or ask for work to start in a new project.
+  When your ask names work to do, the setup card leads with that work, folds the suggested settings into one line, and starts when you press **Start**.
+  When there is no work to start yet, the card names the project and its settings, and nothing is added until you press **Add project**.
 - **Add it yourself.**
   Open **Settings → Projects** and use the **Add project** row at the foot of the list.
 
-The **Add project** row has three buttons:
+The **Add project** row has four buttons:
 
 1. **Folder on this computer** adds a folder you already have.
    If the folder does not use git yet, Infinitary starts git there with an empty first commit.
@@ -27,6 +27,7 @@ The **Add project** row has three buttons:
    Pick it from **Your GitHub repos**, use **Find a repo** to search, or paste its link.
    With many repos, some may not be checked, and the list says so; paste a link to add one that is missing.
 3. **New project** starts an empty project with the name you type.
+4. **Migrate a kunchenguid/firstmate setup** opens the folder picker on your first mate's computer and drafts a migration ask with that folder's path in the message box without sending it (or drafts the words alone from another computer); see [Moving from kunchenguid/firstmate](/from-firstmate/).
 
 A cloned or new project goes into your projects folder.
 The line **New projects go in** shows that folder, and **Choose folder** changes it.
@@ -37,6 +38,8 @@ Type up to four letters or digits, and the next project's tasks are numbered wit
 Leave it empty, and Infinitary makes a key from the project's name.
 
 For a project on another host, ask your first mate.
+
+If any accounts are limited to selected projects, **Add project** lists them with unchecked boxes. Tick only the accounts this new project may use. Accounts set to **All projects** already include it.
 
 ## Your GitHub, GitLab or Bitbucket sign-in
 
@@ -183,9 +186,16 @@ Turn it off, and work that passes the checks may merge without asking you.
 While it is on, each pull request opens as a draft, and **Send for review** on its merge card marks it ready for review.
 Where the project's host refuses drafts, the pull request does not open until you turn this off.
 
+**Decision cards** decides who answers a crewmate's decision cards in this repository.
+**Ask me**, the default, waits for you on every card.
+**Recommend defaults** still waits for you, with each card's recommended answers already picked, so one press of its suggested choice accepts them.
+**Decide automatically** takes each card's suggested choice and recommended answers at once, and a note shows what was decided; reply under it to change course.
+Merging, secrets, spending, sign-ins and other consents always ask you.
+To set it for one task alone, ask your first mate.
+
 **Rigor** sets how thoroughly work is checked: **Quick**, **Default** or **Careful**.
 A pull request's description holds the change's story with no hidden lines.
-On GitHub, a **Careful** change ends it with a review record only when the project's checks read one.
+On GitHub, a **Careful** change ends it with a review record, hidden from the page, only when the project's checks read one.
 
 **Disclose AI assistance** is on for a project whose changes go through pull requests.
 When a crewmate reviews someone else's pull request, the comment it posts opens with a line saying an Infinitary crewmate wrote it.
@@ -211,7 +221,7 @@ A repository can set its own **Scope**, **Rigor** and **Require pull request che
 - In a project of several repositories, each file sets only its own repository.
 - A change you merged yourself takes effect at once.
   Any other change waits on the repository's page with **Before**, **After** and **Apply**.
-- Tags, **Where changes go**, **Ask before merging** and the cost limit stay in Settings.
+- Tags, **Where changes go**, **Ask before merging**, **Decision cards** and the cost limit stay in Settings.
 
 ## The accounts a project uses
 

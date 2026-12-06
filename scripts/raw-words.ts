@@ -63,6 +63,7 @@ const NOT_SHOWN = [
   /\.generated\.tsx?$/,
   /^src\/core\/prompts\//,
   /^src\/core\/.*Tools\.ts$/,
+  /^src\/shared\/zodRefusal\.ts$/,
 ];
 
 /** JSX attributes whose value a person reads or hears. */

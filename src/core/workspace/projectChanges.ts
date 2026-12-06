@@ -6,6 +6,7 @@ import { BATCH_GAP_WORDS } from "@shared/batches";
 import { type Card, FIRSTMATE_CARD_META } from "@shared/cards";
 import { DEFAULT_CONTRIBUTOR_DISCLOSURE } from "@shared/contributorDisclosure";
 import { type CostLimit, formatUsd } from "@shared/costLimit";
+import { DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import type { DeviceView } from "@shared/devices";
 import { deviceRunsWork } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
@@ -23,6 +24,7 @@ import {
 import { devicePlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
 import { resolveWorkComputer } from "@shared/workComputer";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
 import { escapeCardText } from "../orchestrator/cardText";
@@ -75,7 +77,10 @@ export class ProjectChanges {
   ): Promise<{ text: string; cardId?: string }> {
     if (!isProjectChange(action)) throw new Error("Not a project change.");
     const line = ACTIONS[action];
-    const value = line.value.parse(raw) as Record<string, unknown>;
+    const value = parseWithZodRefusal(line.value, raw, { prefix: "value" }) as Record<
+      string,
+      unknown
+    >;
     const dispatch = this.ready();
     if (action === "project-move") return this.requestMove(value, actor);
     const before = await this.current(action, value);
@@ -409,6 +414,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     origin: "Where it lives",
     delivery: "Where changes go",
     autonomy: "Ask before merging",
+    decisionCards: DECISION_CARDS_WORDS.title,
     rigor: "Rigor",
     costLimit: "Cost limit",
     runsOn: "Runs on",
@@ -434,6 +440,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     if (key === "scope") return value == null || value === "" ? "Not set" : String(value);
     if (key === "delivery") return PROJECT_DELIVERY_WORDS[value as RepoView["delivery"]];
     if (key === "autonomy") return value ? AUTONOMY_WORDS.putsInItself : AUTONOMY_WORDS.asksFirst;
+    if (key === "decisionCards") return DECISION_CARDS_WORDS.label(decisionCardsOf(value));
     if (key === "rigor")
       return RIGOR_WORDS[(value ?? "standard") as NonNullable<RepoView["rigor"]>];
     if (key === "origin" && value === null) return "Kept on this computer";

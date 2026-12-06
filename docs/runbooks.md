@@ -30,7 +30,7 @@ The manifest may declare a replacement; enabling it turns the named runbook off 
 Adding a runbook from elsewhere uses the existing installer; personal copies use the same guidance reader and switches.
 
 Enabled first-mate sections go through the appended-instructions door at each idle boundary, with `instructions_sha` over the exact joined text.
-They are joined in list order - the shared `BUILTIN_RUNBOOK_ORDER` (Common workflows, Delivery judgment, Testing rules, Rigor levels, Commit and PR naming, Programs, Casual projects, Lessons, Batched pull requests, Pull request comments, Outside work items, Heartbeat, Computer cleanup, Moving secrets in, Feedback, Advanced architecture, Formal verification), then added and personal ones - so a section names the runbook that holds a rule it relies on, never a place above or below it.
+They are joined in list order - the shared `BUILTIN_RUNBOOK_ORDER` (Common workflows, Delivery judgment, Testing rules, Rigor levels, Commit and PR naming, Programs, Casual projects, Lessons, Batched pull requests, Pull request comments, Outside work items, Heartbeat, Computer cleanup, Moving secrets in, Moving from kunchenguid/firstmate, Feedback, Advanced architecture, Formal verification), then added and personal ones - so a section names the runbook that holds a rule it relies on, never a place above or below it.
 Runbooks are outside the first mate's hard fixed-context budget; the model's physical context window still applies.
 A switch affects the first mate's next idle boundary and newly opened crew conversations, not a prompt already running.
 No procedure is refused for exceeding the core budget.
@@ -89,7 +89,7 @@ The same folder can still be added as a panel of its own through the installer's
 
 A built-in runbook's panels are the app's own: each folder is listed in `RUNBOOK_FRAME_PANELS` (`src/shared/plugins/frameLib.ts`) and in `APP_PANEL_FOLDERS`, and the main build compiles it into the frame lib with the folders under `src/panels/`, under the id `<runbook>-<folder>` (`builtinPanelSource`).
 The first is Batches, the Batched pull requests runbook's `panel` folder (`docs/forge.md`, "The Batches panel").
-`Runbooks.panels()` leaves a built-in's panels out; each waits instead on its runbook's gate, `runbook-<id>`, open while that built-in is on (`runbookGate`, `runbookGatesOf`, `src/shared/surfaces.ts`), which the window asks at start, after each `runbooks_changed` and when a view's first mate comes back in reach ("A folder that waits on a gate" in `docs/ui-plugins.md`).
+`Runbooks.panels()` leaves a built-in's panels out; each waits instead on its runbook's gate, `runbook-<id>`, open while that built-in is on (`runbookGate`, `runbookGatesOf`, `src/shared/surfaces.ts`), which the window asks at start, after each `runbooks_changed`, on each home-window resync or link return, and when a view's first mate comes back in reach ("A folder that waits on a gate" in `docs/ui-plugins.md`).
 Whether the panel then takes room on its rail is the panel's own choice, as for any panel.
 A built-in panel's words are catalog messages under `src/shared/i18n/messages/<language>/`, compiled into a `messages.generated.ts` beside it (`RUNBOOK_PANEL_DIRS`, `scripts/generate-messages.ts`), which is never committed.
 Making the runbook yours copies that compiled file with the folder, from the source in development and from the self-source in a packaged build (`scripts/generate-self-source.mjs`), so the copy builds as a runbook of yours with the words of every language.
@@ -224,6 +224,7 @@ Its manifest's `offers` also names `cleanup-look`, so the sheet that moves the f
 It names `fseventsd-watch` too, so the home reads no computer's file change service, and raises no notice, card or note about it, while it is off (`docs/fseventsd.md`).
 Disabling it removes both guides through the existing instruction-refresh and new-session doors; pressure facts and the unconditional no-kill instruction remain, and already running conversations keep what they received.
 Moving secrets in holds only the `bring-secrets` skill, with no first-mate or crew section, so no session is served its guidance: a crewmate opens it when its task moves secrets from another tool into Secrets, and reads only the recipe file for that tool (`docs/secrets.md`, "How a move starts").
+Moving from kunchenguid/firstmate supplies the first mate's six-sentence guide and the `from-firstmate` skill (with its layout, mapping, live-work and survey schema files) for moving projects, queued work, standing preferences and secrets files from a `kunchenguid/firstmate` folder without changing that folder (`docs/from-firstmate.md`).
 Feedback supplies the first mate's guide for a `/feedback` request, which starts one feedback task at once with no card, and the `feedback-report` skill, the crewmate's drafting procedure (`docs/feedback.md`).
 Advanced architecture is an experiment and starts off (`startsOff`).
 It maps a project as flat diagrams of its parts, the links between them and the state machines inside them, and shows what a change moves on that map.

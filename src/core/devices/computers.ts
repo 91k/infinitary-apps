@@ -173,6 +173,10 @@ export class Computers {
   private readonly appFollows = new Map<string, AppFollowReport>();
   /** Reads the list again once a run the window found has had its moment to reach this Mac. */
   private readonly graceTimers = new Map<string, () => void>();
+  /** Last `resumingTasks()` read keyed by `resumingVersion()`, skipped on unrelated task writes. */
+  private cachedResuming:
+    | { version: number; map: ReadonlyMap<string, readonly string[]> }
+    | undefined;
   private said = "";
 
   constructor(private readonly options: ComputersOptions) {
@@ -221,6 +225,9 @@ export class Computers {
     options.work.onListening(() => this.changed());
     options.repos.onRunsOn(() => this.changed());
     options.tasks.onChange(() => {
+      // Only re-read resuming tasks on a task write when tasks are actively resuming
+      // (their title or placement may have changed); an empty resuming map changes only on inbox writes.
+      if (this.cachedResuming && this.cachedResuming.map.size > 0) this.cachedResuming = undefined;
       this.settleCarries();
       this.changed();
     });
@@ -240,7 +247,7 @@ export class Computers {
     // leaves them, and Remove now stops them.
     const reviews = working ? tasks.activeReviewCountsByDevice() : new Map<string, number>();
     const projects = working ? repos.list() : [];
-    const resuming = (working && this.options.resumingTasks?.()) || new Map<string, string[]>();
+    const resuming = working ? this.readResumingTasks() : new Map<string, string[]>();
     const booted = this.options.bootedAt();
     const listening = work.listening();
     // What each app open now said of its version, read once for the whole list.
@@ -625,6 +632,19 @@ export class Computers {
   /** Something the list reads changed outside it, such as an SSH connection's state: pushed when it shows. */
   refresh(): void {
     this.changed();
+  }
+
+  private readResumingTasks(): ReadonlyMap<string, readonly string[]> {
+    const read = this.options.resumingTasks;
+    if (!read) return new Map<string, string[]>();
+    const version = this.options.resumingVersion?.();
+    if (version === undefined) return read();
+    if (this.cachedResuming && this.cachedResuming.version === version) {
+      return this.cachedResuming.map;
+    }
+    const map = read();
+    this.cachedResuming = { version, map };
+    return map;
   }
 
   /** `inf:devices:fold` as asked: only a Mac's own window, by its connection's device id, folds its entry. */

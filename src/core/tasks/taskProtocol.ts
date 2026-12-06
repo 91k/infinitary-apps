@@ -94,6 +94,20 @@ export const BOARD_PUSH_COALESCE_MS = 40;
 /** Most closed tasks a typed search returns. */
 const SEARCH_LIMIT = 50;
 
+export function taskChangeTriggers(change: TaskChange): string[] {
+  if (change.republish) return ["presentation-republish"];
+  if (change.presentation) return ["presentation-invalidate"];
+  if (change.reset) return ["task:reset"];
+  const triggers: string[] = [];
+  if (change.removed.length > 0) triggers.push("task:removed");
+  for (const event of change.events) {
+    const label = `task:${event.kind}`;
+    if (!triggers.includes(label)) triggers.push(label);
+  }
+  if (triggers.length === 0) triggers.push("task:write");
+  return triggers;
+}
+
 export type BoardPushMode = "snapshot" | "delta";
 
 function onNextTurn(run: () => void): () => void {
@@ -115,6 +129,7 @@ export class TaskProtocol {
   private pushTimer: ReturnType<typeof setTimeout> | undefined;
   private pushHolds = 0;
   private pushQueued = false;
+  private readonly pushTriggers = new Set<string>();
   private readonly detach: () => void;
   /** The board as last pushed: the base a delta applies to. */
   private lastPushed: TaskBoard | undefined;
@@ -511,7 +526,7 @@ export class TaskProtocol {
       this.warming = undefined;
     }
     if (change.presentation) this.recheckFacts = true;
-    this.schedulePush();
+    this.schedulePush(taskChangeTriggers(change));
   }
 
   /** Keep one board update for changes spread over a housekeeping sweep's turns. */
@@ -530,14 +545,30 @@ export class TaskProtocol {
     };
   }
 
-  private schedulePush(): void {
+  private notePushTriggers(triggers?: readonly string[]): void {
+    if (!triggers?.length) return;
+    const enclosing = this.options.currentStep?.();
+    for (const trigger of triggers) {
+      this.pushTriggers.add(enclosing ? `${trigger}@${enclosing}` : trigger);
+    }
+  }
+
+  private schedulePush(triggers?: readonly string[]): void {
     if (this.disposed) return;
+    this.notePushTriggers(triggers);
     this.pushQueued = true;
     if (this.pushHolds > 0 || this.pushTimer) return;
     this.pushTimer = setTimeout(() => {
       this.pushTimer = undefined;
       this.pushQueued = false;
-      if (this.options.step) this.options.step("board-push", () => this.push());
+      const runTriggers = [...this.pushTriggers];
+      this.pushTriggers.clear();
+      if (this.options.step)
+        this.options.step(
+          "board-push",
+          () => this.push(),
+          runTriggers.length ? { triggers: runTriggers } : undefined,
+        );
       else this.push();
     }, this.coalesceMs);
   }
@@ -632,7 +663,7 @@ export class TaskProtocol {
     warming.cancel();
     this.warming = undefined;
     this.rebuildAll = true;
-    this.schedulePush();
+    this.schedulePush(["warm"]);
     return this.options.tasks.readProjection(() => {
       for (;;) {
         const part = warming.parts.next();

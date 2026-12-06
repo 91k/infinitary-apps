@@ -107,6 +107,8 @@ export type PairedDevices = {
    * device as for a Remove.
    */
   leave(deviceId: string): void;
+  /** The system pairing currently keeps for this device, if any. */
+  systemOf(deviceId: string): DeviceSystem | undefined;
   /**
    * What a device said it is in its hello (docs/devices.md, "What a device
    * is"): kept beside its kind. Said only when its hello named either.

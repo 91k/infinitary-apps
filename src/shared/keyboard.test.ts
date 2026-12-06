@@ -84,6 +84,7 @@ describe("the command catalog", () => {
       "cards.decline",
       "cards.maximize",
       "cards.find-or-task", // INF-8998's plan: Vim's / alone, no key in Legacy.
+      "cards.cursor", // INF-9440's plan: command search under every preset, tmux prefix [.
       "cards.select-words", // INF-9001's plan: Vim's v alone, no key in Legacy.
       "cards.next-revision",
       "cards.unanswered-question", // INF-3963's plan: chosen by name.
@@ -121,6 +122,7 @@ describe("the command catalog", () => {
       "settings.integrations",
       "settings.secrets",
       "secrets.move", // INF-4718 piece 2: starts the ask to move secrets in, chosen by name.
+      "projects.move-from-firstmate", // INF-9424 part 3: migrates a kunchenguid/firstmate setup, chosen by name.
       "automation.pause-all",
       "ambient.style", // INF-5610's plan: Choose ambient music is chosen by name.
       "crew-grouping.toggle", // INF-6955's plan: a command search entry with no default key.
@@ -194,6 +196,8 @@ describe("the command catalog", () => {
       "cards.find-next",
       "cards.find-previous",
       "cards.find-or-task",
+      // INF-9440's approved plan: moving a cursor in the shown card before selecting.
+      "cards.cursor",
       // INF-9001's approved plan: picking words in the shown card by keys.
       "cards.select-words",
       "cards.next-revision",
@@ -244,6 +248,7 @@ describe("the command catalog", () => {
       "settings.integrations",
       "settings.secrets",
       "secrets.move",
+      "projects.move-from-firstmate",
       "automation.pause-all",
       "ambient.toggle",
       "ambient.style",

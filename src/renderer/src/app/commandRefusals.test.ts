@@ -74,17 +74,17 @@ describe("why a window command cannot run now", () => {
     );
   });
 
-  // INF-9001's approved plan: Select words in the card is refused, with the
+  // INF-9001 and INF-9440: Select words and Move a cursor are refused, with the
   // reason, when no body is shown and while a key is being recorded.
-  it("refuses Select words in the card where no body is shown or a key is being recorded", () => {
+  it("refuses Select words and Move a cursor where no body is shown or a key is being recorded", () => {
     const shown = { ...CLEAR, cardBodyShown: true };
-    expect(commandRefusal("cards.select-words", HOME, shown)).toBeNull();
-    expect(commandRefusal("cards.select-words", HOME, CLEAR)).toBe(
-      m.refuseThisCardHasNoBodyToSelect(),
-    );
-    expect(commandRefusal("cards.select-words", { ...HOME, recordingKeys: true }, shown)).toBe(
-      m.refuseSettingsIsRecordingAKey(),
-    );
+    for (const id of ["cards.cursor", "cards.select-words"] as const) {
+      expect(commandRefusal(id, HOME, shown)).toBeNull();
+      expect(commandRefusal(id, HOME, CLEAR)).toBe(m.refuseThisCardHasNoBodyToSelect());
+      expect(commandRefusal(id, { ...HOME, recordingKeys: true }, shown)).toBe(
+        m.refuseSettingsIsRecordingAKey(),
+      );
+    }
   });
 
   // INF-7928, approved part 2: the selection does not take per-card commands before it arrives.
@@ -113,6 +113,7 @@ describe("why a window command cannot run now", () => {
       "cards.find-next",
       "cards.find-previous",
       "cards.find-or-task",
+      "cards.cursor",
       "cards.select-words",
       "focus.card-reply",
     ] as const) {
@@ -327,6 +328,28 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("focus.card-actions", { ...HOME, recording: true }, answer)).toBe(
       commandRefusal("focus.card-body", { ...HOME, recording: true }, CLEAR),
     );
+  });
+
+  // INF-9424 part 3: Migrate a kunchenguid/firstmate setup runs on home and on a view,
+  // and refuses while the main message box is held.
+  it("refuses Migrate a kunchenguid/firstmate setup while the message box is held", () => {
+    const view = {
+      role: "view",
+      name: "Mac mini",
+      address: "192.168.1.30",
+      joinedAt: 0,
+      contact: "in-reach",
+      readOnly: null,
+      heardAt: null,
+      caughtUp: 1,
+    } as const;
+    expect(commandRefusal("projects.move-from-firstmate", HOME, CLEAR)).toBeNull();
+    expect(
+      commandRefusal("projects.move-from-firstmate", { ...HOME, thisMac: view }, CLEAR),
+    ).toBeNull();
+    expect(
+      commandRefusal("projects.move-from-firstmate", { ...HOME, recording: true }, CLEAR),
+    ).toBe(commandRefusal("focus.main-message", { ...HOME, recording: true }, CLEAR));
   });
 
   it("lets every command run on a home screen with cards", () => {

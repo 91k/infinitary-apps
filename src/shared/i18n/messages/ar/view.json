@@ -31,6 +31,7 @@
   "viewHomeUpdateTryAgain": "حاول مرة أخرى",
   "viewHomeUpdateWaitingFor": "في انتظار أن تُنهي {tasks} ما يعمل الآن.",
   "viewModelCheckUpdateThere": "حدّث Infinitary على {mac} قبل التحقق من نماذج جديدة هنا.",
+  "viewOwnListOutOfReach": "{mac} خارج المتناول. حاول مرة أخرى عند عودته.",
   "viewPillNewer": "يستخدم {name} إصدارًا أحدث من Infinitary. حدّث Infinitary على هذا الكمبيوتر لإجراء تغييرات.",
   "viewPillNewerHears": "لدى {name} إصدار أحدث من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary على هذا الحاسوب.",
   "viewPillOlderHears": "لدى {name} إصدار أقدم من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary هناك.",

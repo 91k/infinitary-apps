@@ -4,8 +4,9 @@ import type { FmEvent } from "@shared/events";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { isFolderRepair } from "@shared/routingPolicy";
-import { type ClaudeComputers, claudeRunOutTarget } from "../accounts/claudeAccountCardsHost";
+import { claudeRunOutTarget } from "../accounts/claudeAccountCardsHost";
 import type { CredentialHealthService } from "../accounts/credentialHealthService";
+import { activateOneActiveAndMoveTasks } from "../accounts/oneActiveSwitch";
 import type { openTaskChannel, startTaskBrowsers } from "../browser/homeTaskBrowsers";
 import { selectorsAttachment } from "../computers/accountChoice";
 import { quotaGateWhere } from "../computers/quotaGateWhere";
@@ -62,6 +63,7 @@ import { resolveCommitName, sessionCommitName } from "../workspace/commitName";
 import type { ProjectContributions } from "../workspace/projectContributions";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { WorkspaceService } from "../workspace/workspaceService";
+import type { CardDrafts } from "./cardDrafts";
 import type { ChangeDelivery } from "./changeDelivery";
 import { CrewSupervisor } from "./crewSupervisor";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
@@ -141,8 +143,10 @@ export function startHomeCrew({
   broadcastEvent,
   scheduleWorkPresentation,
   notifier,
+  cardDrafts,
   emit,
   onCardsChanged,
+  onCardPlaced,
   later,
 }: {
   captainPlaces: CaptainPlaces;
@@ -210,9 +214,12 @@ export function startHomeCrew({
   /** Late-bound: the work presentation is built after the crew. */
   scheduleWorkPresentation: () => void;
   notifier: Pick<ReturnType<typeof cardNotifiers>, "observe">;
+  cardDrafts: Pick<CardDrafts, "prefill">;
   emit: CoreEventSink;
   /** Late-bound: the first launch is built after the crew. */
   onCardsChanged: () => void;
+  /** Late-bound: a card was placed or released onto the stack. */
+  onCardPlaced: (card: import("@shared/cards").Card) => void;
   /** What is built after the crew, read only once a hook runs. */
   later: {
     projectContributions: () => ProjectContributions;
@@ -220,7 +227,8 @@ export function startHomeCrew({
     secretBrings: () => SecretBrings;
     fileRules: NonNullable<CrewSupervisorOptions["fileRules"]>;
     /** The computer port (`computerPortOf`). */
-    port: () => ClaudeComputers;
+    port: () => Pick<import("../computers/computers").ComputerPort, "at">;
+    firstmate: () => Pick<import("./firstmateAgent").FirstmateAgent, "applyAccountSetting">;
   };
 }): CrewSupervisor {
   // An unsafe data reader's public web pages (docs/agents-reach.md, "Web
@@ -303,6 +311,19 @@ export function startHomeCrew({
       accessOf: (accountId) => placed.accessOf(accountId) ?? vault.accessSync(accountId),
       allowsTask: (accountId, taskId) =>
         limits.allows(accountId, selectors.at(null).projectOf(taskId)),
+      activateOneActive: (toAccountKey, fromAccountKey) =>
+        activateOneActiveAndMoveTasks({
+          toAccountKey,
+          ...(fromAccountKey ? { fromAccountKey } : {}),
+          port: later.port(),
+          settings,
+          firstmate: later.firstmate(),
+          tasks,
+          boundAccount: (taskId) => supervisor.boundAccount(taskId),
+          switchAccount: (taskId, toKey, opts) =>
+            supervisor.moves.switchAccount(taskId, toKey, opts),
+          broadcastEvent,
+        }),
     },
     taskSelection: host.recordProcess ? (input) => recordReader.tasks(input) : undefined,
     // Whoever observes a typed cut-off records it on the account.
@@ -473,6 +494,8 @@ export function startHomeCrew({
       emit("inf:cards", cards);
       onCardsChanged();
     },
+    onCardPlaced,
+    prefillCard: (cardId, lifecycle, answers) => cardDrafts.prefill(cardId, lifecycle, answers),
     // One card's thread, whole, after any message lands on it (cards-as-
     // threads phase 1). A thread never notifies natively and never pings:
     // the captain is looking at the card he typed under.

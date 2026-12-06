@@ -495,6 +495,13 @@ describe("electron-builder configuration", () => {
       "infinitary-secrets-axi",
       // INF-3447 piece 1's stops command, which registers how to stop what a task leaves running.
       "infinitary-stops-axi",
+      // INF-9584 part 1's six bridged crewmate app-tool commands.
+      "infinitary-task-axi",
+      "infinitary-card-axi",
+      "infinitary-change-axi",
+      "infinitary-forge-axi",
+      "infinitary-knowledge-axi",
+      "infinitary-panel-axi",
       // Firstmate 3000's name for the command stays, for a crewmate told it before the rename.
       "fm-browser-axi",
     ]) {
@@ -511,12 +518,18 @@ describe("electron-builder configuration", () => {
     const cmdLauncher = readFileSync(join(root, "resources/axi-bin/infinitary-load-axi.cmd"));
     for (const name of [
       "infinitary-browser-axi",
+      "infinitary-card-axi",
+      "infinitary-change-axi",
       "infinitary-feedback-axi",
       "infinitary-files-axi",
+      "infinitary-forge-axi",
       "infinitary-integrations-axi",
+      "infinitary-knowledge-axi",
       "infinitary-load-axi",
+      "infinitary-panel-axi",
       "infinitary-secrets-axi",
       "infinitary-stops-axi",
+      "infinitary-task-axi",
     ]) {
       const cmdPath = join(root, "resources/axi-bin", `${name}.cmd`);
       expect(lstatSync(cmdPath).isFile(), `${name}.cmd`).toBe(true);

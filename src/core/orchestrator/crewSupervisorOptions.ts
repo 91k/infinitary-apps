@@ -750,6 +750,11 @@ export type CrewSupervisorOptions = {
         feedback?: import("../feedback/feedbackCommand").TaskFeedback;
       },
     ) => TaskShell;
+    grantAppTools?: (
+      taskId: string,
+      appTools: readonly import("../session/tools").BoundTool[],
+      appHome?: (command: string) => Record<string, unknown> | Promise<Record<string, unknown>>,
+    ) => TaskShell;
   };
   /**
    * A /feedback report's command (docs/feedback.md): every crewmate on this

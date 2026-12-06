@@ -147,7 +147,7 @@ A round is one thing the captain did and what came back: a message and the reply
 - **Card rounds.**
   The captain's own press of a card's button, Got it and Done included, and a line they typed under a card are rounds too, among the messages by time (INF-6337's plan, the captain's Approve and build: "cards they interacted"; the strip's part of it).
   A card round is one 22 px row on the right: a 12 px card glyph and the card's title in `--fg-3`, at most 45% of the width and cut on a whole word, 8 px, then the bubble.
-  A press of a button draws the button's words in the bubble's outline with no fill; a line typed under a card draws in the filled bubble.
+  A press of a button draws Chose “…” in the filled bubble, matching the conversation (INF-9586's plan, option A); a line typed under a card draws in the same filled bubble.
   A line typed under the first mate's own card is also a message: its row keeps the reply line under it.
   On a card round the card's name is the round's button: it opens the conversation at that round like the rest of the row, takes the reply line's label on rest, and lights with its round, never on its own; in a message round that names a card the name is plain text.
   Putting a card aside, a card taken down, and a choice its author or its script made are not rounds, as in the conversation.

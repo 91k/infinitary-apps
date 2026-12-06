@@ -55,7 +55,7 @@ The captain’s written-in choice keeps the mark cyan (`--accent`) at rest and w
 A message round is 44 px; the lane is 108 px with two of them and 54 px with one, and a card row (below) takes 22 px of it.
 On desktop a card round takes a place among them (INF-6337's plan, the captain's Approve and build): the captain's own press of a card's button, Got it and Done included, or a line typed under a card.
 It is one 22 px row on the right: a 12 px card glyph in `--fg-3`, 6 px, the card's title in `--text-sm --fg-3`, cut after its last whole word and at most 45% of the width, 8 px, then the bubble.
-A choice draws its button's words in an outlined bubble: the bubble's shape and padding with no fill and a 1 px `--fg-1` border mixed at 16% (12% on the quiet newest round); a line typed under a card draws in the filled bubble.
+A choice draws Chose “…” in the filled bubble, matching the conversation (INF-9586's plan, option A), never as an outlined pill; a line typed under a card draws in the same filled bubble.
 A line typed under the first mate's own card is also a message: its row keeps the reply line under it, 44 px as any message round; a lone card row is 22 px, and the lane is each round's height plus its 10 px.
 While the first mate works and a lone card row is the newest round, the row starts with the first mate's 14 px mark, ember and spinning as a reply's, at the line's start with no words, so the row stays 22 px.
 On a card round the card's title is the round's button: it opens the conversation at that round, as every press on the strip does, and the card opens from its tile there; it takes a Tab stop and the focus ring, and lifts to `--fg-1` with its round.

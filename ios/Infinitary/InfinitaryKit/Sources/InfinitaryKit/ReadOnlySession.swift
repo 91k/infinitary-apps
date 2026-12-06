@@ -1,33 +1,6 @@
 import Foundation
 import Observation
 
-public struct ActivityLine: Decodable, Sendable {
-    public let kind: String
-    public let taskKey: String?
-    public let text: String
-    public let at: Double
-}
-
-extension ActivityLine {
-    private enum Keys: String, CodingKey { case kind, taskKey, text, at, said, saidHere }
-
-    /// Its words in the phone's language from the fact beside them (`PhoneWords.line`).
-    public init(from decoder: Decoder) throws {
-        let line = try decoder.container(keyedBy: Keys.self)
-        self.init(
-            kind: try line.decode(String.self, forKey: .kind), taskKey: try line.decodeIfPresent(String.self, forKey: .taskKey),
-            text: try PhoneWords.line(line, text: .text, said: .said, here: .saidHere, decoder: decoder),
-            at: try line.decode(Double.self, forKey: .at))
-    }
-}
-
-/// One card's arrival: a new card, or its author's answer to the captain's reply.
-public struct PhoneNotice: Equatable, Sendable {
-    public let cardID: String
-    public let title: String
-    public let reply: Bool
-}
-
 /// All product content is in memory. Only the joined computer's public routing facts persist.
 @MainActor @Observable public final class ReadOnlySession {
     /// The last authenticated route, separate from saved preference. Never a route merely attempted.
@@ -416,19 +389,6 @@ public struct PhoneNotice: Equatable, Sendable {
             guard !changes else { return }
             Task { @MainActor in self.abandonRead(id) }
         }
-    }
-
-    /// The one change a reading-only phone still sends: a message to the first mate as one plain string, the shape
-    /// the computer's `READ_ONLY_ASKS` lets through (src/shared/contractFeatures.ts).
-    static func plainWords(_ channel: String, _ args: [Any]) -> Bool {
-        guard channel == PhoneRequest.converse.rawValue, args.count == 1, let words = args[0] as? String else { return false }
-        return !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    /// Update and Update later of the computer's own update, with no arguments: the other changes a reading-only phone
-    /// sends, the shape the computer's `READ_ONLY_ASKS` lets through (src/shared/contractFeatures.ts).
-    static func homeUpdateAsk(_ channel: String, _ args: [Any]) -> Bool {
-        args.isEmpty && (channel == PhoneRequest.homeUpdateInstall.rawValue || channel == PhoneRequest.homeUpdateLater.rawValue)
     }
 
     /// Reads the own themes, for the app's appearance to keep under this computer's pin.
@@ -1785,15 +1745,3 @@ public struct PhoneNotice: Equatable, Sendable {
         try await socket.send(.string(text))
     }
 }
-
-/// The connection's socket: a WebSocket to the computer, or the sample's on this phone (`PhoneSampleHome`). Each
-/// member is the WebSocket's own, so the session reads both the same way.
-public protocol PhoneSocket: AnyObject, Sendable {
-    func send(_ message: URLSessionWebSocketTask.Message) async throws
-    func receive() async throws -> URLSessionWebSocketTask.Message
-    func sendPing(pongReceiveHandler: @escaping @Sendable (Error?) -> Void)
-    func cancel(with closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?)
-    var closeCode: URLSessionWebSocketTask.CloseCode { get }
-}
-
-extension URLSessionWebSocketTask: PhoneSocket {}

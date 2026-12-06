@@ -22,6 +22,7 @@ import type { PanelIntegrationUse } from "@shared/personal/contracts";
 import { undeclaredIntegrationMessage } from "@shared/personal/manifest";
 import type { KeptOutsideData } from "@shared/savedOutsideData";
 import type { WriteAskOutcome } from "@shared/writeAsk";
+import { zodRefusal } from "@shared/zodRefusal";
 import type { LegacyCalls } from "../storage/outsideDataScrub";
 import { APP_EVENTS, appEventSource } from "./appEvents";
 import { AHEAD_WORDS, type AheadAnswer, askAhead } from "./askAhead";
@@ -486,12 +487,11 @@ export class IntegrationsService {
         refused: "refused",
       };
     if (spec.unavailable) return { text: spec.unavailable, refused: "refused" };
-    const parsed = spec.input.safeParse(input ?? {});
+    const inputValue = input ?? {};
+    const parsed = spec.input.safeParse(inputValue);
     if (!parsed.success)
       return {
-        text: `That input does not fit ${view.name}'s ${spec.name}: ${parsed.error.issues
-          .map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`)
-          .join("; ")}.`,
+        text: `That input does not fit ${view.name}'s ${spec.name}: ${zodRefusal(parsed.error, { input: inputValue, root: "input" })}`,
         refused: "invalid",
       };
     const noFile = this.fileRefusal(caller, view.name, spec);

@@ -527,7 +527,7 @@ describe("an approved plan's chain", () => {
     [
       "a part with no needs",
       [{ id: "guard", title: GUARD.title, goal: GUARD.goal }],
-      "parts 0.needs: Invalid input",
+      "parts[0].needs is required (a list).",
     ],
   ])("refuses a plan card whose parts hold %s and keeps nothing", async (_what, parts, words) => {
     const h = await plannerWithPlanCard();

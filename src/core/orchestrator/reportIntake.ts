@@ -22,6 +22,7 @@ import { deliveryFor } from "@shared/repos";
 import { type PlanItem, planOf, readPlanItems } from "@shared/taskPlan";
 import { taskTitleRefusal } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { crewmateCardPicturesDir } from "../paths";
 import {
   verifyKeptValidationEvidence,
@@ -329,7 +330,11 @@ export class ReportIntake {
     declared: ReportDeclaration,
     responseText: string,
   ): Promise<string> {
-    const input = keptValidationInputSchema.parse(declared.validation);
+    const input = parseWithZodRefusal(keptValidationInputSchema, declared.validation, {
+      prefix: "validation",
+      // i18n-exempt: refusal served only to the crewmate
+      lead: "Live validation refused",
+    });
     const record = this.options.tasks.get(task.id);
     if (!record) throw new Error("The task no longer exists.");
     const builder = this.host.reviewBuilderOf(record);
@@ -616,7 +621,12 @@ export class ReportIntake {
     response: CrewResponse,
     card: { id: string; lifecycleId?: string; messageId?: number },
   ): void {
-    const parsed = crewResponseSchema.parse(response);
+    const parsed = parseWithZodRefusal(crewResponseSchema, response, {
+      prefix: "response",
+      rename: { requestId: "request_id", responseId: "response_id" },
+      // i18n-exempt: refusal served only to the crewmate
+      lead: "Response refused",
+    });
     const request = this.options.inbox.responseRequest(parsed.requestId);
     if (!request) throw new Error(`there is no response request ${parsed.requestId}.`);
     if (request.state === "cancelled") throw new Error("that response request was cancelled.");
@@ -708,9 +718,21 @@ export class ReportIntake {
       );
     }
     const captainWords = this.relayedWords(task, declared?.captainWordsFrom);
-    const workWait = declared?.workWait ? workWaitSchema.parse(declared.workWait) : undefined;
+    const workWait = declared?.workWait
+      ? parseWithZodRefusal(workWaitSchema, declared.workWait, {
+          prefix: "work_wait",
+          // i18n-exempt: refusal served only to the crewmate
+          lead: "Report refused",
+        })
+      : undefined;
     const recoveryWays = declared?.recoveryWays?.length
-      ? declared.recoveryWays.map((way) => keptRecoveryWaySchema.parse(way))
+      ? declared.recoveryWays.map((way, index) =>
+          parseWithZodRefusal(keptRecoveryWaySchema, way, {
+            prefix: ["recovery_ways", index],
+            // i18n-exempt: refusal served only to the crewmate
+            lead: "Report refused",
+          }),
+        )
       : undefined;
     const result = this.checkResult(task, declared);
     const checkBack = checkBackOf(declared, (words) =>
@@ -718,7 +740,14 @@ export class ReportIntake {
       kept(words, "check_back waiting_for", "waitingFor"),
     );
     const waitsOn = this.reportedWaits(task, declared);
-    const responses = declared?.responses?.map((response) => crewResponseSchema.parse(response));
+    const responses = declared?.responses?.map((response, index) =>
+      parseWithZodRefusal(crewResponseSchema, response, {
+        prefix: ["responses", index],
+        rename: { requestId: "request_id", responseId: "response_id" },
+        // i18n-exempt: refusal served only to the crewmate
+        lead: "Report refused",
+      }),
+    );
     for (const response of responses ?? []) {
       const request = this.options.inbox.responseRequest(response.requestId);
       if (request?.card && !this.options.inbox.savedResponse(response.responseId))

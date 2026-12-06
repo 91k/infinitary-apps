@@ -22,6 +22,7 @@ import { knownPanels } from "@shared/panelArrangement";
 import type { Layout } from "@shared/preferences";
 import { runbookGatesOf } from "@shared/surfaces";
 import { isWindowChannel, WINDOW_ONLY_CHANNELS } from "@shared/windowAsks";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { Type } from "typebox";
 import { LOCAL_CLIENT } from "../connection/connection";
 import type { CoreDispatch } from "../dispatcher";
@@ -96,7 +97,10 @@ export async function handoverOffer(
     };
   // A value the line does not read is refused, never offered as something
   // else: an address that is not one never becomes a card for a link.
-  const value = line.value.parse(raw ?? {}) as Record<string, unknown>;
+  const value = parseWithZodRefusal(line.value, raw ?? {}, { prefix: "value" }) as Record<
+    string,
+    unknown
+  >;
   const current = line.current ? await dispatch(line.current as CoreInvokeChannel, []) : null;
   const also = line.offerReads ? await dispatch(line.offerReads, []) : undefined;
   return line.offer(value, current, { platform, ...(also === undefined ? {} : { also }) });
@@ -133,7 +137,10 @@ export async function actionRequest(
   evidence?: string,
 ): Promise<unknown[]> {
   const line: ActionLine = ACTIONS[action];
-  const value = line.value.parse(raw) as Record<string, unknown>;
+  const value = parseWithZodRefusal(line.value, raw, { prefix: "value" }) as Record<
+    string,
+    unknown
+  >;
   let current: unknown = line.current
     ? await dispatch(line.current as CoreInvokeChannel, [])
     : null;
@@ -396,7 +403,13 @@ export function createAppTools(delegate: AppToolsDelegate) {
                   ...window,
                   read,
                   ...(line.sets
-                    ? { sets: line.sets(line.value.parse(params.value) as Record<string, unknown>) }
+                    ? {
+                        sets: line.sets(
+                          parseWithZodRefusal(line.value, params.value, {
+                            prefix: "value",
+                          }) as Record<string, unknown>,
+                        ),
+                      }
                     : {}),
                 },
               })

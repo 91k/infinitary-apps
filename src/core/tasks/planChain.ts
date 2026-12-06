@@ -10,6 +10,7 @@ import {
 } from "@shared/planParts";
 import type { RepoView } from "@shared/repos";
 import type { RequiredAction } from "@shared/requiredActions";
+import { zodRefusal } from "@shared/zodRefusal";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { TaskGraphRefusal } from "./taskGraph";
@@ -35,23 +36,20 @@ type Deps = {
   events?: (event: PlanEvent) => string | undefined;
 };
 
-/** The zod message for a declared entry, naming it by its place and field. */
-function parseRefusal(error: { issues: { path: PropertyKey[]; message: string }[] }): string {
-  const issue = error.issues[0];
-  const where = issue?.path.map(String).join(".") || "parts";
-  return `${where}: ${issue?.message ?? "invalid"}`;
-}
-
 export function parsePlanParts(raw: unknown): PlanPart[] | { refused: string } {
   const parsed = planPartsSchema.safeParse(raw);
   // i18n-exempt: served only to the model that declared or files the chain
-  return parsed.success ? parsed.data : { refused: `parts ${parseRefusal(parsed.error)}` };
+  return parsed.success
+    ? parsed.data
+    : { refused: zodRefusal(parsed.error, { input: raw, prefix: "parts" }) };
 }
 
 export function parsePlanChanges(raw: unknown): PlanChange[] | { refused: string } {
   const parsed = planChangesSchema.safeParse(raw);
   // i18n-exempt: served only to the model that declared or files the chain
-  return parsed.success ? parsed.data : { refused: `changes ${parseRefusal(parsed.error)}` };
+  return parsed.success
+    ? parsed.data
+    : { refused: zodRefusal(parsed.error, { input: raw, prefix: "changes" }) };
 }
 
 /** A project by its id or its name, as a planner reads it on its record. */

@@ -421,17 +421,21 @@ describe("createEmitCardTool", () => {
     );
     const { deps: _deps, ...sixOfSeven } = RISK;
     await expect(tool.execute("t2", { ...card, risk: sixOfSeven })).rejects.toThrow(
-      /Card refused: risk\.deps is missing or not right/,
+      /Card refused: risk\.deps is required \(an object\)\./,
     );
     await expect(
       tool.execute("t3", { ...card, risk: { ...RISK, undo: { level: "huge", why: "x" } } }),
-    ).rejects.toThrow(/Card refused: risk\.undo\.level is missing or not right/);
+    ).rejects.toThrow(
+      /Card refused: risk\.undo\.level is "huge"; use one of: "low", "medium", "high"\./,
+    );
     await expect(
       tool.execute("t4", {
         ...card,
         risk: { ...RISK, blast: { level: "low", why: "x".repeat(RISK_WHY_MAX + 1) } },
       }),
-    ).rejects.toThrow(/Card refused: risk\.blast\.why is missing or not right/);
+    ).rejects.toThrow(
+      /Card refused: risk\.blast\.why is 101 characters, and at most 100 characters pass\./,
+    );
     expect(onCard).not.toHaveBeenCalled();
     await tool.execute("t5", {
       ...card,

@@ -172263,6 +172263,7 @@ ${startersHtml()}`;
   function appBodyOf(saved) {
     return saved.includes(WELCOME_BODY_MARK) ? welcomeBody() : void 0;
   }
+  en().localeError;
   const planItemStateSchema = _enum(["done", "current", "next", "skipped"]);
   const planItemSchema = strictObject({
     /** What the item is, in a few words. */

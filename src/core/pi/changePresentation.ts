@@ -16,6 +16,7 @@ import {
 } from "@shared/changePresentation";
 import { APP_FRAME_SCHEME } from "@shared/csp";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { presentationHtmlText } from "../forge";
 import { git } from "../workspace/git";
 import { readCardBodyFile } from "./cardBodyFile";
@@ -180,7 +181,11 @@ export async function stageChangePresentation(
 ): Promise<StagedChangePresentation> {
   afterMergeTitlesFit(input.afterMerge);
   await fullCommitIdsFit(input, root.worktree);
-  const draft = changePresentationDraftSchema.parse(input);
+  const draft = parseWithZodRefusal(changePresentationDraftSchema, input, {
+    prefix: "story",
+    // i18n-exempt: refusal served only to the crewmate
+    lead: "Story refused",
+  });
   const selected = draft.views.flatMap((view) => [...view.before, ...view.after]);
   // These figures are generated solely from typed selected paths, never arbitrary author HTML.
   const body = selected

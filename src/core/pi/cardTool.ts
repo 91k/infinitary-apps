@@ -15,7 +15,7 @@ import { servedNumber } from "@shared/i18n/format";
 import { integrationSignIn, isIntegrationSignIn } from "@shared/integrations";
 import type { SqlViewName } from "@shared/personal/contracts";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
-import type { PlanPart } from "@shared/planParts";
+import { PLAN_PART_GOAL_MAX, type PlanPart } from "@shared/planParts";
 import type { PutOffUntil } from "@shared/putOff";
 import {
   copiedRequiredActionsSchema,
@@ -32,6 +32,7 @@ import { isPublishedView, SQL_VIEWS } from "@shared/sql";
 import { TASK_BROWSER_REQUEST_MAX } from "@shared/taskBrowser";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
+import { parseWithZodRefusal, zodRefusal } from "@shared/zodRefusal";
 import { type Static, type TSchema, Type } from "typebox";
 import { browserCommand } from "../browser/commandWords";
 import { cardMutationText } from "../orchestrator/cardMutationText";
@@ -738,7 +739,7 @@ export function cardReadsOf(
  * missed it on every two-part card; emit_card refuses a careful question
  * written in the body all the same (`carefulAskRefusal`).
  */
-const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal, repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values}: filed only when the captain's answer holds one, review? (why you recommend a careful review of it), needs: [{on: a part id, step id or task key, moment: approved (default: it needs that work's code, files or output) or merged (only when something outside its working copy must see that work merged or released), why: what must see it, required with merged}], [] when none, waits_for?: {integration, event, filter?, why: a few words read after Waiting for, such as the runtime library's 1.8.0 release}: an outside event as an Automation rule names it, such as another project's release, which the part also waits for}. A step's prerequisites may name part ids. The app draws a careful review tick on each part's row, one part included, ticked for a part with a review; the body asks no careful question. The first mate's one start_plan files them all.`;
+const PLAN_PARTS_DESCRIPTION = `Only on an answer task's plan card: the tasks its approval files, each {id (kebab-case), title (at most ${TASK_TITLE_MAX} characters), goal (at most ${servedNumber(PLAN_PART_GOAL_MAX)} characters), repo? (project name, the plan's own when absent), kind? (plan: a read-only plan of its own), when? {question, values}: filed only when the captain's answer holds one, review? (why you recommend a careful review of it), needs: [{on: a part id, step id or task key, moment: approved (default: it needs that work's code, files or output) or merged (only when something outside its working copy must see that work merged or released), why: what must see it, required with merged}], [] when none, waits_for?: {integration, event, filter?, why: a few words read after Waiting for, such as the runtime library's 1.8.0 release}: an outside event as an Automation rule names it, such as another project's release, which the part also waits for}. A step's prerequisites may name part ids. The app draws a careful review tick on each part's row, one part included, ticked for a part with a review; the body asks no careful question. The first mate's one start_plan files them all.`;
 
 const crewmateCardParams = Type.Object({
   ...sharedCardParams,
@@ -938,8 +939,7 @@ export function riskDeclarationOf(raw: unknown): RiskDeclaration {
       : raw;
   const parsed = riskDeclarationSchema.safeParse(folded);
   if (parsed.success) return parsed.data;
-  const at = parsed.error.issues[0]?.path.join(".");
-  const text = `${at ? `risk.${at}` : "risk"} is missing or not right: ${RISK_MISSING_REFUSAL}`;
+  const text = `${zodRefusal(parsed.error, { input: folded, prefix: "risk" })} ${RISK_MISSING_REFUSAL}`;
   throw new CardRefusedError(`Card refused: ${text}`, "shape", text);
 }
 
@@ -1233,7 +1233,13 @@ async function emitCard(
       : {}),
     ...(riskDeclaration ? { riskDeclaration } : {}),
     ...(params.required_actions !== undefined
-      ? { requiredActions: declaredRequiredActionsSchema.parse(params.required_actions) }
+      ? {
+          requiredActions: parseWithZodRefusal(
+            declaredRequiredActionsSchema,
+            params.required_actions,
+            { prefix: "required_actions", lead: "Card refused" },
+          ),
+        }
       : {}),
     ...(planParts ? { planParts } : {}),
     ...(params.asking ? { asking: true } : {}),

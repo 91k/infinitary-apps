@@ -55,6 +55,16 @@ const physical = (way: string): LimitEntry => ({ rests: "physical limit", way })
 
 /** Each limit that rests on a fact, consent or a physical limit, by file, with its way out. */
 export const LIMITS: Record<string, Record<string, LimitEntry>> = {
+  "src/shared/planParts.ts": {
+    PLAN_PART_GOAL_MAX: record(
+      "shorten the part's goal to 2,000 characters or fewer, named in emit_card's parts description and its refusal",
+    ),
+  },
+  "src/shared/zodRefusal.ts": {
+    MAX_ENUM_LISTED: physical(
+      "lists above 12 enum values print the total count and the first 8 values so a tool refusal stays readable",
+    ),
+  },
   // The captain's two lines for AGENTS.md (docs/testing.md, "The size check on AGENTS.md"),
   // over a trimmed file of 75 lines and about 1,050 words.
   "scripts/agent-memory.ts": {

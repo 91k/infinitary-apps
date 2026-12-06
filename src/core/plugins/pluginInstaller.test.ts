@@ -1131,7 +1131,7 @@ describe('a panel that names settings it may change (docs/ui-plugins.md, "Changi
     try {
       const answer = await h.installer.install({ source: "path", spec: source });
       expect(answer).toMatch(/^Not added: /);
-      expect(answer).toContain("actions.1 is not one this app reads");
+      expect(answer).toContain('actions[1] is "purge"; use one of');
       expect(h.cards().find((entry) => entry.id === consentCardId("look"))).toBeUndefined();
     } finally {
       h.personal.dispose();

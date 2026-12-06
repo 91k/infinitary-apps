@@ -24,6 +24,7 @@ import {
 import { devicePlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
 import { resolveWorkComputer } from "@shared/workComputer";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
 import { escapeCardText } from "../orchestrator/cardText";
@@ -76,7 +77,10 @@ export class ProjectChanges {
   ): Promise<{ text: string; cardId?: string }> {
     if (!isProjectChange(action)) throw new Error("Not a project change.");
     const line = ACTIONS[action];
-    const value = line.value.parse(raw) as Record<string, unknown>;
+    const value = parseWithZodRefusal(line.value, raw, { prefix: "value" }) as Record<
+      string,
+      unknown
+    >;
     const dispatch = this.ready();
     if (action === "project-move") return this.requestMove(value, actor);
     const before = await this.current(action, value);

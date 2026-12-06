@@ -167918,6 +167918,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     const shown = typeof href === "string" ? href.slice(0, 2048) : JSON.stringify(href ?? null);
     noteFrameLink(shown, `not opened, ${why}`);
   }
+  en().localeError;
   const planItemStateSchema = _enum(["done", "current", "next", "skipped"]);
   const planItemSchema = strictObject({
     /** What the item is, in a few words. */

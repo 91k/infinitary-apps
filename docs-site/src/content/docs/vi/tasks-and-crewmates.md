@@ -1,0 +1,247 @@
+---
+source:
+  start:
+    "806201a37b5f0720"
+  "#where-a-task-stands":
+    "dd7d3b13d856fb59"
+  "#the-mark-beside-each-task":
+    "5aef6f4313035048"
+  "#the-task-board":
+    "dcf26d19e2edd05a"
+  "#a-tasks-card":
+    "f3501052d94b114e"
+  "#a-task-split-into-parts":
+    "426aecd18febc4fa"
+  "#tags":
+    "98285e6f6a3a52b1"
+  "#steering-a-crewmate":
+    "1d3f51a22bed8474"
+  "#rigor":
+    "ef3bd6c097ab587b"
+  "#when-a-new-review-runs":
+    "808a9743d8084b73"
+  "#which-model-reviews":
+    "aafa49e9940f1417"
+  "#asking-before-merging":
+    "253f96cb080d6559"
+  "#a-step-that-waits-on-work":
+    "0b054ac81962355a"
+  "#closing-a-task":
+    "7c8ffc068dacebfc"
+title: Tác vụ và thủy thủ
+description: Tác vụ là gì, cách nó đi từ kho chờ đến xong, theo dõi nó ở đâu, và cách điều hướng thủy thủ đang làm nó.
+---
+
+Tác vụ là một phần công việc mà thuyền phó của bạn đang theo dõi, với một mã như `WEB-12`.
+Thủy thủ là trợ lý AI làm công việc của một tác vụ, trong bản sao làm việc riêng của dự án của bạn.
+Mỗi tác vụ giữ một hồ sơ về những gì bạn đã yêu cầu, những gì đã thay đổi và những gì bạn đã quyết định.
+Bằng chứng và các tệp làm việc khác của thủy thủ được giữ một tuần sau khi tác vụ đóng, hoặc lâu hơn nếu bạn chọn như vậy trong [Cài đặt](/vi/settings/#general).
+
+## Tác vụ đang ở đâu {#where-a-task-stands}
+
+Tác vụ, ở bên phải cửa sổ, liệt kê các tác vụ của bạn theo chỗ chúng đang đứng:
+
+- **Đang chờ bạn**: một thẻ trên tác vụ cần bạn quyết định.
+- **Đang làm**: một thủy thủ đang làm nó lúc này.
+  Một tác vụ mà chỉ người khác mới đẩy tiếp được, chẳng hạn những người bảo trì của một dự án khác, được liệt kê cuối cùng dưới **đang chờ người khác**, và một tác vụ bạn đã hoãn cho đến khi bạn lên tiếng được liệt kê dưới **bạn đã hoãn**; cả hai đều không được tính là đang làm.
+- **Đang xếp hàng**: nó tự bắt đầu khi thứ nó chờ đã xong, chẳng hạn một tác vụ khác.
+- **Kho chờ**: nó chờ bạn bắt đầu.
+  Nhấn **Bắt đầu** trên hàng của nó khi bạn muốn nó bắt đầu.
+  Một tác vụ được giao cho thuyền phó của bạn, chẳng hạn một bước thuyền phó tự làm sau khi gộp, cũng chờ ở đây: nút **Bắt đầu** của nó giao nó cho thuyền phó thay vì cho một thủy thủ. Khi thuyền phó đã nhận, nó chuyển sang **Đang làm**, ghi *Đang ở chỗ thuyền phó của bạn* và không có **Bắt đầu**, và nó ở đó cho đến khi thuyền phó đóng nó.
+- **Xong · 7 ng**: đã hoàn thành trong tuần này.
+
+Một hàng có thể thêm một từ sau tiêu đề, chẳng hạn “bị chặn”, “đang tạm giữ”, “các kiểm tra” hoặc “không khởi chạy được”.
+Một tác vụ không khởi chạy được sẽ có **Thử lại**.
+
+Nhấp vào một hàng để mở tác vụ.
+Nếu có thẻ trên đó đang chờ bạn, thẻ đó sẽ hiện lên trước.
+
+### Dấu bên cạnh mỗi tác vụ {#the-mark-beside-each-task}
+
+Mỗi hàng trong Tác vụ bắt đầu bằng một dấu nhỏ.
+Hình dạng của dấu cho biết tác vụ đang ở đâu, và màu sắc củng cố điều đó.
+
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **Kho chờ**: nó chờ bạn nhấn **Bắt đầu**.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **Đang xếp hàng**: nó tự bắt đầu khi có thể.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **Đang khởi chạy**: Infinitary đang chuẩn bị thủy thủ cho nó.
+- <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **Đang làm**: một thủy thủ đang làm nó lúc này.
+- <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **Đang làm, với công việc chạy nền**: một việc mà thủy thủ đã khởi chạy, chẳng hạn một lần build hoặc chạy kiểm thử dài, vẫn đang chạy.
+- <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-ring" cx="8" cy="8" r="6" fill="none" stroke-width="1.2" stroke-dasharray="2.6 2.1"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **Đang làm, chờ các kiểm tra**: thủy thủ đang chờ các kiểm tra trên thay đổi của nó chạy xong.
+  Hàng thêm “các kiểm tra”.
+- <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.441 3.085 A6 6 0 0 1 11.441 12.915 M4.559 12.915 A6 6 0 0 1 4.559 3.085" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **Đang làm, chờ lô**: thay đổi đã được phê duyệt của nó đang chờ các kiểm tra trên lô mà nó đã tham gia.
+  Hàng thêm “lô”.
+- <svg class="task-mark task-mark-ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **Đang nghỉ**: nó đã bắt đầu, nhưng thủy thủ của nó hiện không làm việc, và công việc của nó được giữ lại.
+  Khi nó chờ một tác vụ khác, hàng thêm “đang chờ”.
+- <svg class="task-mark task-mark-lava" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **Bị gián đoạn**: lượt của thủy thủ đã dừng trước khi làm xong.
+  Hãy bảo nó việc cần làm tiếp theo.
+- <svg class="task-mark task-mark-calm" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="3" fill="currentColor"/></svg> **Đang chờ bạn**: một thẻ trên tác vụ cần bạn quyết định.
+- <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8 6 12 14 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> **Xong**: nó đã hoàn thành.
+- <svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 13 13 M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> **Đã bỏ qua**: nó đã bị bỏ qua.
+  Công việc đã bỏ qua hiện trên bảng tác vụ, không hiện trong Tác vụ.
+
+Khi máy tính mà một tác vụ chạy trên đó ở ngoài tầm với, dấu của nó giữ nguyên hình dạng và chuyển sang màu cam, và hàng kết thúc bằng “ngoài tầm với” ([Các máy tính khác của bạn](/vi/your-other-computers/#a-computer-that-runs-work)).
+Ví dụ, một tác vụ Kho chờ trên máy tính đó hiện <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>.
+
+Một tác vụ được chia thành nhiều phần liệt kê các phần của nó bên dưới.
+Khi một trong các phần bắt đầu, tác vụ được liệt kê dưới Đang làm, với các phần đang mở bên dưới.
+Một tác vụ đang xếp hàng giữ dấu Đang xếp hàng ở đó, còn một tác vụ trong kho chờ của bạn có các phần làm công việc sẽ mang dấu của phần đang mở cấp thiết nhất, chẳng hạn Đang chờ bạn khi thẻ của một phần đang chờ.
+
+Để đọc trạng thái của tác vụ và lý do bằng lời, hãy đặt con trỏ lên hàng của nó, hoặc di chuyển tới hàng đó bằng bàn phím.
+
+## Bảng tác vụ {#the-task-board}
+
+Để có cái nhìn đầy đủ hơn, hãy nhấn **Mở bảng tác vụ** ở đầu mục Tác vụ.
+Bảng hiển thị Đang chờ bạn ở trên cùng, rồi ba cột: Kho chờ, Đang xếp hàng và Đang làm.
+
+<img class="picture-dark" src="/pictures/task-board-dark.webp" alt="Bảng tác vụ: một hàng nhãn của dự án, một tác vụ đang chờ bạn ở trên cùng, rồi các cột Kho chờ, Đang xếp hàng và Đang làm." width="876" height="493" />
+<img class="picture-light" src="/pictures/task-board-light.webp" alt="Bảng tác vụ: một hàng nhãn của dự án, một tác vụ đang chờ bạn ở trên cùng, rồi các cột Kho chờ, Đang xếp hàng và Đang làm." width="876" height="493" />
+
+Các chế độ xem của bảng còn liệt kê toàn bộ kho chờ, Xong · 7 ng, và công việc đã bỏ qua trong tuần này.
+Gõ một mã hoặc tiêu đề vào **Tìm một tác vụ** để thu hẹp mọi làn, kể cả công việc đã xong từ lâu hơn.
+Khi dự án của bạn có nhãn, bảng hiển thị một hàng nhãn, và nhấn vào một nhãn sẽ thu hẹp bảng về các tác vụ của nhãn đó; xem [Nhãn](#tags).
+
+Để di chuyển một tác vụ, hãy kéo ô của nó sang cột khác, hoặc dùng menu ⋯ của nó:
+
+- Sang **Đang xếp hàng**, nó tự bắt đầu khi có thể.
+- Sang **Đang làm**, nó bắt đầu ngay.
+- Trở lại **Kho chờ**, nó lại chờ lời của bạn.
+  Một tác vụ đã bắt đầu vẫn giữ công việc của nó.
+- Vào khay **Bỏ qua tác vụ**, nó bị bỏ qua.
+
+Một thao tác di chuyển sẽ khởi chạy hoặc bỏ qua công việc sẽ hỏi lại một lần trước.
+Bảng không bao giờ gộp gì cả: việc gộp chỉ diễn ra trên thẻ gộp của tác vụ.
+
+## Thẻ của một tác vụ {#a-tasks-card}
+
+Mở một tác vụ để xem thẻ của nó.
+Dưới tiêu đề là một hàng thẻ mục:
+
+- **Thông tin**: những gì bạn đã yêu cầu, tác vụ đang ở đâu, các nhãn của nó, và cách nó được bàn giao.
+- **Thẻ**: các thẻ mà tác vụ đã cho bạn xem, kèm số lượng.
+- **Hoạt động**: mọi dòng mà tác vụ đã viết, theo thứ tự.
+- **Thủy thủ**: cuộc trò chuyện riêng của thủy thủ, từng dòng một, trong khi nó làm việc.
+- **Trình duyệt**: một trang mà thủy thủ đã mở trong trình duyệt riêng của nó, khi có.
+  Xem [Trình duyệt của thủy thủ đoàn](/vi/the-crews-browser/).
+
+Một thẻ mục chỉ xuất hiện khi tác vụ có gì đó để hiển thị ở đó.
+
+## Một tác vụ được chia thành nhiều phần {#a-task-split-into-parts}
+
+Trên thẻ mục **Thông tin** của một tác vụ được chia thành nhiều phần, hàng **Các phần** đếm các phần đã đóng và liệt kê mọi phần kèm trạng thái, theo thứ tự chúng được tạo.
+Nhấn vào con số để gấp danh sách lại, và nhấn lần nữa để mở ra.
+Khi có hơn tám phần, các phần đã đóng được gấp lại sau một dòng mà bạn có thể mở.
+Để mở thẻ của một phần, hãy nhấp vào phần đó, hoặc di chuyển tới nó bằng bàn phím và nhấn Enter; bắt đầu hoặc trả lời nó tại đó.
+
+Một tác vụ trong kho chờ của bạn có các phần làm công việc sẽ không bao giờ yêu cầu **Bắt đầu** của riêng nó.
+Thay vào đó, phần đầu thẻ mục **Thông tin** cho biết các phần của nó đang chờ gì, chẳng hạn “Phần cuối cùng của nó đang chờ bạn nhấn Bắt đầu”, và tác vụ tự đóng khi các phần của nó đóng.
+
+## Nhãn {#tags}
+
+Một tác vụ có thể mang bất kỳ nhãn nào của dự án, chẳng hạn bug hoặc feature.
+Bạn tạo nhãn của dự án trong Cài đặt → Dự án; xem [Dự án](/vi/projects/#tags).
+
+Để gắn nhãn cho một tác vụ, hãy mở thẻ mục **Thông tin** của nó và nhấn **Sửa nhãn** trên hàng **Nhãn**.
+Một menu liệt kê các nhãn của dự án, và mỗi dấu tích được lưu ngay.
+Hàng **Nhãn** hiện ra khi dự án đã có nhãn.
+Bạn cũng có thể nhờ thuyền phó gắn nhãn cho một tác vụ.
+
+Bạn có thể tìm tác vụ theo nhãn ở ba nơi:
+
+- **Tìm kiếm tác vụ**, ở đầu mục Tác vụ, hiển thị một hàng nhãn của dự án.
+  Nhấn một nhãn để chỉ liệt kê các tác vụ mang nhãn đó, **Chưa gắn nhãn** cho các tác vụ không mang nhãn nào, hoặc **Tất cả nhãn** để thấy lại mọi tác vụ.
+- **Nhóm tác vụ**, bên cạnh, liệt kê các tác vụ của bạn **Theo nhãn** thay vì **Theo trạng thái**.
+  Mỗi nhãn là một nhóm, được gấp lại cho đến khi bạn mở.
+  Một tác vụ đang chờ bạn được liệt kê đầu tiên trong nhóm của mỗi nhãn mà nó mang, và vẫn được liệt kê ngay cả khi nhóm đó đang gấp.
+- Bảng tác vụ có hàng nhãn riêng, và chế độ xem **Theo nhãn** của nó đếm các tác vụ của mỗi nhãn theo chỗ chúng đang đứng.
+
+Nhãn hiển thị cho từng dự án một: dự án đang được tập trung, hoặc dự án duy nhất của bạn có nhãn.
+Để tập trung vào một dự án, xem [Dự án](/vi/projects/#focus-on-one-project).
+
+## Điều hướng một thủy thủ {#steering-a-crewmate}
+
+Bạn có thể nói với một thủy thủ theo ba cách:
+
+1. Gõ dưới một trong các thẻ của nó, và nhấn **Chat**.
+2. Gõ vào ô ở cuối thẻ mục **Thủy thủ** của nó.
+   Bạn cũng có thể dán, thả hoặc thêm ảnh và tệp ở đó, và gửi chúng mà không cần gõ gì.
+   Một thủy thủ đang làm việc tiếp nhận lời của bạn trong khi làm; một thủy thủ đang nghỉ sẽ bắt đầu lại từ đó.
+   Một thủy thủ đang làm rà soát độc lập chỉ tiếp nhận lời của bạn khi lượt hiện tại kết thúc; cho đến lúc đó, thẻ mục **Hoạt động** của nó hiển thị chúng là đang chờ được chuyển đến.
+3. Nói với thuyền phó của bạn, trong ô tin nhắn.
+
+Để dừng lượt của một thủy thủ, hãy nhấn **Dừng** trên thẻ mục Thủy thủ của nó.
+Tác vụ vẫn mở, và bạn có thể bảo nó việc cần làm tiếp theo.
+
+## Độ kỹ lưỡng {#rigor}
+
+Độ kỹ lưỡng là mức độ công việc được kiểm tra kỹ trước khi đến tay bạn.
+Nó có ba mức:
+
+- **Nhanh**: các kiểm tra đạt, và không mấy hơn thế.
+- **Mặc định**: thủy thủ cho thấy thay đổi hoạt động, kèm ảnh, và chạy các kiểm thử quan trọng.
+- **Cẩn thận**: Mặc định, rồi thêm một lượt rà soát độc lập và bằng chứng rằng thay đổi hoạt động, trước thẻ gộp.
+
+Mỗi dự án có Độ kỹ lưỡng riêng, trong Cài đặt → Dự án.
+Với một tác vụ, hãy nói cần cẩn thận đến đâu khi bạn yêu cầu, chẳng hạn “hãy cẩn thận với việc này”.
+Trên thẻ gộp, **Rà soát kỹ** nâng tác vụ đó lên Cẩn thận.
+
+### Khi nào một lượt rà soát mới chạy {#when-a-new-review-runs}
+
+Ở mức Cẩn thận, lượt rà soát độc lập và bằng chứng áp dụng cho phiên bản mà chúng đã đọc.
+Một lần đẩy lên sau đó giữ nguyên cả hai khi các tệp vẫn như cũ, chẳng hạn một lần đẩy lên chỉ sửa lời, sắp xếp lại hoặc gộp các commit thành một.
+Khi đó, thông tin **Rà soát** của tác vụ ghi “cùng tệp với phiên bản này”.
+Một lần đẩy lên để cập nhật tác vụ theo nhánh chính của nó giữ nguyên lượt rà soát mã khi bản thân thay đổi đọc vẫn như cũ, và người rà soát đánh giá xem bằng chứng có còn đúng không.
+Một lần đẩy lên dựng lại thay đổi trên các thay đổi đã phê duyệt khác đang được gộp cùng nó cũng giữ lượt rà soát mã theo cách đó: chỉ các dòng của chính thay đổi được tính, và các tệp mà dự án đánh dấu là được tạo tự động bị bỏ ra.
+Một lần đẩy lên làm thay đổi tệp sẽ được rà soát phần đã thay đổi, và thủy thủ chạy lại các kiểm tra mà thay đổi đó chạm tới.
+
+### Mô hình nào rà soát {#which-model-reviews}
+
+Một lượt rà soát độc lập chạy trên một mô hình của nhà cung cấp khác với nhà cung cấp đã xây dựng thay đổi, ở cùng mức, để một họ mô hình thứ hai đọc nó.
+Khi không có nhà cung cấp nào khác mà bạn đã đăng nhập có mô hình ở mức đó, lượt rà soát chạy trên nhà cung cấp của người xây dựng.
+
+Hạn mức gói của bạn là ngoại lệ duy nhất.
+Khi mô hình ở mức đó của mọi nhà cung cấp khác chỉ còn 10% hạn mức hoặc ít hơn, hoặc đang tiêu tín dụng, và nhà cung cấp của người xây dựng có mô hình ở mức đó còn hơn 10%, lượt rà soát ở lại với nhà cung cấp của người xây dựng.
+Mô hình của một nhà cung cấp khác mà hạn mức chưa được đọc thì vẫn nhận lượt rà soát.
+
+Mục **Vì sao chọn mô hình này** của tác vụ cho biết mô hình nào rà soát và nêu tên mô hình đã bị bỏ qua.
+
+Để tự chọn mô hình, hãy nói với thuyền phó của bạn:
+
+- “Rà soát các thay đổi của tôi bằng” kèm tên mô hình: thuyền phó giữ điều này làm chỉ dẫn cố định cho các lượt rà soát sau, được dùng khi mô hình đó có thể nhận lượt rà soát.
+- “Chuyển” mã của một lượt rà soát “sang” một mô hình: thuyền phó chuyển lượt rà soát đang chạy đó.
+
+## Hỏi trước khi gộp {#asking-before-merging}
+
+Mỗi dự án hoặc hỏi trước khi gộp, hoặc tự động gộp.
+Công tắc **Hỏi trước khi gộp** trong Cài đặt → Dự án quyết định điều này.
+Khi công tắc bật, công việc đã xong sẽ chờ thẻ gộp của bạn.
+Khi công tắc tắt, công việc đạt các kiểm tra có thể được gộp mà không hỏi bạn, và sau đó bạn nhận được một thẻ kèm bản mô tả của nó.
+Để thay đổi điều này cho một tác vụ, hãy nói với thuyền phó của bạn.
+
+## Một bước chờ công việc {#a-step-that-waits-on-work}
+
+Khi bạn yêu cầu một việc bên ngoài dự án của bạn sau khi công việc xong, chẳng hạn đóng một vấn đề (issue) hoặc đăng một cập nhật, thuyền phó tạo bước đó thành một tác vụ riêng.
+Nó chờ mọi tác vụ làm công việc đó, kể cả các phần được thêm về sau.
+
+- Nó chỉ bắt đầu khi mỗi tác vụ đó đã gộp thay đổi của mình, hoặc đã xong mà không có gì để gộp.
+- Nếu một trong số đó bị bỏ qua, bước này không làm gì và thuyền phó sẽ báo cho bạn.
+- Nếu bạn yêu cầu bước này khi công việc đã nằm trong một bản phát hành, nó chờ cho đến khi một tag của dự án chứa công việc đó; xem [Tự động hóa](/vi/automation/#when-it-runs).
+  Infinitary tự đọc các tag của dự án mỗi 5 phút, nên bước này bắt đầu ngay sau khi một tag chứa công việc; một dự án không bao giờ gắn tag cho bản phát hành thì không có gì để bước này chờ.
+
+Infinitary không thêm lời đóng nào vào một thay đổi đã gộp, nên vấn đề được đóng thông qua tác vụ riêng của bước đó.
+
+## Đóng một tác vụ {#closing-a-task}
+
+Hầu hết các tác vụ tự đóng:
+
+- Gộp thay đổi của tác vụ sẽ đóng tác vụ.
+- **Hủy bỏ** trên thẻ gộp sẽ bỏ đi công việc.
+- **Xong** trên một ghi chú trả lời câu hỏi của bạn sẽ đóng tác vụ là đã được trả lời.
+
+Bạn cũng có thể đóng một tác vụ từ thẻ của nó:
+
+- **Bỏ qua tác vụ** kết thúc nó.
+  Thủy thủ đang làm việc sẽ dừng, và công việc dở dang của nó được giữ lại.
+- **Đóng là đã xong**, trên một tác vụ đã bắt đầu, cho biết công việc đã xong.
+
+Một tác vụ đã đóng vẫn giữ hồ sơ của nó.
+Công việc đã bỏ qua ở lại trên bảng trong một tuần, chỉ để đọc.

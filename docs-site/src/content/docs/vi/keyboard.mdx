@@ -1,0 +1,731 @@
+---
+title: Bàn phím
+description: Mọi lệnh bạn có thể chạy bằng bàn phím trong Infinitary, cùng phím của lệnh đó trong từng bộ phím mẫu trên Mac và trên Linux hoặc Windows.
+---
+
+{/* Written by node scripts/docs-site-keyboard.ts from the app's own command list. Do not edit by hand. */}
+
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+
+Mọi thứ trong Infinitary đều dùng được bằng bàn phím.
+Tab chuyển giữa các nút điều khiển, còn các phím mũi tên di chuyển bên trong một danh sách.
+
+## Tìm kiếm lệnh {#command-search}
+
+Nhấn <kbd>⌘K</kbd> trên Mac, hoặc <kbd>Ctrl+K</kbd> trên Linux và Windows, để mở tìm kiếm lệnh.
+Gõ vài từ, chọn một lệnh bằng các phím mũi tên rồi nhấn Enter.
+Mọi lệnh trên trang này đều có ở đó, kèm phím của lệnh bên cạnh, kể cả những lệnh chưa có phím.
+Khi gõ, bạn cũng tìm được các thẻ đang mở theo tiêu đề, dự án, mã tác vụ hoặc người viết.
+Chọn **Đi tới một thẻ** để liệt kê các thẻ đang mở mà không lọc.
+
+## Bộ phím mẫu {#presets}
+
+Infinitary có sẵn các bộ phím gọi là bộ phím mẫu: Vim, Emacs, VS Code, Tmux, Legacy.
+Một bản cài đặt mới bắt đầu với Vim.
+Legacy chỉ được đưa ra nếu bạn đã dùng Infinitary từ trước khi có bộ phím mẫu.
+Chọn một bộ phím mẫu trong **Cài đặt**, mục **Bàn phím**.
+
+## Đổi một phím {#change-a-key}
+
+Trong **Cài đặt**, mục **Bàn phím**, mỗi lệnh đều có **Ghi phím**, **Gỡ bỏ** và **Đặt lại**.
+Nhấn **Ghi phím**, nhấn các phím bạn muốn, rồi nhấn Enter để lưu.
+Nếu một lệnh khác đã dùng các phím đó, Infinitary cho bạn biết đó là lệnh nào trước khi thay đổi bất cứ điều gì.
+
+Sau phím tắt một chữ cái đầu tiên của bạn, ô tin nhắn hiện **Tiếp tục viết** cùng phím để quay lại tin nhắn khi các chữ cái đang chạy phím tắt. Trên một thẻ đang phóng to, gợi ý này hiện trong ô trả lời của thẻ. Gợi ý chỉ hiện khi ô đang có bản nháp. Bạn có thể tắt **Hiện gợi ý phím khi không chọn ô nhập** trong Cài đặt → Bàn phím.
+
+## Thẻ phía trên một trò chơi toàn màn hình {#cards-over-a-full-screen-game}
+
+Trên Mac hoặc PC Windows, **Hiện thẻ phía trên ứng dụng khác** trong **Cài đặt**, mục **Bàn phím**, cho bạn một phím dùng được trong mọi ứng dụng, kể cả một trò chơi toàn màn hình.
+Tùy chọn này ban đầu tắt. Hãy bật nó, rồi nhấn <kbd>⌃⇧O</kbd> (<kbd>Ctrl+Shift+O</kbd> trên Windows), hoặc phím bạn đã chọn, để trả lời thẻ đang chờ ở cạnh màn hình mà không rời trò chơi.
+Nhấn lại phím đó hoặc Escape để quay lại. Sau khi bạn chọn, các thẻ vẫn hiện, và bạn quay lại khi thẻ cuối cùng đóng.
+Bên dưới các thẻ, một ô tin nhắn gửi tin nhắn cho thuyền phó, và khi không có thẻ nào chờ, phím đó chỉ mở ô tin nhắn. Ô bắt đầu với những chữ bạn để lại trong cửa sổ Infinitary, và những chữ bạn chưa gửi sẽ quay về đó.
+Cài đặt từ chối một phím mà macOS dùng cho phím tắt riêng của nó, chẳng hạn các phím chụp màn hình. Hãy chọn một phím cũng không ứng dụng nào khác dùng: khi hai ứng dụng dùng cùng một phím, chỉ ứng dụng đặt phím đó sau cùng nhận được nó.
+Trên Windows, Cài đặt từ chối một phím mà chính Windows dùng, chẳng hạn Alt+Tab, hoặc một phím mà ứng dụng khác đã dùng. Phía trên một trò chơi ở chế độ toàn màn hình độc quyền, phím đó không mở gì cả: hãy đặt trò chơi ở chế độ không viền hoặc cửa sổ.
+
+## Mọi lệnh và phím của lệnh {#every-command-and-its-keys}
+
+Dấu gạch ngang nghĩa là lệnh đó chưa có phím: hãy chạy nó từ tìm kiếm lệnh, hoặc tự gán cho nó một phím.
+Hai phím có khoảng trắng ở giữa được nhấn lần lượt, phím này sau phím kia.
+
+<Tabs syncKey="keyboard-preset">
+<TabItem label="Vim">
+
+**Ở bất cứ đâu trong cửa sổ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Tìm kiếm lệnh | <kbd>&#58;</kbd> khi không gõ chữ, <kbd>⌘K</kbd> | <kbd>&#58;</kbd> khi không gõ chữ, <kbd>Ctrl+K</kbd> |
+| Đi tới tin nhắn chính | <kbd>I</kbd> khi không gõ chữ, <kbd>⌘L</kbd> | <kbd>I</kbd> khi không gõ chữ, <kbd>Ctrl+L</kbd> |
+| Đi tới phần trả lời của thẻ | <kbd>R</kbd> khi không gõ chữ, <kbd>⇧⌘L</kbd> | <kbd>R</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+L</kbd> |
+| Đi tới nội dung của thẻ | <kbd>G C</kbd> khi không gõ chữ | <kbd>G C</kbd> khi không gõ chữ |
+| Đi tới các nút của thẻ | <kbd>G A</kbd> khi không gõ chữ | <kbd>G A</kbd> khi không gõ chữ |
+| Nhấn lựa chọn được khuyên dùng | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> |
+| Nhấn lựa chọn thứ hai | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> |
+| Nhấn lựa chọn thứ ba | <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> |
+| Nhấn lựa chọn thứ tư | <kbd>⌘4</kbd> | <kbd>Ctrl+4</kbd> |
+| Đi tới phần cửa sổ tiếp theo | <kbd>⌃W W</kbd> khi không gõ chữ, <kbd>F6</kbd> | <kbd>F6</kbd> |
+| Đi tới phần cửa sổ trước đó | <kbd>⌃W P</kbd> khi không gõ chữ, <kbd>⇧F6</kbd> | <kbd>Shift+F6</kbd> |
+| Đi tới phần cửa sổ bên trái | <kbd>⌃W H</kbd> khi không gõ chữ, <kbd>⌃H</kbd> khi không gõ chữ | — |
+| Đi tới phần cửa sổ bên dưới | <kbd>⌃W J</kbd> khi không gõ chữ, <kbd>⌃J</kbd> khi không gõ chữ | — |
+| Đi tới phần cửa sổ bên trên | <kbd>⌃W K</kbd> khi không gõ chữ, <kbd>⌃K</kbd> khi không gõ chữ | — |
+| Đi tới phần cửa sổ bên phải | <kbd>⌃W L</kbd> khi không gõ chữ, <kbd>⌃L</kbd> khi không gõ chữ | — |
+| Di chuyển sang trái | <kbd>H</kbd> khi không gõ chữ | <kbd>H</kbd> khi không gõ chữ |
+| Di chuyển xuống | <kbd>J</kbd> khi không gõ chữ, <kbd>⌃N</kbd> | <kbd>J</kbd> khi không gõ chữ |
+| Di chuyển lên | <kbd>K</kbd> khi không gõ chữ, <kbd>⌃P</kbd> | <kbd>K</kbd> khi không gõ chữ |
+| Di chuyển sang phải | <kbd>L</kbd> khi không gõ chữ | <kbd>L</kbd> khi không gõ chữ |
+| Di chuyển lên đầu | <kbd>G G</kbd> khi không gõ chữ | <kbd>G G</kbd> khi không gõ chữ |
+| Di chuyển xuống cuối | <kbd>⇧G</kbd> khi không gõ chữ | <kbd>Shift+G</kbd> khi không gõ chữ |
+| Cuộn lên một trang | <kbd>⌃U</kbd> khi không gõ chữ, <kbd>⌃B</kbd> khi không gõ chữ | — |
+| Cuộn xuống một trang | <kbd>⌃D</kbd> khi không gõ chữ, <kbd>⌃F</kbd> khi không gõ chữ | — |
+| Hủy | <kbd>⌃&#91;</kbd> | — |
+| Duyệt thủy thủ đoàn | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
+| Các máy tính làm việc trước đó | — | — |
+| Các máy tính làm việc tiếp theo | — | — |
+| Tập trung vào một dự án | <kbd>G P</kbd> khi không gõ chữ, <kbd>⇧⌘P</kbd> | <kbd>G P</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+P</kbd> |
+| Hiện tất cả dự án | — | — |
+| Hiện thẻ trước đó | <kbd>⇧H</kbd> khi không gõ chữ, <kbd>⇧⌘&#91;</kbd>, <kbd>⇧⌘&#123;</kbd> | <kbd>Shift+H</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+&#91;</kbd>, <kbd>Ctrl+Shift+&#123;</kbd> |
+| Hiện thẻ tiếp theo | <kbd>⇧L</kbd> khi không gõ chữ, <kbd>⇧⌘&#93;</kbd>, <kbd>⇧⌘&#125;</kbd> | <kbd>Shift+L</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+&#93;</kbd>, <kbd>Ctrl+Shift+&#125;</kbd> |
+| Hiện thẻ mới tiếp theo | <kbd>⌥⇧⌘&#93;</kbd>, <kbd>⌥⇧⌘&#125;</kbd> | <kbd>Ctrl+Alt+Shift+&#93;</kbd>, <kbd>Ctrl+Alt+Shift+&#125;</kbd> |
+| Chuyển đổi giữa chồng thẻ và danh sách thẻ | <kbd>⇧⌘U</kbd> | <kbd>Ctrl+Shift+U</kbd> |
+| Đặt thẻ sang một bên | <kbd>Q</kbd> khi không gõ chữ, <kbd>⌃W C</kbd> khi không gõ chữ, <kbd>⇧⌘M</kbd> | <kbd>Q</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+M</kbd> |
+| Đặt mọi thẻ sang một bên hoặc đưa chúng trở lại | <kbd>⌥⇧⌘M</kbd> | <kbd>Ctrl+Alt+Shift+M</kbd> |
+| Nhấn Xong hoặc Đã hiểu trên ghi chú | — | — |
+| Từ chối mọi lựa chọn trên thẻ | — | — |
+| Phóng to hoặc khôi phục thẻ | <kbd>⌃W O</kbd> khi không gõ chữ | — |
+| Tìm trong thẻ này | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
+| Tìm kết quả tiếp theo | <kbd>N</kbd> khi không gõ chữ, <kbd>⌘G</kbd> | <kbd>N</kbd> khi không gõ chữ, <kbd>Ctrl+G</kbd> |
+| Tìm kết quả trước đó | <kbd>⇧N</kbd> khi không gõ chữ, <kbd>⇧⌘G</kbd> | <kbd>Shift+N</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+G</kbd> |
+| Tìm trong thẻ này hoặc một tác vụ | <kbd>&#47;</kbd> khi không gõ chữ | <kbd>&#47;</kbd> khi không gõ chữ |
+| Di chuyển con trỏ trong thẻ | — | — |
+| Chọn từ trong thẻ | <kbd>V</kbd> khi không gõ chữ | <kbd>V</kbd> khi không gõ chữ |
+| Đi tới vùng sửa đổi tiếp theo | <kbd>&#93; C</kbd> khi không gõ chữ | <kbd>&#93; C</kbd> khi không gõ chữ |
+| Đi tới câu hỏi tiếp theo | <kbd>&#125;</kbd> khi không gõ chữ, <kbd>⌘J</kbd> | <kbd>&#125;</kbd> khi không gõ chữ, <kbd>Ctrl+J</kbd> |
+| Đi tới câu hỏi trước đó | <kbd>&#123;</kbd> khi không gõ chữ, <kbd>⇧⌘J</kbd> | <kbd>&#123;</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+J</kbd> |
+| Đi tới câu hỏi chưa trả lời tiếp theo | — | — |
+| Chỉ vào một phần của thẻ | <kbd>⇧V</kbd> khi không gõ chữ, <kbd>⇧⌘A</kbd> | <kbd>Shift+V</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+A</kbd> |
+| Lưu ảnh | <kbd>⌘S</kbd> | <kbd>Ctrl+S</kbd> |
+| Hiện hoặc ẩn chuỗi trao đổi của thẻ | <kbd>Z A</kbd> khi không gõ chữ, <kbd>⌘&#92;</kbd> | <kbd>Z A</kbd> khi không gõ chữ, <kbd>Ctrl+&#92;</kbd> |
+| Đi tới các tin nhắn mới trong chuỗi trao đổi | — | — |
+| Phát hoặc tạm dừng âm thanh của thẻ | — | — |
+| Hiện Thông tin | — | — |
+| Hiện Thẻ | — | — |
+| Hiện Hoạt động | — | — |
+| Hiện Thủy thủ | — | — |
+| Tiếp quản hoặc trả lại quyền điều khiển trình duyệt | — | — |
+| Đi tới địa chỉ của trình duyệt | <kbd>⌥⌘L</kbd> | <kbd>Ctrl+Alt+L</kbd> |
+| Đi tới trang trình duyệt | — | — |
+| Quay lại thẻ | — | — |
+| Chuyển tác vụ sang máy tính khác | — | — |
+| Đóng tác vụ là đã xong | — | — |
+| Sửa nhãn của tác vụ | — | — |
+| Hiện Trình duyệt | — | — |
+| Thẻ mục tiếp theo | <kbd>G T</kbd> khi không gõ chữ, <kbd>⌃⇥</kbd> | <kbd>G T</kbd> khi không gõ chữ |
+| Thẻ mục trước | <kbd>G ⇧T</kbd> khi không gõ chữ, <kbd>⌃⇧⇥</kbd> | <kbd>G Shift+T</kbd> khi không gõ chữ |
+| Tìm một tác vụ | <kbd>⇧⌘F</kbd> | <kbd>Ctrl+Shift+F</kbd> |
+| Mở bảng tác vụ | <kbd>G B</kbd> khi không gõ chữ, <kbd>⌘B</kbd> | <kbd>G B</kbd> khi không gõ chữ, <kbd>Ctrl+B</kbd> |
+| Tìm trên bảng tác vụ | — | — |
+| Hiện kho chờ | — | — |
+| Hiện các tác vụ đã xong | — | — |
+| Hiện các tác vụ đã bỏ qua | — | — |
+| Thu gọn tất cả các phần | — | — |
+| Mở rộng tất cả các phần | — | — |
+| Lọc tác vụ theo nhãn | — | — |
+| Nhóm các tác vụ | — | — |
+| Hiện tác vụ theo nhãn | — | — |
+| Di chuyển tác vụ đang chọn | — | — |
+| Mở Kiến thức | — | — |
+| Mở Cài đặt | <kbd>G S</kbd> khi không gõ chữ, <kbd>⌘,</kbd> | <kbd>G S</kbd> khi không gõ chữ, <kbd>Ctrl+,</kbd> |
+| Mở cài đặt Bàn phím | <kbd>&#63;</kbd> khi không gõ chữ | <kbd>&#63;</kbd> khi không gõ chữ |
+| Sắp xếp các bảng | — | — |
+| Hiện bản cập nhật hiện có | — | — |
+| Cập nhật sau | — | — |
+| Cập nhật ngay | — | — |
+| Kiểm tra bản cập nhật | — | — |
+| Cập nhật máy tính của thuyền phó | — | — |
+| Xem có gì mới | — | — |
+| Gửi phản hồi | — | — |
+| Mở cuộc trò chuyện | — | — |
+| Hoàn tác tin nhắn gần nhất của bạn | — | — |
+| Mở Quy trình | — | — |
+| Mở thư mục quy trình của bạn | — | — |
+| Mở Sử dụng | — | — |
+| Mở Tự động hóa | — | — |
+| Mở Tích hợp | — | — |
+| Chuyển thiết lập kunchenguid&#47;firstmate sang đây | — | — |
+| Tạm dừng mọi tự động hóa | — | — |
+| Phát hoặc dừng nhạc nền | <kbd>⌥⌘P</kbd> | <kbd>Ctrl+Alt+P</kbd> |
+| Chọn nhạc nền | — | — |
+| Nhóm hình động thủy thủ đoàn theo dự án hoặc theo máy tính | — | — |
+| Chuyển đơn vị Sử dụng | — | — |
+| Mở Wrapped | — | — |
+| Kiểm tra lại hạn mức | — | — |
+| Đặt trình đọc hạn mức | — | — |
+| Kiểm tra mô hình mới | — | — |
+| Phóng to mọi thứ | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
+| Thu nhỏ mọi thứ | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
+| Trở về kích cỡ bình thường | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
+| Đi tới một thẻ | — | — |
+
+**Trong tin nhắn chính và ô trả lời của thẻ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Xóa ngược về đầu dòng | <kbd>⌃U</kbd> | — |
+| Xóa đến cuối dòng | <kbd>⌃K</kbd> | — |
+| Xóa từ trước con trỏ | <kbd>⌃W</kbd> | — |
+| Khôi phục phần vừa xóa | <kbd>⌃Y</kbd> | — |
+| Cuộn thẻ xuống | <kbd>PageDown</kbd> | <kbd>PageDown</kbd> |
+| Cuộn thẻ lên | <kbd>PageUp</kbd> | <kbd>PageUp</kbd> |
+
+**Trong tin nhắn chính**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Đưa lại tin nhắn gửi gần nhất | <kbd>↑</kbd> | <kbd>↑</kbd> |
+
+</TabItem>
+<TabItem label="Emacs">
+
+**Ở bất cứ đâu trong cửa sổ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Tìm kiếm lệnh | <kbd>⌥X</kbd>, <kbd>⌘K</kbd> | <kbd>Alt+X</kbd> |
+| Đi tới tin nhắn chính | <kbd>⌃X M</kbd>, <kbd>⌘L</kbd> | <kbd>Ctrl+X M</kbd> khi không gõ chữ, <kbd>Ctrl+L</kbd> |
+| Đi tới phần trả lời của thẻ | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
+| Đi tới nội dung của thẻ | — | — |
+| Đi tới các nút của thẻ | — | — |
+| Nhấn lựa chọn được khuyên dùng | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> |
+| Nhấn lựa chọn thứ hai | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> |
+| Nhấn lựa chọn thứ ba | <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> |
+| Nhấn lựa chọn thứ tư | <kbd>⌘4</kbd> | <kbd>Ctrl+4</kbd> |
+| Đi tới phần cửa sổ tiếp theo | <kbd>⌃X O</kbd>, <kbd>F6</kbd> | <kbd>Ctrl+X O</kbd> khi không gõ chữ, <kbd>F6</kbd> |
+| Đi tới phần cửa sổ trước đó | <kbd>⇧F6</kbd> | <kbd>Shift+F6</kbd> |
+| Đi tới phần cửa sổ bên trái | — | — |
+| Đi tới phần cửa sổ bên dưới | — | — |
+| Đi tới phần cửa sổ bên trên | — | — |
+| Đi tới phần cửa sổ bên phải | — | — |
+| Di chuyển sang trái | <kbd>⌃B</kbd> | <kbd>Ctrl+B</kbd> |
+| Di chuyển xuống | <kbd>⌃N</kbd> | <kbd>Ctrl+N</kbd> |
+| Di chuyển lên | <kbd>⌃P</kbd> | <kbd>Ctrl+P</kbd> |
+| Di chuyển sang phải | <kbd>⌃F</kbd> | <kbd>Ctrl+F</kbd> |
+| Di chuyển lên đầu | <kbd>&#60;</kbd> khi không gõ chữ | <kbd>&#60;</kbd> khi không gõ chữ |
+| Di chuyển xuống cuối | <kbd>&#62;</kbd> khi không gõ chữ | <kbd>&#62;</kbd> khi không gõ chữ |
+| Cuộn lên một trang | <kbd>⌥V</kbd> | <kbd>Alt+V</kbd> |
+| Cuộn xuống một trang | <kbd>⌃V</kbd> | <kbd>Ctrl+V</kbd> khi không gõ chữ |
+| Hủy | <kbd>⌃G</kbd> | <kbd>Ctrl+G</kbd> |
+| Duyệt thủy thủ đoàn | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
+| Các máy tính làm việc trước đó | — | — |
+| Các máy tính làm việc tiếp theo | — | — |
+| Tập trung vào một dự án | <kbd>⌃X P</kbd>, <kbd>⇧⌘P</kbd> | <kbd>Ctrl+X P</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+P</kbd> |
+| Hiện tất cả dự án | — | — |
+| Hiện thẻ trước đó | <kbd>⌃X ←</kbd>, <kbd>⇧⌘&#91;</kbd>, <kbd>⇧⌘&#123;</kbd> | <kbd>Ctrl+X ←</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+&#91;</kbd>, <kbd>Ctrl+Shift+&#123;</kbd> |
+| Hiện thẻ tiếp theo | <kbd>⌃X →</kbd>, <kbd>⇧⌘&#93;</kbd>, <kbd>⇧⌘&#125;</kbd> | <kbd>Ctrl+X →</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+&#93;</kbd>, <kbd>Ctrl+Shift+&#125;</kbd> |
+| Hiện thẻ mới tiếp theo | <kbd>⌥⇧⌘&#93;</kbd>, <kbd>⌥⇧⌘&#125;</kbd> | <kbd>Ctrl+Alt+Shift+&#93;</kbd>, <kbd>Ctrl+Alt+Shift+&#125;</kbd> |
+| Chuyển đổi giữa chồng thẻ và danh sách thẻ | <kbd>⇧⌘U</kbd> | <kbd>Ctrl+Shift+U</kbd> |
+| Đặt thẻ sang một bên | <kbd>⌃X 0</kbd>, <kbd>⌃X K</kbd>, <kbd>⇧⌘M</kbd> | <kbd>Ctrl+X 0</kbd> khi không gõ chữ, <kbd>Ctrl+X K</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+M</kbd> |
+| Đặt mọi thẻ sang một bên hoặc đưa chúng trở lại | <kbd>⌥⇧⌘M</kbd> | <kbd>Ctrl+Alt+Shift+M</kbd> |
+| Nhấn Xong hoặc Đã hiểu trên ghi chú | — | — |
+| Từ chối mọi lựa chọn trên thẻ | — | — |
+| Phóng to hoặc khôi phục thẻ | <kbd>⌃X 1</kbd> | <kbd>Ctrl+X 1</kbd> khi không gõ chữ |
+| Tìm trong thẻ này | <kbd>⌘F</kbd> | <kbd>Alt+S</kbd> |
+| Tìm kết quả tiếp theo | <kbd>⌘G</kbd> | <kbd>F3</kbd> |
+| Tìm kết quả trước đó | <kbd>⇧⌘G</kbd> | <kbd>Shift+F3</kbd>, <kbd>Ctrl+Shift+G</kbd> |
+| Tìm trong thẻ này hoặc một tác vụ | — | — |
+| Di chuyển con trỏ trong thẻ | — | — |
+| Chọn từ trong thẻ | — | — |
+| Đi tới vùng sửa đổi tiếp theo | — | — |
+| Đi tới câu hỏi tiếp theo | <kbd>⌃X ↓</kbd>, <kbd>⌘J</kbd> | <kbd>Ctrl+X ↓</kbd> khi không gõ chữ, <kbd>Ctrl+J</kbd> |
+| Đi tới câu hỏi trước đó | <kbd>⌃X ↑</kbd>, <kbd>⇧⌘J</kbd> | <kbd>Ctrl+X ↑</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+J</kbd> |
+| Đi tới câu hỏi chưa trả lời tiếp theo | — | — |
+| Chỉ vào một phần của thẻ | <kbd>⇧⌘A</kbd> | <kbd>Ctrl+Shift+A</kbd> |
+| Lưu ảnh | <kbd>⌘S</kbd> | <kbd>Ctrl+X Ctrl+S</kbd> khi không gõ chữ |
+| Hiện hoặc ẩn chuỗi trao đổi của thẻ | <kbd>⌘&#92;</kbd> | <kbd>Ctrl+&#92;</kbd> |
+| Đi tới các tin nhắn mới trong chuỗi trao đổi | — | — |
+| Phát hoặc tạm dừng âm thanh của thẻ | — | — |
+| Hiện Thông tin | — | — |
+| Hiện Thẻ | — | — |
+| Hiện Hoạt động | — | — |
+| Hiện Thủy thủ | — | — |
+| Tiếp quản hoặc trả lại quyền điều khiển trình duyệt | — | — |
+| Đi tới địa chỉ của trình duyệt | <kbd>⌥⌘L</kbd> | <kbd>Ctrl+Alt+L</kbd> |
+| Đi tới trang trình duyệt | — | — |
+| Quay lại thẻ | — | — |
+| Chuyển tác vụ sang máy tính khác | — | — |
+| Đóng tác vụ là đã xong | — | — |
+| Sửa nhãn của tác vụ | — | — |
+| Hiện Trình duyệt | — | — |
+| Thẻ mục tiếp theo | <kbd>⌃⇥</kbd> | <kbd>Ctrl+Tab</kbd> |
+| Thẻ mục trước | <kbd>⌃⇧⇥</kbd> | <kbd>Ctrl+Shift+Tab</kbd> |
+| Tìm một tác vụ | <kbd>⌃X B</kbd>, <kbd>⌃S</kbd>, <kbd>⇧⌘F</kbd> | <kbd>Ctrl+X B</kbd> khi không gõ chữ, <kbd>Ctrl+S</kbd>, <kbd>Ctrl+Shift+F</kbd> |
+| Mở bảng tác vụ | <kbd>⌃X ⌃B</kbd>, <kbd>⌘B</kbd> | <kbd>Ctrl+X Ctrl+B</kbd> khi không gõ chữ |
+| Tìm trên bảng tác vụ | — | — |
+| Hiện kho chờ | — | — |
+| Hiện các tác vụ đã xong | — | — |
+| Hiện các tác vụ đã bỏ qua | — | — |
+| Thu gọn tất cả các phần | — | — |
+| Mở rộng tất cả các phần | — | — |
+| Lọc tác vụ theo nhãn | — | — |
+| Nhóm các tác vụ | — | — |
+| Hiện tác vụ theo nhãn | — | — |
+| Di chuyển tác vụ đang chọn | — | — |
+| Mở Kiến thức | — | — |
+| Mở Cài đặt | <kbd>⌘,</kbd> | <kbd>Ctrl+,</kbd> |
+| Mở cài đặt Bàn phím | <kbd>⌃H B</kbd> khi không gõ chữ | <kbd>Ctrl+H B</kbd> khi không gõ chữ |
+| Sắp xếp các bảng | — | — |
+| Hiện bản cập nhật hiện có | — | — |
+| Cập nhật sau | — | — |
+| Cập nhật ngay | — | — |
+| Kiểm tra bản cập nhật | — | — |
+| Cập nhật máy tính của thuyền phó | — | — |
+| Xem có gì mới | <kbd>⌃H N</kbd> khi không gõ chữ | <kbd>Ctrl+H N</kbd> khi không gõ chữ |
+| Gửi phản hồi | — | — |
+| Mở cuộc trò chuyện | — | — |
+| Hoàn tác tin nhắn gần nhất của bạn | — | — |
+| Mở Quy trình | — | — |
+| Mở thư mục quy trình của bạn | — | — |
+| Mở Sử dụng | — | — |
+| Mở Tự động hóa | — | — |
+| Mở Tích hợp | — | — |
+| Chuyển thiết lập kunchenguid&#47;firstmate sang đây | — | — |
+| Tạm dừng mọi tự động hóa | — | — |
+| Phát hoặc dừng nhạc nền | <kbd>⌥⌘P</kbd> | <kbd>Ctrl+Alt+P</kbd> |
+| Chọn nhạc nền | — | — |
+| Nhóm hình động thủy thủ đoàn theo dự án hoặc theo máy tính | — | — |
+| Chuyển đơn vị Sử dụng | — | — |
+| Mở Wrapped | — | — |
+| Kiểm tra lại hạn mức | — | — |
+| Đặt trình đọc hạn mức | — | — |
+| Kiểm tra mô hình mới | — | — |
+| Phóng to mọi thứ | <kbd>⌃X ⌃+</kbd>, <kbd>⌃X ⌃=</kbd>, <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+X Ctrl+Plus</kbd> khi không gõ chữ, <kbd>Ctrl+X Ctrl+=</kbd> khi không gõ chữ, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
+| Thu nhỏ mọi thứ | <kbd>⌃X ⌃-</kbd>, <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+X Ctrl+Minus</kbd> khi không gõ chữ, <kbd>Ctrl+Minus</kbd> |
+| Trở về kích cỡ bình thường | <kbd>⌃X ⌃0</kbd>, <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+X Ctrl+0</kbd> khi không gõ chữ, <kbd>Ctrl+0</kbd> |
+| Đi tới một thẻ | — | — |
+
+**Trong tin nhắn chính và ô trả lời của thẻ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Xóa ngược về đầu dòng | <kbd>⌃U</kbd> | — |
+| Xóa đến cuối dòng | <kbd>⌃K</kbd> | <kbd>Ctrl+K</kbd> |
+| Xóa từ trước con trỏ | <kbd>⌃W</kbd> | — |
+| Khôi phục phần vừa xóa | <kbd>⌃Y</kbd> | <kbd>Alt+Y</kbd> |
+| Cuộn thẻ xuống | <kbd>PageDown</kbd> | <kbd>PageDown</kbd> |
+| Cuộn thẻ lên | <kbd>PageUp</kbd> | <kbd>PageUp</kbd> |
+
+**Trong tin nhắn chính**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Đưa lại tin nhắn gửi gần nhất | <kbd>↑</kbd> | <kbd>↑</kbd> |
+
+</TabItem>
+<TabItem label="VS Code">
+
+**Ở bất cứ đâu trong cửa sổ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Tìm kiếm lệnh | <kbd>⇧⌘P</kbd>, <kbd>F1</kbd> | <kbd>Ctrl+Shift+P</kbd>, <kbd>F1</kbd> |
+| Đi tới tin nhắn chính | <kbd>⌃⌘I</kbd>, <kbd>⌘L</kbd> | <kbd>Ctrl+L</kbd> |
+| Đi tới phần trả lời của thẻ | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
+| Đi tới nội dung của thẻ | — | — |
+| Đi tới các nút của thẻ | — | — |
+| Nhấn lựa chọn được khuyên dùng | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> |
+| Nhấn lựa chọn thứ hai | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> |
+| Nhấn lựa chọn thứ ba | <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> |
+| Nhấn lựa chọn thứ tư | <kbd>⌘4</kbd> | <kbd>Ctrl+4</kbd> |
+| Đi tới phần cửa sổ tiếp theo | <kbd>F6</kbd> | <kbd>F6</kbd> |
+| Đi tới phần cửa sổ trước đó | <kbd>⇧F6</kbd> | <kbd>Shift+F6</kbd> |
+| Đi tới phần cửa sổ bên trái | <kbd>⌘K ⌘←</kbd> | <kbd>Ctrl+K Ctrl+←</kbd> |
+| Đi tới phần cửa sổ bên dưới | <kbd>⌘K ⌘↓</kbd> | <kbd>Ctrl+K Ctrl+↓</kbd> |
+| Đi tới phần cửa sổ bên trên | <kbd>⌘K ⌘↑</kbd> | <kbd>Ctrl+K Ctrl+↑</kbd> |
+| Đi tới phần cửa sổ bên phải | <kbd>⌘K ⌘→</kbd> | <kbd>Ctrl+K Ctrl+→</kbd> |
+| Di chuyển sang trái | — | — |
+| Di chuyển xuống | — | — |
+| Di chuyển lên | — | — |
+| Di chuyển sang phải | — | — |
+| Di chuyển lên đầu | — | — |
+| Di chuyển xuống cuối | — | — |
+| Cuộn lên một trang | — | — |
+| Cuộn xuống một trang | — | — |
+| Hủy | — | — |
+| Duyệt thủy thủ đoàn | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
+| Các máy tính làm việc trước đó | — | — |
+| Các máy tính làm việc tiếp theo | — | — |
+| Tập trung vào một dự án | <kbd>⌃R</kbd> | — |
+| Hiện tất cả dự án | — | — |
+| Hiện thẻ trước đó | <kbd>⇧⌘&#91;</kbd>, <kbd>⇧⌘&#123;</kbd> | <kbd>Ctrl+Shift+&#91;</kbd>, <kbd>Ctrl+Shift+&#123;</kbd> |
+| Hiện thẻ tiếp theo | <kbd>⇧⌘&#93;</kbd>, <kbd>⇧⌘&#125;</kbd> | <kbd>Ctrl+Shift+&#93;</kbd>, <kbd>Ctrl+Shift+&#125;</kbd> |
+| Hiện thẻ mới tiếp theo | <kbd>⌥⇧⌘&#93;</kbd>, <kbd>⌥⇧⌘&#125;</kbd> | <kbd>Ctrl+Alt+Shift+&#93;</kbd>, <kbd>Ctrl+Alt+Shift+&#125;</kbd> |
+| Chuyển đổi giữa chồng thẻ và danh sách thẻ | <kbd>⇧⌘U</kbd> | <kbd>Ctrl+Shift+U</kbd> |
+| Đặt thẻ sang một bên | <kbd>⌘K W</kbd>, <kbd>⇧⌘M</kbd> | <kbd>Ctrl+K W</kbd>, <kbd>Ctrl+Shift+M</kbd> |
+| Đặt mọi thẻ sang một bên hoặc đưa chúng trở lại | <kbd>⌥⇧⌘M</kbd> | <kbd>Ctrl+Alt+Shift+M</kbd> |
+| Nhấn Xong hoặc Đã hiểu trên ghi chú | — | — |
+| Từ chối mọi lựa chọn trên thẻ | — | — |
+| Phóng to hoặc khôi phục thẻ | <kbd>⌘K Z</kbd> | <kbd>Ctrl+K Z</kbd> |
+| Tìm trong thẻ này | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
+| Tìm kết quả tiếp theo | <kbd>⌘G</kbd> | <kbd>Ctrl+G</kbd> |
+| Tìm kết quả trước đó | <kbd>⇧⌘G</kbd> | <kbd>Ctrl+Shift+G</kbd> |
+| Tìm trong thẻ này hoặc một tác vụ | — | — |
+| Di chuyển con trỏ trong thẻ | — | — |
+| Chọn từ trong thẻ | — | — |
+| Đi tới vùng sửa đổi tiếp theo | <kbd>F7</kbd> | <kbd>F7</kbd> |
+| Đi tới câu hỏi tiếp theo | <kbd>F8</kbd>, <kbd>⌘J</kbd> | <kbd>F8</kbd>, <kbd>Ctrl+J</kbd> |
+| Đi tới câu hỏi trước đó | <kbd>⇧F8</kbd>, <kbd>⇧⌘J</kbd> | <kbd>Shift+F8</kbd>, <kbd>Ctrl+Shift+J</kbd> |
+| Đi tới câu hỏi chưa trả lời tiếp theo | — | — |
+| Chỉ vào một phần của thẻ | <kbd>⇧⌘A</kbd> | <kbd>Ctrl+Shift+A</kbd> |
+| Lưu ảnh | <kbd>⌘S</kbd> | <kbd>Ctrl+S</kbd> |
+| Hiện hoặc ẩn chuỗi trao đổi của thẻ | <kbd>⌘&#92;</kbd> | <kbd>Ctrl+&#92;</kbd> |
+| Đi tới các tin nhắn mới trong chuỗi trao đổi | — | — |
+| Phát hoặc tạm dừng âm thanh của thẻ | — | — |
+| Hiện Thông tin | — | — |
+| Hiện Thẻ | — | — |
+| Hiện Hoạt động | — | — |
+| Hiện Thủy thủ | <kbd>⌃&#96;</kbd> | — |
+| Tiếp quản hoặc trả lại quyền điều khiển trình duyệt | — | — |
+| Đi tới địa chỉ của trình duyệt | <kbd>⌥⌘L</kbd> | <kbd>Ctrl+Alt+L</kbd> |
+| Đi tới trang trình duyệt | — | — |
+| Quay lại thẻ | — | — |
+| Chuyển tác vụ sang máy tính khác | — | — |
+| Đóng tác vụ là đã xong | — | — |
+| Sửa nhãn của tác vụ | — | — |
+| Hiện Trình duyệt | — | — |
+| Thẻ mục tiếp theo | <kbd>⌃⇥</kbd> | — |
+| Thẻ mục trước | <kbd>⌃⇧⇥</kbd> | — |
+| Tìm một tác vụ | <kbd>⌘P</kbd>, <kbd>⇧⌘F</kbd> | <kbd>Ctrl+P</kbd>, <kbd>Ctrl+Shift+F</kbd> |
+| Mở bảng tác vụ | <kbd>⌘B</kbd> | <kbd>Ctrl+B</kbd> |
+| Tìm trên bảng tác vụ | — | — |
+| Hiện kho chờ | — | — |
+| Hiện các tác vụ đã xong | — | — |
+| Hiện các tác vụ đã bỏ qua | — | — |
+| Thu gọn tất cả các phần | — | — |
+| Mở rộng tất cả các phần | — | — |
+| Lọc tác vụ theo nhãn | — | — |
+| Nhóm các tác vụ | — | — |
+| Hiện tác vụ theo nhãn | — | — |
+| Di chuyển tác vụ đang chọn | — | — |
+| Mở Kiến thức | — | — |
+| Mở Cài đặt | <kbd>⌘,</kbd> | <kbd>Ctrl+,</kbd> |
+| Mở cài đặt Bàn phím | <kbd>⌘K ⌘S</kbd> | <kbd>Ctrl+K Ctrl+S</kbd> |
+| Sắp xếp các bảng | — | — |
+| Hiện bản cập nhật hiện có | — | — |
+| Cập nhật sau | — | — |
+| Cập nhật ngay | — | — |
+| Kiểm tra bản cập nhật | — | — |
+| Cập nhật máy tính của thuyền phó | — | — |
+| Xem có gì mới | — | — |
+| Gửi phản hồi | — | — |
+| Mở cuộc trò chuyện | — | — |
+| Hoàn tác tin nhắn gần nhất của bạn | — | — |
+| Mở Quy trình | — | — |
+| Mở thư mục quy trình của bạn | — | — |
+| Mở Sử dụng | — | — |
+| Mở Tự động hóa | — | — |
+| Mở Tích hợp | — | — |
+| Chuyển thiết lập kunchenguid&#47;firstmate sang đây | — | — |
+| Tạm dừng mọi tự động hóa | — | — |
+| Phát hoặc dừng nhạc nền | <kbd>⌥⌘P</kbd> | <kbd>Ctrl+Alt+P</kbd> |
+| Chọn nhạc nền | — | — |
+| Nhóm hình động thủy thủ đoàn theo dự án hoặc theo máy tính | — | — |
+| Chuyển đơn vị Sử dụng | — | — |
+| Mở Wrapped | — | — |
+| Kiểm tra lại hạn mức | — | — |
+| Đặt trình đọc hạn mức | — | — |
+| Kiểm tra mô hình mới | — | — |
+| Phóng to mọi thứ | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
+| Thu nhỏ mọi thứ | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
+| Trở về kích cỡ bình thường | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
+| Đi tới một thẻ | — | — |
+
+**Trong tin nhắn chính và ô trả lời của thẻ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Xóa ngược về đầu dòng | <kbd>⌃U</kbd> | — |
+| Xóa đến cuối dòng | <kbd>⌃K</kbd> | — |
+| Xóa từ trước con trỏ | <kbd>⌃W</kbd> | — |
+| Khôi phục phần vừa xóa | <kbd>⌃Y</kbd> | — |
+| Cuộn thẻ xuống | <kbd>PageDown</kbd> | <kbd>PageDown</kbd> |
+| Cuộn thẻ lên | <kbd>PageUp</kbd> | <kbd>PageUp</kbd> |
+
+**Trong tin nhắn chính**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Đưa lại tin nhắn gửi gần nhất | <kbd>↑</kbd>, <kbd>⌃P</kbd> | <kbd>↑</kbd> |
+
+</TabItem>
+<TabItem label="Tmux">
+
+**Ở bất cứ đâu trong cửa sổ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Tìm kiếm lệnh | <kbd>&#58;</kbd> khi không gõ chữ, <kbd>⌃B &#58;</kbd>, <kbd>⌘K</kbd> | <kbd>&#58;</kbd> khi không gõ chữ, <kbd>Ctrl+B &#58;</kbd>, <kbd>Ctrl+K</kbd> |
+| Đi tới tin nhắn chính | <kbd>I</kbd> khi không gõ chữ, <kbd>⌘L</kbd> | <kbd>I</kbd> khi không gõ chữ, <kbd>Ctrl+L</kbd> |
+| Đi tới phần trả lời của thẻ | <kbd>R</kbd> khi không gõ chữ, <kbd>⇧⌘L</kbd> | <kbd>R</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+L</kbd> |
+| Đi tới nội dung của thẻ | <kbd>G C</kbd> khi không gõ chữ | <kbd>G C</kbd> khi không gõ chữ |
+| Đi tới các nút của thẻ | <kbd>G A</kbd> khi không gõ chữ | <kbd>G A</kbd> khi không gõ chữ |
+| Nhấn lựa chọn được khuyên dùng | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> |
+| Nhấn lựa chọn thứ hai | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> |
+| Nhấn lựa chọn thứ ba | <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> |
+| Nhấn lựa chọn thứ tư | <kbd>⌘4</kbd> | <kbd>Ctrl+4</kbd> |
+| Đi tới phần cửa sổ tiếp theo | <kbd>⌃W W</kbd> khi không gõ chữ, <kbd>⌃B O</kbd>, <kbd>F6</kbd> | <kbd>Ctrl+B O</kbd>, <kbd>F6</kbd> |
+| Đi tới phần cửa sổ trước đó | <kbd>⌃W P</kbd> khi không gõ chữ, <kbd>⇧F6</kbd> | <kbd>Shift+F6</kbd> |
+| Đi tới phần cửa sổ bên trái | <kbd>⌃W H</kbd> khi không gõ chữ, <kbd>⌃H</kbd> khi không gõ chữ, <kbd>⌃B ←</kbd> | <kbd>Ctrl+B ←</kbd> |
+| Đi tới phần cửa sổ bên dưới | <kbd>⌃W J</kbd> khi không gõ chữ, <kbd>⌃J</kbd> khi không gõ chữ, <kbd>⌃B ↓</kbd> | <kbd>Ctrl+B ↓</kbd> |
+| Đi tới phần cửa sổ bên trên | <kbd>⌃W K</kbd> khi không gõ chữ, <kbd>⌃K</kbd> khi không gõ chữ, <kbd>⌃B ↑</kbd> | <kbd>Ctrl+B ↑</kbd> |
+| Đi tới phần cửa sổ bên phải | <kbd>⌃W L</kbd> khi không gõ chữ, <kbd>⌃L</kbd> khi không gõ chữ, <kbd>⌃B →</kbd> | <kbd>Ctrl+B →</kbd> |
+| Di chuyển sang trái | <kbd>H</kbd> khi không gõ chữ | <kbd>H</kbd> khi không gõ chữ |
+| Di chuyển xuống | <kbd>J</kbd> khi không gõ chữ, <kbd>⌃N</kbd> | <kbd>J</kbd> khi không gõ chữ |
+| Di chuyển lên | <kbd>K</kbd> khi không gõ chữ, <kbd>⌃P</kbd> | <kbd>K</kbd> khi không gõ chữ |
+| Di chuyển sang phải | <kbd>L</kbd> khi không gõ chữ | <kbd>L</kbd> khi không gõ chữ |
+| Di chuyển lên đầu | <kbd>G G</kbd> khi không gõ chữ | <kbd>G G</kbd> khi không gõ chữ |
+| Di chuyển xuống cuối | <kbd>⇧G</kbd> khi không gõ chữ | <kbd>Shift+G</kbd> khi không gõ chữ |
+| Cuộn lên một trang | <kbd>⌃U</kbd> khi không gõ chữ | — |
+| Cuộn xuống một trang | <kbd>⌃D</kbd> khi không gõ chữ, <kbd>⌃F</kbd> khi không gõ chữ | — |
+| Hủy | <kbd>⌃&#91;</kbd> | — |
+| Duyệt thủy thủ đoàn | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
+| Các máy tính làm việc trước đó | — | — |
+| Các máy tính làm việc tiếp theo | — | — |
+| Tập trung vào một dự án | <kbd>G P</kbd> khi không gõ chữ, <kbd>⌃B S</kbd>, <kbd>⇧⌘P</kbd> | <kbd>G P</kbd> khi không gõ chữ, <kbd>Ctrl+B S</kbd>, <kbd>Ctrl+Shift+P</kbd> |
+| Hiện tất cả dự án | — | — |
+| Hiện thẻ trước đó | <kbd>⇧H</kbd> khi không gõ chữ, <kbd>⌃B P</kbd>, <kbd>⇧⌘&#91;</kbd>, <kbd>⇧⌘&#123;</kbd> | <kbd>Shift+H</kbd> khi không gõ chữ, <kbd>Ctrl+B P</kbd>, <kbd>Ctrl+Shift+&#91;</kbd>, <kbd>Ctrl+Shift+&#123;</kbd> |
+| Hiện thẻ tiếp theo | <kbd>⇧L</kbd> khi không gõ chữ, <kbd>⌃B N</kbd>, <kbd>⇧⌘&#93;</kbd>, <kbd>⇧⌘&#125;</kbd> | <kbd>Shift+L</kbd> khi không gõ chữ, <kbd>Ctrl+B N</kbd>, <kbd>Ctrl+Shift+&#93;</kbd>, <kbd>Ctrl+Shift+&#125;</kbd> |
+| Hiện thẻ mới tiếp theo | <kbd>⌥⇧⌘&#93;</kbd>, <kbd>⌥⇧⌘&#125;</kbd> | <kbd>Ctrl+Alt+Shift+&#93;</kbd>, <kbd>Ctrl+Alt+Shift+&#125;</kbd> |
+| Chuyển đổi giữa chồng thẻ và danh sách thẻ | <kbd>⇧⌘U</kbd> | <kbd>Ctrl+Shift+U</kbd> |
+| Đặt thẻ sang một bên | <kbd>Q</kbd> khi không gõ chữ, <kbd>⌃W C</kbd> khi không gõ chữ, <kbd>⌃B D</kbd>, <kbd>⇧⌘M</kbd> | <kbd>Q</kbd> khi không gõ chữ, <kbd>Ctrl+B D</kbd>, <kbd>Ctrl+Shift+M</kbd> |
+| Đặt mọi thẻ sang một bên hoặc đưa chúng trở lại | <kbd>⌥⇧⌘M</kbd> | <kbd>Ctrl+Alt+Shift+M</kbd> |
+| Nhấn Xong hoặc Đã hiểu trên ghi chú | — | — |
+| Từ chối mọi lựa chọn trên thẻ | — | — |
+| Phóng to hoặc khôi phục thẻ | <kbd>⌃W O</kbd> khi không gõ chữ, <kbd>⌃B Z</kbd> | <kbd>Ctrl+B Z</kbd> |
+| Tìm trong thẻ này | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
+| Tìm kết quả tiếp theo | <kbd>N</kbd> khi không gõ chữ, <kbd>⌘G</kbd> | <kbd>N</kbd> khi không gõ chữ, <kbd>Ctrl+G</kbd> |
+| Tìm kết quả trước đó | <kbd>⇧N</kbd> khi không gõ chữ, <kbd>⇧⌘G</kbd> | <kbd>Shift+N</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+G</kbd> |
+| Tìm trong thẻ này hoặc một tác vụ | <kbd>&#47;</kbd> khi không gõ chữ | <kbd>&#47;</kbd> khi không gõ chữ |
+| Di chuyển con trỏ trong thẻ | <kbd>⌃B &#91;</kbd> | <kbd>Ctrl+B &#91;</kbd> |
+| Chọn từ trong thẻ | <kbd>V</kbd> khi không gõ chữ | <kbd>V</kbd> khi không gõ chữ |
+| Đi tới vùng sửa đổi tiếp theo | <kbd>&#93; C</kbd> khi không gõ chữ | <kbd>&#93; C</kbd> khi không gõ chữ |
+| Đi tới câu hỏi tiếp theo | <kbd>&#125;</kbd> khi không gõ chữ, <kbd>⌘J</kbd> | <kbd>&#125;</kbd> khi không gõ chữ, <kbd>Ctrl+J</kbd> |
+| Đi tới câu hỏi trước đó | <kbd>&#123;</kbd> khi không gõ chữ, <kbd>⇧⌘J</kbd> | <kbd>&#123;</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+J</kbd> |
+| Đi tới câu hỏi chưa trả lời tiếp theo | — | — |
+| Chỉ vào một phần của thẻ | <kbd>⇧V</kbd> khi không gõ chữ, <kbd>⇧⌘A</kbd> | <kbd>Shift+V</kbd> khi không gõ chữ, <kbd>Ctrl+Shift+A</kbd> |
+| Lưu ảnh | <kbd>⌘S</kbd> | <kbd>Ctrl+S</kbd> |
+| Hiện hoặc ẩn chuỗi trao đổi của thẻ | <kbd>Z A</kbd> khi không gõ chữ, <kbd>⌘&#92;</kbd> | <kbd>Z A</kbd> khi không gõ chữ, <kbd>Ctrl+&#92;</kbd> |
+| Đi tới các tin nhắn mới trong chuỗi trao đổi | — | — |
+| Phát hoặc tạm dừng âm thanh của thẻ | — | — |
+| Hiện Thông tin | — | — |
+| Hiện Thẻ | — | — |
+| Hiện Hoạt động | — | — |
+| Hiện Thủy thủ | — | — |
+| Tiếp quản hoặc trả lại quyền điều khiển trình duyệt | — | — |
+| Đi tới địa chỉ của trình duyệt | <kbd>⌥⌘L</kbd> | <kbd>Ctrl+Alt+L</kbd> |
+| Đi tới trang trình duyệt | — | — |
+| Quay lại thẻ | — | — |
+| Chuyển tác vụ sang máy tính khác | — | — |
+| Đóng tác vụ là đã xong | — | — |
+| Sửa nhãn của tác vụ | — | — |
+| Hiện Trình duyệt | — | — |
+| Thẻ mục tiếp theo | <kbd>G T</kbd> khi không gõ chữ, <kbd>⌃⇥</kbd> | <kbd>G T</kbd> khi không gõ chữ |
+| Thẻ mục trước | <kbd>G ⇧T</kbd> khi không gõ chữ, <kbd>⌃⇧⇥</kbd> | <kbd>G Shift+T</kbd> khi không gõ chữ |
+| Tìm một tác vụ | <kbd>⌃B W</kbd>, <kbd>⌃B F</kbd>, <kbd>⇧⌘F</kbd> | <kbd>Ctrl+B W</kbd>, <kbd>Ctrl+B F</kbd>, <kbd>Ctrl+Shift+F</kbd> |
+| Mở bảng tác vụ | <kbd>G B</kbd> khi không gõ chữ, <kbd>⌘B</kbd> | <kbd>G B</kbd> khi không gõ chữ |
+| Tìm trên bảng tác vụ | — | — |
+| Hiện kho chờ | — | — |
+| Hiện các tác vụ đã xong | — | — |
+| Hiện các tác vụ đã bỏ qua | — | — |
+| Thu gọn tất cả các phần | — | — |
+| Mở rộng tất cả các phần | — | — |
+| Lọc tác vụ theo nhãn | — | — |
+| Nhóm các tác vụ | — | — |
+| Hiện tác vụ theo nhãn | — | — |
+| Di chuyển tác vụ đang chọn | — | — |
+| Mở Kiến thức | — | — |
+| Mở Cài đặt | <kbd>G S</kbd> khi không gõ chữ, <kbd>⌘,</kbd> | <kbd>G S</kbd> khi không gõ chữ, <kbd>Ctrl+,</kbd> |
+| Mở cài đặt Bàn phím | <kbd>&#63;</kbd> khi không gõ chữ, <kbd>⌃B &#63;</kbd> | <kbd>&#63;</kbd> khi không gõ chữ, <kbd>Ctrl+B &#63;</kbd> |
+| Sắp xếp các bảng | — | — |
+| Hiện bản cập nhật hiện có | — | — |
+| Cập nhật sau | — | — |
+| Cập nhật ngay | — | — |
+| Kiểm tra bản cập nhật | — | — |
+| Cập nhật máy tính của thuyền phó | — | — |
+| Xem có gì mới | — | — |
+| Gửi phản hồi | — | — |
+| Mở cuộc trò chuyện | — | — |
+| Hoàn tác tin nhắn gần nhất của bạn | — | — |
+| Mở Quy trình | — | — |
+| Mở thư mục quy trình của bạn | — | — |
+| Mở Sử dụng | — | — |
+| Mở Tự động hóa | — | — |
+| Mở Tích hợp | — | — |
+| Chuyển thiết lập kunchenguid&#47;firstmate sang đây | — | — |
+| Tạm dừng mọi tự động hóa | — | — |
+| Phát hoặc dừng nhạc nền | <kbd>⌥⌘P</kbd> | <kbd>Ctrl+Alt+P</kbd> |
+| Chọn nhạc nền | — | — |
+| Nhóm hình động thủy thủ đoàn theo dự án hoặc theo máy tính | — | — |
+| Chuyển đơn vị Sử dụng | — | — |
+| Mở Wrapped | — | — |
+| Kiểm tra lại hạn mức | — | — |
+| Đặt trình đọc hạn mức | — | — |
+| Kiểm tra mô hình mới | — | — |
+| Phóng to mọi thứ | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
+| Thu nhỏ mọi thứ | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
+| Trở về kích cỡ bình thường | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
+| Đi tới một thẻ | — | — |
+
+**Trong tin nhắn chính và ô trả lời của thẻ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Xóa ngược về đầu dòng | <kbd>⌃U</kbd> | — |
+| Xóa đến cuối dòng | <kbd>⌃K</kbd> | — |
+| Xóa từ trước con trỏ | <kbd>⌃W</kbd> | — |
+| Khôi phục phần vừa xóa | <kbd>⌃Y</kbd> | — |
+| Cuộn thẻ xuống | <kbd>PageDown</kbd> | <kbd>PageDown</kbd> |
+| Cuộn thẻ lên | <kbd>PageUp</kbd> | <kbd>PageUp</kbd> |
+
+**Trong tin nhắn chính**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Đưa lại tin nhắn gửi gần nhất | <kbd>↑</kbd> | <kbd>↑</kbd> |
+
+</TabItem>
+<TabItem label="Legacy">
+
+**Ở bất cứ đâu trong cửa sổ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Tìm kiếm lệnh | <kbd>⌘K</kbd> | <kbd>Ctrl+K</kbd> |
+| Đi tới tin nhắn chính | <kbd>⌘L</kbd> | <kbd>Ctrl+L</kbd> |
+| Đi tới phần trả lời của thẻ | <kbd>⇧⌘L</kbd> | <kbd>Ctrl+Shift+L</kbd> |
+| Đi tới nội dung của thẻ | — | — |
+| Đi tới các nút của thẻ | — | — |
+| Nhấn lựa chọn được khuyên dùng | <kbd>⌘1</kbd> | <kbd>Ctrl+1</kbd> |
+| Nhấn lựa chọn thứ hai | <kbd>⌘2</kbd> | <kbd>Ctrl+2</kbd> |
+| Nhấn lựa chọn thứ ba | <kbd>⌘3</kbd> | <kbd>Ctrl+3</kbd> |
+| Nhấn lựa chọn thứ tư | <kbd>⌘4</kbd> | <kbd>Ctrl+4</kbd> |
+| Đi tới phần cửa sổ tiếp theo | <kbd>F6</kbd> | <kbd>F6</kbd> |
+| Đi tới phần cửa sổ trước đó | <kbd>⇧F6</kbd> | <kbd>Shift+F6</kbd> |
+| Đi tới phần cửa sổ bên trái | — | — |
+| Đi tới phần cửa sổ bên dưới | — | — |
+| Đi tới phần cửa sổ bên trên | — | — |
+| Đi tới phần cửa sổ bên phải | — | — |
+| Di chuyển sang trái | — | — |
+| Di chuyển xuống | — | — |
+| Di chuyển lên | — | — |
+| Di chuyển sang phải | — | — |
+| Di chuyển lên đầu | — | — |
+| Di chuyển xuống cuối | — | — |
+| Cuộn lên một trang | — | — |
+| Cuộn xuống một trang | — | — |
+| Hủy | — | — |
+| Duyệt thủy thủ đoàn | <kbd>⇧⌘C</kbd> | <kbd>Ctrl+Shift+C</kbd> |
+| Các máy tính làm việc trước đó | — | — |
+| Các máy tính làm việc tiếp theo | — | — |
+| Tập trung vào một dự án | <kbd>⇧⌘P</kbd> | <kbd>Ctrl+Shift+P</kbd> |
+| Hiện tất cả dự án | — | — |
+| Hiện thẻ trước đó | <kbd>⇧⌘&#91;</kbd>, <kbd>⇧⌘&#123;</kbd> | <kbd>Ctrl+Shift+&#91;</kbd>, <kbd>Ctrl+Shift+&#123;</kbd> |
+| Hiện thẻ tiếp theo | <kbd>⇧⌘&#93;</kbd>, <kbd>⇧⌘&#125;</kbd> | <kbd>Ctrl+Shift+&#93;</kbd>, <kbd>Ctrl+Shift+&#125;</kbd> |
+| Hiện thẻ mới tiếp theo | <kbd>⌥⇧⌘&#93;</kbd>, <kbd>⌥⇧⌘&#125;</kbd> | <kbd>Ctrl+Alt+Shift+&#93;</kbd>, <kbd>Ctrl+Alt+Shift+&#125;</kbd> |
+| Chuyển đổi giữa chồng thẻ và danh sách thẻ | <kbd>⇧⌘U</kbd> | <kbd>Ctrl+Shift+U</kbd> |
+| Đặt thẻ sang một bên | <kbd>⇧⌘M</kbd> | <kbd>Ctrl+Shift+M</kbd> |
+| Đặt mọi thẻ sang một bên hoặc đưa chúng trở lại | <kbd>⌥⇧⌘M</kbd> | <kbd>Ctrl+Alt+Shift+M</kbd> |
+| Nhấn Xong hoặc Đã hiểu trên ghi chú | — | — |
+| Từ chối mọi lựa chọn trên thẻ | — | — |
+| Phóng to hoặc khôi phục thẻ | — | — |
+| Tìm trong thẻ này | <kbd>⌘F</kbd> | <kbd>Ctrl+F</kbd> |
+| Tìm kết quả tiếp theo | <kbd>⌘G</kbd> | <kbd>Ctrl+G</kbd> |
+| Tìm kết quả trước đó | <kbd>⇧⌘G</kbd> | <kbd>Ctrl+Shift+G</kbd> |
+| Tìm trong thẻ này hoặc một tác vụ | — | — |
+| Di chuyển con trỏ trong thẻ | — | — |
+| Chọn từ trong thẻ | — | — |
+| Đi tới vùng sửa đổi tiếp theo | — | — |
+| Đi tới câu hỏi tiếp theo | <kbd>⌘J</kbd> | <kbd>Ctrl+J</kbd> |
+| Đi tới câu hỏi trước đó | <kbd>⇧⌘J</kbd> | <kbd>Ctrl+Shift+J</kbd> |
+| Đi tới câu hỏi chưa trả lời tiếp theo | — | — |
+| Chỉ vào một phần của thẻ | <kbd>⇧⌘A</kbd> | <kbd>Ctrl+Shift+A</kbd> |
+| Lưu ảnh | <kbd>⌘S</kbd> | <kbd>Ctrl+S</kbd> |
+| Hiện hoặc ẩn chuỗi trao đổi của thẻ | <kbd>⌘&#92;</kbd> | <kbd>Ctrl+&#92;</kbd> |
+| Đi tới các tin nhắn mới trong chuỗi trao đổi | — | — |
+| Phát hoặc tạm dừng âm thanh của thẻ | — | — |
+| Hiện Thông tin | — | — |
+| Hiện Thẻ | — | — |
+| Hiện Hoạt động | — | — |
+| Hiện Thủy thủ | — | — |
+| Tiếp quản hoặc trả lại quyền điều khiển trình duyệt | — | — |
+| Đi tới địa chỉ của trình duyệt | <kbd>⌥⌘L</kbd> | <kbd>Ctrl+Alt+L</kbd> |
+| Đi tới trang trình duyệt | — | — |
+| Quay lại thẻ | — | — |
+| Chuyển tác vụ sang máy tính khác | — | — |
+| Đóng tác vụ là đã xong | — | — |
+| Sửa nhãn của tác vụ | — | — |
+| Hiện Trình duyệt | — | — |
+| Thẻ mục tiếp theo | — | — |
+| Thẻ mục trước | — | — |
+| Tìm một tác vụ | <kbd>⇧⌘F</kbd> | <kbd>Ctrl+Shift+F</kbd> |
+| Mở bảng tác vụ | <kbd>⌘B</kbd> | <kbd>Ctrl+B</kbd> |
+| Tìm trên bảng tác vụ | — | — |
+| Hiện kho chờ | — | — |
+| Hiện các tác vụ đã xong | — | — |
+| Hiện các tác vụ đã bỏ qua | — | — |
+| Thu gọn tất cả các phần | — | — |
+| Mở rộng tất cả các phần | — | — |
+| Lọc tác vụ theo nhãn | — | — |
+| Nhóm các tác vụ | — | — |
+| Hiện tác vụ theo nhãn | — | — |
+| Di chuyển tác vụ đang chọn | — | — |
+| Mở Kiến thức | — | — |
+| Mở Cài đặt | <kbd>⌘,</kbd> | <kbd>Ctrl+,</kbd> |
+| Mở cài đặt Bàn phím | — | — |
+| Sắp xếp các bảng | — | — |
+| Hiện bản cập nhật hiện có | — | — |
+| Cập nhật sau | — | — |
+| Cập nhật ngay | — | — |
+| Kiểm tra bản cập nhật | — | — |
+| Cập nhật máy tính của thuyền phó | — | — |
+| Xem có gì mới | — | — |
+| Gửi phản hồi | — | — |
+| Mở cuộc trò chuyện | — | — |
+| Hoàn tác tin nhắn gần nhất của bạn | — | — |
+| Mở Quy trình | — | — |
+| Mở thư mục quy trình của bạn | — | — |
+| Mở Sử dụng | — | — |
+| Mở Tự động hóa | — | — |
+| Mở Tích hợp | — | — |
+| Chuyển thiết lập kunchenguid&#47;firstmate sang đây | — | — |
+| Tạm dừng mọi tự động hóa | — | — |
+| Phát hoặc dừng nhạc nền | <kbd>⌥⌘P</kbd> | <kbd>Ctrl+Alt+P</kbd> |
+| Chọn nhạc nền | — | — |
+| Nhóm hình động thủy thủ đoàn theo dự án hoặc theo máy tính | — | — |
+| Chuyển đơn vị Sử dụng | — | — |
+| Mở Wrapped | — | — |
+| Kiểm tra lại hạn mức | — | — |
+| Đặt trình đọc hạn mức | — | — |
+| Kiểm tra mô hình mới | — | — |
+| Phóng to mọi thứ | <kbd>⌘+</kbd>, <kbd>⌘=</kbd>, <kbd>⌃+</kbd>, <kbd>⌃=</kbd> | <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+=</kbd> |
+| Thu nhỏ mọi thứ | <kbd>⌘-</kbd>, <kbd>⌃-</kbd> | <kbd>Ctrl+Minus</kbd> |
+| Trở về kích cỡ bình thường | <kbd>⌘0</kbd>, <kbd>⌃0</kbd> | <kbd>Ctrl+0</kbd> |
+| Đi tới một thẻ | — | — |
+
+**Trong tin nhắn chính và ô trả lời của thẻ**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Xóa ngược về đầu dòng | <kbd>⌃U</kbd> | — |
+| Xóa đến cuối dòng | <kbd>⌃K</kbd> | — |
+| Xóa từ trước con trỏ | <kbd>⌃W</kbd> | — |
+| Khôi phục phần vừa xóa | <kbd>⌃Y</kbd> | — |
+| Cuộn thẻ xuống | <kbd>PageDown</kbd> | <kbd>PageDown</kbd> |
+| Cuộn thẻ lên | <kbd>PageUp</kbd> | <kbd>PageUp</kbd> |
+
+**Trong tin nhắn chính**
+
+| Lệnh | Mac | Linux và Windows |
+| --- | --- | --- |
+| Đưa lại tin nhắn gửi gần nhất | <kbd>↑</kbd>, <kbd>⌃P</kbd> | <kbd>↑</kbd> |
+
+</TabItem>
+</Tabs>

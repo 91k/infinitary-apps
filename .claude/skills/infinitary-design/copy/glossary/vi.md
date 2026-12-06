@@ -14,6 +14,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | A phone (the item under Devices) | Một điện thoại | |
 | a stronger model | mô hình mạnh hơn | "Đã chuyển sang mô hình mạnh hơn". |
 | account | tài khoản | |
+| action (an integration's) | thao tác | "Các thao tác của {name}"; kept apart from "tác vụ" (task). |
 | agent plugins | plugin tác nhân | Only the plugins turned on in the person's coding agent; a panel stays "bảng". |
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | tác nhân dùng AI | "các tác nhân AI" for AI agents in general. |
 | Allow (secrets approval button) | Cho phép | |
@@ -22,6 +23,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | allowance reader (a command that reads an allowance Infinitary cannot) | trình đọc hạn mức | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | Luôn cho phép | Saves one exact run for any task. |
 | Appearance | Giao diện | |
+| Approve and build / Save and defer (a plan card's buttons) | Duyệt và xây dựng / Lưu và để sau | |
 | Approves secret uses (switch) | Duyệt việc dùng bí mật | The computer's Settings → Devices should show the same words. |
 | Ask before merging | Hỏi trước khi gộp | |
 | Asks first | Hỏi trước | |
@@ -31,6 +33,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | batched pull request | pull request theo lô | |
 | borderless (a game's display mode) | không viền | As games name it in their display settings. |
 | branch | nhánh | |
+| brief (a crewmate's) | bản giao việc | |
 | bring up to date | cập nhật | Replaces rebase and conflict; "không thể cập nhật". |
 | browser | trình duyệt | |
 | builder (the crewmate whose change a review reads) | người xây dựng | The crewmate whose change a review reads; "nhà cung cấp của người xây dựng". |
@@ -40,6 +43,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | captain | thuyền trưởng | The word a ship's crew uses; lowercase mid-sentence ("Chào mừng đến với Infinitary, thuyền trưởng."). |
 | card | thẻ | |
 | Chat (card button) | Chat | The button is shown in English in every language; pages name it as shown. |
+| checksum | mã kiểm tra | "mã kiểm tra SHA-256". |
 | claim (a recorded relationship) | nhận định | "Đã ghi nhận nhận định". |
 | clipboard | bộ nhớ tạm | Where Copy value puts a secret's value. |
 | clone | sao chép kho (clone) | "đã clone", never "sao chép tệp". |
@@ -65,6 +69,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Diagnostics (Sharing) | Chẩn đoán | The Sharing switch's name. |
 | direction (a standing instruction in Knowledge) | chỉ dẫn | A standing instruction in Knowledge. |
 | discard | hủy bỏ | "Đã hủy bỏ", "Không thể hủy bỏ". |
+| disk image (.dmg) | ảnh đĩa | macOS's own word. |
 | Done / Got it (a note's button) | Xong / Đã hiểu | |
 | drop (a task) | bỏ qua | "Đã bỏ qua", kept apart from "hủy bỏ" (discard). |
 | End access (on a secret's row) | Kết thúc quyền truy cập | Ends what Allow for this task allowed. |
@@ -76,6 +81,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | feedback (/feedback, to Infinitary's maker) | phản hồi | "Gửi phản hồi". |
 | fetch (a server's list of models) | lấy danh sách | "Lấy từ máy chủ", "Đang lấy…". |
 | file (to the backlog) | đưa vào kho chờ | Only for the backlog. |
+| file chip (an attachment in the message box) | chip tệp | Never "thẻ", which is a card. |
 | fingerprint (a computer's key) | dấu vân tay | |
 | first mate | thuyền phó | A ship's second-in-command; common noun, lowercase mid-sentence ("thuyền phó của bạn"), "Thuyền phó" as a short label or sentence start. |
 | fold (where an iPhone Duo folds) | nếp gấp | |
@@ -142,6 +148,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | pull request | pull request | Kept as GitHub's Vietnamese usage says it; "PR #N" in mono. |
 | purge (task data) | xóa sạch | "Xóa sạch dữ liệu tác vụ", "Đã xóa {count} tác vụ". |
 | push | đẩy lên | "Đã đẩy nhánh lên". |
+| Put aside (a card) | Đặt sang một bên | |
 | put off (a card, until a time, an event or your word) | đã hoãn | |
 | put off by you (sub-line under Working) | bạn đã hoãn | |
 | queued | đang xếp hàng | |
@@ -153,6 +160,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Reasoning | Suy luận | None / Minimal / Low / Medium / High / Extra high: Không / Tối thiểu / Thấp / Trung bình / Cao / Rất cao. |
 | rebase merges, merge commits (the host's settings) | gộp kiểu rebase, commit gộp | Named only as the settings where the project lives; the app's own action stays "cập nhật". |
 | rebase, conflict (never said) | cập nhật, không khớp với | "không khớp với công việc mới hơn trong dự án". |
+| Recommended (an option's tag on a card question) | Đề xuất | |
 | relay (Infinitary's push relay) | trạm chuyển tiếp của Infinitary | Passes sealed notifications and notes it cannot read; a sealed note is "ghi chú niêm phong". |
 | released (closed through an outside process) | đã phát hành | "Đã phát hành bên ngoài tác vụ này". |
 | Remote Login (macOS's own name) | Đăng nhập từ xa | macOS's own Vietnamese name in Sharing. |
@@ -164,6 +172,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | repository (one of a project's) | kho lưu trữ | "Thêm kho lưu trữ", "{count} kho lưu trữ". |
 | reset (Infinitary on this computer) | đặt lại | Settings → General's row that deletes everything the app keeps on this computer; apart from "xóa sạch" (purge tasks). |
 | resets | đặt lại | "đặt lại vào Th 6" for an allowance. |
+| retire (a direction) | ngừng dùng | "Đã ngừng dùng"; kept apart from "gỡ bỏ" (Remove). |
 | review | rà soát | "Đã qua rà soát". |
 | revision (of a knowledge record) | phiên bản | Kept apart from "rà soát" (review). |
 | rigor levels: Quick, Default, Careful | Nhanh, Mặc định, Cẩn thận | The setting is "Độ kỹ lưỡng"; "{care} rigor" is "Độ kỹ lưỡng {care}". |
@@ -179,6 +188,8 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Settings | Cài đặt | Follows Apple's Vietnamese; macOS's own is "Cài đặt hệ thống". |
 | sign in / sign in again | đăng nhập / đăng nhập lại | |
 | sign-in | đăng nhập | "tài khoản đăng nhập GitHub của bạn", "đăng nhập {place} của ứng dụng". |
+| Something else (a card question's last option) | Điều khác | |
+| standing direction | chỉ dẫn cố định | As the card's "Có, và đặt làm chỉ dẫn cố định". |
 | standing reply (your words kept on a task, which pass its holds) | phản hồi cố định | |
 | start | bắt đầu / khởi chạy | "Đã khởi chạy", "Bắt đầu dự án mới". |
 | starter | gợi ý mở đầu | A sentence start the person finishes. |
@@ -193,6 +204,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Take control / Return control (browser) | Tiếp quản / Trả lại quyền điều khiển | |
 | task | tác vụ | |
 | task board / its lanes | bảng tác vụ / Đang chờ bạn, Kho chờ, Đang xếp hàng, Đang làm, Xong · 7 ng | |
+| terminal | cửa sổ dòng lệnh | "Terminal" stays as written when it names the macOS app. |
 | Text size; Text Size, Control Center (iOS's own names) | Cỡ chữ; Cỡ chữ, Trung tâm điều khiển | iOS's own Vietnamese names for the control. |
 | the checks | các kiểm tra | "Các kiểm tra đã đạt", "Các kiểm tra thất bại", "Các kiểm tra đang chạy". |
 | the project's host | máy chủ dự án | |
@@ -201,6 +213,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | Theme: Device / Dark / Light | Chủ đề: Theo thiết bị / Tối / Sáng | Kept apart from Appearance ("Giao diện"). |
 | this computer | máy tính này | |
 | thread (a card's) | chuỗi trao đổi | "chuỗi trao đổi của thẻ". |
+| ticket (an outside work item) | phiếu | |
 | token (a custom API's sign-in token) | mã thông báo | "Lệnh lấy mã thông báo"; billable model tokens stay "token". |
 | token, OAuth, credential (never said) | đăng nhập, khóa | "token" appears only for billable model tokens, as English "tokens" does. |
 | Turn on / Turn off | Bật / Tắt | |
@@ -213,6 +226,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | user (another user account on this computer) | người dùng | "as {user}" is "dưới tên người dùng {user}". |
 | waiting on others (sub-line under Working) | đang chờ người khác | |
 | where the project lives | nơi lưu trữ dự án | |
+| widget (Home Screen) | tiện ích | iOS's own word; Home Screen is "Màn hình chính". |
 | window wash | lớp phủ cửa sổ | The theme color laid over the blurred background. |
 | working copy | bản sao làm việc | |
 | workspace (the personal one) | không gian làm việc | |

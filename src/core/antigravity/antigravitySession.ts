@@ -10,6 +10,7 @@ import * as m from "@shared/i18n/messages.generated";
 import type { Reasoning } from "@shared/reasoning";
 import { hostEnv, withTaskShell } from "../hostEnv";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
+import { hostPlatform } from "../platform";
 import { stageRunbookSkills } from "../runbooks/runbooks";
 import { modelTurnsErrorMessage, outputCapErrorMessage } from "../session/bounds";
 import {
@@ -285,8 +286,19 @@ export type AntigravitySessionDeps = {
    * the kinds the app keeps for a while (`IntegrationsService.kept`).
    */
   seatWithheld?: () => readonly string[];
+  /** Platform override for tests; defaults to `hostPlatform()`. */
+  platform?: NodeJS.Platform;
 };
 
+/**
+ * What an Antigravity crewmate on Windows is told about its shell
+ * (docs/antigravity-client.md, "Instructions"): the program runs commands in
+ * PowerShell there (PowerShell 7 when installed, else Windows PowerShell 5.1),
+ * not bash, and the task commands' Windows launchers run in PowerShell by name.
+ */
+// i18n-exempt: served to the crewmate's model, never shown
+export const ANTIGRAVITY_WINDOWS_SHELL =
+  "On Windows, your shell commands run in PowerShell (PowerShell 7 when installed, otherwise Windows PowerShell 5.1), not bash. Infinitary's task commands (such as infinitary-load-axi, infinitary-stops-axi, infinitary-browser-axi, infinitary-secrets-axi, infinitary-files-axi and infinitary-integrations-axi) run there by name. When calling a task command from PowerShell, pass compact JSON (no spaces outside JSON strings, using \\u0022 for a quote inside a JSON string), use single quotes inside plain words, wrap a spaceless word holding & | < > in double quotes inside single quotes (as '\"R&D\"'), and pass untrusted text through a file where the command takes one (such as infinitary-feedback-axi draft --body-file). Quote browser refs such as '@g1:e5' or write them without @ (g1:e5), because PowerShell reads a bare @ref as splatting.";
 /** A refusal that carries the class it was typed with, when the program typed it. */
 class AntigravityRefusal extends Error {
   constructor(
@@ -1460,6 +1472,9 @@ export class AntigravitySession implements ModelSession {
     const parts = [this.spec.instructions.base];
     if (this.instructions?.text) parts.push(this.instructions.text);
     if (this.fieldGuide) parts.push(this.fieldGuide);
+    if ((this.deps.platform ?? hostPlatform()) === "win32") {
+      parts.push(ANTIGRAVITY_WINDOWS_SHELL);
+    }
     const project = projectInstructions(this.spec.cwd);
     if (project) {
       parts.push(

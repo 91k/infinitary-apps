@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { buildLoadSupervisor } from "../../scripts/build-load-supervisor";
 import { scratchDir } from "./scratchDirs";
@@ -15,7 +15,8 @@ import { scratchDir } from "./scratchDirs";
  */
 export async function bundleAxiProcess(): Promise<string> {
   buildLoadSupervisor();
-  const root = resolve(__dirname, "../..");
+  // Read from this file's own address so both Vitest and Playwright's ESM loader find the repo root.
+  const root = fileURLToPath(new URL("../..", import.meta.url));
   const outDir = scratchDir("infinitary-axi-process-");
   const sqlite = pathToFileURL(
     createRequire(join(root, "package.json")).resolve("better-sqlite3"),

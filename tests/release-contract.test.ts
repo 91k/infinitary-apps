@@ -502,6 +502,27 @@ describe("electron-builder configuration", () => {
       expect(statSync(path).mode & 0o111, name).toBe(0o111);
       expect(readFileSync(path).equals(launcher), name).toBe(true);
     }
+    // INF-9314 part 2: Windows PowerShell launchers beside every crew task command,
+    // never beside the captain's own infinitary-axi or infinitary-inbox-axi.
+    const winLaunch = join(root, "resources/axi-bin/infinitary-win-launch");
+    expect(lstatSync(winLaunch).isFile(), "infinitary-win-launch").toBe(true);
+    expect(statSync(winLaunch).mode & 0o111, "infinitary-win-launch").toBe(0o111);
+    const cmdLauncher = readFileSync(join(root, "resources/axi-bin/infinitary-load-axi.cmd"));
+    for (const name of [
+      "infinitary-browser-axi",
+      "infinitary-feedback-axi",
+      "infinitary-files-axi",
+      "infinitary-integrations-axi",
+      "infinitary-load-axi",
+      "infinitary-secrets-axi",
+      "infinitary-stops-axi",
+    ]) {
+      const cmdPath = join(root, "resources/axi-bin", `${name}.cmd`);
+      expect(lstatSync(cmdPath).isFile(), `${name}.cmd`).toBe(true);
+      expect(readFileSync(cmdPath).equals(cmdLauncher), `${name}.cmd`).toBe(true);
+    }
+    expect(existsSync(join(root, "resources/axi-bin/infinitary-axi.cmd"))).toBe(false);
+    expect(existsSync(join(root, "resources/axi-bin/infinitary-inbox-axi.cmd"))).toBe(false);
   });
 
   it("ships the app's own git helper outside the archive, executable", () => {

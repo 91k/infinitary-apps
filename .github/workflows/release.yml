@@ -189,6 +189,9 @@ jobs:
       verify_required: ${{ steps.verification.outputs.required }}
       main_run: ${{ steps.main-proof.outputs.url }}
       main_journeys: ${{ steps.main-proof.outputs.journeys }}
+      journey_lanes: ${{ steps.main-proof.outputs.journey_lanes }}
+      record_lanes: ${{ steps.main-proof.outputs.record_lanes }}
+      record_omitted: ${{ steps.main-proof.outputs.record_omitted }}
       alpha_run: ${{ steps.verification.outputs.alpha_run }}
       release_repository: ${{ steps.destination.outputs.repository }}
       download_base: ${{ steps.destination.outputs.download_base }}
@@ -366,6 +369,18 @@ jobs:
             // them too, so the alpha runs no lane (the captain on INF-2508:
             // "Keep every journey in the batch, and let an alpha reuse them").
             core.setOutput('journeys', proof.journeys ? 'true' : 'false');
+            // A partly covered main run: each lane passed in the batch run on
+            // its first try or in main's run, and the alpha runs the journey
+            // lanes the batch did not pass on its first try, alone.
+            if (proof.lanes) {
+              const listed = (lanes) => lanes.length === 0 ? 'none' : lanes.join(', ');
+              core.setOutput('journey_lanes', proof.missing.length === 0 ? '' : JSON.stringify(proof.missing));
+              core.setOutput('record_lanes', proof.missing.length === 0 ? 'none' : `${listed(proof.missing)} (journey lanes batch run ${proof.batchUrl} did not pass on its first try)`);
+              core.setOutput('record_omitted', `${listed(proof.lanes.batch)} passed in batch run ${proof.batchUrl} on its first try; ${listed(proof.lanes.main)} passed in rolling main ${proof.url}; not repeated here`);
+              await core.summary.addHeading('Inherited rolling-main verification')
+                .addRaw(`Batch run ${proof.batchUrl} passed ${listed(proof.lanes.batch)} on the exact alpha source's files on its first try, and main's run ${proof.url} passed ${listed(proof.lanes.main)}: they are reused, not repeated. This release runs ${listed(proof.missing)} itself, and its release-specific gates.`).write();
+              return;
+            }
             await core.summary.addHeading('Inherited rolling-main verification')
               .addRaw(proof.journeys
                 ? `The full check passed on the exact alpha source's files in ${proof.url}, with every journey: every lane is reused, not repeated. This release runs its release-specific gates.`
@@ -492,10 +507,10 @@ jobs:
             })).map(job => ({...job, name: legacyJobName(job.name)}));
             const green = job => job.status === 'completed' && job.conclusion === 'success';
             const passed = name => jobs.some(job => job.name === name && green(job));
-            const {alphaVerification, proveMain} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/main-alpha-proof.mjs`).href);
+            const {alphaLanes, alphaRanLanes, alphaVerification, proveMain} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/main-alpha-proof.mjs`).href);
             // Inheritance replaces an omitted broad check, never a failed,
             // pending or partial direct verification in the alpha release.
-            const own = alphaVerification(jobs);
+            const own = alphaVerification(jobs) ?? (alphaRanLanes(jobs) ? 'lanes' : null);
             if (!own) {
               core.setFailed(`Alpha ${alpha} cannot be promoted: its release run ${run.html_url} did not pass every check lane in its latest attempt.`);
               return;
@@ -522,6 +537,16 @@ jobs:
                 core.setFailed(`Alpha ${alpha} cannot be promoted: neither its release run ${run.html_url} nor the run it reused, ${proof.url}, ran every journey.`);
                 return;
               }
+              // An alpha that ran some journey lanes alone stands only for
+              // the ones a partly covered main run left to it.
+              if (own === 'lanes') {
+                const ran = alphaLanes(jobs);
+                const left = proof.missing ? proof.missing.filter((lane) => !ran.has(lane)) : ['every journey lane'];
+                if (left.length > 0) {
+                  core.setFailed(`Alpha ${alpha} cannot be promoted: neither its release run ${run.html_url} nor the runs it reused passed ${left.join(', ')}.`);
+                  return;
+                }
+              }
               mainUrl = proof.url;
             }
             // Its update check on Apple silicon (INF-1900; Intel is best effort), or,
@@ -536,6 +561,7 @@ jobs:
             core.setOutput('alpha_run', run.html_url);
             const where = own === 'all' ? `in alpha ${alpha}, ${run.html_url}`
               : own === 'journeys' ? `for alpha ${alpha}: every journey in its run ${run.html_url}, the rest in ${mainUrl}`
+              : own === 'lanes' ? `for alpha ${alpha}: the journey lanes its batch did not pass on its first try in its run ${run.html_url}, the rest in ${mainUrl} and the batch run it names`
               : `for alpha ${alpha} in ${mainUrl}, which its run ${run.html_url} reused`;
             await core.summary.addHeading('Inherited alpha verification')
               .addRaw(`Verification lanes omitted, not passed here: linux-checks, linux-e2e and mac passed ${where}. The signing job's gates and the download gates still run.`)
@@ -712,7 +738,9 @@ jobs:
   # the signing job runs beside it. One that reuses main's exact-source checks
   # runs the journeys part, every journey on Linux and the Mac, which main no
   # longer runs (INF-2480); one whose swept batch ran every journey on its
-  # files reuses every lane and omits this call (INF-2508); any other alpha
+  # files reuses every lane and omits this call (INF-2508); one a batch partly
+  # covered runs only the journey lanes that batch did not pass on its first
+  # try, which every other lane's proof leaves to it; any other alpha
   # runs every lane. A stable omits the reusable workflow, relying on its
   # alpha's run (no green skipped lanes).
   # It waits for the phone check, as the Linux packages do, so a failed phone
@@ -726,6 +754,7 @@ jobs:
       trigger: ${{ needs.resolve.outputs.trigger }}
       ref: ${{ needs.resolve.outputs.source_commit }}
       part: ${{ needs.resolve.outputs.main_run != '' && 'journeys' || 'all' }}
+      lanes: ${{ needs.resolve.outputs.journey_lanes }}
       # Publishing or dry run, its Linux jobs run on GitHub's hosted machines
       # (docs/testing.md, "A release's hosted machines").
       hosted: true
@@ -804,7 +833,7 @@ jobs:
       hosted: true
       profile: ${{ needs.resolve.outputs.channel }}
       mac_runner: ${{ needs.resolve.outputs.dry_run == 'false' && fromJSON(vars.MAC_QUEUES || '{}').release_split || '' }}
-      batch_retry_lanes: ${{ needs.read-mac-retry.outputs.lanes }}
+      lanes: ${{ needs.read-mac-retry.outputs.lanes }}
 
   # The Linux packages of this release (docs/linux-packages.md), for both
   # channels, a stable promotion included: built at the release's version
@@ -2806,8 +2835,8 @@ jobs:
         if: always()
         continue-on-error: true
         env:
-          LANES: ${{ (needs.resolve.outputs.verify_required != 'true' || needs.resolve.outputs.main_journeys == 'true') && 'none' || needs.resolve.outputs.main_run != '' && 'linux-e2e, parallel and desktop (every journey)' || 'linux-checks, linux-e2e, mac, parallel and desktop' }}
-          OMITTED: ${{ needs.resolve.outputs.main_journeys == 'true' && format('linux-checks, linux-e2e, mac, parallel and desktop; inherited from {0}, not repeated here', needs.resolve.outputs.main_run) || needs.resolve.outputs.main_run != '' && format('linux-checks and mac; inherited from rolling main {0}, not repeated here', needs.resolve.outputs.main_run) || needs.resolve.outputs.verify_required == 'true' && 'none' || 'linux-checks, linux-e2e, mac, parallel and desktop; inherited from the published alpha, not passed in this run' }}
+          LANES: ${{ needs.resolve.outputs.record_lanes != '' && needs.resolve.outputs.record_lanes || (needs.resolve.outputs.verify_required != 'true' || needs.resolve.outputs.main_journeys == 'true') && 'none' || needs.resolve.outputs.main_run != '' && 'linux-e2e, parallel and desktop (every journey)' || 'linux-checks, linux-e2e, mac, parallel and desktop' }}
+          OMITTED: ${{ needs.resolve.outputs.record_omitted != '' && needs.resolve.outputs.record_omitted || needs.resolve.outputs.main_journeys == 'true' && format('linux-checks, linux-e2e, mac, parallel and desktop; inherited from {0}, not repeated here', needs.resolve.outputs.main_run) || needs.resolve.outputs.main_run != '' && format('linux-checks and mac; inherited from rolling main {0}, not repeated here', needs.resolve.outputs.main_run) || needs.resolve.outputs.verify_required == 'true' && 'none' || 'linux-checks, linux-e2e, mac, parallel and desktop; inherited from the published alpha, not passed in this run' }}
           SHA256: ${{ needs.release.outputs.sha256 }}
           HANDOFF: artifacts ${{ needs.release.outputs.handoff_id || 'none' }}, manifest sha256 ${{ needs.release.outputs.handoff_manifest || 'none' }}, from attempt ${{ needs.upload.outputs.attempt || 'unread' }}
           GATES: >-

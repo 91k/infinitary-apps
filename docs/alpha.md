@@ -320,6 +320,7 @@ The switch lists `alpha` and `stable`; releases of either channel also update th
   The stable's source is the alpha tag's own commit, so nothing differs from what that run checked.
   The run must have succeeded with every lane's latest execution completed successfully, each Linux journey shard included.
   An alpha that ran only the journeys part, with no Linux checks job, needs complete Linux shard sets and also validated exact-source main proof for the rest.
+  An automatic alpha that ran only some journey lanes, after a partly covered main run, is promoted only when main's proof, read again, names no journey lane its run did not pass (`alphaLanes` in `scripts/main-alpha-proof.mjs`).
   An automatic alpha that ran no lane reused every one, so it is promoted only when the run it reused also holds complete Linux shard sets: its swept batch's, or a main run from before INF-2480, which carried every journey (`scripts/main-alpha-proof.mjs`).
   Reuse reads GitHub's run and latest per-job executions, requires a trusted main push, or the after-merge signal of the team queue this project merged through before, and the full-check owners, the Linux checks and the three Mac jobs (or, in a run from before INF-2779, the one `mac` job), and refuses skipped required owners, partial, cancelled, failed or other-source results.
   The Linux checks are the `linux-checks` lane and every Linux test group's complete set, or, in a run from before INF-2646 split them, the one `linux-checks` job that ran them all (`scripts/main-alpha-proof.mjs`).
@@ -530,6 +531,7 @@ It starts the cut by dispatch, naming its own run, rather than by a completion t
 A check started by hand dispatches nothing.
 The dispatched release uses the checked source, not main's newer head, waits for that main run to end, since it starts during the run's last job, and runs only the journeys part of the full check, which main leaves to the release (INF-2480, the captain: "old set at the release check only, from the first piece on").
 A source the swept batch checked with every journey runs no part: the batch already ran them on its files (the captain on INF-2508: "Keep every journey in the batch, and let an alpha reuse them").
+A source a batch only partly covered, because it changed its own check and did not pass every lane on its first try, runs only the journey lanes that batch did not pass on its first try (`docs/testing.md`, "The swept batch").
 Main runs no phone check ("An alpha does not wait on the phone check", below).
 A failed, cancelled or incomplete main run cuts nothing; main's waiting-version coalescing and fix-forward process stay unchanged.
 A push that merged an outside contributor's pull request cuts no alpha of its own: its main run leaves it to the next batch and ends cancelled, and the next batch's alpha ships it (`docs/testing.md`, "Main's desktop release check").
@@ -538,6 +540,7 @@ A push that merged an outside contributor's pull request cuts no alpha of its ow
    The resolver reads the completed successful trusted main run, started by a push or, before this project merged in batches of the person's own, by its team queue's after-merge signal, and every latest per-job execution from GitHub.
    It requires the full-check owners, the Linux checks (the `linux-checks` lane and every Linux test group) and `mac`, at exactly the source being released.
    A covered main run, whose files a passed swept batch already checked, names that batch run instead; the resolver then reads the batch run's two owners and requires the tree its batch checks name to be the source's tree, and accepts a batch that passed on its confirm, whose failed jobs the confirm ran again (`docs/testing.md`, "The swept batch").
+   A partly covered main run names its batch run too; the resolver then requires that batch run's tree to be the source's, every job of main's run to have passed or skipped, and each lane main's full check runs to have passed in the batch run on its first try or in main's run, and it outputs the journey lanes the batch run did not pass on its first try (`verifyPartlyCoveredMain` in `scripts/main-alpha-proof.mjs`).
    The batch run is a batch pull request's own (`docs/testing.md`, "A batch pull request"), or, for a source merged before then, a run of the team queue.
    Each GitHub read in the resolve job's scripts (the gate's, this proof's and a stable's inherited verification) waits out a server error (HTTP 5xx, 408 or 429) or a lost connection, 30 seconds apart for up to 30 minutes, naming each wait in the job's log, as the phone job's reads do (`scripts/github-patience.mjs`), since GitHub answers server errors for many minutes during its own incidents.
    Any other answer, such as a 404, fails the read at once.
@@ -548,7 +551,8 @@ A push that merged an outside contributor's pull request cuts no alpha of its ow
 3. **Run release-only gates and publish.**
    Phone availability, Linux package installation, signing, notarization, actual signed update and public-download checks still run.
    Every journey runs on Linux and the Mac in `verify.yml`'s journeys part, and the update check and publication wait for it, unless the swept batch's run already holds every journey for these files.
-   Only the reused `verify.yml` coverage is skipped, and the summary names it inherited, not passed here.
+   After a partly covered main run, `verify.yml` runs only the journey lanes its proof left, through its `lanes` list, beside signing.
+   Only the reused `verify.yml` coverage is skipped, and the summary names it inherited, not passed here; the release record's lanes and omitted lines name the run each lane passed in: the batch run on its first try, main's run, or this one.
    A failed job stops the rest of the cut about two minutes later ("Failed alpha checks" above), so main's next check, which waits for a running cut, starts soon after.
    The source tag `v<version>` names the exact checked commit.
 
@@ -669,7 +673,7 @@ Read the named job's log on a failure wake; a release run outcome is not a pull 
    `gh workflow run release.yml --ref main -f channel=stable -f promote=<alpha version> -f highlights=<lead>,<second>,<third>` (for example `0.1.31-alpha.40`, and the picked changes' entry ids).
    The resolver refuses unless the alpha has a source tag `v<alpha>`, its numeric core is newer than the latest stable, and it carries a feat, fix or breaking change since that stable.
    It also refuses a live stable without highlights, and highlights that are not one to three different entry ids.
-   The resolve job then refuses unless the alpha's release run has every lane's latest execution passed, its journeys part passed beside validated exact-source main proof, or it ran no lane beside proof that carried every journey ("Full alpha checks, inherited stable checks").
+   The resolve job then refuses unless the alpha's release run has every lane's latest execution passed, its journeys part passed beside validated exact-source main proof, it ran only some journey lanes, each passed, and main's proof names no journey lane it did not pass, or it ran no lane beside proof that carried every journey ("Full alpha checks, inherited stable checks").
 3. **Release.**
    The run builds the alpha tag's own commit as the alpha's numeric core, `X.Y.Z`, signs and publishes it, and tags `vX.Y.Z` on that same commit.
    Its notes job writes the picks into the stable's catalog as its only highlights, in order, and clears every other rank (`docs/release-notes.md` "The release check").

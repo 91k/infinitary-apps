@@ -1,4 +1,6 @@
 {
+  "crewmateAccountSwitchFailed": "{task} không thể chuyển tài khoản: {detail}",
+  "crewmateAccountSwitchedNewConversation": "Bạn đã chuyển tác vụ này sang {account}; nó sẽ bắt đầu một cuộc trò chuyện mới tại đó.",
   "crewmateApp": "Từ ứng dụng",
   "crewmateBrief": "Tóm tắt yêu cầu",
   "crewmateCard": "Thẻ",
@@ -58,6 +60,7 @@
   "crewmateStoppedCaptain": "Bạn đã dừng lượt của nó.",
   "crewmateStoppedFirstmate": "Thuyền phó của bạn đã dừng lượt của nó.",
   "crewmateStopping": "Đang dừng…",
+  "crewmateSwitchAfterTurn": "{task} sẽ chuyển sau khi kết thúc lượt.",
   "crewmateSwitchAlreadyThere": "{task} đã chạy trên tài khoản đó rồi.",
   "crewmateSwitchBusy": "{task} đang làm việc, nên nó vẫn ở tài khoản hiện tại cho đến khi hết lượt.",
   "crewmateSwitchDone": "{task} đã chuyển sang {account}; cuộc trò chuyện vẫn được giữ nguyên.",
@@ -66,6 +69,7 @@
   "crewmateSwitchNoModel": "{task} không có mô hình nào để mở lại.",
   "crewmateSwitchNotForProject": "{task} vẫn ở tài khoản hiện tại: mục Dùng cho của tài khoản đó không bao gồm dự án của tác vụ.",
   "crewmateSwitchNotRunning": "Tác vụ đó hiện không chạy.",
+  "crewmateSwitchOtherProvider": "{task} chạy trên nhà cung cấp khác, nên nó vẫn ở tài khoản hiện tại.",
   "crewmateUndelivered": "chưa từng được gửi tới",
   "crewmateUnreadable": "Không thể đọc cuộc trò chuyện của thủy thủ này.",
   "crewmateWaiting": "Đang chờ bạn",

@@ -8,5 +8,6 @@
   },
   "filePreparing": "Đang chuẩn bị",
   "fileReady": "Sẵn sàng",
-  "fileReadyAnnounce": "{name} đã sẵn sàng"
+  "fileReadyAnnounce": "{name} đã sẵn sàng",
+  "fileStaysOnComputer": "Vẫn ở trên máy tính này"
 }

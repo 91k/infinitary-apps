@@ -62,7 +62,8 @@ export function isFreezeRecorderEnabled(build: {
  * debugger pause, which this used, read every frame's scopes on the main
  * thread and added tens of milliseconds to the stall it named (INF-4535).
  * Once it has handed over a previous run's
- * unfinished stalls it says `{ recovered: true }`. The incident start is written before asking for names; completion adds the
+ * unfinished stalls it says `{ recovered: true }`. The incident start is written right after asking for names, in the same
+ * turn, so the record's rewrite never delays the request; completion adds the
  * processor time when the next heartbeat arrives, and the stall's length as
  * the gap between the two heartbeats' stamps, so nothing the watchdog does
  * after noticing it counts in it. A gap the watchdog did not see while it
@@ -113,7 +114,10 @@ try {
 // for the stack's frames alone: it reads no scope, formats no error and
 // leaves the app's own stack settings untouched, so it names a stall held
 // inside the app's own error formatting too. It reads the innermost 200
-// frames, the most it gives, and leaves out this script's own.
+// frames, the most it gives, and leaves out this script's own. It stamps the
+// read on the monotonic clock the heartbeats carry, so the watchdog tells a
+// path read inside the stall from one read after the heartbeat that ended it,
+// in whichever order the answer and that heartbeat reach it.
 function readCallPath() {
   const sites = process.getBuiltinModule("node:util").getCallSites(200);
   const own = sites.find((site) => site.functionName === "readCallPath")?.scriptId;
@@ -127,7 +131,7 @@ function readCallPath() {
       column: site.columnNumber ?? site.column,
     });
   }
-  return frames;
+  return { frames, at: process.hrtime.bigint().toString() };
 }
 const READ_CALL_PATH = "(" + readCallPath.toString() + ")()\n//# sourceURL=infinitary-freeze-capture";
 
@@ -484,7 +488,8 @@ function write(done) {
   const wallMs = Math.round(wallMsExact);
   const cpuMs = Math.round(cpuMsExact);
   done.cpuShare = wallMsExact > 0 ? Math.round((Math.min(cpuMsExact, wallMsExact) / wallMsExact) * 1000) / 1000 : 0;
-  const uncertain = cpuMs * 2 < wallMs ? "waited" : done.late ? "late" : undefined;
+  const late = done.readAt !== undefined && done.readAt >= done.endedAt;
+  const uncertain = cpuMs * 2 < wallMs ? "waited" : late ? "late" : undefined;
   const line = { incidentId: done.incidentId, status: "completed", at: done.at,
     completedAt: done.completedAt, wallMs, cpuMs, frames: done.frames || [] };
   if (record.build) line.build = record.build;
@@ -505,27 +510,27 @@ function persistStarted(target) {
   persist(line);
 }
 
+// Asks for the call path and leaves the start's write to the caller, after
+// the request: a rewrite of a large record takes milliseconds, and a stall
+// just past the line can end within them.
 function capture(target) {
   if (capturing || !enabled) return;
   capturing = target;
   target.captureRequestedAt = Date.now();
-  persistStarted(target);
   session.post("Runtime.evaluate", { expression: READ_CALL_PATH, returnByValue: true, silent: true }, (error, answer) => {
     // An answer after the line was written without names is not this one's.
     if (capturing !== target) return;
     capturing = null;
-    const frames = !error && answer && !answer.exceptionDetails && answer.result ? answer.result.value : undefined;
-    if (!Array.isArray(frames)) {
+    const read = !error && answer && !answer.exceptionDetails && answer.result ? answer.result.value : undefined;
+    if (!read || !Array.isArray(read.frames) || typeof read.at !== "string") {
       if (target.endedAt !== undefined) write(target);
       return;
     }
     target.capturedAt = Date.now();
-    target.frames = frames;
+    target.frames = read.frames;
+    target.readAt = msOf(BigInt(read.at));
     if (target.endedAt === undefined) persistStarted(target);
-    if (target.endedAt !== undefined) {
-      target.late = true;
-      write(target);
-    }
+    else write(target);
   });
 }
 
@@ -658,10 +663,11 @@ function begin(since) {
   if (loadAvg) stall.loadAvg = loadAvg;
   const step = stepOf(stepMark);
   if (step) stall.step = step;
-  // This write must precede the inspector request: native waits may never
-  // answer it, and the whole process may end before another heartbeat.
-  persistStarted(stall);
+  // The start's write follows the request in this same turn, before any
+  // answer or heartbeat can be handled: native waits may never answer the
+  // request, and the whole process may end before another heartbeat.
   capture(stall);
+  persistStarted(stall);
   readSystem();
   readScheduling();
 }

@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { execFileSync, spawn } from "node:child_process";
 import { pbkdf2Sync } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext, runInThisContext } from "node:vm";
@@ -579,6 +579,32 @@ describe("the freeze recorder", () => {
     expect(readFreezes(recordPath)).toContainEqual(seen);
     console.log("Native work capture (location, not cause):", JSON.stringify(seen));
   });
+
+  // INF-9755: with an alpha user's record of 1.5 MB, the watchdog rewrote it
+  // twice before asking for the call path, and a third of the paths it read
+  // came after their stall had ended, naming the work that ran next. Here the
+  // stall start's rewrite cannot finish until the stall is over: its file is a
+  // pipe nobody reads until then. The path read must still be the stall's own.
+  it.runIf(process.platform !== "win32")(
+    "asks for the call path before the record's rewrite, so a rewrite outlasting the stall still names it",
+    async () => {
+      const dir = scratchDir("infinitary-freeze-slow-rewrite-");
+      const recordPath = join(dir, "freezes.jsonl");
+      execFileSync("mkfifo", [`${recordPath}.next`]);
+      const seen = await recordStall(recordPath, () => {
+        setTimeout(() => {
+          createReadStream(`${recordPath}.next`).resume();
+        }, FREEZE_THRESHOLD_MS);
+        renderOpenMessages(FREEZE_THRESHOLD_MS * 4);
+      });
+
+      const names = seen.frames.map((frame) => frame.name);
+      expect(names).toContain("walkEveryRow");
+      expect(names.indexOf("walkEveryRow")).toBeLessThan(names.indexOf("renderOpenMessages"));
+      expect(seen.uncertain).not.toBe("late");
+      expect(readFreezes(recordPath)).toContainEqual(seen);
+    },
+  );
 
   it("marks a wait's names as uncertain by its low processor time", async () => {
     const recordPath = join(scratchDir("infinitary-freeze-wait-"), "freezes.jsonl");

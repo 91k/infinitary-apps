@@ -16,7 +16,7 @@ The main thread sends a heartbeat every 10 ms (`HEARTBEAT_MS`) to a watchdog on 
 The main thread also writes each stamp to memory the two threads share, so the watchdog reads how long the main thread has been silent even before it has handled every heartbeat sent.
 The watchdog looks at least every 20 ms (`WATCH_MS`) and again the moment a silence would reach the line, so it notices a stall within a millisecond or two of the line when its own work is not holding it.
 When no heartbeat has come for 50 ms (`FREEZE_THRESHOLD_MS`, INF-2078's plan: the stall a person feels while typing or scrolling), the watchdog asks the main thread once for its call path, through the inspector (`inspector.Session.connectToMainThread()`).
-The watchdog persists an incident start before asking the inspector for names or receiving another heartbeat.
+The watchdog asks first and persists an incident start right after, before it handles the answer or another heartbeat: rewriting a record of 500 lines takes milliseconds, and a stall just past the line can end within them (INF-9755, which found a third of call paths read after their stall had ended while two rewrites went ahead of the request).
 When the next heartbeat arrives, it completes the same incident with the processor time the main thread spent during it.
 A stall's length is the gap between the stamps of the heartbeat before it and the one that ended it, so the watchdog's own work after it notices the stall, such as rewriting the record or reading the system's memory, never counts in it (INF-7493, which found stalls just past the line recorded 8 to 16 ms too long with a record an alpha user's size and, whatever its size, many never recorded).
 A gap the watchdog did not see while it lasted, such as one just past the line or one that fell while the watchdog was busy with its own work, is recorded complete when its ending heartbeat arrives, with no start, no call path and no capture times.
@@ -80,6 +80,7 @@ A line's names can be marked `uncertain`:
 
 - `waited`: the main thread spent under half the stall on its own processor, so it was waiting outside JavaScript, on another program or a file, and the names can be where it went after the wait.
 - `late`: the names were read only after the stall had ended, so they name what ran next, or nothing when the main thread was idle.
+  The main thread stamps its read on the heartbeats' clock, and a read at or after the stamp of the heartbeat that ended the stall is late, in whichever order the answer and that heartbeat reach the watchdog.
 
 On a computer busy enough to take the processor away from the app, busy code can also fall under half and be marked `waited`; the mark then errs toward doubt, never toward trust.
 

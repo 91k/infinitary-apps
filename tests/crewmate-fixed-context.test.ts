@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
+import { APP_TOOL_COMMANDS } from "../src/core/axi/appToolRegistry";
 import { claudeToolServer } from "../src/core/claude/claudeTaskTools";
 import { renderRigorSection } from "../src/core/orchestrator/intentBrief";
 import { SAVED_STORY_RULE } from "../src/core/pi/cardTool";
@@ -22,6 +23,12 @@ import {
   sourceIdentity,
 } from "../src/core/selfSource/resolve";
 import { bindTools } from "../src/core/session/tools";
+import {
+  appToolCommandLines,
+  NON_BRIDGED_CREWMATE_TOOLS,
+  renderCommandHelp,
+  servedCommandHelp,
+} from "./helpers/appToolCommandHelp";
 import { crewmateToolDelegate } from "./helpers/crewmateToolDelegate";
 import {
   CREWMATE_BUDGET,
@@ -59,9 +66,11 @@ const KINDS: (CrewmateProcedureFacts | undefined)[] = [
 ];
 
 const tools = piToolsOf(bindTools(CREWMATE_TOOLS, crewmateToolDelegate()));
+const readerTools = piToolsOf(bindTools(NON_BRIDGED_CREWMATE_TOOLS, crewmateToolDelegate()));
+const commandHelp = servedCommandHelp();
 
 function fixedTokens(systemPrompt: string): number {
-  return countFixed({ systemPrompt, tools });
+  return countFixed({ systemPrompt, tools, commandHelp });
 }
 
 function label(
@@ -328,6 +337,62 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
       })),
     );
     expect(overLine("Crewmate", CREWMATE_BUDGET, rows)).toEqual([]);
+  });
+
+  it("counts the bridged command lines and stays under budget in command mode (INF-9584 part 4)", () => {
+    const lines = appToolCommandLines();
+    expect(lines).toHaveLength(APP_TOOL_COMMANDS.length);
+    const block = lines.join("\n");
+    for (const def of APP_TOOL_COMMANDS) {
+      expect(block).toContain(def.command);
+    }
+    const lineTokens = Math.ceil(block.length / 4);
+    expect(lineTokens).toBeGreaterThan(0);
+    expect(lineTokens).toBeLessThan(600);
+
+    const rows = RUNTIMES.flatMap((runtime) =>
+      KINDS.map((kind) => {
+        const systemPrompt = `${promptFor(runtime, kind)}\n${block}`;
+        const tokens = Math.ceil((systemPrompt.length + JSON.stringify(readerTools).length) / 4);
+        return { label: label(runtime, kind), tokens };
+      }),
+    );
+    const over = rows.filter((row) => row.tokens > CREWMATE_BUDGET);
+    expect(over).toEqual([]);
+  });
+
+  it("counts each bridged command's help and keeps it bounded in the local window (INF-9584 part 4)", async () => {
+    const linesBlock = appToolCommandLines().join("\n");
+    const worstCommandPrompt = `${promptFor("claude", { delivery: "direct-pr", rigor: "reviewed" })}\n${linesBlock}`;
+    const readings: { command: string; tokens: number; verbs: number }[] = [];
+
+    for (const def of APP_TOOL_COMMANDS) {
+      const rendered = await renderCommandHelp(def.command);
+      expect(rendered.verbs).toHaveLength(def.verbs.length);
+      expect(rendered.tokens, def.command).toBeGreaterThan(0);
+      for (const verb of rendered.verbs) {
+        expect(verb.tokens, `${def.command} ${verb.verb}`).toBeGreaterThan(0);
+      }
+      // Command-mode fixed context plus any one command's full help fits in
+      // the smallest local window alongside its answer reserve.
+      expect(
+        localInputFits(
+          {
+            systemPrompt: worstCommandPrompt,
+            tools: readerTools,
+            messages: [{ role: "user", content: "x".repeat(rendered.totalChars), timestamp: 0 }],
+          },
+          OLLAMA_MIN_CONTEXT,
+        ),
+        `${def.command} help (${rendered.tokens} tokens)`,
+      ).toBe(true);
+      readings.push({
+        command: def.command,
+        tokens: rendered.tokens,
+        verbs: rendered.verbs.length,
+      });
+    }
+    expect(readings).toHaveLength(APP_TOOL_COMMANDS.length);
   });
 
   it("includes every per-task note in the counted prompt (INF-9559 piece F)", () => {

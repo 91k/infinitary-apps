@@ -196,6 +196,7 @@
   },
   "cardConsentUsesLine": "{integration} を使用: {names}",
   "cardConsentUsesWhy": "理由（パネル自身の言葉）:「{why}」",
+  "cardCreditsKeepWaiting": "このまま待つ",
   "cardCrewmateAddFiles": "乗組員へのファイルを追加",
   "cardCrewmateLog": "乗組員のノート",
   "cardCrewmateSendFailed": "この行は今は送信できませんでした。",

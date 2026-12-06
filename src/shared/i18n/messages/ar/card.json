@@ -261,6 +261,7 @@
   },
   "cardConsentUsesLine": "يستخدم {integration}: {names}",
   "cardConsentUsesWhy": "السبب، بكلماتها: «{why}»",
+  "cardCreditsKeepWaiting": "متابعة الانتظار",
   "cardCrewmateAddFiles": "إضافة ملفات لفرد الطاقم",
   "cardCrewmateLog": "محادثة فرد الطاقم",
   "cardCrewmateSendFailed": "تعذّر إرسال هذا السطر الآن.",

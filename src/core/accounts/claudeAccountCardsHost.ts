@@ -106,6 +106,7 @@ export function startClaudeAccountCards(deps: {
   /** A move that threw, said on the task with the account it could not leave. */
   couldNotMove: (taskId: string, fromLabel: string, error: unknown) => void;
   cards: ClaudeAccountCardsOptions["cards"];
+  offerAnswers?: ClaudeAccountCardsOptions["offerAnswers"];
   ticker: Pick<Ticker, "register">;
   /**
    * Runs one sync inside one read projection of the task record and the
@@ -191,6 +192,7 @@ export function startClaudeAccountCards(deps: {
         return [...byFrom.values()];
       },
       cards: deps.cards,
+      offerAnswers: deps.offerAnswers,
     });
     return { cards, moves };
   };

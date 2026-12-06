@@ -10,7 +10,9 @@ import {
   claudeOwnFolderCardId,
   claudeSwitchCard,
   claudeSwitchCardId,
+  claudeSwitchChoices,
 } from "../orchestrator/hostCards";
+import type { OfferAnswers } from "../orchestrator/offerAnswers";
 
 /**
  * The host's two cards about Claude accounts (docs/claude-client.md):
@@ -93,6 +95,8 @@ export type ClaudeAccountCardsOptions = {
     raiseHostCard: (card: Omit<Card, "author" | "priority" | "status" | "createdAt">) => unknown;
     withdrawHostCard: (id: string, reason: string) => void;
   };
+  /** Persistent offer-decline record at the home (`OfferAnswers`, INF-9313 part 2). */
+  offerAnswers?: Pick<OfferAnswers, "isDeclined" | "clear">;
 };
 
 export class ClaudeAccountCards {
@@ -206,6 +210,7 @@ export class ClaudeAccountCards {
     for (const id of [...this.offered.keys()]) {
       if (accounts.some((account) => account.id === id) || activeRemovedIds.has(id)) continue;
       this.offered.delete(id);
+      this.options.offerAnswers?.clear("claude-switch", id);
       this.options.cards.withdrawHostCard(claudeSwitchCardId(id), m.cardClaudeAccountRemoved());
     }
   }
@@ -260,6 +265,8 @@ export class ClaudeAccountCards {
   ): void {
     const oneActive = providerId !== undefined && isOneActiveProvider(providerId);
     const isSpent = this.options.spent(from);
+    // A Keep waiting no holds until that account's allowance answers again (INF-9313 part 2).
+    if (!isSpent) this.options.offerAnswers?.clear("claude-switch", from);
     // For a one-active provider with an active account (no-active providers are
     // handled by syncNoActiveProviderSwitch), a spent or paused account with
     // waiting work offers another account; a signed-out active account keeps its Sign in card.
@@ -287,6 +294,11 @@ export class ClaudeAccountCards {
         );
       return;
     }
+    const choices = claudeSwitchChoices(
+      offer.to,
+      offer.tasks.map((task) => task.id),
+    );
+    if (this.options.offerAnswers?.isDeclined("claude-switch", from, choices)) return;
     const key = offerKey(offer, reason);
     if (raised === key) return;
     this.offered.set(from, key);

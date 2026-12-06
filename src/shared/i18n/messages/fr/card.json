@@ -222,6 +222,7 @@
   },
   "cardConsentUsesLine": "Utilise {integration} : {names}",
   "cardConsentUsesWhy": "Pourquoi, selon lui : « {why} »",
+  "cardCreditsKeepWaiting": "Continuer d'attendre",
   "cardCrewmateAddFiles": "Ajouter des fichiers pour l’équipier",
   "cardCrewmateLog": "La conversation de l’équipier",
   "cardCrewmateSendFailed": "Cette ligne n’a pas pu être envoyée pour l’instant.",

@@ -196,6 +196,7 @@
   },
   "cardConsentUsesLine": "Sử dụng {integration}: {names}",
   "cardConsentUsesWhy": "Lý do, theo lời mô tả: “{why}”",
+  "cardCreditsKeepWaiting": "Tiếp tục chờ",
   "cardCrewmateAddFiles": "Thêm tệp cho thủy thủ",
   "cardCrewmateLog": "Cuộc trò chuyện của thủy thủ",
   "cardCrewmateSendFailed": "Không thể gửi dòng này ngay lúc này.",

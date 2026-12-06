@@ -127,10 +127,16 @@ export class HostOps {
   } | null = null;
   private secretsDecision: ((offer: string) => Promise<void>) | undefined;
   private eventScreen: ((arg: string | undefined) => void) | undefined;
+  private declineOffer: ((arg: string | undefined) => void) | undefined;
 
   /** The event screen's offer card turns the screen on (docs/automation.md, "Offering the screen"). */
   setEventScreen(turnOn: (arg: string | undefined) => void): void {
     this.eventScreen = turnOn;
+  }
+
+  /** App-raised offer cards record a no across restarts (`OfferAnswers`, INF-9313 part 2). */
+  setDeclineOffer(decline: (arg: string | undefined) => void): void {
+    this.declineOffer = decline;
   }
 
   /** A move that threw, said on the task's own row. */
@@ -240,6 +246,9 @@ export class HostOps {
         return {};
       case "decline-move-back":
         this.core.hooks().declineMoveBack?.();
+        return {};
+      case "decline-offer":
+        this.declineOffer?.(effect.arg);
         return {};
       case "try-again":
         if (effect.arg) this.core.hooks().tryAgain?.(effect.arg);

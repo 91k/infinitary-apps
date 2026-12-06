@@ -25,6 +25,9 @@ const CARD_OPEN_WRAPPED = contractChange("card-open-wrapped");
 /** The move-back offer's Stay button (`move-back-stay.md`). */
 const MOVE_BACK_STAY = contractChange("move-back-stay");
 
+/** Declining an app-raised offer (`offer-answers.md`). */
+const OFFER_ANSWERS = contractChange("offer-answers");
+
 /** Major 15 includes this button; older read-only views still need its historical name. */
 export function readsTaskAllow(version: string, changes?: readonly string[]): boolean {
   return speaksSince(version, "15.0.0") || (changes?.includes("integration-task-allow") ?? false);
@@ -118,6 +121,16 @@ export function readsMoveBackStay(changes?: readonly string[], system?: string):
   return system === "ios" || listsChange(changes, MOVE_BACK_STAY);
 }
 
+/**
+ * Whether a view reads the `decline-offer` host op (`offer-answers.md`): a
+ * desktop view that lists the change; the phone reads a host effect's
+ * operation as text. One without it gets those buttons with no `effect`, so
+ * the card still parses and the click still records the no on the home.
+ */
+export function readsOfferAnswers(changes?: readonly string[], system?: string): boolean {
+  return system === "ios" || listsChange(changes, OFFER_ANSWERS);
+}
+
 /** Which card buttons an older view reads strictly, and so must not be sent. */
 export interface ActionReads {
   /** Allow for the rest of this task (`readsTaskAllow`). */
@@ -140,6 +153,8 @@ export interface ActionReads {
   openWrapped?: boolean;
   /** Stay on the move-back offer (`readsMoveBackStay`); absent reads as true. */
   moveBackStay?: boolean;
+  /** Declining an app-raised offer (`readsOfferAnswers`); absent reads as true. */
+  offerAnswers?: boolean;
 }
 
 /** Which buttons a view reads, from what its hello says. */
@@ -159,6 +174,7 @@ export function actionReadsFor(hello: {
     runCard: readsRunCard(hello.changes, hello.system),
     openWrapped: readsOpenWrapped(hello.changes),
     moveBackStay: readsMoveBackStay(hello.changes, hello.system),
+    offerAnswers: readsOfferAnswers(hello.changes, hello.system),
   };
 }
 
@@ -173,6 +189,7 @@ const AUTO_SAVED_RESETS_MARK = '"op":"use-saved-resets"';
 const RUN_CARD_MARK = '"op":"answer-run-card"';
 const OPEN_WRAPPED_MARK = '"target":"wrapped"';
 const MOVE_BACK_STAY_MARK = '"op":"decline-move-back"';
+const OFFER_ANSWERS_MARK = '"op":"decline-offer"';
 
 function effectOf(action: unknown): {
   kind?: unknown;
@@ -206,6 +223,16 @@ function unread(action: unknown, reads: ActionReads): boolean {
   return !reads.keepGoing && effect.kind === "host" && effect.op === "keep-going-on-credits";
 }
 
+function stripDeclineOfferEffect(action: unknown, reads: ActionReads): unknown {
+  if (reads.offerAnswers !== false || !action || typeof action !== "object") return action;
+  const effect = effectOf(action);
+  if (effect.kind === "host" && effect.op === "decline-offer") {
+    const { effect: _stripped, ...rest } = action as Record<string, unknown>;
+    return rest;
+  }
+  return action;
+}
+
 export function withoutUnreadActions(value: unknown, reads: ActionReads): unknown {
   if (
     reads.taskAllow &&
@@ -217,7 +244,8 @@ export function withoutUnreadActions(value: unknown, reads: ActionReads): unknow
     reads.autoSavedResets !== false &&
     reads.runCard !== false &&
     reads.openWrapped !== false &&
-    reads.moveBackStay !== false
+    reads.moveBackStay !== false &&
+    reads.offerAnswers !== false
   )
     return value;
   if (Array.isArray(value)) return value.map((entry) => withoutUnreadActions(entry, reads));
@@ -236,7 +264,7 @@ export function withoutUnreadActions(value: unknown, reads: ActionReads): unknow
     key === "actions" && Array.isArray(entry)
       ? entry
           .filter((action) => !unread(action, reads))
-          .map((action) => withoutUnreadActions(action, reads))
+          .map((action) => withoutUnreadActions(stripDeclineOfferEffect(action, reads), reads))
       : key === "body" && bringLeft && typeof entry === "string"
         ? entry.replace(SECRET_BRING_ELSEWHERE_HIDDEN, SECRET_BRING_ELSEWHERE_SHOWN)
         : withoutUnreadActions(entry, reads),
@@ -255,7 +283,8 @@ export function frameWithoutUnreadActions(text: string, reads: ActionReads): str
     (reads.autoSavedResets === false && text.includes(AUTO_SAVED_RESETS_MARK)) ||
     (reads.runCard === false && text.includes(RUN_CARD_MARK)) ||
     (reads.openWrapped === false && text.includes(OPEN_WRAPPED_MARK)) ||
-    (reads.moveBackStay === false && text.includes(MOVE_BACK_STAY_MARK));
+    (reads.moveBackStay === false && text.includes(MOVE_BACK_STAY_MARK)) ||
+    (reads.offerAnswers === false && text.includes(OFFER_ANSWERS_MARK));
   return carries ? JSON.stringify(withoutUnreadActions(JSON.parse(text), reads)) : text;
 }
 

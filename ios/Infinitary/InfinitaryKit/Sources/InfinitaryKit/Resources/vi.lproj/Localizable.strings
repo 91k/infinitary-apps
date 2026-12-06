@@ -662,6 +662,7 @@
 "cardConsentUses" = "Sử dụng";
 "cardConsentUsesLine" = "Sử dụng %1$@: %2$@";
 "cardConsentUsesWhy" = "Lý do, theo lời mô tả: “%1$@”";
+"cardCreditsKeepWaiting" = "Tiếp tục chờ";
 "cardCrewmateAddFiles" = "Thêm tệp cho thủy thủ";
 "cardCrewmateLog" = "Cuộc trò chuyện của thủy thủ";
 "cardCrewmateSendFailed" = "Không thể gửi dòng này ngay lúc này.";

@@ -1,5 +1,9 @@
 import { HOLD_KINDS, type HoldKind } from "@shared/holds";
-import { type LiveValidationInput, liveValidationInputSchema } from "@shared/liveValidation";
+import {
+  type LiveValidationInput,
+  liveValidationInputSchema,
+  observationEvidenceRefRefusal,
+} from "@shared/liveValidation";
 import { RECOVERY_APPROACHES, type RecoveryApproach } from "@shared/recovery";
 import type { WorkTool } from "@shared/workTools";
 import { Type } from "typebox";
@@ -402,7 +406,11 @@ export const REPORT_TOOL = crewmateTool({
             ...(params.validation
               ? {
                   validation: await keepValidationEvidence(
-                    liveValidationInputSchema.parse(params.validation),
+                    (() => {
+                      const refProblem = observationEvidenceRefRefusal(params.validation);
+                      if (refProblem) throw new Error(`Live validation refused: ${refProblem}`);
+                      return liveValidationInputSchema.parse(params.validation);
+                    })(),
                     cardPictureRoot(delegate),
                   ),
                 }

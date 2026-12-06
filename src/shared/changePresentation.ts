@@ -448,8 +448,8 @@ function evidenceRelations(
       kind: "changed" | "new";
       layout?: "adjacent";
       map?: string;
-      before: { captureHead: string; applicability?: string }[];
-      after: { captureHead: string; applicability?: string }[];
+      before: { captureHead: string; applicability?: string; path?: string; asset?: string }[];
+      after: { captureHead: string; applicability?: string; path?: string; asset?: string }[];
     }[];
   },
   ctx: z.RefinementCtx,
@@ -463,7 +463,7 @@ function evidenceRelations(
   // The map part draws into fixed element ids, so one card holds one map.
   if (draft.views.length - screens.length > 1) issue("A story holds at most one map view.");
   const ids = new Set<string>();
-  for (const view of draft.views) {
+  for (const [viewIndex, view] of draft.views.entries()) {
     if (ids.has(view.id)) issue(`View ${view.id} appears more than once.`);
     ids.add(view.id);
     if (
@@ -483,15 +483,25 @@ function evidenceRelations(
     )
       issue(`Adjacent view ${view.id} needs exactly two media in each shown state.`);
     // INF-2660: an older Before keeps its own version; the base stays the comparison.
-    for (const media of view.before) {
-      if (media.captureHead !== draft.base && !media.applicability)
-        issue(
-          `Before evidence for ${view.id} needs the original base or an applicability declaration.`,
-        );
+    for (const [mediaIndex, media] of view.before.entries()) {
+      if (media.captureHead !== draft.base && !media.applicability) {
+        const picture = media.path ?? media.asset ?? `before[${mediaIndex}]`;
+        ctx.addIssue({
+          code: "custom",
+          path: ["views", viewIndex, "before", mediaIndex, "captureHead"],
+          message: `Before picture ${picture} in view ${view.id} was taken at ${media.captureHead}, and the story's base is ${draft.base}. Retake it at ${draft.base}, or set applicability explaining why it still applies.`,
+        });
+      }
     }
-    for (const media of view.after) {
-      if (media.captureHead !== draft.head && !media.applicability)
-        issue(`After evidence for ${view.id} needs fresh capture or an applicability declaration.`);
+    for (const [mediaIndex, media] of view.after.entries()) {
+      if (media.captureHead !== draft.head && !media.applicability) {
+        const picture = media.path ?? media.asset ?? `after[${mediaIndex}]`;
+        ctx.addIssue({
+          code: "custom",
+          path: ["views", viewIndex, "after", mediaIndex, "captureHead"],
+          message: `After picture ${picture} in view ${view.id} was taken at ${media.captureHead}, and the story's head is ${draft.head}. Retake it at ${draft.head}, or set applicability explaining why it still applies.`,
+        });
+      }
     }
   }
   // Keep the existing whole-story storage/publication guard, not a work-item count.

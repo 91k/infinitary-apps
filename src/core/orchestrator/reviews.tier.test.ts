@@ -102,7 +102,9 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       });
       // The receipt says what was recorded and no longer says who reads it:
       // what a care asks of the record is the care guidance's.
-      expect(receipt).toContain("Validation plan recorded at evidence revision 0.");
+      expect(receipt).toContain(
+        "Validation plan recorded at scenario revision 1 (evidence revision 0).",
+      );
       expect(receipt).not.toContain("Nothing reads it");
       expect(record().delivery?.liveValidation?.scenarios.map((s) => s.id)).toEqual([
         "count-press",

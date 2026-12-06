@@ -17,6 +17,7 @@ import {
 import { APP_FRAME_SCHEME } from "@shared/csp";
 import { TASK_TITLE_MAX } from "@shared/taskTitle";
 import { presentationHtmlText } from "../forge";
+import { git } from "../workspace/git";
 import { readCardBodyFile } from "./cardBodyFile";
 import { type CardFileRoot, keepStoryFiles } from "./cardFiles";
 import { type CardPictureRoot, containedFile, verifyCardImages } from "./cardImages";
@@ -141,6 +142,33 @@ function afterMergeTitlesFit(steps: unknown): void {
   }
 }
 
+const SHORT_HEX_COMMIT = /^[0-9a-f]{4,39}$/i;
+const FULL_HEX_COMMIT = /^[0-9a-f]{40,64}$/;
+
+/**
+ * When base or head is given as a short commit id the repository holds, refuse
+ * before the schema's pattern check so the refusal prints its full commit id.
+ */
+async function fullCommitIdsFit(
+  input: { base?: unknown; head?: unknown },
+  worktree: string,
+): Promise<void> {
+  const problems: string[] = [];
+  for (const field of ["base", "head"] as const) {
+    const value = input[field];
+    if (typeof value !== "string" || FULL_HEX_COMMIT.test(value) || !SHORT_HEX_COMMIT.test(value))
+      continue;
+    const resolved = await git(worktree, ["rev-parse", "--verify", `${value}^{commit}`]).catch(
+      () => undefined,
+    );
+    if (resolved && FULL_HEX_COMMIT.test(resolved)) {
+      // i18n-exempt: served only to crewmates as a prepare_change tool refusal
+      problems.push(`${field} is short commit ${value}; give the full commit id ${resolved}.`);
+    }
+  }
+  if (problems.length) throw new Error(`Story refused: ${problems.join(" ")}`);
+}
+
 /** Validate selected bytes using the existing card reader, without displaying a card. */
 export async function stageChangePresentation(
   input: ChangePresentationDraft,
@@ -151,6 +179,7 @@ export async function stageChangePresentation(
   fileRoot?: CardFileRoot,
 ): Promise<StagedChangePresentation> {
   afterMergeTitlesFit(input.afterMerge);
+  await fullCommitIdsFit(input, root.worktree);
   const draft = changePresentationDraftSchema.parse(input);
   const selected = draft.views.flatMap((view) => [...view.before, ...view.after]);
   // These figures are generated solely from typed selected paths, never arbitrary author HTML.

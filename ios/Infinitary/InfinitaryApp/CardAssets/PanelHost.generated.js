@@ -173098,7 +173098,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     (kind) => HOLDS[kind].level === "soft" && !("way" in HOLDS[kind])
   );
   const words$1 = string().trim().min(1).max(4e3);
-  const id = string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/);
+  const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
+  const id = string().regex(ID_RE);
   const head = string().regex(/^[a-f0-9]{40,64}$/);
   const revision = number().int().nonnegative();
   const validationVerdictSchema = _enum(["go", "no-go", "inconclusive", "no-surface"]);

@@ -19,6 +19,9 @@ const EVENT_SCREEN_OFFER = contractChange("event-screen-offer");
 /** A rule's run card's Send my picks and Not now (`run-card.md`). */
 const RUN_CARD = contractChange("run-card");
 
+/** The move-back offer's Stay button (`move-back-stay.md`). */
+const MOVE_BACK_STAY = contractChange("move-back-stay");
+
 /** Major 15 includes this button; older read-only views still need its historical name. */
 export function readsTaskAllow(version: string, changes?: readonly string[]): boolean {
   return speaksSince(version, "15.0.0") || (changes?.includes("integration-task-allow") ?? false);
@@ -94,6 +97,15 @@ export function readsAutoSavedResets(changes?: readonly string[]): boolean {
   return listsChange(changes, AUTO_SAVED_RESETS);
 }
 
+/**
+ * Whether a view reads the move-back offer's Stay button (`move-back-stay.md`):
+ * a desktop view that lists the change; the phone reads a host effect's
+ * operation as text. One without it gets the card with Move back alone.
+ */
+export function readsMoveBackStay(changes?: readonly string[], system?: string): boolean {
+  return system === "ios" || listsChange(changes, MOVE_BACK_STAY);
+}
+
 /** Which card buttons an older view reads strictly, and so must not be sent. */
 export interface ActionReads {
   /** Allow for the rest of this task (`readsTaskAllow`). */
@@ -112,6 +124,8 @@ export interface ActionReads {
   autoSavedResets?: boolean;
   /** Send my picks and Not now on a run card (`readsRunCard`); absent reads as true. */
   runCard?: boolean;
+  /** Stay on the move-back offer (`readsMoveBackStay`); absent reads as true. */
+  moveBackStay?: boolean;
 }
 
 /** Which buttons a view reads, from what its hello says. */
@@ -129,6 +143,7 @@ export function actionReadsFor(hello: {
     savedReset: readsSavedReset(hello.changes),
     autoSavedResets: readsAutoSavedResets(hello.changes),
     runCard: readsRunCard(hello.changes, hello.system),
+    moveBackStay: readsMoveBackStay(hello.changes, hello.system),
   };
 }
 
@@ -141,6 +156,7 @@ const SECRET_BRING_MARK = '"op":"secrets-bring"';
 const SAVED_RESET_MARK = '"op":"use-saved-reset"';
 const AUTO_SAVED_RESETS_MARK = '"op":"use-saved-resets"';
 const RUN_CARD_MARK = '"op":"answer-run-card"';
+const MOVE_BACK_STAY_MARK = '"op":"decline-move-back"';
 
 function effectOf(action: unknown): { kind?: unknown; integration?: unknown; op?: unknown } {
   return (action as { effect?: { kind?: unknown } } | null)?.effect ?? {};
@@ -162,6 +178,8 @@ function unread(action: unknown, reads: ActionReads): boolean {
     return true;
   if (reads.runCard === false && effect.kind === "host" && effect.op === "answer-run-card")
     return true;
+  if (reads.moveBackStay === false && effect.kind === "host" && effect.op === "decline-move-back")
+    return true;
   return !reads.keepGoing && effect.kind === "host" && effect.op === "keep-going-on-credits";
 }
 
@@ -174,7 +192,8 @@ export function withoutUnreadActions(value: unknown, reads: ActionReads): unknow
     reads.secretBring !== false &&
     reads.savedReset !== false &&
     reads.autoSavedResets !== false &&
-    reads.runCard !== false
+    reads.runCard !== false &&
+    reads.moveBackStay !== false
   )
     return value;
   if (Array.isArray(value)) return value.map((entry) => withoutUnreadActions(entry, reads));
@@ -210,7 +229,8 @@ export function frameWithoutUnreadActions(text: string, reads: ActionReads): str
     (reads.secretBring === false && text.includes(SECRET_BRING_MARK)) ||
     (reads.savedReset === false && text.includes(SAVED_RESET_MARK)) ||
     (reads.autoSavedResets === false && text.includes(AUTO_SAVED_RESETS_MARK)) ||
-    (reads.runCard === false && text.includes(RUN_CARD_MARK));
+    (reads.runCard === false && text.includes(RUN_CARD_MARK)) ||
+    (reads.moveBackStay === false && text.includes(MOVE_BACK_STAY_MARK));
   return carries ? JSON.stringify(withoutUnreadActions(JSON.parse(text), reads)) : text;
 }
 

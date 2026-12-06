@@ -26807,6 +26807,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Infinitary가 이 주소를 열지 않았어요`;
       case "pt-BR":
         return `O Infinitary não abriu este endereço`;
+      case "vi":
+        return `Infinitary không mở địa chỉ này`;
       case "zh-Hans":
         return `Infinitary 没有打开此地址`;
       case "zh-Hant":
@@ -26834,6 +26836,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `닫기`;
       case "pt-BR":
         return `Dispensar`;
+      case "vi":
+        return `Bỏ qua`;
       case "zh-Hans":
         return `关闭`;
       case "zh-Hant":
@@ -60675,6 +60679,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${name}에 로그인했어요.`;
       case "pt-BR":
         return `Login feito no ${name}.`;
+      case "vi":
+        return `Đã đăng nhập vào ${name}.`;
       case "zh-Hans":
         return `已登录 ${name}。`;
       case "zh-Hant":
@@ -64147,6 +64153,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `더 이상 선장님께 들은 지시가 아니에요`;
       case "pt-BR":
         return `não é mais ouvida de você`;
+      case "vi":
+        return `không còn là nghe từ bạn`;
       case "zh-Hans":
         return `不再是听你说过的`;
       case "zh-Hant":
@@ -64174,6 +64182,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `선장님께 듣지 않았어요`;
       case "pt-BR":
         return `não ouvida de você`;
+      case "vi":
+        return `không phải nghe từ bạn`;
       case "zh-Hans":
         return `没有听你说过`;
       case "zh-Hant":
@@ -64201,6 +64211,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `이제 선장님께 들은 지시예요`;
       case "pt-BR":
         return `agora ouvida de você`;
+      case "vi":
+        return `nay là nghe từ bạn`;
       case "zh-Hans":
         return `现在是听你说过的`;
       case "zh-Hant":
@@ -161521,6 +161533,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `또는 여기서 시작해 보세요:`;
       case "pt-BR":
         return `Ou comece por um destes:`;
+      case "vi":
+        return `Hoặc bắt đầu bằng một gợi ý mở đầu:`;
       case "zh-Hans":
         return `或者从这里开始：`;
       case "zh-Hant":
@@ -161548,6 +161562,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `메시지 상자에 알려 주세요.`;
       case "pt-BR":
         return `Me diga na caixa de mensagem.`;
+      case "vi":
+        return `Hãy cho tôi biết trong ô tin nhắn.`;
       case "zh-Hans":
         return `在消息框里告诉我。`;
       case "zh-Hant":
@@ -161575,6 +161591,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `무엇부터 함께 시작할까요?`;
       case "pt-BR":
         return `No que vamos trabalhar primeiro?`;
+      case "vi":
+        return `Chúng ta nên làm gì trước tiên?`;
       case "zh-Hans":
         return `我们先做什么？`;
       case "zh-Hant":
@@ -161718,6 +161736,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `새로운 것 만들기`;
       case "pt-BR":
         return `Criar algo novo`;
+      case "vi":
+        return `Tạo một thứ mới`;
       case "zh-Hans":
         return `做一个新东西`;
       case "zh-Hant":
@@ -161745,6 +161765,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `다음을 만들어 주세요: `;
       case "pt-BR":
         return `Crie para mim `;
+      case "vi":
+        return `Tạo cho tôi `;
       case "zh-Hans":
         return `帮我做一个`;
       case "zh-Hant":
@@ -161830,6 +161852,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `무언가 알아보기`;
       case "pt-BR":
         return `Descobrir algo`;
+      case "vi":
+        return `Tìm hiểu một điều gì đó`;
       case "zh-Hans":
         return `查点东西`;
       case "zh-Hant":
@@ -161857,6 +161881,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `다음을 알아봐 주세요: `;
       case "pt-BR":
         return `Descubra `;
+      case "vi":
+        return `Tìm hiểu `;
       case "zh-Hans":
         return `帮我查一下`;
       case "zh-Hant":
@@ -162031,6 +162057,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${name}에서 `;
       case "pt-BR":
         return `Em ${name}, `;
+      case "vi":
+        return `Trong ${name}, `;
       case "zh-Hans":
         return `在 ${name} 里，`;
       case "zh-Hant":

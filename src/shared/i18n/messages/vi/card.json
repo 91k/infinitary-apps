@@ -258,6 +258,8 @@
   "cardLeaveHide": "Ẩn",
   "cardLeaveHidePanelRest": "Ẩn · chế độ xem vẫn có thể mở lại",
   "cardLeaveHideRest": "Ẩn · tác vụ vẫn tiếp tục",
+  "cardLinkRefused": "Infinitary không mở địa chỉ này",
+  "cardLinkRefusedDismiss": "Bỏ qua",
   "cardModelCreditsMove": "Chuyển thuyền phó của bạn sang {model} cho đến lúc đó?",
   "cardModelCreditsOthers": "Các mô hình khác của tài khoản vẫn còn hạn mức, và tin nhắn của bạn được giữ lại.",
   "cardModelCreditsSpent": "{model} cần mức dùng thêm, và {account} đã dùng hết",

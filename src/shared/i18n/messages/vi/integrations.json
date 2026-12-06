@@ -48,6 +48,7 @@
   "integrationsConnectOfferNotNow": "Để sau",
   "integrationsConnectOfferOpen": "Mở Tích hợp để đăng nhập vào {name}.",
   "integrationsConnectOfferTitle": "Kết nối {name}",
+  "integrationsForgeSignedIn": "Đã đăng nhập vào {name}.",
   "integrationsGoogleAgentOn": "Google hiện đã chấp nhận ứng dụng khách của bạn.",
   "integrationsGoogleAgentRefused": "Đánh dấu ứng dụng khách cho tác nhân",
   "integrationsGoogleAgentRefusedDetail": "Các máy chủ Gmail, Lịch và Drive của Google chỉ chấp nhận ứng dụng khách được đánh dấu cho tác nhân dùng AI. Hãy mở ứng dụng khách của bạn trong Google Cloud, đánh dấu “Use this client for an AI-powered agent” rồi lưu. Infinitary sẽ kiểm tra lại khi bạn quay về.",

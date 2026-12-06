@@ -4726,6 +4726,8 @@
 "settingsRunbookFeedbackName" = "フィードバック";
 "settingsRunbookFormalVerificationDescription" = "変更が定める、どの場合にも成り立つべき規則を、機械で多くの場合にわたって確かめます。試験的な機能です。";
 "settingsRunbookFormalVerificationName" = "形式検証";
+"settingsRunbookFromFirstmateDescription" = "kunchenguid/firstmate のフォルダーからプロジェクト、待機中の作業、常時の設定を Infinitary へ移し、元のフォルダーをそのまま残す方法。移行中だけ読まれます。";
+"settingsRunbookFromFirstmateName" = "kunchenguid/firstmate からの移行";
 "settingsRunbookHeartbeatDescription" = "作業が待ち状態になり、それを再び取り上げるものがないとき、または静かな状態が55分続いたとき、一等航海士が様子を見て、先に進めるか、あなたに一度尋ねます。";
 "settingsRunbookHeartbeatName" = "ハートビート";
 "settingsRunbookLessonsDescription" = "学習と練習のための指針とカードの部品。";

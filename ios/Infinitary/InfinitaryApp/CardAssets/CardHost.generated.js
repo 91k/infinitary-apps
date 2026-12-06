@@ -115730,6 +115730,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Formal verification`;
   }
+  function settingsRunbookFromFirstmateDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كيف تنتقل مشاريع الشخص والأعمال المنتظرة والتفضيلات الدائمة من مجلد kunchenguid/firstmate إلى Infinitary، مع بقاء ذلك المجلد كما كان. يُقرأ أثناء الانتقال فقط.`;
+      case "de":
+        return `Wie Projekte, geplante Aufgaben und feste Vorgaben einer Person aus einem kunchenguid/firstmate-Ordner in Infinitary übernommen werden, während der Ordner unverändert bleibt. Wird nur während eines Umzugs gelesen.`;
+      case "es":
+        return `Cómo pasan a Infinitary los proyectos, el trabajo en cola y las preferencias fijas desde una carpeta de kunchenguid/firstmate, dejando esa carpeta tal como estaba. Solo se lee durante una migración.`;
+      case "fr":
+        return `Comment les projets, le travail en attente et les préférences permanentes d’une personne passent d’un dossier kunchenguid/firstmate à Infinitary, sans modifier ce dossier. Lu seulement pendant une migration.`;
+      case "ja":
+        return `kunchenguid/firstmate のフォルダーからプロジェクト、待機中の作業、常時の設定を Infinitary へ移し、元のフォルダーをそのまま残す方法。移行中だけ読まれます。`;
+      case "ko":
+        return `kunchenguid/firstmate 폴더의 프로젝트, 대기 중인 작업, 상시 지침을 원래 폴더는 그대로 둔 채 Infinitary로 옮기는 방법. 옮기는 동안에만 읽어요.`;
+      case "pt-BR":
+        return `Como os projetos, o trabalho na fila e as preferências permanentes de uma pessoa passam de uma pasta do kunchenguid/firstmate para o Infinitary, deixando essa pasta como estava. Só é lido durante uma migração.`;
+      case "zh-Hans":
+        return `如何把 kunchenguid/firstmate 文件夹中的项目、排队中的工作和长期偏好迁入 Infinitary，同时保持原文件夹不变。只在迁移期间读取。`;
+      case "zh-Hant":
+        return `如何將 kunchenguid/firstmate 資料夾中的專案、排隊中的工作與長期偏好移入 Infinitary，同時保持原資料夾不變。只在移轉期間讀取。`;
+      case "en-XA":
+        return `[Ĥöŵ á þéŕšöñ'š þŕöĵéçţš, ǫûéûéð ŵöŕķ áñð šţáñðîñĝ þŕéƒéŕéñçéš ɱöṽé ƒŕöɱ á ķûñçĥéñĝûîð/ƒîŕšţɱáţé ƒöļðéŕ îñţö Îñƒîñîţáŕý, ŵîţĥ ţĥáţ ƒöļðéŕ ļéƒţ áš îţ ŵáš. Ŕéáð öñļý ðûŕîñĝ á ɱöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮How a person's projects, queued work and standing preferences move from a kunchenguid/firstmate folder into Infinitary, with that folder left as it was. Read only during a move.‬`;
+    }
+    return `How a person's projects, queued work and standing preferences move from a kunchenguid/firstmate folder into Infinitary, with that folder left as it was. Read only during a move.`;
+  }
+  function settingsRunbookFromFirstmateName() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الانتقال من kunchenguid/firstmate`;
+      case "de":
+        return `Von kunchenguid/firstmate umziehen`;
+      case "es":
+        return `Migrar desde kunchenguid/firstmate`;
+      case "fr":
+        return `Migrer depuis kunchenguid/firstmate`;
+      case "ja":
+        return `kunchenguid/firstmate からの移行`;
+      case "ko":
+        return `kunchenguid/firstmate에서 옮겨 오기`;
+      case "pt-BR":
+        return `Migrar do kunchenguid/firstmate`;
+      case "zh-Hans":
+        return `从 kunchenguid/firstmate 迁移`;
+      case "zh-Hant":
+        return `從 kunchenguid/firstmate 移轉`;
+      case "en-XA":
+        return `[Ṁöṽîñĝ ƒŕöɱ ķûñçĥéñĝûîð/ƒîŕšţɱáţé ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Moving from kunchenguid/firstmate‬`;
+    }
+    return `Moving from kunchenguid/firstmate`;
+  }
   function settingsRunbookHeartbeatDescription() {
     switch (currentLanguage()) {
       case "ar":
@@ -153337,6 +153391,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsRunbookFeedbackName,
     settingsRunbookFormalVerificationDescription,
     settingsRunbookFormalVerificationName,
+    settingsRunbookFromFirstmateDescription,
+    settingsRunbookFromFirstmateName,
     settingsRunbookHeartbeatDescription,
     settingsRunbookHeartbeatName,
     settingsRunbookLessonsDescription,
@@ -158206,6 +158262,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsRunbookFeedbackName": [],
     "settingsRunbookFormalVerificationDescription": [],
     "settingsRunbookFormalVerificationName": [],
+    "settingsRunbookFromFirstmateDescription": [],
+    "settingsRunbookFromFirstmateName": [],
     "settingsRunbookHeartbeatDescription": [],
     "settingsRunbookHeartbeatName": [],
     "settingsRunbookLessonsDescription": [],

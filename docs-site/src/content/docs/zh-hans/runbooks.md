@@ -7,7 +7,7 @@ source:
   "#turn-a-runbook-on-or-off":
     "4a743c64bda75e82"
   "#the-built-in-runbooks":
-    "a707d4a19ed01725"
+    "3e6642ea58927cab"
   "#read-a-runbook":
     "24bd42779c54ae45"
   "#make-your-own":
@@ -91,6 +91,8 @@ Infinitary 自带一些操作手册，你也可以制作或添加更多。
 - **迁入机密**：船员如何把机密从另一个工具迁入 **机密**，且没有任何代理看到值。
   船员只在这类迁移期间阅读它。
   请参阅[机密](/zh-hans/secrets/)。
+- **从 kunchenguid/firstmate 迁移**：大副和船员如何在不改动 `kunchenguid/firstmate` 文件夹的前提下，将其中的项目、排队中的工作、长期偏好和机密文件迁入 Infinitary。
+  请参阅[从 kunchenguid/firstmate 迁移](/zh-hans/from-firstmate/)。
 - **反馈**：在任意消息框输入 `/feedback` 和几句话，船员会为 Infinitary 的开发者起草一个议题，由你阅读并亲自发布。
   它包含应用和系统的相关事实，从不包含你的名字、路径或项目。
 - **高级架构**：绘制项目的各个部分及其连接方式，并显示改动在这张图上移动了什么。

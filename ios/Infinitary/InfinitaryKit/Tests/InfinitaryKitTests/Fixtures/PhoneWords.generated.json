@@ -4052,6 +4052,8 @@
   {"said":{"m":"settingsRunbookFeedbackName"},"words":"Feedback"},
   {"said":{"m":"settingsRunbookFormalVerificationDescription"},"words":"Check by machine, across many cases, each rule a change makes that must hold in every case. Experimental."},
   {"said":{"m":"settingsRunbookFormalVerificationName"},"words":"Formal verification"},
+  {"said":{"m":"settingsRunbookFromFirstmateDescription"},"words":"How a person's projects, queued work and standing preferences move from a kunchenguid/firstmate folder into Infinitary, with that folder left as it was. Read only during a move."},
+  {"said":{"m":"settingsRunbookFromFirstmateName"},"words":"Moving from kunchenguid/firstmate"},
   {"said":{"m":"settingsRunbookHeartbeatDescription"},"words":"When work starts waiting with nothing to bring it up, or after 55 quiet minutes, your first mate looks it over, moves it on or asks you once."},
   {"said":{"m":"settingsRunbookHeartbeatName"},"words":"Heartbeat"},
   {"said":{"m":"settingsRunbookLessonsDescription"},"words":"Guidance and card parts for learning and practising."},

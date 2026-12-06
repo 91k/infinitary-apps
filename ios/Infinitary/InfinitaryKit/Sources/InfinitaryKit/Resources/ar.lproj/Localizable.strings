@@ -4726,6 +4726,8 @@
 "settingsRunbookFeedbackName" = "الملاحظات";
 "settingsRunbookFormalVerificationDescription" = "افحص آليًا، عبر حالات كثيرة، كل قاعدة يضعها التغيير ويجب أن تصح في كل حالة. تجريبي.";
 "settingsRunbookFormalVerificationName" = "التحقق الرسمي";
+"settingsRunbookFromFirstmateDescription" = "كيف تنتقل مشاريع الشخص والأعمال المنتظرة والتفضيلات الدائمة من مجلد kunchenguid/firstmate إلى Infinitary، مع بقاء ذلك المجلد كما كان. يُقرأ أثناء الانتقال فقط.";
+"settingsRunbookFromFirstmateName" = "الانتقال من kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "حين يبدأ العمل بالانتظار دون ما يعيده إلى الواجهة، أو بعد 55 دقيقة هادئة، يراجعه نائب القبطان، أو يدفعه إلى الأمام، أو يسألك مرة واحدة.";
 "settingsRunbookHeartbeatName" = "نبض القلب";
 "settingsRunbookLessonsDescription" = "إرشادات وأجزاء بطاقات للتعلم والتمرين.";

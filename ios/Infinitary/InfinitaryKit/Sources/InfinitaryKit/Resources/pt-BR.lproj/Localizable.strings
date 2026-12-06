@@ -4726,6 +4726,8 @@
 "settingsRunbookFeedbackName" = "Feedback";
 "settingsRunbookFormalVerificationDescription" = "Verifique por máquina, em muitos casos, cada regra que uma mudança cria e que precisa valer em todos os casos. Experimental.";
 "settingsRunbookFormalVerificationName" = "Verificação formal";
+"settingsRunbookFromFirstmateDescription" = "Como os projetos, o trabalho na fila e as preferências permanentes de uma pessoa passam de uma pasta do kunchenguid/firstmate para o Infinitary, deixando essa pasta como estava. Só é lido durante uma migração.";
+"settingsRunbookFromFirstmateName" = "Migrar do kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "Quando um trabalho começa a esperar sem nada que o retome, ou depois de 55 minutos sem atividade, seu imediato dá uma olhada, faz ele andar ou pergunta a você uma vez.";
 "settingsRunbookHeartbeatName" = "Pulsação";
 "settingsRunbookLessonsDescription" = "Orientações e partes de cartão para aprender e praticar.";

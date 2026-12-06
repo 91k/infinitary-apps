@@ -1390,6 +1390,8 @@
   "settingsRunbookFeedbackName": "Comentarios",
   "settingsRunbookFormalVerificationDescription": "Comprueba a máquina, en muchos casos, cada regla que crea un cambio y que debe cumplirse en todos los casos. Experimental.",
   "settingsRunbookFormalVerificationName": "Verificación formal",
+  "settingsRunbookFromFirstmateDescription": "Cómo pasan a Infinitary los proyectos, el trabajo en cola y las preferencias fijas desde una carpeta de kunchenguid/firstmate, dejando esa carpeta tal como estaba. Solo se lee durante una migración.",
+  "settingsRunbookFromFirstmateName": "Migrar desde kunchenguid/firstmate",
   "settingsRunbookHeartbeatDescription": "Cuando un trabajo empieza a esperar sin nada que lo retome, o tras 55 minutos sin actividad, tu primer oficial lo revisa, lo hace avanzar o te pregunta una vez.",
   "settingsRunbookHeartbeatName": "Latido",
   "settingsRunbookLessonsDescription": "Guía y piezas de tarjeta para aprender y practicar.",

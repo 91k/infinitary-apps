@@ -4726,6 +4726,8 @@
 "settingsRunbookFeedbackName" = "Avis";
 "settingsRunbookFormalVerificationDescription" = "Vérifiez par machine, sur de nombreux cas, chaque règle qu’un changement établit et qui doit tenir dans tous les cas. Expérimental.";
 "settingsRunbookFormalVerificationName" = "Vérification formelle";
+"settingsRunbookFromFirstmateDescription" = "Comment les projets, le travail en attente et les préférences permanentes d’une personne passent d’un dossier kunchenguid/firstmate à Infinitary, sans modifier ce dossier. Lu seulement pendant une migration.";
+"settingsRunbookFromFirstmateName" = "Migrer depuis kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "Quand un travail se met à attendre sans rien pour le relancer, ou après 55 minutes calmes, votre second le passe en revue, le fait avancer ou vous pose la question une fois.";
 "settingsRunbookHeartbeatName" = "Battement de cœur";
 "settingsRunbookLessonsDescription" = "Des conseils et des éléments de carte pour apprendre et s’exercer.";

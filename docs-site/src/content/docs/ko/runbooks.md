@@ -7,7 +7,7 @@ source:
   "#turn-a-runbook-on-or-off":
     "4a743c64bda75e82"
   "#the-built-in-runbooks":
-    "a707d4a19ed01725"
+    "3e6642ea58927cab"
   "#read-a-runbook":
     "24bd42779c54ae45"
   "#make-your-own":
@@ -91,6 +91,8 @@ Infinitary에는 기본 런북이 있고, 더 만들거나 추가할 수 있어�
 - **Moving secrets in**: 선원이 어떤 에이전트도 값을 보지 않게 하면서 다른 도구의 비밀 정보를 **비밀 정보**로 옮기는 방식이에요.
   선원은 그렇게 옮기는 동안에만 이 런북을 읽어요.
   [비밀 정보](/ko/secrets/)를 보세요.
+- **kunchenguid/firstmate에서 옮겨 오기**: 일등항해사와 선원이 `kunchenguid/firstmate` 폴더를 건드리지 않고 프로젝트, 대기 중인 작업, 상시 지침, 비밀 정보 파일을 Infinitary로 옮기는 방법.
+  [kunchenguid/firstmate에서 옮겨 오기](/ko/from-firstmate/)를 보세요.
 - **Feedback**: 아무 메시지 상자에나 `/feedback`과 몇 마디를 입력하면, 선원이 Infinitary 제작자를 위한 이슈 초안을 쓰고 직접 읽고 게시해요.
   앱과 시스템에 대한 사실만 담고, 이름이나 경로, 프로젝트는 담지 않아요.
 - **Advanced architecture**: 프로젝트의 부분들과 그 연결을 지도로 그리고, 변경이 그 지도에서 무엇을 움직이는지 보여 줘요.

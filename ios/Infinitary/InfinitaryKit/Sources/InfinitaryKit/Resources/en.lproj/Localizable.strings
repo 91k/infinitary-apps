@@ -4726,6 +4726,8 @@
 "settingsRunbookFeedbackName" = "Feedback";
 "settingsRunbookFormalVerificationDescription" = "Check by machine, across many cases, each rule a change makes that must hold in every case. Experimental.";
 "settingsRunbookFormalVerificationName" = "Formal verification";
+"settingsRunbookFromFirstmateDescription" = "How a person's projects, queued work and standing preferences move from a kunchenguid/firstmate folder into Infinitary, with that folder left as it was. Read only during a move.";
+"settingsRunbookFromFirstmateName" = "Moving from kunchenguid/firstmate";
 "settingsRunbookHeartbeatDescription" = "When work starts waiting with nothing to bring it up, or after 55 quiet minutes, your first mate looks it over, moves it on or asks you once.";
 "settingsRunbookHeartbeatName" = "Heartbeat";
 "settingsRunbookLessonsDescription" = "Guidance and card parts for learning and practising.";

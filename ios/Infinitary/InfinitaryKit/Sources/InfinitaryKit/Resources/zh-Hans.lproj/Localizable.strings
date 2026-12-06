@@ -4726,6 +4726,8 @@
 "settingsRunbookFeedbackName" = "反馈";
 "settingsRunbookFormalVerificationDescription" = "用机器在大量情形中检查一次改动定下的、必须在每种情形下都成立的每条规则。实验性。";
 "settingsRunbookFormalVerificationName" = "形式化验证";
+"settingsRunbookFromFirstmateDescription" = "如何把 kunchenguid/firstmate 文件夹中的项目、排队中的工作和长期偏好迁入 Infinitary，同时保持原文件夹不变。只在迁移期间读取。";
+"settingsRunbookFromFirstmateName" = "从 kunchenguid/firstmate 迁移";
 "settingsRunbookHeartbeatDescription" = "当工作开始等待却没有东西让它重新被注意到，或者安静了 55 分钟后，你的大副会查看一遍，推进它，或者问你一次。";
 "settingsRunbookHeartbeatName" = "心跳";
 "settingsRunbookLessonsDescription" = "用于学习和练习的指南与卡片部件。";

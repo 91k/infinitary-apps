@@ -7,7 +7,7 @@ source:
   "#turn-a-runbook-on-or-off":
     "4a743c64bda75e82"
   "#the-built-in-runbooks":
-    "a707d4a19ed01725"
+    "3e6642ea58927cab"
   "#read-a-runbook":
     "24bd42779c54ae45"
   "#make-your-own":
@@ -91,6 +91,8 @@ Seis empiezan desactivados hasta que los activas: **Batched pull requests**, **P
 - **Moving secrets in**: cómo un tripulante pasa secretos de otra herramienta a **Secretos** sin que ningún agente vea un valor.
   Un tripulante solo lo lee durante ese traslado.
   Consulta [Secretos](/es/secrets/).
+- **Migrar desde kunchenguid/firstmate**: cómo tu primer oficial y un tripulante migran proyectos, trabajo en cola, preferencias fijas y archivos de secretos desde una carpeta de `kunchenguid/firstmate` a Infinitary sin modificar esa carpeta.
+  Consulta [Migrar desde kunchenguid/firstmate](/es/from-firstmate/).
 - **Feedback**: escribe `/feedback` y unas palabras en cualquier cuadro de mensaje, y un tripulante redacta una incidencia para el creador de Infinitary que tú lees y publicas.
   Lleva datos sobre la app y tu sistema, nunca tus nombres, rutas ni proyectos.
 - **Advanced architecture**: traza un mapa de las partes de un proyecto y de cómo se conectan, y muestra lo que un cambio mueve en ese mapa.

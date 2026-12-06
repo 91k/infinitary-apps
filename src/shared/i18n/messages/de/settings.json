@@ -1357,6 +1357,8 @@
   "settingsRunbookFeedbackName": "Feedback",
   "settingsRunbookFormalVerificationDescription": "Prüfe maschinell über viele Fälle jede Regel, die eine Änderung aufstellt und die in jedem Fall gelten muss. Experimentell.",
   "settingsRunbookFormalVerificationName": "Formale Verifikation",
+  "settingsRunbookFromFirstmateDescription": "Wie Projekte, geplante Aufgaben und feste Vorgaben einer Person aus einem kunchenguid/firstmate-Ordner in Infinitary übernommen werden, während der Ordner unverändert bleibt. Wird nur während eines Umzugs gelesen.",
+  "settingsRunbookFromFirstmateName": "Von kunchenguid/firstmate umziehen",
   "settingsRunbookHeartbeatDescription": "Wenn Arbeit zu warten beginnt und nichts sie wieder aufbringt, oder nach 55 ruhigen Minuten, sieht dein erster Offizier sie durch, bringt sie voran oder fragt dich einmal.",
   "settingsRunbookHeartbeatName": "Herzschlag",
   "settingsRunbookLessonsDescription": "Anleitung und Kartenteile zum Lernen und Üben.",

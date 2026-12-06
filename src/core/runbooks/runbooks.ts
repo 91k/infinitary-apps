@@ -57,6 +57,7 @@ export const BUILTIN_RUNBOOK_ORDER = [
   "heartbeat",
   "computer-cleanup",
   "bring-secrets",
+  "from-firstmate",
   "feedback",
   "architecture",
   "formal-verification",

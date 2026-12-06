@@ -4728,6 +4728,8 @@
 "settingsRunbookFeedbackName" = "피드백";
 "settingsRunbookFormalVerificationDescription" = "변경이 만드는, 모든 경우에 성립해야 하는 규칙을 기계로 여러 경우에 걸쳐 확인해요. 실험적 기능이에요.";
 "settingsRunbookFormalVerificationName" = "형식 검증";
+"settingsRunbookFromFirstmateDescription" = "kunchenguid/firstmate 폴더의 프로젝트, 대기 중인 작업, 상시 지침을 원래 폴더는 그대로 둔 채 Infinitary로 옮기는 방법. 옮기는 동안에만 읽어요.";
+"settingsRunbookFromFirstmateName" = "kunchenguid/firstmate에서 옮겨 오기";
 "settingsRunbookHeartbeatDescription" = "작업이 기다리기 시작했는데 다시 꺼낼 계기가 없거나 55분 동안 조용하면, 일등항해사가 살펴보고 진행시키거나 한 번 물어봐요.";
 "settingsRunbookHeartbeatName" = "하트비트";
 "settingsRunbookLessonsDescription" = "배우고 연습하기 위한 지침과 카드 부품.";

@@ -938,6 +938,7 @@ A changed transcript or a displayed attachment that does not name the kept bytes
 A kept proof file that is gone comes back from another file in the task's cards folder holding exactly its bytes, such as an earlier run's copy of the same picture; only with none left is it refused as missing, asking for fresh evidence.
 
 The existing review assignment binds the commit, evidence revision, scenario revision and validation-state revision.
+The reviewer's brief serves the record's current scenarios, scenario and state revisions, runs, permissions and newest review, and names how many earlier scenario revisions and reviews the builder's record holds; a permission keeps the scenario as it was asked, so a check reworded under the same id is judged without the earlier plans (`renderReviewBrief`).
 A captain-granted gap exception or an effect request recorded after assignment permits re-review at the same commit and evidence revision; no duplicate run is needed.
 The state revision advances for changed validation facts and captain answers, not for reviewer judgments themselves.
 An old assignment cannot reuse its earlier typed judgment to accept changed facts.

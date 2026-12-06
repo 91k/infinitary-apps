@@ -225,6 +225,8 @@ export function crewmateRestartText(input: {
   taskKey: string;
   /** The brief its first turn served, when the record holds it. */
   brief?: string;
+  /** `brief` is a review's served brief after its review section, which the current assignment carries. */
+  reviewRest?: true;
   /** Where the transcript of its earlier conversation is saved, on the computer it runs on. */
   earlier?: string;
 }): string {
@@ -250,7 +252,13 @@ export function crewmateRestartText(input: {
   return [
     `Your conversation has restarted: ${why} Your earlier conversation is not in this one.`,
     `You are continuing your task, not starting it. What you committed and changed is in your working copy, and your reports, your last card and your brief are on your task's record: read it with tasks (key ${input.taskKey}) before you act, and do not redo work it shows done.${input.earlier ? ` If you need more, the transcript of your earlier conversation is saved at ${input.earlier}; read only the parts you need.` : ""}`,
-    ...(input.brief ? [`Your task's brief, as you first received it:\n\n${input.brief}`] : []),
+    ...(input.brief
+      ? [
+          input.reviewRest
+            ? `The rest of your task's brief, as you first received it; its review section follows, at the current version, as the current review assignment:\n\n${input.brief}`
+            : `Your task's brief, as you first received it:\n\n${input.brief}`,
+        ]
+      : []),
     "The message that brought you back follows.",
   ].join("\n\n");
 }

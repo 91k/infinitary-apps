@@ -57,6 +57,7 @@ function applyPatch(repo: RepoView, patch: RepoPolicyPatch): RepoView {
     rigor: patch.rigor === undefined ? repo.rigor : patch.rigor,
     workingBranch:
       patch.workingBranch === undefined ? repo.workingBranch : (patch.workingBranch ?? undefined),
+    decisionCards: patch.decisionCards ?? repo.decisionCards,
   };
 }
 

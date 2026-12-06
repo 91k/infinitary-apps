@@ -54,6 +54,22 @@ describe("dispatchBase working branch", () => {
     await expect(at("absent").dispatchBase(dir)).rejects.toThrow(/absent/);
   });
 
+  // A repository's own .infinitary files are read from its default branch
+  // even while work goes into another one (docs/forge.md, "The working branch").
+  it("reads the default branch for a project's own files while staging is set", async () => {
+    const dir = isolated();
+    git(dir, ["init", "-q", "-b", "main"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "main"]);
+    const main = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-q", "-b", "staging"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "staging"]);
+    const service = new WorkspaceService({} as never, {
+      pool: false,
+      workingBranch: () => "staging",
+    });
+    expect((await service.dispatchBase(dir, "origin", { hostDefault: true })).sha).toBe(main);
+  });
+
   it("uses the last-seen commit when a fetch of a branch already seen fails", async () => {
     const origin = isolated();
     git(origin, ["init", "-q", "--bare", "-b", "main"]);

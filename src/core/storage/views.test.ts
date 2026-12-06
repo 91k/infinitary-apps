@@ -4,6 +4,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedTask } from "../tasks/seedTask";
 import { recentFeed } from "../tasks/taskFeed";
 import { TaskService } from "../tasks/taskService";
+import { RepoRegistry } from "../workspace/repoRegistry";
 import { ActivityStore } from "./activityStore";
 import {
   type AppDatabase,
@@ -371,6 +372,17 @@ describe("the published views", () => {
     expect(all(db, "SELECT key, archived FROM v_projects_v1 ORDER BY key")).toEqual(
       expect.arrayContaining([expect.objectContaining({ archived: 0 })]),
     );
+  });
+
+  // Part 3 of INF-8221's plan: a repository's own .infinitary/settings.json
+  // sets the rigor new tasks take, so the published view reads it first.
+  it("reports in v_repos_v1 the rigor a repository's own settings file applied", () => {
+    const db = migratedFixture();
+    const repos = new RepoRegistry(db, tempDir());
+    repos.applyFileSettings("r1", "a".repeat(40), { rigor: "quick" });
+    expect(all(db, "SELECT rigor FROM v_repos_v1")).toEqual([{ rigor: "quick" }]);
+    repos.applyFileSettings("r1", "b".repeat(40), {});
+    expect(all(db, "SELECT rigor FROM v_repos_v1")).toEqual([{ rigor: "reviewed" }]);
   });
 
   it("says in v_feed_v1 exactly what the feed read says", () => {

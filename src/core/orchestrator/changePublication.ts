@@ -9,7 +9,7 @@ import {
   type LocalPresentationDestination,
   type PresentationDestination,
 } from "@shared/presentationDestination";
-import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import { deliveryForRecord, opensPullRequest, type RepoView, reviewGateOn } from "@shared/repos";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import {
   AttachmentUploadError,
@@ -44,7 +44,7 @@ import type { StartingCommit } from "./changePresentations";
 import type { DraftReadiness } from "./draftReadiness";
 import { mergedAheadWords, mergedStory } from "./mergedStory";
 import { publicationRepo } from "./publicationRepo";
-import { carryPassedReview } from "./reviewCarry";
+import { carryPassedReview, sameFilesOf, taskChangeReader } from "./reviewCarry";
 
 /**
  * A task's change offered where the project lives: its saved change story
@@ -57,6 +57,12 @@ export const BATCH_OPEN_WORDS = {
     `Confirmed the story on the pushed branch ${branch}. This project merges approved changes together, as one batch pull request, so this change opens no pull request of its own: its story is published on its batch's pull request once the change is approved. Read its checks with check_change, which reads the checks the project runs on the pushed branch; if the project runs none there, declare that with check_change absentChecks after the local gate. Then show the merge card: the captain's click on it, or the task's autonomy, puts this version in line for the project's next batch, where it merges as one commit of its own. If the rest of your work needs this merged first, list it in the story's afterMerge and end this task with the merge card.`,
   around:
     "This change has no pull request of its own: it merges in this project's batch, so there are no words around its story to change. Pass presentation alone.",
+  /** A confirm that restarts a passed early run with the same files (INF-8069 / INF-9435). */
+  // i18n-exempt: served to the crewmate in open_change's answer, never shown to a person
+  replacesPassedTrial: (head: string, cause: "words" | "version" = "words", version?: string) =>
+    cause === "version"
+      ? `Note: this restarts the passed early run at ${head} with the same files, because it confirms a new commit instead of ${version ?? "the earlier version"}. Keeping the earlier commit keeps that passed run.`
+      : `Note: this restarts the passed early run at ${head} with the same files, because the story's title or What changed moved. Keeping the earlier title and What changed keeps that passed run.`,
   /** A branch renamed from the task's own, which would open a pull request that merges alone (INF-7081). */
   // i18n-exempt: served to the crewmate in open_change's and show_merge_card's answers, never shown to a person
   renamed: (own: string, renamed: string) =>
@@ -85,14 +91,15 @@ export class ChangePublication {
 
   /**
    * prepare_change's work, typed for show_merge_card: the revision saved, or
-   * only the words when nothing was saved. `reuseSame` answers the newest
+   * only the words when nothing was saved, with why a runbook's section
+   * for a host record falls back (`recordFallbackWords`). `reuseSame` answers the newest
    * revision for the same words at the same version instead of adding one.
    */
   async prepareStory(
     taskId: string,
     staged: StagedChangePresentation,
     how: { reuseSame?: boolean } = {},
-  ): Promise<{ revision?: number; said: string }> {
+  ): Promise<{ revision?: number; said: string; fallback?: string }> {
     const said = (text: string) => ({ said: text });
     try {
       const fork = this.options.tasks.get(taskId)?.delivery?.checkTarget;
@@ -104,9 +111,11 @@ export class ChangePublication {
       if (local) {
         if (!this.options.presentations) return said("Saved change stories are unavailable.");
         const revision = await this.options.presentations.prepare(taskId, staged, local, how);
+        const fallback = await this.options.presentations.recordFallbackWords(taskId, revision);
         return {
           revision,
-          said: `Prepared presentation ${revision} for ${staged.head}. Nothing was uploaded and no card was shown. This work merges locally: pass presentation: ${revision} to emit_card; no open_change or host sign-in is needed.`,
+          ...(fallback ? { fallback } : {}),
+          said: `Prepared presentation ${revision} for ${staged.head}. Nothing was uploaded and no card was shown. This work merges locally: pass presentation: ${revision} to emit_card; no open_change or host sign-in is needed.${fallback ? ` ${fallback}` : ""}`,
         };
       }
       // A story is prepared for the task's own project; a change opened in
@@ -164,9 +173,11 @@ export class ChangePublication {
         const destination = this.options.tasks.delivery
           .changePresentation(taskId, branch)
           ?.revisions.find((saved) => saved.revision === revision)?.destination;
+        const fallback = await this.options.presentations.recordFallbackWords(taskId, revision);
         return {
           revision,
-          said: `Prepared presentation ${revision} for ${staged.head}. ${destination ? `${storyAudience(destination)} ` : ""}No file was uploaded and no card was shown. Pass presentation: ${revision} to open_change after review and pushing; pass the same current published revision to emit_card after checks pass.`,
+          ...(fallback ? { fallback } : {}),
+          said: `Prepared presentation ${revision} for ${staged.head}. ${destination ? `${storyAudience(destination)} ` : ""}No file was uploaded and no card was shown. Pass presentation: ${revision} to open_change after review and pushing; pass the same current published revision to emit_card after checks pass.${fallback ? ` ${fallback}` : ""}`,
         };
       } catch (caught) {
         if (isSignInForgeFailure(caught))
@@ -566,6 +577,7 @@ export class ChangePublication {
           record: current,
           repoDir: dir,
           head,
+          read: taskChangeReader(this.options, current),
         });
         validationHead = head;
         this.options.tasks.delivery.recordChangeEvidence(taskId, { validationHead: head });
@@ -725,14 +737,30 @@ export class ChangePublication {
         // A story revised under a kept approval: the change keeps its
         // place in line or in its batch, which takes the story's words.
         // A held batch's declared fix also starts the batch's own checks with it.
-        await this.context.batches?.revise(batched.id, {
-          taskId,
-          branch,
-          head: confirmed.headSha,
-          ...presentations.batchCommit(taskId, branch, confirmed.headSha),
-        });
-        return BATCH_OPEN_WORDS.confirmed(branch);
+        const revised = await this.context.batches?.revise(
+          batched.id,
+          {
+            taskId,
+            branch,
+            head: confirmed.headSha,
+            ...presentations.batchCommit(taskId, branch, confirmed.headSha),
+          },
+          sameFilesOf(this.options.tasks.get(taskId)?.delivery),
+        );
+        return revised?.replacedPassedTrial
+          ? `${BATCH_OPEN_WORDS.confirmed(branch)}\n\n${BATCH_OPEN_WORDS.replacesPassedTrial(revised.replacedPassedTrial.head, revised.replacedPassedTrial.cause, revised.replacedPassedTrial.version)}`
+          : BATCH_OPEN_WORDS.confirmed(branch);
       }
+      // A project whose merges need a review gets the crew's own pull request
+      // as a draft, so no teammate is asked before the captain's click
+      // (docs/forge.md, "A project whose merges need a review").
+      const reviewDraft =
+        own &&
+        !existing &&
+        !prerequisite &&
+        !contributesUpstream(current.delivery?.contribution) &&
+        hasChangeRequests(forge.kind) &&
+        (await this.reviewGated(current, located.repo, forge, input.base));
       let change: ForgeChange;
       let described = "";
       if (usesStory) {
@@ -755,6 +783,7 @@ export class ChangePublication {
                   ...(prerequisite && !existing ? { draft: hasChangeRequests(forge.kind) } : {}),
                 }
               : {}),
+            ...(reviewDraft ? { draft: true } : {}),
             ...(selectedRequest !== undefined ? { selectedRequest } : {}),
             base: input.base?.trim() || (await this.context.workBranch(located.repo, forge)),
             ...(input.record ? { record: true } : {}),
@@ -785,7 +814,9 @@ export class ChangePublication {
           body: input.body ?? "",
           base: input.base?.trim() || (await this.context.workBranch(located.repo, forge)),
           ...(read === branch ? {} : { source: read }),
-          ...(prerequisite && hasChangeRequests(forge.kind) ? { draft: true } : {}),
+          ...((prerequisite && hasChangeRequests(forge.kind)) || reviewDraft
+            ? { draft: true }
+            : {}),
         });
         if (!hasChangeRequests(forge.kind)) described = keepsNoDescription(forge);
       }
@@ -809,6 +840,10 @@ export class ChangePublication {
           { head: validationHead ?? "" },
         );
       change = await this.readiness.readyPrerequisite(record.id, forge, change);
+      if (reviewDraft && change.number !== undefined)
+        this.options.tasks.delivery.recordChangeEvidence(taskId, {
+          reviewDraft: { number: change.number, draft: change.draft === true },
+        });
       // The change it opened or answered becomes current only once it is
       // there: a refused call leaves the current change as it was (INF-3717).
       if (own && this.options.tasks.get(taskId)?.delivery?.checkTarget)
@@ -833,6 +868,39 @@ export class ChangePublication {
     } catch (caught) {
       return this.openFailure(record, forge, located.repo, caught);
     }
+  }
+
+  /**
+   * Whether the project's merges need a review: its record, or else its
+   * host's rules for the branch the change merges into, which the project
+   * then keeps. A read that fails opens the pull request ready, as before.
+   */
+  private async reviewGated(
+    record: TaskRecord,
+    repo: RepoView | undefined,
+    forge: Forge,
+    base: string | undefined,
+  ): Promise<boolean> {
+    if (!repo || repo.kind === "personal") return false;
+    const kept = this.options.repos.get(repo.id)?.reviewGate;
+    if (kept) return kept.state === "on";
+    if (!forge.reviewRequired) return false;
+    try {
+      const branch = base?.trim() || (await this.context.workBranch(repo, forge));
+      if (!branch || !(await forge.reviewRequired(branch))) return false;
+    } catch (caught) {
+      if (isSignInForgeFailure(caught)) throw caught;
+      return false;
+    }
+    // The project as it stands once the reads answered: a switch the person
+    // set while they ran wins over the rules.
+    return reviewGateOn(
+      this.options.repos.recordReviewGate(repo.id, {
+        at: this.context.now(),
+        from: "rules",
+        ...(record.key ? { task: record.key } : {}),
+      }),
+    );
   }
 
   /**

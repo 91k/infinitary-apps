@@ -7,6 +7,7 @@ import {
   SIZE_WARNING_LINE,
   sizeHeadroom,
   sizeProblems,
+  sizeSplits,
   sizeWarnings,
 } from "../scripts/file-sizes";
 
@@ -82,7 +83,7 @@ describe("the size check", () => {
           [WAITS]: SIZE_WARNING_LINE + 1,
           [SHELL]: SIZE_CEILING,
           [WAKES]: SIZE_CEILING,
-          "tests/e2e/mockProvider.ts": SIZE_WARNING_LINE,
+          "tests/e2e/mockProvider.ts": 100,
         },
         [],
       );
@@ -92,8 +93,43 @@ describe("the size check", () => {
       );
     });
 
+    // INF-8949's fix 4, the captain's pick: "have the size warning file a
+    // split once a code file is within 25 lines of the line". A file at the
+    // 1,800-line line already had every change that grew it refused.
+    it("names a file within 25 lines of the line, and none further below", () => {
+      const warnings = sizeWarnings({ [WAKES]: 1800, [SHELL]: 1775, [WAITS]: 1774 }, []);
+      expect(warnings.map((line) => line.split(":")[0])).toEqual([WAKES, SHELL]);
+      expect(warnings[1]).toBe(
+        `${SHELL}: 1775 lines, within 25 lines of the 1800-line warning line; split it along its owners before a change that grows it is refused`,
+      );
+    });
+
     it("leaves a listed file to the list that owns its split", () => {
       expect(sizeWarnings({ [LISTED]: OVER }, [LISTED])).toEqual([]);
+      expect(sizeSplits({ [LISTED]: OVER }, [LISTED])).toEqual([]);
+    });
+
+    // INF-9365's fix 2, the captain's pick: "Have the size warning start one
+    // split task for each file it names at the line ... instead of one task
+    // per red run". Six files sat at exactly 1,800 lines while one red run
+    // started one task.
+    it("gives each file at or past the line a split task of its own, largest first", () => {
+      const sizes = {
+        [WAITS]: SIZE_WARNING_LINE,
+        [WAKES]: SIZE_WARNING_LINE,
+        [SHELL]: SIZE_WARNING_LINE + 1,
+        "src/core/orchestrator/starts.ts": SIZE_WARNING_LINE - 1,
+      };
+      expect(sizeSplits(sizes, [])).toEqual([SHELL, WAITS, WAKES]);
+      expect(sizeWarnings(sizes, [])[1]).toBe(
+        `${WAITS}: 1800 lines, at the 1800-line warning line, so every change that grows it is refused; split it along its owners now`,
+      );
+    });
+
+    it("gives no file a task of its own while every warned file is below the line", () => {
+      const sizes = { [WAKES]: SIZE_WARNING_LINE - 1, [SHELL]: 1775 };
+      expect(sizeWarnings(sizes, [])).toHaveLength(2);
+      expect(sizeSplits(sizes, [])).toEqual([]);
     });
 
     it("warns below the ceiling, where the size check still passes", () => {

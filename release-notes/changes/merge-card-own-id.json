@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "merge-card-own-id",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A crewmate's merge card no longer goes missing",
+      "body": "A crewmate could be told its merge card was up when no card had appeared, so its finished work waited with nothing for you to approve. The card now appears, and when the app turns a merge card down, the crewmate hears why and fixes it instead of reporting a card you never saw.",
+      "noPicture": "The merge card looks the same; it now appears in a case where it used to be missing.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

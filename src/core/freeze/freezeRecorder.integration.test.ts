@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { execFileSync, spawn } from "node:child_process";
 import { pbkdf2Sync } from "node:crypto";
 import { once } from "node:events";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext, runInThisContext } from "node:vm";
@@ -66,10 +66,12 @@ async function recordStall(
     arm = true,
     windowState,
     steps,
+    taskWrites,
   }: {
     arm?: boolean;
     windowState?: () => WindowState;
     steps?: { source: PassSteps; recordPath: string };
+    taskWrites?: () => number;
   } = {},
 ): Promise<FreezeLine> {
   const lines: FreezeLine[] = [];
@@ -85,6 +87,7 @@ async function recordStall(
     },
     ...(windowState ? { windowState } : {}),
     ...(steps ? { steps } : {}),
+    ...(taskWrites ? { taskWrites } : {}),
     onFreeze: (line) => {
       if ("wallMs" in line) lines.push(line);
       for (const wake of waiters.splice(0)) wake();
@@ -352,6 +355,67 @@ describe("the freeze recorder", () => {
     expect(written?.step?.ran).toEqual(ran);
   });
 
+  // INF-7494 & INF-9428's captain pick: minute-passes.jsonl retains tallied steps
+  // (message:*, handler:*) and step triggers, while freezes.jsonl records step triggers,
+  // taskWrites per stall, and scheduling facts (loadAvg, priority, nice, QoS, cpuShare).
+  it("persists tallied steps and triggers in minute-passes.jsonl, and triggers, taskWrites and scheduling beside each stall", async () => {
+    const recordPath = join(scratchDir("infinitary-freeze-measure-"), "freezes.jsonl");
+    const passPath = join(scratchDir("infinitary-freeze-measure-passes-"), "minute-passes.jsonl");
+    const steps = new PassSteps();
+    let writes = 10;
+    const seen = await recordStall(
+      recordPath,
+      () => {
+        steps.passStarted();
+        steps.run("message:inf:tasks:list", () => walkEveryRow(5), { tally: true });
+        steps.run("handler:inf:tasks:list", () => walkEveryRow(4), { tally: true });
+        writes += 7;
+        steps.run("presentation-refresh", () => walkEveryRow(FREEZE_THRESHOLD_MS * 6), {
+          triggers: ["task:progress@turn-end", "inbox"],
+        });
+      },
+      {
+        steps: { source: steps, recordPath: passPath },
+        taskWrites: () => writes,
+      },
+    );
+
+    expect(seen.taskWrites).toBe(7);
+    expect(seen.step?.ran?.find((each) => each.name === "presentation-refresh")?.triggers).toEqual([
+      "task:progress@turn-end",
+      "inbox",
+    ]);
+    expect(seen.scheduling?.cpuShare).toBeGreaterThan(0);
+    expect(seen.scheduling?.cpuShare).toBeLessThanOrEqual(1);
+    if (process.platform === "darwin" || process.platform === "linux") {
+      expect(seen.scheduling?.loadAvg).toHaveLength(3);
+      expect(typeof seen.scheduling?.priority).toBe("number");
+      expect(typeof seen.scheduling?.nice).toBe("number");
+    }
+    if (process.platform === "darwin") {
+      expect(seen.scheduling?.qos).toMatch(
+        /^(user-interactive|user-initiated|default|utility|background|maintenance)$/,
+      );
+    }
+
+    steps.passStarted();
+    const passes = await vi.waitFor(() => {
+      const lines = readFileSync(passPath, "utf8").split("\n").filter(Boolean);
+      expect(lines).toHaveLength(1);
+      return lines.map((line) => JSON.parse(line) as PassTiming & { build?: unknown });
+    });
+    const [pass] = passes;
+    expect(pass?.tallied?.map((entry) => entry.name)).toEqual([
+      "message:inf:tasks:list",
+      "handler:inf:tasks:list",
+    ]);
+    expect(pass?.tallied?.[0]?.runs).toBe(1);
+    expect(pass?.steps.find((entry) => entry.name === "presentation-refresh")?.triggers).toEqual([
+      "task:progress@turn-end",
+      "inbox",
+    ]);
+  });
+
   // INF-7202's diagnosis plan: macOS cut the core's resident memory to a
   // quarter of its footprint for 38 minutes and stalls rose elevenfold, and
   // nothing in the record said what the system's memory was doing then. A
@@ -516,6 +580,32 @@ describe("the freeze recorder", () => {
     console.log("Native work capture (location, not cause):", JSON.stringify(seen));
   });
 
+  // INF-9755: with an alpha user's record of 1.5 MB, the watchdog rewrote it
+  // twice before asking for the call path, and a third of the paths it read
+  // came after their stall had ended, naming the work that ran next. Here the
+  // stall start's rewrite cannot finish until the stall is over: its file is a
+  // pipe nobody reads until then. The path read must still be the stall's own.
+  it.runIf(process.platform !== "win32")(
+    "asks for the call path before the record's rewrite, so a rewrite outlasting the stall still names it",
+    async () => {
+      const dir = scratchDir("infinitary-freeze-slow-rewrite-");
+      const recordPath = join(dir, "freezes.jsonl");
+      execFileSync("mkfifo", [`${recordPath}.next`]);
+      const seen = await recordStall(recordPath, () => {
+        setTimeout(() => {
+          createReadStream(`${recordPath}.next`).resume();
+        }, FREEZE_THRESHOLD_MS);
+        renderOpenMessages(FREEZE_THRESHOLD_MS * 4);
+      });
+
+      const names = seen.frames.map((frame) => frame.name);
+      expect(names).toContain("walkEveryRow");
+      expect(names.indexOf("walkEveryRow")).toBeLessThan(names.indexOf("renderOpenMessages"));
+      expect(seen.uncertain).not.toBe("late");
+      expect(readFreezes(recordPath)).toContainEqual(seen);
+    },
+  );
+
   it("marks a wait's names as uncertain by its low processor time", async () => {
     const recordPath = join(scratchDir("infinitary-freeze-wait-"), "freezes.jsonl");
     // A synchronous wait outside JavaScript, as on another program.
@@ -572,6 +662,10 @@ describe("the freeze recorder", () => {
         // The start carries the system's newest memory reading, where the host gives one.
         ...(start.system
           ? { system: expect.objectContaining({ readAt: expect.any(String) }) }
+          : {}),
+        // The start carries load average and process scheduling facts, where the host gives them.
+        ...(start.scheduling
+          ? { scheduling: expect.objectContaining({ loadAvg: expect.any(Array) }) }
           : {}),
       });
       expect(readFreezes(recordPath)).toContainEqual(completed);

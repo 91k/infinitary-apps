@@ -277,19 +277,165 @@ describe('signed-in sites in the kept profile (docs/task-browser.md, "Signed-in 
     expect(h.signIns.records()).toEqual([]);
   });
 
-  it("adds nothing for a site that holds no sign-in, and says so on Return control", async () => {
+  it("adds nothing for a site that holds no sign-in, leaves the page in place, and says so on Return control", async () => {
     const h = onThisComputer();
     const browser = h.browsers.forTask("t1");
     await browser.navigate({ url: "http://localhost:5173/account" });
     const handle = { session: h.browsers.session, generation: 1 };
     await h.browsers.requestHelp("t1", request);
     await h.browsers.takeControl("t1", handle);
+    const heldPage = h.pages.at(-1) as FakePage;
+    const pagesBefore = h.pages.length;
     expect(await h.browsers.returnControl("t1", handle, { site: "localhost:5173" })).toEqual({
       ok: true,
       warning:
         "Control returned. This site holds no sign-in, so nothing was added for later tasks.",
     });
     expect(h.signIns.records()).toEqual([]);
+    // An abandoned sign-in without Remove leaves the page where it is rather than reloading it.
+    expect(heldPage.closed).toBe(false);
+    expect(h.pages).toHaveLength(pagesBefore);
+  });
+
+  it("drops the pages an abandoned sign-in passed through, so a shared sign-in service opens signed out, and never loads the sign-in's return again", async () => {
+    const h = onThisComputer();
+    const browser = h.browsers.forTask("t1");
+    await browser.navigate({ url: "http://localhost:5173/account" });
+    const handle = { session: h.browsers.session, generation: 1 };
+    await h.browsers.requestHelp("t1", request);
+    await h.browsers.takeControl("t1", handle);
+    const held = h.pages.at(-1) as FakePage;
+    // The captain passes through a sign-in service another kept site signed in to, and the
+    // sign-in returns once, with a one-time code, to an address that keeps nothing.
+    h.kept.cookies.cookies = SIGNED_IN.filter((cookie) => cookie.domain === "login.example");
+    const callback = "http://localhost:5173/auth/callback?code=once";
+    await held.load("https://login.example/authorize");
+    await held.load(callback);
+    expect(await h.browsers.returnControl("t1", handle, { site: "localhost:5173" })).toEqual({
+      ok: true,
+      warning:
+        "Control returned. This site holds no sign-in, so nothing was added for later tasks.",
+    });
+    expect(held.closed).toBe(false);
+    expect(h.browsers.fact("t1")).toMatchObject({ kept: true, site: "localhost:5173" });
+    expect(h.browsers.fact("t1")).not.toHaveProperty("saved");
+    expect((await browser.inspect({})).text).toContain(
+      "The captain returned control of this browser",
+    );
+    expect(openPopup(held, "https://login.example/authorize")).toBeUndefined();
+    const answer = await browser.navigate({ url: "https://login.example/authorize" });
+    const outside = h.pages.at(-1) as FakePage;
+    expect(outside.opened.kept).toBeUndefined();
+    expect(outside.cookies.cookies).toEqual([]);
+    expect(answer.text).toContain(
+      "This task may not use the captain's sign-ins at login.example, so the browser opened it in an empty context of its own, signed out",
+    );
+    expect(held.effects.filter((effect) => effect === `load ${callback}`)).toHaveLength(1);
+  });
+
+  // Formal verification bounded check (INF-9502):
+  // Rule: after the captain returns control of a task's browser from the kept profile, it may
+  // open there only the sites its saved sign-ins name and the sign-in pages those entries passed
+  // through, and the page it was left on is not loaded again.
+  it("bounded check: Return control from the kept profile leaves only what the task's entries allow, across earlier grants, pages passed through and how the return ended", async () => {
+    const URLS = {
+      "localhost:5173": "http://localhost:5173/account",
+      "login.example": "https://login.example/authorize",
+      "tracker.example": "https://tracker.example/",
+      "aurora.example": "https://aurora.example/home",
+      "sso.example": "https://sso.example/auth",
+    } as const;
+    type Site = keyof typeof URLS;
+    const SITES = Object.keys(URLS) as Site[];
+    const THROUGH: Site[][] = [
+      [],
+      ["login.example"],
+      ["tracker.example"],
+      ["login.example", "tracker.example"],
+    ];
+    const left = "http://localhost:5173/auth/callback?code=once";
+
+    let cases = 0;
+    for (const earlier of ["none", "own-via", "shared-via"] as const) {
+      for (const through of THROUGH) {
+        for (const ended of ["holds-nothing", "changed-sites", "read-failed", "kept"] as const) {
+          cases += 1;
+          const label = `${earlier} / ${through.join("+") || "nothing"} / ${ended}`;
+          const h = onThisComputer();
+          const browser = h.browsers.forTask("t1");
+          if (earlier !== "none") {
+            h.signIns.record("aurora.example", {
+              automatic: true,
+              via: earlier === "shared-via" ? ["sso.example", "login.example"] : ["sso.example"],
+            });
+            await browser.navigate({ url: URLS["aurora.example"] });
+            expect(h.browsers.fact("t1"), label).toMatchObject({ saved: ["aurora.example"] });
+          }
+          await browser.navigate({ url: URLS["localhost:5173"] });
+          const handle = { session: h.browsers.session, generation: 1 };
+          expect(await h.browsers.requestHelp("t1", request), label).toEqual({ ok: true, handle });
+          expect(await h.browsers.takeControl("t1", handle), label).toEqual({ ok: true });
+          const held = h.pages.at(-1) as FakePage;
+          expect(held.opened.kept, label).toBe(true);
+          for (const site of through) await held.load(URLS[site]);
+          await held.load(left);
+          if (ended === "kept" || ended === "changed-sites") {
+            h.kept.cookies.cookies = SIGNED_IN.map((cookie) => ({ ...cookie }));
+          }
+          if (ended === "read-failed") {
+            h.kept.cookies.all = async () => {
+              throw new Error("the kept profile could not be read");
+            };
+          }
+          const returned = await h.browsers.returnControl("t1", handle, {
+            site: ended === "changed-sites" ? "tracker.example" : "localhost:5173",
+          });
+          expect(returned.ok, label).toBe(true);
+          expect("warning" in returned, label).toBe(ended !== "kept");
+
+          // Worked out from the rule alone: each entry the task may use, with its sign-in pages.
+          const entries: Site[][] = [];
+          if (earlier === "own-via") entries.push(["aurora.example", "sso.example"]);
+          if (earlier === "shared-via") {
+            entries.push(["aurora.example", "sso.example", "login.example"]);
+          }
+          if (ended === "kept") entries.push(["localhost:5173", ...through]);
+          const mayOpen = (site: Site): boolean => entries.some((entry) => entry.includes(site));
+
+          // The page it was left on stays in the kept profile, loaded once.
+          expect(held.closed, label).toBe(false);
+          expect(h.browsers.fact("t1"), label).toMatchObject({ kept: true });
+          expect(
+            held.effects.filter((effect) => effect === `load ${left}`),
+            label,
+          ).toHaveLength(1);
+
+          // A new page opens in the kept profile only on a site the task may use there.
+          for (const site of SITES) {
+            const probe = openPopup(held, URLS[site]);
+            expect(probe !== undefined, `${label}: ${site}`).toBe(mayOpen(site));
+            if (!probe) continue;
+            expect(probe.opened.kept, `${label}: ${site}`).toBe(true);
+            probe.close();
+            probe.opened.onClosed();
+          }
+
+          // The crewmate's own open of a site it may not use there leaves for an empty context.
+          const refused = SITES.find((site) => !mayOpen(site));
+          if (refused) {
+            await browser.navigate({ url: URLS[refused] });
+            expect((h.pages.at(-1) as FakePage).opened.kept, `${label}: ${refused}`).toBe(
+              undefined,
+            );
+            expect(
+              held.effects.filter((effect) => effect === `load ${left}`),
+              label,
+            ).toHaveLength(1);
+          }
+        }
+      }
+    }
+    expect(cases).toBe(48);
   });
 
   it("signs a second task in with the captain's allowance, and leaves a task without it signed out", async () => {
@@ -496,6 +642,261 @@ describe('signed-in sites in the kept profile (docs/task-browser.md, "Signed-in 
     h.signIns.record("aurora.example", { automatic: false, via: ["login.example"] });
     await h.browsers.removeSavedSignIn("localhost:5173");
     expect(h.kept.cookies.cookies.map((cookie) => cookie.name)).toEqual(["idp", "tracker"]);
+  });
+
+  // INF-9453, Fix 2: removing one signed-in site drops grants and passed-through pages on running
+  // browsers and reopens open pages out of the kept profile unless remaining grants allow them.
+  it("reopens running browsers out of the kept profile and drops shared sign-in pages on single-site Remove (INF-9453)", async () => {
+    const h = onThisComputer();
+    const { browser: signedBrowser } = await signedInAndReturned(h);
+    // Another kept site shares login.example so its cookies stay in the kept profile.
+    h.signIns.record("aurora.example", { automatic: false, via: ["login.example"] });
+    const { browser: grantedBrowser, handle } = await asking(h);
+    await h.browsers.grantSavedSignIn("t2", handle);
+    expect(h.browsers.fact("t1")).toMatchObject({ kept: true, saved: ["localhost:5173"] });
+    expect(h.browsers.fact("t2")).toMatchObject({ kept: true, saved: ["localhost:5173"] });
+
+    expect(await h.browsers.removeSavedSignIn("localhost:5173")).toEqual({ ok: true });
+    expect(h.kept.cookies.cookies.map((cookie) => cookie.name)).toEqual(["idp", "tracker"]);
+
+    // Both the captain's own sign-in browser (where passed held localhost:5173 itself) and the
+    // granted browser leave the kept profile and lose access to both the removed site and the
+    // shared sign-in page.
+    for (const [taskId, browser] of [
+      ["t1", signedBrowser],
+      ["t2", grantedBrowser],
+    ] as const) {
+      const fact = h.browsers.fact(taskId);
+      expect(fact).not.toHaveProperty("saved");
+      expect(fact).not.toHaveProperty("kept");
+      await browser.navigate({ url: "https://login.example/authorize" });
+      expect((h.pages.at(-1) as FakePage).opened.kept).toBeUndefined();
+      await browser.navigate({ url: "http://localhost:5173/account" });
+      expect((h.pages.at(-1) as FakePage).opened.kept).toBeUndefined();
+    }
+  });
+
+  it("leaves a browser held by the captain until Return control on Remove, then reopens it out of the kept profile (INF-9453)", async () => {
+    const h = onThisComputer();
+    const { browser, page, handle } = await signedInAndReturned(h);
+    expect(await h.browsers.takeControl("t1", handle)).toEqual({ ok: true });
+    const pagesBefore = h.pages.length;
+
+    expect(await h.browsers.removeSavedSignIn("localhost:5173")).toEqual({ ok: true });
+    // While the captain holds the browser, its page stays put and is not reopened underneath him.
+    expect(h.pages).toHaveLength(pagesBefore);
+    expect(page.closed).toBe(false);
+    expect(h.browsers.fact("t1")).toMatchObject({ kept: true, control: "captain" });
+    expect(h.browsers.fact("t1")).not.toHaveProperty("saved");
+
+    // Once the captain returns control without signing in again, the browser leaves the kept profile
+    // and the crewmate's first look carries both the removal notice and the signed-out reopen words.
+    expect(await h.browsers.returnControl("t1", handle, { site: "localhost:5173" })).toMatchObject({
+      ok: true,
+    });
+    expect(page.closed).toBe(true);
+    expect(h.browsers.fact("t1")).not.toHaveProperty("kept");
+    expect((h.pages.at(-1) as FakePage).opened.kept).toBeUndefined();
+    const look = (await browser.inspect({})).text;
+    expect(look).toContain(
+      "The captain removed the sign-in kept for localhost:5173 from this computer",
+    );
+    expect(look).toContain("The captain returned control of this browser");
+    expect(look).toContain(
+      "This task may not use the captain's sign-ins at localhost:5173, so the browser opened it in an empty context of its own, signed out",
+    );
+    await browser.navigate({ url: "https://login.example/authorize" });
+    expect((h.pages.at(-1) as FakePage).opened.kept).toBeUndefined();
+  });
+
+  it("closes a second page on a removed site while keeping a remaining granted site in the kept profile (INF-9453)", async () => {
+    const h = onThisComputer();
+    await signedInAndReturned(h, true);
+    h.signIns.record("aurora.example", { automatic: true, via: ["sso.example"] });
+    const browser = h.browsers.forTask("t2");
+    await browser.navigate({ url: "https://aurora.example/home" });
+    await browser.navigate({ url: "https://tracker.example/" });
+    await browser.navigate({ url: "http://localhost:5173/account" });
+    await browser.navigate({ url: "https://aurora.example/home" });
+    const mainPage = h.pages.at(-1) as FakePage;
+    const secondPage = openPopup(mainPage, "http://localhost:5173/account");
+    expect(secondPage?.opened.kept).toBe(true);
+    // Switch back so the current page is aurora.example while page 2 is still on localhost:5173.
+    await browser.navigate({ page: 1 });
+    expect(h.browsers.fact("t2")).toMatchObject({
+      kept: true,
+      site: "aurora.example",
+      saved: ["aurora.example", "localhost:5173"],
+    });
+
+    expect(await h.browsers.removeSavedSignIn("localhost:5173")).toEqual({ ok: true });
+    expect(secondPage?.closed).toBe(true);
+    expect(h.browsers.fact("t2")).toMatchObject({
+      kept: true,
+      site: "aurora.example",
+      saved: ["aurora.example"],
+    });
+    expect(h.browsers.fact("t2")).not.toHaveProperty("pages");
+    await browser.navigate({ url: "https://sso.example/auth" });
+    expect((h.pages.at(-1) as FakePage).opened.kept).toBe(true);
+    await browser.navigate({ url: "https://login.example/authorize" });
+    expect((h.pages.at(-1) as FakePage).opened.kept).toBeUndefined();
+  });
+
+  // Formal verification bounded check (INF-9453, Fix 2):
+  // Rule: after you remove one signed-in site, a running task browser may open in the kept profile
+  // only what its remaining saved sign-ins allow, and no page it had open there keeps running on
+  // the removed sign-in.
+  it("bounded check: removing one site leaves running browsers with only remaining grants across all grant, via, page, and control combinations", async () => {
+    const URLS = {
+      alpha: "https://alpha.example/account",
+      beta: "https://beta.example/home",
+      login: "https://login.example/authorize",
+    } as const;
+    const SITES = {
+      alpha: "alpha.example",
+      beta: "beta.example",
+      login: "login.example",
+    } as const;
+    type SiteKey = keyof typeof URLS;
+
+    let cases = 0;
+    for (const remainingGrant of [false, true]) {
+      for (const sharedVia of [false, true]) {
+        for (const acquiredBy of ["grant", "captain-sign-in"] as const) {
+          const currentSites: SiteKey[] = remainingGrant
+            ? ["alpha", "beta", "login"]
+            : ["alpha", "login"];
+          for (const currentSite of currentSites) {
+            for (const secondPage of ["none", "alpha", "login"] as const) {
+              for (const control of ["crewmate", "waiting", "captain"] as const) {
+                cases += 1;
+                const h = onThisComputer();
+                const alphaCookie: HostCookie = {
+                  name: "alpha_sid",
+                  value: "a1",
+                  domain: "alpha.example",
+                  hostOnly: true,
+                  path: "/",
+                  secure: true,
+                  httpOnly: true,
+                  sameSite: "lax",
+                };
+                const betaVia = sharedVia ? ["login.example", "sso.example"] : ["sso.example"];
+                h.signIns.record("beta.example", { automatic: remainingGrant, via: betaVia });
+
+                const browser = h.browsers.forTask("t1");
+                if (acquiredBy === "captain-sign-in") {
+                  await browser.navigate({ url: URLS.alpha });
+                  const handle = { session: h.browsers.session, generation: 1 };
+                  await h.browsers.requestHelp("t1", {
+                    site: SITES.alpha,
+                    reason: "Sign in to alpha",
+                    after: "continue",
+                    signIn: true,
+                  });
+                  await h.browsers.takeControl("t1", handle);
+                  const held = h.pages.at(-1) as FakePage;
+                  await held.load(URLS.login);
+                  await held.load(URLS.alpha);
+                  h.kept.cookies.cookies = [alphaCookie];
+                  await h.browsers.returnControl("t1", handle, {
+                    site: SITES.alpha,
+                    automatic: false,
+                  });
+                } else {
+                  h.signIns.record(SITES.alpha, { automatic: false, via: ["login.example"] });
+                  h.kept.cookies.cookies = [alphaCookie];
+                  await browser.navigate({ url: URLS.alpha });
+                  const handle = { session: h.browsers.session, generation: 1 };
+                  await h.browsers.requestHelp("t1", {
+                    site: SITES.alpha,
+                    reason: "Sign in to alpha",
+                    after: "continue",
+                  });
+                  await h.browsers.grantSavedSignIn("t1", handle);
+                }
+
+                if (remainingGrant) {
+                  await browser.navigate({ url: "https://tracker.example/" });
+                  await browser.navigate({ url: URLS.beta });
+                }
+                if (currentSite !== (remainingGrant ? "beta" : "alpha")) {
+                  await browser.navigate({ url: URLS[currentSite] });
+                }
+
+                const pageBefore = h.pages.at(-1) as FakePage;
+                let popupPage: FakePage | undefined;
+                if (secondPage !== "none") {
+                  popupPage = openPopup(pageBefore, URLS[secondPage]);
+                  expect(popupPage?.opened.kept).toBe(true);
+                  await browser.navigate({ page: 1 });
+                }
+
+                const handle = { session: h.browsers.session, generation: 1 };
+                if (control === "waiting") {
+                  await h.browsers.requestHelp("t1", {
+                    site: SITES[currentSite],
+                    reason: "Need review",
+                    after: "continue",
+                  });
+                } else if (control === "captain") {
+                  await h.browsers.takeControl("t1", handle);
+                }
+
+                const openPageCountBefore = h.pages.length;
+                expect(await h.browsers.removeSavedSignIn(SITES.alpha)).toEqual({ ok: true });
+
+                if (control === "captain") {
+                  // A browser held by the captain is left untouched until Return control.
+                  expect(h.pages).toHaveLength(openPageCountBefore);
+                  expect(
+                    await h.browsers.returnControl("t1", handle, { site: SITES[currentSite] }),
+                  ).toMatchObject({ ok: true });
+                }
+
+                // Expected oracle computed solely from the rule, independent of implementation.
+                const allowedInKept = (site: SiteKey): boolean => {
+                  if (!remainingGrant) return false;
+                  if (site === "beta") return true;
+                  if (site === "login") return sharedVia;
+                  return false;
+                };
+                const expectKept = allowedInKept(currentSite);
+                const fact = h.browsers.fact("t1");
+                expect(fact?.state).toBe("open");
+                if (fact?.state !== "open") throw new Error("expected open browser");
+                expect(fact.kept === true).toBe(expectKept);
+                expect(fact.saved ?? []).toEqual(remainingGrant ? [SITES.beta] : []);
+
+                // No disallowed page remains open in the kept profile.
+                if (popupPage && !allowedInKept(secondPage === "none" ? "alpha" : secondPage)) {
+                  expect(popupPage.closed).toBe(true);
+                }
+                if (!expectKept) {
+                  expect(pageBefore.closed).toBe(true);
+                  expect((h.pages.at(-1) as FakePage).opened.kept).toBeUndefined();
+                }
+
+                if (control !== "waiting") {
+                  await browser.navigate({ url: URLS.alpha });
+                  expect((h.pages.at(-1) as FakePage).opened.kept).toBeUndefined();
+                  await browser.navigate({ url: URLS.login });
+                  expect((h.pages.at(-1) as FakePage).opened.kept === true).toBe(
+                    allowedInKept("login"),
+                  );
+                  if (remainingGrant) {
+                    await browser.navigate({ url: URLS.beta });
+                    expect((h.pages.at(-1) as FakePage).opened.kept).toBe(true);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(cases).toBe(180);
   });
 
   // The captain's answer on INF-4597's review: "Say the sign-in stays, and add Remove all to Settings."

@@ -18,6 +18,7 @@ import type { SelfSourceFacts } from "../selfSource/resolve";
 import { sourceContext, sourceIdentity } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
 import { SESSION_COMPACTION } from "../session/compaction";
+import { CREWMATE_RETRIES } from "../session/conversationRules";
 import type { OpenReads } from "../session/openReads";
 import {
   ANTIGRAVITY_TOKEN,
@@ -116,9 +117,6 @@ export type CrewmateSpec = CrewmateToolDelegate & {
 /** The effort a crewmate asks for when routing named none. */
 const CREWMATE_THINKING: ThinkingLevel = "medium";
 
-/** The retries a crewmate's provider gets before a turn fails. */
-const CREWMATE_RETRIES = 2;
-
 /** A Claude session id, as the app mints it and the client reports it. */
 const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -191,9 +189,9 @@ export function crewmateContractStamp(
 export type CrewmateRestart =
   | SessionRenewal
   | { from: string; changed: "unopenable" }
-  /** The earlier one reached its model's context limit and could not go on (`CrewTurns.recoverContext`). */
+  /** The earlier one reached its model's context limit and could not go on (`CrewRenewals.recoverContext`). */
   | { from: string; changed: "context" }
-  /** The provider kept refusing its requests the same way, and the first mate restarted it (`CrewTurns.unstick`). */
+  /** The provider kept refusing its requests the same way, and the first mate restarted it (`CrewRenewals.unstick`). */
   | { from: string; changed: "refused" }
   | { from: string; changed: "moved"; to: string }
   /**
@@ -229,6 +227,8 @@ export function crewmateRestartText(input: {
   taskKey: string;
   /** The brief its first turn served, when the record holds it. */
   brief?: string;
+  /** `brief` is a review's served brief after its review section, which the current assignment carries. */
+  reviewRest?: true;
   /** Where the transcript of its earlier conversation is saved, on the computer it runs on. */
   earlier?: string;
 }): string {
@@ -254,7 +254,13 @@ export function crewmateRestartText(input: {
   return [
     `Your conversation has restarted: ${why} Your earlier conversation is not in this one.`,
     `You are continuing your task, not starting it. What you committed and changed is in your working copy, and your reports, your last card and your brief are on your task's record: read it with tasks (key ${input.taskKey}) before you act, and do not redo work it shows done.${input.earlier ? ` If you need more, the transcript of your earlier conversation is saved at ${input.earlier}; read only the parts you need.` : ""}`,
-    ...(input.brief ? [`Your task's brief, as you first received it:\n\n${input.brief}`] : []),
+    ...(input.brief
+      ? [
+          input.reviewRest
+            ? `The rest of your task's brief, as you first received it; its review section follows, at the current version, as the current review assignment:\n\n${input.brief}`
+            : `Your task's brief, as you first received it:\n\n${input.brief}`,
+        ]
+      : []),
     "The message that brought you back follows.",
   ].join("\n\n");
 }

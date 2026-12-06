@@ -1,4 +1,4 @@
-import type { RepoView } from "./repos";
+import { type RepoView, reviewGateOn } from "./repos";
 
 /** The project list a settings read shows, including the working branch. */
 export function projectSettingsRead(projects: RepoView[]): Record<string, unknown>[] {
@@ -13,12 +13,15 @@ export function projectSettingsRead(projects: RepoView[]): Record<string, unknow
       kind,
       delivery,
       autonomy,
+      decisionCards,
       rigor,
       costLimit,
       placementRequirements,
       noChecks,
       batchGap,
       contributorDisclosure,
+      fileSettings,
+      reviewGate,
       workingBranch,
     }) => ({
       id,
@@ -30,12 +33,15 @@ export function projectSettingsRead(projects: RepoView[]): Record<string, unknow
       kind,
       delivery,
       autonomy,
+      decisionCards: decisionCards ?? "ask",
       rigor,
       costLimit,
       placementRequirements,
       requireChecks: !noChecks,
+      reviewGate: reviewGateOn({ reviewGate }),
       batchGap: batchGap ?? null,
       contributorDisclosure: contributorDisclosure ?? null,
+      ...(fileSettings ? { fileSettings } : {}),
       workingBranch: workingBranch ?? null,
     }),
   );

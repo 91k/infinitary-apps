@@ -6,6 +6,7 @@ import { changeRequestKind } from "@shared/forgeKinds";
 import { notSignedInText } from "@shared/forges";
 import { acceptedValidation } from "@shared/liveValidation";
 import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
+import type { PullReview } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
 import { resolvedWorkBranch } from "@shared/workingBranch";
@@ -27,6 +28,7 @@ import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git } from "../workspace/git";
 import { requireNamedRange } from "../workspace/naming";
 import type { RepoRegistry } from "../workspace/repoRegistry";
+import type { WorkspaceService } from "../workspace/workspaceService";
 import type { ChangePresentations } from "./changePresentations";
 import type { LineageFacts, LineageQuestion } from "./mergeAuthorization";
 import { publicationRepo, requestAtRepo, savedRequestAtRepo } from "./publicationRepo";
@@ -52,6 +54,12 @@ export type ChangeDeliveryOptions = {
   prepareContribution?: (taskId: string) => Promise<string | undefined>;
   tasks: TaskService;
   repos: RepoRegistry;
+  /**
+   * Reads a version's change reading in a folder, bringing the default
+   * branch up to date first when it may be stale (`taskChangeReader`);
+   * absent in tests, which read as last fetched.
+   */
+  workspace?: Pick<WorkspaceService, "reviewChangeReading">;
   presentations?: ChangePresentations;
   /**
    * The line and open batch of projects whose approved changes combine in
@@ -124,7 +132,13 @@ export type SignInFact = { host: string; name: string; repoId?: string };
  * checks"); absent where the change lives in a project the app does not
  * manage, such as an upstream contribution's.
  */
-export type CheckedChange = { change: ForgeChange; forge: Forge; project?: string };
+export type CheckedChange = {
+  change: ForgeChange;
+  forge: Forge;
+  project?: string;
+  /** The review the pull request read with these checks carried, when it carried one. */
+  review?: PullReview;
+};
 
 /** The managed project a located change is in, as `CheckedChange.project` names it. */
 export function projectOf(located: Located): { project?: string } {
@@ -434,7 +448,7 @@ export class ChangeContext {
     forge: Forge,
     head = branch,
     fixOf?: string,
-  ): Promise<{ dir: string; heldBase?: string }> {
+  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string }> {
     const repoId = task?.repoId;
     const dir = this.projectDir(repoId, task?.repoDir);
     if (this.options.validateRange) {
@@ -450,8 +464,9 @@ export class ChangeContext {
     );
     // Another task's branch at the exact commit a repair declared carries that repair's
     // declaration, and is measured from the version that repair was verified on.
+    const hasBound = Boolean(record?.repairSet?.fixes.some((f) => f.boundCommit));
     const at =
-      record?.fixHeads || kept.length
+      hasBound || kept.length
         ? await git(dir, ["rev-parse", "--verify", "--quiet", `${head}^{commit}`]).catch(() => head)
         : head;
     const repair = record && fixOf ? declarationOf(record, { taskId: fixOf, head: at }) : undefined;
@@ -459,7 +474,7 @@ export class ChangeContext {
     // as the combine reads it (`carried`): another version of the task lends it none.
     const verified =
       kept.find((change) => change.head === at)?.heldBase ??
-      (repair ? record?.fixBases?.[repair] : undefined);
+      (repair ? record?.repairSet?.fixes.find((f) => f.taskId === repair)?.base : undefined);
     const found =
       record && (repair || verified)
         ? await fixBase(dir, head, verified, heldVersions(record))
@@ -474,7 +489,7 @@ export class ChangeContext {
       );
     const base = found?.held ?? (await this.defaultRangeBase(dir, task, forge, head));
     await requireNamedRange(dir, base, head, this.options.namingRule?.() ?? null);
-    return { dir, ...(found?.held ? { heldBase: found.held } : {}) };
+    return { dir, rangeBase: base, ...(found?.held ? { heldBase: found.held } : {}) };
   }
 
   /**

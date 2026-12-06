@@ -199,8 +199,33 @@ function left(dataDir: string): string[] {
   }
 }
 
-/** Whether a POSIX process is stopped, by its state as `ps` reads it. */
+/**
+ * Whether every thread of a POSIX process is stopped. On Linux a SIGSTOP stops a process only once
+ * the kernel next runs the thread it chose to take it, and each other thread goes on until then,
+ * so `kill` returns while a run's reading thread may still read its folder; `ps` reads only the
+ * main thread's state, so each thread's own state is read there instead.
+ */
 function stopped(pid: number): boolean {
+  if (process.platform === "linux") {
+    let threads: string[];
+    try {
+      threads = readdirSync(`/proc/${pid}/task`);
+    } catch {
+      return false;
+    }
+    return (
+      threads.length > 0 &&
+      threads.every((thread) => {
+        try {
+          const stat = readFileSync(`/proc/${pid}/task/${thread}/stat`, "utf8");
+          // The state follows the command's name, which may itself hold ") ".
+          return stat.slice(stat.lastIndexOf(")") + 2).startsWith("T");
+        } catch {
+          return false;
+        }
+      })
+    );
+  }
   return spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" })
     .stdout.trim()
     .startsWith("T");
@@ -564,6 +589,9 @@ describe("a run that does not answer, ended by force", () => {
       const seen = runPipeSeen(dataDir, run);
       expect(seen).not.toBeNull();
       let woken = 0;
+      // The asker's own clock, so its readings pass within one wake (it wakes once a second) at
+      // any machine speed.
+      vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
       try {
         const asked = endRunByForce(
           dataDir,
@@ -576,7 +604,7 @@ describe("a run that does not answer, ended by force", () => {
           },
         );
         // Several of the asker's readings pass before the helper reads.
-        await pause(700);
+        await vi.advanceTimersByTimeAsync(700);
         expect(woken).toBe(1);
         const helper = openSync(wakePipe, constants.O_RDONLY | constants.O_NONBLOCK);
         try {
@@ -586,8 +614,10 @@ describe("a run that does not answer, ended by force", () => {
         } finally {
           closeSync(helper);
         }
+        await vi.advanceTimersByTimeAsync(2_500);
         expect(await asked).toBe("withdrawn");
       } finally {
+        vi.useRealTimers();
         closeSync(held);
         closeSync(life);
       }
@@ -752,6 +782,9 @@ describe("a run that does not answer, ended by force", () => {
       const dataDir = scratchDir("run-force-");
       const { run, pid } = await stuckRun(dataDir, STARTED);
       process.kill(pid, "SIGSTOP");
+      // Asked only once the run is stopped: its reading, still going until then, would read the
+      // stop within its time and end the run, as asked.
+      await expect.poll(() => stopped(pid)).toBe(true);
       // Less than a second of its time is left from the start, so nothing is ever woken for it.
       let woken = 0;
       try {
@@ -762,7 +795,9 @@ describe("a run that does not answer, ended by force", () => {
         ).toBe("withdrawn");
         expect(woken).toBe(0);
       } finally {
-        process.kill(pid, "SIGCONT");
+        // Only a run not yet reaped is let go on: its number is this test's until then, and a run
+        // gone already leaves the failed expectation above as the test's failure.
+        if (run.exitCode === null && run.signalCode === null) process.kill(pid, "SIGCONT");
       }
       await pause(500);
       expect(run.exitCode).toBeNull();
@@ -795,6 +830,8 @@ describe("a run that does not answer, ended by force", () => {
       const run = { pid: 4242, startedAt: STARTED };
       const pipe = join(dataDir, RUN_FORCE_DIR, runForceLifeFile(run.pid, run.startedAt));
       const holding = holdPipe(dataDir, run);
+      // The asker's own clock, so the pipe is taken before its time is over at any machine speed.
+      vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
       try {
         let answer: string | null = null;
         const asked = endRunByForce(dataDir, run, () => true, 600).then((end) => {
@@ -804,11 +841,13 @@ describe("a run that does not answer, ended by force", () => {
         expect(left(dataDir)).toHaveLength(1);
         rmSync(pipe);
         if (replace) expect(spawnSync("mkfifo", ["-m", "600", pipe]).status).toBe(0);
-        await pause(400);
+        await vi.advanceTimersByTimeAsync(400);
         expect(answer).toBeNull();
+        await vi.advanceTimersByTimeAsync(200);
         expect(await asked).toBe("withdrawn");
         expect(left(dataDir)).toEqual([]);
       } finally {
+        vi.useRealTimers();
         closeSync(holding);
       }
     }
@@ -1104,21 +1143,32 @@ describe("a run that does not answer, ended by force", () => {
       }, 50);
     `;
     const { run, pid } = await stuckRun(dataDir, STARTED, { program: commitsOnly });
-    let answer: string | null = null;
-    const asked = endRunByForce(dataDir, { pid, startedAt: STARTED }, processAlive, 300).then(
-      (end) => {
-        answer = end;
-        return end;
-      },
-    );
-    await pause(1_000);
-    expect(answer).toBeNull();
-    expect(left(dataDir).some((name) => name.endsWith(".ended"))).toBe(true);
-    const gone = exited(run);
-    run.kill("SIGKILL");
-    await gone;
-    expect(await asked).toBe("ended");
-    expect(left(dataDir)).toEqual([]);
+    // The asker runs on its own clock, held still until the run has committed, so the commitment
+    // always comes inside the stop's time and the asker then reads well past it.
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      let answer: string | null = null;
+      const asked = endRunByForce(dataDir, { pid, startedAt: STARTED }, processAlive, 300).then(
+        (end) => {
+          answer = end;
+          return end;
+        },
+      );
+      await expect
+        .poll(() => left(dataDir).some((name) => name.endsWith(".ended")), { timeout: 3_000 })
+        .toBe(true);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(answer).toBeNull();
+      expect(left(dataDir).some((name) => name.endsWith(".ended"))).toBe(true);
+      const gone = exited(run);
+      run.kill("SIGKILL");
+      await gone;
+      await vi.advanceTimersByTimeAsync(100);
+      expect(await asked).toBe("ended");
+      expect(left(dataDir)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

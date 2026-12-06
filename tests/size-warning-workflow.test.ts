@@ -14,7 +14,7 @@ const FILE = "size-warning.yml";
 
 type Workflow = {
   on: Record<string, { branches?: string[]; paths?: string[] } | null>;
-  jobs: Record<string, { steps?: { run?: string }[] }>;
+  jobs: Record<string, { steps?: { run?: string; if?: string }[] }>;
 };
 
 describe("the size warning check (INF-4496)", () => {
@@ -32,6 +32,17 @@ describe("the size warning check (INF-4496)", () => {
       (job.steps ?? []).map((step) => step.run),
     );
     expect(runs).toContain("node scripts/file-sizes.ts --warn");
+  });
+
+  // INF-9365's fix 2: a red run starts one split task for each file at the
+  // line, so its log names those files plainly after the warning fails.
+  it("names the files that each get a split task once the warning fails", () => {
+    const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
+    const splits = steps.findIndex((step) => step.run === "node scripts/file-sizes.ts --splits");
+    expect(steps[splits]?.if).toBe("failure()");
+    expect(splits).toBeGreaterThan(
+      steps.findIndex((step) => step.run === "node scripts/file-sizes.ts --warn"),
+    );
   });
 
   it("is read by no other workflow, so a red run holds no merge or release", () => {

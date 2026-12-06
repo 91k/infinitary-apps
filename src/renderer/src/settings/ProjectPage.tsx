@@ -10,6 +10,7 @@ import {
   contributorDisclosureLine,
   DEFAULT_CONTRIBUTOR_DISCLOSURE,
 } from "@shared/contributorDisclosure";
+import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import { hasChangeRequests } from "@shared/forge";
 import * as m from "@shared/i18n/messages.generated";
 import {
@@ -20,6 +21,7 @@ import {
   type RepoPolicyPatch,
   type RepoView,
   readsPullRequestChecks,
+  reviewGateOn,
 } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import type { DeviceSignIns } from "@shared/signIns";
@@ -27,6 +29,7 @@ import {
   AUTONOMY_SWITCH_NAME,
   AUTONOMY_WORDS,
   PROJECT_DELIVERY_WORDS,
+  RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
 import { isWorkingBranchName } from "@shared/workingBranch";
@@ -38,7 +41,15 @@ import { AddProject } from "./AddProject";
 import { BatchHoldPanel, BatchWaitPanel } from "./BatchHoldPanel";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { MoveRepository } from "./MoveRepository";
+import { ProjectAccounts } from "./ProjectAccounts";
 import { ProjectCostLimit } from "./ProjectCostLimit";
+import { ProjectFileFaults } from "./ProjectFileFaults";
+import {
+  FileSettingLine,
+  FileSettingsWaiting,
+  FileSettingValue,
+  fromFile,
+} from "./ProjectFileSettings";
 import { ProjectTags } from "./ProjectTags";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import type { GroupProject, ProjectEntry } from "./projectGroups";
@@ -177,6 +188,7 @@ export function ProjectPage({
             .join(" · ")}
         </span>
       </div>
+      {!personal && <ProjectFileFaults repoIds={members.map((repo) => repo.id)} />}
       {personal ? (
         <Box data={chosen.id}>
           <RepositorySettings
@@ -214,6 +226,7 @@ export function ProjectPage({
                 }}
               />
             )}
+            {project && <ProjectAccounts projectId={project.id} />}
           </Box>
           {project && (
             <>
@@ -563,6 +576,7 @@ function RepositorySettings({
   const autonomyLabel = repo.autonomy ? AUTONOMY_WORDS.putsInItself : AUTONOMY_WORDS.asksFirst;
   const changes = (
     <>
+      {!personal && <FileSettingsWaiting repo={repo} />}
       {!personal && <WorkingBranchField repo={repo} onPatch={onPatch} />}
       <PolicyRow
         // The personal workspace is a workspace kind, not a posture, so
@@ -628,7 +642,8 @@ function RepositorySettings({
         <BatchHoldPanel
           repo={repo}
           batch={{ ...held, hold: held.hold }}
-          fixes={repo.batch?.fixes}
+          fixes={repo.batch?.repairSet?.fixes.map((fix) => fix.taskId)}
+          repairSet={repo.batch?.repairSet}
         />
       )}
       {waiting && repo.batch?.open && (
@@ -637,7 +652,11 @@ function RepositorySettings({
       {ownBatch && (
         <PolicyRow
           title={BATCH_GAP_WORDS.title}
-          description={BATCH_GAP_WORDS.description}
+          description={
+            repo.batch?.paused
+              ? `${BATCH_GAP_WORDS.description} ${BATCH_GAP_WORDS.paused(repo.batch.paused.at)}`
+              : BATCH_GAP_WORDS.description
+          }
           wrapsBesideControl
           control={
             <BatchGapPicker gap={repo.batchGap} onChange={(batchGap) => onPatch({ batchGap })} />
@@ -648,13 +667,40 @@ function RepositorySettings({
       {readsPullRequestChecks(repo) && (
         <PolicyRow
           title={PROJECT_POLICY_WORDS.checksTitle}
-          description={PROJECT_POLICY_WORDS.checks(repo.noChecks)}
+          description={
+            fromFile(repo, "requireChecks") ? (
+              <FileSettingLine repo={repo} setting="requireChecks" />
+            ) : (
+              PROJECT_POLICY_WORDS.checks(repo.noChecks)
+            )
+          }
+          wrapsBesideControl
+          control={
+            fromFile(repo, "requireChecks") ? (
+              <FileSettingValue>
+                {repo.noChecks ? m.projectFilesSettingOff() : m.projectFilesSettingOn()}
+              </FileSettingValue>
+            ) : (
+              <Switch
+                checked={!repo.noChecks}
+                aria-label={PROJECT_POLICY_WORDS.checksTitle}
+                onChange={(requireChecks) => onPatch({ requireChecks })}
+              />
+            )
+          }
+        />
+      )}
+      {/* Beside Require pull request checks: both say what holds the merge. */}
+      {readsPullRequestChecks(repo) && (
+        <PolicyRow
+          title={PROJECT_POLICY_WORDS.reviewGateTitle}
+          description={PROJECT_POLICY_WORDS.reviewGate(repo.reviewGate)}
           wrapsBesideControl
           control={
             <Switch
-              checked={!repo.noChecks}
-              aria-label={PROJECT_POLICY_WORDS.checksTitle}
-              onChange={(requireChecks) => onPatch({ requireChecks })}
+              checked={reviewGateOn(repo)}
+              aria-label={PROJECT_POLICY_WORDS.reviewGateTitle}
+              onChange={(reviewGate) => onPatch({ reviewGate })}
             />
           }
         />
@@ -678,14 +724,48 @@ function RepositorySettings({
           )
         }
       />
+      {!personal && repo.decisionCards !== undefined && (
+        <PolicyRow
+          title={DECISION_CARDS_WORDS.title}
+          wrapsBesideControl
+          description={
+            <>
+              <span style={{ display: "block" }}>
+                {DECISION_CARDS_WORDS.description(decisionCardsOf(repo.decisionCards))}
+              </span>
+              <span style={{ display: "block" }}>{DECISION_CARDS_WORDS.consents}</span>
+            </>
+          }
+          control={
+            <GroupedPills
+              name={DECISION_CARDS_WORDS.title}
+              htmlName={`decision-cards-${repo.id}`}
+              value={decisionCardsOf(repo.decisionCards)}
+              options={DECISION_CARDS.map((value) => ({
+                value,
+                label: DECISION_CARDS_WORDS.label(value),
+              }))}
+              onChange={(value) => onPatch({ decisionCards: decisionCardsOf(value) })}
+            />
+          }
+        />
+      )}
       <PolicyRow
         title={PROJECT_POLICY_WORDS.rigorTitle}
-        description={PROJECT_POLICY_WORDS.rigor(personal)}
+        description={
+          fromFile(repo, "rigor") ? (
+            <FileSettingLine repo={repo} setting="rigor" />
+          ) : (
+            PROJECT_POLICY_WORDS.rigor(personal)
+          )
+        }
         control={
           personal ? (
             <span style={{ fontSize: "var(--text-sm)", color: "var(--fg-3)" }}>
               {PROJECT_POLICY_WORDS.rigorNone}
             </span>
+          ) : fromFile(repo, "rigor") ? (
+            <FileSettingValue>{RIGOR_LABELS[(repo.rigor ?? "standard") as Rigor]}</FileSettingValue>
           ) : (
             <GroupedPills
               name={m.settingsProjectsCare()}
@@ -850,9 +930,10 @@ function ProjectDetails({ repo, withName }: { repo: RepoView; withName: boolean 
     setPath(repo.path);
     setOrigin(repo.origin ?? "");
   }, [repo.name, repo.scope, repo.path, repo.origin]);
+  const scopeFromFile = fromFile(repo, "scope");
   const changed =
     (withName && name !== repo.name) ||
-    (scope || null) !== (repo.scope ?? null) ||
+    (!scopeFromFile && (scope || null) !== (repo.scope ?? null)) ||
     path !== repo.path ||
     (origin || null) !== repo.origin;
   const save = async () => {
@@ -861,7 +942,9 @@ function ProjectDetails({ repo, withName }: { repo: RepoView; withName: boolean 
     try {
       await window.infinitary.repos.configure(repo.id, {
         ...(withName && name !== repo.name ? { name } : {}),
-        ...((scope || null) !== (repo.scope ?? null) ? { scope: scope || null } : {}),
+        ...(!scopeFromFile && (scope || null) !== (repo.scope ?? null)
+          ? { scope: scope || null }
+          : {}),
         ...(path !== repo.path ? { path } : {}),
         ...((origin || null) !== repo.origin
           ? { origin: origin || null, ...(!origin ? { delivery: "local-only" as const } : {}) }
@@ -896,11 +979,18 @@ function ProjectDetails({ repo, withName }: { repo: RepoView; withName: boolean 
       )}
       <PolicyRow
         title={m.settingsProjectsScope()}
-        description={m.settingsProjectsScopeDescription()}
+        description={
+          scopeFromFile ? (
+            <FileSettingLine repo={repo} setting="scope" />
+          ) : (
+            m.settingsProjectsScopeDescription()
+          )
+        }
         control={
           <textarea
             aria-label={m.settingsProjectsScope()}
             value={scope}
+            readOnly={scopeFromFile}
             onChange={(event) => setScope(event.target.value)}
             rows={4}
             style={{
@@ -913,6 +1003,9 @@ function ProjectDetails({ repo, withName }: { repo: RepoView; withName: boolean 
               borderRadius: "var(--radius-m)",
               padding: "9px 14px",
               resize: "vertical",
+              ...(scopeFromFile
+                ? { background: "transparent", color: "var(--fg-2)", resize: "none" as const }
+                : {}),
             }}
           />
         }
@@ -1146,7 +1239,7 @@ function PolicyRow({
   wrapsBesideControl,
 }: {
   title: string;
-  description: string;
+  description: ReactNode;
   control: ReactNode;
   /**
    * Words that can run long wrap beside the control, which keeps its place at

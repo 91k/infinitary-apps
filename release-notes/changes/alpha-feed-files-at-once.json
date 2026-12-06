@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "alpha-feed-files-at-once",
+      "reason": "Release work: an alpha writes and checks its feed files 16 at a time, and the release's first job fetches only main, the release tags and the candidate. Nothing a person sees changes."
+    }
+  ]
+}

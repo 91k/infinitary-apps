@@ -2451,6 +2451,24 @@
       <string>%1$ld tâches ouvertes rejoignent %2$@, clés conservées :</string>
     </dict>
   </dict>
+  <key>projectsSetupBatchTitle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Ajouter %1$ld projet ?</string>
+      <key>many</key>
+      <string>Ajouter %1$ld projets ?</string>
+      <key>other</key>
+      <string>Ajouter %1$ld projets ?</string>
+    </dict>
+  </dict>
   <key>recordAgeDays</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

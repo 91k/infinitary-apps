@@ -3200,6 +3200,11 @@
 "projectsMoveNotNow" = "Nicht jetzt";
 "projectsMoveTitleInto" = "%2$@ in %1$@ verschieben?";
 "projectsMoveTitleOwn" = "%1$@ in ein eigenes Projekt verschieben?";
+"projectsSetupBatchAdd" = "Projekte hinzufügen";
+"projectsSetupBatchLead" = "Dein erster Offizier möchte diese Projekte hinzufügen. Entferne das Häkchen bei allen, die du überspringen möchtest, oder öffne eine Zeile, um ihre Einstellungen zu ändern. Nichts ändert sich, bis du auf „Projekte hinzufügen“ klickst.";
+"projectsSetupBatchListLegend" = "Hinzuzufügende Projekte";
+"projectsSetupBatchSuggested" = "Vorgeschlagen";
+"projectsSetupBatchWork" = "Sobald sie hinzugefügt sind, beginnt dein erster Offizier mit dieser Arbeit: %1$@";
 "projectsSetupLeftFolder" = "Sein Ordner liegt noch in deinem Projektordner, daher verknüpft das Hinzufügen diesen Ordner, statt das Projekt ein zweites Mal zu klonen.";
 "recordAgeJustNow" = "gerade eben";
 "recordAgeShortDays" = "%1$@ Tg.";

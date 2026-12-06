@@ -3341,6 +3341,12 @@ public enum PhoneMessages {
     public static func `projectsMoveOpenTasks`(`count`: Int, `project`: String) -> String { PhoneWords.format("projectsMoveOpenTasks", [`count`, `project`]) }
     public static func `projectsMoveTitleInto`(`project`: String, `repositories`: String) -> String { PhoneWords.format("projectsMoveTitleInto", [`project`, `repositories`]) }
     public static func `projectsMoveTitleOwn`(`repositories`: String) -> String { PhoneWords.format("projectsMoveTitleOwn", [`repositories`]) }
+    public static func `projectsSetupBatchAdd`() -> String { PhoneWords.format("projectsSetupBatchAdd", []) }
+    public static func `projectsSetupBatchLead`() -> String { PhoneWords.format("projectsSetupBatchLead", []) }
+    public static func `projectsSetupBatchListLegend`() -> String { PhoneWords.format("projectsSetupBatchListLegend", []) }
+    public static func `projectsSetupBatchSuggested`() -> String { PhoneWords.format("projectsSetupBatchSuggested", []) }
+    public static func `projectsSetupBatchTitle`(`count`: Int) -> String { PhoneWords.format("projectsSetupBatchTitle", [`count`]) }
+    public static func `projectsSetupBatchWork`(`work`: String) -> String { PhoneWords.format("projectsSetupBatchWork", [`work`]) }
     public static func `projectsSetupLeftFolder`() -> String { PhoneWords.format("projectsSetupLeftFolder", []) }
     public static func `recordAgeDays`(`count`: Int) -> String { PhoneWords.format("recordAgeDays", [`count`]) }
     public static func `recordAgeHours`(`count`: Int) -> String { PhoneWords.format("recordAgeHours", [`count`]) }
@@ -9459,6 +9465,12 @@ extension PhoneWords {
         "projectsMoveOpenTasks": ["count", "project"],
         "projectsMoveTitleInto": ["project", "repositories"],
         "projectsMoveTitleOwn": ["repositories"],
+        "projectsSetupBatchAdd": [],
+        "projectsSetupBatchLead": [],
+        "projectsSetupBatchListLegend": [],
+        "projectsSetupBatchSuggested": [],
+        "projectsSetupBatchTitle": ["count"],
+        "projectsSetupBatchWork": ["work"],
         "projectsSetupLeftFolder": [],
         "recordAgeDays": ["count"],
         "recordAgeHours": ["count"],
@@ -12375,6 +12387,7 @@ extension PhoneWords {
         "projectsMoveLeaves": "count",
         "projectsMoveListMore": "count",
         "projectsMoveOpenTasks": "count",
+        "projectsSetupBatchTitle": "count",
         "recordAgeDays": "count",
         "recordAgeHours": "count",
         "recordAgeMinutes": "count",

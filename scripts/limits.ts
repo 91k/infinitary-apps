@@ -595,6 +595,16 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "long refusal lists print the total count, the first 10 names and the read that lists the rest",
     ),
   },
+  // Batch project-setup card (INF-9424 part 1, docs/fleet.md): 2 is the smallest batch (1 uses the single card),
+  // and 24 keeps per-row settings (up to 5 fields per row + include group = 121) inside CARD_MAX_ANSWERS (256).
+  "src/shared/projectSetup.ts": {
+    PROJECT_SETUP_BATCH_MIN: record(
+      "a single project uses the single-project form (kind clone, init or adopt); pass at least 2 projects for a batch",
+    ),
+    PROJECT_SETUP_BATCH_MAX: physical(
+      "the batch proposal is refused by schema validation; split larger sets across multiple project-setup batch calls",
+    ),
+  },
   "src/shared/ambientOwn.ts": {
     OWN_STYLE_NOTES_MAX: physical(
       "the style is refused in words naming its count and the bound; the first mate writes fewer or sparser parts and saves again",

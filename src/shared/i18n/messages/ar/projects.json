@@ -86,5 +86,19 @@
   },
   "projectsMoveTitleInto": "هل تنقل {repositories} إلى {project}؟",
   "projectsMoveTitleOwn": "هل تنقل {repositories} إلى مشروع مستقل؟",
+  "projectsSetupBatchAdd": "إضافة المشاريع",
+  "projectsSetupBatchLead": "يطلب نائب القبطان إضافة هذه المشاريع. أزِل التحديد عن أي مشروع تريد تخطيه، أو افتح صفًا لتغيير إعداداته. لن يتغير شيء حتى تنقر على «إضافة المشاريع».",
+  "projectsSetupBatchListLegend": "المشاريع المراد إضافتها",
+  "projectsSetupBatchSuggested": "المقترح",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "zero": "إضافة {count} مشروع؟",
+    "one": "إضافة مشروع واحد؟",
+    "two": "إضافة مشروعين؟",
+    "few": "إضافة {count} مشاريع؟",
+    "many": "إضافة {count} مشروعًا؟",
+    "other": "إضافة {count} مشروع؟"
+  },
+  "projectsSetupBatchWork": "بمجرد إضافتها، يبدأ نائب القبطان هذا العمل: {work}",
   "projectsSetupLeftFolder": "مجلده لا يزال في مجلد مشاريعك، لذا تربط إضافتُه ذلك المجلد بدل استنساخ المشروع مرة أخرى."
 }

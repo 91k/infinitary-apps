@@ -2,6 +2,7 @@ import type { Core } from "@core/index";
 import { planCardBody } from "@core/orchestrator/planPartsStrip";
 import { seedTask } from "@core/tasks/seedTask";
 import { cardReaderUnsafeData } from "@shared/i18n/messages.generated";
+import { type ProjectSetupRowOutcome, SETUP_CARD_WORDS } from "@shared/projectSetup";
 import type { RequiredAction } from "@shared/requiredActions";
 import { APPROVAL_CHOICES, approvalQuestion } from "./googleMcpStandIn";
 
@@ -269,6 +270,38 @@ async function raiseSurveyPreviewSettings(core: Core) {
   return { title };
 }
 
+const batchSetupOutcomes = new WeakMap<Core, readonly ProjectSetupRowOutcome[]>();
+const batchSetupObserved = new WeakSet<Core>();
+
+function watchBatchSetupOutcome(core: Core): void {
+  if (batchSetupObserved.has(core)) return;
+  batchSetupObserved.add(core);
+  const firstmate = core.services.firstmate;
+  const notifyOp = firstmate.notifyOp.bind(firstmate);
+  firstmate.notifyOp = (wake, origin, ref) => {
+    if (wake.facts.kind === "project-setup" && wake.facts.outcome === "batch") {
+      batchSetupOutcomes.set(core, wake.facts.rows);
+    }
+    return notifyOp(wake, origin, ref);
+  };
+}
+
+async function raiseBatchSetupCard(core: Core) {
+  await clearPhoneCards(core);
+  watchBatchSetupOutcome(core);
+  batchSetupOutcomes.delete(core);
+  const raised = await core.services.projectSetups.propose({
+    kind: "batch",
+    projects: [
+      { kind: "init", name: "alpha-service", rigor: "reviewed", note: "Main service" },
+      { kind: "init", name: "beta-cli", note: "Companion CLI" },
+    ],
+  });
+  core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
+  core.services.supervisor.cards.flushBroadcast();
+  return { title: SETUP_CARD_WORDS.titleBatch(2), cardId: raised.cardId };
+}
+
 /** The crew-card fixtures the phone home raises by their command's name. */
 export const CREW_CARD_FIXTURES: Record<string, (core: Core) => Promise<unknown>> = {
   "reader-card": raiseReaderCard,
@@ -278,4 +311,22 @@ export const CREW_CARD_FIXTURES: Record<string, (core: Core) => Promise<unknown>
   "question-card": (core) => raiseSurveyQuestions(core, false),
   "preview-question-card": (core) => raiseSurveyQuestions(core, true),
   "preview-settings-card": raiseSurveyPreviewSettings,
+  "batch-setup-card": raiseBatchSetupCard,
 };
+
+/** Answers the crew-card fixtures and the batch project-setup completion read for the phone home. */
+export async function phoneCrewCardCommand(core: Core, route: string): Promise<unknown> {
+  if (route === "GET batch-setup-result") {
+    const rows = batchSetupOutcomes.get(core);
+    return {
+      done: rows !== undefined,
+      rows: rows ?? [],
+      repos: core.services.repos
+        .list()
+        .filter((repo) => repo.kind !== "personal")
+        .map((repo) => ({ name: repo.name, rigor: repo.rigor, delivery: repo.delivery })),
+    };
+  }
+  if (!route.startsWith("POST ")) return undefined;
+  return await CREW_CARD_FIXTURES[route.slice("POST ".length)]?.(core);
+}

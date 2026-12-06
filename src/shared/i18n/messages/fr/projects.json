@@ -62,5 +62,16 @@
   },
   "projectsMoveTitleInto": "Déplacer {repositories} dans {project} ?",
   "projectsMoveTitleOwn": "Déplacer {repositories} dans un projet à part ?",
+  "projectsSetupBatchAdd": "Ajouter les projets",
+  "projectsSetupBatchLead": "Votre second demande à ajouter ces projets. Décochez ceux que vous voulez ignorer ou ouvrez une ligne pour modifier ses réglages. Rien ne change tant que vous n’avez pas cliqué sur « Ajouter les projets ».",
+  "projectsSetupBatchListLegend": "Projets à ajouter",
+  "projectsSetupBatchSuggested": "Suggéré",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "one": "Ajouter {count} projet ?",
+    "many": "Ajouter {count} projets ?",
+    "other": "Ajouter {count} projets ?"
+  },
+  "projectsSetupBatchWork": "Une fois ajoutés, votre second lance ce travail : {work}",
   "projectsSetupLeftFolder": "Son dossier est encore dans votre dossier de projets, donc l’ajouter lie ce dossier au lieu de cloner le projet une deuxième fois."
 }

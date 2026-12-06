@@ -3200,6 +3200,11 @@
 "projectsMoveNotNow" = "Ahora no";
 "projectsMoveTitleInto" = "¿Mover %2$@ a %1$@?";
 "projectsMoveTitleOwn" = "¿Mover %1$@ a un proyecto propio?";
+"projectsSetupBatchAdd" = "Añadir proyectos";
+"projectsSetupBatchLead" = "Tu primer oficial pide añadir estos proyectos. Desmarca los que quieras omitir o abre una fila para cambiar sus ajustes. Nada cambia hasta que hagas clic en «Añadir proyectos».";
+"projectsSetupBatchListLegend" = "Proyectos para añadir";
+"projectsSetupBatchSuggested" = "Sugerido";
+"projectsSetupBatchWork" = "En cuanto se añadan, tu primer oficial inicia este trabajo: %1$@";
 "projectsSetupLeftFolder" = "Su carpeta sigue en tu carpeta de proyectos, así que al agregarlo se vincula esa carpeta en lugar de clonar el proyecto otra vez.";
 "recordAgeJustNow" = "justo ahora";
 "recordAgeShortDays" = "%1$@ d";

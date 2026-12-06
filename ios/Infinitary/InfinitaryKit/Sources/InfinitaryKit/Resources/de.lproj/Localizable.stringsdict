@@ -2179,6 +2179,22 @@
       <string>%1$ld offene Aufgaben kommen zu %2$@, ihre Kürzel bleiben:</string>
     </dict>
   </dict>
+  <key>projectsSetupBatchTitle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld Projekt hinzufügen?</string>
+      <key>other</key>
+      <string>%1$ld Projekte hinzufügen?</string>
+    </dict>
+  </dict>
   <key>recordAgeDays</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

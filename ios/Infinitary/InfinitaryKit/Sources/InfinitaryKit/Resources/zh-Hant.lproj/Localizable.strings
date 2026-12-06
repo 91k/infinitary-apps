@@ -3200,6 +3200,11 @@
 "projectsMoveNotNow" = "暫時不要";
 "projectsMoveTitleInto" = "將 %2$@ 移入 %1$@？";
 "projectsMoveTitleOwn" = "將 %1$@ 移入一個單獨的專案？";
+"projectsSetupBatchAdd" = "新增專案";
+"projectsSetupBatchLead" = "你的大副請求新增以下專案。取消勾選想略過的專案，或展開任一列修改其設定。按下「新增專案」之前，不會變更任何內容。";
+"projectsSetupBatchListLegend" = "要新增的專案";
+"projectsSetupBatchSuggested" = "建議";
+"projectsSetupBatchWork" = "新增完成後，你的大副會開始這項工作：%1$@";
 "projectsSetupLeftFolder" = "它的資料夾還在你的專案資料夾中，所以加入時會連結這個資料夾，而不是再複製一份。";
 "recordAgeJustNow" = "剛剛";
 "recordAgeShortDays" = "%1$@ 天";

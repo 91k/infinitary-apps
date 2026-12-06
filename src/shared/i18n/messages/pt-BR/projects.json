@@ -62,5 +62,16 @@
   },
   "projectsMoveTitleInto": "Mover {repositories} para {project}?",
   "projectsMoveTitleOwn": "Mover {repositories} para um projeto próprio?",
+  "projectsSetupBatchAdd": "Adicionar projetos",
+  "projectsSetupBatchLead": "Seu imediato pede para adicionar estes projetos. Desmarque os que quiser pular ou abra uma linha para mudar as configurações. Nada muda até você clicar em “Adicionar projetos”.",
+  "projectsSetupBatchListLegend": "Projetos para adicionar",
+  "projectsSetupBatchSuggested": "Sugerido",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "one": "Adicionar {count} projeto?",
+    "many": "Adicionar {count} projetos?",
+    "other": "Adicionar {count} projetos?"
+  },
+  "projectsSetupBatchWork": "Assim que forem adicionados, seu imediato inicia este trabalho: {work}",
   "projectsSetupLeftFolder": "A pasta dele ainda está na sua pasta de projetos, então adicioná-lo vincula essa pasta em vez de clonar o projeto de novo."
 }

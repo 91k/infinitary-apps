@@ -3200,6 +3200,11 @@
 "projectsMoveNotNow" = "今はしない";
 "projectsMoveTitleInto" = "%2$@ を %1$@ に移動しますか？";
 "projectsMoveTitleOwn" = "%1$@ を単独のプロジェクトに移動しますか？";
+"projectsSetupBatchAdd" = "プロジェクトを追加";
+"projectsSetupBatchLead" = "一等航海士がこれらのプロジェクトの追加を求めています。スキップしたいもののチェックを外すか、行を開いて設定を変更してください。「プロジェクトを追加」をクリックするまで、何も変更されません。";
+"projectsSetupBatchListLegend" = "追加するプロジェクト";
+"projectsSetupBatchSuggested" = "提案";
+"projectsSetupBatchWork" = "追加されると、一等航海士は次の作業を開始します: %1$@";
 "projectsSetupLeftFolder" = "フォルダがまだプロジェクトのフォルダに残っているので、追加するともう一度クローンせずにそのフォルダをリンクします。";
 "recordAgeJustNow" = "たった今";
 "recordAgeShortDays" = "%1$@日";

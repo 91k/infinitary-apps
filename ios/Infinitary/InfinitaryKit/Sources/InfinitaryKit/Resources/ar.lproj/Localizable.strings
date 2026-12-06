@@ -3200,6 +3200,11 @@
 "projectsMoveNotNow" = "ليس الآن";
 "projectsMoveTitleInto" = "هل تنقل %2$@ إلى %1$@؟";
 "projectsMoveTitleOwn" = "هل تنقل %1$@ إلى مشروع مستقل؟";
+"projectsSetupBatchAdd" = "إضافة المشاريع";
+"projectsSetupBatchLead" = "يطلب نائب القبطان إضافة هذه المشاريع. أزِل التحديد عن أي مشروع تريد تخطيه، أو افتح صفًا لتغيير إعداداته. لن يتغير شيء حتى تنقر على «إضافة المشاريع».";
+"projectsSetupBatchListLegend" = "المشاريع المراد إضافتها";
+"projectsSetupBatchSuggested" = "المقترح";
+"projectsSetupBatchWork" = "بمجرد إضافتها، يبدأ نائب القبطان هذا العمل: %1$@";
 "projectsSetupLeftFolder" = "مجلده لا يزال في مجلد مشاريعك، لذا تربط إضافتُه ذلك المجلد بدل استنساخ المشروع مرة أخرى.";
 "recordAgeJustNow" = "قبل لحظات";
 "recordAgeShortDays" = "%1$@ ي";

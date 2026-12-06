@@ -69055,6 +69055,236 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Move ${repositories} into a project of its own?`;
   }
+  function projectsSetupBatchAdd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة المشاريع`;
+      case "de":
+        return `Projekte hinzufügen`;
+      case "es":
+        return `Añadir proyectos`;
+      case "fr":
+        return `Ajouter les projets`;
+      case "ja":
+        return `プロジェクトを追加`;
+      case "ko":
+        return `프로젝트 추가`;
+      case "pt-BR":
+        return `Adicionar projetos`;
+      case "zh-Hans":
+        return `添加项目`;
+      case "zh-Hant":
+        return `新增專案`;
+      case "en-XA":
+        return `[Åðð þŕöĵéçţš ~~~~]`;
+      case "ar-XB":
+        return `‮Add projects‬`;
+    }
+    return `Add projects`;
+  }
+  function projectsSetupBatchLead() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يطلب نائب القبطان إضافة هذه المشاريع. أزِل التحديد عن أي مشروع تريد تخطيه، أو افتح صفًا لتغيير إعداداته. لن يتغير شيء حتى تنقر على «إضافة المشاريع».`;
+      case "de":
+        return `Dein erster Offizier möchte diese Projekte hinzufügen. Entferne das Häkchen bei allen, die du überspringen möchtest, oder öffne eine Zeile, um ihre Einstellungen zu ändern. Nichts ändert sich, bis du auf „Projekte hinzufügen“ klickst.`;
+      case "es":
+        return `Tu primer oficial pide añadir estos proyectos. Desmarca los que quieras omitir o abre una fila para cambiar sus ajustes. Nada cambia hasta que hagas clic en «Añadir proyectos».`;
+      case "fr":
+        return `Votre second demande à ajouter ces projets. Décochez ceux que vous voulez ignorer ou ouvrez une ligne pour modifier ses réglages. Rien ne change tant que vous n’avez pas cliqué sur « Ajouter les projets ».`;
+      case "ja":
+        return `一等航海士がこれらのプロジェクトの追加を求めています。スキップしたいもののチェックを外すか、行を開いて設定を変更してください。「プロジェクトを追加」をクリックするまで、何も変更されません。`;
+      case "ko":
+        return `일등항해사가 이 프로젝트들을 추가하자고 해요. 건너뛸 항목은 선택을 해제하거나, 행을 열어 설정을 바꿀 수 있어요. "프로젝트 추가"를 클릭하기 전에는 아무것도 바뀌지 않아요.`;
+      case "pt-BR":
+        return `Seu imediato pede para adicionar estes projetos. Desmarque os que quiser pular ou abra uma linha para mudar as configurações. Nada muda até você clicar em “Adicionar projetos”.`;
+      case "zh-Hans":
+        return `你的大副请求添加以下项目。取消勾选想跳过的项目，或展开某一行修改其设置。点击“添加项目”之前，不会更改任何内容。`;
+      case "zh-Hant":
+        return `你的大副請求新增以下專案。取消勾選想略過的專案，或展開任一列修改其設定。按下「新增專案」之前，不會變更任何內容。`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé ášķš ţö áðð ţĥéšé þŕöĵéçţš. Ûñţîçķ áñý ýöû ŵáñţ ţö šķîþ, öŕ öþéñ á ŕöŵ ţö çĥáñĝé îţš šéţţîñĝš. Ñöţĥîñĝ çĥáñĝéš ûñţîļ ýöû çļîçķ Åðð þŕöĵéçţš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.‬`;
+    }
+    return `Your first mate asks to add these projects. Untick any you want to skip, or open a row to change its settings. Nothing changes until you click Add projects.`;
+  }
+  function projectsSetupBatchListLegend() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المشاريع المراد إضافتها`;
+      case "de":
+        return `Hinzuzufügende Projekte`;
+      case "es":
+        return `Proyectos para añadir`;
+      case "fr":
+        return `Projets à ajouter`;
+      case "ja":
+        return `追加するプロジェクト`;
+      case "ko":
+        return `추가할 프로젝트`;
+      case "pt-BR":
+        return `Projetos para adicionar`;
+      case "zh-Hans":
+        return `要添加的项目`;
+      case "zh-Hant":
+        return `要新增的專案`;
+      case "en-XA":
+        return `[Þŕöĵéçţš ţö áðð ~~~~~]`;
+      case "ar-XB":
+        return `‮Projects to add‬`;
+    }
+    return `Projects to add`;
+  }
+  function projectsSetupBatchSuggested() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المقترح`;
+      case "de":
+        return `Vorgeschlagen`;
+      case "es":
+        return `Sugerido`;
+      case "fr":
+        return `Suggéré`;
+      case "ja":
+        return `提案`;
+      case "ko":
+        return `제안`;
+      case "pt-BR":
+        return `Sugerido`;
+      case "zh-Hans":
+        return `建议`;
+      case "zh-Hant":
+        return `建議`;
+      case "en-XA":
+        return `[Šûĝĝéšţéð ~~~]`;
+      case "ar-XB":
+        return `‮Suggested‬`;
+    }
+    return `Suggested`;
+  }
+  function projectsSetupBatchTitle(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `إضافة ${count} مشروع؟`;
+          case "one":
+            return `إضافة مشروع واحد؟`;
+          case "two":
+            return `إضافة مشروعين؟`;
+          case "few":
+            return `إضافة ${count} مشاريع؟`;
+          case "many":
+            return `إضافة ${count} مشروعًا؟`;
+          default:
+            return `إضافة ${count} مشروع؟`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Projekt hinzufügen?`;
+          default:
+            return `${count} Projekte hinzufügen?`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `¿Añadir ${count} proyecto?`;
+          case "many":
+            return `¿Añadir ${count} proyectos?`;
+          default:
+            return `¿Añadir ${count} proyectos?`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Ajouter ${count} projet ?`;
+          case "many":
+            return `Ajouter ${count} projets ?`;
+          default:
+            return `Ajouter ${count} projets ?`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件のプロジェクトを追加しますか？`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `프로젝트 ${count}개를 추가할까요?`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Adicionar ${count} projeto?`;
+          case "many":
+            return `Adicionar ${count} projetos?`;
+          default:
+            return `Adicionar ${count} projetos?`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `添加 ${count} 个项目？`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `新增 ${count} 個專案？`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Åðð ${count} þŕöĵéçţ? ~~~~~]`;
+          default:
+            return `[Åðð ${count} þŕöĵéçţš? ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮Add ‬${count}‮ project?‬`;
+          default:
+            return `‮Add ‬${count}‮ projects?‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `Add ${count} project?`;
+      default:
+        return `Add ${count} projects?`;
+    }
+  }
+  function projectsSetupBatchWork(input2) {
+    const work = input2.work;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بمجرد إضافتها، يبدأ نائب القبطان هذا العمل: ${work}`;
+      case "de":
+        return `Sobald sie hinzugefügt sind, beginnt dein erster Offizier mit dieser Arbeit: ${work}`;
+      case "es":
+        return `En cuanto se añadan, tu primer oficial inicia este trabajo: ${work}`;
+      case "fr":
+        return `Une fois ajoutés, votre second lance ce travail : ${work}`;
+      case "ja":
+        return `追加されると、一等航海士は次の作業を開始します: ${work}`;
+      case "ko":
+        return `추가되면 일등항해사가 이 작업을 시작해요: ${work}`;
+      case "pt-BR":
+        return `Assim que forem adicionados, seu imediato inicia este trabalho: ${work}`;
+      case "zh-Hans":
+        return `添加完成后，你的大副会开始这项工作：${work}`;
+      case "zh-Hant":
+        return `新增完成後，你的大副會開始這項工作：${work}`;
+      case "en-XA":
+        return `[Öñçé ţĥéý áŕé áððéð, ýöûŕ ƒîŕšţ ɱáţé šţáŕţš ţĥîš ŵöŕķ: ${work} ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Once they are added, your first mate starts this work: ‬${work}`;
+    }
+    return `Once they are added, your first mate starts this work: ${work}`;
+  }
   function projectsSetupLeftFolder() {
     switch (currentLanguage()) {
       case "ar":
@@ -152386,6 +152616,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsMoveOpenTasks,
     projectsMoveTitleInto,
     projectsMoveTitleOwn,
+    projectsSetupBatchAdd,
+    projectsSetupBatchLead,
+    projectsSetupBatchListLegend,
+    projectsSetupBatchSuggested,
+    projectsSetupBatchTitle,
+    projectsSetupBatchWork,
     projectsSetupLeftFolder,
     recordAgeDays,
     recordAgeHours,
@@ -157270,6 +157506,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsMoveOpenTasks": ["count", "project"],
     "projectsMoveTitleInto": ["project", "repositories"],
     "projectsMoveTitleOwn": ["repositories"],
+    "projectsSetupBatchAdd": [],
+    "projectsSetupBatchLead": [],
+    "projectsSetupBatchListLegend": [],
+    "projectsSetupBatchSuggested": [],
+    "projectsSetupBatchTitle": ["count"],
+    "projectsSetupBatchWork": ["work"],
     "projectsSetupLeftFolder": [],
     "recordAgeDays": ["count"],
     "recordAgeHours": ["count"],

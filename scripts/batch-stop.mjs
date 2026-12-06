@@ -1,8 +1,9 @@
 /** A batch stops at its first code-check failure (docs/testing.md, "The
  * swept batch"; the captain's pick on INF-3925, "Stop a batch at its first
  * code-check failure, in both today's batch checks and the per-person batch
- * checks"), and once a confirm fails again on the test files it named (the
- * captain's pick on INF-5113, "Start now: stop at a failed confirm").
+ * checks"), and stops its Mac and Windows checks once a confirm fails again
+ * on the test files it named (the captain's pick on INF-5113, revised on
+ * INF-9435 to let the Linux lanes finish).
  *
  * The code checks (verify.yml's `Code checks and build (Linux)` job: the
  * typecheck, the lints, the size and generated-file checks and the build)
@@ -12,19 +13,20 @@
  *
  * A confirm runs each failed test file three more rounds on the same version
  * (scripts/batch-confirm.ts). When a round fails, the failure repeats, so the
- * batch holds and its repair sends a change back or fixes forward whatever
- * the checks still running show; a confirm that passed was a flake, and the
- * batch runs on. A confirm that failed before any round ran - a failed job
- * whose log named no test file, as when its test machine dropped out - says
- * nothing about the tests, so it never stops the batch.
+ * batch holds and stops its Mac and Windows checks while its Linux test and
+ * journey lanes finish so the repair sees most failures in one run; a confirm
+ * that passed was a flake, and the batch runs on. A confirm that failed before
+ * any round ran - a failed job whose log named no test file, as when its test
+ * machine dropped out - says nothing about the tests, so it never stops the
+ * batch.
  *
  * batch-checks.yml runs a watch job beside its checks: it reads this run's
  * jobs while a failure can still cancel work, and names the first stop. On a
- * stop, a stop job per check enters that check's concurrency group with
- * cancel-in-progress, which cancels the check and every job it called, and
- * passes. One job after the stops, the stopped job, then fails naming what
- * failed, so the batch ends failed minutes after it did and its one red line
- * of its own points at the real failure rather than twenty stops. The
+ * code-checks stop, a stop job per sweep job and Windows job enters that job's
+ * concurrency group with cancel-in-progress, which cancels the job, and passes;
+ * on a confirm stop, only the Mac and Windows stop jobs run. One job after the
+ * stops, the stopped job, then fails naming what failed, so the batch's one red
+ * line of its own points at the real failure rather than twenty stops. The
  * batch's code holds only a read of the project, and GitHub cancels a single
  * job only through its concurrency group, never through the run's API.
  *
@@ -193,7 +195,8 @@ export const batch = {
         return {
           kind: "confirm",
           failed: `${lastPart(job.name)} failed again on ${files.join(" ")}`,
-          notice: "A confirm failed again on the test files it named, so the stop jobs cancel the rest of this batch.",
+          notice:
+            "A confirm failed again on the test files it named, so the stop jobs cancel the Mac and Windows checks while the Linux lanes finish.",
         };
       }
       core.notice(`${lastPart(job.name)} failed before it ran a test file, so the batch runs on.`);

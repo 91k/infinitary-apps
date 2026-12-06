@@ -23,12 +23,14 @@ name: Batch checks
 #
 # The batch stops at its first code-check failure (the captain's pick on
 # INF-3925), and once a confirm fails again on the test files it named (the
-# captain's pick on INF-5113): the watch job reads this run while a failure
-# can still cancel work, and on either failure a stop job per sweep job and per Windows
-# job enters that job's own concurrency group with cancel-in-progress and
-# cancels it, and the stopped job then fails naming what failed, so the batch
-# ends failed minutes after it did with one red line of its own that points
-# at the real failure (scripts/batch-stop.mjs). A confirm that failed before
+# captain's pick on INF-5113, revised on INF-9435 to let Linux lanes finish):
+# the watch job reads this run while a failure can still cancel work. On failed
+# code checks, a stop job per sweep job and per Windows job enters that job's
+# own concurrency group with cancel-in-progress and cancels it; on a failed
+# confirm, only the Mac and Windows jobs are stopped so the Linux test and
+# journey lanes finish. The stopped job then fails naming what failed, so the
+# batch ends failed with one red line of its own that points at the real
+# failure (scripts/batch-stop.mjs). A confirm that failed before
 # it ran a test file, its failed job's log naming none, never stops it. The
 # critical path, the startup fixtures, the release notes check and the
 # confirms end in a few minutes and run on. The stops and the stopped job
@@ -382,11 +384,14 @@ jobs:
             const {watch} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch-stop.mjs`).href);
             await watch({github, context, core});
 
-  # After failed code checks or a confirm that failed again: each sweep job's own concurrency group
-  # (verify.yml's lanes and test groups, source-journeys.yml's journey
-  # groups) and each Windows job's (windows.yml's build and check), entered with cancel-in-progress, which cancels that job, queued
-  # or running. Each stop passes, so the stops add no red line of their own
-  # beside the real failure; the stopped job below holds the batch failed.
+  # After failed code checks: every sweep job's own concurrency group
+  # (verify.yml's lanes and test groups, source-journeys.yml's journey groups)
+  # and both Windows jobs' (windows.yml's build and check), entered with
+  # cancel-in-progress, which cancels each job still queued or running. After a
+  # confirm that failed again: only the Mac lanes and Windows jobs, so the
+  # Linux test and journey lanes finish (INF-9435). Each stop passes, so the
+  # stops add no red line of their own beside the real failure; the stopped job
+  # below holds the batch failed.
   # Only on this attempt's watch: a stop an earlier attempt read would enter
   # this attempt's groups and cancel the checks it runs again.
   stop:
@@ -396,37 +401,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job:
-          - verify-lane-mac
-          - verify-lane-parallel
-          - verify-lane-parallel-1
-          - verify-lane-parallel-2
-          - verify-lane-parallel-3
-          - verify-lane-parallel-4
-          - verify-lane-desktop-1
-          - verify-lane-desktop-2
-          - verify-tests-Unit tests-1
-          - verify-tests-Unit tests-2
-          - verify-tests-Unit tests-3
-          - verify-tests-Integration tests-1
-          - verify-tests-Integration tests-2
-          - verify-tests-Environment checks-1
-          - verify-tests-Environment checks-2
-          - verify-tests-Browser tests-1
-          - journeys-full-source-parallel-1
-          - journeys-full-source-parallel-2
-          - journeys-full-source-parallel-3
-          - journeys-full-source-parallel-4
-          - journeys-full-source-parallel-5
-          - journeys-full-source-parallel-6
-          - journeys-full-source-desktop-1
-          - journeys-full-source-desktop-2
-          - journeys-full-source-desktop-3
-          - journeys-full-source-desktop-4
-          - journeys-full-source-desktop-5
-          - journeys-full-source-desktop-6
-          - windows-build
-          - windows-check
+        job: >-
+          ${{ fromJSON(format('[{0}{1}]',
+            '"verify-lane-mac","verify-lane-parallel","verify-lane-parallel-1","verify-lane-parallel-2","verify-lane-parallel-3","verify-lane-parallel-4","verify-lane-desktop-1","verify-lane-desktop-2","windows-build","windows-check"',
+            needs.watch.outputs.stop != 'confirm' && ',"verify-tests-Unit tests-1","verify-tests-Unit tests-2","verify-tests-Unit tests-3","verify-tests-Integration tests-1","verify-tests-Integration tests-2","verify-tests-Environment checks-1","verify-tests-Environment checks-2","verify-tests-Browser tests-1","journeys-full-source-parallel-1","journeys-full-source-parallel-2","journeys-full-source-parallel-3","journeys-full-source-parallel-4","journeys-full-source-parallel-5","journeys-full-source-parallel-6","journeys-full-source-desktop-1","journeys-full-source-desktop-2","journeys-full-source-desktop-3","journeys-full-source-desktop-4","journeys-full-source-desktop-5","journeys-full-source-desktop-6"' || ''
+          )) }}
     concurrency:
       group: ${{ format('batch-stop-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.job) }}
       cancel-in-progress: true
@@ -461,7 +440,7 @@ jobs:
           STOP: ${{ needs.watch.outputs.stop }}
         run: |
           if [ "$STOP" = confirm ]; then
-            echo "::error title=A confirm failed again::${FAILED:-A confirm failed again}. Its own error lines say why; the batch stopped its other checks, which show as cancelled."
+            echo "::error title=A confirm failed again::${FAILED:-A confirm failed again}. Its own error lines say why; the batch stopped its Mac and Windows checks, which show as cancelled, while the Linux lanes finish."
           else
             echo "::error title=The code checks failed::${FAILED:-The code checks failed}. Their own error lines say why; the batch stopped its other checks, which show as cancelled."
           fi

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "run-force-test-waits-for-stopped-run",
+      "reason": "Test only: the force stop test that withdraws a stop from a stopped run now asks only once every thread of the run reads stopped, since on Linux a stop signal reaches a busy process's threads one at a time and the run's own reading could still end it, and the test no longer hides its own failure behind a signal to a run already gone."
+    }
+  ]
+}

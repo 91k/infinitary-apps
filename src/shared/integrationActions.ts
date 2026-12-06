@@ -314,6 +314,7 @@ export const integrationLines = {
       hosts: identityConnections((c as ForgesView)?.signIns ?? []),
     }),
     trailOf: (args) => ({ host: args[0] }),
+    // i18n-exempt: the action trail's outcome line, English as the first mate reads it.
     done: (v) =>
       v.identity
         ? `Set the commit identity for ${v.host}`

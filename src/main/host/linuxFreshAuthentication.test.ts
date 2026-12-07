@@ -14,26 +14,46 @@ import {
 // nothing the person's agents can write - a program on the search path, a
 // bus address in the environment - answers in its place.
 
-/** Records the request, rejects polkit's privileged-only details, then answers with `code`. */
-function standIn(dir: string, name: string, code: number): string {
+/**
+ * Records the request, rejects polkit's privileged-only details, prints
+ * `stdout`, then answers with `code`.
+ */
+function standIn(dir: string, name: string, code: number, stdout = ""): string {
   const path = join(dir, name);
   writeFileSync(
     path,
     // INF-1109's real non-root probe returned 127 before any prompt when the
     // app supplied --detail. Keep that observed refusal in this command fixture.
-    `#!/bin/sh\nprintf '%s\\n' "$@" > "${path}.args"\nenv > "${path}.env"\nfor arg in "$@"; do [ "$arg" != --detail ] || exit 127; done\nexit ${code}\n`,
+    `#!/bin/sh\nprintf '%s\\n' "$@" > "${path}.args"\nenv > "${path}.env"\nfor arg in "$@"; do [ "$arg" != --detail ] || exit 127; done\nprintf '%s' '${stdout}'\nexit ${code}\n`,
   );
   chmodSync(path, 0o755);
   return path;
 }
 
-function polkit(check: number, action = 0): { dir: string; programs: PolkitPrograms } {
+/**
+ * `pkaction --action-id` as real polkit answers it, measured by INF-8342 with
+ * the package's policy installed: polkitd 124 (Ubuntu 24.04) prints the
+ * action's id and exits 0, polkitd 0.105 (Ubuntu 22.04) prints it and exits 1,
+ * and both print nothing on standard output and exit 1 for an action they do
+ * not have.
+ */
+const PKACTION = {
+  polkit124: { code: 0, stdout: `${POLKIT_ACTION}\n` },
+  polkit0105: { code: 1, stdout: `${POLKIT_ACTION}\n` },
+  missing: { code: 1, stdout: "" },
+} as const;
+type PkactionAnswer = (typeof PKACTION)[keyof typeof PKACTION];
+
+function polkit(
+  check: number,
+  action: PkactionAnswer = PKACTION.polkit124,
+): { dir: string; programs: PolkitPrograms } {
   const dir = scratchDir("secrets-polkit-");
   return {
     dir,
     programs: {
       pkcheck: standIn(dir, "pkcheck", check),
-      pkaction: standIn(dir, "pkaction", action),
+      pkaction: standIn(dir, "pkaction", action.code, action.stdout),
     },
   };
 }
@@ -80,9 +100,20 @@ describe.skipIf(process.platform !== "linux")("Linux fresh authentication", () =
     expect(await createLinuxFreshAuthentication(programs)?.confirm("Use a secret")).toBe(false);
   });
 
-  it("is available only where polkit knows the app's action", async () => {
-    expect(await createLinuxFreshAuthentication(polkit(2, 0).programs)?.available()).toBe(true);
-    expect(await createLinuxFreshAuthentication(polkit(2, 1).programs)?.available()).toBe(false);
+  // Intent: INF-8342 - a package install on polkit 0.105 (Ubuntu 22.04),
+  // whose pkaction exits 1 even for an installed action, reads the action as
+  // installed, while a missing action still reads as unable to confirm.
+  it.each([
+    { polkit: "polkitd 124, the action installed", action: PKACTION.polkit124, can: true },
+    { polkit: "polkitd 0.105, the action installed", action: PKACTION.polkit0105, can: true },
+    { polkit: "the action missing", action: PKACTION.missing, can: false },
+  ])("is available only where polkit knows the app's action: $polkit", async ({ action, can }) => {
+    const { programs } = polkit(2, action);
+    expect(await createLinuxFreshAuthentication(programs)?.available()).toBe(can);
+    expect(readFileSync(`${programs.pkaction}.args`, "utf8").trim().split("\n")).toEqual([
+      "--action-id",
+      POLKIT_ACTION,
+    ]);
   });
 
   // Intent: INF-7920 - a package install whose session polkit will not ask (a
@@ -100,7 +131,7 @@ describe.skipIf(process.platform !== "linux")("Linux fresh authentication", () =
   ])(
     "asks polkit without a dialog whether this session could confirm: exit %i is %s",
     async (code, can) => {
-      const { programs } = polkit(code, 0);
+      const { programs } = polkit(code);
       expect(await createLinuxFreshAuthentication(programs)?.available()).toBe(can);
       const args = readFileSync(`${programs.pkcheck}.args`, "utf8").trim().split("\n");
       expect(args).toEqual([
@@ -152,7 +183,7 @@ describe.skipIf(process.platform !== "linux")("Linux fresh authentication", () =
       },
     ])("$session: can confirm is $can", async ({ exit, stderr, can }) => {
       vi.stubEnv("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/tmp/an-agents-bus");
-      const { dir, programs } = polkit(2, 0);
+      const { dir, programs } = polkit(2);
       const withBus = { ...programs, busctl: busctl(dir, exit, stderr) };
       expect(await createLinuxFreshAuthentication(withBus)?.available()).toBe(can);
       const args = readFileSync(`${withBus.busctl}.args`, "utf8").trim().split("\n");
@@ -184,7 +215,7 @@ describe.skipIf(process.platform !== "linux")("Linux fresh authentication", () =
     });
 
     it("needs no agent where a local rule already allows it", async () => {
-      const { dir, programs } = polkit(0, 0);
+      const { dir, programs } = polkit(0);
       const withBus = { ...programs, busctl: busctl(dir, 0) };
       expect(await createLinuxFreshAuthentication(withBus)?.available()).toBe(true);
       expect(existsSync(`${withBus.busctl}.args`)).toBe(false);
@@ -192,7 +223,7 @@ describe.skipIf(process.platform !== "linux")("Linux fresh authentication", () =
   });
 
   it("never runs a polkit command from the person's search path", async () => {
-    const { dir, programs } = polkit(0, 0);
+    const { dir, programs } = polkit(0);
     vi.stubEnv("PATH", `${dir}:${process.env.PATH ?? ""}`);
     const system = createLinuxFreshAuthentication();
     // The runner has no policy for the app's action, so the real polkit, where present, says no.

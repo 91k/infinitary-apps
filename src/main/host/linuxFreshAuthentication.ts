@@ -64,7 +64,11 @@ export function createLinuxFreshAuthentication(
       const found = await polkit();
       const subject = await thisProcess();
       if (!found || !subject) return false;
-      if ((await exitCode(found.pkaction, ["--action-id", POLKIT_ACTION])) !== 0) return false;
+      // pkaction prints the action's id when polkit has it and nothing on
+      // standard output when not. Its exit code cannot tell: before polkit
+      // 0.111, such as Ubuntu 22.04's 0.105, it exits 1 after printing it.
+      const listed = await run(found.pkaction, ["--action-id", POLKIT_ACTION]);
+      if (!listed.stdout.split("\n").includes(POLKIT_ACTION)) return false;
       // Without --allow-user-interaction pkcheck shows no dialog: exit 2 says
       // a password would confirm this process (a local active session, where
       // the policy says auth_self), exit 0 that a local rule already allows

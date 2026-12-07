@@ -17,8 +17,8 @@ import {
 } from "@shared/presentationDestination";
 import { type KeptPullReview, type PullReview, reviewHolds, reviewWho } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
-import { appTool } from "../axi/appToolWords";
 import { resolvedWorkBranch } from "@shared/workingBranch";
+import { appTool } from "../axi/appToolWords";
 import {
   BATCH_WAITING_WORDS,
   type Forge,

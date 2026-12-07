@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "58fa9c4d1d0c5fd9"
+    "f0b5e2f7fc99be54"
   "#how-changes-reach-your-project":
     "d2d8994645e7f68b"
   "#settings-from-a-projects-files":
@@ -166,6 +166,7 @@ Mientras un proyecto está en el centro:
 - Actividad solo muestra las líneas sobre ese proyecto, y las líneas que no son de ninguna tarea.
 - Las tarjetas de otros proyectos esperan hasta que cambie el centro.
   No se cierra nada, y todos los proyectos siguen enviando notificaciones.
+- Las líneas encima del cuadro de mensaje y [toda la conversación](/es/the-first-mate/#the-whole-conversation) solo muestran los mensajes y las tarjetas de ese proyecto, y los que no son de ningún proyecto.
 - Una línea corta junto a la píldora dice cuántas tareas te esperan en otros lugares, como «2 esperando en otro lugar».
 - Tu primer oficial conoce el enfoque con cada mensaje que envías.
   A menos que nombres otro proyecto, pone el trabajo nuevo en ese proyecto, y sus respuestas y sus acciones sobre muchas tareas cubren solo ese proyecto y dicen lo que dejaron fuera.

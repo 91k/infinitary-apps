@@ -139,6 +139,7 @@ While a project is in focus:
 - Activity shows only the lines about that project, and the lines about no task.
 - Cards about other projects wait until the focus changes.
   Nothing is closed, and every project still sends notifications.
+- The lines above the message box and [the whole conversation](/the-first-mate/#the-whole-conversation) show only that project's messages and cards, and the ones about no project.
 - A short line beside the pill says how many tasks wait on you elsewhere, such as "2 waiting elsewhere".
 - Your first mate hears the focus with each message you send.
   Unless you name another project, it puts new work in that project, and its answers and its actions on many tasks cover only that project and say what they left out.

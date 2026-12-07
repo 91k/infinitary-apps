@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "58fa9c4d1d0c5fd9"
+    "f0b5e2f7fc99be54"
   "#how-changes-reach-your-project":
     "d2d8994645e7f68b"
   "#settings-from-a-projects-files":
@@ -166,6 +166,7 @@ Bitbucket 專案也可以選擇批次 pull request，它的合併會遵循它在
 - 動態只顯示和這個專案有關的內容，以及不屬於任何任務的內容。
 - 其他專案的卡片會等到聚焦改變後再出現。
   不會有任何東西被關閉，每個專案也照樣會傳送通知。
+- 訊息框上方的幾行和[完整對話](/zh-hant/the-first-mate/#the-whole-conversation)只顯示這個專案的訊息和卡片，以及不屬於任何專案的內容。
 - 按鈕旁的一行短字會告訴你其他地方有幾項任務在等你，例如「其他地方有 2 項等你處理」。
 - 你傳的每則訊息都會讓大副知道目前聚焦的專案。
   除非你指定別的專案，新工作會放進這個專案，大副的回答和對多項任務的操作也只涵蓋這個專案，並說明略過了什麼。

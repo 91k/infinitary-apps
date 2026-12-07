@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "58fa9c4d1d0c5fd9"
+    "f0b5e2f7fc99be54"
   "#how-changes-reach-your-project":
     "d2d8994645e7f68b"
   "#settings-from-a-projects-files":
@@ -166,6 +166,7 @@ Tant qu’un projet a le focus :
 - Activité n’affiche que les lignes sur ce projet, et les lignes qui ne concernent aucune tâche.
 - Les cartes sur d’autres projets attendent que le focus change.
   Rien n’est fermé, et chaque projet envoie toujours des notifications.
+- Les lignes au-dessus de la zone de message et [toute la conversation](/fr/the-first-mate/#the-whole-conversation) n’affichent que les messages et les cartes de ce projet, et ceux qui ne concernent aucun projet.
 - Une courte ligne à côté de la pastille indique combien de tâches vous attendent ailleurs, comme « 2 en attente ailleurs ».
 - Votre second connaît le focus à chaque message que vous envoyez.
   Sauf si vous nommez un autre projet, il place le nouveau travail dans ce projet, et ses réponses et ses actions sur de nombreuses tâches ne couvrent que ce projet et disent ce qu'elles ont laissé de côté.

@@ -57,7 +57,8 @@ export type DeliveryFacts =
     }
   | {
       /**
-       * One finished default-branch reading per commit for a baseline wait.
+       * One finished reading of the branch work goes into per commit for a
+       * baseline wait.
        * The crew judges it, rather than the host deciding that the wait cleared.
        */
       kind: "main-check-observed";
@@ -68,9 +69,9 @@ export type DeliveryFacts =
     }
   | {
       kind: "main-check-passed";
-      /** The check, as the forge names it on the pull request and on the default branch. */
+      /** The check, as the forge names it on the pull request and on the branch work goes into. */
       check: string;
-      /** The default branch commit the passing run was read on. */
+      /** The commit of the branch work goes into the passing run was read on. */
       sha: string;
     }
   | {
@@ -1231,7 +1232,7 @@ export const DELIVERY_WORDS: KindWords<DeliveryFacts> = {
   "checks-settled": (facts) =>
     facts.approval ? `${renderChecksSettled(facts)} ${facts.approval}` : renderChecksSettled(facts),
   "main-check-observed": (facts) =>
-    `The default branch reports ${facts.check ?? "finished checks"} at ${facts.sha}: ${JSON.stringify(facts.checks)}. Judge whether this clears your declared wait; these facts do not declare your change ready.`,
+    `The branch work goes into reports ${facts.check ?? "finished checks"} at ${facts.sha}: ${JSON.stringify(facts.checks)}. Judge whether this clears your declared wait; these facts do not declare your change ready.`,
   "main-check-passed": (facts) => renderMainCheckPassed(facts),
   "dependency-closed": (facts) => renderDependencyClosed(facts),
   "base-approval-ended": (facts) =>

@@ -372,6 +372,69 @@ function WayRow({
   );
 }
 
+/** The panel an Add press waits for: an open link or command by its own id, or the phone's first step. */
+function panelShown(panel: LinkPanel | null): string | null {
+  if (panel?.state === "app") return "app";
+  if (panel?.state === "open") return panel.invite.id;
+  return null;
+}
+
+/**
+ * The Add presses in the tab's foot, and the two other ways under + A
+ * computer, open their panel at the top of the tab (docs/devices.md), which a
+ * scrolled tab holds out of view. Once the panel a press asked for is drawn,
+ * this brings it into view and moves focus to its first control: the phone's
+ * step row, or Copy link or Copy command. The ring follows the press: the
+ * pressed button shows it only when a key pressed it, and it is read at the
+ * press because making a link disables that button, which drops its focus.
+ */
+export function usePanelReveal({
+  panel,
+  busy,
+  onMake,
+  onPhoneStep,
+}: Pick<DevicesTabViewProps, "panel" | "busy" | "onMake" | "onPhoneStep">) {
+  const tab = useRef<HTMLDivElement>(null);
+  const shown = panelShown(panel);
+  const [asked, setAsked] = useState<{ from: string | null; ring: boolean } | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    // Still making the one asked for: the panel shown is the one from before the press.
+    if (busy === "link" && shown === asked.from) return;
+    setAsked(null);
+    const drawn = shown
+      ? tab.current?.querySelector<HTMLElement>(":scope > .fm-devices-panel")
+      : null;
+    if (!drawn) return;
+    drawn.scrollIntoView({ block: "nearest" });
+    const first = drawn.querySelector<HTMLElement>(
+      '[data-phone-steps] [tabindex="0"], [data-device-copy-line] button',
+    );
+    if (!first) return;
+    if (asked.ring) focusWithRing(first, { preventScroll: true });
+    else {
+      const quiet: FocusOptions & { focusVisible: boolean } = {
+        preventScroll: true,
+        focusVisible: false,
+      };
+      first.focus(quiet);
+    }
+  }, [asked, shown, busy]);
+  const ask = () =>
+    setAsked({ from: shown, ring: document.activeElement?.matches(":focus-visible") === true });
+  return {
+    tab,
+    onMake: (what: DevicePanelMake) => {
+      ask();
+      onMake(what);
+    },
+    onPhoneStep: (step: PhoneStep) => {
+      ask();
+      onPhoneStep(step);
+    },
+  };
+}
+
 export function LinkPanelView({
   panel,
   now,
@@ -655,7 +718,7 @@ function LinkBody({ invite, make, now, firewall, startCopied, onStop }: OpenLink
         </>
       )}
       {firewall && <FirewallLine firewall={firewall} />}
-      <div className="fm-devices-panel-line">
+      <div className="fm-devices-panel-line" data-device-copy-line="">
         <code className="fm-devices-link" data-device-link="">
           {text}
         </code>

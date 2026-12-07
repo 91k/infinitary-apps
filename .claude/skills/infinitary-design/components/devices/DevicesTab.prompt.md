@@ -214,6 +214,7 @@ Under the computers on this network, after a `--line-1` hairline, the question l
 A link or a command exists only after the captain's own click, here or on the first mate's card, and it lives in its panel alone: never in a card, a thread, a feed line, a task record or a crewmate's notes.
 A command carries a link inside it, with the same rules: it works once, for ten minutes, or thirty for a command that downloads Infinitary on another Mac.
 While one is open the panel stands at the top of the tab: `--bg-1`, a 1px `--accent` hairline, `--radius-m`.
+An Add press, or one of the two ways under + A computer, scrolls the tab to the panel it opens and moves focus to its first control, the phone's step row or Copy link or Copy command, with the focus ring when a key made the press.
 In it a micro label, one `--text-sm --fg-2` line, the link or command on one line in a mono `--text-xs` box on `--bg-0`, cut with an ellipsis, and a small primary Button:
 - a link: `NEW LINK`, "Your first mate stays on this computer.
   Your other computer will show it and can run work for it.

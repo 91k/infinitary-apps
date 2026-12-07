@@ -21,7 +21,6 @@ import {
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
-import { reviewDiffBase } from "../workspace/changeReading";
 import type { CrewmateSpec } from "./crewSession";
 import { REVIEW_BRIEF_OPENING } from "./intentBrief";
 import { earlierPassText } from "./reportWakes";
@@ -254,45 +253,50 @@ describe("the reviewed tier: the version a review reads (delivery rigor phase 2)
   it("names the project's working branch in the reviewer's diff while one is set", async () => {
     const repo = gitRepo();
     try {
-      // A clone's copy of staging, as fetched from where the project lives.
-      execFileSync("git", ["-C", repo.dir, "update-ref", "refs/remotes/origin/staging", "HEAD"]);
-      const builder = fakeCrewmate();
-      const reviewer = fakeCrewmate();
-      const { supervisor, repos, workspace } = setup(builder, {
-        routedModel: { provider: "openai-codex", id: "gpt-5.5" },
+      // staging lives in the project's folder, and a clone's copy of it as fetched from origin.
+      execFileSync("git", ["-C", repo.dir, "branch", "staging"]);
+      execFileSync("git", ["-C", repo.dir, "update-ref", "refs/remotes/origin/staging", "staging"]);
+      const [builder, reviewer] = [fakeCrewmate(), fakeCrewmate()];
+      const { supervisor, tasks, repos } = setup(builder, {
+        realWorkspace: true,
         crewmates: [reviewer],
       });
-      const workingReviewBase = vi.fn((dir: string, branch: string) =>
-        reviewDiffBase(dir, undefined, branch),
-      );
-      Object.assign(workspace, { workingReviewBase });
       const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
       repos.configure(view.id, { delivery: "direct-pr", workingBranch: "staging" });
-      const { taskId: builderId } = await supervisor.intake.commission({
+      const { taskId, started } = await supervisor.intake.commission({
         title: "Fix the meter test",
         intent: intentOf("fix it"),
         repoId: view.id,
         shape: { rigor_ask: "reviewed" },
       });
+      await started;
       await tick();
-      await reportTurn(builder, builderId, BUILDER_REPORT);
-      vi.mocked(workspace.branchHead).mockResolvedValue(HEAD);
+      await reportTurn(builder, taskId, BUILDER_REPORT);
+      const worktree = tasks.get(taskId)?.worktreeDir;
+      if (!worktree) throw new Error(`${taskId} has no working copy yet.`);
+      const run = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-C", worktree, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+          { encoding: "utf8" },
+        ).trim();
+      writeFileSync(join(worktree, "meter.test.ts"), "await queue.flush();\n");
+      run("add", "meter.test.ts");
+      run("commit", "-m", "fix: await the queue flush");
+      const built = run("rev-parse", "HEAD");
 
       await supervisor.intake.commission({
         title: "Review",
         intent: intentOf("fix it"),
-        shape: { review_of: builderId },
+        shape: { review_of: taskId },
       });
-      await tick();
-      expect(workingReviewBase).toHaveBeenCalledWith(expect.any(String), "staging", false);
-      // The base is read with real git, so the brief goes out after it answers.
       await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(1));
       const brief = reviewer.promptCalls[0] ?? "";
-      expect(brief).toContain(`git diff refs/remotes/origin/staging...${HEAD}`);
+      expect(brief).toContain(`git diff refs/remotes/origin/staging...${built}`);
       expect(brief).toContain(
-        `Changed-file checklist at ${HEAD} (committed paths against refs/remotes/origin/staging, the branch work goes into where the project lives now):`,
+        `Changed-file checklist at ${built} (committed paths against refs/remotes/origin/staging, the branch work goes into where the project lives now):`,
       );
-      expect(brief).not.toContain(`git diff <default>...${HEAD}`);
+      expect(brief).toContain('- "meter.test.ts"');
     } finally {
       repo.dispose();
     }

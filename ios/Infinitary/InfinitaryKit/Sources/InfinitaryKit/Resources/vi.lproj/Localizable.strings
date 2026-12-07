@@ -810,7 +810,7 @@
 "cardReaderOfferIssue" = "Issue #%1$@";
 "cardReaderOfferWhy" = "Lý do";
 "cardReaderOffersFile" = "Đưa vào kho chờ theo lựa chọn";
-"cardReaderOffersLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do của tác vụ.";
+"cardReaderOffersLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do sẽ được giao cho tác vụ của dòng đó.";
 "cardReaderOffersTitle" = "Đưa tác vụ từ các issue trên %1$@ vào kho chờ?";
 "cardReaderPagesHow" = "Mọi dòng đều được chọn sẵn; hãy bỏ chọn bất kỳ dòng nào bạn không muốn mở. Mỗi trang được chọn sẽ mở một lần ở trạng thái chưa đăng nhập, và sau đó thủy thủ có thể đọc lại địa chỉ đó.";
 "cardReaderPagesLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết và hiện đang giữ thông tin của bạn, nên mỗi địa chỉ web mới nó mở đều chờ bạn duyệt: một địa chỉ có thể mang thông tin nó đã đọc tới người vận hành trang web. Mỗi dòng là một trang cùng địa chỉ đầy đủ.";

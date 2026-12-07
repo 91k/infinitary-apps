@@ -814,7 +814,7 @@
   {"said":{"m":"cardReaderOfferIssue","a":{"number":"‹number›"}},"words":"Issue #‹number›"},
   {"said":{"m":"cardReaderOfferWhy"},"words":"Why"},
   {"said":{"m":"cardReaderOffersFile"},"words":"File as picked"},
-  {"said":{"m":"cardReaderOffersLead","a":{"task":"‹task›"}},"words":"The crewmate on “‹task›” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and why its task would get."},
+  {"said":{"m":"cardReaderOffersLead","a":{"task":"‹task›"}},"words":"The crewmate on “‹task›” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and reason its task would be given."},
   {"said":{"m":"cardReaderOffersTitle","a":{"place":"‹place›"}},"words":"File tasks from ‹place› issues?"},
   {"said":{"m":"cardReaderPagesHow"},"words":"Every row comes ticked; untick any you do not want opened. Each ticked page opens once, signed out, and after that the crewmate may read that address again."},
   {"said":{"m":"cardReaderPagesLead","a":{"task":"‹task›"}},"words":"The crewmate on “‹task›” reads words anyone can write and now holds something of yours, so each new web address it opens waits for you: an address can carry what it read to whoever runs the site. Each row is one page, with its whole address."},

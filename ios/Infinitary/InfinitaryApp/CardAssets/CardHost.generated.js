@@ -29932,17 +29932,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `O tripulante de “${task}” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão, a menos que a automação dele já responda a esse tipo de oferta. Cada linha mostra o objetivo e o motivo que a tarefa receberia.`;
       case "vi":
-        return `Thủy thủ trong “${task}” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do của tác vụ.`;
+        return `Thủy thủ trong “${task}” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do sẽ được giao cho tác vụ của dòng đó.`;
       case "zh-Hans":
         return `“${task}”上的船员会读取任何人都能写的内容，所以它提议的每个任务都要等你决定，除非它的自动化已经答复了这类提议。每一行显示其任务将收到的目标和原因。`;
       case "zh-Hant":
         return `「${task}」上的船員會讀取任何人都能寫的內容，所以它提議的每個任務都要等你決定，除非它的自動化已經答覆了這類提議。每一列顯示其任務將收到的目標和原因。`;
       case "en-XA":
-        return `[Ţĥé çŕéŵɱáţé öñ “${task}” ŕéáðš ŵöŕðš áñýöñé çáñ ŵŕîţé, šö éáçĥ ţášķ îţ þŕöþöšéš ŵáîţš ƒöŕ ýöû, ûñļéšš îţš áûţöɱáţîöñ áļŕéáðý áñšŵéŕš ţĥáţ ķîñð öƒ öƒƒéŕ. Éáçĥ ŕöŵ šĥöŵš ţĥé ĝöáļ áñð ŵĥý îţš ţášķ ŵöûļð ĝéţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥé çŕéŵɱáţé öñ “${task}” ŕéáðš ŵöŕðš áñýöñé çáñ ŵŕîţé, šö éáçĥ ţášķ îţ þŕöþöšéš ŵáîţš ƒöŕ ýöû, ûñļéšš îţš áûţöɱáţîöñ áļŕéáðý áñšŵéŕš ţĥáţ ķîñð öƒ öƒƒéŕ. Éáçĥ ŕöŵ šĥöŵš ţĥé ĝöáļ áñð ŕéášöñ îţš ţášķ ŵöûļð ƀé ĝîṽéñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮The crewmate on “‬${task}‮” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and why its task would get.‬`;
+        return `‮The crewmate on “‬${task}‮” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and reason its task would be given.‬`;
     }
-    return `The crewmate on “${task}” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and why its task would get.`;
+    return `The crewmate on “${task}” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and reason its task would be given.`;
   }
   function cardReaderOffersTitle(input2) {
     const place = input2.place;

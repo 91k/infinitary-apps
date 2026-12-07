@@ -96,7 +96,12 @@
 "accountsCustomApiCache" = "Cache-Aufbewahrung";
 "accountsCustomApiCacheFor" = "Cache-Aufbewahrung für %1$@";
 "accountsCustomApiCacheLong" = "Lang";
+"accountsCustomApiCacheNeedsLongProfile" = "„Lang“ braucht ein Profil mit einem Cache von einer Stunde.";
+"accountsCustomApiCacheNeedsProfile" = "„Kurz“ und „Lang“ brauchen ein Profil, das auf %1$@ zwischenspeichert. Der Server kann trotzdem von sich aus zwischenspeichern.";
 "accountsCustomApiCacheNone" = "Keine";
+"accountsCustomApiCacheProfileNoCaching" = "Dieses Profil bietet weder „Kurz“ noch „Lang“ an.";
+"accountsCustomApiCacheProfileNoLong" = "Dieses Profil bietet „Lang“ nicht an.";
+"accountsCustomApiCacheProfileNoShort" = "Dieses Profil bietet „Kurz“ nicht an.";
 "accountsCustomApiCacheShort" = "Kurz";
 "accountsCustomApiCancel" = "Abbrechen";
 "accountsCustomApiCancelled" = "Die Prüfung wurde vor dem Ende abgebrochen. Drück auf Speichern, um es noch einmal zu versuchen.";

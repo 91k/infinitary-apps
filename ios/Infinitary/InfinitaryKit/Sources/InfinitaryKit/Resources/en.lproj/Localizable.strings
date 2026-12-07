@@ -96,7 +96,12 @@
 "accountsCustomApiCache" = "Cache retention";
 "accountsCustomApiCacheFor" = "Cache retention for %1$@";
 "accountsCustomApiCacheLong" = "Long";
+"accountsCustomApiCacheNeedsLongProfile" = "Long needs a profile with a one-hour cache.";
+"accountsCustomApiCacheNeedsProfile" = "Short and Long need a profile that caches on %1$@. The server may still cache on its own.";
 "accountsCustomApiCacheNone" = "None";
+"accountsCustomApiCacheProfileNoCaching" = "This profile does not offer Short or Long.";
+"accountsCustomApiCacheProfileNoLong" = "This profile does not offer Long.";
+"accountsCustomApiCacheProfileNoShort" = "This profile does not offer Short.";
 "accountsCustomApiCacheShort" = "Short";
 "accountsCustomApiCancel" = "Cancel";
 "accountsCustomApiCancelled" = "The check stopped before it finished. Press Save to try again.";

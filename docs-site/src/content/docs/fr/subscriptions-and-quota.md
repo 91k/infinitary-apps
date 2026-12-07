@@ -29,7 +29,7 @@ source:
   "#custom-api":
     "77daca82a3b2677b"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -266,6 +266,9 @@ Si aucune réponse ne montre que le réglage change le raisonnement du modèle, 
 Choisissez **Celui du modèle · rien n’est envoyé** pour ignorer la détection. Avec ce choix ou si rien n’est trouvé, Infinitary n’envoie aucun réglage.
 Le tableau **Modèles** affiche alors son raisonnement comme **Celui du modèle** : le modèle raisonne, ou non, selon son serveur.
 Si **Enregistrer** voit le modèle raisonner malgré tout, sa ligne affiche **Raisonne de lui-même**.
+
+**Conservation du cache** ne propose que les options que permettent le protocole du modèle et son **Profil de raisonnement**, et une ligne en dessous dit pourquoi les autres sont désactivées.
+Sur Chat Completions ou Responses, **Courte** et **Longue** demandent un profil qui y met en cache, même si le serveur peut mettre en cache de lui-même ; sur Anthropic Messages, **Longue** demande un profil avec un cache d’une heure ; un profil choisi auquel manque une option le dit.
 
 ### L’allocation d’une API personnalisée {#a-custom-apis-allowance}
 

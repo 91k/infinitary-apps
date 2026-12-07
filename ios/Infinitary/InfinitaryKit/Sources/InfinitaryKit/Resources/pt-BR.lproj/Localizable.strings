@@ -96,7 +96,12 @@
 "accountsCustomApiCache" = "Retenção de cache";
 "accountsCustomApiCacheFor" = "Retenção de cache de %1$@";
 "accountsCustomApiCacheLong" = "Longa";
+"accountsCustomApiCacheNeedsLongProfile" = "“Longa” precisa de um perfil com cache de uma hora.";
+"accountsCustomApiCacheNeedsProfile" = "“Curta” e “Longa” precisam de um perfil que use cache em %1$@. Mesmo assim, o servidor pode usar cache por conta própria.";
 "accountsCustomApiCacheNone" = "Nenhuma";
+"accountsCustomApiCacheProfileNoCaching" = "Este perfil não oferece “Curta” nem “Longa”.";
+"accountsCustomApiCacheProfileNoLong" = "Este perfil não oferece “Longa”.";
+"accountsCustomApiCacheProfileNoShort" = "Este perfil não oferece “Curta”.";
 "accountsCustomApiCacheShort" = "Curta";
 "accountsCustomApiCancel" = "Cancelar";
 "accountsCustomApiCancelled" = "A verificação parou antes de terminar. Clique em Salvar para tentar de novo.";

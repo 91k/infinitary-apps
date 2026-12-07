@@ -29,7 +29,7 @@ source:
   "#custom-api":
     "77daca82a3b2677b"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -266,6 +266,9 @@ Se nenhuma resposta mostrar a configuração mudando o raciocínio do modelo, co
 Escolha **Padrão do modelo · nada é enviado** para pular a detecção. Nesse caso, ou se nada for encontrado, o Infinitary não envia configuração de raciocínio.
 O quadro **Modelos** mostra então o raciocínio dele como **Padrão do modelo**: o modelo raciocina, ou não, conforme o servidor decide.
 Se **Salvar** vir o modelo raciocinar mesmo assim, a linha dele mostra **Raciocina por conta própria**.
+
+**Retenção de cache** oferece só as opções que o protocolo do modelo e seu **Perfil de raciocínio** permitem, e uma linha abaixo diz por que as outras estão desativadas.
+No Chat Completions ou no Responses, **Curta** e **Longa** precisam de um perfil que use cache ali, embora o servidor possa usar cache por conta própria; no Anthropic Messages, **Longa** precisa de um perfil com cache de uma hora; um perfil escolhido que não tem uma opção diz isso.
 
 ### A franquia de uma API personalizada {#a-custom-apis-allowance}
 

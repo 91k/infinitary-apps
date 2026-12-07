@@ -9451,6 +9451,65 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Long`;
   }
+  function accountsCustomApiCacheNeedsLongProfile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج «طويل» إلى ملف يدعم ذاكرة مؤقتة لمدة ساعة.`;
+      case "de":
+        return `„Lang“ braucht ein Profil mit einem Cache von einer Stunde.`;
+      case "es":
+        return `«Larga» necesita un perfil con caché de una hora.`;
+      case "fr":
+        return `« Longue » demande un profil avec un cache d’une heure.`;
+      case "ja":
+        return `「長」には、1時間キャッシュするプロファイルが必要です。`;
+      case "ko":
+        return `‘길게’를 쓰려면 1시간 캐시를 지원하는 프로필이 필요해요.`;
+      case "pt-BR":
+        return `“Longa” precisa de um perfil com cache de uma hora.`;
+      case "vi":
+        return `Dài cần một cấu hình có bộ nhớ đệm một giờ.`;
+      case "zh-Hans":
+        return `“长”需要一个支持一小时缓存的推理配置。`;
+      case "zh-Hant":
+        return `「長」需要支援一小時快取的設定檔。`;
+      case "en-XA":
+        return `[Ļöñĝ ñééðš á þŕöƒîļé ŵîţĥ á öñé-ĥöûŕ çáçĥé. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Long needs a profile with a one-hour cache.‬`;
+    }
+    return `Long needs a profile with a one-hour cache.`;
+  }
+  function accountsCustomApiCacheNeedsProfile(input2) {
+    const protocol = input2.protocol;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج «قصير» و«طويل» إلى ملف يدعم الذاكرة المؤقتة على ${protocol}. وقد يستخدم الخادم الذاكرة المؤقتة من تلقاء نفسه رغم ذلك.`;
+      case "de":
+        return `„Kurz“ und „Lang“ brauchen ein Profil, das auf ${protocol} zwischenspeichert. Der Server kann trotzdem von sich aus zwischenspeichern.`;
+      case "es":
+        return `«Corta» y «Larga» necesitan un perfil que use caché en ${protocol}. Aun así, el servidor puede usar caché por su cuenta.`;
+      case "fr":
+        return `« Courte » et « Longue » demandent un profil qui met en cache sur ${protocol}. Le serveur peut quand même mettre en cache de lui-même.`;
+      case "ja":
+        return `「短」と「長」には、${protocol} でキャッシュするプロファイルが必要です。それでもサーバーが独自にキャッシュすることがあります。`;
+      case "ko":
+        return `‘짧게’와 ‘길게’를 쓰려면 ${protocol}에서 캐시하는 프로필이 필요해요. 그래도 서버가 자체적으로 캐시할 수 있어요.`;
+      case "pt-BR":
+        return `“Curta” e “Longa” precisam de um perfil que use cache em ${protocol}. Mesmo assim, o servidor pode usar cache por conta própria.`;
+      case "vi":
+        return `Ngắn và Dài cần một cấu hình có lưu bộ nhớ đệm trên ${protocol}. Máy chủ vẫn có thể tự lưu bộ nhớ đệm.`;
+      case "zh-Hans":
+        return `“短”和“长”需要一个在 ${protocol} 上缓存的推理配置。服务器仍可能自行缓存。`;
+      case "zh-Hant":
+        return `「短」和「長」需要在 ${protocol} 上快取的設定檔。伺服器仍可能自行快取。`;
+      case "en-XA":
+        return `[Šĥöŕţ áñð Ļöñĝ ñééð á þŕöƒîļé ţĥáţ çáçĥéš öñ ${protocol}. Ţĥé šéŕṽéŕ ɱáý šţîļļ çáçĥé öñ îţš öŵñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Short and Long need a profile that caches on ‬${protocol}‮. The server may still cache on its own.‬`;
+    }
+    return `Short and Long need a profile that caches on ${protocol}. The server may still cache on its own.`;
+  }
   function accountsCustomApiCacheNone() {
     switch (currentLanguage()) {
       case "ar":
@@ -9479,6 +9538,93 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮None‬`;
     }
     return `None`;
+  }
+  function accountsCustomApiCacheProfileNoCaching() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف لا يوفّر «قصير» ولا «طويل».`;
+      case "de":
+        return `Dieses Profil bietet weder „Kurz“ noch „Lang“ an.`;
+      case "es":
+        return `Este perfil no ofrece «Corta» ni «Larga».`;
+      case "fr":
+        return `Ce profil ne propose ni « Courte » ni « Longue ».`;
+      case "ja":
+        return `このプロファイルには「短」も「長」もありません。`;
+      case "ko":
+        return `이 프로필은 ‘짧게’와 ‘길게’를 지원하지 않아요.`;
+      case "pt-BR":
+        return `Este perfil não oferece “Curta” nem “Longa”.`;
+      case "vi":
+        return `Cấu hình này không có Ngắn hay Dài.`;
+      case "zh-Hans":
+        return `此推理配置不提供“短”或“长”。`;
+      case "zh-Hant":
+        return `此設定檔不提供「短」或「長」。`;
+      case "en-XA":
+        return `[Ţĥîš þŕöƒîļé ðöéš ñöţ öƒƒéŕ Šĥöŕţ öŕ Ļöñĝ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This profile does not offer Short or Long.‬`;
+    }
+    return `This profile does not offer Short or Long.`;
+  }
+  function accountsCustomApiCacheProfileNoLong() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف لا يوفّر «طويل».`;
+      case "de":
+        return `Dieses Profil bietet „Lang“ nicht an.`;
+      case "es":
+        return `Este perfil no ofrece «Larga».`;
+      case "fr":
+        return `Ce profil ne propose pas « Longue ».`;
+      case "ja":
+        return `このプロファイルには「長」がありません。`;
+      case "ko":
+        return `이 프로필은 ‘길게’를 지원하지 않아요.`;
+      case "pt-BR":
+        return `Este perfil não oferece “Longa”.`;
+      case "vi":
+        return `Cấu hình này không có Dài.`;
+      case "zh-Hans":
+        return `此推理配置不提供“长”。`;
+      case "zh-Hant":
+        return `此設定檔不提供「長」。`;
+      case "en-XA":
+        return `[Ţĥîš þŕöƒîļé ðöéš ñöţ öƒƒéŕ Ļöñĝ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This profile does not offer Long.‬`;
+    }
+    return `This profile does not offer Long.`;
+  }
+  function accountsCustomApiCacheProfileNoShort() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف لا يوفّر «قصير».`;
+      case "de":
+        return `Dieses Profil bietet „Kurz“ nicht an.`;
+      case "es":
+        return `Este perfil no ofrece «Corta».`;
+      case "fr":
+        return `Ce profil ne propose pas « Courte ».`;
+      case "ja":
+        return `このプロファイルには「短」がありません。`;
+      case "ko":
+        return `이 프로필은 ‘짧게’를 지원하지 않아요.`;
+      case "pt-BR":
+        return `Este perfil não oferece “Curta”.`;
+      case "vi":
+        return `Cấu hình này không có Ngắn.`;
+      case "zh-Hans":
+        return `此推理配置不提供“短”。`;
+      case "zh-Hant":
+        return `此設定檔不提供「短」。`;
+      case "en-XA":
+        return `[Ţĥîš þŕöƒîļé ðöéš ñöţ öƒƒéŕ Šĥöŕţ. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This profile does not offer Short.‬`;
+    }
+    return `This profile does not offer Short.`;
   }
   function accountsCustomApiCacheShort() {
     switch (currentLanguage()) {
@@ -165612,7 +165758,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiCache,
     accountsCustomApiCacheFor,
     accountsCustomApiCacheLong,
+    accountsCustomApiCacheNeedsLongProfile,
+    accountsCustomApiCacheNeedsProfile,
     accountsCustomApiCacheNone,
+    accountsCustomApiCacheProfileNoCaching,
+    accountsCustomApiCacheProfileNoLong,
+    accountsCustomApiCacheProfileNoShort,
     accountsCustomApiCacheShort,
     accountsCustomApiCancel,
     accountsCustomApiCancelled,
@@ -170665,7 +170816,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiCache": [],
     "accountsCustomApiCacheFor": ["name"],
     "accountsCustomApiCacheLong": [],
+    "accountsCustomApiCacheNeedsLongProfile": [],
+    "accountsCustomApiCacheNeedsProfile": ["protocol"],
     "accountsCustomApiCacheNone": [],
+    "accountsCustomApiCacheProfileNoCaching": [],
+    "accountsCustomApiCacheProfileNoLong": [],
+    "accountsCustomApiCacheProfileNoShort": [],
     "accountsCustomApiCacheShort": [],
     "accountsCustomApiCancel": [],
     "accountsCustomApiCancelled": [],

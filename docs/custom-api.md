@@ -275,6 +275,8 @@ Opening the form asks for both, since its protocol is not chosen yet, and a save
 The request is pi.dev's unauthenticated one, at most every 4h, and the fetched catalog is kept in `custom-catalog-store.json` beside the app's `models.json`, so a later launch reads it offline (`docs/architecture.md` §16.3).
 The form uses the same typed reader locally or on the computer that runs work.
 Only cache retentions that profile supports are offered.
+The options a line's protocol and profile do not allow stay listed but off, and one line under the field names what would turn them on (`customCacheReason`, `CustomCacheField`).
+On Chat Completions or Responses with no profile, Short and Long need a profile that caches on that protocol, and the line adds that the server may still cache on its own; on Messages with no profile, Long needs a profile with a one-hour cache; a picked profile that lacks an option says it does not offer it; a field with nothing off shows no line.
 Save captures the profile and checks a synthetic tool/result roundtrip at every level the existing reasoning selector can offer, plus the optional picture request.
 The notice names possible charges, automatic server caching and the difference between accepted options and actual reasoning/cache hits.
 A successful ordinary check proves interoperability, not that reasoning ran or a cache hit occurred.

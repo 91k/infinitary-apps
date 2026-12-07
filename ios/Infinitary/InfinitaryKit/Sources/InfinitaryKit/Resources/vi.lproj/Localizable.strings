@@ -96,7 +96,12 @@
 "accountsCustomApiCache" = "Lưu giữ bộ nhớ đệm";
 "accountsCustomApiCacheFor" = "Lưu giữ bộ nhớ đệm cho %1$@";
 "accountsCustomApiCacheLong" = "Dài";
+"accountsCustomApiCacheNeedsLongProfile" = "Dài cần một cấu hình có bộ nhớ đệm một giờ.";
+"accountsCustomApiCacheNeedsProfile" = "Ngắn và Dài cần một cấu hình có lưu bộ nhớ đệm trên %1$@. Máy chủ vẫn có thể tự lưu bộ nhớ đệm.";
 "accountsCustomApiCacheNone" = "Không";
+"accountsCustomApiCacheProfileNoCaching" = "Cấu hình này không có Ngắn hay Dài.";
+"accountsCustomApiCacheProfileNoLong" = "Cấu hình này không có Dài.";
+"accountsCustomApiCacheProfileNoShort" = "Cấu hình này không có Ngắn.";
 "accountsCustomApiCacheShort" = "Ngắn";
 "accountsCustomApiCancel" = "Hủy";
 "accountsCustomApiCancelled" = "Quá trình kiểm tra đã dừng trước khi hoàn tất. Nhấn Lưu để thử lại.";

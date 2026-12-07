@@ -226,6 +226,9 @@ Choose **Model's own · nothing sent** to skip discovery. If you choose it or Sa
 The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
 If **Save** sees the model reason anyway, its line shows **Reasons on its own**.
 
+**Cache retention** offers only the options the model's protocol and **Reasoning profile** allow, and a line under it says why the others are off.
+On Chat Completions or Responses, **Short** and **Long** need a profile that caches there, though the server may still cache on its own; on Anthropic Messages, **Long** needs a profile with a one-hour cache; a picked profile that lacks an option says so.
+
 ### A custom API's allowance
 
 When a custom API connects with **Connect with → Token command**, it can also have an **Allowance reader**: a command that asks the server how much allowance is left and prints it as the same JSON as [a Claude Code access reader](#claude-code-access-through-a-hub).

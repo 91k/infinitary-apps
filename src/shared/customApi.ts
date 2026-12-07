@@ -71,6 +71,25 @@ export function customUnprofiledRetentions(
   return protocol === "anthropic-messages" ? ["none", "short"] : ["none"];
 }
 /**
+ * Why a model line's Cache retention field turns options off, from the line's
+ * protocol and its picked profile's retentions (absent with no profile).
+ * Absent when every option is offered.
+ */
+export type CustomCacheReason =
+  | { kind: "needs-caching-profile" }
+  | { kind: "needs-long-profile" }
+  | { kind: "profile-lacks"; off: ("short" | "long")[] };
+export function customCacheReason(
+  protocol: z.infer<typeof customProtocolSchema>,
+  profileRetentions: readonly z.infer<typeof customCacheRetentionSchema>[] | undefined,
+): CustomCacheReason | undefined {
+  const offered = profileRetentions ?? customUnprofiledRetentions(protocol);
+  const off = (["short", "long"] as const).filter((retention) => !offered.includes(retention));
+  if (off.length === 0) return undefined;
+  if (profileRetentions) return { kind: "profile-lacks", off };
+  return off.includes("short") ? { kind: "needs-caching-profile" } : { kind: "needs-long-profile" };
+}
+/**
  * A model saved without a cache setting: Claude's Messages format caches by
  * Pi's own default (short); the OpenAI formats stay off until a profile unlocks it.
  */

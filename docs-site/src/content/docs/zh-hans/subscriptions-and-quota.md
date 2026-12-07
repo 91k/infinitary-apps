@@ -29,7 +29,7 @@ source:
   "#custom-api":
     "77daca82a3b2677b"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -266,6 +266,9 @@ Infinitary 也可以不等你点击就使用它们。
 选择 **模型默认 · 不发送任何设置** 可跳过查找。选择它或未找到设置时，Infinitary 都不会发送推理设置。
 这时 **模型** 看板把它的推理显示为 **模型默认**：模型是否推理由它的服务器决定。
 如果 **保存** 时看到模型仍在推理，它那一行会显示 **自行推理**。
+
+**缓存保留** 只提供模型的协议和 **推理配置** 允许的选项，下方的一行会说明其他选项为何不可用。
+在 Chat Completions 或 Responses 上，**短** 和 **长** 需要一个在该协议上缓存的推理配置，不过服务器仍可能自行缓存；在 Anthropic Messages 上，**长** 需要一个支持一小时缓存的推理配置；所选推理配置缺少某个选项时，也会说明。
 
 ### 自定义 API 的额度 {#a-custom-apis-allowance}
 

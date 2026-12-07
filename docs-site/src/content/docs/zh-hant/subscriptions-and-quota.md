@@ -29,7 +29,7 @@ source:
   "#custom-api":
     "77daca82a3b2677b"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -266,6 +266,9 @@ ChatGPT 可以給 Codex 帳號一些已儲存的重設。
 選擇 **模型預設 · 不傳送任何設定** 可略過尋找。選擇它或未找到設定時，Infinitary 都不會傳送推理設定。
 這時 **模型** 看板會把它的推理顯示為 **模型預設**：模型是否推理由它的伺服器決定。
 如果 **儲存** 時看到模型仍在推理，它那一行會顯示 **自行推理**。
+
+**快取保留** 只提供模型的通訊協定和 **推理設定檔** 允許的選項，下方的一行會說明其他選項為何無法使用。
+在 Chat Completions 或 Responses 上，**短** 和 **長** 需要在該協定上快取的設定檔，不過伺服器仍可能自行快取；在 Anthropic Messages 上，**長** 需要支援一小時快取的設定檔；所選設定檔缺少某個選項時，也會說明。
 
 ### 自訂 API 的額度 {#a-custom-apis-allowance}
 

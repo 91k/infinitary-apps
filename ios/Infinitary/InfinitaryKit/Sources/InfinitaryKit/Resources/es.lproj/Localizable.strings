@@ -96,7 +96,12 @@
 "accountsCustomApiCache" = "Retención de caché";
 "accountsCustomApiCacheFor" = "Retención de caché de %1$@";
 "accountsCustomApiCacheLong" = "Larga";
+"accountsCustomApiCacheNeedsLongProfile" = "«Larga» necesita un perfil con caché de una hora.";
+"accountsCustomApiCacheNeedsProfile" = "«Corta» y «Larga» necesitan un perfil que use caché en %1$@. Aun así, el servidor puede usar caché por su cuenta.";
 "accountsCustomApiCacheNone" = "Ninguna";
+"accountsCustomApiCacheProfileNoCaching" = "Este perfil no ofrece «Corta» ni «Larga».";
+"accountsCustomApiCacheProfileNoLong" = "Este perfil no ofrece «Larga».";
+"accountsCustomApiCacheProfileNoShort" = "Este perfil no ofrece «Corta».";
 "accountsCustomApiCacheShort" = "Corta";
 "accountsCustomApiCancel" = "Cancelar";
 "accountsCustomApiCancelled" = "La comprobación se detuvo antes de terminar. Presiona Guardar para volver a intentarlo.";

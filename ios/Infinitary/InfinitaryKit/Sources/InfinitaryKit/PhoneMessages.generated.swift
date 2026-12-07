@@ -102,7 +102,12 @@ public enum PhoneMessages {
     public static func `accountsCustomApiCache`() -> String { PhoneWords.format("accountsCustomApiCache", []) }
     public static func `accountsCustomApiCacheFor`(`name`: String) -> String { PhoneWords.format("accountsCustomApiCacheFor", [`name`]) }
     public static func `accountsCustomApiCacheLong`() -> String { PhoneWords.format("accountsCustomApiCacheLong", []) }
+    public static func `accountsCustomApiCacheNeedsLongProfile`() -> String { PhoneWords.format("accountsCustomApiCacheNeedsLongProfile", []) }
+    public static func `accountsCustomApiCacheNeedsProfile`(`protocol`: String) -> String { PhoneWords.format("accountsCustomApiCacheNeedsProfile", [`protocol`]) }
     public static func `accountsCustomApiCacheNone`() -> String { PhoneWords.format("accountsCustomApiCacheNone", []) }
+    public static func `accountsCustomApiCacheProfileNoCaching`() -> String { PhoneWords.format("accountsCustomApiCacheProfileNoCaching", []) }
+    public static func `accountsCustomApiCacheProfileNoLong`() -> String { PhoneWords.format("accountsCustomApiCacheProfileNoLong", []) }
+    public static func `accountsCustomApiCacheProfileNoShort`() -> String { PhoneWords.format("accountsCustomApiCacheProfileNoShort", []) }
     public static func `accountsCustomApiCacheShort`() -> String { PhoneWords.format("accountsCustomApiCacheShort", []) }
     public static func `accountsCustomApiCancel`() -> String { PhoneWords.format("accountsCustomApiCancel", []) }
     public static func `accountsCustomApiCancelled`() -> String { PhoneWords.format("accountsCustomApiCancelled", []) }
@@ -6409,7 +6414,12 @@ extension PhoneWords {
         "accountsCustomApiCache": [],
         "accountsCustomApiCacheFor": ["name"],
         "accountsCustomApiCacheLong": [],
+        "accountsCustomApiCacheNeedsLongProfile": [],
+        "accountsCustomApiCacheNeedsProfile": ["protocol"],
         "accountsCustomApiCacheNone": [],
+        "accountsCustomApiCacheProfileNoCaching": [],
+        "accountsCustomApiCacheProfileNoLong": [],
+        "accountsCustomApiCacheProfileNoShort": [],
         "accountsCustomApiCacheShort": [],
         "accountsCustomApiCancel": [],
         "accountsCustomApiCancelled": [],

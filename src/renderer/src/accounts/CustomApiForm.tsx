@@ -11,7 +11,6 @@ import {
   customDefaultCacheRetention,
   customExactProfile,
   customNetworkLabel,
-  customUnprofiledRetentions,
 } from "@shared/customApi";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -33,6 +32,7 @@ import { HERE } from "@shared/deviceNames";
 import { formatList, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { FirstmateChoice } from "./CustomApiFirstmate";
+import { CustomCacheField } from "./CustomCacheField";
 import { CustomCheckedOnHome } from "./CustomCheckedOnHome";
 import { CustomListedModels } from "./CustomModelPicker";
 import { CustomModelPrice, type PriceText, priceText, typedCost } from "./CustomModelPrice";
@@ -1605,39 +1605,15 @@ export function CustomApiForm({
                             })
                           }
                         />
-                        <label className="fm-custom-field">
-                          <span>{m.accountsCustomApiCache()}</span>
-                          <select
-                            aria-label={m.accountsCustomApiCacheFor({ name })}
-                            disabled={locked}
-                            value={model.cacheRetention ?? customDefaultCacheRetention(protocol)}
-                            onChange={(event) =>
-                              changeModel(model.uiId, {
-                                cacheRetention: event.target.value as FormModel["cacheRetention"],
-                              })
-                            }
-                          >
-                            {(["none", "short", "long"] as const).map((retention) => (
-                              <option
-                                key={retention}
-                                value={retention}
-                                disabled={
-                                  !(
-                                    profiles.find(
-                                      (profile) => profile.id === model.reasoningProfile,
-                                    )?.cacheRetentions ?? customUnprofiledRetentions(protocol)
-                                  ).includes(retention)
-                                }
-                              >
-                                {retention === "none"
-                                  ? m.accountsCustomApiCacheNone()
-                                  : retention === "short"
-                                    ? m.accountsCustomApiCacheShort()
-                                    : m.accountsCustomApiCacheLong()}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <CustomCacheField
+                          name={name}
+                          value={model.cacheRetention}
+                          reasoningProfile={model.reasoningProfile}
+                          profiles={profiles}
+                          protocol={protocol}
+                          locked={locked}
+                          onChange={(cacheRetention) => changeModel(model.uiId, { cacheRetention })}
+                        />
                         <p className="fm-custom-hint">
                           {!defined &&
                           !model.reasoningProfile &&

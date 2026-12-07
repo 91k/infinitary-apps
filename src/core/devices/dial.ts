@@ -1,6 +1,6 @@
 import type { ClientRequest } from "node:http";
 import { request } from "node:https";
-import { isIP } from "node:net";
+import { isIP, type Socket } from "node:net";
 import type { Writable } from "node:stream";
 import { connect, type TLSSocket } from "node:tls";
 import {
@@ -30,6 +30,7 @@ import {
   parsePairingLink,
   splitDialAddress,
 } from "@shared/devices";
+import { isTailscaleDialTarget } from "@shared/tailscale";
 import { WebSocket } from "ws";
 import { createKeyIdentity, peerPin } from "./identity";
 import { relayedStream, relayFor } from "./relay";
@@ -72,7 +73,10 @@ export class PairRefusedError extends Error {
  * socket on this Mac, such as the private socket a home's SSH connection
  * forwards to it. It never says who answers.
  */
-export type DialTarget = { address: string } | { socket: string };
+export type DialTarget =
+  | { address: string }
+  | { socket: string }
+  | { stream: Socket; servername?: string };
 
 /**
  * How one dial goes: `timeoutMs` bounds it; `target` names where it
@@ -96,6 +100,11 @@ export type DialOptions = {
   find?: () => Promise<readonly string[]>;
   /** Told the address a connection's dial reached its home at (`dialHome`). */
   reached?: (at: string) => void;
+  /**
+   * Dials a Tailscale `host:port` target through this computer's built-in
+   * Tailscale device when saved direct addresses do not answer.
+   */
+  dialTailscale?: (target: string, timeoutMs: number) => Promise<Socket>;
 };
 
 /**
@@ -171,10 +180,12 @@ export function pinnedSocket(
     const where =
       "socket" in target
         ? { path: target.socket, servername: "" }
-        : {
-            ...(carried ? { socket: carried } : { host: address?.host, port: address?.port }),
-            servername: address && !isIP(address.host) ? address.host : "",
-          };
+        : "stream" in target
+          ? { socket: target.stream, servername: target.servername ?? "" }
+          : {
+              ...(carried ? { socket: carried } : { host: address?.host, port: address?.port }),
+              servername: address && !isIP(address.host) ? address.host : "",
+            };
     const socket = connect({
       ...where,
       // The home's certificate is self-signed: the pin below is the trust.
@@ -278,7 +289,44 @@ async function answeredAt(
       else last = error;
     }
   }
+  if (options.dialTailscale) {
+    const viaTs = await dialOverTailscale(linkAddresses(reach), homeKey, device, options);
+    if (viaTs.ok) return viaTs.result;
+    if (viaTs.mismatch) mismatch = viaTs.mismatch;
+    else if (viaTs.failure) last = viaTs.failure;
+  }
   throw mismatch ?? last ?? new Error(`Could not reach the ${COMPUTER.one}.`);
+}
+
+async function dialOverTailscale(
+  addresses: readonly string[],
+  homeKey: string,
+  device: DeviceKey | null,
+  options: DialOptions,
+): Promise<
+  | { ok: true; result: { at: string; socket: TLSSocket } }
+  | { ok: false; mismatch: HomeKeyMismatchError | null; failure: unknown }
+> {
+  if (!options.dialTailscale) return { ok: false, mismatch: null, failure: undefined };
+  let failure: unknown;
+  let mismatch: HomeKeyMismatchError | null = null;
+  for (const at of addresses.filter(isTailscaleDialTarget)) {
+    try {
+      const parsed = addressOf(at);
+      const raw = await options.dialTailscale(at, options.timeoutMs ?? HOME_DIAL_TIMEOUT_MS);
+      const socket = await pinnedSocket(
+        { stream: raw, servername: !isIP(parsed.host) ? parsed.host : "" },
+        homeKey,
+        device,
+        options,
+      );
+      return { ok: true, result: { at, socket } };
+    } catch (error) {
+      if (error instanceof HomeKeyMismatchError) mismatch = error;
+      else failure = error;
+    }
+  }
+  return { ok: false, mismatch, failure };
 }
 
 /**
@@ -385,6 +433,12 @@ async function pinnedRoute(
         failed(error);
       }
     }
+  }
+  if (options.dialTailscale) {
+    const viaTs = await dialOverTailscale(kept, grant.homeKey, grant, options);
+    if (viaTs.ok) return viaTs.result;
+    if (viaTs.mismatch) mismatch = viaTs.mismatch;
+    else if (viaTs.failure) failure = viaTs.failure;
   }
   throw mismatch ?? failure ?? new Error(`Could not reach the ${COMPUTER.one}.`);
 }

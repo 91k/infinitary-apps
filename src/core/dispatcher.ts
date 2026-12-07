@@ -80,6 +80,7 @@ import { SIGN_IN_RETURN_WORDS, type SignInReturns } from "./signInReturns";
 import { standbyHandlers } from "./standby/handlers";
 import type { Standbys } from "./standby/wiring";
 import { readStartAtLogin, recordStartAtLogin } from "./storage/startAtLoginRecord";
+import { DeviceTailscaleHub } from "./tailscale/deviceTailscale";
 import { ProjectKeyRefusal } from "./tasks/projectKey";
 import { recentFeed } from "./tasks/taskFeed";
 import { taskRowChannels } from "./tasks/taskRowChannels";
@@ -213,6 +214,18 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       liveToView: (deviceId, channel, payload, change) =>
         services.workDevices.liveToView(deviceId, channel, payload, change, true),
     });
+  /** Built-in Tailscale controls across the home and every connected desktop computer. */
+  const deviceTailscale = new DeviceTailscaleHub({
+    devices: () => services.devices.list(),
+    home: services.tailscale,
+    work: services.workDevices,
+    hasView: (deviceId) => services.workDevices.controlling(deviceId),
+    viewWindows,
+    emit,
+  });
+  services.devices?.subscribe?.(() => deviceTailscale.devicesChanged());
+  services.workDevices?.onViewDevice?.(() => deviceTailscale.devicesChanged());
+  services.workDevices?.onWorkDevice?.(() => deviceTailscale.devicesChanged());
   /** The panel library as this run read it, which its build fixed (`inf:plugins:library`). */
   let panelLibrary: Promise<PanelLibraryFile[]> | undefined;
   /**
@@ -627,6 +640,11 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     // its firewall again first (docs/devices.md, "A home's firewall").
     "inf:devices:addresses": () => services.devices.addressesAfterLook(),
     "inf:devices:address:set": (address) => services.devices.setAddress(address),
+    "inf:devices:tailscale:get": () => services.tailscale.status(),
+    "inf:devices:tailscale:devices": () => deviceTailscale.list(),
+    "inf:devices:tailscale:set": ({ enabled, deviceId }) =>
+      deviceTailscale.setEnabled(deviceId, enabled),
+    "inf:devices:tailscale:logout": (input) => deviceTailscale.logout(input?.deviceId),
     // Where a project's next task starts (docs/helper.md, "Runs on"): only a
     // computer that runs work on the list, or null for this Mac.
     "inf:devices:runs-on": (repoId, deviceId) => {
@@ -881,6 +899,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:view:answer": () => {
       throw new Error("A window's answer is heard only from that window.");
     },
+    "inf:view:tailscale": () => ({ ok: true as const }),
     "inf:own-window:answer": (id, answer) => {
       ownWindow?.answer(id, answer);
       return { ok: true as const };
@@ -1548,6 +1567,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         actor.deviceId,
         request as InvokeRequest<"inf:work:sign-ins">[0],
       ) as InvokeResponse<C>;
+    if (channel === "inf:work:tailscale") {
+      deviceTailscale.reportedFromWork(
+        actor.deviceId,
+        request as InvokeRequest<"inf:work:tailscale">[0],
+      );
+      return { ok: true } as InvokeResponse<C>;
+    }
     return services.placed.answer(actor.deviceId, channel, request);
   };
 
@@ -1615,6 +1641,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     if (channel === "inf:view:answer") {
       const [id, answer] = parseInvokeRequest("inf:view:answer", rawArgs);
       return Promise.resolve(viewWindows.answered(id, answer, actor) as InvokeResponse<C>);
+    }
+    if (channel === "inf:view:tailscale") {
+      const [status] = parseInvokeRequest("inf:view:tailscale", rawArgs);
+      if (actor?.kind === "captain" && actor.view) {
+        deviceTailscale.reportedFromView(actor.view, status);
+      }
+      return Promise.resolve({ ok: true } as InvokeResponse<C>);
     }
     if (actor?.kind === "device")
       return Promise.reject(

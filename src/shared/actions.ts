@@ -229,6 +229,7 @@ export type HandoverOffer = {
     | { add: string }
     | { addressForm: true }
     | { update: string }
+    | { tailscale: boolean }
     | { privateSite: string }
     | { signIn: string }
     | { signInOn: { deviceId: string; providerId: string } };
@@ -951,6 +952,42 @@ const actionLines = {
     "devices",
     `changed where devices find ${HERE.this}`,
   ),
+  "device-tailscale": {
+    area: "general",
+    tier: "hands",
+    handover: "devices",
+    change: "inf:devices:tailscale:set",
+    current: "inf:devices:tailscale:get",
+    value: z.strictObject({ enabled: z.boolean() }),
+    // i18n-exempt: served to the first mate model (English)
+    line: `Turn ${HERE.this}'s built-in Tailscale device on or off when asked. Off by default. Only the captain's click in Settings → Devices changes it; app_change puts up the consent card.`,
+    toRequest: (v) => [{ enabled: v.enabled }],
+    readValue: (c) => c as Record<string, unknown>,
+    // i18n-exempt: activity trail line matching sibling device-* actions
+    done: (v) => `turned built-in Tailscale ${v.enabled ? "on" : "off"} for ${HERE.this}`,
+    offer: (v) => ({
+      cardId: "app-device-tailscale",
+      // i18n-exempt: handover card words matching sibling device-invite/device-sign-in offers
+      title: `Turn ${v.enabled ? "on" : "off"} Tailscale on ${HERE.this}`,
+      paragraphs: v.enabled
+        ? [
+            // i18n-exempt: handover card words matching sibling device-invite/device-sign-in offers
+            `Turning on Tailscale joins ${HERE.this} directly to your Tailscale network as its own device, so other devices on the same tailnet can reach it.`,
+            // i18n-exempt: handover card words matching sibling device-invite/device-sign-in offers
+            "Turn on Tailscale opens Devices in Settings and switches it on so you can sign in on Tailscale's page.",
+          ]
+        : [
+            // i18n-exempt: handover card words matching sibling device-invite/device-sign-in offers
+            `Turning off Tailscale stops ${HERE.this}'s built-in Tailscale device.`,
+            // i18n-exempt: handover card words matching sibling device-invite/device-sign-in offers
+            "Turn off Tailscale opens Devices in Settings and switches it off.",
+          ],
+      // i18n-exempt: handover card button & decline matching sibling device offers
+      label: v.enabled ? "Turn on Tailscale" : "Turn off Tailscale",
+      decline: "Not now", // i18n-exempt: matches sibling device offers
+      arrival: { tailscale: Boolean(v.enabled) },
+    }),
+  },
   font: {
     fields: ["fonts"],
     area: "appearance",

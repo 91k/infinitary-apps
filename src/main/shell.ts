@@ -2,13 +2,7 @@ import type { BrowserViewer } from "@core/browser/browserViews";
 import type { HomeConnection } from "@core/connection/connection";
 import type { AddressSignIn } from "@core/devices/addressSignIn";
 import { thisDeviceUser } from "@core/devices/deviceUser";
-import {
-  claimLink,
-  dialHome,
-  HomeKeyMismatchError,
-  PairRefusedError,
-  probeHome,
-} from "@core/devices/dial";
+import { dialHome, HomeKeyMismatchError, PairRefusedError, probeHome } from "@core/devices/dial";
 import { FirstMates, OWN, PRIMARY, runsWorkFor } from "@core/devices/firstMates";
 import { type Joined, JoinedHome } from "@core/devices/joinedHome";
 import { foldProof, windowFromWork, workFromWindow } from "@core/helper/fromWindow";
@@ -21,6 +15,7 @@ import { HOME_MOVING, setAsideRecord, WAY_BACK_KEY } from "@core/homeMove/record
 import type { HostNotifications } from "@core/host";
 import type { Core } from "@core/index";
 import { hostPlatform, hostPlatformProfile } from "@core/platform";
+import type { ClientTailscaleDialer } from "@core/tailscale/clientDialer";
 import type { UpdateChecker } from "@core/update/updateChecker";
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import {
@@ -49,6 +44,7 @@ import type { PictureSource } from "./frames/frameProtocol";
 import { InstalledKeymap, type SizeCommandHandlers } from "./keyboard";
 import { PresenceWatch } from "./presenceWatch";
 import { type OwnedRun, sameRun } from "./runCommand";
+import { ShellTailscale } from "./shellTailscale";
 import { LocalWindow, type LocalWindowOptions } from "./view/localWindow";
 import { OWN_LOOK, VIEW_PUSHES, ViewBackend, type ViewBackendOptions } from "./view/viewBackend";
 import { type PreferenceSource, sizeCommands } from "./windowSize";
@@ -207,6 +203,7 @@ export type ShellOptions = {
   openPage?: (url: string) => Promise<void>;
   /** Where a view catches a sign-in's return (`ViewBackendOptions.returnHost`). */
   returnHost?: string;
+  dialTailscale?: ClientTailscaleDialer;
   /** This Mac's approver of Secrets uses, made when it becomes a view (`ViewBackendOptions.approver`). */
   approver?: ViewBackendOptions["approver"];
   secretClipboard?: ViewBackendOptions["secretClipboard"];
@@ -307,6 +304,7 @@ class OwnLookOver implements PreferenceSource {
 
 export class Shell {
   readonly preferences = new SwitchablePreferences();
+  readonly tailscale: ShellTailscale;
   /** The window's keys, this computer's own whichever this app is (docs/keyboard.md). */
   readonly keymap: InstalledKeymap;
   /**
@@ -362,6 +360,7 @@ export class Shell {
   private signingIn = false;
 
   constructor(private readonly options: ShellOptions) {
+    this.tailscale = new ShellTailscale(() => this.mode, options);
     this.now = options.now ?? Date.now;
     this.keymap = new InstalledKeymap(this.preferences, options.keySystem ?? "mac");
     this.firstMates = new FirstMates(options.joined.folder());
@@ -674,7 +673,7 @@ export class Shell {
       // as one that only controls, and sets nothing up for work there
       // (docs/devices.md, "Joining").
       const system = hostPlatformProfile().system;
-      return await claimLink(text, {
+      return await this.tailscale.claimLink(text, {
         kind,
         name: await this.options.deviceName(),
         ...(user ? { window: true as const, user } : {}),
@@ -878,7 +877,7 @@ export class Shell {
     if (mode?.kind === "view" && mode.id === id) {
       await this.switchTo(async () => {
         mode.view.dispose();
-        if (next === OWN) await this.becomeHomeAgain();
+        if (next === OWN) await this.tailscale.stopView().then(() => this.becomeHomeAgain());
         else this.becomeView(next);
       });
       return;
@@ -1193,7 +1192,7 @@ export class Shell {
     const mode = this.mode;
     this.mode = null;
     this.attendance?.stop();
-    if (mode?.kind === "view") mode.view.dispose();
+    if (mode?.kind === "view") await this.tailscale.disposeView(mode.view);
     if (mode?.kind === "beside") mode.beside.close();
     if (mode?.kind === "home") {
       mode.shown?.view.dispose();
@@ -1473,6 +1472,7 @@ export class Shell {
       ...(workDir && record.grant.via === "ssh"
         ? { dial: (grant) => dialHome(grant, homeDialOptions(workDir, grant)) }
         : {}),
+      ...this.tailscale.viewOptions(),
       joined: store,
       lookStore: this.options.joined,
       record,
@@ -1528,6 +1528,7 @@ export class Shell {
   private becomeView(id: string = PRIMARY, carriedOn?: { at: number; from: ViewBackend }): void {
     const view = this.makeView(id, carriedOn);
     this.mode = { kind: "view", id, view };
+    this.tailscale.startView(this.options.broadcast);
     this.workChecks = {
       view: id === PRIMARY ? view : null,
       connected: false,

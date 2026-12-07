@@ -59,6 +59,8 @@ export const COMPUTER_UPDATING = contractChange("computer-updating");
 export const COMPUTER_RESTARTING = contractChange("computer-restarting");
 /** A device's own name beside the name the person chose for it (`device-saved-names.md`). */
 export const DEVICE_SAVED_NAMES = contractChange("device-saved-names");
+/** Built-in Tailscale device support (`computer-tailnet.md`). */
+export const COMPUTER_TAILNET = contractChange("computer-tailnet");
 /** The answers and push of where devices find a home, which an older desktop reads strictly. */
 const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:set"]);
 
@@ -92,6 +94,7 @@ const DEVICE_FIELDS = [
   "packageLineUbuntu",
   "updateLetGo",
   "ownName",
+  "tailscaleCaller",
 ];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */

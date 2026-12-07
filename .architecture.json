@@ -53,6 +53,12 @@
       "group": "Desktop app"
     },
     {
+      "name": "tailscale helper",
+      "path": "tailscale-helper",
+      "about": "Small Go tsnet program that joins Tailscale as this computer's own device and forwards raw streams",
+      "group": "Desktop app"
+    },
+    {
       "name": "ios",
       "path": "ios",
       "about": "The phone app that reads a paired Mac",
@@ -330,6 +336,16 @@
       "from": "main",
       "to": "Installed browsers",
       "why": "opens task browsers with a private pipe and isolated profiles"
+    },
+    {
+      "from": "core",
+      "to": "tailscale helper",
+      "why": "starts built-in Tailscale, forwards incoming streams, dials out and fetches HTTPS certificates"
+    },
+    {
+      "from": "tailscale helper",
+      "to": "Tailscale",
+      "why": "joins the person's Tailscale network and routes peer connections while enabled"
     }
   ]
 }

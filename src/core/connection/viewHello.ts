@@ -9,6 +9,7 @@ import {
   CARD_VIEW,
   COLOR_THEME,
   COMPUTER_RESTARTING,
+  COMPUTER_TAILNET,
   COMPUTER_UPDATING,
   CREW_GROUPING,
   DEVICE_ADDS_BY_ADDRESS,
@@ -122,6 +123,7 @@ export function unreadLook(hello: ViewHello): string[] {
     ...(listsChange(hello.changes, COMPUTER_RESTARTING) ? [] : ["restarting"]),
     // A device's own name under the one the person chose, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, DEVICE_SAVED_NAMES) ? [] : ["ownName"]),
+    ...(listsChange(hello.changes, COMPUTER_TAILNET) ? [] : ["tailscaleCaller"]),
     ...(listsChange(hello.changes, PACKAGE_KEPT_COPY) ? [] : ["keepsOwnCopy"]),
     // A computer on its system package, which an older view's strict device list cannot read.
     ...(listsChange(hello.changes, SYSTEM_PACKAGE_HELLO) ? [] : ["systemPackage"]),

@@ -67,6 +67,7 @@ import {
   standbyReadySchema,
   standbyViewsSchema,
 } from "../standby";
+import { deviceTailscaleSchema, tailscaleStatusSchema } from "../tailscale";
 import { windowAnswerSchema, windowAskSchema } from "../windowAsks";
 import { workSetupReportSchema } from "../workSetup";
 import { type ChannelDeclaration, okSchema } from "./common";
@@ -305,6 +306,56 @@ export const deviceChannels = {
     reach: "views",
     request: z.tuple([]),
     response: ownComputerNamesSchema,
+  },
+  // Built-in Tailscale device (INF-9620 part 1): off by default, toggled from
+  // Settings -> Devices (for the home or any connected computer) or via the
+  // first mate's consent card.
+  "inf:devices:tailscale:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:tailscale:devices": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(deviceTailscaleSchema),
+  },
+  "inf:devices:tailscale:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      z.strictObject({
+        enabled: z.boolean(),
+        deviceId: z.string().min(1).max(64).optional(),
+      }),
+    ]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:tailscale:logout": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.strictObject({ deviceId: z.string().min(1).max(64) }).optional()]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:work:tailscale": {
+    effect: "read",
+    surface: "core",
+    reach: "work",
+    request: z.tuple([tailscaleStatusSchema]),
+    response: z.strictObject({ ok: z.literal(true) }),
+  },
+  "inf:view:tailscale": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([tailscaleStatusSchema]),
+    response: z.strictObject({ ok: z.literal(true) }),
   },
   // A computer that runs work out of reach is removed when it is back, or
   // now, as the captain chose; with neither it is refused, so he is asked
@@ -682,6 +733,26 @@ export const deviceChannels = {
     surface: "host",
     request: z.tuple([z.string().min(1).max(64)]),
     response: z.object({ shown: z.boolean() }),
+  },
+  // Built-in Tailscale controls for THIS controlling computer's own device
+  // (separate from the home's switch in `inf:devices:tailscale:*`).
+  "inf:devices:local-tailscale:get": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:local-tailscale:set": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.strictObject({ enabled: z.boolean() })]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:local-tailscale:logout": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: tailscaleStatusSchema,
   },
   // Joins Firstmate on another Mac with a link its person pasted, after they
   // confirmed it. On success the window starts over as the other Mac's; this

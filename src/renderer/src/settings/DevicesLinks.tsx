@@ -6,11 +6,12 @@ import {
   type HomeFirewall,
   phoneRouteWords,
 } from "@shared/devices";
-import { formatNumber } from "@shared/i18n/format";
+import { formatDate, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { APP_STORE_PAGE } from "@shared/sitePages";
+import { TAILSCALE_CONSOLE_DNS_URL, type TailscaleStatus } from "@shared/tailscale";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { Button, focusWithRing } from "../design";
+import { Button, focusWithRing, Switch } from "../design";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import type { DevicesTabViewProps, LinkPanel, PhoneStep } from "./devicesState";
 import {
@@ -74,12 +75,42 @@ function wayState(count: number, on: boolean): { text: string; tone?: "busy" } {
   return { text: WAYS_WORDS.ready };
 }
 
-export function WaysSection({ addresses, devices, busy, onCopyWay }: DevicesTabViewProps) {
+export function WaysSection({
+  addresses,
+  devices,
+  busy,
+  onCopyWay,
+  tailscale,
+  tailscaleBusy,
+  onToggleTailscale,
+  onLogoutTailscale,
+  onOpenExternal,
+}: DevicesTabViewProps) {
   const here = useHereAs();
   if (!addresses) return null;
   const local = addresses.addresses.filter((entry) => entry.network === "local");
   const priv = addresses.addresses.filter((entry) => entry.network === "private");
-  const none = local.length === 0 && priv.length === 0;
+  const tailscaleRunning = tailscale?.enabled === true && tailscale.state === "running";
+  const none = local.length === 0 && priv.length === 0 && !tailscaleRunning;
+  const herePlace = here(HERE.this);
+  const fromView = herePlace !== HERE.this;
+  const tailscaleRow = tailscale ? (
+    <TailscaleWayRow
+      tailscale={tailscale}
+      busy={tailscaleBusy === true}
+      onToggle={onToggleTailscale}
+      onLogout={onLogoutTailscale}
+      onOpenExternal={onOpenExternal}
+      {...(fromView
+        ? {
+            title: m.settingsDevicesTailscaleOnPlace({ place: herePlace }),
+            switchLabel: m.settingsDevicesTailscaleSwitchOnPlace({ place: herePlace }),
+            offSummary: m.settingsDevicesTailscaleOffPlace({ place: herePlace }),
+            needsLoginSummary: m.settingsDevicesTailscaleNeedsLoginPlace({ place: herePlace }),
+          }
+        : {})}
+    />
+  ) : null;
   const localRow = (
     <WayRow
       on={local.length > 0}
@@ -118,24 +149,28 @@ export function WaysSection({ addresses, devices, busy, onCopyWay }: DevicesTabV
   return (
     <>
       {none ? (
-        <SettingRow
-          id="device-address"
-          title={m.settingsDevicesAddressTitle()}
-          description={here(WAYS_WORDS.noNetwork)}
-          control={
-            <span className="fm-devices-address">
-              {/* Named only from a view; here it is one worded phrase, never English glued in. */}
-              {here(HERE.this) === HERE.this
-                ? m.settingsDevicesAddressOnlyHere()
-                : m.settingsDevicesAddressOnly({ place: here(HERE.this) })}
-            </span>
-          }
-        />
+        <>
+          <SettingRow
+            id="device-address"
+            title={m.settingsDevicesAddressTitle()}
+            description={here(WAYS_WORDS.noNetwork)}
+            control={
+              <span className="fm-devices-address">
+                {/* Named only from a view; here it is one worded phrase, never English glued in. */}
+                {here(HERE.this) === HERE.this
+                  ? m.settingsDevicesAddressOnlyHere()
+                  : m.settingsDevicesAddressOnly({ place: here(HERE.this) })}
+              </span>
+            }
+          />
+          {tailscaleRow}
+        </>
       ) : (
         <div data-device-ways="">
           {priv.length > 0 && privateRow}
           {localRow}
           {priv.length === 0 && privateRow}
+          {tailscaleRow}
           <WayRow
             on={false}
             title={WAYS_WORDS.internet}
@@ -167,6 +202,143 @@ export function WaysSection({ addresses, devices, busy, onCopyWay }: DevicesTabV
         </div>
       )}
     </>
+  );
+}
+
+export function TailscaleWayRow({
+  tailscale,
+  busy,
+  onToggle,
+  onLogout,
+  onOpenExternal,
+  title,
+  switchLabel,
+  offSummary,
+  needsLoginSummary,
+  unavailableSummary,
+}: {
+  tailscale: TailscaleStatus;
+  busy: boolean;
+  onToggle?: (enabled: boolean) => void;
+  onLogout?: () => void;
+  onOpenExternal?: (url: string) => void;
+  title?: string;
+  switchLabel?: string;
+  offSummary?: string;
+  needsLoginSummary?: string;
+  unavailableSummary?: string;
+}) {
+  const running = tailscale.enabled && tailscale.state === "running";
+  const detailParts: string[] = [];
+  if (running) {
+    if (tailscale.dnsName) detailParts.push(tailscale.dnsName);
+    else if (tailscale.deviceName) detailParts.push(tailscale.deviceName);
+    for (const ip of tailscale.ips) {
+      if (!ip.includes(":")) detailParts.push(ip);
+    }
+  }
+  const metaParts: string[] = [];
+  if (running && tailscale.account) {
+    metaParts.push(m.settingsDevicesTailscaleAccount({ account: tailscale.account }));
+  }
+  if (running && tailscale.keyExpiry) {
+    const expiryDate = new Date(tailscale.keyExpiry);
+    if (!Number.isNaN(expiryDate.getTime())) {
+      metaParts.push(m.settingsDevicesTailscaleKeyExpiry({ when: formatDate(expiryDate) }));
+    }
+  }
+  const magicOff = running && tailscale.magicDnsEnabled === false;
+  const httpsOff = running && tailscale.httpsEnabled === false;
+  const dnsWarning =
+    magicOff && httpsOff
+      ? m.settingsDevicesTailscaleMagicDnsAndHttpsOff()
+      : magicOff
+        ? m.settingsDevicesTailscaleMagicDnsOff()
+        : httpsOff
+          ? m.settingsDevicesTailscaleHttpsOff()
+          : null;
+
+  const unavailableText = unavailableSummary ?? m.settingsDevicesTailscaleUnavailable();
+  let summary = !tailscale.available
+    ? unavailableText
+    : (offSummary ?? m.settingsDevicesTailscaleOff());
+  if (tailscale.enabled) {
+    if (tailscale.state === "starting") summary = m.settingsDevicesTailscaleStarting();
+    else if (tailscale.state === "needs-login")
+      summary = needsLoginSummary ?? m.settingsDevicesTailscaleNeedsLogin();
+    else if (tailscale.state === "running") summary = metaParts.join(" · ");
+    else if (tailscale.state === "error") {
+      summary = tailscale.available ? m.settingsDevicesTailscaleError() : unavailableText;
+    }
+  }
+
+  return (
+    <div
+      className="fm-devices-row"
+      data-device-way="tailscale"
+      data-on={running ? "yes" : "no"}
+      data-tailscale-state={tailscale.state}
+    >
+      <span
+        className="fm-devices-dot"
+        data-tone={
+          running
+            ? "ok"
+            : tailscale.state === "needs-login" || tailscale.state === "error"
+              ? "warn"
+              : undefined
+        }
+      />
+      <span className="fm-devices-text">
+        <span className="fm-devices-name">{title ?? m.settingsDevicesTailscaleTitle()}</span>
+        {detailParts.length > 0 && (
+          <span className="fm-devices-detail">{detailParts.join(" · ")}</span>
+        )}
+        {summary && <span className="fm-devices-summary">{summary}</span>}
+        {tailscale.state === "needs-login" && tailscale.authUrl && onOpenExternal && (
+          <span className="fm-devices-tailscale-actions" data-tailscale-sign-in="">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (tailscale.authUrl) onOpenExternal(tailscale.authUrl);
+              }}
+            >
+              {m.settingsDevicesTailscaleSignIn()}
+            </Button>
+          </span>
+        )}
+        {dnsWarning && (
+          <span className="fm-devices-tailscale-warn" data-tailscale-dns-warning="">
+            <span>{dnsWarning}</span>
+            {onOpenExternal && (
+              <span data-tailscale-console="">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onOpenExternal(TAILSCALE_CONSOLE_DNS_URL)}
+                >
+                  {m.settingsDevicesTailscaleConsoleLink()}
+                </Button>
+              </span>
+            )}
+          </span>
+        )}
+        {running && onLogout && (
+          <span className="fm-devices-tailscale-actions" data-tailscale-sign-out="">
+            <Button size="sm" variant="ghost" disabled={busy} onClick={onLogout}>
+              {m.settingsDevicesTailscaleSignOut()}
+            </Button>
+          </span>
+        )}
+      </span>
+      <Switch
+        checked={tailscale.enabled}
+        disabled={busy || (!tailscale.enabled && !tailscale.available)}
+        aria-label={switchLabel ?? m.settingsDevicesTailscaleSwitchLabel()}
+        onChange={(checked) => onToggle?.(checked)}
+      />
+    </div>
   );
 }
 

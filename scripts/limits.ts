@@ -135,6 +135,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a batch over the collector's default 20 MiB request limit is refused; terminal usage accounting remains available",
     ),
   },
+  "src/core/tailscale/tailscaleService.ts": {
+    HEADER_MAX_BYTES: physical(
+      "matches the 4 KiB LimitReader on the private loopback control channel; oversized headers close the local socket",
+    ),
+  },
   "src/core/pi/customApiToken.ts": {
     CUSTOM_TOKEN_RECENT_LIMIT: {
       rests: "consent",

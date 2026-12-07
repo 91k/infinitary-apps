@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Socket } from "node:net";
 import type { TLSSocket } from "node:tls";
 import type { BuildIdentity } from "@shared/buildIdentity";
 import type { Spelling } from "@shared/codeNames";
@@ -301,6 +302,13 @@ export type HomeConnection = {
   listening(): string[];
   /** Where the local door listens now, as `127.0.0.1:port`, or null while it is not open. */
   localDoor(): string | null;
+  /**
+   * Accepts an incoming raw TCP socket forwarded from a private local channel
+   * (such as the built-in Tailscale helper) into the active devices TLS
+   * listener. Returns false and destroys the socket when devices are not being
+   * listened for.
+   */
+  acceptSocket?(socket: Socket): boolean;
   /**
    * Asks a connected computer that runs work one order (src/shared/work.ts)
    * and resolves with its answer, or rejects with its refusal. With

@@ -219,4 +219,13 @@ Settings → **Devices** shows **How other devices find this computer**: **On th
 **Over the internet** reads "Never. Infinitary does not open this computer to the internet."
 To control your first mate from somewhere else, put both computers on the same private network.
 
+
+## Built-in Tailscale
+
+You can also join a computer running Infinitary directly to your Tailscale network without installing the separate Tailscale app on it. Open **Settings → Devices** and turn on **Tailscale**, then sign in on Tailscale’s page. From the computer where your first mate lives or any controlling computer, you can also turn built-in Tailscale on, sign it in, and sign it out on each connected computer’s own row in **Settings → Devices**.
+
+While built-in Tailscale is on, this computer appears in your tailnet as `infinitary-<computer>`, new pairing links include its Tailscale address, and a controlling or work computer with built-in Tailscale turned on dials it directly through its own device when local addresses do not answer. Admission still requires Infinitary’s own pairing and pinned device keys; the Tailscale caller name is shown only for context.
+
+Tailscale sees only that this computer is online on your tailnet and relays encrypted WireGuard packets when direct peer-to-peer cannot connect; it never sees your tasks, messages, files, or keys, and Tailscale log upload is compiled out.
+
 See also [iPhone and iPad](/iphone-and-ipad/) and [Troubleshooting](/troubleshooting/).

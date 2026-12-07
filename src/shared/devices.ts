@@ -792,6 +792,11 @@ export const deviceViewSchema = z.strictObject({
    * reached this computer itself.
    */
   reachedOn: z.enum(["local", "private"]).optional(),
+  /**
+   * Caller Tailscale device name when this device reached the home over the
+   * computer's built-in Tailscale device. Display-only; never decides admission.
+   */
+  tailscaleCaller: z.string().min(1).max(255).optional(),
   /** How many tasks run there now. */
   tasks: z.number().int().nonnegative().optional(),
   /** The projects whose Runs on names it. */
@@ -1231,6 +1236,7 @@ export const thisMacSchema = z.discriminatedUnion("role", [
   }),
   z.strictObject({
     role: z.literal("view"),
+    deviceId: z.string().min(1).max(128).optional(),
     name: z.string().min(1).max(128),
     address: z.string().min(1).max(256),
     joinedAt: z.number().int().nonnegative(),

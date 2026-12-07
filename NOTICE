@@ -30,6 +30,15 @@ git-lfs programs it also carries.
 This product includes dugite (https://github.com/desktop/dugite),
 Copyright (c) 2016 GitHub and contributors, licensed under the MIT License.
 
+This product bundles infinitary-tailscale, a separate Go program built with
+Tailscale's tsnet library (https://github.com/tailscale/tailscale, pinned to
+tailscale.com v1.106.4), Copyright (c) Tailscale Inc & AUTHORS, licensed under
+the BSD 3-Clause License, shipped outside the app archive under
+Contents/Resources/tailscale. The full license texts for Tailscale and all
+statically linked Go modules (including wireguard-go and gVisor) ship with the
+app as licenses/Tailscale-helper-LICENSES.txt and are kept in
+tailscale-helper/THIRD_PARTY_LICENSES.txt in source.
+
 JetBrains Mono and Space Grotesk are licensed under the SIL Open Font License,
 version 1.1. Their full notice accompanies the fonts in the app bundles and
 is in ios/Infinitary/InfinitaryApp/Fonts/Font-licenses.txt in source.

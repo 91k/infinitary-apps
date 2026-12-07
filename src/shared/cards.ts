@@ -1443,6 +1443,8 @@ export const shellEffectSchema = z.object({
   /** Settings -> Devices updates Firstmate on this computer, added by its address, on arrival. */
   update: z.string().optional(),
   updateNow: z.string().optional(), // Update now; an older view only opens Devices.
+  /** Settings -> Devices turns built-in Tailscale on or off on arrival; an older view only opens Devices. */
+  tailscale: z.boolean().optional(),
   /** Settings -> General adds this private site for task browsers on arrival; the add checks it again. */
   privateSite: z.string().optional(),
   /** Settings -> Intelligence starts this sign-in on that computer on arrival. */

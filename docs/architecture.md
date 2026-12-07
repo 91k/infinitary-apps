@@ -23,7 +23,7 @@ Releases are **properly signed and notarized**, never ad-hoc signed (captain-dir
   When the person presses Add or Update for a Mac reached by its address, that Mac may download this computer's published version from that download service or the public tap's GitHub release, following HTTPS redirects to its release-asset storage and checking the published SHA-256 and the release publisher's signature before starting the app.
   The same download, with the same checks, is made by a Mac a command added when the person presses Update and it takes the download order, and by the command for another Mac after the person there types yes (`docs/devices.md`, "Downloading over the connection" and "Joining by a command").
   Card pushes reach `push.getinfinitary.com` with a phone's push address, its relay grant and the card sealed under that phone's own key, only while a paired phone has asked for them and the Notifications switch is on (`docs/phone-push.md`).
-  When Tailscale in the app is turned on (INF-9620), each device reaches Tailscale's coordination server, its relays, and its certificate authority for its own embedded Tailscale device, with Tailscale log upload compiled out (`docs/ios.md`).
+  While built-in Tailscale is turned on (off by default, INF-9620), each computer (Settings -> Devices, `infinitary-<computer>`) and phone (`docs/ios.md`) reaches Tailscale's coordination server, its relays (DERP), and its certificate authority for its own embedded Tailscale device, with Tailscale log upload compiled out (`ts_omit_logtail`).
   No other program's GitHub sign-in is ever read.
   A project kept on this Mac reaches no host.
 - **Google, once the person signs in to it** (INF-784, `docs/integrations.md` "Google"): Google's consent page in the person's own browser, with a loopback listener on `127.0.0.1` only while that sign-in is underway; `oauth2.googleapis.com` for the sign-in's code exchange, its renewal and its revocation; and Gmail's API at `gmail.googleapis.com` and Calendar's API at `www.googleapis.com/calendar/v3` with the person's own Google sign-in, for what an agent asks and rules listening for new mail or calendar changes.
@@ -174,6 +174,7 @@ The session factory is the seam a session placed on another computer opens throu
 | Voice | `@huggingface/transformers` 4.x, whisper-large-v3-turbo (pinned HF revision) on WebGPU: `onnxruntime-node` in the voice helper process, onnxruntime-web in a window worker on an Intel Mac |
 | Quota | in-process first-party usage fetches with Infinitary-managed keys + routing engine |
 | Packaging | electron-builder ≥ 26.8.2, macOS universal, and Linux x64 packages (`docs/linux-packages.md`) |
+| Tailscale | Small Go helper (`tailscale-helper/`) on Tailscale's `tsnet` library (BSD-3-Clause, pinned `tailscale.com v1.106.4`), shipped outside `app.asar` beside bundled git with `ts_omit_logtail` |
 | Signing | Developer ID + hardened runtime + notarization + stapling |
 | Releases | `release.yml` from main: an alpha's reviewed candidate, a stable promoting it (bare `v` tags) → verified disk images and update feeds beside generated casks in `infinitary-labs/homebrew-tap` |
 | Updates | Per-copy Mac ownership: Homebrew upgrade command for casks, consented native replacement for direct installs; on Linux the same indicator installs a checked deb, rpm or AppImage after the person presses Install |
@@ -431,7 +432,7 @@ Every build offers it, stable, alpha and development alike (`docs/devices.md`, "
   One Mac holds the only record, the first mate, every decision and merge, and its own sign-ins.
   With nothing added it works alone, exactly as before.
 - **A view** is the app on another Mac showing the home: the same cards, feed and conversation.
-  It keeps no record of its own and signs in to nothing; it asks the home, and only what a view may ask (`reach`, `docs/connection.md`).
+  It keeps no record of its own and signs in to nothing (except to Tailscale for its own device when built-in Tailscale is turned on); it asks the home, and only what a view may ask (`reach`, `docs/connection.md`).
 - **A computer that runs work** - another Mac, or another macOS user on this one - has no app window, its own sign-ins and its own working copies, and runs the projects assigned to it.
   Its sessions open through the session factory, and the home keeps their records, cards and reports.
 - **One paired private connection** carries both, and the iPhone app joins the same one later.

@@ -148,6 +148,13 @@ export function registerIpc(options: IpcOptions): void {
   // What this app is on its Mac, joining another with a pasted link, and
   // leaving it (docs/view.md).
   handleInvoke("inf:devices:this-mac", rendererSource, () => shell.thisMac());
+  handleInvoke("inf:devices:local-tailscale:get", rendererSource, () => shell.tailscale.status());
+  handleInvoke("inf:devices:local-tailscale:set", rendererSource, (_event, args) =>
+    shell.tailscale.setEnabled(args.enabled),
+  );
+  handleInvoke("inf:devices:local-tailscale:logout", rendererSource, () =>
+    shell.tailscale.logout(),
+  );
   handleInvoke("inf:devices:join", rendererSource, (_event, link) => shell.join(link));
   handleInvoke("inf:devices:join-at", rendererSource, (_event, address, options) =>
     shell.joinAt(address, options),

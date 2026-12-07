@@ -323,6 +323,8 @@ A socket gets no shortcut, as loopback gets none.
 On macOS a dial to another computer's address goes through the system's own nc (`docs/devices.md`, "Through macOS's own nc"); a socket is dialed directly, since it is no dial to the network.
 A link or grant is dialed at its own address unless a dial names another target.
 One marked `via: "ssh"` reaches its home only through the private socket the home's own SSH connection forwards to its Mac (`docs/devices.md`, "Through the home's SSH"): with no socket to dial it is out of reach (`HomeRouteMissingError`), and it never dials its address instead.
+When built-in Tailscale is on (`src/core/tailscale/tailscaleService.ts`), incoming connections from the computer's own `tsnet` device arrive over a token-authenticated private loopback channel into `HomeConnection.acceptSocket` and enter the exact same TLS 1.3, pinned-key and admission path as direct connections; Tailscale's caller identity is display-only and never decides admission.
+A controlling or work computer with built-in Tailscale on also falls back to dialing the home's Tailscale address through its own `tsnet` device (`dialTailscale`) when saved direct addresses do not answer, still checking TLS 1.3 and the home's pinned key.
 
 ## Two spellings
 

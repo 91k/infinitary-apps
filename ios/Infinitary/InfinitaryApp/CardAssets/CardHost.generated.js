@@ -103194,6 +103194,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Preferred address`;
   }
+  function settingsDevicesReachedTailscaleAs(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `متصل عبر Tailscale باسم ${name}`;
+      case "de":
+        return `über Tailscale erreicht als ${name}`;
+      case "es":
+        return `conectado por Tailscale como ${name}`;
+      case "fr":
+        return `joint via Tailscale en tant que ${name}`;
+      case "ja":
+        return `Tailscale 経由で ${name} として接続`;
+      case "ko":
+        return `Tailscale에서 ${name}(으)로 연결됨`;
+      case "pt-BR":
+        return `alcançado via Tailscale como ${name}`;
+      case "vi":
+        return `đã kết nối qua Tailscale với tên ${name}`;
+      case "zh-Hans":
+        return `通过 Tailscale 以 ${name} 连接`;
+      case "zh-Hant":
+        return `透過 Tailscale 以 ${name} 連線`;
+      case "en-XA":
+        return `[ŕéáçĥéð öṽéŕ Ţáîļšçáļé áš ${name} ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮reached over Tailscale as ‬${name}`;
+    }
+    return `reached over Tailscale as ${name}`;
+  }
   function settingsDevicesRemoveAway(input2) {
     const device = input2.device;
     const state = input2.state;
@@ -106082,6 +106112,651 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮It still looks for this computer at its old address. A new command run there brings it back.‬`;
     }
     return `It still looks for this computer at its old address. A new command run there brings it back.`;
+  }
+  function settingsDevicesTailscaleAccount(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحساب: ${account}`;
+      case "de":
+        return `Konto: ${account}`;
+      case "es":
+        return `Cuenta: ${account}`;
+      case "fr":
+        return `Compte : ${account}`;
+      case "ja":
+        return `アカウント: ${account}`;
+      case "ko":
+        return `계정: ${account}`;
+      case "pt-BR":
+        return `Conta: ${account}`;
+      case "vi":
+        return `Tài khoản: ${account}`;
+      case "zh-Hans":
+        return `账号：${account}`;
+      case "zh-Hant":
+        return `帳號：${account}`;
+      case "en-XA":
+        return `[Åççöûñţ: ${account} ~~~]`;
+      case "ar-XB":
+        return `‮Account: ‬${account}`;
+    }
+    return `Account: ${account}`;
+  }
+  function settingsDevicesTailscaleConsoleLink() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتح إعدادات DNS في Tailscale`;
+      case "de":
+        return `Tailscale-DNS-Einstellungen öffnen`;
+      case "es":
+        return `Abrir ajustes DNS de Tailscale`;
+      case "fr":
+        return `Ouvrir les réglages DNS de Tailscale`;
+      case "ja":
+        return `Tailscale DNS 設定を開く`;
+      case "ko":
+        return `Tailscale DNS 설정 열기`;
+      case "pt-BR":
+        return `Abrir configurações de DNS do Tailscale`;
+      case "vi":
+        return `Mở cài đặt DNS của Tailscale`;
+      case "zh-Hans":
+        return `打开 Tailscale DNS 设置`;
+      case "zh-Hant":
+        return `開啟 Tailscale DNS 設定`;
+      case "en-XA":
+        return `[Öþéñ Ţáîļšçáļé ÐÑŠ šéţţîñĝš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Open Tailscale DNS settings‬`;
+    }
+    return `Open Tailscale DNS settings`;
+  }
+  function settingsDevicesTailscaleError() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر اتصال Tailscale. جرّب إيقافه وتشغيله مجدداً.`;
+      case "de":
+        return `Tailscale konnte keine Verbindung herstellen. Schalte es aus und wieder ein.`;
+      case "es":
+        return `Tailscale no pudo conectarse. Intenta desactivarlo y volver a activarlo.`;
+      case "fr":
+        return `Tailscale n’a pas pu se connecter. Essayez de le désactiver puis de le réactiver.`;
+      case "ja":
+        return `Tailscaleに接続できませんでした。オフにしてから再度オンにしてみてください。`;
+      case "ko":
+        return `Tailscale에 연결할 수 없습니다. 껐다가 다시 켜 보세요.`;
+      case "pt-BR":
+        return `O Tailscale não conseguiu se conectar. Tente desativar e ativar novamente.`;
+      case "vi":
+        return `Tailscale không thể kết nối. Hãy thử tắt rồi bật lại.`;
+      case "zh-Hans":
+        return `Tailscale 无法连接。请尝试关闭后再重新打开。`;
+      case "zh-Hant":
+        return `Tailscale 無法連線。請嘗試關閉後再重新開啟。`;
+      case "en-XA":
+        return `[Ţáîļšçáļé çöûļð ñöţ çöññéçţ. Ţŕý ţûŕñîñĝ îţ öƒƒ áñð öñ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tailscale could not connect. Try turning it off and on again.‬`;
+    }
+    return `Tailscale could not connect. Try turning it off and on again.`;
+  }
+  function settingsDevicesTailscaleHttpsOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شهادات HTTPS متوقفة في شبكة Tailscale الخاصة بك.`;
+      case "de":
+        return `HTTPS-Zertifikate sind in deinem Tailscale-Netzwerk deaktiviert.`;
+      case "es":
+        return `Los certificados HTTPS están desactivados en tu red de Tailscale.`;
+      case "fr":
+        return `Les certificats HTTPS sont désactivés sur votre réseau Tailscale.`;
+      case "ja":
+        return `Tailscale ネットワークで HTTPS 証明書がオフです。`;
+      case "ko":
+        return `Tailscale 네트워크에서 HTTPS 인증서가 꺼져 있습니다.`;
+      case "pt-BR":
+        return `Os certificados HTTPS estão desativados na sua rede Tailscale.`;
+      case "vi":
+        return `Chứng chỉ HTTPS đang tắt trong mạng Tailscale của bạn.`;
+      case "zh-Hans":
+        return `你的 Tailscale 网络中未开启 HTTPS 证书。`;
+      case "zh-Hant":
+        return `你的 Tailscale 網路中未開啟 HTTPS 憑證。`;
+      case "en-XA":
+        return `[ĤŢŢÞŠ çéŕţîƒîçáţéš áŕé öƒƒ îñ ýöûŕ Ţáîļšçáļé ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮HTTPS certificates are off in your Tailscale network.‬`;
+    }
+    return `HTTPS certificates are off in your Tailscale network.`;
+  }
+  function settingsDevicesTailscaleKeyExpiry(input2) {
+    const when = input2.when;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتهي صلاحية المفتاح في ${when}`;
+      case "de":
+        return `Schlüssel läuft ab am ${when}`;
+      case "es":
+        return `La clave caduca el ${when}`;
+      case "fr":
+        return `Clé valide jusqu'au ${when}`;
+      case "ja":
+        return `キーの有効期限: ${when}`;
+      case "ko":
+        return `키 만료일: ${when}`;
+      case "pt-BR":
+        return `A chave expira em ${when}`;
+      case "vi":
+        return `Khóa hết hạn vào ${when}`;
+      case "zh-Hans":
+        return `密钥到期日：${when}`;
+      case "zh-Hant":
+        return `金鑰到期日：${when}`;
+      case "en-XA":
+        return `[Ķéý éẋþîŕéš ${when} ~~~~]`;
+      case "ar-XB":
+        return `‮Key expires ‬${when}`;
+    }
+    return `Key expires ${when}`;
+  }
+  function settingsDevicesTailscaleMagicDnsAndHttpsOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `MagicDNS وشهادات HTTPS متوقفة في شبكة Tailscale الخاصة بك.`;
+      case "de":
+        return `MagicDNS und HTTPS-Zertifikate sind in deinem Tailscale-Netzwerk deaktiviert.`;
+      case "es":
+        return `MagicDNS y los certificados HTTPS están desactivados en tu red de Tailscale.`;
+      case "fr":
+        return `MagicDNS et les certificats HTTPS sont désactivés sur votre réseau Tailscale.`;
+      case "ja":
+        return `Tailscale ネットワークで MagicDNS と HTTPS 証明書がオフです。`;
+      case "ko":
+        return `Tailscale 네트워크에서 MagicDNS와 HTTPS 인증서가 꺼져 있습니다.`;
+      case "pt-BR":
+        return `MagicDNS e certificados HTTPS estão desativados na sua rede Tailscale.`;
+      case "vi":
+        return `MagicDNS và chứng chỉ HTTPS đang tắt trong mạng Tailscale của bạn.`;
+      case "zh-Hans":
+        return `你的 Tailscale 网络中未开启 MagicDNS 和 HTTPS 证书。`;
+      case "zh-Hant":
+        return `你的 Tailscale 網路中未開啟 MagicDNS 與 HTTPS 憑證。`;
+      case "en-XA":
+        return `[ṀáĝîçÐÑŠ áñð ĤŢŢÞŠ çéŕţîƒîçáţéš áŕé öƒƒ îñ ýöûŕ Ţáîļšçáļé ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮MagicDNS and HTTPS certificates are off in your Tailscale network.‬`;
+    }
+    return `MagicDNS and HTTPS certificates are off in your Tailscale network.`;
+  }
+  function settingsDevicesTailscaleMagicDnsOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `MagicDNS متوقف في شبكة Tailscale الخاصة بك.`;
+      case "de":
+        return `MagicDNS ist in deinem Tailscale-Netzwerk deaktiviert.`;
+      case "es":
+        return `MagicDNS está desactivado en tu red de Tailscale.`;
+      case "fr":
+        return `MagicDNS est désactivé sur votre réseau Tailscale.`;
+      case "ja":
+        return `Tailscale ネットワークで MagicDNS がオフです。`;
+      case "ko":
+        return `Tailscale 네트워크에서 MagicDNS가 꺼져 있습니다.`;
+      case "pt-BR":
+        return `MagicDNS está desativado na sua rede Tailscale.`;
+      case "vi":
+        return `MagicDNS đang tắt trong mạng Tailscale của bạn.`;
+      case "zh-Hans":
+        return `你的 Tailscale 网络中未开启 MagicDNS。`;
+      case "zh-Hant":
+        return `你的 Tailscale 網路中未開啟 MagicDNS。`;
+      case "en-XA":
+        return `[ṀáĝîçÐÑŠ îš öƒƒ îñ ýöûŕ Ţáîļšçáļé ñéţŵöŕķ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮MagicDNS is off in your Tailscale network.‬`;
+    }
+    return `MagicDNS is off in your Tailscale network.`;
+  }
+  function settingsDevicesTailscaleNeedsLogin() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول على صفحة Tailscale لإضافة هذا الكمبيوتر إلى شبكتك.`;
+      case "de":
+        return `Melde dich auf der Tailscale-Seite an, um diesen Computer zu deinem Netzwerk hinzuzufügen.`;
+      case "es":
+        return `Inicia sesión en la página de Tailscale para añadir este equipo a tu red.`;
+      case "fr":
+        return `Connectez-vous sur la page Tailscale pour ajouter cet ordinateur à votre réseau.`;
+      case "ja":
+        return `このコンピューターをネットワークに追加するには Tailscale のページでサインインしてください。`;
+      case "ko":
+        return `이 컴퓨터를 네트워크에 추가하려면 Tailscale 페이지에서 로그인하세요.`;
+      case "pt-BR":
+        return `Entre na página do Tailscale para adicionar este computador à sua rede.`;
+      case "vi":
+        return `Đăng nhập trên trang Tailscale để thêm máy tính này vào mạng của bạn.`;
+      case "zh-Hans":
+        return `在 Tailscale 页面登录以将此电脑加入你的网络。`;
+      case "zh-Hant":
+        return `在 Tailscale 頁面登入以將這台電腦加入你的網路。`;
+      case "en-XA":
+        return `[Šîĝñ îñ öñ Ţáîļšçáļé'š þáĝé ţö áðð ţĥîš çöɱþûţéŕ ţö ýöûŕ ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in on Tailscale's page to add this computer to your network.‬`;
+    }
+    return `Sign in on Tailscale's page to add this computer to your network.`;
+  }
+  function settingsDevicesTailscaleNeedsLoginPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول على صفحة Tailscale لإضافة ${place} إلى شبكتك.`;
+      case "de":
+        return `Melde dich auf der Tailscale-Seite an, um ${place} zu deinem Netzwerk hinzuzufügen.`;
+      case "es":
+        return `Inicia sesión en la página de Tailscale para añadir ${place} a tu red.`;
+      case "fr":
+        return `Connectez-vous sur la page Tailscale pour ajouter ${place} à votre réseau.`;
+      case "ja":
+        return `${place}をネットワークに追加するには Tailscale のページでサインインしてください。`;
+      case "ko":
+        return `${place}을(를) 네트워크에 추가하려면 Tailscale 페이지에서 로그인하세요.`;
+      case "pt-BR":
+        return `Entre na página do Tailscale para adicionar ${place} à sua rede.`;
+      case "vi":
+        return `Đăng nhập trên trang Tailscale để thêm ${place} vào mạng của bạn.`;
+      case "zh-Hans":
+        return `在 Tailscale 页面登录以将 ${place} 加入你的网络。`;
+      case "zh-Hant":
+        return `在 Tailscale 頁面登入以將 ${place} 加入你的網路。`;
+      case "en-XA":
+        return `[Šîĝñ îñ öñ Ţáîļšçáļé'š þáĝé ţö áðð ${place} ţö ýöûŕ ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in on Tailscale's page to add ‬${place}‮ to your network.‬`;
+    }
+    return `Sign in on Tailscale's page to add ${place} to your network.`;
+  }
+  function settingsDevicesTailscaleNeedsUpdatePlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج ${place} إلى تحديث Infinitary لإدارة Tailscale المدمج من هنا.`;
+      case "de":
+        return `${place} braucht ein Infinitary-Update, um integriertes Tailscale von hier aus zu verwalten.`;
+      case "es":
+        return `${place} necesita una actualización de Infinitary para administrar Tailscale integrado desde aquí.`;
+      case "fr":
+        return `${place} a besoin d’une mise à jour d’Infinitary pour gérer Tailscale intégré depuis ici.`;
+      case "ja":
+        return `ここから内蔵Tailscaleを管理するには、${place}のInfinitaryをアップデートしてください。`;
+      case "ko":
+        return `여기에서 내장 Tailscale을 관리하려면 ${place}의 Infinitary를 업데이트해야 합니다.`;
+      case "pt-BR":
+        return `${place} precisa de uma atualização do Infinitary para gerenciar o Tailscale integrado por aqui.`;
+      case "vi":
+        return `${place} cần cập nhật Infinitary để quản lý Tailscale tích hợp từ đây.`;
+      case "zh-Hans":
+        return `${place} 需要更新 Infinitary 后才能在此处管理内置 Tailscale。`;
+      case "zh-Hant":
+        return `${place} 需要更新 Infinitary 後才能在此處管理內建 Tailscale。`;
+      case "en-XA":
+        return `[${place} ñééðš áñ Îñƒîñîţáŕý ûþðáţé ţö ɱáñáĝé ƀûîļţ-îñ Ţáîļšçáļé ƒŕöɱ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${place}‮ needs an Infinitary update to manage built-in Tailscale from here.‬`;
+    }
+    return `${place} needs an Infinitary update to manage built-in Tailscale from here.`;
+  }
+  function settingsDevicesTailscaleOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف. اربط هذا الحاسوب مباشرةً بشبكة Tailscale من داخل Infinitary.`;
+      case "de":
+        return `Aus. Verbinde diesen Computer direkt aus Infinitary mit deinem Tailscale-Netzwerk.`;
+      case "es":
+        return `Desactivado. Une esta computadora directamente a tu red de Tailscale desde Infinitary.`;
+      case "fr":
+        return `Désactivé. Connectez directement cet ordinateur à votre réseau Tailscale depuis Infinitary.`;
+      case "ja":
+        return `オフ。InfinitaryからこのコンピューターをTailscaleネットワークへ直接参加させます。`;
+      case "ko":
+        return `꺼짐. Infinitary에서 이 컴퓨터를 Tailscale 네트워크에 직접 연결합니다.`;
+      case "pt-BR":
+        return `Desativado. Conecte este computador diretamente à sua rede Tailscale pelo Infinitary.`;
+      case "vi":
+        return `Đang tắt. Tham gia máy tính này trực tiếp vào mạng Tailscale của bạn từ Infinitary.`;
+      case "zh-Hans":
+        return `已关闭。直接通过 Infinitary 将这台电脑加入你的 Tailscale 网络。`;
+      case "zh-Hant":
+        return `已關閉。直接透過 Infinitary 將這台電腦加入你的 Tailscale 網路。`;
+      case "en-XA":
+        return `[Öƒƒ. Ĵöîñ ţĥîš çöɱþûţéŕ ðîŕéçţļý ţö ýöûŕ Ţáîļšçáļé ñéţŵöŕķ ƒŕöɱ Îñƒîñîţáŕý. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off. Join this computer directly to your Tailscale network from Infinitary.‬`;
+    }
+    return `Off. Join this computer directly to your Tailscale network from Infinitary.`;
+  }
+  function settingsDevicesTailscaleOffPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف. اربط ${place} مباشرةً بشبكة Tailscale من داخل Infinitary.`;
+      case "de":
+        return `Aus. Verbinde ${place} direkt aus Infinitary mit deinem Tailscale-Netzwerk.`;
+      case "es":
+        return `Desactivado. Une ${place} directamente a tu red de Tailscale desde Infinitary.`;
+      case "fr":
+        return `Désactivé. Connectez directement ${place} à votre réseau Tailscale depuis Infinitary.`;
+      case "ja":
+        return `オフ。Infinitaryから${place}をTailscaleネットワークへ直接参加させます。`;
+      case "ko":
+        return `꺼짐. Infinitary에서 ${place}을(를) Tailscale 네트워크에 직접 연결합니다.`;
+      case "pt-BR":
+        return `Desativado. Conecte ${place} diretamente à sua rede Tailscale pelo Infinitary.`;
+      case "vi":
+        return `Đang tắt. Tham gia ${place} trực tiếp vào mạng Tailscale của bạn từ Infinitary.`;
+      case "zh-Hans":
+        return `已关闭。直接通过 Infinitary 将 ${place} 加入你的 Tailscale 网络。`;
+      case "zh-Hant":
+        return `已關閉。直接透過 Infinitary 將 ${place} 加入你的 Tailscale 網路。`;
+      case "en-XA":
+        return `[Öƒƒ. Ĵöîñ ${place} ðîŕéçţļý ţö ýöûŕ Ţáîļšçáļé ñéţŵöŕķ ƒŕöɱ Îñƒîñîţáŕý. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off. Join ‬${place}‮ directly to your Tailscale network from Infinitary.‬`;
+    }
+    return `Off. Join ${place} directly to your Tailscale network from Infinitary.`;
+  }
+  function settingsDevicesTailscaleOnPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale على ${place}`;
+      case "de":
+        return `Tailscale auf ${place}`;
+      case "es":
+        return `Tailscale en ${place}`;
+      case "fr":
+        return `Tailscale sur ${place}`;
+      case "ja":
+        return `${place}のTailscale`;
+      case "ko":
+        return `${place}의 Tailscale`;
+      case "pt-BR":
+        return `Tailscale em ${place}`;
+      case "vi":
+        return `Tailscale trên ${place}`;
+      case "zh-Hans":
+        return `${place} 上的 Tailscale`;
+      case "zh-Hant":
+        return `${place} 上的 Tailscale`;
+      case "en-XA":
+        return `[Ţáîļšçáļé öñ ${place} ~~~~~]`;
+      case "ar-XB":
+        return `‮Tailscale on ‬${place}`;
+    }
+    return `Tailscale on ${place}`;
+  }
+  function settingsDevicesTailscaleSignIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الدخول إلى Tailscale`;
+      case "de":
+        return `Bei Tailscale anmelden`;
+      case "es":
+        return `Iniciar sesión en Tailscale`;
+      case "fr":
+        return `Se connecter à Tailscale`;
+      case "ja":
+        return `Tailscale にサインイン`;
+      case "ko":
+        return `Tailscale에 로그인`;
+      case "pt-BR":
+        return `Entrar no Tailscale`;
+      case "vi":
+        return `Đăng nhập Tailscale`;
+      case "zh-Hans":
+        return `登录 Tailscale`;
+      case "zh-Hant":
+        return `登入 Tailscale`;
+      case "en-XA":
+        return `[Šîĝñ îñ ţö Ţáîļšçáļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in to Tailscale‬`;
+    }
+    return `Sign in to Tailscale`;
+  }
+  function settingsDevicesTailscaleSignOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الخروج`;
+      case "de":
+        return `Abmelden`;
+      case "es":
+        return `Cerrar sesión`;
+      case "fr":
+        return `Se déconnecter`;
+      case "ja":
+        return `サインアウト`;
+      case "ko":
+        return `로그아웃`;
+      case "pt-BR":
+        return `Sair`;
+      case "vi":
+        return `Đăng xuất`;
+      case "zh-Hans":
+        return `退出登录`;
+      case "zh-Hant":
+        return `登出`;
+      case "en-XA":
+        return `[Šîĝñ öûţ ~~~]`;
+      case "ar-XB":
+        return `‮Sign out‬`;
+    }
+    return `Sign out`;
+  }
+  function settingsDevicesTailscaleStarting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ تشغيل Tailscale…`;
+      case "de":
+        return `Tailscale wird gestartet…`;
+      case "es":
+        return `Iniciando Tailscale…`;
+      case "fr":
+        return `Démarrage de Tailscale…`;
+      case "ja":
+        return `Tailscale を起動中…`;
+      case "ko":
+        return `Tailscale 시작 중…`;
+      case "pt-BR":
+        return `Iniciando Tailscale…`;
+      case "vi":
+        return `Đang khởi động Tailscale…`;
+      case "zh-Hans":
+        return `正在启动 Tailscale…`;
+      case "zh-Hant":
+        return `正在啟動 Tailscale…`;
+      case "en-XA":
+        return `[Šţáŕţîñĝ Ţáîļšçáļé… ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Starting Tailscale…‬`;
+    }
+    return `Starting Tailscale…`;
+  }
+  function settingsDevicesTailscaleSwitchLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج`;
+      case "de":
+        return `Integriertes Tailscale`;
+      case "es":
+        return `Tailscale integrado`;
+      case "fr":
+        return `Tailscale intégré`;
+      case "ja":
+        return `内蔵 Tailscale`;
+      case "ko":
+        return `내장 Tailscale`;
+      case "pt-BR":
+        return `Tailscale integrado`;
+      case "vi":
+        return `Tailscale tích hợp`;
+      case "zh-Hans":
+        return `内置 Tailscale`;
+      case "zh-Hant":
+        return `內建 Tailscale`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale‬`;
+    }
+    return `Built-in Tailscale`;
+  }
+  function settingsDevicesTailscaleSwitchOnPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج على ${place}`;
+      case "de":
+        return `Integriertes Tailscale auf ${place}`;
+      case "es":
+        return `Tailscale integrado en ${place}`;
+      case "fr":
+        return `Tailscale intégré sur ${place}`;
+      case "ja":
+        return `${place}の内蔵Tailscale`;
+      case "ko":
+        return `${place}의 내장 Tailscale`;
+      case "pt-BR":
+        return `Tailscale integrado em ${place}`;
+      case "vi":
+        return `Tailscale tích hợp trên ${place}`;
+      case "zh-Hans":
+        return `${place} 上的内置 Tailscale`;
+      case "zh-Hant":
+        return `${place} 上的內建 Tailscale`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé öñ ${place} ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale on ‬${place}`;
+    }
+    return `Built-in Tailscale on ${place}`;
+  }
+  function settingsDevicesTailscaleThisComputerSwitch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج على هذا الحاسوب`;
+      case "de":
+        return `Integriertes Tailscale auf diesem Computer`;
+      case "es":
+        return `Tailscale integrado en esta computadora`;
+      case "fr":
+        return `Tailscale intégré sur cet ordinateur`;
+      case "ja":
+        return `このコンピューターの内蔵Tailscale`;
+      case "ko":
+        return `이 컴퓨터의 내장 Tailscale`;
+      case "pt-BR":
+        return `Tailscale integrado neste computador`;
+      case "vi":
+        return `Tailscale tích hợp trên máy tính này`;
+      case "zh-Hans":
+        return `这台电脑上的内置 Tailscale`;
+      case "zh-Hant":
+        return `這台電腦上的內建 Tailscale`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé öñ ţĥîš çöɱþûţéŕ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale on this computer‬`;
+    }
+    return `Built-in Tailscale on this computer`;
+  }
+  function settingsDevicesTailscaleThisComputerTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale على هذا الحاسوب`;
+      case "de":
+        return `Tailscale auf diesem Computer`;
+      case "es":
+        return `Tailscale en esta computadora`;
+      case "fr":
+        return `Tailscale sur cet ordinateur`;
+      case "ja":
+        return `このコンピューターのTailscale`;
+      case "ko":
+        return `이 컴퓨터의 Tailscale`;
+      case "pt-BR":
+        return `Tailscale neste computador`;
+      case "vi":
+        return `Tailscale trên máy tính này`;
+      case "zh-Hans":
+        return `这台电脑上的 Tailscale`;
+      case "zh-Hant":
+        return `這台電腦上的 Tailscale`;
+      case "en-XA":
+        return `[Ţáîļšçáļé öñ ţĥîš çöɱþûţéŕ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tailscale on this computer‬`;
+    }
+    return `Tailscale on this computer`;
+  }
+  function settingsDevicesTailscaleTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale`;
+      case "de":
+        return `Tailscale`;
+      case "es":
+        return `Tailscale`;
+      case "fr":
+        return `Tailscale`;
+      case "ja":
+        return `Tailscale`;
+      case "ko":
+        return `Tailscale`;
+      case "pt-BR":
+        return `Tailscale`;
+      case "vi":
+        return `Tailscale`;
+      case "zh-Hans":
+        return `Tailscale`;
+      case "zh-Hant":
+        return `Tailscale`;
+      case "en-XA":
+        return `[Ţáîļšçáļé ~~~]`;
+      case "ar-XB":
+        return `‮Tailscale‬`;
+    }
+    return `Tailscale`;
+  }
+  function settingsDevicesTailscaleUnavailable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج غير متاح في هذا الإصدار.`;
+      case "de":
+        return `Integriertes Tailscale ist in diesem Build nicht verfügbar.`;
+      case "es":
+        return `Tailscale integrado no está disponible en esta compilación.`;
+      case "fr":
+        return `Tailscale intégré n'est pas disponible dans cette version.`;
+      case "ja":
+        return `このビルドでは内蔵 Tailscale を利用できません。`;
+      case "ko":
+        return `이 빌드에서는 내장 Tailscale을 사용할 수 없습니다.`;
+      case "pt-BR":
+        return `O Tailscale integrado não está disponível nesta compilação.`;
+      case "vi":
+        return `Tailscale tích hợp không khả dụng trong bản dựng này.`;
+      case "zh-Hans":
+        return `此版本未包含内置 Tailscale。`;
+      case "zh-Hant":
+        return `此版本未包含內建 Tailscale。`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé îš ñöţ áṽáîļáƀļé îñ ţĥîš ƀûîļð. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale is not available in this build.‬`;
+    }
+    return `Built-in Tailscale is not available in this build.`;
   }
   function settingsDevicesTakeoverAddress() {
     switch (currentLanguage()) {
@@ -167890,6 +168565,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesPhoneAppCodeLabel,
     settingsDevicesPhoneCodeLabel,
     settingsDevicesPreferredAddress,
+    settingsDevicesReachedTailscaleAs,
     settingsDevicesRemoveAway,
     settingsDevicesRemoveButton,
     settingsDevicesRemoveCleansUp,
@@ -167978,6 +168654,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesStopIt,
     settingsDevicesStrandedAsUser,
     settingsDevicesStrandedThere,
+    settingsDevicesTailscaleAccount,
+    settingsDevicesTailscaleConsoleLink,
+    settingsDevicesTailscaleError,
+    settingsDevicesTailscaleHttpsOff,
+    settingsDevicesTailscaleKeyExpiry,
+    settingsDevicesTailscaleMagicDnsAndHttpsOff,
+    settingsDevicesTailscaleMagicDnsOff,
+    settingsDevicesTailscaleNeedsLogin,
+    settingsDevicesTailscaleNeedsLoginPlace,
+    settingsDevicesTailscaleNeedsUpdatePlace,
+    settingsDevicesTailscaleOff,
+    settingsDevicesTailscaleOffPlace,
+    settingsDevicesTailscaleOnPlace,
+    settingsDevicesTailscaleSignIn,
+    settingsDevicesTailscaleSignOut,
+    settingsDevicesTailscaleStarting,
+    settingsDevicesTailscaleSwitchLabel,
+    settingsDevicesTailscaleSwitchOnPlace,
+    settingsDevicesTailscaleThisComputerSwitch,
+    settingsDevicesTailscaleThisComputerTitle,
+    settingsDevicesTailscaleTitle,
+    settingsDevicesTailscaleUnavailable,
     settingsDevicesTakeoverAddress,
     settingsDevicesTasks,
     settingsDevicesTasksWait,
@@ -172920,6 +173618,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesPhoneAppCodeLabel": [],
     "settingsDevicesPhoneCodeLabel": [],
     "settingsDevicesPreferredAddress": [],
+    "settingsDevicesReachedTailscaleAs": ["name"],
     "settingsDevicesRemoveAway": ["device", "state"],
     "settingsDevicesRemoveButton": [],
     "settingsDevicesRemoveCleansUp": [],
@@ -173008,6 +173707,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesStopIt": [],
     "settingsDevicesStrandedAsUser": ["user"],
     "settingsDevicesStrandedThere": [],
+    "settingsDevicesTailscaleAccount": ["account"],
+    "settingsDevicesTailscaleConsoleLink": [],
+    "settingsDevicesTailscaleError": [],
+    "settingsDevicesTailscaleHttpsOff": [],
+    "settingsDevicesTailscaleKeyExpiry": ["when"],
+    "settingsDevicesTailscaleMagicDnsAndHttpsOff": [],
+    "settingsDevicesTailscaleMagicDnsOff": [],
+    "settingsDevicesTailscaleNeedsLogin": [],
+    "settingsDevicesTailscaleNeedsLoginPlace": ["place"],
+    "settingsDevicesTailscaleNeedsUpdatePlace": ["place"],
+    "settingsDevicesTailscaleOff": [],
+    "settingsDevicesTailscaleOffPlace": ["place"],
+    "settingsDevicesTailscaleOnPlace": ["place"],
+    "settingsDevicesTailscaleSignIn": [],
+    "settingsDevicesTailscaleSignOut": [],
+    "settingsDevicesTailscaleStarting": [],
+    "settingsDevicesTailscaleSwitchLabel": [],
+    "settingsDevicesTailscaleSwitchOnPlace": ["place"],
+    "settingsDevicesTailscaleThisComputerSwitch": [],
+    "settingsDevicesTailscaleThisComputerTitle": [],
+    "settingsDevicesTailscaleTitle": [],
+    "settingsDevicesTailscaleUnavailable": [],
     "settingsDevicesTakeoverAddress": [],
     "settingsDevicesTasks": ["count"],
     "settingsDevicesTasksWait": ["count"],
@@ -175201,6 +175922,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     // Update now on the card the host raises when a computer's update by itself
     // was let go at its save's limit (docs/devices.md, "Saving work before an update").
     updateNow: string().min(1).max(64).optional(),
+    // Settings -> Devices turns built-in Tailscale on or off on arrival; older views ignore it.
+    tailscale: boolean().optional(),
     privateSite: string().min(1).max(253).optional(),
     signInOn: signInOnSchema.optional(),
     forgeSignInOn: forgeSignInOnSchema.optional(),
@@ -176234,6 +176957,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     update: string().optional(),
     updateNow: string().optional(),
     // Update now; an older view only opens Devices.
+    /** Settings -> Devices turns built-in Tailscale on or off on arrival; an older view only opens Devices. */
+    tailscale: boolean().optional(),
     /** Settings -> General adds this private site for task browsers on arrival; the add checks it again. */
     privateSite: string().optional(),
     /** Settings -> Intelligence starts this sign-in on that computer on arrival. */
@@ -182901,6 +183626,11 @@ ${FRAME_KEYBOARD_SCRIPT}
     "device-update": ["other-computer", "Installs a new version on another computer"],
     "device-sign-in": ["credential", "Signs another computer in to a subscription"],
     "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
+    "device-tailscale": [
+      "consent",
+      // i18n-exempt: inventory reason read by panel-changes check, never shown
+      "Joins or leaves the person's Tailscale network; requires the captain's click in Settings -> Devices"
+    ],
     theme: true,
     font: true,
     panel: true,
@@ -188729,6 +189459,11 @@ ${startersHtml()}`;
      * reached this computer itself.
      */
     reachedOn: _enum(["local", "private"]).optional(),
+    /**
+     * Caller Tailscale device name when this device reached the home over the
+     * computer's built-in Tailscale device. Display-only; never decides admission.
+     */
+    tailscaleCaller: string().min(1).max(255).optional(),
     /** How many tasks run there now. */
     tasks: number().int().nonnegative().optional(),
     /** The projects whose Runs on names it. */
@@ -188936,6 +189671,7 @@ ${startersHtml()}`;
     }),
     strictObject({
       role: literal("view"),
+      deviceId: string().min(1).max(128).optional(),
       name: string().min(1).max(128),
       address: string().min(1).max(256),
       joinedAt: number().int().nonnegative(),

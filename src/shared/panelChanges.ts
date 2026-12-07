@@ -51,6 +51,11 @@ export const PANEL_CHANGES = {
   "device-update": ["other-computer", "Installs a new version on another computer"],
   "device-sign-in": ["credential", "Signs another computer in to a subscription"],
   "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
+  "device-tailscale": [
+    "consent",
+    // i18n-exempt: inventory reason read by panel-changes check, never shown
+    "Joins or leaves the person's Tailscale network; requires the captain's click in Settings -> Devices",
+  ],
   theme: true,
   font: true,
   panel: true,

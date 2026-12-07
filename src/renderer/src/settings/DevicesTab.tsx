@@ -24,6 +24,7 @@ import {
   remoteLoginRefusalLines,
 } from "@shared/remoteLogin";
 import type { DeviceSignIns } from "@shared/signIns";
+import type { DeviceTailscale, TailscaleStatus } from "@shared/tailscale";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "../accounts/connectChips.css";
 import { useShellStore } from "../app/store";
@@ -179,7 +180,8 @@ function canEditAddress(device: DeviceView): boolean {
 }
 
 function HomeDevicesTab() {
-  const fromView = useShellStore((s) => isView(s.thisMac));
+  const thisMac = useShellStore((s) => s.thisMac);
+  const fromView = isView(thisMac);
   const [joinedUbuntuUpdate, setJoinedUbuntuUpdate] = useState(false);
   const [homeTakesPackagePassword, setHomeTakesPackagePassword] = useState(false);
   useEffect(() => {
@@ -205,6 +207,12 @@ function HomeDevicesTab() {
   const [devices, setDevices] = useState<DeviceView[]>([]);
   const [signIns, setSignIns] = useState<DeviceSignIns[]>([]);
   const [addresses, setAddresses] = useState<DeviceAddresses | null>(null);
+  const [tailscale, setTailscale] = useState<TailscaleStatus | null>(null);
+  const [tailscaleBusy, setTailscaleBusy] = useState(false);
+  const [deviceTailscales, setDeviceTailscales] = useState<Record<string, DeviceTailscale>>({});
+  const [deviceTailscaleBusy, setDeviceTailscaleBusy] = useState<Record<string, boolean>>({});
+  const deviceTailscalePushes = useRef(0);
+  const tailscalePushes = useRef(0);
   const [removing, setRemoving] = useState<string | null>(null);
   const [carrying, setCarrying] = useState<CarryAsk | null>(null);
   const [changing, setChanging] = useState<string | null>(null);
@@ -330,10 +338,34 @@ function HomeDevicesTab() {
   useEffect(() => {
     refresh();
     void window.infinitary.devices.addresses().then(setAddresses, () => undefined);
+    const initialTailscalePushes = tailscalePushes.current;
+    void window.infinitary.devices.tailscale().then(
+      (status) => {
+        if (tailscalePushes.current === initialTailscalePushes) setTailscale(status);
+      },
+      () => undefined,
+    );
+    const initialDeviceTailscalePushes = deviceTailscalePushes.current;
+    void window.infinitary.devices.tailscaleDevices?.().then(
+      (list) => {
+        if (deviceTailscalePushes.current === initialDeviceTailscalePushes) {
+          setDeviceTailscales(Object.fromEntries(list.map((entry) => [entry.deviceId, entry])));
+        }
+      },
+      () => undefined,
+    );
     void window.infinitary.devices.signIns().then(setSignIns, () => undefined);
     const offDevices = window.infinitary.devices.onDevices(updateDevices);
     // This Mac's network moves while the tab is open, and the row follows.
     const offAddresses = window.infinitary.devices.onAddresses(setAddresses);
+    const offTailscale = window.infinitary.devices.onTailscale((status) => {
+      tailscalePushes.current += 1;
+      setTailscale(status);
+    });
+    const offDeviceTailscales = window.infinitary.devices.onTailscaleDevices?.((list) => {
+      deviceTailscalePushes.current += 1;
+      setDeviceTailscales(Object.fromEntries(list.map((entry) => [entry.deviceId, entry])));
+    });
     const offSignIns = window.infinitary.devices.onSignIns(setSignIns);
     const offNearby = window.infinitary.devices.onNearby((view) => {
       nearbyPushes.current += 1;
@@ -342,6 +374,8 @@ function HomeDevicesTab() {
     return () => {
       offDevices();
       offAddresses();
+      offTailscale();
+      offDeviceTailscales?.();
       offSignIns();
       offNearby();
     };
@@ -851,6 +885,20 @@ function HomeDevicesTab() {
       shell.clearPendingDeviceArrival();
       return true;
     };
+    if ("tailscale" in arrival) {
+      if (takeArrival()) {
+        const pushes = tailscalePushes.current;
+        setTailscaleBusy(true);
+        void window.infinitary.devices
+          .setTailscale(arrival.tailscale)
+          .then((status) => {
+            if (tailscalePushes.current === pushes) setTailscale(status);
+          })
+          .catch(() => {})
+          .finally(() => setTailscaleBusy(false));
+      }
+      return;
+    }
     if ("make" in arrival && arrival.make !== "phone") {
       if (takeArrival()) void make(arrival.make);
       return;
@@ -1053,6 +1101,74 @@ function HomeDevicesTab() {
       onAskChangeAddress={setChanging}
       onChangeAddress={(id, address) => void changeAddress(id, address)}
       onCopyWay={(what) => void make(what, true)}
+      tailscale={tailscale}
+      tailscaleBusy={tailscaleBusy}
+      onToggleTailscale={(enabled) => {
+        setTailscaleBusy(true);
+        const pushes = tailscalePushes.current;
+        void window.infinitary.devices
+          .setTailscale(enabled)
+          .then(
+            (status) => {
+              if (tailscalePushes.current === pushes) setTailscale(status);
+            },
+            () => undefined,
+          )
+          .finally(() => setTailscaleBusy(false));
+      }}
+      onLogoutTailscale={() => {
+        setTailscaleBusy(true);
+        const pushes = tailscalePushes.current;
+        void window.infinitary.devices
+          .logoutTailscale()
+          .then(
+            (status) => {
+              if (tailscalePushes.current === pushes) setTailscale(status);
+            },
+            () => undefined,
+          )
+          .finally(() => setTailscaleBusy(false));
+      }}
+      selfDeviceId={fromView ? thisMac.deviceId : undefined}
+      deviceTailscales={deviceTailscales}
+      deviceTailscaleBusy={deviceTailscaleBusy}
+      onToggleDeviceTailscale={(deviceId, enabled) => {
+        setDeviceTailscaleBusy((prev) => ({ ...prev, [deviceId]: true }));
+        const pushes = deviceTailscalePushes.current;
+        void window.infinitary.devices
+          .setTailscale(enabled, deviceId)
+          .then(
+            (status) => {
+              if (deviceTailscalePushes.current === pushes) {
+                setDeviceTailscales((prev) => ({
+                  ...prev,
+                  [deviceId]: { deviceId, status },
+                }));
+              }
+            },
+            () => undefined,
+          )
+          .finally(() => setDeviceTailscaleBusy((prev) => ({ ...prev, [deviceId]: false })));
+      }}
+      onLogoutDeviceTailscale={(deviceId) => {
+        setDeviceTailscaleBusy((prev) => ({ ...prev, [deviceId]: true }));
+        const pushes = deviceTailscalePushes.current;
+        void window.infinitary.devices
+          .logoutTailscale(deviceId)
+          .then(
+            (status) => {
+              if (deviceTailscalePushes.current === pushes) {
+                setDeviceTailscales((prev) => ({
+                  ...prev,
+                  [deviceId]: { deviceId, status },
+                }));
+              }
+            },
+            () => undefined,
+          )
+          .finally(() => setDeviceTailscaleBusy((prev) => ({ ...prev, [deviceId]: false })));
+      }}
+      onOpenExternal={(url) => void window.infinitary.app.openExternal(url)}
     />
   );
 }

@@ -70,6 +70,23 @@
   background: var(--warn);
 }
 
+.fm-devices-tailscale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+
+.fm-devices-tailscale-warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 6px;
+  font-size: var(--text-sm);
+  color: var(--warn);
+}
+
 .fm-devices-text {
   display: flex;
   flex-direction: column;
@@ -610,4 +627,14 @@ select.fm-runs-on {
 
 .fm-devices-notice[data-tone="warn"] .fm-devices-notice-text {
   color: var(--warn);
+}
+
+.fm-devices-tailscale-peer {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--line-1);
+}
+
+.fm-devices-tailscale-peer > .fm-devices-row {
+  padding-inline: 0;
+  padding-bottom: 0;
 }

@@ -390,9 +390,9 @@ export class RepoRegistry {
   >();
   /**
    * Whether a runbook offers batched pull requests, as last read. Reading it
-   * scans the runbook folders on disk, so a single project's read reuses it;
-   * the list of projects and the policy check read it afresh, and a runbook
-   * change forgets it (`runbooksChanged`).
+   * answers from the runbooks' kept scan, so a single project's read reuses
+   * it; the list of projects and the policy check read it afresh, and a
+   * runbook change forgets it (`runbooksChanged`).
    */
   private offeredRead: { offered: boolean | undefined } | undefined;
 

@@ -284,7 +284,7 @@ export async function createServices(
   // Before the runbook is kept on below: that start reads the project list,
   // and the registry would keep the answer it read before the runbook went on.
   runbooks.subscribe(() => repos.runbooksChanged());
-  // Every resource refresh asks this, and offers() rescans the runbook folders.
+  // Every resource refresh asks this; offers() answers from the runbooks' kept scan.
   let fseventsdWatched = runbooks.offers().has(FSEVENTSD_WATCH_OFFER);
   runbooks.subscribe(() => {
     fseventsdWatched = runbooks.offers().has(FSEVENTSD_WATCH_OFFER);

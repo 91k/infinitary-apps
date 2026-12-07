@@ -115,7 +115,8 @@ The copy starts off, so copying alone changes no served guidance.
 Existing ids and folders are never overwritten, and a linked personal runbooks root is refused.
 
 Edit the copy's files in the personal workspace, directly or through a crewmate working there.
-The global reader validates these plain folders on every read, through the same guidance-only boundary used for installed runbooks.
+The global reader validates these plain folders through the same guidance-only boundary used for installed runbooks.
+Every read walks them afresh, except the offers and the naming rule, which are asked on the core's main thread for every project list and every child's git environment: those answer from the last walk, which is dropped when the added runbooks differ, after an added runbook's files are replaced (`Runbooks.reread`), and when the watch of the personal folder hears a change.
 Unlike an installer snapshot, the personal folder is the served source: edits reach the next idle boundary or new crew conversation without reinstalling.
 The app never rewrites personal copies on startup or update.
 
@@ -200,7 +201,7 @@ Its id is `batches`, and a person who turned it off under its earlier id, `queue
 It starts off (`startsOff`), and its manifest's `offers` names `batched-pull-requests`: a project may newly choose batched pull requests only while a runbook that is on offers them.
 `offers` is a closed list the host can read (`RUNBOOK_OFFERS`, `src/shared/runbooks.ts`; Computer cleanup's `cleanup-look` and `fseventsd-watch` are the others); the host asks whether any enabled runbook offers a choice (`Runbooks.offers`), never which one, so a personal copy keeps it.
 Each project's view carries the answer as `batchesOffered`, and Settings → Projects lists batched pull requests and names them under Where changes go only while it holds or the project already uses them (`deliveryChoices`, `src/shared/repos.ts`).
-Each answer scans the runbook folders on disk, so the list of projects and the check on a newly chosen delivery read it afresh, while a single project's read reuses the newest answer until a runbook is switched, copied or kept on (`RepoRegistry.runbooksChanged`).
+Each answer comes from the kept runbook scan ("Making a built-in yours"), so the list of projects and the check on a newly chosen delivery read it afresh, while a single project's read reuses the newest answer until a runbook is switched, copied or kept on (`RepoRegistry.runbooksChanged`).
 While none offers them, choosing them in Settings, through the first mate's `project-settings` or in a setup proposal is refused with a reason that says where to turn the runbook on; a batched project's other settings still change.
 Each start turns the built-in on, quietly, when a project is on batched pull requests and no enabled runbook offers them (`Runbooks.keepOffersInUse`), so a person already batching keeps the choice after the update that started it off.
 Turning a runbook off is refused while that would leave a choice a project uses unoffered, naming each such project.

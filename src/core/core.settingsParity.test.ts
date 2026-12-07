@@ -23,7 +23,6 @@ import { type Core, startCore } from "./index";
 import { createAppTools } from "./pi/appTools";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { STANDBY_WORDS } from "./standby/words";
-import { keptJobsAt } from "./tasks/keptJobs";
 import { keptRoot } from "./tasks/taskStops";
 import { ViewWindows } from "./viewWindows";
 
@@ -413,7 +412,7 @@ describe("the first mate's Settings actions, driven through the whole core", () 
   });
 
   it("checks a kept job, as its Check does", async () => {
-    const jobs = keptJobsAt(core.services.paths.crewmatesDir);
+    const jobs = core.services.leftovers.keptJobs;
     const folder = join(keptRoot(core.services.paths.crewmatesDir), "task-7-s1");
     mkdirSync(folder, { recursive: true });
     const marker = join(folder, "sync.timer");

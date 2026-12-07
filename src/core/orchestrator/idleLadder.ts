@@ -31,7 +31,7 @@ import {
   type RunningJob,
   timedWaitOver,
 } from "./jobWakes";
-import { keptMergeRests } from "./mergeAuthorization";
+import { keptMergeRestsNow } from "./mergeAuthorization";
 import { NextMove } from "./nextMove";
 import { recoveredWake, stillDownOnce, stillDownWake } from "./outageWakes";
 import { type IdleRule, type IdleTurn, idleTurn, reworking, type Witnesses } from "./reportSort";
@@ -323,7 +323,7 @@ export class IdleLadder {
       // check-back with nothing running counts only inside its bound.
       timedWait: gate?.kind === "at-time" && !(record && this.timerPastBound(record, now)),
       checksWatched: record ? this.host.checksWatched?.(record) === true : false,
-      mergeInLine: keptMergeRests(record?.delivery),
+      mergeInLine: record ? keptMergeRestsNow(record, this.host.tasks.graph) : false,
       accountHeld: record ? this.cutOffHolds(record) : false,
       outOfReach: this.host.outOfReach?.(taskId) === true,
       ...(record ? this.waitWitnesses(record) : { waitsOnUnstarted: false }),

@@ -266,8 +266,9 @@ export type Witnesses = {
    * merges it from there, and a send-back, a failed batch or a removal from
    * the queue wakes its crewmate, as a reviewer's changes request does only
    * while the Pull request comments runbook reads the pull request's
-   * comments for it; otherwise the captain is told. The quiet is the line's.
-   * An ordinary pull request's checks are `checksWatched`, not this.
+   * comments for it; otherwise the captain is told. The quiet is the line's
+   * only while the approval's version is the task's current one
+   * (`currentVersions`, INF-9867; docs/report-sort.md). An ordinary pull request's checks are `checksWatched`, not this.
    */
   mergeInLine?: boolean;
   /**

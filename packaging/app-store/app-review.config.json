@@ -129,6 +129,15 @@
           "listing",
           "ar-SA.md"
         ]
+      },
+      {
+        "locale": "ru",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "ru.md"
+        ]
       }
     ],
     "screenshotSpecs": [

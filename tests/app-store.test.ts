@@ -42,8 +42,8 @@ const listings: [string, string][] = [
 ].map(([locale, path]) => [locale, readFileSync(join(...path), "utf8")]);
 
 describe("the App Store listing", () => {
-  // The captain's pick on INF-7401: all ten of the app's languages.
-  it("is in the app's ten languages, by App Store Connect's codes", () => {
+  // The captain's pick on INF-7401: all ten of the app's languages then, and Russian since (#329).
+  it("is in the app's languages, by App Store Connect's codes", () => {
     expect(listings.map(([locale]) => locale)).toEqual([
       "en-US",
       "zh-Hans",
@@ -55,6 +55,7 @@ describe("the App Store listing", () => {
       "de-DE",
       "pt-BR",
       "ar-SA",
+      "ru",
     ]);
   });
 

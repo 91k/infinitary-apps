@@ -593,8 +593,11 @@ export class RemoteLogin {
             return step.refuse("already-joined");
           if (look.device !== deviceId) return step.refuse("another-computer");
           // Do not switch an AppImage worker to the package in this path.
+          const far = farSystemOf(look.os);
+          const chip = far?.chips[look.arch ?? ""];
           if (
-            farSystemOf(look.os)?.chips[look.arch ?? ""] !== "x64" ||
+            far?.system !== "linux" ||
+            !chip ||
             !ubuntuPackageRelease(look) ||
             !look.pkg ||
             look.keptAppImage
@@ -604,6 +607,7 @@ export class RemoteLogin {
           const outcome = await this.ubuntu.updateUbuntu(
             device,
             look,
+            chip,
             options,
             step,
             address,
@@ -618,19 +622,28 @@ export class RemoteLogin {
         step.say("updating", remoteLoginWords.updating(device), { deviceId });
         // The system it said in its hello; one that never said is asked there.
         let far = device.system ? farSystemNamed(device.system) : null;
-        let chip = far ? (device.chip ?? Object.values(far.chips)[0]) : undefined;
-        if (!device.system) {
+        let chip = far
+          ? (device.chip ?? (far.system === "macos" ? Object.values(far.chips)[0] : undefined))
+          : undefined;
+        let looked: Look | null = null;
+        if (!device.system || (far?.system === "linux" && !chip)) {
           const look = await this.look(address, "");
           if ("refusal" in look) return step.refuse(look.refusal, reachOf(look.reach));
+          looked = look;
           far = farSystemOf(look.os);
           chip = far?.chips[look.arch ?? ""];
         }
         if (!far || !chip) return step.refuse("other-system");
         if (far.system === "linux" && this.builds.readsPublished()) {
-          const looked = await this.look(address, "");
-          if ("refusal" in looked) return step.refuse(looked.refusal, reachOf(looked.reach));
+          if (!looked) {
+            const look = await this.look(address, "");
+            if ("refusal" in look) return step.refuse(look.refusal, reachOf(look.reach));
+            looked = look;
+          }
+          const lookedChip = far.chips[looked.arch ?? ""];
+          if (looked.arch && !lookedChip) return step.refuse("other-system");
           if (ubuntuPackageRelease(looked))
-            return this.ubuntu.updateUbuntu(device, looked, options, step);
+            return this.ubuntu.updateUbuntu(device, looked, lookedChip ?? chip, options, step);
         }
         if (!this.builds.canSend(far, chip)) return step.refuse("cannot-send");
         await options.pause?.(() => step.refuse("out-of-reach"));
@@ -925,6 +938,7 @@ export class RemoteLogin {
       if (at.package) {
         const installed = await this.ubuntu.installUbuntu(at.package, {
           address,
+          chip: at.chip,
           name,
           step,
           secret,

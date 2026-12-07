@@ -5,7 +5,7 @@ source:
   "#the-computer-where-your-first-mate-lives":
     "4b2f3b5445024d6a"
   "#add-a-computer":
-    "8957e4e89d89c750"
+    "672695e1ba6e8f81"
   "#control-your-first-mate-from-another-computer":
     "6611076f89277d62"
   "#rename-a-computer":
@@ -63,12 +63,12 @@ Sesión remota debe estar activada ahí; en Linux, su servidor SSH.
 Las computadoras de la misma red aparecen en **En esta red**, para que puedas elegir una.
 También puedes pedirle a tu primer oficial que agregue una computadora, y te recomienda la dirección.
 
-En una Mac nueva o una computadora Linux x64 nueva, el primer inicio de Infinitary muestra la dirección que hay que escribir: elige **Configurar desde la computadora de tu primer oficial**.
+En una Mac nueva o una computadora Linux x64 o ARM64 nueva, el primer inicio de Infinitary muestra la dirección que hay que escribir: elige **Configurar desde la computadora de tu primer oficial**.
 Muestra primero la dirección de esta computadora en la red privada, como la de Tailscale, y luego su dirección en la red local, cada una con **Copiar**.
 Cuando la computadora donde vive tu primer oficial la agrega, esa ventana abre a tu primer oficial por sí sola, siempre que todavía no se haya configurado nada en ella.
 Una ventana en la que ya iniciaste sesión, agregaste un proyecto o hablaste con su primer oficial conserva su propio primer oficial, y lo mismo pasa con una ventana junto a un Infinitary que iniciaste tú mismo desde Terminal.
 Si Infinitary estaba cerrado en esa computadora cuando se agregó, abre a tu primer oficial la próxima vez que se inicie, sin importar lo que se haya configurado en él.
-Una PC con Windows y una computadora Linux Arm se unen con **Pegar su enlace** en su lugar.
+Una PC con Windows se une con **Pegar su enlace** en su lugar.
 
 Debajo de la dirección, **¿No puedes activar la Sesión remota allí?** ofrece otras dos formas.
 Cada una agrega el mismo tipo de computadora.

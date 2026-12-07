@@ -351,12 +351,12 @@ Its Match asks the password in the inset under its row, with the words of Remote
 A worker that takes no install order and that Remote Login does not reach shows, in its address inset, the line that updates its package by hand in mono, with a small secondary "Copy line" that reads "Copied" for a moment.
 Over the line it reads "This line updates it there by hand:" when its work names its package kind, such as an rpm, whose line it is; an older worker that names no kind gets Infinitary's Ubuntu package's line as a guess, under "If it runs Infinitary's Ubuntu package, this line updates it there by hand:".
 One whose work says it keeps no copy of its own skips the connection update and goes to the package route at once, over the saved address or the current connection’s candidate; its strip adds "It keeps no copy of Infinitary for this connection to replace.
-If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login.
+If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04, Match updates that package over Remote Login.
 Remote Login may ask for the password of its account there.
 Otherwise, update Infinitary on that computer."
 An older one that does not say tries the connection update first, then that package route if no copy of its own changed; its strip adds "Its older Infinitary does not say how it was installed.
 If it keeps a copy of its own, Match replaces that copy over this connection.
-If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login instead.
+If it runs Infinitary's Ubuntu package on Ubuntu 24.04 or 26.04, Match updates that package over Remote Login instead.
 Remote Login may ask for the password of its account there.
 Otherwise, update Infinitary on that computer."
 Any other joined Linux worker tries the connection update first, then that package route if it needs a package update.

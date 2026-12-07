@@ -70,6 +70,7 @@ import { automationFor } from "./automationCompatibility";
 import {
   CARD_ANSWER_SKIPPED,
   CARD_ANSWERED_BY_CREWMATE,
+  CARD_ASKED_REPLIED,
   CARD_DRAFTS_CHANGE,
   CARD_FILE_KIND,
   CARD_LIVE_READS,
@@ -727,6 +728,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         planSteps: listsChange(hello.changes, PLAN_STEPS_IN_BODY),
         fseventsd: listsChange(hello.changes, FSEVENTSD_RESOURCE_READING),
         fseventsdAutomatic: listsChange(hello.changes, FSEVENTSD_AUTO_RESTART),
+        askedReplied: hello.system === "ios" || listsChange(hello.changes, CARD_ASKED_REPLIED),
       };
       client.sharedCards =
         hello.system === "ios" || readsSharedCards(hello.protocolVersion, hello.changes);
@@ -1002,6 +1004,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           answeredByCrewmate: false,
           sent: false,
           planSteps: false,
+          askedReplied: false,
         },
         sharedCards: false,
         actionReads: {

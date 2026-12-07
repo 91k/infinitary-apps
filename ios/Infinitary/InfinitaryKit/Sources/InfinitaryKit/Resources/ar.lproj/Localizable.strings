@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "اخترت في «%1$@»";
 "cardAskedFrom" = "من %1$@";
 "cardAskedPicture" = "صورة";
+"cardAskedRepliedOn" = "رددت في «%1$@»";
 "cardAskedShowAll" = "عرض الكل";
 "cardAskedShowLess" = "عرض أقل";
 "cardAskedYouAsked" = "طلبت";
 "cardAskedYouChose" = "اخترت";
+"cardAskedYouReplied" = "رددت";
 "cardAskedYouSaid" = "قلت";
 "cardAsksMoreHow" = "تظهر على بطاقة خاصة بها بمجرد أن تجيب على هذه البطاقة. لا يُسقَط أي منها قبل أن تراه.";
 "cardBodyDrawingsOff" = "هذه البطاقة أكبر من أن تُشغَّل رسومها، لذا أُوقفت. كلماتها وصورها في الأسفل.";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "من %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "صورة";
+"phoneAskedReplied" = "رددت";
+"phoneAskedRepliedOn" = "رددت في «%1$@»";
 "phoneAskedSaid" = "قلت";
 "phoneCardBrowser" = "المتصفح";
 "phoneCardFileMismatch" = "الملف الذي وصل لا يطابق هذه البطاقة. أعد المحاولة.";

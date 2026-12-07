@@ -21313,6 +21313,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `A picture`;
   }
+  function cardAskedRepliedOn(input2) {
+    const card = input2.card;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رددت في «${card}»`;
+      case "de":
+        return `Du hast auf „${card}“ geantwortet`;
+      case "es":
+        return `Respondiste en «${card}»`;
+      case "fr":
+        return `Vous avez répondu sur « ${card} »`;
+      case "ja":
+        return `「${card}」で返信`;
+      case "ko":
+        return `“${card}”에서 답장함`;
+      case "pt-BR":
+        return `Você respondeu em “${card}”`;
+      case "vi":
+        return `Bạn đã trả lời trên “${card}”`;
+      case "zh-Hans":
+        return `你在“${card}”上回复了`;
+      case "zh-Hant":
+        return `你在「${card}」上回覆`;
+      case "en-XA":
+        return `[Ýöû ŕéþļîéð öñ “${card}” ~~~~~~]`;
+      case "ar-XB":
+        return `‮You replied on “‬${card}‮”‬`;
+    }
+    return `You replied on “${card}”`;
+  }
   function cardAskedShowAll() {
     switch (currentLanguage()) {
       case "ar":
@@ -21527,6 +21557,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮You chose‬`;
     }
     return `You chose`;
+  }
+  function cardAskedYouReplied() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `رددت`;
+      case "de":
+        return `Du hast geantwortet`;
+      case "es":
+        return `Respondiste`;
+      case "fr":
+        return `Vous avez répondu`;
+      case "ja":
+        return `あなたの返信`;
+      case "ko":
+        return `내가 답장함`;
+      case "pt-BR":
+        return `Você respondeu`;
+      case "vi":
+        return `Bạn đã trả lời`;
+      case "zh-Hans":
+        return `你回复了`;
+      case "zh-Hant":
+        return `你回覆了`;
+      case "en-XA":
+        return `[Ýöû ŕéþļîéð ~~~~]`;
+      case "ar-XB":
+        return `‮You replied‬`;
+    }
+    return `You replied`;
   }
   function cardAskedYouSaid() {
     switch (currentLanguage()) {
@@ -167925,11 +167984,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardAskedChoseOn,
     cardAskedFrom,
     cardAskedPicture,
+    cardAskedRepliedOn,
     cardAskedShowAll,
     cardAskedShowLess,
     cardAskedThrough,
     cardAskedYouAsked,
     cardAskedYouChose,
+    cardAskedYouReplied,
     cardAskedYouSaid,
     cardAsksMoreHow,
     cardAsksMoreWaiting,
@@ -173029,11 +173090,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardAskedChoseOn": ["card"],
     "cardAskedFrom": ["key"],
     "cardAskedPicture": [],
+    "cardAskedRepliedOn": ["card"],
     "cardAskedShowAll": [],
     "cardAskedShowLess": [],
     "cardAskedThrough": ["count"],
     "cardAskedYouAsked": [],
     "cardAskedYouChose": [],
+    "cardAskedYouReplied": [],
     "cardAskedYouSaid": [],
     "cardAsksMoreHow": [],
     "cardAsksMoreWaiting": ["count"],
@@ -180748,13 +180811,21 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     /** What pressed the button, on an action or a note's own button (`card-press-input.md`). */
     input: cardPressInputSchema.optional()
   });
-  const CARD_ASKED_KINDS = ["asked", "said", "chose", "automation", "from"];
+  const CARD_ASKED_KINDS = [
+    "asked",
+    "said",
+    "chose",
+    "replied",
+    "automation",
+    "from"
+  ];
   const cardAskedSchema = strictObject({
     at: number(),
     text: string(),
     kind: _enum(CARD_ASKED_KINDS).optional(),
     choice: string().optional(),
     card: string().optional(),
+    cardId: string().optional(),
     key: string().optional(),
     through: number().int().positive().optional()
   });

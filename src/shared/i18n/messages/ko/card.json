@@ -45,6 +45,7 @@
   "cardAskedChoseOn": "“{card}”에서 고름",
   "cardAskedFrom": "{key}에서",
   "cardAskedPicture": "사진",
+  "cardAskedRepliedOn": "“{card}”에서 답장함",
   "cardAskedShowAll": "모두 보기",
   "cardAskedShowLess": "간단히 보기",
   "cardAskedThrough": {
@@ -53,6 +54,7 @@
   },
   "cardAskedYouAsked": "내가 요청함",
   "cardAskedYouChose": "내가 고름",
+  "cardAskedYouReplied": "내가 답장함",
   "cardAskedYouSaid": "내가 말함",
   "cardAsksMoreHow": "이 카드에 답하면 별도의 카드에 나타납니다. 보기 전에 버려지는 호출은 없습니다.",
   "cardAsksMoreWaiting": {

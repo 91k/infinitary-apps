@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "You chose on “%1$@”";
 "cardAskedFrom" = "From %1$@";
 "cardAskedPicture" = "A picture";
+"cardAskedRepliedOn" = "You replied on “%1$@”";
 "cardAskedShowAll" = "Show all";
 "cardAskedShowLess" = "Show less";
 "cardAskedYouAsked" = "You asked";
 "cardAskedYouChose" = "You chose";
+"cardAskedYouReplied" = "You replied";
 "cardAskedYouSaid" = "You said";
 "cardAsksMoreHow" = "They come up on a card of their own once you answer this one. None is dropped before you see it.";
 "cardBodyDrawingsOff" = "This card is too large to run its drawings, so they are off. Its words and pictures are below.";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "From %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "A picture";
+"phoneAskedReplied" = "You replied";
+"phoneAskedRepliedOn" = "You replied on “%1$@”";
 "phoneAskedSaid" = "You said";
 "phoneCardBrowser" = "Browser";
 "phoneCardFileMismatch" = "The file that arrived does not match this card. Try again.";

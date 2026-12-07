@@ -48,6 +48,7 @@
   "cardAskedChoseOn": "You chose on “{card}”",
   "cardAskedFrom": "From {key}",
   "cardAskedPicture": "A picture",
+  "cardAskedRepliedOn": "You replied on “{card}”",
   "cardAskedShowAll": "Show all",
   "cardAskedShowLess": "Show less",
   "cardAskedThrough": {
@@ -57,6 +58,7 @@
   },
   "cardAskedYouAsked": "You asked",
   "cardAskedYouChose": "You chose",
+  "cardAskedYouReplied": "You replied",
   "cardAskedYouSaid": "You said",
   "cardAsksMoreHow": "They come up on a card of their own once you answer this one. None is dropped before you see it.",
   "cardAsksMoreWaiting": {

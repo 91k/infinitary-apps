@@ -62,6 +62,8 @@
     "other": "{name} · {when} · a través de {count} tareas"
   },
   "phoneAskedPicture": "Una imagen",
+  "phoneAskedReplied": "Respondiste",
+  "phoneAskedRepliedOn": "Respondiste en «{card}»",
   "phoneAskedSaid": "Dijiste",
   "phoneCardBrowser": "Navegador",
   "phoneCardFileMismatch": "El archivo que llegó no coincide con esta tarjeta. Reintenta.",

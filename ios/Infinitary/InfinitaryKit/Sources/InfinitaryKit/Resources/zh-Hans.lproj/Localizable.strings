@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "你在“%1$@”上选择了";
 "cardAskedFrom" = "来自 %1$@";
 "cardAskedPicture" = "一张图片";
+"cardAskedRepliedOn" = "你在“%1$@”上回复了";
 "cardAskedShowAll" = "显示全部";
 "cardAskedShowLess" = "收起";
 "cardAskedYouAsked" = "你问了";
 "cardAskedYouChose" = "你选择了";
+"cardAskedYouReplied" = "你回复了";
 "cardAskedYouSaid" = "你说了";
 "cardAsksMoreHow" = "你回答这张卡片后，它们会出现在一张单独的卡片上。在你看到之前，不会丢弃任何一个。";
 "cardBodyDrawingsOff" = "这张卡片太大，无法运行其中的绘图，所以绘图已关闭。它的文字和图片在下方。";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "来自 %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "一张图片";
+"phoneAskedReplied" = "你回复了";
+"phoneAskedRepliedOn" = "你在“%1$@”上回复了";
 "phoneAskedSaid" = "你说了";
 "phoneCardBrowser" = "浏览器";
 "phoneCardFileMismatch" = "收到的文件与这张卡片不符。请重试。";

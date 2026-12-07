@@ -48,6 +48,7 @@
   "cardAskedChoseOn": "Du hast auf „{card}“ gewählt",
   "cardAskedFrom": "Von {key}",
   "cardAskedPicture": "Ein Bild",
+  "cardAskedRepliedOn": "Du hast auf „{card}“ geantwortet",
   "cardAskedShowAll": "Alles anzeigen",
   "cardAskedShowLess": "Weniger anzeigen",
   "cardAskedThrough": {
@@ -57,6 +58,7 @@
   },
   "cardAskedYouAsked": "Du hast gefragt",
   "cardAskedYouChose": "Du hast gewählt",
+  "cardAskedYouReplied": "Du hast geantwortet",
   "cardAskedYouSaid": "Du hast gesagt",
   "cardAsksMoreHow": "Sie erscheinen auf einer eigenen Karte, sobald du diese beantwortest. Keiner wird verworfen, bevor du ihn siehst.",
   "cardAsksMoreWaiting": {

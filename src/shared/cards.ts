@@ -837,23 +837,33 @@ export function cardMetaWords(meta: string): string {
  * What a card's line under its title says about where its work came from
  * (INF-2326, docs/card-authoring.md "The You asked line"), nearest first:
  * the captain's message that filed or started it (`asked`, also when `kind`
- * is absent), an automation that filed it, their card click it was filed
- * from (`chose`), else a message of theirs aimed at that work alone
- * (`said`), else the nearest task it came from (`from`).
+ * is absent), their reply typed under a card (`replied`), an automation that
+ * filed it, their card click it was filed from (`chose`), else a message of
+ * theirs aimed at that work alone (`said`), else the nearest task it came
+ * from (`from`).
  */
-export const CARD_ASKED_KINDS = ["asked", "said", "chose", "automation", "from"] as const;
+export const CARD_ASKED_KINDS = [
+  "asked",
+  "said",
+  "chose",
+  "replied",
+  "automation",
+  "from",
+] as const;
 export type CardAskedKind = (typeof CARD_ASKED_KINDS)[number];
 
 /**
  * The line's facts (`Card.asked`): when it happened and the words. `text`
- * is the captain's words, whole, for `asked` and `said`; what they wrote
- * with a click for `chose`, whose button words are `choice` and whose card's
- * title is `card` (INF-2744: the line names the card the click was on); the
- * automation's name, as it was when it ran, for `automation`; and the task's
- * title for `from`, whose key is `key`. `through` counts the tasks between
- * the card's task and the one the source sits on. The chrome shows the start
- * of the captain's words and opens the rest on request, so a long message
- * never fills the card.
+ * is the captain's words, whole, for `asked`, `said` and `replied`; what
+ * they wrote with a click for `chose`, whose button words are `choice` and
+ * whose card's title is `card` (INF-2744: the line names the card the click
+ * was on); `replied` also names its source card in `card`; both `chose` and
+ * `replied` carry `cardId` so the line opens that card; the automation's
+ * name, as it was when it ran, for `automation`; and the task's title for
+ * `from`, whose key is `key`. `through` counts the tasks between the card's
+ * task and the one the source sits on. The chrome shows the start of the
+ * captain's words and opens the rest on request, so a long message never
+ * fills the card.
  */
 export const cardAskedSchema = z.strictObject({
   at: z.number(),
@@ -861,6 +871,7 @@ export const cardAskedSchema = z.strictObject({
   kind: z.enum(CARD_ASKED_KINDS).optional(),
   choice: z.string().optional(),
   card: z.string().optional(),
+  cardId: z.string().optional(),
   key: z.string().optional(),
   through: z.number().int().positive().optional(),
 });

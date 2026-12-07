@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "Du hast auf „%1$@“ gewählt";
 "cardAskedFrom" = "Von %1$@";
 "cardAskedPicture" = "Ein Bild";
+"cardAskedRepliedOn" = "Du hast auf „%1$@“ geantwortet";
 "cardAskedShowAll" = "Alles anzeigen";
 "cardAskedShowLess" = "Weniger anzeigen";
 "cardAskedYouAsked" = "Du hast gefragt";
 "cardAskedYouChose" = "Du hast gewählt";
+"cardAskedYouReplied" = "Du hast geantwortet";
 "cardAskedYouSaid" = "Du hast gesagt";
 "cardAsksMoreHow" = "Sie erscheinen auf einer eigenen Karte, sobald du diese beantwortest. Keiner wird verworfen, bevor du ihn siehst.";
 "cardBodyDrawingsOff" = "Diese Karte ist zu groß, um ihre Zeichnungen auszuführen, deshalb sind sie aus. Ihre Wörter und Bilder stehen unten.";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "Von %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "Ein Bild";
+"phoneAskedReplied" = "Du hast geantwortet";
+"phoneAskedRepliedOn" = "Du hast auf „%1$@“ geantwortet";
 "phoneAskedSaid" = "Du hast gesagt";
 "phoneCardBrowser" = "Browser";
 "phoneCardFileMismatch" = "Die angekommene Datei passt nicht zu dieser Karte. Versuche es erneut.";

@@ -45,6 +45,7 @@
   "cardAskedChoseOn": "Bạn đã chọn trên “{card}”",
   "cardAskedFrom": "Từ {key}",
   "cardAskedPicture": "Một ảnh",
+  "cardAskedRepliedOn": "Bạn đã trả lời trên “{card}”",
   "cardAskedShowAll": "Hiện tất cả",
   "cardAskedShowLess": "Thu gọn",
   "cardAskedThrough": {
@@ -53,6 +54,7 @@
   },
   "cardAskedYouAsked": "Bạn đã hỏi",
   "cardAskedYouChose": "Bạn đã chọn",
+  "cardAskedYouReplied": "Bạn đã trả lời",
   "cardAskedYouSaid": "Bạn đã nói",
   "cardAsksMoreHow": "Chúng sẽ xuất hiện trên thẻ riêng sau khi bạn trả lời thẻ này. Không có lệnh gọi nào bị bỏ qua trước khi bạn xem.",
   "cardAsksMoreWaiting": {

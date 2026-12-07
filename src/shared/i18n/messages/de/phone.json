@@ -60,6 +60,8 @@
     "other": "{name} · {when} · über {count} Aufgaben"
   },
   "phoneAskedPicture": "Ein Bild",
+  "phoneAskedReplied": "Du hast geantwortet",
+  "phoneAskedRepliedOn": "Du hast auf „{card}“ geantwortet",
   "phoneAskedSaid": "Du hast gesagt",
   "phoneCardBrowser": "Browser",
   "phoneCardFileMismatch": "Die angekommene Datei passt nicht zu dieser Karte. Versuche es erneut.",

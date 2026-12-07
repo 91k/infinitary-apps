@@ -606,11 +606,13 @@ public enum PhoneMessages {
     public static func `cardAskedChoseOn`(`card`: String) -> String { PhoneWords.format("cardAskedChoseOn", [`card`]) }
     public static func `cardAskedFrom`(`key`: String) -> String { PhoneWords.format("cardAskedFrom", [`key`]) }
     public static func `cardAskedPicture`() -> String { PhoneWords.format("cardAskedPicture", []) }
+    public static func `cardAskedRepliedOn`(`card`: String) -> String { PhoneWords.format("cardAskedRepliedOn", [`card`]) }
     public static func `cardAskedShowAll`() -> String { PhoneWords.format("cardAskedShowAll", []) }
     public static func `cardAskedShowLess`() -> String { PhoneWords.format("cardAskedShowLess", []) }
     public static func `cardAskedThrough`(`count`: Int) -> String { PhoneWords.format("cardAskedThrough", [`count`]) }
     public static func `cardAskedYouAsked`() -> String { PhoneWords.format("cardAskedYouAsked", []) }
     public static func `cardAskedYouChose`() -> String { PhoneWords.format("cardAskedYouChose", []) }
+    public static func `cardAskedYouReplied`() -> String { PhoneWords.format("cardAskedYouReplied", []) }
     public static func `cardAskedYouSaid`() -> String { PhoneWords.format("cardAskedYouSaid", []) }
     public static func `cardAsksMoreHow`() -> String { PhoneWords.format("cardAsksMoreHow", []) }
     public static func `cardAsksMoreWaiting`(`count`: Int) -> String { PhoneWords.format("cardAsksMoreWaiting", [`count`]) }
@@ -2659,6 +2661,8 @@ public enum PhoneMessages {
     public static func `phoneAskedLabel`(`name`: String, `when`: String) -> String { PhoneWords.format("phoneAskedLabel", [`name`, `when`]) }
     public static func `phoneAskedLabelThrough`(`count`: Int, `name`: String, `when`: String) -> String { PhoneWords.format("phoneAskedLabelThrough", [`count`, `name`, `when`]) }
     public static func `phoneAskedPicture`() -> String { PhoneWords.format("phoneAskedPicture", []) }
+    public static func `phoneAskedReplied`() -> String { PhoneWords.format("phoneAskedReplied", []) }
+    public static func `phoneAskedRepliedOn`(`card`: String) -> String { PhoneWords.format("phoneAskedRepliedOn", [`card`]) }
     public static func `phoneAskedSaid`() -> String { PhoneWords.format("phoneAskedSaid", []) }
     public static func `phoneCardBrowser`() -> String { PhoneWords.format("phoneCardBrowser", []) }
     public static func `phoneCardFileMismatch`() -> String { PhoneWords.format("phoneCardFileMismatch", []) }
@@ -6965,11 +6969,13 @@ extension PhoneWords {
         "cardAskedChoseOn": ["card"],
         "cardAskedFrom": ["key"],
         "cardAskedPicture": [],
+        "cardAskedRepliedOn": ["card"],
         "cardAskedShowAll": [],
         "cardAskedShowLess": [],
         "cardAskedThrough": ["count"],
         "cardAskedYouAsked": [],
         "cardAskedYouChose": [],
+        "cardAskedYouReplied": [],
         "cardAskedYouSaid": [],
         "cardAsksMoreHow": [],
         "cardAsksMoreWaiting": ["count"],
@@ -9018,6 +9024,8 @@ extension PhoneWords {
         "phoneAskedLabel": ["name", "when"],
         "phoneAskedLabelThrough": ["count", "name", "when"],
         "phoneAskedPicture": [],
+        "phoneAskedReplied": [],
+        "phoneAskedRepliedOn": ["card"],
         "phoneAskedSaid": [],
         "phoneCardBrowser": [],
         "phoneCardFileMismatch": [],

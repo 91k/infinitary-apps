@@ -13,7 +13,6 @@ import { startCore } from "@core/index";
 import type { CardService } from "@core/orchestrator/cardService";
 import { sinceSeenSaid, sinceSeenSection } from "@core/orchestrator/sinceSeen";
 import { appPathsFor } from "@core/paths";
-import { resolveFirstmateCardId } from "@core/pi/cardTool";
 import { httpSecretBroker } from "@core/secrets/httpBroker";
 import { forkChildProcess } from "@core/sql/forkChildProcess";
 import { seedTask } from "@core/tasks/seedTask";
@@ -62,6 +61,7 @@ import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budget
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
 import { standInDnsSd } from "./dnsSdStandIn";
+import { raiseAskedCard, raiseAskedOriginCards } from "./phoneAskedCards";
 import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
 import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
@@ -129,13 +129,6 @@ const MERGE_SINCE_SEEN_SUMMARY =
 // within about 8 seconds of the stall and a choice waits 4 seconds for its answer; a stall that outlasts both still
 // leaves the card failed and the choice unsent, and frees the page for the next read.
 const STALL_SCRIPT = "const stallEnds = Date.now() + 15000; while (Date.now() < stallEnds) {}";
-// The captain's message the asked card is about (INF-1610): long and in paragraphs,
-// as a real message can be, so the phone shows its start and opens the rest on request.
-const PHONE_ASKED_MESSAGE = [
-  "did something change about how we order the cards in the stack? this morning a card I had replied under jumped behind two newer notes, and then the merge card for the footer fix showed up first.",
-  "could you check what changed in the last few days, and whether the order is still the one we agreed on?",
-  "if it is a regression, please fix it, but keep minimize as it is.",
-].join("\n\n");
 /** INF-64 piece 2: a disposable real home, never a replacement for the wire or stores. */
 export async function startPhoneHome(
   root: string,
@@ -1609,29 +1602,13 @@ export async function startPhoneHome(
         case "POST move-card-past":
           result = await showMoveCardPast(core);
           break;
-        case "POST asked-card": {
-          const ask = core.services.tasks.capture.openAsk({
-            id: "phone-ask",
-            text: PHONE_ASKED_MESSAGE,
-          });
-          const title = "The stack keeps a card you replied under in its place";
-          // The first mate's answer is its own question record, which the
-          // message attached to (INF-2714); the card reads its line there.
-          const asked = core.services.tasks.capture.fileQuestion({
-            id: "phone-asked",
-            title,
-            outcome: "The stack keeps a card you replied under in its place.",
-            cardId: resolveFirstmateCardId("phone-asked-card"),
-          });
-          core.services.tasks.capture.attachAsk(ask.id, asked.id, "tool:emit_card", true);
-          core.services.tasks.capture.closeAsk(ask.id, "closed");
-          core.services.supervisor.addFirstmateCard({
-            id: "phone-asked-card",
-            title,
-            body: "<p>Nothing else about the order changed.</p>",
-            actions: [],
-          });
-          result = { title, words: PHONE_ASKED_MESSAGE };
+        case "POST asked-card":
+          result = raiseAskedCard(core);
+          break;
+        case "POST asked-origin-cards": {
+          const before = firstmateTurnsEnded;
+          result = await raiseAskedOriginCards(core);
+          await until(() => !firstmateBusy && firstmateTurnsEnded > before);
           break;
         }
         // INF-1524: a crewmate's merge card as the Mac draws it - its task's key, model and place, its risk, the

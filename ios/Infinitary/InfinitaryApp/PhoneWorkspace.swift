@@ -28,6 +28,26 @@ extension EnvironmentValues {
     var openTask: String?
     /// INF-2935: a closed card a task record's Cards row read again, for Home to show as a past card.
     var pastCard: String?
+
+    /// Shows a card on Home: one on the stage comes forward, one put aside comes back first,
+    /// and an ended one opens as a past card.
+    func openCard(_ id: String, in session: ReadOnlySession, beforeShow: (@MainActor () -> Void)? = nil) {
+        if let target = session.cards.first(where: { $0.id == id }), target.awaiting == nil || target.sentBackAt != nil {
+            if target.minimized {
+                guard session.canChange else { return }
+                Task { try? await session.change(.bringBack(card: id), .minimize, [.string(id), .bool(false)]) }
+            }
+            beforeShow?()
+            restoring = id
+            return
+        }
+        Task {
+            try? await session.readPast(id)
+            guard session.pastCards.contains(where: { $0.id == id }) else { return }
+            beforeShow?()
+            pastCard = id
+        }
+    }
     /// INF-3830 piece 3: a task a panel pointed at from the captain's own tap, for Tasks to open as a row's tap opens
     /// it, or straight to its record.
     struct PointTask: Equatable { let id: String; let record: Bool }

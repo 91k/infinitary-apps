@@ -51,6 +51,7 @@
   "cardAskedChoseOn": "Você escolheu em “{card}”",
   "cardAskedFrom": "De {key}",
   "cardAskedPicture": "Uma imagem",
+  "cardAskedRepliedOn": "Você respondeu em “{card}”",
   "cardAskedShowAll": "Mostrar tudo",
   "cardAskedShowLess": "Mostrar menos",
   "cardAskedThrough": {
@@ -61,6 +62,7 @@
   },
   "cardAskedYouAsked": "Você pediu",
   "cardAskedYouChose": "Você escolheu",
+  "cardAskedYouReplied": "Você respondeu",
   "cardAskedYouSaid": "Você disse",
   "cardAsksMoreHow": "Elas aparecem em um cartão próprio assim que você responder a este. Nenhuma é descartada antes de você vê-la.",
   "cardAsksMoreWaiting": {

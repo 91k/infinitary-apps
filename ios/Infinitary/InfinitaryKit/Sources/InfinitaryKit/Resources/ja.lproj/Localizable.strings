@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "「%1$@」で選択";
 "cardAskedFrom" = "%1$@ から";
 "cardAskedPicture" = "画像";
+"cardAskedRepliedOn" = "「%1$@」で返信";
 "cardAskedShowAll" = "すべて表示";
 "cardAskedShowLess" = "表示を減らす";
 "cardAskedYouAsked" = "あなたの依頼";
 "cardAskedYouChose" = "あなたの選択";
+"cardAskedYouReplied" = "あなたの返信";
 "cardAskedYouSaid" = "あなたの発言";
 "cardAsksMoreHow" = "このカードに答えると、別のカードに表示されます。あなたが見る前に取り下げられるものはありません。";
 "cardBodyDrawingsOff" = "このカードは大きすぎて描画を実行できないため、描画はオフになっています。言葉と画像は下にあります。";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "%1$@ から";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "画像";
+"phoneAskedReplied" = "あなたの返信";
+"phoneAskedRepliedOn" = "「%1$@」で返信";
 "phoneAskedSaid" = "あなたの発言";
 "phoneCardBrowser" = "ブラウザ";
 "phoneCardFileMismatch" = "届いたファイルがこのカードと一致しません。もう一度試してください。";

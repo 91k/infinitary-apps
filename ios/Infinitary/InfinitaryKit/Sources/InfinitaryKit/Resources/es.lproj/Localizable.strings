@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "Elegiste en «%1$@»";
 "cardAskedFrom" = "De %1$@";
 "cardAskedPicture" = "Una imagen";
+"cardAskedRepliedOn" = "Respondiste en «%1$@»";
 "cardAskedShowAll" = "Mostrar todo";
 "cardAskedShowLess" = "Mostrar menos";
 "cardAskedYouAsked" = "Preguntaste";
 "cardAskedYouChose" = "Elegiste";
+"cardAskedYouReplied" = "Respondiste";
 "cardAskedYouSaid" = "Dijiste";
 "cardAsksMoreHow" = "Aparecen en una tarjeta propia en cuanto respondas esta. Ninguna se descarta antes de que la veas.";
 "cardBodyDrawingsOff" = "Esta tarjeta es demasiado grande para ejecutar sus dibujos, así que están desactivados. Sus palabras e imágenes están abajo.";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "De %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "Una imagen";
+"phoneAskedReplied" = "Respondiste";
+"phoneAskedRepliedOn" = "Respondiste en «%1$@»";
 "phoneAskedSaid" = "Dijiste";
 "phoneCardBrowser" = "Navegador";
 "phoneCardFileMismatch" = "El archivo que llegó no coincide con esta tarjeta. Reintenta.";

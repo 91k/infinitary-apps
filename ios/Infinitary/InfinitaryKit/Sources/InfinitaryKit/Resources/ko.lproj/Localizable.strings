@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "“%1$@”에서 고름";
 "cardAskedFrom" = "%1$@에서";
 "cardAskedPicture" = "사진";
+"cardAskedRepliedOn" = "“%1$@”에서 답장함";
 "cardAskedShowAll" = "모두 보기";
 "cardAskedShowLess" = "간단히 보기";
 "cardAskedYouAsked" = "내가 요청함";
 "cardAskedYouChose" = "내가 고름";
+"cardAskedYouReplied" = "내가 답장함";
 "cardAskedYouSaid" = "내가 말함";
 "cardAsksMoreHow" = "이 카드에 답하면 별도의 카드에 나타납니다. 보기 전에 버려지는 호출은 없습니다.";
 "cardBodyDrawingsOff" = "이 카드는 너무 커서 그림을 실행할 수 없어 그림을 껐어요. 글과 사진은 아래에 있어요.";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "%1$@에서";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "사진";
+"phoneAskedReplied" = "내가 답장함";
+"phoneAskedRepliedOn" = "“%1$@”에서 답장함";
 "phoneAskedSaid" = "내가 말함";
 "phoneCardBrowser" = "브라우저";
 "phoneCardFileMismatch" = "받은 파일이 이 카드와 맞지 않아요. 다시 시도하세요.";

@@ -58,6 +58,8 @@
     "other": "{name} · {when} · 经由 {count} 个任务"
   },
   "phoneAskedPicture": "一张图片",
+  "phoneAskedReplied": "你回复了",
+  "phoneAskedRepliedOn": "你在“{card}”上回复了",
   "phoneAskedSaid": "你说了",
   "phoneCardBrowser": "浏览器",
   "phoneCardFileMismatch": "收到的文件与这张卡片不符。请重试。",

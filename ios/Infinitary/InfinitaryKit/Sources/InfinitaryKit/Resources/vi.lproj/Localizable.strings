@@ -574,10 +574,12 @@
 "cardAskedChoseOn" = "Bạn đã chọn trên “%1$@”";
 "cardAskedFrom" = "Từ %1$@";
 "cardAskedPicture" = "Một ảnh";
+"cardAskedRepliedOn" = "Bạn đã trả lời trên “%1$@”";
 "cardAskedShowAll" = "Hiện tất cả";
 "cardAskedShowLess" = "Thu gọn";
 "cardAskedYouAsked" = "Bạn đã hỏi";
 "cardAskedYouChose" = "Bạn đã chọn";
+"cardAskedYouReplied" = "Bạn đã trả lời";
 "cardAskedYouSaid" = "Bạn đã nói";
 "cardAsksMoreHow" = "Chúng sẽ xuất hiện trên thẻ riêng sau khi bạn trả lời thẻ này. Không có lệnh gọi nào bị bỏ qua trước khi bạn xem.";
 "cardBodyDrawingsOff" = "Thẻ này quá lớn để chạy phần hình vẽ nên phần hình vẽ đã tắt. Chữ và ảnh của thẻ ở bên dưới.";
@@ -2549,6 +2551,8 @@
 "phoneAskedFrom" = "Từ %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "Một ảnh";
+"phoneAskedReplied" = "Bạn đã trả lời";
+"phoneAskedRepliedOn" = "Bạn đã trả lời trên “%1$@”";
 "phoneAskedSaid" = "Bạn đã nói";
 "phoneCardBrowser" = "Trình duyệt";
 "phoneCardFileMismatch" = "Tệp vừa nhận không khớp với thẻ này. Hãy thử lại.";

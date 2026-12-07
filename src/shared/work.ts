@@ -242,6 +242,13 @@ export const placedSpecSchema = z.object({
   personalResources: z.boolean().optional(),
   runbookSkills: z.array(runbookSkillFilesSchema).optional(),
   tools: z.array(z.string().min(1).max(64)).max(64),
+  /**
+   * The bridged app tools among `tools` reach the crewmate as task commands
+   * in its shell there, and the model is served only the rest
+   * (docs/axi-commands.md, "The switch"). The home sends it only to a
+   * computer that lists `app-tool-commands` and keeps task browsers.
+   */
+  appCommands: z.boolean().optional(),
   /** The conversation to reopen, as the computer named it in an earlier state. */
   resume: z.string().min(1).max(4096).optional(),
   /** The provider's retries before a turn fails. */

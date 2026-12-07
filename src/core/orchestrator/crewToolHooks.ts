@@ -386,7 +386,7 @@ export class CrewToolHooks {
   /** Grants bound app tools (after openReads.serve and serveAnswerFiles) and commit name on this Mac. */
   async homeShell(
     taskId: string,
-    spec: Pick<import("../session/session").SessionSpec, "tools" | "shell" | "cwd">,
+    spec: Pick<import("../session/session").SessionSpec, "tools" | "appCommands" | "shell" | "cwd">,
     commitName?: (
       cwd: string,
       taskId: string,
@@ -395,7 +395,9 @@ export class CrewToolHooks {
     let shell = spec.shell;
     const taskCommands = this.core.options.taskCommands;
     if (taskCommands?.grantAppTools) {
-      const bridged = spec.tools.filter((tool) => isBridgedAppTool(tool.name));
+      // Served commands, it holds them only in its shell; otherwise its
+      // shell is granted the bridged tools it is also served.
+      const bridged = spec.appCommands ?? spec.tools.filter((tool) => isBridgedAppTool(tool.name));
       if (bridged.length > 0)
         shell = taskCommands.grantAppTools(taskId, bridged, (command) =>
           this.appCommandHome(taskId, command),

@@ -18,6 +18,7 @@ import {
 } from "@shared/servedFrame";
 import type { TakeBackResult } from "@shared/takeBack";
 import { AttachmentUnavailableError, keepImages, loadImages } from "../attachments";
+import { withAppToolWords } from "../axi/appToolWords";
 import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { CoreDispatch } from "../dispatcher";
 import type { KnowledgeOrigin } from "../knowledge/origin";
@@ -1041,7 +1042,8 @@ export class FirstmateAgent {
     );
   }
 
-  private async runTurn(
+  /** The first mate's turn: its text and its tools' answers always name the app's tools as tools. */
+  private runTurn(
     session: ModelSession,
     input: ServedInput,
     thinkingLevel: FirstmateThinkingLevel,
@@ -1049,6 +1051,20 @@ export class FirstmateAgent {
     inboxRows?: { id: number; attempts: number }[],
     asked: readonly string[] = [],
     typed = false,
+  ): Promise<void> {
+    return withAppToolWords("tools", () =>
+      this.turnInWords(session, input, thinkingLevel, images, inboxRows, asked, typed),
+    );
+  }
+
+  private async turnInWords(
+    session: ModelSession,
+    input: ServedInput,
+    thinkingLevel: FirstmateThinkingLevel,
+    images: Array<{ mimeType: string; data: string }> | undefined,
+    inboxRows: { id: number; attempts: number }[] | undefined,
+    asked: readonly string[],
+    typed: boolean,
   ): Promise<void> {
     this.running = true;
     beginTurn(this.turn, asked, typed);

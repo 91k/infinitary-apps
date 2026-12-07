@@ -38,7 +38,7 @@ import { type Injection, SECRETS_COMMAND, SecretRequests } from "../secrets/requ
 import type { BoundTool } from "../session/tools";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { isBridgedAppTool } from "./appToolRegistry";
-import { withAppToolWords } from "./appToolWords";
+import { appTool, withAppToolWords } from "./appToolWords";
 import { BROWSER_COMMANDS } from "./browserCommands";
 import {
   AXI_BASH_ENV,
@@ -1720,5 +1720,29 @@ describe("the Secrets command's disposable operation proof", () => {
     expect(cmdHelp.exitCode).toBe(0);
     expect(cmdHelp.stdout).toContain("infinitary-card-axi emit");
     expect(cmdHelp.stdout).not.toContain("emit_card");
+  });
+});
+
+// Intent: INF-9584's approved plan, part 6 (`switch`), and its review: a
+// command's answer names the app's tools in the words its task's grant
+// records, wherever in the call the browser words it.
+describe("a browser command's words", () => {
+  it("names the app's tools in its grant's words", async () => {
+    const channel = await openChannel();
+    const withdrawing = (): CrewmateBrowser => ({
+      ...standIn("Sign in"),
+      close: async () => ({
+        text: `Withdrew your request. Close your request card with ${appTool("close_card")} if it is still up.`,
+      }),
+    });
+    const tools = channel.grant("tools-task", { browser: withdrawing() });
+    const commands = withAppToolWords("commands", () =>
+      channel.grant("commands-task", { browser: withdrawing() }),
+    );
+    const inTools = await shell(tools, ["stop"]);
+    const inCommands = await shell(commands, ["stop"]);
+    expect(inTools.stdout).toContain("with close_card if");
+    expect(inCommands.stdout).toContain("with infinitary-card-axi close if");
+    expect(inCommands.stdout).not.toContain("close_card");
   });
 });

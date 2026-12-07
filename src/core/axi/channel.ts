@@ -55,7 +55,7 @@ import type { BoundTool } from "../session/tools";
 import type { TaskStopsAnswer, TaskStopsCommand } from "../tasks/taskStops";
 import type { AppToolAnswer, AppToolOpInput, BridgeToolSpec } from "./appToolCommands";
 import { appCommandForTool, appToolCommandSpec, isAppToolCommand } from "./appToolRegistry";
-import { type AppToolWordsMode, appToolWordsMode } from "./appToolWords";
+import { type AppToolWordsMode, appToolWordsChosen, withAppToolWords } from "./appToolWords";
 import { answerTaskAxiCommand } from "./cli";
 import type { FeedbackOpInput } from "./feedbackCommands";
 import type { FilesOpInput } from "./fileCommands";
@@ -415,14 +415,16 @@ export class AxiChannel {
         keyFile,
         digest: digestOf(key),
         tools,
-        appToolWords: appToolWordsMode(),
+        appToolWords: appToolWordsChosen() ?? "tools",
         parked: new Map(),
       };
       this.grants.set(taskId, grant);
       this.byDigest.set(grant.digest, grant);
     } else {
       grant.tools = tools;
-      grant.appToolWords = appToolWordsMode();
+      // A grant made outside any session's words, such as a browser's later
+      // start, keeps the words its session's open chose.
+      grant.appToolWords = appToolWordsChosen() ?? grant.appToolWords;
     }
     const bash =
       (this.options.platform ?? hostPlatform()) === "win32"
@@ -801,7 +803,8 @@ export class AxiChannel {
       if (grant.parked.get(parkedKey) === parked) grant.parked.delete(parkedKey);
       return { kind: "earlier", command: parked.command, answer: settled };
     }
-    const work: Promise<OpAnswer> =
+    // Every answer and refusal speaks in the words the task's conversation names the app's tools in.
+    const work: Promise<OpAnswer> = withAppToolWords(grant.appToolWords, () =>
       tool === LOAD_COMMAND
         ? this.load(grant, message, signal)
         : tool === INTEGRATIONS_COMMAND
@@ -824,7 +827,8 @@ export class AxiChannel {
                     ? this.feedback(grant, message, command.cwd)
                     : isAppToolCommand(tool)
                       ? this.appTool(grant, tool, message)
-                      : this.operate(grant, message, command.cwd);
+                      : this.operate(grant, message, command.cwd),
+    );
     // A copy or bridged app-tool verb may outlast the command's process: park it
     // before the 60-second process bound even on shells with no cap (such as
     // Claude's) so a slow write never loses its answer while its effect lands.

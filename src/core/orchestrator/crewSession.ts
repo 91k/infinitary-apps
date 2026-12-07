@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { HERE } from "@shared/deviceNames";
-import { appTool } from "../axi/appToolWords";
+import { appCommandsNote, appToolWordsFor, splitAppCommands } from "../axi/appToolSwitch";
+import { appTool, withAppToolWords } from "../axi/appToolWords";
 import { type AppPaths, crewmateSessionsDir } from "../paths";
 import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import {
@@ -100,6 +101,12 @@ export type CrewmateSpec = CrewmateToolDelegate & {
   fenced?: true;
   /** What its shell carries: its task's commands (docs/axi-commands.md). */
   shell?: TaskShell;
+  /**
+   * Its runtime's switch serves it the bridged app tools as task commands in
+   * its shell instead of tools (docs/axi-commands.md, "The switch"); the
+   * opener sets it only where its shell is granted them.
+   */
+  appCommands?: true;
   /** This computer supports the declared heavy-run command. */
   load?: boolean;
   /** Its shell has `infinitary-stops-axi`, here or on the computer it runs on (docs/leftover-programs.md). */
@@ -275,7 +282,33 @@ export function crewmateSessionSpec(
   spec: CrewmateSpec,
   binding: SessionBinding,
 ): SessionSpec {
+  // An unsafe data reader has no shell, so it is never served commands.
+  const commands = spec.appCommands === true && !spec.fenced;
+  return withAppToolWords(appToolWordsFor(commands), () =>
+    servedCrewmateSpec(paths, spec, binding, commands),
+  );
+}
+
+function servedCrewmateSpec(
+  paths: AppPaths,
+  spec: CrewmateSpec,
+  binding: SessionBinding,
+  commands: boolean,
+): SessionSpec {
   const resume = crewmateResume(spec.resumeToken, binding.backend);
+  // Every tool it binds, wrapped as it is answered, before the prompt names
+  // the commands it holds; the words mode names them in each description.
+  const bound = bindTools(crewmateToolsFor(), spec);
+  const served = spec.openReads ? spec.openReads.serve(bound) : bound;
+  // An answer too long to read whole goes to a file beside the crewmate's
+  // shell; a computer that runs work saves its own (`SessionHost`).
+  const answered =
+    spec.tempDir !== undefined && spec.machineId === LOCAL_MACHINE_ID
+      ? serveAnswerFiles(served, spec.tempDir)
+      : served;
+  const split = commands ? splitAppCommands(answered) : undefined;
+  const tools = split ? split.kept : answered;
+  const commandsNote = split ? appCommandsNote(split.commands) : undefined;
   // The captain's zone as this Mac reads it when the session opens.
   const instructions =
     buildCrewmateSystemPrompt(
@@ -318,17 +351,10 @@ export function crewmateSessionSpec(
       // The captain's language as this Mac's app speaks it when the session opens.
       crewmateLanguage(),
     ) +
+    (commandsNote ? `\n\n${commandsNote}` : "") +
     (spec.machineId === LOCAL_MACHINE_ID
       ? `\n${sourceContext(spec.source, spec.source && sourceIdentity(spec.source))}`
       : "\nThe executing computer supplies its own Infinitary source facts separately. If absent, its source is unknown; never reuse a path from another computer.");
-  const bound = bindTools(crewmateToolsFor(), spec);
-  const served = spec.openReads ? spec.openReads.serve(bound) : bound;
-  // An answer too long to read whole goes to a file beside the crewmate's
-  // shell; a computer that runs work saves its own (`SessionHost`).
-  const tools =
-    spec.tempDir !== undefined && spec.machineId === LOCAL_MACHINE_ID
-      ? serveAnswerFiles(served, spec.tempDir)
-      : served;
   return {
     ...(spec.source ? { homeSource: sourceIdentity(spec.source) } : {}),
     machine: spec.machineId,
@@ -352,6 +378,7 @@ export function crewmateSessionSpec(
     builtins: "coding",
     ...(spec.fenced ? { fenced: true as const } : {}),
     tools,
+    ...(split ? { appCommands: split.commands } : {}),
     ...(spec.shell ? { shell: spec.shell } : {}),
     ...(spec.load ? { load: true } : {}),
     ...(spec.stops ? { stops: true } : {}),

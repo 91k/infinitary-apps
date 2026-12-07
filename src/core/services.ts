@@ -1074,6 +1074,7 @@ export async function createServices(
     jobExit: (_taskId, exit) => void supervisor.watch.deliverJobEnd(exit),
     reopened: (taskId) => supervisor.placedReopened(taskId),
     toolsNow: (taskId) => supervisor.toolsNow(taskId),
+    appToolWordsOf: (taskId) => supervisor.appToolWordsOf(taskId),
     reopenModel: (taskId, machine, attach) => supervisor.reopenModel(taskId, machine, attach),
     modelKept: (taskId, machine) => supervisor.moves.keepsModel(taskId, machine),
     letGo: (taskId, now) =>

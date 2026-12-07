@@ -157245,6 +157245,9 @@
                         "maxLength": 64
                       }
                     },
+                    "appCommands": {
+                      "type": "boolean"
+                    },
                     "resume": {
                       "type": "string",
                       "minLength": 1,

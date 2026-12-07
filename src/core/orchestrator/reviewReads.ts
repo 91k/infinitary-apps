@@ -4,6 +4,7 @@ import {
   validationRevision,
   validationStateRevision,
 } from "@shared/liveValidation";
+import { renderKeptAppToolMentions } from "../axi/appToolWords";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { CrewFacts } from "./crewFacts";
@@ -110,7 +111,8 @@ export class ReviewReads {
       if (firstAssignment) return undefined;
       throw caught;
     });
-    if (!facts) return restarted ? review.prompt || undefined : undefined;
+    if (!facts)
+      return restarted ? renderKeptAppToolMentions(review.prompt) || undefined : undefined;
     if (firstAssignment && !restarted && facts.headSha === review.delivery?.headSha)
       return undefined;
     this.host.options.tasks.delivery.recordChangeEvidence(review.id, {

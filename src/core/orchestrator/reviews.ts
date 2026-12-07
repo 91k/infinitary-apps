@@ -16,6 +16,7 @@ import type { Slot } from "@shared/modelSlots";
 import { REVIEW_VERDICT_OF_CODE, renderFinding } from "@shared/rigor";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
 import { shortTaskTitle } from "@shared/taskTitle";
+import { keepAppToolMentions, renderKeptAppToolMentions } from "../axi/appToolWords";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { capWithOverflow } from "../overflow";
 import { crewmateCardPicturesDir, crewmateEvidenceDir, crewmateSourceCardsDir } from "../paths";
@@ -358,9 +359,9 @@ export class Reviews {
           },
         });
 
-        brief = renderRepairAssessmentBrief(
-          await this.repairFacts(builder, authorization, undecided),
-        );
+        const facts = await this.repairFacts(builder, authorization, undecided);
+        // Kept for its reader, whose words are known only once it opens.
+        brief = keepAppToolMentions(() => renderRepairAssessmentBrief(facts));
         // The host establishes the kind, the way it does a review's: never
         // classified, its basis the builder, delivery machinery under it.
         const asked = withBasisVerdict(this.options.tasks, {
@@ -386,7 +387,7 @@ export class Reviews {
           {
             builder,
             reviewId: assessorId,
-            brief,
+            brief: renderKeptAppToolMentions(brief, "tools"),
             shape: asked,
             route: { ...(avoidProvider ? { avoidProvider } : {}), images },
             started: "repair",
@@ -411,8 +412,13 @@ export class Reviews {
             return;
           routed =
             router && prepared
-              ? decideHeld(router, assessorId, brief, shape, prepared, (bucket) =>
-                  this.host.heldModel(LOCAL_MACHINE_ID, bucket),
+              ? decideHeld(
+                  router,
+                  assessorId,
+                  renderKeptAppToolMentions(brief, "tools"),
+                  shape,
+                  prepared,
+                  (bucket) => this.host.heldModel(LOCAL_MACHINE_ID, bucket),
                 )
               : undefined;
           this.options.tasks.create({

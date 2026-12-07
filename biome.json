@@ -374,6 +374,7 @@
         "!src/core/batches/rebuild.excluded.test.ts",
         "!src/core/orchestrator/baseFollow.test.ts",
         "!src/core/orchestrator/repairLineage.bounded.test.ts",
+        "!src/core/orchestrator/briefWords.bounded.test.ts",
         "!src/core/core.boot.test.ts",
         "!src/core/core.capture.test.ts",
         "!src/core/core.lineWait.test.ts",

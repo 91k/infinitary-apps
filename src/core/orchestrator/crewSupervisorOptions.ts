@@ -327,6 +327,12 @@ export type CrewSupervisorOptions = {
   /** The app build every card observation is stamped with (docs/card-evidence.md). */
   build?: string;
   /**
+   * Whether a runtime's switch serves its crewmates the bridged app tools as
+   * task commands on this build (`appToolCommandsOn`, docs/axi-commands.md,
+   * "The switch"); absent, every crewmate is served tools.
+   */
+  appToolCommands?: (backend: string) => boolean;
+  /**
    * Each backend's session factory (the session contract): a crewmate is
    * the crewmate preset, opened by the factory of the backend its account
    * binds to.

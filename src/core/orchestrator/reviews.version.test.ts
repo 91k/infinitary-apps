@@ -324,17 +324,31 @@ describe("a review bound to the version it read (INF-3141)", () => {
 
   // INF-4201 piece 2 (the captain's approved plan): a restarted reviewer reads its review
   // section once, at the current version, and keeps the rest of its first brief once.
+  // INF-9584 part 6: the same holds for a reviewer whose runtime's switch serves commands.
   it.each([
-    ["the builder's head moved", NEW],
-    ["the head stayed put", OLD],
-  ])("serves a restarted reviewer its brief once when %s", async (_case, head) => {
+    ["the builder's head moved", NEW, false],
+    ["the head stayed put", OLD, false],
+    ["the builder's head moved, served commands", NEW, true],
+    ["the head stayed put, served commands", OLD, true],
+  ])("serves a restarted reviewer its brief once when %s", async (_case, head, commands) => {
     const fresh = fakeCrewmate({
       sessionId: "s2",
       resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
     });
     const builder = fakeCrewmate();
     const reviewer = fakeCrewmate();
-    const env = setup(builder, { crewmates: [reviewer, fresh] });
+    const env = setup(builder, {
+      crewmates: [reviewer, fresh],
+      ...(commands
+        ? {
+            appToolCommands: () => true,
+            taskCommands: {
+              grant: () => ({ env: {}, path: [] }),
+              grantAppTools: () => ({ env: {}, path: [] }),
+            },
+          }
+        : {}),
+    });
     const repo = gitRepo();
     try {
       const { repo: view } = await env.repos.setup({
@@ -378,6 +392,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(prompt.indexOf("This work is grounded in ")).toBeLessThan(
         prompt.indexOf(REVIEW_BRIEF_OPENING),
       );
+      expect(prompt.includes("infinitary-task-axi report")).toBe(commands);
     } finally {
       repo.dispose();
     }

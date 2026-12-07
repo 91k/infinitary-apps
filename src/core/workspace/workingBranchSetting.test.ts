@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { openInMemoryDatabase } from "../storage/db";
+import { git } from "./git";
 import { RepoRegistry } from "./repoRegistry";
 
 // The working branch is a project setting: a name is saved, an empty value
@@ -30,5 +31,30 @@ describe("working branch setting", () => {
     );
     expect(() => registry.configure(repo.id, { workingBranch: "-bad" })).toThrow(/branch name/i);
     expect(registry.get(repo.id)?.workingBranch).toBe("staging");
+  });
+
+  // The approved plan: "A branch missing where the project lives refuses the save".
+  it("refuses saving a branch missing where the project lives, in the folder or on origin", async () => {
+    vi.stubEnv("HOME", scratchDir("working-branch-home-"));
+    vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null");
+    vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+    db = openInMemoryDatabase();
+    const registry = new RepoRegistry(db, scratchDir("working-branch-fleet-"));
+    const { repo } = await registry.setup({ kind: "init", name: "meter" });
+    const missing = "staging is not a branch where this project lives, so work cannot start from it.";
+    await expect(registry.checkDetails(repo.id, { workingBranch: "staging" })).rejects.toThrow(
+      missing,
+    );
+    await git(repo.path, ["branch", "staging"]);
+    await registry.checkDetails(repo.id, { workingBranch: "staging" });
+
+    const origin = scratchDir("working-branch-origin-");
+    await git(origin, ["init", "--quiet", "--bare"]);
+    await git(repo.path, ["remote", "add", "origin", origin]);
+    await expect(registry.checkDetails(repo.id, { workingBranch: "staging" })).rejects.toThrow(
+      missing,
+    );
+    await git(repo.path, ["push", "--quiet", "origin", "staging"]);
+    await registry.checkDetails(repo.id, { workingBranch: "staging" });
   });
 });

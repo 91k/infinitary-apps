@@ -12,8 +12,8 @@ const route = (rest: string): ApiRoute => ({
   own: true,
 });
 
-// A seat or panel write names a repository in its route, not a task, so the
-// working branch it must protect is the registered project's, not the task's.
+// Every write, a task's, a seat's or a panel's, names a repository in its
+// route, so the working branch it must protect is that registered project's.
 describe("routeWorkingBranches", () => {
   it("protects the working branch of the project the route names, and not another project's", async () => {
     const protect = routeWorkingBranches(

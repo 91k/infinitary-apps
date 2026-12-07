@@ -23,6 +23,7 @@ import { type PlanItem, planOf, readPlanItems } from "@shared/taskPlan";
 import { taskTitleRefusal } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import { parseWithZodRefusal } from "@shared/zodRefusal";
+import { appTool } from "../axi/appToolWords";
 import { crewmateCardPicturesDir } from "../paths";
 import {
   verifyKeptValidationEvidence,
@@ -37,7 +38,7 @@ import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { resultRefusal } from "../tasks/taskResult";
 import { TaskService } from "../tasks/taskService";
 import type { ReportDeclaration } from "../tasks/taskTurns";
-import { CREWMATE_ANSWER_ASK } from "./answerDelivery";
+import { crewmateAnswerAsk } from "./answerDelivery";
 import type { AskEnding } from "./askEnding";
 import { cardEmitter, crewmateCardId } from "./cardEmit";
 import type { CardService } from "./cardService";
@@ -354,7 +355,7 @@ export class ReportIntake {
       );
     if (input.kind === "decision")
       throw new Error(
-        "Bind validation permission with emit_card.validation_request so the shown offer carries its exact facts; a report cannot attach permission to an unrelated card.",
+        `Bind validation permission with ${appTool("emit_card")}.validation_request so the shown offer carries its exact facts; a report cannot attach permission to an unrelated card.`,
       );
     // A takeover at the very commit an earlier task's review passed carries
     // that pass and its accepted proof first (INF-6536 finding 3): proof
@@ -488,7 +489,7 @@ export class ReportIntake {
     // message reports finished with no card answering it, so its crewmate
     // is asked once for that card; a second finished report is its reason.
     if (declaration?.finished && this.host.askEnding.crewmateStep(task.id).length > 0) {
-      throw new Error(CREWMATE_ANSWER_ASK);
+      throw new Error(crewmateAnswerAsk());
     }
     const heldSummary = summary?.replace(/\s+/g, " ").trim();
     const { linked, responseReceipts } = this.options.tasks.atomic(
@@ -605,7 +606,7 @@ export class ReportIntake {
     if (plan && planOpen(plan))
       // i18n-exempt: a receipt served to the crewmate's model, never shown to a person
       receipt.push(
-        `Your ${savedPlanText(plan, this.options.now?.() ?? Date.now())}. If your work has moved past it, send the whole list with note_progress.`,
+        `Your ${savedPlanText(plan, this.options.now?.() ?? Date.now())}. If your work has moved past it, send the whole list with ${appTool("note_progress")}.`,
       );
     return receipt.join(" ");
   }
@@ -980,7 +981,7 @@ export class ReportIntake {
     // A reader's plan labels would reach the first mate unmarked: its line is kept, its plan never.
     if (reader && plan !== undefined)
       throw new Error(
-        "Nothing was noted. An unsafe data reader sends note_progress with text only, never a plan.",
+        `Nothing was noted. An unsafe data reader sends ${appTool("note_progress")} with text only, never a plan.`,
       );
     let items: PlanItem[] | undefined;
     if (plan !== undefined) {

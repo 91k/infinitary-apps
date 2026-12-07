@@ -59,7 +59,7 @@ import {
   crewmateResumeToken,
 } from "../orchestrator/crewSession";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
-import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
+import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import type { SecretsCatalog, SecretsCommand } from "../secrets/requests";
 import { type SelfSourceReader, sourceContext } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
@@ -894,7 +894,8 @@ export class SessionHost {
         held.openReads.serve(
           bindTools(
             (
-              this.options.tools ?? CREWMATE_TOOLS.filter((tool) => FORWARDED_TOOLS.has(tool.name))
+              this.options.tools ??
+              crewmateToolsFor().filter((tool) => FORWARDED_TOOLS.has(tool.name))
             ).filter((tool) => spec.tools.includes(tool.name)),
             {
               ...toolCallbacks(this.asks(held), folders, this.options),

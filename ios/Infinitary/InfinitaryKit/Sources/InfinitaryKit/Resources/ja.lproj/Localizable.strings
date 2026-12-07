@@ -54,7 +54,6 @@
 "accountsCodeStepWaiting" = "%1$@ を待っています...";
 "accountsConnectAddAnother" = "%1$@ アカウントをもう1つ追加";
 "accountsConnectAddressCopied" = "アドレスをコピーしました。";
-"accountsConnectAntigravityLoginOn" = "Antigravity は %1$@ のログインを使います";
 "accountsConnectAntigravityLoginThere" = "Antigravity はそちらのログインを使います";
 "accountsConnectBrowser" = "ブラウザでサインイン";
 "accountsConnectCancel" = "キャンセル";

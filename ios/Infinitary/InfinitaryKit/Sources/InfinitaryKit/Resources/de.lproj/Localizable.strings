@@ -54,7 +54,6 @@
 "accountsCodeStepWaiting" = "Warten auf %1$@ ...";
 "accountsConnectAddAnother" = "Weiteres %1$@-Konto hinzufügen";
 "accountsConnectAddressCopied" = "Adresse kopiert.";
-"accountsConnectAntigravityLoginOn" = "Antigravity nutzt die Anmeldung auf %1$@";
 "accountsConnectAntigravityLoginThere" = "Antigravity nutzt die Anmeldung dort";
 "accountsConnectBrowser" = "Mit deinem Browser anmelden";
 "accountsConnectCancel" = "Abbrechen";

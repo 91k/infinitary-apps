@@ -54,7 +54,6 @@
   {"said":{"m":"accountsCodeStepWaiting","a":{"site":"‹site›"}},"words":"Waiting for ‹site›..."},
   {"said":{"m":"accountsConnectAddAnother","a":{"provider":"‹provider›"}},"words":"Add another ‹provider› account"},
   {"said":{"m":"accountsConnectAddressCopied"},"words":"Address copied."},
-  {"said":{"m":"accountsConnectAntigravityLoginOn","a":{"here":"‹here›"}},"words":"Antigravity uses the login on ‹here›"},
   {"said":{"m":"accountsConnectAntigravityLoginThere"},"words":"Antigravity uses the login there"},
   {"said":{"m":"accountsConnectBrowser"},"words":"Sign in with your browser"},
   {"said":{"m":"accountsConnectCancel"},"words":"Cancel"},

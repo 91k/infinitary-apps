@@ -8346,36 +8346,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Address copied.`;
   }
-  function accountsConnectAntigravityLoginOn(input2) {
-    const here = input2.here;
-    switch (currentLanguage()) {
-      case "ar":
-        return `يستخدم Antigravity تسجيل الدخول على ${here}`;
-      case "de":
-        return `Antigravity nutzt die Anmeldung auf ${here}`;
-      case "es":
-        return `Antigravity usa el inicio de sesión de ${here}`;
-      case "fr":
-        return `Antigravity utilise la connexion de ${here}`;
-      case "ja":
-        return `Antigravity は ${here} のログインを使います`;
-      case "ko":
-        return `Antigravity는 ${here}의 로그인을 사용해요`;
-      case "pt-BR":
-        return `O Antigravity usa o login de ${here}`;
-      case "vi":
-        return `Antigravity dùng tài khoản đăng nhập trên ${here}`;
-      case "zh-Hans":
-        return `Antigravity 使用 ${here} 上的登录`;
-      case "zh-Hant":
-        return `Antigravity 使用 ${here} 上的登入`;
-      case "en-XA":
-        return `[Åñţîĝŕáṽîţý ûšéš ţĥé ļöĝîñ öñ ${here} ~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮Antigravity uses the login on ‬${here}`;
-    }
-    return `Antigravity uses the login on ${here}`;
-  }
   function accountsConnectAntigravityLoginThere() {
     switch (currentLanguage()) {
       case "ar":
@@ -164914,7 +164884,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCodeStepWaiting,
     accountsConnectAddAnother,
     accountsConnectAddressCopied,
-    accountsConnectAntigravityLoginOn,
     accountsConnectAntigravityLoginThere,
     accountsConnectBrowser,
     accountsConnectCancel,
@@ -169937,7 +169906,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCodeStepWaiting": ["site"],
     "accountsConnectAddAnother": ["provider"],
     "accountsConnectAddressCopied": [],
-    "accountsConnectAntigravityLoginOn": ["here"],
     "accountsConnectAntigravityLoginThere": [],
     "accountsConnectBrowser": [],
     "accountsConnectCancel": [],

@@ -54,7 +54,6 @@
 "accountsCodeStepWaiting" = "في انتظار %1$@...";
 "accountsConnectAddAnother" = "إضافة حساب %1$@ آخر";
 "accountsConnectAddressCopied" = "تم نسخ العنوان.";
-"accountsConnectAntigravityLoginOn" = "يستخدم Antigravity تسجيل الدخول على %1$@";
 "accountsConnectAntigravityLoginThere" = "يستخدم Antigravity تسجيل الدخول هناك";
 "accountsConnectBrowser" = "تسجيل الدخول عبر متصفحك";
 "accountsConnectCancel" = "إلغاء";

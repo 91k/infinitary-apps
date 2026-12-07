@@ -623,7 +623,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       verdict: Type.Optional(
         Type.String({
           description:
-            "One line for a filing left planned: what waiting costs, who pays it and what would start it. The captain reads it on the record. Empty clears.",
+            "One line for a filing left for the captain's Start: why it waits for their Start and what waiting costs. The captain reads it on its Backlog row. Empty clears.",
         }),
       ),
     }),

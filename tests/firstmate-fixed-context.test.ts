@@ -483,9 +483,9 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
     says: "from npm (a package, optionally @version), a git address (optionally #tag, branch or commit), or a folder on this computer",
   },
   {
-    rule: "a filing left planned carries one line on its record",
+    rule: "a filing left for the captain's Start carries one line on its Backlog row (#690's plan, part 2)",
     home: { tool: "update_task", parameter: "verdict" },
-    says: "One line for a filing left planned: what waiting costs, who pays it and what would start it. The captain reads it on the record.",
+    says: "One line for a filing left for the captain's Start: why it waits for their Start and what waiting costs. The captain reads it on its Backlog row.",
   },
   // Taken out of a tool's text, where the core already says it.
   {

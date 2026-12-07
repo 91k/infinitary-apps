@@ -426,7 +426,7 @@ Both register through `CrewmateSpec.onFollowup` / `onProgress`.
 The quiet ledger (FI3-152, direction A) is how the captain hears about those filings without a card.
 Charted's header counts crew-filed rows not yet opened (`captain_opened_at`; opening the record clears it).
 The row's word is `found on <origin key>`.
-The record card shows the filing's why and the first mate's `verdict` (one line, `update_task verdict` when leaving it planned).
+The record card shows the filing's why and the first mate's `verdict` (one line, `update_task verdict` when leaving it for the captain's Start: why it waits for their Start and what waiting costs).
 A crew filing - open, unstarted work on request with a crewmate's `discovered-from` edge, which the captain did not stop, the first mate was not assigned and no merge waits on as a side-effect task - carries a filing state worked out at every read and never stored (`crewFilingStateOf`, `src/core/tasks/queueWait.ts`): `unread` while it has no verdict, `yours` once it has one.
 Its wait, on hover, on the board tile, in the record's header and in the first mate's `tasks` reader, reads "Your first mate has not looked at it yet" or "Waits for your Start" instead of the first mate's go, and the view's `crewFiling` carries the state and the verdict, which the hover summary and the board tile show.
 Every other on-request row keeps its wait.
@@ -453,7 +453,8 @@ What counts is a judgment, so it lives in the crewmate's and the first mate's in
 
 On the report the first mate triages each filing.
 A repeat is dropped as covered (`update_task drop`, its reason naming the covering key) once anything it adds is in the kept task's goal.
-The rest start when ready, are dropped, or stay planned at the priority they deserve, with a verdict saying what waiting costs and who pays it, and what would start them.
+The rest get one of four outcomes: one the first mate would start itself starts now or is queued when-ready behind the work it waits on; one only the captain's call starts stays planned at the priority it deserves, with a verdict saying why it waits for their Start and what waiting costs; or it is dropped.
+A filing that gets none of them after its report was handled brings the first mate back once (`docs/report-sort.md`, "A crew filing nobody judged").
 Optional ideas reach the captain only when they merit the captain's choice: together, in one decision card after the report that names them, and only the ones the captain picks become tasks.
 
 When a report says its change covers open tasks nobody started, the first mate links each to wait on the reporting task (`link_tasks blocks`) and leaves it on request.
@@ -461,7 +462,7 @@ A captain's merge that goes through wakes the first mate only when it frees open
 It then drops a covered task only when the merge met its whole goal, removing that task's `blocks` links first so nothing is left waiting on a dropped row.
 Partial or unsure ones stay, with a verdict; nothing cascades into children, and started work is never dropped this way.
 
-Nothing is dropped by age, and no queue, timer, expiry or count decides what stays.
+Nothing is dropped by age, and no queue, timer, expiry or count of the host's own decides what stays: the next-move check only notices a filing with no outcome.
 At a release cut the first mate re-verifies crew-filed rows older than the last release against the main line before a drop (`docs/alpha.md`, "Activating the channels").
 The review names each key it checked, that key's fate, and the keys left unchecked; a row not re-verified stays.
 

@@ -185,6 +185,15 @@ export class TaskTurns {
     private readonly tasks: TaskService,
   ) {}
 
+  /**
+   * When the task's turn first ended at or after a moment, such as a
+   * follow-up it filed: its report, or the failure a provider-failed turn
+   * records instead.
+   */
+  firstTurnEndAtSince(id: string, since: number): number | undefined {
+    return this.writer.events.firstAtSince(id, ["report", "failed"], since);
+  }
+
   setActivity(id: string, activity: TaskActivity): void {
     const run = this.writer.write(() =>
       this.writer.patch(id, { activity, updatedAt: this.writer.now() }),

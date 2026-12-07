@@ -142,7 +142,10 @@ describe("selective filing reaches every agent that acts on it", () => {
   it("has the Firstmate weed out repeats, keep a filing with a reason, offer optional ideas together, and check what a merge covered", () => {
     const core = FIRSTMATE_PROMPT_CORE;
     expect(core).toContain("Search tasks first; drop a repeat as covered");
-    expect(core).toContain("leave planned with a verdict and priority");
+    // #690's plan, part 2: a filing stays planned only for the captain's call.
+    expect(core).toContain(
+      "start or queue one you would start yourself (update_task start_now, or start_policy when-ready with blocked_by), leave one planned with a verdict and priority only for the captain's call",
+    );
     expect(core).toContain("Optional ideas stay unfiled unless the captain picks them");
     expect(core).toContain("offer worthwhile choices on one decision card.");
     // A captain's merge wakes the first mate only when it fails or frees work
@@ -154,7 +157,7 @@ describe("selective filing reaches every agent that acts on it", () => {
     expect(core).toContain("removing blocks links first. Partial or unsure tasks stay");
     expect(core).toContain("naming each key checked, its fate and those unchecked");
     expect(updateParameters.properties.verdict?.description).toContain(
-      "what waiting costs, who pays it and what would start it",
+      "why it waits for their Start and what waiting costs. The captain reads it on its Backlog row.",
     );
     expect(updateParameters.properties.reason?.description).toContain("covered by its key");
   });

@@ -45,6 +45,7 @@ A missing program, an older one, one that says it has no MCP over HTTP or never 
 
 The Agent Client Protocol is JSON-RPC 2.0, one message per line on the program's stdin and stdout (`acpConnection.ts`).
 A session opens with `session/new`, or reopens its recorded conversation with `session/resume` (or `session/load` on a program that offers only that), and chooses its model and thinking level with `session/set_config_option`.
+Each model offers its own thinking levels, and `session/new` lists only the opening model's, so after switching models the session reads the levels from the program's next full option list (the switch's answer or a `config_option_update`); it sends the asked level or the nearest below it the chosen model offers, sends none when that model offers none or the program never lists its levels, and clips each later turn's level to the same list.
 Each of those exchanges, and `initialize`, waits two minutes at most for the program's answer; a program that stays silent is stopped and the session refused, so a hung program never holds the task.
 A recorded conversation the program cannot reopen starts a new one; the session then names the new conversation, and the crew carries it as a conversation that could not be reopened: a note on the task's record, and the restart notice with the brief on its first prompt (`CrewSessions.openCrewmate`).
 A turn is one `session/prompt`; the program streams `session/update` notifications for words, thinking and tool calls, and answers the prompt with its stop reason and usage.

@@ -66,7 +66,7 @@ This is a transport lifetime, not the account Pause policy.
   This cannot identify every internal service or protect against a malicious approved server.
 - HTTPS explicitly uses Node's bundled normal roots with hostname/chain/expiry checks.
   Ambient extra roots and global-agent modifications do not grant approval.
-  Private HTTPS may append explicitly reviewed, locally supplied public PEM CAs to this transport only.
+  Private HTTPS may append explicitly reviewed, locally supplied public CAs to this transport only ("Organization certificates" below).
   Private keys, remote downloads and client certificates are refused.
   There is no certificate bypass.
 - The only request operations are `models` and `model/info` (GET), `chat/completions`, `responses` and `messages` (POST).
@@ -317,6 +317,25 @@ Pi resolves supported levels, then the first mate applies its existing visible l
 Cache retention is opt-in and independent of Responses storage consent; no-cache requests carry no retention key, though the server may cache automatically.
 A requested session cache key never becomes server-saved conversation continuation or an affinity header.
 The one routing header sent is OpenCode's: a connection whose address is `opencode.ai` or one of its subdomains sends `x-opencode-session` on every check and chat request, carrying the conversation's ID (the check's own fingerprint during Save), because OpenCode refuses generation requests without it; a header of that name the person added is sent instead, and the model list never carries it.
+
+## Organization certificates
+
+A private HTTPS connection may trust its organization's own CA certificates, for that connection alone.
+The form's **Organization certificates** field appears when Save fails on an untrusted certificate in the organization class, and stays while a file is chosen or a saved connection keeps its certificates.
+
+- The form reads the chosen file's bytes (`customCertificateText` in `src/shared/customCertificateFile.ts`): PEM text as it is, UTF-16 text by its byte order mark, and a binary DER certificate, Windows' default `.cer` export, as one PEM block.
+  A file or the text made from it over 64 KiB is refused in the form.
+- The core reviews the text locally and sends nothing (`reviewCustomApiCertificateFile` in `customApiCertificates.ts`).
+  Outside certificate blocks it ignores blank lines, OpenSSL's `Bag Attributes` with its indented lines, `subject=` and `issuer=` lines, and `#` comment lines; any other line, or any other `BEGIN` block, refuses the file.
+- In the file, a server's own certificate (not a CA), a CA that has expired or is not valid yet, and a second copy of a certificate are left out.
+  The review names each by subject and reason (`skipped`), beside the CAs shown for approval.
+- A file is refused whole only for a closed reason, `certificateRefusal` (`customCertificateRefusalSchema`): unreadable, a private key, a PKCS #7 bundle (text, or binary by its signedData identifier), only server certificates, only expired or not yet valid CAs, more than 8 CAs, a duplicate (saved material only), or over 64 KiB.
+  The review answers the reason as data with category `certificate-policy`, never a thrown sentence, and `customApiFailures.ts` words each one in the person's language under the field.
+  A computer on an older version still throws its one sentence; the form shows its own "could not be read" sentence instead.
+- The review returns the kept CAs alone as PEM (`pem`), and Save sends that with the fingerprints the person approved, never the chosen file.
+  Saved material must hold only valid CAs, in the approved order: `approvedCustomApiCertificates` refuses anything else, and a CA that later expires refuses the connection's requests until a new file is approved.
+- Trust stays per connection, private mode only and appended to Node's normal roots, with hostname, chain and expiry checks on and no bypass.
+  The integration test reads files `tests/fixtures/custom-api-certificates/make-certs.sh` writes in the shapes exports take, and checks across every file of up to four certificates that only reviewed, approved, valid CAs are trusted, on a private connection only.
 
 ## Extra request headers
 

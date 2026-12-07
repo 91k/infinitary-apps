@@ -1057,9 +1057,6 @@ export const BASELINE: Record<string, Record<string, string>> = {
   "src/core/pi/cardTool.ts": {
     STABLE_CARD_ID_MAX: "refused in words naming 64; choose a shorter kebab-case id",
   },
-  "src/core/pi/customApiCertificates.ts": {
-    MAX_CERTIFICATES: "refused with a generic certificate sentence that names no bound",
-  },
   "src/core/quota/fetchQuota.ts": {
     CLAUDE_RATE_LIMIT_BACKOFF_MS: "waited out (or a longer retry-after); the last reading serves",
   },
@@ -1113,6 +1110,8 @@ export const BASELINE: Record<string, Record<string, string>> = {
     PASTE_FILES_MAX: "refused in a notice: up to 4 files; send, then add the rest",
   },
   "src/shared/customApi.ts": {
+    CUSTOM_API_MAX_CERTIFICATES:
+      "the file is refused with a sentence naming the bound; choose a file with fewer CAs",
     CUSTOM_API_MAX_HEADERS: "Add header hides at 20; Save refuses more, words name no count",
   },
   "src/shared/keymap.ts": {

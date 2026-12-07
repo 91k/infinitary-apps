@@ -245,6 +245,8 @@ export const customHeaderInputSchema = z.object({
   secret: z.boolean(),
 });
 export type CustomHeaderInput = z.infer<typeof customHeaderInputSchema>;
+/** The most CA certificates one private connection trusts. */
+export const CUSTOM_API_MAX_CERTIFICATES = 8;
 export const CUSTOM_API_MAX_HEADERS = 20;
 export const customApiInputSchema = z.object({
   label: z.string().trim().min(1).max(64),
@@ -376,10 +378,34 @@ export const customCertificateViewSchema = z.object({
   validFrom: z.string(),
   validTo: z.string(),
 });
+export type CustomCertificateView = z.infer<typeof customCertificateViewSchema>;
+/** Why a chosen certificate file is refused whole; the form words each one. */
+export const customCertificateRefusalSchema = z.enum([
+  "unreadable",
+  "private-key",
+  "pkcs7",
+  "server-only",
+  "expired",
+  "too-many",
+  "duplicate",
+  "too-large",
+]);
+export type CustomCertificateRefusal = z.infer<typeof customCertificateRefusalSchema>;
+/** A certificate in a chosen file that is left out: never shown for approval, saved or trusted. */
+export const customCertificateSkipSchema = z.object({
+  subject: z.string(),
+  reason: z.enum(["server", "expired", "duplicate"]),
+});
+export type CustomCertificateSkip = z.infer<typeof customCertificateSkipSchema>;
 export const customApiReviewSchema = z.object({
   destination: z.string(),
   certificates: z.array(customCertificateViewSchema),
   suggestion: z.string().optional(),
+  skipped: z.array(customCertificateSkipSchema).optional(),
+  /** The reviewed CA certificates alone, as PEM: what Save sends in place of the file. */
+  pem: z.string().optional(),
+  /** The file was refused whole (category `certificate-policy`), for this reason. */
+  certificateRefusal: customCertificateRefusalSchema.optional(),
 });
 export type CustomApiReview = z.infer<typeof customApiReviewSchema>;
 export const customApiViewSchema = z.object({

@@ -24,6 +24,7 @@ import { customCheckRetry, customChecksAtOnce, runCustomChecks } from "@shared/c
 import type { AccountRef } from "../accounts/accountBackend";
 import {
   approvedCustomApiCertificates,
+  reviewCustomApiCertificateChoice,
   reviewCustomApiCertificates,
 } from "./customApiCertificates";
 import {
@@ -280,12 +281,12 @@ export class CustomApiAccountOwner {
   }
 
   review(baseUrl: string, mode: CustomApiInput["mode"], pem?: string): CustomApiReview {
-    const certificates = pem?.trim() ? reviewCustomApiCertificates(pem) : [];
+    const file = pem?.trim() ? reviewCustomApiCertificateChoice(pem) : { certificates: [] };
     try {
-      return { destination: normalizeCustomApiBase(baseUrl, mode).baseUrl, certificates };
+      return { destination: normalizeCustomApiBase(baseUrl, mode).baseUrl, ...file };
     } catch (error) {
       if (error instanceof CustomApiError && error.baseSuggestion)
-        return { destination: "", certificates, suggestion: error.baseSuggestion };
+        return { destination: "", ...file, suggestion: error.baseSuggestion };
       throw error;
     }
   }

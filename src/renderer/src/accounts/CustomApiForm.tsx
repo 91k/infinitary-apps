@@ -2,7 +2,6 @@ import {
   CUSTOM_API_MAX_HEADERS,
   type CustomApiAddress,
   type CustomApiConnectInput,
-  type CustomApiReview,
   type CustomApiView,
   type CustomCapabilityProfile,
   type CustomListedModel,
@@ -33,6 +32,11 @@ import { formatList, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { FirstmateChoice } from "./CustomApiFirstmate";
 import { CustomCacheField } from "./CustomCacheField";
+import {
+  type CertificateChoice,
+  CustomCertificatesField,
+  noCertificates,
+} from "./CustomCertificatesField";
 import { CustomCheckedOnHome } from "./CustomCheckedOnHome";
 import { CustomListedModels } from "./CustomModelPicker";
 import { CustomModelPrice, type PriceText, priceText, typedCost } from "./CustomModelPrice";
@@ -362,10 +366,8 @@ export function CustomApiForm({
     ...(original?.certificates.length ? { certificates: original.baseUrl } : {}),
     ...(original?.addressException ? { exception: original.baseUrl } : {}),
   });
-  const [pem, setPem] = useState("");
-  const [keepCertificates, setKeepCertificates] = useState(Boolean(original?.certificates.length));
-  const [certificates, setCertificates] = useState<CustomApiReview["certificates"]>(
-    original?.certificates ?? [],
+  const [certs, setCerts] = useState<CertificateChoice>(() =>
+    noCertificates(Boolean(original?.certificates.length), original?.certificates),
   );
   const [certificateAsked, setCertificateAsked] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -424,7 +426,7 @@ export function CustomApiForm({
   const namedHeaders = headers.filter((header) => header.name.trim());
   const sameAddressEdit = Boolean(original) && sameAddress;
   const showCertificates =
-    network === "private" && !http && (certificateAsked || Boolean(pem) || keepCertificates);
+    network === "private" && !http && (certificateAsked || Boolean(certs.pem) || certs.keep);
 
   // Any change to the form makes the last attempt's draft stale.
   const edited = (...fields: Field[]) => {
@@ -539,7 +541,7 @@ export function CustomApiForm({
   };
 
   const connectInput = (rows: FormModel[], destination: string): CustomApiConnectInput => {
-    const certificatesKept = keepCertificates && sameAddress;
+    const certificatesKept = certs.keep && sameAddress;
     return {
       // The connection's name when none was typed, kept in the language it was saved in.
       label: label.trim() || m.accountsConnectCustomApi(),
@@ -557,12 +559,12 @@ export function CustomApiForm({
       unencryptedLocalApproved: approved("http") || httpRemembered,
       // The person's exception for this address's DNS answers, bound to the address shown.
       ...(approved("exception") ? { addressException: destination } : {}),
-      ...(pem || certificatesKept
+      ...(certs.pem || certificatesKept
         ? {
             certificates: {
-              pem,
+              pem: certs.pem,
               fingerprints: approved("certificates")
-                ? certificates.map((certificate) => certificate.fingerprint)
+                ? certs.certificates.map((certificate) => certificate.fingerprint)
                 : [],
             },
           }
@@ -1364,93 +1366,18 @@ export function CustomApiForm({
           {fieldError("headers")}
         </details>
         {showCertificates && (
-          <fieldset className="fm-custom-box" data-custom-certificates>
-            <legend>{m.accountsCustomApiCertificatesTitle()}</legend>
-            <p className="fm-custom-hint">{m.accountsCustomApiCertificatesHint()}</p>
-            <label htmlFor={`${id}-ca`}>{m.accountsCustomApiChooseCertificate()}</label>
-            <input
-              id={`${id}-ca`}
-              type="file"
-              accept=".pem,.crt,.cer"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                edited("certificates");
-                if (!file || file.size > 65536) {
-                  setPem("");
-                  setErrors((current) => ({
-                    ...current,
-                    certificates: m.accountsCustomApiCertificateTooLarge(),
-                  }));
-                  return;
-                }
-                void file.text().then(async (text) => {
-                  setPem(text);
-                  setKeepCertificates(false);
-                  setApprovals((current) => ({ ...current, certificates: undefined }));
-                  try {
-                    const reviewed = await api.review(
-                      line.destination ?? baseUrl.trim(),
-                      "private",
-                      text,
-                    );
-                    setCertificates(reviewed.certificates);
-                  } catch (caught) {
-                    setCertificates([]);
-                    setErrors((current) => ({
-                      ...current,
-                      certificates:
-                        caught instanceof Error
-                          ? caught.message
-                          : m.accountsCustomApiCertificateUnreadable(),
-                    }));
-                  }
-                });
-              }}
-            />
-            {certificates.length > 0 && (
-              <>
-                <ul className="fm-custom-certificates">
-                  {certificates.map((certificate) => (
-                    <li key={certificate.fingerprint}>
-                      <p>{certificate.subject}</p>
-                      <p className="fm-custom-hint">
-                        {m.accountsCustomApiIssuer({
-                          issuer: certificate.issuer,
-                          from: certificate.validFrom,
-                          to: certificate.validTo,
-                        })}
-                      </p>
-                      <p className="fm-custom-mono">{certificate.fingerprint}</p>
-                    </li>
-                  ))}
-                </ul>
-                <label className="fm-custom-choice">
-                  <input
-                    type="checkbox"
-                    checked={approved("certificates")}
-                    onChange={(event) => approve("certificates", event.target.checked)}
-                  />
-                  {m.accountsCustomApiApproveCertificates()}
-                </label>
-              </>
-            )}
-            {(pem || keepCertificates) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  edited("certificates");
-                  setPem("");
-                  setKeepCertificates(false);
-                  setCertificates([]);
-                  setApprovals((current) => ({ ...current, certificates: undefined }));
-                }}
-              >
-                {m.accountsCustomApiRemoveCertificate()}
-              </Button>
-            )}
-            {fieldError("certificates")}
-          </fieldset>
+          <CustomCertificatesField
+            id={id}
+            review={api.review}
+            destination={line.destination ?? baseUrl.trim()}
+            choice={certs}
+            onChoice={setCerts}
+            approved={approved("certificates")}
+            onApprove={(on) => approve("certificates", on)}
+            onError={(text) => setErrors((current) => ({ ...current, certificates: text }))}
+            onEdited={() => edited("certificates")}
+            error={fieldError("certificates")}
+          />
         )}
         {protocol === "openai-responses" && (
           <label className="fm-custom-choice" data-custom-storage>

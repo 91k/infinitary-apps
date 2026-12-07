@@ -10062,6 +10062,297 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Choose a valid public CA certificate and approve it for this connection.`;
   }
+  function accountsCustomApiCertificateRefusedDuplicate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على الشهادة نفسها أكثر من مرة.`;
+      case "de":
+        return `Diese Datei enthält dasselbe Zertifikat mehr als einmal.`;
+      case "es":
+        return `Este archivo contiene el mismo certificado más de una vez.`;
+      case "fr":
+        return `Ce fichier contient plusieurs fois le même certificat.`;
+      case "ja":
+        return `このファイルには同じ証明書が複数含まれています。`;
+      case "ko":
+        return `이 파일에는 같은 인증서가 두 번 이상 들어 있어요.`;
+      case "pt-BR":
+        return `Este arquivo contém o mesmo certificado mais de uma vez.`;
+      case "vi":
+        return `Tệp này chứa cùng một chứng chỉ nhiều lần.`;
+      case "zh-Hans":
+        return `此文件多次包含同一个证书。`;
+      case "zh-Hant":
+        return `這個檔案多次含有同一個憑證。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ţĥé šáɱé çéŕţîƒîçáţé ɱöŕé ţĥáñ öñçé. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds the same certificate more than once.‬`;
+    }
+    return `This file holds the same certificate more than once.`;
+  }
+  function accountsCustomApiCertificateRefusedExpired() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل شهادات CA في هذا الملف منتهية الصلاحية أو لم تصبح صالحة بعد.`;
+      case "de":
+        return `Jedes CA-Zertifikat in dieser Datei ist abgelaufen oder noch nicht gültig.`;
+      case "es":
+        return `Todos los certificados de CA de este archivo han caducado o aún no son válidos.`;
+      case "fr":
+        return `Tous les certificats CA de ce fichier ont expiré ou ne sont pas encore valides.`;
+      case "ja":
+        return `このファイルの CA 証明書はすべて期限切れか、まだ有効になっていません。`;
+      case "ko":
+        return `이 파일의 모든 CA 인증서가 만료됐거나 아직 유효하지 않아요.`;
+      case "pt-BR":
+        return `Todos os certificados de CA deste arquivo expiraram ou ainda não são válidos.`;
+      case "vi":
+        return `Mọi chứng chỉ CA trong tệp này đều đã hết hạn hoặc chưa có hiệu lực.`;
+      case "zh-Hans":
+        return `此文件中的每个 CA 证书都已过期或尚未生效。`;
+      case "zh-Hant":
+        return `這個檔案裡的每個 CA 憑證都已過期或尚未生效。`;
+      case "en-XA":
+        return `[Éṽéŕý ÇÅ çéŕţîƒîçáţé îñ ţĥîš ƒîļé ĥáš éẋþîŕéð öŕ îš ñöţ ṽáļîð ýéţ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every CA certificate in this file has expired or is not valid yet.‬`;
+    }
+    return `Every CA certificate in this file has expired or is not valid yet.`;
+  }
+  function accountsCustomApiCertificateRefusedPkcs7() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه حزمة PKCS #7. صدِّر شهادة CA وحدها في ملف ‎.cer أو ‎.pem.`;
+      case "de":
+        return `Das ist ein PKCS-#7-Paket. Exportier das CA-Zertifikat allein als .cer- oder .pem-Datei.`;
+      case "es":
+        return `Es un paquete PKCS #7. Exporta el certificado de CA por separado como archivo .cer o .pem.`;
+      case "fr":
+        return `Il s’agit d’un lot PKCS #7. Exportez le certificat CA seul, dans un fichier .cer ou .pem.`;
+      case "ja":
+        return `これは PKCS #7 バンドルです。CA 証明書だけを .cer または .pem ファイルとして書き出してください。`;
+      case "ko":
+        return `PKCS #7 묶음 파일이에요. CA 인증서만 .cer 또는 .pem 파일로 내보내세요.`;
+      case "pt-BR":
+        return `Este é um pacote PKCS #7. Exporte o certificado de CA sozinho como arquivo .cer ou .pem.`;
+      case "vi":
+        return `Đây là một gói PKCS #7. Hãy xuất riêng chứng chỉ CA thành tệp .cer hoặc .pem.`;
+      case "zh-Hans":
+        return `这是一个 PKCS #7 证书包。请把 CA 证书单独导出为 .cer 或 .pem 文件。`;
+      case "zh-Hant":
+        return `這是 PKCS #7 憑證包。請把 CA 憑證單獨匯出成 .cer 或 .pem 檔案。`;
+      case "en-XA":
+        return `[Ţĥîš îš á ÞĶÇŠ #7 ƀûñðļé. Éẋþöŕţ ţĥé ÇÅ çéŕţîƒîçáţé öñ îţš öŵñ áš á .çéŕ öŕ .þéɱ ƒîļé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This is a PKCS #7 bundle. Export the CA certificate on its own as a .cer or .pem file.‬`;
+    }
+    return `This is a PKCS #7 bundle. Export the CA certificate on its own as a .cer or .pem file.`;
+  }
+  function accountsCustomApiCertificateRefusedPrivateKey() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على مفتاح خاص. اختر ملفًا لا يحتوي إلا على شهادة CA.`;
+      case "de":
+        return `Diese Datei enthält einen privaten Schlüssel. Wähl eine Datei, die nur das CA-Zertifikat enthält.`;
+      case "es":
+        return `Este archivo contiene una clave privada. Elige un archivo que solo tenga el certificado de CA.`;
+      case "fr":
+        return `Ce fichier contient une clé privée. Choisissez un fichier qui ne contient que le certificat CA.`;
+      case "ja":
+        return `このファイルには秘密鍵が含まれています。CA 証明書だけのファイルを選んでください。`;
+      case "ko":
+        return `이 파일에는 개인 키가 들어 있어요. CA 인증서만 있는 파일을 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo contém uma chave privada. Escolha um arquivo só com o certificado de CA.`;
+      case "vi":
+        return `Tệp này chứa một khóa riêng tư. Hãy chọn tệp chỉ có chứng chỉ CA.`;
+      case "zh-Hans":
+        return `此文件包含私钥。请选择只含 CA 证书的文件。`;
+      case "zh-Hant":
+        return `這個檔案含有私密金鑰。請選擇只含 CA 憑證的檔案。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš á þŕîṽáţé ķéý. Çĥööšé á ƒîļé ŵîţĥ öñļý ţĥé ÇÅ çéŕţîƒîçáţé. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds a private key. Choose a file with only the CA certificate.‬`;
+    }
+    return `This file holds a private key. Choose a file with only the CA certificate.`;
+  }
+  function accountsCustomApiCertificateRefusedServerOnly() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتوي هذا الملف إلا على شهادة الخادم نفسه. اختر شهادة CA التي أصدرتها.`;
+      case "de":
+        return `Diese Datei enthält nur das eigene Zertifikat eines Servers. Wähl das CA-Zertifikat, das es ausgestellt hat.`;
+      case "es":
+        return `Este archivo solo contiene el certificado propio de un servidor. Elige el certificado de CA que lo emitió.`;
+      case "fr":
+        return `Ce fichier ne contient que le certificat propre d’un serveur. Choisissez le certificat CA qui l’a émis.`;
+      case "ja":
+        return `このファイルにはサーバー自身の証明書しかありません。それを発行した CA 証明書を選んでください。`;
+      case "ko":
+        return `이 파일에는 서버 자체의 인증서만 있어요. 그 인증서를 발급한 CA 인증서를 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo só tem o certificado próprio de um servidor. Escolha o certificado de CA que o emitiu.`;
+      case "vi":
+        return `Tệp này chỉ có chứng chỉ riêng của một máy chủ. Hãy chọn chứng chỉ CA đã cấp nó.`;
+      case "zh-Hans":
+        return `此文件只有服务器自己的证书。请选择签发它的 CA 证书。`;
+      case "zh-Hant":
+        return `這個檔案只有伺服器自己的憑證。請選擇簽發它的 CA 憑證。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš öñļý á šéŕṽéŕ'š öŵñ çéŕţîƒîçáţé. Çĥööšé ţĥé ÇÅ çéŕţîƒîçáţé ţĥáţ îššûéð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds only a server's own certificate. Choose the CA certificate that issued it.‬`;
+    }
+    return `This file holds only a server's own certificate. Choose the CA certificate that issued it.`;
+  }
+  function accountsCustomApiCertificateRefusedTooMany(input2) {
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على أكثر من ${count} من شهادات CA. اختر ملفًا لا يحتوي إلا على ما يحتاجه هذا الخادم.`;
+      case "de":
+        return `Diese Datei enthält mehr als ${count} CA-Zertifikate. Wähl eine Datei mit nur denen, die dieser Server braucht.`;
+      case "es":
+        return `Este archivo contiene más de ${count} certificados de CA. Elige un archivo solo con los que necesita este servidor.`;
+      case "fr":
+        return `Ce fichier contient plus de ${count} certificats CA. Choisissez un fichier avec uniquement ceux dont ce serveur a besoin.`;
+      case "ja":
+        return `このファイルには ${count} 個を超える CA 証明書があります。このサーバーに必要なものだけのファイルを選んでください。`;
+      case "ko":
+        return `이 파일에는 CA 인증서가 ${count}개보다 많아요. 이 서버에 필요한 것만 있는 파일을 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo tem mais de ${count} certificados de CA. Escolha um arquivo só com os que este servidor precisa.`;
+      case "vi":
+        return `Tệp này có hơn ${count} chứng chỉ CA. Hãy chọn tệp chỉ có những chứng chỉ máy chủ này cần.`;
+      case "zh-Hans":
+        return `此文件包含超过 ${count} 个 CA 证书。请选择只含此服务器所需证书的文件。`;
+      case "zh-Hant":
+        return `這個檔案含有超過 ${count} 個 CA 憑證。請選擇只含這個伺服器所需憑證的檔案。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ɱöŕé ţĥáñ ${count} ÇÅ çéŕţîƒîçáţéš. Çĥööšé á ƒîļé ŵîţĥ öñļý ţĥé öñéš ţĥîš šéŕṽéŕ ñééðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds more than ‬${count}‮ CA certificates. Choose a file with only the ones this server needs.‬`;
+    }
+    return `This file holds more than ${count} CA certificates. Choose a file with only the ones this server needs.`;
+  }
+  function accountsCustomApiCertificateRefusedUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتوي هذا الملف على أي شهادة يمكن قراءتها. اختر شهادة CA محفوظة بصيغة PEM أو DER.`;
+      case "de":
+        return `Diese Datei enthält kein lesbares Zertifikat. Wähl ein CA-Zertifikat, das als PEM oder DER gespeichert ist.`;
+      case "es":
+        return `Este archivo no contiene ningún certificado legible. Elige un certificado de CA guardado como PEM o DER.`;
+      case "fr":
+        return `Ce fichier ne contient aucun certificat lisible. Choisissez un certificat CA enregistré au format PEM ou DER.`;
+      case "ja":
+        return `このファイルには読み取れる証明書がありません。PEM または DER で保存された CA 証明書を選んでください。`;
+      case "ko":
+        return `이 파일에는 읽을 수 있는 인증서가 없어요. PEM 또는 DER로 저장된 CA 인증서를 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo não tem nenhum certificado legível. Escolha um certificado de CA salvo como PEM ou DER.`;
+      case "vi":
+        return `Tệp này không có chứng chỉ nào đọc được. Hãy chọn một chứng chỉ CA được lưu dưới dạng PEM hoặc DER.`;
+      case "zh-Hans":
+        return `此文件中没有可读取的证书。请选择以 PEM 或 DER 格式保存的 CA 证书。`;
+      case "zh-Hant":
+        return `這個檔案沒有可讀取的憑證。請選擇以 PEM 或 DER 格式儲存的 CA 憑證。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ñö çéŕţîƒîçáţé ţĥáţ çáñ ƀé ŕéáð. Çĥööšé á ÇÅ çéŕţîƒîçáţé šáṽéð áš ÞÉṀ öŕ ÐÉŔ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds no certificate that can be read. Choose a CA certificate saved as PEM or DER.‬`;
+    }
+    return `This file holds no certificate that can be read. Choose a CA certificate saved as PEM or DER.`;
+  }
+  function accountsCustomApiCertificateSkippedDuplicate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موجودة في هذا الملف بالفعل`;
+      case "de":
+        return `Schon in dieser Datei`;
+      case "es":
+        return `Ya está en este archivo`;
+      case "fr":
+        return `Déjà dans ce fichier`;
+      case "ja":
+        return `このファイルにすでにあります`;
+      case "ko":
+        return `이미 이 파일에 있음`;
+      case "pt-BR":
+        return `Já está neste arquivo`;
+      case "vi":
+        return `Đã có trong tệp này`;
+      case "zh-Hans":
+        return `已在此文件中`;
+      case "zh-Hant":
+        return `已在這個檔案中`;
+      case "en-XA":
+        return `[Åļŕéáðý îñ ţĥîš ƒîļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Already in this file‬`;
+    }
+    return `Already in this file`;
+  }
+  function accountsCustomApiCertificateSkippedExpired() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `منتهية الصلاحية أو لم تصبح صالحة بعد`;
+      case "de":
+        return `Abgelaufen oder noch nicht gültig`;
+      case "es":
+        return `Caducado o aún no válido`;
+      case "fr":
+        return `Expiré ou pas encore valide`;
+      case "ja":
+        return `期限切れか、まだ有効ではありません`;
+      case "ko":
+        return `만료됐거나 아직 유효하지 않음`;
+      case "pt-BR":
+        return `Expirado ou ainda não válido`;
+      case "vi":
+        return `Đã hết hạn hoặc chưa có hiệu lực`;
+      case "zh-Hans":
+        return `已过期或尚未生效`;
+      case "zh-Hant":
+        return `已過期或尚未生效`;
+      case "en-XA":
+        return `[Éẋþîŕéð öŕ ñöţ ṽáļîð ýéţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Expired or not valid yet‬`;
+    }
+    return `Expired or not valid yet`;
+  }
+  function accountsCustomApiCertificateSkippedServer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شهادة الخادم نفسه، وليست CA`;
+      case "de":
+        return `Eigenes Zertifikat eines Servers, keine CA`;
+      case "es":
+        return `Certificado propio de un servidor, no de una CA`;
+      case "fr":
+        return `Certificat propre d’un serveur, pas une CA`;
+      case "ja":
+        return `サーバー自身の証明書で、CA ではありません`;
+      case "ko":
+        return `서버 자체의 인증서, CA 아님`;
+      case "pt-BR":
+        return `Certificado próprio de um servidor, não uma CA`;
+      case "vi":
+        return `Chứng chỉ riêng của máy chủ, không phải CA`;
+      case "zh-Hans":
+        return `服务器自己的证书，不是 CA`;
+      case "zh-Hant":
+        return `伺服器自己的憑證，不是 CA`;
+      case "en-XA":
+        return `[Å šéŕṽéŕ'š öŵñ çéŕţîƒîçáţé, ñöţ á ÇÅ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A server's own certificate, not a CA‬`;
+    }
+    return `A server's own certificate, not a CA`;
+  }
   function accountsCustomApiCertificateTooLarge() {
     switch (currentLanguage()) {
       case "ar":
@@ -10148,6 +10439,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮A public CA certificate from your organization, trusted only for this connection. Private keys and client certificates are not supported. Server name, chain and expiry checks stay on.‬`;
     }
     return `A public CA certificate from your organization, trusted only for this connection. Private keys and client certificates are not supported. Server name, chain and expiry checks stay on.`;
+  }
+  function accountsCustomApiCertificatesSkipped() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مستبعدة وغير موثوقة`;
+      case "de":
+        return `Ausgelassen und nicht vertraut`;
+      case "es":
+        return `Excluidos y no de confianza`;
+      case "fr":
+        return `Écartés et non approuvés`;
+      case "ja":
+        return `除外され、信頼されません`;
+      case "ko":
+        return `제외되어 신뢰하지 않음`;
+      case "pt-BR":
+        return `Deixados de fora e não confiáveis`;
+      case "vi":
+        return `Bị bỏ ra và không được tin cậy`;
+      case "zh-Hans":
+        return `已排除，不受信任`;
+      case "zh-Hant":
+        return `已排除，不受信任`;
+      case "en-XA":
+        return `[Ļéƒţ öûţ áñð ñöţ ţŕûšţéð ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Left out and not trusted‬`;
+    }
+    return `Left out and not trusted`;
   }
   function accountsCustomApiCertificatesTitle() {
     switch (currentLanguage()) {
@@ -10387,31 +10707,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function accountsCustomApiChooseCertificate() {
     switch (currentLanguage()) {
       case "ar":
-        return `اختيار ملف PEM CA محلي`;
+        return `اختيار ملف شهادة CA (بصيغة PEM أو DER)`;
       case "de":
-        return `Lokale PEM-CA-Datei wählen`;
+        return `CA-Zertifikatsdatei wählen (PEM oder DER)`;
       case "es":
-        return `Elegir un archivo de CA PEM local`;
+        return `Elegir un archivo de certificado de CA (PEM o DER)`;
       case "fr":
-        return `Choisir un fichier CA PEM local`;
+        return `Choisir un fichier de certificat CA (PEM ou DER)`;
       case "ja":
-        return `ローカルの PEM CA ファイルを選択`;
+        return `CA 証明書ファイルを選択（PEM または DER）`;
       case "ko":
-        return `로컬 PEM CA 파일 선택`;
+        return `CA 인증서 파일 선택(PEM 또는 DER)`;
       case "pt-BR":
-        return `Escolher um arquivo de CA PEM local`;
+        return `Escolher um arquivo de certificado de CA (PEM ou DER)`;
       case "vi":
-        return `Chọn một tệp CA PEM cục bộ`;
+        return `Chọn tệp chứng chỉ CA (PEM hoặc DER)`;
       case "zh-Hans":
-        return `选择一个本地 PEM CA 文件`;
+        return `选择 CA 证书文件（PEM 或 DER）`;
       case "zh-Hant":
-        return `選擇本機的 PEM CA 檔案`;
+        return `選擇 CA 憑證檔案（PEM 或 DER）`;
       case "en-XA":
-        return `[Çĥööšé á ļöçáļ ÞÉṀ ÇÅ ƒîļé ~~~~~~~~~]`;
+        return `[Çĥööšé á ÇÅ çéŕţîƒîçáţé ƒîļé (ÞÉṀ öŕ ÐÉŔ) ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Choose a local PEM CA file‬`;
+        return `‮Choose a CA certificate file (PEM or DER)‬`;
     }
-    return `Choose a local PEM CA file`;
+    return `Choose a CA certificate file (PEM or DER)`;
   }
   function accountsCustomApiChooseFailed() {
     switch (currentLanguage()) {
@@ -166659,9 +166979,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiCertificate,
     accountsCustomApiCertificateAdd,
     accountsCustomApiCertificatePolicy,
+    accountsCustomApiCertificateRefusedDuplicate,
+    accountsCustomApiCertificateRefusedExpired,
+    accountsCustomApiCertificateRefusedPkcs7,
+    accountsCustomApiCertificateRefusedPrivateKey,
+    accountsCustomApiCertificateRefusedServerOnly,
+    accountsCustomApiCertificateRefusedTooMany,
+    accountsCustomApiCertificateRefusedUnreadable,
+    accountsCustomApiCertificateSkippedDuplicate,
+    accountsCustomApiCertificateSkippedExpired,
+    accountsCustomApiCertificateSkippedServer,
     accountsCustomApiCertificateTooLarge,
     accountsCustomApiCertificateUnreadable,
     accountsCustomApiCertificatesHint,
+    accountsCustomApiCertificatesSkipped,
     accountsCustomApiCertificatesTitle,
     accountsCustomApiChangeFailed,
     accountsCustomApiCheckBeforeUse,
@@ -171739,9 +172070,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiCertificate": ["host"],
     "accountsCustomApiCertificateAdd": ["host"],
     "accountsCustomApiCertificatePolicy": [],
+    "accountsCustomApiCertificateRefusedDuplicate": [],
+    "accountsCustomApiCertificateRefusedExpired": [],
+    "accountsCustomApiCertificateRefusedPkcs7": [],
+    "accountsCustomApiCertificateRefusedPrivateKey": [],
+    "accountsCustomApiCertificateRefusedServerOnly": [],
+    "accountsCustomApiCertificateRefusedTooMany": ["count"],
+    "accountsCustomApiCertificateRefusedUnreadable": [],
+    "accountsCustomApiCertificateSkippedDuplicate": [],
+    "accountsCustomApiCertificateSkippedExpired": [],
+    "accountsCustomApiCertificateSkippedServer": [],
     "accountsCustomApiCertificateTooLarge": [],
     "accountsCustomApiCertificateUnreadable": [],
     "accountsCustomApiCertificatesHint": [],
+    "accountsCustomApiCertificatesSkipped": [],
     "accountsCustomApiCertificatesTitle": [],
     "accountsCustomApiChangeFailed": [],
     "accountsCustomApiCheckBeforeUse": [],
@@ -188410,10 +188752,29 @@ ${FRAME_KEYBOARD_SCRIPT}
     validFrom: string(),
     validTo: string()
   });
+  const customCertificateRefusalSchema = _enum([
+    "unreadable",
+    "private-key",
+    "pkcs7",
+    "server-only",
+    "expired",
+    "too-many",
+    "duplicate",
+    "too-large"
+  ]);
+  const customCertificateSkipSchema = object({
+    subject: string(),
+    reason: _enum(["server", "expired", "duplicate"])
+  });
   object({
     destination: string(),
     certificates: array(customCertificateViewSchema),
-    suggestion: string().optional()
+    suggestion: string().optional(),
+    skipped: array(customCertificateSkipSchema).optional(),
+    /** The reviewed CA certificates alone, as PEM: what Save sends in place of the file. */
+    pem: string().optional(),
+    /** The file was refused whole (category `certificate-policy`), for this reason. */
+    certificateRefusal: customCertificateRefusalSchema.optional()
   });
   const customApiViewSchema = object({
     draftId: string().optional(),

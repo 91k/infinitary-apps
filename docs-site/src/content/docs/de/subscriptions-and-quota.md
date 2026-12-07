@@ -28,6 +28,8 @@ source:
     "8db1c0aa66b73938"
   "#custom-api":
     "2e1518e1d11daa32"
+  "#your-organizations-certificates":
+    "59b035e615342af2"
   "#reasoning-on-your-own-server":
     "702798c5e936302b"
   "#a-custom-apis-allowance":
@@ -259,6 +261,14 @@ Jedes Modell, das du aus der Liste hinzufügst, übernimmt die Kontext- und Ausg
 Nennt der Server gar keine Größen, bietet ein Modell, dessen Denkaufwand-Profil im Katalog Größen nennt, **Diese Größen verwenden** an: Das füllt beide Felder aus, und du kannst sie ändern; die eigenen Grenzen deines Servers können niedriger sein als die des Katalogs.
 **Speichern** prüft jedes Modell, bevor deine Crew es nutzen kann.
 Danach wählst du auf der **Modelltafel**, ob deine Crew diese Modelle nutzt.
+
+### Die Zertifikate deiner Organisation {#your-organizations-certificates}
+
+Nutzt der Server deiner Organisation ein Zertifikat ihrer eigenen Zertifizierungsstelle, meldet **Speichern**, dass das Zertifikat des Servers nicht überprüft werden konnte, und zeigt **Zertifikate der Organisation**.
+Wähl dort die CA-Zertifikatsdatei deiner Organisation: eine `.pem`-, `.crt`- oder `.cer`-Datei, auch in der binären Form, die Windows exportiert.
+Infinitary listet jedes CA-Zertifikat der Datei auf und nennt jedes Zertifikat, das es auslässt: das eigene Zertifikat eines Servers, ein abgelaufenes oder eine zweite Kopie.
+Setz das Häkchen bei **Ich gebe diese Zertifikate nur für diese private Verbindung frei** und drück **Speichern**: Nur die aufgelisteten CA-Zertifikate werden gespeichert, und nur diese Verbindung vertraut ihnen.
+Wird die Datei abgelehnt, sagt die Zeile unter dem Feld, warum, etwa weil die Datei einen privaten Schlüssel enthält oder ein PKCS-#7-Paket ist.
 
 ### Denkaufwand auf deinem eigenen Server {#reasoning-on-your-own-server}
 

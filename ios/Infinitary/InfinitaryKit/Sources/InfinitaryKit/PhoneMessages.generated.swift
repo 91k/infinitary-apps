@@ -115,9 +115,20 @@ public enum PhoneMessages {
     public static func `accountsCustomApiCertificate`(`host`: String) -> String { PhoneWords.format("accountsCustomApiCertificate", [`host`]) }
     public static func `accountsCustomApiCertificateAdd`(`host`: String) -> String { PhoneWords.format("accountsCustomApiCertificateAdd", [`host`]) }
     public static func `accountsCustomApiCertificatePolicy`() -> String { PhoneWords.format("accountsCustomApiCertificatePolicy", []) }
+    public static func `accountsCustomApiCertificateRefusedDuplicate`() -> String { PhoneWords.format("accountsCustomApiCertificateRefusedDuplicate", []) }
+    public static func `accountsCustomApiCertificateRefusedExpired`() -> String { PhoneWords.format("accountsCustomApiCertificateRefusedExpired", []) }
+    public static func `accountsCustomApiCertificateRefusedPkcs7`() -> String { PhoneWords.format("accountsCustomApiCertificateRefusedPkcs7", []) }
+    public static func `accountsCustomApiCertificateRefusedPrivateKey`() -> String { PhoneWords.format("accountsCustomApiCertificateRefusedPrivateKey", []) }
+    public static func `accountsCustomApiCertificateRefusedServerOnly`() -> String { PhoneWords.format("accountsCustomApiCertificateRefusedServerOnly", []) }
+    public static func `accountsCustomApiCertificateRefusedTooMany`(`count`: String) -> String { PhoneWords.format("accountsCustomApiCertificateRefusedTooMany", [`count`]) }
+    public static func `accountsCustomApiCertificateRefusedUnreadable`() -> String { PhoneWords.format("accountsCustomApiCertificateRefusedUnreadable", []) }
+    public static func `accountsCustomApiCertificateSkippedDuplicate`() -> String { PhoneWords.format("accountsCustomApiCertificateSkippedDuplicate", []) }
+    public static func `accountsCustomApiCertificateSkippedExpired`() -> String { PhoneWords.format("accountsCustomApiCertificateSkippedExpired", []) }
+    public static func `accountsCustomApiCertificateSkippedServer`() -> String { PhoneWords.format("accountsCustomApiCertificateSkippedServer", []) }
     public static func `accountsCustomApiCertificateTooLarge`() -> String { PhoneWords.format("accountsCustomApiCertificateTooLarge", []) }
     public static func `accountsCustomApiCertificateUnreadable`() -> String { PhoneWords.format("accountsCustomApiCertificateUnreadable", []) }
     public static func `accountsCustomApiCertificatesHint`() -> String { PhoneWords.format("accountsCustomApiCertificatesHint", []) }
+    public static func `accountsCustomApiCertificatesSkipped`() -> String { PhoneWords.format("accountsCustomApiCertificatesSkipped", []) }
     public static func `accountsCustomApiCertificatesTitle`() -> String { PhoneWords.format("accountsCustomApiCertificatesTitle", []) }
     public static func `accountsCustomApiChangeFailed`() -> String { PhoneWords.format("accountsCustomApiChangeFailed", []) }
     public static func `accountsCustomApiCheckBeforeUse`() -> String { PhoneWords.format("accountsCustomApiCheckBeforeUse", []) }
@@ -6449,9 +6460,20 @@ extension PhoneWords {
         "accountsCustomApiCertificate": ["host"],
         "accountsCustomApiCertificateAdd": ["host"],
         "accountsCustomApiCertificatePolicy": [],
+        "accountsCustomApiCertificateRefusedDuplicate": [],
+        "accountsCustomApiCertificateRefusedExpired": [],
+        "accountsCustomApiCertificateRefusedPkcs7": [],
+        "accountsCustomApiCertificateRefusedPrivateKey": [],
+        "accountsCustomApiCertificateRefusedServerOnly": [],
+        "accountsCustomApiCertificateRefusedTooMany": ["count"],
+        "accountsCustomApiCertificateRefusedUnreadable": [],
+        "accountsCustomApiCertificateSkippedDuplicate": [],
+        "accountsCustomApiCertificateSkippedExpired": [],
+        "accountsCustomApiCertificateSkippedServer": [],
         "accountsCustomApiCertificateTooLarge": [],
         "accountsCustomApiCertificateUnreadable": [],
         "accountsCustomApiCertificatesHint": [],
+        "accountsCustomApiCertificatesSkipped": [],
         "accountsCustomApiCertificatesTitle": [],
         "accountsCustomApiChangeFailed": [],
         "accountsCustomApiCheckBeforeUse": [],

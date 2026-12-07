@@ -219,6 +219,14 @@ When the server states no sizes at all, a model whose reasoning profile lists th
 **Save** checks each model before your crew can use it.
 You then choose on the **Models** board whether your crew uses these models.
 
+### Your organization's certificates
+
+If your organization's server uses a certificate from its own certificate authority, **Save** says the server's certificate could not be verified and shows **Organization certificates**.
+Choose your organization's CA certificate file there: a `.pem`, `.crt` or `.cer` file, the binary form Windows exports included.
+Infinitary lists each CA certificate in the file, and names each certificate it leaves out: a server's own certificate, an expired one or a second copy.
+Tick **I approve these certificates only for this private connection** and press **Save**: only the listed CA certificates are saved, and only this connection trusts them.
+If the file is refused, the line under the field says why, such as a private key in the file or a PKCS #7 bundle.
+
 ### Reasoning on your own server
 
 When no **Reasoning profile** fits a model, leave **Find when checking** selected to let Save look for a setting the server follows.

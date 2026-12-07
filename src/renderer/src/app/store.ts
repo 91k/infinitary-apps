@@ -2,6 +2,7 @@ import type { StripPage } from "@shared/conversation";
 import type { DeviceArrival } from "@shared/deviceArrival";
 import type { ThisMac } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
+import type { FirstMatesView } from "@shared/firstMates";
 import type { CrewWord, FirstRunView } from "@shared/firstRun";
 import type { LastRound, LastTurn } from "@shared/lastTurn";
 import type { ReleaseNotesView } from "@shared/releaseTracking";
@@ -31,6 +32,7 @@ import { type AppearanceSlice, appearanceSlice } from "./appearance";
 import { type CardSlice, cardSlice } from "./cardActions";
 import { startCardDrafts } from "./cardDrafts";
 import { type ComposerSlice, composerSlice, mainInputHeld } from "./composer";
+import { keepWordsByFirstMate } from "./firstMateWords";
 import { followOverlayLending } from "./lendDraft";
 import { projectFocus } from "./projectFocus";
 import { mirrorCardAnswers } from "./savedCardAnswers";
@@ -181,6 +183,14 @@ type ShellCore = {
    * a computer that controls the first mate reads it from that computer.
    */
   devicesShown: boolean;
+  /**
+   * The first mates this computer keeps and which one the window shows
+   * (docs/view.md, "Several first mates"); null until read. The top line is
+   * their switcher while more than one is kept.
+   */
+  firstMates: FirstMatesView | null;
+  /** The switcher's menu is open, from a press on the top line or its key. */
+  firstMatesOpen: boolean;
   /**
    * Whether Settings -> Secrets is offered here (`inf:secrets:shown`,
    * docs/secrets.md): a build without protected storage has no tab and its
@@ -343,6 +353,8 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   rereadThrough: -1,
   linkReturns: 0,
   devicesShown: false,
+  firstMates: null,
+  firstMatesOpen: false,
   secretsShown: false,
   secretsCrewOff: false,
   applyThisMac: (thisMac) => {
@@ -424,6 +436,14 @@ export const useShellStore = create<ShellState>()((set, get) => ({
         if (get().rereadThrough < 0 && isView(thisMac)) set({ rereadThrough: thisMac.caughtUp });
       })
       .catch(() => {});
+    // The first mates this computer keeps, whole after every change and check.
+    window.infinitary.devices.onFirstMates((firstMates) => set({ firstMates }));
+    void window.infinitary.devices
+      .firstMates()
+      .then((firstMates) => {
+        if (!get().firstMates) set({ firstMates });
+      })
+      .catch(() => {});
     // Asked once: a build offers Devices or not for as long as it runs. A
     // view asks that first mate, so an ask refused while it is away is asked
     // again when it comes back in reach (applyThisMac).
@@ -436,6 +456,8 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     window.infinitary.cards.onThread((thread) => get().applyThread(thread.cardId, thread.messages));
     // Each open card's unsent draft follows every window (./cardDrafts.ts).
     startCardDrafts(get, set, useShellStore.subscribe);
+    // The message box's words stay with the first mate they were typed for (./firstMateWords.ts).
+    keepWordsByFirstMate(get, set, useShellStore.subscribe);
     // The card overlay's message box borrows the main message and gives it back (./lendDraft.ts).
     followOverlayLending(get, set);
     // A click on a card's notification brings that card to the front, here or

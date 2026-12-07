@@ -8,6 +8,8 @@ source:
     "672695e1ba6e8f81"
   "#control-your-first-mate-from-another-computer":
     "6611076f89277d62"
+  "#keep-several-first-mates":
+    "806b71a65ad40229"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#a-computer-that-runs-work":
@@ -101,6 +103,20 @@ Les autres sections des Réglages se lisent et se changent sur l’ordinateur o�
 Pour arrêter, ouvrez Réglages → **Appareils** sur cet ordinateur et appuyez sur **Quitter**.
 Pour couper un ordinateur de l’ordinateur où vit votre second, ouvrez son menu, les trois points sur sa ligne, et choisissez **Retirer**.
 Un ordinateur qui ne fait que piloter votre second a besoin d’un nouveau lien pour revenir.
+
+## Garder plusieurs seconds {#keep-several-first-mates}
+
+Un ordinateur peut garder plusieurs seconds, comme le sien et un autre sur un autre ordinateur, et sa fenêtre en montre un à la fois.
+Pour en ajouter un, ouvrez les Réglages → **Appareils** et, sous **Ajouter un autre second**, choisissez **Coller son lien** ou **Rejoindre par son adresse**.
+Vos autres seconds restent, et un second sur cet ordinateur continue de tourner.
+Au premier lancement, quand rien n'a encore été configuré, rejoindre remplace plutôt le second propre à cet ordinateur, et la question avant de rejoindre dit ce qui se passe.
+Un ordinateur qui a son propre second, ou qui exécute le travail d'un second, ne fait que piloter les seconds qu'il ajoute, et leur travail n'y tourne pas.
+
+Avec plus d'un, le coin supérieur gauche de la fenêtre nomme le second montré.
+Cliquez dessus, ou appuyez sur ⌘I (Ctrl+I sous Linux et Windows), pour changer : le menu liste chaque second et s'il répond d'ici, puis **Ajouter un autre second** et **Gérer les seconds**.
+Pendant qu'un autre second est montré, celui de cet ordinateur envoie ses cartes en notifications ; cliquez sur l'une d'elles pour montrer ce second.
+
+**Quitter** agit sur le second montré, et la fenêtre montre ensuite celui que vous montriez avant.
 
 ## Renommer un ordinateur {#rename-a-computer}
 

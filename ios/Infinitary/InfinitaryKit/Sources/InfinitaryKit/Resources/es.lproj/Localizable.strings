@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "dispositivos, actualizar, ahora, computadoras";
 "commandFeedbackStart" = "Enviar comentarios";
 "commandFeedbackStartWords" = "comentarios, informe, problema, error, idea, sugerencia, incidencia";
+"commandFirstMatesGroup" = "Primeros oficiales";
+"commandFirstMatesOpen" = "Cambiar de primer oficial";
+"commandFirstMatesOpenWords" = "primer oficial, ordenador, cambiar, otro";
+"commandFirstMatesShow" = "Mostrar tu primer oficial en %1$@";
 "commandFirstmateReply" = "Abrir la conversación";
 "commandFirstmateReplyWords" = "conversación, chat, historial, respuesta, mensaje, tarjetas";
 "commandFocusCardActions" = "Ir a los botones de la tarjeta";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "Las tareas de una computadora fuera de alcance continúan en %1$@, y esa entrada salió de tu lista.";
 "devicesCarryNotRemoved" = "Las tareas de %1$@ se movieron, pero no pudo salir de tu lista: %2$@";
 "devicesCarryRunsOn" = "Se ejecuta en: %2$@, donde continúan ahora las tareas de %1$@, fuera de alcance";
+"devicesFirstMatesAdd" = "Añadir otro primer oficial";
+"devicesFirstMatesAnswers" = "Responde ahora";
+"devicesFirstMatesChecking" = "Comprobando…";
+"devicesFirstMatesLineOwn" = "Tu primer oficial en";
+"devicesFirstMatesLineOwnNamed" = "Tu primer oficial en %1$@";
+"devicesFirstMatesManage" = "Gestionar primeros oficiales";
+"devicesFirstMatesMenu" = "Tus primeros oficiales";
+"devicesFirstMatesNotAnswering" = "No responde desde aquí";
+"devicesFirstMatesShownNow" = "Se muestra ahora";
+"devicesFirstMatesSwitch" = "Cambiar de primer oficial";
+"devicesFirstMatesSwitchNamed" = "Cambiar de primer oficial; se muestra %1$@";
+"devicesFirstMatesThisComputer" = "En este ordenador";
 "devicesHomeAccountAsk" = "¿Crear allí una cuenta llamada infinitary para tu primer oficial?";
 "devicesHomeAccountMake" = "Crearla";
 "devicesHomeAddressHead" = "Configúrame en otra computadora";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@ no se unió";
 "devicesJoinElsewhere" = "Tu primer oficial está en otra %1$@";
 "devicesJoinKeepHere" = "Para mantener a tu primer oficial en %1$@, cancela y configúralo aquí.";
+"devicesJoinKeepsOthers" = "Tus otros primeros oficiales se quedan. Cambia entre ellos en la parte superior de la ventana.";
 "devicesJoinKeyYes" = "Es esta %1$@";
 "devicesJoinLinkLabel" = "El enlace de tu otra %1$@";
 "devicesJoinMoment" = "Esto tarda un momento.";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "Dispositivos está en %1$@";
 "refuseEachNewCardWasAlreadyShown" = "Ya se mostró cada tarjeta nueva";
 "refuseEveryProjectIsShown" = "Ya se muestran todos los proyectos";
+"refuseFirstMateShownNow" = "Ya se muestra";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary no pudo confirmar cómo se instaló esta copia";
 "refuseNoCardIsShown" = "No se muestra ninguna tarjeta";
 "refuseNoCardIsShownOrPutAside" = "No se muestra ni está apartada ninguna tarjeta";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "Ninguna actualización está guardando trabajo ahora";
 "refuseNoUpdateWasLetGo" = "No se dejó pasar ninguna actualización";
 "refuseNothingIsBeingFound" = "No se está buscando nada en esta tarjeta";
+"refuseOnlyOneFirstMate" = "Aquí solo hay un primer oficial";
 "refuseRunbooksFolderOn" = "Tu carpeta de manuales está en %1$@";
 "refuseSecretsIsNotInThisBuild" = "Secretos no está en esta compilación";
 "refuseSecretsTab" = "Secretos";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "Su trabajo todavía no puede empezar: una eliminación anterior en %1$@ no ha terminado.";
 "settingsDevicesWorkStarting" = "Su trabajo en %1$@ está empezando.";
 "settingsDevicesWorksOnce" = "funciona una vez · quedan %1$@";
+"settingsFirstMatesLabel" = "Tus primeros oficiales";
+"settingsFirstMatesListedAsWork" = "%1$@ indica que este ordenador ejecuta trabajo, pero aquí no se ejecuta ninguno";
+"settingsFirstMatesRunsWork" = "Este ordenador ejecuta su trabajo";
+"settingsFirstMatesSay" = "La ventana muestra uno a la vez. Cambia en la parte superior de la ventana o aquí.";
+"settingsFirstMatesShow" = "Mostrar";
+"settingsFirstMatesShowNamed" = "Mostrar %1$@";
 "settingsFontApp" = "Fuente de la app";
 "settingsFontAppDescription" = "Las palabras de la ventana: sus paneles, botones y Configuración.";
 "settingsFontCode" = "Fuente de código";

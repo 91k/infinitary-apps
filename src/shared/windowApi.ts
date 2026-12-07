@@ -71,6 +71,7 @@ import type {
 import type { DictationSettings } from "./dictation";
 import type { CrewCounts, FmEvent } from "./events";
 import type { FeedLine } from "./feed";
+import type { FirstMatesView } from "./firstMates";
 import type { CrewWord, FirstRunView } from "./firstRun";
 import type {
   ForgeBrowserSignIn,
@@ -670,8 +671,17 @@ export type FirstmateApi = {
     homeAt: (address: string, options?: HomeAtOptions) => Promise<HomeAtAnswer>;
     /** Cancel: the setup under way at that address stops at its next step. */
     cancelHomeAt: (address: string) => Promise<{ ok: true }>;
-    /** Stops controlling the other Mac and returns this app to its own first launch. */
+    /**
+     * Leaves the first mate the window shows and keeps every other
+     * (docs/view.md, "Several first mates"): the window shows the most
+     * recently shown other, else this computer's own, else its first launch.
+     */
     leave: () => Promise<{ ok: true }>;
+    /** The first mates this computer keeps; asking checks again whether each answers from here. */
+    firstMates: () => Promise<FirstMatesView>;
+    onFirstMates: (listener: (view: FirstMatesView) => void) => () => void;
+    /** Shows another kept first mate, or this computer's own (`own`); false while it cannot switch. */
+    showFirstMate: (id: string) => Promise<{ shown: boolean }>;
     /**
      * Takes over as the first mate's computer from the copy this Mac keeps,
      * once confirmed with Touch ID or the password (docs/devices.md, "Taking over").

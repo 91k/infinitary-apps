@@ -100,7 +100,7 @@ A device never joins because a page or a document opened a link.
 | Answer | When |
 | --- | --- |
 | 201 `{ "deviceId", "kind" }` | The code is open, its kind matches (a phone is paired as a `view` whichever link it used), and the device showed a key not yet on the list. The link is spent before the answer is written, and the device is on the list with its key's pin. |
-| 400 `malformed` | The body is not the shape above, or a computer that runs work sent no user. An older home also answers it to a phone's `system`. |
+| 400 `malformed` | The body is not the shape above, or a computer that runs work sent no user. An older home also answers it to a phone's `system` and to `controls` (below, "A computer that only controls"). |
 | 401 `unknown` | No open link has that code |
 | 401 `unproven` | The device showed no key of its own |
 | 409 `kind` | The link was made for another kind, or Infinitary at its first launch, or a phone, used a link for another user |
@@ -123,6 +123,13 @@ Answers carry `Cache-Control: no-store`.
    It runs work only, and has no sign-ins yet." for another user on this Mac, and "MacBook Air joined.
    It can control your first mate." for a second app here.
 7. A device that may run work then gets its setup card (below, "Finishing its setup"); one that only controls needs nothing more, and a computer that found this Mac again runs work as before.
+
+### A computer that only controls
+
+A desktop that already hosts its own first mate, or runs work for another, keeps every first mate it joins beside the others (`docs/view.md`, "Several first mates"), so it joins a link for a Mac with `"controls": true` and the home pairs it as a `view` (`joinedKind`, `src/core/devices/pairingRules.ts`).
+It still says its `user` and `window`, as any Mac at its first launch does.
+An older home's strict request refuses the field as `malformed` before it reads the code, so the link stays open: the desktop claims it again without the field, the older home lists it as a Mac that runs work, and nothing is set up for work there.
+Its row in Settings -> Devices says so (`listedAsWork`), and Remove at that home still takes it off the list.
 
 ## Finishing its setup
 
@@ -333,6 +340,7 @@ A jump host is signed in to as their settings say, as any reach of that address 
 The aside asks "Is this sam@mini.local?" and "Compare this line with the one that computer shows.", with the line, "This is the computer" and "Cancel".
 Cancel keeps the address and sends nothing.
 The yes is remembered in `devices/host-trust.json`, 0600, and in a known-hosts file beside it that only Infinitary's own SSH reads (`PairingHostTrust`, `src/core/devices/pairingHostTrust.ts`, which `DevicePairing` builds).
+A computer with no first mate of its own keeps the same files in `sign-in/`, which its shell builds for Join by its address (`shellSignInTrust`, `src/core/devices/addressSignIn.ts`; `docs/view.md`, "Joining by its address").
 The captain's SSH settings are not written, and a yes is never taken on first sight.
 A later add of that address does not ask again.
 A Mac that answers unlike the remembered key is refused as `host-changed` before a sign-in or a copy, and nothing is sent.

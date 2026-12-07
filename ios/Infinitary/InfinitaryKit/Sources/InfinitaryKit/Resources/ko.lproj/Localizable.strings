@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "기기, 업데이트, 지금, 컴퓨터";
 "commandFeedbackStart" = "피드백 보내기";
 "commandFeedbackStartWords" = "피드백, 신고, 문제, 버그, 아이디어, 제안, 이슈";
+"commandFirstMatesGroup" = "일등항해사";
+"commandFirstMatesOpen" = "일등항해사 전환";
+"commandFirstMatesOpenWords" = "일등항해사, 컴퓨터, 전환, 다른";
+"commandFirstMatesShow" = "%1$@의 일등항해사 표시";
 "commandFirstmateReply" = "대화 열기";
 "commandFirstmateReplyWords" = "대화, 채팅, 기록, 답장, 메시지, 카드";
 "commandFocusCardActions" = "카드 버튼으로 이동";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "연락 닿지 않는 컴퓨터의 작업이 %1$@에서 이어지며, 그 항목은 목록에서 빠졌습니다.";
 "devicesCarryNotRemoved" = "%1$@의 작업은 옮겨졌지만 목록에서 뺄 수 없었습니다: %2$@";
 "devicesCarryRunsOn" = "실행 위치: %2$@. 연락 닿지 않는 %1$@의 작업이 이제 여기서 이어집니다";
+"devicesFirstMatesAdd" = "다른 일등항해사 추가";
+"devicesFirstMatesAnswers" = "지금 응답해요";
+"devicesFirstMatesChecking" = "확인 중…";
+"devicesFirstMatesLineOwn" = "일등항해사:";
+"devicesFirstMatesLineOwnNamed" = "%1$@의 일등항해사";
+"devicesFirstMatesManage" = "일등항해사 관리";
+"devicesFirstMatesMenu" = "일등항해사 목록";
+"devicesFirstMatesNotAnswering" = "여기서는 응답하지 않아요";
+"devicesFirstMatesShownNow" = "지금 표시 중";
+"devicesFirstMatesSwitch" = "일등항해사 전환";
+"devicesFirstMatesSwitchNamed" = "일등항해사 전환, 지금 %1$@ 표시 중";
+"devicesFirstMatesThisComputer" = "이 컴퓨터에 있어요";
 "devicesHomeAccountAsk" = "일등항해사를 위해 그곳에 infinitary라는 계정을 만들까요?";
 "devicesHomeAccountMake" = "만들기";
 "devicesHomeAddressHead" = "다른 컴퓨터에 나를 설정하기";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@이(가) 참여하지 못했어요";
 "devicesJoinElsewhere" = "일등항해사가 다른 %1$@에 있어요";
 "devicesJoinKeepHere" = "일등항해사를 %1$@에 두려면 취소하고 여기서 설정하세요.";
+"devicesJoinKeepsOthers" = "다른 일등항해사는 그대로 남아요. 창 위쪽에서 전환하세요.";
 "devicesJoinKeyYes" = "이 %1$@이(가) 맞아요";
 "devicesJoinLinkLabel" = "다른 %1$@에서 받은 링크";
 "devicesJoinMoment" = "잠시 걸려요.";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "기기는 %1$@에 있어요";
 "refuseEachNewCardWasAlreadyShown" = "새 카드를 모두 이미 보여 드렸어요";
 "refuseEveryProjectIsShown" = "모든 프로젝트가 표시되어 있어요";
+"refuseFirstMateShownNow" = "지금 표시 중이에요";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary가 이 사본의 설치 방식을 확인하지 못했어요";
 "refuseNoCardIsShown" = "표시된 카드가 없어요";
 "refuseNoCardIsShownOrPutAside" = "표시된 카드도 치워 둔 카드도 없어요";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "지금 작업을 저장 중인 업데이트가 없어요";
 "refuseNoUpdateWasLetGo" = "미뤄진 업데이트가 없어요";
 "refuseNothingIsBeingFound" = "이 카드에서 찾고 있는 것이 없어요";
+"refuseOnlyOneFirstMate" = "여기에는 일등항해사가 한 명뿐이에요";
 "refuseRunbooksFolderOn" = "런북 폴더는 %1$@에 있어요";
 "refuseSecretsIsNotInThisBuild" = "이 빌드에는 비밀 정보가 없어요";
 "refuseSecretsTab" = "비밀 정보";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "아직 작업을 시작할 수 없어요. %1$@에서 이전 제거가 끝나지 않았어요.";
 "settingsDevicesWorkStarting" = "%1$@의 작업을 시작하고 있어요.";
 "settingsDevicesWorksOnce" = "한 번만 사용 가능 · %1$@ 남음";
+"settingsFirstMatesLabel" = "내 일등항해사";
+"settingsFirstMatesListedAsWork" = "%1$@은(는) 이 컴퓨터를 작업을 실행하는 컴퓨터로 표시하지만, 여기서는 아무 작업도 실행되지 않아요";
+"settingsFirstMatesRunsWork" = "이 컴퓨터가 작업을 실행해요";
+"settingsFirstMatesSay" = "창에는 한 번에 한 명씩 표시돼요. 창 위쪽이나 여기서 전환하세요.";
+"settingsFirstMatesShow" = "표시";
+"settingsFirstMatesShowNamed" = "%1$@ 표시";
 "settingsFontApp" = "앱 글꼴";
 "settingsFontAppDescription" = "창의 말이에요. 패널, 버튼, 설정에 쓰여요.";
 "settingsFontCode" = "코드 글꼴";

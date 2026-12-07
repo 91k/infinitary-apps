@@ -153,6 +153,14 @@ export function registerIpc(options: IpcOptions): void {
     shell.joinAt(address, options),
   );
   handleInvoke("inf:devices:join-held", rendererSource, (_event, choice) => shell.joinHeld(choice));
+  // The first mates this computer keeps, checked again as the list opens (docs/view.md, "Several first mates").
+  handleInvoke("inf:devices:first-mates", rendererSource, () => {
+    void shell.checkReach();
+    return shell.readFirstMates();
+  });
+  handleInvoke("inf:devices:show-first-mate", rendererSource, async (_event, id) => ({
+    shown: await shell.show(id),
+  }));
   handleInvoke("inf:devices:leave", rendererSource, async () => {
     await shell.leave();
     return { ok: true as const };

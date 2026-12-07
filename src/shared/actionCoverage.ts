@@ -610,7 +610,11 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   ],
   "inf:devices:leave": [
     "destructive",
-    `${HERE.This} stops controlling the other ${COMPUTER.one} and starts over at its first launch`,
+    `${HERE.This} stops controlling the shown first mate and shows the one shown before it`,
+  ],
+  "inf:devices:show-first-mate": [
+    "window",
+    `Which first mate the window on this ${COMPUTER.one} shows; the first mate's tools do not reach that window`,
   ],
   "inf:devices:set-up-work": [
     "window",

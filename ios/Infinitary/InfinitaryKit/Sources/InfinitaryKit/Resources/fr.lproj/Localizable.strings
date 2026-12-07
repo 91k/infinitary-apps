@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "appareils, mise à jour, maintenant, ordinateurs";
 "commandFeedbackStart" = "Envoyer un avis";
 "commandFeedbackStartWords" = "avis, signaler, problème, bug, idée, suggestion, ticket";
+"commandFirstMatesGroup" = "Seconds";
+"commandFirstMatesOpen" = "Changer de second";
+"commandFirstMatesOpenWords" = "second, ordinateur, changer, autre";
+"commandFirstMatesShow" = "Afficher votre second sur %1$@";
 "commandFirstmateReply" = "Ouvrir la conversation";
 "commandFirstmateReplyWords" = "conversation, discussion, historique, réponse, message, cartes";
 "commandFocusCardActions" = "Aller aux boutons de la carte";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "Les tâches d'un ordinateur hors de portée continuent sur %1$@, et cette entrée a quitté votre liste.";
 "devicesCarryNotRemoved" = "Les tâches de %1$@ ont été déplacées, mais il n'a pas pu quitter votre liste : %2$@";
 "devicesCarryRunsOn" = "Tourne sur : %2$@, où les tâches de %1$@, hors de portée, continuent maintenant";
+"devicesFirstMatesAdd" = "Ajouter un autre second";
+"devicesFirstMatesAnswers" = "Répond maintenant";
+"devicesFirstMatesChecking" = "Vérification…";
+"devicesFirstMatesLineOwn" = "Votre second sur";
+"devicesFirstMatesLineOwnNamed" = "Votre second sur %1$@";
+"devicesFirstMatesManage" = "Gérer les seconds";
+"devicesFirstMatesMenu" = "Vos seconds";
+"devicesFirstMatesNotAnswering" = "Ne répond pas d’ici";
+"devicesFirstMatesShownNow" = "Affiché maintenant";
+"devicesFirstMatesSwitch" = "Changer de second";
+"devicesFirstMatesSwitchNamed" = "Changer de second, %1$@ affiché";
+"devicesFirstMatesThisComputer" = "Sur cet ordinateur";
 "devicesHomeAccountAsk" = "Créer là-bas un compte nommé infinitary pour votre second ?";
 "devicesHomeAccountMake" = "Le créer";
 "devicesHomeAddressHead" = "Installez-moi sur un autre ordinateur";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@ n’a pas rejoint";
 "devicesJoinElsewhere" = "Votre second est sur un autre %1$@";
 "devicesJoinKeepHere" = "Pour garder plutôt votre second sur %1$@, annulez et configurez-le ici.";
+"devicesJoinKeepsOthers" = "Vos autres seconds restent. Passez de l’un à l’autre en haut de la fenêtre.";
 "devicesJoinKeyYes" = "C’est bien cet %1$@";
 "devicesJoinLinkLabel" = "Le lien de votre autre %1$@";
 "devicesJoinMoment" = "Cela prend un instant.";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "Appareils est sur %1$@";
 "refuseEachNewCardWasAlreadyShown" = "Chaque nouvelle carte a déjà été affichée";
 "refuseEveryProjectIsShown" = "Tous les projets sont affichés";
+"refuseFirstMateShownNow" = "Il est déjà affiché";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary n’a pas pu confirmer comment cette copie a été installée";
 "refuseNoCardIsShown" = "Aucune carte n’est affichée";
 "refuseNoCardIsShownOrPutAside" = "Aucune carte n’est affichée ni mise de côté";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "Aucune mise à jour n’enregistre de travail en ce moment";
 "refuseNoUpdateWasLetGo" = "Aucune mise à jour n’a été abandonnée";
 "refuseNothingIsBeingFound" = "Aucune recherche n’est en cours dans cette carte";
+"refuseOnlyOneFirstMate" = "Un seul second est gardé ici";
 "refuseRunbooksFolderOn" = "Votre dossier de procédures est sur %1$@";
 "refuseSecretsIsNotInThisBuild" = "Secrets n’est pas inclus dans cette version";
 "refuseSecretsTab" = "Secrets";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "Son travail ne peut pas encore démarrer : un retrait précédent sur %1$@ n’est pas terminé.";
 "settingsDevicesWorkStarting" = "Son travail sur %1$@ démarre.";
 "settingsDevicesWorksOnce" = "fonctionne une fois · reste %1$@";
+"settingsFirstMatesLabel" = "Vos seconds";
+"settingsFirstMatesListedAsWork" = "%1$@ indique que cet ordinateur exécute du travail ; aucun ne tourne ici";
+"settingsFirstMatesRunsWork" = "Cet ordinateur exécute son travail";
+"settingsFirstMatesSay" = "La fenêtre en affiche un à la fois. Changez en haut de la fenêtre, ou ici.";
+"settingsFirstMatesShow" = "Afficher";
+"settingsFirstMatesShowNamed" = "Afficher %1$@";
 "settingsFontApp" = "Police de l’app";
 "settingsFontAppDescription" = "Les mots de la fenêtre : ses panneaux, ses boutons et les Réglages.";
 "settingsFontCode" = "Police du code";

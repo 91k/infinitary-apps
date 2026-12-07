@@ -73,6 +73,20 @@ To stop, open Settings → **Devices** on that computer and press **Leave**.
 To cut a computer off from the computer where your first mate lives, open its menu, the three dots on its row, and choose **Remove**.
 A computer that only controls your first mate needs a new link to come back.
 
+## Keep several first mates
+
+A computer can keep several first mates, such as its own and one on another computer, and its window shows one at a time.
+To add one, open Settings → **Devices** and, under **Add another first mate**, choose **Paste its link** or **Join by its address**.
+Your other first mates stay, and a first mate on this computer keeps running.
+At a first launch where nothing was set up yet, joining replaces this computer's own first mate instead, and the question before the join says which it does.
+A computer that has its own first mate, or runs work for one, only controls the first mates it adds, and their work does not run there.
+
+With more than one, the top left of the window names the first mate shown.
+Press it, or ⌘I (Ctrl+I on Linux and Windows), to switch: the menu lists each first mate and whether it answers from here, then **Add another first mate** and **Manage first mates**.
+While another first mate is shown, the one on this computer sends its cards as notifications; click one to show that first mate.
+
+**Leave** acts on the first mate shown, and the window then shows the one you showed before it.
+
 ## Rename a computer
 
 Every computer you add, your phone and the computer where your first mate lives can go by a name you choose.

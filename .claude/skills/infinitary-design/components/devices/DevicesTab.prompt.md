@@ -17,6 +17,18 @@ Every computer on the list can act as the person, the same as this computer, so 
 The iPhone and iPad app joins the same list as a phone, never runs work, and initially reads only (`PhoneView.prompt.md`).
 A computer added before every computer could do both keeps what it could do - only controlling, or only running work - until it is added again; its row reads as a computer that controls or as a computer that runs work.
 
+**Your first mates** (the captain's ask: "let's plan a similar functionality on desktop app", after the phone's).
+On every desktop the tab opens with a micro label `YOUR FIRST MATES`, the line "The window shows one at a time.
+Switch at the top of the window, or here.", and one box in the Projects list's shape with a row per first mate this computer keeps: this computer's own first, where it hosts one, then each kept one in the order it was added.
+A row: a `StatusDot` (`ok`, or `warn` for one not answering from here or out of reach), the computer's name, and a `--text-sm --fg-2` line, "Shown now", "On this computer", "Answers now", "Not answering from here" or "Checking…", joined by " · " with "This computer runs its work" for the one whose work runs here, or "MacBook Pro lists this computer as one that runs work; none runs here" for one an older first mate listed so.
+Every row the window does not show has a small secondary "Show" (named "Show MacBook Pro"); the shown row, when it is another computer's, has a small secondary "Leave", which asks in place as the Controlling row's Leave does.
+Under the box, "Add another first mate" as a micro label beside "+ Paste its link" and "+ Join by its address" (`JoinAnotherMac.prompt.md`), with no "+ Set up from your first mate's computer", which stays at a first launch with no work and no first mate.
+The label and chips sit in one row aligned to the box's left edge, with no hairline above them: the box's edge already separates them, and the first launch's centered group under a hairline belongs to the stage.
+Its question ends "Your other first mates stay.
+Switch between them at the top of the window." and never says it runs work.
+On a computer that keeps only one other computer's first mate, the `CONTROLLING` section stays as it is (`RemoteControl.prompt.md`) and this section holds only Add another first mate, under it.
+With several kept, the shown first mate's own Devices tab follows the first mates section, as `CONTROLLING`'s does, without its row.
+
 **Your devices.**
 A micro label `YOUR DEVICES` (captain's pick), then one `--text-sm --fg-2` line: "Your first mate lives on this computer.
 Its tasks and conversation stay here.

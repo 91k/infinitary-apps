@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "أجهزة, تحديث, الآن, حواسيب";
 "commandFeedbackStart" = "إرسال ملاحظات";
 "commandFeedbackStartWords" = "ملاحظات, إبلاغ, مشكلة, خطأ, فكرة, اقتراح, بلاغ";
+"commandFirstMatesGroup" = "نواب القبطان";
+"commandFirstMatesOpen" = "تبديل نائب القبطان";
+"commandFirstMatesOpenWords" = "نائب القبطان, كمبيوتر, تبديل, آخر";
+"commandFirstMatesShow" = "عرض نائب القبطان على %1$@";
 "commandFirstmateReply" = "فتح المحادثة";
 "commandFirstmateReplyWords" = "محادثة, دردشة, سجل, رد, رسالة, بطاقات";
 "commandFocusCardActions" = "الانتقال إلى أزرار البطاقة";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "تكمل مهام حاسوب خارج المتناول على %1$@، وخرج ذلك الإدخال من قائمتك.";
 "devicesCarryNotRemoved" = "نُقلت مهام %1$@، لكن تعذّر إخراجه من قائمتك: %2$@";
 "devicesCarryRunsOn" = "يعمل على: %2$@، حيث تكمل الآن مهام %1$@، الذي هو خارج المتناول";
+"devicesFirstMatesAdd" = "إضافة نائب قبطان آخر";
+"devicesFirstMatesAnswers" = "يستجيب الآن";
+"devicesFirstMatesChecking" = "جارٍ التحقق…";
+"devicesFirstMatesLineOwn" = "نائب القبطان على";
+"devicesFirstMatesLineOwnNamed" = "نائب القبطان على %1$@";
+"devicesFirstMatesManage" = "إدارة نواب القبطان";
+"devicesFirstMatesMenu" = "نواب القبطان لديك";
+"devicesFirstMatesNotAnswering" = "لا يستجيب من هنا";
+"devicesFirstMatesShownNow" = "معروض الآن";
+"devicesFirstMatesSwitch" = "تبديل نائب القبطان";
+"devicesFirstMatesSwitchNamed" = "تبديل نائب القبطان، المعروض الآن %1$@";
+"devicesFirstMatesThisComputer" = "على هذا الكمبيوتر";
 "devicesHomeAccountAsk" = "أأنشئ هناك حسابًا باسم infinitary لنائب القبطان؟";
 "devicesHomeAccountMake" = "أنشئه";
 "devicesHomeAddressHead" = "أعدّني على حاسوب آخر";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "لم ينضم %1$@";
 "devicesJoinElsewhere" = "نائب القبطان على %1$@ آخر";
 "devicesJoinKeepHere" = "لإبقاء نائب القبطان على %1$@ بدلًا من ذلك، ألغِ وأعدّه هنا.";
+"devicesJoinKeepsOthers" = "يبقى نواب القبطان الآخرون. بدّل بينهم من أعلى النافذة.";
 "devicesJoinKeyYes" = "هذا هو %1$@";
 "devicesJoinLinkLabel" = "الرابط من %1$@ الآخر لديك";
 "devicesJoinMoment" = "يستغرق هذا لحظة.";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "الأجهزة على %1$@";
 "refuseEachNewCardWasAlreadyShown" = "سبق عرض كل بطاقة جديدة";
 "refuseEveryProjectIsShown" = "كل المشاريع معروضة";
+"refuseFirstMateShownNow" = "إنه معروض الآن";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "تعذّر على Infinitary التأكد من طريقة تثبيت هذه النسخة";
 "refuseNoCardIsShown" = "لا توجد بطاقة معروضة";
 "refuseNoCardIsShownOrPutAside" = "لا توجد بطاقة معروضة أو موضوعة جانبًا";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "لا يوجد تحديث يحفظ العمل الآن";
 "refuseNoUpdateWasLetGo" = "لم يُترك أي تحديث";
 "refuseNothingIsBeingFound" = "لا يجري البحث عن شيء في هذه البطاقة";
+"refuseOnlyOneFirstMate" = "لا يوجد هنا سوى نائب قبطان واحد";
 "refuseRunbooksFolderOn" = "مجلد أدلة التشغيل على %1$@";
 "refuseSecretsIsNotInThisBuild" = "الأسرار غير موجودة في هذا الإصدار";
 "refuseSecretsTab" = "الأسرار";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "لا يمكن أن يبدأ عمله بعد: لم تنتهِ إزالة سابقة على %1$@.";
 "settingsDevicesWorkStarting" = "عمله على %1$@ يبدأ الآن.";
 "settingsDevicesWorksOnce" = "يعمل مرة واحدة · متبقٍّ %1$@";
+"settingsFirstMatesLabel" = "نواب القبطان لديك";
+"settingsFirstMatesListedAsWork" = "يُدرج %1$@ هذا الكمبيوتر كجهاز يشغّل العمل، لكن لا عمل يعمل هنا";
+"settingsFirstMatesRunsWork" = "يشغّل هذا الكمبيوتر عمله";
+"settingsFirstMatesSay" = "تعرض النافذة واحدًا في كل مرة. بدّل من أعلى النافذة أو من هنا.";
+"settingsFirstMatesShow" = "عرض";
+"settingsFirstMatesShowNamed" = "عرض %1$@";
 "settingsFontApp" = "خط التطبيق";
 "settingsFontAppDescription" = "كلمات النافذة: لوحاتها وأزرارها والإعدادات.";
 "settingsFontCode" = "خط الشيفرة";

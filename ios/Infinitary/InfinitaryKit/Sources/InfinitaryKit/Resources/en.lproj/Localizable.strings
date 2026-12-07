@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "devices, update, now, let go, computers";
 "commandFeedbackStart" = "Send feedback";
 "commandFeedbackStartWords" = "feedback, report, problem, bug, idea, suggestion, issue";
+"commandFirstMatesGroup" = "First mates";
+"commandFirstMatesOpen" = "Switch first mate";
+"commandFirstMatesOpenWords" = "first mate, computer, switch, other";
+"commandFirstMatesShow" = "Show your first mate on %1$@";
 "commandFirstmateReply" = "Open the conversation";
 "commandFirstmateReplyWords" = "conversation, chat, history, reply, message, cards";
 "commandFocusCardActions" = "Go to the card's buttons";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "The tasks of a computer out of reach continue on %1$@, and that entry is off your list.";
 "devicesCarryNotRemoved" = "The tasks of %1$@ moved, but it could not come off your list: %2$@";
 "devicesCarryRunsOn" = "Runs on: %2$@, where the tasks of %1$@, out of reach, continue now";
+"devicesFirstMatesAdd" = "Add another first mate";
+"devicesFirstMatesAnswers" = "Answers now";
+"devicesFirstMatesChecking" = "Checking…";
+"devicesFirstMatesLineOwn" = "Your first mate on";
+"devicesFirstMatesLineOwnNamed" = "Your first mate on %1$@";
+"devicesFirstMatesManage" = "Manage first mates";
+"devicesFirstMatesMenu" = "Your first mates";
+"devicesFirstMatesNotAnswering" = "Not answering from here";
+"devicesFirstMatesShownNow" = "Shown now";
+"devicesFirstMatesSwitch" = "Switch first mate";
+"devicesFirstMatesSwitchNamed" = "Switch first mate, showing %1$@";
+"devicesFirstMatesThisComputer" = "On this computer";
 "devicesHomeAccountAsk" = "Make an account named infinitary there for your first mate?";
 "devicesHomeAccountMake" = "Make it";
 "devicesHomeAddressHead" = "Set me up on another computer";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@ did not join";
 "devicesJoinElsewhere" = "Your first mate is on another %1$@";
 "devicesJoinKeepHere" = "To keep your first mate on %1$@ instead, cancel and set it up here.";
+"devicesJoinKeepsOthers" = "Your other first mates stay. Switch between them at the top of the window.";
 "devicesJoinKeyYes" = "This is the %1$@";
 "devicesJoinLinkLabel" = "The link from your other %1$@";
 "devicesJoinMoment" = "This takes a moment.";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "Devices is on %1$@";
 "refuseEachNewCardWasAlreadyShown" = "Each new card was already shown";
 "refuseEveryProjectIsShown" = "Every project is shown";
+"refuseFirstMateShownNow" = "It is shown now";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary could not confirm how this copy was installed";
 "refuseNoCardIsShown" = "No card is shown";
 "refuseNoCardIsShownOrPutAside" = "No card is shown or put aside";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "No update is saving work now";
 "refuseNoUpdateWasLetGo" = "No update was let go";
 "refuseNothingIsBeingFound" = "Nothing is being found in this card";
+"refuseOnlyOneFirstMate" = "Only one first mate is kept here";
 "refuseRunbooksFolderOn" = "Your runbooks folder is on %1$@";
 "refuseSecretsIsNotInThisBuild" = "Secrets is not in this build";
 "refuseSecretsTab" = "Secrets";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "Its work cannot start yet: an earlier removal on %1$@ has not finished.";
 "settingsDevicesWorkStarting" = "Its work on %1$@ is starting.";
 "settingsDevicesWorksOnce" = "works once · %1$@ left";
+"settingsFirstMatesLabel" = "Your first mates";
+"settingsFirstMatesListedAsWork" = "%1$@ lists this computer as one that runs work; none runs here";
+"settingsFirstMatesRunsWork" = "This computer runs its work";
+"settingsFirstMatesSay" = "The window shows one at a time. Switch at the top of the window, or here.";
+"settingsFirstMatesShow" = "Show";
+"settingsFirstMatesShowNamed" = "Show %1$@";
 "settingsFontApp" = "App font";
 "settingsFontAppDescription" = "The words of the window: its panels, buttons and Settings.";
 "settingsFontCode" = "Code font";

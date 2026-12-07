@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "设备, 更新, 立即, 电脑";
 "commandFeedbackStart" = "发送反馈";
 "commandFeedbackStartWords" = "反馈, 报告, 问题, 错误, 想法, 建议, 议题";
+"commandFirstMatesGroup" = "大副";
+"commandFirstMatesOpen" = "切换大副";
+"commandFirstMatesOpenWords" = "大副, 电脑, 切换, 其他";
+"commandFirstMatesShow" = "显示 %1$@ 上的大副";
 "commandFirstmateReply" = "打开对话";
 "commandFirstmateReplyWords" = "对话, 聊天, 历史, 回复, 消息, 卡片";
 "commandFocusCardActions" = "前往卡片的按钮";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "一台无法联系的电脑的任务在%1$@上继续，那个条目已从你的列表中移除。";
 "devicesCarryNotRemoved" = "%1$@的任务已移走，但无法把它从你的列表中移除：%2$@";
 "devicesCarryRunsOn" = "运行于：%2$@，无法联系的%1$@的任务现在在这里继续";
+"devicesFirstMatesAdd" = "添加另一位大副";
+"devicesFirstMatesAnswers" = "现在有响应";
+"devicesFirstMatesChecking" = "正在检查…";
+"devicesFirstMatesLineOwn" = "大副：";
+"devicesFirstMatesLineOwnNamed" = "%1$@ 上的大副";
+"devicesFirstMatesManage" = "管理大副";
+"devicesFirstMatesMenu" = "你的大副";
+"devicesFirstMatesNotAnswering" = "从这里没有响应";
+"devicesFirstMatesShownNow" = "正在显示";
+"devicesFirstMatesSwitch" = "切换大副";
+"devicesFirstMatesSwitchNamed" = "切换大副，正在显示 %1$@";
+"devicesFirstMatesThisComputer" = "在这台电脑上";
 "devicesHomeAccountAsk" = "要在那里为你的大副建一个名为 infinitary 的账户吗？";
 "devicesHomeAccountMake" = "建立";
 "devicesHomeAddressHead" = "把我设置在另一台电脑上";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@ 未能加入";
 "devicesJoinElsewhere" = "你的大副在另一台 %1$@ 上";
 "devicesJoinKeepHere" = "如果想让大副留在 %1$@ 上，请取消并在这里设置。";
+"devicesJoinKeepsOthers" = "你的其他大副会保留。在窗口顶部切换。";
 "devicesJoinKeyYes" = "就是这台 %1$@";
 "devicesJoinLinkLabel" = "来自你另一台 %1$@ 的链接";
 "devicesJoinMoment" = "这需要一点时间。";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "设备在 %1$@ 上";
 "refuseEachNewCardWasAlreadyShown" = "每张新卡片都已显示过";
 "refuseEveryProjectIsShown" = "所有项目都已显示";
+"refuseFirstMateShownNow" = "已在显示";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary 无法确认这份副本的安装方式";
 "refuseNoCardIsShown" = "没有显示任何卡片";
 "refuseNoCardIsShownOrPutAside" = "没有显示或放到一边的卡片";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "目前没有更新在保存工作";
 "refuseNoUpdateWasLetGo" = "没有被放弃的更新";
 "refuseNothingIsBeingFound" = "此卡片中没有正在查找的内容";
+"refuseOnlyOneFirstMate" = "这里只有一位大副";
 "refuseRunbooksFolderOn" = "你的操作手册文件夹在 %1$@ 上";
 "refuseSecretsIsNotInThisBuild" = "此版本不包含机密功能";
 "refuseSecretsTab" = "机密";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "它的工作暂时无法开始：%1$@ 上之前的一次移除还没有完成。";
 "settingsDevicesWorkStarting" = "%1$@ 上的工作正在启动。";
 "settingsDevicesWorksOnce" = "仅可使用一次 · 剩余 %1$@";
+"settingsFirstMatesLabel" = "你的大副";
+"settingsFirstMatesListedAsWork" = "%1$@ 将这台电脑列为运行工作的电脑，但这里没有运行任何工作";
+"settingsFirstMatesRunsWork" = "这台电脑运行它的工作";
+"settingsFirstMatesSay" = "窗口一次显示一位。在窗口顶部或这里切换。";
+"settingsFirstMatesShow" = "显示";
+"settingsFirstMatesShowNamed" = "显示 %1$@";
 "settingsFontApp" = "应用字体";
 "settingsFontAppDescription" = "窗口里的文字：面板、按钮和设置。";
 "settingsFontCode" = "代码字体";

@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "デバイス, アップデート, 今すぐ, コンピューター";
 "commandFeedbackStart" = "フィードバックを送信";
 "commandFeedbackStartWords" = "フィードバック, 報告, 問題, バグ, アイデア, 提案, Issue";
+"commandFirstMatesGroup" = "一等航海士";
+"commandFirstMatesOpen" = "一等航海士を切り替える";
+"commandFirstMatesOpenWords" = "一等航海士, コンピュータ, 切り替え, ほか";
+"commandFirstMatesShow" = "%1$@ の一等航海士を表示";
 "commandFirstmateReply" = "会話を開く";
 "commandFirstmateReplyWords" = "会話, チャット, 履歴, 返信, メッセージ, カード";
 "commandFocusCardActions" = "カードのボタンへ移動";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "連絡がつかないコンピューターのタスクが%1$@で続き、その項目はリストから外れました。";
 "devicesCarryNotRemoved" = "%1$@のタスクは移りましたが、リストから外せませんでした：%2$@";
 "devicesCarryRunsOn" = "実行先：%2$@。連絡がつかない%1$@のタスクはここで続きます";
+"devicesFirstMatesAdd" = "別の一等航海士を追加";
+"devicesFirstMatesAnswers" = "応答しています";
+"devicesFirstMatesChecking" = "確認中…";
+"devicesFirstMatesLineOwn" = "一等航海士：";
+"devicesFirstMatesLineOwnNamed" = "%1$@ の一等航海士";
+"devicesFirstMatesManage" = "一等航海士を管理";
+"devicesFirstMatesMenu" = "一等航海士の一覧";
+"devicesFirstMatesNotAnswering" = "ここからは応答がありません";
+"devicesFirstMatesShownNow" = "表示中";
+"devicesFirstMatesSwitch" = "一等航海士を切り替える";
+"devicesFirstMatesSwitchNamed" = "一等航海士を切り替える（表示中：%1$@）";
+"devicesFirstMatesThisComputer" = "このコンピュータ上";
 "devicesHomeAccountAsk" = "一等航海士用に、そちらに infinitary という名前のアカウントを作りますか？";
 "devicesHomeAccountMake" = "作成する";
 "devicesHomeAddressHead" = "別のコンピューターに私を準備する";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@ は参加できませんでした";
 "devicesJoinElsewhere" = "一等航海士は別の %1$@ にいます";
 "devicesJoinKeepHere" = "一等航海士を %1$@ に置きたい場合は、キャンセルしてここで設定してください。";
+"devicesJoinKeepsOthers" = "ほかの一等航海士はそのまま残ります。ウインドウ上部で切り替えられます。";
 "devicesJoinKeyYes" = "この %1$@ で間違いありません";
 "devicesJoinLinkLabel" = "もう1台の %1$@ からのリンク";
 "devicesJoinMoment" = "少し時間がかかります。";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "デバイスは %1$@ にあります";
 "refuseEachNewCardWasAlreadyShown" = "新着カードはすべて表示済みです";
 "refuseEveryProjectIsShown" = "すべてのプロジェクトが表示されています";
+"refuseFirstMateShownNow" = "すでに表示中です";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary はこのコピーのインストール方法を確認できませんでした";
 "refuseNoCardIsShown" = "カードが表示されていません";
 "refuseNoCardIsShownOrPutAside" = "表示中のカードも脇に置いたカードもありません";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "作業を保存中のアップデートはありません";
 "refuseNoUpdateWasLetGo" = "見送られたアップデートはありません";
 "refuseNothingIsBeingFound" = "このカードでは何も検索していません";
+"refuseOnlyOneFirstMate" = "ここにある一等航海士は1人だけです";
 "refuseRunbooksFolderOn" = "ランブックのフォルダは %1$@ にあります";
 "refuseSecretsIsNotInThisBuild" = "このビルドにはシークレットがありません";
 "refuseSecretsTab" = "シークレット";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "まだ作業を開始できません。%1$@ で以前の削除が完了していません。";
 "settingsDevicesWorkStarting" = "%1$@ の作業を開始しています。";
 "settingsDevicesWorksOnce" = "1回だけ有効 · 残り %1$@";
+"settingsFirstMatesLabel" = "一等航海士";
+"settingsFirstMatesListedAsWork" = "%1$@ はこのコンピュータを作業を実行するものとして記載していますが、ここでは何も実行されません";
+"settingsFirstMatesRunsWork" = "このコンピュータでその作業を実行しています";
+"settingsFirstMatesSay" = "ウインドウには一度に1人を表示します。ウインドウ上部かここで切り替えます。";
+"settingsFirstMatesShow" = "表示";
+"settingsFirstMatesShowNamed" = "%1$@ を表示";
 "settingsFontApp" = "アプリのフォント";
 "settingsFontAppDescription" = "ウインドウの言葉です。パネル、ボタン、設定に使われます。";
 "settingsFontCode" = "コードのフォント";

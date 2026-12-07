@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "thiết bị, cập nhật, ngay, hoãn, máy tính";
 "commandFeedbackStart" = "Gửi phản hồi";
 "commandFeedbackStartWords" = "phản hồi, báo cáo, sự cố, ý tưởng, đề xuất, vấn đề";
+"commandFirstMatesGroup" = "Thuyền phó";
+"commandFirstMatesOpen" = "Chuyển thuyền phó";
+"commandFirstMatesOpenWords" = "thuyền phó, máy tính, chuyển, khác";
+"commandFirstMatesShow" = "Hiện thuyền phó của bạn trên %1$@";
 "commandFirstmateReply" = "Mở cuộc trò chuyện";
 "commandFirstmateReplyWords" = "cuộc trò chuyện, trò chuyện, lịch sử, trả lời, tin nhắn, thẻ";
 "commandFocusCardActions" = "Đi tới các nút của thẻ";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "Các tác vụ của máy tính đang ngoài tầm với tiếp tục trên %1$@, và mục đó đã được gỡ khỏi danh sách của bạn.";
 "devicesCarryNotRemoved" = "Các tác vụ của %1$@ đã được chuyển đi, nhưng không thể gỡ máy đó khỏi danh sách của bạn: %2$@";
 "devicesCarryRunsOn" = "Chạy trên: %2$@, nơi các tác vụ của %1$@ (đang ngoài tầm với) hiện đang tiếp tục";
+"devicesFirstMatesAdd" = "Thêm một thuyền phó khác";
+"devicesFirstMatesAnswers" = "Đang phản hồi";
+"devicesFirstMatesChecking" = "Đang kiểm tra…";
+"devicesFirstMatesLineOwn" = "Thuyền phó của bạn trên";
+"devicesFirstMatesLineOwnNamed" = "Thuyền phó của bạn trên %1$@";
+"devicesFirstMatesManage" = "Quản lý thuyền phó";
+"devicesFirstMatesMenu" = "Các thuyền phó của bạn";
+"devicesFirstMatesNotAnswering" = "Không phản hồi từ đây";
+"devicesFirstMatesShownNow" = "Đang hiện";
+"devicesFirstMatesSwitch" = "Chuyển thuyền phó";
+"devicesFirstMatesSwitchNamed" = "Chuyển thuyền phó, đang hiện %1$@";
+"devicesFirstMatesThisComputer" = "Trên máy tính này";
 "devicesHomeAccountAsk" = "Tạo một tài khoản tên infinitary ở đó cho thuyền phó của bạn?";
 "devicesHomeAccountMake" = "Tạo tài khoản";
 "devicesHomeAddressHead" = "Thiết lập tôi trên một máy tính khác";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@ chưa tham gia";
 "devicesJoinElsewhere" = "Thuyền phó của bạn đang ở trên %1$@ khác";
 "devicesJoinKeepHere" = "Để giữ thuyền phó của bạn trên %1$@, hãy hủy và thiết lập tại đây.";
+"devicesJoinKeepsOthers" = "Các thuyền phó khác của bạn vẫn được giữ. Chuyển giữa họ ở đầu cửa sổ.";
 "devicesJoinKeyYes" = "Đây đúng là %1$@";
 "devicesJoinLinkLabel" = "Liên kết từ %1$@ kia của bạn";
 "devicesJoinMoment" = "Việc này mất một lát.";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "Thiết bị nằm trên %1$@";
 "refuseEachNewCardWasAlreadyShown" = "Tất cả các thẻ mới đều đã được hiển thị";
 "refuseEveryProjectIsShown" = "Tất cả các dự án đều đang hiển thị";
+"refuseFirstMateShownNow" = "Thuyền phó này đang được hiện";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "Infinitary không thể xác nhận bản sao này đã được cài đặt theo cách nào";
 "refuseNoCardIsShown" = "Không có thẻ nào đang hiển thị";
 "refuseNoCardIsShownOrPutAside" = "Không có thẻ nào đang hiển thị hoặc được gác lại";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "Hiện không có bản cập nhật nào đang lưu công việc";
 "refuseNoUpdateWasLetGo" = "Không có bản cập nhật nào bị bỏ qua";
 "refuseNothingIsBeingFound" = "Không có nội dung nào đang được tìm trong thẻ này";
+"refuseOnlyOneFirstMate" = "Ở đây chỉ giữ một thuyền phó";
 "refuseRunbooksFolderOn" = "Thư mục quy trình của bạn nằm trên %1$@";
 "refuseSecretsIsNotInThisBuild" = "Bí mật không có trong bản dựng này";
 "refuseSecretsTab" = "Bí mật";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "Chưa thể khởi chạy công việc: lần gỡ bỏ trước đó trên %1$@ chưa hoàn tất.";
 "settingsDevicesWorkStarting" = "Công việc trên %1$@ đang khởi chạy.";
 "settingsDevicesWorksOnce" = "dùng một lần · còn %1$@";
+"settingsFirstMatesLabel" = "Các thuyền phó của bạn";
+"settingsFirstMatesListedAsWork" = "%1$@ ghi máy tính này là máy chạy công việc; nhưng không có công việc nào chạy ở đây";
+"settingsFirstMatesRunsWork" = "Máy tính này chạy công việc của thuyền phó đó";
+"settingsFirstMatesSay" = "Cửa sổ hiện từng thuyền phó một. Chuyển ở đầu cửa sổ, hoặc tại đây.";
+"settingsFirstMatesShow" = "Hiện";
+"settingsFirstMatesShowNamed" = "Hiện %1$@";
 "settingsFontApp" = "Phông chữ ứng dụng";
 "settingsFontAppDescription" = "Chữ trong cửa sổ: các bảng, nút và phần Cài đặt.";
 "settingsFontCode" = "Phông chữ mã nguồn";

@@ -1017,6 +1017,10 @@
 "commandDevicesUpdateNowWords" = "dispositivos, atualização, agora, computadores";
 "commandFeedbackStart" = "Enviar feedback";
 "commandFeedbackStartWords" = "feedback, relatar, problema, bug, ideia, sugestão, issue";
+"commandFirstMatesGroup" = "Imediatos";
+"commandFirstMatesOpen" = "Trocar de imediato";
+"commandFirstMatesOpenWords" = "imediato, computador, trocar, outro";
+"commandFirstMatesShow" = "Exibir seu imediato em %1$@";
 "commandFirstmateReply" = "Abrir a conversa";
 "commandFirstmateReplyWords" = "conversa, chat, histórico, resposta, mensagem, cartões";
 "commandFocusCardActions" = "Ir para os botões do cartão";
@@ -1292,6 +1296,18 @@
 "devicesCarriedOn" = "As tarefas de um computador fora de alcance continuam em %1$@, e essa entrada saiu da sua lista.";
 "devicesCarryNotRemoved" = "As tarefas de %1$@ foram movidas, mas ele não pôde sair da sua lista: %2$@";
 "devicesCarryRunsOn" = "Roda em: %2$@, onde as tarefas de %1$@, fora de alcance, continuam agora";
+"devicesFirstMatesAdd" = "Adicionar outro imediato";
+"devicesFirstMatesAnswers" = "Responde agora";
+"devicesFirstMatesChecking" = "Verificando…";
+"devicesFirstMatesLineOwn" = "Seu imediato em";
+"devicesFirstMatesLineOwnNamed" = "Seu imediato em %1$@";
+"devicesFirstMatesManage" = "Gerenciar imediatos";
+"devicesFirstMatesMenu" = "Seus imediatos";
+"devicesFirstMatesNotAnswering" = "Não responde daqui";
+"devicesFirstMatesShownNow" = "Exibido agora";
+"devicesFirstMatesSwitch" = "Trocar de imediato";
+"devicesFirstMatesSwitchNamed" = "Trocar de imediato; exibindo %1$@";
+"devicesFirstMatesThisComputer" = "Neste computador";
 "devicesHomeAccountAsk" = "Criar lá uma conta chamada infinitary para o seu imediato?";
 "devicesHomeAccountMake" = "Criar";
 "devicesHomeAddressHead" = "Me configure em outro computador";
@@ -1341,6 +1357,7 @@
 "devicesJoinDidNotJoin" = "%1$@ não entrou";
 "devicesJoinElsewhere" = "Seu imediato está em outro %1$@";
 "devicesJoinKeepHere" = "Para manter seu imediato em %1$@, cancele e configure-o aqui.";
+"devicesJoinKeepsOthers" = "Seus outros imediatos continuam. Troque entre eles no topo da janela.";
 "devicesJoinKeyYes" = "É este %1$@";
 "devicesJoinLinkLabel" = "O link do seu outro %1$@";
 "devicesJoinMoment" = "Isso leva um momento.";
@@ -3383,6 +3400,7 @@
 "refuseDevicesOn" = "Dispositivos está em %1$@";
 "refuseEachNewCardWasAlreadyShown" = "Cada cartão novo já foi mostrado";
 "refuseEveryProjectIsShown" = "Todos os projetos estão sendo mostrados";
+"refuseFirstMateShownNow" = "Ele já está sendo exibido";
 "refuseInfinitaryCouldNotConfirmHowThisCopy" = "O Infinitary não conseguiu confirmar como esta cópia foi instalada";
 "refuseNoCardIsShown" = "Nenhum cartão está sendo mostrado";
 "refuseNoCardIsShownOrPutAside" = "Nenhum cartão está sendo mostrado nem foi deixado de lado";
@@ -3397,6 +3415,7 @@
 "refuseNoUpdateIsSavingWorkNow" = "Nenhuma atualização está salvando trabalho agora";
 "refuseNoUpdateWasLetGo" = "Nenhuma atualização foi deixada de lado";
 "refuseNothingIsBeingFound" = "Nada está sendo buscado neste cartão";
+"refuseOnlyOneFirstMate" = "Só há um imediato aqui";
 "refuseRunbooksFolderOn" = "Sua pasta de manuais está em %1$@";
 "refuseSecretsIsNotInThisBuild" = "Segredos não está nesta versão";
 "refuseSecretsTab" = "Segredos";
@@ -4212,6 +4231,12 @@
 "settingsDevicesWorkRemovalUnfinished" = "O trabalho dele ainda não pode começar: uma remoção anterior em %1$@ não terminou.";
 "settingsDevicesWorkStarting" = "O trabalho dele em %1$@ está começando.";
 "settingsDevicesWorksOnce" = "funciona uma vez · faltam %1$@";
+"settingsFirstMatesLabel" = "Seus imediatos";
+"settingsFirstMatesListedAsWork" = "%1$@ lista este computador como um que executa trabalho; nenhum é executado aqui";
+"settingsFirstMatesRunsWork" = "Este computador executa o trabalho dele";
+"settingsFirstMatesSay" = "A janela exibe um de cada vez. Troque no topo da janela ou aqui.";
+"settingsFirstMatesShow" = "Exibir";
+"settingsFirstMatesShowNamed" = "Exibir %1$@";
 "settingsFontApp" = "Fonte do app";
 "settingsFontAppDescription" = "As palavras da janela: seus painéis, botões e Ajustes.";
 "settingsFontCode" = "Fonte de código";

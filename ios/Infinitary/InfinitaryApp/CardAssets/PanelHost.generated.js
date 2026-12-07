@@ -36984,6 +36984,123 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `feedback, report, problem, bug, idea, suggestion, issue`;
   }
+  function commandFirstMatesGroup() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نواب القبطان`;
+      case "de":
+        return `Erste Offiziere`;
+      case "es":
+        return `Primeros oficiales`;
+      case "fr":
+        return `Seconds`;
+      case "ja":
+        return `一等航海士`;
+      case "ko":
+        return `일등항해사`;
+      case "pt-BR":
+        return `Imediatos`;
+      case "vi":
+        return `Thuyền phó`;
+      case "zh-Hans":
+        return `大副`;
+      case "zh-Hant":
+        return `大副`;
+      case "en-XA":
+        return `[Ƒîŕšţ ɱáţéš ~~~~]`;
+      case "ar-XB":
+        return `‮First mates‬`;
+    }
+    return `First mates`;
+  }
+  function commandFirstMatesOpen() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبديل نائب القبطان`;
+      case "de":
+        return `Ersten Offizier wechseln`;
+      case "es":
+        return `Cambiar de primer oficial`;
+      case "fr":
+        return `Changer de second`;
+      case "ja":
+        return `一等航海士を切り替える`;
+      case "ko":
+        return `일등항해사 전환`;
+      case "pt-BR":
+        return `Trocar de imediato`;
+      case "vi":
+        return `Chuyển thuyền phó`;
+      case "zh-Hans":
+        return `切换大副`;
+      case "zh-Hant":
+        return `切換大副`;
+      case "en-XA":
+        return `[Šŵîţçĥ ƒîŕšţ ɱáţé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Switch first mate‬`;
+    }
+    return `Switch first mate`;
+  }
+  function commandFirstMatesOpenWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان, كمبيوتر, تبديل, آخر`;
+      case "de":
+        return `erster Offizier, Computer, wechseln, anderer`;
+      case "es":
+        return `primer oficial, ordenador, cambiar, otro`;
+      case "fr":
+        return `second, ordinateur, changer, autre`;
+      case "ja":
+        return `一等航海士, コンピュータ, 切り替え, ほか`;
+      case "ko":
+        return `일등항해사, 컴퓨터, 전환, 다른`;
+      case "pt-BR":
+        return `imediato, computador, trocar, outro`;
+      case "vi":
+        return `thuyền phó, máy tính, chuyển, khác`;
+      case "zh-Hans":
+        return `大副, 电脑, 切换, 其他`;
+      case "zh-Hant":
+        return `大副, 電腦, 切換, 其他`;
+      case "en-XA":
+        return `[ƒîŕšţ ɱáţé, çöɱþûţéŕ, šŵîţçĥ, öţĥéŕ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮first mate, computer, switch, other‬`;
+    }
+    return `first mate, computer, switch, other`;
+  }
+  function commandFirstMatesShow(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `عرض نائب القبطان على ${name}`;
+      case "de":
+        return `Deinen ersten Offizier auf ${name} zeigen`;
+      case "es":
+        return `Mostrar tu primer oficial en ${name}`;
+      case "fr":
+        return `Afficher votre second sur ${name}`;
+      case "ja":
+        return `${name} の一等航海士を表示`;
+      case "ko":
+        return `${name}의 일등항해사 표시`;
+      case "pt-BR":
+        return `Exibir seu imediato em ${name}`;
+      case "vi":
+        return `Hiện thuyền phó của bạn trên ${name}`;
+      case "zh-Hans":
+        return `显示 ${name} 上的大副`;
+      case "zh-Hant":
+        return `顯示 ${name} 上的大副`;
+      case "en-XA":
+        return `[Šĥöŵ ýöûŕ ƒîŕšţ ɱáţé öñ ${name} ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Show your first mate on ‬${name}`;
+    }
+    return `Show your first mate on ${name}`;
+  }
   function commandFirstmateReply() {
     switch (currentLanguage()) {
       case "ar":
@@ -45619,6 +45736,356 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${count} tasks stayed on ${from}, out of reach, so it stays on your list.`;
     }
   }
+  function devicesFirstMatesAdd() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إضافة نائب قبطان آخر`;
+      case "de":
+        return `Weiteren ersten Offizier hinzufügen`;
+      case "es":
+        return `Añadir otro primer oficial`;
+      case "fr":
+        return `Ajouter un autre second`;
+      case "ja":
+        return `別の一等航海士を追加`;
+      case "ko":
+        return `다른 일등항해사 추가`;
+      case "pt-BR":
+        return `Adicionar outro imediato`;
+      case "vi":
+        return `Thêm một thuyền phó khác`;
+      case "zh-Hans":
+        return `添加另一位大副`;
+      case "zh-Hant":
+        return `新增另一位大副`;
+      case "en-XA":
+        return `[Åðð áñöţĥéŕ ƒîŕšţ ɱáţé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Add another first mate‬`;
+    }
+    return `Add another first mate`;
+  }
+  function devicesFirstMatesAnswers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يستجيب الآن`;
+      case "de":
+        return `Antwortet gerade`;
+      case "es":
+        return `Responde ahora`;
+      case "fr":
+        return `Répond maintenant`;
+      case "ja":
+        return `応答しています`;
+      case "ko":
+        return `지금 응답해요`;
+      case "pt-BR":
+        return `Responde agora`;
+      case "vi":
+        return `Đang phản hồi`;
+      case "zh-Hans":
+        return `现在有响应`;
+      case "zh-Hant":
+        return `現在有回應`;
+      case "en-XA":
+        return `[Åñšŵéŕš ñöŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Answers now‬`;
+    }
+    return `Answers now`;
+  }
+  function devicesFirstMatesChecking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ التحقق…`;
+      case "de":
+        return `Wird geprüft…`;
+      case "es":
+        return `Comprobando…`;
+      case "fr":
+        return `Vérification…`;
+      case "ja":
+        return `確認中…`;
+      case "ko":
+        return `확인 중…`;
+      case "pt-BR":
+        return `Verificando…`;
+      case "vi":
+        return `Đang kiểm tra…`;
+      case "zh-Hans":
+        return `正在检查…`;
+      case "zh-Hant":
+        return `正在檢查…`;
+      case "en-XA":
+        return `[Çĥéçķîñĝ… ~~~]`;
+      case "ar-XB":
+        return `‮Checking…‬`;
+    }
+    return `Checking…`;
+  }
+  function devicesFirstMatesLineOwn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان على`;
+      case "de":
+        return `Dein erster Offizier auf`;
+      case "es":
+        return `Tu primer oficial en`;
+      case "fr":
+        return `Votre second sur`;
+      case "ja":
+        return `一等航海士：`;
+      case "ko":
+        return `일등항해사:`;
+      case "pt-BR":
+        return `Seu imediato em`;
+      case "vi":
+        return `Thuyền phó của bạn trên`;
+      case "zh-Hans":
+        return `大副：`;
+      case "zh-Hant":
+        return `大副：`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé öñ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate on‬`;
+    }
+    return `Your first mate on`;
+  }
+  function devicesFirstMatesLineOwnNamed(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان على ${name}`;
+      case "de":
+        return `Dein erster Offizier auf ${name}`;
+      case "es":
+        return `Tu primer oficial en ${name}`;
+      case "fr":
+        return `Votre second sur ${name}`;
+      case "ja":
+        return `${name} の一等航海士`;
+      case "ko":
+        return `${name}의 일등항해사`;
+      case "pt-BR":
+        return `Seu imediato em ${name}`;
+      case "vi":
+        return `Thuyền phó của bạn trên ${name}`;
+      case "zh-Hans":
+        return `${name} 上的大副`;
+      case "zh-Hant":
+        return `${name} 上的大副`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé öñ ${name} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate on ‬${name}`;
+    }
+    return `Your first mate on ${name}`;
+  }
+  function devicesFirstMatesManage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إدارة نواب القبطان`;
+      case "de":
+        return `Erste Offiziere verwalten`;
+      case "es":
+        return `Gestionar primeros oficiales`;
+      case "fr":
+        return `Gérer les seconds`;
+      case "ja":
+        return `一等航海士を管理`;
+      case "ko":
+        return `일등항해사 관리`;
+      case "pt-BR":
+        return `Gerenciar imediatos`;
+      case "vi":
+        return `Quản lý thuyền phó`;
+      case "zh-Hans":
+        return `管理大副`;
+      case "zh-Hant":
+        return `管理大副`;
+      case "en-XA":
+        return `[Ṁáñáĝé ƒîŕšţ ɱáţéš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Manage first mates‬`;
+    }
+    return `Manage first mates`;
+  }
+  function devicesFirstMatesMenu() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نواب القبطان لديك`;
+      case "de":
+        return `Deine ersten Offiziere`;
+      case "es":
+        return `Tus primeros oficiales`;
+      case "fr":
+        return `Vos seconds`;
+      case "ja":
+        return `一等航海士の一覧`;
+      case "ko":
+        return `일등항해사 목록`;
+      case "pt-BR":
+        return `Seus imediatos`;
+      case "vi":
+        return `Các thuyền phó của bạn`;
+      case "zh-Hans":
+        return `你的大副`;
+      case "zh-Hant":
+        return `你的大副`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţéš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mates‬`;
+    }
+    return `Your first mates`;
+  }
+  function devicesFirstMatesNotAnswering() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستجيب من هنا`;
+      case "de":
+        return `Antwortet von hier aus nicht`;
+      case "es":
+        return `No responde desde aquí`;
+      case "fr":
+        return `Ne répond pas d’ici`;
+      case "ja":
+        return `ここからは応答がありません`;
+      case "ko":
+        return `여기서는 응답하지 않아요`;
+      case "pt-BR":
+        return `Não responde daqui`;
+      case "vi":
+        return `Không phản hồi từ đây`;
+      case "zh-Hans":
+        return `从这里没有响应`;
+      case "zh-Hant":
+        return `從這裡沒有回應`;
+      case "en-XA":
+        return `[Ñöţ áñšŵéŕîñĝ ƒŕöɱ ĥéŕé ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not answering from here‬`;
+    }
+    return `Not answering from here`;
+  }
+  function devicesFirstMatesShownNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `معروض الآن`;
+      case "de":
+        return `Wird gerade gezeigt`;
+      case "es":
+        return `Se muestra ahora`;
+      case "fr":
+        return `Affiché maintenant`;
+      case "ja":
+        return `表示中`;
+      case "ko":
+        return `지금 표시 중`;
+      case "pt-BR":
+        return `Exibido agora`;
+      case "vi":
+        return `Đang hiện`;
+      case "zh-Hans":
+        return `正在显示`;
+      case "zh-Hant":
+        return `正在顯示`;
+      case "en-XA":
+        return `[Šĥöŵñ ñöŵ ~~~]`;
+      case "ar-XB":
+        return `‮Shown now‬`;
+    }
+    return `Shown now`;
+  }
+  function devicesFirstMatesSwitch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبديل نائب القبطان`;
+      case "de":
+        return `Ersten Offizier wechseln`;
+      case "es":
+        return `Cambiar de primer oficial`;
+      case "fr":
+        return `Changer de second`;
+      case "ja":
+        return `一等航海士を切り替える`;
+      case "ko":
+        return `일등항해사 전환`;
+      case "pt-BR":
+        return `Trocar de imediato`;
+      case "vi":
+        return `Chuyển thuyền phó`;
+      case "zh-Hans":
+        return `切换大副`;
+      case "zh-Hant":
+        return `切換大副`;
+      case "en-XA":
+        return `[Šŵîţçĥ ƒîŕšţ ɱáţé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Switch first mate‬`;
+    }
+    return `Switch first mate`;
+  }
+  function devicesFirstMatesSwitchNamed(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبديل نائب القبطان، المعروض الآن ${name}`;
+      case "de":
+        return `Ersten Offizier wechseln, gezeigt wird ${name}`;
+      case "es":
+        return `Cambiar de primer oficial; se muestra ${name}`;
+      case "fr":
+        return `Changer de second, ${name} affiché`;
+      case "ja":
+        return `一等航海士を切り替える（表示中：${name}）`;
+      case "ko":
+        return `일등항해사 전환, 지금 ${name} 표시 중`;
+      case "pt-BR":
+        return `Trocar de imediato; exibindo ${name}`;
+      case "vi":
+        return `Chuyển thuyền phó, đang hiện ${name}`;
+      case "zh-Hans":
+        return `切换大副，正在显示 ${name}`;
+      case "zh-Hant":
+        return `切換大副，正在顯示 ${name}`;
+      case "en-XA":
+        return `[Šŵîţçĥ ƒîŕšţ ɱáţé, šĥöŵîñĝ ${name} ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Switch first mate, showing ‬${name}`;
+    }
+    return `Switch first mate, showing ${name}`;
+  }
+  function devicesFirstMatesThisComputer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `على هذا الكمبيوتر`;
+      case "de":
+        return `Auf diesem Computer`;
+      case "es":
+        return `En este ordenador`;
+      case "fr":
+        return `Sur cet ordinateur`;
+      case "ja":
+        return `このコンピュータ上`;
+      case "ko":
+        return `이 컴퓨터에 있어요`;
+      case "pt-BR":
+        return `Neste computador`;
+      case "vi":
+        return `Trên máy tính này`;
+      case "zh-Hans":
+        return `在这台电脑上`;
+      case "zh-Hant":
+        return `在這台電腦上`;
+      case "en-XA":
+        return `[Öñ ţĥîš çöɱþûţéŕ ~~~~~~]`;
+      case "ar-XB":
+        return `‮On this computer‬`;
+    }
+    return `On this computer`;
+  }
   function devicesHomeAccountAsk() {
     switch (currentLanguage()) {
       case "ar":
@@ -47261,6 +47728,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮To keep your first mate on ‬${here}‮ instead, cancel and set it up here.‬`;
     }
     return `To keep your first mate on ${here} instead, cancel and set it up here.`;
+  }
+  function devicesJoinKeepsOthers() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبقى نواب القبطان الآخرون. بدّل بينهم من أعلى النافذة.`;
+      case "de":
+        return `Deine anderen ersten Offiziere bleiben. Wechsle oben im Fenster zwischen ihnen.`;
+      case "es":
+        return `Tus otros primeros oficiales se quedan. Cambia entre ellos en la parte superior de la ventana.`;
+      case "fr":
+        return `Vos autres seconds restent. Passez de l’un à l’autre en haut de la fenêtre.`;
+      case "ja":
+        return `ほかの一等航海士はそのまま残ります。ウインドウ上部で切り替えられます。`;
+      case "ko":
+        return `다른 일등항해사는 그대로 남아요. 창 위쪽에서 전환하세요.`;
+      case "pt-BR":
+        return `Seus outros imediatos continuam. Troque entre eles no topo da janela.`;
+      case "vi":
+        return `Các thuyền phó khác của bạn vẫn được giữ. Chuyển giữa họ ở đầu cửa sổ.`;
+      case "zh-Hans":
+        return `你的其他大副会保留。在窗口顶部切换。`;
+      case "zh-Hant":
+        return `你的其他大副會保留。在視窗頂部切換。`;
+      case "en-XA":
+        return `[Ýöûŕ öţĥéŕ ƒîŕšţ ɱáţéš šţáý. Šŵîţçĥ ƀéţŵééñ ţĥéɱ áţ ţĥé ţöþ öƒ ţĥé ŵîñðöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your other first mates stay. Switch between them at the top of the window.‬`;
+    }
+    return `Your other first mates stay. Switch between them at the top of the window.`;
   }
   function devicesJoinKeyYes(input2) {
     const computer = input2.computer;
@@ -80388,6 +80884,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Every project is shown`;
   }
+  function refuseFirstMateShownNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إنه معروض الآن`;
+      case "de":
+        return `Er wird gerade gezeigt`;
+      case "es":
+        return `Ya se muestra`;
+      case "fr":
+        return `Il est déjà affiché`;
+      case "ja":
+        return `すでに表示中です`;
+      case "ko":
+        return `지금 표시 중이에요`;
+      case "pt-BR":
+        return `Ele já está sendo exibido`;
+      case "vi":
+        return `Thuyền phó này đang được hiện`;
+      case "zh-Hans":
+        return `已在显示`;
+      case "zh-Hant":
+        return `已在顯示`;
+      case "en-XA":
+        return `[Îţ îš šĥöŵñ ñöŵ ~~~~~]`;
+      case "ar-XB":
+        return `‮It is shown now‬`;
+    }
+    return `It is shown now`;
+  }
   function refuseInfinitaryCouldNotConfirmHowThisCopy() {
     switch (currentLanguage()) {
       case "ar":
@@ -80793,6 +81318,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Nothing is being found in this card‬`;
     }
     return `Nothing is being found in this card`;
+  }
+  function refuseOnlyOneFirstMate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد هنا سوى نائب قبطان واحد`;
+      case "de":
+        return `Hier gibt es nur einen ersten Offizier`;
+      case "es":
+        return `Aquí solo hay un primer oficial`;
+      case "fr":
+        return `Un seul second est gardé ici`;
+      case "ja":
+        return `ここにある一等航海士は1人だけです`;
+      case "ko":
+        return `여기에는 일등항해사가 한 명뿐이에요`;
+      case "pt-BR":
+        return `Só há um imediato aqui`;
+      case "vi":
+        return `Ở đây chỉ giữ một thuyền phó`;
+      case "zh-Hans":
+        return `这里只有一位大副`;
+      case "zh-Hant":
+        return `這裡只有一位大副`;
+      case "en-XA":
+        return `[Öñļý öñé ƒîŕšţ ɱáţé îš ķéþţ ĥéŕé ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Only one first mate is kept here‬`;
+    }
+    return `Only one first mate is kept here`;
   }
   function refuseRunbooksFolderOn(input2) {
     const computer = input2.computer;
@@ -106699,6 +107253,182 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮works once · ‬${left}‮ left‬`;
     }
     return `works once · ${left} left`;
+  }
+  function settingsFirstMatesLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نواب القبطان لديك`;
+      case "de":
+        return `Deine ersten Offiziere`;
+      case "es":
+        return `Tus primeros oficiales`;
+      case "fr":
+        return `Vos seconds`;
+      case "ja":
+        return `一等航海士`;
+      case "ko":
+        return `내 일등항해사`;
+      case "pt-BR":
+        return `Seus imediatos`;
+      case "vi":
+        return `Các thuyền phó của bạn`;
+      case "zh-Hans":
+        return `你的大副`;
+      case "zh-Hant":
+        return `你的大副`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţéš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mates‬`;
+    }
+    return `Your first mates`;
+  }
+  function settingsFirstMatesListedAsWork(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يُدرج ${name} هذا الكمبيوتر كجهاز يشغّل العمل، لكن لا عمل يعمل هنا`;
+      case "de":
+        return `${name} führt diesen Computer als einen, der Arbeit ausführt; hier läuft keine`;
+      case "es":
+        return `${name} indica que este ordenador ejecuta trabajo, pero aquí no se ejecuta ninguno`;
+      case "fr":
+        return `${name} indique que cet ordinateur exécute du travail ; aucun ne tourne ici`;
+      case "ja":
+        return `${name} はこのコンピュータを作業を実行するものとして記載していますが、ここでは何も実行されません`;
+      case "ko":
+        return `${name}은(는) 이 컴퓨터를 작업을 실행하는 컴퓨터로 표시하지만, 여기서는 아무 작업도 실행되지 않아요`;
+      case "pt-BR":
+        return `${name} lista este computador como um que executa trabalho; nenhum é executado aqui`;
+      case "vi":
+        return `${name} ghi máy tính này là máy chạy công việc; nhưng không có công việc nào chạy ở đây`;
+      case "zh-Hans":
+        return `${name} 将这台电脑列为运行工作的电脑，但这里没有运行任何工作`;
+      case "zh-Hant":
+        return `${name} 將這台電腦列為執行工作的電腦，但這裡沒有執行任何工作`;
+      case "en-XA":
+        return `[${name} ļîšţš ţĥîš çöɱþûţéŕ áš öñé ţĥáţ ŕûñš ŵöŕķ; ñöñé ŕûñš ĥéŕé ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${name}‮ lists this computer as one that runs work; none runs here‬`;
+    }
+    return `${name} lists this computer as one that runs work; none runs here`;
+  }
+  function settingsFirstMatesRunsWork() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يشغّل هذا الكمبيوتر عمله`;
+      case "de":
+        return `Dieser Computer führt seine Arbeit aus`;
+      case "es":
+        return `Este ordenador ejecuta su trabajo`;
+      case "fr":
+        return `Cet ordinateur exécute son travail`;
+      case "ja":
+        return `このコンピュータでその作業を実行しています`;
+      case "ko":
+        return `이 컴퓨터가 작업을 실행해요`;
+      case "pt-BR":
+        return `Este computador executa o trabalho dele`;
+      case "vi":
+        return `Máy tính này chạy công việc của thuyền phó đó`;
+      case "zh-Hans":
+        return `这台电脑运行它的工作`;
+      case "zh-Hant":
+        return `這台電腦執行它的工作`;
+      case "en-XA":
+        return `[Ţĥîš çöɱþûţéŕ ŕûñš îţš ŵöŕķ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This computer runs its work‬`;
+    }
+    return `This computer runs its work`;
+  }
+  function settingsFirstMatesSay() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعرض النافذة واحدًا في كل مرة. بدّل من أعلى النافذة أو من هنا.`;
+      case "de":
+        return `Das Fenster zeigt jeweils einen. Wechsle oben im Fenster oder hier.`;
+      case "es":
+        return `La ventana muestra uno a la vez. Cambia en la parte superior de la ventana o aquí.`;
+      case "fr":
+        return `La fenêtre en affiche un à la fois. Changez en haut de la fenêtre, ou ici.`;
+      case "ja":
+        return `ウインドウには一度に1人を表示します。ウインドウ上部かここで切り替えます。`;
+      case "ko":
+        return `창에는 한 번에 한 명씩 표시돼요. 창 위쪽이나 여기서 전환하세요.`;
+      case "pt-BR":
+        return `A janela exibe um de cada vez. Troque no topo da janela ou aqui.`;
+      case "vi":
+        return `Cửa sổ hiện từng thuyền phó một. Chuyển ở đầu cửa sổ, hoặc tại đây.`;
+      case "zh-Hans":
+        return `窗口一次显示一位。在窗口顶部或这里切换。`;
+      case "zh-Hant":
+        return `視窗一次顯示一位。在視窗頂部或這裡切換。`;
+      case "en-XA":
+        return `[Ţĥé ŵîñðöŵ šĥöŵš öñé áţ á ţîɱé. Šŵîţçĥ áţ ţĥé ţöþ öƒ ţĥé ŵîñðöŵ, öŕ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The window shows one at a time. Switch at the top of the window, or here.‬`;
+    }
+    return `The window shows one at a time. Switch at the top of the window, or here.`;
+  }
+  function settingsFirstMatesShow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عرض`;
+      case "de":
+        return `Zeigen`;
+      case "es":
+        return `Mostrar`;
+      case "fr":
+        return `Afficher`;
+      case "ja":
+        return `表示`;
+      case "ko":
+        return `표시`;
+      case "pt-BR":
+        return `Exibir`;
+      case "vi":
+        return `Hiện`;
+      case "zh-Hans":
+        return `显示`;
+      case "zh-Hant":
+        return `顯示`;
+      case "en-XA":
+        return `[Šĥöŵ ~~]`;
+      case "ar-XB":
+        return `‮Show‬`;
+    }
+    return `Show`;
+  }
+  function settingsFirstMatesShowNamed(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `عرض ${name}`;
+      case "de":
+        return `${name} zeigen`;
+      case "es":
+        return `Mostrar ${name}`;
+      case "fr":
+        return `Afficher ${name}`;
+      case "ja":
+        return `${name} を表示`;
+      case "ko":
+        return `${name} 표시`;
+      case "pt-BR":
+        return `Exibir ${name}`;
+      case "vi":
+        return `Hiện ${name}`;
+      case "zh-Hans":
+        return `显示 ${name}`;
+      case "zh-Hant":
+        return `顯示 ${name}`;
+      case "en-XA":
+        return `[Šĥöŵ ${name} ~~]`;
+      case "ar-XB":
+        return `‮Show ‬${name}`;
+    }
+    return `Show ${name}`;
   }
   function settingsFontApp() {
     switch (currentLanguage()) {
@@ -164718,6 +165448,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandDevicesUpdateNowWords,
     commandFeedbackStart,
     commandFeedbackStartWords,
+    commandFirstMatesGroup,
+    commandFirstMatesOpen,
+    commandFirstMatesOpenWords,
+    commandFirstMatesShow,
     commandFirstmateReply,
     commandFirstmateReplyWords,
     commandFocusCardActions,
@@ -164999,6 +165733,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesCarryNotRemoved,
     devicesCarryRunsOn,
     devicesCarryStayed,
+    devicesFirstMatesAdd,
+    devicesFirstMatesAnswers,
+    devicesFirstMatesChecking,
+    devicesFirstMatesLineOwn,
+    devicesFirstMatesLineOwnNamed,
+    devicesFirstMatesManage,
+    devicesFirstMatesMenu,
+    devicesFirstMatesNotAnswering,
+    devicesFirstMatesShownNow,
+    devicesFirstMatesSwitch,
+    devicesFirstMatesSwitchNamed,
+    devicesFirstMatesThisComputer,
     devicesHomeAccountAsk,
     devicesHomeAccountMake,
     devicesHomeAddressHead,
@@ -165050,6 +165796,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesJoinDidNotJoin,
     devicesJoinElsewhere,
     devicesJoinKeepHere,
+    devicesJoinKeepsOthers,
     devicesJoinKeyYes,
     devicesJoinLinkLabel,
     devicesJoinMoment,
@@ -166082,6 +166829,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseDevicesOn,
     refuseEachNewCardWasAlreadyShown,
     refuseEveryProjectIsShown,
+    refuseFirstMateShownNow,
     refuseInfinitaryCouldNotConfirmHowThisCopy,
     refuseNoCardIsShown,
     refuseNoCardIsShownOrPutAside,
@@ -166096,6 +166844,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     refuseNoUpdateIsSavingWorkNow,
     refuseNoUpdateWasLetGo,
     refuseNothingIsBeingFound,
+    refuseOnlyOneFirstMate,
     refuseRunbooksFolderOn,
     refuseSecretsIsNotInThisBuild,
     refuseSecretsTab,
@@ -166931,6 +167680,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesWorkRemovalUnfinished,
     settingsDevicesWorkStarting,
     settingsDevicesWorksOnce,
+    settingsFirstMatesLabel,
+    settingsFirstMatesListedAsWork,
+    settingsFirstMatesRunsWork,
+    settingsFirstMatesSay,
+    settingsFirstMatesShow,
+    settingsFirstMatesShowNamed,
     settingsFontApp,
     settingsFontAppDescription,
     settingsFontCode,
@@ -169709,6 +170464,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandDevicesUpdateNowWords": [],
     "commandFeedbackStart": [],
     "commandFeedbackStartWords": [],
+    "commandFirstMatesGroup": [],
+    "commandFirstMatesOpen": [],
+    "commandFirstMatesOpenWords": [],
+    "commandFirstMatesShow": ["name"],
     "commandFirstmateReply": [],
     "commandFirstmateReplyWords": [],
     "commandFocusCardActions": [],
@@ -169990,6 +170749,18 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesCarryNotRemoved": ["from", "why"],
     "devicesCarryRunsOn": ["from", "to"],
     "devicesCarryStayed": ["count", "from"],
+    "devicesFirstMatesAdd": [],
+    "devicesFirstMatesAnswers": [],
+    "devicesFirstMatesChecking": [],
+    "devicesFirstMatesLineOwn": [],
+    "devicesFirstMatesLineOwnNamed": ["name"],
+    "devicesFirstMatesManage": [],
+    "devicesFirstMatesMenu": [],
+    "devicesFirstMatesNotAnswering": [],
+    "devicesFirstMatesShownNow": [],
+    "devicesFirstMatesSwitch": [],
+    "devicesFirstMatesSwitchNamed": ["name"],
+    "devicesFirstMatesThisComputer": [],
     "devicesHomeAccountAsk": [],
     "devicesHomeAccountMake": [],
     "devicesHomeAddressHead": [],
@@ -170041,6 +170812,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesJoinDidNotJoin": ["here"],
     "devicesJoinElsewhere": ["computer"],
     "devicesJoinKeepHere": ["here"],
+    "devicesJoinKeepsOthers": [],
     "devicesJoinKeyYes": ["computer"],
     "devicesJoinLinkLabel": ["computer"],
     "devicesJoinMoment": [],
@@ -171073,6 +171845,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseDevicesOn": ["home"],
     "refuseEachNewCardWasAlreadyShown": [],
     "refuseEveryProjectIsShown": [],
+    "refuseFirstMateShownNow": [],
     "refuseInfinitaryCouldNotConfirmHowThisCopy": [],
     "refuseNoCardIsShown": [],
     "refuseNoCardIsShownOrPutAside": [],
@@ -171087,6 +171860,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "refuseNoUpdateIsSavingWorkNow": [],
     "refuseNoUpdateWasLetGo": [],
     "refuseNothingIsBeingFound": [],
+    "refuseOnlyOneFirstMate": [],
     "refuseRunbooksFolderOn": ["computer"],
     "refuseSecretsIsNotInThisBuild": [],
     "refuseSecretsTab": [],
@@ -171922,6 +172696,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesWorkRemovalUnfinished": ["device"],
     "settingsDevicesWorkStarting": ["device"],
     "settingsDevicesWorksOnce": ["left"],
+    "settingsFirstMatesLabel": [],
+    "settingsFirstMatesListedAsWork": ["name"],
+    "settingsFirstMatesRunsWork": [],
+    "settingsFirstMatesSay": [],
+    "settingsFirstMatesShow": [],
+    "settingsFirstMatesShowNamed": ["name"],
     "settingsFontApp": [],
     "settingsFontAppDescription": [],
     "settingsFontCode": [],
@@ -174140,6 +174920,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       keys: [],
       get searchWords() {
         return searchWords(commandProjectFocusClearWords());
+      }
+    },
+    // The top line's switcher between kept first mates (docs/view.md, "Several first mates").
+    "first-mates.open": {
+      get label() {
+        return commandFirstMatesOpen();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [{ key: "i", meta: true }],
+      get searchWords() {
+        return searchWords(commandFirstMatesOpenWords());
       }
     },
     // ⇧⌘[ as a Mac reports it while ⌘ is down (`[` with Shift), and as the
@@ -188849,7 +189643,15 @@ ${FRAME_KEYBOARD_SCRIPT}
      * A phone (`ios`) joins as a `view` whichever link it used, so it is never
      * a computer that runs work (docs/devices.md, "Joining").
      */
-    system: deviceSystemSchema.optional()
+    system: deviceSystemSchema.optional(),
+    /**
+     * A computer that already hosts its own first mate, or runs work for
+     * another, joins as one that only controls, whatever the link was made for
+     * (docs/devices.md, "A computer that only controls"). An older home refuses
+     * the field as malformed before spending the link, and the computer then
+     * joins as before and sets no work up for it.
+     */
+    controls: literal(true).optional()
   });
   strictObject({
     deviceId: string().min(1).max(64),

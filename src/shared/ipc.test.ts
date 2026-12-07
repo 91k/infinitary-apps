@@ -359,6 +359,9 @@ describe("ipc contract", () => {
       // no window to take them (docs/card-overlay.md, "The message box").
       "inf:composer:lent",
       "inf:composer:take-kept",
+      // The approved plan for several first mates on a desktop: the list this computer
+      // keeps and the switch between them (docs/view.md, "Several first mates").
+      "inf:devices:first-mates",
       // Following along once this computer's first mate's computer added it, at the first
       // launch (docs/view.md, "Following along").
       "inf:devices:follow-added",
@@ -372,6 +375,7 @@ describe("ipc contract", () => {
       "inf:devices:set-up-here",
       // Try again on a Mac whose work could not be set up (docs/view.md, "A Mac that runs work").
       "inf:devices:set-up-work",
+      "inf:devices:show-first-mate",
       // Take over from the copy this Mac keeps (docs/devices.md, "Taking over").
       "inf:devices:take-over",
       "inf:devices:this-mac",
@@ -435,6 +439,7 @@ describe("ipc contract", () => {
       // The window told to open the card a click on its notification asked for (docs/view.md, "Notifications").
       "inf:cards:notified",
       "inf:devices:this-mac",
+      "inf:devices:first-mates",
       "inf:keyboard:command",
       // INF-3547's accepted plan, piece 2: a movement key handed to the frame holding focus.
       "inf:keyboard:move",

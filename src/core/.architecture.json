@@ -1711,7 +1711,7 @@
     {
       "from": "main",
       "to": "devices",
-      "why": "joins a home and names the computer"
+      "why": "joins a home, signs in to one by its address, and names the computer"
     },
     {
       "from": "main",

@@ -860,6 +860,10 @@
               "windows",
               "ios"
             ]
+          },
+          "controls": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [

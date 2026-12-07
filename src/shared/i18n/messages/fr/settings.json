@@ -1658,6 +1658,29 @@
   "settingsSpeedShared": "Partagée entre les comptes qui proposent cette vitesse. Sinon, le travail utilise Standard sur le même modèle et le même compte.",
   "settingsSpeedUnavailable": "{speed} · indisponible",
   "settingsSpeedUnknown": "La disponibilité est inconnue. Le travail utilise Standard jusqu’à ce qu’un compte confirme sa prise en charge.",
+  "settingsSpendAddPrices": "Ajouter des prix",
+  "settingsSpendModelNoPrice": "{model} n’a pas de prix",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "one": "{count} modèle n’a pas de prix",
+    "many": "{count} modèles n’ont pas de prix",
+    "other": "{count} modèles n’ont pas de prix"
+  },
+  "settingsSpendMonth": "Environ {amount} ce mois-ci, estimé",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "one": "{count} réponse n’a indiqué aucun jeton",
+    "many": "{count} réponses n’ont indiqué aucun jeton",
+    "other": "{count} réponses n’ont indiqué aucun jeton"
+  },
+  "settingsSpendNoEstimate": "Aucune estimation ce mois-ci",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "one": "{count} réponse n’avait pas de prix",
+    "many": "{count} réponses n’avaient pas de prix",
+    "other": "{count} réponses n’avaient pas de prix"
+  },
+  "settingsSpendNothing": "Rien d’enregistré ce mois-ci",
   "settingsSteppedDownKept": "Ce Mac met de côté sa propre fiche de cette période, et rien ne la rouvre.",
   "settingsSteppedDownLabel": "Relayé",
   "settingsSteppedDownNothing": "Rien : {name} avait tout ce que ce Mac a enregistré.",

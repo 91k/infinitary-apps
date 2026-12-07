@@ -5132,6 +5132,11 @@
 "settingsSpeedShared" = "Shared across accounts that offer this speed. Otherwise, work uses Standard on the same model and account.";
 "settingsSpeedUnavailable" = "%1$@ · unavailable";
 "settingsSpeedUnknown" = "Availability is unknown. Work uses Standard until an account confirms support.";
+"settingsSpendAddPrices" = "Add prices";
+"settingsSpendModelNoPrice" = "%1$@ has no price";
+"settingsSpendMonth" = "About %1$@ this month, estimated";
+"settingsSpendNoEstimate" = "No estimate this month";
+"settingsSpendNothing" = "Nothing recorded this month";
 "settingsSteppedDownKept" = "This Mac keeps its own record of that time set aside, and nothing opens it again.";
 "settingsSteppedDownLabel" = "Stepped down";
 "settingsSteppedDownNothing" = "Nothing: %1$@ had everything this Mac saved.";

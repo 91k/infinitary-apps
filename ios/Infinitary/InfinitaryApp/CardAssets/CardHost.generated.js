@@ -135389,6 +135389,450 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Availability is unknown. Work uses Standard until an account confirms support.`;
   }
+  function settingsSpendAddPrices() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أضف الأسعار`;
+      case "de":
+        return `Preise eintragen`;
+      case "es":
+        return `Añadir precios`;
+      case "fr":
+        return `Ajouter des prix`;
+      case "ja":
+        return `価格を追加`;
+      case "ko":
+        return `가격 추가`;
+      case "pt-BR":
+        return `Adicionar preços`;
+      case "vi":
+        return `Thêm giá`;
+      case "zh-Hans":
+        return `添加价格`;
+      case "zh-Hant":
+        return `新增價格`;
+      case "en-XA":
+        return `[Åðð þŕîçéš ~~~~]`;
+      case "ar-XB":
+        return `‮Add prices‬`;
+    }
+    return `Add prices`;
+  }
+  function settingsSpendModelNoPrice(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${model} بلا سعر`;
+      case "de":
+        return `${model} hat keinen Preis`;
+      case "es":
+        return `${model} no tiene precio`;
+      case "fr":
+        return `${model} n’a pas de prix`;
+      case "ja":
+        return `${model}に価格がありません`;
+      case "ko":
+        return `${model}에 가격이 없습니다`;
+      case "pt-BR":
+        return `${model} não tem preço`;
+      case "vi":
+        return `${model} chưa có giá`;
+      case "zh-Hans":
+        return `${model} 没有价格`;
+      case "zh-Hant":
+        return `${model} 沒有價格`;
+      case "en-XA":
+        return `[${model} ĥáš ñö þŕîçé ~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ has no price‬`;
+    }
+    return `${model} has no price`;
+  }
+  function settingsSpendModelsNoPrice(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} نموذج بلا سعر`;
+          case "one":
+            return `نموذج واحد بلا سعر`;
+          case "two":
+            return `نموذجان بلا سعر`;
+          case "few":
+            return `${count} نماذج بلا سعر`;
+          case "many":
+            return `${count} نموذجًا بلا سعر`;
+          default:
+            return `${count} نموذج بلا سعر`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Modell hat keinen Preis`;
+          default:
+            return `${count} Modelle haben keinen Preis`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} modelo no tiene precio`;
+          case "many":
+            return `${count} de modelos no tienen precio`;
+          default:
+            return `${count} modelos no tienen precio`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} modèle n’a pas de prix`;
+          case "many":
+            return `${count} modèles n’ont pas de prix`;
+          default:
+            return `${count} modèles n’ont pas de prix`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件のモデルに価格がありません`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `모델 ${count}개에 가격이 없습니다`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} modelo não tem preço`;
+          case "many":
+            return `${count} modelos não têm preço`;
+          default:
+            return `${count} modelos não têm preço`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} mô hình chưa có giá`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个模型没有价格`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個模型沒有價格`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ɱöðéļ ĥáš ñö þŕîçé ~~~~~~~]`;
+          default:
+            return `[${count} ɱöðéļš ĥáṽé ñö þŕîçé ~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ model has no price‬`;
+          default:
+            return `${count}‮ models have no price‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} model has no price`;
+      default:
+        return `${count} models have no price`;
+    }
+  }
+  function settingsSpendMonth(input2) {
+    const amount = input2.amount;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نحو ${amount} هذا الشهر، تقديري`;
+      case "de":
+        return `Etwa ${amount} diesen Monat, geschätzt`;
+      case "es":
+        return `Unos ${amount} este mes, estimado`;
+      case "fr":
+        return `Environ ${amount} ce mois-ci, estimé`;
+      case "ja":
+        return `今月は約${amount}(推定)`;
+      case "ko":
+        return `이번 달 약 ${amount}(추정)`;
+      case "pt-BR":
+        return `Cerca de ${amount} este mês, estimado`;
+      case "vi":
+        return `Khoảng ${amount} tháng này, ước tính`;
+      case "zh-Hans":
+        return `本月约 ${amount}(估算)`;
+      case "zh-Hant":
+        return `本月約 ${amount}(估算)`;
+      case "en-XA":
+        return `[Åƀöûţ ${amount} ţĥîš ɱöñţĥ, éšţîɱáţéð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮About ‬${amount}‮ this month, estimated‬`;
+    }
+    return `About ${amount} this month, estimated`;
+  }
+  function settingsSpendNoCounts(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} رد لم يذكر عدد الرموز`;
+          case "one":
+            return `رد واحد لم يذكر عدد الرموز`;
+          case "two":
+            return `ردّان لم يذكرا عدد الرموز`;
+          case "few":
+            return `${count} ردود لم تذكر عدد الرموز`;
+          case "many":
+            return `${count} ردًا لم تذكر عدد الرموز`;
+          default:
+            return `${count} رد لم يذكر عدد الرموز`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Antwort meldete keine Tokens`;
+          default:
+            return `${count} Antworten meldeten keine Tokens`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} respuesta no informó tokens`;
+          case "many":
+            return `${count} de respuestas no informaron tokens`;
+          default:
+            return `${count} respuestas no informaron tokens`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} réponse n’a indiqué aucun jeton`;
+          case "many":
+            return `${count} réponses n’ont indiqué aucun jeton`;
+          default:
+            return `${count} réponses n’ont indiqué aucun jeton`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件の返答がトークン数を返しませんでした`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `응답 ${count}개가 토큰 수를 알리지 않았습니다`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} resposta não informou tokens`;
+          case "many":
+            return `${count} respostas não informaram tokens`;
+          default:
+            return `${count} respostas não informaram tokens`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} câu trả lời không báo số token`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回复未报告 token 数`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回覆未回報 token 數`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ŕéþļý ŕéþöŕţéð ñö ţöķéñš ~~~~~~~~~]`;
+          default:
+            return `[${count} ŕéþļîéš ŕéþöŕţéð ñö ţöķéñš ~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ reply reported no tokens‬`;
+          default:
+            return `${count}‮ replies reported no tokens‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} reply reported no tokens`;
+      default:
+        return `${count} replies reported no tokens`;
+    }
+  }
+  function settingsSpendNoEstimate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تقدير لهذا الشهر`;
+      case "de":
+        return `Diesen Monat keine Schätzung`;
+      case "es":
+        return `Sin estimación este mes`;
+      case "fr":
+        return `Aucune estimation ce mois-ci`;
+      case "ja":
+        return `今月の推定はありません`;
+      case "ko":
+        return `이번 달 추정치 없음`;
+      case "pt-BR":
+        return `Sem estimativa este mês`;
+      case "vi":
+        return `Chưa có ước tính tháng này`;
+      case "zh-Hans":
+        return `本月暂无估算`;
+      case "zh-Hant":
+        return `本月尚無估算`;
+      case "en-XA":
+        return `[Ñö éšţîɱáţé ţĥîš ɱöñţĥ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No estimate this month‬`;
+    }
+    return `No estimate this month`;
+  }
+  function settingsSpendNoPrice(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} رد بلا سعر`;
+          case "one":
+            return `رد واحد بلا سعر`;
+          case "two":
+            return `ردّان بلا سعر`;
+          case "few":
+            return `${count} ردود بلا سعر`;
+          case "many":
+            return `${count} ردًا بلا سعر`;
+          default:
+            return `${count} رد بلا سعر`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Antwort hatte keinen Preis`;
+          default:
+            return `${count} Antworten hatten keinen Preis`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} respuesta no tenía precio`;
+          case "many":
+            return `${count} de respuestas no tenían precio`;
+          default:
+            return `${count} respuestas no tenían precio`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} réponse n’avait pas de prix`;
+          case "many":
+            return `${count} réponses n’avaient pas de prix`;
+          default:
+            return `${count} réponses n’avaient pas de prix`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件の返答に価格がありませんでした`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `응답 ${count}개에 가격이 없었습니다`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} resposta não tinha preço`;
+          case "many":
+            return `${count} respostas não tinham preço`;
+          default:
+            return `${count} respostas não tinham preço`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} câu trả lời không có giá`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回复没有价格`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回覆沒有價格`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ŕéþļý ĥáð ñö þŕîçé ~~~~~~~]`;
+          default:
+            return `[${count} ŕéþļîéš ĥáð ñö þŕîçé ~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ reply had no price‬`;
+          default:
+            return `${count}‮ replies had no price‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} reply had no price`;
+      default:
+        return `${count} replies had no price`;
+    }
+  }
+  function settingsSpendNothing() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُسجَّل شيء هذا الشهر`;
+      case "de":
+        return `Diesen Monat nichts erfasst`;
+      case "es":
+        return `Nada registrado este mes`;
+      case "fr":
+        return `Rien d’enregistré ce mois-ci`;
+      case "ja":
+        return `今月の記録はありません`;
+      case "ko":
+        return `이번 달 기록 없음`;
+      case "pt-BR":
+        return `Nada registrado este mês`;
+      case "vi":
+        return `Tháng này chưa ghi nhận gì`;
+      case "zh-Hans":
+        return `本月暂无记录`;
+      case "zh-Hant":
+        return `本月尚無紀錄`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ŕéçöŕðéð ţĥîš ɱöñţĥ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing recorded this month‬`;
+    }
+    return `Nothing recorded this month`;
+  }
   function settingsSteppedDownKept() {
     switch (currentLanguage()) {
       case "ar":
@@ -171363,6 +171807,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSpeedShared,
     settingsSpeedUnavailable,
     settingsSpeedUnknown,
+    settingsSpendAddPrices,
+    settingsSpendModelNoPrice,
+    settingsSpendModelsNoPrice,
+    settingsSpendMonth,
+    settingsSpendNoCounts,
+    settingsSpendNoEstimate,
+    settingsSpendNoPrice,
+    settingsSpendNothing,
     settingsSteppedDownKept,
     settingsSteppedDownLabel,
     settingsSteppedDownNothing,
@@ -176469,6 +176921,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSpeedShared": [],
     "settingsSpeedUnavailable": ["speed"],
     "settingsSpeedUnknown": [],
+    "settingsSpendAddPrices": [],
+    "settingsSpendModelNoPrice": ["model"],
+    "settingsSpendModelsNoPrice": ["count"],
+    "settingsSpendMonth": ["amount"],
+    "settingsSpendNoCounts": ["count"],
+    "settingsSpendNoEstimate": [],
+    "settingsSpendNoPrice": ["count"],
+    "settingsSpendNothing": [],
     "settingsSteppedDownKept": [],
     "settingsSteppedDownLabel": [],
     "settingsSteppedDownNothing": ["name"],
@@ -193451,10 +193911,23 @@ ${startersHtml()}`;
      */
     detail: string().optional()
   });
+  const accountSpendSchema = object({
+    accountId: string(),
+    cost: number().nullable(),
+    records: number().int().nonnegative(),
+    unpriced: number().int().nonnegative(),
+    uncounted: number().int().nonnegative()
+  });
   const quotaSnapshotViewSchema = object({
     generatedAt: string(),
     fetchedAt: number(),
-    providers: array(quotaProviderViewSchema)
+    providers: array(quotaProviderViewSchema),
+    /**
+     * Each account's spend this month, read by the home that books every
+     * turn's usage, a computer's placed turns included; a computer's own
+     * snapshot leaves it out. Absent from an older home.
+     */
+    spend: array(accountSpendSchema).optional()
   });
   function panelQuotaSnapshot(view) {
     if (!view) return null;
@@ -193818,6 +194291,11 @@ ${startersHtml()}`;
         reasonsOnItsOwn: boolean().optional(),
         /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
         checkedOnHome: boolean().optional(),
+        /**
+         * Neither the person nor the catalog prices its input or output, so its
+         * turns go unpriced (docs/usage.md, "A pay-per-use account's month").
+         */
+        unpriced: boolean().optional(),
         state: _enum([
           "untested",
           "checking",

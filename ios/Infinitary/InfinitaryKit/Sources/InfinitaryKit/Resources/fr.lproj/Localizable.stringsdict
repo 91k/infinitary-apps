@@ -3567,6 +3567,60 @@
       <string>%1$ld tâches</string>
     </dict>
   </dict>
+  <key>settingsSpendModelsNoPrice</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld modèle n’a pas de prix</string>
+      <key>many</key>
+      <string>%1$ld modèles n’ont pas de prix</string>
+      <key>other</key>
+      <string>%1$ld modèles n’ont pas de prix</string>
+    </dict>
+  </dict>
+  <key>settingsSpendNoCounts</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld réponse n’a indiqué aucun jeton</string>
+      <key>many</key>
+      <string>%1$ld réponses n’ont indiqué aucun jeton</string>
+      <key>other</key>
+      <string>%1$ld réponses n’ont indiqué aucun jeton</string>
+    </dict>
+  </dict>
+  <key>settingsSpendNoPrice</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld réponse n’avait pas de prix</string>
+      <key>many</key>
+      <string>%1$ld réponses n’avaient pas de prix</string>
+      <key>other</key>
+      <string>%1$ld réponses n’avaient pas de prix</string>
+    </dict>
+  </dict>
   <key>settingsSubscriptionsSavedResets</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

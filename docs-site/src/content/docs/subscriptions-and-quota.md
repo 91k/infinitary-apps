@@ -104,7 +104,11 @@ Rest the pointer on a meter to see when it resets.
 
 **Refresh**, at the top of the list, reads every allowance again.
 Infinitary does not read an allowance for OpenRouter, or for a custom API without an allowance reader, and the row says so.
-Amazon Bedrock is billed by use on your AWS account; its row shows this month’s estimate from work Infinitary recorded.
+Amazon Bedrock is billed by use on your AWS account.
+OpenRouter, Amazon Bedrock and each custom API without an allowance reader show what they spent this calendar month, as Infinitary estimates it from the work it recorded on any of your computers.
+The line counts replies that had no price or reported no tokens, and never reads them as free.
+When a custom API's model has no price, the line names it, and **Add prices** opens that model's **Name and price** in **Edit**.
+The estimate is a guide, not a bill: your provider's bill is final.
 
 ### Claude Code access through a hub
 

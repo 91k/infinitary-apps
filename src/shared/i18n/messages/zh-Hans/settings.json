@@ -1590,6 +1590,23 @@
   "settingsSpeedShared": "在提供此速度的账户之间共享。否则，工作会在同一模型和账户上使用标准速度。",
   "settingsSpeedUnavailable": "{speed} · 不可用",
   "settingsSpeedUnknown": "可用性未知。在有账户确认支持之前，工作会使用标准速度。",
+  "settingsSpendAddPrices": "添加价格",
+  "settingsSpendModelNoPrice": "{model} 没有价格",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "other": "{count} 个模型没有价格"
+  },
+  "settingsSpendMonth": "本月约 {amount}(估算)",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "other": "{count} 次回复未报告 token 数"
+  },
+  "settingsSpendNoEstimate": "本月暂无估算",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "other": "{count} 次回复没有价格"
+  },
+  "settingsSpendNothing": "本月暂无记录",
   "settingsSteppedDownKept": "这台 Mac 把那段时间自己的记录另外存放，不会再打开。",
   "settingsSteppedDownLabel": "已交接",
   "settingsSteppedDownNothing": "没有：{name} 拥有这台 Mac 保存的全部内容。",

@@ -5132,6 +5132,11 @@
 "settingsSpeedShared" = "Gilt für alle Konten, die dieses Tempo anbieten. Sonst nutzt die Arbeit Standard mit demselben Modell und Konto.";
 "settingsSpeedUnavailable" = "%1$@ · nicht verfügbar";
 "settingsSpeedUnknown" = "Die Verfügbarkeit ist unbekannt. Die Arbeit nutzt Standard, bis ein Konto die Unterstützung bestätigt.";
+"settingsSpendAddPrices" = "Preise eintragen";
+"settingsSpendModelNoPrice" = "%1$@ hat keinen Preis";
+"settingsSpendMonth" = "Etwa %1$@ diesen Monat, geschätzt";
+"settingsSpendNoEstimate" = "Diesen Monat keine Schätzung";
+"settingsSpendNothing" = "Diesen Monat nichts erfasst";
 "settingsSteppedDownKept" = "Dieser Mac legt sein eigenes Protokoll dieser Zeit beiseite, und nichts öffnet es wieder.";
 "settingsSteppedDownLabel" = "Abgegeben";
 "settingsSteppedDownNothing" = "Nichts: %1$@ hatte alles, was dieser Mac speicherte.";

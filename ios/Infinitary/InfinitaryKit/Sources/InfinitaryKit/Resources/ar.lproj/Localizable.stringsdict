@@ -4755,6 +4755,78 @@
       <string>%1$ld مهمة</string>
     </dict>
   </dict>
+  <key>settingsSpendModelsNoPrice</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld نموذج بلا سعر</string>
+      <key>one</key>
+      <string>نموذج واحد بلا سعر</string>
+      <key>two</key>
+      <string>نموذجان بلا سعر</string>
+      <key>few</key>
+      <string>%1$ld نماذج بلا سعر</string>
+      <key>many</key>
+      <string>%1$ld نموذجًا بلا سعر</string>
+      <key>other</key>
+      <string>%1$ld نموذج بلا سعر</string>
+    </dict>
+  </dict>
+  <key>settingsSpendNoCounts</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld رد لم يذكر عدد الرموز</string>
+      <key>one</key>
+      <string>رد واحد لم يذكر عدد الرموز</string>
+      <key>two</key>
+      <string>ردّان لم يذكرا عدد الرموز</string>
+      <key>few</key>
+      <string>%1$ld ردود لم تذكر عدد الرموز</string>
+      <key>many</key>
+      <string>%1$ld ردًا لم تذكر عدد الرموز</string>
+      <key>other</key>
+      <string>%1$ld رد لم يذكر عدد الرموز</string>
+    </dict>
+  </dict>
+  <key>settingsSpendNoPrice</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>%1$ld رد بلا سعر</string>
+      <key>one</key>
+      <string>رد واحد بلا سعر</string>
+      <key>two</key>
+      <string>ردّان بلا سعر</string>
+      <key>few</key>
+      <string>%1$ld ردود بلا سعر</string>
+      <key>many</key>
+      <string>%1$ld ردًا بلا سعر</string>
+      <key>other</key>
+      <string>%1$ld رد بلا سعر</string>
+    </dict>
+  </dict>
   <key>settingsSubscriptionsSavedResets</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

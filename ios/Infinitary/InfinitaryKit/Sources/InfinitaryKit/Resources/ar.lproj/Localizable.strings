@@ -5132,6 +5132,11 @@
 "settingsSpeedShared" = "تُشارَك بين الحسابات التي توفّر هذه السرعة. وإلا يستخدم العمل السرعة القياسية على النموذج والحساب نفسيهما.";
 "settingsSpeedUnavailable" = "%1$@ · غير متاحة";
 "settingsSpeedUnknown" = "التوفّر غير معروف. يستخدم العمل السرعة القياسية حتى يؤكد حساب أنه يدعمها.";
+"settingsSpendAddPrices" = "أضف الأسعار";
+"settingsSpendModelNoPrice" = "%1$@ بلا سعر";
+"settingsSpendMonth" = "نحو %1$@ هذا الشهر، تقديري";
+"settingsSpendNoEstimate" = "لا تقدير لهذا الشهر";
+"settingsSpendNothing" = "لم يُسجَّل شيء هذا الشهر";
 "settingsSteppedDownKept" = "يضع هذا الـ Mac سجله الخاص بتلك الفترة جانبًا، ولا شيء يفتحه مرة أخرى.";
 "settingsSteppedDownLabel" = "تخلّى عن الدور";
 "settingsSteppedDownNothing" = "لا شيء: كان لدى %1$@ كل ما حفظه هذا الـ Mac.";

@@ -1062,6 +1062,14 @@ export class CustomApiAccountOwner {
     const input = stored.input;
     const followedState = () =>
       (accountId ? this.live.get(accountId)?.followed : undefined) ?? "current";
+    const catalog = this.catalog();
+    const unpriced = (model: CustomApiInput["models"][number]) => {
+      const cost = customModelCost(
+        model.cost,
+        catalog.find((entry) => entry.id === model.id)?.cost,
+      );
+      return !Number.isFinite(cost?.input) || !Number.isFinite(cost?.output);
+    };
     return {
       ...(draft ? { draftId: draft.id } : {}),
       ...(accountId ? { accountId } : {}),
@@ -1101,6 +1109,7 @@ export class CustomApiAccountOwner {
           ...(checked && stored.proofs[model.id]?.checkedOn === "home"
             ? { checkedOnHome: true }
             : {}),
+          ...(unpriced(model) ? { unpriced: true } : {}),
           state: draft?.checking.has(model.id)
             ? "checking"
             : failure

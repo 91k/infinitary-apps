@@ -452,6 +452,11 @@ export const customApiViewSchema = z.object({
       reasonsOnItsOwn: z.boolean().optional(),
       /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
       checkedOnHome: z.boolean().optional(),
+      /**
+       * Neither the person nor the catalog prices its input or output, so its
+       * turns go unpriced (docs/usage.md, "A pay-per-use account's month").
+       */
+      unpriced: z.boolean().optional(),
       state: z.enum([
         "untested",
         "checking",

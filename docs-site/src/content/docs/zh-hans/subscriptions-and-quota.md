@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -147,7 +147,11 @@ Antigravity 的 Orchestrator 模型只能在 Antigravity 内使用，因此不�
 
 列表顶部的 **刷新** 会重新读取每项额度。
 Infinitary 不会读取 OpenRouter 或没有额度读取器的自定义 API 的额度，这一行会说明这一点。
-Amazon Bedrock 在你的 AWS 账户上按用量计费；它的行显示根据 Infinitary 记录的工作得出的本月估算。
+Amazon Bedrock 在你的 AWS 账户上按用量计费。
+OpenRouter、Amazon Bedrock 以及每个没有额度读取器的自定义 API，都会显示本自然月的花费，由 Infinitary 根据它在你任一台电脑上记录的工作估算。
+这一行会计数没有价格或未报告 token 数的回复，绝不把它们当作免费。
+当自定义 API 的某个模型没有价格时，这一行会写出它的名字，**添加价格** 会在 **编辑** 中打开该模型的 **名称和价格**。
+估算只是参考，不是账单：以服务商的账单为准。
 
 ### 通过中转服务使用 Claude Code 访问 {#claude-code-access-through-a-hub}
 

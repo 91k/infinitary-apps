@@ -402,6 +402,11 @@
 .fm-custom-allowance-note[data-tone="ok"] {
   color: var(--ok);
 }
+/* A pay-per-use row's month (docs/usage.md): its Add prices reads as part of the line. */
+.fm-spend-link {
+  font-family: inherit;
+  font-size: inherit;
+}
 .fm-custom-acts {
   margin-inline-start: auto;
   display: flex;

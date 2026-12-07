@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -147,7 +147,11 @@ Laissez le pointeur sur une jauge pour voir quand elle se réinitialise.
 
 **Actualiser**, en haut de la liste, relit chaque allocation.
 Infinitary ne lit pas d’allocation pour OpenRouter ni pour une API personnalisée sans lecteur d’allocation, et la ligne le dit.
-Amazon Bedrock est facturé à l’usage sur votre compte AWS ; sa ligne affiche l’estimation de ce mois-ci d’après le travail qu’Infinitary a enregistré.
+Amazon Bedrock est facturé à l’usage sur votre compte AWS.
+OpenRouter, Amazon Bedrock et chaque API personnalisée sans lecteur de quota affichent ce qu’ils ont dépensé ce mois civil, tel qu’Infinitary l’estime d’après le travail enregistré sur chacun de vos ordinateurs.
+La ligne compte les réponses sans prix ou sans jetons indiqués, et ne les considère jamais comme gratuites.
+Quand un modèle d’une API personnalisée n’a pas de prix, la ligne le nomme, et **Ajouter des prix** ouvre **Nom et prix** de ce modèle dans **Modifier**.
+L’estimation est un repère, pas une facture : la facture de votre fournisseur fait foi.
 
 ### Accès Claude Code via un hub {#claude-code-access-through-a-hub}
 

@@ -5335,6 +5335,14 @@ public enum PhoneMessages {
     public static func `settingsSpeedShared`() -> String { PhoneWords.format("settingsSpeedShared", []) }
     public static func `settingsSpeedUnavailable`(`speed`: String) -> String { PhoneWords.format("settingsSpeedUnavailable", [`speed`]) }
     public static func `settingsSpeedUnknown`() -> String { PhoneWords.format("settingsSpeedUnknown", []) }
+    public static func `settingsSpendAddPrices`() -> String { PhoneWords.format("settingsSpendAddPrices", []) }
+    public static func `settingsSpendModelNoPrice`(`model`: String) -> String { PhoneWords.format("settingsSpendModelNoPrice", [`model`]) }
+    public static func `settingsSpendModelsNoPrice`(`count`: Int) -> String { PhoneWords.format("settingsSpendModelsNoPrice", [`count`]) }
+    public static func `settingsSpendMonth`(`amount`: String) -> String { PhoneWords.format("settingsSpendMonth", [`amount`]) }
+    public static func `settingsSpendNoCounts`(`count`: Int) -> String { PhoneWords.format("settingsSpendNoCounts", [`count`]) }
+    public static func `settingsSpendNoEstimate`() -> String { PhoneWords.format("settingsSpendNoEstimate", []) }
+    public static func `settingsSpendNoPrice`(`count`: Int) -> String { PhoneWords.format("settingsSpendNoPrice", [`count`]) }
+    public static func `settingsSpendNothing`() -> String { PhoneWords.format("settingsSpendNothing", []) }
     public static func `settingsSteppedDownKept`() -> String { PhoneWords.format("settingsSteppedDownKept", []) }
     public static func `settingsSteppedDownLabel`() -> String { PhoneWords.format("settingsSteppedDownLabel", []) }
     public static func `settingsSteppedDownNothing`(`name`: String) -> String { PhoneWords.format("settingsSteppedDownNothing", [`name`]) }
@@ -11698,6 +11706,14 @@ extension PhoneWords {
         "settingsSpeedShared": [],
         "settingsSpeedUnavailable": ["speed"],
         "settingsSpeedUnknown": [],
+        "settingsSpendAddPrices": [],
+        "settingsSpendModelNoPrice": ["model"],
+        "settingsSpendModelsNoPrice": ["count"],
+        "settingsSpendMonth": ["amount"],
+        "settingsSpendNoCounts": ["count"],
+        "settingsSpendNoEstimate": [],
+        "settingsSpendNoPrice": ["count"],
+        "settingsSpendNothing": [],
         "settingsSteppedDownKept": [],
         "settingsSteppedDownLabel": [],
         "settingsSteppedDownNothing": ["name"],
@@ -12927,6 +12943,9 @@ extension PhoneWords {
         "settingsProjectsTagsCheckProgress": "total",
         "settingsProjectsTagsRemoveQuestion": "count",
         "settingsProjectsTagsTasks": "count",
+        "settingsSpendModelsNoPrice": "count",
+        "settingsSpendNoCounts": "count",
+        "settingsSpendNoPrice": "count",
         "settingsSubscriptionsSavedResets": "count",
         "settingsSubscriptionsUseOnCount": "count",
         "settingsUsageCostMissingTokens": "count",

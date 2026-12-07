@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -147,7 +147,11 @@ description: كيف تضيف اشتراكاتك في الذكاء الاصطنا
 
 **تحديث**، في أعلى القائمة، يقرأ كل رصيد من جديد.
 لا يقرأ Infinitary الرصيد لـ OpenRouter أو لـ API مخصصة بلا قارئ رصيد، ويذكر الصف ذلك.
-يُحاسَب Amazon Bedrock حسب الاستخدام على حسابك في AWS؛ ويعرض صفه تقدير هذا الشهر من العمل الذي سجّله Infinitary.
+يُحاسَب Amazon Bedrock حسب الاستخدام على حسابك في AWS.
+يعرض OpenRouter وAmazon Bedrock وكل واجهة API مخصّصة بلا قارئ للحصة ما أُنفق هذا الشهر التقويمي، كما يقدّره Infinitary من العمل الذي سجّله على أيٍّ من أجهزتك.
+يَعُدّ السطر الردود التي لم يكن لها سعر أو لم تذكر عدد الرموز، ولا يعدّها مجانية أبدًا.
+وإذا لم يكن لنموذج في واجهة API مخصّصة سعر، يذكره السطر، ويفتح **أضف الأسعار** قسم **الاسم والسعر** لذلك النموذج في **تعديل**.
+التقدير دليل وليس فاتورة: فاتورة مزوّدك هي الحَكَم.
 
 ### الوصول إلى Claude Code عبر مركز وسيط {#claude-code-access-through-a-hub}
 

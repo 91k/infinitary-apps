@@ -183,6 +183,7 @@ export function CustomApiForm({
   onSaved,
   client,
   place,
+  openPrice,
 }: {
   original?: CustomApiView;
   /** A command to review in place of the saved allowance reader; nothing saves it until Save and approval. */
@@ -211,6 +212,8 @@ export function CustomApiForm({
    * form's words; `on` is the title's place ("on Mac mini", "as Builder").
    */
   place?: { who: string; on: string };
+  /** A saved model's ID whose Name and price opens, in view and focused, when the form does (a row's Add prices). */
+  openPrice?: string;
 }) {
   const api = client ?? hereClient;
   const apiRef = useRef(api);
@@ -1570,6 +1573,7 @@ export function CustomApiForm({
                       <fieldset className="fm-custom-body" disabled={locked}>
                         <CustomModelPrice
                           idPrefix={`${id}-model-${index}`}
+                          opening={openPrice !== undefined && model.id === openPrice}
                           name={model.name ?? ""}
                           prices={model.prices}
                           invalid={rowErrors[model.uiId]?.at === "price"}

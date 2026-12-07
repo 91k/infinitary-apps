@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -147,7 +147,11 @@ Con số là phần còn lại.
 
 **Làm mới**, ở đầu danh sách, đọc lại mọi hạn mức.
 Infinitary không đọc hạn mức của OpenRouter, hay của một API tùy chỉnh không có trình đọc hạn mức, và hàng đó sẽ nói rõ điều này.
-Amazon Bedrock tính phí theo mức dùng trên tài khoản AWS của bạn; hàng của nó hiển thị ước tính tháng này từ công việc Infinitary đã ghi lại.
+Amazon Bedrock tính phí theo mức dùng trên tài khoản AWS của bạn.
+OpenRouter, Amazon Bedrock và mỗi API tùy chỉnh không có trình đọc hạn mức hiển thị số tiền đã chi trong tháng dương lịch này, theo ước tính của Infinitary từ công việc nó đã ghi lại trên bất kỳ máy tính nào của bạn.
+Dòng này đếm các câu trả lời không có giá hoặc không báo số token, và không bao giờ coi chúng là miễn phí.
+Khi một mô hình của API tùy chỉnh chưa có giá, dòng này nêu tên nó, và **Thêm giá** mở **Tên và giá** của mô hình đó trong **Sửa**.
+Ước tính chỉ để tham khảo, không phải hóa đơn: hóa đơn của nhà cung cấp mới là con số cuối cùng.
 
 ### Quyền truy cập Claude Code qua một hub {#claude-code-access-through-a-hub}
 

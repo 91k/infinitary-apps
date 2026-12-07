@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -147,7 +147,11 @@ Halt den Zeiger auf eine Anzeige, um zu sehen, wann sie zurückgesetzt wird.
 
 **Aktualisieren** oben in der Liste liest jedes Kontingent erneut.
 Infinitary liest kein Kontingent für OpenRouter oder eine eigene API ohne Kontingent-Leser, und die Zeile sagt das.
-Amazon Bedrock wird nach Nutzung über dein AWS-Konto abgerechnet; seine Zeile zeigt die Schätzung dieses Monats aus der Arbeit, die Infinitary erfasst hat.
+Amazon Bedrock wird nach Nutzung über dein AWS-Konto abgerechnet.
+OpenRouter, Amazon Bedrock und jede eigene API ohne Kontingent-Leser zeigen, was sie in diesem Kalendermonat ausgegeben haben, so wie Infinitary es aus der auf deinen Computern erfassten Arbeit schätzt.
+Die Zeile zählt Antworten ohne Preis oder ohne gemeldete Tokens und wertet sie nie als kostenlos.
+Hat ein Modell einer eigenen API keinen Preis, nennt die Zeile es, und **Preise eintragen** öffnet **Name und Preis** dieses Modells unter **Bearbeiten**.
+Die Schätzung ist ein Richtwert, keine Rechnung: Maßgeblich ist die Rechnung deines Anbieters.
 
 ### Claude-Code-Zugang über einen Hub {#claude-code-access-through-a-hub}
 

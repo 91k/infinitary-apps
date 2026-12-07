@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -147,7 +147,11 @@ Antigravity의 Orchestrator 모델은 Antigravity 안에서만 작동해서 제�
 
 목록 맨 위의 **새로 고침**은 모든 사용 한도를 다시 읽어요.
 Infinitary는 OpenRouter나 한도 리더가 없는 사용자 지정 API의 사용 한도를 읽지 않고, 그 줄에 그렇다고 표시해요.
-Amazon Bedrock은 AWS 계정에 사용한 만큼 청구되며, 그 줄에는 Infinitary가 기록한 작업으로 계산한 이번 달 추정치가 보여요.
+Amazon Bedrock은 AWS 계정에 사용한 만큼 청구돼요.
+OpenRouter, Amazon Bedrock, 사용량 리더가 없는 각 사용자 지정 API의 줄에는 이번 달(달력 기준)에 쓴 금액이 보여요. 어느 컴퓨터에서 한 작업이든 Infinitary가 기록한 작업으로 추정한 값이에요.
+가격이 없었거나 토큰 수를 알리지 않은 응답은 개수로 보여 주고, 무료로 치지 않아요.
+사용자 지정 API의 모델에 가격이 없으면 줄에 그 이름이 나오고, **가격 추가**를 누르면 **편집**에서 그 모델의 **이름과 가격**이 열려요.
+추정치는 참고용이지 청구서가 아니에요. 최종 금액은 제공자의 청구서를 따라요.
 
 ### 허브를 거치는 Claude Code 액세스 {#claude-code-access-through-a-hub}
 

@@ -1590,6 +1590,23 @@
   "settingsSpeedShared": "Dùng chung giữa các tài khoản hỗ trợ tốc độ này. Nếu không, công việc sẽ dùng mức Chuẩn trên cùng mô hình và tài khoản.",
   "settingsSpeedUnavailable": "{speed} · không khả dụng",
   "settingsSpeedUnknown": "Chưa rõ tình trạng khả dụng. Công việc dùng mức Chuẩn cho đến khi có tài khoản xác nhận hỗ trợ.",
+  "settingsSpendAddPrices": "Thêm giá",
+  "settingsSpendModelNoPrice": "{model} chưa có giá",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "other": "{count} mô hình chưa có giá"
+  },
+  "settingsSpendMonth": "Khoảng {amount} tháng này, ước tính",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "other": "{count} câu trả lời không báo số token"
+  },
+  "settingsSpendNoEstimate": "Chưa có ước tính tháng này",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "other": "{count} câu trả lời không có giá"
+  },
+  "settingsSpendNothing": "Tháng này chưa ghi nhận gì",
   "settingsSteppedDownKept": "Máy Mac này giữ riêng hồ sơ của khoảng thời gian đó ở một bên, và không có gì mở lại nữa.",
   "settingsSteppedDownLabel": "Đã nhường quyền",
   "settingsSteppedDownNothing": "Không có gì: {name} đã có mọi thứ máy Mac này lưu.",

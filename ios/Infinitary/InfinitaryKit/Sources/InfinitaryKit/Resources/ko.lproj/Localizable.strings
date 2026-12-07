@@ -5134,6 +5134,11 @@
 "settingsSpeedShared" = "이 속도를 제공하는 계정끼리 공유돼요. 그렇지 않으면 같은 모델과 계정에서 표준 속도로 작업해요.";
 "settingsSpeedUnavailable" = "%1$@ · 사용 불가";
 "settingsSpeedUnknown" = "사용 가능 여부를 알 수 없어요. 계정이 지원을 확인할 때까지 표준 속도로 작업해요.";
+"settingsSpendAddPrices" = "가격 추가";
+"settingsSpendModelNoPrice" = "%1$@에 가격이 없습니다";
+"settingsSpendMonth" = "이번 달 약 %1$@(추정)";
+"settingsSpendNoEstimate" = "이번 달 추정치 없음";
+"settingsSpendNothing" = "이번 달 기록 없음";
 "settingsSteppedDownKept" = "이 Mac은 그 기간의 자기 기록을 따로 보관하고, 다시 열지 않아요.";
 "settingsSteppedDownLabel" = "넘겨줌";
 "settingsSteppedDownNothing" = "없어요. %1$@에 이 Mac이 저장한 내용이 모두 있었어요.";

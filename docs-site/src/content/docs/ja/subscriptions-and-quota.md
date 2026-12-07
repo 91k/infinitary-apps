@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -147,7 +147,11 @@ Antigravity の Orchestrator モデルは Antigravity 内でのみ動作する�
 
 一覧の上部にある **更新** を押すと、すべての利用枠をもう一度読み取ります。
 OpenRouter と、利用枠リーダーのないカスタム API の利用枠は Infinitary が読み取らず、行にもそう表示されます。
-Amazon Bedrock は AWS アカウントで使用量に応じて請求されます。その行には、Infinitary が記録した作業から推定した今月の金額が表示されます。
+Amazon Bedrock は AWS アカウントで使用量に応じて請求されます。
+OpenRouter、Amazon Bedrock、利用枠リーダーのない各カスタム API の行には、どのコンピューターの作業でも Infinitary が記録した分から推定した、今月(暦月)の支出が表示されます。
+価格のない返答やトークン数を返さなかった返答は件数として示され、無料として扱われることはありません。
+カスタム API のモデルに価格がないときは行にその名前が表示され、**価格を追加** を押すと **編集** でそのモデルの **名前と価格** が開きます。
+推定は目安であり、請求書ではありません。最終的な金額はプロバイダーの請求書で確認してください。
 
 ### ハブ経由の Claude Code アクセス {#claude-code-access-through-a-hub}
 

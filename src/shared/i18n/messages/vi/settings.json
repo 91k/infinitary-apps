@@ -1681,7 +1681,7 @@
   "settingsSubscriptionsMenuRename": "Đổi tên",
   "settingsSubscriptionsMenuResetSlots": "Đặt lại mức mô hình",
   "settingsSubscriptionsMenuSignInAnother": "Đăng nhập bằng tài khoản Google khác",
-  "settingsSubscriptionsMenuSignInAnotherDetail": "Cũng đổi tài khoản mà Antigravity trong terminal của bạn đang dùng",
+  "settingsSubscriptionsMenuSignInAnotherDetail": "Đăng nhập vào thư mục riêng của dòng này; Antigravity trong cửa sổ dòng lệnh của bạn vẫn giữ nguyên",
   "settingsSubscriptionsMenuStopUsingResets": "Ngừng tự động dùng lượt đặt lại đã lưu",
   "settingsSubscriptionsMenuUseOn": "Dùng cho",
   "settingsSubscriptionsMenuUseReset": "Dùng một lượt đặt lại đã lưu",

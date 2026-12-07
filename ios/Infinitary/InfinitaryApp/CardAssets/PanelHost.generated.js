@@ -138438,7 +138438,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `Entra na pasta própria desta linha; o Antigravity do seu terminal continua como está`;
       case "vi":
-        return `Cũng đổi tài khoản mà Antigravity trong terminal của bạn đang dùng`;
+        return `Đăng nhập vào thư mục riêng của dòng này; Antigravity trong cửa sổ dòng lệnh của bạn vẫn giữ nguyên`;
       case "zh-Hans":
         return `登录到此行自己的文件夹；终端的 Antigravity 保持不变`;
       case "zh-Hant":

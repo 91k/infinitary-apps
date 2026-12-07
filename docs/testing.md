@@ -657,7 +657,9 @@ The trade: a break that others' changes bring into a branch file the rebase did 
 ## A local heavy run's place
 
 Run a check directly only when you know before launch that the whole invocation needs little CPU and memory, such as `git diff --check` or an incremental check whose narrow scope and warm inputs are already known.
-Reserve for installs, cold or large typechecks, builds, browser suites and commands that chain or select those steps, even when a check uses just one process.
+Reserve for installs, cold or large typechecks, builds, browser suites and other commands that chain or select those steps, even when a check uses just one process.
+Run `pnpm check:changed`, `pnpm test:repeats` and a local `vitest run` directly, without `infinitary-load-axi run`: each takes its own place in the line, sized to what it will run (below), and a wrapper declares more than they need.
+Builds, installs and journey runs keep their wrappers.
 A rebase alone does not make a check light, carry journey proof or waive test repeats.
 
 A local `pnpm test:phone` gate, every local `playwright test` run (repeats included), `pnpm check:changed`, `pnpm test:repeats` (`scripts/unit-repeats.ts --run`), and local `vitest run` take a place before their heavy work (`scripts/heavy-run-place.ts`): the phone gate before it builds, a journey run in the e2e global setup before any test starts, `check:changed` after choosing its scope, `unit-repeats --run` once before its rounds, and a local `vitest run` in `tests/helpers/vitestGlobalSetup.ts` before workers start (watch mode is unchanged).
@@ -667,6 +669,7 @@ Inside CI the job already holds its runner's place and asks for none.
 With `BORROWED_PLACE` set, the run says it rides that borrowed place and does not ask the load line; the virtual Mac's measured load is not declared again.
 A phone part the gate starts rides the gate's place.
 With `INFINITARY_LOAD_HOLD` set, `check:changed`, `unit-repeats --run`, and local `vitest run` ride that hold without asking the line again, and pass any hold they take on to their child commands.
+A hold one of them passed on is marked with `INFINITARY_HEAVY_RUN_PASSED_HOLD`; riding any other hold, such as an `infinitary-load-axi run` wrapper's, the run prints one line saying it takes its own place, naming the processors and memory it would ask, and to run it directly.
 
 Where the shell has this computer's load line, the run declares its needs there through `infinitary-load-axi run` and holds them until it ends (`docs/heavy-runs.md`).
 The supervisor preserves the gate's input pipe on a separate descriptor before starting background children, including under dash; closing that pipe ends an admitted hold or terminates a still-waiting group.
@@ -688,7 +691,7 @@ Local repo checks and Vitest runs ask for at most 4 processors (INF-9271 part 1,
 Where the shell has no line, the run says so and starts at once, asking nothing else (INF-2137, the captain's "completely remove fm-placer and any fallback logic now").
 The shell has no line when the command is not on its PATH, the shell has no task channel, or the app gives the task no line, as an app older than the line does.
 
-`tests/heavy-run-place.test.ts` drives a journey run, `check:changed` scopes (`none`, `typecheck`, `full`), a local `vitest run`, a run killed while it holds its place, nested runs riding a hold, and each way a shell has no line starting at once, through the real task channel and line (`tests/helpers/heavyRunLine.ts`, `tests/helpers/noLoadLine.ts`).
+`tests/heavy-run-place.test.ts` drives a journey run, `check:changed` scopes (`none`, `typecheck`, `full`), a local `vitest run`, a run killed while it holds its place, nested runs riding a hold, a wrapped `check:changed` saying it takes its own place, and each way a shell has no line starting at once, through the real task channel and line (`tests/helpers/heavyRunLine.ts`, `tests/helpers/noLoadLine.ts`).
 `tests/heavy-run-place-phone.test.ts` drives the phone gate the same way; the gate needs a Mac, so that file is on the Mac lane's list ("Tests that need a Mac").
 
 ## A main repair's priority label

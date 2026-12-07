@@ -1,20 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { branchWorkGoesInto, isWorkingBranchName, resolvedWorkBranch } from "./workingBranch";
+import { isWorkingBranchName, resolvedWorkBranch } from "./workingBranch";
 
 // The captain's working-branch setting: empty keeps the host default, and a
 // name with a space or a leading dash is not a branch name.
-describe("branchWorkGoesInto", () => {
-  it("uses the host default when the setting is empty", () => {
-    expect(branchWorkGoesInto(undefined, "main")).toBe("main");
-    expect(branchWorkGoesInto(null, "main")).toBe("main");
-    expect(branchWorkGoesInto("  ", "main")).toBe("main");
-  });
-
-  it("uses the saved name when one is set", () => {
-    expect(branchWorkGoesInto("staging", "main")).toBe("staging");
-  });
-});
-
 describe("resolvedWorkBranch", () => {
   it("does not read the host default when a working branch is set", async () => {
     const read = () => Promise.reject(new Error("the host default was read"));

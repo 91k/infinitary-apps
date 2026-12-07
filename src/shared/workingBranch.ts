@@ -20,18 +20,6 @@ export const workingBranchSchema = z.string().trim().min(1).max(250).refine(isWo
 });
 
 /**
- * The branch work goes into: the project's working branch when one is set,
- * otherwise the host's default branch. An empty setting is unset.
- */
-export function branchWorkGoesInto(
-  workingBranch: string | null | undefined,
-  hostDefault: string,
-): string {
-  const name = workingBranch?.trim();
-  return name ? name : hostDefault;
-}
-
-/**
  * The branch work goes into, reading the host default only when the setting
  * is empty. A failed host read must not stop a project that already named one.
  */

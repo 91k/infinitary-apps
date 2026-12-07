@@ -9,6 +9,7 @@ import {
 } from "@shared/batches";
 import type { Said } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import {
   type Forge,
   ForgeAllowanceSpent,
@@ -324,7 +325,7 @@ export class BatchMerges {
   ): Promise<BatchRecord> {
     const open = record.open as OpenBatch;
     if (!this.host.atBatchAddress(repo, open)) return record;
-    const into = repo.workingBranch?.trim() || (await forge.defaultBranch());
+    const into = await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch());
     const landed =
       squashed && open.members.length === 1
         ? new Map([[(open.members[0] as BatchMember).taskId, squashed]])

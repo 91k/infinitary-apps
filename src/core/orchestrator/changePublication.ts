@@ -1251,7 +1251,7 @@ export class ChangePublication {
       !origin.name
     )
       return;
-    const base = change.base ?? asked ?? (await forge.defaultBranch());
+    const base = change.base ?? asked ?? (await this.context.workBranch(repo, forge));
     this.context.select(
       this.options.tasks.get(record.id) ?? record,
       reviewOf(

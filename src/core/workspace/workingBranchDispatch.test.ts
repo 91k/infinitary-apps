@@ -70,6 +70,22 @@ describe("dispatchBase working branch", () => {
     expect((await service.dispatchBase(dir, "origin", { hostDefault: true })).sha).toBe(main);
   });
 
+  // Work merged into the working branch has landed: the done-close fact and
+  // a worktree's removal read it as merged, not as work to keep.
+  it("counts a commit on staging as landed only while staging is the working branch", async () => {
+    const dir = isolated();
+    git(dir, ["init", "-q", "-b", "main"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "main"]);
+    git(dir, ["checkout", "-q", "-b", "staging"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "staged work"]);
+    const staged = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-q", "main"]);
+    const at = (name: string | undefined) =>
+      new WorkspaceService({} as never, { pool: false, workingBranch: () => name });
+    expect(await at("staging").commitOnMain(dir, staged)).toBe(true);
+    expect(await at(undefined).commitOnMain(dir, staged)).toBe(false);
+  });
+
   it("uses the last-seen commit when a fetch of a branch already seen fails", async () => {
     const origin = isolated();
     git(origin, ["init", "-q", "--bare", "-b", "main"]);

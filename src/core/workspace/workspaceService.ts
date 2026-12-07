@@ -1171,7 +1171,10 @@ export class WorkspaceService {
     if (!repoDir) return null;
     const sha = await resolveCommit(repoDir, commit);
     if (!sha) return null;
-    const refs = await trackedIntegrationRefs({ taskId: "", cwd: "", branch: "", repoDir });
+    const refs = await trackedIntegrationRefs(
+      { taskId: "", cwd: "", branch: "", repoDir },
+      this.options.workingBranch?.(repoDir),
+    );
     for (const ref of ["HEAD", ...refs]) if (await isAncestor(repoDir, sha, ref)) return true;
     return false;
   }
@@ -1191,7 +1194,10 @@ export class WorkspaceService {
   ): Promise<UnmergedWork> {
     let mainLine: string[];
     try {
-      mainLine = await trackedIntegrationRefs(workspace);
+      mainLine = await trackedIntegrationRefs(
+        workspace,
+        this.options.workingBranch?.(workspace.repoDir),
+      );
     } catch (caught) {
       if (options.strict) throw caught;
       // Nobody can say what merged: only the folder's edits are read.
@@ -1261,7 +1267,10 @@ export class WorkspaceService {
     const dirty =
       cwd && existsSync(cwd) ? (await git(cwd, ["status", "--porcelain"])) !== "" : false;
     if (!tip) return null;
-    const integrationRefs = await trackedIntegrationRefs(workspace);
+    const integrationRefs = await trackedIntegrationRefs(
+      workspace,
+      this.options.workingBranch?.(repoDir),
+    );
     const unlandedCommits = await countCommits(repoDir, tips, ["HEAD", ...integrationRefs]);
     if (!dirty && unlandedCommits === 0 && !options.keepAlways) return null;
 
@@ -1589,12 +1598,16 @@ async function branchExists(repo: string, branch: string): Promise<boolean> {
 /**
  * Destinations that can prove task commits were integrated: the local
  * default branch a local merge lands in, and, without a local pull, the
- * checked-out branch's upstream and each remote's declared default branch.
+ * checked-out branch's upstream and each remote's declared default branch,
+ * and with a working branch set, that branch locally and on each remote.
  * The task branch's own tracking ref is never a destination.
  * Every optional ref is discovered and verified independently so one stale
  * remote does not hide work or invalidate the final reachability count.
  */
-async function trackedIntegrationRefs(workspace: TaskWorkspace): Promise<string[]> {
+async function trackedIntegrationRefs(
+  workspace: TaskWorkspace,
+  workingBranch?: string | null,
+): Promise<string[]> {
   const { repoDir, branch } = workspace;
   const taskRemoteRefs = new Set<string>();
   const candidates = new Set<string>();
@@ -1605,13 +1618,18 @@ async function trackedIntegrationRefs(workspace: TaskWorkspace): Promise<string[
   // The local default branch is where a local merge lands (`landTaskWork`),
   // whichever branch the folder has checked out.
   candidates.add(`refs/heads/${await defaultBranchName(repoDir)}`);
+  const into = workingBranch?.trim();
+  if (into) candidates.add(`refs/heads/${into}`);
 
   try {
     const remotes = (await git(repoDir, ["remote"]))
       .split("\n")
       .map((remote) => remote.trim())
       .filter(Boolean);
-    for (const remote of remotes) taskRemoteRefs.add(`refs/remotes/${remote}/${branch}`);
+    for (const remote of remotes) {
+      taskRemoteRefs.add(`refs/remotes/${remote}/${branch}`);
+      if (into) candidates.add(`refs/remotes/${remote}/${into}`);
+    }
   } catch {
     // No configured remotes.
   }

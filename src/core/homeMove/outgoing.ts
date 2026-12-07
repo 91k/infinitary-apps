@@ -1,28 +1,31 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
-  copyFileSync,
+  closeSync,
+  constants,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   rmSync,
-  statSync,
-  writeFileSync,
+  writeSync,
 } from "node:fs";
-import { open } from "node:fs/promises";
+import { copyFile, open, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { DeviceGrant, SteppedDown } from "@shared/devices";
 import {
+  FILES_PER_ORDER,
   HOME_ABANDON_ORDER,
   HOME_ARRIVE_ORDER,
   HOME_LOCK_ORDER,
   HOME_MOVE_CHANGE,
-  HOME_MOVE_MANIFEST,
+  HOME_MOVE_MANIFEST_LINES,
+  HOME_MOVE_ORDERS_IN_FLIGHT,
+  HOME_PACK_ORDER,
   HOME_READY_ORDER,
-  HOME_RECEIVE_ORDER,
   type HomeMoved,
   type HomeMoveFacts,
   type HomeMoveGap,
-  type HomeMoveManifest,
+  type HomeMoveManifestHead,
   type HomeMoveProgress,
   type HomeMoveReady,
   homeMoveFactsSchema,
@@ -30,7 +33,6 @@ import {
   type MovedProject,
   type RecordFile,
 } from "@shared/homeMove";
-import { PLACED_COPY_CHUNK_BYTES } from "@shared/work";
 import Database from "better-sqlite3";
 import { z } from "zod";
 import { DeviceOutOfReachError } from "../connection/connection";
@@ -38,14 +40,8 @@ import { writePrivate } from "../devices/identity";
 import { DATABASES } from "../folderMove/rewrite";
 import { isHalfKey, isLockKey } from "../standby/sealedSecrets";
 import { git } from "../workspace/git";
-import {
-  COPY_ONLY_ROOTS,
-  hashFile,
-  listRecordInTurns,
-  type RecordEntry,
-  toRecordPath,
-  walkRecordInTurns,
-} from "./record";
+import { Inflight, type ListedFile, MoveList, PACK_BYTES, packBytes, sha256Of } from "./packs";
+import { COPY_ONLY_ROOTS, toRecordPath, walkRecordInTurns } from "./record";
 import { type FreeBytes, freeAt, type MoveSize, spaceShort } from "./space";
 import { HOME_MOVE_WORDS } from "./words";
 
@@ -280,7 +276,13 @@ type SecretsRoute = "stay" | "copy" | "move";
 /** Why the Secrets stay, said on the Ready list's Secrets line. */
 type StayReason = "older" | "no-lock" | "closed" | "no-confirm";
 
-const PIECE = PLACED_COPY_CHUNK_BYTES;
+const PIECE = PACK_BYTES;
+
+/** How many small files are read at once ahead of their pack: each read waits on the disk, not the processor. */
+const READ_AHEAD = 32;
+
+/** The old home's list of the record for a move, in the move's own folder (`MoveList`). */
+const LIST_FILE = "list.db";
 
 /**
  * The old home's side of moving the first mate (docs/devices.md, "Moving the
@@ -635,6 +637,7 @@ export class OutgoingHomeMove {
     const words = HOME_MOVE_WORDS;
     let movedHome: { deviceId: string; key: string; cert: string } | null = null;
     let pending: PendingMove;
+    let list: MoveList | null = null;
     try {
       // The move's first step, said before `start` answers, since nothing
       // here awaits before it: started tasks, the projects' bundles and the
@@ -643,9 +646,9 @@ export class OutgoingHomeMove {
       // offer Move now again meanwhile.
       this.say(running, "copying", startedWords(running));
       await this.moveTasks(running);
-      const sent = new Map<string, { size: number; mtimeMs: number; crossed: Crossed }>();
       const projects = await this.sendProjects(running);
-      await this.sendRecord(running, sent, false);
+      list = new MoveList(join(this.host.stagingDir, running.move, LIST_FILE));
+      await this.sendRecord(running, list, false);
       if (running.cancelled) throw new Cancelled();
       // The stop: nothing the first mate does changes the record from here.
       running.frozen = true;
@@ -661,10 +664,9 @@ export class OutgoingHomeMove {
             paired: movedHome.deviceId,
           }) ?? Promise.resolve(false)
         ).catch(() => false);
-      const files = await this.sendRecord(running, sent, true);
-      const manifest: HomeMoveManifest = {
+      await this.sendRecord(running, list, true);
+      const head: HomeMoveManifestHead = {
         version: 1,
-        files,
         projects,
         from: { userData: this.host.userData, homeDir: this.host.homeDir },
         name: (await this.host.ownName()).slice(0, 160),
@@ -673,11 +675,9 @@ export class OutgoingHomeMove {
           forges: this.host.forges().slice(0, 64),
         },
       };
-      const manifestSha256 = await this.sendBytes(
-        running,
-        HOME_MOVE_MANIFEST,
-        Buffer.from(`${JSON.stringify(manifest)}\n`),
-      );
+      const manifestSha256 = await this.sendManifest(running, head, list);
+      list.close();
+      list = null;
       // From here the destination may put the first mate in place: the mark
       // keeps this home stopped across a quit, a crash or a restart until the
       // destination answers (docs/devices.md, "The stop").
@@ -693,6 +693,7 @@ export class OutgoingHomeMove {
       writePendingMove(this.host.stagingDir, pending);
     } catch (caught) {
       const cancelled = caught instanceof Cancelled;
+      list?.close();
       void this.host.ask(running.to, HOME_ABANDON_ORDER, [{ move: running.move }]).catch(() => {});
       if (movedHome) this.host.removeMovedHome(movedHome.deviceId);
       rmSync(join(this.host.stagingDir, running.move), { recursive: true, force: true });
@@ -986,139 +987,307 @@ export class OutgoingHomeMove {
   }
 
   /**
-   * The record as it stands, each file that changed since it last crossed;
-   * answers every file the record holds now. A database crosses as its own
-   * consistent copy, any other file as a plain copy: the list names the size
-   * and hash of the bytes that crossed, never the walk's size of a file that
-   * grew since.
+   * The record as it stands, each file that changed since it last crossed
+   * (docs/devices.md, "What crosses"). Small files cross many to an order,
+   * each read once and hashed from the bytes that cross; a larger file
+   * crosses in pieces from a clone of its own, and a database from its own
+   * consistent copy. Up to `HOME_MOVE_ORDERS_IN_FLIGHT` orders are on their
+   * way at once. The list keeps the size and hash of the bytes that crossed,
+   * never the walk's size of a file that grew since.
    */
-  private async sendRecord(
-    running: Running,
-    sent: Map<string, { size: number; mtimeMs: number; crossed: Crossed }>,
-    final: boolean,
-  ): Promise<RecordFile[]> {
-    const entries = (
-      await listRecordInTurns(this.host.userData, this.host.claudeDir, this.walkOptions())
-    ).filter((entry) => !COPY_ONLY_ROOTS.includes(entry.path));
-    const total = entries.reduce((sum, entry) => sum + entry.size, 0);
+  private async sendRecord(running: Running, list: MoveList, final: boolean): Promise<void> {
+    list.startPass();
+    await walkRecordInTurns(
+      this.host.userData,
+      this.host.claudeDir,
+      (entry) => {
+        if (!COPY_ONLY_ROOTS.includes(entry.path)) list.add(entry);
+      },
+      this.walkOptions(),
+    );
+    const total = list.total();
+    const stage = final ? "stopping" : "copying";
     let done = 0;
-    const files: RecordFile[] = [];
-    for (const entry of entries) {
-      if (!final && running.cancelled) throw new Cancelled();
-      const before = sent.get(entry.path);
-      let crossed: Crossed;
-      if (
-        !entry.database &&
-        before &&
-        before.size === entry.size &&
-        before.mtimeMs === entry.mtimeMs
-      )
-        crossed = before.crossed;
-      else if (final) crossed = await this.sendEntry(running, entry);
-      else {
-        // A file written while it crossed, such as a conversation the first
-        // mate is adding to, does not arrive whole: it crosses at the stop.
-        try {
-          crossed = await this.sendEntry(running, entry);
-        } catch (caught) {
-          // A computer gone out of reach fails the move before the stop, and a Cancel stops it.
-          if (caught instanceof DeviceOutOfReachError || caught instanceof Cancelled) throw caught;
-          sent.delete(entry.path);
-          continue;
-        }
+    let said = -1;
+    const say = () => {
+      said = done;
+      this.say(running, stage, HOME_MOVE_WORDS.copying(running.name), Math.min(done, total), total);
+    };
+    const orders = new Inflight(HOME_MOVE_ORDERS_IN_FLIGHT);
+    // Before the stop, a file that fails to cross, such as one removed since
+    // the walk or one the destination refused, crosses at the stop instead; a
+    // computer gone out of reach fails the move, and a Cancel stops it.
+    const tolerate = async (task: () => Promise<void>) => {
+      try {
+        await task();
+      } catch (caught) {
+        if (final || caught instanceof DeviceOutOfReachError || caught instanceof Cancelled)
+          throw caught;
       }
-      // The walk's size and time decide whether the file changed since; what
-      // crossed may hold more, written after the walk.
-      sent.set(entry.path, { size: entry.size, mtimeMs: entry.mtimeMs, crossed });
-      files.push({ path: entry.path, ...crossed });
-      done += entry.size;
-      this.say(
-        running,
-        final ? "stopping" : "copying",
-        HOME_MOVE_WORDS.copying(running.name),
-        done,
-        total,
+    };
+    let pack: { file: ListedFile; bytes: Buffer }[] = [];
+    let packed = 0;
+    const sendPack = async () => {
+      const files = pack;
+      pack = [];
+      packed = 0;
+      if (!files.length) return;
+      await orders.run(() =>
+        tolerate(async () => {
+          const listed: RecordFile[] = files.map(({ file, bytes }) => ({
+            path: file.path,
+            size: bytes.length,
+            sha256: sha256Of(bytes),
+          }));
+          const raw = Buffer.concat(files.map(({ bytes }) => bytes));
+          await this.order(running, { files: listed, ...(await packBytes(raw)) });
+          for (const crossed of listed) list.crossed(crossed.path, crossed);
+          for (const { file } of files) done += file.size;
+          say();
+        }),
       );
+    };
+    const sendWhole = (file: ListedFile, read: () => Promise<{ abs: string; done: () => void }>) =>
+      orders.run(() =>
+        tolerate(async () => {
+          const copy = await read();
+          try {
+            const crossed = await this.sendFile(running, file.path, copy.abs, (bytes) => {
+              done += bytes;
+              say();
+            });
+            list.crossed(file.path, crossed);
+          } finally {
+            copy.done();
+          }
+        }),
+      );
+    // Small files are read a few at a time ahead of the pack they join, in the order walked.
+    const reading: { file: ListedFile; read: Promise<{ bytes: Buffer } | { caught: unknown }> }[] =
+      [];
+    const packNext = async () => {
+      const { file, read } = reading.shift() as (typeof reading)[number];
+      const got = await read;
+      if ("caught" in got) {
+        if (final) throw got.caught;
+        return;
+      }
+      const { bytes } = got;
+      if (bytes.length >= PIECE) {
+        // It grew past a pack since the walk: it crosses in pieces, as read.
+        await sendWhole(file, async () => this.keptCopy(running, file, bytes));
+        return;
+      }
+      if (packed + bytes.length > PIECE || pack.length >= FILES_PER_ORDER) await sendPack();
+      pack.push({ file, bytes });
+      packed += bytes.length;
+    };
+    try {
+      await this.sendListed(running, list, final, {
+        skip: (file) => {
+          done += file.size;
+        },
+        sendWhole,
+        read: (file) => {
+          reading.push({
+            file,
+            read: readFile(file.abs).then(
+              (bytes) => ({ bytes }),
+              (caught: unknown) => ({ caught }),
+            ),
+          });
+          return reading.length >= READ_AHEAD ? packNext() : Promise.resolve();
+        },
+      });
+      while (reading.length) await packNext();
+      await sendPack();
+      await orders.drain();
+    } catch (caught) {
+      // The orders still on their way end before the move's folder goes.
+      await orders.settle();
+      throw caught;
     }
-    return files;
+    if (said !== done) say();
   }
 
-  private copyOf(running: Running, entry: RecordEntry): string {
-    return join(this.host.stagingDir, running.move, "db", entry.path);
+  /** Hands each file of this pass to its way across, in the order walked. */
+  private async sendListed(
+    running: Running,
+    list: MoveList,
+    final: boolean,
+    ways: {
+      skip: (file: ListedFile) => void;
+      sendWhole: (
+        file: ListedFile,
+        read: () => Promise<{ abs: string; done: () => void }>,
+      ) => Promise<void>;
+      read: (file: ListedFile) => Promise<void>;
+    },
+  ): Promise<void> {
+    const { skip, sendWhole } = ways;
+    for (const file of list.files()) {
+      if (!final && running.cancelled) throw new Cancelled();
+      if (file.crossed && !file.database) {
+        skip(file);
+        continue;
+      }
+      if (file.database) {
+        await sendWhole(file, async () => this.databaseCopy(running, file));
+        continue;
+      }
+      if (file.size >= PIECE) {
+        await sendWhole(file, async () => this.cloneOf(running, file));
+        continue;
+      }
+      await ways.read(file);
+    }
   }
 
-  /**
-   * A record file crosses from a copy of its own, so a file the first mate or
-   * the connection still writes cannot change between its hash, its size and
-   * its pieces. A plain file's copy goes once it crossed.
-   */
-  private async sendEntry(running: Running, entry: RecordEntry): Promise<Crossed> {
-    const copy = this.copyOf(running, entry);
+  private copyOf(running: Running, path: string): string {
+    const copy = join(this.host.stagingDir, running.move, "copies", ...path.split("/"));
     mkdirSync(dirname(copy), { recursive: true, mode: 0o700 });
     rmSync(copy, { force: true });
-    if (!entry.database) {
-      copyFileSync(entry.abs, copy);
-      try {
-        return await this.sendFile(running, entry.path, copy);
-      } finally {
-        rmSync(copy, { force: true });
-      }
-    }
-    const db = new Database(entry.abs, { readonly: true, fileMustExist: true });
+    return copy;
+  }
+
+  /** A database's own consistent copy, taken with SQLite's backup, gone once it crossed. */
+  private async databaseCopy(
+    running: Running,
+    file: ListedFile,
+  ): Promise<{ abs: string; done: () => void }> {
+    const copy = this.copyOf(running, file.path);
+    const db = new Database(file.abs, { readonly: true, fileMustExist: true });
     try {
       await db.backup(copy);
     } finally {
       db.close();
     }
-    return this.sendFile(running, entry.path, copy);
-  }
-
-  private async sendBytes(running: Running, path: string, bytes: Buffer): Promise<string> {
-    const file = join(this.host.stagingDir, running.move, "manifest");
-    mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-    writeFileSync(file, bytes, { mode: 0o600 });
-    return (await this.sendFile(running, path, file)).sha256;
+    return { abs: copy, done: () => rmSync(copy, { force: true }) };
   }
 
   /**
-   * One file in pieces; a piece the destination refused is asked again once.
-   * Answers its size and hash. The file is the move's own, which nothing
-   * writes while it crosses.
+   * A large file's clone, where the disk can clone, copied where not, so a
+   * file the first mate or the connection still writes cannot change between
+   * its size, its pieces and its hash; gone once it crossed.
    */
-  private async sendFile(running: Running, path: string, abs: string): Promise<Crossed> {
-    const size = statSync(abs).size;
-    const sha256 = await hashFile(abs);
-    const handle = await open(abs, "r");
+  private async cloneOf(
+    running: Running,
+    file: ListedFile,
+  ): Promise<{ abs: string; done: () => void }> {
+    const copy = this.copyOf(running, file.path);
+    await copyFile(file.abs, copy, constants.COPYFILE_FICLONE);
+    return { abs: copy, done: () => rmSync(copy, { force: true }) };
+  }
+
+  /** Bytes already read, kept as a file of the move's own while they cross in pieces. */
+  private async keptCopy(
+    running: Running,
+    file: ListedFile,
+    bytes: Buffer,
+  ): Promise<{ abs: string; done: () => void }> {
+    const copy = this.copyOf(running, file.path);
+    const fd = openSync(copy, "w", 0o600);
     try {
+      writeSync(fd, bytes);
+    } finally {
+      closeSync(fd);
+    }
+    return { abs: copy, done: () => rmSync(copy, { force: true }) };
+  }
+
+  /**
+   * The manifest, written a line at a time from the list and sent last: its
+   * head, then each file the stop's walk found, as it crossed. Answers its
+   * SHA-256, which the arrive checks.
+   */
+  private async sendManifest(
+    running: Running,
+    head: HomeMoveManifestHead,
+    list: MoveList,
+  ): Promise<string> {
+    const file = join(this.host.stagingDir, running.move, "manifest.jsonl");
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+    const fd = openSync(file, "w", 0o600);
+    try {
+      writeSync(fd, `${JSON.stringify(head)}\n`);
+      let lines: string[] = [];
+      for (const listed of list.files()) {
+        const crossed = listed.crossed as NonNullable<ListedFile["crossed"]>;
+        lines.push(JSON.stringify({ path: listed.path, ...crossed } satisfies RecordFile));
+        if (lines.length >= 1000) {
+          writeSync(fd, `${lines.join("\n")}\n`);
+          lines = [];
+        }
+      }
+      if (lines.length) writeSync(fd, `${lines.join("\n")}\n`);
+    } finally {
+      closeSync(fd);
+    }
+    return (await this.sendFile(running, HOME_MOVE_MANIFEST_LINES, file)).sha256;
+  }
+
+  /**
+   * One order of the move's copy; one the destination refused is asked again
+   * once. A Cancel before the stop takes effect at the next order, so a
+   * project or a record file part-way across stops there.
+   */
+  private async order(
+    running: Running,
+    order: {
+      files?: RecordFile[];
+      piece?: { path: string; size: number; offset: number; sha256?: string };
+      deflated: boolean;
+      data: string;
+    },
+  ): Promise<void> {
+    if (!running.frozen && running.cancelled) throw new Cancelled();
+    const args = [{ move: running.move, ...order }];
+    try {
+      await this.host.ask(running.to, HOME_PACK_ORDER, args);
+    } catch {
+      if (!running.frozen && running.cancelled) throw new Cancelled();
+      await this.host.ask(running.to, HOME_PACK_ORDER, args);
+    }
+  }
+
+  /**
+   * One file in pieces, read once and hashed as it is read, its hash on the
+   * piece that ends it. The file is the move's own, which nothing writes
+   * while it crosses. Answers its size and hash.
+   */
+  private async sendFile(
+    running: Running,
+    path: string,
+    abs: string,
+    sent: (bytes: number) => void = () => {},
+  ): Promise<Crossed> {
+    const handle = await open(abs, "r");
+    const hash = createHash("sha256");
+    try {
+      const { size } = await handle.stat();
       let offset = 0;
-      do {
-        // A Cancel before the stop takes effect at the next piece, so a project
-        // or a record file part-way across stops there instead of crossing whole.
-        if (!running.frozen && running.cancelled) throw new Cancelled();
+      for (;;) {
         const buffer = Buffer.alloc(Math.min(PIECE, size - offset));
         const { bytesRead } = buffer.length
           ? await handle.read(buffer, 0, buffer.length, offset)
           : { bytesRead: 0 };
-        const order = {
-          move: running.move,
-          path,
-          size,
-          sha256,
-          offset,
-          data: buffer.subarray(0, bytesRead).toString("base64"),
-        };
-        try {
-          await this.host.ask(running.to, HOME_RECEIVE_ORDER, [order]);
-        } catch {
-          await this.host.ask(running.to, HOME_RECEIVE_ORDER, [order]);
-        }
+        if (bytesRead === 0 && offset < size)
+          throw new Error(`${path} was cut short as it crossed.`);
+        const bytes = buffer.subarray(0, bytesRead);
+        hash.update(bytes);
+        const last = bytesRead === 0 || offset + bytesRead >= size;
+        const sha256 = last ? hash.copy().digest("hex") : undefined;
+        await this.order(running, {
+          piece: { path, size, offset, ...(sha256 ? { sha256 } : {}) },
+          ...(await packBytes(bytes)),
+        });
+        sent(bytesRead);
         offset += bytesRead;
-        if (bytesRead === 0) break;
-      } while (offset < size);
+        if (last) return { size, sha256: sha256 as string };
+      }
     } finally {
       await handle.close();
     }
-    return { size, sha256 };
   }
 
   private walkOptions(): { sliceMs?: number } {

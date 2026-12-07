@@ -58,6 +58,7 @@ export const recordPathSchema = z
       !path.includes("\\") &&
       !path.includes("\0") &&
       path.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
+    // i18n-exempt: a check of the order, never shown
     { message: "a path inside the record" },
   );
 
@@ -112,6 +113,17 @@ export type HomeMoveManifest = z.infer<typeof homeMoveManifestSchema>;
 
 export const HOME_MOVE_MANIFEST = "home-move-manifest.json";
 
+/**
+ * The manifest as a move sends it (`home-move-packs`): JSON lines, read one
+ * at a time, so neither side holds the record's list whole. The first line is
+ * `homeMoveManifestHeadSchema`, and each later line one `recordFileSchema`.
+ * A takeover still lays out `HOME_MOVE_MANIFEST`.
+ */
+export const HOME_MOVE_MANIFEST_LINES = "home-move-manifest.jsonl";
+
+export const homeMoveManifestHeadSchema = homeMoveManifestSchema.omit({ files: true });
+export type HomeMoveManifestHead = z.infer<typeof homeMoveManifestHeadSchema>;
+
 /** What the destination says of itself before a move (`inf:home:ready`). */
 export const homeMoveFactsSchema = z.object({
   /** The Infinitary version it runs, for the Ready list to compare. */
@@ -148,6 +160,25 @@ export const HOME_RECEIVE_ORDER = "inf:home:receive";
 export const HOME_ARRIVE_ORDER = "inf:home:arrive";
 export const HOME_ABANDON_ORDER = "inf:home:abandon";
 export const HOME_LOCK_ORDER = "inf:home:lock";
+export const HOME_PACK_ORDER = "inf:home:pack";
+
+/**
+ * Small files crossing many to an order, and a large file's pieces with
+ * their bytes compressed (docs/devices.md, "What crosses"): the contract
+ * change's name (`src/shared/contract-changes/home-move-packs.md`). A home
+ * moves only to a computer whose hello lists it.
+ */
+export const HOME_MOVE_PACKS_CHANGE = "home-move-packs";
+
+/** How many orders of a move's copy are on their way at once, unanswered. */
+export const HOME_MOVE_ORDERS_IN_FLIGHT = 8;
+
+/**
+ * How many files one order of a record's copy names at most, a move's
+ * `inf:home:pack` and a copy's `inf:standby:lacks` and `inf:standby:full`
+ * alike (`STANDBY_FILES_PER_ORDER`).
+ */
+export const FILES_PER_ORDER = 4096;
 
 /** A lock's ML-KEM-768 public half, SPKI DER as base64: 1,206 bytes (`standby-secrets-hybrid`). */
 export const LOCK_HALF_KEY_CHARS = 1608;
@@ -184,6 +215,43 @@ export const homeMoveOrders = {
       }),
     ]),
     response: z.object({ complete: z.boolean() }),
+  },
+  /**
+   * Bytes of the record crossing: either whole small files, `files` naming
+   * each one's size and SHA-256 in the order their bytes follow one another,
+   * or one `piece` of a larger file at its offset, its SHA-256 on the piece
+   * that ends it. `deflated` says the bytes are compressed with zlib's
+   * deflate. The destination keeps a file only once its bytes match its size
+   * and hash, and refuses the whole order otherwise; asked again, it writes
+   * the same again. Answers how many files it kept whole.
+   */
+  [HOME_PACK_ORDER]: {
+    effect: "change",
+    request: z.tuple([
+      z
+        .object({
+          move: homeMoveIdSchema,
+          files: z.array(recordFileSchema).min(1).max(FILES_PER_ORDER).optional(),
+          piece: z
+            .object({
+              path: recordPathSchema,
+              size: z.number().int().nonnegative(),
+              offset: z.number().int().nonnegative(),
+              sha256: z
+                .string()
+                .regex(/^[0-9a-f]{64}$/)
+                .optional(),
+            })
+            .optional(),
+          deflated: z.boolean(),
+          data: z.string().max(Math.ceil(PLACED_COPY_CHUNK_BYTES / 3) * 4),
+        })
+        .refine((order) => (order.files === undefined) !== (order.piece === undefined), {
+          // i18n-exempt: a check of the order, never shown
+          message: "either files or one piece",
+        }),
+    ]),
+    response: z.object({ kept: z.number().int().nonnegative() }),
   },
   /**
    * The move's commit: the destination checks every file the manifest names,

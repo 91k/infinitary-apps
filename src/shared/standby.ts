@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { deviceNameSchema, dialAddressSchema, PAIRING_LINK_ALSO_MAX } from "./devices";
 import {
+  FILES_PER_ORDER,
   homeMoveGapSchema,
   homeMoveManifestSchema,
   LOCK_HALF_KEY_CHARS,
@@ -125,7 +126,7 @@ export const standbyFileSchema = z.object({
 export type StandbyFile = z.infer<typeof standbyFileSchema>;
 
 /** How many files one `inf:standby:lacks` or `inf:standby:full` order names at most. */
-export const STANDBY_FILES_PER_ORDER = 4096;
+export const STANDBY_FILES_PER_ORDER = FILES_PER_ORDER;
 
 export const STANDBY_HELLO_ORDER = "inf:standby:hello";
 export const STANDBY_PIECE_ORDER = "inf:standby:piece";

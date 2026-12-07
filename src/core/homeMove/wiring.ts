@@ -2,7 +2,11 @@ import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { deviceLabel, deviceRunsWork } from "@shared/devices";
-import { HOME_MOVE_CHANGE, HOME_MOVE_SECRETS_CHANGE } from "@shared/homeMove";
+import {
+  HOME_MOVE_CHANGE,
+  HOME_MOVE_PACKS_CHANGE,
+  HOME_MOVE_SECRETS_CHANGE,
+} from "@shared/homeMove";
 import { forgeSignInHost } from "@shared/integrations";
 import { catalogEntry } from "@shared/providers";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
@@ -116,7 +120,10 @@ export function outgoingHomeMove(
     inReach: (deviceId) => services.workDevices.inReach(deviceId),
     speaksMove: (deviceId) =>
       services.workDevices.inReach(deviceId) &&
-      (services.workDevices.version(deviceId)?.changes?.includes(HOME_MOVE_CHANGE) ?? false),
+      // The record crosses only in packs (`home-move-packs`), which an older computer cannot take.
+      [HOME_MOVE_CHANGE, HOME_MOVE_PACKS_CHANGE].every(
+        (change) => services.workDevices.version(deviceId)?.changes?.includes(change) ?? false,
+      ),
     homeNumber: () => services.devices.homeNumber(),
     raiseHomeNumber: (homeNumber) => services.devices.raiseHomeNumber(homeNumber),
     homeKey: () => services.devices.identity().pin,

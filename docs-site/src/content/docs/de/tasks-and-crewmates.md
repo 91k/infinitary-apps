@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "dd7d3b13d856fb59"
+    "efaed21c967abc09"
   "#the-mark-beside-each-task":
     "5aef6f4313035048"
   "#the-task-board":
@@ -44,6 +44,7 @@ Aufgaben, rechts im Fenster, listet deine Aufgaben danach auf, wo sie stehen:
 - **Wartet auf dich**: Eine Karte der Aufgabe braucht deine Entscheidung.
 - **Arbeitet**: Ein Crewmitglied arbeitet gerade daran.
   Eine Aufgabe, die nur jemand anderes weiterbringen kann, etwa die Maintainer eines anderen Projekts, steht zuletzt unter **wartet auf andere**, und eine, die du bis zu deinem Wort verschoben hast, unter **von dir verschoben**; keine von beiden zählt bei „Arbeitet“ mit.
+  Eine Aufgabe, die du verschoben hast, verlässt **von dir verschoben**, sobald sie von selbst wieder an die Arbeit geht.
 - **Eingereiht**: Sie startet von selbst, sobald erledigt ist, worauf sie wartet, zum Beispiel eine andere Aufgabe.
 - **Backlog**: Sie wartet darauf, dass du sie startest.
   Drück in ihrer Zeile auf **Starten**, wenn sie beginnen soll.

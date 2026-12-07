@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "dd7d3b13d856fb59"
+    "efaed21c967abc09"
   "#the-mark-beside-each-task":
     "5aef6f4313035048"
   "#the-task-board":
@@ -44,6 +44,7 @@ Tareas, a la derecha de la ventana, enumera tus tareas según en qué punto est�
 - **Esperándote**: una tarjeta de la tarea necesita tu decisión.
 - **Trabajando**: un tripulante está en ella ahora.
   Una tarea que solo otra persona puede mover, como los mantenedores de otro proyecto, aparece al final bajo **esperando a otros**, y una que pospusiste hasta que tú lo digas aparece bajo **pospuesto por ti**; ninguna cuenta como trabajando.
+  Una tarea que pospusiste sale de **pospuesto por ti** en cuanto vuelve a trabajar por su cuenta.
 - **En cola**: empieza sola cuando termina aquello que espera, como otra tarea.
 - **Pendientes**: espera a que la inicies.
   Presiona **Iniciar** en su fila cuando quieras que empiece.

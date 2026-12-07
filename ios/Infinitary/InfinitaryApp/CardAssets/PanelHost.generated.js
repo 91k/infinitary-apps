@@ -180128,7 +180128,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      * task, else the decision or host-card row the click left open. Absent
      * for a card with neither.
      */
-    task: string().min(1).optional()
+    task: string().min(1).optional(),
+    /**
+     * When a move of the task's own reached it after the click, as a lane row
+     * other than a put-off card's own choice or reply, a standing notice or a
+     * row carrying on an earlier turn, such as a job's end
+     * (`PutOffs.noteRowsOut`, outside report #346). A put-off with it no
+     * longer holds the task.
+     */
+    moved: number().int().nonnegative().optional()
   });
   const whyOnlyYou = string().trim().min(1).max(100).regex(/^[^\r\n\u2028\u2029]+$/);
   const requiredActionSchema = object({

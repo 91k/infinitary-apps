@@ -341,7 +341,9 @@ export type Witnesses = {
    * 3): the host keeps it and raises the same card again when its moment
    * comes. `wait` is a put-off an Automation rule raises (a task's close, a
    * time or an event), `word` one only the captain's word brings back.
-   * Nobody nudges it, and its report wakes no one - unless the task it
+   * It stands only until the task moves on its own after the click
+   * (`PutOffs.witness`, outside report #346). While it stands, nobody
+   * nudges it, and its report wakes no one - unless the task it
    * awaits is one nobody has started (`waitsOnUnstarted`), which is the
    * first mate's to start, as for any wait.
    */

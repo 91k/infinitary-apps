@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "dd7d3b13d856fb59"
+    "efaed21c967abc09"
   "#the-mark-beside-each-task":
     "5aef6f4313035048"
   "#the-task-board":
@@ -44,6 +44,7 @@ Tarefas, à direita da janela, lista suas tarefas conforme onde cada uma está:
 - **Aguardando você**: um cartão da tarefa precisa da sua decisão.
 - **Trabalhando**: um tripulante está nela agora.
   Uma tarefa que só outra pessoa pode mover, como os mantenedores de outro projeto, aparece por último em **aguardando outras pessoas**, e uma que você adiou até dizer aparece em **adiado por você**; nenhuma conta como trabalhando.
+  Uma tarefa que você adiou sai de **adiado por você** assim que volta a trabalhar por conta própria.
 - **Na fila**: ela começa sozinha assim que aquilo que ela aguarda estiver concluído, como outra tarefa.
 - **Backlog**: ela espera você iniciá-la.
   Pressione **Iniciar** na linha dela quando quiser que ela comece.

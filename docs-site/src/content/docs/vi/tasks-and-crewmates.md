@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "dd7d3b13d856fb59"
+    "efaed21c967abc09"
   "#the-mark-beside-each-task":
     "5aef6f4313035048"
   "#the-task-board":
@@ -44,6 +44,7 @@ Tác vụ, ở bên phải cửa sổ, liệt kê các tác vụ của bạn the
 - **Đang chờ bạn**: một thẻ trên tác vụ cần bạn quyết định.
 - **Đang làm**: một thủy thủ đang làm nó lúc này.
   Một tác vụ mà chỉ người khác mới đẩy tiếp được, chẳng hạn những người bảo trì của một dự án khác, được liệt kê cuối cùng dưới **đang chờ người khác**, và một tác vụ bạn đã hoãn cho đến khi bạn lên tiếng được liệt kê dưới **bạn đã hoãn**; cả hai đều không được tính là đang làm.
+  Một tác vụ bạn đã hoãn sẽ rời khỏi **bạn đã hoãn** ngay khi nó tự quay lại làm việc.
 - **Đang xếp hàng**: nó tự bắt đầu khi thứ nó chờ đã xong, chẳng hạn một tác vụ khác.
 - **Kho chờ**: nó chờ bạn bắt đầu.
   Nhấn **Bắt đầu** trên hàng của nó khi bạn muốn nó bắt đầu.

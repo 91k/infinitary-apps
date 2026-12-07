@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "dd7d3b13d856fb59"
+    "efaed21c967abc09"
   "#the-mark-beside-each-task":
     "5aef6f4313035048"
   "#the-task-board":
@@ -44,6 +44,7 @@ Tâches, à droite de la fenêtre, classe vos tâches selon leur état :
 - **En attente de vous** : une carte de la tâche demande votre décision.
 - **En cours** : un équipier s’en occupe maintenant.
   Une tâche que seule une autre personne peut faire avancer, comme les mainteneurs d’un autre projet, apparaît en dernier sous **en attente d'autres personnes**, et une tâche que vous avez reportée jusqu’à votre signal apparaît sous **reporté par vous** ; aucune ne compte comme en cours.
+  Une tâche que vous avez reportée quitte **reporté par vous** dès qu’elle se remet au travail d’elle-même.
 - **En attente** : elle démarre d’elle-même une fois terminé ce qu’elle attend, comme une autre tâche.
 - **Réserve** : elle attend que vous la démarriez.
   Appuyez sur **Démarrer** sur sa ligne quand vous voulez qu’elle commence.

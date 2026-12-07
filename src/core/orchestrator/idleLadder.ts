@@ -232,9 +232,9 @@ export type IdleLadderHost = Pick<
    */
   browserWithCaptain?: (taskId: string) => boolean;
   /**
-   * The captain's put-off on this task ("Not until…", INF-3846 piece 3),
-   * which the host keeps and raises again: `word` when every one waits for
-   * their word, else `wait`. Absent or undefined = none is.
+   * The captain's put-off on this task ("Not until…", INF-3846 piece 3)
+   * still holding the task (`PutOffs.witness`): `word` when every one waits
+   * for their word, else `wait`. Absent or undefined = none holds it.
    */
   putOff?: (taskId: string) => "wait" | "word" | undefined;
   /**

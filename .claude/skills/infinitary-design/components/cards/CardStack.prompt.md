@@ -41,7 +41,7 @@ A revision, resize or unread push never restarts it, and the shared reduced-moti
 
 Replacing one shown entry with another is one move, never an empty card (FI3-596; the moves are FI3-747's).
 While the captain reads, the stage prepares the card a close would bring up - invisibly, at its final width, its body only - and a close promotes that same drawn body in place.
-Any other destination is drawn first while the previous card stays in sight, inert, in exactly the rectangle it had; a click on that leaving drawing does nothing.
+Any other destination is drawn first while the previous card stays in sight, inert, in exactly the rectangle it had, its corner buttons as they were; a click on that leaving drawing does nothing.
 During that hold, the numerator previews the selected position at 40% opacity, while the total stays full strength and the dots and New badge describe the visible card.
 At reveal the numerator returns to full opacity and the unread cues use the incoming card's position.
 Once the incoming card has drawn, it appears by the move that took the previous card away, and the shell height eases to the incoming card's natural height over `--dur-med` / `--ease-out`, centre fixed:

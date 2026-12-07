@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "749013664cf80dde"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -115,7 +115,9 @@ Tant qu’il fonctionne avec Antigravity, votre second ne lit pas lui-même Gmai
 Avant la connexion, Infinitary affiche ce que disent les conditions de Google : elles permettent à une autre app d’exécuter Antigravity sans modification, et si Google estime qu’un usage enfreint ses conditions, il peut suspendre votre accès à Antigravity, ce dont vous pouvez faire appel.
 La propre connexion Google d'Antigravity connecte chaque compte dans son propre dossier dans Infinitary, séparé de la connexion Antigravity de votre terminal, de sorte qu'Infinitary ne voit jamais votre mot de passe ni vos jetons.
 Vous pouvez connecter plusieurs comptes Antigravity — chacun doit être votre propre forfait Google AI — et chaque ligne affiche le niveau du forfait et le nom que vous lui donnez, jamais votre adresse Google.
-Un seul compte Antigravity est **Actif** à la fois sur chaque ordinateur, et Infinitary ne bascule jamais tout seul d’un compte à l’autre : choisissez **Activer** dans le menu d’une autre ligne à tout moment, ou cliquez sur la carte de changement lorsque le compte actif est épuisé.
+Un seul compte Antigravity est actif à la fois sur chaque ordinateur, et Infinitary ne bascule jamais tout seul d’un compte à l’autre.
+Dès qu’un ordinateur en a deux ou plus, **Intelligence** dans les Réglages les affiche en un seul groupe marqué **un à la fois**, avec un point allumé à côté du compte utilisé et **inactif** sur les autres.
+Pour changer, appuyez sur le point d’un autre compte ou choisissez **Définir comme actif** dans son menu et confirmez, ou cliquez sur la carte de changement lorsque le compte actif est épuisé.
 Les comptes Antigravity existants continuent d'utiliser la connexion de votre terminal jusqu'à ce que vous vous reconnectiez une fois sur la carte affichée par Infinitary.
 Infinitary demande à Antigravity quels modèles Gemini votre forfait actif propose au démarrage, toutes les quelques heures et quand vous ouvrez **Intelligence** dans les Réglages, sans envoyer de message, donc un modèle que Google ajoute à votre forfait actif apparaît tout seul ; les autres lignes Antigravity ne sont vérifiées que lorsque vous choisissez **Rechercher de nouveaux modèles** dans leur menu.
 Les modèles Orchestrator d’Antigravity sont écartés car ils ne fonctionnent que dans Antigravity.

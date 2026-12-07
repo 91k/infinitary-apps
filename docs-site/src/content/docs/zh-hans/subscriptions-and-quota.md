@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "749013664cf80dde"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -115,7 +115,9 @@ Anthropic 的条款不允许共享登录，其套餐限额也以普通的个人�
 登录之前，Infinitary 会显示 Google 条款的内容：条款允许其他应用不加修改地运行 Antigravity；如果 Google 认定某种用法违反条款，可以暂停你的 Antigravity 访问权限，你可以提出申诉。
 Antigravity 自己的 Google 登录会将每个账户登录到 Infinitary 内各自的专用文件夹，与终端中的 Antigravity 登录分开，因此 Infinitary 永远看不到你的密码或令牌。
 你可以连接多个 Antigravity 账户——每个都必须是你自己的 Google AI 套餐——每行只显示套餐等级和你起的名字，从不显示你的 Google 地址。
-每台电脑同一时间只有一个 Antigravity 账户处于 **活跃** 状态，Infinitary 从不自动在账户之间轮换：随时可以在其他行的菜单中选择 **设为活跃**，或在活跃账户额度用尽时点击切换卡片。
+每台电脑同一时间只有一个 Antigravity 账户处于当前状态，Infinitary 从不自动在账户之间轮换。
+一台电脑有两个或更多账户时，设置中的 **智能** 会把它们显示为标着 **一次一个** 的一组，正在使用的账户旁边的圆点亮起，其他账户显示 **非当前**。
+要切换，请按另一个账户的圆点，或在它的菜单中选择 **设为当前** 并确认；也可以在当前账户额度用尽时点击切换卡片。
 已有的 Antigravity 账户会继续使用终端的登录，直到你在 Infinitary 显示的卡片上再登录一次。
 Infinitary 会在启动时、每隔几小时以及你在设置中打开 **智能** 时询问 Antigravity 你的活跃套餐提供哪些 Gemini 模型，不发送任何消息，所以 Google 为活跃套餐新增的模型会自动出现；其他 Antigravity 行只在你从其菜单选择 **检查新模型** 时检查。
 Antigravity 的 Orchestrator 模型只能在 Antigravity 内使用，因此不包含在内。

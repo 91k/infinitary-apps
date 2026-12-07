@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "749013664cf80dde"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -115,7 +115,9 @@ Anthropic 的條款不允許共用登入，其方案限額也以一般的個人�
 登入之前，Infinitary 會顯示 Google 條款的內容：條款允許其他應用程式不加修改地執行 Antigravity；如果 Google 認定某種用法違反條款，可以暫停你的 Antigravity 存取權，你可以提出申訴。
 Antigravity 自己的 Google 登入會將每個帳號登入到 Infinitary 內各自的專用資料夾，與終端機中的 Antigravity 登入分開，因此 Infinitary 絕不會看到你的密碼或權杖。
 你可以連線多個 Antigravity 帳號——每個都必須是你自己的 Google AI 方案——每列只顯示方案等級與你取的名字，從不顯示你的 Google 位址。
-每台電腦同一時間只有一個 Antigravity 帳號處於 **使用中** 狀態，Infinitary 從不自動在帳號之間輪換：隨時可以在其他列的選單中選擇 **設為使用中**，或在使用中帳號額度用盡時點擊切換卡片。
+每台電腦同一時間只有一個 Antigravity 帳號處於目前狀態，Infinitary 從不自動在帳號之間輪換。
+一台電腦有兩個或更多帳號時，設定中的 **智慧等級** 會把它們顯示為標著 **一次一個** 的一組，正在使用的帳號旁邊的圓點亮起，其他帳號顯示 **非目前**。
+要切換，請按另一個帳號的圓點，或在它的選單中選擇 **設為目前** 並確認；也可以在目前帳號額度用盡時點擊切換卡片。
 既有的 Antigravity 帳號會繼續使用終端機的登入，直到你在 Infinitary 顯示的卡片上再登入一次。
 Infinitary 會在啟動時、每隔幾小時以及你在設定中開啟 **智慧等級** 時詢問 Antigravity 你的使用中方案提供哪些 Gemini 模型，不傳送任何訊息，所以 Google 為使用中方案新增的模型會自動出現；其他 Antigravity 列只會在你從其選單選擇 **檢查新模型** 時檢查。
 Antigravity 的 Orchestrator 模型只能在 Antigravity 內使用，因此不包含在內。

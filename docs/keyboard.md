@@ -512,6 +512,8 @@ A list is one Tab stop, and the arrows move through it, as lists do on a Mac.
 - Settings → Projects' list is one line per project, each its own Tab stop; Enter or Space on a line opens that project's page with focus on Back (`ProjectsTab.tsx`, `ProjectPage.tsx`).
   The page's strip of repository tabs is one Tab stop, the chosen tab: ← and → move between the tabs, wrapping round, Home and End go to the ends, and Enter or Space chooses one; Tab goes on to Add a repository.
   Escape on a page goes back to the list with focus on that project's line, and Escape on the list closes Settings.
+- Settings → Intelligence, a one-active provider's group (`docs/subscriptions-tab.md`): a hollow stop is a button of its own; Enter or Space arms the switch question under the group with focus on its Make {to} active, as the row menu's Make active does, and Escape closes the question alone, changing nothing, with focus back on the stop.
+  The lit stop is a fact shown on rest (below).
 - Every other list in Settings (the Keyboard settings rows, the accounts, the devices) keeps Tab through its controls, because each row holds several.
 
 ### Seeing where focus is
@@ -534,7 +536,7 @@ A control that cannot be pressed for a reason is marked off rather than disabled
 A fact that sits inside another control rides that control: the control's focus shows it, and its description carries it.
 The task record's body is a page of its own, which the window's label cannot reach, so it draws the same label in its own page, on the same rest, with the same keys (`restLabel` in `record.frame.js`).
 
-- Settings -> Intelligence, an account's row: its status dot (`StatusDot`'s `focusable`), the ✱ crew work prefers (or the Active tag, `data-active-account`, on a one-active provider's active row) and the first mate tag, each named by its meaning, and each quota meter that has a reset time, named by its window, what is left and the reset (`quotaMeterName`).
+- Settings -> Intelligence, an account's row: its status dot (`StatusDot`'s `focusable`), the ✱ crew work prefers, the lit stop of a one-active provider's account in use ("{account}, the active {provider} account") and the first mate tag, each named by its meaning, and each quota meter that has a reset time, named by its window, what is left and the reset (`quotaMeterName`).
 - Settings -> Intelligence and the first-launch gate: a provider chip that cannot be pressed stays a stop, marked `aria-disabled` rather than disabled, with its reason on rest and in its description; an account the gate shows in a chip's place says why it cannot answer yet the same way.
 - Settings -> Projects: the projects folder's path while it is cut; a custom API's model rows' dots in its form.
 - Settings -> Integrations: another computer's own GitHub row's status dot.

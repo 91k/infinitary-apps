@@ -5115,8 +5115,6 @@
 "settingsSteppedDownSay" = "This Mac was your first mate's computer until %1$@ took over from its copy of %2$@. What this Mac saved after that never reached %1$@:";
 "settingsSteppedDownSayNone" = "This Mac was your first mate's computer until %1$@ took over. What this Mac saved that never reached %1$@:";
 "settingsSubscriptionsAccountNotActive" = "%1$@ is not the active %2$@ account.";
-"settingsSubscriptionsActiveTag" = "Active";
-"settingsSubscriptionsActiveTagTitle" = "Active account for this provider";
 "settingsSubscriptionsAddAccount" = "Add account";
 "settingsSubscriptionsAntigravityTerminalLogin" = "the Antigravity sign-in your terminal uses";
 "settingsSubscriptionsApiKeySet" = "%1$@ set";
@@ -5172,6 +5170,8 @@
 "settingsSubscriptionsMenuKeepGoingOffClaude" = "Extra usage is off on %1$@";
 "settingsSubscriptionsMenuKeepGoingOffCodex" = "No credits on %1$@";
 "settingsSubscriptionsMenuMakeActive" = "Make active";
+"settingsSubscriptionsMenuMakeActiveDetail" = "Replaces %1$@ for %2$@ work";
+"settingsSubscriptionsMenuMakeActiveNoneDetail" = "No %1$@ account is active";
 "settingsSubscriptionsMenuModelSlots" = "Model slots";
 "settingsSubscriptionsMenuPrefer" = "Prefer for crew work";
 "settingsSubscriptionsMenuReader" = "Allowance reader";
@@ -5196,10 +5196,13 @@
 "settingsSubscriptionsModelCheckTimedOut" = "The check took too long. It tries again on its own later.";
 "settingsSubscriptionsNoReader" = "Infinitary doesn't read the allowance for this provider.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ set · Infinitary doesn't read the allowance for this provider.";
+"settingsSubscriptionsNotActive" = "not active";
 "settingsSubscriptionsNotChosenYet" = "Not chosen yet";
 "settingsSubscriptionsNotReady" = "not ready";
 "settingsSubscriptionsOnPace" = "on pace";
 "settingsSubscriptionsOnPaceAll" = "on pace ✓";
+"settingsSubscriptionsOneAtATime" = "one at a time";
+"settingsSubscriptionsOneAtATimeNoneActive" = "one at a time · none active";
 "settingsSubscriptionsPaused" = "paused";
 "settingsSubscriptionsPersonalResourcesDescription" = "New crewmate sessions use the global instructions and skills of the computer where your first mate lives, with the skills of the agent plugins you turned on there. Other computers that run work keep a copy, sent again only when it changes. Crew rules govern delivery; your file guides style and judgment.";
 "settingsSubscriptionsPersonalResourcesTitle" = "Global instructions and skills";
@@ -5231,6 +5234,12 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "on hold";
 "settingsSubscriptionsSignedOutHoldText" = "Work is paused until you sign in again.";
 "settingsSubscriptionsStale" = "stale";
+"settingsSubscriptionsStopActive" = "%1$@, the active %2$@ account";
+"settingsSubscriptionsStopMakeActive" = "Make %1$@ the active %2$@ account";
+"settingsSubscriptionsStopNotActive" = "%1$@, not active";
+"settingsSubscriptionsSwitchGroup" = "Switch the active %1$@ account";
+"settingsSubscriptionsSwitchMoves" = "Tasks on %1$@ move to %2$@ and start a new conversation.";
+"settingsSubscriptionsSwitchNoneActive" = "No %1$@ account is active.";
 "settingsSubscriptionsUseOnAll" = "All projects";
 "settingsSubscriptionsUseOnCancel" = "Cancel";
 "settingsSubscriptionsUseOnLegend" = "Use %1$@ on";

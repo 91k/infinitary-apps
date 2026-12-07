@@ -12430,35 +12430,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `automatically`;
   }
-  function settingsSubscriptionsActiveTag() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `نشط`;
-      case "de":
-        return `Aktiv`;
-      case "es":
-        return `Activa`;
-      case "fr":
-        return `Actif`;
-      case "ja":
-        return `アクティブ`;
-      case "ko":
-        return `활성`;
-      case "pt-BR":
-        return `Ativa`;
-      case "vi":
-        return `Đang dùng`;
-      case "zh-Hans":
-        return `当前`;
-      case "zh-Hant":
-        return `目前`;
-      case "en-XA":
-        return `[Åçţîṽé ~~]`;
-      case "ar-XB":
-        return `‮Active‬`;
-    }
-    return `Active`;
-  }
   function settingsSubscriptionsAntigravityTerminalLogin() {
     switch (currentLanguage()) {
       case "ar":
@@ -13750,6 +13721,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${apiKey} set · Infinitary doesn't read the allowance for this provider.`;
   }
+  function settingsSubscriptionsNotActive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير نشط`;
+      case "de":
+        return `nicht aktiv`;
+      case "es":
+        return `no activa`;
+      case "fr":
+        return `inactif`;
+      case "ja":
+        return `非アクティブ`;
+      case "ko":
+        return `비활성`;
+      case "pt-BR":
+        return `não ativa`;
+      case "vi":
+        return `không dùng`;
+      case "zh-Hans":
+        return `非当前`;
+      case "zh-Hant":
+        return `非目前`;
+      case "en-XA":
+        return `[ñöţ áçţîṽé ~~~~]`;
+      case "ar-XB":
+        return `‮not active‬`;
+    }
+    return `not active`;
+  }
   function settingsSubscriptionsNotReady() {
     switch (currentLanguage()) {
       case "ar":
@@ -13836,6 +13836,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮on pace ✓‬`;
     }
     return `on pace ✓`;
+  }
+  function settingsSubscriptionsOneAtATime() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `واحد في كل مرة`;
+      case "de":
+        return `jeweils eines`;
+      case "es":
+        return `una a la vez`;
+      case "fr":
+        return `un à la fois`;
+      case "ja":
+        return `一度に1つ`;
+      case "ko":
+        return `한 번에 하나`;
+      case "pt-BR":
+        return `uma por vez`;
+      case "vi":
+        return `mỗi lần một`;
+      case "zh-Hans":
+        return `一次一个`;
+      case "zh-Hant":
+        return `一次一個`;
+      case "en-XA":
+        return `[öñé áţ á ţîɱé ~~~~~]`;
+      case "ar-XB":
+        return `‮one at a time‬`;
+    }
+    return `one at a time`;
+  }
+  function settingsSubscriptionsOneAtATimeNoneActive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `واحد في كل مرة · لا يوجد نشط`;
+      case "de":
+        return `jeweils eines · keines aktiv`;
+      case "es":
+        return `una a la vez · ninguna activa`;
+      case "fr":
+        return `un à la fois · aucun actif`;
+      case "ja":
+        return `一度に1つ · アクティブなし`;
+      case "ko":
+        return `한 번에 하나 · 활성 없음`;
+      case "pt-BR":
+        return `uma por vez · nenhuma ativa`;
+      case "vi":
+        return `mỗi lần một · chưa có cái nào đang dùng`;
+      case "zh-Hans":
+        return `一次一个 · 无当前账户`;
+      case "zh-Hant":
+        return `一次一個 · 無目前帳號`;
+      case "en-XA":
+        return `[öñé áţ á ţîɱé · ñöñé áçţîṽé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮one at a time · none active‬`;
+    }
+    return `one at a time · none active`;
   }
   function settingsSubscriptionsPaused() {
     switch (currentLanguage()) {
@@ -14256,6 +14314,67 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮stale‬`;
     }
     return `stale`;
+  }
+  function settingsSubscriptionsStopActive(input) {
+    const account = input.account;
+    const provider = input.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account}، حساب ${provider} النشط`;
+      case "de":
+        return `${account}, das aktive ${provider}-Konto`;
+      case "es":
+        return `${account}, la cuenta activa de ${provider}`;
+      case "fr":
+        return `${account}, le compte ${provider} actif`;
+      case "ja":
+        return `${account}、アクティブな ${provider} アカウント`;
+      case "ko":
+        return `${account}, 활성 ${provider} 계정`;
+      case "pt-BR":
+        return `${account}, a conta ativa do ${provider}`;
+      case "vi":
+        return `${account}, tài khoản ${provider} đang dùng`;
+      case "zh-Hans":
+        return `${account}，当前 ${provider} 账户`;
+      case "zh-Hant":
+        return `${account}，目前 ${provider} 帳號`;
+      case "en-XA":
+        return `[${account}, ţĥé áçţîṽé ${provider} áççöûñţ ~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮, the active ‬${provider}‮ account‬`;
+    }
+    return `${account}, the active ${provider} account`;
+  }
+  function settingsSubscriptionsStopNotActive(input) {
+    const account = input.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account}، غير نشط`;
+      case "de":
+        return `${account}, nicht aktiv`;
+      case "es":
+        return `${account}, no activa`;
+      case "fr":
+        return `${account}, inactif`;
+      case "ja":
+        return `${account}、非アクティブ`;
+      case "ko":
+        return `${account}, 비활성`;
+      case "pt-BR":
+        return `${account}, não ativa`;
+      case "vi":
+        return `${account}, không dùng`;
+      case "zh-Hans":
+        return `${account}，非当前`;
+      case "zh-Hant":
+        return `${account}，非目前`;
+      case "en-XA":
+        return `[${account}, ñöţ áçţîṽé ~~~~]`;
+      case "ar-XB":
+        return `${account}‮, not active‬`;
+    }
+    return `${account}, not active`;
   }
   function settingsSubscriptionsUseOnCount(input) {
     const count = formatNumber(input.count);
@@ -22673,6 +22792,32 @@ ${events}` : prompt;
   function reviewCanTurnOn(spec, dates) {
     return spec.kind === "event" || dates.length > 0;
   }
+  function oneActiveSeats(accounts) {
+    const byProvider = /* @__PURE__ */ new Map();
+    for (const account of accounts) {
+      if (!isOneActiveProvider(account.providerId)) continue;
+      byProvider.set(account.providerId, [...byProvider.get(account.providerId) ?? [], account]);
+    }
+    const seats = /* @__PURE__ */ new Map();
+    for (const group of byProvider.values()) {
+      if (group.length < 2) continue;
+      const active = group.find((account) => account.pinned && account.enabled);
+      group.forEach((account, index) => {
+        seats.set(account.id, {
+          place: index === 0 ? "first" : index === group.length - 1 ? "last" : "middle",
+          inUse: account === active,
+          ...active ? { active: active.label } : {}
+        });
+      });
+    }
+    return seats;
+  }
+  function oneActiveCaption(seat) {
+    return seat.active === void 0 ? settingsSubscriptionsOneAtATimeNoneActive() : settingsSubscriptionsOneAtATime();
+  }
+  function saysNotActive(seat, view) {
+    return seat !== void 0 && !seat.inUse && !view.signIn && view.kind !== "paused" && view.kind !== "auth" && view.kind !== "disconnected";
+  }
   function namedProjectAccount(account, where) {
     const named = settingsProjectsAccountsName({
       provider: catalogEntry(account.providerId)?.name ?? account.providerId,
@@ -23104,22 +23249,24 @@ ${events}` : prompt;
       return settingsPhoneRunbooksLead();
     }
   };
-  function accountRow(account, quota, providerName, place, firstmate, now) {
+  function accountRow(account, quota, providerName, place, firstmate, now, seat) {
     const row = quota?.providers.find((entry) => entry.accountId === account.id);
     const view = rowView(account, row, now);
+    const dimmed = saysNotActive(seat, view);
+    if (dimmed) view.verdict = { text: settingsSubscriptionsNotActive(), tone: "neutral" };
+    const provider = providerName(account.providerId);
     const stale = view.kind === "stale";
     const saysWhere = view.stateText === SUBSCRIPTIONS_WORDS.claudeFirstRun;
     return {
       id: account.id,
-      provider: providerName(account.providerId),
+      provider,
       name: account.label,
       sub: view.sub,
       dot: view.dot,
       dotLabel: view.dotLabel,
       marks: [
-        ...account.pinned ? [
-          isOneActiveProvider(account.providerId) ? settingsSubscriptionsActiveTag() : CREW_PREFERRED_MARK
-        ] : [],
+        // A one-at-a-time provider's account in use shows by its lit stop, in a group.
+        ...account.pinned && !isOneActiveProvider(account.providerId) ? [CREW_PREFERRED_MARK] : [],
         ...firstmate ? [SUBSCRIPTIONS_WORDS.firstmateAccountTag] : [],
         // Use on's quiet tag, as the computer's row shows it: absent on All projects.
         ...account.useOn ? [settingsSubscriptionsUseOnCount({ count: account.useOn.length })] : []
@@ -23150,20 +23297,32 @@ ${events}` : prompt;
           danger: view.stateTone === "danger"
         }
       } : {},
-      ...view.signIn && !saysWhere ? { signIn: PHONE_SETTINGS_WORDS.signIn(place.where, view.signInLabel) } : {}
+      ...view.signIn && !saysWhere ? { signIn: PHONE_SETTINGS_WORDS.signIn(place.where, view.signInLabel) } : {},
+      ...seat ? {
+        group: {
+          place: seat.place,
+          inUse: seat.inUse,
+          stop: seat.inUse ? settingsSubscriptionsStopActive({ account: account.label, provider }) : settingsSubscriptionsStopNotActive({ account: account.label }),
+          ...seat.place === "first" ? { caption: oneActiveCaption(seat) } : {},
+          dimmed
+        }
+      } : {}
     };
   }
   function intelligencePage(input) {
     const { accounts, snapshot, providers, devices, home, now } = input;
     const nameIn = (list) => (id) => list.find((provider) => provider.id === id)?.name ?? providers.find((provider) => provider.id === id)?.name ?? catalogEntry(id)?.name ?? (isCustomApiProvider(id) ? settingsGeneralCustomApi() : id);
-    const homeRows = orderedAccounts(accounts, providers).map(
+    const homeListed = orderedAccounts(accounts, providers);
+    const homeSeats = oneActiveSeats(homeListed);
+    const homeRows = homeListed.map(
       (account) => accountRow(
         account,
         snapshot,
         nameIn(providers),
         { who: home, where: placeOn({ computer: home }) },
         input.firstmateAccount === account.id,
-        now
+        now,
+        homeSeats.get(account.id)
       )
     );
     const groups = [
@@ -23176,17 +23335,20 @@ ${events}` : prompt;
       ...devices.map((device) => {
         const place = wordedPlace(signInPlace(device));
         const note = awayNote(device);
-        const rows = orderedAccounts(
+        const listed = orderedAccounts(
           device.signIns?.accounts ?? [],
           device.signIns?.providers ?? []
-        ).map(
+        );
+        const seats = oneActiveSeats(listed);
+        const rows = listed.map(
           (account) => accountRow(
             account,
             device.signIns?.quota,
             nameIn(device.signIns?.providers ?? []),
             place,
             false,
-            now
+            now,
+            seats.get(account.id)
           )
         );
         return {

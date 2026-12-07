@@ -5315,8 +5315,6 @@ public enum PhoneMessages {
     public static func `settingsSteppedDownSay`(`name`: String, `when`: String) -> String { PhoneWords.format("settingsSteppedDownSay", [`name`, `when`]) }
     public static func `settingsSteppedDownSayNone`(`name`: String) -> String { PhoneWords.format("settingsSteppedDownSayNone", [`name`]) }
     public static func `settingsSubscriptionsAccountNotActive`(`label`: String, `provider`: String) -> String { PhoneWords.format("settingsSubscriptionsAccountNotActive", [`label`, `provider`]) }
-    public static func `settingsSubscriptionsActiveTag`() -> String { PhoneWords.format("settingsSubscriptionsActiveTag", []) }
-    public static func `settingsSubscriptionsActiveTagTitle`() -> String { PhoneWords.format("settingsSubscriptionsActiveTagTitle", []) }
     public static func `settingsSubscriptionsAddAccount`() -> String { PhoneWords.format("settingsSubscriptionsAddAccount", []) }
     public static func `settingsSubscriptionsAntigravityTerminalLogin`() -> String { PhoneWords.format("settingsSubscriptionsAntigravityTerminalLogin", []) }
     public static func `settingsSubscriptionsApiKeySet`(`apiKey`: String) -> String { PhoneWords.format("settingsSubscriptionsApiKeySet", [`apiKey`]) }
@@ -5372,6 +5370,8 @@ public enum PhoneMessages {
     public static func `settingsSubscriptionsMenuKeepGoingOffClaude`(`site`: String) -> String { PhoneWords.format("settingsSubscriptionsMenuKeepGoingOffClaude", [`site`]) }
     public static func `settingsSubscriptionsMenuKeepGoingOffCodex`(`site`: String) -> String { PhoneWords.format("settingsSubscriptionsMenuKeepGoingOffCodex", [`site`]) }
     public static func `settingsSubscriptionsMenuMakeActive`() -> String { PhoneWords.format("settingsSubscriptionsMenuMakeActive", []) }
+    public static func `settingsSubscriptionsMenuMakeActiveDetail`(`active`: String, `provider`: String) -> String { PhoneWords.format("settingsSubscriptionsMenuMakeActiveDetail", [`active`, `provider`]) }
+    public static func `settingsSubscriptionsMenuMakeActiveNoneDetail`(`provider`: String) -> String { PhoneWords.format("settingsSubscriptionsMenuMakeActiveNoneDetail", [`provider`]) }
     public static func `settingsSubscriptionsMenuModelSlots`() -> String { PhoneWords.format("settingsSubscriptionsMenuModelSlots", []) }
     public static func `settingsSubscriptionsMenuPrefer`() -> String { PhoneWords.format("settingsSubscriptionsMenuPrefer", []) }
     public static func `settingsSubscriptionsMenuReader`() -> String { PhoneWords.format("settingsSubscriptionsMenuReader", []) }
@@ -5396,10 +5396,13 @@ public enum PhoneMessages {
     public static func `settingsSubscriptionsModelCheckTimedOut`() -> String { PhoneWords.format("settingsSubscriptionsModelCheckTimedOut", []) }
     public static func `settingsSubscriptionsNoReader`() -> String { PhoneWords.format("settingsSubscriptionsNoReader", []) }
     public static func `settingsSubscriptionsNoReaderKey`(`apiKey`: String) -> String { PhoneWords.format("settingsSubscriptionsNoReaderKey", [`apiKey`]) }
+    public static func `settingsSubscriptionsNotActive`() -> String { PhoneWords.format("settingsSubscriptionsNotActive", []) }
     public static func `settingsSubscriptionsNotChosenYet`() -> String { PhoneWords.format("settingsSubscriptionsNotChosenYet", []) }
     public static func `settingsSubscriptionsNotReady`() -> String { PhoneWords.format("settingsSubscriptionsNotReady", []) }
     public static func `settingsSubscriptionsOnPace`() -> String { PhoneWords.format("settingsSubscriptionsOnPace", []) }
     public static func `settingsSubscriptionsOnPaceAll`() -> String { PhoneWords.format("settingsSubscriptionsOnPaceAll", []) }
+    public static func `settingsSubscriptionsOneAtATime`() -> String { PhoneWords.format("settingsSubscriptionsOneAtATime", []) }
+    public static func `settingsSubscriptionsOneAtATimeNoneActive`() -> String { PhoneWords.format("settingsSubscriptionsOneAtATimeNoneActive", []) }
     public static func `settingsSubscriptionsPaused`() -> String { PhoneWords.format("settingsSubscriptionsPaused", []) }
     public static func `settingsSubscriptionsPersonalResourcesDescription`() -> String { PhoneWords.format("settingsSubscriptionsPersonalResourcesDescription", []) }
     public static func `settingsSubscriptionsPersonalResourcesTitle`() -> String { PhoneWords.format("settingsSubscriptionsPersonalResourcesTitle", []) }
@@ -5432,6 +5435,12 @@ public enum PhoneMessages {
     public static func `settingsSubscriptionsSignedOutHoldLabel`() -> String { PhoneWords.format("settingsSubscriptionsSignedOutHoldLabel", []) }
     public static func `settingsSubscriptionsSignedOutHoldText`() -> String { PhoneWords.format("settingsSubscriptionsSignedOutHoldText", []) }
     public static func `settingsSubscriptionsStale`() -> String { PhoneWords.format("settingsSubscriptionsStale", []) }
+    public static func `settingsSubscriptionsStopActive`(`account`: String, `provider`: String) -> String { PhoneWords.format("settingsSubscriptionsStopActive", [`account`, `provider`]) }
+    public static func `settingsSubscriptionsStopMakeActive`(`account`: String, `provider`: String) -> String { PhoneWords.format("settingsSubscriptionsStopMakeActive", [`account`, `provider`]) }
+    public static func `settingsSubscriptionsStopNotActive`(`account`: String) -> String { PhoneWords.format("settingsSubscriptionsStopNotActive", [`account`]) }
+    public static func `settingsSubscriptionsSwitchGroup`(`provider`: String) -> String { PhoneWords.format("settingsSubscriptionsSwitchGroup", [`provider`]) }
+    public static func `settingsSubscriptionsSwitchMoves`(`from`: String, `to`: String) -> String { PhoneWords.format("settingsSubscriptionsSwitchMoves", [`from`, `to`]) }
+    public static func `settingsSubscriptionsSwitchNoneActive`(`provider`: String) -> String { PhoneWords.format("settingsSubscriptionsSwitchNoneActive", [`provider`]) }
     public static func `settingsSubscriptionsUseOnAll`() -> String { PhoneWords.format("settingsSubscriptionsUseOnAll", []) }
     public static func `settingsSubscriptionsUseOnCancel`() -> String { PhoneWords.format("settingsSubscriptionsUseOnCancel", []) }
     public static func `settingsSubscriptionsUseOnCount`(`count`: Int) -> String { PhoneWords.format("settingsSubscriptionsUseOnCount", [`count`]) }
@@ -11640,8 +11649,6 @@ extension PhoneWords {
         "settingsSteppedDownSay": ["name", "when"],
         "settingsSteppedDownSayNone": ["name"],
         "settingsSubscriptionsAccountNotActive": ["label", "provider"],
-        "settingsSubscriptionsActiveTag": [],
-        "settingsSubscriptionsActiveTagTitle": [],
         "settingsSubscriptionsAddAccount": [],
         "settingsSubscriptionsAntigravityTerminalLogin": [],
         "settingsSubscriptionsApiKeySet": ["apiKey"],
@@ -11697,6 +11704,8 @@ extension PhoneWords {
         "settingsSubscriptionsMenuKeepGoingOffClaude": ["site"],
         "settingsSubscriptionsMenuKeepGoingOffCodex": ["site"],
         "settingsSubscriptionsMenuMakeActive": [],
+        "settingsSubscriptionsMenuMakeActiveDetail": ["active", "provider"],
+        "settingsSubscriptionsMenuMakeActiveNoneDetail": ["provider"],
         "settingsSubscriptionsMenuModelSlots": [],
         "settingsSubscriptionsMenuPrefer": [],
         "settingsSubscriptionsMenuReader": [],
@@ -11721,10 +11730,13 @@ extension PhoneWords {
         "settingsSubscriptionsModelCheckTimedOut": [],
         "settingsSubscriptionsNoReader": [],
         "settingsSubscriptionsNoReaderKey": ["apiKey"],
+        "settingsSubscriptionsNotActive": [],
         "settingsSubscriptionsNotChosenYet": [],
         "settingsSubscriptionsNotReady": [],
         "settingsSubscriptionsOnPace": [],
         "settingsSubscriptionsOnPaceAll": [],
+        "settingsSubscriptionsOneAtATime": [],
+        "settingsSubscriptionsOneAtATimeNoneActive": [],
         "settingsSubscriptionsPaused": [],
         "settingsSubscriptionsPersonalResourcesDescription": [],
         "settingsSubscriptionsPersonalResourcesTitle": [],
@@ -11757,6 +11769,12 @@ extension PhoneWords {
         "settingsSubscriptionsSignedOutHoldLabel": [],
         "settingsSubscriptionsSignedOutHoldText": [],
         "settingsSubscriptionsStale": [],
+        "settingsSubscriptionsStopActive": ["account", "provider"],
+        "settingsSubscriptionsStopMakeActive": ["account", "provider"],
+        "settingsSubscriptionsStopNotActive": ["account"],
+        "settingsSubscriptionsSwitchGroup": ["provider"],
+        "settingsSubscriptionsSwitchMoves": ["from", "to"],
+        "settingsSubscriptionsSwitchNoneActive": ["provider"],
         "settingsSubscriptionsUseOnAll": [],
         "settingsSubscriptionsUseOnCancel": [],
         "settingsSubscriptionsUseOnCount": ["count"],

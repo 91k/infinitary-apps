@@ -74,7 +74,9 @@ While it runs on Antigravity, your first mate does not read Gmail, Calendar or o
 Before you sign in, Infinitary shows what Google's terms say: they let another app run Antigravity unchanged, and if Google decides a use breaks its terms, it can suspend your Antigravity access, which you can appeal.
 Antigravity's own Google sign-in signs each account into its own folder inside Infinitary, separate from the Antigravity sign-in your terminal uses, so Infinitary never sees your password or tokens.
 You can connect more than one Antigravity account—each must be your own Google AI plan—and each row shows your plan tier and the name you give it, never your Google address.
-Only one Antigravity account is **Active** at a time on each computer, and Infinitary never rotates between accounts by itself: choose **Make active** in another row's menu at any time, or click the switch card when the active account runs out.
+Only one Antigravity account is active at a time on each computer, and Infinitary never rotates between accounts by itself.
+Once a computer has two or more, **Intelligence** in Settings draws them as one group marked **one at a time**, with a lit dot beside the account in use and **not active** on the others.
+To switch, press another account's dot or choose **Make active** in its menu and confirm, or click the switch card when the active account runs out.
 Existing Antigravity accounts keep using your terminal's sign-in until you sign in once more on the card Infinitary raises.
 Infinitary asks Antigravity which Gemini models your active plan offers when it starts, every few hours and when you open **Intelligence** in Settings, without sending a message, so a model Google adds to your active plan shows up on its own; other Antigravity rows check when you choose **Check for new models** in their menu.
 Antigravity's Orchestrator models are left out because they work only inside Antigravity.

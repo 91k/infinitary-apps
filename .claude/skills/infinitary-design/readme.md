@@ -103,6 +103,7 @@ The product feeling: **calm, peaceful, confident, futuristic, a bit of space-tra
 - **Subscriptions** - users add AI subscriptions (Claude, Codex, Grok, Kimi Code, Copilot, OpenCode Go) and connect OpenRouter with a browser sign-in or API key.
   The app discovers each subscription's models; you place them in four slots - premium, high, medium, low - and a starter placement is filled in when a subscription connects; it routes tasks by slot and remaining quota.
   Users can override model choice.
+  In Settings → Intelligence a provider that runs one account at a time draws its accounts as one group with a rail and one lit stop (`components/core/OneAtATime.prompt.md`).
 - **Where your projects live** - the app's own sign-ins to the places projects live (GitHub, GitHub Enterprise and GitLab), and each other computer's own GitHub sign-in, all in Settings -> Integrations (`components/projects/ForgeRow`, `components/integrations/IntegrationRow`): a chip row and a browser-code aside like the subscriptions'; Settings -> Projects holds no sign-in.
 - **Runbooks** - Settings → Runbooks sits immediately after Intelligence, with the same visibility rules.
   Built in lists Common workflows, Delivery judgment, Testing rules, Rigor levels, Commit and PR naming, Programs, Casual projects, Lessons, Batched pull requests, then Computer cleanup; Yours lists added and personal runbooks, including unreadable folders with their reason and no switch.

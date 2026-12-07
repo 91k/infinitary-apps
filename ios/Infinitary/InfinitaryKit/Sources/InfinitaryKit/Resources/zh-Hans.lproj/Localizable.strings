@@ -5115,8 +5115,6 @@
 "settingsSteppedDownSay" = "在 %1$@ 从 %2$@ 的副本接手之前，这台 Mac 是大副的电脑。此后这台 Mac 保存的内容从未到达 %1$@：";
 "settingsSteppedDownSayNone" = "在 %1$@ 接手之前，这台 Mac 是大副的电脑。这台 Mac 保存但从未到达 %1$@ 的内容：";
 "settingsSubscriptionsAccountNotActive" = "%1$@ 不是当前的 %2$@ 账户。";
-"settingsSubscriptionsActiveTag" = "当前";
-"settingsSubscriptionsActiveTagTitle" = "此提供商的当前账户";
 "settingsSubscriptionsAddAccount" = "添加账户";
 "settingsSubscriptionsAntigravityTerminalLogin" = "终端使用的 Antigravity 登录";
 "settingsSubscriptionsApiKeySet" = "%1$@ 已设置";
@@ -5172,6 +5170,8 @@
 "settingsSubscriptionsMenuKeepGoingOffClaude" = "%1$@ 上的额外用量已关闭";
 "settingsSubscriptionsMenuKeepGoingOffCodex" = "%1$@ 上没有点数";
 "settingsSubscriptionsMenuMakeActive" = "设为当前";
+"settingsSubscriptionsMenuMakeActiveDetail" = "在 %2$@ 工作中替换 %1$@";
+"settingsSubscriptionsMenuMakeActiveNoneDetail" = "当前没有 %1$@ 账户";
 "settingsSubscriptionsMenuModelSlots" = "模型级别";
 "settingsSubscriptionsMenuPrefer" = "优先用于船员工作";
 "settingsSubscriptionsMenuReader" = "额度读取器";
@@ -5196,10 +5196,13 @@
 "settingsSubscriptionsModelCheckTimedOut" = "检查耗时过长。稍后会自动重试。";
 "settingsSubscriptionsNoReader" = "Infinitary 不读取这个服务商的额度。";
 "settingsSubscriptionsNoReaderKey" = "%1$@ 已设置 · Infinitary 不读取这个服务商的额度。";
+"settingsSubscriptionsNotActive" = "非当前";
 "settingsSubscriptionsNotChosenYet" = "尚未选择";
 "settingsSubscriptionsNotReady" = "未就绪";
 "settingsSubscriptionsOnPace" = "正常";
 "settingsSubscriptionsOnPaceAll" = "正常 ✓";
+"settingsSubscriptionsOneAtATime" = "一次一个";
+"settingsSubscriptionsOneAtATimeNoneActive" = "一次一个 · 无当前账户";
 "settingsSubscriptionsPaused" = "已暂停";
 "settingsSubscriptionsPersonalResourcesDescription" = "新的船员对话使用你的大副所在电脑上的全局说明和技能，以及你在那里开启的智能体插件的技能。运行工作的其他电脑会保留一份副本，只在内容变化时重新发送。船员规则决定交付方式；你的文件引导风格和判断。";
 "settingsSubscriptionsPersonalResourcesTitle" = "全局说明和技能";
@@ -5231,6 +5234,12 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "已暂停";
 "settingsSubscriptionsSignedOutHoldText" = "工作已暂停，直到你重新登录。";
 "settingsSubscriptionsStale" = "已过时";
+"settingsSubscriptionsStopActive" = "%1$@，当前 %2$@ 账户";
+"settingsSubscriptionsStopMakeActive" = "将 %1$@ 设为当前 %2$@ 账户";
+"settingsSubscriptionsStopNotActive" = "%1$@，非当前";
+"settingsSubscriptionsSwitchGroup" = "切换当前 %1$@ 账户";
+"settingsSubscriptionsSwitchMoves" = "%1$@ 上的任务会移到 %2$@，并开始新对话。";
+"settingsSubscriptionsSwitchNoneActive" = "当前没有 %1$@ 账户。";
 "settingsSubscriptionsUseOnAll" = "所有项目";
 "settingsSubscriptionsUseOnCancel" = "取消";
 "settingsSubscriptionsUseOnLegend" = "%1$@ 用于";

@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "749013664cf80dde"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -115,7 +115,9 @@ Enquanto roda no Antigravity, seu imediato não lê Gmail, Agenda nem outro cont
 Antes de você entrar, o Infinitary mostra o que dizem os termos do Google: eles permitem que outro app execute o Antigravity sem alterações, e se o Google decidir que um uso viola os termos, pode suspender seu acesso ao Antigravity, e você pode recorrer.
 O próprio login do Google do Antigravity entra cada conta em sua própria pasta dentro do Infinitary, separada do login do Antigravity do seu terminal, então o Infinitary nunca vê sua senha nem seus tokens.
 Você pode conectar mais de uma conta do Antigravity — cada uma deve ser o seu próprio plano do Google AI — e cada linha mostra o nível do plano e o nome que você der, nunca o seu endereço do Google.
-Apenas uma conta do Antigravity fica **Ativa** por vez em cada computador, e o Infinitary nunca alterna entre contas sozinho: escolha **Tornar ativa** no menu de outra linha a qualquer momento ou clique no cartão de troca quando a conta ativa acabar.
+Apenas uma conta do Antigravity fica ativa por vez em cada computador, e o Infinitary nunca alterna entre contas sozinho.
+Quando um computador tem duas ou mais, **Inteligência** nos Ajustes as mostra como um só grupo marcado **uma por vez**, com um ponto aceso ao lado da conta em uso e **não ativa** nas outras.
+Para trocar, toque no ponto de outra conta ou escolha **Tornar ativa** no menu dela e confirme, ou clique no cartão de troca quando a conta ativa acabar.
 Contas do Antigravity já conectadas continuam usando o login do seu terminal até você entrar mais uma vez no cartão que o Infinitary mostra.
 O Infinitary pergunta ao Antigravity quais modelos Gemini seu plano ativo oferece ao iniciar, a cada poucas horas e quando você abre **Inteligência** nos Ajustes, sem enviar nenhuma mensagem, então um modelo que o Google adiciona ao seu plano ativo aparece sozinho; as outras linhas do Antigravity só verificam quando você escolhe **Verificar novos modelos** no menu delas.
 Os modelos Orchestrator do Antigravity ficam de fora porque funcionam só dentro do Antigravity.

@@ -5115,8 +5115,6 @@
 "settingsSteppedDownSay" = "Este Mac era la computadora de tu primer oficial hasta que %1$@ tomó el relevo desde su copia de %2$@. Lo que este Mac guardó después nunca llegó a %1$@:";
 "settingsSteppedDownSayNone" = "Este Mac era la computadora de tu primer oficial hasta que %1$@ tomó el relevo. Lo que este Mac guardó y nunca llegó a %1$@:";
 "settingsSubscriptionsAccountNotActive" = "%1$@ no es la cuenta activa de %2$@.";
-"settingsSubscriptionsActiveTag" = "Activa";
-"settingsSubscriptionsActiveTagTitle" = "Cuenta activa para este proveedor";
 "settingsSubscriptionsAddAccount" = "Agregar cuenta";
 "settingsSubscriptionsAntigravityTerminalLogin" = "el inicio de sesión de Antigravity que usa tu terminal";
 "settingsSubscriptionsApiKeySet" = "%1$@ configurada";
@@ -5172,6 +5170,8 @@
 "settingsSubscriptionsMenuKeepGoingOffClaude" = "El uso adicional está desactivado en %1$@";
 "settingsSubscriptionsMenuKeepGoingOffCodex" = "Sin créditos en %1$@";
 "settingsSubscriptionsMenuMakeActive" = "Hacer activa";
+"settingsSubscriptionsMenuMakeActiveDetail" = "Reemplaza a %1$@ para el trabajo de %2$@";
+"settingsSubscriptionsMenuMakeActiveNoneDetail" = "No hay ninguna cuenta de %1$@ activa";
 "settingsSubscriptionsMenuModelSlots" = "Niveles de modelos";
 "settingsSubscriptionsMenuPrefer" = "Preferir para el trabajo de la tripulación";
 "settingsSubscriptionsMenuReader" = "Lector de asignación";
@@ -5196,10 +5196,13 @@
 "settingsSubscriptionsModelCheckTimedOut" = "La comprobación tardó demasiado. Se repetirá sola más tarde.";
 "settingsSubscriptionsNoReader" = "Infinitary no lee la asignación de este proveedor.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ configurada · Infinitary no lee la asignación de este proveedor.";
+"settingsSubscriptionsNotActive" = "no activa";
 "settingsSubscriptionsNotChosenYet" = "Sin elegir todavía";
 "settingsSubscriptionsNotReady" = "no está lista";
 "settingsSubscriptionsOnPace" = "al ritmo";
 "settingsSubscriptionsOnPaceAll" = "al ritmo ✓";
+"settingsSubscriptionsOneAtATime" = "una a la vez";
+"settingsSubscriptionsOneAtATimeNoneActive" = "una a la vez · ninguna activa";
 "settingsSubscriptionsPaused" = "en pausa";
 "settingsSubscriptionsPersonalResourcesDescription" = "Las nuevas conversaciones de los tripulantes usan las instrucciones y habilidades globales de la computadora donde vive tu primer oficial, junto con las habilidades de los plugins de agente que activaste allí. Otras computadoras que ejecutan trabajo guardan una copia, que se vuelve a enviar solo cuando cambia. Las reglas de la tripulación rigen la entrega; tu archivo orienta el estilo y el criterio.";
 "settingsSubscriptionsPersonalResourcesTitle" = "Instrucciones y habilidades globales";
@@ -5231,6 +5234,12 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "en espera";
 "settingsSubscriptionsSignedOutHoldText" = "El trabajo está en pausa hasta que vuelvas a iniciar sesión.";
 "settingsSubscriptionsStale" = "desactualizada";
+"settingsSubscriptionsStopActive" = "%1$@, la cuenta activa de %2$@";
+"settingsSubscriptionsStopMakeActive" = "Hacer que %1$@ sea la cuenta activa de %2$@";
+"settingsSubscriptionsStopNotActive" = "%1$@, no activa";
+"settingsSubscriptionsSwitchGroup" = "Cambiar la cuenta activa de %1$@";
+"settingsSubscriptionsSwitchMoves" = "Las tareas de %1$@ pasan a %2$@ y comienzan una nueva conversación.";
+"settingsSubscriptionsSwitchNoneActive" = "No hay ninguna cuenta de %1$@ activa.";
 "settingsSubscriptionsUseOnAll" = "Todos los proyectos";
 "settingsSubscriptionsUseOnCancel" = "Cancelar";
 "settingsSubscriptionsUseOnLegend" = "Usar %1$@ en";

@@ -5115,8 +5115,6 @@
 "settingsSteppedDownSay" = "在 %1$@ 從 %2$@ 的副本接手之前，這台 Mac 是大副的電腦。此後這台 Mac 儲存的內容從未到達 %1$@：";
 "settingsSteppedDownSayNone" = "在 %1$@ 接手之前，這台 Mac 是大副的電腦。這台 Mac 儲存但從未到達 %1$@ 的內容：";
 "settingsSubscriptionsAccountNotActive" = "%1$@ 不是目前的 %2$@ 帳號。";
-"settingsSubscriptionsActiveTag" = "目前";
-"settingsSubscriptionsActiveTagTitle" = "此提供者的目前帳號";
 "settingsSubscriptionsAddAccount" = "新增帳號";
 "settingsSubscriptionsAntigravityTerminalLogin" = "終端機使用的 Antigravity 登入";
 "settingsSubscriptionsApiKeySet" = "已設定 %1$@";
@@ -5172,6 +5170,8 @@
 "settingsSubscriptionsMenuKeepGoingOffClaude" = "%1$@ 上的額外用量已關閉";
 "settingsSubscriptionsMenuKeepGoingOffCodex" = "%1$@ 上沒有點數";
 "settingsSubscriptionsMenuMakeActive" = "設為目前";
+"settingsSubscriptionsMenuMakeActiveDetail" = "在 %2$@ 工作中取代 %1$@";
+"settingsSubscriptionsMenuMakeActiveNoneDetail" = "目前沒有 %1$@ 帳號";
 "settingsSubscriptionsMenuModelSlots" = "模型等級";
 "settingsSubscriptionsMenuPrefer" = "優先用於船員工作";
 "settingsSubscriptionsMenuReader" = "額度讀取器";
@@ -5196,10 +5196,13 @@
 "settingsSubscriptionsModelCheckTimedOut" = "檢查耗時過長。稍後會自動重試。";
 "settingsSubscriptionsNoReader" = "Infinitary 不會讀取這個供應商的方案額度。";
 "settingsSubscriptionsNoReaderKey" = "已設定 %1$@ · Infinitary 不會讀取這個供應商的方案額度。";
+"settingsSubscriptionsNotActive" = "非目前";
 "settingsSubscriptionsNotChosenYet" = "尚未選擇";
 "settingsSubscriptionsNotReady" = "尚未就緒";
 "settingsSubscriptionsOnPace" = "剛好";
 "settingsSubscriptionsOnPaceAll" = "剛好 ✓";
+"settingsSubscriptionsOneAtATime" = "一次一個";
+"settingsSubscriptionsOneAtATimeNoneActive" = "一次一個 · 無目前帳號";
 "settingsSubscriptionsPaused" = "已暫停";
 "settingsSubscriptionsPersonalResourcesDescription" = "新的船員對話會使用你的大副所在電腦上的全域指示和技能，以及你在那裡開啟的代理程式外掛的技能。執行工作的其他電腦會保留一份副本，只在內容變更時重新傳送。船員規則決定交付方式；你的檔案引導風格和判斷。";
 "settingsSubscriptionsPersonalResourcesTitle" = "全域指示和技能";
@@ -5231,6 +5234,12 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "已暫停";
 "settingsSubscriptionsSignedOutHoldText" = "工作已暫停，直到你重新登入。";
 "settingsSubscriptionsStale" = "已過時";
+"settingsSubscriptionsStopActive" = "%1$@，目前 %2$@ 帳號";
+"settingsSubscriptionsStopMakeActive" = "將 %1$@ 設為目前 %2$@ 帳號";
+"settingsSubscriptionsStopNotActive" = "%1$@，非目前";
+"settingsSubscriptionsSwitchGroup" = "切換目前 %1$@ 帳號";
+"settingsSubscriptionsSwitchMoves" = "%1$@ 上的任務會移到 %2$@，並開始新對話。";
+"settingsSubscriptionsSwitchNoneActive" = "目前沒有 %1$@ 帳號。";
 "settingsSubscriptionsUseOnAll" = "所有專案";
 "settingsSubscriptionsUseOnCancel" = "取消";
 "settingsSubscriptionsUseOnLegend" = "%1$@ 用於";

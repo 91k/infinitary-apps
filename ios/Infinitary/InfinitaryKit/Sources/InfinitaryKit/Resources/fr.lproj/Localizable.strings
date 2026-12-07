@@ -5115,8 +5115,6 @@
 "settingsSteppedDownSay" = "Ce Mac était l’ordinateur de votre second jusqu’à ce que %1$@ prenne le relais depuis sa copie de %2$@. Ce que ce Mac a enregistré ensuite n’a jamais atteint %1$@ :";
 "settingsSteppedDownSayNone" = "Ce Mac était l’ordinateur de votre second jusqu’à ce que %1$@ prenne le relais. Ce que ce Mac a enregistré sans que cela atteigne %1$@ :";
 "settingsSubscriptionsAccountNotActive" = "%1$@ n'est pas le compte %2$@ actif.";
-"settingsSubscriptionsActiveTag" = "Actif";
-"settingsSubscriptionsActiveTagTitle" = "Compte actif pour ce fournisseur";
 "settingsSubscriptionsAddAccount" = "Ajouter un compte";
 "settingsSubscriptionsAntigravityTerminalLogin" = "la connexion Antigravity de votre terminal";
 "settingsSubscriptionsApiKeySet" = "%1$@ définie";
@@ -5172,6 +5170,8 @@
 "settingsSubscriptionsMenuKeepGoingOffClaude" = "L’utilisation supplémentaire est désactivée sur %1$@";
 "settingsSubscriptionsMenuKeepGoingOffCodex" = "Aucun crédit sur %1$@";
 "settingsSubscriptionsMenuMakeActive" = "Définir comme actif";
+"settingsSubscriptionsMenuMakeActiveDetail" = "Remplace %1$@ pour le travail %2$@";
+"settingsSubscriptionsMenuMakeActiveNoneDetail" = "Aucun compte %1$@ n'est actif";
 "settingsSubscriptionsMenuModelSlots" = "Niveaux des modèles";
 "settingsSubscriptionsMenuPrefer" = "Privilégier pour le travail de l’équipage";
 "settingsSubscriptionsMenuReader" = "Lecteur d’allocation";
@@ -5196,10 +5196,13 @@
 "settingsSubscriptionsModelCheckTimedOut" = "La vérification a pris trop de temps. Elle sera relancée automatiquement plus tard.";
 "settingsSubscriptionsNoReader" = "Infinitary ne lit pas l’allocation de ce fournisseur.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ définie · Infinitary ne lit pas l’allocation de ce fournisseur.";
+"settingsSubscriptionsNotActive" = "inactif";
 "settingsSubscriptionsNotChosenYet" = "Pas encore choisi";
 "settingsSubscriptionsNotReady" = "pas prêt";
 "settingsSubscriptionsOnPace" = "dans le rythme";
 "settingsSubscriptionsOnPaceAll" = "dans le rythme ✓";
+"settingsSubscriptionsOneAtATime" = "un à la fois";
+"settingsSubscriptionsOneAtATimeNoneActive" = "un à la fois · aucun actif";
 "settingsSubscriptionsPaused" = "en pause";
 "settingsSubscriptionsPersonalResourcesDescription" = "Les nouvelles conversations des équipiers utilisent les instructions et compétences globales du ordinateur où vit votre second, avec les compétences des plugins d’agent que vous y avez activés. Les autres ordinateurs qui exécutent du travail en gardent une copie, renvoyée seulement quand elle change. Les règles de l’équipage régissent la livraison ; votre fichier guide le style et le jugement.";
 "settingsSubscriptionsPersonalResourcesTitle" = "Instructions et compétences globales";
@@ -5231,6 +5234,12 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "en suspens";
 "settingsSubscriptionsSignedOutHoldText" = "Le travail est en pause jusqu’à ce que vous vous reconnectiez.";
 "settingsSubscriptionsStale" = "pas à jour";
+"settingsSubscriptionsStopActive" = "%1$@, le compte %2$@ actif";
+"settingsSubscriptionsStopMakeActive" = "Faire de %1$@ le compte %2$@ actif";
+"settingsSubscriptionsStopNotActive" = "%1$@, inactif";
+"settingsSubscriptionsSwitchGroup" = "Changer le compte %1$@ actif";
+"settingsSubscriptionsSwitchMoves" = "Les tâches sur %1$@ passent sur %2$@ et commencent une nouvelle conversation.";
+"settingsSubscriptionsSwitchNoneActive" = "Aucun compte %1$@ n'est actif.";
 "settingsSubscriptionsUseOnAll" = "Tous les projets";
 "settingsSubscriptionsUseOnCancel" = "Annuler";
 "settingsSubscriptionsUseOnLegend" = "Utiliser %1$@ pour";

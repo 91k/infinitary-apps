@@ -5115,8 +5115,6 @@
 "settingsSteppedDownSay" = "Máy Mac này là máy tính của thuyền phó cho đến khi %1$@ tiếp quản từ bản sao lúc %2$@. Những gì máy Mac này lưu sau đó chưa bao giờ tới %1$@:";
 "settingsSteppedDownSayNone" = "Máy Mac này là máy tính của thuyền phó cho đến khi %1$@ tiếp quản. Những gì máy Mac này lưu nhưng chưa bao giờ tới %1$@:";
 "settingsSubscriptionsAccountNotActive" = "%1$@ không phải là tài khoản %2$@ đang dùng.";
-"settingsSubscriptionsActiveTag" = "Đang dùng";
-"settingsSubscriptionsActiveTagTitle" = "Tài khoản đang dùng cho nhà cung cấp này";
 "settingsSubscriptionsAddAccount" = "Thêm tài khoản";
 "settingsSubscriptionsAntigravityTerminalLogin" = "đăng nhập Antigravity mà Terminal của bạn sử dụng";
 "settingsSubscriptionsApiKeySet" = "Đã đặt %1$@";
@@ -5172,6 +5170,8 @@
 "settingsSubscriptionsMenuKeepGoingOffClaude" = "Mức dùng thêm đang tắt trên %1$@";
 "settingsSubscriptionsMenuKeepGoingOffCodex" = "Không có tín dụng trên %1$@";
 "settingsSubscriptionsMenuMakeActive" = "Đặt làm đang dùng";
+"settingsSubscriptionsMenuMakeActiveDetail" = "Thay %1$@ cho công việc %2$@";
+"settingsSubscriptionsMenuMakeActiveNoneDetail" = "Chưa có tài khoản %1$@ nào đang dùng";
 "settingsSubscriptionsMenuModelSlots" = "Mức mô hình";
 "settingsSubscriptionsMenuPrefer" = "Ưu tiên cho công việc thủy thủ đoàn";
 "settingsSubscriptionsMenuReader" = "Trình đọc hạn mức";
@@ -5196,10 +5196,13 @@
 "settingsSubscriptionsModelCheckTimedOut" = "Kiểm tra mất quá nhiều thời gian. Ứng dụng sẽ tự thử lại sau.";
 "settingsSubscriptionsNoReader" = "Infinitary không đọc hạn mức cho nhà cung cấp này.";
 "settingsSubscriptionsNoReaderKey" = "Đã đặt %1$@ · Infinitary không đọc hạn mức cho nhà cung cấp này.";
+"settingsSubscriptionsNotActive" = "không dùng";
 "settingsSubscriptionsNotChosenYet" = "Chưa chọn";
 "settingsSubscriptionsNotReady" = "chưa sẵn sàng";
 "settingsSubscriptionsOnPace" = "đúng nhịp";
 "settingsSubscriptionsOnPaceAll" = "đúng nhịp ✓";
+"settingsSubscriptionsOneAtATime" = "mỗi lần một";
+"settingsSubscriptionsOneAtATimeNoneActive" = "mỗi lần một · chưa có cái nào đang dùng";
 "settingsSubscriptionsPaused" = "tạm dừng";
 "settingsSubscriptionsPersonalResourcesDescription" = "Các cuộc trò chuyện mới của thủy thủ dùng chỉ dẫn và kỹ năng chung của máy tính nơi thuyền phó ở, cùng kỹ năng của các plugin tác nhân bạn đã bật ở đó. Các máy tính khác chạy việc sẽ giữ một bản sao, chỉ gửi lại khi có thay đổi. Quy tắc thủy thủ đoàn điều phối việc bàn giao; tệp của bạn định hướng phong cách và đánh giá.";
 "settingsSubscriptionsPersonalResourcesTitle" = "Chỉ dẫn và kỹ năng chung";
@@ -5231,6 +5234,12 @@
 "settingsSubscriptionsSignedOutHoldLabel" = "đang tạm giữ";
 "settingsSubscriptionsSignedOutHoldText" = "Công việc tạm dừng cho đến khi bạn đăng nhập lại.";
 "settingsSubscriptionsStale" = "đã cũ";
+"settingsSubscriptionsStopActive" = "%1$@, tài khoản %2$@ đang dùng";
+"settingsSubscriptionsStopMakeActive" = "Đặt %1$@ làm tài khoản %2$@ đang dùng";
+"settingsSubscriptionsStopNotActive" = "%1$@, không dùng";
+"settingsSubscriptionsSwitchGroup" = "Đổi tài khoản %1$@ đang dùng";
+"settingsSubscriptionsSwitchMoves" = "Các tác vụ trên %1$@ chuyển sang %2$@ và bắt đầu một cuộc trò chuyện mới.";
+"settingsSubscriptionsSwitchNoneActive" = "Chưa có tài khoản %1$@ nào đang dùng.";
 "settingsSubscriptionsUseOnAll" = "Tất cả dự án";
 "settingsSubscriptionsUseOnCancel" = "Hủy";
 "settingsSubscriptionsUseOnLegend" = "Dùng %1$@ cho";

@@ -134919,64 +134919,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${label} is not the active ${provider} account.`;
   }
-  function settingsSubscriptionsActiveTag() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `نشط`;
-      case "de":
-        return `Aktiv`;
-      case "es":
-        return `Activa`;
-      case "fr":
-        return `Actif`;
-      case "ja":
-        return `アクティブ`;
-      case "ko":
-        return `활성`;
-      case "pt-BR":
-        return `Ativa`;
-      case "vi":
-        return `Đang dùng`;
-      case "zh-Hans":
-        return `当前`;
-      case "zh-Hant":
-        return `目前`;
-      case "en-XA":
-        return `[Åçţîṽé ~~]`;
-      case "ar-XB":
-        return `‮Active‬`;
-    }
-    return `Active`;
-  }
-  function settingsSubscriptionsActiveTagTitle() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `الحساب النشط لهذا المزود`;
-      case "de":
-        return `Aktives Konto für diesen Anbieter`;
-      case "es":
-        return `Cuenta activa para este proveedor`;
-      case "fr":
-        return `Compte actif pour ce fournisseur`;
-      case "ja":
-        return `このプロバイダのアクティブなアカウント`;
-      case "ko":
-        return `이 제공자의 활성 계정`;
-      case "pt-BR":
-        return `Conta ativa para este provedor`;
-      case "vi":
-        return `Tài khoản đang dùng cho nhà cung cấp này`;
-      case "zh-Hans":
-        return `此提供商的当前账户`;
-      case "zh-Hant":
-        return `此提供者的目前帳號`;
-      case "en-XA":
-        return `[Åçţîṽé áççöûñţ ƒöŕ ţĥîš þŕöṽîðéŕ ~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮Active account for this provider‬`;
-    }
-    return `Active account for this provider`;
-  }
   function settingsSubscriptionsAddAccount() {
     switch (currentLanguage()) {
       case "ar":
@@ -136589,6 +136531,67 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Make active`;
   }
+  function settingsSubscriptionsMenuMakeActiveDetail(input2) {
+    const active = input2.active;
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحل محل ${active} في عمل ${provider}`;
+      case "de":
+        return `Ersetzt ${active} für ${provider}-Arbeit`;
+      case "es":
+        return `Reemplaza a ${active} para el trabajo de ${provider}`;
+      case "fr":
+        return `Remplace ${active} pour le travail ${provider}`;
+      case "ja":
+        return `${provider} の作業で ${active} と入れ替わります`;
+      case "ko":
+        return `${provider} 작업에서 ${active}을(를) 대신해요`;
+      case "pt-BR":
+        return `Substitui ${active} no trabalho do ${provider}`;
+      case "vi":
+        return `Thay ${active} cho công việc ${provider}`;
+      case "zh-Hans":
+        return `在 ${provider} 工作中替换 ${active}`;
+      case "zh-Hant":
+        return `在 ${provider} 工作中取代 ${active}`;
+      case "en-XA":
+        return `[Ŕéþļáçéš ${active} ƒöŕ ${provider} ŵöŕķ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Replaces ‬${active}‮ for ‬${provider}‮ work‬`;
+    }
+    return `Replaces ${active} for ${provider} work`;
+  }
+  function settingsSubscriptionsMenuMakeActiveNoneDetail(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد حساب ${provider} نشط`;
+      case "de":
+        return `Kein ${provider}-Konto ist aktiv`;
+      case "es":
+        return `No hay ninguna cuenta de ${provider} activa`;
+      case "fr":
+        return `Aucun compte ${provider} n'est actif`;
+      case "ja":
+        return `アクティブな ${provider} アカウントはありません`;
+      case "ko":
+        return `활성 ${provider} 계정이 없어요`;
+      case "pt-BR":
+        return `Nenhuma conta ${provider} está ativa`;
+      case "vi":
+        return `Chưa có tài khoản ${provider} nào đang dùng`;
+      case "zh-Hans":
+        return `当前没有 ${provider} 账户`;
+      case "zh-Hant":
+        return `目前沒有 ${provider} 帳號`;
+      case "en-XA":
+        return `[Ñö ${provider} áççöûñţ îš áçţîṽé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮No ‬${provider}‮ account is active‬`;
+    }
+    return `No ${provider} account is active`;
+  }
   function settingsSubscriptionsMenuModelSlots() {
     switch (currentLanguage()) {
       case "ar":
@@ -137287,6 +137290,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${apiKey} set · Infinitary doesn't read the allowance for this provider.`;
   }
+  function settingsSubscriptionsNotActive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير نشط`;
+      case "de":
+        return `nicht aktiv`;
+      case "es":
+        return `no activa`;
+      case "fr":
+        return `inactif`;
+      case "ja":
+        return `非アクティブ`;
+      case "ko":
+        return `비활성`;
+      case "pt-BR":
+        return `não ativa`;
+      case "vi":
+        return `không dùng`;
+      case "zh-Hans":
+        return `非当前`;
+      case "zh-Hant":
+        return `非目前`;
+      case "en-XA":
+        return `[ñöţ áçţîṽé ~~~~]`;
+      case "ar-XB":
+        return `‮not active‬`;
+    }
+    return `not active`;
+  }
   function settingsSubscriptionsNotChosenYet() {
     switch (currentLanguage()) {
       case "ar":
@@ -137402,6 +137434,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮on pace ✓‬`;
     }
     return `on pace ✓`;
+  }
+  function settingsSubscriptionsOneAtATime() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `واحد في كل مرة`;
+      case "de":
+        return `jeweils eines`;
+      case "es":
+        return `una a la vez`;
+      case "fr":
+        return `un à la fois`;
+      case "ja":
+        return `一度に1つ`;
+      case "ko":
+        return `한 번에 하나`;
+      case "pt-BR":
+        return `uma por vez`;
+      case "vi":
+        return `mỗi lần một`;
+      case "zh-Hans":
+        return `一次一个`;
+      case "zh-Hant":
+        return `一次一個`;
+      case "en-XA":
+        return `[öñé áţ á ţîɱé ~~~~~]`;
+      case "ar-XB":
+        return `‮one at a time‬`;
+    }
+    return `one at a time`;
+  }
+  function settingsSubscriptionsOneAtATimeNoneActive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `واحد في كل مرة · لا يوجد نشط`;
+      case "de":
+        return `jeweils eines · keines aktiv`;
+      case "es":
+        return `una a la vez · ninguna activa`;
+      case "fr":
+        return `un à la fois · aucun actif`;
+      case "ja":
+        return `一度に1つ · アクティブなし`;
+      case "ko":
+        return `한 번에 하나 · 활성 없음`;
+      case "pt-BR":
+        return `uma por vez · nenhuma ativa`;
+      case "vi":
+        return `mỗi lần một · chưa có cái nào đang dùng`;
+      case "zh-Hans":
+        return `一次一个 · 无当前账户`;
+      case "zh-Hant":
+        return `一次一個 · 無目前帳號`;
+      case "en-XA":
+        return `[öñé áţ á ţîɱé · ñöñé áçţîṽé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮one at a time · none active‬`;
+    }
+    return `one at a time · none active`;
   }
   function settingsSubscriptionsPaused() {
     switch (currentLanguage()) {
@@ -138403,6 +138493,189 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮stale‬`;
     }
     return `stale`;
+  }
+  function settingsSubscriptionsStopActive(input2) {
+    const account = input2.account;
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account}، حساب ${provider} النشط`;
+      case "de":
+        return `${account}, das aktive ${provider}-Konto`;
+      case "es":
+        return `${account}, la cuenta activa de ${provider}`;
+      case "fr":
+        return `${account}, le compte ${provider} actif`;
+      case "ja":
+        return `${account}、アクティブな ${provider} アカウント`;
+      case "ko":
+        return `${account}, 활성 ${provider} 계정`;
+      case "pt-BR":
+        return `${account}, a conta ativa do ${provider}`;
+      case "vi":
+        return `${account}, tài khoản ${provider} đang dùng`;
+      case "zh-Hans":
+        return `${account}，当前 ${provider} 账户`;
+      case "zh-Hant":
+        return `${account}，目前 ${provider} 帳號`;
+      case "en-XA":
+        return `[${account}, ţĥé áçţîṽé ${provider} áççöûñţ ~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮, the active ‬${provider}‮ account‬`;
+    }
+    return `${account}, the active ${provider} account`;
+  }
+  function settingsSubscriptionsStopMakeActive(input2) {
+    const account = input2.account;
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `جعل ${account} حساب ${provider} النشط`;
+      case "de":
+        return `${account} zum aktiven ${provider}-Konto machen`;
+      case "es":
+        return `Hacer que ${account} sea la cuenta activa de ${provider}`;
+      case "fr":
+        return `Faire de ${account} le compte ${provider} actif`;
+      case "ja":
+        return `${account} をアクティブな ${provider} アカウントにする`;
+      case "ko":
+        return `${account}을(를) 활성 ${provider} 계정으로 설정`;
+      case "pt-BR":
+        return `Tornar ${account} a conta ativa do ${provider}`;
+      case "vi":
+        return `Đặt ${account} làm tài khoản ${provider} đang dùng`;
+      case "zh-Hans":
+        return `将 ${account} 设为当前 ${provider} 账户`;
+      case "zh-Hant":
+        return `將 ${account} 設為目前 ${provider} 帳號`;
+      case "en-XA":
+        return `[Ṁáķé ${account} ţĥé áçţîṽé ${provider} áççöûñţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Make ‬${account}‮ the active ‬${provider}‮ account‬`;
+    }
+    return `Make ${account} the active ${provider} account`;
+  }
+  function settingsSubscriptionsStopNotActive(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account}، غير نشط`;
+      case "de":
+        return `${account}, nicht aktiv`;
+      case "es":
+        return `${account}, no activa`;
+      case "fr":
+        return `${account}, inactif`;
+      case "ja":
+        return `${account}、非アクティブ`;
+      case "ko":
+        return `${account}, 비활성`;
+      case "pt-BR":
+        return `${account}, não ativa`;
+      case "vi":
+        return `${account}, không dùng`;
+      case "zh-Hans":
+        return `${account}，非当前`;
+      case "zh-Hant":
+        return `${account}，非目前`;
+      case "en-XA":
+        return `[${account}, ñöţ áçţîṽé ~~~~]`;
+      case "ar-XB":
+        return `${account}‮, not active‬`;
+    }
+    return `${account}, not active`;
+  }
+  function settingsSubscriptionsSwitchGroup(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبديل حساب ${provider} النشط`;
+      case "de":
+        return `Aktives ${provider}-Konto wechseln`;
+      case "es":
+        return `Cambiar la cuenta activa de ${provider}`;
+      case "fr":
+        return `Changer le compte ${provider} actif`;
+      case "ja":
+        return `アクティブな ${provider} アカウントを切り替える`;
+      case "ko":
+        return `활성 ${provider} 계정 바꾸기`;
+      case "pt-BR":
+        return `Trocar a conta ativa do ${provider}`;
+      case "vi":
+        return `Đổi tài khoản ${provider} đang dùng`;
+      case "zh-Hans":
+        return `切换当前 ${provider} 账户`;
+      case "zh-Hant":
+        return `切換目前 ${provider} 帳號`;
+      case "en-XA":
+        return `[Šŵîţçĥ ţĥé áçţîṽé ${provider} áççöûñţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Switch the active ‬${provider}‮ account‬`;
+    }
+    return `Switch the active ${provider} account`;
+  }
+  function settingsSubscriptionsSwitchMoves(input2) {
+    const from = input2.from;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتقل المهام على ${from} إلى ${to} وتبدأ محادثة جديدة.`;
+      case "de":
+        return `Aufgaben auf ${from} wechseln zu ${to} und beginnen eine neue Unterhaltung.`;
+      case "es":
+        return `Las tareas de ${from} pasan a ${to} y comienzan una nueva conversación.`;
+      case "fr":
+        return `Les tâches sur ${from} passent sur ${to} et commencent une nouvelle conversation.`;
+      case "ja":
+        return `${from} のタスクは ${to} に移り、新しい会話を始めます。`;
+      case "ko":
+        return `${from}의 작업은 ${to}(으)로 옮겨져 새 대화를 시작해요.`;
+      case "pt-BR":
+        return `As tarefas em ${from} passam para ${to} e começam uma nova conversa.`;
+      case "vi":
+        return `Các tác vụ trên ${from} chuyển sang ${to} và bắt đầu một cuộc trò chuyện mới.`;
+      case "zh-Hans":
+        return `${from} 上的任务会移到 ${to}，并开始新对话。`;
+      case "zh-Hant":
+        return `${from} 上的任務會移到 ${to}，並開始新對話。`;
+      case "en-XA":
+        return `[Ţášķš öñ ${from} ɱöṽé ţö ${to} áñð šţáŕţ á ñéŵ çöñṽéŕšáţîöñ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tasks on ‬${from}‮ move to ‬${to}‮ and start a new conversation.‬`;
+    }
+    return `Tasks on ${from} move to ${to} and start a new conversation.`;
+  }
+  function settingsSubscriptionsSwitchNoneActive(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد حساب ${provider} نشط.`;
+      case "de":
+        return `Kein ${provider}-Konto ist aktiv.`;
+      case "es":
+        return `No hay ninguna cuenta de ${provider} activa.`;
+      case "fr":
+        return `Aucun compte ${provider} n'est actif.`;
+      case "ja":
+        return `アクティブな ${provider} アカウントはありません。`;
+      case "ko":
+        return `활성 ${provider} 계정이 없어요.`;
+      case "pt-BR":
+        return `Nenhuma conta ${provider} está ativa.`;
+      case "vi":
+        return `Chưa có tài khoản ${provider} nào đang dùng.`;
+      case "zh-Hans":
+        return `当前没有 ${provider} 账户。`;
+      case "zh-Hant":
+        return `目前沒有 ${provider} 帳號。`;
+      case "en-XA":
+        return `[Ñö ${provider} áççöûñţ îš áçţîṽé. ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No ‬${provider}‮ account is active.‬`;
+    }
+    return `No ${provider} account is active.`;
   }
   function settingsSubscriptionsUseOnAll() {
     switch (currentLanguage()) {
@@ -170335,8 +170608,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSteppedDownSay,
     settingsSteppedDownSayNone,
     settingsSubscriptionsAccountNotActive,
-    settingsSubscriptionsActiveTag,
-    settingsSubscriptionsActiveTagTitle,
     settingsSubscriptionsAddAccount,
     settingsSubscriptionsAntigravityTerminalLogin,
     settingsSubscriptionsApiKeySet,
@@ -170392,6 +170663,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsMenuKeepGoingOffClaude,
     settingsSubscriptionsMenuKeepGoingOffCodex,
     settingsSubscriptionsMenuMakeActive,
+    settingsSubscriptionsMenuMakeActiveDetail,
+    settingsSubscriptionsMenuMakeActiveNoneDetail,
     settingsSubscriptionsMenuModelSlots,
     settingsSubscriptionsMenuPrefer,
     settingsSubscriptionsMenuReader,
@@ -170416,10 +170689,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsModelCheckTimedOut,
     settingsSubscriptionsNoReader,
     settingsSubscriptionsNoReaderKey,
+    settingsSubscriptionsNotActive,
     settingsSubscriptionsNotChosenYet,
     settingsSubscriptionsNotReady,
     settingsSubscriptionsOnPace,
     settingsSubscriptionsOnPaceAll,
+    settingsSubscriptionsOneAtATime,
+    settingsSubscriptionsOneAtATimeNoneActive,
     settingsSubscriptionsPaused,
     settingsSubscriptionsPersonalResourcesDescription,
     settingsSubscriptionsPersonalResourcesTitle,
@@ -170452,6 +170728,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsSignedOutHoldLabel,
     settingsSubscriptionsSignedOutHoldText,
     settingsSubscriptionsStale,
+    settingsSubscriptionsStopActive,
+    settingsSubscriptionsStopMakeActive,
+    settingsSubscriptionsStopNotActive,
+    settingsSubscriptionsSwitchGroup,
+    settingsSubscriptionsSwitchMoves,
+    settingsSubscriptionsSwitchNoneActive,
     settingsSubscriptionsUseOnAll,
     settingsSubscriptionsUseOnCancel,
     settingsSubscriptionsUseOnCount,
@@ -175406,8 +175688,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSteppedDownSay": ["name", "when"],
     "settingsSteppedDownSayNone": ["name"],
     "settingsSubscriptionsAccountNotActive": ["label", "provider"],
-    "settingsSubscriptionsActiveTag": [],
-    "settingsSubscriptionsActiveTagTitle": [],
     "settingsSubscriptionsAddAccount": [],
     "settingsSubscriptionsAntigravityTerminalLogin": [],
     "settingsSubscriptionsApiKeySet": ["apiKey"],
@@ -175463,6 +175743,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsMenuKeepGoingOffClaude": ["site"],
     "settingsSubscriptionsMenuKeepGoingOffCodex": ["site"],
     "settingsSubscriptionsMenuMakeActive": [],
+    "settingsSubscriptionsMenuMakeActiveDetail": ["active", "provider"],
+    "settingsSubscriptionsMenuMakeActiveNoneDetail": ["provider"],
     "settingsSubscriptionsMenuModelSlots": [],
     "settingsSubscriptionsMenuPrefer": [],
     "settingsSubscriptionsMenuReader": [],
@@ -175487,10 +175769,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsModelCheckTimedOut": [],
     "settingsSubscriptionsNoReader": [],
     "settingsSubscriptionsNoReaderKey": ["apiKey"],
+    "settingsSubscriptionsNotActive": [],
     "settingsSubscriptionsNotChosenYet": [],
     "settingsSubscriptionsNotReady": [],
     "settingsSubscriptionsOnPace": [],
     "settingsSubscriptionsOnPaceAll": [],
+    "settingsSubscriptionsOneAtATime": [],
+    "settingsSubscriptionsOneAtATimeNoneActive": [],
     "settingsSubscriptionsPaused": [],
     "settingsSubscriptionsPersonalResourcesDescription": [],
     "settingsSubscriptionsPersonalResourcesTitle": [],
@@ -175523,6 +175808,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsSignedOutHoldLabel": [],
     "settingsSubscriptionsSignedOutHoldText": [],
     "settingsSubscriptionsStale": [],
+    "settingsSubscriptionsStopActive": ["account", "provider"],
+    "settingsSubscriptionsStopMakeActive": ["account", "provider"],
+    "settingsSubscriptionsStopNotActive": ["account"],
+    "settingsSubscriptionsSwitchGroup": ["provider"],
+    "settingsSubscriptionsSwitchMoves": ["from", "to"],
+    "settingsSubscriptionsSwitchNoneActive": ["provider"],
     "settingsSubscriptionsUseOnAll": [],
     "settingsSubscriptionsUseOnCancel": [],
     "settingsSubscriptionsUseOnCount": ["count"],

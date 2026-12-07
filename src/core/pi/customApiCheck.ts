@@ -562,18 +562,26 @@ function positiveInteger(value: unknown): value is number {
 const NESTED_CONTEXT = ["context", "input"] as const;
 const NESTED_OUTPUT = ["output"] as const;
 
+/** The first limit one object states flat, from `fields` in their order. */
+function flatLimit(source: unknown, fields: readonly string[]) {
+  const record = objectOf(source);
+  if (!record) return undefined;
+  for (const field of fields) {
+    const value: unknown = record[field];
+    if (positiveInteger(value)) return value;
+  }
+  if (fields === LISTED_OUTPUT && positiveInteger(record.max_input_tokens)) {
+    const value: unknown = record.max_tokens;
+    if (positiveInteger(value)) return value;
+  }
+  return undefined;
+}
+
+// LiteLLM states sizes under `model_info`, on a list entry or in its model info.
 function listedLimit(entry: Record<string, unknown>, fields: readonly string[]) {
-  for (const source of [entry, entry.top_provider, entry.metadata]) {
-    if (!source || typeof source !== "object") continue;
-    const record = source as Record<string, unknown>;
-    for (const field of fields) {
-      const value: unknown = record[field];
-      if (positiveInteger(value)) return value;
-    }
-    if (fields === LISTED_OUTPUT && positiveInteger(record.max_input_tokens)) {
-      const value: unknown = record.max_tokens;
-      if (positiveInteger(value)) return value;
-    }
+  for (const source of [entry, entry.top_provider, entry.metadata, entry.model_info]) {
+    const value = flatLimit(source, fields);
+    if (value !== undefined) return value;
   }
   const nested = entry.limit;
   if (!nested || typeof nested !== "object") return undefined;
@@ -628,10 +636,10 @@ export async function listCustomApiModels(
         throw new CustomApiError("malformed");
       }
       if (models.has(id)) continue;
-      const context = listedLimit(entry as Record<string, unknown>, LISTED_CONTEXT);
-      let output = listedLimit(entry as Record<string, unknown>, LISTED_OUTPUT);
-      // An output limit that leaves no room for input is not a usable limit.
-      if (context !== undefined && output !== undefined && output >= context) output = undefined;
+      const { context, output } = usableLimits(
+        listedLimit(entry as Record<string, unknown>, LISTED_CONTEXT),
+        listedLimit(entry as Record<string, unknown>, LISTED_OUTPUT),
+      );
       const reasoningLevels = listedReasoningLevels(entry as Record<string, unknown>);
       models.set(id, {
         id,
@@ -641,6 +649,8 @@ export async function listCustomApiModels(
         ...(reasoningLevels ? { reasoningLevels } : {}),
       });
     }
+    if (models.size && [...models.values()].every((model) => !model.context && !model.output))
+      await readModelInfoSizes(transport, models, signal);
     // Deliberately discard endpoints, executable settings, headers, prices and
     // other capabilities. Only IDs, stated limits, the not-a-chat-model mark and
     // the named reasoning levels are kept, and a listing cannot check or
@@ -649,6 +659,49 @@ export async function listCustomApiModels(
     return [...models.values()];
   } catch (error) {
     throw error instanceof CustomApiError ? error : new CustomApiError("malformed");
+  }
+}
+
+/** An output limit that leaves no room for input is not a usable limit. */
+function usableLimits(context: number | undefined, output: number | undefined) {
+  return {
+    context,
+    output: context !== undefined && output !== undefined && output >= context ? undefined : output,
+  };
+}
+
+/**
+ * LiteLLM's model list carries no sizes; its model info (`{base}/model/info`)
+ * states them per deployment as `data[].model_name` with `model_info`. Asked
+ * once, only when the list stated no size for any model, and only the sizes of
+ * listed names are read: `litellm_params` and every other field stay unread.
+ * The answer is optional, so any failure leaves the list as it was.
+ */
+async function readModelInfoSizes(
+  transport: CustomApiTransport,
+  models: Map<string, CustomListedModel>,
+  signal?: AbortSignal,
+): Promise<void> {
+  let data: unknown;
+  try {
+    const response = await transport.request("model/info", undefined, signal);
+    data = objectOf(await response.json())?.data;
+  } catch {
+    return;
+  }
+  if (!Array.isArray(data)) return;
+  for (const deployment of data) {
+    const name = objectOf(deployment)?.model_name;
+    const model = typeof name === "string" ? models.get(name) : undefined;
+    // Several deployments may share a name; the first that states a size wins.
+    if (!model || model.context || model.output) continue;
+    const info = objectOf(deployment)?.model_info;
+    const { context, output } = usableLimits(
+      flatLimit(info, LISTED_CONTEXT),
+      flatLimit(info, LISTED_OUTPUT),
+    );
+    if (context !== undefined) model.context = context;
+    if (output !== undefined) model.output = output;
   }
 }
 

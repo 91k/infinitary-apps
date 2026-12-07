@@ -69,7 +69,7 @@ This is a transport lifetime, not the account Pause policy.
   Private HTTPS may append explicitly reviewed, locally supplied public PEM CAs to this transport only.
   Private keys, remote downloads and client certificates are refused.
   There is no certificate bypass.
-- The only request operations are `models` (GET), `chat/completions`, `responses` and `messages` (POST).
+- The only request operations are `models` and `model/info` (GET), `chat/completions`, `responses` and `messages` (POST).
   Callers cannot supply request headers or an alternate URL; the only extra headers are the connection's own, captured at construction ("Extra request headers" below).
   A no-key connection sends no Authorization header of its own, in any mode.
   A bearer key is printable ASCII, at most 8 KiB, without outer whitespace; shell/environment-looking values stay literal.
@@ -136,11 +136,15 @@ This is a transport lifetime, not the account Pause policy.
 4. Listing (`GET {base}/models`) runs only on Fetch from server or Save, which are approvals to send to the address.
    It is bounded and keeps each listed ID with the context and output limits the server states (FI3-412, captain: "most expose all model info via /v1/models including limits and names").
    The limit fields read are `context_length`, `context_window`, `max_context_length`, `max_model_len` and `max_input_tokens` for context, and `max_completion_tokens` and `max_output_tokens` for output.
-   They are read on the entry itself or under its `top_provider` or `metadata` object.
+   They are read on the entry itself or under its `top_provider`, `metadata` or `model_info` object (LiteLLM).
    When none of them states a size, the entry's nested `limit` object (OpenCode's list) gives it: `context`, or `input` when no `context` is stated, and `output`.
    A `{ data: [...] }` reply and a bare list are both accepted.
    A limit that is not a positive whole number is unknown, and so is an output limit that is not below the stated context.
    A bare `max_tokens` is not read; beside `max_input_tokens` (Anthropic's list) it is the output limit.
+   When the list answered and states no size for any model, as LiteLLM's `/v1/models` does, the owner asks the same approved address once for `GET {base}/model/info`, LiteLLM's model info, with the list's bounds, key and headers (outside issue #352).
+   Each `data[]` entry whose `model_name` is a listed ID gives that model the sizes its `model_info` object states, read by the same fields and rules as a list entry's own; the first entry of a name that states a size wins.
+   Only those sizes are read: `litellm_params` and every other field stay unread, and a name the list does not hold adds nothing.
+   A missing, refused or unreadable answer leaves the list as it was and never fails Fetch or Save; it neither renews a token command's token nor marks it failing.
    A model typed without limits takes the listed ones; a typed number always stands.
    An entry typed `decision` or `embedding`, or whose `capabilities.tools.supported` is `false`, is listed as not a chat model: it shows **Not a chat model** and cannot be picked, by itself or by **Add N shown**, since every first mate and crew turn calls tools and its check could never pass.
    Typing its ID by hand still adds it, and Save's check decides.
@@ -225,6 +229,7 @@ Before a request, an absent or expired token runs the command; **Refresh after (
 The command may run for ten minutes, as Claude Code’s helper does; stdout is bounded by the existing 8 KiB bearer contract plus a line ending, validated as one token, and stderr and raw child errors are discarded.
 It receives no input, so an expired corporate sign-in must be renewed outside Infinitary.
 A 401 before a successful response runs it again and retries that identical request once; a second 401 fails safely, and a 403 never triggers renewal.
+The optional `model/info` request is the exception: its 401 neither runs the command again nor retries, since the model list just took the same token ("Setup, models and selection", item 4).
 Simultaneous requests share renewal and do not renew a token another request already replaced after a refusal.
 A caller’s cancellation stops its wait, and Disconnect closes the transport, stops everything the command started (its process group on macOS and Linux, its whole tree through taskkill on Windows, `runBoundedCommand`) and clears tokens.
 It runs with no console window on Windows.

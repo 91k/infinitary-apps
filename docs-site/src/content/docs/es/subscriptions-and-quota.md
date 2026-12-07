@@ -27,7 +27,7 @@ source:
   "#sign-in-again":
     "8db1c0aa66b73938"
   "#custom-api":
-    "77daca82a3b2677b"
+    "82ecc1cd88b7ed68"
   "#reasoning-on-your-own-server":
     "702798c5e936302b"
   "#a-custom-apis-allowance":
@@ -253,6 +253,7 @@ Tu primer oficial también te lo pide en una tarjeta, que nombra la computadora 
 Si tu organización tiene su propio servidor de IA, elige **API personalizada** en **Agregar cuenta**.
 Dale un nombre, la dirección del servidor, una clave si la necesita y los modelos que usar.
 **Obtener del servidor** muestra los modelos del servidor: escribe en **Filtrar modelos** para acotar la lista, pulsa un modelo para agregarlo o vuelve a pulsarlo para quitarlo, o pulsa **Agregar N mostrados** para agregar cada modelo de chat que muestra la lista.
+Cada modelo que agregas desde la lista toma los tamaños de contexto y de salida que indica el servidor. Cuando su lista de modelos no indica ninguno, como ocurre con un servidor LiteLLM, Infinitary también lee una vez la información de modelos de LiteLLM para obtener los tamaños; un tamaño que escribas siempre se mantiene.
 **Guardar** comprueba cada modelo antes de que tu tripulación pueda usarlo.
 Luego eliges en el tablero **Modelos** si tu tripulación usa estos modelos.
 

@@ -27,7 +27,7 @@ source:
   "#sign-in-again":
     "8db1c0aa66b73938"
   "#custom-api":
-    "77daca82a3b2677b"
+    "82ecc1cd88b7ed68"
   "#reasoning-on-your-own-server":
     "702798c5e936302b"
   "#a-custom-apis-allowance":
@@ -253,6 +253,7 @@ Dein erster Offizier fragt auch auf einer Karte, die den Computer nennt, wenn da
 Betreibt deine Organisation einen eigenen KI-Server, wähl unter **Konto hinzufügen** die **Eigene API**.
 Gib ihr einen Namen, die Adresse des Servers, einen Schlüssel, falls er einen braucht, und die Modelle, die genutzt werden sollen.
 **Vom Server abrufen** listet die Modelle des Servers auf: Tipp in **Modelle filtern**, um die Liste einzugrenzen, drück ein Modell, um es hinzuzufügen, oder drück es noch einmal, um es wieder zu entfernen, oder drück **N angezeigte hinzufügen**, um jedes Chatmodell der Liste hinzuzufügen.
+Jedes Modell, das du aus der Liste hinzufügst, übernimmt die Kontext- und Ausgabegrößen, die der Server angibt. Nennt seine Modellliste keine, wie bei einem LiteLLM-Server, liest Infinitary für die Größen zusätzlich einmal die Modellinformationen von LiteLLM; eine Größe, die du eintippst, gilt immer.
 **Speichern** prüft jedes Modell, bevor deine Crew es nutzen kann.
 Danach wählst du auf der **Modelltafel**, ob deine Crew diese Modelle nutzt.
 

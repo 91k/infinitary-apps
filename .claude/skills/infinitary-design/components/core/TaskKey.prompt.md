@@ -5,14 +5,16 @@ Resting on it shows the task's summary, and a click or Enter opens the task's re
 One rule, one summary and one way of opening serve every place; a card body's keys are linked by its frame's bridge (`../cards/ResponseCard`, "Task keys in a body"), a panel's through its pointing (`PanelTaskKeyText`), and the window's own through `TaskKeyLink`.
 
 - **Two parts (#311).**
-  A key the window itself draws - a card's head, its title and its thread, the task record, Settings - is two links in one key: the project part, `INF`, and the number part, `-9854`, each a Tab stop of its own with the focus ring.
+  Every key is two links in one key - a card's head, its title, its body and its thread, the task record, Activity, Knowledge and Settings: the project part, `INF`, and the number part, `-9854`, each a Tab stop of its own with the focus ring.
   Resting on or focusing the number part opens the task's summary, as a whole key did; resting on or focusing the project part opens the project's summary (`../projects/ProjectSummary`) in the same layer, after the same beat, placed and closed by the same rules, and lights that project's crew on the stage as a project pill's rest does (`ProjectFocus`).
   A click or Enter on either part opens the task's record, as a click on the whole key did.
   Both parts are named by the whole key, so a screen reader hears `INF-9854` on either one, never a fragment.
-  In a dense list the project part reads at full strength, `--fg-1` at weight 500, and the number keeps the list's dim mono, so a card's project reads at a glance; in words both parts are the body's links.
+  In a dense list the window or a panel draws the project part reads at full strength, `--fg-1` at weight 500, and the number keeps the list's dim mono, so a card's project reads at a glance; in words both parts are the body's links, `--accent` and underlined, and only the part rested on takes the row hover surface.
+  A dense list in a frame - the record's Activity and Details - keeps its own look for both parts.
   On a task's own record the number part stays text and the project part links; a click on it leaves the record as it is.
   A row that is itself one control, such as a Cards list row, draws its key in the same look as text.
-  A card body's keys and a panel's keys are still one link each.
+  A card body's frame says only which key and which part a gesture was on; the window reads the task and its project itself, so a body can name no project the window has not read (`../cards/ResponseCard`, "Task keys in a body").
+  A key an author wrote as their own `data-inf-task` link, and a gesture from a body built before keys split, are the number part.
 
 - **Which words.**
   Only a key that is exactly a recorded task's key: a word shaped like a key that names no task (`F13-572` where no project F13 exists), a lowercase key, or part of a longer word (`FI3-594-plan`) stays text.
@@ -41,15 +43,15 @@ One rule, one summary and one way of opening serve every place; a card body's ke
   In a dense list - an Activity line, the record's Activity and Details, a Usage row, Knowledge's who-and-when lines - it keeps the list's own type and color (the dim mono a key has there), underlined, and turns `--accent` while it is rested on or focused, so a column of keys never outshouts the words.
   Where the window itself draws that list - the record's Details, a Usage row - the key is in two parts: its project part reads at full strength (`--fg-1`, weight 500) and its number keeps the list's color, so the project reads at a glance.
 - **Lit by a rest elsewhere (INF-237).**
-  While the same task rests anywhere else - its crewmate, its Tasks row or tile, another key - every key of that task takes the look its own rest gives it: the row hover surface in words, `--accent` in a dense list.
+  While the same task rests anywhere else - its crewmate, its Tasks row or tile, another key - every key of that task takes the look its own rest gives it on its number part, the task's: the row hover surface in words, `--accent` in a dense list.
   No summary opens for it and nothing moves; it clears the instant that rest ends.
 - **Rest.**
   Resting on a key opens the crew summary for its task (`../mate/Crewmate`, Reading a crewmate) after the same beat (130ms): the same panel and the same shared facts, in the same order and words, as its Tasks row (`../now/NowPanel`, Row hover).
   A key on a card - its body, title, thread, or the record - sits outside the card, level with the key (`../cards/ResponseCard`, "Task keys in a body"); a key in a panel on its rail sits beside the panel, as a Tasks row's summary does; a key in Settings sits outside the Settings section.
   It is in the window-wide layer above the rails and the cards, and never takes the pointer.
 - **The keyboard.**
-  Every key is a Tab stop with the `:focus-visible` ring, and a key the window draws is two, its project part then its number part; the keyboard's focus on one opens the same summary as the pointer's rest, once the key is in view, and Enter opens the task as a click does.
-  In Activity the list stays one stop that the arrows scroll, and each key after it is a stop of its own; F6 leaves for the next part of the window.
+  Every key is two Tab stops with the `:focus-visible` ring, its project part then its number part; the keyboard's focus on one opens the same summary as the pointer's rest, once the key is in view, and Enter opens the task as a click does.
+  In Activity the list stays one stop that the arrows scroll, and each key's parts after it are stops of their own; F6 leaves for the next part of the window.
 - **Closing.**
   A cut, as for a row: when the pointer leaves the key, on Esc, on a press on the key, when what it is in scrolls or takes a new revision, when the window resizes or loses focus, on any other key press in the window, when focus leaves the key, or when the key leaves.
   After Esc or a press it stays closed until the pointer leaves that key, or focus does.

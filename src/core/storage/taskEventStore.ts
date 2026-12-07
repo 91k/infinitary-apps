@@ -730,6 +730,20 @@ export class TaskEventStore {
     return row?.at ?? undefined;
   }
 
+  /** The first event of either kind on the task at or after a moment. */
+  firstAtSince(
+    taskId: string,
+    kinds: readonly [TaskEventKind, TaskEventKind],
+    since: number,
+  ): number | undefined {
+    const row = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT MIN(at) AS at FROM task_events WHERE task_id = ? AND kind IN (?, ?) AND at >= ?",
+    ).get(taskId, ...kinds, since) as { at: number | null } | undefined;
+    return row?.at ?? undefined;
+  }
+
   latestAt(taskId: string, kind: TaskEventKind): number | undefined {
     const row = prepared(
       this.db,

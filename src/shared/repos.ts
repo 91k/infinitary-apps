@@ -11,6 +11,7 @@ import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
 import { placementRequirementsSchema } from "./placement";
 import { repoFileSettingsSchema } from "./projectFiles";
 import { rigorSchema } from "./rigor";
+import { workingBranchSchema } from "./workingBranch";
 
 /**
  * Managed work repos (decision D-8, fleet-root revision). Every repo is set
@@ -363,11 +364,18 @@ export const repoPolicyPatchSchema = z
      * and the app records nothing more on its own.
      */
     reviewGate: z.boolean().optional(),
+    /**
+     * Settings → Projects' Working branch: the branch new work starts from,
+     * is brought up to date with, and is offered onto. Null clears it, and
+     * an empty setting keeps the host's default branch.
+     */
+    workingBranch: workingBranchSchema.nullable().optional(),
   })
   .strict()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
+    // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, or several",
+      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -521,6 +529,11 @@ export const repoViewSchema = z.object({
    * found (`reviewGateRecordSchema`); absent while nothing says so.
    */
   reviewGate: reviewGateRecordSchema.optional(),
+  /**
+   * The branch new work starts from, is brought up to date with, and is
+   * offered onto; absent, the host's default branch.
+   */
+  workingBranch: workingBranchSchema.optional(),
   /**
    * Whether a runbook that is on at the home offers batched pull requests,
    * so the project may newly choose them (`deliveryChoices`); absent from an

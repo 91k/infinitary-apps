@@ -281,6 +281,8 @@ public enum PhoneMessages {
     public static func `accountsCustomApiPriceName`() -> String { PhoneWords.format("accountsCustomApiPriceName", []) }
     public static func `accountsCustomApiPriceOutput`() -> String { PhoneWords.format("accountsCustomApiPriceOutput", []) }
     public static func `accountsCustomApiPriceTitle`() -> String { PhoneWords.format("accountsCustomApiPriceTitle", []) }
+    public static func `accountsCustomApiProfileRefused`(`profile`: String) -> String { PhoneWords.format("accountsCustomApiProfileRefused", [`profile`]) }
+    public static func `accountsCustomApiProfileRefusedSaid`(`profile`: String, `reason`: String) -> String { PhoneWords.format("accountsCustomApiProfileRefusedSaid", [`profile`, `reason`]) }
     public static func `accountsCustomApiProfileSizes`(`context`: String, `output`: String, `profile`: String) -> String { PhoneWords.format("accountsCustomApiProfileSizes", [`context`, `output`, `profile`]) }
     public static func `accountsCustomApiProfilesFailed`() -> String { PhoneWords.format("accountsCustomApiProfilesFailed", []) }
     public static func `accountsCustomApiProtocol`() -> String { PhoneWords.format("accountsCustomApiProtocol", []) }
@@ -349,6 +351,7 @@ public enum PhoneMessages {
     public static func `accountsCustomApiStopAndDisconnect`() -> String { PhoneWords.format("accountsCustomApiStopAndDisconnect", []) }
     public static func `accountsCustomApiStorage`() -> String { PhoneWords.format("accountsCustomApiStorage", []) }
     public static func `accountsCustomApiTestSlow`(`model`: String) -> String { PhoneWords.format("accountsCustomApiTestSlow", [`model`]) }
+    public static func `accountsCustomApiTestSlowAtLevel`(`level`: String, `levels`: String, `model`: String, `reached`: String) -> String { PhoneWords.format("accountsCustomApiTestSlowAtLevel", [`level`, `levels`, `model`, `reached`]) }
     public static func `accountsCustomApiThisModel`() -> String { PhoneWords.format("accountsCustomApiThisModel", []) }
     public static func `accountsCustomApiThisModelLower`() -> String { PhoneWords.format("accountsCustomApiThisModelLower", []) }
     public static func `accountsCustomApiTokenCommand`() -> String { PhoneWords.format("accountsCustomApiTokenCommand", []) }
@@ -1487,6 +1490,7 @@ public enum PhoneMessages {
     public static func `devicesMoveSpace`(`computer`: String, `free`: String, `needs`: String, `short`: String) -> String { PhoneWords.format("devicesMoveSpace", [`computer`, `free`, `needs`, `short`]) }
     public static func `devicesMoveSpaceHere`(`computer`: String, `free`: String, `needs`: String, `short`: String) -> String { PhoneWords.format("devicesMoveSpaceHere", [`computer`, `free`, `needs`, `short`]) }
     public static func `devicesMoveStoppedAnswering`(`computer`: String) -> String { PhoneWords.format("devicesMoveStoppedAnswering", [`computer`]) }
+    public static func `devicesMoveWaitingInCopy`(`computer`: String) -> String { PhoneWords.format("devicesMoveWaitingInCopy", [`computer`]) }
     public static func `devicesNearbyPort`() -> String { PhoneWords.format("devicesNearbyPort", []) }
     public static func `devicesNearbyPortPlaceholder`() -> String { PhoneWords.format("devicesNearbyPortPlaceholder", []) }
     public static func `devicesNearbyRemoteLoginOn`() -> String { PhoneWords.format("devicesNearbyRemoteLoginOn", []) }
@@ -3484,6 +3488,8 @@ public enum PhoneMessages {
     public static func `projectsSetupWorkTitleClone`(`name`: String, `work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleClone", [`name`, `work`]) }
     public static func `projectsSetupWorkTitleFolder`(`name`: String, `work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleFolder", [`name`, `work`]) }
     public static func `projectsSetupWorkTitleNew`(`work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleNew", [`work`]) }
+    public static func `projectsWorkingBranchMissing`(`branch`: String) -> String { PhoneWords.format("projectsWorkingBranchMissing", [`branch`]) }
+    public static func `projectsWorkingBranchUpdate`(`branch`: String, `name`: String) -> String { PhoneWords.format("projectsWorkingBranchUpdate", [`branch`, `name`]) }
     public static func `recordAgeDays`(`count`: Int) -> String { PhoneWords.format("recordAgeDays", [`count`]) }
     public static func `recordAgeHours`(`count`: Int) -> String { PhoneWords.format("recordAgeHours", [`count`]) }
     public static func `recordAgeJustNow`() -> String { PhoneWords.format("recordAgeJustNow", []) }
@@ -5068,6 +5074,10 @@ public enum PhoneMessages {
     public static func `settingsProjectsTagsSuggestWords`(`project`: String) -> String { PhoneWords.format("settingsProjectsTagsSuggestWords", [`project`]) }
     public static func `settingsProjectsTagsTasks`(`count`: Int) -> String { PhoneWords.format("settingsProjectsTagsTasks", [`count`]) }
     public static func `settingsProjectsTasksLabel`() -> String { PhoneWords.format("settingsProjectsTasksLabel", []) }
+    public static func `settingsProjectsWorkingBranch`() -> String { PhoneWords.format("settingsProjectsWorkingBranch", []) }
+    public static func `settingsProjectsWorkingBranchDescription`() -> String { PhoneWords.format("settingsProjectsWorkingBranchDescription", []) }
+    public static func `settingsProjectsWorkingBranchEmpty`() -> String { PhoneWords.format("settingsProjectsWorkingBranchEmpty", []) }
+    public static func `settingsProjectsWorkingBranchInvalid`() -> String { PhoneWords.format("settingsProjectsWorkingBranchInvalid", []) }
     public static func `settingsProjectsWorkspace`() -> String { PhoneWords.format("settingsProjectsWorkspace", []) }
     public static func `settingsProjectsWorkspaceDescription`() -> String { PhoneWords.format("settingsProjectsWorkspaceDescription", []) }
     public static func `settingsReaderApprove`() -> String { PhoneWords.format("settingsReaderApprove", []) }
@@ -5335,6 +5345,14 @@ public enum PhoneMessages {
     public static func `settingsSpeedShared`() -> String { PhoneWords.format("settingsSpeedShared", []) }
     public static func `settingsSpeedUnavailable`(`speed`: String) -> String { PhoneWords.format("settingsSpeedUnavailable", [`speed`]) }
     public static func `settingsSpeedUnknown`() -> String { PhoneWords.format("settingsSpeedUnknown", []) }
+    public static func `settingsSpendAddPrices`() -> String { PhoneWords.format("settingsSpendAddPrices", []) }
+    public static func `settingsSpendModelNoPrice`(`model`: String) -> String { PhoneWords.format("settingsSpendModelNoPrice", [`model`]) }
+    public static func `settingsSpendModelsNoPrice`(`count`: Int) -> String { PhoneWords.format("settingsSpendModelsNoPrice", [`count`]) }
+    public static func `settingsSpendMonth`(`amount`: String) -> String { PhoneWords.format("settingsSpendMonth", [`amount`]) }
+    public static func `settingsSpendNoCounts`(`count`: Int) -> String { PhoneWords.format("settingsSpendNoCounts", [`count`]) }
+    public static func `settingsSpendNoEstimate`() -> String { PhoneWords.format("settingsSpendNoEstimate", []) }
+    public static func `settingsSpendNoPrice`(`count`: Int) -> String { PhoneWords.format("settingsSpendNoPrice", [`count`]) }
+    public static func `settingsSpendNothing`() -> String { PhoneWords.format("settingsSpendNothing", []) }
     public static func `settingsSteppedDownKept`() -> String { PhoneWords.format("settingsSteppedDownKept", []) }
     public static func `settingsSteppedDownLabel`() -> String { PhoneWords.format("settingsSteppedDownLabel", []) }
     public static func `settingsSteppedDownNothing`(`name`: String) -> String { PhoneWords.format("settingsSteppedDownNothing", [`name`]) }
@@ -6644,6 +6662,8 @@ extension PhoneWords {
         "accountsCustomApiPriceName": [],
         "accountsCustomApiPriceOutput": [],
         "accountsCustomApiPriceTitle": [],
+        "accountsCustomApiProfileRefused": ["profile"],
+        "accountsCustomApiProfileRefusedSaid": ["profile", "reason"],
         "accountsCustomApiProfileSizes": ["context", "output", "profile"],
         "accountsCustomApiProfilesFailed": [],
         "accountsCustomApiProtocol": [],
@@ -6712,6 +6732,7 @@ extension PhoneWords {
         "accountsCustomApiStopAndDisconnect": [],
         "accountsCustomApiStorage": [],
         "accountsCustomApiTestSlow": ["model"],
+        "accountsCustomApiTestSlowAtLevel": ["level", "levels", "model", "reached"],
         "accountsCustomApiThisModel": [],
         "accountsCustomApiThisModelLower": [],
         "accountsCustomApiTokenCommand": [],
@@ -7850,6 +7871,7 @@ extension PhoneWords {
         "devicesMoveSpace": ["computer", "free", "needs", "short"],
         "devicesMoveSpaceHere": ["computer", "free", "needs", "short"],
         "devicesMoveStoppedAnswering": ["computer"],
+        "devicesMoveWaitingInCopy": ["computer"],
         "devicesNearbyPort": [],
         "devicesNearbyPortPlaceholder": [],
         "devicesNearbyRemoteLoginOn": [],
@@ -9847,6 +9869,8 @@ extension PhoneWords {
         "projectsSetupWorkTitleClone": ["name", "work"],
         "projectsSetupWorkTitleFolder": ["name", "work"],
         "projectsSetupWorkTitleNew": ["work"],
+        "projectsWorkingBranchMissing": ["branch"],
+        "projectsWorkingBranchUpdate": ["branch", "name"],
         "recordAgeDays": ["count"],
         "recordAgeHours": ["count"],
         "recordAgeJustNow": [],
@@ -11431,6 +11455,10 @@ extension PhoneWords {
         "settingsProjectsTagsSuggestWords": ["project"],
         "settingsProjectsTagsTasks": ["count"],
         "settingsProjectsTasksLabel": [],
+        "settingsProjectsWorkingBranch": [],
+        "settingsProjectsWorkingBranchDescription": [],
+        "settingsProjectsWorkingBranchEmpty": [],
+        "settingsProjectsWorkingBranchInvalid": [],
         "settingsProjectsWorkspace": [],
         "settingsProjectsWorkspaceDescription": [],
         "settingsReaderApprove": [],
@@ -11698,6 +11726,14 @@ extension PhoneWords {
         "settingsSpeedShared": [],
         "settingsSpeedUnavailable": ["speed"],
         "settingsSpeedUnknown": [],
+        "settingsSpendAddPrices": [],
+        "settingsSpendModelNoPrice": ["model"],
+        "settingsSpendModelsNoPrice": ["count"],
+        "settingsSpendMonth": ["amount"],
+        "settingsSpendNoCounts": ["count"],
+        "settingsSpendNoEstimate": [],
+        "settingsSpendNoPrice": ["count"],
+        "settingsSpendNothing": [],
         "settingsSteppedDownKept": [],
         "settingsSteppedDownLabel": [],
         "settingsSteppedDownNothing": ["name"],
@@ -12927,6 +12963,9 @@ extension PhoneWords {
         "settingsProjectsTagsCheckProgress": "total",
         "settingsProjectsTagsRemoveQuestion": "count",
         "settingsProjectsTagsTasks": "count",
+        "settingsSpendModelsNoPrice": "count",
+        "settingsSpendNoCounts": "count",
+        "settingsSpendNoPrice": "count",
         "settingsSubscriptionsSavedResets": "count",
         "settingsSubscriptionsUseOnCount": "count",
         "settingsUsageCostMissingTokens": "count",

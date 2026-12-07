@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "表示名";
 "accountsCustomApiPriceOutput" = "出力";
 "accountsCustomApiPriceTitle" = "名前と価格";
+"accountsCustomApiProfileRefused" = "サーバーは %1$@ が送る設定を拒否し、その設定なしでは応答しました。";
+"accountsCustomApiProfileRefusedSaid" = "サーバーは %1$@ が送る設定を拒否し、その設定なしでは応答しました。理由:「%2$@」";
 "accountsCustomApiProfileSizes" = "サーバーはこのモデルのサイズを示していません。プロファイル %3$@ では、コンテキストが %1$@ トークン、出力が %2$@ トークンです。サーバー自身の上限はこれより低い場合があります。";
 "accountsCustomApiProfilesFailed" = "機能プロファイルを読み取れませんでした。このフォームを閉じて開き直し、もう一度お試しください。";
 "accountsCustomApiProtocol" = "API プロトコル";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "作業を停止して接続を解除";
 "accountsCustomApiStorage" = "このサーバーの保存に関する既定の動作を許可します。許可しない場合、リクエストは応答を保存しないようサーバーに求めます。許可すると、サーバーが応答を保持することがあります。サーバーに保存された会話は使いません。";
 "accountsCustomApiTestSlow" = "%1$@ のテストへの応答に時間がかかりすぎました。";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ は推論レベル %1$@ でテストへの応答に時間がかかりすぎました（%2$@ レベル中 %4$@ 番目）。";
 "accountsCustomApiThisModel" = "このモデル";
 "accountsCustomApiThisModelLower" = "このモデル";
 "accountsCustomApiTokenCommand" = "トークンコマンド";
@@ -1418,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ の空きは %2$@ で、移動には約 %3$@ が必要です。先にそちらで約 %4$@ を空けてください。";
 "devicesMoveSpaceHere" = "%1$@ の空きは %2$@ で、移動の準備に約 %3$@ が必要です。先に %1$@ で約 %4$@ を空けてください。";
 "devicesMoveStoppedAnswering" = "Infinitary が確認している間に %1$@ が応答しなくなりました。少ししてからもう一度試してください。";
+"devicesMoveWaitingInCopy" = "%1$@ に接続できないため、コピーは待機しています。%1$@ が戻ると、止まったところから続けます。";
 "devicesNearbyPort" = "ポート";
 "devicesNearbyPortPlaceholder" = "ポート 22";
 "devicesNearbyRemoteLoginOn" = "そのコンピューターで「リモートログイン」をオンにする必要があります。";
@@ -3337,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%1$@ のクローンで「%2$@」を始めますか？";
 "projectsSetupWorkTitleFolder" = "%1$@ で「%2$@」を始めますか？";
 "projectsSetupWorkTitleNew" = "新しいプロジェクトで「%1$@」を始めますか？";
+"projectsWorkingBranchMissing" = "%1$@ はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。";
+"projectsWorkingBranchUpdate" = "新しい作業を %1$@ から始める前に、%2$@ を更新する必要があります。";
 "recordAgeJustNow" = "たった今";
 "recordAgeShortDays" = "%1$@日";
 "recordAgeShortHours" = "%1$@時間";
@@ -4865,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "このプロジェクトはもうないため、何も送信していません。";
 "settingsProjectsTagsSuggestWords" = "%1$@ のタグを提案して";
 "settingsProjectsTasksLabel" = "タスク";
+"settingsProjectsWorkingBranch" = "作業ブランチ";
+"settingsProjectsWorkingBranchDescription" = "新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。";
+"settingsProjectsWorkingBranchEmpty" = "デフォルトブランチ";
+"settingsProjectsWorkingBranchInvalid" = "staging のようなブランチ名を入力するか、空のままにしてください。";
 "settingsProjectsWorkspace" = "ワークスペース";
 "settingsProjectsWorkspaceDescription" = "その場で作成：作業コピーもプルリクエストもありません。";
 "settingsReaderApprove" = "Infinitary はこのコマンドを5分ごとに実行します:";
@@ -5132,6 +5142,11 @@
 "settingsSpeedShared" = "この速度を提供するアカウント間で共通です。それ以外の場合、作業は同じモデルとアカウントで標準の速度を使います。";
 "settingsSpeedUnavailable" = "%1$@ · 利用不可";
 "settingsSpeedUnknown" = "利用できるかどうかは不明です。アカウントが対応を確認するまで、作業は標準の速度を使います。";
+"settingsSpendAddPrices" = "価格を追加";
+"settingsSpendModelNoPrice" = "%1$@に価格がありません";
+"settingsSpendMonth" = "今月は約%1$@(推定)";
+"settingsSpendNoEstimate" = "今月の推定はありません";
+"settingsSpendNothing" = "今月の記録はありません";
 "settingsSteppedDownKept" = "この Mac はその間の自分の記録を別に取っておき、二度と開きません。";
 "settingsSteppedDownLabel" = "引き渡し済み";
 "settingsSteppedDownNothing" = "ありません。%1$@ はこの Mac が保存した内容をすべて持っていました。";

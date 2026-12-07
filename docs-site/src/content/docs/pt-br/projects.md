@@ -15,9 +15,9 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "ef24f3e82e01320c"
+    "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -175,7 +175,7 @@ Para ver onde o trabalho de um projeto está rodando sem focar nele, aponte para
 Enquanto o resumo dele está aberto, cada tripulante de outro projeto fica com um quarto da luz, em cada computador, e ninguém se move.
 Feche o resumo e a luz volta.
 
-Toda chave de tarefa no cabeçalho de um cartão, no seu título e na sua conversa, na página de uma tarefa e nos Ajustes tem uma parte do projeto, como `WEB` em `WEB-12`: aponte para ela para ver as contagens e os repositórios desse projeto.
+Toda chave de tarefa no cabeçalho de um cartão, no seu texto, no seu título e na sua conversa, na página de uma tarefa, no painel Atividade e nos Ajustes tem uma parte do projeto, como `WEB` em `WEB-12`: aponte para ela para ver as contagens e os repositórios desse projeto.
 
 Pressione o **×** ao lado da pílula (**Mostrar todos os projetos**), ou escolha **Todos os projetos** na fileira, para ver tudo de novo.
 O Infinitary lembra do seu foco quando você o reinicia.
@@ -188,6 +188,13 @@ Como no seu computador, os cartões sobre outros projetos esperam fora do **Iní
 ## Como as mudanças chegam ao seu projeto {#how-changes-reach-your-project}
 
 Abra um projeto em **Ajustes → Projetos** para escolher como o trabalho terminado dele é mesclado.
+
+**Branch de trabalho** nomeia o branch de onde o trabalho novo começa, com o qual ele é atualizado e para o qual ele é oferecido.
+A pasta do projeto é atualizada nesse branch depois de uma mesclagem.
+Um computador pareado é pedido a atualizar antes que o trabalho novo desse projeto comece lá.
+Deixe vazio para usar o branch padrão do projeto.
+Um nome que não é um branch onde o projeto vive é recusado, e o trabalho não começa de outro branch.
+Uma pull request que você aponta para outro branch continua apontada para lá.
 **Para onde vão as alterações** oferece:
 
 - **solicitações de pull**: cada mudança é oferecida como uma solicitação de pull no GitHub, no GitLab ou no Bitbucket.

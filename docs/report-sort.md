@@ -452,6 +452,7 @@ Such a part is begun work when, at its own level or at any level of its live par
 Work the captain stopped is never the reason: a started part or a waiter they parked, or one under a parent they stopped, makes nothing begun.
 
 Ideas filed for later stay exempt: on-request work on its own, or under a task that delivers an answer, is not begun, whatever started above that task - the walk up through live parents ends at a task that delivers an answer, as it ends at a closed parent.
+A crewmate's filing is read anyway until the first mate judges it ("A crew filing nobody judged", below).
 
 Begun work is always in one of three states, and a part in none of them stands still:
 
@@ -469,6 +470,21 @@ Once it has stood for `STALL_WAKE_MS` and no news about it waits on the first ma
 When the first mate has finished a turn on that news and the part still stands, the host raises one card, `card-next-move-<task>` (`rule:next-move-card`): Start it starts the task (host op `start-task`), Leave it only closes the card, and a reply goes to the first mate.
 The card's raised line on the task's timeline keeps it to one per stay, so Leave it does not bring it back until a new stay begins.
 A state answers it, never a turn ending: the card comes down at the next pass once the part moves, the captain holds it, the captain stopped it or it closes, unless a reply under it still waits on the first mate.
+
+### A crew filing nobody judged
+
+#690's plan, part 2: a crewmate's filing waits on request until someone asks for it, and nothing read it again once the first mate left it without a verdict, so it could stand unstarted with nobody saying why.
+The same pass reads it (`unjudgedFiling` in `nextMove.ts`) when it is not begun work and all of these hold:
+
+- it is a crewmate's filing (`TaskService.crewFilingOrigin`, a `discovered-from` edge a crewmate wrote), open on request and never started;
+- it has no verdict (`update_task verdict`), no gate and no uncleared wait, and is neither a task assigned to the first mate nor a side-effect task;
+- the captain holds it in none of the ways above and did not stop it; and
+- its first mate could have judged it: its origin closed, or the origin's turn that filed it ended, recording the report naming it or a provider-failed turn's failure, and no row from the origin waits on the first mate's lane, so that news was handled; a running turn, or one a restart cut, has recorded neither, so its filings wait for its next end.
+
+Its stay begins as any part's does, except that the filing itself is read at the origin's first turn end at or after it, a report or a failure (`TaskTurns.firstTurnEndAtSince`), or at the origin's close when the close came first, so every filing one turn made, however far apart, comes due at the same pass, and a later turn's end never moves the stay.
+Once it has stood for `STALL_WAKE_MS` and no news about it waits on the first mate's lane, the first mate gets one typed `next-move` wake (`stands` `filing`, `begun` `filed` naming its origin, `rule:next-move-wake`), once per stay, naming the four outcomes: start it now, queue it when-ready behind the work it waits on (`blocked_by`), leave it for the captain's Start with a verdict and priority, or drop it.
+Filings that come due at the same pass wake together, and the first mate's drain serves them as one turn (`docs/inbox.md`, the wake diet).
+No card follows: leaving a filing for the captain is one of the outcomes, so the host decides nothing and drops nothing, with no queue, timer or count of its own.
 
 ### The last part the captain stopped
 

@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "الاسم المعروض";
 "accountsCustomApiPriceOutput" = "المخرجات";
 "accountsCustomApiPriceTitle" = "الاسم والسعر";
+"accountsCustomApiProfileRefused" = "رفض الخادم الإعدادات التي يرسلها %1$@، وردّ من دونها.";
+"accountsCustomApiProfileRefusedSaid" = "رفض الخادم الإعدادات التي يرسلها %1$@، وردّ من دونها. قال: «%2$@»";
 "accountsCustomApiProfileSizes" = "لا يذكر الخادم أحجامًا لهذا النموذج. يذكر الملف %3$@ ‏%1$@ من رموز السياق و%2$@ من رموز المخرجات؛ وقد تكون حدود خادمك أقل.";
 "accountsCustomApiProfilesFailed" = "تعذّرت قراءة ملفات القدرات. أغلق هذه الاستمارة وأعد فتحها لتحاول مرة أخرى.";
 "accountsCustomApiProtocol" = "بروتوكول API";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "إيقاف العمل وقطع الاتصال";
 "accountsCustomApiStorage" = "السماح بإعدادات التخزين الافتراضية لهذا الخادم. وإلا فإن الطلبات تطلب من الخادم ألا يحفظ الردود؛ ومع هذا الخيار قد يحتفظ بها. لا تُستخدم أي محادثة محفوظة على الخادم.";
 "accountsCustomApiTestSlow" = "استغرق %1$@ وقتًا طويلًا للإجابة عن الاختبار.";
+"accountsCustomApiTestSlowAtLevel" = "استغرق %3$@ وقتًا طويلًا للإجابة عن الاختبار عند مستوى الاستدلال %1$@، المستوى %4$@ من %2$@.";
 "accountsCustomApiThisModel" = "هذا النموذج";
 "accountsCustomApiThisModelLower" = "هذا النموذج";
 "accountsCustomApiTokenCommand" = "أمر رمز الوصول";
@@ -1418,6 +1421,7 @@
 "devicesMoveSpace" = "في %1$@ مساحة حرة قدرها %2$@، ويحتاج النقل إلى نحو %3$@. وفّر نحو %4$@ هناك أولًا.";
 "devicesMoveSpaceHere" = "في %1$@ مساحة حرة قدرها %2$@، ويحتاج إلى نحو %3$@ لتجهيز النقل. وفّر نحو %4$@ على %1$@ أولًا.";
 "devicesMoveStoppedAnswering" = "توقّف %1$@ عن الاستجابة بينما كان Infinitary يفحصه. حاول مرة أخرى بعد قليل.";
+"devicesMoveWaitingInCopy" = "%1$@ خارج النطاق، لذا ينتظره النسخ. يتابع من حيث توقّف بمجرد أن يعود %1$@.";
 "devicesNearbyPort" = "المنفذ";
 "devicesNearbyPortPlaceholder" = "المنفذ 22";
 "devicesNearbyRemoteLoginOn" = "يجب أن يكون «تسجيل الدخول عن بُعد» مفعّلًا هناك.";
@@ -3337,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ في نسخة مستنسخة من %1$@؟";
 "projectsSetupWorkTitleFolder" = "%2$@ في %1$@؟";
 "projectsSetupWorkTitleNew" = "%1$@ في مشروع جديد؟";
+"projectsWorkingBranchMissing" = "%1$@ ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه.";
+"projectsWorkingBranchUpdate" = "يجب تحديث %2$@ قبل أن يبدأ العمل الجديد من %1$@.";
 "recordAgeJustNow" = "قبل لحظات";
 "recordAgeShortDays" = "%1$@ ي";
 "recordAgeShortHours" = "%1$@ س";
@@ -4865,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "لم يعد هذا المشروع موجودًا، لذا لم يُرسَل شيء.";
 "settingsProjectsTagsSuggestWords" = "اقترح وسومًا لـ %1$@";
 "settingsProjectsTasksLabel" = "المهام";
+"settingsProjectsWorkingBranch" = "فرع العمل";
+"settingsProjectsWorkingBranchDescription" = "يبدأ العمل الجديد من هذا الفرع، ويُحدَّث معه، ويُعرض عليه. اتركه فارغًا لاستخدام الفرع الافتراضي للمشروع.";
+"settingsProjectsWorkingBranchEmpty" = "الفرع الافتراضي";
+"settingsProjectsWorkingBranchInvalid" = "أدخل اسم فرع، مثل staging، أو اتركه فارغًا.";
 "settingsProjectsWorkspace" = "مساحة العمل";
 "settingsProjectsWorkspaceDescription" = "يُبنى في مكانه: لا نسخة عمل ولا طلب سحب.";
 "settingsReaderApprove" = "سيشغّل Infinitary هذا الأمر كل خمس دقائق:";
@@ -5132,6 +5142,11 @@
 "settingsSpeedShared" = "تُشارَك بين الحسابات التي توفّر هذه السرعة. وإلا يستخدم العمل السرعة القياسية على النموذج والحساب نفسيهما.";
 "settingsSpeedUnavailable" = "%1$@ · غير متاحة";
 "settingsSpeedUnknown" = "التوفّر غير معروف. يستخدم العمل السرعة القياسية حتى يؤكد حساب أنه يدعمها.";
+"settingsSpendAddPrices" = "أضف الأسعار";
+"settingsSpendModelNoPrice" = "%1$@ بلا سعر";
+"settingsSpendMonth" = "نحو %1$@ هذا الشهر، تقديري";
+"settingsSpendNoEstimate" = "لا تقدير لهذا الشهر";
+"settingsSpendNothing" = "لم يُسجَّل شيء هذا الشهر";
 "settingsSteppedDownKept" = "يضع هذا الـ Mac سجله الخاص بتلك الفترة جانبًا، ولا شيء يفتحه مرة أخرى.";
 "settingsSteppedDownLabel" = "تخلّى عن الدور";
 "settingsSteppedDownNothing" = "لا شيء: كان لدى %1$@ كل ما حفظه هذا الـ Mac.";

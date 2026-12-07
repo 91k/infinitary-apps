@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "显示名称";
 "accountsCustomApiPriceOutput" = "输出";
 "accountsCustomApiPriceTitle" = "名称和价格";
+"accountsCustomApiProfileRefused" = "服务器拒绝了 %1$@ 发送的设置，去掉这些设置后则有回复。";
+"accountsCustomApiProfileRefusedSaid" = "服务器拒绝了 %1$@ 发送的设置，去掉这些设置后则有回复。它的回复：“%2$@”";
 "accountsCustomApiProfileSizes" = "服务器没有给出此模型的大小。配置 %3$@ 列出的上下文为 %1$@ token，输出为 %2$@ token；你的服务器自身的上限可能更低。";
 "accountsCustomApiProfilesFailed" = "无法读取能力配置。请关闭并重新打开此表单再试。";
 "accountsCustomApiProtocol" = "API 协议";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "停止工作并断开连接";
 "accountsCustomApiStorage" = "允许此服务器的默认存储设置。否则请求会要求服务器不保存回复；开启后，服务器可能会保留它们。不会使用服务器保存的对话。";
 "accountsCustomApiTestSlow" = "%1$@ 回答测试的时间过长。";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ 在推理级别 %1$@ 回答测试的时间过长，这是 %2$@ 个级别中的第 %4$@ 个。";
 "accountsCustomApiThisModel" = "此模型";
 "accountsCustomApiThisModelLower" = "此模型";
 "accountsCustomApiTokenCommand" = "令牌命令";
@@ -1418,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ 有 %2$@ 可用空间，而这次移动大约需要 %3$@。请先在那里腾出约 %4$@。";
 "devicesMoveSpaceHere" = "%1$@ 有 %2$@ 可用空间，准备这次移动大约需要 %3$@。请先在 %1$@ 上腾出约 %4$@。";
 "devicesMoveStoppedAnswering" = "Infinitary 检查 %1$@ 时，它停止了响应。请稍后重试。";
+"devicesMoveWaitingInCopy" = "%1$@ 无法连接，复制正在等待它。%1$@ 恢复后，会从中断的地方继续。";
 "devicesNearbyPort" = "端口";
 "devicesNearbyPortPlaceholder" = "端口 22";
 "devicesNearbyRemoteLoginOn" = "那台电脑必须打开“远程登录”。";
@@ -3337,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "在 %1$@ 的克隆中%2$@？";
 "projectsSetupWorkTitleFolder" = "在 %1$@ 中%2$@？";
 "projectsSetupWorkTitleNew" = "在新项目中%1$@？";
+"projectsWorkingBranchMissing" = "%1$@ 不是该项目所在位置的分支，因此无法从它开始工作。";
+"projectsWorkingBranchUpdate" = "必须先更新 %2$@，新工作才能从 %1$@ 开始。";
 "recordAgeJustNow" = "刚刚";
 "recordAgeShortDays" = "%1$@ 天";
 "recordAgeShortHours" = "%1$@ 小时";
@@ -4865,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "这个项目已不存在，因此没有发送任何内容。";
 "settingsProjectsTagsSuggestWords" = "为 %1$@ 建议标签";
 "settingsProjectsTasksLabel" = "任务";
+"settingsProjectsWorkingBranch" = "工作分支";
+"settingsProjectsWorkingBranchDescription" = "新工作从该分支开始，与它对齐，并提交到该分支。留空则使用项目的默认分支。";
+"settingsProjectsWorkingBranchEmpty" = "默认分支";
+"settingsProjectsWorkingBranchInvalid" = "输入分支名称，例如 staging，或留空。";
 "settingsProjectsWorkspace" = "工作区";
 "settingsProjectsWorkspaceDescription" = "就地构建：没有工作副本，也没有拉取请求。";
 "settingsReaderApprove" = "Infinitary 将每五分钟运行一次此命令：";
@@ -5132,6 +5142,11 @@
 "settingsSpeedShared" = "在提供此速度的账户之间共享。否则，工作会在同一模型和账户上使用标准速度。";
 "settingsSpeedUnavailable" = "%1$@ · 不可用";
 "settingsSpeedUnknown" = "可用性未知。在有账户确认支持之前，工作会使用标准速度。";
+"settingsSpendAddPrices" = "添加价格";
+"settingsSpendModelNoPrice" = "%1$@ 没有价格";
+"settingsSpendMonth" = "本月约 %1$@(估算)";
+"settingsSpendNoEstimate" = "本月暂无估算";
+"settingsSpendNothing" = "本月暂无记录";
 "settingsSteppedDownKept" = "这台 Mac 把那段时间自己的记录另外存放，不会再打开。";
 "settingsSteppedDownLabel" = "已交接";
 "settingsSteppedDownNothing" = "没有：%1$@ 拥有这台 Mac 保存的全部内容。";

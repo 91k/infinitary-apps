@@ -1391,6 +1391,10 @@
     "other": "{count} tareas"
   },
   "settingsProjectsTasksLabel": "Tareas",
+  "settingsProjectsWorkingBranch": "Rama de trabajo",
+  "settingsProjectsWorkingBranchDescription": "El trabajo nuevo empieza en esta rama, se pone al día con ella y se ofrece hacia ella. Déjala vacía para usar la rama predeterminada del proyecto.",
+  "settingsProjectsWorkingBranchEmpty": "Rama predeterminada",
+  "settingsProjectsWorkingBranchInvalid": "Escribe un nombre de rama, como staging, o déjalo vacío.",
   "settingsProjectsWorkspace": "Espacio de trabajo",
   "settingsProjectsWorkspaceDescription": "Se construye en el lugar: sin copia de trabajo y sin solicitud de incorporación de cambios.",
   "settingsReaderApprove": "Infinitary ejecutará este comando cada cinco minutos:",
@@ -1658,6 +1662,29 @@
   "settingsSpeedShared": "Se comparte entre las cuentas que ofrecen esta velocidad. Si no, el trabajo usa Estándar en el mismo modelo y la misma cuenta.",
   "settingsSpeedUnavailable": "{speed} · no disponible",
   "settingsSpeedUnknown": "Se desconoce la disponibilidad. El trabajo usa Estándar hasta que una cuenta confirme que la admite.",
+  "settingsSpendAddPrices": "Añadir precios",
+  "settingsSpendModelNoPrice": "{model} no tiene precio",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "one": "{count} modelo no tiene precio",
+    "many": "{count} de modelos no tienen precio",
+    "other": "{count} modelos no tienen precio"
+  },
+  "settingsSpendMonth": "Unos {amount} este mes, estimado",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "one": "{count} respuesta no informó tokens",
+    "many": "{count} de respuestas no informaron tokens",
+    "other": "{count} respuestas no informaron tokens"
+  },
+  "settingsSpendNoEstimate": "Sin estimación este mes",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "one": "{count} respuesta no tenía precio",
+    "many": "{count} de respuestas no tenían precio",
+    "other": "{count} respuestas no tenían precio"
+  },
+  "settingsSpendNothing": "Nada registrado este mes",
   "settingsSteppedDownKept": "Este Mac aparta su propio registro de ese tiempo, y nada lo vuelve a abrir.",
   "settingsSteppedDownLabel": "Relevado",
   "settingsSteppedDownNothing": "Nada: {name} tenía todo lo que guardó este Mac.",

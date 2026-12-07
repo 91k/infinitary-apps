@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#which-project-a-card-is-about":
-    "83877ae8760c17d3"
+    "50cf8d99c9a7e314"
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
@@ -62,6 +62,7 @@ Sein Projektteil, `WEB`, ist heller als seine Nummer, damit du auf einen Blick s
 Zeig auf den Projektteil oder geh mit Tab zu ihm, um den Namen des Projekts zu sehen, wie viele seiner Aufgaben auf dich warten, gerade arbeiten oder untätig sind, und seine Repositorys, wenn es mehr als eins hat.
 Zeig auf die Nummer, um die Zusammenfassung der Aufgabe zu sehen.
 Ein Klick auf einen der beiden Teile oder Enter darauf öffnet die Aufgabe.
+Ein Aufgabenschlüssel in den Worten einer Karte, in ihrem Verlauf oder im Bereich Aktivität teilt sich genauso, und seine Teile funktionieren genauso.
 
 ## Die Liste {#the-list}
 

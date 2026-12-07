@@ -168,7 +168,7 @@ The strip is at most two parts, each the card's full width: the status line, and
   The reference wraps under the states as a whole when the card is narrow, and a state or a reference wider than the card is cut by an ellipsis, never widening the card.
   The strip names no model and no computer, because the card's top line shows both; the branch is deliberately not shown.
   The host reads the lines from git at the offered version: the head the last check reading saw, else the task's branch.
-  It counts from the recorded batch version the change builds on, the approved version a stacked part still builds on, or the merge base with the default branch (`WorkspaceService.changeLines`).
+  It counts from the recorded batch version the change builds on, the approved version a stacked part still builds on, or the merge base with the branch work goes into, the project's working branch when set (`WorkspaceService.changeLines`).
   Git uses histogram alignment for repetitive text, detects renames, and counts no text lines for binary files.
   The task keeps the count with both versions.
   For work on another computer, the computer holding the Git history measures the count with its revision read; an older build may still use the old count.
@@ -815,7 +815,7 @@ A card cannot merge its own PR.
 ### Task keys
 
 A task key a body writes as text (`FI3-572`, in prose or in `inf-mono`) becomes a link to that task with no markup from the author (FI3-594; the design skill's core rule "Task keys" and ResponseCard, "Task keys in a body").
-Resting on it opens the task's summary beside the card, and a click or Enter opens the task's record in front.
+It links in two parts (#311), as every key does: resting on its number part opens the task's summary beside the card, resting on its project part the project's, and a click or Enter on either opens the task's record in front.
 Hide or Esc returns to the card the key was clicked from.
 Only a key that is exactly a recorded task's key links: a key-shaped word that names no task stays text, and so does a lowercase key or one inside a link, a button, a toggle's summary, a form control, a drawing, a `role=button` element, a draft button or a `data-inf-action` element.
 A key in a choice's label links (INF-3945): a click or Enter on it opens the task and leaves the checkbox or radio as it was, while a click on the label's other words still picks the choice.
@@ -830,7 +830,7 @@ The card's own task has one door on the card: its key leads the head's meta line
 The first mate's own card (`firstmateOwnCard` in `src/shared/cards.ts`: written by the first mate, its head first mate) draws no key in its head, even a decision whose buttons act on a task, and names its tasks in its words, where each key links (INF-2714).
 `CardTaskKey` draws it in the quiet look and in two parts (#311; the design skill's core rule "Task keys", "Two parts"): the project part at full strength, whose rest opens the project's summary (`ProjectSummary`, `src/renderer/src/plugins/point/`), and the dim number part, whose rest opens the task's, so a card's project reads at a glance when several projects send cards.
 The captain's click or Enter on either part opens the task's record in front of the card (`openRecord` with `from`), never `openTask`, which would only bring the same card forward.
-Every key the window draws (`TaskKeyLink`) splits the same way; a card body's keys and a panel's keys stay one link each.
+Every other key splits the same way: the window's own (`TaskKeyLink`), a card body's (above) and a panel's (`PanelTaskKeyText`).
 Hide or Esc on that record, or on the task's other tabs opened from the card, returns to the card while it is still shown (`docs/task-card-tabs.md`, "From a card").
 
 ### Knowledge references

@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -31,7 +31,7 @@ source:
   "#your-organizations-certificates":
     "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "702798c5e936302b"
+    "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -147,7 +147,11 @@ Con số là phần còn lại.
 
 **Làm mới**, ở đầu danh sách, đọc lại mọi hạn mức.
 Infinitary không đọc hạn mức của OpenRouter, hay của một API tùy chỉnh không có trình đọc hạn mức, và hàng đó sẽ nói rõ điều này.
-Amazon Bedrock tính phí theo mức dùng trên tài khoản AWS của bạn; hàng của nó hiển thị ước tính tháng này từ công việc Infinitary đã ghi lại.
+Amazon Bedrock tính phí theo mức dùng trên tài khoản AWS của bạn.
+OpenRouter, Amazon Bedrock và mỗi API tùy chỉnh không có trình đọc hạn mức hiển thị số tiền đã chi trong tháng dương lịch này, theo ước tính của Infinitary từ công việc nó đã ghi lại trên bất kỳ máy tính nào của bạn.
+Dòng này đếm các câu trả lời không có giá hoặc không báo số token, và không bao giờ coi chúng là miễn phí.
+Khi một mô hình của API tùy chỉnh chưa có giá, dòng này nêu tên nó, và **Thêm giá** mở **Tên và giá** của mô hình đó trong **Sửa**.
+Ước tính chỉ để tham khảo, không phải hóa đơn: hóa đơn của nhà cung cấp mới là con số cuối cùng.
 
 ### Quyền truy cập Claude Code qua một hub {#claude-code-access-through-a-hub}
 
@@ -280,6 +284,8 @@ Nếu không phản hồi nào cho thấy cài đặt làm thay đổi suy luậ
 Chọn **Của riêng mô hình · không gửi gì** để bỏ qua việc dò tìm. Nếu bạn chọn mục này hoặc Lưu không tìm thấy gì, Infinitary không gửi cài đặt suy luận nào.
 Khi đó bảng **Mô hình** hiển thị suy luận của mô hình là **Mặc định của mô hình**: mô hình suy luận hay không là do máy chủ của nó quyết định.
 Nếu **Lưu** thấy mô hình vẫn suy luận, dòng của nó hiển thị **Tự suy luận**.
+Nếu máy chủ của bạn từ chối các cài đặt mà **Cấu hình suy luận** của một mô hình gửi nhưng vẫn phản hồi khi không có chúng, **Lưu** sẽ báo điều đó dưới phần suy luận của mô hình ấy và giữ nguyên cấu hình bạn đã chọn.
+Nhấn **Tìm khi kiểm tra** ở đó để Lưu tìm một cài đặt mà máy chủ làm theo; khi đó **Lưu giữ bộ nhớ đệm** chuyển sang **Không**, vì yêu cầu được phản hồi không gửi cài đặt bộ nhớ đệm nào.
 
 **Lưu giữ bộ nhớ đệm** chỉ đưa ra những tùy chọn mà giao thức của mô hình và **Cấu hình suy luận** của nó cho phép, và một dòng bên dưới cho biết vì sao các tùy chọn còn lại bị tắt.
 Trên Chat Completions hoặc Responses, **Ngắn** và **Dài** cần một cấu hình có lưu bộ nhớ đệm ở đó, dù máy chủ vẫn có thể tự lưu bộ nhớ đệm; trên Anthropic Messages, **Dài** cần một cấu hình có bộ nhớ đệm một giờ; một cấu hình đã chọn thiếu tùy chọn nào thì sẽ nói rõ.

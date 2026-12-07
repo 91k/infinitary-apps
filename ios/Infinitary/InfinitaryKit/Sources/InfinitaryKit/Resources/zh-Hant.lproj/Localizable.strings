@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "顯示名稱";
 "accountsCustomApiPriceOutput" = "輸出";
 "accountsCustomApiPriceTitle" = "名稱和價格";
+"accountsCustomApiProfileRefused" = "伺服器拒絕了 %1$@ 傳送的設定，去掉這些設定後則有回覆。";
+"accountsCustomApiProfileRefusedSaid" = "伺服器拒絕了 %1$@ 傳送的設定，去掉這些設定後則有回覆。它的回覆：「%2$@」";
 "accountsCustomApiProfileSizes" = "伺服器沒有提供此模型的大小。設定檔 %3$@ 列出的上下文為 %1$@ token，輸出為 %2$@ token；你的伺服器本身的上限可能更低。";
 "accountsCustomApiProfilesFailed" = "無法讀取功能設定檔。請關閉後重新開啟這個表單再試一次。";
 "accountsCustomApiProtocol" = "API 通訊協定";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "停止工作並中斷連線";
 "accountsCustomApiStorage" = "允許這台伺服器的預設儲存方式。否則要求會請伺服器不要儲存回覆；開啟後，伺服器可能會保留它們。不會使用伺服器儲存的對話。";
 "accountsCustomApiTestSlow" = "%1$@ 回應測試的時間太久。";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ 在推理等級 %1$@ 回應測試的時間太久，這是 %2$@ 個等級中的第 %4$@ 個。";
 "accountsCustomApiThisModel" = "這個模型";
 "accountsCustomApiThisModelLower" = "這個模型";
 "accountsCustomApiTokenCommand" = "權杖指令";
@@ -1418,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ 有 %2$@ 可用空間，而這次移動大約需要 %3$@。請先在那裡騰出約 %4$@。";
 "devicesMoveSpaceHere" = "%1$@ 有 %2$@ 可用空間，準備這次移動大約需要 %3$@。請先在 %1$@ 上騰出約 %4$@。";
 "devicesMoveStoppedAnswering" = "Infinitary 檢查 %1$@ 時，它停止了回應。請稍後再試一次。";
+"devicesMoveWaitingInCopy" = "%1$@ 無法連線，複製正在等候它。%1$@ 恢復後，會從中斷的地方繼續。";
 "devicesNearbyPort" = "連接埠";
 "devicesNearbyPortPlaceholder" = "連接埠 22";
 "devicesNearbyRemoteLoginOn" = "那台電腦必須開啟「遠端登入」。";
@@ -3337,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "在 %1$@ 的複製本中%2$@？";
 "projectsSetupWorkTitleFolder" = "在 %1$@ 中%2$@？";
 "projectsSetupWorkTitleNew" = "在新專案中%1$@？";
+"projectsWorkingBranchMissing" = "%1$@ 不是此專案所在位置的分支，因此無法從它開始工作。";
+"projectsWorkingBranchUpdate" = "必須先更新 %2$@，新工作才能從 %1$@ 開始。";
 "recordAgeJustNow" = "剛剛";
 "recordAgeShortDays" = "%1$@ 天";
 "recordAgeShortHours" = "%1$@ 小時";
@@ -4865,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "這個專案已不存在，因此沒有傳送任何內容。";
 "settingsProjectsTagsSuggestWords" = "為 %1$@ 建議標籤";
 "settingsProjectsTasksLabel" = "任務";
+"settingsProjectsWorkingBranch" = "工作分支";
+"settingsProjectsWorkingBranchDescription" = "新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。";
+"settingsProjectsWorkingBranchEmpty" = "預設分支";
+"settingsProjectsWorkingBranchInvalid" = "輸入分支名稱，例如 staging，或留空。";
 "settingsProjectsWorkspace" = "工作區";
 "settingsProjectsWorkspaceDescription" = "就地建置：沒有工作副本，也沒有 pull request。";
 "settingsReaderApprove" = "Infinitary 將每五分鐘執行一次這個指令：";
@@ -5132,6 +5142,11 @@
 "settingsSpeedShared" = "在提供這個速度的帳號之間共用。否則，工作會在同一個模型和帳號上使用標準速度。";
 "settingsSpeedUnavailable" = "%1$@ · 無法使用";
 "settingsSpeedUnknown" = "目前不確定能否使用。在有帳號確認支援之前，工作會使用標準速度。";
+"settingsSpendAddPrices" = "新增價格";
+"settingsSpendModelNoPrice" = "%1$@ 沒有價格";
+"settingsSpendMonth" = "本月約 %1$@(估算)";
+"settingsSpendNoEstimate" = "本月尚無估算";
+"settingsSpendNothing" = "本月尚無紀錄";
 "settingsSteppedDownKept" = "這台 Mac 把那段時間自己的紀錄另外存放，不會再打開。";
 "settingsSteppedDownLabel" = "已交接";
 "settingsSteppedDownNothing" = "沒有：%1$@ 擁有這台 Mac 儲存的全部內容。";

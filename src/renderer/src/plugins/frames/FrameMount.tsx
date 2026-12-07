@@ -202,8 +202,7 @@ export function useFrameController(
         ...(specRef.current.onSound
           ? { onSound: (sound) => specRef.current.onSound?.(sound) }
           : {}),
-        onTask: (gesture, key, box) =>
-          specRef.current.onTask?.(gesture, key, box, frameRef.current),
+        onTask: (point) => specRef.current.onTask?.(point, frameRef.current),
         onEntry: (id) => specRef.current.onEntry?.(id),
         ...(specRef.current.onEscape ? { onEscape: () => specRef.current.onEscape?.() } : {}),
         ...(specRef.current.onQuestioned

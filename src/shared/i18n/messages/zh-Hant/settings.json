@@ -1323,6 +1323,10 @@
     "other": "{count} 項任務"
   },
   "settingsProjectsTasksLabel": "任務",
+  "settingsProjectsWorkingBranch": "工作分支",
+  "settingsProjectsWorkingBranchDescription": "新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。",
+  "settingsProjectsWorkingBranchEmpty": "預設分支",
+  "settingsProjectsWorkingBranchInvalid": "輸入分支名稱，例如 staging，或留空。",
   "settingsProjectsWorkspace": "工作區",
   "settingsProjectsWorkspaceDescription": "就地建置：沒有工作副本，也沒有 pull request。",
   "settingsReaderApprove": "Infinitary 將每五分鐘執行一次這個指令：",
@@ -1590,6 +1594,23 @@
   "settingsSpeedShared": "在提供這個速度的帳號之間共用。否則，工作會在同一個模型和帳號上使用標準速度。",
   "settingsSpeedUnavailable": "{speed} · 無法使用",
   "settingsSpeedUnknown": "目前不確定能否使用。在有帳號確認支援之前，工作會使用標準速度。",
+  "settingsSpendAddPrices": "新增價格",
+  "settingsSpendModelNoPrice": "{model} 沒有價格",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "other": "{count} 個模型沒有價格"
+  },
+  "settingsSpendMonth": "本月約 {amount}(估算)",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "other": "{count} 次回覆未回報 token 數"
+  },
+  "settingsSpendNoEstimate": "本月尚無估算",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "other": "{count} 次回覆沒有價格"
+  },
+  "settingsSpendNothing": "本月尚無紀錄",
   "settingsSteppedDownKept": "這台 Mac 把那段時間自己的紀錄另外存放，不會再打開。",
   "settingsSteppedDownLabel": "已交接",
   "settingsSteppedDownNothing": "沒有：{name} 擁有這台 Mac 儲存的全部內容。",

@@ -37,7 +37,7 @@ export type ReplayAnswer = {
 };
 
 /** The client's folder name for a working directory under an account's projects folder. */
-const projectFolder = (cwd: string) => cwd.replace(/[^a-zA-Z0-9]/g, "-");
+export const projectFolder = (cwd: string) => cwd.replace(/[^a-zA-Z0-9]/g, "-");
 
 /** Remove every forked transcript a run under `scratchRoot` left in the account's projects folder. */
 export function sweepForks(configDir: string, scratchRoot: string): void {

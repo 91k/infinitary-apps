@@ -381,3 +381,22 @@ export class ReceivedList {
     this.db.close();
   }
 }
+
+/** The bytes a move's `ReceivedList` in `file` notes as arrived whole; 0 for none or one that cannot be read. */
+export function receivedBytes(file: string): number {
+  if (!existsSync(file)) return 0;
+  try {
+    const db = new Database(file, { readonly: true, fileMustExist: true });
+    try {
+      const row = db
+        // i18n-exempt: SQL, never shown
+        .prepare("SELECT COALESCE(SUM(size), 0) AS bytes FROM received")
+        .get() as { bytes: number };
+      return row.bytes;
+    } finally {
+      db.close();
+    }
+  } catch {
+    return 0;
+  }
+}

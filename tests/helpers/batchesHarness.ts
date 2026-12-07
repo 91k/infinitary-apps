@@ -106,6 +106,8 @@ function standInHost(ways: MergeWays) {
   const host = {
     ways,
     branches: new Map<string, string>([["main", MAIN_AT_START]]),
+    /** The branch each opened pull request was offered onto. */
+    offeredOnto: [] as (string | undefined)[],
     /** What each pushed version carries above the default branch: its commits, in order. */
     carried: new Map<string, Commit[]>(),
     /** The default branch's commits as merges wrote or kept them. */
@@ -256,7 +258,8 @@ function standInHost(ways: MergeWays) {
       );
       return pull ? asChange(pull) : null;
     },
-    openChange: async (input: { branch: string; title: string; body: string }) => {
+    openChange: async (input: { branch: string; title: string; body: string; base?: string }) => {
+      host.offeredOnto.push(input.base);
       refuseTooLong(input.body, presentationBodyLimit("github.com"), "opening the pull request");
       const pull: StandInPull = {
         number: 31 + host.pulls.size,

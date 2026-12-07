@@ -15,9 +15,9 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "ef24f3e82e01320c"
+    "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -175,7 +175,7 @@ Pour voir où tourne le travail d’un projet sans vous concentrer dessus, point
 Tant que son résumé est ouvert, chaque équipier d’un autre projet garde un quart de sa lumière, sur chaque ordinateur, et personne ne bouge.
 Fermez le résumé et la lumière revient.
 
-Chaque clé de tâche dans l’en-tête d’une carte, son titre et son fil, la page d’une tâche et les Réglages a une partie projet, comme `WEB` dans `WEB-12` : pointez-la pour voir les nombres et les dépôts de ce projet.
+Chaque clé de tâche dans l’en-tête d’une carte, son texte, son titre et son fil, la page d’une tâche, le panneau Activité et les Réglages a une partie projet, comme `WEB` dans `WEB-12` : pointez-la pour voir les nombres et les dépôts de ce projet.
 
 Appuyez sur le **×** à côté de la pastille (**Afficher tous les projets**), ou choisissez **Tous les projets** dans la rangée, pour tout revoir.
 Infinitary se souvient de votre focus quand vous le redémarrez.
@@ -188,7 +188,14 @@ Comme sur votre ordinateur, les cartes sur d’autres projets attendent hors de 
 ## Comment les changements arrivent dans votre projet {#how-changes-reach-your-project}
 
 Ouvrez un projet dans **Réglages → Projets** pour choisir comment son travail terminé est fusionné.
-**Où vont les modifications** propose :
+
+**Branche de travail** nomme la branche d'où le nouveau travail part, avec laquelle il est mis à jour, et vers laquelle il est proposé.
+Le dossier du projet est mis à jour sur cette branche après une fusion.
+Un ordinateur jumelé est invité à se mettre à jour avant que le nouveau travail de ce projet n'y commence.
+Laissez-la vide pour utiliser la branche par défaut du projet.
+Un nom qui n'est pas une branche là où le projet vit est refusé, et le travail ne part pas d'une autre branche.
+Une demande de fusion que vous visez vers une autre branche y reste visée.
+**Où vont les modifications** propose :
 
 - **demandes de tirage** : chaque changement est proposé en demande de tirage sur GitHub, GitLab ou Bitbucket.
 - **demandes de tirage groupées** : vos changements approuvés sont réunis en une seule demande de tirage groupée, un commit pour chaque changement, et fusionnés une fois ses vérifications réussies.

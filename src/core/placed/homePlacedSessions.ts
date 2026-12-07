@@ -82,6 +82,7 @@ export function startHomePlacedSessions({
     refreshDefaultBranch: (repoDir) => workspace.dispatchBase(repoDir),
     folderMissing,
     projectOrigin: (repoId) => repos.get(repoId)?.origin,
+    workingBranch: (repoId) => repos.get(repoId)?.workingBranch,
     projects: () => repos.list().map((repo) => repo.id),
     // A task there is routed among that computer's own sign-ins, with the
     // models they say they serve, as this Mac's catalog describes them.

@@ -88,7 +88,7 @@ So a chain goes on at each approval with no depth limit: the third part starts w
 This holds only where the part's delivery is batched pull requests, since the batch line is what holds its merge behind the prerequisite; elsewhere every wait holds until the merge.
 While that approval holds, the wait and the waits it carries neither hold the part's start nor its close; once an approval ends, the wait on that part holds again.
 The part starts in a working copy built on the approved version, fetched from the prerequisite's pushed branch (`WorkspaceService.approvedBaseAt`), and records it as `built_on`; a part placed on a computer that runs work starts only where its prerequisite's working copy is.
-Its brief names that version, says it is not merged yet, and tells it not to bring its branch up to date onto the default branch while the prerequisite waits.
+Its brief names that version, says it is not merged yet, and tells it not to bring its branch up to date onto the branch work goes into while the prerequisite waits.
 Its review, its line count and its story read its difference against that version while the part's version builds on it and has taken in nothing newer from the default branch, whether or not the prerequisite merged since, since a squash merge never puts that version on the default branch (`TaskGraph.startedOn`, `WorkspaceService.builtOnAt`).
 A part on a computer that runs work is read there the same way: the revision read carries the approved version and answers the one it read from, and a computer without that change reads from the default branch, so its review brief names no approved version.
 If the prerequisite loses its approval before it merges, the idle ladder tells the part's crewmate once for each approval that ends (`base-approval-ended`), unless the prerequisite closed: a closed prerequisite is never approved again, and the batch line leaves the part out in words while its branch carries that unmerged work.
@@ -279,7 +279,7 @@ These writes are machinery: no timeline event of their own - the card and cap ev
 An `at-time` gate on an active row is a timed wait.
 The sweep's active branch walks `listActive()`: it heals each work row's captain gate, and a due `at-time` gate is cleared into **one steer on the task's own lane** - the idle ladder's steer path, actor `supervisor` (`timedWaitOver`, worded by `renderWake`) - never a dispatch.
 A wait on another task ends the same way when that task closes: one `dependency-closed` steer per closed task, once, or `base-closed-unmerged` for a task built on that work when it closed without merging (`docs/report-sort.md`, "A wait on work underway moves on its own").
-A baseline wait also resumes sooner, when the default branch's own run of the check it names passes (`docs/forge.md`, "A main failure's wake").
+A baseline wait also resumes sooner, when the own run of the check it names on the branch work goes into passes (`docs/forge.md`, "A main failure's wake").
 A wait the first mate recorded can end sooner: a report from the task it waits on wakes the first mate, which passes on a finding the waiter was held for and removes the link (`docs/report-sort.md`, "A hold on a task's finding ends when that task reports it").
 The wait's end opens a new idle episode, so the turn it starts is the task's own.
 It has two writers on an active row: a crewmate's report that names `check_back` (`TaskService.turns.recordReport`, `docs/report-sort.md` "A check-back on a running job"), and the first mate's hold, `update_task` `hold` (`TaskService.turns.hold`, `docs/report-sort.md` "Holding a started task until a time").
@@ -426,7 +426,7 @@ Both register through `CrewmateSpec.onFollowup` / `onProgress`.
 The quiet ledger (FI3-152, direction A) is how the captain hears about those filings without a card.
 Charted's header counts crew-filed rows not yet opened (`captain_opened_at`; opening the record clears it).
 The row's word is `found on <origin key>`.
-The record card shows the filing's why and the first mate's `verdict` (one line, `update_task verdict` when leaving it planned).
+The record card shows the filing's why and the first mate's `verdict` (one line, `update_task verdict` when leaving it for the captain's Start: why it waits for their Start and what waiting costs).
 A crew filing - open, unstarted work on request with a crewmate's `discovered-from` edge, which the captain did not stop, the first mate was not assigned and no merge waits on as a side-effect task - carries a filing state worked out at every read and never stored (`crewFilingStateOf`, `src/core/tasks/queueWait.ts`): `unread` while it has no verdict, `yours` once it has one.
 Its wait, on hover, on the board tile, in the record's header and in the first mate's `tasks` reader, reads "Your first mate has not looked at it yet" or "Waits for your Start" instead of the first mate's go, and the view's `crewFiling` carries the state and the verdict, which the hover summary and the board tile show.
 Every other on-request row keeps its wait.
@@ -453,7 +453,8 @@ What counts is a judgment, so it lives in the crewmate's and the first mate's in
 
 On the report the first mate triages each filing.
 A repeat is dropped as covered (`update_task drop`, its reason naming the covering key) once anything it adds is in the kept task's goal.
-The rest start when ready, are dropped, or stay planned at the priority they deserve, with a verdict saying what waiting costs and who pays it, and what would start them.
+The rest get one of four outcomes: one the first mate would start itself starts now or is queued when-ready behind the work it waits on; one only the captain's call starts stays planned at the priority it deserves, with a verdict saying why it waits for their Start and what waiting costs; or it is dropped.
+A filing that gets none of them after its report was handled brings the first mate back once (`docs/report-sort.md`, "A crew filing nobody judged").
 Optional ideas reach the captain only when they merit the captain's choice: together, in one decision card after the report that names them, and only the ones the captain picks become tasks.
 
 When a report says its change covers open tasks nobody started, the first mate links each to wait on the reporting task (`link_tasks blocks`) and leaves it on request.
@@ -461,7 +462,7 @@ A captain's merge that goes through wakes the first mate only when it frees open
 It then drops a covered task only when the merge met its whole goal, removing that task's `blocks` links first so nothing is left waiting on a dropped row.
 Partial or unsure ones stay, with a verdict; nothing cascades into children, and started work is never dropped this way.
 
-Nothing is dropped by age, and no queue, timer, expiry or count decides what stays.
+Nothing is dropped by age, and no queue, timer, expiry or count of the host's own decides what stays: the next-move check only notices a filing with no outcome.
 At a release cut the first mate re-verifies crew-filed rows older than the last release against the main line before a drop (`docs/alpha.md`, "Activating the channels").
 The review names each key it checked, that key's fate, and the keys left unchecked; a row not re-verified stays.
 

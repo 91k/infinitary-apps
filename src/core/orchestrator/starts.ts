@@ -339,7 +339,7 @@ export class CrewStarts {
   async startTask(spec: {
     taskId: string;
     title: string;
-    brief: string;
+    brief: string | (() => string);
     repoId: string | null;
     routed: RouteResult | undefined;
     placementAccount?: string;
@@ -1437,7 +1437,7 @@ export class CrewStarts {
       const start = await this.startTask({
         taskId,
         title: record.title,
-        brief: this.queuedBrief(record, shape),
+        brief: this.queuedBrief.bind(this, record, shape),
         ...(captainStart ? { captainStart } : {}),
         repoId: record.repoId,
         routed,

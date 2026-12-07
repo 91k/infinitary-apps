@@ -25,7 +25,7 @@ import { TaskService } from "../tasks/taskService";
 import { recordUnpushed } from "./checkedOutHead";
 import { CheckWatcher } from "./checkWatch";
 import type { CrewCore } from "./crewCore";
-import { SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
+import { inTaskWords, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { JOB_BOUND_MS } from "./idleLadder";
 import { retireLeftoverBranches } from "./leftoverBranches";
 import { MainCheckWatcher } from "./mainCheckWake";
@@ -87,7 +87,7 @@ export class CrewWatch {
   /** Serializes inbox sweeps: a resume-heavy pass must not overlap itself. */
   private sweepingInbox = false;
   private readonly checkWatch: CheckWatcher | undefined;
-  /** Wakes baseline waits when the default branch's own run of that check passes. */
+  /** Wakes baseline waits when that check's own run on the branch work goes into passes. */
   private readonly mainCheckWake: MainCheckWatcher | undefined;
   private readonly runWatch: RunWatcher | undefined;
 
@@ -477,7 +477,12 @@ export class CrewWatch {
     }
   }
 
-  async sweepTaskLane(taskId: string, now: number): Promise<void> {
+  /** Its lane's rows are served in the words its conversation names the app's tools in. */
+  sweepTaskLane(taskId: string, now: number): Promise<void> {
+    return inTaskWords(this.core.tasks.get(taskId), () => this.sweepLaneInWords(taskId, now));
+  }
+
+  private async sweepLaneInWords(taskId: string, now: number): Promise<void> {
     if (this.core.options.inbox.isServiceRecipient(taskId)) return;
     const spent = this.core.options.inbox.spent(taskId, INBOX_ATTEMPT_MAX);
     if (spent.length > 0) this.escalateTaskGuidance(taskId, spent);

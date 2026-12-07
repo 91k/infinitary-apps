@@ -247,6 +247,60 @@ describe("the reviewed tier: the version a review reads (delivery rigor phase 2)
       repo.dispose();
     }
   });
+
+  // Intent: the captain chose to measure reviews from the project's working branch (PR #348):
+  // the reviewer's brief names that branch's ref, the one the change reading measured from.
+  it("names the project's working branch in the reviewer's diff while one is set", async () => {
+    const repo = gitRepo();
+    try {
+      // staging lives in the project's folder, and a clone's copy of it as fetched from origin.
+      execFileSync("git", ["-C", repo.dir, "branch", "staging"]);
+      execFileSync("git", ["-C", repo.dir, "update-ref", "refs/remotes/origin/staging", "staging"]);
+      const [builder, reviewer] = [fakeCrewmate(), fakeCrewmate()];
+      const { supervisor, tasks, repos } = setup(builder, {
+        realWorkspace: true,
+        crewmates: [reviewer],
+      });
+      const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
+      repos.configure(view.id, { delivery: "direct-pr", workingBranch: "staging" });
+      const { taskId, started } = await supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+        shape: { rigor_ask: "reviewed" },
+      });
+      await started;
+      await tick();
+      await reportTurn(builder, taskId, BUILDER_REPORT);
+      const worktree = tasks.get(taskId)?.worktreeDir;
+      if (!worktree) throw new Error(`${taskId} has no working copy yet.`);
+      const run = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-C", worktree, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+          { encoding: "utf8" },
+        ).trim();
+      writeFileSync(join(worktree, "meter.test.ts"), "await queue.flush();\n");
+      run("add", "meter.test.ts");
+      run("commit", "-m", "fix: await the queue flush");
+      const built = run("rev-parse", "HEAD");
+
+      await supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: taskId },
+      });
+      await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(1));
+      const brief = reviewer.promptCalls[0] ?? "";
+      expect(brief).toContain(`git diff refs/remotes/origin/staging...${built}`);
+      expect(brief).toContain(
+        `Changed-file checklist at ${built} (committed paths against refs/remotes/origin/staging, the branch work goes into where the project lives now):`,
+      );
+      expect(brief).toContain('- "meter.test.ts"');
+    } finally {
+      repo.dispose();
+    }
+  });
 });
 
 // INF-3141 (the captain's direction 1, "Show the version everywhere and fix
@@ -324,17 +378,31 @@ describe("a review bound to the version it read (INF-3141)", () => {
 
   // INF-4201 piece 2 (the captain's approved plan): a restarted reviewer reads its review
   // section once, at the current version, and keeps the rest of its first brief once.
+  // INF-9584 part 6: the same holds for a reviewer whose runtime's switch serves commands.
   it.each([
-    ["the builder's head moved", NEW],
-    ["the head stayed put", OLD],
-  ])("serves a restarted reviewer its brief once when %s", async (_case, head) => {
+    ["the builder's head moved", NEW, false],
+    ["the head stayed put", OLD, false],
+    ["the builder's head moved, served commands", NEW, true],
+    ["the head stayed put, served commands", OLD, true],
+  ])("serves a restarted reviewer its brief once when %s", async (_case, head, commands) => {
     const fresh = fakeCrewmate({
       sessionId: "s2",
       resume: { backend: "pi", sessionFile: "/tmp/s2.jsonl" },
     });
     const builder = fakeCrewmate();
     const reviewer = fakeCrewmate();
-    const env = setup(builder, { crewmates: [reviewer, fresh] });
+    const env = setup(builder, {
+      crewmates: [reviewer, fresh],
+      ...(commands
+        ? {
+            appToolCommands: () => true,
+            taskCommands: {
+              grant: () => ({ env: {}, path: [] }),
+              grantAppTools: () => ({ env: {}, path: [] }),
+            },
+          }
+        : {}),
+    });
     const repo = gitRepo();
     try {
       const { repo: view } = await env.repos.setup({
@@ -378,6 +446,7 @@ describe("a review bound to the version it read (INF-3141)", () => {
       expect(prompt.indexOf("This work is grounded in ")).toBeLessThan(
         prompt.indexOf(REVIEW_BRIEF_OPENING),
       );
+      expect(prompt.includes("infinitary-task-axi report")).toBe(commands);
     } finally {
       repo.dispose();
     }

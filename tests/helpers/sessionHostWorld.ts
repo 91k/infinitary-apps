@@ -318,6 +318,8 @@ export async function placed(
     commitName?: SessionHostOptions["commitName"];
     /** Which of the computer's own accounts a binding is (`OwnAccounts`). */
     accounts?: SessionHostOptions["accounts"];
+    /** Its task channel, which grants a conversation's shell its commands. */
+    commands?: SessionHostOptions["commands"];
   } = {},
 ) {
   const home = standInHome();
@@ -385,6 +387,7 @@ export async function placed(
           ...(options.leftovers ? { leftovers: options.leftovers } : {}),
           ...(options.commitName ? { commitName: options.commitName } : {}),
           ...(options.accounts ? { accounts: options.accounts } : {}),
+          ...(options.commands ? { commands: options.commands } : {}),
           ask,
           factories: {
             pi: options.toolSignal

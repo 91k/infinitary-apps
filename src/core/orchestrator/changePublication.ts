@@ -372,7 +372,12 @@ export class ChangePublication {
     const change =
       (await forge.changeFor(branch)) ??
       (!fork && branch === located.record.branch && this.context.ownBatch(taskId)
-        ? await this.context.pushedBranch(located.forge, branch, located.record.delivery)
+        ? await this.context.pushedBranch(
+            located.forge,
+            branch,
+            located.record.delivery,
+            located.repo?.workingBranch,
+          )
         : null);
     if (selectedRequest !== undefined && change && change.number !== selectedRequest)
       // i18n-exempt: a tool refusal served to the crewmate
@@ -781,7 +786,7 @@ export class ChangePublication {
               : {}),
             ...(reviewDraft ? { draft: true } : {}),
             ...(selectedRequest !== undefined ? { selectedRequest } : {}),
-            ...(input.base ? { base: input.base } : {}),
+            base: input.base?.trim() || (await this.context.workBranch(located.repo, forge)),
             ...(input.record ? { record: true } : {}),
             ...(located.repo ? { branchOrigin: () => this.context.approvedOrigin(taskId) } : {}),
             ...(read === branch ? {} : { source: read }),
@@ -808,7 +813,7 @@ export class ChangePublication {
           branch,
           title: input.title,
           body: input.body ?? "",
-          ...(input.base ? { base: input.base } : {}),
+          base: input.base?.trim() || (await this.context.workBranch(located.repo, forge)),
           ...(read === branch ? {} : { source: read }),
           ...((prerequisite && hasChangeRequests(forge.kind)) || reviewDraft
             ? { draft: true }
@@ -882,7 +887,7 @@ export class ChangePublication {
     if (kept) return kept.state === "on";
     if (!forge.reviewRequired) return false;
     try {
-      const branch = base ?? (await forge.defaultBranch());
+      const branch = base?.trim() || (await this.context.workBranch(repo, forge));
       if (!branch || !(await forge.reviewRequired(branch))) return false;
     } catch (caught) {
       if (isSignInForgeFailure(caught)) throw caught;
@@ -1008,7 +1013,7 @@ export class ChangePublication {
     if (!existsSync(repo.path)) return `${repo.name}'s folder is gone; cannot open a change there.`;
     try {
       requireNamed(input.title, "pull request title", this.options.namingRule?.() ?? null);
-      await this.validateElsewhere(record.id, repo.path, branch, forge);
+      await this.validateElsewhere(record.id, repo, branch, forge);
       const existing = await forge.changeFor(branch);
       let change: ForgeChange;
       let described = "";
@@ -1025,7 +1030,7 @@ export class ChangePublication {
           branch,
           title: input.title,
           body: input.body,
-          ...(input.base ? { base: input.base } : {}),
+          base: input.base?.trim() || (await this.context.workBranch(repo, forge)),
         });
       }
       await this.selectOpened(record, forge, change, input.base, repo);
@@ -1048,15 +1053,16 @@ export class ChangePublication {
    */
   private async validateElsewhere(
     taskId: string,
-    dir: string,
+    repo: { path: string; workingBranch?: string | null },
     branch: string,
     forge: Forge,
   ): Promise<void> {
+    const dir = repo.path;
     if (this.options.validateRange) {
       await this.options.validateRange(dir, branch, forge, branch);
       return;
     }
-    const name = await forge.defaultBranch();
+    const name = await this.context.workBranch(repo, forge);
     const head = `refs/infinitary/opened/${taskId}`;
     try {
       await git(
@@ -1245,7 +1251,7 @@ export class ChangePublication {
       !origin.name
     )
       return;
-    const base = change.base ?? asked ?? (await forge.defaultBranch());
+    const base = change.base ?? asked ?? (await this.context.workBranch(repo, forge));
     this.context.select(
       this.options.tasks.get(record.id) ?? record,
       reviewOf(

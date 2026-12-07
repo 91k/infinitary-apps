@@ -1357,6 +1357,10 @@
     "other": "{count} tasks"
   },
   "settingsProjectsTasksLabel": "Tasks",
+  "settingsProjectsWorkingBranch": "Working branch",
+  "settingsProjectsWorkingBranchDescription": "New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.",
+  "settingsProjectsWorkingBranchEmpty": "Default branch",
+  "settingsProjectsWorkingBranchInvalid": "Enter a branch name, such as staging, or leave it empty.",
   "settingsProjectsWorkspace": "Workspace",
   "settingsProjectsWorkspaceDescription": "Builds in place: no working copy and no pull request.",
   "settingsReaderApprove": "Infinitary will run this command every five minutes:",
@@ -1624,6 +1628,26 @@
   "settingsSpeedShared": "Shared across accounts that offer this speed. Otherwise, work uses Standard on the same model and account.",
   "settingsSpeedUnavailable": "{speed} · unavailable",
   "settingsSpeedUnknown": "Availability is unknown. Work uses Standard until an account confirms support.",
+  "settingsSpendAddPrices": "Add prices",
+  "settingsSpendModelNoPrice": "{model} has no price",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "one": "{count} model has no price",
+    "other": "{count} models have no price"
+  },
+  "settingsSpendMonth": "About {amount} this month, estimated",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "one": "{count} reply reported no tokens",
+    "other": "{count} replies reported no tokens"
+  },
+  "settingsSpendNoEstimate": "No estimate this month",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "one": "{count} reply had no price",
+    "other": "{count} replies had no price"
+  },
+  "settingsSpendNothing": "Nothing recorded this month",
   "settingsSteppedDownKept": "This Mac keeps its own record of that time set aside, and nothing opens it again.",
   "settingsSteppedDownLabel": "Stepped down",
   "settingsSteppedDownNothing": "Nothing: {name} had everything this Mac saved.",

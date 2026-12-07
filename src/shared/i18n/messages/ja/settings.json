@@ -1323,6 +1323,10 @@
     "other": "{count} 件のタスク"
   },
   "settingsProjectsTasksLabel": "タスク",
+  "settingsProjectsWorkingBranch": "作業ブランチ",
+  "settingsProjectsWorkingBranchDescription": "新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。",
+  "settingsProjectsWorkingBranchEmpty": "デフォルトブランチ",
+  "settingsProjectsWorkingBranchInvalid": "staging のようなブランチ名を入力するか、空のままにしてください。",
   "settingsProjectsWorkspace": "ワークスペース",
   "settingsProjectsWorkspaceDescription": "その場で作成：作業コピーもプルリクエストもありません。",
   "settingsReaderApprove": "Infinitary はこのコマンドを5分ごとに実行します:",
@@ -1590,6 +1594,23 @@
   "settingsSpeedShared": "この速度を提供するアカウント間で共通です。それ以外の場合、作業は同じモデルとアカウントで標準の速度を使います。",
   "settingsSpeedUnavailable": "{speed} · 利用不可",
   "settingsSpeedUnknown": "利用できるかどうかは不明です。アカウントが対応を確認するまで、作業は標準の速度を使います。",
+  "settingsSpendAddPrices": "価格を追加",
+  "settingsSpendModelNoPrice": "{model}に価格がありません",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "other": "{count}件のモデルに価格がありません"
+  },
+  "settingsSpendMonth": "今月は約{amount}(推定)",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "other": "{count}件の返答がトークン数を返しませんでした"
+  },
+  "settingsSpendNoEstimate": "今月の推定はありません",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "other": "{count}件の返答に価格がありませんでした"
+  },
+  "settingsSpendNothing": "今月の記録はありません",
   "settingsSteppedDownKept": "この Mac はその間の自分の記録を別に取っておき、二度と開きません。",
   "settingsSteppedDownLabel": "引き渡し済み",
   "settingsSteppedDownNothing": "ありません。{name} はこの Mac が保存した内容をすべて持っていました。",

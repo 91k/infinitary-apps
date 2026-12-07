@@ -150,6 +150,17 @@ describe("forming a batch", () => {
     }
   });
 
+  it("offers the batch onto the project's working branch", async () => {
+    const home = setup();
+    home.repos.configure(REPO, { workingBranch: "staging" });
+    const staging = "c4e1a9b27d6f8031a5c7e9b1d3f5a7c9e1b3d5f7";
+    home.host.branches.set("staging", staging);
+    home.approve(PARSER);
+    await home.pass();
+    expect(home.host.offeredOnto).toEqual(["staging"]);
+    expect(home.open().base).toBe(staging);
+  });
+
   it("combines the whole line into one pull request, one commit for each change, in approval order", async () => {
     const home = await batchOfTwo();
     expect([...home.host.pulls.keys()]).toEqual([31]);

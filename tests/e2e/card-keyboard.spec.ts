@@ -14,7 +14,7 @@ import { cardBody, cardBodySelector, frameGesturesDecided } from "./frames";
 import { launchApp } from "./launch";
 import { pressPointer, resizeWindow } from "./layout";
 import { promptInput } from "./prompt";
-import { keySummary, linkedTaskKeys, recordCard } from "./rails";
+import { framedKeyPart, keySummary, linkedTaskKeys, recordCard } from "./rails";
 import {
   cardLeave,
   cardReply,
@@ -491,14 +491,15 @@ test("focus that leaves a card's field or picture comes back to it, caret and al
     });
 
     await test.step("a task key the keyboard rests on opens its summary, and Escape lets it go", async () => {
-      // Back up the body: the first picture, the note, the question, the key.
+      // Back up the body: the first picture, the note, the question, the key's number part.
       for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+Tab");
-      await expect(linkedTaskKeys(frame).first()).toBeFocused();
+      const number = framedKeyPart(linkedTaskKeys(frame).first(), "number");
+      await expect(number).toBeFocused();
       await expect(keySummary(page)).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(keySummary(page)).toBeHidden();
       // That Escape let the summary go, and nothing more.
-      await expect(linkedTaskKeys(frame).first()).toBeFocused();
+      await expect(number).toBeFocused();
     });
 
     await test.step("Escape in the body leaves it for the card, and Tab goes back in", async () => {
@@ -751,7 +752,7 @@ test("a task key the keyboard brings into view opens its summary when the window
 
     try {
       await page.keyboard.press("Shift+Tab");
-      await expect(key).toBeFocused();
+      await expect(framedKeyPart(key, "number")).toBeFocused();
       await expect.poll(async () => (await held()).released).toBe(true);
       expect((await held()).held).toBeGreaterThan(0);
       await expect(keySummary(page)).toBeVisible();

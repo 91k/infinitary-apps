@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Anzeigename";
 "accountsCustomApiPriceOutput" = "Ausgabe";
 "accountsCustomApiPriceTitle" = "Name und Preis";
+"accountsCustomApiProfileRefused" = "Der Server hat die Einstellungen abgelehnt, die %1$@ sendet, und ohne sie geantwortet.";
+"accountsCustomApiProfileRefusedSaid" = "Der Server hat die Einstellungen abgelehnt, die %1$@ sendet, und ohne sie geantwortet. Er sagt: „%2$@“";
 "accountsCustomApiProfileSizes" = "Der Server nennt für dieses Modell keine Größen. Das Profil %3$@ nennt %1$@ Kontext- und %2$@ Ausgabe-Tokens; die eigenen Grenzen deines Servers können niedriger sein.";
 "accountsCustomApiProfilesFailed" = "Die Fähigkeitsprofile konnten nicht gelesen werden. Schließ dieses Formular und öffne es erneut, um es noch einmal zu versuchen.";
 "accountsCustomApiProtocol" = "API-Protokoll";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Arbeit stoppen und trennen";
 "accountsCustomApiStorage" = "Die Speicher-Standards dieses Servers zulassen. Sonst bitten Anfragen den Server, Antworten nicht zu speichern; damit darf er sie behalten. Auf dem Server gespeicherte Unterhaltungen werden nicht verwendet.";
 "accountsCustomApiTestSlow" = "%1$@ hat zu lange gebraucht, um auf den Test zu antworten.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ hat zu lange gebraucht, um auf den Test zu antworten, bei Denkaufwand %1$@, Stufe %4$@ von %2$@.";
 "accountsCustomApiThisModel" = "Dieses Modell";
 "accountsCustomApiThisModelLower" = "dieses Modell";
 "accountsCustomApiTokenCommand" = "Token-Befehl";
@@ -1418,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ hat %2$@ frei, und der Umzug braucht etwa %3$@. Gib dort zuerst etwa %4$@ frei.";
 "devicesMoveSpaceHere" = "%1$@ hat %2$@ frei und braucht etwa %3$@, um den Umzug vorzubereiten. Gib auf %1$@ zuerst etwa %4$@ frei.";
 "devicesMoveStoppedAnswering" = "%1$@ hat nicht mehr geantwortet, während Infinitary ihn geprüft hat. Versuch es gleich noch einmal.";
+"devicesMoveWaitingInCopy" = "%1$@ ist nicht erreichbar, also wartet die Kopie darauf. Sie macht dort weiter, wo sie aufgehört hat, sobald %1$@ wieder da ist.";
 "devicesNearbyPort" = "Port";
 "devicesNearbyPortPlaceholder" = "Port 22";
 "devicesNearbyRemoteLoginOn" = "Dort muss „Entfernte Anmeldung“ aktiviert sein.";
@@ -3337,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ in einem Klon von %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ in %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ in einem neuen Projekt?";
+"projectsWorkingBranchMissing" = "%1$@ ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.";
+"projectsWorkingBranchUpdate" = "%2$@ muss aktualisiert werden, bevor neue Arbeit von %1$@ starten kann.";
 "recordAgeJustNow" = "gerade eben";
 "recordAgeShortDays" = "%1$@ Tg.";
 "recordAgeShortHours" = "%1$@ Std.";
@@ -4865,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Dieses Projekt gibt es nicht mehr, daher wurde nichts gesendet.";
 "settingsProjectsTagsSuggestWords" = "Schlag Tags für %1$@ vor";
 "settingsProjectsTasksLabel" = "Aufgaben";
+"settingsProjectsWorkingBranch" = "Arbeitsbranch";
+"settingsProjectsWorkingBranchDescription" = "Neue Arbeit beginnt auf diesem Branch, wird mit ihm auf den neuesten Stand gebracht und ihm vorgeschlagen. Leer lassen, um den Standardbranch des Projekts zu verwenden.";
+"settingsProjectsWorkingBranchEmpty" = "Standardbranch";
+"settingsProjectsWorkingBranchInvalid" = "Geben Sie einen Branchnamen ein, zum Beispiel staging, oder lassen Sie das Feld leer.";
 "settingsProjectsWorkspace" = "Arbeitsbereich";
 "settingsProjectsWorkspaceDescription" = "Baut direkt im Ordner: keine Arbeitskopie und kein Pull Request.";
 "settingsReaderApprove" = "Infinitary führt diesen Befehl alle fünf Minuten aus:";
@@ -5132,6 +5142,11 @@
 "settingsSpeedShared" = "Gilt für alle Konten, die dieses Tempo anbieten. Sonst nutzt die Arbeit Standard mit demselben Modell und Konto.";
 "settingsSpeedUnavailable" = "%1$@ · nicht verfügbar";
 "settingsSpeedUnknown" = "Die Verfügbarkeit ist unbekannt. Die Arbeit nutzt Standard, bis ein Konto die Unterstützung bestätigt.";
+"settingsSpendAddPrices" = "Preise eintragen";
+"settingsSpendModelNoPrice" = "%1$@ hat keinen Preis";
+"settingsSpendMonth" = "Etwa %1$@ diesen Monat, geschätzt";
+"settingsSpendNoEstimate" = "Diesen Monat keine Schätzung";
+"settingsSpendNothing" = "Diesen Monat nichts erfasst";
 "settingsSteppedDownKept" = "Dieser Mac legt sein eigenes Protokoll dieser Zeit beiseite, und nichts öffnet es wieder.";
 "settingsSteppedDownLabel" = "Abgegeben";
 "settingsSteppedDownNothing" = "Nichts: %1$@ hatte alles, was dieser Mac speicherte.";

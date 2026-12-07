@@ -152,6 +152,13 @@ export const homeMoveFactsSchema = z.object({
    * from a computer without the change.
    */
   secrets: z.object({ lock: z.boolean(), own: z.boolean() }).optional(),
+  /**
+   * Bytes that earlier moves which never reached the stop left in its
+   * holding folder (`home-move-resume`): a new move takes what still matches
+   * and the rest goes once a move arrives or is cancelled, so the Ready list
+   * counts them as room. Absent from a computer without the change.
+   */
+  leftBytes: z.number().int().nonnegative().optional(),
 });
 export type HomeMoveFacts = z.infer<typeof homeMoveFactsSchema>;
 
@@ -161,6 +168,7 @@ export const HOME_ARRIVE_ORDER = "inf:home:arrive";
 export const HOME_ABANDON_ORDER = "inf:home:abandon";
 export const HOME_LOCK_ORDER = "inf:home:lock";
 export const HOME_PACK_ORDER = "inf:home:pack";
+export const HOME_HOLDS_ORDER = "inf:home:holds";
 
 /**
  * Small files crossing many to an order, and a large file's pieces with
@@ -169,6 +177,15 @@ export const HOME_PACK_ORDER = "inf:home:pack";
  * moves only to a computer whose hello lists it.
  */
 export const HOME_MOVE_PACKS_CHANGE = "home-move-packs";
+
+/**
+ * A move picking up what an earlier unfinished one left (docs/devices.md,
+ * "Out of reach before the stop", "What an earlier move left"): the contract
+ * change's name (`src/shared/contract-changes/home-move-resume.md`). A home
+ * asks `inf:home:holds`, and sends `cancelled` with its abandon, only to a
+ * computer whose hello lists it.
+ */
+export const HOME_MOVE_RESUME_CHANGE = "home-move-resume";
 
 /** How many orders of a move's copy are on their way at once, unanswered. */
 export const HOME_MOVE_ORDERS_IN_FLIGHT = 8;
@@ -254,6 +271,24 @@ export const homeMoveOrders = {
     response: z.object({ kept: z.number().int().nonnegative() }),
   },
   /**
+   * Which of these files the destination lacks for this move, by their place
+   * in the list, as a kept copy's `inf:standby:lacks` answers
+   * (`home-move-resume`). A file this move already kept whole is not lacking;
+   * one an earlier move that never reached the stop left there with the same
+   * path, size and SHA-256 is taken into this move and is not lacking
+   * either; one left there with other bytes is removed.
+   */
+  [HOME_HOLDS_ORDER]: {
+    effect: "change",
+    request: z.tuple([
+      z.object({
+        move: homeMoveIdSchema,
+        files: z.array(recordFileSchema).min(1).max(FILES_PER_ORDER),
+      }),
+    ]),
+    response: z.object({ lacks: z.array(z.number().int().nonnegative()) }),
+  },
+  /**
    * The move's commit: the destination checks every file the manifest names,
    * puts the record in place as its own with the next home number, and
    * starts its first mate. Asked again after it answered, it answers the same.
@@ -297,7 +332,11 @@ export const homeMoveOrders = {
    */
   [HOME_ABANDON_ORDER]: {
     effect: "change",
-    request: z.tuple([z.object({ move: homeMoveIdSchema })]),
+    /**
+     * `cancelled`, the captain cancelled the move (`home-move-resume`): every
+     * folder an earlier unfinished move left there goes too.
+     */
+    request: z.tuple([z.object({ move: homeMoveIdSchema, cancelled: z.boolean().optional() })]),
     /**
      * `dropped` once nothing of the move is in place there: false while its
      * arrive still runs, or once it arrived, so the old home never starts its

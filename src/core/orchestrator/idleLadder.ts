@@ -12,8 +12,8 @@ import { standingDependencyWaits } from "../tasks/dependencyWaits";
 import { builtOnRows } from "../tasks/taskQuery";
 import { TaskService } from "../tasks/taskService";
 import { cardEmitter } from "./cardEmit";
-import { type CarefulReviewOwed, type CommittedVersion, carefulReviewOwed } from "./carefulReview";
-import type { CrewTurn } from "./crewTurn";
+import { type CarefulReviewOwed, carefulReviewOwed } from "./carefulReview";
+import type { TaskRuntime } from "./crewRuntime";
 import { crewHoldWays, idleStallWays } from "./holds";
 import { AccountHolds, type AccountServeability, type TaskAccount } from "./idleAccountHolds";
 import { DependencySteers, type TaskWait } from "./idleDependencySteers";
@@ -135,15 +135,9 @@ export type IdleLadderHost = Pick<
   inbox: InboxStore;
   /** Guidance on the task's lane a turn will serve, inside its bound (`CrewFacts.servesTurn`). */
   servesTurn(taskId: string, now: number): boolean;
-  runtime(taskId: string):
-    | {
-        turn: CrewTurn;
-        crewmate: string;
-        answeredAt?: number;
-        failedAt?: number;
-        committed?: CommittedVersion;
-      }
-    | undefined;
+  runtime(
+    taskId: string,
+  ): Pick<TaskRuntime, "turn" | "crewmate" | "answeredAt" | "failedAt" | "committed"> | undefined;
   hasRunningJobs?: (taskId: string) => boolean;
   oldestRunningJob?: (taskId: string) => RunningJob | undefined;
   oldestBoundJob?: (taskId: string, now: number) => BoundJob | undefined;

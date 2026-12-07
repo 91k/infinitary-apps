@@ -17,29 +17,54 @@ import { openInMemoryDatabase } from "./db";
 import { localDate, type UsageNames, UsageStore } from "./usageStore";
 
 describe("UsageStore", () => {
-  it("keeps known Bedrock spend alongside genuinely unpriced requests (INF-3451)", () => {
+  // INF-3451 (Bedrock's month) and INF-9941's plan, part 1: a pay-per-use
+  // account's month counts a record with no price or no counts, never as free.
+  it("keeps an account's known month spend beside its unpriced and uncounted records", () => {
     const store = new UsageStore(openInMemoryDatabase());
     const now = new Date(2026, 10, 18).getTime();
     const model = { provider: "amazon-bedrock", id: "test-claude" };
-    const record = (accountId: string, at: number, cost?: number) =>
+    const record = (
+      accountId: string,
+      at: number,
+      cost?: number,
+      counted = true,
+      costSource: "listed-prices" | "reported" = "listed-prices",
+    ) =>
       store.record({
         taskId: "bedrock-estimate",
         accountId,
         model,
         at,
         usage: {
-          input: 5,
-          ...(cost !== undefined ? { cost, costSource: "listed-prices" as const } : {}),
+          ...(counted ? { input: 5 } : {}),
+          ...(cost !== undefined ? { cost, costSource } : {}),
         },
       });
-    const estimate = () => store.monthlyAccountEstimate("bedrock", model.provider, now);
+    const month = () => store.monthlySpend(now).find((row) => row.accountId === "bedrock");
     record("other-bedrock", now, 1);
     record("bedrock", new Date(2026, 9, 31).getTime(), 2);
-    expect(estimate()).toEqual({ cost: null, partial: false });
+    expect(month()).toBeUndefined();
     record("bedrock", now);
-    expect(estimate()).toEqual({ cost: null, partial: true });
+    // A zero a reply reported, not one listed prices worked out, is no price
+    // (`PRICED_RECORD`), as Usage reads it.
+    record("bedrock", now, 0, true, "reported");
+    expect(month()).toEqual({
+      accountId: "bedrock",
+      cost: null,
+      records: 2,
+      unpriced: 2,
+      uncounted: 0,
+    });
     record("bedrock", now, 0.17);
-    expect(estimate()).toEqual({ cost: 0.17, partial: true });
+    record("bedrock", now, undefined, false);
+    expect(month()).toEqual({
+      accountId: "bedrock",
+      cost: 0.17,
+      records: 4,
+      unpriced: 2,
+      uncounted: 1,
+    });
+    expect(store.monthlySpend(now).find((row) => row.accountId === "other-bedrock")?.cost).toBe(1);
   });
 
   it("reads saved retrieval alongside older research, unclear and absent shapes", () => {

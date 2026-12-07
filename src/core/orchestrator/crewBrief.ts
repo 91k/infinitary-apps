@@ -9,6 +9,11 @@ import type { Rigor } from "@shared/rigor";
 import type { RunbookFacts } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
 import { attachmentPath, loadImages } from "../attachments";
+import {
+  type AppToolWordsMode,
+  renderKeptAppToolMentions,
+  withAppToolWords,
+} from "../axi/appToolWords";
 import { CONTRIBUTION_DELIVERY_WORDS } from "../forge";
 import { renderBriefKnowledge, renderReferenceImport, savedKnowledge } from "../knowledge/context";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
@@ -148,6 +153,8 @@ export type CrewBriefHost = {
   backendOf(taskId: string): string | undefined;
   /** The notes section of a crewmate an automation's run started (docs/automation.md, "A rule's notes"). */
   ruleNotesSection?(taskId: string): Promise<string | undefined>;
+  /** How the task's conversation names the app's tools, which its brief names them in. */
+  wordsOf?(taskId: string): AppToolWordsMode;
 };
 
 /**
@@ -257,14 +264,33 @@ export class CrewBrief {
    * it starts. It answers in pieces, each report it copied marked as its
    * event, for the receipt (`TaskService.recordBrief`).
    */
-  async mintBrief(
+  mintBrief(
     taskId: string,
-    brief: string,
+    /** The brief, or how to write it, in the words its conversation names the app's tools in. */
+    brief: string | (() => string),
     repoId: string | null,
     pictures = "",
     // Whether this start's working copy begins at its branch_from source,
     // the base the start chose: an approved base or a review's version wins.
     fromSource = false,
+  ): Promise<BriefPart[]> {
+    return withAppToolWords(this.host.wordsOf?.(taskId) ?? "tools", () =>
+      this.mintInWords(
+        taskId,
+        typeof brief === "function" ? brief() : brief,
+        repoId,
+        pictures,
+        fromSource,
+      ),
+    );
+  }
+
+  private async mintInWords(
+    taskId: string,
+    brief: string,
+    repoId: string | null,
+    pictures: string,
+    fromSource: boolean,
   ): Promise<BriefPart[]> {
     const sections: BriefPart[][] = [];
     // The captain's pictures sit right under the captain's words.
@@ -301,7 +327,8 @@ export class CrewBrief {
         : undefined;
     if (inherited) sections.push([inheritedOverrideWords(inherited.override, inherited.from)]);
     const deliverable = deliverableOf(record);
-    let base = brief;
+    // A brief another task's turn filed for this one is read in this one's words.
+    let base = renderKeptAppToolMentions(brief);
     // Whatever the brief was rendered from: a crewmate's follow-up has no
     // intent, and its tools follow the deliverable all the same (FI3-598).
     if (deliverable === "answer") {
@@ -491,6 +518,16 @@ export class CrewBrief {
    * (`TaskCapture.commitBrief`), after every wait `mintBrief` makes.
    */
   withAudience(taskId: string, parts: readonly BriefPart[], crewAnswer: boolean): BriefPart[] {
+    return withAppToolWords(this.host.wordsOf?.(taskId) ?? "tools", () =>
+      this.audienceInWords(taskId, parts, crewAnswer),
+    );
+  }
+
+  private audienceInWords(
+    taskId: string,
+    parts: readonly BriefPart[],
+    crewAnswer: boolean,
+  ): BriefPart[] {
     const kind = this.options.tasks.get(taskId)?.shape?.kind;
     const worded: BriefPart[] = [];
     for (const part of parts) {

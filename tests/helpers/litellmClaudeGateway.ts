@@ -25,6 +25,16 @@ export type LitellmGatewayOptions = {
   /** Streams a redacted_thinking block after the signed one. */
   redacted?: boolean;
   /**
+   * Passes every top-level field OpenAI's format does not name through to
+   * Claude's own request, where Anthropic's validator refuses a key it does not
+   * know with "<key>: Extra inputs are not permitted", as INF-9893's lab found
+   * a company gateway in front of Claude on Bedrock doing. Absent, the gateway
+   * drops such fields.
+   */
+  strict?: boolean;
+  /** Top-level fields refused as unknown even where `strict` would map them. */
+  refuses?: readonly string[];
+  /**
    * The reply to a request that is not Save's check. Absent, every request is
    * answered as Save's check is: a firstmate_echo call, then the check text.
    */
@@ -39,6 +49,27 @@ export type ChatMessage = {
   thinking_blocks?: { type: string; thinking?: string; signature?: string; data?: string }[];
   [key: string]: unknown;
 };
+
+/** The fields LiteLLM maps from OpenAI's Chat format; with `strict`, every other one reaches Claude. */
+const OPENAI_FIELDS = new Set([
+  "model",
+  "messages",
+  "stream",
+  "stream_options",
+  "max_tokens",
+  "max_completion_tokens",
+  "tools",
+  "tool_choice",
+  "temperature",
+  "top_p",
+  "stop",
+  "n",
+  "user",
+  "reasoning_effort",
+  "parallel_tool_calls",
+]);
+/** What Claude's own request takes, so a strict gateway passes it through unrefused. */
+const CLAUDE_FIELDS = new Set(["system", "thinking", "output_config", "metadata", "top_k"]);
 
 export const CHECK_TEXT = "FIRSTMATE_CUSTOM_API_OK";
 export const THOUGHT_PIECES = ["The check asks me ", "to call the echo tool."] as const;
@@ -107,6 +138,12 @@ export async function startLitellmGateway(
         res.end(JSON.stringify({ error: { message: "no route" } }));
         return;
       }
+      const unknown = Object.keys(body).find(
+        (key) =>
+          options.refuses?.includes(key) ||
+          (options.strict && !OPENAI_FIELDS.has(key) && !CLAUDE_FIELDS.has(key)),
+      );
+      if (unknown) return refuse(res, `${unknown}: Extra inputs are not permitted`);
       const id = ++n;
       const effort = body.reasoning_effort;
       const thinks = effort ? effort !== "none" : Boolean(options.thinksByDefault);

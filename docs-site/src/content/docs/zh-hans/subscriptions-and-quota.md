@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -31,7 +31,7 @@ source:
   "#your-organizations-certificates":
     "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "702798c5e936302b"
+    "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -147,7 +147,11 @@ Antigravity 的 Orchestrator 模型只能在 Antigravity 内使用，因此不�
 
 列表顶部的 **刷新** 会重新读取每项额度。
 Infinitary 不会读取 OpenRouter 或没有额度读取器的自定义 API 的额度，这一行会说明这一点。
-Amazon Bedrock 在你的 AWS 账户上按用量计费；它的行显示根据 Infinitary 记录的工作得出的本月估算。
+Amazon Bedrock 在你的 AWS 账户上按用量计费。
+OpenRouter、Amazon Bedrock 以及每个没有额度读取器的自定义 API，都会显示本自然月的花费，由 Infinitary 根据它在你任一台电脑上记录的工作估算。
+这一行会计数没有价格或未报告 token 数的回复，绝不把它们当作免费。
+当自定义 API 的某个模型没有价格时，这一行会写出它的名字，**添加价格** 会在 **编辑** 中打开该模型的 **名称和价格**。
+估算只是参考，不是账单：以服务商的账单为准。
 
 ### 通过中转服务使用 Claude Code 访问 {#claude-code-access-through-a-hub}
 
@@ -280,6 +284,8 @@ Infinitary 会列出文件中的每个 CA 证书，并说明它排除的每个�
 选择 **模型默认 · 不发送任何设置** 可跳过查找。选择它或未找到设置时，Infinitary 都不会发送推理设置。
 这时 **模型** 看板把它的推理显示为 **模型默认**：模型是否推理由它的服务器决定。
 如果 **保存** 时看到模型仍在推理，它那一行会显示 **自行推理**。
+如果你的服务器拒绝了模型的 **推理配置** 发送的设置，但去掉这些设置后有回复，**保存** 会在该模型的推理下方说明这一点，并保留你选的配置。
+在那里按 **检查时查找**，让保存改为查找服务器遵循的设置；由于有回复的那次请求没有发送缓存设置，**缓存保留** 随之变为 **无**。
 
 **缓存保留** 只提供模型的协议和 **推理配置** 允许的选项，下方的一行会说明其他选项为何不可用。
 在 Chat Completions 或 Responses 上，**短** 和 **长** 需要一个在该协议上缓存的推理配置，不过服务器仍可能自行缓存；在 Anthropic Messages 上，**长** 需要一个支持一小时缓存的推理配置；所选推理配置缺少某个选项时，也会说明。

@@ -5,6 +5,7 @@ import { deviceLabel, deviceRunsWork } from "@shared/devices";
 import {
   HOME_MOVE_CHANGE,
   HOME_MOVE_PACKS_CHANGE,
+  HOME_MOVE_RESUME_CHANGE,
   HOME_MOVE_SECRETS_CHANGE,
 } from "@shared/homeMove";
 import { forgeSignInHost } from "@shared/integrations";
@@ -124,6 +125,8 @@ export function outgoingHomeMove(
       [HOME_MOVE_CHANGE, HOME_MOVE_PACKS_CHANGE].every(
         (change) => services.workDevices.version(deviceId)?.changes?.includes(change) ?? false,
       ),
+    speaksResume: (deviceId) =>
+      services.workDevices.version(deviceId)?.changes?.includes(HOME_MOVE_RESUME_CHANGE) ?? false,
     homeNumber: () => services.devices.homeNumber(),
     raiseHomeNumber: (homeNumber) => services.devices.raiseHomeNumber(homeNumber),
     homeKey: () => services.devices.identity().pin,

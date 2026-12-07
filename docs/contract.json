@@ -5311,6 +5311,11 @@
                 "from"
               ]
             },
+            "workingBranch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 250
+            },
             "batchesOffered": {
               "type": "boolean"
             },
@@ -7516,6 +7521,11 @@
                   "from"
                 ]
               },
+              "workingBranch": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              },
               "batchesOffered": {
                 "type": "boolean"
               },
@@ -8115,6 +8125,18 @@
               },
               "reviewGate": {
                 "type": "boolean"
+              },
+              "workingBranch": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "additionalProperties": false
@@ -10078,6 +10100,11 @@
               "at",
               "from"
             ]
+          },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
           },
           "batchesOffered": {
             "type": "boolean"
@@ -12171,6 +12198,11 @@
               "at",
               "from"
             ]
+          },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
           },
           "batchesOffered": {
             "type": "boolean"
@@ -22330,6 +22362,11 @@
               "from"
             ]
           },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
+          },
           "batchesOffered": {
             "type": "boolean"
           },
@@ -22931,6 +22968,49 @@
                                   "windows"
                                 ]
                               }
+                            },
+                            "spend": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "accountId": {
+                                    "type": "string"
+                                  },
+                                  "cost": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "records": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "unpriced": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "uncounted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "accountId",
+                                  "cost",
+                                  "records",
+                                  "unpriced",
+                                  "uncounted"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -23509,6 +23589,9 @@
                                 "checkedOnHome": {
                                   "type": "boolean"
                                 },
+                                "unpriced": {
+                                  "type": "boolean"
+                                },
                                 "state": {
                                   "type": "string",
                                   "enum": [
@@ -23563,6 +23646,41 @@
                                   "type": "integer",
                                   "minimum": 0,
                                   "maximum": 9007199254740991
+                                },
+                                "settingsRefused": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "timedOutAt": {
+                                  "type": "object",
+                                  "properties": {
+                                    "level": {
+                                      "type": "string",
+                                      "enum": [
+                                        "minimal",
+                                        "low",
+                                        "medium",
+                                        "high",
+                                        "xhigh",
+                                        "max"
+                                      ]
+                                    },
+                                    "reached": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    },
+                                    "levels": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    }
+                                  },
+                                  "required": [
+                                    "level",
+                                    "reached",
+                                    "levels"
+                                  ]
                                 }
                               },
                               "required": [
@@ -25691,6 +25809,9 @@
                     "checkedOnHome": {
                       "type": "boolean"
                     },
+                    "unpriced": {
+                      "type": "boolean"
+                    },
                     "state": {
                       "type": "string",
                       "enum": [
@@ -25745,6 +25866,41 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "settingsRefused": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "timedOutAt": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ]
+                        },
+                        "reached": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        },
+                        "levels": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        }
+                      },
+                      "required": [
+                        "level",
+                        "reached",
+                        "levels"
+                      ]
                     }
                   },
                   "required": [
@@ -26254,6 +26410,9 @@
                 "checkedOnHome": {
                   "type": "boolean"
                 },
+                "unpriced": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -26308,6 +26467,41 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "settingsRefused": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -26823,6 +27017,9 @@
                 "checkedOnHome": {
                   "type": "boolean"
                 },
+                "unpriced": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -26877,6 +27074,41 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "settingsRefused": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -27287,6 +27519,9 @@
                 "checkedOnHome": {
                   "type": "boolean"
                 },
+                "unpriced": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -27341,6 +27576,41 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "settingsRefused": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -39776,6 +40046,9 @@
                     "checkedOnHome": {
                       "type": "boolean"
                     },
+                    "unpriced": {
+                      "type": "boolean"
+                    },
                     "state": {
                       "type": "string",
                       "enum": [
@@ -39830,6 +40103,41 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "settingsRefused": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "timedOutAt": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ]
+                        },
+                        "reached": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        },
+                        "levels": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        }
+                      },
+                      "required": [
+                        "level",
+                        "reached",
+                        "levels"
+                      ]
                     }
                   },
                   "required": [
@@ -40677,6 +40985,9 @@
                 "checkedOnHome": {
                   "type": "boolean"
                 },
+                "unpriced": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -40731,6 +41042,41 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "settingsRefused": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -41142,6 +41488,9 @@
                 "checkedOnHome": {
                   "type": "boolean"
                 },
+                "unpriced": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -41196,6 +41545,41 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "settingsRefused": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -41705,6 +42089,9 @@
                 "checkedOnHome": {
                   "type": "boolean"
                 },
+                "unpriced": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -41759,6 +42146,41 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "settingsRefused": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -42167,6 +42589,9 @@
                 "checkedOnHome": {
                   "type": "boolean"
                 },
+                "unpriced": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "string",
                   "enum": [
@@ -42221,6 +42646,41 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "settingsRefused": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -43317,6 +43777,9 @@
                   "checkedOnHome": {
                     "type": "boolean"
                   },
+                  "unpriced": {
+                    "type": "boolean"
+                  },
                   "state": {
                     "type": "string",
                     "enum": [
@@ -43371,6 +43834,41 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "settingsRefused": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [
@@ -55325,6 +55823,49 @@
                     "windows"
                   ]
                 }
+              },
+              "spend": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "cost": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "records": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "unpriced": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "uncounted": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "accountId",
+                    "cost",
+                    "records",
+                    "unpriced",
+                    "uncounted"
+                  ]
+                }
               }
             },
             "required": [
@@ -55509,6 +56050,49 @@
                     "windows"
                   ]
                 }
+              },
+              "spend": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "cost": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "records": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "unpriced": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "uncounted": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "accountId",
+                    "cost",
+                    "records",
+                    "unpriced",
+                    "uncounted"
+                  ]
+                }
               }
             },
             "required": [
@@ -55691,6 +56275,49 @@
                     "status",
                     "stale",
                     "windows"
+                  ]
+                }
+              },
+              "spend": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountId": {
+                      "type": "string"
+                    },
+                    "cost": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "records": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "unpriced": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "uncounted": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "accountId",
+                    "cost",
+                    "records",
+                    "unpriced",
+                    "uncounted"
                   ]
                 }
               }
@@ -135363,6 +135990,49 @@
                             "windows"
                           ]
                         }
+                      },
+                      "spend": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "accountId": {
+                              "type": "string"
+                            },
+                            "cost": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "records": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "unpriced": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "uncounted": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "accountId",
+                            "cost",
+                            "records",
+                            "unpriced",
+                            "uncounted"
+                          ]
+                        }
                       }
                     },
                     "required": [
@@ -135945,6 +136615,9 @@
                           "checkedOnHome": {
                             "type": "boolean"
                           },
+                          "unpriced": {
+                            "type": "boolean"
+                          },
                           "state": {
                             "type": "string",
                             "enum": [
@@ -135999,6 +136672,41 @@
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "settingsRefused": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "timedOutAt": {
+                            "type": "object",
+                            "properties": {
+                              "level": {
+                                "type": "string",
+                                "enum": [
+                                  "minimal",
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "xhigh",
+                                  "max"
+                                ]
+                              },
+                              "reached": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "levels": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              }
+                            },
+                            "required": [
+                              "level",
+                              "reached",
+                              "levels"
+                            ]
                           }
                         },
                         "required": [
@@ -141639,6 +142347,49 @@
                 "status",
                 "stale",
                 "windows"
+              ]
+            }
+          },
+          "spend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string"
+                },
+                "cost": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "records": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "unpriced": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "uncounted": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "accountId",
+                "cost",
+                "records",
+                "unpriced",
+                "uncounted"
               ]
             }
           }
@@ -153256,6 +154007,49 @@
                                   "windows"
                                 ]
                               }
+                            },
+                            "spend": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "accountId": {
+                                    "type": "string"
+                                  },
+                                  "cost": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "records": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "unpriced": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "uncounted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "accountId",
+                                  "cost",
+                                  "records",
+                                  "unpriced",
+                                  "uncounted"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -153834,6 +154628,9 @@
                                 "checkedOnHome": {
                                   "type": "boolean"
                                 },
+                                "unpriced": {
+                                  "type": "boolean"
+                                },
                                 "state": {
                                   "type": "string",
                                   "enum": [
@@ -153888,6 +154685,41 @@
                                   "type": "integer",
                                   "minimum": 0,
                                   "maximum": 9007199254740991
+                                },
+                                "settingsRefused": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "timedOutAt": {
+                                  "type": "object",
+                                  "properties": {
+                                    "level": {
+                                      "type": "string",
+                                      "enum": [
+                                        "minimal",
+                                        "low",
+                                        "medium",
+                                        "high",
+                                        "xhigh",
+                                        "max"
+                                      ]
+                                    },
+                                    "reached": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    },
+                                    "levels": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    }
+                                  },
+                                  "required": [
+                                    "level",
+                                    "reached",
+                                    "levels"
+                                  ]
                                 }
                               },
                               "required": [
@@ -155292,6 +156124,49 @@
                                   "windows"
                                 ]
                               }
+                            },
+                            "spend": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "accountId": {
+                                    "type": "string"
+                                  },
+                                  "cost": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "records": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "unpriced": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "uncounted": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "accountId",
+                                  "cost",
+                                  "records",
+                                  "unpriced",
+                                  "uncounted"
+                                ]
+                              }
                             }
                           },
                           "required": [
@@ -155874,6 +156749,9 @@
                                 "checkedOnHome": {
                                   "type": "boolean"
                                 },
+                                "unpriced": {
+                                  "type": "boolean"
+                                },
                                 "state": {
                                   "type": "string",
                                   "enum": [
@@ -155928,6 +156806,41 @@
                                   "type": "integer",
                                   "minimum": 0,
                                   "maximum": 9007199254740991
+                                },
+                                "settingsRefused": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
+                                "timedOutAt": {
+                                  "type": "object",
+                                  "properties": {
+                                    "level": {
+                                      "type": "string",
+                                      "enum": [
+                                        "minimal",
+                                        "low",
+                                        "medium",
+                                        "high",
+                                        "xhigh",
+                                        "max"
+                                      ]
+                                    },
+                                    "reached": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    },
+                                    "levels": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    }
+                                  },
+                                  "required": [
+                                    "level",
+                                    "reached",
+                                    "levels"
+                                  ]
                                 }
                               },
                               "required": [
@@ -156858,6 +157771,9 @@
                         "minLength": 1,
                         "maxLength": 64
                       }
+                    },
+                    "appCommands": {
+                      "type": "boolean"
                     },
                     "resume": {
                       "type": "string",
@@ -158401,6 +159317,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 255
+                },
+                "workingBranch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
                 }
               },
               "required": [
@@ -158741,6 +159662,11 @@
                 },
                 "freshReading": {
                   "type": "boolean"
+                },
+                "workingBranch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
                 }
               },
               "required": [
@@ -160046,6 +160972,49 @@
                           "windows"
                         ]
                       }
+                    },
+                    "spend": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "accountId": {
+                            "type": "string"
+                          },
+                          "cost": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "records": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "unpriced": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "uncounted": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "accountId",
+                          "cost",
+                          "records",
+                          "unpriced",
+                          "uncounted"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -160628,6 +161597,9 @@
                         "checkedOnHome": {
                           "type": "boolean"
                         },
+                        "unpriced": {
+                          "type": "boolean"
+                        },
                         "state": {
                           "type": "string",
                           "enum": [
@@ -160682,6 +161654,41 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "settingsRefused": {
+                          "type": "boolean",
+                          "const": true
+                        },
+                        "timedOutAt": {
+                          "type": "object",
+                          "properties": {
+                            "level": {
+                              "type": "string",
+                              "enum": [
+                                "minimal",
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh",
+                                "max"
+                              ]
+                            },
+                            "reached": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "levels": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            }
+                          },
+                          "required": [
+                            "level",
+                            "reached",
+                            "levels"
+                          ]
                         }
                       },
                       "required": [
@@ -162556,6 +163563,9 @@
                       "checkedOnHome": {
                         "type": "boolean"
                       },
+                      "unpriced": {
+                        "type": "boolean"
+                      },
                       "state": {
                         "type": "string",
                         "enum": [
@@ -162610,6 +163620,41 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 9007199254740991
+                      },
+                      "settingsRefused": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "timedOutAt": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          },
+                          "reached": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 6
+                          },
+                          "levels": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 6
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "reached",
+                          "levels"
+                        ]
                       }
                     },
                     "required": [
@@ -163112,6 +164157,9 @@
                   "checkedOnHome": {
                     "type": "boolean"
                   },
+                  "unpriced": {
+                    "type": "boolean"
+                  },
                   "state": {
                     "type": "string",
                     "enum": [
@@ -163166,6 +164214,41 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "settingsRefused": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [
@@ -163662,6 +164745,9 @@
                   "checkedOnHome": {
                     "type": "boolean"
                   },
+                  "unpriced": {
+                    "type": "boolean"
+                  },
                   "state": {
                     "type": "string",
                     "enum": [
@@ -163716,6 +164802,41 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "settingsRefused": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [
@@ -164119,6 +165240,9 @@
                   "checkedOnHome": {
                     "type": "boolean"
                   },
+                  "unpriced": {
+                    "type": "boolean"
+                  },
                   "state": {
                     "type": "string",
                     "enum": [
@@ -164173,6 +165297,41 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "settingsRefused": {
+                    "type": "boolean",
+                    "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [
@@ -167519,6 +168678,11 @@
                 "lock",
                 "own"
               ]
+            },
+            "leftBytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -167698,6 +168862,76 @@
           ]
         }
       },
+      "inf:home:holds": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "move": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "files": {
+                  "minItems": 1,
+                  "maxItems": 4096,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "size",
+                      "sha256"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "move",
+                "files"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "lacks": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "required": [
+            "lacks"
+          ]
+        }
+      },
       "inf:home:arrive": {
         "effect": "change",
         "request": {
@@ -167817,6 +169051,9 @@
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "cancelled": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -168231,6 +169468,99 @@
           },
           "required": [
             "complete"
+          ]
+        }
+      },
+      "inf:standby:pack": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "files": {
+                  "minItems": 1,
+                  "maxItems": 4096,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "size",
+                      "sha256"
+                    ]
+                  }
+                },
+                "piece": {
+                  "type": "object",
+                  "properties": {
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "sha256",
+                    "size",
+                    "offset"
+                  ]
+                },
+                "deflated": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "string",
+                  "maxLength": 5592408
+                }
+              },
+              "required": [
+                "deflated",
+                "data"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "kept": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "kept"
           ]
         }
       },

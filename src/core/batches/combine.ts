@@ -164,12 +164,12 @@ export type Combined = {
 export const LEFT_OUT_WORDS = {
   moved:
     "its pushed branch is no longer at the approved version, so the batch could not carry what was approved",
-  conflict: "it no longer combines with the default branch as it is now",
+  conflict: "it no longer combines with the branch work goes into as it is now",
   unrelated:
-    "its branch has no history in common with this project's default branch; rebuild it on the current default branch and show a new version",
+    "its branch has no history in common with the branch this project's work goes into; rebuild it on that branch as it is now and show a new version",
   ahead: (title: string) =>
-    `it combines with the default branch but clashes with "${title}", an approved change ahead of it in the batch that is not merged yet`,
-  nothing: "it changes nothing on the default branch as it is now",
+    `it combines with the branch work goes into but clashes with "${title}", an approved change ahead of it in the batch that is not merged yet`,
+  nothing: "it changes nothing on the branch work goes into as it is now",
   fixClash: (held: string) =>
     `it is the held batch's fix, built on its version ${held}, and what it changes no longer combines with the batch as it is now; change the fix on a branch that still builds on ${held}, the version this repair stays measured from, or leave the batch to a new repair built on its current version`,
   fixBaseLost: (held: string) =>
@@ -179,7 +179,7 @@ export const LEFT_OUT_WORDS = {
   stacked: (base: string) =>
     `it builds on ${base}, whose work is not merged or ahead of it in the batch, so the batch would carry work that was not approved with it`,
   baseClosed: (head: string) =>
-    `it builds on ${head}, the approved version of a change that closed without merging, so the batch would carry that change's work that never merged; rebuild your branch on the default branch without that work`,
+    `it builds on ${head}, the approved version of a change that closed without merging, so the batch would carry that change's work that never merged; rebuild your branch on the branch work goes into without that work`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   batchChanged: (head: string) =>
     `it was rebuilt on ${head} and the changes it was built on are no longer all ahead of it at their versions, so the batch would carry work that was not approved with it; rebuild your branch on the batch's version as it is now and show a new version`,
@@ -211,7 +211,7 @@ export const LEFT_OUT_WORDS = {
     `it does not build on ${head}, the approved version of the change it was built on that the batch carries or merged, so the batch would carry that change's earlier work that was not approved with it; bring your branch onto ${head} and show a new version`,
   // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
   stackMerged: (old: string, branch: string, landed: string) =>
-    `the parent merged separately at ${landed}; fetch ${branch} and bring only the commits after ${old} onto the fetched default branch, then check and push the rebuilt change`,
+    `the parent merged separately at ${landed}; fetch ${branch} and bring only the commits after ${old} onto the fetched branch work goes into, then check and push the rebuilt change`,
   // i18n-exempt: served to the crewmate as a left-out reason
   baseUnread: (head: string) =>
     `it does not build on ${head}, the approved version of the change it was built on that merged, and the commit that merged that change cannot be read here, so the batch cannot tell your branch's own work from that change's; bring your branch onto ${head} and show a new version`,

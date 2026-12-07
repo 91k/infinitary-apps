@@ -14837,6 +14837,67 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Name and price`;
   }
+  function accountsCustomApiProfileRefused(input2) {
+    const profile = input2.profile;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رفض الخادم الإعدادات التي يرسلها ${profile}، وردّ من دونها.`;
+      case "de":
+        return `Der Server hat die Einstellungen abgelehnt, die ${profile} sendet, und ohne sie geantwortet.`;
+      case "es":
+        return `El servidor rechazó la configuración que envía ${profile} y respondió sin ella.`;
+      case "fr":
+        return `Le serveur a refusé les réglages qu’envoie ${profile}, et a répondu sans eux.`;
+      case "ja":
+        return `サーバーは ${profile} が送る設定を拒否し、その設定なしでは応答しました。`;
+      case "ko":
+        return `서버가 ${profile}이(가) 보내는 설정을 거부했고, 그 설정 없이는 응답했어요.`;
+      case "pt-BR":
+        return `O servidor recusou as configurações que ${profile} envia e respondeu sem elas.`;
+      case "vi":
+        return `Máy chủ đã từ chối các cài đặt mà ${profile} gửi, và đã phản hồi khi không có chúng.`;
+      case "zh-Hans":
+        return `服务器拒绝了 ${profile} 发送的设置，去掉这些设置后则有回复。`;
+      case "zh-Hant":
+        return `伺服器拒絕了 ${profile} 傳送的設定，去掉這些設定後則有回覆。`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽéŕ ŕéƒûšéð ţĥé šéţţîñĝš ${profile} šéñðš, áñð áñšŵéŕéð ŵîţĥöûţ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The server refused the settings ‬${profile}‮ sends, and answered without them.‬`;
+    }
+    return `The server refused the settings ${profile} sends, and answered without them.`;
+  }
+  function accountsCustomApiProfileRefusedSaid(input2) {
+    const profile = input2.profile;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رفض الخادم الإعدادات التي يرسلها ${profile}، وردّ من دونها. قال: «${reason}»`;
+      case "de":
+        return `Der Server hat die Einstellungen abgelehnt, die ${profile} sendet, und ohne sie geantwortet. Er sagt: „${reason}“`;
+      case "es":
+        return `El servidor rechazó la configuración que envía ${profile} y respondió sin ella. Dijo: «${reason}»`;
+      case "fr":
+        return `Le serveur a refusé les réglages qu’envoie ${profile}, et a répondu sans eux. Il a répondu : « ${reason} »`;
+      case "ja":
+        return `サーバーは ${profile} が送る設定を拒否し、その設定なしでは応答しました。理由:「${reason}」`;
+      case "ko":
+        return `서버가 ${profile}이(가) 보내는 설정을 거부했고, 그 설정 없이는 응답했어요. 서버의 답: "${reason}"`;
+      case "pt-BR":
+        return `O servidor recusou as configurações que ${profile} envia e respondeu sem elas. Ele disse: “${reason}”`;
+      case "vi":
+        return `Máy chủ đã từ chối các cài đặt mà ${profile} gửi, và đã phản hồi khi không có chúng. Phản hồi: “${reason}”`;
+      case "zh-Hans":
+        return `服务器拒绝了 ${profile} 发送的设置，去掉这些设置后则有回复。它的回复：“${reason}”`;
+      case "zh-Hant":
+        return `伺服器拒絕了 ${profile} 傳送的設定，去掉這些設定後則有回覆。它的回覆：「${reason}」`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽéŕ ŕéƒûšéð ţĥé šéţţîñĝš ${profile} šéñðš, áñð áñšŵéŕéð ŵîţĥöûţ ţĥéɱ. Îţ šáîð: “${reason}” ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The server refused the settings ‬${profile}‮ sends, and answered without them. It said: “‬${reason}‮”‬`;
+    }
+    return `The server refused the settings ${profile} sends, and answered without them. It said: “${reason}”`;
+  }
   function accountsCustomApiProfileSizes(input2) {
     const context = input2.context;
     const output = input2.output;
@@ -17036,6 +17097,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model}‮ took too long to answer the test.‬`;
     }
     return `${model} took too long to answer the test.`;
+  }
+  function accountsCustomApiTestSlowAtLevel(input2) {
+    const level = input2.level;
+    const levels = input2.levels;
+    const model = input2.model;
+    const reached = input2.reached;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استغرق ${model} وقتًا طويلًا للإجابة عن الاختبار عند مستوى الاستدلال ${level}، المستوى ${reached} من ${levels}.`;
+      case "de":
+        return `${model} hat zu lange gebraucht, um auf den Test zu antworten, bei Denkaufwand ${level}, Stufe ${reached} von ${levels}.`;
+      case "es":
+        return `${model} tardó demasiado en responder a la prueba en el nivel de razonamiento ${level}, nivel ${reached} de ${levels}.`;
+      case "fr":
+        return `${model} a mis trop de temps à répondre au test au niveau de raisonnement ${level}, niveau ${reached} sur ${levels}.`;
+      case "ja":
+        return `${model} は推論レベル ${level} でテストへの応答に時間がかかりすぎました（${levels} レベル中 ${reached} 番目）。`;
+      case "ko":
+        return `${model}이(가) 추론 수준 ${level}에서 테스트에 답하는 데 너무 오래 걸렸어요. ${levels}개 수준 중 ${reached}번째예요.`;
+      case "pt-BR":
+        return `${model} demorou demais para responder ao teste no nível de raciocínio ${level}, nível ${reached} de ${levels}.`;
+      case "vi":
+        return `${model} mất quá nhiều thời gian để trả lời bài kiểm tra ở mức suy luận ${level}, mức ${reached} trên ${levels}.`;
+      case "zh-Hans":
+        return `${model} 在推理级别 ${level} 回答测试的时间过长，这是 ${levels} 个级别中的第 ${reached} 个。`;
+      case "zh-Hant":
+        return `${model} 在推理等級 ${level} 回應測試的時間太久，這是 ${levels} 個等級中的第 ${reached} 個。`;
+      case "en-XA":
+        return `[${model} ţööķ ţöö ļöñĝ ţö áñšŵéŕ ţĥé ţéšţ áţ ţĥé ${level} ŕéášöñîñĝ ļéṽéļ, ļéṽéļ ${reached} öƒ ${levels}. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ took too long to answer the test at the ‬${level}‮ reasoning level, level ‬${reached}‮ of ‬${levels}‮.‬`;
+    }
+    return `${model} took too long to answer the test at the ${level} reasoning level, level ${reached} of ${levels}.`;
   }
   function accountsCustomApiThisModel() {
     switch (currentLanguage()) {
@@ -29838,17 +29932,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `O tripulante de “${task}” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão, a menos que a automação dele já responda a esse tipo de oferta. Cada linha mostra o objetivo e o motivo que a tarefa receberia.`;
       case "vi":
-        return `Thủy thủ trong “${task}” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do của tác vụ.`;
+        return `Thủy thủ trong “${task}” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do sẽ được giao cho tác vụ của dòng đó.`;
       case "zh-Hans":
         return `“${task}”上的船员会读取任何人都能写的内容，所以它提议的每个任务都要等你决定，除非它的自动化已经答复了这类提议。每一行显示其任务将收到的目标和原因。`;
       case "zh-Hant":
         return `「${task}」上的船員會讀取任何人都能寫的內容，所以它提議的每個任務都要等你決定，除非它的自動化已經答覆了這類提議。每一列顯示其任務將收到的目標和原因。`;
       case "en-XA":
-        return `[Ţĥé çŕéŵɱáţé öñ “${task}” ŕéáðš ŵöŕðš áñýöñé çáñ ŵŕîţé, šö éáçĥ ţášķ îţ þŕöþöšéš ŵáîţš ƒöŕ ýöû, ûñļéšš îţš áûţöɱáţîöñ áļŕéáðý áñšŵéŕš ţĥáţ ķîñð öƒ öƒƒéŕ. Éáçĥ ŕöŵ šĥöŵš ţĥé ĝöáļ áñð ŵĥý îţš ţášķ ŵöûļð ĝéţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ţĥé çŕéŵɱáţé öñ “${task}” ŕéáðš ŵöŕðš áñýöñé çáñ ŵŕîţé, šö éáçĥ ţášķ îţ þŕöþöšéš ŵáîţš ƒöŕ ýöû, ûñļéšš îţš áûţöɱáţîöñ áļŕéáðý áñšŵéŕš ţĥáţ ķîñð öƒ öƒƒéŕ. Éáçĥ ŕöŵ šĥöŵš ţĥé ĝöáļ áñð ŕéášöñ îţš ţášķ ŵöûļð ƀé ĝîṽéñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮The crewmate on “‬${task}‮” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and why its task would get.‬`;
+        return `‮The crewmate on “‬${task}‮” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and reason its task would be given.‬`;
     }
-    return `The crewmate on “${task}” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and why its task would get.`;
+    return `The crewmate on “${task}” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and reason its task would be given.`;
   }
   function cardReaderOffersTitle(input2) {
     const place = input2.place;
@@ -49499,6 +49593,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer}‮ stopped answering while Infinitary checked it. Try again in a moment.‬`;
     }
     return `${computer} stopped answering while Infinitary checked it. Try again in a moment.`;
+  }
+  function devicesMoveWaitingInCopy(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${computer} خارج النطاق، لذا ينتظره النسخ. يتابع من حيث توقّف بمجرد أن يعود ${computer}.`;
+      case "de":
+        return `${computer} ist nicht erreichbar, also wartet die Kopie darauf. Sie macht dort weiter, wo sie aufgehört hat, sobald ${computer} wieder da ist.`;
+      case "es":
+        return `${computer} está fuera de alcance, así que la copia lo espera. Sigue donde se quedó en cuanto ${computer} vuelva.`;
+      case "fr":
+        return `${computer} est hors de portée, la copie l’attend donc. Elle reprend là où elle s’est arrêtée dès que ${computer} est de retour.`;
+      case "ja":
+        return `${computer} に接続できないため、コピーは待機しています。${computer} が戻ると、止まったところから続けます。`;
+      case "ko":
+        return `${computer}에 연결할 수 없어 복사가 기다리고 있어요. ${computer}이(가) 돌아오면 멈춘 곳부터 이어서 진행해요.`;
+      case "pt-BR":
+        return `${computer} está fora de alcance, então a cópia espera por ele. Ela continua de onde parou assim que ${computer} voltar.`;
+      case "vi":
+        return `${computer} nằm ngoài tầm với, nên bản sao đang chờ nó. Bản sao tiếp tục từ chỗ đã dừng ngay khi ${computer} quay lại.`;
+      case "zh-Hans":
+        return `${computer} 无法连接，复制正在等待它。${computer} 恢复后，会从中断的地方继续。`;
+      case "zh-Hant":
+        return `${computer} 無法連線，複製正在等候它。${computer} 恢復後，會從中斷的地方繼續。`;
+      case "en-XA":
+        return `[${computer} îš öûţ öƒ ŕéáçĥ, šö ţĥé çöþý ŵáîţš ƒöŕ îţ. Îţ çáŕŕîéš öñ ŵĥéŕé îţ šţöþþéð öñçé ${computer} îš ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ is out of reach, so the copy waits for it. It carries on where it stopped once ‬${computer}‮ is back.‬`;
+    }
+    return `${computer} is out of reach, so the copy waits for it. It carries on where it stopped once ${computer} is back.`;
   }
   function devicesNearbyPort() {
     switch (currentLanguage()) {
@@ -77200,6 +77324,67 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${work}‮ in a new project?‬`;
     }
     return `${work} in a new project?`;
+  }
+  function projectsWorkingBranchMissing(input2) {
+    const branch = input2.branch;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${branch} ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه.`;
+      case "de":
+        return `${branch} ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.`;
+      case "es":
+        return `${branch} no es una rama donde vive este proyecto, así que el trabajo no puede empezar desde ella.`;
+      case "fr":
+        return `${branch} n’est pas une branche là où ce projet vit, donc le travail ne peut pas en partir.`;
+      case "ja":
+        return `${branch} はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。`;
+      case "ko":
+        return `${branch}은(는) 이 프로젝트가 있는 곳의 브랜치가 아니므로 거기서 작업을 시작할 수 없습니다.`;
+      case "pt-BR":
+        return `${branch} não é um branch onde este projeto vive, então o trabalho não pode começar dele.`;
+      case "vi":
+        return `${branch} không phải là một nhánh tại nơi lưu trữ dự án này, nên không thể bắt đầu công việc từ nhánh đó.`;
+      case "zh-Hans":
+        return `${branch} 不是该项目所在位置的分支，因此无法从它开始工作。`;
+      case "zh-Hant":
+        return `${branch} 不是此專案所在位置的分支，因此無法從它開始工作。`;
+      case "en-XA":
+        return `[${branch} îš ñöţ á ƀŕáñçĥ ŵĥéŕé ţĥîš þŕöĵéçţ ļîṽéš, šö ŵöŕķ çáññöţ šţáŕţ ƒŕöɱ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${branch}‮ is not a branch where this project lives, so work cannot start from it.‬`;
+    }
+    return `${branch} is not a branch where this project lives, so work cannot start from it.`;
+  }
+  function projectsWorkingBranchUpdate(input2) {
+    const branch = input2.branch;
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يجب تحديث ${name} قبل أن يبدأ العمل الجديد من ${branch}.`;
+      case "de":
+        return `${name} muss aktualisiert werden, bevor neue Arbeit von ${branch} starten kann.`;
+      case "es":
+        return `${name} debe actualizarse antes de que el trabajo nuevo pueda empezar desde ${branch}.`;
+      case "fr":
+        return `${name} doit être mis à jour avant qu’un nouveau travail puisse partir de ${branch}.`;
+      case "ja":
+        return `新しい作業を ${branch} から始める前に、${name} を更新する必要があります。`;
+      case "ko":
+        return `새 작업을 ${branch}에서 시작하기 전에 ${name}을(를) 업데이트해야 합니다.`;
+      case "pt-BR":
+        return `${name} precisa ser atualizado antes que o trabalho novo possa começar de ${branch}.`;
+      case "vi":
+        return `Cần cập nhật ${name} trước khi công việc mới có thể bắt đầu từ ${branch}.`;
+      case "zh-Hans":
+        return `必须先更新 ${name}，新工作才能从 ${branch} 开始。`;
+      case "zh-Hant":
+        return `必須先更新 ${name}，新工作才能從 ${branch} 開始。`;
+      case "en-XA":
+        return `[${name} ɱûšţ ƀé ûþðáţéð ƀéƒöŕé ñéŵ ŵöŕķ çáñ šţáŕţ ƒŕöɱ ${branch}. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${name}‮ must be updated before new work can start from ‬${branch}‮.‬`;
+    }
+    return `${name} must be updated before new work can start from ${branch}.`;
   }
   function recordAgeDays(input2) {
     const count = formatNumber(input2.count);
@@ -127594,6 +127779,122 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Tasks`;
   }
+  function settingsProjectsWorkingBranch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فرع العمل`;
+      case "de":
+        return `Arbeitsbranch`;
+      case "es":
+        return `Rama de trabajo`;
+      case "fr":
+        return `Branche de travail`;
+      case "ja":
+        return `作業ブランチ`;
+      case "ko":
+        return `작업 브랜치`;
+      case "pt-BR":
+        return `Branch de trabalho`;
+      case "vi":
+        return `Nhánh làm việc`;
+      case "zh-Hans":
+        return `工作分支`;
+      case "zh-Hant":
+        return `工作分支`;
+      case "en-XA":
+        return `[Ŵöŕķîñĝ ƀŕáñçĥ ~~~~~]`;
+      case "ar-XB":
+        return `‮Working branch‬`;
+    }
+    return `Working branch`;
+  }
+  function settingsProjectsWorkingBranchDescription() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبدأ العمل الجديد من هذا الفرع، ويُحدَّث معه، ويُعرض عليه. اتركه فارغًا لاستخدام الفرع الافتراضي للمشروع.`;
+      case "de":
+        return `Neue Arbeit beginnt auf diesem Branch, wird mit ihm auf den neuesten Stand gebracht und ihm vorgeschlagen. Leer lassen, um den Standardbranch des Projekts zu verwenden.`;
+      case "es":
+        return `El trabajo nuevo empieza en esta rama, se pone al día con ella y se ofrece hacia ella. Déjala vacía para usar la rama predeterminada del proyecto.`;
+      case "fr":
+        return `Le nouveau travail part de cette branche, est mis à jour avec elle et lui est proposé. Laissez vide pour utiliser la branche par défaut du projet.`;
+      case "ja":
+        return `新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。`;
+      case "ko":
+        return `새 작업은 이 브랜치에서 시작하고, 이 브랜치에 맞추어 갱신되며, 이 브랜치로 제안됩니다. 비워 두면 프로젝트의 기본 브랜치를 사용합니다.`;
+      case "pt-BR":
+        return `O trabalho novo começa neste branch, é atualizado com ele e é oferecido para ele. Deixe vazio para usar o branch padrão do projeto.`;
+      case "vi":
+        return `Công việc mới bắt đầu từ nhánh này, được cập nhật theo nhánh này và được đề xuất vào nhánh này. Để trống để dùng nhánh mặc định của dự án.`;
+      case "zh-Hans":
+        return `新工作从该分支开始，与它对齐，并提交到该分支。留空则使用项目的默认分支。`;
+      case "zh-Hant":
+        return `新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。`;
+      case "en-XA":
+        return `[Ñéŵ ŵöŕķ šţáŕţš ƒŕöɱ ţĥîš ƀŕáñçĥ, îš ƀŕöûĝĥţ ûþ ţö ðáţé ŵîţĥ îţ, áñð îš öƒƒéŕéð öñţö îţ. Ļéáṽé îţ éɱþţý ţö ûšé ţĥé þŕöĵéçţ'š ðéƒáûļţ ƀŕáñçĥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.‬`;
+    }
+    return `New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.`;
+  }
+  function settingsProjectsWorkingBranchEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الفرع الافتراضي`;
+      case "de":
+        return `Standardbranch`;
+      case "es":
+        return `Rama predeterminada`;
+      case "fr":
+        return `Branche par défaut`;
+      case "ja":
+        return `デフォルトブランチ`;
+      case "ko":
+        return `기본 브랜치`;
+      case "pt-BR":
+        return `Branch padrão`;
+      case "vi":
+        return `Nhánh mặc định`;
+      case "zh-Hans":
+        return `默认分支`;
+      case "zh-Hant":
+        return `預設分支`;
+      case "en-XA":
+        return `[Ðéƒáûļţ ƀŕáñçĥ ~~~~~]`;
+      case "ar-XB":
+        return `‮Default branch‬`;
+    }
+    return `Default branch`;
+  }
+  function settingsProjectsWorkingBranchInvalid() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدخل اسم فرع، مثل staging، أو اتركه فارغًا.`;
+      case "de":
+        return `Geben Sie einen Branchnamen ein, zum Beispiel staging, oder lassen Sie das Feld leer.`;
+      case "es":
+        return `Escribe un nombre de rama, como staging, o déjalo vacío.`;
+      case "fr":
+        return `Saisissez un nom de branche, comme staging, ou laissez vide.`;
+      case "ja":
+        return `staging のようなブランチ名を入力するか、空のままにしてください。`;
+      case "ko":
+        return `staging 같은 브랜치 이름을 입력하거나 비워 두세요.`;
+      case "pt-BR":
+        return `Digite um nome de branch, como staging, ou deixe vazio.`;
+      case "vi":
+        return `Nhập tên một nhánh, chẳng hạn staging, hoặc để trống.`;
+      case "zh-Hans":
+        return `输入分支名称，例如 staging，或留空。`;
+      case "zh-Hant":
+        return `輸入分支名稱，例如 staging，或留空。`;
+      case "en-XA":
+        return `[Éñţéŕ á ƀŕáñçĥ ñáɱé, šûçĥ áš šţáĝîñĝ, öŕ ļéáṽé îţ éɱþţý. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Enter a branch name, such as staging, or leave it empty.‬`;
+    }
+    return `Enter a branch name, such as staging, or leave it empty.`;
+  }
   function settingsProjectsWorkspace() {
     switch (currentLanguage()) {
       case "ar":
@@ -135389,6 +135690,450 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Availability is unknown. Work uses Standard until an account confirms support.`;
   }
+  function settingsSpendAddPrices() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أضف الأسعار`;
+      case "de":
+        return `Preise eintragen`;
+      case "es":
+        return `Añadir precios`;
+      case "fr":
+        return `Ajouter des prix`;
+      case "ja":
+        return `価格を追加`;
+      case "ko":
+        return `가격 추가`;
+      case "pt-BR":
+        return `Adicionar preços`;
+      case "vi":
+        return `Thêm giá`;
+      case "zh-Hans":
+        return `添加价格`;
+      case "zh-Hant":
+        return `新增價格`;
+      case "en-XA":
+        return `[Åðð þŕîçéš ~~~~]`;
+      case "ar-XB":
+        return `‮Add prices‬`;
+    }
+    return `Add prices`;
+  }
+  function settingsSpendModelNoPrice(input2) {
+    const model = input2.model;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${model} بلا سعر`;
+      case "de":
+        return `${model} hat keinen Preis`;
+      case "es":
+        return `${model} no tiene precio`;
+      case "fr":
+        return `${model} n’a pas de prix`;
+      case "ja":
+        return `${model}に価格がありません`;
+      case "ko":
+        return `${model}에 가격이 없습니다`;
+      case "pt-BR":
+        return `${model} não tem preço`;
+      case "vi":
+        return `${model} chưa có giá`;
+      case "zh-Hans":
+        return `${model} 没有价格`;
+      case "zh-Hant":
+        return `${model} 沒有價格`;
+      case "en-XA":
+        return `[${model} ĥáš ñö þŕîçé ~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ has no price‬`;
+    }
+    return `${model} has no price`;
+  }
+  function settingsSpendModelsNoPrice(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} نموذج بلا سعر`;
+          case "one":
+            return `نموذج واحد بلا سعر`;
+          case "two":
+            return `نموذجان بلا سعر`;
+          case "few":
+            return `${count} نماذج بلا سعر`;
+          case "many":
+            return `${count} نموذجًا بلا سعر`;
+          default:
+            return `${count} نموذج بلا سعر`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Modell hat keinen Preis`;
+          default:
+            return `${count} Modelle haben keinen Preis`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} modelo no tiene precio`;
+          case "many":
+            return `${count} de modelos no tienen precio`;
+          default:
+            return `${count} modelos no tienen precio`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} modèle n’a pas de prix`;
+          case "many":
+            return `${count} modèles n’ont pas de prix`;
+          default:
+            return `${count} modèles n’ont pas de prix`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件のモデルに価格がありません`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `모델 ${count}개에 가격이 없습니다`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} modelo não tem preço`;
+          case "many":
+            return `${count} modelos não têm preço`;
+          default:
+            return `${count} modelos não têm preço`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} mô hình chưa có giá`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个模型没有价格`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個模型沒有價格`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ɱöðéļ ĥáš ñö þŕîçé ~~~~~~~]`;
+          default:
+            return `[${count} ɱöðéļš ĥáṽé ñö þŕîçé ~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ model has no price‬`;
+          default:
+            return `${count}‮ models have no price‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} model has no price`;
+      default:
+        return `${count} models have no price`;
+    }
+  }
+  function settingsSpendMonth(input2) {
+    const amount = input2.amount;
+    switch (currentLanguage()) {
+      case "ar":
+        return `نحو ${amount} هذا الشهر، تقديري`;
+      case "de":
+        return `Etwa ${amount} diesen Monat, geschätzt`;
+      case "es":
+        return `Unos ${amount} este mes, estimado`;
+      case "fr":
+        return `Environ ${amount} ce mois-ci, estimé`;
+      case "ja":
+        return `今月は約${amount}(推定)`;
+      case "ko":
+        return `이번 달 약 ${amount}(추정)`;
+      case "pt-BR":
+        return `Cerca de ${amount} este mês, estimado`;
+      case "vi":
+        return `Khoảng ${amount} tháng này, ước tính`;
+      case "zh-Hans":
+        return `本月约 ${amount}(估算)`;
+      case "zh-Hant":
+        return `本月約 ${amount}(估算)`;
+      case "en-XA":
+        return `[Åƀöûţ ${amount} ţĥîš ɱöñţĥ, éšţîɱáţéð ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮About ‬${amount}‮ this month, estimated‬`;
+    }
+    return `About ${amount} this month, estimated`;
+  }
+  function settingsSpendNoCounts(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} رد لم يذكر عدد الرموز`;
+          case "one":
+            return `رد واحد لم يذكر عدد الرموز`;
+          case "two":
+            return `ردّان لم يذكرا عدد الرموز`;
+          case "few":
+            return `${count} ردود لم تذكر عدد الرموز`;
+          case "many":
+            return `${count} ردًا لم تذكر عدد الرموز`;
+          default:
+            return `${count} رد لم يذكر عدد الرموز`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Antwort meldete keine Tokens`;
+          default:
+            return `${count} Antworten meldeten keine Tokens`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} respuesta no informó tokens`;
+          case "many":
+            return `${count} de respuestas no informaron tokens`;
+          default:
+            return `${count} respuestas no informaron tokens`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} réponse n’a indiqué aucun jeton`;
+          case "many":
+            return `${count} réponses n’ont indiqué aucun jeton`;
+          default:
+            return `${count} réponses n’ont indiqué aucun jeton`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件の返答がトークン数を返しませんでした`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `응답 ${count}개가 토큰 수를 알리지 않았습니다`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} resposta não informou tokens`;
+          case "many":
+            return `${count} respostas não informaram tokens`;
+          default:
+            return `${count} respostas não informaram tokens`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} câu trả lời không báo số token`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回复未报告 token 数`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回覆未回報 token 數`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ŕéþļý ŕéþöŕţéð ñö ţöķéñš ~~~~~~~~~]`;
+          default:
+            return `[${count} ŕéþļîéš ŕéþöŕţéð ñö ţöķéñš ~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ reply reported no tokens‬`;
+          default:
+            return `${count}‮ replies reported no tokens‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} reply reported no tokens`;
+      default:
+        return `${count} replies reported no tokens`;
+    }
+  }
+  function settingsSpendNoEstimate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا تقدير لهذا الشهر`;
+      case "de":
+        return `Diesen Monat keine Schätzung`;
+      case "es":
+        return `Sin estimación este mes`;
+      case "fr":
+        return `Aucune estimation ce mois-ci`;
+      case "ja":
+        return `今月の推定はありません`;
+      case "ko":
+        return `이번 달 추정치 없음`;
+      case "pt-BR":
+        return `Sem estimativa este mês`;
+      case "vi":
+        return `Chưa có ước tính tháng này`;
+      case "zh-Hans":
+        return `本月暂无估算`;
+      case "zh-Hant":
+        return `本月尚無估算`;
+      case "en-XA":
+        return `[Ñö éšţîɱáţé ţĥîš ɱöñţĥ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No estimate this month‬`;
+    }
+    return `No estimate this month`;
+  }
+  function settingsSpendNoPrice(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} رد بلا سعر`;
+          case "one":
+            return `رد واحد بلا سعر`;
+          case "two":
+            return `ردّان بلا سعر`;
+          case "few":
+            return `${count} ردود بلا سعر`;
+          case "many":
+            return `${count} ردًا بلا سعر`;
+          default:
+            return `${count} رد بلا سعر`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Antwort hatte keinen Preis`;
+          default:
+            return `${count} Antworten hatten keinen Preis`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} respuesta no tenía precio`;
+          case "many":
+            return `${count} de respuestas no tenían precio`;
+          default:
+            return `${count} respuestas no tenían precio`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} réponse n’avait pas de prix`;
+          case "many":
+            return `${count} réponses n’avaient pas de prix`;
+          default:
+            return `${count} réponses n’avaient pas de prix`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count}件の返答に価格がありませんでした`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `응답 ${count}개에 가격이 없었습니다`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} resposta não tinha preço`;
+          case "many":
+            return `${count} respostas não tinham preço`;
+          default:
+            return `${count} respostas não tinham preço`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} câu trả lời không có giá`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回复没有价格`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 次回覆沒有價格`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ŕéþļý ĥáð ñö þŕîçé ~~~~~~~]`;
+          default:
+            return `[${count} ŕéþļîéš ĥáð ñö þŕîçé ~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ reply had no price‬`;
+          default:
+            return `${count}‮ replies had no price‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} reply had no price`;
+      default:
+        return `${count} replies had no price`;
+    }
+  }
+  function settingsSpendNothing() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يُسجَّل شيء هذا الشهر`;
+      case "de":
+        return `Diesen Monat nichts erfasst`;
+      case "es":
+        return `Nada registrado este mes`;
+      case "fr":
+        return `Rien d’enregistré ce mois-ci`;
+      case "ja":
+        return `今月の記録はありません`;
+      case "ko":
+        return `이번 달 기록 없음`;
+      case "pt-BR":
+        return `Nada registrado este mês`;
+      case "vi":
+        return `Tháng này chưa ghi nhận gì`;
+      case "zh-Hans":
+        return `本月暂无记录`;
+      case "zh-Hant":
+        return `本月尚無紀錄`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ŕéçöŕðéð ţĥîš ɱöñţĥ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing recorded this month‬`;
+    }
+    return `Nothing recorded this month`;
+  }
   function settingsSteppedDownKept() {
     switch (currentLanguage()) {
       case "ar":
@@ -137462,7 +138207,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `Entra na pasta própria desta linha; o Antigravity do seu terminal continua como está`;
       case "vi":
-        return `Cũng đổi tài khoản mà Antigravity trong terminal của bạn đang dùng`;
+        return `Đăng nhập vào thư mục riêng của dòng này; Antigravity trong cửa sổ dòng lệnh của bạn vẫn giữ nguyên`;
       case "zh-Hans":
         return `登录到此行自己的文件夹；终端的 Antigravity 保持不变`;
       case "zh-Hant":
@@ -167563,6 +168308,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiPriceName,
     accountsCustomApiPriceOutput,
     accountsCustomApiPriceTitle,
+    accountsCustomApiProfileRefused,
+    accountsCustomApiProfileRefusedSaid,
     accountsCustomApiProfileSizes,
     accountsCustomApiProfilesFailed,
     accountsCustomApiProtocol,
@@ -167631,6 +168378,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiStopAndDisconnect,
     accountsCustomApiStorage,
     accountsCustomApiTestSlow,
+    accountsCustomApiTestSlowAtLevel,
     accountsCustomApiThisModel,
     accountsCustomApiThisModelLower,
     accountsCustomApiTokenCommand,
@@ -168634,6 +169382,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesMoveSpace,
     devicesMoveSpaceHere,
     devicesMoveStoppedAnswering,
+    devicesMoveWaitingInCopy,
     devicesNearbyPort,
     devicesNearbyPortPlaceholder,
     devicesNearbyRemoteLoginOn,
@@ -169512,6 +170261,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectsSetupWorkTitleClone,
     projectsSetupWorkTitleFolder,
     projectsSetupWorkTitleNew,
+    projectsWorkingBranchMissing,
+    projectsWorkingBranchUpdate,
     recordAgeDays,
     recordAgeHours,
     recordAgeJustNow,
@@ -171096,6 +171847,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsTagsSuggestWords,
     settingsProjectsTagsTasks,
     settingsProjectsTasksLabel,
+    settingsProjectsWorkingBranch,
+    settingsProjectsWorkingBranchDescription,
+    settingsProjectsWorkingBranchEmpty,
+    settingsProjectsWorkingBranchInvalid,
     settingsProjectsWorkspace,
     settingsProjectsWorkspaceDescription,
     settingsReaderApprove,
@@ -171363,6 +172118,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSpeedShared,
     settingsSpeedUnavailable,
     settingsSpeedUnknown,
+    settingsSpendAddPrices,
+    settingsSpendModelNoPrice,
+    settingsSpendModelsNoPrice,
+    settingsSpendMonth,
+    settingsSpendNoCounts,
+    settingsSpendNoEstimate,
+    settingsSpendNoPrice,
+    settingsSpendNothing,
     settingsSteppedDownKept,
     settingsSteppedDownLabel,
     settingsSteppedDownNothing,
@@ -172669,6 +173432,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiPriceName": [],
     "accountsCustomApiPriceOutput": [],
     "accountsCustomApiPriceTitle": [],
+    "accountsCustomApiProfileRefused": ["profile"],
+    "accountsCustomApiProfileRefusedSaid": ["profile", "reason"],
     "accountsCustomApiProfileSizes": ["context", "output", "profile"],
     "accountsCustomApiProfilesFailed": [],
     "accountsCustomApiProtocol": [],
@@ -172737,6 +173502,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiStopAndDisconnect": [],
     "accountsCustomApiStorage": [],
     "accountsCustomApiTestSlow": ["model"],
+    "accountsCustomApiTestSlowAtLevel": ["level", "levels", "model", "reached"],
     "accountsCustomApiThisModel": [],
     "accountsCustomApiThisModelLower": [],
     "accountsCustomApiTokenCommand": [],
@@ -173740,6 +174506,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesMoveSpace": ["computer", "free", "needs", "short"],
     "devicesMoveSpaceHere": ["computer", "free", "needs", "short"],
     "devicesMoveStoppedAnswering": ["computer"],
+    "devicesMoveWaitingInCopy": ["computer"],
     "devicesNearbyPort": [],
     "devicesNearbyPortPlaceholder": [],
     "devicesNearbyRemoteLoginOn": [],
@@ -174618,6 +175385,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectsSetupWorkTitleClone": ["name", "work"],
     "projectsSetupWorkTitleFolder": ["name", "work"],
     "projectsSetupWorkTitleNew": ["work"],
+    "projectsWorkingBranchMissing": ["branch"],
+    "projectsWorkingBranchUpdate": ["branch", "name"],
     "recordAgeDays": ["count"],
     "recordAgeHours": ["count"],
     "recordAgeJustNow": [],
@@ -176202,6 +176971,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsTagsSuggestWords": ["project"],
     "settingsProjectsTagsTasks": ["count"],
     "settingsProjectsTasksLabel": [],
+    "settingsProjectsWorkingBranch": [],
+    "settingsProjectsWorkingBranchDescription": [],
+    "settingsProjectsWorkingBranchEmpty": [],
+    "settingsProjectsWorkingBranchInvalid": [],
     "settingsProjectsWorkspace": [],
     "settingsProjectsWorkspaceDescription": [],
     "settingsReaderApprove": [],
@@ -176469,6 +177242,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSpeedShared": [],
     "settingsSpeedUnavailable": ["speed"],
     "settingsSpeedUnknown": [],
+    "settingsSpendAddPrices": [],
+    "settingsSpendModelNoPrice": ["model"],
+    "settingsSpendModelsNoPrice": ["count"],
+    "settingsSpendMonth": ["amount"],
+    "settingsSpendNoCounts": ["count"],
+    "settingsSpendNoEstimate": [],
+    "settingsSpendNoPrice": ["count"],
+    "settingsSpendNothing": [],
     "settingsSteppedDownKept": [],
     "settingsSteppedDownLabel": [],
     "settingsSteppedDownNothing": ["name"],
@@ -179731,6 +180512,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     answers: array(frameAnswerSchema).max(CARD_MAX_ANSWERS)
   });
   const FRAME_TASK_GESTURES = ["rest", "leave", "open"];
+  const FRAME_TASK_KEY_PARTS = ["project", "number"];
   const frameBoxSchema = object({
     top: number().finite(),
     right: number().finite(),
@@ -179931,6 +180713,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       document: string(),
       gesture: _enum(FRAME_TASK_GESTURES),
       key: string().regex(TASK_KEY_EXACT),
+      /** The part the gesture was on; a frame from a build before #311 sends none, read as `number`. */
+      part: _enum(FRAME_TASK_KEY_PARTS).optional(),
       /** Where the key sits in the frame's viewport; only a `rest` carries it. */
       box: frameBoxSchema.optional()
     }),
@@ -181506,15 +182290,16 @@ ${FRAME_TAG_SCRIPT}
       if (!task && !entry) continue;
       parts = parts || document.createDocumentFragment();
       if (match.index > at) parts.appendChild(document.createTextNode(text.slice(at, match.index)));
-      var link = document.createElement("a");
       if (task) {
-        link.setAttribute("data-inf-task", match[0]);
-      } else {
-        link.setAttribute("data-inf-entry", match[0]);
-        link.setAttribute("data-inf-standing", entry.tone);
-        link.setAttribute("aria-label", entry.label);
-        link.setAttribute("title", entry.label);
+        parts.appendChild(keyParts(match[0]));
+        at = match.index + match[0].length;
+        continue;
       }
+      var link = document.createElement("a");
+      link.setAttribute("data-inf-entry", match[0]);
+      link.setAttribute("data-inf-standing", entry.tone);
+      link.setAttribute("aria-label", entry.label);
+      link.setAttribute("title", entry.label);
       link.setAttribute("role", "link");
       link.setAttribute("tabindex", "0");
       link.textContent = match[0];
@@ -181525,6 +182310,24 @@ ${FRAME_TAG_SCRIPT}
     if (at < text.length) parts.appendChild(document.createTextNode(text.slice(at)));
     node.parentNode.replaceChild(parts, node);
     return true;
+  }
+  // A key as its two links (#311), each named by the whole key, so either
+  // Tab stop reads as the key; the span keeps the parts on one line.
+  function keyParts(key) {
+    var whole = document.createElement("span");
+    whole.setAttribute("data-inf-key", key);
+    var cut = key.indexOf("-");
+    [["project", key.slice(0, cut)], ["number", key.slice(cut)]].forEach(function (pair) {
+      var part = document.createElement("a");
+      part.setAttribute("data-inf-task", key);
+      part.setAttribute("data-inf-key-part", pair[0]);
+      part.setAttribute("role", "link");
+      part.setAttribute("tabindex", "0");
+      part.setAttribute("aria-label", key);
+      part.textContent = pair[1];
+      whole.appendChild(part);
+    });
+    return whole;
   }
   // A reference already linked takes its entry's words and mark as they stand now.
   function refreshEntries() {
@@ -181547,10 +182350,11 @@ ${FRAME_TAG_SCRIPT}
     // The same words in the same place: a mark is not the body changing.
     if (changed) sizeWatch.takeRecords();
   }
-  // The key lit by a rest elsewhere in the window (INF-237) takes the hover mark, on every link to it.
+  // The key lit by a rest elsewhere in the window (INF-237) takes the hover mark,
+  // everywhere it is written: a split key, or an author's own link to it.
   function markLit() {
-    document.querySelectorAll("a[data-inf-task]").forEach(function (link) {
-      var on = keys.lit !== null && link.getAttribute("data-inf-task") === keys.lit;
+    document.querySelectorAll("[data-inf-key], a[data-inf-task]:not([data-inf-key-part])").forEach(function (link) {
+      var on = keys.lit !== null && (link.getAttribute("data-inf-key") || link.getAttribute("data-inf-task")) === keys.lit;
       if (on === link.hasAttribute("data-inf-lit")) return;
       if (on) link.setAttribute("data-inf-lit", "");
       else link.removeAttribute("data-inf-lit");
@@ -181596,8 +182400,15 @@ ${FRAME_TAG_SCRIPT}
   function keyOf(link) {
     return link.getAttribute("data-inf-task");
   }
+  // Only the two parts the window knows; an author's own link is the number part.
+  function partOf(link) {
+    return link.getAttribute("data-inf-key-part") === "project" ? "project" : "number";
+  }
+  function sameKey(one, other) {
+    return !!one && !!other && one !== other && keyOf(one) === keyOf(other) && one.parentNode === other.parentNode;
+  }
   function openKey(link) {
-    post({ type: "task", gesture: "open", key: keyOf(link) });
+    post({ type: "task", gesture: "open", key: keyOf(link), part: partOf(link) });
   }
   function openEntry(link) {
     post({ type: "entry", id: link.getAttribute("data-inf-entry") });
@@ -181611,7 +182422,7 @@ ${FRAME_TAG_SCRIPT}
   function restKey(link) {
     keys.rested = link;
     var box = link.getBoundingClientRect();
-    post({ type: "task", gesture: "rest", key: keyOf(link), box: { top: box.top, right: box.right, bottom: box.bottom, left: box.left } });
+    post({ type: "task", gesture: "rest", key: keyOf(link), part: partOf(link), box: { top: box.top, right: box.right, bottom: box.bottom, left: box.left } });
   }
   function quietKey() {
     if (!keys.rested) return false;
@@ -181624,7 +182435,8 @@ ${FRAME_TAG_SCRIPT}
     // Coming in from outside the frame: the host has let go of whatever
     // rested, and the pointer has left any key it was asked to keep quiet.
     if (!event.relatedTarget) keys.quiet = null;
-    if (link !== keys.rested) leaveKey();
+    // From one part of a key to its other part: the next rest replaces this one.
+    if (link !== keys.rested && !(sameKey(link, keys.rested) && link !== keys.quiet)) leaveKey();
     if (!link || link === keys.quiet) return;
     restKey(link);
   });
@@ -181632,6 +182444,8 @@ ${FRAME_TAG_SCRIPT}
     var link = keyLink(event.target);
     if (!link || (event.relatedTarget && link.contains(event.relatedTarget))) return;
     if (link === keys.quiet) keys.quiet = null;
+    // Onto the key's other part, whose pointerover rests there instead.
+    if (link === keys.rested && sameKey(link, keyLink(event.relatedTarget))) return;
     if (link === keys.rested) leaveKey();
   });
   document.addEventListener("pointerdown", function (event) {
@@ -183675,7 +184489,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("keydown", framePressed, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-KNybGP0SjisXTf8AGM2mbg9QXZSATZaldNCgp1H2t0c=";
+  const FRAME_BRIDGE_SHA256 = "sha256-fxPPQkb5J4bIArsTg6Xe4xRw8NOFVvtgstLJwQmLjcc=";
   const APP_FRAME_SCHEME = "app-frame";
   const CARD_PICTURE_HOST = "images";
   const CARD_MEDIA_HOST = "media";
@@ -189746,11 +190560,14 @@ a:hover {
   ul, ol { padding-left: var(--space-4); }
   li + li { margin-top: var(--space-1); }
   a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-  /* A task key the bridge linked (FI3-594) reads as a link in the words around it;
-     resting on it marks it with a row's hover surface while its summary is open,
-     and so does a rest on the same task elsewhere in the window (data-inf-lit, INF-237). */
-  a[data-inf-task] { cursor: pointer; border-radius: var(--radius-s); white-space: nowrap; }
-  a[data-inf-task]:hover, a[data-inf-task][data-inf-lit] { background: var(--bg-3); }
+  /* A task key the bridge linked (FI3-594) reads as a link in the words around it, in
+     its two parts on one line (#311); resting on a part marks only that part with a
+     row's hover surface while its summary is open, and a rest on the same task
+     elsewhere in the window marks the number part, the task's (data-inf-lit, INF-237). */
+  [data-inf-key], a[data-inf-task] { white-space: nowrap; }
+  a[data-inf-task] { cursor: pointer; border-radius: var(--radius-s); }
+  a[data-inf-task]:hover, a[data-inf-task]:not([data-inf-key-part])[data-inf-lit],
+  [data-inf-key][data-inf-lit] > a[data-inf-key-part="number"] { background: var(--bg-3); }
   /* An address the bridge linked from the words (INF-7045) breaks anywhere,
      so a long one wraps inside the narrowest phone's card instead of widening it. */
   a[data-inf-address] { overflow-wrap: anywhere; }
@@ -193415,10 +194232,23 @@ ${startersHtml()}`;
      */
     detail: string().optional()
   });
+  const accountSpendSchema = object({
+    accountId: string(),
+    cost: number().nullable(),
+    records: number().int().nonnegative(),
+    unpriced: number().int().nonnegative(),
+    uncounted: number().int().nonnegative()
+  });
   const quotaSnapshotViewSchema = object({
     generatedAt: string(),
     fetchedAt: number(),
-    providers: array(quotaProviderViewSchema)
+    providers: array(quotaProviderViewSchema),
+    /**
+     * Each account's spend this month, read by the home that books every
+     * turn's usage, a computer's placed turns included; a computer's own
+     * snapshot leaves it out. Absent from an older home.
+     */
+    spend: array(accountSpendSchema).optional()
   });
   function panelQuotaSnapshot(view) {
     if (!view) return null;
@@ -193587,6 +194417,11 @@ ${startersHtml()}`;
   ]);
   const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
   const customListedLevelSchema = _enum(CUSTOM_LISTED_LEVELS);
+  const customCheckTimeoutSchema = object({
+    level: customListedLevelSchema,
+    reached: number().int().min(1).max(CUSTOM_LISTED_LEVELS.length),
+    levels: number().int().min(1).max(CUSTOM_LISTED_LEVELS.length)
+  });
   const customStatedReasoningSchema = object({
     discovered: customReasoningWaySchema.optional(),
     thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
@@ -193782,6 +194617,11 @@ ${startersHtml()}`;
         reasonsOnItsOwn: boolean().optional(),
         /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
         checkedOnHome: boolean().optional(),
+        /**
+         * Neither the person nor the catalog prices its input or output, so its
+         * turns go unpriced (docs/usage.md, "A pay-per-use account's month").
+         */
+        unpriced: boolean().optional(),
         state: _enum([
           "untested",
           "checking",
@@ -193798,7 +194638,14 @@ ${startersHtml()}`;
         /** A refusal's own reason: a short excerpt the transport cut and checked for echoed secrets. */
         reason: string().max(CUSTOM_API_REASON_MAX + 1).optional(),
         /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
-        retryAfterMs: number().int().nonnegative().optional()
+        retryAfterMs: number().int().nonnegative().optional(),
+        /**
+         * The server refused the settings the line's profile sends: its first
+         * request was refused with a 4xx, and answered without reasoning or cache.
+         */
+        settingsRefused: literal(true).optional(),
+        /** The check ran out of time at this reasoning level, after the ones before it passed. */
+        timedOutAt: customCheckTimeoutSchema.optional()
       })
     )
   });
@@ -194821,6 +195668,18 @@ ${startersHtml()}`;
     path: string().min(1).max(512),
     change: _enum(["add", "edit", "remove"])
   });
+  function isWorkingBranchName(name) {
+    if (name.length < 1 || name.length > 250) return false;
+    if (name.startsWith("-") || name.startsWith("/") || name.endsWith("/") || name.endsWith("."))
+      return false;
+    if (name.includes("..") || name.includes("@{") || name.includes("//") || name.includes("\\"))
+      return false;
+    return /^[\p{L}\p{N}._/-]+$/u.test(name);
+  }
+  const workingBranchSchema = string().trim().min(1).max(250).refine(isWorkingBranchName, {
+    // i18n-exempt: a tool answer, not shown in the window
+    message: "Not a branch name."
+  });
   const repoSetupKindSchema = _enum(["clone", "init", "adopt"]);
   const projectKeyChoiceSchema = string().trim().min(1).max(16);
   const projectJoinSchema = string().trim().min(1).max(16);
@@ -194896,9 +195755,16 @@ ${startersHtml()}`;
      * drafts that the merge click sends for review; false opens them ready,
      * and the app records nothing more on its own.
      */
-    reviewGate: boolean().optional()
+    reviewGate: boolean().optional(),
+    /**
+     * Settings → Projects' Working branch: the branch new work starts from,
+     * is brought up to date with, and is offered onto. Null clears it, and
+     * an empty setting keeps the host's default branch.
+     */
+    workingBranch: workingBranchSchema.nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, or several"
+    // i18n-exempt: a tool answer served to the first mate
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -194988,6 +195854,11 @@ ${startersHtml()}`;
      * found (`reviewGateRecordSchema`); absent while nothing says so.
      */
     reviewGate: reviewGateRecordSchema.optional(),
+    /**
+     * The branch new work starts from, is brought up to date with, and is
+     * offered onto; absent, the host's default branch.
+     */
+    workingBranch: workingBranchSchema.optional(),
     /**
      * Whether a runbook that is on at the home offers batched pull requests,
      * so the project may newly choose them (`deliveryChoices`); absent from an

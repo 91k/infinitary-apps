@@ -289,7 +289,7 @@ export class ChangePresentations {
               );
             if (found === "unrelated")
               throw new Error(
-                `The committed version ${staged.head} does not descend from the Before base ${staged.base}. Give the full id of the commit the change started from, such as git merge-base prints against the default branch, then prepare the story again.`,
+                `The committed version ${staged.head} does not descend from the Before base ${staged.base}. Give the full id of the commit the change started from, such as git merge-base prints against the branch work goes into, then prepare the story again.`,
               );
           }
           const revision = (prior?.revision ?? 0) + 1;
@@ -486,6 +486,7 @@ export class ChangePresentations {
           branch,
           title,
           body: "",
+          ...(opening?.base ? { base: opening.base } : {}),
           ...(opening?.source ? { source: opening.source } : {}),
         }));
       await this.validateCurrent(story, forge, branch, remoteOnly);

@@ -9,13 +9,14 @@ import {
   rmSync,
   writeSync,
 } from "node:fs";
-import { copyFile, open, readFile } from "node:fs/promises";
+import { copyFile, open, readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { DeviceGrant, SteppedDown } from "@shared/devices";
 import {
   FILES_PER_ORDER,
   HOME_ABANDON_ORDER,
   HOME_ARRIVE_ORDER,
+  HOME_HOLDS_ORDER,
   HOME_LOCK_ORDER,
   HOME_MOVE_CHANGE,
   HOME_MOVE_MANIFEST_LINES,
@@ -41,7 +42,7 @@ import { DATABASES } from "../folderMove/rewrite";
 import { isHalfKey, isLockKey } from "../standby/sealedSecrets";
 import { git } from "../workspace/git";
 import { Inflight, type ListedFile, MoveList, PACK_BYTES, packBytes, sha256Of } from "./packs";
-import { COPY_ONLY_ROOTS, toRecordPath, walkRecordInTurns } from "./record";
+import { COPY_ONLY_ROOTS, hashFile, toRecordPath, walkRecordInTurns } from "./record";
 import { type FreeBytes, freeAt, type MoveSize, spaceShort } from "./space";
 import { HOME_MOVE_WORDS } from "./words";
 
@@ -143,6 +144,11 @@ export type OutgoingHost = {
   ask: (deviceId: string, channel: string, args: unknown) => Promise<unknown>;
   /** The computer is connected and its version lists the move's contract change. */
   speaksMove: (deviceId: string) => boolean;
+  /**
+   * Its version lists `home-move-resume`: it answers what an earlier
+   * unfinished move left there, and drops that once a move is cancelled.
+   */
+  speaksResume?: (deviceId: string) => boolean;
   inReach: (deviceId: string) => boolean;
   homeNumber: () => number;
   /** Takes a higher home number, which every device follows and every lower home is refused by. */
@@ -261,6 +267,17 @@ type Running = {
   /** The last step offered Start my first mate here again. */
   offered?: boolean;
   /**
+   * The destination keeps what an earlier unfinished move left there: the
+   * copy asks it what it holds before sending each file (`inf:home:holds`).
+   */
+  reuse?: boolean;
+  /** It speaks `home-move-resume`: a move that fails before the stop leaves what arrived for the next one. */
+  resumes?: boolean;
+  /** The destination went out of reach before the stop: the copy waits for it to be back. */
+  away?: Promise<void>;
+  /** Where the copy stood at its last step, which the step that waits for the destination repeats. */
+  counted?: { done: number; total: number };
+  /**
    * Secrets kept here: `stay` when they do not go along, which the first and
    * last steps say, since the Ready list the captain read may have said they
    * go; otherwise the captain confirmed, and they are sealed after the stop,
@@ -312,18 +329,19 @@ export class OutgoingHomeMove {
 
   private async check(
     deviceId: string,
-  ): Promise<{ ready: HomeMoveReady; secrets: SecretsRoute; stay?: StayReason }> {
-    const ready = await this.readyList(deviceId);
+  ): Promise<{ ready: HomeMoveReady; secrets: SecretsRoute; stay?: StayReason; left: number }> {
+    const { left, ...ready } = await this.readyList(deviceId);
     return {
       ready: { ...ready, gaps: ready.gaps.slice(0, 64) },
       secrets: ready.secrets,
       ...(ready.stay ? { stay: ready.stay } : {}),
+      left: left ?? 0,
     };
   }
 
   private async readyList(
     deviceId: string,
-  ): Promise<HomeMoveReady & { secrets: SecretsRoute; stay?: StayReason }> {
+  ): Promise<HomeMoveReady & { secrets: SecretsRoute; stay?: StayReason; left?: number }> {
     let secrets: SecretsRoute = "stay";
     let stay: StayReason | undefined;
     const computer = this.host.computer(deviceId);
@@ -463,7 +481,7 @@ export class OutgoingHomeMove {
       });
     if (this.host.dictationOn())
       gaps.push({ id: "dictation", level: "notes", text: words.dictation(name) });
-    return { deviceId, name, gaps, secrets, ...(stay ? { stay } : {}) };
+    return { deviceId, name, gaps, secrets, ...(stay ? { stay } : {}), left: facts.leftBytes ?? 0 };
   }
 
   /**
@@ -508,9 +526,11 @@ export class OutgoingHomeMove {
     const move = randomUUID();
     let ready: HomeMoveReady;
     let secrets: Running["secrets"];
+    let left = 0;
     try {
       const checked = await this.check(deviceId);
       ready = checked.ready;
+      left = checked.left;
       const blocking = ready.gaps.find((gap) => gap.level === "blocks");
       if (blocking) return { ok: false, text: blocking.text };
       // Kept here and not going: the move's first and last steps say so, as
@@ -524,12 +544,15 @@ export class OutgoingHomeMove {
     } finally {
       this.starting = false;
     }
+    const resumes = this.host.speaksResume?.(deviceId) === true;
     const running: Running = {
       move,
       to: deviceId,
       name: ready.name,
       cancelled: false,
       frozen: false,
+      ...(resumes ? { resumes } : {}),
+      ...(resumes && left > 0 ? { reuse: true } : {}),
       ...(secrets ? { secrets } : {}),
     };
     this.running = running;
@@ -622,6 +645,8 @@ export class OutgoingHomeMove {
     total?: number,
     startHere?: true,
   ) {
+    if (stage === "copying" && done !== undefined && total !== undefined)
+      running.counted = { done, total };
     this.host.emit({
       deviceId: running.to,
       name: running.name,
@@ -649,6 +674,13 @@ export class OutgoingHomeMove {
       const projects = await this.sendProjects(running);
       list = new MoveList(join(this.host.stagingDir, running.move, LIST_FILE));
       await this.sendRecord(running, list, false);
+      // The destination answers now, or the move waits for it before it stops
+      // anything; a pause can last days, so the Ready list's lines that keep
+      // two computers from both running the first mate are read again here.
+      const facts = homeMoveFactsSchema.parse(await this.ask(running, HOME_READY_ORDER, []));
+      if (facts.firstMateRunning) throw new Error(words.firstMateThere(running.name));
+      if (facts.appVersion !== this.host.appVersion)
+        throw new Error(words.version(running.name, facts.appVersion, this.host.appVersion));
       if (running.cancelled) throw new Cancelled();
       // The stop: nothing the first mate does changes the record from here.
       running.frozen = true;
@@ -694,7 +726,15 @@ export class OutgoingHomeMove {
     } catch (caught) {
       const cancelled = caught instanceof Cancelled;
       list?.close();
-      void this.host.ask(running.to, HOME_ABANDON_ORDER, [{ move: running.move }]).catch(() => {});
+      // A move that failed before the stop leaves what arrived for the next
+      // one to take, where the destination keeps it; a Cancel drops it, and
+      // what earlier unfinished moves left there with it.
+      if (cancelled || running.frozen || !running.resumes)
+        void this.host
+          .ask(running.to, HOME_ABANDON_ORDER, [
+            { move: running.move, ...(cancelled && running.resumes ? { cancelled } : {}) },
+          ])
+          .catch(() => {});
       if (movedHome) this.host.removeMovedHome(movedHome.deviceId);
       rmSync(join(this.host.stagingDir, running.move), { recursive: true, force: true });
       // A cancel before the stop ends the pass too, which nothing sealed with yet.
@@ -975,7 +1015,7 @@ export class OutgoingHomeMove {
       const bundled = refs.trim() !== "";
       if (bundled)
         await git(project.path, ["bundle", "create", file, "--all"], { timeoutMs: 30 * 60_000 });
-      if (bundled) await this.sendFile(running, path, file);
+      if (bundled) await this.sendOrTake(running, path, file);
       projects.push({
         id: project.id,
         path: project.path,
@@ -1015,8 +1055,8 @@ export class OutgoingHomeMove {
     };
     const orders = new Inflight(HOME_MOVE_ORDERS_IN_FLIGHT);
     // Before the stop, a file that fails to cross, such as one removed since
-    // the walk or one the destination refused, crosses at the stop instead; a
-    // computer gone out of reach fails the move, and a Cancel stops it.
+    // the walk or one the destination refused, crosses at the stop instead;
+    // a computer gone out of reach pauses the copy in `ask`, and a Cancel stops it.
     const tolerate = async (task: () => Promise<void>) => {
       try {
         await task();
@@ -1034,15 +1074,29 @@ export class OutgoingHomeMove {
       if (!files.length) return;
       await orders.run(() =>
         tolerate(async () => {
-          const listed: RecordFile[] = files.map(({ file, bytes }) => ({
+          let listed: RecordFile[] = files.map(({ file, bytes }) => ({
             path: file.path,
             size: bytes.length,
             sha256: sha256Of(bytes),
           }));
-          const raw = Buffer.concat(files.map(({ bytes }) => bytes));
-          await this.order(running, { files: listed, ...(await packBytes(raw)) });
-          for (const crossed of listed) list.crossed(crossed.path, crossed);
-          for (const { file } of files) done += file.size;
+          let sending = files;
+          if (running.reuse && !final) {
+            // What the destination holds already, from an earlier move, crosses no more.
+            const lacking = new Set(await this.lacks(running, listed));
+            listed.forEach((held, index) => {
+              if (lacking.has(index)) return;
+              list.crossed(held.path, held);
+              done += (files[index] as (typeof files)[number]).file.size;
+            });
+            sending = files.filter((_, index) => lacking.has(index));
+            listed = listed.filter((_, index) => lacking.has(index));
+          }
+          if (listed.length) {
+            const raw = Buffer.concat(sending.map(({ bytes }) => bytes));
+            await this.order(running, { files: listed, ...(await packBytes(raw)) });
+            for (const crossed of listed) list.crossed(crossed.path, crossed);
+            for (const { file } of sending) done += file.size;
+          }
           say();
         }),
       );
@@ -1052,10 +1106,14 @@ export class OutgoingHomeMove {
         tolerate(async () => {
           const copy = await read();
           try {
-            const crossed = await this.sendFile(running, file.path, copy.abs, (bytes) => {
+            const sent = (bytes: number) => {
               done += bytes;
               say();
-            });
+            };
+            // A database's copy is taken now, so no earlier move holds its bytes.
+            const crossed = file.database
+              ? await this.sendFile(running, file.path, copy.abs, sent)
+              : await this.sendOrTake(running, file.path, copy.abs, sent, final);
             list.crossed(file.path, crossed);
           } finally {
             copy.done();
@@ -1226,11 +1284,7 @@ export class OutgoingHomeMove {
     return (await this.sendFile(running, HOME_MOVE_MANIFEST_LINES, file)).sha256;
   }
 
-  /**
-   * One order of the move's copy; one the destination refused is asked again
-   * once. A Cancel before the stop takes effect at the next order, so a
-   * project or a record file part-way across stops there.
-   */
+  /** One order of the move's copy (`ask`). */
   private async order(
     running: Running,
     order: {
@@ -1240,14 +1294,100 @@ export class OutgoingHomeMove {
       data: string;
     },
   ): Promise<void> {
-    if (!running.frozen && running.cancelled) throw new Cancelled();
-    const args = [{ move: running.move, ...order }];
-    try {
-      await this.host.ask(running.to, HOME_PACK_ORDER, args);
-    } catch {
+    await this.ask(running, HOME_PACK_ORDER, [{ move: running.move, ...order }]);
+  }
+
+  /**
+   * One order of the move before the commit; one the destination refused is
+   * asked again once. Before the stop, a destination out of reach pauses the
+   * copy: the order is asked again once it is back, as every order still on
+   * its way is, so the copy carries on where it was (docs/devices.md, "Out
+   * of reach before the stop"). After the stop it fails the move as before.
+   * A Cancel before the stop takes effect at the next order, so a project or
+   * a record file part-way across stops there.
+   */
+  private async ask(running: Running, channel: string, args: unknown): Promise<unknown> {
+    let refused = false;
+    for (;;) {
       if (!running.frozen && running.cancelled) throw new Cancelled();
-      await this.host.ask(running.to, HOME_PACK_ORDER, args);
+      try {
+        return await this.host.ask(running.to, channel, args);
+      } catch (caught) {
+        if (!running.frozen && running.cancelled) throw new Cancelled();
+        if (caught instanceof DeviceOutOfReachError && !running.frozen) {
+          await this.untilBack(running);
+          continue;
+        }
+        if (refused) throw caught;
+        refused = true;
+      }
     }
+  }
+
+  /**
+   * Waits, once for every order on its way, until the destination is in
+   * reach again or the captain cancels, saying so on the step line with
+   * where the copy stood.
+   */
+  private untilBack(running: Running): Promise<void> {
+    running.away ??= (async () => {
+      const counted = running.counted;
+      const words = HOME_MOVE_WORDS;
+      this.say(
+        running,
+        "copying",
+        words.waitingInCopy(running.name),
+        counted?.done,
+        counted?.total,
+      );
+      // One wait at least: a cut connection fails its asks at once while it
+      // still reads in reach until its socket closes, which only a turn of
+      // the event loop lets happen.
+      do await new Promise((resolve) => setTimeout(resolve, ASK_AGAIN_MS));
+      while (!running.cancelled && !this.host.inReach(running.to));
+      if (!running.cancelled)
+        this.say(running, "copying", words.copying(running.name), counted?.done, counted?.total);
+    })().finally(() => {
+      running.away = undefined;
+    });
+    return running.away;
+  }
+
+  /**
+   * Which of these files the destination lacks for this move, by their place
+   * in the list; every one, when it could not say, so they cross now rather
+   * than wait for the stop.
+   */
+  private async lacks(running: Running, files: RecordFile[]): Promise<number[]> {
+    try {
+      const answer = await this.ask(running, HOME_HOLDS_ORDER, [{ move: running.move, files }]);
+      return homeMoveOrders[HOME_HOLDS_ORDER].response.parse(answer).lacks;
+    } catch (caught) {
+      if (caught instanceof Cancelled) throw caught;
+      return files.map((_, index) => index);
+    }
+  }
+
+  /**
+   * One file, taken from what an earlier unfinished move left on the
+   * destination when it holds the same bytes there, and sent otherwise.
+   * The file is the move's own, which nothing writes while it crosses.
+   */
+  private async sendOrTake(
+    running: Running,
+    path: string,
+    abs: string,
+    sent: (bytes: number) => void = () => {},
+    final = false,
+  ): Promise<Crossed> {
+    if (running.reuse && !final) {
+      const file = { path, size: (await stat(abs)).size, sha256: await hashFile(abs) };
+      if ((await this.lacks(running, [file])).length === 0) {
+        sent(file.size);
+        return { size: file.size, sha256: file.sha256 };
+      }
+    }
+    return this.sendFile(running, path, abs, sent);
   }
 
   /**

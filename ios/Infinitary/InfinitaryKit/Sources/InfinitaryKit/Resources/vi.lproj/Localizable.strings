@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Tên hiển thị";
 "accountsCustomApiPriceOutput" = "Đầu ra";
 "accountsCustomApiPriceTitle" = "Tên và giá";
+"accountsCustomApiProfileRefused" = "Máy chủ đã từ chối các cài đặt mà %1$@ gửi, và đã phản hồi khi không có chúng.";
+"accountsCustomApiProfileRefusedSaid" = "Máy chủ đã từ chối các cài đặt mà %1$@ gửi, và đã phản hồi khi không có chúng. Phản hồi: “%2$@”";
 "accountsCustomApiProfileSizes" = "Máy chủ không nêu kích thước cho mô hình này. Cấu hình %3$@ nêu %1$@ token ngữ cảnh và %2$@ token đầu ra; giới hạn riêng của máy chủ bạn có thể thấp hơn.";
 "accountsCustomApiProfilesFailed" = "Không thể đọc các cấu hình năng lực. Hãy đóng và mở lại biểu mẫu này để thử lại.";
 "accountsCustomApiProtocol" = "Giao thức API";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Dừng công việc và ngắt kết nối";
 "accountsCustomApiStorage" = "Cho phép mặc định lưu trữ của máy chủ này. Nếu không chọn, các yêu cầu sẽ đề nghị máy chủ không lưu phản hồi; khi chọn, máy chủ có thể giữ lại chúng. Không dùng cuộc trò chuyện nào được lưu trên máy chủ.";
 "accountsCustomApiTestSlow" = "%1$@ mất quá nhiều thời gian để trả lời bài kiểm tra.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ mất quá nhiều thời gian để trả lời bài kiểm tra ở mức suy luận %1$@, mức %4$@ trên %2$@.";
 "accountsCustomApiThisModel" = "Mô hình này";
 "accountsCustomApiThisModelLower" = "mô hình này";
 "accountsCustomApiTokenCommand" = "Lệnh lấy mã thông báo";
@@ -807,7 +810,7 @@
 "cardReaderOfferIssue" = "Issue #%1$@";
 "cardReaderOfferWhy" = "Lý do";
 "cardReaderOffersFile" = "Đưa vào kho chờ theo lựa chọn";
-"cardReaderOffersLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do của tác vụ.";
+"cardReaderOffersLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do sẽ được giao cho tác vụ của dòng đó.";
 "cardReaderOffersTitle" = "Đưa tác vụ từ các issue trên %1$@ vào kho chờ?";
 "cardReaderPagesHow" = "Mọi dòng đều được chọn sẵn; hãy bỏ chọn bất kỳ dòng nào bạn không muốn mở. Mỗi trang được chọn sẽ mở một lần ở trạng thái chưa đăng nhập, và sau đó thủy thủ có thể đọc lại địa chỉ đó.";
 "cardReaderPagesLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết và hiện đang giữ thông tin của bạn, nên mỗi địa chỉ web mới nó mở đều chờ bạn duyệt: một địa chỉ có thể mang thông tin nó đã đọc tới người vận hành trang web. Mỗi dòng là một trang cùng địa chỉ đầy đủ.";
@@ -1418,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ còn trống %2$@ trong khi việc chuyển cần khoảng %3$@. Hãy giải phóng thêm khoảng %4$@ ở đó trước.";
 "devicesMoveSpaceHere" = "%1$@ còn trống %2$@ và cần khoảng %3$@ để chuẩn bị chuyển. Hãy giải phóng thêm khoảng %4$@ trên %1$@ trước.";
 "devicesMoveStoppedAnswering" = "%1$@ đã ngừng phản hồi khi Infinitary kiểm tra. Hãy thử lại sau giây lát.";
+"devicesMoveWaitingInCopy" = "%1$@ nằm ngoài tầm với, nên bản sao đang chờ nó. Bản sao tiếp tục từ chỗ đã dừng ngay khi %1$@ quay lại.";
 "devicesNearbyPort" = "Cổng";
 "devicesNearbyPortPlaceholder" = "Cổng 22";
 "devicesNearbyRemoteLoginOn" = "Đăng nhập từ xa phải được bật ở đó.";
@@ -3337,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ trong một bản clone của %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ trong %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ trong một dự án mới?";
+"projectsWorkingBranchMissing" = "%1$@ không phải là một nhánh tại nơi lưu trữ dự án này, nên không thể bắt đầu công việc từ nhánh đó.";
+"projectsWorkingBranchUpdate" = "Cần cập nhật %2$@ trước khi công việc mới có thể bắt đầu từ %1$@.";
 "recordAgeJustNow" = "vừa xong";
 "recordAgeShortDays" = "%1$@ ng";
 "recordAgeShortHours" = "%1$@ g";
@@ -4865,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Dự án này không còn tồn tại nên chưa có gì được gửi.";
 "settingsProjectsTagsSuggestWords" = "Gợi ý nhãn cho %1$@";
 "settingsProjectsTasksLabel" = "Tác vụ";
+"settingsProjectsWorkingBranch" = "Nhánh làm việc";
+"settingsProjectsWorkingBranchDescription" = "Công việc mới bắt đầu từ nhánh này, được cập nhật theo nhánh này và được đề xuất vào nhánh này. Để trống để dùng nhánh mặc định của dự án.";
+"settingsProjectsWorkingBranchEmpty" = "Nhánh mặc định";
+"settingsProjectsWorkingBranchInvalid" = "Nhập tên một nhánh, chẳng hạn staging, hoặc để trống.";
 "settingsProjectsWorkspace" = "Không gian làm việc";
 "settingsProjectsWorkspaceDescription" = "Xây dựng tại chỗ: không có bản sao làm việc và không có pull request.";
 "settingsReaderApprove" = "Infinitary sẽ chạy lệnh này mỗi năm phút:";
@@ -5132,6 +5142,11 @@
 "settingsSpeedShared" = "Dùng chung giữa các tài khoản hỗ trợ tốc độ này. Nếu không, công việc sẽ dùng mức Chuẩn trên cùng mô hình và tài khoản.";
 "settingsSpeedUnavailable" = "%1$@ · không khả dụng";
 "settingsSpeedUnknown" = "Chưa rõ tình trạng khả dụng. Công việc dùng mức Chuẩn cho đến khi có tài khoản xác nhận hỗ trợ.";
+"settingsSpendAddPrices" = "Thêm giá";
+"settingsSpendModelNoPrice" = "%1$@ chưa có giá";
+"settingsSpendMonth" = "Khoảng %1$@ tháng này, ước tính";
+"settingsSpendNoEstimate" = "Chưa có ước tính tháng này";
+"settingsSpendNothing" = "Tháng này chưa ghi nhận gì";
 "settingsSteppedDownKept" = "Máy Mac này giữ riêng hồ sơ của khoảng thời gian đó ở một bên, và không có gì mở lại nữa.";
 "settingsSteppedDownLabel" = "Đã nhường quyền";
 "settingsSteppedDownNothing" = "Không có gì: %1$@ đã có mọi thứ máy Mac này lưu.";
@@ -5202,7 +5217,7 @@
 "settingsSubscriptionsMenuRename" = "Đổi tên";
 "settingsSubscriptionsMenuResetSlots" = "Đặt lại mức mô hình";
 "settingsSubscriptionsMenuSignInAnother" = "Đăng nhập bằng tài khoản Google khác";
-"settingsSubscriptionsMenuSignInAnotherDetail" = "Cũng đổi tài khoản mà Antigravity trong terminal của bạn đang dùng";
+"settingsSubscriptionsMenuSignInAnotherDetail" = "Đăng nhập vào thư mục riêng của dòng này; Antigravity trong cửa sổ dòng lệnh của bạn vẫn giữ nguyên";
 "settingsSubscriptionsMenuStopUsingResets" = "Ngừng tự động dùng lượt đặt lại đã lưu";
 "settingsSubscriptionsMenuUseOn" = "Dùng cho";
 "settingsSubscriptionsMenuUseReset" = "Dùng một lượt đặt lại đã lưu";

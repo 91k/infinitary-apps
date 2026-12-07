@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Nombre visible";
 "accountsCustomApiPriceOutput" = "Salida";
 "accountsCustomApiPriceTitle" = "Nombre y precio";
+"accountsCustomApiProfileRefused" = "El servidor rechazó la configuración que envía %1$@ y respondió sin ella.";
+"accountsCustomApiProfileRefusedSaid" = "El servidor rechazó la configuración que envía %1$@ y respondió sin ella. Dijo: «%2$@»";
 "accountsCustomApiProfileSizes" = "El servidor no indica tamaños para este modelo. El perfil %3$@ indica %1$@ tokens de contexto y %2$@ de salida; los límites de tu servidor pueden ser menores.";
 "accountsCustomApiProfilesFailed" = "No se pudieron leer los perfiles de capacidades. Cierra y vuelve a abrir este formulario para intentarlo de nuevo.";
 "accountsCustomApiProtocol" = "Protocolo de API";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Detener el trabajo y desconectar";
 "accountsCustomApiStorage" = "Permitir el almacenamiento predeterminado de este servidor. Si no, las solicitudes le piden al servidor que no guarde las respuestas; con esto, puede conservarlas. No se usa ninguna conversación guardada en el servidor.";
 "accountsCustomApiTestSlow" = "%1$@ tardó demasiado en responder a la prueba.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ tardó demasiado en responder a la prueba en el nivel de razonamiento %1$@, nivel %4$@ de %2$@.";
 "accountsCustomApiThisModel" = "Este modelo";
 "accountsCustomApiThisModelLower" = "este modelo";
 "accountsCustomApiTokenCommand" = "Comando de token";
@@ -1418,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ tiene %2$@ libres y la mudanza necesita unos %3$@. Libera primero unos %4$@ allí.";
 "devicesMoveSpaceHere" = "%1$@ tiene %2$@ libres y necesita unos %3$@ para preparar la mudanza. Libera primero unos %4$@ en %1$@.";
 "devicesMoveStoppedAnswering" = "%1$@ dejó de responder mientras Infinitary lo comprobaba. Vuelve a intentarlo en un momento.";
+"devicesMoveWaitingInCopy" = "%1$@ está fuera de alcance, así que la copia lo espera. Sigue donde se quedó en cuanto %1$@ vuelva.";
 "devicesNearbyPort" = "Puerto";
 "devicesNearbyPortPlaceholder" = "Puerto 22";
 "devicesNearbyRemoteLoginOn" = "Allí debe estar activada la Sesión remota.";
@@ -3337,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "¿%2$@ en un clon de %1$@?";
 "projectsSetupWorkTitleFolder" = "¿%2$@ en %1$@?";
 "projectsSetupWorkTitleNew" = "¿%1$@ en un proyecto nuevo?";
+"projectsWorkingBranchMissing" = "%1$@ no es una rama donde vive este proyecto, así que el trabajo no puede empezar desde ella.";
+"projectsWorkingBranchUpdate" = "%2$@ debe actualizarse antes de que el trabajo nuevo pueda empezar desde %1$@.";
 "recordAgeJustNow" = "justo ahora";
 "recordAgeShortDays" = "%1$@ d";
 "recordAgeShortHours" = "%1$@ h";
@@ -4865,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Este proyecto ya no existe, así que no se envió nada.";
 "settingsProjectsTagsSuggestWords" = "Sugiere etiquetas para %1$@";
 "settingsProjectsTasksLabel" = "Tareas";
+"settingsProjectsWorkingBranch" = "Rama de trabajo";
+"settingsProjectsWorkingBranchDescription" = "El trabajo nuevo empieza en esta rama, se pone al día con ella y se ofrece hacia ella. Déjala vacía para usar la rama predeterminada del proyecto.";
+"settingsProjectsWorkingBranchEmpty" = "Rama predeterminada";
+"settingsProjectsWorkingBranchInvalid" = "Escribe un nombre de rama, como staging, o déjalo vacío.";
 "settingsProjectsWorkspace" = "Espacio de trabajo";
 "settingsProjectsWorkspaceDescription" = "Se construye en el lugar: sin copia de trabajo y sin solicitud de incorporación de cambios.";
 "settingsReaderApprove" = "Infinitary ejecutará este comando cada cinco minutos:";
@@ -5132,6 +5142,11 @@
 "settingsSpeedShared" = "Se comparte entre las cuentas que ofrecen esta velocidad. Si no, el trabajo usa Estándar en el mismo modelo y la misma cuenta.";
 "settingsSpeedUnavailable" = "%1$@ · no disponible";
 "settingsSpeedUnknown" = "Se desconoce la disponibilidad. El trabajo usa Estándar hasta que una cuenta confirme que la admite.";
+"settingsSpendAddPrices" = "Añadir precios";
+"settingsSpendModelNoPrice" = "%1$@ no tiene precio";
+"settingsSpendMonth" = "Unos %1$@ este mes, estimado";
+"settingsSpendNoEstimate" = "Sin estimación este mes";
+"settingsSpendNothing" = "Nada registrado este mes";
 "settingsSteppedDownKept" = "Este Mac aparta su propio registro de ese tiempo, y nada lo vuelve a abrir.";
 "settingsSteppedDownLabel" = "Relevado";
 "settingsSteppedDownNothing" = "Nada: %1$@ tenía todo lo que guardó este Mac.";

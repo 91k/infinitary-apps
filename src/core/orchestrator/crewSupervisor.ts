@@ -16,6 +16,7 @@ import {
   taskPolicyEditsSchema,
 } from "@shared/taskPolicies";
 import { RIGOR_WORDS } from "@shared/vocabulary";
+import type { AppToolWordsMode } from "../axi/appToolWords";
 import { resolveFirstmateCardId } from "../pi/cardTool";
 import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import type { PlacedHost } from "../placed/crewMachines";
@@ -60,6 +61,7 @@ import { IntegrationAsks } from "./integrationAsks";
 import { oldestBoundJob } from "./jobWakes";
 import { mergeHold, standingAuthorization } from "./mergeAuthorization";
 import { type PlanStartHost, remindUnfiledPlans, startApprovedPlan } from "./planStarts";
+import { premiumWaitServed } from "./premiumHold";
 import { publicationRepo } from "./publicationRepo";
 import { ReportIntake } from "./reportIntake";
 import { RepositoryMoves } from "./repositoryMoves";
@@ -647,6 +649,7 @@ export class CrewSupervisor {
         this.sessions.deliverHandover(taskId, path, name, sha256),
       knowledgeFor: (taskId) => this.toolHooks.knowledgeFor(taskId),
       backendOf: (taskId) => this.tasks.get(taskId)?.backend,
+      wordsOf: (taskId) => this.appToolWordsOf(taskId),
       ruleNotesSection: (taskId) =>
         this.ruleNotes?.briefSection(taskId) ?? Promise.resolve(undefined),
     });
@@ -1385,7 +1388,7 @@ export class CrewSupervisor {
     attach: boolean,
   ): ReturnType<NonNullable<PlacedHost["reopenModel"]>> {
     // A part's named model now at premium without its program's ask opens no new conversation.
-    if (this.sessions.premiumWaitServed(taskId)) return Promise.resolve("wait");
+    if (premiumWaitServed(this.options, taskId)) return Promise.resolve("wait");
     // Answered at once when nothing can have left, so a reopen that keeps
     // its model sends its open as soon as it would have without routing.
     if (!this.moves.mayRouteAgain(taskId)) return undefined;
@@ -1423,6 +1426,15 @@ export class CrewSupervisor {
     this.facts.broadcastCrewCounts();
     // Words its turn gave back unspent go to the conversation the task opens next.
     void this.watch.sweepTaskLane(taskId, this.now());
+  }
+
+  /**
+   * How the task's open conversation's served text names the app's tools
+   * (`TaskRuntime.appToolWords`), which its computer's answers to its tool
+   * calls speak in too; tools while none is open.
+   */
+  appToolWordsOf(taskId: string): AppToolWordsMode {
+    return this.tasks.get(taskId)?.appToolWords ?? "tools";
   }
 
   /**

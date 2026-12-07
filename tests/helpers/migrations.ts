@@ -192,8 +192,10 @@ export const REVERSE_MIGRATION_66 = `${REVERSE_USAGE_REQUEST_FACTS}
 `;
 /** Migration 65's live attachment, undone: the `cards` column. */
 export const REVERSE_MIGRATION_65 = "ALTER TABLE cards DROP COLUMN attachment_json;\n";
-/** Who answers a repository's decision cards (docs/fleet.md, "Decision cards"), the newest project column, undone first. */
-export const REVERSE_PROJECT_DECISION_CARDS = "ALTER TABLE repos DROP COLUMN decision_cards;\n";
+/** A project's working branch, the newest project column, undone first. */
+export const REVERSE_PROJECT_WORKING_BRANCH = "ALTER TABLE repos DROP COLUMN working_branch;\n";
+/** Who answers a repository's decision cards (docs/fleet.md, "Decision cards"), undone after the later working branch. */
+export const REVERSE_PROJECT_DECISION_CARDS = `${REVERSE_PROJECT_WORKING_BRANCH}ALTER TABLE repos DROP COLUMN decision_cards;\n`;
 /** Whether a project's merges need a review (docs/forge.md, "A project whose merges need a review"), undone after the later decision cards. */
 export const REVERSE_PROJECT_REVIEW_GATE = `${REVERSE_PROJECT_DECISION_CARDS}ALTER TABLE repos DROP COLUMN review_gate_json;\n`;
 /** The settings a repository's own file applied (docs/project-files.md, "Settings"), undone after the later review rule. */

@@ -422,6 +422,14 @@ A profile updated from a version before that gets `computer-cleanup: true` added
 A new profile's fresh database skips it.
 An older build reads the row as before, but refuses the profile on its migration history ("Before services start"); removing that entry, or the row it added, undoes it.
 
+## A project's working branch
+
+`repos.working_branch` stores the branch new work starts from, is brought up to date with, and is offered onto (`docs/forge.md`, "The working branch").
+Null on every existing project, which keeps the host's default branch.
+`RepoRegistry` is the only writer; no published view reads the column.
+Dropping the column reverses it.
+An older build refuses the profile on its migration history ("Before services start").
+
 ## Grouping the crew animation by project
 
 Grouping the crew animation by project (`docs/crew-orbits.md`, "Grouping by project") is the `crew-grouping` settings row, written only while it is on, so a profile with nothing chosen needs no migration and an older build ignores the row and groups by computer.
@@ -937,6 +945,7 @@ No published view reads the column; undoing it drops the column and removes the 
 The person's own styles and themes stay in the rows they were saved in, `ambient-own-styles` and `own-color-themes`, now kept only by the first mate's computer (`docs/view.md`, "Your own styles and themes"), so no migration moves them.
 A computer controlling another keeps its look's lists as before, in `appearance.json` and `own-color-themes.json`, and adds `own-list-joined.json` once its list joined; an older build ignores that file and reads the lists, which then hold the joined copy.
 Nothing is dropped on the join: a theme or style whose name is taken by different content is kept under a new name, and a pick of it follows the new id.
+Each joined first mate's folder also keeps `own-list.json`, that first mate's list as last heard, which an older build ignores; a folder without it, as a build before it left, takes the look's lists as that first mate's copy the first time it is heard.
 
 ## Held batch repair set
 

@@ -1391,6 +1391,10 @@
     "other": "{count} tarefas"
   },
   "settingsProjectsTasksLabel": "Tarefas",
+  "settingsProjectsWorkingBranch": "Branch de trabalho",
+  "settingsProjectsWorkingBranchDescription": "O trabalho novo começa neste branch, é atualizado com ele e é oferecido para ele. Deixe vazio para usar o branch padrão do projeto.",
+  "settingsProjectsWorkingBranchEmpty": "Branch padrão",
+  "settingsProjectsWorkingBranchInvalid": "Digite um nome de branch, como staging, ou deixe vazio.",
   "settingsProjectsWorkspace": "Espaço de trabalho",
   "settingsProjectsWorkspaceDescription": "Feito no local: sem cópia de trabalho e sem solicitação de pull.",
   "settingsReaderApprove": "O Infinitary vai executar este comando a cada cinco minutos:",
@@ -1658,6 +1662,29 @@
   "settingsSpeedShared": "Compartilhada entre as contas que oferecem esta velocidade. Caso contrário, o trabalho usa Padrão no mesmo modelo e na mesma conta.",
   "settingsSpeedUnavailable": "{speed} · indisponível",
   "settingsSpeedUnknown": "A disponibilidade é desconhecida. O trabalho usa Padrão até uma conta confirmar o suporte.",
+  "settingsSpendAddPrices": "Adicionar preços",
+  "settingsSpendModelNoPrice": "{model} não tem preço",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "one": "{count} modelo não tem preço",
+    "many": "{count} modelos não têm preço",
+    "other": "{count} modelos não têm preço"
+  },
+  "settingsSpendMonth": "Cerca de {amount} este mês, estimado",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "one": "{count} resposta não informou tokens",
+    "many": "{count} respostas não informaram tokens",
+    "other": "{count} respostas não informaram tokens"
+  },
+  "settingsSpendNoEstimate": "Sem estimativa este mês",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "one": "{count} resposta não tinha preço",
+    "many": "{count} respostas não tinham preço",
+    "other": "{count} respostas não tinham preço"
+  },
+  "settingsSpendNothing": "Nada registrado este mês",
   "settingsSteppedDownKept": "Este Mac guarda à parte o próprio registro desse período, e nada o abre de novo.",
   "settingsSteppedDownLabel": "Passou o posto",
   "settingsSteppedDownNothing": "Nada: {name} tinha tudo o que este Mac salvou.",

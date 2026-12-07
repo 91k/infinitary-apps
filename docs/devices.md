@@ -1011,7 +1011,12 @@ The home keeps the changes on its own disk, in `standby-stream/` beside the reco
 ### A full copy
 
 A full copy is the record as of one change: each WAL database serialized in the same turn that read its log to its end, and every other file by its hash.
-The computer says which files it lacks; only those cross, in pieces of `PLACED_COPY_CHUNK_BYTES`, and a file already there with the same hash is used again.
+The computer says which files it lacks; only those cross, and a file already there with the same hash is used again.
+They cross as a move's record does ("What crosses"), with `inf:standby:pack` under the contract change `standby-copy-packs` (`src/shared/contract-changes/standby-copy-packs.md`; `CopySender`, `src/core/standby/copyPacks.ts`): small files many to an order, up to `PLACED_COPY_CHUNK_BYTES` of bytes or `STANDBY_FILES_PER_ORDER` files, a larger file in pieces of `PLACED_COPY_CHUNK_BYTES`, each order's bytes compressed with zlib's deflate when that makes them smaller, and up to `HOME_MOVE_ORDERS_IN_FLIGHT`, 8, orders on their way at once.
+A small file is read once and a larger one crosses from its clone, so each file's size and SHA-256 are those of the bytes that crossed, which the full copy then names; a file gone since it was listed crosses empty, and the stream's next change of it says it went.
+The computer keeps each file as a blob by its hash only once every file of the order matched its size and hash, and refuses the whole order otherwise.
+A computer from before takes each file as a blob of its own with `inf:standby:piece`, several files on their way at once.
+A pack's blobs are not flushed to disk one by one, since a flush of each small file costs a Mac about as long as the round trip a pack saves; the computer trusts a blob only once it wrote it or read it whole again in this run of the app, so one a restart found cut short is asked for again and never put in the copy.
 The copy is built beside the one there and put in place at once.
 A copy further behind than the home keeps takes a full copy again, as does one that a change does not fit.
 An order that fails is asked again after two seconds, then twice as long after each failure in a row, up to the minute between looks over the record, and a copy in sync starts the wait over.

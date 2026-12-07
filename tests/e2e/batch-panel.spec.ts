@@ -1282,6 +1282,14 @@ test("a mouse press on Resume or Start now counts after command search closes ba
     const paused = body.locator("[data-batches-paused]");
     const refused = body.locator("[data-batches-refused]");
     await expect(paused).toBeVisible({ timeout: 30_000 });
+    // The waiting line's practice result arrives on its own, after the app's first passes, and
+    // adds its summary line above the controls. Arriving between the pointer going down on
+    // Resume and coming up, it moved Resume a line down inside the panel's frame, so the press
+    // ended on the row around it and clicked nothing. Every press waits for it.
+    await expect(body.locator("[data-batches-line-practice]")).toHaveText(
+      words.batchesPanelPracticeFits({ count: 3 }),
+      { timeout: 30_000 },
+    );
     await panelHeaderButton(page, PANEL, "open").click();
     const details = shownPanelCardBody(page, PANEL, "details");
     // A heading in the details card: a press there focuses the card and runs nothing.
@@ -1323,6 +1331,21 @@ test("a mouse press on Resume or Start now counts after command search closes ba
       await expect(commandSearch(page).dialog).toHaveCount(0);
       await expect.poll(pageNamesCard).toBe(true);
     };
+    // A press in the panel is aimed once the host has given the panel's frame the height its page
+    // draws: the page draws a change a moment before its frame takes the new height, and the rail
+    // moves the panel with it.
+    const pressInPanel = async (target: Locator) => {
+      await expect
+        .poll(
+          () =>
+            body
+              .locator("body")
+              .evaluate((drawn) => innerHeight === Math.ceil(drawn.getBoundingClientRect().height)),
+          { message: "the host has sized the panel to its page before the press" },
+        )
+        .toBe(true);
+      await pressPointer(page, target);
+    };
 
     await test.step("a script's click in the panel while the card holds focus changes nothing", async () => {
       await closeSearchIntoCard();
@@ -1333,7 +1356,7 @@ test("a mouse press on Resume or Start now counts after command search closes ba
 
     await test.step("the captain's own press on Resume lets new batches form", async () => {
       await closeSearchIntoCard();
-      await pressPointer(page, at("resume"));
+      await pressInPanel(at("resume"));
       await expect(paused).toHaveCount(0);
       await expect(refused).toHaveCount(0);
       // The details card's page hears the batches apart from the panel's, and may drop its paused
@@ -1343,7 +1366,7 @@ test("a mouse press on Resume or Start now counts after command search closes ba
 
     await test.step("the captain's own press on Start now forms the next batch at once", async () => {
       await closeSearchIntoCard();
-      await pressPointer(page, at("start-now"));
+      await pressInPanel(at("start-now"));
       await expect.poll(() => github.pulls().length, { timeout: 30_000 }).toBe(1);
       await expect(refused).toHaveCount(0);
     });

@@ -1480,7 +1480,7 @@
   "settingsSecretsCopyUnknown": "Geheimnisse konnte nicht feststellen, ob der Wert in der Zwischenablage angekommen ist. Kopiere etwas anderes, um zu ersetzen, was dort liegt.",
   "settingsSecretsCopyValue": "Wert kopieren",
   "settingsSecretsCrewElsewhere": "Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von {devices} aus.",
-  "settingsSecretsCrewOffAppImage": "Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.",
+  "settingsSecretsCrewOffAppImage": "Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora, openSUSE) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.",
   "settingsSecretsCrewOffBody": "Er kann nicht bestätigen, dass du es bist, und eine Nutzung zu erlauben braucht das. Nutzungen, die du mit Immer erlauben gespeichert hast, laufen weiter, was du hier aufbewahrst, bleibt, und deine Anmeldungen unter Integrationen funktionieren weiter.",
   "settingsSecretsCrewOffNix": "Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.",
   "settingsSecretsCrewOffNote": "Aus, bis dieser Computer bestätigen kann, dass du es bist",

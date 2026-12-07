@@ -4984,7 +4984,7 @@
 "settingsSecretsCopyUnknown" = "Secretos no pudo saber si el valor llegó al portapapeles. Copia otra cosa para reemplazar lo que haya allí.";
 "settingsSecretsCopyValue" = "Copiar valor";
 "settingsSecretsCrewElsewhere" = "Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde %1$@.";
-"settingsSecretsCrewOffAppImage" = "Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.";
+"settingsSecretsCrewOffAppImage" = "Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.";
 "settingsSecretsCrewOffBody" = "No puede confirmar que eres tú, y permitir un uso lo necesita. Los usos que guardaste con Permitir siempre siguen ejecutándose, lo que guardes aquí se queda, y tus inicios de sesión en Integraciones siguen funcionando.";
 "settingsSecretsCrewOffNix" = "Instala Infinitary en la configuración del sistema de NixOS en lugar de un perfil de usuario: así se instala la confirmación.";
 "settingsSecretsCrewOffNote" = "Desactivado hasta que esta computadora pueda confirmar que eres tú";
@@ -5981,6 +5981,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary no se actualizó: había trabajo en curso después de %1$@ minutos. Tu trabajo continúa, y Actualizar ahora en el panel de actualización actualiza sin esperar.";
 "updateLetGoLimit" = "La actualización se dejó pasar: %2$@ seguía ejecutándose después de %1$@ minutos, y tu trabajo continúa. Actualizar ahora detiene ese trabajo y actualiza; continúa después del reinicio.";
 "updateLetGoLimitUnnamed" = "La actualización se dejó pasar: había trabajo en curso después de %1$@ minutos, y continúa. Actualizar ahora detiene ese trabajo y actualiza; continúa después del reinicio.";
+"updateLinuxInstallerNeeds" = "El instalador del sistema se detuvo, así que nada cambió. No pudo instalar lo que necesita esta versión: %1$@.";
 "updateNow" = "Actualizar ahora";
 "updateSavingUntil" = "Si a las %1$@ sigue habiendo trabajo en curso, la actualización se deja pasar y te espera.";
 "updateSourceAhead" = "Esta copia tiene confirmaciones que %1$@ no tiene, así que no puede avanzar.";

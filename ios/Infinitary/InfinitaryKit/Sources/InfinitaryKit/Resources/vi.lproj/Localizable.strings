@@ -4984,7 +4984,7 @@
 "settingsSecretsCopyUnknown" = "Bí mật không thể biết giá trị đã vào bộ nhớ tạm hay chưa. Hãy sao chép nội dung khác để thay thế những gì đang có ở đó.";
 "settingsSecretsCopyValue" = "Sao chép giá trị";
 "settingsSecretsCrewElsewhere" = "Máy tính này không thể xác nhận đó là bạn, nên hãy cho phép từng lần dùng của thủy thủ từ %1$@.";
-"settingsSecretsCrewOffAppImage" = "Hãy cài Infinitary từ gói .deb (Ubuntu, Debian), .rpm (Fedora) hoặc Arch thay vì AppImage: các gói đó cài sẵn tính năng xác nhận này.";
+"settingsSecretsCrewOffAppImage" = "Hãy cài Infinitary từ gói .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) hoặc Arch thay vì AppImage: các gói đó cài sẵn tính năng xác nhận này.";
 "settingsSecretsCrewOffBody" = "Máy không thể xác nhận đó là bạn, điều cần thiết để cho phép sử dụng. Những lần dùng bạn đã lưu bằng Luôn cho phép vẫn chạy, những gì bạn lưu ở đây vẫn còn nguyên, và các tài khoản đăng nhập trong Tích hợp vẫn hoạt động.";
 "settingsSecretsCrewOffNix" = "Hãy cài Infinitary trong cấu hình hệ thống NixOS của bạn thay vì hồ sơ người dùng: cách đó sẽ cài tính năng xác nhận.";
 "settingsSecretsCrewOffNote" = "Tắt cho đến khi máy tính này có thể xác nhận đó là bạn";
@@ -5981,6 +5981,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary chưa được cập nhật: công việc vẫn đang chạy sau %1$@ phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.";
 "updateLetGoLimit" = "Bản cập nhật đã được tạm gác: %2$@ vẫn đang chạy sau %1$@ phút, và công việc của bạn vẫn tiếp tục. Cập nhật ngay sẽ dừng công việc đó để cập nhật; công việc sẽ tiếp tục sau khi khởi động lại.";
 "updateLetGoLimitUnnamed" = "Bản cập nhật đã được tạm gác: công việc vẫn đang chạy sau %1$@ phút và vẫn tiếp tục. Cập nhật ngay sẽ dừng công việc đó để cập nhật; công việc sẽ tiếp tục sau khi khởi động lại.";
+"updateLinuxInstallerNeeds" = "Trình cài đặt của hệ thống đã dừng nên không có gì thay đổi. Nó không cài được những gì phiên bản này cần: %1$@.";
 "updateNow" = "Cập nhật ngay";
 "updateSavingUntil" = "Nếu công việc vẫn đang chạy lúc %1$@, bản cập nhật sẽ được tạm gác và chờ bạn.";
 "updateSourceAhead" = "Bản sao này có các commit mà %1$@ chưa có, nên không thể tiến lên.";

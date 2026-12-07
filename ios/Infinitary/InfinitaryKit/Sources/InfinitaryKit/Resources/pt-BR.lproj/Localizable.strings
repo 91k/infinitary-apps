@@ -4984,7 +4984,7 @@
 "settingsSecretsCopyUnknown" = "Segredos não conseguiu saber se o valor chegou à área de transferência. Copie outra coisa para substituir o que estiver lá.";
 "settingsSecretsCopyValue" = "Copiar valor";
 "settingsSecretsCrewElsewhere" = "Este computador não consegue confirmar que é você, então permita cada uso de um tripulante uma vez a partir de %1$@.";
-"settingsSecretsCrewOffAppImage" = "Instale o Infinitary pelo pacote .deb (Ubuntu, Debian), .rpm (Fedora) ou do Arch em vez do AppImage: cada um instala essa confirmação.";
+"settingsSecretsCrewOffAppImage" = "Instale o Infinitary pelo pacote .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) ou do Arch em vez do AppImage: cada um instala essa confirmação.";
 "settingsSecretsCrewOffBody" = "Ele não consegue confirmar que é você, e permitir um uso precisa disso. Usos que você salvou com Sempre permitir continuam rodando, o que você guarda aqui continua, e seus logins em Integrações continuam funcionando.";
 "settingsSecretsCrewOffNix" = "Instale o Infinitary na configuração do sistema do NixOS em vez de um perfil de usuário: isso instala a confirmação.";
 "settingsSecretsCrewOffNote" = "Desativado até que este computador consiga confirmar que é você";
@@ -5981,6 +5981,7 @@
 "updateLetGoFeedUnnamed" = "O Infinitary não foi atualizado: havia trabalho rodando depois de %1$@ minutos. Seu trabalho continua, e Atualizar agora no painel de atualização atualiza sem esperar.";
 "updateLetGoLimit" = "A atualização foi deixada de lado: %2$@ ainda rodava depois de %1$@ minutos, e seu trabalho continua. Atualizar agora para esse trabalho e atualiza; ele continua depois do reinício.";
 "updateLetGoLimitUnnamed" = "A atualização foi deixada de lado: havia trabalho rodando depois de %1$@ minutos, e ele continua. Atualizar agora para esse trabalho e atualiza; ele continua depois do reinício.";
+"updateLinuxInstallerNeeds" = "O instalador do sistema parou, então nada mudou. Ele não conseguiu instalar o que esta versão precisa: %1$@.";
 "updateNow" = "Atualizar agora";
 "updateSavingUntil" = "Se ainda houver trabalho rodando às %1$@, a atualização é deixada de lado e espera por você.";
 "updateSourceAhead" = "Esta cópia tem commits que o %1$@ não tem, então não pode avançar.";

@@ -1514,7 +1514,7 @@
   "settingsSecretsCopyUnknown": "Secrets n’a pas pu savoir si la valeur est arrivée dans le presse-papiers. Copiez autre chose pour remplacer ce qui s’y trouve.",
   "settingsSecretsCopyValue": "Copier la valeur",
   "settingsSecretsCrewElsewhere": "Cet ordinateur ne peut pas confirmer que c’est vous : autorisez donc chaque utilisation d’un équipier une fois depuis {devices}.",
-  "settingsSecretsCrewOffAppImage": "Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.",
+  "settingsSecretsCrewOffAppImage": "Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.",
   "settingsSecretsCrewOffBody": "Il ne peut pas confirmer que c’est vous, ce qu’exige l’autorisation d’une utilisation. Les utilisations enregistrées avec Toujours autoriser s’exécutent toujours, ce que vous conservez ici reste, et vos connexions dans Intégrations continuent de fonctionner.",
   "settingsSecretsCrewOffNix": "Installez Infinitary dans la configuration système de NixOS plutôt que dans un profil utilisateur : cela installe la confirmation.",
   "settingsSecretsCrewOffNote": "Désactivé tant que cet ordinateur ne peut pas confirmer que c’est vous",

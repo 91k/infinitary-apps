@@ -1446,7 +1446,7 @@
   "settingsSecretsCopyUnknown": "シークレットは値がクリップボードに届いたかどうかを確認できませんでした。別のものをコピーして、そこにあるものを置き換えてください。",
   "settingsSecretsCopyValue": "値をコピー",
   "settingsSecretsCrewElsewhere": "このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ{devices}から1回ずつ許可してください。",
-  "settingsSecretsCrewOffAppImage": "AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。",
+  "settingsSecretsCrewOffAppImage": "AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。",
   "settingsSecretsCrewOffBody": "このコンピュータはご本人の確認ができず、使用の許可にはその確認が必要です。「常に許可」で保存した使用は引き続き実行され、ここに保管したものは残り、連携のサインインも引き続き使えます。",
   "settingsSecretsCrewOffNix": "ユーザープロファイルではなく、NixOSのシステム設定にInfinitaryを入れてください。そうすると確認が入ります。",
   "settingsSecretsCrewOffNote": "このコンピュータでご本人の確認ができるまでオフです",

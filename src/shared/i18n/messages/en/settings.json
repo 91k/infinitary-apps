@@ -1480,7 +1480,7 @@
   "settingsSecretsCopyUnknown": "Secrets could not tell whether the value reached the clipboard. Copy something else to replace whatever is there.",
   "settingsSecretsCopyValue": "Copy value",
   "settingsSecretsCrewElsewhere": "This computer cannot confirm it is you, so allow each crewmate's use once from {devices}.",
-  "settingsSecretsCrewOffAppImage": "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.",
+  "settingsSecretsCrewOffAppImage": "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) or Arch package instead of the AppImage: each installs that confirmation.",
   "settingsSecretsCrewOffBody": "It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep here stays, and your sign-ins in Integrations keep working.",
   "settingsSecretsCrewOffNix": "Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.",
   "settingsSecretsCrewOffNote": "Off until this computer can confirm it is you",

@@ -1616,7 +1616,7 @@
   "settingsSecretsCopyUnknown": "لم تتمكن الأسرار من معرفة ما إذا كانت القيمة قد وصلت إلى الحافظة. انسخ شيئًا آخر ليحل محل ما فيها.",
   "settingsSecretsCopyValue": "نسخ القيمة",
   "settingsSecretsCrewElsewhere": "لا يستطيع هذا الحاسوب التأكد من أنك أنت، لذا اسمح بكل استخدام لفرد الطاقم مرة واحدة من {devices}.",
-  "settingsSecretsCrewOffAppImage": "ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.",
+  "settingsSecretsCrewOffAppImage": "ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora وopenSUSE) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.",
   "settingsSecretsCrewOffBody": "لا يستطيع التأكد من أنك أنت، والسماح بأي استخدام يحتاج إلى ذلك. الاستخدامات التي حفظتها بـ«السماح دائمًا» تظل تعمل، وما تحفظه هنا يبقى، وتسجيلات دخولك في التكاملات تظل تعمل.",
   "settingsSecretsCrewOffNix": "ثبّت Infinitary في إعدادات نظام NixOS بدلًا من ملف تعريف المستخدم: هذا يثبّت التأكيد.",
   "settingsSecretsCrewOffNote": "متوقف حتى يستطيع هذا الحاسوب التأكد من أنك أنت",

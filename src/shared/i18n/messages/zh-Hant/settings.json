@@ -1446,7 +1446,7 @@
   "settingsSecretsCopyUnknown": "機密無法確定值是否已到達剪貼簿。請複製其他內容來取代剪貼簿上的內容。",
   "settingsSecretsCopyValue": "複製值",
   "settingsSecretsCrewElsewhere": "這台電腦無法確認是你本人，所以請從 {devices} 逐次允許船員的每次使用。",
-  "settingsSecretsCrewOffAppImage": "請改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。",
+  "settingsSecretsCrewOffAppImage": "請改用 .deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。",
   "settingsSecretsCrewOffBody": "它無法確認是你本人，而允許使用需要這項確認。你用「一律允許」儲存的使用仍會執行，你在這裡保存的內容會保留，整合中的登入也照常可用。",
   "settingsSecretsCrewOffNix": "請把 Infinitary 安裝在 NixOS 系統設定中，而不是使用者設定檔中：這樣會安裝這項確認。",
   "settingsSecretsCrewOffNote": "在這台電腦能確認是你本人之前保持關閉",

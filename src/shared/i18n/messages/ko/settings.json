@@ -1440,7 +1440,7 @@
   "settingsSecretsCopyUnknown": "비밀 정보가 값이 클립보드에 들어갔는지 확인하지 못했습니다. 다른 것을 복사해 그곳에 있는 내용을 바꾸세요.",
   "settingsSecretsCopyValue": "값 복사",
   "settingsSecretsCrewElsewhere": "이 컴퓨터는 본인인지 확인할 수 없으니, 선원의 사용은 각각 {devices}에서 한 번씩 허용하세요.",
-  "settingsSecretsCrewOffAppImage": "AppImage 대신 .deb(Ubuntu, Debian), .rpm(Fedora) 또는 Arch 패키지로 Infinitary를 설치하세요. 모두 이 확인을 설치해요.",
+  "settingsSecretsCrewOffAppImage": "AppImage 대신 .deb(Ubuntu, Debian), .rpm(Fedora, openSUSE) 또는 Arch 패키지로 Infinitary를 설치하세요. 모두 이 확인을 설치해요.",
   "settingsSecretsCrewOffBody": "이 컴퓨터는 본인인지 확인할 수 없는데, 사용을 허용하려면 이 확인이 필요해요. 항상 허용으로 저장한 사용은 계속 실행되고, 여기에 보관한 것은 그대로 남으며, 연동의 로그인은 계속 작동해요.",
   "settingsSecretsCrewOffNix": "사용자 프로필 대신 NixOS 시스템 구성에 Infinitary를 설치하세요. 그러면 확인이 설치돼요.",
   "settingsSecretsCrewOffNote": "이 컴퓨터가 본인인지 확인할 수 있을 때까지 꺼져 있어요",

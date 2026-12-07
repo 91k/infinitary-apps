@@ -4984,7 +4984,7 @@
 "settingsSecretsCopyUnknown" = "Geheimnisse konnte nicht feststellen, ob der Wert in der Zwischenablage angekommen ist. Kopiere etwas anderes, um zu ersetzen, was dort liegt.";
 "settingsSecretsCopyValue" = "Wert kopieren";
 "settingsSecretsCrewElsewhere" = "Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von %1$@ aus.";
-"settingsSecretsCrewOffAppImage" = "Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.";
+"settingsSecretsCrewOffAppImage" = "Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora, openSUSE) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.";
 "settingsSecretsCrewOffBody" = "Er kann nicht bestätigen, dass du es bist, und eine Nutzung zu erlauben braucht das. Nutzungen, die du mit Immer erlauben gespeichert hast, laufen weiter, was du hier aufbewahrst, bleibt, und deine Anmeldungen unter Integrationen funktionieren weiter.";
 "settingsSecretsCrewOffNix" = "Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.";
 "settingsSecretsCrewOffNote" = "Aus, bis dieser Computer bestätigen kann, dass du es bist";
@@ -5981,6 +5981,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary wurde nicht aktualisiert: Nach %1$@ Minuten lief noch Arbeit. Deine Arbeit läuft weiter, und „Jetzt aktualisieren“ im Update-Bereich aktualisiert ohne zu warten.";
 "updateLetGoLimit" = "Das Update wurde zurückgestellt: %2$@ lief nach %1$@ Minuten noch, und deine Arbeit läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.";
 "updateLetGoLimitUnnamed" = "Das Update wurde zurückgestellt: Nach %1$@ Minuten lief noch Arbeit, und sie läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.";
+"updateLinuxInstallerNeeds" = "Das Installationsprogramm des Systems hat angehalten, daher hat sich nichts geändert. Es konnte nicht installieren, was diese Version braucht: %1$@.";
 "updateNow" = "Jetzt aktualisieren";
 "updateSavingUntil" = "Läuft um %1$@ noch Arbeit, wird das Update zurückgestellt und wartet auf dich.";
 "updateSourceAhead" = "Diese Kopie hat Commits, die %1$@ nicht hat, und kann daher nicht vorrücken.";

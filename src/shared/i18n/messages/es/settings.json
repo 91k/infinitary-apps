@@ -1514,7 +1514,7 @@
   "settingsSecretsCopyUnknown": "Secretos no pudo saber si el valor llegó al portapapeles. Copia otra cosa para reemplazar lo que haya allí.",
   "settingsSecretsCopyValue": "Copiar valor",
   "settingsSecretsCrewElsewhere": "Esta computadora no puede confirmar que eres tú, así que permite cada uso de un tripulante una vez desde {devices}.",
-  "settingsSecretsCrewOffAppImage": "Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.",
+  "settingsSecretsCrewOffAppImage": "Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.",
   "settingsSecretsCrewOffBody": "No puede confirmar que eres tú, y permitir un uso lo necesita. Los usos que guardaste con Permitir siempre siguen ejecutándose, lo que guardes aquí se queda, y tus inicios de sesión en Integraciones siguen funcionando.",
   "settingsSecretsCrewOffNix": "Instala Infinitary en la configuración del sistema de NixOS en lugar de un perfil de usuario: así se instala la confirmación.",
   "settingsSecretsCrewOffNote": "Desactivado hasta que esta computadora pueda confirmar que eres tú",

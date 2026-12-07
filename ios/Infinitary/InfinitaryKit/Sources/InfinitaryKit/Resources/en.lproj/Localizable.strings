@@ -4984,7 +4984,7 @@
 "settingsSecretsCopyUnknown" = "Secrets could not tell whether the value reached the clipboard. Copy something else to replace whatever is there.";
 "settingsSecretsCopyValue" = "Copy value";
 "settingsSecretsCrewElsewhere" = "This computer cannot confirm it is you, so allow each crewmate's use once from %1$@.";
-"settingsSecretsCrewOffAppImage" = "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.";
+"settingsSecretsCrewOffAppImage" = "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) or Arch package instead of the AppImage: each installs that confirmation.";
 "settingsSecretsCrewOffBody" = "It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep here stays, and your sign-ins in Integrations keep working.";
 "settingsSecretsCrewOffNix" = "Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.";
 "settingsSecretsCrewOffNote" = "Off until this computer can confirm it is you";
@@ -5981,6 +5981,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary was not updated: work still ran after %1$@ minutes. Your work carries on, and Update now in the update panel updates without waiting.";
 "updateLetGoLimit" = "The update was let go: %2$@ still ran after %1$@ minutes, and your work carries on. Update now stops that work and updates; it carries on after the restart.";
 "updateLetGoLimitUnnamed" = "The update was let go: work still ran after %1$@ minutes, and it carries on. Update now stops that work and updates; it carries on after the restart.";
+"updateLinuxInstallerNeeds" = "The system's installer stopped, so nothing changed. It could not install what this version needs: %1$@.";
 "updateNow" = "Update now";
 "updateSavingUntil" = "If work still runs at %1$@, the update is let go and waits for you.";
 "updateSourceAhead" = "This copy has commits that %1$@ does not have, so it cannot move forward.";

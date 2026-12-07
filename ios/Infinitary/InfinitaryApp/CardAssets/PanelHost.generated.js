@@ -131360,31 +131360,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsSecretsCrewOffAppImage() {
     switch (currentLanguage()) {
       case "ar":
-        return `ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.`;
+        return `ثبّت Infinitary من حزمة ‎.deb (Ubuntu وDebian) أو ‎.rpm (Fedora وopenSUSE) أو حزمة Arch بدلًا من AppImage: كل منها يثبّت هذا التأكيد.`;
       case "de":
-        return `Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.`;
+        return `Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora, openSUSE) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.`;
       case "es":
-        return `Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.`;
+        return `Instala Infinitary desde el paquete .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) o de Arch en lugar de la AppImage: cada uno instala esa confirmación.`;
       case "fr":
-        return `Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.`;
+        return `Installez Infinitary depuis le paquet .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) ou Arch plutôt que l’AppImage : chacun installe cette confirmation.`;
       case "ja":
-        return `AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。`;
+        return `AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。`;
       case "ko":
-        return `AppImage 대신 .deb(Ubuntu, Debian), .rpm(Fedora) 또는 Arch 패키지로 Infinitary를 설치하세요. 모두 이 확인을 설치해요.`;
+        return `AppImage 대신 .deb(Ubuntu, Debian), .rpm(Fedora, openSUSE) 또는 Arch 패키지로 Infinitary를 설치하세요. 모두 이 확인을 설치해요.`;
       case "pt-BR":
-        return `Instale o Infinitary pelo pacote .deb (Ubuntu, Debian), .rpm (Fedora) ou do Arch em vez do AppImage: cada um instala essa confirmação.`;
+        return `Instale o Infinitary pelo pacote .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) ou do Arch em vez do AppImage: cada um instala essa confirmação.`;
       case "vi":
-        return `Hãy cài Infinitary từ gói .deb (Ubuntu, Debian), .rpm (Fedora) hoặc Arch thay vì AppImage: các gói đó cài sẵn tính năng xác nhận này.`;
+        return `Hãy cài Infinitary từ gói .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) hoặc Arch thay vì AppImage: các gói đó cài sẵn tính năng xác nhận này.`;
       case "zh-Hans":
-        return `请改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安装包安装 Infinitary，而不是 AppImage：它们都会安装这项确认。`;
+        return `请改用 .deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）或 Arch 安装包安装 Infinitary，而不是 AppImage：它们都会安装这项确认。`;
       case "zh-Hant":
-        return `請改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。`;
+        return `請改用 .deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。`;
       case "en-XA":
-        return `[Îñšţáļļ Îñƒîñîţáŕý ƒŕöɱ ţĥé .ðéƀ (Ûƀûñţû, Ðéƀîáñ), .ŕþɱ (Ƒéðöŕá) öŕ Åŕçĥ þáçķáĝé îñšţéáð öƒ ţĥé ÅþþÎɱáĝé: éáçĥ îñšţáļļš ţĥáţ çöñƒîŕɱáţîöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Îñšţáļļ Îñƒîñîţáŕý ƒŕöɱ ţĥé .ðéƀ (Ûƀûñţû, Ðéƀîáñ), .ŕþɱ (Ƒéðöŕá, öþéñŠÛŠÉ) öŕ Åŕçĥ þáçķáĝé îñšţéáð öƒ ţĥé ÅþþÎɱáĝé: éáçĥ îñšţáļļš ţĥáţ çöñƒîŕɱáţîöñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.‬`;
+        return `‮Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) or Arch package instead of the AppImage: each installs that confirmation.‬`;
     }
-    return `Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.`;
+    return `Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) or Arch package instead of the AppImage: each installs that confirmation.`;
   }
   function settingsSecretsCrewOffBody() {
     switch (currentLanguage()) {
@@ -162758,6 +162758,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The update was let go: work still ran after ${minutes} minutes, and it carries on. Update now stops that work and updates; it carries on after the restart.`;
   }
+  function updateLinuxInstallerNeeds(input2) {
+    const needs = input2.needs;
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقف مثبّت النظام، فلم يتغير شيء. لم يتمكن من تثبيت ما يحتاجه هذا الإصدار: ${needs}.`;
+      case "de":
+        return `Das Installationsprogramm des Systems hat angehalten, daher hat sich nichts geändert. Es konnte nicht installieren, was diese Version braucht: ${needs}.`;
+      case "es":
+        return `El instalador del sistema se detuvo, así que nada cambió. No pudo instalar lo que necesita esta versión: ${needs}.`;
+      case "fr":
+        return `L’installateur du système s’est arrêté, donc rien n’a changé. Il n’a pas pu installer ce dont cette version a besoin : ${needs}.`;
+      case "ja":
+        return `システムのインストーラーが止まったため、何も変更されていません。このバージョンに必要な次のものをインストールできませんでした：${needs}。`;
+      case "ko":
+        return `시스템 설치 프로그램이 멈춰서 아무것도 바뀌지 않았어요. 이 버전에 필요한 다음 항목을 설치하지 못했어요: ${needs}.`;
+      case "pt-BR":
+        return `O instalador do sistema parou, então nada mudou. Ele não conseguiu instalar o que esta versão precisa: ${needs}.`;
+      case "vi":
+        return `Trình cài đặt của hệ thống đã dừng nên không có gì thay đổi. Nó không cài được những gì phiên bản này cần: ${needs}.`;
+      case "zh-Hans":
+        return `系统的安装程序已停止，所以没有任何更改。它无法安装此版本需要的以下内容：${needs}。`;
+      case "zh-Hant":
+        return `系統的安裝程式已停止，所以沒有任何變更。它無法安裝此版本需要的以下項目：${needs}。`;
+      case "en-XA":
+        return `[Ţĥé šýšţéɱ'š îñšţáļļéŕ šţöþþéð, šö ñöţĥîñĝ çĥáñĝéð. Îţ çöûļð ñöţ îñšţáļļ ŵĥáţ ţĥîš ṽéŕšîöñ ñééðš: ${needs}. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The system's installer stopped, so nothing changed. It could not install what this version needs: ‬${needs}‮.‬`;
+    }
+    return `The system's installer stopped, so nothing changed. It could not install what this version needs: ${needs}.`;
+  }
   function updateNow() {
     switch (currentLanguage()) {
       case "ar":
@@ -172260,6 +172290,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     updateLetGoFeedUnnamed,
     updateLetGoLimit,
     updateLetGoLimitUnnamed,
+    updateLinuxInstallerNeeds,
     updateNow,
     updateSavingUntil,
     updateSourceAhead,
@@ -177359,6 +177390,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "updateLetGoFeedUnnamed": ["minutes"],
     "updateLetGoLimit": ["minutes", "tasks"],
     "updateLetGoLimitUnnamed": ["minutes"],
+    "updateLinuxInstallerNeeds": ["needs"],
     "updateNow": [],
     "updateSavingUntil": ["time"],
     "updateSourceAhead": ["branch"],

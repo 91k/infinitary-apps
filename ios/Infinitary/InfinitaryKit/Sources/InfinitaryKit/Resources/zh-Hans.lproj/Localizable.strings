@@ -4984,7 +4984,7 @@
 "settingsSecretsCopyUnknown" = "机密无法确定值是否已到达剪贴板。请复制其他内容来替换剪贴板上的内容。";
 "settingsSecretsCopyValue" = "复制值";
 "settingsSecretsCrewElsewhere" = "这台电脑无法确认是你本人，所以请从 %1$@ 逐次允许船员的每次使用。";
-"settingsSecretsCrewOffAppImage" = "请改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安装包安装 Infinitary，而不是 AppImage：它们都会安装这项确认。";
+"settingsSecretsCrewOffAppImage" = "请改用 .deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）或 Arch 安装包安装 Infinitary，而不是 AppImage：它们都会安装这项确认。";
 "settingsSecretsCrewOffBody" = "它无法确认是你本人，而允许使用需要这项确认。你用“始终允许”保存的使用仍会运行，你在这里保存的内容会保留，集成中的登录也照常可用。";
 "settingsSecretsCrewOffNix" = "请把 Infinitary 安装在 NixOS 系统配置中，而不是用户配置文件中：这样会安装这项确认。";
 "settingsSecretsCrewOffNote" = "在这台电脑能确认是你本人之前保持关闭";
@@ -5981,6 +5981,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary 没有更新：%1$@ 分钟后仍有工作在运行。你的工作会继续，更新面板里的“立即更新”可以不等待直接更新。";
 "updateLetGoLimit" = "已放弃这次更新：%1$@ 分钟后 %2$@ 仍在运行，你的工作会继续。“立即更新”会停下这些工作并更新，重启后工作会继续。";
 "updateLetGoLimitUnnamed" = "已放弃这次更新：%1$@ 分钟后仍有工作在运行，工作会继续。“立即更新”会停下这些工作并更新，重启后工作会继续。";
+"updateLinuxInstallerNeeds" = "系统的安装程序已停止，所以没有任何更改。它无法安装此版本需要的以下内容：%1$@。";
 "updateNow" = "立即更新";
 "updateSavingUntil" = "如果到 %1$@ 仍有工作在运行，这次更新会被放弃，等你再选择。";
 "updateSourceAhead" = "这份副本有 %1$@ 没有的提交，因此无法前移。";

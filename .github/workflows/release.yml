@@ -1803,6 +1803,8 @@ jobs:
           - linux-packages-check-ubuntu-ubuntu:24.04
           - linux-packages-check-ubuntu-ubuntu:26.04
           - linux-packages-check-fedora-fedora:latest
+          - linux-packages-check-opensuse-opensuse/tumbleweed:latest
+          - linux-packages-check-opensuse-opensuse/leap:16.0
           - linux-packages-check-arch-archlinux:latest
           - linux-packages-check-appimage-fedora:latest
           - linux-packages-check-nix-ubuntu-24.04
@@ -1810,6 +1812,7 @@ jobs:
           - linux-packages-check-arm64-ubuntu-ubuntu:24.04
           - linux-packages-check-arm64-ubuntu-ubuntu:26.04
           - linux-packages-check-arm64-fedora-fedora:latest
+          - linux-packages-check-arm64-opensuse-opensuse/tumbleweed:latest
           - linux-packages-check-arm64-arch-menci/archlinuxarm:latest
           - linux-packages-check-arm64-appimage-fedora:latest
           - linux-packages-check-arm64-nix-ubuntu-24.04-arm

@@ -82,6 +82,9 @@ This is a transport lifetime, not the account Pause policy.
   A real turn's request (FI3-490) runs as long as the server keeps sending.
   It is cut off after five minutes without a reply byte (`stalled`; Pi's own HTTP idle default, which also covers the wait for headers), after one hour in all (`timeout`) or past a 64 MiB reply (`oversized`).
   Crewmates have no other time bound on a request; the first mate's own five-minute request bound (`docs/firstmate-runaway-hardening.md`) still applies on top.
+- A reply, in a check and in a real turn, ends at its end event even when the server keeps the connection open (`guardFrames`): Chat's `data: [DONE]`, or its finish reason once the usage Pi asks for has arrived, in the chunk or its choice; Messages' `message_stop`.
+  The reader then lets go of the connection, so a gateway that holds it open no longer keeps a check waiting for its bound or a turn for its five silent minutes.
+  The reply ends there only when nothing but blank lines follows the end event in what has arrived; a Chat server asked for no usage ends at `[DONE]` or the connection's close, and a Responses reply ends at the connection's close.
   A slow/abandoned reader applies backpressure and is cut off by the same limits.
   Caller abort and terminal close apply before DNS completes and during streaming.
   Stream cancellation destroys the native request.
@@ -161,14 +164,18 @@ This is a transport lifetime, not the account Pause policy.
    Startup and Settings never wait for discovery.
 5. Discovery, when selected, compares the first reply with up to four short probes before the offered-level check.
    A reply cut short without visible reasoning cannot establish the baseline.
-   Probing has a separate 32-second budget, so a stalled probe cannot consume the remaining ordinary check time.
-   A way a probe finds then gets a new 60 seconds for its level checks; when none is kept and the list names levels, the listed-level check gets its own 60 seconds too ("Checked reasoning and cache settings").
-   So a Find check can run up to about 32 seconds of probing, 60 seconds for a found way's level checks, 60 more for the listed-level check when that way fails, and the reserved remainder of the ordinary check time for the fallback.
-   A model's check uses fixed synthetic instructions and the in-memory `firstmate_echo` tool only: two text requests per offered reasoning level (once with no level when none is offered) followed by an optional tool-picture request, 60 seconds total, each request first sent with at most 128 output tokens (or the smaller documented output cap).
+   Each probe has 8 seconds and probing as a whole 32 seconds, so a stalled probe cannot consume the levels' time.
+   A model's check uses fixed synthetic instructions and the in-memory `firstmate_echo` tool only: two text requests per offered reasoning level (once with no level when none is offered) followed by an optional tool-picture request, each request first sent with at most 128 output tokens (or the smaller documented output cap).
+   Each level's two requests get their own 60 seconds (`CUSTOM_CHECK_STEP_MS`), and so does the picture request, so a gateway that takes 6 seconds a request saves a five-level profile's 11 requests.
+   The whole check never runs past one step per level it may test, at least one, plus one for the picture (`customCheckBoundMs`): two minutes with no level, six with five.
+   For **Find when checking** the levels counted are the listed ones or Low, Medium and High, whichever are more; its first reply and probes come out of that total, a found way's or listed levels' checks run inside it less one step, and that step is kept for the fallback's second request.
+   A check that runs out of time at a level names it as a typed fact (`timedOutAt`: the level, which of the checked levels it was and how many there are), and the row says the model took too long at that reasoning level, such as High, level 3 of 5.
+   A bounded check runs a set profile offering none to all five of Low to Max, and Find on Chat and Messages with none to six listed levels, against a gateway silent from each request on, one that never ends its reply from each request on, one taking just under or just over a minute or three quarters of a minute a request, and one taking just under half a minute a request, alone and silent from each request on, on a fake clock (`customApiCheckBound.test.ts`).
    The two text requests must finish valid text/tool/result replay.
-   A reply that stops at that allowance having only reasoned (thinking blocks or counted reasoning tokens, with no words or tool call) is asked once more, that request alone, with room to reason: 2,048 output tokens or the smaller documented output cap, inside the same 60 seconds; a model that thinks by default spends its first 128 tokens thinking.
+   A reply that stops at that allowance having only reasoned (thinking blocks or counted reasoning tokens, with no words or tool call) is asked once more, that request alone, with room to reason: 2,048 output tokens or the smaller documented output cap, inside the same level's 60 seconds; a model that thinks by default spends its first 128 tokens thinking.
    A reply that reasoned to a request whose body carried no reasoning field (no level and no explicit off, `sendsReasoning`), the first try and the retry alike, marks that model **Reasons on its own**, saved beside the check and bound to its fingerprint like the picture result.
    The last sends a tiny synthetic picture of two digits through a tool result; only an exact answer marks that model **Reads pictures**.
+   It replays the model's own first reply from the first level that passed, its signed thinking included, so a gateway that requires signed thinking before a tool call reads the picture too; the picture request itself names no level.
    A refused, incorrect or timed-out picture answer keeps the successful text check, so Save still succeeds.
    Cancellation still prevents activation.
    The picture result is saved beside the check, bound to its fingerprint; older picture-less checks remain text-only until the next Save, with no startup request.
@@ -208,7 +215,7 @@ Allowance remains unknown unless the connection has an allowance reader ("An all
 Save's checks, the first-launch gate's fresh check and the background checks after a connection file or home change check up to four models at once (`runCustomChecks` and `CUSTOM_CHECKS_AT_ONCE`, `src/shared/customCheckPool.ts`; INF-8364's plan, part 2).
 An address on this computer gets one check at a time (`customChecksAtOnce`): a server there often serves one request at a time, so a second check would only wait behind the first and spend its own time limit there.
 The owner keeps the models whose check is in flight per draft, so a draft takes several checks at once, refuses a second check of a model already checking, and refuses Save while any check runs.
-Each check keeps its own 60-second limit.
+Each check keeps its own time: 60 seconds for each reasoning level it tests and 60 for the picture request, within its own whole bound ("Setup, models and selection").
 
 - Save still goes past a model's own failure and stops every check at an address or key failure, and the gate's fresh check stops at its first failure: once a stopping failure is final no check starts, the checks in flight finish and report, and Save shows the first stopping failure.
 - A refusal for rate limits (429) drops the rest of the run to one check at a time, waits as its Retry-After says once the checks in flight end, at most 60 seconds and 60 when it names none or cannot be read, then tries that model once more; a second refusal is that model's result.
@@ -303,11 +310,12 @@ It keeps the first way that visibly stops reasoning at None or starts it at High
 When the server's list names levels for the model, in the draft's last reading of it on Fetch from server or Save, the form says **Server lists** and those levels under the line's Reasoning setting.
 The effort, Responses and Messages ways then probe at High when it is listed, otherwise at the highest listed level, and keep a level map that sends each listed level by its own name and maps every other level to null, so Pi offers exactly those, Extra high and Max included; Off still sends `none`, which is how a probe asks a model that reasons unasked to stop.
 A switch way only turns reasoning on or off, so it keeps Low, Medium and High.
-The check then runs two requests at each listed level, Minimal included, within the found way's own 60 seconds rather than what the probing budget left.
+The check then runs two requests at each listed level, Minimal included, each level with at most 60 seconds of its own, inside what Find's whole total has left after the first reply and probing.
+On a gateway whose requests each take most of half a minute, a later listed level can run out of that total; the way then fails and the model falls back to Model's own, as any failed way does.
 A level the server refuses with a 4xx answer, or whose replies fail the check, is dropped: it maps to null, the reasoning keeps it as `refused`, and the line says **Not offered: the server refused** and the level; a timeout, rate limit, network or server failure fails the way as before.
 When every listed level is refused, the way is not kept and the model falls back to Model's own, as any failed way does.
 When no way shows a change, as on a server that hides reasoning or a model that always reasons, and the list names levels, Save checks each listed level on the protocol's own level field: Chat's `reasoning_effort` (the effort way), Responses' `reasoning.effort`, and Messages' adaptive thinking with effort.
-These checks get their own 60 seconds after probing and before the fallback; on Chat that can follow a found switch way whose own level checks failed.
+These checks give each level at most 60 seconds of its own, inside what Find's whole total has left after probing and before the fallback; on Chat that can follow a found switch way whose own level checks failed.
 Each level the server accepts is kept as on a found way, refused ones are dropped and named the same way, and the reasoning is saved with `unseen`, so the line says **Level sent · reasoning not shown** instead of **Follows your reasoning level**.
 A level counted this way is one the list named and the server accepted with a passing check; nothing showed the server reason more or less at it.
 When the level way's own probe already saw a change and its level checks then failed for any reason, a timeout included, Save does not ask again; when no listed level is accepted, the model stays at Model's own.

@@ -23650,6 +23650,37 @@
                                 "settingsRefused": {
                                   "type": "boolean",
                                   "const": true
+                                },
+                                "timedOutAt": {
+                                  "type": "object",
+                                  "properties": {
+                                    "level": {
+                                      "type": "string",
+                                      "enum": [
+                                        "minimal",
+                                        "low",
+                                        "medium",
+                                        "high",
+                                        "xhigh",
+                                        "max"
+                                      ]
+                                    },
+                                    "reached": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    },
+                                    "levels": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    }
+                                  },
+                                  "required": [
+                                    "level",
+                                    "reached",
+                                    "levels"
+                                  ]
                                 }
                               },
                               "required": [
@@ -25839,6 +25870,37 @@
                     "settingsRefused": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "timedOutAt": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ]
+                        },
+                        "reached": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        },
+                        "levels": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        }
+                      },
+                      "required": [
+                        "level",
+                        "reached",
+                        "levels"
+                      ]
                     }
                   },
                   "required": [
@@ -26409,6 +26471,37 @@
                 "settingsRefused": {
                   "type": "boolean",
                   "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -26985,6 +27078,37 @@
                 "settingsRefused": {
                   "type": "boolean",
                   "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -27456,6 +27580,37 @@
                 "settingsRefused": {
                   "type": "boolean",
                   "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -39952,6 +40107,37 @@
                     "settingsRefused": {
                       "type": "boolean",
                       "const": true
+                    },
+                    "timedOutAt": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "minimal",
+                            "low",
+                            "medium",
+                            "high",
+                            "xhigh",
+                            "max"
+                          ]
+                        },
+                        "reached": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        },
+                        "levels": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 6
+                        }
+                      },
+                      "required": [
+                        "level",
+                        "reached",
+                        "levels"
+                      ]
                     }
                   },
                   "required": [
@@ -40860,6 +41046,37 @@
                 "settingsRefused": {
                   "type": "boolean",
                   "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -41332,6 +41549,37 @@
                 "settingsRefused": {
                   "type": "boolean",
                   "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -41902,6 +42150,37 @@
                 "settingsRefused": {
                   "type": "boolean",
                   "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -42371,6 +42650,37 @@
                 "settingsRefused": {
                   "type": "boolean",
                   "const": true
+                },
+                "timedOutAt": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                      ]
+                    },
+                    "reached": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    },
+                    "levels": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 6
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "reached",
+                    "levels"
+                  ]
                 }
               },
               "required": [
@@ -43528,6 +43838,37 @@
                   "settingsRefused": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [
@@ -136335,6 +136676,37 @@
                           "settingsRefused": {
                             "type": "boolean",
                             "const": true
+                          },
+                          "timedOutAt": {
+                            "type": "object",
+                            "properties": {
+                              "level": {
+                                "type": "string",
+                                "enum": [
+                                  "minimal",
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "xhigh",
+                                  "max"
+                                ]
+                              },
+                              "reached": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "levels": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 6
+                              }
+                            },
+                            "required": [
+                              "level",
+                              "reached",
+                              "levels"
+                            ]
                           }
                         },
                         "required": [
@@ -154317,6 +154689,37 @@
                                 "settingsRefused": {
                                   "type": "boolean",
                                   "const": true
+                                },
+                                "timedOutAt": {
+                                  "type": "object",
+                                  "properties": {
+                                    "level": {
+                                      "type": "string",
+                                      "enum": [
+                                        "minimal",
+                                        "low",
+                                        "medium",
+                                        "high",
+                                        "xhigh",
+                                        "max"
+                                      ]
+                                    },
+                                    "reached": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    },
+                                    "levels": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    }
+                                  },
+                                  "required": [
+                                    "level",
+                                    "reached",
+                                    "levels"
+                                  ]
                                 }
                               },
                               "required": [
@@ -156407,6 +156810,37 @@
                                 "settingsRefused": {
                                   "type": "boolean",
                                   "const": true
+                                },
+                                "timedOutAt": {
+                                  "type": "object",
+                                  "properties": {
+                                    "level": {
+                                      "type": "string",
+                                      "enum": [
+                                        "minimal",
+                                        "low",
+                                        "medium",
+                                        "high",
+                                        "xhigh",
+                                        "max"
+                                      ]
+                                    },
+                                    "reached": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    },
+                                    "levels": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 6
+                                    }
+                                  },
+                                  "required": [
+                                    "level",
+                                    "reached",
+                                    "levels"
+                                  ]
                                 }
                               },
                               "required": [
@@ -161224,6 +161658,37 @@
                         "settingsRefused": {
                           "type": "boolean",
                           "const": true
+                        },
+                        "timedOutAt": {
+                          "type": "object",
+                          "properties": {
+                            "level": {
+                              "type": "string",
+                              "enum": [
+                                "minimal",
+                                "low",
+                                "medium",
+                                "high",
+                                "xhigh",
+                                "max"
+                              ]
+                            },
+                            "reached": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "levels": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 6
+                            }
+                          },
+                          "required": [
+                            "level",
+                            "reached",
+                            "levels"
+                          ]
                         }
                       },
                       "required": [
@@ -163159,6 +163624,37 @@
                       "settingsRefused": {
                         "type": "boolean",
                         "const": true
+                      },
+                      "timedOutAt": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "minimal",
+                              "low",
+                              "medium",
+                              "high",
+                              "xhigh",
+                              "max"
+                            ]
+                          },
+                          "reached": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 6
+                          },
+                          "levels": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 6
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "reached",
+                          "levels"
+                        ]
                       }
                     },
                     "required": [
@@ -163722,6 +164218,37 @@
                   "settingsRefused": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [
@@ -164279,6 +164806,37 @@
                   "settingsRefused": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [
@@ -164743,6 +165301,37 @@
                   "settingsRefused": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "timedOutAt": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "minimal",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh",
+                          "max"
+                        ]
+                      },
+                      "reached": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      },
+                      "levels": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "reached",
+                      "levels"
+                    ]
                   }
                 },
                 "required": [

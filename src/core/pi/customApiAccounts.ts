@@ -1126,6 +1126,7 @@ export class CustomApiAccountOwner {
           ...(failure?.reason ? { reason: failure.reason } : {}),
           ...(failure?.retryAfterMs !== undefined ? { retryAfterMs: failure.retryAfterMs } : {}),
           ...(failure?.settingsRefused ? { settingsRefused: true as const } : {}),
+          ...(failure?.timedOutAt ? { timedOutAt: { ...failure.timedOutAt } } : {}),
         };
       }),
     };

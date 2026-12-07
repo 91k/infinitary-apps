@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "إيقاف العمل وقطع الاتصال";
 "accountsCustomApiStorage" = "السماح بإعدادات التخزين الافتراضية لهذا الخادم. وإلا فإن الطلبات تطلب من الخادم ألا يحفظ الردود؛ ومع هذا الخيار قد يحتفظ بها. لا تُستخدم أي محادثة محفوظة على الخادم.";
 "accountsCustomApiTestSlow" = "استغرق %1$@ وقتًا طويلًا للإجابة عن الاختبار.";
+"accountsCustomApiTestSlowAtLevel" = "استغرق %3$@ وقتًا طويلًا للإجابة عن الاختبار عند مستوى الاستدلال %1$@، المستوى %4$@ من %2$@.";
 "accountsCustomApiThisModel" = "هذا النموذج";
 "accountsCustomApiThisModelLower" = "هذا النموذج";
 "accountsCustomApiTokenCommand" = "أمر رمز الوصول";

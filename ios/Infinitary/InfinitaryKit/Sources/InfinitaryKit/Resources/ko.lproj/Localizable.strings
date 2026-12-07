@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "작업 중지 후 연결 해제";
 "accountsCustomApiStorage" = "이 서버의 저장 기본값 허용. 이 옵션이 꺼져 있으면 요청할 때 서버에 응답을 저장하지 말라고 해요. 켜면 서버가 응답을 보관할 수 있어요. 서버에 저장된 대화는 쓰지 않아요.";
 "accountsCustomApiTestSlow" = "%1$@이(가) 테스트에 답하는 데 너무 오래 걸렸어요.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@이(가) 추론 수준 %1$@에서 테스트에 답하는 데 너무 오래 걸렸어요. %2$@개 수준 중 %4$@번째예요.";
 "accountsCustomApiThisModel" = "이 모델";
 "accountsCustomApiThisModelLower" = "이 모델";
 "accountsCustomApiTokenCommand" = "토큰 명령";

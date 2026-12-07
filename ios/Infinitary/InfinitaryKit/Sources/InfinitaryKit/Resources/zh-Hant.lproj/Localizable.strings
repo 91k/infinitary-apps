@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "停止工作並中斷連線";
 "accountsCustomApiStorage" = "允許這台伺服器的預設儲存方式。否則要求會請伺服器不要儲存回覆；開啟後，伺服器可能會保留它們。不會使用伺服器儲存的對話。";
 "accountsCustomApiTestSlow" = "%1$@ 回應測試的時間太久。";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ 在推理等級 %1$@ 回應測試的時間太久，這是 %2$@ 個等級中的第 %4$@ 個。";
 "accountsCustomApiThisModel" = "這個模型";
 "accountsCustomApiThisModelLower" = "這個模型";
 "accountsCustomApiTokenCommand" = "權杖指令";

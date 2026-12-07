@@ -364,6 +364,7 @@
   {"said":{"m":"accountsCustomApiStopAndDisconnect"},"words":"Stop work and disconnect"},
   {"said":{"m":"accountsCustomApiStorage"},"words":"Allow this server’s storage defaults. Requests otherwise ask the server not to save responses; with this, it may keep them. No server-saved conversation is used."},
   {"said":{"m":"accountsCustomApiTestSlow","a":{"model":"‹model›"}},"words":"‹model› took too long to answer the test."},
+  {"said":{"m":"accountsCustomApiTestSlowAtLevel","a":{"level":"‹level›","levels":"‹levels›","model":"‹model›","reached":"‹reached›"}},"words":"‹model› took too long to answer the test at the ‹level› reasoning level, level ‹reached› of ‹levels›."},
   {"said":{"m":"accountsCustomApiThisModel"},"words":"This model"},
   {"said":{"m":"accountsCustomApiThisModelLower"},"words":"this model"},
   {"said":{"m":"accountsCustomApiTokenCommand"},"words":"Token command"},

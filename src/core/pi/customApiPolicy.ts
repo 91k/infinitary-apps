@@ -1,5 +1,9 @@
 import { BlockList, isIP } from "node:net";
-import { CUSTOM_API_MAX_HEADERS, type CustomApiFailureCategory } from "@shared/customApi";
+import {
+  CUSTOM_API_MAX_HEADERS,
+  type CustomApiFailureCategory,
+  type CustomCheckTimeout,
+} from "@shared/customApi";
 import { neverReachable } from "../browser/addresses";
 
 export type CustomNetworkMode = "public" | "private" | "local";
@@ -59,6 +63,8 @@ export class CustomApiError extends Error {
      * refuses the settings its profile sends, not the model.
      */
     readonly settingsRefused?: true,
+    /** A check's level ran out of its own time: which level, and which of the levels checked. */
+    readonly timedOutAt?: CustomCheckTimeout,
   ) {
     super(messages[category]);
     this.name = "CustomApiError";

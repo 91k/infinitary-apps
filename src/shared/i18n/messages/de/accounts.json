@@ -370,6 +370,7 @@
   "accountsCustomApiStopAndDisconnect": "Arbeit stoppen und trennen",
   "accountsCustomApiStorage": "Die Speicher-Standards dieses Servers zulassen. Sonst bitten Anfragen den Server, Antworten nicht zu speichern; damit darf er sie behalten. Auf dem Server gespeicherte Unterhaltungen werden nicht verwendet.",
   "accountsCustomApiTestSlow": "{model} hat zu lange gebraucht, um auf den Test zu antworten.",
+  "accountsCustomApiTestSlowAtLevel": "{model} hat zu lange gebraucht, um auf den Test zu antworten, bei Denkaufwand {level}, Stufe {reached} von {levels}.",
   "accountsCustomApiThisModel": "Dieses Modell",
   "accountsCustomApiThisModelLower": "dieses Modell",
   "accountsCustomApiTokenCommand": "Token-Befehl",

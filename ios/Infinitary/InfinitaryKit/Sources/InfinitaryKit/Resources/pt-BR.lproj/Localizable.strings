@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Parar o trabalho e desconectar";
 "accountsCustomApiStorage" = "Permitir o armazenamento padrão deste servidor. Caso contrário, as solicitações pedem ao servidor que não salve as respostas; com isso, ele pode guardá-las. Nenhuma conversa salva no servidor é usada.";
 "accountsCustomApiTestSlow" = "%1$@ demorou demais para responder ao teste.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ demorou demais para responder ao teste no nível de raciocínio %1$@, nível %4$@ de %2$@.";
 "accountsCustomApiThisModel" = "Este modelo";
 "accountsCustomApiThisModelLower" = "este modelo";
 "accountsCustomApiTokenCommand" = "Comando de token";

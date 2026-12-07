@@ -394,6 +394,7 @@
   "accountsCustomApiStopAndDisconnect": "إيقاف العمل وقطع الاتصال",
   "accountsCustomApiStorage": "السماح بإعدادات التخزين الافتراضية لهذا الخادم. وإلا فإن الطلبات تطلب من الخادم ألا يحفظ الردود؛ ومع هذا الخيار قد يحتفظ بها. لا تُستخدم أي محادثة محفوظة على الخادم.",
   "accountsCustomApiTestSlow": "استغرق {model} وقتًا طويلًا للإجابة عن الاختبار.",
+  "accountsCustomApiTestSlowAtLevel": "استغرق {model} وقتًا طويلًا للإجابة عن الاختبار عند مستوى الاستدلال {level}، المستوى {reached} من {levels}.",
   "accountsCustomApiThisModel": "هذا النموذج",
   "accountsCustomApiThisModelLower": "هذا النموذج",
   "accountsCustomApiTokenCommand": "أمر رمز الوصول",

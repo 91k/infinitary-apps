@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Stop work and disconnect";
 "accountsCustomApiStorage" = "Allow this server’s storage defaults. Requests otherwise ask the server not to save responses; with this, it may keep them. No server-saved conversation is used.";
 "accountsCustomApiTestSlow" = "%1$@ took too long to answer the test.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ took too long to answer the test at the %1$@ reasoning level, level %4$@ of %2$@.";
 "accountsCustomApiThisModel" = "This model";
 "accountsCustomApiThisModelLower" = "this model";
 "accountsCustomApiTokenCommand" = "Token command";

@@ -17600,6 +17600,11 @@ ${events}` : prompt;
   ]);
   const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
   const customListedLevelSchema = _enum(CUSTOM_LISTED_LEVELS);
+  const customCheckTimeoutSchema = object({
+    level: customListedLevelSchema,
+    reached: number().int().min(1).max(CUSTOM_LISTED_LEVELS.length),
+    levels: number().int().min(1).max(CUSTOM_LISTED_LEVELS.length)
+  });
   const customStatedReasoningSchema = object({
     discovered: customReasoningWaySchema.optional(),
     thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
@@ -17821,7 +17826,9 @@ ${events}` : prompt;
          * The server refused the settings the line's profile sends: its first
          * request was refused with a 4xx, and answered without reasoning or cache.
          */
-        settingsRefused: literal(true).optional()
+        settingsRefused: literal(true).optional(),
+        /** The check ran out of time at this reasoning level, after the ones before it passed. */
+        timedOutAt: customCheckTimeoutSchema.optional()
       })
     )
   });

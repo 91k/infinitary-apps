@@ -376,6 +376,7 @@
   "accountsCustomApiStopAndDisconnect": "Detener el trabajo y desconectar",
   "accountsCustomApiStorage": "Permitir el almacenamiento predeterminado de este servidor. Si no, las solicitudes le piden al servidor que no guarde las respuestas; con esto, puede conservarlas. No se usa ninguna conversación guardada en el servidor.",
   "accountsCustomApiTestSlow": "{model} tardó demasiado en responder a la prueba.",
+  "accountsCustomApiTestSlowAtLevel": "{model} tardó demasiado en responder a la prueba en el nivel de razonamiento {level}, nivel {reached} de {levels}.",
   "accountsCustomApiThisModel": "Este modelo",
   "accountsCustomApiThisModelLower": "este modelo",
   "accountsCustomApiTokenCommand": "Comando de token",

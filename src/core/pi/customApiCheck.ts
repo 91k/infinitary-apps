@@ -36,7 +36,8 @@ import {
 import { piReasoningCapabilities } from "./reasoning";
 
 const CHECK_TOKEN = "FIRSTMATE_CUSTOM_API_OK";
-const CHECK_DEADLINE_MS = 60_000;
+/** Each reasoning level's two requests, with their retry, and the picture request each get this long. */
+export const CUSTOM_CHECK_STEP_MS = 60_000;
 const DISCOVERY_PROBE_MS = 8_000;
 const DISCOVERY_TOTAL_MS = 32_000;
 const CHAT_WAYS = ["effort", "chat-template", "top-level", "deepseek"] as const;
@@ -95,6 +96,16 @@ const CHECK_REASONING_TOKENS = 2_048;
 /** A tiny, offline grayscale PNG of two digits. The expected answer never enters text. */
 const CHECK_PICTURE =
   "iVBORw0KGgoAAAANSUhEUgAAAEgAAAA4CAAAAAB7pOFaAAAAQUlEQVR4nO3MMQoAIAwEQf//aUWwkBRGQWycrZLiptRLFRCoH6Psj4FAJ1AMBFpBsQwAgWZoewACgUCPodNAX0MNfTy05vgsiX4AAAAASUVORK5CYII=";
+
+/**
+ * The longest a model's check may run: one step for each reasoning level it
+ * may test, at least one, and one for the picture request. For Find when
+ * checking, the levels are the listed ones or Low, Medium and High, whichever
+ * are more, and its first reply and probes come out of the same total.
+ */
+export function customCheckBoundMs(levels: number): number {
+  return (Math.max(1, levels) + 1) * CUSTOM_CHECK_STEP_MS;
+}
 
 export type CustomConnectionCandidate = CustomApiTransportOptions & {
   protocol: CustomApiProtocol;
@@ -258,13 +269,37 @@ export async function checkCustomApiModel(
   };
   customModelFingerprint(captured);
   const transport = makeTransport({ ...captured, generation: "check" });
-  const bounded = (ms: number) => {
-    const timeout = AbortSignal.timeout(ms);
-    return signal ? AbortSignal.any([signal, timeout]) : timeout;
+  // Plain timers, cleared when the check ends: a step's bound must not keep
+  // the process waiting after the check answered.
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const deadline = (ms: number, within?: AbortSignal) => {
+    const controller = new AbortController();
+    timers.add(setTimeout(() => controller.abort(), ms));
+    return AbortSignal.any(
+      [controller.signal, within ?? signal].filter((part): part is AbortSignal => !!part),
+    );
   };
-  const startedAt = performance.now();
-  let cancellation = bounded(CHECK_DEADLINE_MS);
+  const generation = (capabilities: CustomCapabilities | undefined) => ({
+    protocol: captured.protocol,
+    model: captured.model,
+    limits: captured.limits,
+    storage: captured.storage,
+    capabilities,
+    cacheRetention: captured.cacheRetention,
+    sessionId: customModelFingerprint({ ...captured, capabilities }),
+    maxOutput: Math.min(CHECK_OUTPUT_TOKENS, captured.limits.output),
+  });
+  const finding = Boolean(captured.findReasoning && !captured.capabilities);
+  const offered = (capabilities: CustomCapabilities | undefined) =>
+    piReasoningCapabilities(customPiModel(generation(capabilities)))?.levels ?? [];
+  let whole: AbortSignal | undefined;
   try {
+    const wholeMs = customCheckBoundMs(
+      finding
+        ? Math.max(3, captured.listedLevels?.length ?? 0)
+        : offered(captured.capabilities).length,
+    );
+    whole = deadline(wholeMs);
     const tools: Tool[] = [
       {
         name: "firstmate_echo",
@@ -283,38 +318,37 @@ export async function checkCustomApiModel(
       messages: [{ role: "user", content: "Run the connection check.", timestamp: 0 }],
     });
     const roomToReason = Math.min(CHECK_REASONING_TOKENS, captured.limits.output);
-    const generation = (capabilities: CustomCapabilities | undefined) => ({
-      protocol: captured.protocol,
-      model: captured.model,
-      limits: captured.limits,
-      storage: captured.storage,
-      capabilities,
-      cacheRetention: captured.cacheRetention,
-      sessionId: customModelFingerprint({ ...captured, capabilities }),
-      maxOutput: Math.min(CHECK_OUTPUT_TOKENS, captured.limits.output),
-    });
     let sent = 0;
-    const send = async (input: Parameters<typeof generateCustomApi>[1], abort = cancellation) => {
+    const send = async (input: Parameters<typeof generateCustomApi>[1], abort: AbortSignal) => {
       sent += 1;
       let reasoningSent = true;
-      const reply = await generateCustomApi(transport, input, abort, undefined, (sent) => {
-        reasoningSent = sent.reasoning;
-      });
-      return { reply, reasoningSent };
+      try {
+        const reply = await generateCustomApi(transport, input, abort, undefined, (sent) => {
+          reasoningSent = sent.reasoning;
+        });
+        return { reply, reasoningSent };
+      } catch (error) {
+        // Pi reads a bound's abort as a cancel; only the caller's is one.
+        if (signal?.aborted) throw new CustomApiError("cancelled");
+        if (abort.aborted) throw new CustomApiError("timeout");
+        throw error;
+      }
     };
     /**
-     * The check proper. With `listed`, it checks each listed level instead of
-     * the offered ones, and a level the server refuses goes into `refused`
-     * rather than failing the check, unless every one is refused.
+     * The check proper, every step of it inside `within`. Each level's two
+     * requests, with their retry, get their own step, and so does the picture
+     * request. With `listed`, it checks each listed level instead of the
+     * offered ones, and a level the server refuses goes into `refused` rather
+     * than failing the check, unless every one is refused.
      */
     const run = async (
       capabilities: CustomCapabilities | undefined,
-      firstReply?: Awaited<ReturnType<typeof send>>,
-      runSignal = cancellation,
+      firstReply: Awaited<ReturnType<typeof send>> | undefined,
+      within: AbortSignal,
       listed?: { levels: readonly CustomListedLevel[]; refused: CustomListedLevel[] },
     ): Promise<CustomModelProof> => {
       const base = generation(capabilities);
-      const levels = listed?.levels ?? piReasoningCapabilities(customPiModel(base))?.levels ?? [];
+      const levels = listed?.levels ?? offered(capabilities);
       let reasonsOnItsOwn = false;
       const observe = ({ reply, reasoningSent }: Awaited<ReturnType<typeof send>>) => {
         if (!reasoningSent && reasoned(reply)) reasonsOnItsOwn = true;
@@ -322,15 +356,22 @@ export async function checkCustomApiModel(
       };
       const ask = async (
         input: Parameters<typeof generateCustomApi>[1],
+        step: AbortSignal,
         initial?: typeof firstReply,
       ) => {
-        const reply = observe(initial ?? (await send(input, runSignal)));
+        const reply = observe(initial ?? (await send(input, step)));
         return onlyReasonedOutOfRoom(reply) && base.maxOutput < roomToReason
-          ? observe(await send({ ...input, maxOutput: roomToReason }, runSignal))
+          ? observe(await send({ ...input, maxOutput: roomToReason }, step))
           : reply;
       };
-      const checkLevel = async (reasoning: CustomListedLevel | undefined) => {
-        const first = await ask({ ...base, reasoning, context }, firstReply);
+      // The model's own first reply at the first level that passed, which the
+      // picture request replays: a server that requires signed thinking before
+      // a tool call accepts only a turn it signed. The picture request itself
+      // names no level, so it stays the check's look at whether the model
+      // reasons when nothing asks it to.
+      let replayed: { reply: AssistantMessage; call: ToolCall } | undefined;
+      const checkLevel = async (reasoning: CustomListedLevel | undefined, step: AbortSignal) => {
+        const first = await ask({ ...base, reasoning, context }, step, firstReply);
         firstReply = undefined;
         const calls = first.content.filter((part): part is ToolCall => part.type === "toolCall");
         const call = calls[0];
@@ -342,77 +383,74 @@ export async function checkCustomApiModel(
           call.arguments.text !== CHECK_TOKEN
         )
           throw new CustomApiError("incompatible");
-        const second = await ask({
-          ...base,
-          reasoning,
-          context: {
-            ...context,
-            messages: [
-              ...context.messages,
-              first,
-              {
-                role: "toolResult",
-                toolCallId: call.id,
-                toolName: call.name,
-                content: [{ type: "text", text: CHECK_TOKEN }],
-                isError: false,
-                timestamp: Date.now(),
-              },
-            ],
+        const second = await ask(
+          {
+            ...base,
+            reasoning,
+            context: {
+              ...context,
+              messages: [
+                ...context.messages,
+                first,
+                {
+                  role: "toolResult",
+                  toolCallId: call.id,
+                  toolName: call.name,
+                  content: [{ type: "text", text: CHECK_TOKEN }],
+                  isError: false,
+                  timestamp: Date.now(),
+                },
+              ],
+            },
           },
-        });
+          step,
+        );
         if (
           second.content.some((part) => part.type === "toolCall") ||
           textOf(second).trim() !== CHECK_TOKEN
         )
           throw new CustomApiError("incompatible");
-        if (runSignal.aborted) throw new CustomApiError(signal?.aborted ? "cancelled" : "timeout");
+        if (step.aborted) throw new CustomApiError(signal?.aborted ? "cancelled" : "timeout");
+        replayed ??= { reply: first, call };
       };
-      for (const reasoning of levels.length ? levels : [undefined]) {
+      const steps = levels.length ? levels : [undefined];
+      for (const [index, reasoning] of steps.entries()) {
+        const step = deadline(CUSTOM_CHECK_STEP_MS, within);
         try {
-          await checkLevel(reasoning);
+          await checkLevel(reasoning, step);
         } catch (error) {
-          if (!listed || !reasoning || runSignal.aborted || !refusesLevel(error)) throw error;
+          if (
+            reasoning &&
+            !signal?.aborted &&
+            error instanceof CustomApiError &&
+            error.category === "timeout"
+          )
+            throw new CustomApiError(
+              "timeout",
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              { level: reasoning, reached: index + 1, levels: steps.length },
+            );
+          if (!listed || !reasoning || step.aborted || !refusesLevel(error)) throw error;
           listed.refused.push(reasoning);
         }
       }
       if (listed && listed.refused.length === levels.length)
         throw new CustomApiError("incompatible");
       let readsPictures = false;
-      if (!captured.textOnly)
+      if (!captured.textOnly && replayed)
         try {
-          const definition = customPiModel(base);
-          const pictureCall: AssistantMessage = {
-            role: "assistant",
-            api: definition.api,
-            provider: definition.provider,
-            model: definition.id,
-            content: [
-              {
-                type: "toolCall",
-                id: "picture_check",
-                name: "firstmate_echo",
-                arguments: { text: CHECK_TOKEN },
-              },
-            ],
-            stopReason: "toolUse",
-            timestamp: 0,
-            usage: {
-              input: 0,
-              output: 0,
-              cacheRead: 0,
-              cacheWrite: 0,
-              totalTokens: 0,
-              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-            },
-          };
           const messages: Message[] = [
             { role: "user", content: "Read the tool's picture.", timestamp: 0 },
-            pictureCall,
+            replayed.reply,
             {
               role: "toolResult",
-              toolCallId: "picture_check",
-              toolName: "firstmate_echo",
+              toolCallId: replayed.call.id,
+              toolName: replayed.call.name,
               isError: false,
               timestamp: 0,
               content: [
@@ -421,16 +459,19 @@ export async function checkCustomApiModel(
               ],
             },
           ];
-          const picture = await ask({
-            ...base,
-            readsPictures: true,
-            context: normalizeContext({
-              systemPrompt:
-                "This is a synthetic API connection check. Read the two digits in the picture returned by firstmate_echo. Reply with only those digits, or unknown if you cannot read it.",
-              tools,
-              messages,
-            }),
-          });
+          const picture = await ask(
+            {
+              ...base,
+              readsPictures: true,
+              context: normalizeContext({
+                systemPrompt:
+                  "This is a synthetic API connection check. Read the two digits in the picture returned by firstmate_echo. Reply with only those digits, or unknown if you cannot read it.",
+                tools,
+                messages,
+              }),
+            },
+            deadline(CUSTOM_CHECK_STEP_MS, within),
+          );
           readsPictures =
             !picture.content.some((part) => part.type === "toolCall") &&
             textOf(picture).trim() === "47";
@@ -446,20 +487,23 @@ export async function checkCustomApiModel(
         reasonsOnItsOwn,
       };
     };
-    if (!captured.findReasoning || captured.capabilities)
+    if (!finding)
       try {
-        return await run(captured.capabilities);
+        return await run(captured.capabilities, undefined, whole);
       } catch (error) {
-        if (sent !== 1 || !refusedProfile(captured, error) || cancellation.aborted) throw error;
+        if (sent !== 1 || !refusedProfile(captured, error) || whole.aborted) throw error;
         // Asked once more with no reasoning or cache field, a plain request
         // the server answers says the refusal was of the profile's settings.
         try {
-          await send({
-            ...generation(undefined),
-            cacheRetention: "none",
-            reasoning: undefined,
-            context,
-          });
+          await send(
+            {
+              ...generation(undefined),
+              cacheRetention: "none",
+              reasoning: undefined,
+              context,
+            },
+            deadline(CUSTOM_CHECK_STEP_MS, whole),
+          );
         } catch {
           throw error;
         }
@@ -473,18 +517,24 @@ export async function checkCustomApiModel(
           true,
         );
       }
-    const baseline = await send({ ...generation(undefined), context });
+    // Finding runs inside the whole bound less one step, kept for the
+    // fallback's second request: its first reply, probes and the found way's
+    // or listed levels' checks, each level with its own step cut short by
+    // what this shared total has left, so later levels can run out of it.
+    const findingBound = deadline(Math.max(0, wholeMs - CUSTOM_CHECK_STEP_MS), whole);
+    const baseline = await send(
+      { ...generation(undefined), context },
+      deadline(CUSTOM_CHECK_STEP_MS, findingBound),
+    );
     const baselineReasoned = reasoned(baseline.reply);
     if (!baselineReasoned && baseline.reply.stopReason === "length")
-      return await run(undefined, baseline);
-    // Reserve the unused ordinary-check budget for the fallback while candidates run.
-    const fallbackMs = Math.max(0, CHECK_DEADLINE_MS - Math.ceil(performance.now() - startedAt));
-    const discovery = bounded(DISCOVERY_TOTAL_MS);
+      return await run(undefined, baseline, whole);
+    const discovery = deadline(DISCOVERY_TOTAL_MS, findingBound);
     /**
      * Checks a way's levels and keeps it: the listed ones it was given each
-     * get their two requests under a new 60 seconds, five listed levels with
-     * room to reason, rather than what probing left. A refused level maps to
-     * null and is named, and the proof is bound to the levels kept.
+     * get their own step, inside what finding's shared total has left after
+     * the first reply and probing. A refused level maps to null and is named,
+     * and the proof is bound to the levels kept.
      */
     const keep = async (
       way: CustomReasoningWay,
@@ -500,7 +550,7 @@ export async function checkCustomApiModel(
       const proof = await run(
         capabilities,
         undefined,
-        bounded(CHECK_DEADLINE_MS),
+        findingBound,
         listed ? { levels: listed, refused } : undefined,
       );
       if (!refused.length) return { ...proof, discoveredReasoning: stated };
@@ -525,7 +575,6 @@ export async function checkCustomApiModel(
       if (discovery.aborted) break;
       const listed = customReasoningSwitch(way) ? undefined : captured.listedLevels;
       const capabilities = customStatedCapabilities(captured.protocol, statedWay(way, listed));
-      const probeSignal = AbortSignal.any([discovery, AbortSignal.timeout(DISCOVERY_PROBE_MS)]);
       try {
         const { reply, reasoningSent } = await send(
           {
@@ -537,7 +586,7 @@ export async function checkCustomApiModel(
                 : listed.at(-1),
             context,
           },
-          probeSignal,
+          deadline(DISCOVERY_PROBE_MS, discovery),
         );
         if (!reasoningSent || reasoned(reply) === baselineReasoned) continue;
         if (baselineReasoned && reply.stopReason === "length") continue;
@@ -557,12 +606,13 @@ export async function checkCustomApiModel(
       } catch {
         // No listed level accepted, or the check failed: the model keeps its own.
       }
-    cancellation = bounded(fallbackMs);
-    return await run(undefined, baseline);
+    return await run(undefined, baseline, whole);
   } catch (error) {
-    if (cancellation.aborted) throw new CustomApiError(signal?.aborted ? "cancelled" : "timeout");
-    throw error instanceof CustomApiError ? error : new CustomApiError("malformed");
+    if (signal?.aborted) throw new CustomApiError("cancelled");
+    if (error instanceof CustomApiError) throw error;
+    throw new CustomApiError(whole?.aborted ? "timeout" : "malformed");
   } finally {
+    for (const timer of timers) clearTimeout(timer);
     transport.close();
   }
 }

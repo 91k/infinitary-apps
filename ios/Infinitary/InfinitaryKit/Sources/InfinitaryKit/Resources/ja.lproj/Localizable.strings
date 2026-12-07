@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "作業を停止して接続を解除";
 "accountsCustomApiStorage" = "このサーバーの保存に関する既定の動作を許可します。許可しない場合、リクエストは応答を保存しないようサーバーに求めます。許可すると、サーバーが応答を保持することがあります。サーバーに保存された会話は使いません。";
 "accountsCustomApiTestSlow" = "%1$@ のテストへの応答に時間がかかりすぎました。";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ は推論レベル %1$@ でテストへの応答に時間がかかりすぎました（%2$@ レベル中 %4$@ 番目）。";
 "accountsCustomApiThisModel" = "このモデル";
 "accountsCustomApiThisModelLower" = "このモデル";
 "accountsCustomApiTokenCommand" = "トークンコマンド";

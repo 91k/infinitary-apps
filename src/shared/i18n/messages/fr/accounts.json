@@ -376,6 +376,7 @@
   "accountsCustomApiStopAndDisconnect": "Arrêter le travail et déconnecter",
   "accountsCustomApiStorage": "Autoriser le stockage par défaut de ce serveur. Sinon, les requêtes demandent au serveur de ne pas enregistrer les réponses ; avec cette option, il peut les conserver. Aucune conversation enregistrée sur le serveur n’est utilisée.",
   "accountsCustomApiTestSlow": "{model} a mis trop de temps à répondre au test.",
+  "accountsCustomApiTestSlowAtLevel": "{model} a mis trop de temps à répondre au test au niveau de raisonnement {level}, niveau {reached} sur {levels}.",
   "accountsCustomApiThisModel": "Ce modèle",
   "accountsCustomApiThisModelLower": "ce modèle",
   "accountsCustomApiTokenCommand": "Commande de jeton",

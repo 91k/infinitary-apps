@@ -370,6 +370,7 @@
   "accountsCustomApiStopAndDisconnect": "Stop work and disconnect",
   "accountsCustomApiStorage": "Allow this server’s storage defaults. Requests otherwise ask the server not to save responses; with this, it may keep them. No server-saved conversation is used.",
   "accountsCustomApiTestSlow": "{model} took too long to answer the test.",
+  "accountsCustomApiTestSlowAtLevel": "{model} took too long to answer the test at the {level} reasoning level, level {reached} of {levels}.",
   "accountsCustomApiThisModel": "This model",
   "accountsCustomApiThisModelLower": "this model",
   "accountsCustomApiTokenCommand": "Token command",

@@ -364,6 +364,7 @@
   "accountsCustomApiStopAndDisconnect": "作業を停止して接続を解除",
   "accountsCustomApiStorage": "このサーバーの保存に関する既定の動作を許可します。許可しない場合、リクエストは応答を保存しないようサーバーに求めます。許可すると、サーバーが応答を保持することがあります。サーバーに保存された会話は使いません。",
   "accountsCustomApiTestSlow": "{model} のテストへの応答に時間がかかりすぎました。",
+  "accountsCustomApiTestSlowAtLevel": "{model} は推論レベル {level} でテストへの応答に時間がかかりすぎました（{levels} レベル中 {reached} 番目）。",
   "accountsCustomApiThisModel": "このモデル",
   "accountsCustomApiThisModelLower": "このモデル",
   "accountsCustomApiTokenCommand": "トークンコマンド",

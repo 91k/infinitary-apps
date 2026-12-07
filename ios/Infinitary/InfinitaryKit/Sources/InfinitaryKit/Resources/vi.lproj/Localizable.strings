@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Dừng công việc và ngắt kết nối";
 "accountsCustomApiStorage" = "Cho phép mặc định lưu trữ của máy chủ này. Nếu không chọn, các yêu cầu sẽ đề nghị máy chủ không lưu phản hồi; khi chọn, máy chủ có thể giữ lại chúng. Không dùng cuộc trò chuyện nào được lưu trên máy chủ.";
 "accountsCustomApiTestSlow" = "%1$@ mất quá nhiều thời gian để trả lời bài kiểm tra.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ mất quá nhiều thời gian để trả lời bài kiểm tra ở mức suy luận %1$@, mức %4$@ trên %2$@.";
 "accountsCustomApiThisModel" = "Mô hình này";
 "accountsCustomApiThisModelLower" = "mô hình này";
 "accountsCustomApiTokenCommand" = "Lệnh lấy mã thông báo";

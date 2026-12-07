@@ -340,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "停止工作并断开连接";
 "accountsCustomApiStorage" = "允许此服务器的默认存储设置。否则请求会要求服务器不保存回复；开启后，服务器可能会保留它们。不会使用服务器保存的对话。";
 "accountsCustomApiTestSlow" = "%1$@ 回答测试的时间过长。";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ 在推理级别 %1$@ 回答测试的时间过长，这是 %2$@ 个级别中的第 %4$@ 个。";
 "accountsCustomApiThisModel" = "此模型";
 "accountsCustomApiThisModelLower" = "此模型";
 "accountsCustomApiTokenCommand" = "令牌命令";

@@ -17098,6 +17098,39 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${model} took too long to answer the test.`;
   }
+  function accountsCustomApiTestSlowAtLevel(input2) {
+    const level = input2.level;
+    const levels = input2.levels;
+    const model = input2.model;
+    const reached = input2.reached;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استغرق ${model} وقتًا طويلًا للإجابة عن الاختبار عند مستوى الاستدلال ${level}، المستوى ${reached} من ${levels}.`;
+      case "de":
+        return `${model} hat zu lange gebraucht, um auf den Test zu antworten, bei Denkaufwand ${level}, Stufe ${reached} von ${levels}.`;
+      case "es":
+        return `${model} tardó demasiado en responder a la prueba en el nivel de razonamiento ${level}, nivel ${reached} de ${levels}.`;
+      case "fr":
+        return `${model} a mis trop de temps à répondre au test au niveau de raisonnement ${level}, niveau ${reached} sur ${levels}.`;
+      case "ja":
+        return `${model} は推論レベル ${level} でテストへの応答に時間がかかりすぎました（${levels} レベル中 ${reached} 番目）。`;
+      case "ko":
+        return `${model}이(가) 추론 수준 ${level}에서 테스트에 답하는 데 너무 오래 걸렸어요. ${levels}개 수준 중 ${reached}번째예요.`;
+      case "pt-BR":
+        return `${model} demorou demais para responder ao teste no nível de raciocínio ${level}, nível ${reached} de ${levels}.`;
+      case "vi":
+        return `${model} mất quá nhiều thời gian để trả lời bài kiểm tra ở mức suy luận ${level}, mức ${reached} trên ${levels}.`;
+      case "zh-Hans":
+        return `${model} 在推理级别 ${level} 回答测试的时间过长，这是 ${levels} 个级别中的第 ${reached} 个。`;
+      case "zh-Hant":
+        return `${model} 在推理等級 ${level} 回應測試的時間太久，這是 ${levels} 個等級中的第 ${reached} 個。`;
+      case "en-XA":
+        return `[${model} ţööķ ţöö ļöñĝ ţö áñšŵéŕ ţĥé ţéšţ áţ ţĥé ${level} ŕéášöñîñĝ ļéṽéļ, ļéṽéļ ${reached} öƒ ${levels}. ~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${model}‮ took too long to answer the test at the ‬${level}‮ reasoning level, level ‬${reached}‮ of ‬${levels}‮.‬`;
+    }
+    return `${model} took too long to answer the test at the ${level} reasoning level, level ${reached} of ${levels}.`;
+  }
   function accountsCustomApiThisModel() {
     switch (currentLanguage()) {
       case "ar":
@@ -168345,6 +168378,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiStopAndDisconnect,
     accountsCustomApiStorage,
     accountsCustomApiTestSlow,
+    accountsCustomApiTestSlowAtLevel,
     accountsCustomApiThisModel,
     accountsCustomApiThisModelLower,
     accountsCustomApiTokenCommand,
@@ -173468,6 +173502,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiStopAndDisconnect": [],
     "accountsCustomApiStorage": [],
     "accountsCustomApiTestSlow": ["model"],
+    "accountsCustomApiTestSlowAtLevel": ["level", "levels", "model", "reached"],
     "accountsCustomApiThisModel": [],
     "accountsCustomApiThisModelLower": [],
     "accountsCustomApiTokenCommand": [],
@@ -194382,6 +194417,11 @@ ${startersHtml()}`;
   ]);
   const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
   const customListedLevelSchema = _enum(CUSTOM_LISTED_LEVELS);
+  const customCheckTimeoutSchema = object({
+    level: customListedLevelSchema,
+    reached: number().int().min(1).max(CUSTOM_LISTED_LEVELS.length),
+    levels: number().int().min(1).max(CUSTOM_LISTED_LEVELS.length)
+  });
   const customStatedReasoningSchema = object({
     discovered: customReasoningWaySchema.optional(),
     thinkingLevelMap: partialRecord(_enum(CUSTOM_THINKING_LEVELS), string().max(64).nullable()).optional(),
@@ -194603,7 +194643,9 @@ ${startersHtml()}`;
          * The server refused the settings the line's profile sends: its first
          * request was refused with a 4xx, and answered without reasoning or cache.
          */
-        settingsRefused: literal(true).optional()
+        settingsRefused: literal(true).optional(),
+        /** The check ran out of time at this reasoning level, after the ones before it passed. */
+        timedOutAt: customCheckTimeoutSchema.optional()
       })
     )
   });

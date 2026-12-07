@@ -82,6 +82,21 @@ describe("where a custom connection's failure is told", () => {
     expect(row("server").at).toBe("save");
   });
 
+  // #352, claim 4: a check that runs out of time says which reasoning level it reached.
+  it("names the reasoning level a check ran out of time at", () => {
+    expect(
+      placeCustomApiFailure("timeout", {
+        address,
+        stage: "check",
+        model: "claude-opus-5-5",
+        timedOutAt: { level: "xhigh", reached: 4, levels: 5 },
+      }),
+    ).toEqual({
+      at: "row",
+      text: "claude-opus-5-5 took too long to answer the test at the Extra high reasoning level, level 4 of 5.",
+    });
+  });
+
   // INF-6842: a provider's refusal said "Try again in a moment", which never helps.
   it("tells a refusal above Save with the server's reason and no retry", () => {
     const reason = "Turn on the Global region setting in your console to use it.";

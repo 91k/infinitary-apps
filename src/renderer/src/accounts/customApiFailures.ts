@@ -5,12 +5,14 @@ import {
   type CustomApiFailureCategory,
   type CustomCapabilityProfile,
   type CustomCertificateRefusal,
+  type CustomCheckTimeout,
   type CustomNetworkMode,
   customNetworkLabel,
 } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
 import { formatList, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
+import { reasoningWord } from "@shared/reasoning";
 
 /** Where a failure is told: beside the field at fault, on a model's row, or above Save. */
 export type CustomApiFailurePlace =
@@ -68,6 +70,8 @@ export type FailureContext = {
   /** The line's profile, by id; `profiles` gives the name the form shows for it. */
   profile?: string;
   profiles?: readonly CustomCapabilityProfile[];
+  /** `timeout`: the reasoning level whose own time ran out, and which of the checked levels it was. */
+  timedOutAt?: CustomCheckTimeout;
 };
 
 const CERTIFICATE_REFUSAL: Record<CustomCertificateRefusal, () => string> = {
@@ -177,7 +181,17 @@ export function placeCustomApiFailure(
     case "timeout":
     case "stalled":
       return check
-        ? { at: "row", text: m.accountsCustomApiTestSlow({ model }) }
+        ? {
+            at: "row",
+            text: context.timedOutAt
+              ? m.accountsCustomApiTestSlowAtLevel({
+                  model,
+                  level: reasoningWord({ level: context.timedOutAt.level }),
+                  reached: formatNumber(context.timedOutAt.reached),
+                  levels: formatNumber(context.timedOutAt.levels),
+                })
+              : m.accountsCustomApiTestSlow({ model }),
+          }
         : { at: "address", text: m.accountsCustomApiHostSlow({ host }) };
     case "certificate":
       return context.network === "private"

@@ -28,6 +28,8 @@ source:
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
     "a7f9c33d0dd52724"
+  "#tailscale-in-this-app":
+    "92123e0341046ac6"
   "#leave-or-remove":
     "059e1311ef9c76b1"
 title: iPhone e iPad
@@ -183,6 +185,11 @@ Enquanto você está em um computador que mostra seu imediato, seu celular fica 
 Com mais de um computador mantido, cada um envia as próprias notificações, e a notificação diz o nome do computador de onde veio; tocar nela mostra esse computador e abre o cartão.
 Cada computador continua enviando as notificações enquanto você mostra outro: seu celular deixa para ele um bilhete lacrado pelo retransmissor do Infinitary sempre que a permissão de notificações dele é renovada, e só esse computador consegue ler.
 
+## Tailscale neste app {#tailscale-in-this-app}
+
+Se o seu iPhone ou iPad já usa outro app de VPN, o iOS permite apenas um app de VPN ativo por vez. Abra **Ajustes → Dispositivos** no Infinitary e ative **Tailscale neste app** (desativado por padrão) para entrar na sua rede Tailscale diretamente dentro do Infinitary, sem instalar o app do Tailscale e sem ocupar o espaço de VPN do iOS. Se a primeira entrada por link falhar antes de o computador responder e o link trouxer um endereço Tailscale com o Tailscale desativado, o erro oferece **Ativar Tailscale neste app** para entrar na conta e tentar o link novamente assim que o Tailscale estiver em execução.
+
+Faça login na página do Tailscale na folha do navegador integrado; é necessária uma conta gratuita do Tailscale, e o Infinitary entra como `infinitary-` mais o nome do dispositivo com o envio de logs do Tailscale desativado; o servidor de coordenação do Tailscale ainda sabe os nomes dos dispositivos, endereços e quando estão online. O Infinitary tenta primeiro os endereços diretos salvos do seu computador e inicia o endereço Tailscale 1,5 segundo depois na mesma rodada para que a primeira conexão aberta vença, voltando ao direto primeiro na próxima reconexão. Atalhos, vários computadores e entrada por link funcionam por ele; **Assumir** continua direto. Quando conectado assim, a linha de alcance mostra **Ao vivo pelo Tailscale**, e uma chave expirada mostra **Entrar novamente**.
 ## Sair ou remover {#leave-or-remove}
 
 Para parar de mostrar seu computador, abra Ajustes no celular, toque em **Seu computador** e escolha **Sair de** seguido do nome do seu computador.

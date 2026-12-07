@@ -2844,6 +2844,7 @@ public enum PhoneMessages {
     public static func `phoneReachChangesOff`(`computer`: String) -> String { PhoneWords.format("phoneReachChangesOff", [`computer`]) }
     public static func `phoneReachLineSince`(`reach`: String, `time`: String) -> String { PhoneWords.format("phoneReachLineSince", [`reach`, `time`]) }
     public static func `phoneReachLive`() -> String { PhoneWords.format("phoneReachLive", []) }
+    public static func `phoneReachLiveTailscale`() -> String { PhoneWords.format("phoneReachLiveTailscale", []) }
     public static func `phoneReachOutOfReach`() -> String { PhoneWords.format("phoneReachOutOfReach", []) }
     public static func `phoneReachReaching`() -> String { PhoneWords.format("phoneReachReaching", []) }
     public static func `phoneReachReadingAgain`() -> String { PhoneWords.format("phoneReachReadingAgain", []) }
@@ -3179,6 +3180,20 @@ public enum PhoneMessages {
     public static func `phoneTabHome`() -> String { PhoneWords.format("phoneTabHome", []) }
     public static func `phoneTabPanels`() -> String { PhoneWords.format("phoneTabPanels", []) }
     public static func `phoneTabTasks`() -> String { PhoneWords.format("phoneTabTasks", []) }
+    public static func `phoneTailscaleKeyExpired`() -> String { PhoneWords.format("phoneTailscaleKeyExpired", []) }
+    public static func `phoneTailscaleNeedsLogin`(`device`: String) -> String { PhoneWords.format("phoneTailscaleNeedsLogin", [`device`]) }
+    public static func `phoneTailscaleNoAccount`() -> String { PhoneWords.format("phoneTailscaleNoAccount", []) }
+    public static func `phoneTailscaleOff`() -> String { PhoneWords.format("phoneTailscaleOff", []) }
+    public static func `phoneTailscaleSignIn`() -> String { PhoneWords.format("phoneTailscaleSignIn", []) }
+    public static func `phoneTailscaleSignInAgain`() -> String { PhoneWords.format("phoneTailscaleSignInAgain", []) }
+    public static func `phoneTailscaleSignUp`() -> String { PhoneWords.format("phoneTailscaleSignUp", []) }
+    public static func `phoneTailscaleSignedIn`(`device`: String) -> String { PhoneWords.format("phoneTailscaleSignedIn", [`device`]) }
+    public static func `phoneTailscaleSignedInWithIP`(`device`: String, `ip`: String) -> String { PhoneWords.format("phoneTailscaleSignedInWithIP", [`device`, `ip`]) }
+    public static func `phoneTailscaleStartFailed`() -> String { PhoneWords.format("phoneTailscaleStartFailed", []) }
+    public static func `phoneTailscaleStarting`() -> String { PhoneWords.format("phoneTailscaleStarting", []) }
+    public static func `phoneTailscaleToggle`() -> String { PhoneWords.format("phoneTailscaleToggle", []) }
+    public static func `phoneTailscaleTurnOnForJoin`() -> String { PhoneWords.format("phoneTailscaleTurnOnForJoin", []) }
+    public static func `phoneTailscaleUnavailable`() -> String { PhoneWords.format("phoneTailscaleUnavailable", []) }
     public static func `phoneTakeOverAsk`(`name`: String) -> String { PhoneWords.format("phoneTakeOverAsk", [`name`]) }
     public static func `phoneTakeOverAskDetail`(`computer`: String, `name`: String) -> String { PhoneWords.format("phoneTakeOverAskDetail", [`computer`, `name`]) }
     public static func `phoneTakeOverAsking`() -> String { PhoneWords.format("phoneTakeOverAsking", []) }
@@ -9113,6 +9128,7 @@ extension PhoneWords {
         "phoneReachChangesOff": ["computer"],
         "phoneReachLineSince": ["reach", "time"],
         "phoneReachLive": [],
+        "phoneReachLiveTailscale": [],
         "phoneReachOutOfReach": [],
         "phoneReachReaching": [],
         "phoneReachReadingAgain": [],
@@ -9448,6 +9464,20 @@ extension PhoneWords {
         "phoneTabHome": [],
         "phoneTabPanels": [],
         "phoneTabTasks": [],
+        "phoneTailscaleKeyExpired": [],
+        "phoneTailscaleNeedsLogin": ["device"],
+        "phoneTailscaleNoAccount": [],
+        "phoneTailscaleOff": [],
+        "phoneTailscaleSignIn": [],
+        "phoneTailscaleSignInAgain": [],
+        "phoneTailscaleSignUp": [],
+        "phoneTailscaleSignedIn": ["device"],
+        "phoneTailscaleSignedInWithIP": ["device", "ip"],
+        "phoneTailscaleStartFailed": [],
+        "phoneTailscaleStarting": [],
+        "phoneTailscaleToggle": [],
+        "phoneTailscaleTurnOnForJoin": [],
+        "phoneTailscaleUnavailable": [],
         "phoneTakeOverAsk": ["name"],
         "phoneTakeOverAskDetail": ["computer", "name"],
         "phoneTakeOverAsking": [],

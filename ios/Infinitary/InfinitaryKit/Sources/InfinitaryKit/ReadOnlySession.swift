@@ -5,6 +5,12 @@ import Observation
 @MainActor @Observable public final class ReadOnlySession {
     /// The last authenticated route, separate from saved preference. Never a route merely attempted.
     public private(set) var reachedAddress: String?
+    /// True when the current authenticated connection reached the computer through the phone's embedded Tailscale device.
+    public private(set) var reachedOverTailscale = false
+    /// True when Tailscale in this app is enabled, so each dial round schedules Tailscale attempts 1.5 s after direct.
+    @ObservationIgnored public var tailscaleEnabledProvider: (@MainActor () -> Bool)?
+    /// Supplies the embedded Tailscale loopback proxy when the Tailscale step starts (1.5 s into a round), waiting for a starting device within the round.
+    @ObservationIgnored public var tailscaleProxyProvider: (@MainActor () async -> PhoneTailscaleProxy?)?
     public private(set) var mac: JoinedMac
     /// What the screens show: the home's last snapshot with the captain's pending intents folded over it (INF-2553).
     public private(set) var cards: [PhoneCard] = [] { didSet { settleHome() } }
@@ -302,6 +308,7 @@ import Observation
     @ObservationIgnored private var transport: PinnedTransport?
     /// The address the current connection was dialed at: the route it reached once it turns In reach.
     @ObservationIgnored private var serving: String?
+    @ObservationIgnored private var servingOverTailscale = false
     @ObservationIgnored private var epoch: String?
     @ObservationIgnored private var sequence = 0
     @ObservationIgnored private var nextID = 0
@@ -1114,7 +1121,7 @@ import Observation
         replacement?.transport?.close(); replacement = nil
         finishLeave(PhoneError.unavailable)
         failCalls(); notice = nil; access = "read"; firstmateBusy = false; firstmateObserved = false; firstmateFolding = false
-        socket?.cancel(with: .goingAway, reason: nil); socket = nil; serving = nil
+        socket?.cancel(with: .goingAway, reason: nil); socket = nil; serving = nil; servingOverTailscale = false
         transport?.close(); transport = nil
         // A deliberate close has nothing to be patient about: the words follow at once, so a reopen reads Reaching
         // until its dial is in reach rather than an In reach no connection backs.
@@ -1171,10 +1178,21 @@ import Observation
         if let error { continuation?.resume(throwing: error) } else { continuation?.resume() }
     }
 
-    private func alive(_ current: Int) -> Bool { !Task.isCancelled && !removed && current == generation }
+    func alive(_ current: Int) -> Bool { !Task.isCancelled && !removed && current == generation }
 
-    /// Each round dials every saved and nearby address together, keeps the first whose WebSocket opens and greets
-    /// only that one. "Out of reach" is said once a whole round failed; until then the words say it is reaching.
+    var dialPhone: PhoneIdentity? { phone }
+
+    func recordDialFailure(status: Int?) -> Bool {
+        if status == 401 { refused += 1 } else if status != nil { refused = 0 }
+        guard refused >= 2 else { return false }
+        removed = true; clearContent(); contact = "removed"
+        finishLeave(); onRemoved?()
+        return true
+    }
+
+    /// Each round dials saved and nearby addresses directly first, and when Tailscale in this app is running joins
+    /// Tailscale attempts after `PhoneTailscaleRoutePolicy.tailscaleLead` (1.5 s) in the same `dialLimit` round so
+    /// whichever opens first wins. "Out of reach" is said once a whole round failed; until then the words say it is reaching.
     private func run(generation current: Int) async {
         var attempt = 0
         while alive(current) {
@@ -1187,7 +1205,7 @@ import Observation
             woken = false
             // A replacement that opened while its doubted connection was cut is served without dialing again.
             var dialed = replacement; replacement = nil
-            if dialed == nil, let sampleHome { dialed = Dialed(address: sampleHome.address, transport: nil, socket: sampleHome.connect()) }
+            if dialed == nil, let sampleHome { dialed = Dialed(address: sampleHome.address, transport: nil, socket: sampleHome.connect(), overTailscale: false) }
             if dialed == nil { dialed = await dial(PhoneAddresses.preferred(mac.addresses + discoveries), generation: current) }
             guard alive(current) else { dialed?.transport?.close(); return }
             if let dialed, await serve(dialed, generation: current) {
@@ -1210,70 +1228,10 @@ import Observation
         return .milliseconds(Int(min(longestWait, doubling * random) * 1000))
     }
 
-    private struct Dialed: @unchecked Sendable { let address: String; let transport: PinnedTransport?; let socket: any PhoneSocket }
-    private enum Dial: Sendable { case opened(Dialed), failed(status: Int?), timedOut }
-    private struct Attempt: Sendable { let address: String; let transport: PinnedTransport; let delay: Duration }
-
-    private nonisolated static func open(_ attempt: Attempt) async -> Dial {
-        if attempt.delay > .zero { try? await Task.sleep(for: attempt.delay) }
-        if Task.isCancelled { attempt.transport.close(); return .failed(status: nil) }
-        guard let socket = try? attempt.transport.socket(at: attempt.address) else {
-            attempt.transport.close(); return .failed(status: nil)
-        }
-        do {
-            try await attempt.transport.opened()
-            return .opened(Dialed(address: attempt.address, transport: attempt.transport, socket: socket))
-        } catch {
-            return .failed(status: (socket.response as? HTTPURLResponse)?.statusCode)
-        }
-    }
-
-    /// The private network dials first and the rest `privateLead` later; nothing else orders the addresses.
-    private func dial(_ addresses: [String], generation current: Int) async -> Dialed? {
-        guard let phone else { return nil }
-        let lead = addresses.contains(where: PhoneAddresses.isPrivate) ? Self.privateLead : .zero
-        let attempts = addresses.map { address in
-            Attempt(address: address, transport: PinnedTransport(pin: mac.pin, phone: phone, purpose: .connection),
-                    delay: PhoneAddresses.isPrivate(address) ? .zero : lead)
-        }
-        guard !attempts.isEmpty else { return nil }
-        var kept: PinnedTransport?
-        defer { for attempt in attempts where attempt.transport !== kept { attempt.transport.close() } }
-        return await withTaskGroup(of: Dial.self) { group in
-            for attempt in attempts { group.addTask { await Self.open(attempt) } }
-            group.addTask { try? await Task.sleep(for: Self.dialLimit); return .timedOut }
-            var left = attempts.count
-            for await outcome in group {
-                guard alive(current) else { break }
-                switch outcome {
-                case .opened(let dialed):
-                    group.cancelAll()
-                    kept = dialed.transport
-                    return dialed
-                case .failed(let status):
-                    if status == 401 { refused += 1 } else if status != nil { refused = 0 }
-                    if refused >= 2 {
-                        group.cancelAll()
-                        removed = true; clearContent(); contact = "removed"
-                        finishLeave(); onRemoved?()
-                        return nil
-                    }
-                    left -= 1
-                    if left == 0 { group.cancelAll(); return nil }
-                case .timedOut:
-                    group.cancelAll()
-                    return nil
-                }
-            }
-            group.cancelAll()
-            return nil
-        }
-    }
-
     /// Greets the opened socket and reads it until it ends; true when the computer was in reach on it.
     private func serve(_ dialed: Dialed, generation current: Int) async -> Bool {
         let (address, transport, socket) = (dialed.address, dialed.transport, dialed.socket)
-        self.socket = socket; self.transport = transport; serving = address; cutting = nil
+        self.socket = socket; self.transport = transport; serving = address; servingOverTailscale = dialed.overTailscale; cutting = nil
         var reached = false
         var hello: [String: Any] = ["t": "hello", "protocolVersion": PhoneContract.version,
             "as": "view", "viewFloor": PhoneContract.viewFloor, "system": "ios", "spellings": ["inf"],
@@ -1371,7 +1329,7 @@ import Observation
         failCalls(); firstmateBusy = false; firstmateObserved = false; firstmateFolding = false
         transport?.close()
         guard current == generation else { return reached }
-        self.socket = nil; self.transport = nil; serving = nil; checking = nil
+        self.socket = nil; self.transport = nil; serving = nil; servingOverTailscale = false; checking = nil
         if doubted === socket { doubted = nil; replacing?.cancel(); replacing = nil }
         return reached
     }
@@ -1708,6 +1666,7 @@ import Observation
     private func reachRoute() {
         guard let address = serving else { return }
         if reachedAddress != address { reachedAddress = address }
+        if reachedOverTailscale != servingOverTailscale { reachedOverTailscale = servingOverTailscale }
         let preferred = Array(PhoneAddresses.preferred(mac.addresses + [address]).prefix(25))
         if mac.addresses != preferred {
             mac.addresses = preferred

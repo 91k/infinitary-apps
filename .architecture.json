@@ -129,6 +129,10 @@
     {
       "name": "usage collectors",
       "about": "The OpenTelemetry collectors a company or a person points the usage report at"
+    },
+    {
+      "name": "Tailscale",
+      "about": "Tailscale's coordination server, relays and certificate authority, reached only while built-in Tailscale is on"
     }
   ],
   "links": [
@@ -306,6 +310,11 @@
       "from": "ios",
       "to": "push relay",
       "why": "asks for a grant so its computer's cards reach this phone"
+    },
+    {
+      "from": "ios",
+      "to": "Tailscale",
+      "why": "joins the person's Tailscale network when Tailscale in this app is turned on"
     },
     {
       "from": "core",

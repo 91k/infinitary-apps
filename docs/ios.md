@@ -69,7 +69,7 @@ Its words are the catalog's `phoneSample*` messages in the phone's language, its
 Answering a card takes it off the stack and moves its task to Done; a reply under a card joins its thread; a message to the first mate gets one fixed reply saying it stayed on the phone; a started task's Crewmate tab reads an empty session; any other ask is refused with a line saying the sample cannot do it.
 Settings → Devices shows no notification section, since the sample sends none.
 A line under the bar says it is a sample with **Leave the sample**, and Your computer shows only the sample with the same control; leaving, or joining a computer, returns to the first screen, and opening it again starts over.
-On an iPad's keyboard Tab or Down rings the first screen's get-Infinitary link, Tab and the arrows move the ring between it and the sample row, and Return or Space presses the ringed one, through the scene's keyboard owner (`PhoneBrowsingKeys`) as a Settings page's stops do; on Your computer the same keyboard owner takes Return and Space, so either leaves, and on General, when it offers no update, either opens the privacy policy.
+On an iPad's keyboard Tab or Down rings the first screen's get-Infinitary link, Tab and the arrows move the ring between it, the sample row, and the join error's **Turn on Tailscale in this app** button while it shows, and Return or Space presses the ringed one, through the scene's keyboard owner (`PhoneBrowsingKeys`) as a Settings page's stops do; on Your computer the same keyboard owner takes Return and Space, so either leaves, and on General, when it offers no update, either opens the privacy policy.
 The `sample` part (`PhoneJourney+Sample.swift`) drives it on the iPhone and the iPad, from the first screen through a message, a card, a task's Crewmate tab, Tasks, Activity, Settings and both ways out, opening and leaving by keys on the iPad.
 Pressing Return on General opens the public privacy policy page, so the part does it only when `phone.yml`'s `site_visit` input asks, for an approved proof run, and then reads Safari's address field and the page's heading; an ordinary run stays off the site.
 
@@ -161,7 +161,7 @@ URLSession's WebSocket reports no bytes before a whole message arrives, so silen
 The phone works out its preferred address order once a connection first reaches its address, not on every frame (INF-2773).
 Each round dials every saved and nearby address together (INF-2157): private IPv4 candidates first and the rest a quarter second later (`ReadOnlySession.privateLead`, RFC 8305's attempt delay), so the private network wins when both answer.
 The first attempt whose WebSocket opens (`PinnedTransport.opened`, after the pinned TLS, the phone's key and the upgrade) is kept and greeted; the others are closed before any hello, so each round makes one welcomed connection.
-A round fails once every attempt failed or none opened within `ReadOnlySession.dialLimit`, which cancels the transport too, so a stalled TLS handshake does not inherit the socket's longer lifetime.
+A round dials saved and nearby addresses directly first, and when Tailscale in this app is enabled, asks for its proxy after `PhoneTailscaleRoutePolicy.tailscaleLead` (1.5 s) in the same `ReadOnlySession.dialLimit` round — waiting for a starting device until the round ends — so whichever opens first wins; the round fails once every attempt failed or none opened within `ReadOnlySession.dialLimit`, cancelling its transports so a stalled TLS handshake does not inherit the socket's longer lifetime.
 Failed rounds wait 2, 4 and 8 s and so on, each up to a quarter longer at random, never past `ReadOnlySession.longestWait`, so a computer that comes back is found within 15 s.
 A welcome that replays brings every push the phone missed, so once the phone has read everything since its last reload, the board included, it says In reach at once and sends only the scene's two small reads and any read a cut left unanswered; a reload, or a change whose result was lost, reads everything first.
 `contact` is where the connection is and gates reads and changes; `reach` is what the reach line and the Settings button's value say.
@@ -563,7 +563,7 @@ With a card up, a flat Duo with Split at the fold on folds its side panel by def
 Folded, the card uses its own reading width like a book and the available width on its side, spanning the inactive fold.
 An iPad on its side folds the panel only when the stage cannot fit the card, using the Mac's 560-point threshold for a regular or unspecified card and 720 for an explicitly wider one, inside the stage gutters.
 On the open Duo, Show panels beside Settings returns to the split layout; Fold panels takes it away again, and Tab and Return operate the same button.
-On Home with a card showing, the same app-owned responder as crew browsing lets Tab draw the panel button’s focus ring and Return press it, yielding to text editing, sheets and a shown bring card's tick rows, which take those keys for themselves.
+On Home with a card showing, the same app-owned responder as crew browsing lets Tab draw the panel button’s focus ring and Return press it, and while the join error’s **Turn on Tailscale in this app** button shows (on any tab, and on Home whenever crew browsing does not hold the keys) the same responder rings and presses it too, yielding to text editing on every tab, sheets and a shown bring card's tick rows, which take those keys for themselves.
 Explicitly shown panels stay open when new cards arrive, and the device remembers the choice across cards.
 Without a card the panel shows; a new card waits until the panel keyboard closes before folding it automatically.
 On the open Duo, when the pager and message box are on the same page, they share a row if they both fit and stack if they do not.
@@ -1816,6 +1816,28 @@ Other workflows' operator-controlled overrides must never point at either phone 
 The disposable guests have no captain signing material; the ordinary GitHub job token permits checkout and result uploads.
 Every run and attempt has its own concurrency group, so the places may check independently without a shared one-at-a-time line.
 
+### Tailscale in this app
+
+Settings → Devices includes **Tailscale in this app**, off by default (`PhoneTailscaleSection`, `PhoneTailscaleController` in `InfinitaryKit`).
+Turning it on joins the person's Tailscale network from inside Infinitary using embedded `libtailscale` (`tsnet`, BSD-3-Clause, built by `scripts/build-phone-tailscale.sh` with `-tags ios,ts_omit_logtail` so Tailscale log upload is compiled out).
+A phone kept on another VPN app can then reach its paired computer without installing the Tailscale app and without taking iOS's single VPN slot.
+Sign-in opens Tailscale's own page in an in-app browser sheet (`SFSafariViewController`), never a typed key, and names the device `infinitary-` plus the phone's name (`PhoneTailscaleStore.deviceHostname`).
+Its state lives in `Application Support/InfinitaryTailscale`, excluded from backups (`isExcludedFromBackup = true`) and protected after first unlock (`completeUntilFirstUserAuthentication`).
+Tailscale's coordination server still learns device names, addresses, and when devices are online.
+Saved addresses are always dialed directly first; when Tailscale in this app is enabled, the phone asks for its loopback SOCKS5 proxy (`ProxyConfiguration(socksv5Proxy:)`) after a 1.5 s lead (`PhoneTailscaleRoutePolicy.tailscaleLead`) in the same dial round — waiting for a starting device until the round ends — and dials the computer's Tailscale address (`100.64.0.0/10` or `.ts.net`) inside `PinnedTransport`, keeping TLS 1.3, the phone's client key, and the computer's pinned SPKI key unchanged (`PhoneTailscaleRoutePolicy`).
+When a join by link fails before any route answers preflight and the link carries a Tailscale address while Tailscale in this app is not running, the error banner offers **Turn on Tailscale in this app** (reachable from the keyboard on both the first screen and a joined computer's screen) with the same in-app sign-in sheet and retries the unspent link once signed in; dismissing the sign-in sheet without signing in while no computer is joined turns Tailscale back off and forgets the link.
+The next reconnect always tries direct saved addresses first again.
+Joining by link, several kept computers (`Stay on my choice`), and Shortcuts all use this fallback; **Take over** stays direct and never routes through Tailscale.
+The embedded Tailscale device runs while Infinitary is in front or a Shortcut runs, and stops with the connection when background time ends.
+When connected through the embedded Tailscale device, the reach line reads **Live over Tailscale** (`phoneReachLiveTailscale`).
+An expired key prompts **Sign in again** in the in-app sheet, and a person without an account sees that a free Tailscale account is needed with a link to `https://login.tailscale.com/start`.
+Simulator journeys exercise this surface through `PhoneTailscaleStandIn` (`INFINITARY_TEST_TAILSCALE`).
+
+App Review and export compliance notes:
+- **App Review**: Embedded userspace `libtailscale` (`tsnet`) uses no `NEPacketTunnelProvider` and no VPN entitlement; when turned on, it runs while Infinitary is in front or a Shortcut runs, reaching Tailscale's coordination server, its relays, and the person's own paired computer so the phone can still connect when another VPN app holds iOS's VPN slot.
+  `NSAllowsArbitraryLoads` remains required because iOS treats `100.64.0.0/10` as non-local even after `PinnedTransport` verifies the computer's pinned SPKI key over TLS 1.3.
+- **Export compliance**: WireGuard encryption in `libtailscale` and TLS 1.3 in `PinnedTransport` are standard, publicly available open-source encryption used solely for authenticated private device connectivity; `ITSAppUsesNonExemptEncryption` remains `false`, and App Store Connect's first submission with `libtailscale` should confirm standard encryption if prompted.
+
 ## Generated and bundled assets
 
 The phone's `Assets.xcassets/AppIcon.appiconset` contains a flat, opaque 1024-pixel render of the existing design asset `.claude/skills/infinitary-design/assets/app-icon.svg`.
@@ -1825,7 +1847,7 @@ To regenerate it, create an empty temporary folder outside the project, set `HOM
 The renderer never launches the product or reads its saved data.
 The app bundles BoringSSL as a dependency of `swift-certificates`, which builds the phone's self-signed sign-in certificate using a CryptoKit P-256 key.
 Connections use iOS `URLSession` TLS in `PinnedTransport`; bundled BoringSSL does not provide the app's TLS transport.
-`ITSAppUsesNonExemptEncryption` remains false for this sign-in and secure-connection use; revisit the declaration whenever the cryptography or its uses change.
+`ITSAppUsesNonExemptEncryption` remains false for this sign-in, TLS 1.3, and standard WireGuard (`libtailscale`) private-connection use; revisit the declaration whenever the cryptography or its uses change.
 The release-tool tests exercise version validation, Apple readiness and processing reads, the workflow's actual conditions, and archive/export/upload through disposable stand-in commands.
 They run in the existing Linux PR cohorts; no secret or signing access is needed.
 Set `INFINITARY_PHONE_RELEASE_EVIDENCE` to a folder outside the project to retain their non-secret command transcripts; the stand-in uploader's success is never proof of a real Apple upload.

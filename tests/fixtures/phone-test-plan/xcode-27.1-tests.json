@@ -140,6 +140,7 @@
   "InfinitaryUITests/PhoneJourney/testSeveralComputers",
   "InfinitaryUITests/PhoneJourney/testTakeOverFromThePhone",
   "InfinitaryUITests/PhoneJourney/testTaskListFamilyFinishes",
+  "InfinitaryUITests/PhoneJourney/testTailscaleInApp",
   "InfinitaryUITests/PhoneJourney/testTaskListFamilyFinishesInMiddle",
   "InfinitaryUITests/PhoneJourney/testTaskListFamilyFinishesToFit",
   "InfinitaryUITests/PhoneJourney/testTaskListFamilyStarts",

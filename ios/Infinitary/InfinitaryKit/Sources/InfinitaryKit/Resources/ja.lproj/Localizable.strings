@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "%1$@ にもう一度サインインしてください";
 "cardClaudeOwnFolderTitleThere" = "%2$@ の %1$@ にもう一度サインインしてください";
 "cardClaudeOwnFolderWho" = "同じログインのままにするため、%2$@ の %1$@ としてサインインしてください。";
-"cardClaudeSwitchBody" = "%1$@ の利用枠を使い切ったため、この作業はリセットを待っています：";
+"cardClaudeSwitchBody" = "%1$@ の利用枠を使い切りました。この作業はそこで動いています。";
 "cardClaudeSwitchKeepWaiting" = "このまま待つ";
 "cardClaudeSwitchMove" = "%1$@ に移す";
 "cardClaudeSwitchNothingWaits" = "待っている作業はもうありません";

@@ -23580,31 +23580,130 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     const from = input2.from;
     switch (currentLanguage()) {
       case "ar":
-        return `نفدت حصة ${from}، لذا ينتظر هذا العمل إعادة تعيينها:`;
+        return `نفدت حصة ${from}. هذا العمل يعمل عليها.`;
       case "de":
-        return `Das Kontingent von ${from} ist aufgebraucht, daher wartet diese Arbeit, bis es zurückgesetzt wird:`;
+        return `Das Kontingent von ${from} ist aufgebraucht. Diese Arbeit läuft darauf.`;
       case "es":
-        return `${from} agotó su asignación, así que este trabajo espera a que se restablezca:`;
+        return `${from} agotó su asignación. Este trabajo se ejecuta en ella.`;
       case "fr":
-        return `${from} a épuisé son allocation, ce travail attend donc sa réinitialisation :`;
+        return `${from} a épuisé son allocation. Ce travail tourne dessus.`;
       case "ja":
-        return `${from} の利用枠を使い切ったため、この作業はリセットを待っています：`;
+        return `${from} の利用枠を使い切りました。この作業はそこで動いています。`;
       case "ko":
-        return `${from}의 사용 한도를 다 써서 이 작업은 재설정을 기다리고 있어요:`;
+        return `${from}의 사용 한도를 다 썼어요. 이 작업은 그 계정에서 실행돼요.`;
       case "pt-BR":
-        return `${from} esgotou a franquia, então este trabalho espera ela ser redefinida:`;
+        return `${from} esgotou a franquia. Este trabalho roda nela.`;
       case "vi":
-        return `${from} đã hết hạn mức, nên công việc này đang chờ hạn mức đặt lại:`;
+        return `${from} đã hết hạn mức. Công việc này chạy trên tài khoản đó.`;
       case "zh-Hans":
-        return `${from} 的额度已用完，所以这些工作在等待额度重置：`;
+        return `${from} 的额度已用完。这些工作在它上面运行。`;
       case "zh-Hant":
-        return `${from} 的額度已用完，所以這些工作在等待額度重設：`;
+        return `${from} 的額度已用完。這些工作在它上面執行。`;
       case "en-XA":
-        return `[${from} ŕáñ öûţ öƒ áļļöŵáñçé, šö ţĥîš ŵöŕķ ŵáîţš ƒöŕ îţ ţö ŕéšéţ: ~~~~~~~~~~~~~~~~~~~~]`;
+        return `[${from} ŕáñ öûţ öƒ áļļöŵáñçé. Ţĥîš ŵöŕķ ŕûñš öñ îţ. ~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `${from}‮ ran out of allowance, so this work waits for it to reset:‬`;
+        return `${from}‮ ran out of allowance. This work runs on it.‬`;
     }
-    return `${from} ran out of allowance, so this work waits for it to reset:`;
+    return `${from} ran out of allowance. This work runs on it.`;
+  }
+  function cardClaudeSwitchIdle(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `لا مهام خاملة (${count}):`;
+          case "one":
+            return `مهمة واحدة خاملة تنتقل مع النقرة أيضًا (${count}):`;
+          case "two":
+            return `مهمتان خاملتان تنتقلان مع النقرة أيضًا (${count}):`;
+          case "few":
+            return `${count} مهام خاملة تنتقل مع النقرة أيضًا:`;
+          case "many":
+            return `${count} مهمة خاملة تنتقل مع النقرة أيضًا:`;
+          default:
+            return `${count} مهمة خاملة تنتقل مع النقرة أيضًا:`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ruhende Aufgabe, die mit dem Klick ebenfalls umzieht:`;
+          default:
+            return `${count} ruhende Aufgaben, die mit dem Klick ebenfalls umziehen:`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tarea inactiva, que también se mueve con el clic:`;
+          case "many":
+            return `${count} tareas inactivas, que también se mueven con el clic:`;
+          default:
+            return `${count} tareas inactivas, que también se mueven con el clic:`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tâche inactive, qui part aussi avec le clic :`;
+          case "many":
+            return `${count} tâches inactives, qui partent aussi avec le clic :`;
+          default:
+            return `${count} tâches inactives, qui partent aussi avec le clic :`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `待機中で、クリックで一緒に移るタスク ${count} 件：`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `쉬고 있지만 클릭하면 함께 옮겨지는 작업 ${count}개:`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tarefa ociosa, que também muda com o clique:`;
+          case "many":
+            return `${count} tarefas ociosas, que também mudam com o clique:`;
+          default:
+            return `${count} tarefas ociosas, que também mudam com o clique:`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} tác vụ đang rảnh, cũng chuyển theo cú nhấp:`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个空闲任务，也会随这次点击一起移动：`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個閒置任務，也會隨這次點擊一起移動：`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} îðļé ţášķ, ŵĥîçĥ ɱöṽéš ŵîţĥ ţĥé çļîçķ ţöö: ~~~~~~~~~~~~~~~]`;
+          default:
+            return `[${count} îðļé ţášķš, ŵĥîçĥ ɱöṽé ŵîţĥ ţĥé çļîçķ ţöö: ~~~~~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ idle task, which moves with the click too:‬`;
+          default:
+            return `${count}‮ idle tasks, which move with the click too:‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} idle task, which moves with the click too:`;
+      default:
+        return `${count} idle tasks, which move with the click too:`;
+    }
   }
   function cardClaudeSwitchKeepWaiting() {
     switch (currentLanguage()) {
@@ -23752,6 +23851,105 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${to}‮ has allowance now. Each conversation carries on there.‬`;
     }
     return `${to} has allowance now. Each conversation carries on there.`;
+  }
+  function cardClaudeSwitchStopped(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `لا مهام متوقفة حتى إعادة التعيين (${count}):`;
+          case "one":
+            return `مهمة واحدة متوقفة حتى إعادة التعيين (${count}):`;
+          case "two":
+            return `مهمتان متوقفتان حتى إعادة التعيين (${count}):`;
+          case "few":
+            return `${count} مهام متوقفة حتى إعادة التعيين:`;
+          case "many":
+            return `${count} مهمة متوقفة حتى إعادة التعيين:`;
+          default:
+            return `${count} مهمة متوقفة حتى إعادة التعيين:`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} Aufgabe bis zum Zurücksetzen angehalten:`;
+          default:
+            return `${count} Aufgaben bis zum Zurücksetzen angehalten:`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tarea detenida hasta el restablecimiento:`;
+          case "many":
+            return `${count} tareas detenidas hasta el restablecimiento:`;
+          default:
+            return `${count} tareas detenidas hasta el restablecimiento:`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tâche arrêtée jusqu'à la réinitialisation :`;
+          case "many":
+            return `${count} tâches arrêtées jusqu'à la réinitialisation :`;
+          default:
+            return `${count} tâches arrêtées jusqu'à la réinitialisation :`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `リセットまで止まっているタスク ${count} 件：`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `재설정까지 멈춘 작업 ${count}개:`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} tarefa parada até a redefinição:`;
+          case "many":
+            return `${count} tarefas paradas até a redefinição:`;
+          default:
+            return `${count} tarefas paradas até a redefinição:`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} tác vụ dừng lại cho đến khi hạn mức đặt lại:`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个任务停止，等待额度重置：`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個任務停止，等待額度重設：`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ţášķ šţöþþéð ûñţîļ ţĥé ŕéšéţ: ~~~~~~~~~~]`;
+          default:
+            return `[${count} ţášķš šţöþþéð ûñţîļ ţĥé ŕéšéţ: ~~~~~~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ task stopped until the reset:‬`;
+          default:
+            return `${count}‮ tasks stopped until the reset:‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} task stopped until the reset:`;
+      default:
+        return `${count} tasks stopped until the reset:`;
+    }
   }
   function cardClaudeSwitchThere(input2) {
     const to = input2.to;
@@ -165194,11 +165392,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardClaudeOwnFolderTitleThere,
     cardClaudeOwnFolderWho,
     cardClaudeSwitchBody,
+    cardClaudeSwitchIdle,
     cardClaudeSwitchKeepWaiting,
     cardClaudeSwitchMove,
     cardClaudeSwitchNothingWaits,
     cardClaudeSwitchOutdated,
     cardClaudeSwitchRoom,
+    cardClaudeSwitchStopped,
     cardClaudeSwitchThere,
     cardClaudeSwitchTitle,
     cardConsentChanges,
@@ -170215,11 +170415,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardClaudeOwnFolderTitleThere": ["account", "where"],
     "cardClaudeOwnFolderWho": ["account", "organization"],
     "cardClaudeSwitchBody": ["from"],
+    "cardClaudeSwitchIdle": ["count"],
     "cardClaudeSwitchKeepWaiting": [],
     "cardClaudeSwitchMove": ["to"],
     "cardClaudeSwitchNothingWaits": [],
     "cardClaudeSwitchOutdated": [],
     "cardClaudeSwitchRoom": ["to"],
+    "cardClaudeSwitchStopped": ["count"],
     "cardClaudeSwitchThere": ["to", "where"],
     "cardClaudeSwitchTitle": ["to"],
     "cardConsentChanges": [],

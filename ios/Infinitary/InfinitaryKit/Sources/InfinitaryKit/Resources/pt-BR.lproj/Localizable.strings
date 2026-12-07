@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "Entre em %1$@ mais uma vez";
 "cardClaudeOwnFolderTitleThere" = "Entre em %1$@ %2$@ mais uma vez";
 "cardClaudeOwnFolderWho" = "Entre como %1$@ em %2$@, para que a conta mantenha o mesmo login.";
-"cardClaudeSwitchBody" = "%1$@ esgotou a franquia, então este trabalho espera ela ser redefinida:";
+"cardClaudeSwitchBody" = "%1$@ esgotou a franquia. Este trabalho roda nela.";
 "cardClaudeSwitchKeepWaiting" = "Continuar esperando";
 "cardClaudeSwitchMove" = "Mover para %1$@";
 "cardClaudeSwitchNothingWaits" = "Nada mais espera por ela";

@@ -151,12 +151,22 @@
   "cardClaudeOwnFolderTitle": "Melde dich noch einmal bei {account} an",
   "cardClaudeOwnFolderTitleThere": "Melde dich {where} noch einmal bei {account} an",
   "cardClaudeOwnFolderWho": "Melde dich als {account} in {organization} an, damit das Konto dieselbe Anmeldung behält.",
-  "cardClaudeSwitchBody": "Das Kontingent von {from} ist aufgebraucht, daher wartet diese Arbeit, bis es zurückgesetzt wird:",
+  "cardClaudeSwitchBody": "Das Kontingent von {from} ist aufgebraucht. Diese Arbeit läuft darauf.",
+  "cardClaudeSwitchIdle": {
+    "plural": "count",
+    "one": "{count} ruhende Aufgabe, die mit dem Klick ebenfalls umzieht:",
+    "other": "{count} ruhende Aufgaben, die mit dem Klick ebenfalls umziehen:"
+  },
   "cardClaudeSwitchKeepWaiting": "Weiter warten",
   "cardClaudeSwitchMove": "Zu {to} verschieben",
   "cardClaudeSwitchNothingWaits": "Nichts wartet mehr darauf",
   "cardClaudeSwitchOutdated": "Dieses Umzugsangebot ist veraltet, daher wurde nichts verschoben. Eine neue Karte bietet den Umzug erneut an.",
   "cardClaudeSwitchRoom": "{to} hat jetzt Kontingent. Jede Unterhaltung geht dort weiter.",
+  "cardClaudeSwitchStopped": {
+    "plural": "count",
+    "one": "{count} Aufgabe bis zum Zurücksetzen angehalten:",
+    "other": "{count} Aufgaben bis zum Zurücksetzen angehalten:"
+  },
   "cardClaudeSwitchThere": "Diese Arbeit läuft {where}, und {to} ist dort ebenfalls angemeldet, daher bleibt die Arbeit auf diesem Computer.",
   "cardClaudeSwitchTitle": "Wartende Claude-Arbeit zu {to} verschieben?",
   "cardConsentChanges": "Ändert",

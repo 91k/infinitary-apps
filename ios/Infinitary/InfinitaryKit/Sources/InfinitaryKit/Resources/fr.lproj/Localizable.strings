@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "Connectez-vous encore une fois à %1$@";
 "cardClaudeOwnFolderTitleThere" = "Reconnectez-vous une fois à %1$@ %2$@";
 "cardClaudeOwnFolderWho" = "Connectez-vous en tant que %1$@ dans %2$@, pour que le compte garde la même connexion.";
-"cardClaudeSwitchBody" = "%1$@ a épuisé son allocation, ce travail attend donc sa réinitialisation :";
+"cardClaudeSwitchBody" = "%1$@ a épuisé son allocation. Ce travail tourne dessus.";
 "cardClaudeSwitchKeepWaiting" = "Continuer d'attendre";
 "cardClaudeSwitchMove" = "Déplacer vers %1$@";
 "cardClaudeSwitchNothingWaits" = "Plus rien ne l’attend";

@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "Sign in to %1$@ once more";
 "cardClaudeOwnFolderTitleThere" = "Sign in to %1$@ %2$@ once more";
 "cardClaudeOwnFolderWho" = "Sign in as %1$@ in %2$@, so the account keeps the same login.";
-"cardClaudeSwitchBody" = "%1$@ ran out of allowance, so this work waits for it to reset:";
+"cardClaudeSwitchBody" = "%1$@ ran out of allowance. This work runs on it.";
 "cardClaudeSwitchKeepWaiting" = "Keep waiting";
 "cardClaudeSwitchMove" = "Move to %1$@";
 "cardClaudeSwitchNothingWaits" = "Nothing waits on it now";

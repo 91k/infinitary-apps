@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "Đăng nhập vào %1$@ một lần nữa";
 "cardClaudeOwnFolderTitleThere" = "Đăng nhập vào %1$@ %2$@ một lần nữa";
 "cardClaudeOwnFolderWho" = "Đăng nhập bằng %1$@ trong %2$@, để tài khoản giữ nguyên thông tin đăng nhập cũ.";
-"cardClaudeSwitchBody" = "%1$@ đã hết hạn mức, nên công việc này đang chờ hạn mức đặt lại:";
+"cardClaudeSwitchBody" = "%1$@ đã hết hạn mức. Công việc này chạy trên tài khoản đó.";
 "cardClaudeSwitchKeepWaiting" = "Tiếp tục chờ";
 "cardClaudeSwitchMove" = "Chuyển sang %1$@";
 "cardClaudeSwitchNothingWaits" = "Hiện không còn gì đang chờ";

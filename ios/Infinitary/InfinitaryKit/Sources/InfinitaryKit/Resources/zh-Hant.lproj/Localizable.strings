@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "再登入一次 %1$@";
 "cardClaudeOwnFolderTitleThere" = "再次登入%2$@的 %1$@";
 "cardClaudeOwnFolderWho" = "請以 %2$@ 中的 %1$@ 登入，讓該帳號保持同一登入。";
-"cardClaudeSwitchBody" = "%1$@ 的額度已用完，所以這些工作在等待額度重設：";
+"cardClaudeSwitchBody" = "%1$@ 的額度已用完。這些工作在它上面執行。";
 "cardClaudeSwitchKeepWaiting" = "繼續等待";
 "cardClaudeSwitchMove" = "移到 %1$@";
 "cardClaudeSwitchNothingWaits" = "現在沒有工作在等待它";

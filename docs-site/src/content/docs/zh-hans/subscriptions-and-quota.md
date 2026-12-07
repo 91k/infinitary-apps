@@ -5,7 +5,7 @@ source:
   "#add-a-subscription":
     "94df10e72b4de4bf"
   "#name-your-accounts":
-    "56bca856585f99c8"
+    "3efac4dd913976b8"
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
@@ -79,6 +79,7 @@ Claude 账户有所不同。
 大副也会这样移动，但只会移到设为 **所有项目** 的账户，每次动态里都会说明；第一个账户重置后不会移回去。
 当你从暂停卡片把大副移到另一个提供方后，原账户恢复可用时会出现一张询问是否移回的卡片；点 **留在** 即可保持当前提供方，之后的恢复不会再询问。
 如果项目可以使用的账户都没有额度，工作会等待重置。
+当大副在卡片上提议把等待中的 Claude 工作移到另一个账户时，卡片会把停止等待重置的任务和空闲任务分开计数，空闲任务也会随同一次点击移动。
 
 ## 多个 Claude 订阅 {#more-than-one-claude-subscription}
 

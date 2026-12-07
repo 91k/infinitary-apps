@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "%1$@에 한 번 더 로그인하세요";
 "cardClaudeOwnFolderTitleThere" = "%2$@ %1$@에 한 번 더 로그인하세요";
 "cardClaudeOwnFolderWho" = "계정이 같은 로그인을 유지하도록 %2$@의 %1$@(으)로 로그인하세요.";
-"cardClaudeSwitchBody" = "%1$@의 사용 한도를 다 써서 이 작업은 재설정을 기다리고 있어요:";
+"cardClaudeSwitchBody" = "%1$@의 사용 한도를 다 썼어요. 이 작업은 그 계정에서 실행돼요.";
 "cardClaudeSwitchKeepWaiting" = "계속 기다리기";
 "cardClaudeSwitchMove" = "%1$@(으)로 옮기기";
 "cardClaudeSwitchNothingWaits" = "이제 기다리는 작업이 없어요";

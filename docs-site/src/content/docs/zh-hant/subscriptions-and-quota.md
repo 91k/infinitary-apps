@@ -5,7 +5,7 @@ source:
   "#add-a-subscription":
     "94df10e72b4de4bf"
   "#name-your-accounts":
-    "56bca856585f99c8"
+    "3efac4dd913976b8"
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
@@ -79,6 +79,7 @@ Claude 帳號不太一樣。
 大副也會這樣移動，但只會移到設為 **所有專案** 的帳號，每次動態裡都會說明；第一個帳號重設後不會移回去。
 當你從暫停卡片把大副移到另一個提供方後，原帳號恢復可用時會出現一張詢問是否移回的卡片；點 **留在** 即可維持目前提供方，之後的恢復不會再詢問。
 如果專案可以使用的帳號都沒有額度，工作會等待重設。
+當大副在卡片上提議把等待中的 Claude 工作移到另一個帳號時，卡片會把停止等待重設的任務和閒置任務分開計數，閒置任務也會隨同一次點擊移動。
 
 ## 多個 Claude 訂閱方案 {#more-than-one-claude-subscription}
 

@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "Melde dich noch einmal bei %1$@ an";
 "cardClaudeOwnFolderTitleThere" = "Melde dich %2$@ noch einmal bei %1$@ an";
 "cardClaudeOwnFolderWho" = "Melde dich als %1$@ in %2$@ an, damit das Konto dieselbe Anmeldung behält.";
-"cardClaudeSwitchBody" = "Das Kontingent von %1$@ ist aufgebraucht, daher wartet diese Arbeit, bis es zurückgesetzt wird:";
+"cardClaudeSwitchBody" = "Das Kontingent von %1$@ ist aufgebraucht. Diese Arbeit läuft darauf.";
 "cardClaudeSwitchKeepWaiting" = "Weiter warten";
 "cardClaudeSwitchMove" = "Zu %1$@ verschieben";
 "cardClaudeSwitchNothingWaits" = "Nichts wartet mehr darauf";

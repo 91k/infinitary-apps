@@ -634,7 +634,7 @@
 "cardClaudeOwnFolderTitle" = "Inicia sesión en %1$@ una vez más";
 "cardClaudeOwnFolderTitleThere" = "Vuelve a iniciar sesión en %1$@ %2$@";
 "cardClaudeOwnFolderWho" = "Inicia sesión como %1$@ en %2$@, para que la cuenta conserve el mismo inicio de sesión.";
-"cardClaudeSwitchBody" = "%1$@ agotó su asignación, así que este trabajo espera a que se restablezca:";
+"cardClaudeSwitchBody" = "%1$@ agotó su asignación. Este trabajo se ejecuta en ella.";
 "cardClaudeSwitchKeepWaiting" = "Seguir esperando";
 "cardClaudeSwitchMove" = "Mover a %1$@";
 "cardClaudeSwitchNothingWaits" = "Ya no hay nada esperando por ella";

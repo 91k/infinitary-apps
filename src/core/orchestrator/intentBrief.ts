@@ -862,7 +862,7 @@ export function renderBranchFromCarriedLine(source: {
   ref: string;
   carried: string;
 }): string {
-  return `Your task branches from ${source.key} "${source.title}"'s last commit (${source.ref}), whose work was kept on the computer the first mate lives on and has been copied into this repository at ${source.carried}. Your working copy was made at the default branch, not at that commit. Your first step, before you read or change anything else: check that git status --porcelain prints nothing and that your branch holds no commit of your own; only then run git reset --hard ${source.carried} on your branch, and confirm git rev-parse HEAD prints the same commit as git rev-parse ${source.carried}. Do this even when the default branch already contains that commit. If there are edits not yet committed, a commit of your own, or you cannot tell that your working copy is still as it was made, never reset: stop and report what you found. Stop and report too if the commit does not match after the reset. Continue from that commit, never from the default branch.`;
+  return `Your task branches from ${source.key} "${source.title}"'s last commit (${source.ref}), whose work was kept on the computer the first mate lives on and has been copied into this repository at ${source.carried}. Your working copy was made at the branch work goes into, not at that commit. Your first step, before you read or change anything else: check that git status --porcelain prints nothing and that your branch holds no commit of your own; only then run git reset --hard ${source.carried} on your branch, and confirm git rev-parse HEAD prints the same commit as git rev-parse ${source.carried}. Do this even when the branch work goes into already contains that commit. If there are edits not yet committed, a commit of your own, or you cannot tell that your working copy is still as it was made, never reset: stop and report what you found. Stop and report too if the commit does not match after the reset. Continue from that commit, never from the branch work goes into.`;
 }
 
 /**
@@ -877,7 +877,7 @@ export function renderBuiltOnLine(base: {
   branch: string;
   head: string;
 }): string {
-  return `Your working copy starts at ${base.head}, the version of ${base.key} "${base.title}" (branch ${base.branch}) whose merge the captain approved; it is not merged yet. Its commits are already on your branch: build on them, never change them, and do not bring your branch up to date onto the default branch while ${base.key} waits to merge. Your change is your own difference against ${base.head}: give that commit as your story's base. Your merge waits in line behind ${base.key}: it joins a batch right behind ${base.key}'s change, or a later one once ${base.key} merged. If ${base.key} loses its approval, you are told once, and your merge waits until it is approved again.`;
+  return `Your working copy starts at ${base.head}, the version of ${base.key} "${base.title}" (branch ${base.branch}) whose merge the captain approved; it is not merged yet. Its commits are already on your branch: build on them, never change them, and do not bring your branch up to date onto the branch work goes into while ${base.key} waits to merge. Your change is your own difference against ${base.head}: give that commit as your story's base. Your merge waits in line behind ${base.key}: it joins a batch right behind ${base.key}'s change, or a later one once ${base.key} merged. If ${base.key} loses its approval, you are told once, and your merge waits until it is approved again.`;
 }
 
 /**

@@ -142,6 +142,15 @@ export class PlacedTasks {
   /** Kept working files here, outside every task's folder (`KeptFilesStore`). */
   readonly kept: KeptFilesStore;
   private readonly sourceTransfers = new KeyedTurns();
+  /**
+   * The tasks here whose conversation is not closed, and those that are,
+   * from one scan of every folder at the first read and kept current by
+   * each write below that makes a folder, saves a state or removes a folder.
+   * A closed task opens no more, so its state is never read again: the
+   * resource sample asks for the open tasks several times every two
+   * seconds, and this computer keeps every task's folder for good.
+   */
+  private known: { open: Set<string>; closed: Set<string> } | undefined;
 
   /**
    * `worktreesDir` is where this computer's working copies are
@@ -184,6 +193,7 @@ export class PlacedTasks {
       if (name === "work" && this.worktreesDir) continue;
       mkdirSync(dir, { recursive: true, mode: 0o700 });
     }
+    this.made(task);
     // An empty temp directory from the loop above is provisioned; one that
     // already holds files and has no marker stays on the week-long policy.
     provisionTaskTemp(folders.root);
@@ -236,6 +246,11 @@ export class PlacedTasks {
     }
   }
 
+  /** The tasks here whose conversation is not closed, sorted like `list`. */
+  open(): string[] {
+    return [...this.knownTasks().open].sort();
+  }
+
   has(task: string): boolean {
     return existsSync(this.folders(task).root);
   }
@@ -248,6 +263,8 @@ export class PlacedTasks {
    */
   remove(task: string): void {
     rmSync(this.folders(task).root, { recursive: true, force: true });
+    this.known?.open.delete(task);
+    this.known?.closed.delete(task);
   }
 
   /**
@@ -312,6 +329,9 @@ export class PlacedTasks {
     const temporary = join(root, "state.json.next");
     writeFileSync(temporary, `${JSON.stringify(state)}\n`, { mode: 0o600 });
     renameSync(temporary, join(root, "state.json"));
+    if (!state.closed) return;
+    this.known?.open.delete(task);
+    this.known?.closed.add(task);
   }
 
   /** The events after `kept` in the task's outbox, oldest first. */
@@ -447,7 +467,23 @@ export class PlacedTasks {
   private root(task: string): string {
     const { root } = this.folders(task);
     mkdirSync(root, { recursive: true, mode: 0o700 });
+    this.made(task);
     return root;
+  }
+
+  /** A folder with no state yet reads as open, as `state` reads it. */
+  private made(task: string): void {
+    if (this.known && !this.known.closed.has(task)) this.known.open.add(task);
+  }
+
+  private knownTasks(): { open: Set<string>; closed: Set<string> } {
+    if (!this.known) {
+      const known = { open: new Set<string>(), closed: new Set<string>() };
+      for (const task of this.list())
+        (this.state(task).closed ? known.closed : known.open).add(task);
+      this.known = known;
+    }
+    return this.known;
   }
 
   /**

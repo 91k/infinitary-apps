@@ -18,7 +18,7 @@
   "refuseNoMessageToRevert": "取り消せるメッセージがありません。送信から 1 分を過ぎたか、すでに取り消しています",
   "refuseNoOtherCardIsNew": "ほかに新着カードはありません",
   "refuseNoPageToPointAt": "指し示せるページが表示されていません",
-  "refuseNoPictureIsOpen": "まずカードの画像を開いてください",
+  "refuseNoPictureIsOpen": "まずカードの画像かファイルを開いてください",
   "refuseNoReleaseNotesYet": "リリースノートはまだありません",
   "refuseNoUpdateIsAvailable": "利用可能なアップデートはありません",
   "refuseNoUpdateIsSavingWorkNow": "作業を保存中のアップデートはありません",

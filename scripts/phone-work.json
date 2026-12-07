@@ -392,5 +392,11 @@
       "reads": 105,
       "launches": 1
     }
+  },
+  "tailscale": {
+    "iphone": {
+      "reads": 599,
+      "launches": 2
+    }
   }
 }

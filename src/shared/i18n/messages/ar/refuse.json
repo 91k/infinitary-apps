@@ -18,7 +18,7 @@
   "refuseNoMessageToRevert": "لا توجد رسالة للتراجع عنها: مرّت عليها أكثر من دقيقة أو تم التراجع عنها",
   "refuseNoOtherCardIsNew": "لا توجد بطاقة جديدة أخرى",
   "refuseNoPageToPointAt": "لا توجد صفحة معروضة للإشارة إليها",
-  "refuseNoPictureIsOpen": "افتح صورة في بطاقة أولًا",
+  "refuseNoPictureIsOpen": "افتح صورة أو ملفًا في بطاقة أولًا",
   "refuseNoReleaseNotesYet": "لا توجد ملاحظات إصدار بعد",
   "refuseNoUpdateIsAvailable": "لا يوجد تحديث متاح",
   "refuseNoUpdateIsSavingWorkNow": "لا يوجد تحديث يحفظ العمل الآن",

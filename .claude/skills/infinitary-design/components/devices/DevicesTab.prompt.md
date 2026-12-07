@@ -21,7 +21,11 @@ A computer added before every computer could do both keeps what it could do - on
 On every desktop the tab opens with a micro label `YOUR FIRST MATES`, the line "The window shows one at a time.
 Switch at the top of the window, or here.", and one box in the Projects list's shape with a row per first mate this computer keeps: this computer's own first, where it hosts one, then each kept one in the order it was added.
 A row: a `StatusDot` (`ok`, or `warn` for one not answering from here or out of reach), the computer's name, and a `--text-sm --fg-2` line, "Shown now", "On this computer", "Answers now", "Not answering from here" or "Checking…", joined by " · " with "This computer runs its work" for the one whose work runs here, or "MacBook Pro lists this computer as one that runs work; none runs here" for one an older first mate listed so.
-Every row the window does not show has a small secondary "Show" (named "Show MacBook Pro"); the shown row, when it is another computer's, has a small secondary "Leave", which asks in place as the Controlling row's Leave does.
+The window shows one at a time, so the shown row keeps the full look and every other row is gray (the captain's ask: "the active one should remain normal, while inactive ones use gray").
+The shown row's dot is the only one that glows, and its name stays `--fg-1`.
+Every other row's name is `--fg-3` and its dot `idle`, except a first mate not answering from here, whose dot stays `warn`; its line under the name still says how it answers.
+The shown row keeps its look while its Leave question is open.
+Every row the window does not show has a small secondary "Switch" (named "Switch to MacBook Pro"); the shown row, when it is another computer's, has a small secondary "Leave", which asks in place as the Controlling row's Leave does.
 Under the box, "Add another first mate" as a micro label beside "+ Paste its link" and "+ Join by its address" (`JoinAnotherMac.prompt.md`), with no "+ Set up from your first mate's computer", which stays at a first launch with no work and no first mate.
 The label and chips sit in one row aligned to the box's left edge, with no hairline above them: the box's edge already separates them, and the first launch's centered group under a hairline belongs to the stage.
 Its question ends "Your other first mates stay.
@@ -210,6 +214,7 @@ Under the computers on this network, after a `--line-1` hairline, the question l
 A link or a command exists only after the captain's own click, here or on the first mate's card, and it lives in its panel alone: never in a card, a thread, a feed line, a task record or a crewmate's notes.
 A command carries a link inside it, with the same rules: it works once, for ten minutes, or thirty for a command that downloads Infinitary on another Mac.
 While one is open the panel stands at the top of the tab: `--bg-1`, a 1px `--accent` hairline, `--radius-m`.
+An Add press, or one of the two ways under + A computer, scrolls the tab to the panel it opens and moves focus to its first control, the phone's step row or Copy link or Copy command, with the focus ring when a key made the press.
 In it a micro label, one `--text-sm --fg-2` line, the link or command on one line in a mono `--text-xs` box on `--bg-0`, cut with an ellipsis, and a small primary Button:
 - a link: `NEW LINK`, "Your first mate stays on this computer.
   Your other computer will show it and can run work for it.

@@ -273,6 +273,13 @@ jobs:
       # against Electron's bundled checksums first
       # (.github/actions/electron-download/zips.mjs), so electron-builder
       # reads it there and downloads no checksum file.
+      - name: Set up Go for built-in Tailscale helper
+        uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
+        with:
+          go-version-file: tailscale-helper/go.mod
+          cache-dependency-path: tailscale-helper/go.sum
+      - name: Build built-in Tailscale helper
+        run: node scripts/build-tailscale.ts --target=linux-x64
       - name: Build the Ubuntu package, the Fedora package and the AppImage
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -527,6 +534,13 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version }}
         run: echo "version=${RELEASE_VERSION:-$(node -p 'require("./package.json").version')}" >> "$GITHUB_OUTPUT"
       - uses: ./.release-tooling/.github/actions/electron-builder-tools
+      - name: Set up Go for built-in Tailscale helper
+        uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
+        with:
+          go-version-file: tailscale-helper/go.mod
+          cache-dependency-path: tailscale-helper/go.sum
+      - name: Build built-in Tailscale helper
+        run: node scripts/build-tailscale.ts --target=linux-arm64
       - name: Build the Ubuntu package, the Fedora package and the AppImage
         env:
           VERSION: ${{ steps.version.outputs.version }}

@@ -28,6 +28,8 @@ source:
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
     "a7f9c33d0dd52724"
+  "#tailscale-in-this-app":
+    "92123e0341046ac6"
   "#leave-or-remove":
     "059e1311ef9c76b1"
 title: iPhone et iPad
@@ -183,6 +185,11 @@ Tant que vous êtes devant un ordinateur qui affiche votre second, votre télép
 Avec plus d’un ordinateur gardé, chacun envoie les siennes, et la notification nomme l’ordinateur d’où elle vient ; la toucher affiche cet ordinateur et ouvre la carte.
 Chaque ordinateur continue de les envoyer pendant que vous en affichez un autre : votre téléphone lui laisse une note scellée par le relais d’Infinitary chaque fois que son autorisation de notifications se renouvelle, et seul cet ordinateur peut la lire.
 
+## Tailscale dans cette app {#tailscale-in-this-app}
+
+Si votre iPhone ou iPad utilise déjà une autre app VPN, iOS n’autorise qu’une seule app VPN active à la fois. Ouvrez **Réglages → Appareils** dans Infinitary et activez **Tailscale dans cette app** (désactivé par défaut) pour rejoindre votre réseau Tailscale directement dans Infinitary, sans installer l’app Tailscale et sans occuper l’emplacement VPN d’iOS. Si votre première connexion par lien échoue avant que votre ordinateur réponde et que le lien contient une adresse Tailscale alors que Tailscale est désactivé, l’erreur propose **Activer Tailscale dans cette app** afin de vous connecter et de réessayer le lien dès que Tailscale tourne.
+
+Connectez-vous sur la page Tailscale dans le navigateur intégré ; un compte Tailscale gratuit est nécessaire, et Infinitary rejoint le réseau sous le nom `infinitary-` suivi du nom de votre appareil avec l’envoi des journaux Tailscale désactivé ; le serveur de coordination de Tailscale connaît toujours les noms des appareils, leurs adresses et leurs périodes de connexion. Infinitary essaie d’abord les adresses directes enregistrées de votre ordinateur et lance son adresse Tailscale 1,5 seconde plus tard dans la même manche afin que la première ouverte l’emporte, puis revient au direct d’abord à la reconnexion suivante. Les Raccourcis, plusieurs ordinateurs et la connexion par lien passent par là ; **Prendre le relais** reste direct. Dans ce cas, la ligne d’état affiche **En direct via Tailscale**, et une clé expirée affiche **Se reconnecter**.
 ## Quitter ou retirer {#leave-or-remove}
 
 Pour ne plus afficher votre ordinateur, ouvrez Réglages sur le téléphone, touchez **Votre ordinateur** et choisissez **Quitter** suivi du nom de votre ordinateur.

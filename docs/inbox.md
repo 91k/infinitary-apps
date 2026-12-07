@@ -82,7 +82,10 @@ INF-3714's direction A, approved by the captain ("Ask the first mate, and stop t
 The same provider refusal in a row is no outage that waiting ends: the retry would ask the same refused request every fifteen minutes with no end.
 
 - Each task-lane row counts the provider refusals in a row that met the same words (`refusal`, their hash, and `refusals`, migration `addProviderRefusals`); a failure in other words starts the count again, and a turn that goes through clears it (`endOutage`).
-  A refusal is a request the provider refused, its 400 in Pi's words or the Claude client's (`isProviderRefusal`, the same reading as the crewmate's feed line, `crewProblem`), compared without the provider's per-response request id (`refusalWords`): an outage, such as an overloaded provider, keeps the honest retry however often its words repeat, and a sign-in failure, a typed cut-off and a full conversation keep their own ways back.
+  A refusal is a request the provider refused (`isProviderRefusal`, the same reading as the crewmate's feed line, `crewProblem`), compared without the provider's per-response request id (`refusalWords`): an outage, such as an overloaded provider, keeps the honest retry however often its words repeat, and a sign-in failure, a typed cut-off and a full conversation keep their own ways back.
+  It is read by its HTTP status where the client reports one, in Pi's words or the Claude client's: a 4xx other than those with a way back of their own (401, 403 and 407 a sign-in, 408 a timeout, 413 the context limit, 429 slow down).
+  A client that drops the status, as Pi's Codex client throws only the body's message ("The '<model>' model is not supported when using Codex with a ChatGPT account."), is read by its words that the model is not available to the signed-in account: not supported, not found, does not exist, or no access to it.
+  A request too big for the provider's connection ("WebSocket closed 1009 message too big", `isMessageTooBig`) is the whole conversation, so it takes the context limit's path (`contextOverflow` on `turn_failed`), never the outage retry.
   A model's safety filter refusing the conversation is a refusal too, read only from the typed fact the Claude client attaches, the turn's own assistant message stopping with `stop_reason` `refusal` (`ClaudeTurnFailure.refused`, carried on `turn_failed`), and compared by that fact and its category (`modelRefusalWords`), never by its words, which name a fresh message id each time.
   The recorded failure keeps that fact (`TypedFailure.refused`), so its feed line reads the provider refusing the crewmate's request, as a refused 400's does.
   The same words without that fact, such as a prose backend's, keep the honest retry.
@@ -107,7 +110,7 @@ A newly due wake, including an observed prerequisite merge, cannot send that tas
 
 The captain's pick A on the terms refusal ("one wake per account").
 A provider can refuse an account rather than a request, such as new terms only the captain can accept, and then every crewmate on that account meets the same words.
-The host does not judge which kind a refusal is: it compares the account that serves the task (`IdleLadder.accountOf`) and the refusal's words (`refusalWords`), both facts it holds (`AccountRefusals`, `src/core/orchestrator/accountRefusals.ts`).
+The host does not judge which kind a refusal is: it compares the account that serves the task (`AccountHolds.accountOf`) and the refusal's words (`refusalWords`), both facts it holds (`AccountRefusals`, `src/core/orchestrator/accountRefusals.ts`).
 
 - The first refusal in some words on an account wakes the first mate as before (`outage-failed`, or `turn-failed` for a turn with no guidance), with `sameAccount`: the other open tasks on that account.
   Its words say a refusal in these words on this account wakes nobody again, and that an account refusal is the captain's to answer once, naming every crewmate on the account.
@@ -216,7 +219,7 @@ While any hand-over holds the lane, every steer to the task is recorded behind i
 The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a typed cut-off is a fact on the account, and a crewmate on a cut-off login waits without spending model turns until a fact changes.
 
 - **Held before delivery, on one predicate.**
-  A task lane is held while a typed cut-off stands on its account (`IdleLadder.cutOffHolds`, over `AccountVault.cutOff`): a refusal, a lost sign-in, or a spent allowance until the vault clears it at its reset.
+  A task lane is held while a typed cut-off stands on its account (`AccountHolds.cutOffHolds` in `src/core/orchestrator/idleAccountHolds.ts`, over `AccountVault.cutOff`): a refusal, a lost sign-in, or a spent allowance until the vault clears it at its reset.
   The wakes below read the same predicate, so a lane is held exactly when the first mate has been told.
   A held lane is not attempted at all - no attempt spent, no backoff advanced, no session resumed.
   Every path that delivers a lane checks it: the idle boundary, the tick's sweep, a steer (which answers `recorded-held`: kept, goes out when the account answers again, and the first mate will hear it; a captain reply's card thread says so in its waiting line, `docs/card-threads.md`), a job's result, and a resume.
@@ -246,7 +249,7 @@ The cut-off contract on crew lanes (W1 S8; `docs/quota.md`, "Typed cut-offs"): a
 - **What the hold cannot stop.**
   A Claude client may start a turn of its own when background work it runs finishes (`startAutonomousTurn`); the host observes it rather than delivering it, so one refused request can still go out.
   It spends no inbox attempt and folds into the standing fact.
-- **One wake when it starts, one when it ends** (`IdleLadder.checkCutOffs`).
+- **One wake when it starts, one when it ends** (`AccountHolds.checkCutOffs`).
   `provider-cut-off {provider, class, since, resetsAt?, tasks, moving?}` goes out once per cut-off (`once: cut-off:<account>:<since>`) while a cut-off stands on an account with open tasks, naming every one: `tasks` wait, and `moving` move by themselves to another account (`AccountServeability.movesByItself`), so the first mate is told to spawn no follow-up for them; it replaces the failed turn's own wake (the sign-in card still goes up for a lost sign-in), and the lane's still-down wake does not fire while it stands.
   `provider-back {provider, since, tasks}` goes out once when that cut-off is gone - the same one predicate; a failure after it speaks for itself (`once: provider-back:<account>:<since>`): the lanes' kept rows are due at once (`endOutage`) and delivered, and the sign-in card a held task's turn raised comes down, since nothing is left to sign in to (`crewSignInCardId`).
   The cut-offs already told are read back from their once-names (`InboxStore.wokenNames`), so a restart neither repeats the first nor loses the second.

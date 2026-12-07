@@ -29,7 +29,9 @@ source:
   "#if-the-lost-computer-comes-back":
     "1e3636cfd5fa6a15"
   "#how-computers-find-each-other":
-    "f5243383ae11e415"
+    "cfb7966043b960cb"
+  "#built-in-tailscale":
+    "49ffdd814b329a0a"
 title: Tus otras computadoras
 description: Agrega tus otras computadoras para controlar a tu primer oficial desde cualquiera de ellas, dejar que hagan el trabajo de tus proyectos y guardar una copia que pueda tomar el relevo.
 ---
@@ -249,5 +251,14 @@ Las fusiones, las inserciones y los usos de un secreto esperan hasta que elijas,
 Configuración → **Dispositivos** muestra **Cómo encuentran esta computadora otros dispositivos**: **En esta red** y **En tu red privada**.
 **Por internet** dice «Nunca. Infinitary no abre esta computadora a internet».
 Para controlar a tu primer oficial desde otro lugar, pon las dos computadoras en la misma red privada.
+
+
+## Tailscale integrado {#built-in-tailscale}
+
+También puedes unir directamente a tu red de Tailscale una computadora con Infinitary sin instalar la app independiente de Tailscale en ella. Abre **Ajustes → Dispositivos**, activa **Tailscale** e inicia sesión en la página de Tailscale. Desde la computadora donde vive tu primer oficial o cualquier computadora de control, también puedes activar Tailscale integrado, iniciar sesión y cerrar sesión en la fila de cada computadora conectada en **Ajustes → Dispositivos**.
+
+Mientras Tailscale integrado está activo, esta computadora aparece en tu tailnet como `infinitary-<computer>`, los nuevos enlaces de vinculación incluyen su dirección de Tailscale y una computadora de control o de trabajo con Tailscale integrado activado se conecta directamente desde su propio dispositivo cuando las direcciones locales no responden. El acceso sigue exigiendo la vinculación de Infinitary y las claves fijadas; el nombre de Tailscale solo se muestra como referencia.
+
+Tailscale solo ve que esta computadora está en línea en tu tailnet y retransmite paquetes WireGuard cifrados cuando no es posible la conexión directa; nunca ve tus tareas, mensajes, archivos ni claves, y el envío de registros de Tailscale está excluido en la compilación.
 
 Consulta también [iPhone y iPad](/es/iphone-and-ipad/) y [Solución de problemas](/es/troubleshooting/).

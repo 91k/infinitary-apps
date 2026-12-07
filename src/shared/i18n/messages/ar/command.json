@@ -239,8 +239,8 @@
   "commandUsageUnitWords": "رموز, تكلفة, دولارات, تقدير",
   "commandUsageWrapped": "فتح Wrapped",
   "commandUsageWrappedWords": "wrapped, مشاركة, صورة, حصاد العام, نشر",
-  "commandViewerSavePicture": "حفظ الصورة",
-  "commandViewerSavePictureWords": "تنزيل, صورة, عارض",
+  "commandViewerSavePicture": "حفظ ما يعرضه العارض",
+  "commandViewerSavePictureWords": "تنزيل, صورة, ملف, pdf, فيديو, عارض",
   "commandWhatsNewShow": "عرض ما الجديد",
   "commandWhatsNewShowWords": "إصدار, ملاحظات, تغييرات, نسخة"
 }

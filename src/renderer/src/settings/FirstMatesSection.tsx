@@ -12,7 +12,7 @@ import { SECTION_GAP, SectionLabel } from "./settingRows";
 /**
  * Settings -> Devices' first section (design skill
  * `components/devices/DevicesTab`, "Your first mates"; docs/view.md,
- * "Several first mates"): each first mate this computer keeps, with Show on
+ * "Several first mates"): each first mate this computer keeps, with Switch on
  * every one the window does not show and Leave on the shown one when it is
  * another computer's, then Add another first mate. A computer that keeps
  * only one other computer's first mate shows today's Controlling row
@@ -117,7 +117,12 @@ function FirstMateRowView({
     .join(" · ");
   if (asking)
     return (
-      <div className="fm-devices-row" data-first-mate-row={row.id} data-leaving={row.name}>
+      <div
+        className="fm-devices-row"
+        data-first-mate-row={row.id}
+        data-first-mate-shown={shown || undefined}
+        data-leaving={row.name}
+      >
         <span className="fm-devices-dot" data-tone={away ? undefined : "ok"} />
         <span className="fm-devices-text">
           <span className="fm-devices-question">
@@ -173,10 +178,10 @@ function FirstMateRowView({
         <Button
           variant="secondary"
           size="sm"
-          aria-label={m.settingsFirstMatesShowNamed({ name: row.name })}
+          aria-label={m.settingsFirstMatesSwitchNamed({ name: row.name })}
           onClick={onShow}
         >
-          {m.settingsFirstMatesShow()}
+          {m.settingsFirstMatesSwitch()}
         </Button>
       )}
       {shown && !row.own && (

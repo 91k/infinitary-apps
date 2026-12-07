@@ -240,6 +240,7 @@
   "cardFileSave": "Sichern",
   "cardFileSaved": "in „Downloads“ als {savedAs} gesichert",
   "cardFileSaving": "Wird gesichert",
+  "cardFileView": "Ansehen",
   "cardFilesAll": {
     "plural": "count",
     "one": "{count} Datei",

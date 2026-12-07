@@ -29,7 +29,9 @@ source:
   "#if-the-lost-computer-comes-back":
     "1e3636cfd5fa6a15"
   "#how-computers-find-each-other":
-    "f5243383ae11e415"
+    "cfb7966043b960cb"
+  "#built-in-tailscale":
+    "49ffdd814b329a0a"
 title: Vos autres ordinateurs
 description: Ajoutez vos autres ordinateurs pour piloter votre second depuis n’importe lequel d’entre eux, leur confier le travail de vos projets et garder une copie capable de prendre le relais.
 ---
@@ -249,5 +251,14 @@ Les fusions, les envois et les utilisations de secret attendent votre choix, et 
 Réglages → **Appareils** affiche **Comment les autres appareils trouvent cet ordinateur** : **Sur ce réseau** et **Sur votre réseau privé**.
 **Par Internet** indique « Jamais. Infinitary n’ouvre pas cet ordinateur à Internet. »
 Pour piloter votre second depuis ailleurs, placez les deux ordinateurs sur le même réseau privé.
+
+
+## Tailscale intégré {#built-in-tailscale}
+
+Vous pouvez aussi connecter directement à votre réseau Tailscale un ordinateur exécutant Infinitary sans installer l’application Tailscale séparée dessus. Ouvrez **Réglages → Appareils**, activez **Tailscale**, puis connectez-vous sur la page de Tailscale. Depuis l’ordinateur où vit votre second ou tout ordinateur de contrôle, vous pouvez aussi activer Tailscale intégré, le connecter et le déconnecter depuis la ligne de chaque ordinateur connecté dans **Réglages → Appareils**.
+
+Lorsque Tailscale intégré est activé, cet ordinateur apparaît dans votre tailnet sous `infinitary-<computer>`, les nouveaux liens d’association incluent son adresse Tailscale et un ordinateur de contrôle ou de travail doté de Tailscale intégré s’y connecte directement via son propre appareil lorsque les adresses locales ne répondent pas. L’accès exige toujours l’association Infinitary et les clés épinglées ; le nom Tailscale n’est affiché qu’à titre indicatif.
+
+Tailscale voit uniquement que cet ordinateur est en ligne sur votre tailnet et relaie des paquets WireGuard chiffrés lorsqu’une connexion directe échoue ; il ne voit jamais vos tâches, messages, fichiers ou clés, et l’envoi de journaux Tailscale est exclu à la compilation.
 
 Voir aussi [iPhone et iPad](/fr/iphone-and-ipad/) et [Dépannage](/fr/troubleshooting/).

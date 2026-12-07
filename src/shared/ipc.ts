@@ -57,6 +57,7 @@ import { computerResourcesSchema } from "./resources";
 import { sharingViewSchema } from "./sharing";
 import { deviceSignInEventSchema, deviceSignInsSchema } from "./signIns";
 import { standbyViewsSchema } from "./standby";
+import { deviceTailscaleSchema, tailscaleStatusSchema } from "./tailscale";
 import { taskBrowserFrameSchema } from "./taskBrowser";
 import { taskBoardDeltaSchema, taskBoardSchema } from "./tasks";
 import { voiceDownloadProgressSchema } from "./voice";
@@ -401,6 +402,9 @@ export const pushContract = {
   // Where devices find this Mac, whole, after it reads differently - the
   // captain's choice, or this Mac's network moving (docs/devices.md).
   "inf:devices:addresses": { payload: deviceAddressesSchema, surface: "core" },
+  // Built-in Tailscale device status, whole, after every state change.
+  "inf:devices:tailscale": { payload: tailscaleStatusSchema, surface: "core" },
+  "inf:devices:tailscale:devices": { payload: z.array(deviceTailscaleSchema), surface: "core" },
   // Where moving the first mate to another computer stands, whole, at each
   // change (docs/devices.md, "Moving the first mate").
   "inf:home-move:progress": { payload: homeMoveProgressSchema, surface: "core" },
@@ -415,6 +419,7 @@ export const pushContract = {
   "inf:devices:this-mac": { payload: thisMacSchema, surface: "host" },
   // The first mates this computer keeps, whole, after every change and check.
   "inf:devices:first-mates": { payload: firstMatesViewSchema, surface: "host" },
+  "inf:devices:local-tailscale": { payload: tailscaleStatusSchema, surface: "host" },
   // A key this window heard for one of the shell's commands, by the command's id.
   "inf:keyboard:command": { payload: shellCommandSchema, surface: "host" },
   // A movement command's key for the frame holding focus, named by the

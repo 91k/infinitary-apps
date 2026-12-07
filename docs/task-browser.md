@@ -37,7 +37,7 @@ The app's quit wakes nobody, and a task that moved to another computer forgets i
 One command runs at a time per task, in the order they came, and each answers within 30 seconds, in words when the page did not finish.
 
 `TaskBrowsers` (`src/core/browser/taskBrowsers.ts`) is the one owner of every task browser and every word a crewmate reads from one.
-It composes its parts over one typed core (`BrowsersCore`, `browserRecord.ts`, with each browser's record): the crewmate's commands (`crewmateCommands.ts`), the input actions (`pageActions.ts`), signed-in sites (`savedSignInGrants.ts`), each browser's notices (`pageNotices.ts`), the files it writes to the evidence folder (`evidenceFiles.ts`), a site's asks (`siteAsks.ts`) and whether anything answers at a page's loopback address (`pageOutages.ts`).
+It composes its parts over one typed core (`BrowsersCore`, `browserRecord.ts`, with each browser's record): the crewmate's commands (`crewmateCommands.ts`), the input actions (`pageActions.ts`), signed-in sites (`savedSignInGrants.ts`), each browser's notices (`pageNotices.ts`), the files it writes to the evidence folder (`evidenceFiles.ts`), a site's asks (`siteAsks.ts`), whether anything answers at a page's loopback address (`pageOutages.ts`), who holds a browser and its crewmate's request for help (`browserControl.ts`) and what each of its pages does, a second page included (`pageEvents.ts`).
 Callers drive every browser through `TaskBrowsers`, and import the shapes and words they share from the part that owns them.
 
 ## Where a page may go
@@ -324,7 +324,7 @@ A page may open another window - a sign-in, a bank's check - and it opens inside
 A browser holds at most two pages (`TASK_BROWSER_PAGES_MAX`); a window a page opens past that, or at an address a page may not reach, is refused and named in the next answer.
 The new page becomes the current one: the crewmate's next answer says the page opened a second page and at which site, and its commands act on it.
 With two pages every answer says which page it reads (`page: 2 of 2`) and names the other; `infinitary-browser-axi selectpage` switches, and each page keeps its own refs, refused on the other page with words saying to switch.
-A second page that closes itself, as a bank's check does once answered, goes, and the crewmate's commands return to the first; `infinitary-browser-axi closepage 2` closes it, and the first page goes only with the browser.
+A second page that closes itself, as a bank's check does once answered, or stops working, goes, and the crewmate's commands return to the first; `infinitary-browser-axi closepage 2` closes it, and the first page goes only with the browser.
 A page another page opened is its own hidden window, made the same way as the first (`drivePage`, `src/main/host/taskBrowser.ts`).
 
 The captain's view watches the current page, and the card's tab strip names each page Browser and its title ("The view").
@@ -529,7 +529,7 @@ It never opens the working copy's file, so before the work is merged the page is
 A browser the task's crewmate has open is taken first, exactly as Take control takes it, then loads the page; Return control hands it back as usual.
 With none open - stopped, never opened, or its task closed - a fresh browser starts with the captain in control from the start.
 It is the captain's own: its fact says so (`own`), its task's close leaves it running (only the task's removal stops it), and Open again starts it as the captain's again from a fresh server.
-The view offers Close page in place of Return control, with no question, and it stops the browser rather than waking a crewmate that never opened it (`TaskBrowsers.returnControl`).
+The view offers Close page in place of Return control, with no question, and it stops the browser rather than waking a crewmate that never opened it (`BrowserControl.returnControl`).
 The cap of four browsers counts it like any other.
 
 The project line in the sequences document has a finished casual web project's crewmate play-test and photograph it in its own browser through a local server it runs, then put up a note with that picture and Open (`docs/sequences.md`); the host never learns that it is a game or a page.
@@ -539,7 +539,7 @@ The project line in the sequences document has a finished casual web project's c
 The captain takes a task's browser over with Take control in the view's row, and hands it back with Return control; nothing else moves it - not a click on the page, a sign-in, a redirect, Hide, a card closing or a timer.
 Both are core requests every view may ask (`inf:browser:take`, `inf:browser:return`), and both name the browser the view shows by its `session` and `generation`, so a stale view never takes or returns a newer one.
 
-`TaskBrowsers.takeControl` marks the browser `taking` at once, so every crewmate command that starts from then on refuses, including one already queued behind the command running.
+`BrowserControl.takeControl` (`src/core/browser/browserControl.ts`) marks the browser `taking` at once, so every crewmate command that starts from then on refuses, including one already queued behind the command running.
 The running command finishes, or fails within its 30-second bound, and its answer goes to the crewmate as usual; then the browser is `captain`.
 While it is `taking` the view's row reads `finishing the crewmate's current action…`.
 
@@ -613,7 +613,7 @@ Return control hands the browser back with one press.
 While the captain has control, the view shows `Returning control lets the crewmate read and use this browser, including signed-in pages.` before that press.
 Command search's `Take or return browser control` runs the same control on the shown browser.
 A browser in the kept profile asks the site's rule for later tasks beside it, and a listed site adds Manage, which opens Signed-in sites in Settings → Secrets or Website sign-ins in Settings → General where the Secrets tab is not offered (`openSavedSignIns`, `src/renderer/src/app/shellCommands.ts`; "Signed-in sites").
-`TaskBrowsers.returnControl` waits, at most ten seconds, for a load the captain started to finish, so a return during a reload hands back the loaded page; then every page starts a new book, so every older ref is refused, nothing from the captain's time is kept, the crewmate's next answer leads with a line saying control came back, followed by why when the page rests on a refused address ("A page on a refused address"), and its fact carries `returned`, which the view's caption reads as `temporary · keeps what you signed in to until it stops`, or, in the kept profile, `what you signed in to here stays on this computer` until a listed site names it (`signInCaption`).
+`BrowserControl.returnControl` waits, at most ten seconds, for a load the captain started to finish, so a return during a reload hands back the loaded page; then every page starts a new book, so every older ref is refused, nothing from the captain's time is kept, the crewmate's next answer leads with a line saying control came back, followed by why when the page rests on a refused address ("A page on a refused address"), and its fact carries `returned`, which the view's caption reads as `temporary · keeps what you signed in to until it stops`, or, in the kept profile, `what you signed in to here stays on this computer` until a listed site names it (`signInCaption`).
 While the captain holds a browser in the kept profile, the caption reads `what you sign in to here stays on this computer`.
 The crewmate is woken once through its task's durable lane: `CardActions.browserReturned` steers the typed `browser-returned` wake (`docs/inbox.md`), named by the run, the browser and its count of returns, so the inbox queues each return once.
 The wake names the site, says the old refs are gone and to take a fresh look with `infinitary-browser-axi`, the command's home view, repeats what the crewmate said it would do next, says returning gives the task the signed-in site, never permission to buy, pay or submit anything that matters, and says a browser outside the kept profile keeps nothing past its stop, so the crewmate tells the captain a sign-in stays only when its browser said it opened the site in the kept profile.
@@ -634,7 +634,7 @@ It declares the request with `emit_card`'s `browser_handoff`: the site its brows
 The card names the site and why in its body, and carries exactly one action whose effect is `{ kind: "open", target: "browser" }`, labeled as the captain's step (`Open browser and sign in`), beside one such as `Leave waiting`.
 The supervisor refuses in words a request whose site is not the one its browser shows, one with no open browser, one while the captain already holds it, one on a merge card, and an open-browser action with no request; the first mate's card lint refuses that action outright.
 
-Before the card goes up, `TaskBrowsers.requestHelp` marks the browser `waiting`, so the crewmate's next commands refuse, lets the running one finish, and writes one timeline line, `asked you to take over its browser at <site>`.
+Before the card goes up, `BrowserControl.requestHelp` marks the browser `waiting`, so the crewmate's next commands refuse, lets the running one finish, and writes one timeline line, `asked you to take over its browser at <site>`.
 The card's live attachment carries `handoff`, and its strip is drawn as attention, `<site> · paused for your help`, while the request stands (the design skill's ResponseCard); a request card always has its strip, with no button.
 Its open-browser action is the card's one way into the browser, since a door beside it would show the page without answering the card.
 The record's Browser line reads `paused for your help`, and the view's row tints ember with the crewmate's reason and Take control.
@@ -688,7 +688,7 @@ Every browser opened in the kept profile shares it, and one kept connection guar
 
 **Signing in.**
 A crewmate that asks the captain to sign in, or to create an account, marks its request with `emit_card`'s top-level `browser_sign_in` true, beside `browser_handoff` ("Asking for help").
-The captain's click takes the browser and reopens its page at the same address in the kept profile (`TaskBrowsers.takeControl`, `SavedSignInGrants.openForSignIn`), so what the captain signs in to stays.
+The captain's click takes the browser and reopens its page at the same address in the kept profile (`BrowserControl.takeControl`, `SavedSignInGrants.openForSignIn`), so what the captain signs in to stays.
 A request without it, such as a payment review, leaves the page where it is, and the captain's sign-in there goes with the browser.
 While the captain signs in, each site the page passes through, such as a separate sign-in service, is noted on the browser (`passed`).
 
@@ -901,13 +901,17 @@ It uses its installed browser identity and does not suppress its automation indi
 - Chrome adds no automation sign of its own to the page (`--disable-blink-features=AutomationControlled`), and the host sets no user agent: sites see the Chrome that is installed.
   On a Mac it uses a stand-in keychain (`--use-mock-keychain`), so Chrome's own stored passwords and keys never reach the person's keychain; the system's passkeys are still offered, as "A passkey request" says.
 - The page is sized, never the installed browser's window, whose own bars take room of their own.
-  On Linux a screenshot briefly restores a minimized window without requesting focus, then minimizes it again.
+  On Linux, Chrome never answers its own screenshot of a minimized window, so a picture comes from the page's picture stream instead and the window stays minimized (`streamCapture` in `src/main/host/pageProtocol.ts`).
+  A picture of the visible page is one PNG frame of the stream, drawn after the page's last change, and a picture of an element is cut from one (`src/main/host/pngCrop.ts`).
+  A whole-page picture scrolls the page to its top, lays it out at the picture's size through the protocol for one frame, then puts the page back at its own size and scroll position; a page scrolled down sees a scroll to its top and back.
+  Every frame belongs to the picture until its stream has stopped, and a watched page's stream starts again once the page is back at its own size, so the view never gets a picture's frame.
   A screenshot that the browser does not answer fails within a bound instead of holding the command queue.
   When an installed browser stops, its temporary download folder goes too.
 - What the built-in engine does through Electron, the host does over Chrome's protocol (`src/main/host/chrome/chromePage.ts`): every request and navigation is paused and asked of the core, a frame's inside a frame from another site and every worker's included, and a frame or worker whose requests could not be heard stays held; a websocket, which Chrome's pausing never sees, is judged by the guard, the guard's sign-in is answered and a site's sign-in box refused, a certificate that does not verify ends its request with its `ERR_CERT_` code, every permission is refused but what the captain allowed once, set on the browser's context and reset to denied when control returns, a download is saved where the core says, and a dialog or a request for a file goes to the core.
 - A page another page opened shares its opener's context, so the opener's sign-ins reach it.
   Chrome holds it at its start until the core lets it in; a page the core refuses runs with every request it makes held, and closes.
-  Chrome opens such a page as a tab in its opener's window, which it shows while it opens; the host minimizes the window again.
+  Chrome opens such a page as a tab in its opener's window, or in a window of its own when the site asks for a size, and shows that window while it opens; the host minimizes the window again.
+  On Linux the window appears for an instant even when the host minimizes it as soon as Chrome tells of the page, before the page is attached, so nothing the host does over the protocol keeps it off the screen; a browser's first page does the same as it opens.
   The host sends every command that prepares a page without waiting for its answer, then lets the page run: Chrome answers some only once the page runs, as for a page a form opens with its answer.
 - The page commands both engines share - the outline, input at a point, a list's option, the pictures and the picture stream, the in-page dropdown rule and the protocol messages the core hears - live in one module (`src/main/host/pageProtocol.ts`).
 - Chrome's protocol has no way to pick a client certificate, so Chrome asks in its own window, where nobody answers.
@@ -944,7 +948,8 @@ It also holds a cut passage naming a ref, a wait reading past that cut, a time e
 `reading.test.ts` holds the snapshot's marks, which elements the window shows, the whole-page picture's width and the navigation-payload error left out of an answer.
 `taskBrowsers.reading.test.ts` holds a click on a link, and a button click, whose address changes after the click, answering with the new page, a full read of a cut line, a long page read from its top, from a line, around words and on screen after a scroll, and a wait answered with the part that holds its words.
 It also holds a ref from before a move refused for every action and a full read, with nothing sent to the page, while the element that took its place keeps its own ref, and a ref from a browser the task had before refused.
-`chromeEngine.integration.test.ts` (`src/main/host/chrome/`, a probe that skips where Chrome is not installed or a Linux computer has no display) starts the installed Chrome against a local site and the real connection guard: a page sites see as Chrome and not automation, sized as asked, real typing and clicks, a refused request, a public name reached only through the guard, a certificate that does not verify, a site's sign-in box, a dialog, a request for a file, a second page let in and one refused, a second page that closes itself told as closed, a download, a form never reloaded, a form whose answer opens in a second page sent once and never again on its reload, each browser's own empty site data, and a site's notifications ask granted in Chrome on a yes and asked again once taken back.
+`chromeEngine.integration.test.ts` (`src/main/host/chrome/`, a probe that skips where Chrome is not installed or a Linux computer has no display) starts the installed Chrome against a local site and the real connection guard: a page sites see as Chrome and not automation, sized as asked, real typing and clicks, a refused request, a public name reached only through the guard, a certificate that does not verify, a site's sign-in box, a dialog, a request for a file, a second page let in and one refused, a second page that closes itself told as closed, a download, a form never reloaded, a form whose answer opens in a second page sent once and never again on its reload, each browser's own empty site data, a site's notifications ask granted in Chrome on a yes and asked again once taken back, and pictures of a long scrolled page, the visible part, the whole page from its top and one element, taken without the window ever showing and with the page's size and scroll put back.
+`pageProtocol.picture.test.ts` holds the picture stream's pictures against a stand-in engine: the first PNG frame at the page's size is the picture, a watcher gets only JPEG frames at the page's own size, a whole page scrolls to its top before it takes its picture's size, and a size the core asked for meanwhile is kept; `pngCrop.test.ts` holds the cut against a real Chrome frame and a picture whose rows use every PNG filter.
 It also holds the requests of a frame inside a frame from another site, and of its worker, refused by the core, and websockets reaching only the port on this computer the browser opened, from a page there and from one off it.
 It also holds the three reasons the built-in engine opens instead, with stand-ins for a Chrome too old and one that does not start, and Chrome stopped after an open that failed.
 `findChrome.test.ts`, `cdpPipe.test.ts` and `engineChoice.test.ts` hold where Chrome is looked for, the pipe putting each message back whole however it is read, and the switch with each fallback's reason.

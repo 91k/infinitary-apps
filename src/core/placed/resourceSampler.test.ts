@@ -240,7 +240,7 @@ describe("which computers check writers at the disk floor", () => {
   });
 
   /** The volume reads the brake makes by its own clock, with no reading asked of the sampler. */
-  async function readsAfterOneScan(on: NodeJS.Platform): Promise<string[]> {
+  async function readsAfterOneScan(on: NodeJS.Platform, watchFirst = false): Promise<string[]> {
     vi.spyOn(platform, "hostPlatform").mockReturnValue(on);
     vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
     dataDir = mkdtempSync(join(tmpdir(), "inf-sampler-brake-"));
@@ -250,18 +250,24 @@ describe("which computers check writers at the disk floor", () => {
         roots: [root],
         tasks: () => [],
         pauses: new DiskPauses(dataDir),
-        discovery: async (path) => {
-          read.push(path);
-          return null;
+        discovery: async (paths) => {
+          read.push(...paths);
+          return new Map(paths.map((path) => [path, null]));
         },
       },
     });
+    if (watchFirst) await sampler.readDisk();
     await vi.advanceTimersByTimeAsync(DISK_BRAKE_SCAN_MS);
     return read;
   }
 
   it("a Mac reads its volumes once a scan is due", async () => {
     expect(await readsAfterOneScan("darwin")).toEqual(["/work"]);
+  });
+
+  // INF-9323's approved plan, part disk-once-per-volume: the watch and the floor pause share one reader.
+  it("a Mac's scan reuses what the disk watch's reading already found", async () => {
+    expect(await readsAfterOneScan("darwin", true)).toEqual(["/work"]);
   });
 
   it("a Linux computer never starts a scan", async () => {

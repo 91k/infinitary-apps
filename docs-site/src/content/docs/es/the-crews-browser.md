@@ -3,7 +3,7 @@ source:
   start:
     "0c94c7b0c508c877"
   "#a-tasks-own-browser":
-    "4ae29374ba9b3d6c"
+    "61545bfb88717a0f"
   "#watch-it-work":
     "5c437ad4a0b07294"
   "#take-control":
@@ -39,6 +39,8 @@ Una compra, una reserva o cualquier otra cosa que te comprometa siempre la haces
 El navegador se ejecuta en la computadora donde se ejecuta la tarea, y pertenece solo a esa tarea.
 Empieza vacío y sin sesión iniciada en nada, separado de tu propio navegador, así que nunca usa los inicios de sesión, el historial ni las contraseñas guardadas de tu propio navegador.
 Cuando Google Chrome o Microsoft Edge está instalado en esa computadora, el navegador de la tarea se ejecuta en él, separado de la misma forma; si no, usa el de Infinitary.
+Su ventana sigue minimizada, y las fotos que el tripulante toma de la página nunca la traen a tu pantalla.
+Puede aparecer un instante cuando un sitio abre una segunda página, y en Linux también cuando se abre el navegador.
 Nada de lo que pide una página se abre en tu propio navegador ni en otra app.
 
 El navegador de un tripulante puede abrir:

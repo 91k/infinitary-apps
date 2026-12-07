@@ -37,6 +37,7 @@ import {
 } from "electron";
 import { copyInWindow, showBrowserMenu } from "../browserMenu";
 import type { CardOverlayHost } from "../cardOverlayWindow";
+import type { FileViews } from "../frames/fileViews";
 import type { FrameMountRegistry } from "../frames/frameMounts";
 import { focusedFrameName, offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
 import type { KeyReminderStore } from "../keyReminders";
@@ -91,6 +92,8 @@ export type IpcOptions = {
   cardOverlay: CardOverlayHost;
   host: HostCapabilities;
   frameMounts: FrameMountRegistry;
+  /** The file viewer's open views (`../frames/fileViews`). */
+  fileViews: FileViews;
   /** Where this computer transcribes, asked once per run, and the voice helper that does it there. */
   voice: { place: () => Promise<RecognizerPlace>; helper: RecognizerClient };
   /** Reset Infinitary, once the person confirmed it in Settings (./reset/running.ts). */
@@ -106,6 +109,7 @@ export function registerIpc(options: IpcOptions): void {
     cardOverlay,
     host,
     frameMounts,
+    fileViews,
     voice,
     reset,
   } = options;
@@ -148,6 +152,13 @@ export function registerIpc(options: IpcOptions): void {
   // What this app is on its Mac, joining another with a pasted link, and
   // leaving it (docs/view.md).
   handleInvoke("inf:devices:this-mac", rendererSource, () => shell.thisMac());
+  handleInvoke("inf:devices:local-tailscale:get", rendererSource, () => shell.tailscale.status());
+  handleInvoke("inf:devices:local-tailscale:set", rendererSource, (_event, args) =>
+    shell.tailscale.setEnabled(args.enabled),
+  );
+  handleInvoke("inf:devices:local-tailscale:logout", rendererSource, () =>
+    shell.tailscale.logout(),
+  );
   handleInvoke("inf:devices:join", rendererSource, (_event, link) => shell.join(link));
   handleInvoke("inf:devices:join-at", rendererSource, (_event, address, options) =>
     shell.joinAt(address, options),
@@ -395,6 +406,30 @@ export function registerIpc(options: IpcOptions): void {
       mark: markDownload,
     });
   });
+  // The file viewer: each byte through `inf:cards:file`, as a Save reads it.
+  handleInvoke("inf:cards:view-file", rendererSource, (_event, cardId, fileId) =>
+    fileViews.open(cardId, fileId),
+  );
+  handleInvoke("inf:cards:view-piece", rendererSource, (_event, viewId, offset) =>
+    fileViews.pdfPiece(viewId, offset),
+  );
+  handleInvoke("inf:cards:view-close", rendererSource, (_event, viewId) => {
+    fileViews.close(viewId);
+    return { ok: true as const };
+  });
+  // A file a panel's server kept, on the captain's press in that panel's page
+  // (docs/personal-panels.md, "Files a panel shows"): viewed and saved as a
+  // card's file is, each byte through `inf:plugins:kept-file`.
+  handleInvoke("inf:plugins:view-kept-file", rendererSource, (_event, panelId, fileId) =>
+    fileViews.openKept(panelId, fileId),
+  );
+  handleInvoke("inf:plugins:save-kept-file", rendererSource, (_event, panelId, fileId) =>
+    saveIntoDownloads({
+      folder: app.getPath("downloads"),
+      read: (offset) => shell.dispatch("inf:plugins:kept-file", [panelId, fileId, offset]),
+      mark: markDownload,
+    }),
+  );
   // Save all: every file of the card into one new folder in Downloads, named for the task.
   handleInvoke("inf:cards:save-files", rendererSource, async (_event, cardId, fileIds, name) => {
     const files: Parameters<SavedCardFileStore["remember"]>[1] = [];

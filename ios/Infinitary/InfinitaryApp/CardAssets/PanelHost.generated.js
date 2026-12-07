@@ -6431,6 +6431,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "device-update": ["other-computer", "Installs a new version on another computer"],
     "device-sign-in": ["credential", "Signs another computer in to a subscription"],
     "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
+    "device-tailscale": [
+      "consent",
+      // i18n-exempt: inventory reason read by panel-changes check, never shown
+      "Joins or leaves the person's Tailscale network; requires the captain's click in Settings -> Devices"
+    ],
     theme: true,
     font: true,
     panel: true,
@@ -9677,6 +9682,65 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Long`;
   }
+  function accountsCustomApiCacheNeedsLongProfile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج «طويل» إلى ملف يدعم ذاكرة مؤقتة لمدة ساعة.`;
+      case "de":
+        return `„Lang“ braucht ein Profil mit einem Cache von einer Stunde.`;
+      case "es":
+        return `«Larga» necesita un perfil con caché de una hora.`;
+      case "fr":
+        return `« Longue » demande un profil avec un cache d’une heure.`;
+      case "ja":
+        return `「長」には、1時間キャッシュするプロファイルが必要です。`;
+      case "ko":
+        return `‘길게’를 쓰려면 1시간 캐시를 지원하는 프로필이 필요해요.`;
+      case "pt-BR":
+        return `“Longa” precisa de um perfil com cache de uma hora.`;
+      case "vi":
+        return `Dài cần một cấu hình có bộ nhớ đệm một giờ.`;
+      case "zh-Hans":
+        return `“长”需要一个支持一小时缓存的推理配置。`;
+      case "zh-Hant":
+        return `「長」需要支援一小時快取的設定檔。`;
+      case "en-XA":
+        return `[Ļöñĝ ñééðš á þŕöƒîļé ŵîţĥ á öñé-ĥöûŕ çáçĥé. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Long needs a profile with a one-hour cache.‬`;
+    }
+    return `Long needs a profile with a one-hour cache.`;
+  }
+  function accountsCustomApiCacheNeedsProfile(input2) {
+    const protocol = input2.protocol;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج «قصير» و«طويل» إلى ملف يدعم الذاكرة المؤقتة على ${protocol}. وقد يستخدم الخادم الذاكرة المؤقتة من تلقاء نفسه رغم ذلك.`;
+      case "de":
+        return `„Kurz“ und „Lang“ brauchen ein Profil, das auf ${protocol} zwischenspeichert. Der Server kann trotzdem von sich aus zwischenspeichern.`;
+      case "es":
+        return `«Corta» y «Larga» necesitan un perfil que use caché en ${protocol}. Aun así, el servidor puede usar caché por su cuenta.`;
+      case "fr":
+        return `« Courte » et « Longue » demandent un profil qui met en cache sur ${protocol}. Le serveur peut quand même mettre en cache de lui-même.`;
+      case "ja":
+        return `「短」と「長」には、${protocol} でキャッシュするプロファイルが必要です。それでもサーバーが独自にキャッシュすることがあります。`;
+      case "ko":
+        return `‘짧게’와 ‘길게’를 쓰려면 ${protocol}에서 캐시하는 프로필이 필요해요. 그래도 서버가 자체적으로 캐시할 수 있어요.`;
+      case "pt-BR":
+        return `“Curta” e “Longa” precisam de um perfil que use cache em ${protocol}. Mesmo assim, o servidor pode usar cache por conta própria.`;
+      case "vi":
+        return `Ngắn và Dài cần một cấu hình có lưu bộ nhớ đệm trên ${protocol}. Máy chủ vẫn có thể tự lưu bộ nhớ đệm.`;
+      case "zh-Hans":
+        return `“短”和“长”需要一个在 ${protocol} 上缓存的推理配置。服务器仍可能自行缓存。`;
+      case "zh-Hant":
+        return `「短」和「長」需要在 ${protocol} 上快取的設定檔。伺服器仍可能自行快取。`;
+      case "en-XA":
+        return `[Šĥöŕţ áñð Ļöñĝ ñééð á þŕöƒîļé ţĥáţ çáçĥéš öñ ${protocol}. Ţĥé šéŕṽéŕ ɱáý šţîļļ çáçĥé öñ îţš öŵñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Short and Long need a profile that caches on ‬${protocol}‮. The server may still cache on its own.‬`;
+    }
+    return `Short and Long need a profile that caches on ${protocol}. The server may still cache on its own.`;
+  }
   function accountsCustomApiCacheNone() {
     switch (currentLanguage()) {
       case "ar":
@@ -9705,6 +9769,93 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮None‬`;
     }
     return `None`;
+  }
+  function accountsCustomApiCacheProfileNoCaching() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف لا يوفّر «قصير» ولا «طويل».`;
+      case "de":
+        return `Dieses Profil bietet weder „Kurz“ noch „Lang“ an.`;
+      case "es":
+        return `Este perfil no ofrece «Corta» ni «Larga».`;
+      case "fr":
+        return `Ce profil ne propose ni « Courte » ni « Longue ».`;
+      case "ja":
+        return `このプロファイルには「短」も「長」もありません。`;
+      case "ko":
+        return `이 프로필은 ‘짧게’와 ‘길게’를 지원하지 않아요.`;
+      case "pt-BR":
+        return `Este perfil não oferece “Curta” nem “Longa”.`;
+      case "vi":
+        return `Cấu hình này không có Ngắn hay Dài.`;
+      case "zh-Hans":
+        return `此推理配置不提供“短”或“长”。`;
+      case "zh-Hant":
+        return `此設定檔不提供「短」或「長」。`;
+      case "en-XA":
+        return `[Ţĥîš þŕöƒîļé ðöéš ñöţ öƒƒéŕ Šĥöŕţ öŕ Ļöñĝ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This profile does not offer Short or Long.‬`;
+    }
+    return `This profile does not offer Short or Long.`;
+  }
+  function accountsCustomApiCacheProfileNoLong() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف لا يوفّر «طويل».`;
+      case "de":
+        return `Dieses Profil bietet „Lang“ nicht an.`;
+      case "es":
+        return `Este perfil no ofrece «Larga».`;
+      case "fr":
+        return `Ce profil ne propose pas « Longue ».`;
+      case "ja":
+        return `このプロファイルには「長」がありません。`;
+      case "ko":
+        return `이 프로필은 ‘길게’를 지원하지 않아요.`;
+      case "pt-BR":
+        return `Este perfil não oferece “Longa”.`;
+      case "vi":
+        return `Cấu hình này không có Dài.`;
+      case "zh-Hans":
+        return `此推理配置不提供“长”。`;
+      case "zh-Hant":
+        return `此設定檔不提供「長」。`;
+      case "en-XA":
+        return `[Ţĥîš þŕöƒîļé ðöéš ñöţ öƒƒéŕ Ļöñĝ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This profile does not offer Long.‬`;
+    }
+    return `This profile does not offer Long.`;
+  }
+  function accountsCustomApiCacheProfileNoShort() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف لا يوفّر «قصير».`;
+      case "de":
+        return `Dieses Profil bietet „Kurz“ nicht an.`;
+      case "es":
+        return `Este perfil no ofrece «Corta».`;
+      case "fr":
+        return `Ce profil ne propose pas « Courte ».`;
+      case "ja":
+        return `このプロファイルには「短」がありません。`;
+      case "ko":
+        return `이 프로필은 ‘짧게’를 지원하지 않아요.`;
+      case "pt-BR":
+        return `Este perfil não oferece “Curta”.`;
+      case "vi":
+        return `Cấu hình này không có Ngắn.`;
+      case "zh-Hans":
+        return `此推理配置不提供“短”。`;
+      case "zh-Hant":
+        return `此設定檔不提供「短」。`;
+      case "en-XA":
+        return `[Ţĥîš þŕöƒîļé ðöéš ñöţ öƒƒéŕ Šĥöŕţ. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This profile does not offer Short.‬`;
+    }
+    return `This profile does not offer Short.`;
   }
   function accountsCustomApiCacheShort() {
     switch (currentLanguage()) {
@@ -9911,6 +10062,297 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Choose a valid public CA certificate and approve it for this connection.`;
   }
+  function accountsCustomApiCertificateRefusedDuplicate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على الشهادة نفسها أكثر من مرة.`;
+      case "de":
+        return `Diese Datei enthält dasselbe Zertifikat mehr als einmal.`;
+      case "es":
+        return `Este archivo contiene el mismo certificado más de una vez.`;
+      case "fr":
+        return `Ce fichier contient plusieurs fois le même certificat.`;
+      case "ja":
+        return `このファイルには同じ証明書が複数含まれています。`;
+      case "ko":
+        return `이 파일에는 같은 인증서가 두 번 이상 들어 있어요.`;
+      case "pt-BR":
+        return `Este arquivo contém o mesmo certificado mais de uma vez.`;
+      case "vi":
+        return `Tệp này chứa cùng một chứng chỉ nhiều lần.`;
+      case "zh-Hans":
+        return `此文件多次包含同一个证书。`;
+      case "zh-Hant":
+        return `這個檔案多次含有同一個憑證。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ţĥé šáɱé çéŕţîƒîçáţé ɱöŕé ţĥáñ öñçé. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds the same certificate more than once.‬`;
+    }
+    return `This file holds the same certificate more than once.`;
+  }
+  function accountsCustomApiCertificateRefusedExpired() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `كل شهادات CA في هذا الملف منتهية الصلاحية أو لم تصبح صالحة بعد.`;
+      case "de":
+        return `Jedes CA-Zertifikat in dieser Datei ist abgelaufen oder noch nicht gültig.`;
+      case "es":
+        return `Todos los certificados de CA de este archivo han caducado o aún no son válidos.`;
+      case "fr":
+        return `Tous les certificats CA de ce fichier ont expiré ou ne sont pas encore valides.`;
+      case "ja":
+        return `このファイルの CA 証明書はすべて期限切れか、まだ有効になっていません。`;
+      case "ko":
+        return `이 파일의 모든 CA 인증서가 만료됐거나 아직 유효하지 않아요.`;
+      case "pt-BR":
+        return `Todos os certificados de CA deste arquivo expiraram ou ainda não são válidos.`;
+      case "vi":
+        return `Mọi chứng chỉ CA trong tệp này đều đã hết hạn hoặc chưa có hiệu lực.`;
+      case "zh-Hans":
+        return `此文件中的每个 CA 证书都已过期或尚未生效。`;
+      case "zh-Hant":
+        return `這個檔案裡的每個 CA 憑證都已過期或尚未生效。`;
+      case "en-XA":
+        return `[Éṽéŕý ÇÅ çéŕţîƒîçáţé îñ ţĥîš ƒîļé ĥáš éẋþîŕéð öŕ îš ñöţ ṽáļîð ýéţ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Every CA certificate in this file has expired or is not valid yet.‬`;
+    }
+    return `Every CA certificate in this file has expired or is not valid yet.`;
+  }
+  function accountsCustomApiCertificateRefusedPkcs7() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذه حزمة PKCS #7. صدِّر شهادة CA وحدها في ملف ‎.cer أو ‎.pem.`;
+      case "de":
+        return `Das ist ein PKCS-#7-Paket. Exportier das CA-Zertifikat allein als .cer- oder .pem-Datei.`;
+      case "es":
+        return `Es un paquete PKCS #7. Exporta el certificado de CA por separado como archivo .cer o .pem.`;
+      case "fr":
+        return `Il s’agit d’un lot PKCS #7. Exportez le certificat CA seul, dans un fichier .cer ou .pem.`;
+      case "ja":
+        return `これは PKCS #7 バンドルです。CA 証明書だけを .cer または .pem ファイルとして書き出してください。`;
+      case "ko":
+        return `PKCS #7 묶음 파일이에요. CA 인증서만 .cer 또는 .pem 파일로 내보내세요.`;
+      case "pt-BR":
+        return `Este é um pacote PKCS #7. Exporte o certificado de CA sozinho como arquivo .cer ou .pem.`;
+      case "vi":
+        return `Đây là một gói PKCS #7. Hãy xuất riêng chứng chỉ CA thành tệp .cer hoặc .pem.`;
+      case "zh-Hans":
+        return `这是一个 PKCS #7 证书包。请把 CA 证书单独导出为 .cer 或 .pem 文件。`;
+      case "zh-Hant":
+        return `這是 PKCS #7 憑證包。請把 CA 憑證單獨匯出成 .cer 或 .pem 檔案。`;
+      case "en-XA":
+        return `[Ţĥîš îš á ÞĶÇŠ #7 ƀûñðļé. Éẋþöŕţ ţĥé ÇÅ çéŕţîƒîçáţé öñ îţš öŵñ áš á .çéŕ öŕ .þéɱ ƒîļé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This is a PKCS #7 bundle. Export the CA certificate on its own as a .cer or .pem file.‬`;
+    }
+    return `This is a PKCS #7 bundle. Export the CA certificate on its own as a .cer or .pem file.`;
+  }
+  function accountsCustomApiCertificateRefusedPrivateKey() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على مفتاح خاص. اختر ملفًا لا يحتوي إلا على شهادة CA.`;
+      case "de":
+        return `Diese Datei enthält einen privaten Schlüssel. Wähl eine Datei, die nur das CA-Zertifikat enthält.`;
+      case "es":
+        return `Este archivo contiene una clave privada. Elige un archivo que solo tenga el certificado de CA.`;
+      case "fr":
+        return `Ce fichier contient une clé privée. Choisissez un fichier qui ne contient que le certificat CA.`;
+      case "ja":
+        return `このファイルには秘密鍵が含まれています。CA 証明書だけのファイルを選んでください。`;
+      case "ko":
+        return `이 파일에는 개인 키가 들어 있어요. CA 인증서만 있는 파일을 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo contém uma chave privada. Escolha um arquivo só com o certificado de CA.`;
+      case "vi":
+        return `Tệp này chứa một khóa riêng tư. Hãy chọn tệp chỉ có chứng chỉ CA.`;
+      case "zh-Hans":
+        return `此文件包含私钥。请选择只含 CA 证书的文件。`;
+      case "zh-Hant":
+        return `這個檔案含有私密金鑰。請選擇只含 CA 憑證的檔案。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš á þŕîṽáţé ķéý. Çĥööšé á ƒîļé ŵîţĥ öñļý ţĥé ÇÅ çéŕţîƒîçáţé. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds a private key. Choose a file with only the CA certificate.‬`;
+    }
+    return `This file holds a private key. Choose a file with only the CA certificate.`;
+  }
+  function accountsCustomApiCertificateRefusedServerOnly() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتوي هذا الملف إلا على شهادة الخادم نفسه. اختر شهادة CA التي أصدرتها.`;
+      case "de":
+        return `Diese Datei enthält nur das eigene Zertifikat eines Servers. Wähl das CA-Zertifikat, das es ausgestellt hat.`;
+      case "es":
+        return `Este archivo solo contiene el certificado propio de un servidor. Elige el certificado de CA que lo emitió.`;
+      case "fr":
+        return `Ce fichier ne contient que le certificat propre d’un serveur. Choisissez le certificat CA qui l’a émis.`;
+      case "ja":
+        return `このファイルにはサーバー自身の証明書しかありません。それを発行した CA 証明書を選んでください。`;
+      case "ko":
+        return `이 파일에는 서버 자체의 인증서만 있어요. 그 인증서를 발급한 CA 인증서를 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo só tem o certificado próprio de um servidor. Escolha o certificado de CA que o emitiu.`;
+      case "vi":
+        return `Tệp này chỉ có chứng chỉ riêng của một máy chủ. Hãy chọn chứng chỉ CA đã cấp nó.`;
+      case "zh-Hans":
+        return `此文件只有服务器自己的证书。请选择签发它的 CA 证书。`;
+      case "zh-Hant":
+        return `這個檔案只有伺服器自己的憑證。請選擇簽發它的 CA 憑證。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš öñļý á šéŕṽéŕ'š öŵñ çéŕţîƒîçáţé. Çĥööšé ţĥé ÇÅ çéŕţîƒîçáţé ţĥáţ îššûéð îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds only a server's own certificate. Choose the CA certificate that issued it.‬`;
+    }
+    return `This file holds only a server's own certificate. Choose the CA certificate that issued it.`;
+  }
+  function accountsCustomApiCertificateRefusedTooMany(input2) {
+    const count = input2.count;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتوي هذا الملف على أكثر من ${count} من شهادات CA. اختر ملفًا لا يحتوي إلا على ما يحتاجه هذا الخادم.`;
+      case "de":
+        return `Diese Datei enthält mehr als ${count} CA-Zertifikate. Wähl eine Datei mit nur denen, die dieser Server braucht.`;
+      case "es":
+        return `Este archivo contiene más de ${count} certificados de CA. Elige un archivo solo con los que necesita este servidor.`;
+      case "fr":
+        return `Ce fichier contient plus de ${count} certificats CA. Choisissez un fichier avec uniquement ceux dont ce serveur a besoin.`;
+      case "ja":
+        return `このファイルには ${count} 個を超える CA 証明書があります。このサーバーに必要なものだけのファイルを選んでください。`;
+      case "ko":
+        return `이 파일에는 CA 인증서가 ${count}개보다 많아요. 이 서버에 필요한 것만 있는 파일을 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo tem mais de ${count} certificados de CA. Escolha um arquivo só com os que este servidor precisa.`;
+      case "vi":
+        return `Tệp này có hơn ${count} chứng chỉ CA. Hãy chọn tệp chỉ có những chứng chỉ máy chủ này cần.`;
+      case "zh-Hans":
+        return `此文件包含超过 ${count} 个 CA 证书。请选择只含此服务器所需证书的文件。`;
+      case "zh-Hant":
+        return `這個檔案含有超過 ${count} 個 CA 憑證。請選擇只含這個伺服器所需憑證的檔案。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ɱöŕé ţĥáñ ${count} ÇÅ çéŕţîƒîçáţéš. Çĥööšé á ƒîļé ŵîţĥ öñļý ţĥé öñéš ţĥîš šéŕṽéŕ ñééðš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds more than ‬${count}‮ CA certificates. Choose a file with only the ones this server needs.‬`;
+    }
+    return `This file holds more than ${count} CA certificates. Choose a file with only the ones this server needs.`;
+  }
+  function accountsCustomApiCertificateRefusedUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يحتوي هذا الملف على أي شهادة يمكن قراءتها. اختر شهادة CA محفوظة بصيغة PEM أو DER.`;
+      case "de":
+        return `Diese Datei enthält kein lesbares Zertifikat. Wähl ein CA-Zertifikat, das als PEM oder DER gespeichert ist.`;
+      case "es":
+        return `Este archivo no contiene ningún certificado legible. Elige un certificado de CA guardado como PEM o DER.`;
+      case "fr":
+        return `Ce fichier ne contient aucun certificat lisible. Choisissez un certificat CA enregistré au format PEM ou DER.`;
+      case "ja":
+        return `このファイルには読み取れる証明書がありません。PEM または DER で保存された CA 証明書を選んでください。`;
+      case "ko":
+        return `이 파일에는 읽을 수 있는 인증서가 없어요. PEM 또는 DER로 저장된 CA 인증서를 고르세요.`;
+      case "pt-BR":
+        return `Este arquivo não tem nenhum certificado legível. Escolha um certificado de CA salvo como PEM ou DER.`;
+      case "vi":
+        return `Tệp này không có chứng chỉ nào đọc được. Hãy chọn một chứng chỉ CA được lưu dưới dạng PEM hoặc DER.`;
+      case "zh-Hans":
+        return `此文件中没有可读取的证书。请选择以 PEM 或 DER 格式保存的 CA 证书。`;
+      case "zh-Hant":
+        return `這個檔案沒有可讀取的憑證。請選擇以 PEM 或 DER 格式儲存的 CA 憑證。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé ĥöļðš ñö çéŕţîƒîçáţé ţĥáţ çáñ ƀé ŕéáð. Çĥööšé á ÇÅ çéŕţîƒîçáţé šáṽéð áš ÞÉṀ öŕ ÐÉŔ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file holds no certificate that can be read. Choose a CA certificate saved as PEM or DER.‬`;
+    }
+    return `This file holds no certificate that can be read. Choose a CA certificate saved as PEM or DER.`;
+  }
+  function accountsCustomApiCertificateSkippedDuplicate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موجودة في هذا الملف بالفعل`;
+      case "de":
+        return `Schon in dieser Datei`;
+      case "es":
+        return `Ya está en este archivo`;
+      case "fr":
+        return `Déjà dans ce fichier`;
+      case "ja":
+        return `このファイルにすでにあります`;
+      case "ko":
+        return `이미 이 파일에 있음`;
+      case "pt-BR":
+        return `Já está neste arquivo`;
+      case "vi":
+        return `Đã có trong tệp này`;
+      case "zh-Hans":
+        return `已在此文件中`;
+      case "zh-Hant":
+        return `已在這個檔案中`;
+      case "en-XA":
+        return `[Åļŕéáðý îñ ţĥîš ƒîļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Already in this file‬`;
+    }
+    return `Already in this file`;
+  }
+  function accountsCustomApiCertificateSkippedExpired() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `منتهية الصلاحية أو لم تصبح صالحة بعد`;
+      case "de":
+        return `Abgelaufen oder noch nicht gültig`;
+      case "es":
+        return `Caducado o aún no válido`;
+      case "fr":
+        return `Expiré ou pas encore valide`;
+      case "ja":
+        return `期限切れか、まだ有効ではありません`;
+      case "ko":
+        return `만료됐거나 아직 유효하지 않음`;
+      case "pt-BR":
+        return `Expirado ou ainda não válido`;
+      case "vi":
+        return `Đã hết hạn hoặc chưa có hiệu lực`;
+      case "zh-Hans":
+        return `已过期或尚未生效`;
+      case "zh-Hant":
+        return `已過期或尚未生效`;
+      case "en-XA":
+        return `[Éẋþîŕéð öŕ ñöţ ṽáļîð ýéţ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Expired or not valid yet‬`;
+    }
+    return `Expired or not valid yet`;
+  }
+  function accountsCustomApiCertificateSkippedServer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شهادة الخادم نفسه، وليست CA`;
+      case "de":
+        return `Eigenes Zertifikat eines Servers, keine CA`;
+      case "es":
+        return `Certificado propio de un servidor, no de una CA`;
+      case "fr":
+        return `Certificat propre d’un serveur, pas une CA`;
+      case "ja":
+        return `サーバー自身の証明書で、CA ではありません`;
+      case "ko":
+        return `서버 자체의 인증서, CA 아님`;
+      case "pt-BR":
+        return `Certificado próprio de um servidor, não uma CA`;
+      case "vi":
+        return `Chứng chỉ riêng của máy chủ, không phải CA`;
+      case "zh-Hans":
+        return `服务器自己的证书，不是 CA`;
+      case "zh-Hant":
+        return `伺服器自己的憑證，不是 CA`;
+      case "en-XA":
+        return `[Å šéŕṽéŕ'š öŵñ çéŕţîƒîçáţé, ñöţ á ÇÅ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A server's own certificate, not a CA‬`;
+    }
+    return `A server's own certificate, not a CA`;
+  }
   function accountsCustomApiCertificateTooLarge() {
     switch (currentLanguage()) {
       case "ar":
@@ -9997,6 +10439,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮A public CA certificate from your organization, trusted only for this connection. Private keys and client certificates are not supported. Server name, chain and expiry checks stay on.‬`;
     }
     return `A public CA certificate from your organization, trusted only for this connection. Private keys and client certificates are not supported. Server name, chain and expiry checks stay on.`;
+  }
+  function accountsCustomApiCertificatesSkipped() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مستبعدة وغير موثوقة`;
+      case "de":
+        return `Ausgelassen und nicht vertraut`;
+      case "es":
+        return `Excluidos y no de confianza`;
+      case "fr":
+        return `Écartés et non approuvés`;
+      case "ja":
+        return `除外され、信頼されません`;
+      case "ko":
+        return `제외되어 신뢰하지 않음`;
+      case "pt-BR":
+        return `Deixados de fora e não confiáveis`;
+      case "vi":
+        return `Bị bỏ ra và không được tin cậy`;
+      case "zh-Hans":
+        return `已排除，不受信任`;
+      case "zh-Hant":
+        return `已排除，不受信任`;
+      case "en-XA":
+        return `[Ļéƒţ öûţ áñð ñöţ ţŕûšţéð ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Left out and not trusted‬`;
+    }
+    return `Left out and not trusted`;
   }
   function accountsCustomApiCertificatesTitle() {
     switch (currentLanguage()) {
@@ -10236,31 +10707,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function accountsCustomApiChooseCertificate() {
     switch (currentLanguage()) {
       case "ar":
-        return `اختيار ملف PEM CA محلي`;
+        return `اختيار ملف شهادة CA (بصيغة PEM أو DER)`;
       case "de":
-        return `Lokale PEM-CA-Datei wählen`;
+        return `CA-Zertifikatsdatei wählen (PEM oder DER)`;
       case "es":
-        return `Elegir un archivo de CA PEM local`;
+        return `Elegir un archivo de certificado de CA (PEM o DER)`;
       case "fr":
-        return `Choisir un fichier CA PEM local`;
+        return `Choisir un fichier de certificat CA (PEM ou DER)`;
       case "ja":
-        return `ローカルの PEM CA ファイルを選択`;
+        return `CA 証明書ファイルを選択（PEM または DER）`;
       case "ko":
-        return `로컬 PEM CA 파일 선택`;
+        return `CA 인증서 파일 선택(PEM 또는 DER)`;
       case "pt-BR":
-        return `Escolher um arquivo de CA PEM local`;
+        return `Escolher um arquivo de certificado de CA (PEM ou DER)`;
       case "vi":
-        return `Chọn một tệp CA PEM cục bộ`;
+        return `Chọn tệp chứng chỉ CA (PEM hoặc DER)`;
       case "zh-Hans":
-        return `选择一个本地 PEM CA 文件`;
+        return `选择 CA 证书文件（PEM 或 DER）`;
       case "zh-Hant":
-        return `選擇本機的 PEM CA 檔案`;
+        return `選擇 CA 憑證檔案（PEM 或 DER）`;
       case "en-XA":
-        return `[Çĥööšé á ļöçáļ ÞÉṀ ÇÅ ƒîļé ~~~~~~~~~]`;
+        return `[Çĥööšé á ÇÅ çéŕţîƒîçáţé ƒîļé (ÞÉṀ öŕ ÐÉŔ) ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Choose a local PEM CA file‬`;
+        return `‮Choose a CA certificate file (PEM or DER)‬`;
     }
-    return `Choose a local PEM CA file`;
+    return `Choose a CA certificate file (PEM or DER)`;
   }
   function accountsCustomApiChooseFailed() {
     switch (currentLanguage()) {
@@ -14597,6 +15068,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Name and price`;
   }
+  function accountsCustomApiProfileSizes(input2) {
+    const context = input2.context;
+    const output = input2.output;
+    const profile = input2.profile;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يذكر الخادم أحجامًا لهذا النموذج. يذكر الملف ${profile} ‏${context} من رموز السياق و${output} من رموز المخرجات؛ وقد تكون حدود خادمك أقل.`;
+      case "de":
+        return `Der Server nennt für dieses Modell keine Größen. Das Profil ${profile} nennt ${context} Kontext- und ${output} Ausgabe-Tokens; die eigenen Grenzen deines Servers können niedriger sein.`;
+      case "es":
+        return `El servidor no indica tamaños para este modelo. El perfil ${profile} indica ${context} tokens de contexto y ${output} de salida; los límites de tu servidor pueden ser menores.`;
+      case "fr":
+        return `Le serveur n’indique aucune taille pour ce modèle. Le profil ${profile} indique ${context} jetons de contexte et ${output} jetons de sortie ; les limites de votre serveur peuvent être plus basses.`;
+      case "ja":
+        return `サーバーはこのモデルのサイズを示していません。プロファイル ${profile} では、コンテキストが ${context} トークン、出力が ${output} トークンです。サーバー自身の上限はこれより低い場合があります。`;
+      case "ko":
+        return `서버가 이 모델의 크기를 알려 주지 않아요. 프로필 ${profile}에는 컨텍스트 ${context} 토큰, 출력 ${output} 토큰으로 나와 있어요. 서버 자체의 한도는 이보다 낮을 수 있어요.`;
+      case "pt-BR":
+        return `O servidor não informa tamanhos para este modelo. O perfil ${profile} informa ${context} tokens de contexto e ${output} de saída; os limites do seu servidor podem ser menores.`;
+      case "vi":
+        return `Máy chủ không nêu kích thước cho mô hình này. Cấu hình ${profile} nêu ${context} token ngữ cảnh và ${output} token đầu ra; giới hạn riêng của máy chủ bạn có thể thấp hơn.`;
+      case "zh-Hans":
+        return `服务器没有给出此模型的大小。配置 ${profile} 列出的上下文为 ${context} token，输出为 ${output} token；你的服务器自身的上限可能更低。`;
+      case "zh-Hant":
+        return `伺服器沒有提供此模型的大小。設定檔 ${profile} 列出的上下文為 ${context} token，輸出為 ${output} token；你的伺服器本身的上限可能更低。`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽéŕ šţáţéš ñö šîžéš ƒöŕ ţĥîš ɱöðéļ. Ţĥé þŕöƒîļé ${profile} ļîšţš ${context} çöñţéẋţ áñð ${output} öûţþûţ ţöķéñš; ýöûŕ šéŕṽéŕ'š öŵñ ļîɱîţš ɱáý ƀé ļöŵéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The server states no sizes for this model. The profile ‬${profile}‮ lists ‬${context}‮ context and ‬${output}‮ output tokens; your server's own limits may be lower.‬`;
+    }
+    return `The server states no sizes for this model. The profile ${profile} lists ${context} context and ${output} output tokens; your server's own limits may be lower.`;
+  }
   function accountsCustomApiProfilesFailed() {
     switch (currentLanguage()) {
       case "ar":
@@ -17060,6 +17563,65 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Use ‬${on}`;
     }
     return `Use ${on}`;
+  }
+  function accountsCustomApiUseProfileSizes() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدام هذه الأحجام`;
+      case "de":
+        return `Diese Größen verwenden`;
+      case "es":
+        return `Usar estos tamaños`;
+      case "fr":
+        return `Utiliser ces tailles`;
+      case "ja":
+        return `このサイズを使う`;
+      case "ko":
+        return `이 크기 사용`;
+      case "pt-BR":
+        return `Usar estes tamanhos`;
+      case "vi":
+        return `Dùng các kích thước này`;
+      case "zh-Hans":
+        return `使用这些大小`;
+      case "zh-Hant":
+        return `使用這些大小`;
+      case "en-XA":
+        return `[Ûšé ţĥéšé šîžéš ~~~~~]`;
+      case "ar-XB":
+        return `‮Use these sizes‬`;
+    }
+    return `Use these sizes`;
+  }
+  function accountsCustomApiUseProfileSizesFor(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدام هذه الأحجام لـ ${name}`;
+      case "de":
+        return `Diese Größen für ${name} verwenden`;
+      case "es":
+        return `Usar estos tamaños para ${name}`;
+      case "fr":
+        return `Utiliser ces tailles pour ${name}`;
+      case "ja":
+        return `${name} にこのサイズを使う`;
+      case "ko":
+        return `${name}에 이 크기 사용`;
+      case "pt-BR":
+        return `Usar estes tamanhos para ${name}`;
+      case "vi":
+        return `Dùng các kích thước này cho ${name}`;
+      case "zh-Hans":
+        return `为 ${name} 使用这些大小`;
+      case "zh-Hant":
+        return `為 ${name} 使用這些大小`;
+      case "en-XA":
+        return `[Ûšé ţĥéšé šîžéš ƒöŕ ${name} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Use these sizes for ‬${name}`;
+    }
+    return `Use these sizes for ${name}`;
   }
   function accountsCustomApiUseTitle(input2) {
     const name = input2.name;
@@ -25829,6 +26391,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Saving‬`;
     }
     return `Saving`;
+  }
+  function cardFileView() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عرض`;
+      case "de":
+        return `Ansehen`;
+      case "es":
+        return `Ver`;
+      case "fr":
+        return `Voir`;
+      case "ja":
+        return `表示`;
+      case "ko":
+        return `보기`;
+      case "pt-BR":
+        return `Ver`;
+      case "vi":
+        return `Xem`;
+      case "zh-Hans":
+        return `查看`;
+      case "zh-Hant":
+        return `檢視`;
+      case "en-XA":
+        return `[Ṽîéŵ ~~]`;
+      case "ar-XB":
+        return `‮View‬`;
+    }
+    return `View`;
   }
   function cardFilesAll(input2) {
     const count = formatNumber(input2.count);
@@ -41337,60 +41928,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function commandViewerSavePicture() {
     switch (currentLanguage()) {
       case "ar":
-        return `حفظ الصورة`;
+        return `حفظ ما يعرضه العارض`;
       case "de":
-        return `Bild sichern`;
+        return `Sichern, was der Betrachter zeigt`;
       case "es":
-        return `Guardar la imagen`;
+        return `Guardar lo que muestra el visor`;
       case "fr":
-        return `Enregistrer l’image`;
+        return `Enregistrer ce que montre la visionneuse`;
       case "ja":
-        return `画像を保存`;
+        return `ビューアの表示内容を保存`;
       case "ko":
-        return `사진 저장`;
+        return `보기에 보이는 것 저장`;
       case "pt-BR":
-        return `Salvar a imagem`;
+        return `Salvar o que o visualizador mostra`;
       case "vi":
-        return `Lưu ảnh`;
+        return `Lưu nội dung trình xem đang hiển thị`;
       case "zh-Hans":
-        return `保存图片`;
+        return `保存查看器显示的内容`;
       case "zh-Hant":
-        return `儲存圖片`;
+        return `儲存檢視器顯示的內容`;
       case "en-XA":
-        return `[Šáṽé ţĥé þîçţûŕé ~~~~~~]`;
+        return `[Šáṽé ŵĥáţ ţĥé ṽîéŵéŕ šĥöŵš ~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Save the picture‬`;
+        return `‮Save what the viewer shows‬`;
     }
-    return `Save the picture`;
+    return `Save what the viewer shows`;
   }
   function commandViewerSavePictureWords() {
     switch (currentLanguage()) {
       case "ar":
-        return `تنزيل, صورة, عارض`;
+        return `تنزيل, صورة, ملف, pdf, فيديو, عارض`;
       case "de":
-        return `Download, Bild, Foto, Betrachter`;
+        return `Download, Bild, Foto, Datei, PDF, Video, Betrachter`;
       case "es":
-        return `descargar, imagen, foto, visor`;
+        return `descargar, imagen, foto, archivo, pdf, video, visor`;
       case "fr":
-        return `télécharger, image, photo, visionneuse`;
+        return `télécharger, image, photo, fichier, pdf, vidéo, visionneuse`;
       case "ja":
-        return `ダウンロード, 画像, ピクチャ, ビューア`;
+        return `ダウンロード, 画像, ピクチャ, ファイル, PDF, ビデオ, ビューア`;
       case "ko":
-        return `다운로드, 사진, 이미지, 보기`;
+        return `다운로드, 사진, 이미지, 파일, pdf, 비디오, 보기`;
       case "pt-BR":
-        return `baixar, imagem, foto, visualizador`;
+        return `baixar, imagem, foto, arquivo, pdf, vídeo, visualizador`;
       case "vi":
-        return `tải xuống, ảnh, hình ảnh, trình xem`;
+        return `tải xuống, ảnh, hình ảnh, tệp, pdf, video, trình xem`;
       case "zh-Hans":
-        return `下载, 图片, 图像, 查看器`;
+        return `下载, 图片, 图像, 文件, pdf, 视频, 查看器`;
       case "zh-Hant":
-        return `下載, 圖片, 影像, 檢視器`;
+        return `下載, 圖片, 影像, 檔案, pdf, 影片, 檢視器`;
       case "en-XA":
-        return `[ðöŵñļöáð, þîçţûŕé, îɱáĝé, ṽîéŵéŕ ~~~~~~~~~~~]`;
+        return `[ðöŵñļöáð, þîçţûŕé, îɱáĝé, ƒîļé, þðƒ, ṽîðéö, ṽîéŵéŕ ~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮download, picture, image, viewer‬`;
+        return `‮download, picture, image, file, pdf, video, viewer‬`;
     }
-    return `download, picture, image, viewer`;
+    return `download, picture, image, file, pdf, video, viewer`;
   }
   function commandWhatsNewShow() {
     switch (currentLanguage()) {
@@ -66393,6 +66984,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Merged ${change} where the project lives`;
   }
+  function mergedFiledNoShownStep(input2) {
+    const steps = input2.steps;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بطاقة الدمج التي نقرتها ذكرت خطوات لما بعد الدمج، ولم يسجّل الدمج أيًا منها: ${steps}. أُبلغ نائب القبطان.`;
+      case "de":
+        return `Die Karte zum Zusammenführen, die du angeklickt hast, nannte Schritte für nach dem Zusammenführen, und das Zusammenführen hat keinen davon angelegt: ${steps}. Dein erster Offizier wurde informiert.`;
+      case "es":
+        return `La tarjeta de fusión en la que hiciste clic indicaba pasos para después de fusionar, y la fusión no registró ninguno: ${steps}. Se avisó a tu primer oficial.`;
+      case "fr":
+        return `La carte de fusion sur laquelle vous avez cliqué listait des étapes pour après la fusion, et la fusion n’en a enregistré aucune : ${steps}. Votre second a été prévenu.`;
+      case "ja":
+        return `クリックしたマージカードにはマージ後の手順が書かれていましたが、マージではどれも登録されませんでした: ${steps}。一等航海士に伝えました。`;
+      case "ko":
+        return `클릭한 병합 카드에 병합 후 단계가 있었지만 병합에서 하나도 등록되지 않았어요: ${steps}. 일등항해사에게 알렸어요.`;
+      case "pt-BR":
+        return `O cartão de mesclagem em que você clicou listava passos para depois da mesclagem, e a mesclagem não registrou nenhum deles: ${steps}. Seu imediato foi avisado.`;
+      case "vi":
+        return `Thẻ gộp bạn đã bấm có liệt kê các bước sau khi gộp, nhưng lần gộp không tạo bước nào: ${steps}. Thuyền phó của bạn đã được báo.`;
+      case "zh-Hans":
+        return `你点击的合并卡片列出了合并后的步骤，但合并没有登记其中任何一项：${steps}。已告知你的大副。`;
+      case "zh-Hant":
+        return `你點擊的合併卡片列出了合併後的步驟，但合併沒有登記其中任何一項：${steps}。已告知你的大副。`;
+      case "en-XA":
+        return `[Ţĥé ɱéŕĝé çáŕð ýöû çļîçķéð ļîšţéð šţéþš ƒöŕ áƒţéŕ ţĥé ɱéŕĝé, áñð ţĥé ɱéŕĝé ƒîļéð ñöñé öƒ ţĥéɱ: ${steps}. Ýöûŕ ƒîŕšţ ɱáţé ŵáš ţöļð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The merge card you clicked listed steps for after the merge, and the merge filed none of them: ‬${steps}‮. Your first mate was told.‬`;
+    }
+    return `The merge card you clicked listed steps for after the merge, and the merge filed none of them: ${steps}. Your first mate was told.`;
+  }
   function mergedInCommit(input2) {
     const commit = input2.commit;
     switch (currentLanguage()) {
@@ -74552,6 +75173,361 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This automation comes from a project's files, which this version of the app cannot show. Update the app to change it.`;
   }
+  function projectSummaryIdle(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} خامل`;
+          case "one":
+            return `${count} خامل`;
+          case "two":
+            return `${count} خامل`;
+          case "few":
+            return `${count} خامل`;
+          case "many":
+            return `${count} خامل`;
+          default:
+            return `${count} خامل`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} untätig`;
+          default:
+            return `${count} untätig`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} inactiva`;
+          case "many":
+            return `${count} inactivas`;
+          default:
+            return `${count} inactivas`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} inactive`;
+          case "many":
+            return `${count} inactives`;
+          default:
+            return `${count} inactives`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `待機中${count}件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `대기 중 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} ociosa`;
+          case "many":
+            return `${count} ociosas`;
+          default:
+            return `${count} ociosas`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} đang nghỉ`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个空闲`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個閒置`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} îðļé ~~]`;
+          default:
+            return `[${count} îðļé ~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ idle‬`;
+          default:
+            return `${count}‮ idle‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} idle`;
+      default:
+        return `${count} idle`;
+    }
+  }
+  function projectSummaryQuiet() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا شيء ينتظرك أو قيد العمل`;
+      case "de":
+        return `Nichts wartet auf dich oder arbeitet`;
+      case "es":
+        return `Nada te espera ni está trabajando`;
+      case "fr":
+        return `Rien ne vous attend et rien n'est en cours`;
+      case "ja":
+        return `あなたを待っているものも作業中のものもありません`;
+      case "ko":
+        return `나를 기다리거나 작업 중인 것이 없습니다`;
+      case "pt-BR":
+        return `Nada aguardando você ou trabalhando`;
+      case "vi":
+        return `Không có gì đang chờ bạn hay đang làm`;
+      case "zh-Hans":
+        return `没有在等你或正在工作的任务`;
+      case "zh-Hant":
+        return `沒有在等你或正在工作的任務`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ŵáîţîñĝ öñ ýöû öŕ ŵöŕķîñĝ ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing waiting on you or working‬`;
+    }
+    return `Nothing waiting on you or working`;
+  }
+  function projectSummaryRepositories() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `المستودعات`;
+      case "de":
+        return `Repositorys`;
+      case "es":
+        return `Repositorios`;
+      case "fr":
+        return `Dépôts`;
+      case "ja":
+        return `リポジトリ`;
+      case "ko":
+        return `저장소`;
+      case "pt-BR":
+        return `Repositórios`;
+      case "vi":
+        return `Kho lưu trữ`;
+      case "zh-Hans":
+        return `仓库`;
+      case "zh-Hant":
+        return `存放庫`;
+      case "en-XA":
+        return `[Ŕéþöšîţöŕîéš ~~~~]`;
+      case "ar-XB":
+        return `‮Repositories‬`;
+    }
+    return `Repositories`;
+  }
+  function projectSummaryWaiting(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} ينتظرك`;
+          case "one":
+            return `${count} ينتظرك`;
+          case "two":
+            return `${count} ينتظرك`;
+          case "few":
+            return `${count} ينتظرك`;
+          case "many":
+            return `${count} ينتظرك`;
+          default:
+            return `${count} ينتظرك`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} wartet auf dich`;
+          default:
+            return `${count} warten auf dich`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} te espera`;
+          case "many":
+            return `${count} te esperan`;
+          default:
+            return `${count} te esperan`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} vous attend`;
+          case "many":
+            return `${count} vous attendent`;
+          default:
+            return `${count} vous attendent`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `あなたを待っているもの${count}件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `나를 기다리는 작업 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} aguardando você`;
+          case "many":
+            return `${count} aguardando você`;
+          default:
+            return `${count} aguardando você`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} đang chờ bạn`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个在等你`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個在等你`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ŵáîţîñĝ öñ ýöû ~~~~~]`;
+          default:
+            return `[${count} ŵáîţîñĝ öñ ýöû ~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ waiting on you‬`;
+          default:
+            return `${count}‮ waiting on you‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} waiting on you`;
+      default:
+        return `${count} waiting on you`;
+    }
+  }
+  function projectSummaryWorking(input2) {
+    const count = formatNumber(input2.count);
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `${count} قيد العمل`;
+          case "one":
+            return `${count} قيد العمل`;
+          case "two":
+            return `${count} قيد العمل`;
+          case "few":
+            return `${count} قيد العمل`;
+          case "many":
+            return `${count} قيد العمل`;
+          default:
+            return `${count} قيد العمل`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} arbeitet`;
+          default:
+            return `${count} arbeiten`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} trabajando`;
+          case "many":
+            return `${count} trabajando`;
+          default:
+            return `${count} trabajando`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} en cours`;
+          case "many":
+            return `${count} en cours`;
+          default:
+            return `${count} en cours`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `作業中${count}件`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `작업 중 ${count}개`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} trabalhando`;
+          case "many":
+            return `${count} trabalhando`;
+          default:
+            return `${count} trabalhando`;
+        }
+      case "vi":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} đang làm`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 个正在工作`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${count} 個正在工作`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[${count} ŵöŕķîñĝ ~~~]`;
+          default:
+            return `[${count} ŵöŕķîñĝ ~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `${count}‮ working‬`;
+          default:
+            return `${count}‮ working‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `${count} working`;
+      default:
+        return `${count} working`;
+    }
+  }
   function projectsContributionBuildLocally(input2) {
     const count = formatNumber(input2.count);
     const project = input2.project;
@@ -81617,31 +82593,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function refuseNoPictureIsOpen() {
     switch (currentLanguage()) {
       case "ar":
-        return `افتح صورة في بطاقة أولًا`;
+        return `افتح صورة أو ملفًا في بطاقة أولًا`;
       case "de":
-        return `Öffne zuerst ein Bild in einer Karte`;
+        return `Öffne zuerst ein Bild oder eine Datei in einer Karte`;
       case "es":
-        return `Abre primero una imagen de una tarjeta`;
+        return `Abre primero una imagen o un archivo de una tarjeta`;
       case "fr":
-        return `Ouvre d’abord une image d’une carte`;
+        return `Ouvre d’abord une image ou un fichier d’une carte`;
       case "ja":
-        return `まずカードの画像を開いてください`;
+        return `まずカードの画像かファイルを開いてください`;
       case "ko":
-        return `먼저 카드의 사진을 여세요`;
+        return `먼저 카드의 사진이나 파일을 여세요`;
       case "pt-BR":
-        return `Abra primeiro uma imagem de um cartão`;
+        return `Abra primeiro uma imagem ou um arquivo de um cartão`;
       case "vi":
-        return `Hãy mở một ảnh trong thẻ trước`;
+        return `Hãy mở một ảnh hoặc tệp trong thẻ trước`;
       case "zh-Hans":
-        return `请先打开卡片中的图片`;
+        return `请先打开卡片中的图片或文件`;
       case "zh-Hant":
-        return `請先開啟卡片中的圖片`;
+        return `請先開啟卡片中的圖片或檔案`;
       case "en-XA":
-        return `[Öþéñ á þîçţûŕé îñ á çáŕð ƒîŕšţ ~~~~~~~~~~]`;
+        return `[Öþéñ á þîçţûŕé öŕ á ƒîļé îñ á çáŕð ƒîŕšţ ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Open a picture in a card first‬`;
+        return `‮Open a picture or a file in a card first‬`;
     }
-    return `Open a picture in a card first`;
+    return `Open a picture or a file in a card first`;
   }
   function refuseNoReleaseNotesYet() {
     switch (currentLanguage()) {
@@ -103481,6 +104457,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Preferred address`;
   }
+  function settingsDevicesReachedTailscaleAs(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `متصل عبر Tailscale باسم ${name}`;
+      case "de":
+        return `über Tailscale erreicht als ${name}`;
+      case "es":
+        return `conectado por Tailscale como ${name}`;
+      case "fr":
+        return `joint via Tailscale en tant que ${name}`;
+      case "ja":
+        return `Tailscale 経由で ${name} として接続`;
+      case "ko":
+        return `Tailscale에서 ${name}(으)로 연결됨`;
+      case "pt-BR":
+        return `alcançado via Tailscale como ${name}`;
+      case "vi":
+        return `đã kết nối qua Tailscale với tên ${name}`;
+      case "zh-Hans":
+        return `通过 Tailscale 以 ${name} 连接`;
+      case "zh-Hant":
+        return `透過 Tailscale 以 ${name} 連線`;
+      case "en-XA":
+        return `[ŕéáçĥéð öṽéŕ Ţáîļšçáļé áš ${name} ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮reached over Tailscale as ‬${name}`;
+    }
+    return `reached over Tailscale as ${name}`;
+  }
   function settingsDevicesRemoveAway(input2) {
     const device = input2.device;
     const state2 = input2.state;
@@ -106370,6 +107376,651 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `It still looks for this computer at its old address. A new command run there brings it back.`;
   }
+  function settingsDevicesTailscaleAccount(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الحساب: ${account}`;
+      case "de":
+        return `Konto: ${account}`;
+      case "es":
+        return `Cuenta: ${account}`;
+      case "fr":
+        return `Compte : ${account}`;
+      case "ja":
+        return `アカウント: ${account}`;
+      case "ko":
+        return `계정: ${account}`;
+      case "pt-BR":
+        return `Conta: ${account}`;
+      case "vi":
+        return `Tài khoản: ${account}`;
+      case "zh-Hans":
+        return `账号：${account}`;
+      case "zh-Hant":
+        return `帳號：${account}`;
+      case "en-XA":
+        return `[Åççöûñţ: ${account} ~~~]`;
+      case "ar-XB":
+        return `‮Account: ‬${account}`;
+    }
+    return `Account: ${account}`;
+  }
+  function settingsDevicesTailscaleConsoleLink() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فتح إعدادات DNS في Tailscale`;
+      case "de":
+        return `Tailscale-DNS-Einstellungen öffnen`;
+      case "es":
+        return `Abrir ajustes DNS de Tailscale`;
+      case "fr":
+        return `Ouvrir les réglages DNS de Tailscale`;
+      case "ja":
+        return `Tailscale DNS 設定を開く`;
+      case "ko":
+        return `Tailscale DNS 설정 열기`;
+      case "pt-BR":
+        return `Abrir configurações de DNS do Tailscale`;
+      case "vi":
+        return `Mở cài đặt DNS của Tailscale`;
+      case "zh-Hans":
+        return `打开 Tailscale DNS 设置`;
+      case "zh-Hant":
+        return `開啟 Tailscale DNS 設定`;
+      case "en-XA":
+        return `[Öþéñ Ţáîļšçáļé ÐÑŠ šéţţîñĝš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Open Tailscale DNS settings‬`;
+    }
+    return `Open Tailscale DNS settings`;
+  }
+  function settingsDevicesTailscaleError() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر اتصال Tailscale. جرّب إيقافه وتشغيله مجدداً.`;
+      case "de":
+        return `Tailscale konnte keine Verbindung herstellen. Schalte es aus und wieder ein.`;
+      case "es":
+        return `Tailscale no pudo conectarse. Intenta desactivarlo y volver a activarlo.`;
+      case "fr":
+        return `Tailscale n’a pas pu se connecter. Essayez de le désactiver puis de le réactiver.`;
+      case "ja":
+        return `Tailscaleに接続できませんでした。オフにしてから再度オンにしてみてください。`;
+      case "ko":
+        return `Tailscale에 연결할 수 없습니다. 껐다가 다시 켜 보세요.`;
+      case "pt-BR":
+        return `O Tailscale não conseguiu se conectar. Tente desativar e ativar novamente.`;
+      case "vi":
+        return `Tailscale không thể kết nối. Hãy thử tắt rồi bật lại.`;
+      case "zh-Hans":
+        return `Tailscale 无法连接。请尝试关闭后再重新打开。`;
+      case "zh-Hant":
+        return `Tailscale 無法連線。請嘗試關閉後再重新開啟。`;
+      case "en-XA":
+        return `[Ţáîļšçáļé çöûļð ñöţ çöññéçţ. Ţŕý ţûŕñîñĝ îţ öƒƒ áñð öñ áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tailscale could not connect. Try turning it off and on again.‬`;
+    }
+    return `Tailscale could not connect. Try turning it off and on again.`;
+  }
+  function settingsDevicesTailscaleHttpsOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شهادات HTTPS متوقفة في شبكة Tailscale الخاصة بك.`;
+      case "de":
+        return `HTTPS-Zertifikate sind in deinem Tailscale-Netzwerk deaktiviert.`;
+      case "es":
+        return `Los certificados HTTPS están desactivados en tu red de Tailscale.`;
+      case "fr":
+        return `Les certificats HTTPS sont désactivés sur votre réseau Tailscale.`;
+      case "ja":
+        return `Tailscale ネットワークで HTTPS 証明書がオフです。`;
+      case "ko":
+        return `Tailscale 네트워크에서 HTTPS 인증서가 꺼져 있습니다.`;
+      case "pt-BR":
+        return `Os certificados HTTPS estão desativados na sua rede Tailscale.`;
+      case "vi":
+        return `Chứng chỉ HTTPS đang tắt trong mạng Tailscale của bạn.`;
+      case "zh-Hans":
+        return `你的 Tailscale 网络中未开启 HTTPS 证书。`;
+      case "zh-Hant":
+        return `你的 Tailscale 網路中未開啟 HTTPS 憑證。`;
+      case "en-XA":
+        return `[ĤŢŢÞŠ çéŕţîƒîçáţéš áŕé öƒƒ îñ ýöûŕ Ţáîļšçáļé ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮HTTPS certificates are off in your Tailscale network.‬`;
+    }
+    return `HTTPS certificates are off in your Tailscale network.`;
+  }
+  function settingsDevicesTailscaleKeyExpiry(input2) {
+    const when = input2.when;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتهي صلاحية المفتاح في ${when}`;
+      case "de":
+        return `Schlüssel läuft ab am ${when}`;
+      case "es":
+        return `La clave caduca el ${when}`;
+      case "fr":
+        return `Clé valide jusqu'au ${when}`;
+      case "ja":
+        return `キーの有効期限: ${when}`;
+      case "ko":
+        return `키 만료일: ${when}`;
+      case "pt-BR":
+        return `A chave expira em ${when}`;
+      case "vi":
+        return `Khóa hết hạn vào ${when}`;
+      case "zh-Hans":
+        return `密钥到期日：${when}`;
+      case "zh-Hant":
+        return `金鑰到期日：${when}`;
+      case "en-XA":
+        return `[Ķéý éẋþîŕéš ${when} ~~~~]`;
+      case "ar-XB":
+        return `‮Key expires ‬${when}`;
+    }
+    return `Key expires ${when}`;
+  }
+  function settingsDevicesTailscaleMagicDnsAndHttpsOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `MagicDNS وشهادات HTTPS متوقفة في شبكة Tailscale الخاصة بك.`;
+      case "de":
+        return `MagicDNS und HTTPS-Zertifikate sind in deinem Tailscale-Netzwerk deaktiviert.`;
+      case "es":
+        return `MagicDNS y los certificados HTTPS están desactivados en tu red de Tailscale.`;
+      case "fr":
+        return `MagicDNS et les certificats HTTPS sont désactivés sur votre réseau Tailscale.`;
+      case "ja":
+        return `Tailscale ネットワークで MagicDNS と HTTPS 証明書がオフです。`;
+      case "ko":
+        return `Tailscale 네트워크에서 MagicDNS와 HTTPS 인증서가 꺼져 있습니다.`;
+      case "pt-BR":
+        return `MagicDNS e certificados HTTPS estão desativados na sua rede Tailscale.`;
+      case "vi":
+        return `MagicDNS và chứng chỉ HTTPS đang tắt trong mạng Tailscale của bạn.`;
+      case "zh-Hans":
+        return `你的 Tailscale 网络中未开启 MagicDNS 和 HTTPS 证书。`;
+      case "zh-Hant":
+        return `你的 Tailscale 網路中未開啟 MagicDNS 與 HTTPS 憑證。`;
+      case "en-XA":
+        return `[ṀáĝîçÐÑŠ áñð ĤŢŢÞŠ çéŕţîƒîçáţéš áŕé öƒƒ îñ ýöûŕ Ţáîļšçáļé ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮MagicDNS and HTTPS certificates are off in your Tailscale network.‬`;
+    }
+    return `MagicDNS and HTTPS certificates are off in your Tailscale network.`;
+  }
+  function settingsDevicesTailscaleMagicDnsOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `MagicDNS متوقف في شبكة Tailscale الخاصة بك.`;
+      case "de":
+        return `MagicDNS ist in deinem Tailscale-Netzwerk deaktiviert.`;
+      case "es":
+        return `MagicDNS está desactivado en tu red de Tailscale.`;
+      case "fr":
+        return `MagicDNS est désactivé sur votre réseau Tailscale.`;
+      case "ja":
+        return `Tailscale ネットワークで MagicDNS がオフです。`;
+      case "ko":
+        return `Tailscale 네트워크에서 MagicDNS가 꺼져 있습니다.`;
+      case "pt-BR":
+        return `MagicDNS está desativado na sua rede Tailscale.`;
+      case "vi":
+        return `MagicDNS đang tắt trong mạng Tailscale của bạn.`;
+      case "zh-Hans":
+        return `你的 Tailscale 网络中未开启 MagicDNS。`;
+      case "zh-Hant":
+        return `你的 Tailscale 網路中未開啟 MagicDNS。`;
+      case "en-XA":
+        return `[ṀáĝîçÐÑŠ îš öƒƒ îñ ýöûŕ Ţáîļšçáļé ñéţŵöŕķ. ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮MagicDNS is off in your Tailscale network.‬`;
+    }
+    return `MagicDNS is off in your Tailscale network.`;
+  }
+  function settingsDevicesTailscaleNeedsLogin() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول على صفحة Tailscale لإضافة هذا الكمبيوتر إلى شبكتك.`;
+      case "de":
+        return `Melde dich auf der Tailscale-Seite an, um diesen Computer zu deinem Netzwerk hinzuzufügen.`;
+      case "es":
+        return `Inicia sesión en la página de Tailscale para añadir este equipo a tu red.`;
+      case "fr":
+        return `Connectez-vous sur la page Tailscale pour ajouter cet ordinateur à votre réseau.`;
+      case "ja":
+        return `このコンピューターをネットワークに追加するには Tailscale のページでサインインしてください。`;
+      case "ko":
+        return `이 컴퓨터를 네트워크에 추가하려면 Tailscale 페이지에서 로그인하세요.`;
+      case "pt-BR":
+        return `Entre na página do Tailscale para adicionar este computador à sua rede.`;
+      case "vi":
+        return `Đăng nhập trên trang Tailscale để thêm máy tính này vào mạng của bạn.`;
+      case "zh-Hans":
+        return `在 Tailscale 页面登录以将此电脑加入你的网络。`;
+      case "zh-Hant":
+        return `在 Tailscale 頁面登入以將這台電腦加入你的網路。`;
+      case "en-XA":
+        return `[Šîĝñ îñ öñ Ţáîļšçáļé'š þáĝé ţö áðð ţĥîš çöɱþûţéŕ ţö ýöûŕ ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in on Tailscale's page to add this computer to your network.‬`;
+    }
+    return `Sign in on Tailscale's page to add this computer to your network.`;
+  }
+  function settingsDevicesTailscaleNeedsLoginPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سجّل الدخول على صفحة Tailscale لإضافة ${place} إلى شبكتك.`;
+      case "de":
+        return `Melde dich auf der Tailscale-Seite an, um ${place} zu deinem Netzwerk hinzuzufügen.`;
+      case "es":
+        return `Inicia sesión en la página de Tailscale para añadir ${place} a tu red.`;
+      case "fr":
+        return `Connectez-vous sur la page Tailscale pour ajouter ${place} à votre réseau.`;
+      case "ja":
+        return `${place}をネットワークに追加するには Tailscale のページでサインインしてください。`;
+      case "ko":
+        return `${place}을(를) 네트워크에 추가하려면 Tailscale 페이지에서 로그인하세요.`;
+      case "pt-BR":
+        return `Entre na página do Tailscale para adicionar ${place} à sua rede.`;
+      case "vi":
+        return `Đăng nhập trên trang Tailscale để thêm ${place} vào mạng của bạn.`;
+      case "zh-Hans":
+        return `在 Tailscale 页面登录以将 ${place} 加入你的网络。`;
+      case "zh-Hant":
+        return `在 Tailscale 頁面登入以將 ${place} 加入你的網路。`;
+      case "en-XA":
+        return `[Šîĝñ îñ öñ Ţáîļšçáļé'š þáĝé ţö áðð ${place} ţö ýöûŕ ñéţŵöŕķ. ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in on Tailscale's page to add ‬${place}‮ to your network.‬`;
+    }
+    return `Sign in on Tailscale's page to add ${place} to your network.`;
+  }
+  function settingsDevicesTailscaleNeedsUpdatePlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحتاج ${place} إلى تحديث Infinitary لإدارة Tailscale المدمج من هنا.`;
+      case "de":
+        return `${place} braucht ein Infinitary-Update, um integriertes Tailscale von hier aus zu verwalten.`;
+      case "es":
+        return `${place} necesita una actualización de Infinitary para administrar Tailscale integrado desde aquí.`;
+      case "fr":
+        return `${place} a besoin d’une mise à jour d’Infinitary pour gérer Tailscale intégré depuis ici.`;
+      case "ja":
+        return `ここから内蔵Tailscaleを管理するには、${place}のInfinitaryをアップデートしてください。`;
+      case "ko":
+        return `여기에서 내장 Tailscale을 관리하려면 ${place}의 Infinitary를 업데이트해야 합니다.`;
+      case "pt-BR":
+        return `${place} precisa de uma atualização do Infinitary para gerenciar o Tailscale integrado por aqui.`;
+      case "vi":
+        return `${place} cần cập nhật Infinitary để quản lý Tailscale tích hợp từ đây.`;
+      case "zh-Hans":
+        return `${place} 需要更新 Infinitary 后才能在此处管理内置 Tailscale。`;
+      case "zh-Hant":
+        return `${place} 需要更新 Infinitary 後才能在此處管理內建 Tailscale。`;
+      case "en-XA":
+        return `[${place} ñééðš áñ Îñƒîñîţáŕý ûþðáţé ţö ɱáñáĝé ƀûîļţ-îñ Ţáîļšçáļé ƒŕöɱ ĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${place}‮ needs an Infinitary update to manage built-in Tailscale from here.‬`;
+    }
+    return `${place} needs an Infinitary update to manage built-in Tailscale from here.`;
+  }
+  function settingsDevicesTailscaleOff() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف. اربط هذا الحاسوب مباشرةً بشبكة Tailscale من داخل Infinitary.`;
+      case "de":
+        return `Aus. Verbinde diesen Computer direkt aus Infinitary mit deinem Tailscale-Netzwerk.`;
+      case "es":
+        return `Desactivado. Une esta computadora directamente a tu red de Tailscale desde Infinitary.`;
+      case "fr":
+        return `Désactivé. Connectez directement cet ordinateur à votre réseau Tailscale depuis Infinitary.`;
+      case "ja":
+        return `オフ。InfinitaryからこのコンピューターをTailscaleネットワークへ直接参加させます。`;
+      case "ko":
+        return `꺼짐. Infinitary에서 이 컴퓨터를 Tailscale 네트워크에 직접 연결합니다.`;
+      case "pt-BR":
+        return `Desativado. Conecte este computador diretamente à sua rede Tailscale pelo Infinitary.`;
+      case "vi":
+        return `Đang tắt. Tham gia máy tính này trực tiếp vào mạng Tailscale của bạn từ Infinitary.`;
+      case "zh-Hans":
+        return `已关闭。直接通过 Infinitary 将这台电脑加入你的 Tailscale 网络。`;
+      case "zh-Hant":
+        return `已關閉。直接透過 Infinitary 將這台電腦加入你的 Tailscale 網路。`;
+      case "en-XA":
+        return `[Öƒƒ. Ĵöîñ ţĥîš çöɱþûţéŕ ðîŕéçţļý ţö ýöûŕ Ţáîļšçáļé ñéţŵöŕķ ƒŕöɱ Îñƒîñîţáŕý. ~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off. Join this computer directly to your Tailscale network from Infinitary.‬`;
+    }
+    return `Off. Join this computer directly to your Tailscale network from Infinitary.`;
+  }
+  function settingsDevicesTailscaleOffPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف. اربط ${place} مباشرةً بشبكة Tailscale من داخل Infinitary.`;
+      case "de":
+        return `Aus. Verbinde ${place} direkt aus Infinitary mit deinem Tailscale-Netzwerk.`;
+      case "es":
+        return `Desactivado. Une ${place} directamente a tu red de Tailscale desde Infinitary.`;
+      case "fr":
+        return `Désactivé. Connectez directement ${place} à votre réseau Tailscale depuis Infinitary.`;
+      case "ja":
+        return `オフ。Infinitaryから${place}をTailscaleネットワークへ直接参加させます。`;
+      case "ko":
+        return `꺼짐. Infinitary에서 ${place}을(를) Tailscale 네트워크에 직접 연결합니다.`;
+      case "pt-BR":
+        return `Desativado. Conecte ${place} diretamente à sua rede Tailscale pelo Infinitary.`;
+      case "vi":
+        return `Đang tắt. Tham gia ${place} trực tiếp vào mạng Tailscale của bạn từ Infinitary.`;
+      case "zh-Hans":
+        return `已关闭。直接通过 Infinitary 将 ${place} 加入你的 Tailscale 网络。`;
+      case "zh-Hant":
+        return `已關閉。直接透過 Infinitary 將 ${place} 加入你的 Tailscale 網路。`;
+      case "en-XA":
+        return `[Öƒƒ. Ĵöîñ ${place} ðîŕéçţļý ţö ýöûŕ Ţáîļšçáļé ñéţŵöŕķ ƒŕöɱ Îñƒîñîţáŕý. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off. Join ‬${place}‮ directly to your Tailscale network from Infinitary.‬`;
+    }
+    return `Off. Join ${place} directly to your Tailscale network from Infinitary.`;
+  }
+  function settingsDevicesTailscaleOnPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale على ${place}`;
+      case "de":
+        return `Tailscale auf ${place}`;
+      case "es":
+        return `Tailscale en ${place}`;
+      case "fr":
+        return `Tailscale sur ${place}`;
+      case "ja":
+        return `${place}のTailscale`;
+      case "ko":
+        return `${place}의 Tailscale`;
+      case "pt-BR":
+        return `Tailscale em ${place}`;
+      case "vi":
+        return `Tailscale trên ${place}`;
+      case "zh-Hans":
+        return `${place} 上的 Tailscale`;
+      case "zh-Hant":
+        return `${place} 上的 Tailscale`;
+      case "en-XA":
+        return `[Ţáîļšçáļé öñ ${place} ~~~~~]`;
+      case "ar-XB":
+        return `‮Tailscale on ‬${place}`;
+    }
+    return `Tailscale on ${place}`;
+  }
+  function settingsDevicesTailscaleSignIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الدخول إلى Tailscale`;
+      case "de":
+        return `Bei Tailscale anmelden`;
+      case "es":
+        return `Iniciar sesión en Tailscale`;
+      case "fr":
+        return `Se connecter à Tailscale`;
+      case "ja":
+        return `Tailscale にサインイン`;
+      case "ko":
+        return `Tailscale에 로그인`;
+      case "pt-BR":
+        return `Entrar no Tailscale`;
+      case "vi":
+        return `Đăng nhập Tailscale`;
+      case "zh-Hans":
+        return `登录 Tailscale`;
+      case "zh-Hant":
+        return `登入 Tailscale`;
+      case "en-XA":
+        return `[Šîĝñ îñ ţö Ţáîļšçáļé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Sign in to Tailscale‬`;
+    }
+    return `Sign in to Tailscale`;
+  }
+  function settingsDevicesTailscaleSignOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تسجيل الخروج`;
+      case "de":
+        return `Abmelden`;
+      case "es":
+        return `Cerrar sesión`;
+      case "fr":
+        return `Se déconnecter`;
+      case "ja":
+        return `サインアウト`;
+      case "ko":
+        return `로그아웃`;
+      case "pt-BR":
+        return `Sair`;
+      case "vi":
+        return `Đăng xuất`;
+      case "zh-Hans":
+        return `退出登录`;
+      case "zh-Hant":
+        return `登出`;
+      case "en-XA":
+        return `[Šîĝñ öûţ ~~~]`;
+      case "ar-XB":
+        return `‮Sign out‬`;
+    }
+    return `Sign out`;
+  }
+  function settingsDevicesTailscaleStarting() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ تشغيل Tailscale…`;
+      case "de":
+        return `Tailscale wird gestartet…`;
+      case "es":
+        return `Iniciando Tailscale…`;
+      case "fr":
+        return `Démarrage de Tailscale…`;
+      case "ja":
+        return `Tailscale を起動中…`;
+      case "ko":
+        return `Tailscale 시작 중…`;
+      case "pt-BR":
+        return `Iniciando Tailscale…`;
+      case "vi":
+        return `Đang khởi động Tailscale…`;
+      case "zh-Hans":
+        return `正在启动 Tailscale…`;
+      case "zh-Hant":
+        return `正在啟動 Tailscale…`;
+      case "en-XA":
+        return `[Šţáŕţîñĝ Ţáîļšçáļé… ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Starting Tailscale…‬`;
+    }
+    return `Starting Tailscale…`;
+  }
+  function settingsDevicesTailscaleSwitchLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج`;
+      case "de":
+        return `Integriertes Tailscale`;
+      case "es":
+        return `Tailscale integrado`;
+      case "fr":
+        return `Tailscale intégré`;
+      case "ja":
+        return `内蔵 Tailscale`;
+      case "ko":
+        return `내장 Tailscale`;
+      case "pt-BR":
+        return `Tailscale integrado`;
+      case "vi":
+        return `Tailscale tích hợp`;
+      case "zh-Hans":
+        return `内置 Tailscale`;
+      case "zh-Hant":
+        return `內建 Tailscale`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale‬`;
+    }
+    return `Built-in Tailscale`;
+  }
+  function settingsDevicesTailscaleSwitchOnPlace(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج على ${place}`;
+      case "de":
+        return `Integriertes Tailscale auf ${place}`;
+      case "es":
+        return `Tailscale integrado en ${place}`;
+      case "fr":
+        return `Tailscale intégré sur ${place}`;
+      case "ja":
+        return `${place}の内蔵Tailscale`;
+      case "ko":
+        return `${place}의 내장 Tailscale`;
+      case "pt-BR":
+        return `Tailscale integrado em ${place}`;
+      case "vi":
+        return `Tailscale tích hợp trên ${place}`;
+      case "zh-Hans":
+        return `${place} 上的内置 Tailscale`;
+      case "zh-Hant":
+        return `${place} 上的內建 Tailscale`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé öñ ${place} ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale on ‬${place}`;
+    }
+    return `Built-in Tailscale on ${place}`;
+  }
+  function settingsDevicesTailscaleThisComputerSwitch() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج على هذا الحاسوب`;
+      case "de":
+        return `Integriertes Tailscale auf diesem Computer`;
+      case "es":
+        return `Tailscale integrado en esta computadora`;
+      case "fr":
+        return `Tailscale intégré sur cet ordinateur`;
+      case "ja":
+        return `このコンピューターの内蔵Tailscale`;
+      case "ko":
+        return `이 컴퓨터의 내장 Tailscale`;
+      case "pt-BR":
+        return `Tailscale integrado neste computador`;
+      case "vi":
+        return `Tailscale tích hợp trên máy tính này`;
+      case "zh-Hans":
+        return `这台电脑上的内置 Tailscale`;
+      case "zh-Hant":
+        return `這台電腦上的內建 Tailscale`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé öñ ţĥîš çöɱþûţéŕ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale on this computer‬`;
+    }
+    return `Built-in Tailscale on this computer`;
+  }
+  function settingsDevicesTailscaleThisComputerTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale على هذا الحاسوب`;
+      case "de":
+        return `Tailscale auf diesem Computer`;
+      case "es":
+        return `Tailscale en esta computadora`;
+      case "fr":
+        return `Tailscale sur cet ordinateur`;
+      case "ja":
+        return `このコンピューターのTailscale`;
+      case "ko":
+        return `이 컴퓨터의 Tailscale`;
+      case "pt-BR":
+        return `Tailscale neste computador`;
+      case "vi":
+        return `Tailscale trên máy tính này`;
+      case "zh-Hans":
+        return `这台电脑上的 Tailscale`;
+      case "zh-Hant":
+        return `這台電腦上的 Tailscale`;
+      case "en-XA":
+        return `[Ţáîļšçáļé öñ ţĥîš çöɱþûţéŕ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tailscale on this computer‬`;
+    }
+    return `Tailscale on this computer`;
+  }
+  function settingsDevicesTailscaleTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale`;
+      case "de":
+        return `Tailscale`;
+      case "es":
+        return `Tailscale`;
+      case "fr":
+        return `Tailscale`;
+      case "ja":
+        return `Tailscale`;
+      case "ko":
+        return `Tailscale`;
+      case "pt-BR":
+        return `Tailscale`;
+      case "vi":
+        return `Tailscale`;
+      case "zh-Hans":
+        return `Tailscale`;
+      case "zh-Hant":
+        return `Tailscale`;
+      case "en-XA":
+        return `[Ţáîļšçáļé ~~~]`;
+      case "ar-XB":
+        return `‮Tailscale‬`;
+    }
+    return `Tailscale`;
+  }
+  function settingsDevicesTailscaleUnavailable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `Tailscale المدمج غير متاح في هذا الإصدار.`;
+      case "de":
+        return `Integriertes Tailscale ist in diesem Build nicht verfügbar.`;
+      case "es":
+        return `Tailscale integrado no está disponible en esta compilación.`;
+      case "fr":
+        return `Tailscale intégré n'est pas disponible dans cette version.`;
+      case "ja":
+        return `このビルドでは内蔵 Tailscale を利用できません。`;
+      case "ko":
+        return `이 빌드에서는 내장 Tailscale을 사용할 수 없습니다.`;
+      case "pt-BR":
+        return `O Tailscale integrado não está disponível nesta compilação.`;
+      case "vi":
+        return `Tailscale tích hợp không khả dụng trong bản dựng này.`;
+      case "zh-Hans":
+        return `此版本未包含内置 Tailscale。`;
+      case "zh-Hant":
+        return `此版本未包含內建 Tailscale。`;
+      case "en-XA":
+        return `[Ɓûîļţ-îñ Ţáîļšçáļé îš ñöţ áṽáîļáƀļé îñ ţĥîš ƀûîļð. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Built-in Tailscale is not available in this build.‬`;
+    }
+    return `Built-in Tailscale is not available in this build.`;
+  }
   function settingsDevicesTakeoverAddress() {
     switch (currentLanguage()) {
       case "ar":
@@ -107840,64 +109491,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The window shows one at a time. Switch at the top of the window, or here.`;
   }
-  function settingsFirstMatesShow() {
+  function settingsFirstMatesSwitch() {
     switch (currentLanguage()) {
       case "ar":
-        return `عرض`;
+        return `تبديل`;
       case "de":
-        return `Zeigen`;
+        return `Wechseln`;
       case "es":
-        return `Mostrar`;
+        return `Cambiar`;
       case "fr":
-        return `Afficher`;
+        return `Changer`;
       case "ja":
-        return `表示`;
+        return `切り替え`;
       case "ko":
-        return `표시`;
+        return `전환`;
       case "pt-BR":
-        return `Exibir`;
+        return `Trocar`;
       case "vi":
-        return `Hiện`;
+        return `Chuyển`;
       case "zh-Hans":
-        return `显示`;
+        return `切换`;
       case "zh-Hant":
-        return `顯示`;
+        return `切換`;
       case "en-XA":
-        return `[Šĥöŵ ~~]`;
+        return `[Šŵîţçĥ ~~]`;
       case "ar-XB":
-        return `‮Show‬`;
+        return `‮Switch‬`;
     }
-    return `Show`;
+    return `Switch`;
   }
-  function settingsFirstMatesShowNamed(input2) {
+  function settingsFirstMatesSwitchNamed(input2) {
     const name = input2.name;
     switch (currentLanguage()) {
       case "ar":
-        return `عرض ${name}`;
+        return `التبديل إلى ${name}`;
       case "de":
-        return `${name} zeigen`;
+        return `Zu ${name} wechseln`;
       case "es":
-        return `Mostrar ${name}`;
+        return `Cambiar a ${name}`;
       case "fr":
-        return `Afficher ${name}`;
+        return `Passer à ${name}`;
       case "ja":
-        return `${name} を表示`;
+        return `${name} に切り替え`;
       case "ko":
-        return `${name} 표시`;
+        return `${name}(으)로 전환`;
       case "pt-BR":
-        return `Exibir ${name}`;
+        return `Trocar para ${name}`;
       case "vi":
-        return `Hiện ${name}`;
+        return `Chuyển sang ${name}`;
       case "zh-Hans":
-        return `显示 ${name}`;
+        return `切换到 ${name}`;
       case "zh-Hant":
-        return `顯示 ${name}`;
+        return `切換到 ${name}`;
       case "en-XA":
-        return `[Šĥöŵ ${name} ~~]`;
+        return `[Šŵîţçĥ ţö ${name} ~~~~]`;
       case "ar-XB":
-        return `‮Show ‬${name}`;
+        return `‮Switch to ‬${name}`;
     }
-    return `Show ${name}`;
+    return `Switch to ${name}`;
   }
   function settingsFontApp() {
     switch (currentLanguage()) {
@@ -130002,31 +131653,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsSecretsCrewOffPackage() {
     switch (currentLanguage()) {
       case "ar":
-        return `شغّل Infinitary من جلسة سطح المكتب على هذا الكمبيوتر نفسه، حيث يستطيع polkit أن يسألك: فهو يرفض سطح المكتب البعيد وSSH والجلسة التي تعمل في الخلفية. وإن كان يعمل هناك من قبل، فأعد تثبيت حزمة Infinitary أو شغّل polkit.`;
+        return `شغّل Infinitary من جلسة سطح المكتب على هذا الكمبيوتر نفسه، حيث يستطيع polkit أن يسألك: فهو يرفض سطح المكتب البعيد وSSH والجلسة التي تعمل في الخلفية. وإن كان يعمل هناك من قبل، فشغّل polkit ووكيل مصادقة polkit في سطح المكتب، أو أعد تثبيت حزمة Infinitary.`;
       case "de":
-        return `Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, installiere das Paket von Infinitary neu oder starte polkit.`;
+        return `Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, starte polkit und den polkit-Authentifizierungsagenten deines Desktops oder installiere das Paket von Infinitary neu.`;
       case "es":
-        return `Abre Infinitary desde la sesión de escritorio de este mismo equipo, donde polkit puede preguntarte: rechaza un escritorio remoto, SSH o una sesión en segundo plano. Si ya se ejecuta ahí, vuelve a instalar el paquete de Infinitary o inicia polkit.`;
+        return `Abre Infinitary desde la sesión de escritorio de este mismo equipo, donde polkit puede preguntarte: rechaza un escritorio remoto, SSH o una sesión en segundo plano. Si ya se ejecuta ahí, inicia polkit y el agente de autenticación de polkit de tu escritorio, o vuelve a instalar el paquete de Infinitary.`;
       case "fr":
-        return `Lancez Infinitary depuis la session de bureau de cet ordinateur, où polkit peut vous le demander : il refuse un bureau à distance, SSH ou une session en arrière-plan. S’il y tourne déjà, réinstallez le paquet d’Infinitary ou démarrez polkit.`;
+        return `Lancez Infinitary depuis la session de bureau de cet ordinateur, où polkit peut vous le demander : il refuse un bureau à distance, SSH ou une session en arrière-plan. S’il y tourne déjà, démarrez polkit et l’agent d’authentification polkit de votre bureau, ou réinstallez le paquet d’Infinitary.`;
       case "ja":
-        return `polkitが確認できるよう、このコンピュータ自体のデスクトップセッションからInfinitaryを起動してください。リモートデスクトップ、SSH、バックグラウンドのセッションでは確認できません。すでにそこで動いている場合は、Infinitaryのパッケージを入れ直すか、polkitを起動してください。`;
+        return `polkitが確認できるよう、このコンピュータ自体のデスクトップセッションからInfinitaryを起動してください。リモートデスクトップ、SSH、バックグラウンドのセッションでは確認できません。すでにそこで動いている場合は、polkitとデスクトップのpolkit認証エージェントを起動するか、Infinitaryのパッケージを入れ直してください。`;
       case "ko":
-        return `polkit이 물어볼 수 있도록 이 컴퓨터 자체의 데스크톱 세션에서 Infinitary를 시작하세요. 원격 데스크톱, SSH, 백그라운드 세션은 거부됩니다. 이미 그곳에서 실행 중이라면 Infinitary 패키지를 다시 설치하거나 polkit을 시작하세요.`;
+        return `polkit이 물어볼 수 있도록 이 컴퓨터 자체의 데스크톱 세션에서 Infinitary를 시작하세요. 원격 데스크톱, SSH, 백그라운드 세션은 거부됩니다. 이미 그곳에서 실행 중이라면 polkit과 데스크톱의 polkit 인증 에이전트를 시작하거나 Infinitary 패키지를 다시 설치하세요.`;
       case "pt-BR":
-        return `Abra o Infinitary pela sessão de desktop deste próprio computador, onde o polkit consegue perguntar a você: ele recusa área de trabalho remota, SSH ou uma sessão em segundo plano. Se ele já roda lá, reinstale o pacote do Infinitary ou inicie o polkit.`;
+        return `Abra o Infinitary pela sessão de desktop deste próprio computador, onde o polkit consegue perguntar a você: ele recusa área de trabalho remota, SSH ou uma sessão em segundo plano. Se ele já roda lá, inicie o polkit e o agente de autenticação do polkit do seu desktop, ou reinstale o pacote do Infinitary.`;
       case "vi":
-        return `Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền trên máy tính này, nơi polkit có thể hỏi bạn: polkit từ chối màn hình từ xa, SSH hoặc phiên chạy nền. Nếu ứng dụng đã chạy ở đó, hãy cài lại gói Infinitary hoặc khởi động polkit.`;
+        return `Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền trên máy tính này, nơi polkit có thể hỏi bạn: polkit từ chối màn hình từ xa, SSH hoặc phiên chạy nền. Nếu ứng dụng đã chạy ở đó, hãy khởi động polkit và tác nhân xác thực polkit của màn hình nền, hoặc cài lại gói Infinitary.`;
       case "zh-Hans":
-        return `请从这台电脑本机的桌面会话启动 Infinitary，polkit 在那里才能询问你：它会拒绝远程桌面、SSH 或在后台的会话。如果它已经在那里运行，请重新安装 Infinitary 的安装包，或启动 polkit。`;
+        return `请从这台电脑本机的桌面会话启动 Infinitary，polkit 在那里才能询问你：它会拒绝远程桌面、SSH 或在后台的会话。如果它已经在那里运行，请启动 polkit 和桌面的 polkit 身份验证代理，或重新安装 Infinitary 的安装包。`;
       case "zh-Hant":
-        return `請從這台電腦本機的桌面工作階段啟動 Infinitary，polkit 在那裡才能詢問你：它會拒絕遠端桌面、SSH 或在背景的工作階段。如果它已經在那裡執行，請重新安裝 Infinitary 的安裝套件，或啟動 polkit。`;
+        return `請從這台電腦本機的桌面工作階段啟動 Infinitary，polkit 在那裡才能詢問你：它會拒絕遠端桌面、SSH 或在背景的工作階段。如果它已經在那裡執行，請啟動 polkit 和桌面的 polkit 驗證代理程式，或重新安裝 Infinitary 的安裝套件。`;
       case "en-XA":
-        return `[Šţáŕţ Îñƒîñîţáŕý ƒŕöɱ ţĥé ðéšķţöþ šéššîöñ áţ ţĥîš çöɱþûţéŕ, ŵĥéŕé þöļķîţ çáñ ášķ ýöû: îţ ŕéƒûšéš á ŕéɱöţé ðéšķţöþ, ŠŠĤ öŕ á šéššîöñ îñ ţĥé ƀáçķĝŕöûñð. Îƒ îţ ŕûñš ţĥéŕé áļŕéáðý, ŕéîñšţáļļ Îñƒîñîţáŕý'š þáçķáĝé öŕ šţáŕţ þöļķîţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Šţáŕţ Îñƒîñîţáŕý ƒŕöɱ ţĥé ðéšķţöþ šéššîöñ áţ ţĥîš çöɱþûţéŕ, ŵĥéŕé þöļķîţ çáñ ášķ ýöû: îţ ŕéƒûšéš á ŕéɱöţé ðéšķţöþ, ŠŠĤ öŕ á šéššîöñ îñ ţĥé ƀáçķĝŕöûñð. Îƒ îţ ŕûñš ţĥéŕé áļŕéáðý, šţáŕţ þöļķîţ áñð ýöûŕ ðéšķţöþ'š þöļķîţ áûţĥéñţîçáţîöñ áĝéñţ, öŕ ŕéîñšţáļļ Îñƒîñîţáŕý'š þáçķáĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, reinstall Infinitary's package or start polkit.‬`;
+        return `‮Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, start polkit and your desktop's polkit authentication agent, or reinstall Infinitary's package.‬`;
     }
-    return `Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, reinstall Infinitary's package or start polkit.`;
+    return `Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, start polkit and your desktop's polkit authentication agent, or reinstall Infinitary's package.`;
   }
   function settingsSecretsCrewOffTitle() {
     switch (currentLanguage()) {
@@ -134120,64 +135771,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${label} is not the active ${provider} account.`;
   }
-  function settingsSubscriptionsActiveTag() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `نشط`;
-      case "de":
-        return `Aktiv`;
-      case "es":
-        return `Activa`;
-      case "fr":
-        return `Actif`;
-      case "ja":
-        return `アクティブ`;
-      case "ko":
-        return `활성`;
-      case "pt-BR":
-        return `Ativa`;
-      case "vi":
-        return `Đang dùng`;
-      case "zh-Hans":
-        return `当前`;
-      case "zh-Hant":
-        return `目前`;
-      case "en-XA":
-        return `[Åçţîṽé ~~]`;
-      case "ar-XB":
-        return `‮Active‬`;
-    }
-    return `Active`;
-  }
-  function settingsSubscriptionsActiveTagTitle() {
-    switch (currentLanguage()) {
-      case "ar":
-        return `الحساب النشط لهذا المزود`;
-      case "de":
-        return `Aktives Konto für diesen Anbieter`;
-      case "es":
-        return `Cuenta activa para este proveedor`;
-      case "fr":
-        return `Compte actif pour ce fournisseur`;
-      case "ja":
-        return `このプロバイダのアクティブなアカウント`;
-      case "ko":
-        return `이 제공자의 활성 계정`;
-      case "pt-BR":
-        return `Conta ativa para este provedor`;
-      case "vi":
-        return `Tài khoản đang dùng cho nhà cung cấp này`;
-      case "zh-Hans":
-        return `此提供商的当前账户`;
-      case "zh-Hant":
-        return `此提供者的目前帳號`;
-      case "en-XA":
-        return `[Åçţîṽé áççöûñţ ƒöŕ ţĥîš þŕöṽîðéŕ ~~~~~~~~~~~]`;
-      case "ar-XB":
-        return `‮Active account for this provider‬`;
-    }
-    return `Active account for this provider`;
-  }
   function settingsSubscriptionsAddAccount() {
     switch (currentLanguage()) {
       case "ar":
@@ -135790,6 +137383,67 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Make active`;
   }
+  function settingsSubscriptionsMenuMakeActiveDetail(input2) {
+    const active = input2.active;
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يحل محل ${active} في عمل ${provider}`;
+      case "de":
+        return `Ersetzt ${active} für ${provider}-Arbeit`;
+      case "es":
+        return `Reemplaza a ${active} para el trabajo de ${provider}`;
+      case "fr":
+        return `Remplace ${active} pour le travail ${provider}`;
+      case "ja":
+        return `${provider} の作業で ${active} と入れ替わります`;
+      case "ko":
+        return `${provider} 작업에서 ${active}을(를) 대신해요`;
+      case "pt-BR":
+        return `Substitui ${active} no trabalho do ${provider}`;
+      case "vi":
+        return `Thay ${active} cho công việc ${provider}`;
+      case "zh-Hans":
+        return `在 ${provider} 工作中替换 ${active}`;
+      case "zh-Hant":
+        return `在 ${provider} 工作中取代 ${active}`;
+      case "en-XA":
+        return `[Ŕéþļáçéš ${active} ƒöŕ ${provider} ŵöŕķ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Replaces ‬${active}‮ for ‬${provider}‮ work‬`;
+    }
+    return `Replaces ${active} for ${provider} work`;
+  }
+  function settingsSubscriptionsMenuMakeActiveNoneDetail(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد حساب ${provider} نشط`;
+      case "de":
+        return `Kein ${provider}-Konto ist aktiv`;
+      case "es":
+        return `No hay ninguna cuenta de ${provider} activa`;
+      case "fr":
+        return `Aucun compte ${provider} n'est actif`;
+      case "ja":
+        return `アクティブな ${provider} アカウントはありません`;
+      case "ko":
+        return `활성 ${provider} 계정이 없어요`;
+      case "pt-BR":
+        return `Nenhuma conta ${provider} está ativa`;
+      case "vi":
+        return `Chưa có tài khoản ${provider} nào đang dùng`;
+      case "zh-Hans":
+        return `当前没有 ${provider} 账户`;
+      case "zh-Hant":
+        return `目前沒有 ${provider} 帳號`;
+      case "en-XA":
+        return `[Ñö ${provider} áççöûñţ îš áçţîṽé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮No ‬${provider}‮ account is active‬`;
+    }
+    return `No ${provider} account is active`;
+  }
   function settingsSubscriptionsMenuModelSlots() {
     switch (currentLanguage()) {
       case "ar":
@@ -136488,6 +138142,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${apiKey} set · Infinitary doesn't read the allowance for this provider.`;
   }
+  function settingsSubscriptionsNotActive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غير نشط`;
+      case "de":
+        return `nicht aktiv`;
+      case "es":
+        return `no activa`;
+      case "fr":
+        return `inactif`;
+      case "ja":
+        return `非アクティブ`;
+      case "ko":
+        return `비활성`;
+      case "pt-BR":
+        return `não ativa`;
+      case "vi":
+        return `không dùng`;
+      case "zh-Hans":
+        return `非当前`;
+      case "zh-Hant":
+        return `非目前`;
+      case "en-XA":
+        return `[ñöţ áçţîṽé ~~~~]`;
+      case "ar-XB":
+        return `‮not active‬`;
+    }
+    return `not active`;
+  }
   function settingsSubscriptionsNotChosenYet() {
     switch (currentLanguage()) {
       case "ar":
@@ -136603,6 +138286,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮on pace ✓‬`;
     }
     return `on pace ✓`;
+  }
+  function settingsSubscriptionsOneAtATime() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `واحد في كل مرة`;
+      case "de":
+        return `jeweils eines`;
+      case "es":
+        return `una a la vez`;
+      case "fr":
+        return `un à la fois`;
+      case "ja":
+        return `一度に1つ`;
+      case "ko":
+        return `한 번에 하나`;
+      case "pt-BR":
+        return `uma por vez`;
+      case "vi":
+        return `mỗi lần một`;
+      case "zh-Hans":
+        return `一次一个`;
+      case "zh-Hant":
+        return `一次一個`;
+      case "en-XA":
+        return `[öñé áţ á ţîɱé ~~~~~]`;
+      case "ar-XB":
+        return `‮one at a time‬`;
+    }
+    return `one at a time`;
+  }
+  function settingsSubscriptionsOneAtATimeNoneActive() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `واحد في كل مرة · لا يوجد نشط`;
+      case "de":
+        return `jeweils eines · keines aktiv`;
+      case "es":
+        return `una a la vez · ninguna activa`;
+      case "fr":
+        return `un à la fois · aucun actif`;
+      case "ja":
+        return `一度に1つ · アクティブなし`;
+      case "ko":
+        return `한 번에 하나 · 활성 없음`;
+      case "pt-BR":
+        return `uma por vez · nenhuma ativa`;
+      case "vi":
+        return `mỗi lần một · chưa có cái nào đang dùng`;
+      case "zh-Hans":
+        return `一次一个 · 无当前账户`;
+      case "zh-Hant":
+        return `一次一個 · 無目前帳號`;
+      case "en-XA":
+        return `[öñé áţ á ţîɱé · ñöñé áçţîṽé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮one at a time · none active‬`;
+    }
+    return `one at a time · none active`;
   }
   function settingsSubscriptionsPaused() {
     switch (currentLanguage()) {
@@ -137604,6 +139345,189 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮stale‬`;
     }
     return `stale`;
+  }
+  function settingsSubscriptionsStopActive(input2) {
+    const account = input2.account;
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account}، حساب ${provider} النشط`;
+      case "de":
+        return `${account}, das aktive ${provider}-Konto`;
+      case "es":
+        return `${account}, la cuenta activa de ${provider}`;
+      case "fr":
+        return `${account}, le compte ${provider} actif`;
+      case "ja":
+        return `${account}、アクティブな ${provider} アカウント`;
+      case "ko":
+        return `${account}, 활성 ${provider} 계정`;
+      case "pt-BR":
+        return `${account}, a conta ativa do ${provider}`;
+      case "vi":
+        return `${account}, tài khoản ${provider} đang dùng`;
+      case "zh-Hans":
+        return `${account}，当前 ${provider} 账户`;
+      case "zh-Hant":
+        return `${account}，目前 ${provider} 帳號`;
+      case "en-XA":
+        return `[${account}, ţĥé áçţîṽé ${provider} áççöûñţ ~~~~~~~]`;
+      case "ar-XB":
+        return `${account}‮, the active ‬${provider}‮ account‬`;
+    }
+    return `${account}, the active ${provider} account`;
+  }
+  function settingsSubscriptionsStopMakeActive(input2) {
+    const account = input2.account;
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `جعل ${account} حساب ${provider} النشط`;
+      case "de":
+        return `${account} zum aktiven ${provider}-Konto machen`;
+      case "es":
+        return `Hacer que ${account} sea la cuenta activa de ${provider}`;
+      case "fr":
+        return `Faire de ${account} le compte ${provider} actif`;
+      case "ja":
+        return `${account} をアクティブな ${provider} アカウントにする`;
+      case "ko":
+        return `${account}을(를) 활성 ${provider} 계정으로 설정`;
+      case "pt-BR":
+        return `Tornar ${account} a conta ativa do ${provider}`;
+      case "vi":
+        return `Đặt ${account} làm tài khoản ${provider} đang dùng`;
+      case "zh-Hans":
+        return `将 ${account} 设为当前 ${provider} 账户`;
+      case "zh-Hant":
+        return `將 ${account} 設為目前 ${provider} 帳號`;
+      case "en-XA":
+        return `[Ṁáķé ${account} ţĥé áçţîṽé ${provider} áççöûñţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Make ‬${account}‮ the active ‬${provider}‮ account‬`;
+    }
+    return `Make ${account} the active ${provider} account`;
+  }
+  function settingsSubscriptionsStopNotActive(input2) {
+    const account = input2.account;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${account}، غير نشط`;
+      case "de":
+        return `${account}, nicht aktiv`;
+      case "es":
+        return `${account}, no activa`;
+      case "fr":
+        return `${account}, inactif`;
+      case "ja":
+        return `${account}、非アクティブ`;
+      case "ko":
+        return `${account}, 비활성`;
+      case "pt-BR":
+        return `${account}, não ativa`;
+      case "vi":
+        return `${account}, không dùng`;
+      case "zh-Hans":
+        return `${account}，非当前`;
+      case "zh-Hant":
+        return `${account}，非目前`;
+      case "en-XA":
+        return `[${account}, ñöţ áçţîṽé ~~~~]`;
+      case "ar-XB":
+        return `${account}‮, not active‬`;
+    }
+    return `${account}, not active`;
+  }
+  function settingsSubscriptionsSwitchGroup(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبديل حساب ${provider} النشط`;
+      case "de":
+        return `Aktives ${provider}-Konto wechseln`;
+      case "es":
+        return `Cambiar la cuenta activa de ${provider}`;
+      case "fr":
+        return `Changer le compte ${provider} actif`;
+      case "ja":
+        return `アクティブな ${provider} アカウントを切り替える`;
+      case "ko":
+        return `활성 ${provider} 계정 바꾸기`;
+      case "pt-BR":
+        return `Trocar a conta ativa do ${provider}`;
+      case "vi":
+        return `Đổi tài khoản ${provider} đang dùng`;
+      case "zh-Hans":
+        return `切换当前 ${provider} 账户`;
+      case "zh-Hant":
+        return `切換目前 ${provider} 帳號`;
+      case "en-XA":
+        return `[Šŵîţçĥ ţĥé áçţîṽé ${provider} áççöûñţ ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Switch the active ‬${provider}‮ account‬`;
+    }
+    return `Switch the active ${provider} account`;
+  }
+  function settingsSubscriptionsSwitchMoves(input2) {
+    const from = input2.from;
+    const to = input2.to;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتقل المهام على ${from} إلى ${to} وتبدأ محادثة جديدة.`;
+      case "de":
+        return `Aufgaben auf ${from} wechseln zu ${to} und beginnen eine neue Unterhaltung.`;
+      case "es":
+        return `Las tareas de ${from} pasan a ${to} y comienzan una nueva conversación.`;
+      case "fr":
+        return `Les tâches sur ${from} passent sur ${to} et commencent une nouvelle conversation.`;
+      case "ja":
+        return `${from} のタスクは ${to} に移り、新しい会話を始めます。`;
+      case "ko":
+        return `${from}의 작업은 ${to}(으)로 옮겨져 새 대화를 시작해요.`;
+      case "pt-BR":
+        return `As tarefas em ${from} passam para ${to} e começam uma nova conversa.`;
+      case "vi":
+        return `Các tác vụ trên ${from} chuyển sang ${to} và bắt đầu một cuộc trò chuyện mới.`;
+      case "zh-Hans":
+        return `${from} 上的任务会移到 ${to}，并开始新对话。`;
+      case "zh-Hant":
+        return `${from} 上的任務會移到 ${to}，並開始新對話。`;
+      case "en-XA":
+        return `[Ţášķš öñ ${from} ɱöṽé ţö ${to} áñð šţáŕţ á ñéŵ çöñṽéŕšáţîöñ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Tasks on ‬${from}‮ move to ‬${to}‮ and start a new conversation.‬`;
+    }
+    return `Tasks on ${from} move to ${to} and start a new conversation.`;
+  }
+  function settingsSubscriptionsSwitchNoneActive(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد حساب ${provider} نشط.`;
+      case "de":
+        return `Kein ${provider}-Konto ist aktiv.`;
+      case "es":
+        return `No hay ninguna cuenta de ${provider} activa.`;
+      case "fr":
+        return `Aucun compte ${provider} n'est actif.`;
+      case "ja":
+        return `アクティブな ${provider} アカウントはありません。`;
+      case "ko":
+        return `활성 ${provider} 계정이 없어요.`;
+      case "pt-BR":
+        return `Nenhuma conta ${provider} está ativa.`;
+      case "vi":
+        return `Chưa có tài khoản ${provider} nào đang dùng.`;
+      case "zh-Hans":
+        return `当前没有 ${provider} 账户。`;
+      case "zh-Hant":
+        return `目前沒有 ${provider} 帳號。`;
+      case "en-XA":
+        return `[Ñö ${provider} áççöûñţ îš áçţîṽé. ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮No ‬${provider}‮ account is active.‬`;
+    }
+    return `No ${provider} account is active.`;
   }
   function settingsSubscriptionsUseOnAll() {
     switch (currentLanguage()) {
@@ -157431,6 +159355,240 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Not now`;
   }
+  function uiFileViewerNextPage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة التالية`;
+      case "de":
+        return `Nächste Seite`;
+      case "es":
+        return `Página siguiente`;
+      case "fr":
+        return `Page suivante`;
+      case "ja":
+        return `次のページ`;
+      case "ko":
+        return `다음 페이지`;
+      case "pt-BR":
+        return `Próxima página`;
+      case "vi":
+        return `Trang tiếp theo`;
+      case "zh-Hans":
+        return `下一页`;
+      case "zh-Hant":
+        return `下一頁`;
+      case "en-XA":
+        return `[Ñéẋţ þáĝé ~~~]`;
+      case "ar-XB":
+        return `‮Next page‬`;
+    }
+    return `Next page`;
+  }
+  function uiFileViewerNotViewable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف ليس ملف PDF أو تسجيلًا أو صورة أو صوتًا يستطيع العارض عرضه. احفظه لتفتحه.`;
+      case "de":
+        return `Diese Datei ist kein PDF, keine Aufnahme, kein Bild und kein Ton, den der Betrachter zeigen kann. Sichere sie, um sie zu öffnen.`;
+      case "es":
+        return `Este archivo no es un PDF, una grabación, una imagen ni un sonido que el visor pueda mostrar. Guárdalo para abrirlo.`;
+      case "fr":
+        return `Ce fichier n’est ni un PDF, ni un enregistrement, ni une image, ni un son que la visionneuse peut montrer. Enregistre-le pour l’ouvrir.`;
+      case "ja":
+        return `このファイルは、ビューアで表示できる PDF、録画、画像、サウンドではありません。保存して開いてください。`;
+      case "ko":
+        return `이 파일은 보기에서 보여 줄 수 있는 PDF, 녹화본, 사진, 소리가 아니에요. 저장해서 여세요.`;
+      case "pt-BR":
+        return `Este arquivo não é um PDF, gravação, imagem ou som que o visualizador consiga mostrar. Salve-o para abri-lo.`;
+      case "vi":
+        return `Tệp này không phải PDF, bản ghi, ảnh hay âm thanh mà trình xem hiển thị được. Hãy lưu để mở nó.`;
+      case "zh-Hans":
+        return `这个文件不是查看器能显示的 PDF、录制内容、图片或声音。请保存后再打开。`;
+      case "zh-Hant":
+        return `這個檔案不是檢視器能顯示的 PDF、錄製內容、圖片或聲音。請儲存後再開啟。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé îš ñöţ á ÞÐƑ, ŕéçöŕðîñĝ, þîçţûŕé öŕ šöûñð ţĥé ṽîéŵéŕ çáñ šĥöŵ. Šáṽé îţ ţö öþéñ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file is not a PDF, recording, picture or sound the viewer can show. Save it to open it.‬`;
+    }
+    return `This file is not a PDF, recording, picture or sound the viewer can show. Save it to open it.`;
+  }
+  function uiFileViewerPage(input2) {
+    const page = input2.page;
+    const pages = input2.pages;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة ${page} من ${pages}`;
+      case "de":
+        return `Seite ${page} von ${pages}`;
+      case "es":
+        return `Página ${page} de ${pages}`;
+      case "fr":
+        return `Page ${page} sur ${pages}`;
+      case "ja":
+        return `${page} / ${pages} ページ`;
+      case "ko":
+        return `${pages}페이지 중 ${page}페이지`;
+      case "pt-BR":
+        return `Página ${page} de ${pages}`;
+      case "vi":
+        return `Trang ${page} trên ${pages}`;
+      case "zh-Hans":
+        return `第 ${page} 页，共 ${pages} 页`;
+      case "zh-Hant":
+        return `第 ${page} 頁，共 ${pages} 頁`;
+      case "en-XA":
+        return `[Þáĝé ${page} öƒ ${pages} ~~~]`;
+      case "ar-XB":
+        return `‮Page ‬${page}‮ of ‬${pages}`;
+    }
+    return `Page ${page} of ${pages}`;
+  }
+  function uiFileViewerPreviousPage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة السابقة`;
+      case "de":
+        return `Vorherige Seite`;
+      case "es":
+        return `Página anterior`;
+      case "fr":
+        return `Page précédente`;
+      case "ja":
+        return `前のページ`;
+      case "ko":
+        return `이전 페이지`;
+      case "pt-BR":
+        return `Página anterior`;
+      case "vi":
+        return `Trang trước`;
+      case "zh-Hans":
+        return `上一页`;
+      case "zh-Hant":
+        return `上一頁`;
+      case "en-XA":
+        return `[Þŕéṽîöûš þáĝé ~~~~~]`;
+      case "ar-XB":
+        return `‮Previous page‬`;
+    }
+    return `Previous page`;
+  }
+  function uiFileViewerTooLarge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ملف PDF هذا أكبر من أن يعرضه العارض. احفظه لتفتحه.`;
+      case "de":
+        return `Dieses PDF ist zu groß für den Betrachter. Sichere es, um es zu öffnen.`;
+      case "es":
+        return `Este PDF es demasiado grande para el visor. Guárdalo para abrirlo.`;
+      case "fr":
+        return `Ce PDF est trop volumineux pour la visionneuse. Enregistre-le pour l’ouvrir.`;
+      case "ja":
+        return `この PDF はビューアで表示するには大きすぎます。保存して開いてください。`;
+      case "ko":
+        return `이 PDF는 보기에서 보여 주기에 너무 커요. 저장해서 여세요.`;
+      case "pt-BR":
+        return `Este PDF é grande demais para o visualizador. Salve-o para abri-lo.`;
+      case "vi":
+        return `Tệp PDF này quá lớn với trình xem. Hãy lưu để mở nó.`;
+      case "zh-Hans":
+        return `这个 PDF 太大，查看器无法显示。请保存后再打开。`;
+      case "zh-Hant":
+        return `這個 PDF 太大，檢視器無法顯示。請儲存後再開啟。`;
+      case "en-XA":
+        return `[Ţĥîš ÞÐƑ îš ţöö ļáŕĝé ƒöŕ ţĥé ṽîéŵéŕ. Šáṽé îţ ţö öþéñ îţ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This PDF is too large for the viewer. Save it to open it.‬`;
+    }
+    return `This PDF is too large for the viewer. Save it to open it.`;
+  }
+  function uiFileViewerUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر عرض هذا الملف. احفظه لتفتحه.`;
+      case "de":
+        return `Diese Datei konnte nicht gezeigt werden. Sichere sie, um sie zu öffnen.`;
+      case "es":
+        return `No se pudo mostrar este archivo. Guárdalo para abrirlo.`;
+      case "fr":
+        return `Ce fichier n’a pas pu être affiché. Enregistre-le pour l’ouvrir.`;
+      case "ja":
+        return `このファイルを表示できませんでした。保存して開いてください。`;
+      case "ko":
+        return `이 파일을 보여 줄 수 없어요. 저장해서 여세요.`;
+      case "pt-BR":
+        return `Não foi possível mostrar este arquivo. Salve-o para abri-lo.`;
+      case "vi":
+        return `Không thể hiển thị tệp này. Hãy lưu để mở nó.`;
+      case "zh-Hans":
+        return `无法显示这个文件。请保存后再打开。`;
+      case "zh-Hant":
+        return `無法顯示這個檔案。請儲存後再開啟。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé çöûļð ñöţ ƀé šĥöŵñ. Šáṽé îţ ţö öþéñ îţ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file could not be shown. Save it to open it.‬`;
+    }
+    return `This file could not be shown. Save it to open it.`;
+  }
+  function uiFileViewerZoomIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تكبير`;
+      case "de":
+        return `Vergrößern`;
+      case "es":
+        return `Acercar`;
+      case "fr":
+        return `Agrandir`;
+      case "ja":
+        return `拡大`;
+      case "ko":
+        return `확대`;
+      case "pt-BR":
+        return `Ampliar`;
+      case "vi":
+        return `Phóng to`;
+      case "zh-Hans":
+        return `放大`;
+      case "zh-Hant":
+        return `放大`;
+      case "en-XA":
+        return `[Žööɱ îñ ~~~]`;
+      case "ar-XB":
+        return `‮Zoom in‬`;
+    }
+    return `Zoom in`;
+  }
+  function uiFileViewerZoomOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تصغير`;
+      case "de":
+        return `Verkleinern`;
+      case "es":
+        return `Alejar`;
+      case "fr":
+        return `Réduire`;
+      case "ja":
+        return `縮小`;
+      case "ko":
+        return `축소`;
+      case "pt-BR":
+        return `Reduzir`;
+      case "vi":
+        return `Thu nhỏ`;
+      case "zh-Hans":
+        return `缩小`;
+      case "zh-Hant":
+        return `縮小`;
+      case "en-XA":
+        return `[Žööɱ öûţ ~~~]`;
+      case "ar-XB":
+        return `‮Zoom out‬`;
+    }
+    return `Zoom out`;
+  }
   function uiLogReaderClose() {
     switch (currentLanguage()) {
       case "ar":
@@ -165340,7 +167498,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiCache,
     accountsCustomApiCacheFor,
     accountsCustomApiCacheLong,
+    accountsCustomApiCacheNeedsLongProfile,
+    accountsCustomApiCacheNeedsProfile,
     accountsCustomApiCacheNone,
+    accountsCustomApiCacheProfileNoCaching,
+    accountsCustomApiCacheProfileNoLong,
+    accountsCustomApiCacheProfileNoShort,
     accountsCustomApiCacheShort,
     accountsCustomApiCancel,
     accountsCustomApiCancelled,
@@ -165348,9 +167511,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiCertificate,
     accountsCustomApiCertificateAdd,
     accountsCustomApiCertificatePolicy,
+    accountsCustomApiCertificateRefusedDuplicate,
+    accountsCustomApiCertificateRefusedExpired,
+    accountsCustomApiCertificateRefusedPkcs7,
+    accountsCustomApiCertificateRefusedPrivateKey,
+    accountsCustomApiCertificateRefusedServerOnly,
+    accountsCustomApiCertificateRefusedTooMany,
+    accountsCustomApiCertificateRefusedUnreadable,
+    accountsCustomApiCertificateSkippedDuplicate,
+    accountsCustomApiCertificateSkippedExpired,
+    accountsCustomApiCertificateSkippedServer,
     accountsCustomApiCertificateTooLarge,
     accountsCustomApiCertificateUnreadable,
     accountsCustomApiCertificatesHint,
+    accountsCustomApiCertificatesSkipped,
     accountsCustomApiCertificatesTitle,
     accountsCustomApiChangeFailed,
     accountsCustomApiCheckBeforeUse,
@@ -165503,6 +167677,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiPriceName,
     accountsCustomApiPriceOutput,
     accountsCustomApiPriceTitle,
+    accountsCustomApiProfileSizes,
     accountsCustomApiProfilesFailed,
     accountsCustomApiProtocol,
     accountsCustomApiRateLimit,
@@ -165580,6 +167755,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiUseForFirstMate,
     accountsCustomApiUseModel,
     accountsCustomApiUseOn,
+    accountsCustomApiUseProfileSizes,
+    accountsCustomApiUseProfileSizesFor,
     accountsCustomApiUseTitle,
     accountsQuotaOpenCodeGoNoPlan,
     accountsSavedResetBusy,
@@ -165834,6 +168011,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardFileSave,
     cardFileSaved,
     cardFileSaving,
+    cardFileView,
     cardFilesAll,
     cardFilesMore,
     cardFilesOpenFolder,
@@ -167127,6 +169305,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergedChangeSkippedReview,
     mergedChangeSkippedReviewUnnamed,
     mergedChangeWhereItLives,
+    mergedFiledNoShownStep,
     mergedInCommit,
     mergedInPull,
     mergedOn,
@@ -167399,6 +169578,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     projectFilesSetup,
     projectFilesSource,
     projectFilesUpdateApp,
+    projectSummaryIdle,
+    projectSummaryQuiet,
+    projectSummaryRepositories,
+    projectSummaryWaiting,
+    projectSummaryWorking,
     projectsContributionBuildLocally,
     projectsHost,
     projectsMoveAfterNew,
@@ -168295,6 +170479,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesPhoneAppCodeLabel,
     settingsDevicesPhoneCodeLabel,
     settingsDevicesPreferredAddress,
+    settingsDevicesReachedTailscaleAs,
     settingsDevicesRemoveAway,
     settingsDevicesRemoveButton,
     settingsDevicesRemoveCleansUp,
@@ -168383,6 +170568,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsDevicesStopIt,
     settingsDevicesStrandedAsUser,
     settingsDevicesStrandedThere,
+    settingsDevicesTailscaleAccount,
+    settingsDevicesTailscaleConsoleLink,
+    settingsDevicesTailscaleError,
+    settingsDevicesTailscaleHttpsOff,
+    settingsDevicesTailscaleKeyExpiry,
+    settingsDevicesTailscaleMagicDnsAndHttpsOff,
+    settingsDevicesTailscaleMagicDnsOff,
+    settingsDevicesTailscaleNeedsLogin,
+    settingsDevicesTailscaleNeedsLoginPlace,
+    settingsDevicesTailscaleNeedsUpdatePlace,
+    settingsDevicesTailscaleOff,
+    settingsDevicesTailscaleOffPlace,
+    settingsDevicesTailscaleOnPlace,
+    settingsDevicesTailscaleSignIn,
+    settingsDevicesTailscaleSignOut,
+    settingsDevicesTailscaleStarting,
+    settingsDevicesTailscaleSwitchLabel,
+    settingsDevicesTailscaleSwitchOnPlace,
+    settingsDevicesTailscaleThisComputerSwitch,
+    settingsDevicesTailscaleThisComputerTitle,
+    settingsDevicesTailscaleTitle,
+    settingsDevicesTailscaleUnavailable,
     settingsDevicesTakeoverAddress,
     settingsDevicesTasks,
     settingsDevicesTasksWait,
@@ -168426,8 +170633,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsFirstMatesListedAsWork,
     settingsFirstMatesRunsWork,
     settingsFirstMatesSay,
-    settingsFirstMatesShow,
-    settingsFirstMatesShowNamed,
+    settingsFirstMatesSwitch,
+    settingsFirstMatesSwitchNamed,
     settingsFontApp,
     settingsFontAppDescription,
     settingsFontCode,
@@ -169275,8 +171482,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSteppedDownSay,
     settingsSteppedDownSayNone,
     settingsSubscriptionsAccountNotActive,
-    settingsSubscriptionsActiveTag,
-    settingsSubscriptionsActiveTagTitle,
     settingsSubscriptionsAddAccount,
     settingsSubscriptionsAntigravityTerminalLogin,
     settingsSubscriptionsApiKeySet,
@@ -169332,6 +171537,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsMenuKeepGoingOffClaude,
     settingsSubscriptionsMenuKeepGoingOffCodex,
     settingsSubscriptionsMenuMakeActive,
+    settingsSubscriptionsMenuMakeActiveDetail,
+    settingsSubscriptionsMenuMakeActiveNoneDetail,
     settingsSubscriptionsMenuModelSlots,
     settingsSubscriptionsMenuPrefer,
     settingsSubscriptionsMenuReader,
@@ -169356,10 +171563,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsModelCheckTimedOut,
     settingsSubscriptionsNoReader,
     settingsSubscriptionsNoReaderKey,
+    settingsSubscriptionsNotActive,
     settingsSubscriptionsNotChosenYet,
     settingsSubscriptionsNotReady,
     settingsSubscriptionsOnPace,
     settingsSubscriptionsOnPaceAll,
+    settingsSubscriptionsOneAtATime,
+    settingsSubscriptionsOneAtATimeNoneActive,
     settingsSubscriptionsPaused,
     settingsSubscriptionsPersonalResourcesDescription,
     settingsSubscriptionsPersonalResourcesTitle,
@@ -169392,6 +171602,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsSignedOutHoldLabel,
     settingsSubscriptionsSignedOutHoldText,
     settingsSubscriptionsStale,
+    settingsSubscriptionsStopActive,
+    settingsSubscriptionsStopMakeActive,
+    settingsSubscriptionsStopNotActive,
+    settingsSubscriptionsSwitchGroup,
+    settingsSubscriptionsSwitchMoves,
+    settingsSubscriptionsSwitchNoneActive,
     settingsSubscriptionsUseOnAll,
     settingsSubscriptionsUseOnCancel,
     settingsSubscriptionsUseOnCount,
@@ -170030,6 +172246,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uiCardStackShowNew,
     uiCardTaskRecord,
     uiConsentNotNow,
+    uiFileViewerNextPage,
+    uiFileViewerNotViewable,
+    uiFileViewerPage,
+    uiFileViewerPreviousPage,
+    uiFileViewerTooLarge,
+    uiFileViewerUnreadable,
+    uiFileViewerZoomIn,
+    uiFileViewerZoomOut,
     uiLogReaderClose,
     uiLogReaderDone,
     uiLogReaderFrom,
@@ -170376,7 +172600,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiCache": [],
     "accountsCustomApiCacheFor": ["name"],
     "accountsCustomApiCacheLong": [],
+    "accountsCustomApiCacheNeedsLongProfile": [],
+    "accountsCustomApiCacheNeedsProfile": ["protocol"],
     "accountsCustomApiCacheNone": [],
+    "accountsCustomApiCacheProfileNoCaching": [],
+    "accountsCustomApiCacheProfileNoLong": [],
+    "accountsCustomApiCacheProfileNoShort": [],
     "accountsCustomApiCacheShort": [],
     "accountsCustomApiCancel": [],
     "accountsCustomApiCancelled": [],
@@ -170384,9 +172613,20 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiCertificate": ["host"],
     "accountsCustomApiCertificateAdd": ["host"],
     "accountsCustomApiCertificatePolicy": [],
+    "accountsCustomApiCertificateRefusedDuplicate": [],
+    "accountsCustomApiCertificateRefusedExpired": [],
+    "accountsCustomApiCertificateRefusedPkcs7": [],
+    "accountsCustomApiCertificateRefusedPrivateKey": [],
+    "accountsCustomApiCertificateRefusedServerOnly": [],
+    "accountsCustomApiCertificateRefusedTooMany": ["count"],
+    "accountsCustomApiCertificateRefusedUnreadable": [],
+    "accountsCustomApiCertificateSkippedDuplicate": [],
+    "accountsCustomApiCertificateSkippedExpired": [],
+    "accountsCustomApiCertificateSkippedServer": [],
     "accountsCustomApiCertificateTooLarge": [],
     "accountsCustomApiCertificateUnreadable": [],
     "accountsCustomApiCertificatesHint": [],
+    "accountsCustomApiCertificatesSkipped": [],
     "accountsCustomApiCertificatesTitle": [],
     "accountsCustomApiChangeFailed": [],
     "accountsCustomApiCheckBeforeUse": [],
@@ -170539,6 +172779,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiPriceName": [],
     "accountsCustomApiPriceOutput": [],
     "accountsCustomApiPriceTitle": [],
+    "accountsCustomApiProfileSizes": ["context", "output", "profile"],
     "accountsCustomApiProfilesFailed": [],
     "accountsCustomApiProtocol": [],
     "accountsCustomApiRateLimit": [],
@@ -170616,6 +172857,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiUseForFirstMate": ["model"],
     "accountsCustomApiUseModel": ["model"],
     "accountsCustomApiUseOn": ["on"],
+    "accountsCustomApiUseProfileSizes": [],
+    "accountsCustomApiUseProfileSizesFor": ["name"],
     "accountsCustomApiUseTitle": ["name", "on"],
     "accountsQuotaOpenCodeGoNoPlan": [],
     "accountsSavedResetBusy": ["account"],
@@ -170870,6 +173113,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardFileSave": [],
     "cardFileSaved": ["savedAs"],
     "cardFileSaving": [],
+    "cardFileView": [],
     "cardFilesAll": ["count"],
     "cardFilesMore": ["count"],
     "cardFilesOpenFolder": [],
@@ -172163,6 +174407,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergedChangeSkippedReview": ["change", "place", "who"],
     "mergedChangeSkippedReviewUnnamed": ["change", "place"],
     "mergedChangeWhereItLives": ["change"],
+    "mergedFiledNoShownStep": ["steps"],
     "mergedInCommit": ["commit"],
     "mergedInPull": ["change"],
     "mergedOn": ["place"],
@@ -172435,6 +174680,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "projectFilesSetup": ["json", "md"],
     "projectFilesSource": ["commit", "file"],
     "projectFilesUpdateApp": [],
+    "projectSummaryIdle": ["count"],
+    "projectSummaryQuiet": [],
+    "projectSummaryRepositories": [],
+    "projectSummaryWaiting": ["count"],
+    "projectSummaryWorking": ["count"],
     "projectsContributionBuildLocally": ["count", "project"],
     "projectsHost": [],
     "projectsMoveAfterNew": ["key"],
@@ -173331,6 +175581,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesPhoneAppCodeLabel": [],
     "settingsDevicesPhoneCodeLabel": [],
     "settingsDevicesPreferredAddress": [],
+    "settingsDevicesReachedTailscaleAs": ["name"],
     "settingsDevicesRemoveAway": ["device", "state"],
     "settingsDevicesRemoveButton": [],
     "settingsDevicesRemoveCleansUp": [],
@@ -173419,6 +175670,28 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsDevicesStopIt": [],
     "settingsDevicesStrandedAsUser": ["user"],
     "settingsDevicesStrandedThere": [],
+    "settingsDevicesTailscaleAccount": ["account"],
+    "settingsDevicesTailscaleConsoleLink": [],
+    "settingsDevicesTailscaleError": [],
+    "settingsDevicesTailscaleHttpsOff": [],
+    "settingsDevicesTailscaleKeyExpiry": ["when"],
+    "settingsDevicesTailscaleMagicDnsAndHttpsOff": [],
+    "settingsDevicesTailscaleMagicDnsOff": [],
+    "settingsDevicesTailscaleNeedsLogin": [],
+    "settingsDevicesTailscaleNeedsLoginPlace": ["place"],
+    "settingsDevicesTailscaleNeedsUpdatePlace": ["place"],
+    "settingsDevicesTailscaleOff": [],
+    "settingsDevicesTailscaleOffPlace": ["place"],
+    "settingsDevicesTailscaleOnPlace": ["place"],
+    "settingsDevicesTailscaleSignIn": [],
+    "settingsDevicesTailscaleSignOut": [],
+    "settingsDevicesTailscaleStarting": [],
+    "settingsDevicesTailscaleSwitchLabel": [],
+    "settingsDevicesTailscaleSwitchOnPlace": ["place"],
+    "settingsDevicesTailscaleThisComputerSwitch": [],
+    "settingsDevicesTailscaleThisComputerTitle": [],
+    "settingsDevicesTailscaleTitle": [],
+    "settingsDevicesTailscaleUnavailable": [],
     "settingsDevicesTakeoverAddress": [],
     "settingsDevicesTasks": ["count"],
     "settingsDevicesTasksWait": ["count"],
@@ -173462,8 +175735,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsFirstMatesListedAsWork": ["name"],
     "settingsFirstMatesRunsWork": [],
     "settingsFirstMatesSay": [],
-    "settingsFirstMatesShow": [],
-    "settingsFirstMatesShowNamed": ["name"],
+    "settingsFirstMatesSwitch": [],
+    "settingsFirstMatesSwitchNamed": ["name"],
     "settingsFontApp": [],
     "settingsFontAppDescription": [],
     "settingsFontCode": [],
@@ -174311,8 +176584,6 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSteppedDownSay": ["name", "when"],
     "settingsSteppedDownSayNone": ["name"],
     "settingsSubscriptionsAccountNotActive": ["label", "provider"],
-    "settingsSubscriptionsActiveTag": [],
-    "settingsSubscriptionsActiveTagTitle": [],
     "settingsSubscriptionsAddAccount": [],
     "settingsSubscriptionsAntigravityTerminalLogin": [],
     "settingsSubscriptionsApiKeySet": ["apiKey"],
@@ -174368,6 +176639,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsMenuKeepGoingOffClaude": ["site"],
     "settingsSubscriptionsMenuKeepGoingOffCodex": ["site"],
     "settingsSubscriptionsMenuMakeActive": [],
+    "settingsSubscriptionsMenuMakeActiveDetail": ["active", "provider"],
+    "settingsSubscriptionsMenuMakeActiveNoneDetail": ["provider"],
     "settingsSubscriptionsMenuModelSlots": [],
     "settingsSubscriptionsMenuPrefer": [],
     "settingsSubscriptionsMenuReader": [],
@@ -174392,10 +176665,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsModelCheckTimedOut": [],
     "settingsSubscriptionsNoReader": [],
     "settingsSubscriptionsNoReaderKey": ["apiKey"],
+    "settingsSubscriptionsNotActive": [],
     "settingsSubscriptionsNotChosenYet": [],
     "settingsSubscriptionsNotReady": [],
     "settingsSubscriptionsOnPace": [],
     "settingsSubscriptionsOnPaceAll": [],
+    "settingsSubscriptionsOneAtATime": [],
+    "settingsSubscriptionsOneAtATimeNoneActive": [],
     "settingsSubscriptionsPaused": [],
     "settingsSubscriptionsPersonalResourcesDescription": [],
     "settingsSubscriptionsPersonalResourcesTitle": [],
@@ -174428,6 +176704,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsSignedOutHoldLabel": [],
     "settingsSubscriptionsSignedOutHoldText": [],
     "settingsSubscriptionsStale": [],
+    "settingsSubscriptionsStopActive": ["account", "provider"],
+    "settingsSubscriptionsStopMakeActive": ["account", "provider"],
+    "settingsSubscriptionsStopNotActive": ["account"],
+    "settingsSubscriptionsSwitchGroup": ["provider"],
+    "settingsSubscriptionsSwitchMoves": ["from", "to"],
+    "settingsSubscriptionsSwitchNoneActive": ["provider"],
     "settingsSubscriptionsUseOnAll": [],
     "settingsSubscriptionsUseOnCancel": [],
     "settingsSubscriptionsUseOnCount": ["count"],
@@ -175066,6 +177348,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "uiCardStackShowNew": [],
     "uiCardTaskRecord": [],
     "uiConsentNotNow": [],
+    "uiFileViewerNextPage": [],
+    "uiFileViewerNotViewable": [],
+    "uiFileViewerPage": ["page", "pages"],
+    "uiFileViewerPreviousPage": [],
+    "uiFileViewerTooLarge": [],
+    "uiFileViewerUnreadable": [],
+    "uiFileViewerZoomIn": [],
+    "uiFileViewerZoomOut": [],
     "uiLogReaderClose": [],
     "uiLogReaderDone": [],
     "uiLogReaderFrom": ["title"],
@@ -175991,7 +178281,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       }
     },
     // The picture viewer's Save to Downloads, on the picture it shows (the
-    // design skill's PictureViewer, "The picture's menu").
+    // design skill's PictureViewer, "The picture's menu"), and the file
+    // viewer's, on the file it shows (FileViewer).
     "viewer.save-picture": {
       get label() {
         return commandViewerSavePicture();
@@ -177784,6 +180075,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     // Update now on the card the host raises when a computer's update by itself
     // was let go at its save's limit (docs/devices.md, "Saving work before an update").
     updateNow: string().min(1).max(64).optional(),
+    // Settings -> Devices turns built-in Tailscale on or off on arrival; older views ignore it.
+    tailscale: boolean().optional(),
     privateSite: string().min(1).max(253).optional(),
     signInOn: signInOnSchema.optional(),
     forgeSignInOn: forgeSignInOnSchema.optional(),
@@ -177836,6 +180129,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     requestWriteEffectSchema,
     openEffectSchema
   ]);
+  const VIEWABLE_KINDS = ["pdf", "video", "picture", "sound"];
+  const CARD_FILE_KINDS = [...VIEWABLE_KINDS, "other"];
   const CARD_FILE_ID = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})$/;
   const cardFileSchema = strictObject({
     id: string().regex(CARD_FILE_ID),
@@ -177851,7 +180146,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      * card offers. A view whose hello lacks `merge-card-files` gets the file
      * without it (`legacyCardSnapshot`).
      */
-    origin: _enum(["change", "made", "earlier"]).optional()
+    origin: _enum(["change", "made", "earlier"]).optional(),
+    /**
+     * What the file's own bytes said when the host kept it (`viewableType`):
+     * a PDF, a video, a picture or a sound, which the row offers View for, or
+     * `other`. A view whose hello lacks `card-file-kind` gets the file
+     * without it (`withoutFileKinds`); a file kept before has none.
+     */
+    kind: _enum(CARD_FILE_KINDS).optional()
   });
   object({
     name: string(),
@@ -178015,7 +180317,15 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      * task, else the decision or host-card row the click left open. Absent
      * for a card with neither.
      */
-    task: string().min(1).optional()
+    task: string().min(1).optional(),
+    /**
+     * When a move of the task's own reached it after the click, as a lane row
+     * other than a put-off card's own choice or reply, a standing notice or a
+     * row carrying on an earlier turn, such as a job's end
+     * (`PutOffs.noteRowsOut`, outside report #346). A put-off with it no
+     * longer holds the task.
+     */
+    moved: number().int().nonnegative().optional()
   });
   const whyOnlyYou = string().trim().min(1).max(100).regex(/^[^\r\n\u2028\u2029]+$/);
   const requiredActionSchema = object({
@@ -178770,6 +181080,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     update: string().optional(),
     updateNow: string().optional(),
     // Update now; an older view only opens Devices.
+    /** Settings -> Devices turns built-in Tailscale on or off on arrival; an older view only opens Devices. */
+    tailscale: boolean().optional(),
     /** Settings -> General adds this private site for task browsers on arrival; the add checks it again. */
     privateSite: string().optional(),
     /** Settings -> Intelligence starts this sign-in on that computer on arrival. */
@@ -181964,8 +184276,11 @@ ${FRAME_TAG_SCRIPT}
       var element = node.parentElement;
       if (!element || !node.data) continue;
       var ok = shown.get(element);
-      if (ok === undefined) { ok = findShown(element) && element.getClientRects().length > 0; shown.set(element, ok); }
+      // A charted option's label sits in a clipped 1 px box; its words on the chart stand for it.
+      if (ok === undefined) { ok = findShown(element) && element.getClientRects().length > 0 && !element.closest("[data-inf-tradeoff-charted]"); shown.set(element, ok); }
       if (!ok) continue;
+      // The line break between two blocks lays out at no size, and a cursor drawn there is a 0 px block at the body's top-left.
+      if (!/\\S/.test(node.data)) { var drawn = document.createRange(); drawn.selectNodeContents(node); if (!drawn.getClientRects().length) continue; }
       var at = element.closest(FIND_BLOCK);
       if (nodes.length && at !== block) text += "\\n";
       block = at;
@@ -182062,7 +184377,8 @@ ${FRAME_TAG_SCRIPT}
           : visualChar(words, moved, 1);
       if (cand !== null && cand !== c) {
         var cBox = visualCharBox(words, cand);
-        if (!here || !cBox || (dir > 0 ? cBox.top >= here.top + 4 : cBox.top <= here.top - 4)) target = cand;
+        // An empty box reads top 0, which always passes going up.
+        if (cBox && cBox.height && (!here || (dir > 0 ? cBox.top >= here.top + 4 : cBox.top <= here.top - 4))) target = cand;
       }
     }
     if (target === null && here) {
@@ -182151,6 +184467,10 @@ ${FRAME_TAG_SCRIPT}
     var label = el.closest("label");
     var ctrl = label && label.control ? label.control : null;
     if (!ctrl) {
+      var mark = el.closest("[data-inf-tradeoff-pick]");
+      if (mark) ctrl = tradeoffChoice(mark);
+    }
+    if (!ctrl) {
       var part = el.closest("[data-inf-plan-part]");
       if (part) ctrl = part.querySelector('input[type="checkbox"], input[type="radio"]');
     }
@@ -182199,8 +184519,16 @@ ${FRAME_TAG_SCRIPT}
     if (!el) return null;
     return el.closest("a[href], button, [data-inf-action], [data-inf-draft], [data-inf-log], [data-inf-task], [data-inf-entry], summary");
   }
+  // The words a tradeoff chart draws for a charted option, where the cursor lands in its place.
+  function chartMarkOf(control) {
+    if (!control.hasAttribute("data-inf-tradeoff-charted")) return null;
+    var scope = control.closest("fieldset") || document;
+    var marks = scope.querySelectorAll("[data-inf-tradeoff-pick]");
+    for (var i = 0; i < marks.length; i++) if (tradeoffChoice(marks[i]) === control) return marks[i].querySelector("[data-inf-tradeoff-words]") || marks[i];
+    return null;
+  }
   function cursorControlStart(words, control) {
-    var target = (control.labels && control.labels[0]) || holderOf(control) || control;
+    var target = chartMarkOf(control) || (control.labels && control.labels[0]) || holderOf(control) || control;
     var range = document.createRange();
     range.selectNodeContents(target);
     var idx = visualChar(words, visualIndex(words, range.startContainer, range.startOffset), 1);
@@ -182286,8 +184614,8 @@ ${FRAME_TAG_SCRIPT}
     range.selectNodeContents(node);
     return range.getBoundingClientRect();
   }
-  // Scan in document order, not by halving: the whitespace between blocks reads as an all-zero box, and
-  // side-by-side columns or SVG labels put later nodes higher, so box edges are not sorted by node order.
+  // Scan in document order, not by halving: side-by-side columns or SVG labels put later nodes higher,
+  // so box edges are not sorted by node order.
   // visualWords already reads every element's box, so one more box per node keeps the same order of cost.
   function visualFirstInView(words, top) {
     for (var k = 0; k < words.nodes.length; k++) {
@@ -183504,8 +185832,71 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("keydown", framePressed, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-+bdwNxT7iCBYGeuNsUaMvmiSEgwM+EbU6EnXCtEXoMc=";
+  const FRAME_BRIDGE_SHA256 = "sha256-KNybGP0SjisXTf8AGM2mbg9QXZSATZaldNCgp1H2t0c=";
   const APP_FRAME_SCHEME = "app-frame";
+  const FILE_VIEW_KEYS = [
+    "Escape",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "PageUp",
+    "PageDown",
+    "Home",
+    "End",
+    "+",
+    "=",
+    "-",
+    "0",
+    " "
+  ];
+  const FILE_VIEW_ID = /^[0-9a-f]{32}$/;
+  const fileViewSchema = strictObject({
+    id: string().regex(FILE_VIEW_ID),
+    url: string(),
+    kind: _enum(VIEWABLE_KINDS),
+    /** The type the bytes say, which the frame is served the file as. */
+    type: string().min(1).max(64),
+    name: string().min(1).max(255),
+    bytes: number().int().positive()
+  });
+  const FILE_VIEW_REFUSALS = ["not-viewable", "too-large", "unreadable"];
+  union([
+    fileViewSchema,
+    strictObject({ refused: _enum(FILE_VIEW_REFUSALS) })
+  ]);
+  const finite = number().finite();
+  discriminatedUnion("type", [
+    strictObject({ type: literal("ready") }),
+    strictObject({
+      type: literal("pages"),
+      page: number().int().positive(),
+      pages: number().int().positive(),
+      /** The drawn size against the page's own, 1 for its size in points. */
+      zoom: finite.positive(),
+      fitted: boolean()
+    }),
+    strictObject({
+      type: literal("media"),
+      time: finite.nonnegative(),
+      duration: finite.nonnegative(),
+      paused: boolean(),
+      ended: boolean(),
+      /** Whether it has played sound: the ambient music steps aside while it plays. */
+      sound: boolean()
+    }),
+    strictObject({
+      type: literal("picture"),
+      width: number().int().positive(),
+      height: number().int().positive()
+    }),
+    strictObject({ type: literal("failed") }),
+    strictObject({
+      type: literal("key"),
+      key: _enum(FILE_VIEW_KEYS),
+      shift: boolean()
+    })
+  ]);
   const FRAME_LIB_HOST = "lib";
   const FRAME_LIB_BOOT = "boot.mjs";
   const BUILTIN_FRAME_PANELS = [
@@ -184647,6 +187038,11 @@ ${FRAME_KEYBOARD_SCRIPT}
      * reached this computer itself.
      */
     reachedOn: _enum(["local", "private"]).optional(),
+    /**
+     * Caller Tailscale device name when this device reached the home over the
+     * computer's built-in Tailscale device. Display-only; never decides admission.
+     */
+    tailscaleCaller: string().min(1).max(255).optional(),
     /** How many tasks run there now. */
     tasks: number().int().nonnegative().optional(),
     /** The projects whose Runs on names it. */
@@ -184854,6 +187250,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     }),
     strictObject({
       role: literal("view"),
+      deviceId: string().min(1).max(128).optional(),
       name: string().min(1).max(128),
       address: string().min(1).max(256),
       joinedAt: number().int().nonnegative(),
@@ -186748,7 +189145,13 @@ ${FRAME_KEYBOARD_SCRIPT}
     id: string(),
     label: string(),
     protocol: customProtocolSchema,
-    cacheRetentions: array(customCacheRetentionSchema)
+    cacheRetentions: array(customCacheRetentionSchema),
+    /**
+     * The catalog entry's context window and output limit, only when it states
+     * both and the output leaves room for input. An offer the person may take for
+     * a line no server sized, never a size applied on its own.
+     */
+    sizes: object({ context: number().int().positive(), output: number().int().positive() }).optional()
   });
   const customPriceSchema = number().finite().nonnegative().max(1e6);
   const customModelCostSchema = object({
@@ -186911,10 +189314,29 @@ ${FRAME_KEYBOARD_SCRIPT}
     validFrom: string(),
     validTo: string()
   });
+  const customCertificateRefusalSchema = _enum([
+    "unreadable",
+    "private-key",
+    "pkcs7",
+    "server-only",
+    "expired",
+    "too-many",
+    "duplicate",
+    "too-large"
+  ]);
+  const customCertificateSkipSchema = object({
+    subject: string(),
+    reason: _enum(["server", "expired", "duplicate"])
+  });
   object({
     destination: string(),
     certificates: array(customCertificateViewSchema),
-    suggestion: string().optional()
+    suggestion: string().optional(),
+    skipped: array(customCertificateSkipSchema).optional(),
+    /** The reviewed CA certificates alone, as PEM: what Save sends in place of the file. */
+    pem: string().optional(),
+    /** The file was refused whole (category `certificate-policy`), for this reason. */
+    certificateRefusal: customCertificateRefusalSchema.optional()
   });
   const customApiViewSchema = object({
     draftId: string().optional(),
@@ -189161,6 +191583,9 @@ ${FRAME_KEYBOARD_SCRIPT}
   function isRunawayProviderError(error2) {
     return /max_time_limit/i.test(error2) || /internal error during token generation/i.test(error2) || /timed out after/i.test(error2);
   }
+  function isMessageTooBig(error2) {
+    return /\bWebSocket closed 1009\b/i.test(error2);
+  }
   const SIGN_IN_LINE = "the provider did not accept your sign-in - sign in again";
   const ALLOWANCE_LINE = "your plan's allowance ran out - it comes back when it resets";
   const GIT_RULES = [
@@ -189254,7 +191679,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     {
       test: (error2) => /\b(?:context[_ ]length|context window|maximum context|prompt is too long|context_length_exceeded)\b/i.test(
         error2
-      ),
+      ) || isMessageTooBig(error2),
       line: CONVERSATION_FULL_LINE
     },
     {

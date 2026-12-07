@@ -251,6 +251,10 @@
 .fm-custom-row-error {
   grid-column: 2 / -1;
 }
+.fm-custom-sizes-offer {
+  grid-column: 2 / 5;
+  margin: 0;
+}
 .fm-custom-summary {
   display: flex;
   flex-wrap: wrap;

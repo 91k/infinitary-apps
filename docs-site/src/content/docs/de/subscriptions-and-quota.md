@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "749013664cf80dde"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -27,9 +27,11 @@ source:
   "#sign-in-again":
     "8db1c0aa66b73938"
   "#custom-api":
-    "77daca82a3b2677b"
+    "2e1518e1d11daa32"
+  "#your-organizations-certificates":
+    "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -115,7 +117,9 @@ Solange er über Antigravity läuft, liest dein erster Offizier Gmail, Kalender 
 Bevor du dich anmeldest, zeigt Infinitary, was Googles Bedingungen sagen: Sie erlauben einer anderen App, Antigravity unverändert auszuführen, und wenn Google entscheidet, dass eine Nutzung gegen die Bedingungen verstößt, kann es deinen Zugang zu Antigravity sperren, wogegen du Einspruch einlegen kannst.
 Antigravitys eigene Google-Anmeldung meldet jedes Konto in einem eigenen Ordner in Infinitary an, getrennt von der Antigravity-Anmeldung deines Terminals, sodass Infinitary dein Passwort oder deine Tokens nie sieht.
 Du kannst mehr als ein Antigravity-Konto verbinden — jedes muss dein eigener Google-AI-Tarif sein — und jede Zeile zeigt die Tarifstufe und den von dir gewählten Namen, niemals deine Google-Adresse.
-Auf jedem Computer ist immer nur ein Antigravity-Konto **Aktiv**, und Infinitary wechselt niemals von selbst zwischen Konten: Wähle jederzeit im Menü einer anderen Zeile **Aktivieren** oder klicke auf die Wechselkarte, wenn das aktive Konto aufgebraucht ist.
+Auf jedem Computer ist immer nur ein Antigravity-Konto aktiv, und Infinitary wechselt niemals von selbst zwischen Konten.
+Sobald ein Computer zwei oder mehr hat, zeigt **Intelligenz** in den Einstellungen sie als eine Gruppe mit **jeweils eines**, mit einem leuchtenden Punkt neben dem Konto in Gebrauch und **nicht aktiv** bei den anderen.
+Zum Wechseln drücke den Punkt eines anderen Kontos oder wähle in seinem Menü **Als aktiv festlegen** und bestätige, oder klicke auf die Wechselkarte, wenn das aktive Konto aufgebraucht ist.
 Bestehende Antigravity-Konten nutzen weiter die Anmeldung deines Terminals, bis du dich auf der Karte von Infinitary einmal neu anmeldest.
 Infinitary fragt Antigravity beim Start, alle paar Stunden und wenn du in den Einstellungen **Intelligenz** öffnest, welche Gemini-Modelle dein aktiver Tarif anbietet, ohne eine Nachricht zu senden, sodass ein Modell, das Google deinem aktiven Tarif hinzufügt, von selbst erscheint; andere Antigravity-Zeilen prüfen erst, wenn du in ihrem Menü **Nach neuen Modellen suchen** wählst.
 Die Orchestrator-Modelle von Antigravity werden ausgelassen, weil sie nur in Antigravity funktionieren.
@@ -253,8 +257,18 @@ Dein erster Offizier fragt auch auf einer Karte, die den Computer nennt, wenn da
 Betreibt deine Organisation einen eigenen KI-Server, wähl unter **Konto hinzufügen** die **Eigene API**.
 Gib ihr einen Namen, die Adresse des Servers, einen Schlüssel, falls er einen braucht, und die Modelle, die genutzt werden sollen.
 **Vom Server abrufen** listet die Modelle des Servers auf: Tipp in **Modelle filtern**, um die Liste einzugrenzen, drück ein Modell, um es hinzuzufügen, oder drück es noch einmal, um es wieder zu entfernen, oder drück **N angezeigte hinzufügen**, um jedes Chatmodell der Liste hinzuzufügen.
+Jedes Modell, das du aus der Liste hinzufügst, übernimmt die Kontext- und Ausgabegrößen, die der Server angibt. Nennt seine Modellliste keine, wie bei einem LiteLLM-Server, liest Infinitary für die Größen zusätzlich einmal die Modellinformationen von LiteLLM; eine Größe, die du eintippst, gilt immer.
+Nennt der Server gar keine Größen, bietet ein Modell, dessen Denkaufwand-Profil im Katalog Größen nennt, **Diese Größen verwenden** an: Das füllt beide Felder aus, und du kannst sie ändern; die eigenen Grenzen deines Servers können niedriger sein als die des Katalogs.
 **Speichern** prüft jedes Modell, bevor deine Crew es nutzen kann.
 Danach wählst du auf der **Modelltafel**, ob deine Crew diese Modelle nutzt.
+
+### Die Zertifikate deiner Organisation {#your-organizations-certificates}
+
+Nutzt der Server deiner Organisation ein Zertifikat ihrer eigenen Zertifizierungsstelle, meldet **Speichern**, dass das Zertifikat des Servers nicht überprüft werden konnte, und zeigt **Zertifikate der Organisation**.
+Wähl dort die CA-Zertifikatsdatei deiner Organisation: eine `.pem`-, `.crt`- oder `.cer`-Datei, auch in der binären Form, die Windows exportiert.
+Infinitary listet jedes CA-Zertifikat der Datei auf und nennt jedes Zertifikat, das es auslässt: das eigene Zertifikat eines Servers, ein abgelaufenes oder eine zweite Kopie.
+Setz das Häkchen bei **Ich gebe diese Zertifikate nur für diese private Verbindung frei** und drück **Speichern**: Nur die aufgelisteten CA-Zertifikate werden gespeichert, und nur diese Verbindung vertraut ihnen.
+Wird die Datei abgelehnt, sagt die Zeile unter dem Feld, warum, etwa weil die Datei einen privaten Schlüssel enthält oder ein PKCS-#7-Paket ist.
 
 ### Denkaufwand auf deinem eigenen Server {#reasoning-on-your-own-server}
 
@@ -266,6 +280,9 @@ Zeigt keine Antwort, dass die Einstellung das Denken des Modells ändert, etwa w
 Mit **Modellstandard · nichts gesendet** überspringst du die Suche. Bei dieser Wahl oder ohne Treffer sendet Infinitary keine Einstellung.
 Die **Modelltafel** zeigt seinen Denkaufwand dann als **Modellstandard**: Ob und wie viel das Modell denkt, entscheidet sein Server.
 Sieht **Speichern** das Modell trotzdem denken, zeigt seine Zeile **Denkt von sich aus**.
+
+**Cache-Aufbewahrung** bietet nur die Optionen an, die das Protokoll des Modells und sein **Denkaufwand-Profil** erlauben, und eine Zeile darunter sagt, warum die übrigen aus sind.
+Auf Chat Completions oder Responses brauchen **Kurz** und **Lang** ein Profil, das dort zwischenspeichert, wobei der Server trotzdem von sich aus zwischenspeichern kann; auf Anthropic Messages braucht **Lang** ein Profil mit einem Cache von einer Stunde; ein gewähltes Profil, dem eine Option fehlt, sagt das.
 
 ### Das Kontingent einer eigenen API {#a-custom-apis-allowance}
 

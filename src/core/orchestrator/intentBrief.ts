@@ -1,6 +1,7 @@
 import { alreadyAllowedWords, type ServedAllowance } from "@shared/captainAllowances";
 import { folderRefreshWords } from "@shared/folderRefresh";
 import type { HoldOverride } from "@shared/holds";
+import { servedDateTime } from "@shared/i18n/format";
 import { type LiveValidation, validationRevision } from "@shared/liveValidation";
 import { fencedListReminder } from "@shared/outsideData";
 import type { RepoDelivery } from "@shared/repos";
@@ -18,6 +19,7 @@ import { RIGOR_WORDS } from "@shared/vocabulary";
 import { type AppToolWordsMode, appTool, appToolWordsMode } from "../axi/appToolWords";
 import { ANSWER_CARD_AUTHORING, ANSWER_HANDOFF, BASIS_HANDOFF } from "../prompts/cardContract";
 import { BRIEF_CARRIED_LEAD } from "../prompts/choiceCarried";
+import { localTimeZoneName } from "../prompts/timeZone";
 import { RESULT_WORDS, resultText } from "../tasks/taskResult";
 import { holdsReaderData, READER_DATA_LABEL } from "./readerData";
 import { type ReviewHistoryEntry, renderReviewHistory } from "./reviewHistory";
@@ -559,12 +561,31 @@ export function assertDeliverableConstraints(
     );
 }
 
+/**
+ * When a task with the captain's words was filed, in the captain's zone
+ * (INF-9858: a submission resumed the next afternoon read as another
+ * version). Wakes carry no times, so a resumed crewmate reads it here to name
+ * the ask and when it was made. Served text stays English.
+ */
+export function renderFiledAtLine(at: number, zone: string = localTimeZoneName()): string {
+  const when = servedDateTime(at, {
+    timeZone: zone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  // i18n-exempt: served only to the builder model
+  return `This task was filed ${when} (${zone}).`;
+}
+
 /** The effect, not a source change or an answer card, is the approved deliverable. */
 export function renderOperationShapeSection(): string {
   return [
     "Operation shape: the effect is the deliverable. Make the effect named in the goal and check that it took. Commit nothing, push nothing, open no pull request, and stop and report if code must change.",
-    "The captain's words authorize only the effects the goal names. Keychain and signing access, writes outside this task's own project, payments and browser handoffs still ask under their existing consent rules; anything beyond the named effects asks too.",
-    `Your own project's writes go at once. You have no pull request tools and no merge card; ${appTool("check_change")} records the diagnosis of a workflow run you read and reserves its rerun. Show what took effect on a factual note with no settle action, then report the result and its evidence; the first mate closes it done and finished from that evidence. A note stays until the captain presses its Got it, but that press is not proof of success.`,
+    "The captain's own words naming an effect, never a goal standing in for them, are their yes to every step that effect needs, including steps the project's own instructions say to ask the captain before. Keychain and signing access, writes outside this task's own project, payments and browser handoffs still ask under their existing consent rules; anything beyond the named effects asks too.",
+    `Your own project's writes go at once. You have no pull request tools and no merge card; ${appTool("check_change")} records the diagnosis of a workflow run you read and reserves its rerun. Show what took effect on a factual note with no settle action, naming the steps that ran under the captain's ask, then report the result and its evidence; the first mate closes it done and finished from that evidence. A note stays until the captain presses its Got it, but that press is not proof of success.`,
     "Rigor: none - this task delivers an effect, not code through a gate.",
   ].join("\n");
 }
@@ -1160,16 +1181,57 @@ export function basisSectionParts(
  * a reproduction the captain never saw, so whether it is an approved plan
  * is the reviewer's to judge from the card and the choice.
  */
-export function renderReviewedPlanSection(
-  builderKey: string,
-  facts: Pick<
-    BasisBriefFacts,
-    "key" | "title" | "cardFile" | "choice" | "automatic" | "answers" | "carried"
-  >,
-): string {
+export function renderReviewedPlanSection(builderKey: string, facts: ApprovalFacts): string {
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
-  const lines = [
+  return approvalSection(
     `${builderKey} is built on ${facts.key} "${facts.title}". When it is a plan the captain approved, a finding it answers for this very case is settled. Read it with tasks, key ${facts.key}, when a finding turns on it.`,
+    facts,
+    "The captain's latest submitted settings/answers on it:",
+    BRIEF_CARRIED_LEAD,
+  );
+}
+
+/**
+ * The approval an answer is built on (INF-9788 finding 1): an answer task
+ * whose basis is another answer, such as a plan's part that is itself a
+ * plan, reads that answer's card and what the captain chose and sent on it,
+ * never a builder's hand-over or the basis's reports, which it reads with
+ * tasks when its work turns on them.
+ */
+export function renderAnswerBasisSection(facts: ApprovalFacts & { pictures?: string[] }): string {
+  // i18n-exempt: served to the crewmate in its brief, stays English
+  const section = approvalSection(
+    `This work is built on ${facts.key} "${facts.title}". What the captain chose on its card is below; read its reports with tasks, key ${facts.key}, when your work turns on them.`,
+    facts,
+    "The captain's latest submitted settings/answers on it (supersede earlier values):",
+    APPROVAL_WORDS_LEAD,
+  );
+  // i18n-exempt: served to the crewmate in its brief, stays English
+  return facts.cardFile && facts.pictures?.length
+    ? [
+        section,
+        "",
+        "The pictures in that card are files on this machine; open them to see what the captain saw:",
+        ...facts.pictures.map((file) => `- ${file}`),
+      ].join("\n")
+    : section;
+}
+
+type ApprovalFacts = Pick<
+  BasisBriefFacts,
+  "key" | "title" | "cardFile" | "choice" | "automatic" | "answers" | "carried"
+>;
+
+/** A source's saved card, the choice that closed it, its answers and what was sent with it. */
+function approvalSection(
+  opening: string,
+  facts: ApprovalFacts,
+  answersLead: string,
+  carriedLead: string,
+): string {
+  // i18n-exempt: served to a crewmate in its brief, stays English
+  const lines = [
+    opening,
     ...(facts.cardFile
       ? [
           "",
@@ -1179,15 +1241,9 @@ export function renderReviewedPlanSection(
       : []),
     ...(facts.choice ? ["", closedByWords(facts)] : []),
     ...(facts.answers?.length
-      ? [
-          "",
-          facts.automatic
-            ? AUTOMATIC_ANSWERS_LEAD
-            : "The captain's latest submitted settings/answers on it:",
-          ...facts.answers,
-        ]
+      ? ["", facts.automatic ? AUTOMATIC_ANSWERS_LEAD : answersLead, ...facts.answers]
       : []),
-    ...(facts.carried?.length ? ["", BRIEF_CARRIED_LEAD, ...facts.carried] : []),
+    ...(facts.carried?.length ? ["", carriedLead, ...facts.carried] : []),
   ];
   if (lines.some((line) => holdsReaderData(line)))
     lines.push("", fencedListReminder(READER_DATA_LABEL));

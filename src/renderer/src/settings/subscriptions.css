@@ -147,6 +147,24 @@
   overflow-wrap: anywhere;
 }
 
+/* Under a grouped row the name sits past its stop, and the group's rail runs
+   on through the line to the next row's stop. */
+.fm-subs-model-check[data-one-active-line] {
+  --fm-subs-name-start: calc(var(--space-4) + 6px + 14px + 112px + 14px);
+  position: relative;
+  padding-inline-start: calc(var(--fm-subs-name-start) + 24px);
+}
+
+.fm-subs-model-check[data-one-active-line="through"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--fm-subs-name-start) + 6px);
+  width: 2px;
+  top: 0;
+  bottom: 0;
+  background: var(--line-2);
+}
+
 .fm-subs-model-check:is(
   [data-outcome="busy"],
   [data-outcome="signed-out"],
@@ -182,6 +200,128 @@
   justify-content: flex-end;
 }
 
+/* A provider that runs one account at a time, with two or more accounts:
+   one group in the flat list (design skill components/core/OneAtATime).
+   The first row names the provider with its caption, later rows name it
+   dimmed, and a rail joins one stop per account before its name. */
+.fm-subs-cap {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--fg-3);
+}
+
+.fm-subs-cap-inline {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+}
+
+.fm-subs-prov[data-repeat] {
+  color: var(--fg-3);
+  font-weight: 400;
+}
+
+.fm-subs-who-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fm-subs-who[data-one-active-rail] {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+}
+
+/* The rail crosses the row's padding and hairline (9px + 1px) to meet the
+   next row's, from the first stop's middle to the last's. */
+.fm-subs-who[data-one-active-rail]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 6px;
+  width: 2px;
+  top: -10px;
+  bottom: -10px;
+  background: var(--line-2);
+}
+
+.fm-subs-who[data-one-active-rail="first"]::before {
+  top: 50%;
+}
+
+.fm-subs-who[data-one-active-rail="last"]::before {
+  bottom: 50%;
+}
+
+.fm-subs-stop {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 2px solid var(--fg-3);
+  background: var(--bg-1);
+}
+
+.fm-subs-row:hover .fm-subs-stop:not([data-lit]) {
+  background: var(--bg-2);
+}
+
+button.fm-subs-stop {
+  cursor: pointer;
+}
+
+button.fm-subs-stop:hover {
+  border-color: var(--accent);
+}
+
+.fm-subs-stop[data-lit] {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.fm-subs-row[data-not-active] :is(.fm-subs-who-text, .fm-subs-flow) {
+  opacity: 0.62;
+}
+
+/* The switch's one question, under the group's last row. */
+.fm-subs-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--line-1);
+  background: var(--bg-2);
+}
+
+.fm-subs-switch-words {
+  margin: 0;
+  flex: 1 1 320px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--fg-1);
+}
+
+.fm-subs-switch-words > span {
+  display: block;
+  color: var(--fg-2);
+}
+
 .fm-subs-add {
   display: flex;
   align-items: center;
@@ -196,6 +336,9 @@
 @container (max-width: 640px) {
   .fm-subs-model-check {
     padding-inline-start: calc(var(--space-4) + 6px + 14px);
+  }
+  .fm-subs-model-check[data-one-active-line] {
+    --fm-subs-name-start: calc(var(--space-4) + 6px + 14px);
   }
   .fm-subs-row {
     grid-template-columns: 6px minmax(0, 1fr) 28px;
@@ -212,6 +355,21 @@
   }
   .fm-subs-prov-inline {
     display: inline;
+  }
+  .fm-subs-cap-inline {
+    display: block;
+  }
+  /* The meters sit under the name here, so the rail runs on through them
+     and the row clips it at its own edge. */
+  .fm-subs-row[data-one-active] {
+    overflow: clip;
+  }
+  .fm-subs-who[data-one-active-rail]:not([data-one-active-rail="last"])::before {
+    bottom: -100vh;
+  }
+  /* The meters start where the name does, past the stop and its gap. */
+  .fm-subs-row[data-one-active] .fm-subs-flow {
+    padding-inline-start: 24px;
   }
   .fm-subs-who {
     grid-area: who;

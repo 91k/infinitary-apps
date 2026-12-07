@@ -3,7 +3,7 @@ source:
   start:
     "0c94c7b0c508c877"
   "#a-tasks-own-browser":
-    "4ae29374ba9b3d6c"
+    "61545bfb88717a0f"
   "#watch-it-work":
     "5c437ad4a0b07294"
   "#take-control":
@@ -39,6 +39,8 @@ Un achat, une réservation ou toute autre chose qui vous engage reste toujours �
 Le navigateur s’exécute sur l’ordinateur où s’exécute la tâche, et appartient à cette seule tâche.
 Il démarre vide et déconnecté de tout, séparé de votre propre navigateur, si bien qu’il n’utilise jamais les connexions, l’historique ni les mots de passe enregistrés de votre navigateur.
 Quand Google Chrome ou Microsoft Edge est installé sur cet ordinateur, le navigateur de la tâche s’exécute dedans, séparé de la même façon ; sinon, il utilise celui d’Infinitary.
+Sa fenêtre reste réduite, et les images que l’équipier prend de la page ne l’amènent jamais sur votre écran.
+Elle peut apparaître un instant quand un site ouvre une deuxième page, et sous Linux aussi quand le navigateur s’ouvre.
 Rien de ce que demande une page ne s’ouvre dans votre propre navigateur ni dans une autre app.
 
 Le navigateur d’un équipier peut ouvrir :

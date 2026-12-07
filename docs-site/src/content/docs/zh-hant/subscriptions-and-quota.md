@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "749013664cf80dde"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -27,9 +27,11 @@ source:
   "#sign-in-again":
     "8db1c0aa66b73938"
   "#custom-api":
-    "77daca82a3b2677b"
+    "2e1518e1d11daa32"
+  "#your-organizations-certificates":
+    "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -115,7 +117,9 @@ Anthropic 的條款不允許共用登入，其方案限額也以一般的個人�
 登入之前，Infinitary 會顯示 Google 條款的內容：條款允許其他應用程式不加修改地執行 Antigravity；如果 Google 認定某種用法違反條款，可以暫停你的 Antigravity 存取權，你可以提出申訴。
 Antigravity 自己的 Google 登入會將每個帳號登入到 Infinitary 內各自的專用資料夾，與終端機中的 Antigravity 登入分開，因此 Infinitary 絕不會看到你的密碼或權杖。
 你可以連線多個 Antigravity 帳號——每個都必須是你自己的 Google AI 方案——每列只顯示方案等級與你取的名字，從不顯示你的 Google 位址。
-每台電腦同一時間只有一個 Antigravity 帳號處於 **使用中** 狀態，Infinitary 從不自動在帳號之間輪換：隨時可以在其他列的選單中選擇 **設為使用中**，或在使用中帳號額度用盡時點擊切換卡片。
+每台電腦同一時間只有一個 Antigravity 帳號處於目前狀態，Infinitary 從不自動在帳號之間輪換。
+一台電腦有兩個或更多帳號時，設定中的 **智慧等級** 會把它們顯示為標著 **一次一個** 的一組，正在使用的帳號旁邊的圓點亮起，其他帳號顯示 **非目前**。
+要切換，請按另一個帳號的圓點，或在它的選單中選擇 **設為目前** 並確認；也可以在目前帳號額度用盡時點擊切換卡片。
 既有的 Antigravity 帳號會繼續使用終端機的登入，直到你在 Infinitary 顯示的卡片上再登入一次。
 Infinitary 會在啟動時、每隔幾小時以及你在設定中開啟 **智慧等級** 時詢問 Antigravity 你的使用中方案提供哪些 Gemini 模型，不傳送任何訊息，所以 Google 為使用中方案新增的模型會自動出現；其他 Antigravity 列只會在你從其選單選擇 **檢查新模型** 時檢查。
 Antigravity 的 Orchestrator 模型只能在 Antigravity 內使用，因此不包含在內。
@@ -253,8 +257,18 @@ ChatGPT 可以給 Codex 帳號一些已儲存的重設。
 如果你的組織自己執行 AI 伺服器，請在 **新增帳號** 底下選擇 **自訂 API**。
 為它取一個名稱，填入伺服器的位址、需要的話再填入金鑰，以及要使用的模型。
 **從伺服器取得** 會列出伺服器的模型：在 **篩選模型** 輸入文字可縮小清單，按一個模型就能加入，再按一次就能移除，按 **加入顯示的 N 個** 則加入清單顯示的每個聊天模型。
+從清單加入的每個模型都會採用伺服器標明的上下文與輸出大小。當伺服器的模型清單沒有標明任何大小時（例如 LiteLLM 伺服器），Infinitary 還會讀取一次 LiteLLM 的模型資訊來取得大小；你輸入的大小一律優先。
+當伺服器完全沒有提供大小時，若模型的推理設定檔在目錄中列出了大小，就會顯示 **使用這些大小**，按下即可填入兩項，之後仍可修改；你的伺服器本身的上限可能低於目錄中的數值。
 **儲存** 會在船員能使用之前檢查每個模型。
 接著你可以在 **模型** 看板上，選擇船員是否使用這些模型。
+
+### 你組織的憑證 {#your-organizations-certificates}
+
+如果你組織的伺服器使用組織自己的憑證授權單位簽發的憑證，**儲存** 會提示無法驗證伺服器的憑證，並顯示 **組織憑證**。
+在那裡選擇你組織的 CA 憑證檔案：`.pem`、`.crt` 或 `.cer` 檔案，包括 Windows 匯出的二進位格式。
+Infinitary 會列出檔案中的每個 CA 憑證，並說明它排除的每個憑證：伺服器自己的憑證、已過期的憑證或重複的副本。
+勾選 **我核准這些憑證只用於這個私人連線** 並按 **儲存**：只有列出的 CA 憑證會被儲存，也只有這個連線信任它們。
+如果檔案被拒絕，欄位下方的一行會說明原因，例如檔案中含有私密金鑰，或它是 PKCS #7 憑證包。
 
 ### 你自己伺服器上的推理 {#reasoning-on-your-own-server}
 
@@ -266,6 +280,9 @@ ChatGPT 可以給 Codex 帳號一些已儲存的重設。
 選擇 **模型預設 · 不傳送任何設定** 可略過尋找。選擇它或未找到設定時，Infinitary 都不會傳送推理設定。
 這時 **模型** 看板會把它的推理顯示為 **模型預設**：模型是否推理由它的伺服器決定。
 如果 **儲存** 時看到模型仍在推理，它那一行會顯示 **自行推理**。
+
+**快取保留** 只提供模型的通訊協定和 **推理設定檔** 允許的選項，下方的一行會說明其他選項為何無法使用。
+在 Chat Completions 或 Responses 上，**短** 和 **長** 需要在該協定上快取的設定檔，不過伺服器仍可能自行快取；在 Anthropic Messages 上，**長** 需要支援一小時快取的設定檔；所選設定檔缺少某個選項時，也會說明。
 
 ### 自訂 API 的額度 {#a-custom-apis-allowance}
 

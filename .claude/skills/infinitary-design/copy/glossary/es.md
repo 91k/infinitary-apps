@@ -126,6 +126,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | plan | plan | |
 | plugin, extension (never said) | panel | |
 | Point at | Señalar | The button; in a sentence "señálala". |
+| polkit authentication agent (Linux, the desktop program that asks for the password) | agente de autenticación de polkit | The technical name Linux guides use; never an AI agent. |
 | port (a computer's SSH port) | puerto | "su puerto si no es el 22". |
 | PR #N | PR #N | Stays as it is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difícil / Normal / Simple, Dificultad | How hard the task is, never a reasoning word. |

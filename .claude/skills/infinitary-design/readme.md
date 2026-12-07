@@ -84,6 +84,7 @@ The product feeling: **calm, peaceful, confident, futuristic, a bit of space-tra
   A control-only computer stays in Devices, and a known other user on the computer where the first mate lives belongs to the home cluster.
   The crew layer is the window, drawn under the rails, their panels, the cards and the message box, and nothing in the app moves for it; the whole scene, the first mate included, fits the room the expanded side panels leave and slides into it, shrinking at rest only when the window is shorter than it or that room narrower.
   The bare stage pans and zooms up to full size without scroll bars; its keyboard browsing outline follows the room.
+  The pointer stays the arrow at rest and shows the closed hand only while a drag pans the scene.
   The home animation stays unchanged in both single- and multi-computer scenes; a remote spark flies one smooth path from the first mate to its slot, taking about a second across the stage, a finished remote crewmate comes home the same way, and neither the black hole's rush, a warp, a supernova nor a meteor's light ever reaches a remote cluster.
   More than six computers use a keyboard-reachable paged overview with home on every page, never a work limit; every glyph remains keyboard-inspectable even when its model name is hidden.
   Geometry and the live placement projection are owned by `docs/crew-orbits.md`.
@@ -103,6 +104,7 @@ The product feeling: **calm, peaceful, confident, futuristic, a bit of space-tra
 - **Subscriptions** - users add AI subscriptions (Claude, Codex, Grok, Kimi Code, Copilot, OpenCode Go) and connect OpenRouter with a browser sign-in or API key.
   The app discovers each subscription's models; you place them in four slots - premium, high, medium, low - and a starter placement is filled in when a subscription connects; it routes tasks by slot and remaining quota.
   Users can override model choice.
+  In Settings → Intelligence a provider that runs one account at a time draws its accounts as one group with a rail and one lit stop (`components/core/OneAtATime.prompt.md`).
 - **Where your projects live** - the app's own sign-ins to the places projects live (GitHub, GitHub Enterprise and GitLab), and each other computer's own GitHub sign-in, all in Settings -> Integrations (`components/projects/ForgeRow`, `components/integrations/IntegrationRow`): a chip row and a browser-code aside like the subscriptions'; Settings -> Projects holds no sign-in.
 - **Runbooks** - Settings → Runbooks sits immediately after Intelligence, with the same visibility rules.
   Built in lists Common workflows, Delivery judgment, Testing rules, Rigor levels, Commit and PR naming, Programs, Casual projects, Lessons, Batched pull requests, then Computer cleanup; Yours lists added and personal runbooks, including unreadable folders with their reason and no switch.
@@ -119,6 +121,7 @@ The product feeling: **calm, peaceful, confident, futuristic, a bit of space-tra
   A line opens the project's own page: Back, its heading, a Project box with its Name, and one Repositories panel whose top edge is a strip of tabs, one per repository, with Add a repository after the last, holding the chosen repository's Changes, Tasks and Details (`components/projects/ProjectPage`, `components/projects/ProjectRepositories`).
 - **Projects folder** - one line under Add project, at the foot of the Projects list box (`components/projects/ProjectsFolder`): the folder the first mate clones into and starts new projects in, chosen with the system's folder picker, "default" while it is the app's own.
   Projects already set up never move.
+- **A project at a glance** - every task key the window draws is two links, its project part and its number part (`components/core/TaskKey`, "Two parts"): resting on the project part opens the project's summary, with its name, its pill's counts and its repositories (`components/projects/ProjectSummary`).
 - **Devices** (captain's picks on FI3-681 and FI3-682, 2026-10-03; pairing's rules are the app's `docs/devices.md`) - the first mate lives on one computer, and the person adds their other computers once.
   Any added computer can control that first mate while Infinitary is open on it - the same cards, feed, Tasks and conversation, keeping no record - and can run the work of a project set to run on it, with sign-ins of its own.
   Running as another user on this computer runs work with sign-ins of its own, and controls the first mate only once the first mate moves there.

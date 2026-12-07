@@ -9,7 +9,7 @@ source:
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "749013664cf80dde"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -27,9 +27,11 @@ source:
   "#sign-in-again":
     "8db1c0aa66b73938"
   "#custom-api":
-    "77daca82a3b2677b"
+    "2e1518e1d11daa32"
+  "#your-organizations-certificates":
+    "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -115,7 +117,9 @@ Mientras funciona con Antigravity, tu primer oficial no lee Gmail, Calendar ni o
 Antes de iniciar sesión, Infinitary muestra lo que dicen los términos de Google: permiten que otra app ejecute Antigravity sin cambios, y si Google decide que un uso incumple sus términos, puede suspender tu acceso a Antigravity, y puedes apelar.
 El propio inicio de sesión de Google de Antigravity conecta cada cuenta en su propia carpeta dentro de Infinitary, separada del inicio de sesión de Antigravity de tu terminal, así que Infinitary nunca ve tu contraseña ni tus tokens.
 Puedes conectar más de una cuenta de Antigravity —cada una debe ser tu propio plan de Google AI— y cada fila muestra el nivel del plan y el nombre que le des, nunca tu dirección de Google.
-Solo una cuenta de Antigravity está **Activa** a la vez en cada computadora, e Infinitary nunca rota entre cuentas por sí solo: elige **Activar** en el menú de otra fila en cualquier momento o haz clic en la tarjeta de cambio cuando se agote la cuenta activa.
+Solo una cuenta de Antigravity está activa a la vez en cada computadora, e Infinitary nunca rota entre cuentas por sí solo.
+Cuando una computadora tiene dos o más, **Inteligencia** en Configuración las muestra como un solo grupo marcado **una a la vez**, con un punto encendido junto a la cuenta en uso y **no activa** en las demás.
+Para cambiar, pulsa el punto de otra cuenta o elige **Hacer activa** en su menú y confirma, o haz clic en la tarjeta de cambio cuando se agote la cuenta activa.
 Las cuentas de Antigravity existentes siguen usando el inicio de sesión de tu terminal hasta que inicies sesión una vez más en la tarjeta que muestra Infinitary.
 Infinitary le pregunta a Antigravity qué modelos de Gemini ofrece tu plan activo al iniciarse, cada pocas horas y cuando abres **Inteligencia** en Configuración, sin enviar ningún mensaje, así que un modelo que Google añade a tu plan activo aparece por sí solo; las demás filas de Antigravity se comprueban cuando eliges **Buscar nuevos modelos** en su menú.
 Los modelos Orchestrator de Antigravity se omiten porque solo funcionan dentro de Antigravity.
@@ -253,8 +257,18 @@ Tu primer oficial también te lo pide en una tarjeta, que nombra la computadora 
 Si tu organización tiene su propio servidor de IA, elige **API personalizada** en **Agregar cuenta**.
 Dale un nombre, la dirección del servidor, una clave si la necesita y los modelos que usar.
 **Obtener del servidor** muestra los modelos del servidor: escribe en **Filtrar modelos** para acotar la lista, pulsa un modelo para agregarlo o vuelve a pulsarlo para quitarlo, o pulsa **Agregar N mostrados** para agregar cada modelo de chat que muestra la lista.
+Cada modelo que agregas desde la lista toma los tamaños de contexto y de salida que indica el servidor. Cuando su lista de modelos no indica ninguno, como ocurre con un servidor LiteLLM, Infinitary también lee una vez la información de modelos de LiteLLM para obtener los tamaños; un tamaño que escribas siempre se mantiene.
+Cuando el servidor no indica ningún tamaño, un modelo cuyo perfil de razonamiento los indica en el catálogo ofrece **Usar estos tamaños**, que rellena ambos para que los cambies; los límites de tu servidor pueden ser menores que los del catálogo.
 **Guardar** comprueba cada modelo antes de que tu tripulación pueda usarlo.
 Luego eliges en el tablero **Modelos** si tu tripulación usa estos modelos.
+
+### Los certificados de tu organización {#your-organizations-certificates}
+
+Si el servidor de tu organización usa un certificado de su propia autoridad de certificación, **Guardar** indica que no se pudo verificar el certificado del servidor y muestra **Certificados de la organización**.
+Elige ahí el archivo del certificado de CA de tu organización: un archivo `.pem`, `.crt` o `.cer`, también en la forma binaria que exporta Windows.
+Infinitary muestra cada certificado de CA del archivo y nombra cada certificado que deja fuera: el certificado propio de un servidor, uno caducado o una segunda copia.
+Marca **Apruebo estos certificados solo para esta conexión privada** y pulsa **Guardar**: solo se guardan los certificados de CA de la lista, y solo esta conexión confía en ellos.
+Si el archivo se rechaza, la línea bajo el campo dice por qué, por ejemplo una clave privada en el archivo o un paquete PKCS #7.
 
 ### Razonamiento en tu propio servidor {#reasoning-on-your-own-server}
 
@@ -266,6 +280,9 @@ Si ninguna respuesta muestra que el ajuste cambia el razonamiento del modelo, co
 Elige **El del modelo · no se envía nada** para saltar la detección. Si lo eliges o no se encuentra ningún ajuste, Infinitary no envía ninguno.
 El tablero **Modelos** muestra entonces su razonamiento como **El del modelo**: el modelo razona, o no, según decida su servidor.
 Si **Guardar** ve que el modelo razona de todos modos, su línea muestra **Razona por su cuenta**.
+
+**Retención de caché** ofrece solo las opciones que permiten el protocolo del modelo y su **Perfil de razonamiento**, y una línea debajo dice por qué las demás están desactivadas.
+En Chat Completions o Responses, **Corta** y **Larga** necesitan un perfil que use caché ahí, aunque el servidor puede usar caché por su cuenta; en Anthropic Messages, **Larga** necesita un perfil con caché de una hora; un perfil elegido al que le falta una opción lo dice.
 
 ### La asignación de una API personalizada {#a-custom-apis-allowance}
 

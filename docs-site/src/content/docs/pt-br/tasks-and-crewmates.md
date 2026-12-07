@@ -3,13 +3,13 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "dd7d3b13d856fb59"
+    "efaed21c967abc09"
   "#the-mark-beside-each-task":
     "5aef6f4313035048"
   "#the-task-board":
     "dcf26d19e2edd05a"
   "#a-tasks-card":
-    "ac9c598709816259"
+    "997a51cc0eb237c2"
   "#a-task-split-into-parts":
     "426aecd18febc4fa"
   "#tags":
@@ -44,6 +44,7 @@ Tarefas, à direita da janela, lista suas tarefas conforme onde cada uma está:
 - **Aguardando você**: um cartão da tarefa precisa da sua decisão.
 - **Trabalhando**: um tripulante está nela agora.
   Uma tarefa que só outra pessoa pode mover, como os mantenedores de outro projeto, aparece por último em **aguardando outras pessoas**, e uma que você adiou até dizer aparece em **adiado por você**; nenhuma conta como trabalhando.
+  Uma tarefa que você adiou sai de **adiado por você** assim que volta a trabalhar por conta própria.
 - **Na fila**: ela começa sozinha assim que aquilo que ela aguarda estiver concluído, como outra tarefa.
 - **Backlog**: ela espera você iniciá-la.
   Pressione **Iniciar** na linha dela quando quiser que ela comece.
@@ -118,7 +119,7 @@ Embaixo do título fica uma fileira de abas:
 
 - **Info**: o que você pediu, onde ela está, as etiquetas dela e como ela é entregue.
 - **Cartões**: os cartões que a tarefa mostrou a você, com a quantidade.
-- **Arquivos**: cada arquivo, imagem, gravação e clipe de som dos cartões da tarefa, cada um uma vez, com a quantidade. Salve ou abra os arquivos, salve todos de uma vez e abra as imagens e gravações no visualizador de imagens.
+- **Arquivos**: cada arquivo, imagem, gravação e clipe de som dos cartões da tarefa, cada um uma vez, com a quantidade. Salve ou abra os arquivos, salve todos de uma vez e abra as imagens e gravações no visualizador de imagens. Um arquivo que é um PDF, uma gravação, uma imagem ou um som tem **Ver**, que o abre no visualizador do próprio app.
 - **Atividade**: cada linha que a tarefa escreveu, em ordem.
 - **Tripulante**: a conversa do próprio tripulante, linha por linha, enquanto ele trabalha.
 - **Navegador**: uma página que o tripulante abriu no próprio navegador, quando ele tem uma.

@@ -137,6 +137,7 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | plan | gói | The word on a subscription bill. |
 | plugin, extension (never said) | bảng | |
 | Point at | Chỉ vào | The button; "chỉ vào đó" in a sentence. |
+| polkit authentication agent (Linux, the desktop program that asks for the password) | tác nhân xác thực polkit | The technical name Linux guides use; never an AI agent. |
 | port (a computer's SSH port) | cổng | "cổng, nếu khác 22". |
 | PR #N | PR #N | Kept as is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Cao cấp / Khó / Thường / Đơn giản, Độ khó | How hard the task is, never a reasoning word. |

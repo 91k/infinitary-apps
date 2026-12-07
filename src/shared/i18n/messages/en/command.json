@@ -239,8 +239,8 @@
   "commandUsageUnitWords": "tokens, cost, dollars, estimate",
   "commandUsageWrapped": "Open Wrapped",
   "commandUsageWrappedWords": "wrapped, share, picture, year in review, post",
-  "commandViewerSavePicture": "Save the picture",
-  "commandViewerSavePictureWords": "download, picture, image, viewer",
+  "commandViewerSavePicture": "Save what the viewer shows",
+  "commandViewerSavePictureWords": "download, picture, image, file, pdf, video, viewer",
   "commandWhatsNewShow": "Show what's new",
   "commandWhatsNewShowWords": "release, notes, changes, version"
 }

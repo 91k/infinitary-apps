@@ -795,6 +795,7 @@ describe("a task that runs on a computer that runs work", () => {
       const ledger = new PlacedLedger(crewmatePlacedDir(home.paths, taskId));
       const lastEnd = ledger.place().ended;
       let terminalSeq: number | undefined;
+      let firstStarted: number | undefined;
       let nextStarted: number | undefined;
       let joinedEnded: number | undefined;
       let finishingJoined = false;
@@ -806,11 +807,14 @@ describe("a task that runs on a computer that runs work", () => {
       ) => {
         if (channel !== "inf:work:events") return answer(device, channel, request);
         const { events, ...rest } = request as { task: string; events: PlacedEventRecord[] };
-        if (consecutive && finishingJoined) {
+        if (consecutive) {
+          const finishing = finishingJoined;
           const accepted = await answer(device, channel, request);
           for (const { seq, event } of events) {
-            if (event.type === "turn_ended") joinedEnded ??= seq;
-            if (event.type === "continuation_started") nextStarted ??= seq;
+            if (finishing && event.type === "turn_ended") joinedEnded ??= seq;
+            if (event.type !== "continuation_started") continue;
+            if (finishing) nextStarted ??= seq;
+            else firstStarted ??= seq;
           }
           return accepted;
         }
@@ -896,6 +900,10 @@ describe("a task that runs on a computer that runs work", () => {
           return;
         }
         if (consecutive) {
+          // The worker's outbox may still hold the racing continuation's start:
+          // the home takes it before the joined turn ends, so the next start
+          // the spy reads is the one after that turn.
+          await expect.poll(() => firstStarted).toBeDefined();
           finishingJoined = true;
           claude.finishTurn("The checks passed.", "running-before-replay");
           await expect.poll(() => nextStarted).toBeDefined();

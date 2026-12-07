@@ -124,6 +124,7 @@ The plural forms are "one", "many" and "other"; "many" repeats the "other" wordi
 | picture | imagem | |
 | plan | plano | |
 | Point at | Apontar para | The button; "aponte para ela" in a sentence. |
+| polkit authentication agent (Linux, the desktop program that asks for the password) | agente de autenticação do polkit | The technical name Linux guides use; never an AI agent. |
 | port (a computer's SSH port) | porta | "a porta, se não for a 22". |
 | PR #N | PR #N | Stays as it is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difícil / Normal / Simples, Dificuldade | How hard the task is, never a reasoning word. |

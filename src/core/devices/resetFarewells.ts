@@ -14,6 +14,7 @@ import {
   withResetRemoval,
   writeResetRemovals,
 } from "../reset/removals";
+import { socketPeerAddress } from "../tailscale/callerTag";
 import { farFolderArgs, REMOVE } from "./farSystems";
 import { hostTrustSshOptions, knownHostsLine } from "./hostTrust";
 import { peerPin } from "./identity";
@@ -151,7 +152,7 @@ export class ResetFarewells {
       admit: (request: IncomingMessage) => {
         const admitted = paired.admit(request);
         const settle = (device: PairedDevice | null) => {
-          if (!device) this.refused(peerPin(request.socket), request.socket.remoteAddress);
+          if (!device) this.refused(peerPin(request.socket), socketPeerAddress(request.socket));
           return device;
         };
         return admitted instanceof Promise ? admitted.then(settle) : settle(admitted);
@@ -173,7 +174,8 @@ export class ResetFarewells {
    * such as a computer's join probe, is shown the first mate's own key again.
    */
   noticed(socket: TLSSocket, servedCert: string): void {
-    const address = socket.remoteAddress ? plain(socket.remoteAddress) : undefined;
+    const peer = socketPeerAddress(socket);
+    const address = peer ? plain(peer) : undefined;
     if (!address) return;
     const pin = peerPin(socket);
     const found = pin ? this.find(pin) : undefined;

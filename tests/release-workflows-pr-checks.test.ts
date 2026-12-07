@@ -276,6 +276,8 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
     gated.push(criticalPath, skips, windowMethods, windowSkips);
     // The setup and code checks a branch built on a batch's version skips
     // (the case after next), which every other change runs.
+    const tailscaleTest = gate.find((step) => step.name === "Test built-in Tailscale helper");
+    expect(tailscaleTest).toBeDefined();
     const setup = gate.filter(
       (step) =>
         [
@@ -284,12 +286,14 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
           "./.github/actions/electron-download",
         ].includes(step.uses ?? "") ||
         step.uses?.startsWith("actions/setup-node@") ||
+        step.uses?.startsWith("actions/setup-go@") ||
+        step === tailscaleTest ||
         ["pnpm install --frozen-lockfile", "pnpm typecheck", "pnpm check"].includes(step.run ?? ""),
     );
     // Each job sets up and installs on its own; the code checks job alone
-    // runs the typecheck and the lint.
+    // runs the typecheck, the lint, and the Go Tailscale helper tests.
     // The browser gate also sets up the hosted cache after it selects an install.
-    expect(setup).toHaveLength(5 * (BRANCH_CHECK.length + 2) + 3);
+    expect(setup).toHaveLength(5 * (BRANCH_CHECK.length + 2) + 5);
     gated.push(...setup);
     for (const [id, job] of Object.entries(ci.jobs)) {
       // INF-5493, INF-8593: the parts past the ones that start at once alone
@@ -396,6 +400,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
         "pnpm build",
         "pnpm check",
         "pnpm typecheck",
+        tailscaleTest?.run,
         ...(change
           ? [
               count?.run,

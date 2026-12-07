@@ -1214,6 +1214,16 @@ describe("operations deliverable", () => {
     expect(renderOperationShapeSection()).toContain("stop and report if code must change");
     expect(renderOperationShapeSection()).toContain("Keychain and signing access");
   });
+  // INF-9858, the captain: "i already said to submit it - that's my consent for all
+  // these subsequent must-have actions".
+  it("takes the captain's words as yes to every step the effect needs, and names them", () => {
+    const section = renderOperationShapeSection();
+    expect(section).toContain(
+      "The captain's own words naming an effect, never a goal standing in for them, are their yes to every step that effect needs, including steps the project's own instructions say to ask the captain before.",
+    );
+    expect(section).not.toContain("authorize only the effects the goal names");
+    expect(section).toContain("naming the steps that ran under the captain's ask");
+  });
   it("refuses conflicting declarations, including read-only folder work", () => {
     expect(() =>
       parseSpawnIntent({

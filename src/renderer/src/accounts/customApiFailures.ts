@@ -1,12 +1,14 @@
 import {
+  CUSTOM_API_MAX_CERTIFICATES,
   CUSTOM_TOKEN_FAILURE,
   type CustomApiAnswer,
   type CustomApiFailureCategory,
+  type CustomCertificateRefusal,
   type CustomNetworkMode,
   customNetworkLabel,
 } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
-import { formatList } from "@shared/i18n/format";
+import { formatList, formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 
 /** Where a failure is told: beside the field at fault, on a model's row, or above Save. */
@@ -56,6 +58,22 @@ export type FailureContext = {
   reason?: string;
   /** The computer that reads the address, as the form names it. Absent, this Mac. */
   who?: string;
+  /** `certificate-policy`: why the chosen certificate file was refused whole. */
+  certificate?: CustomCertificateRefusal;
+};
+
+const CERTIFICATE_REFUSAL: Record<CustomCertificateRefusal, () => string> = {
+  unreadable: () => m.accountsCustomApiCertificateRefusedUnreadable(),
+  "private-key": () => m.accountsCustomApiCertificateRefusedPrivateKey(),
+  pkcs7: () => m.accountsCustomApiCertificateRefusedPkcs7(),
+  "server-only": () => m.accountsCustomApiCertificateRefusedServerOnly(),
+  expired: () => m.accountsCustomApiCertificateRefusedExpired(),
+  "too-many": () =>
+    m.accountsCustomApiCertificateRefusedTooMany({
+      count: formatNumber(CUSTOM_API_MAX_CERTIFICATES),
+    }),
+  duplicate: () => m.accountsCustomApiCertificateRefusedDuplicate(),
+  "too-large": () => m.accountsCustomApiCertificateTooLarge(),
 };
 
 /** The words that show a person's exception for an address, on its line and its connection. */
@@ -210,7 +228,9 @@ export function placeCustomApiFailure(
     case "certificate-policy":
       return {
         at: "certificates",
-        text: m.accountsCustomApiCertificatePolicy(),
+        text: context.certificate
+          ? CERTIFICATE_REFUSAL[context.certificate]()
+          : m.accountsCustomApiCertificatePolicy(),
       };
     case "rate-limit":
       return {

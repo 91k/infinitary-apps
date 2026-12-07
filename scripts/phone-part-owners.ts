@@ -52,6 +52,13 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     "ios/Infinitary/InfinitaryApp/Notices/swift-certificates-NOTICE.txt",
     "ios/Infinitary/InfinitaryApp/Notices/swift-crypto-LICENSE.txt",
     "ios/Infinitary/InfinitaryApp/Notices/swift-crypto-NOTICE.txt",
+    "ios/Infinitary/InfinitaryApp/Notices/libtailscale-LICENSE.txt",
+    "ios/Infinitary/InfinitaryApp/Notices/libtailscale-NOTICE.txt",
+    "ios/Infinitary/InfinitaryKit/Sources/CLibtailscale/include/tailscale.h",
+    "ios/Infinitary/InfinitaryKit/Sources/CLibtailscale/shim.c",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneTailscale.swift",
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/ReadOnlySession+Dial.swift",
+    "ios/Infinitary/InfinitaryApp/LibtailscaleBackend.swift",
     "ios/Infinitary/InfinitaryApp/PhoneAppearance.swift",
     // INF-6888's part 3: the chosen color theme every part's window carries, and the Theme tiles in Settings.
     "ios/Infinitary/InfinitaryApp/PhoneColorTheme.swift",
@@ -163,6 +170,13 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   { parts: ["cards-carried"], files: ["tests/helpers/phoneCarried.ts"] },
   // The made-up computer the first screen offers, which only the sample part opens.
   { parts: ["sample"], files: ["ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneSample.swift"] },
+  // INF-9620 part 2: embedded Tailscale UI section, build script, tests, and stand-in journey.
+  { parts: ["tailscale"], files: [
+    "ios/Infinitary/InfinitaryApp/PhoneTailscaleSection.swift",
+    "ios/Infinitary/InfinitaryUITests/PhoneJourney+Tailscale.swift",
+    "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/PhoneTailscaleTests.swift",
+    "scripts/build-phone-tailscale.sh",
+  ] },
   // INF-7521's plan, parts 2 and 3: the sent-rows part's pictures and pastes on the test home.
   { parts: ["sent-rows"], files: ["tests/helpers/phoneSentRows.ts"] },
   // INF-2820 pieces 2 and 3: the project-filter parts' three projects on the test home, and south-pier's later cards.

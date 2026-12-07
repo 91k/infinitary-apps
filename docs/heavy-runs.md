@@ -54,6 +54,7 @@ The lapse is in memory only, so after a restart a lapsed hold is an ordinary wai
 
 A nested wrapper carries `INFINITARY_LOAD_HOLD` and reuses the outer declaration only when the app verifies the same task and process group.
 A nested demand larger than the outer declaration refuses before starting its program, naming both declarations and the processors and MiB the outer run must declare at least.
+A command that takes its own place in the line, as some projects' checks do, therefore rides any outer declaration around it, so the served words tell a crewmate to run such a command bare, as its project's documents name it, rather than wait for a larger outer declaration.
 A disconnected or revoked command cannot start a new program; a living, already admitted group keeps its memory growth reservation and any unconfirmed processor startup charge.
 An app restart refuses the old command keys, but restores the reservations of living groups before admitting new work.
 
@@ -143,6 +144,7 @@ The runbook owns that procedure, not the pressure wake: disabling it withdraws t
 It starts off on a fresh install (`docs/runbooks.md`, "Built-ins"), so there a warning still writes its Activity line and wakes the first mate with the same facts, and the first mate has no cleanup look to offer.
 It offers at most one card per warning ID and reuses an open offer or look there; after an answer, a new offer needs a new warning ID, and a warning's end takes down an offer nobody answered.
 The no-project look follows the bundled `computer-cleanup` skill: measured ownership, one card of finished-task leftovers and unowned programs with stopping costs, and only explicit picks stopped after identity checks.
+Its process readings know a program by its number, parent, start time, short name (on Linux, its program file) and working folder, and never ask for its arguments or environment, which can hold a token or key that nothing removes from the look's session once printed; `src/core/runbooks/cleanupProcessReads.integration.test.ts` runs every process read the two cleanup skills name against programs that hold tokens in their name, arguments and environment.
 Open tasks and CI are named, never offered; unowned programs are never recommended.
 Recorded close outcomes are leads, never proof of current liveness, ownership or memory use.
 The registered soft hold `load-line` passes only through the existing recorded captain override; the command has no bypass flag.
@@ -151,7 +153,12 @@ The registered soft hold `load-line` passes only through the existing recorded c
 
 When a disk reading is ready, the resource sampler adds free and total space on the distinct volumes that hold the app's data, work and task folders.
 While the crew and resource views are idle, the home asks for disk facts alone every five seconds, including on paired computers that support the disk-only order.
-The disk watch terminates stalled discovery processes and reuses their slots after they exit; previously readable roots retain separate slots.
+The disk watch reads each volume once per reading: the first listed folder on a volume is read on a thread of its own, and every other folder its last reading placed on that volume reuses that reading with no process or thread.
+A folder not yet placed on a volume goes to one discovery process per reading, a separate process the watch terminates after two seconds when a folder blocks it.
+The folder that blocked waits for the 30-second recheck and goes last in it, and the folders listed after it go to discovery again at the next reading.
+A folder a discovery process is stuck on goes to no other process until that process exits, and at most four processes stuck past their termination are kept before discovery waits for one to exit; a discovery that could not start leaves its folders to the next reading.
+A missing folder is remembered as missing and, like every folder another folder's reading stands for, read again by discovery every 30 seconds; a volume's first folder that vanishes, moves or stops answering has its volume's other folders read again at the next reading.
+On a Mac, the floor pause below reads through the same reader, and a scan and a warning reading at the same moment share one reading.
 A volume is filling when both the five-minute and one-minute rates would fill it within two hours and at least 1 GiB disappeared in five minutes.
 A volume under 20 GiB is low even when it is steady.
 A missing reading is unknown, not clear.

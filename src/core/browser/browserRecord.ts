@@ -16,12 +16,13 @@ import type {
 import { hideKeys } from "../keyFormats";
 import type { ConnectionGuardHandle, GuardRefusal } from "./connectionGuard";
 import type { CrewmateCommands } from "./crewmateCommands";
-import { originKey } from "./destinations";
+import { originKey, type pageBlock } from "./destinations";
 import type { PageDiagnostics } from "./diagnostics";
 import type { OutlineOptions, RefBook } from "./outline";
 import type { PageNotices } from "./pageNotices";
 import type { ProjectServer } from "./projectServer";
 import type { SavedSignInGrants } from "./savedSignInGrants";
+import type { SiteAsks } from "./siteAsks";
 import type { BrowserReturned, TaskBrowsersOptions } from "./taskBrowsers";
 
 /**
@@ -167,9 +168,10 @@ export type Browser = {
 export type HandBack = { notice: string; note: string; returned: BrowserReturned };
 
 /**
- * What the task browsers' owners share: `CrewmateCommands`, `PageActions`
- * and `SavedSignInGrants` each hold this one typed view of `TaskBrowsers`,
- * and reach its browsers, its lifecycle and each other through it.
+ * What the task browsers' owners share: each of them, such as
+ * `CrewmateCommands`, `SavedSignInGrants` or `BrowserControl`, holds this one
+ * typed view of `TaskBrowsers`, and reaches its browsers, its lifecycle and
+ * the others through it.
  */
 export type BrowsersCore = {
   readonly options: TaskBrowsersOptions;
@@ -206,8 +208,12 @@ export type BrowsersCore = {
     kept: boolean,
     url: string,
   ): Promise<HostLoadOutcome | undefined>;
-  /** The browser goes; with a reason the captain keeps reading why. */
-  stop(taskId: string, why?: TaskBrowserStop): void;
+  /**
+   * The browser goes; with a reason the captain keeps reading why. `returned`: Return
+   * control of a page opened by the captain's own click, which leaves the
+   * signed-in sites the task may use as they were.
+   */
+  stop(taskId: string, why?: TaskBrowserStop, returned?: boolean): void;
   /** The page the crewmate's commands, the captain's input and every view go to. */
   select(taskId: string, browser: Browser, entry: PageEntry): void;
   /** Take a page another page opened off the browser. */
@@ -226,8 +232,15 @@ export type BrowsersCore = {
   readSites(taskId: string): Promise<void>;
   /** One click or resize at a time per browser, in the order they came. */
   steadily<T>(browser: Browser, run: () => Promise<T>): Promise<T>;
+  /** A new page's book of refs, numbered after every book its task has had in this run. */
+  newBook(taskId: string): RefBook;
+  /** Why a page's own address is refused, the current page's unless named; nothing otherwise. */
+  pageBlockOf(browser: Browser, entry?: PageEntry): ReturnType<typeof pageBlock>;
+  /** The captain's Open over http allowances go, and every connection carried for one ends. */
+  endHttp(browser: Browser): void;
   readonly commands: CrewmateCommands;
   readonly grants: SavedSignInGrants;
+  readonly asks: SiteAsks;
 };
 
 /**
@@ -257,6 +270,10 @@ export const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six",
 
 export function quoted(text: string): string {
   return JSON.stringify(text);
+}
+
+export function sameSize(a: HostBrowserViewport, b: HostBrowserViewport): boolean {
+  return a.width === b.width && a.height === b.height;
 }
 
 /** The host and port an address names: the site the captain reads. */

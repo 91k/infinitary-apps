@@ -6,8 +6,14 @@ import ts from "typescript";
  * INF-9437's audit, the captain's pick "4. Capped two-hop reach, replacing reactive rows":
  * also select an unedited test file that imports a module importing a changed file,
  * when at most this many test files import that middle module.
+ *
+ * Tuned by replay (INF-9787's fix 6): over 197 branch-check heads, middle modules with 26 to 40
+ * test importers added about 4% of the selected tests' measured seconds and no known catch.
+ * The widest catch two-hop reach owns, src/shared/providers.ts reaching the Claude classifier
+ * test, goes through a middle module with 20 test importers; 25 leaves room for a few more.
+ * A catch whose middle module grows past this cap needs a contract row below.
  */
-export const TWO_HOP_IMPORTER_CAP = 40;
+export const TWO_HOP_IMPORTER_CAP = 25;
 
 export const VITEST_FILE = /^(src|tests)\/.+\.test\.tsx?$/;
 
@@ -101,6 +107,13 @@ const CONTRACT_DEPENDENCIES: ReadonlyArray<{
   {
     owns: (path) => path.startsWith("scripts/"),
     readers: ["tests/release-workflows-alpha-cut.test.ts"],
+  },
+  // The Claude session contract runs the co-released client through
+  // tests/e2e/mockClaudeClient.ts, which loads the provider catalog: a hub
+  // over TWO_HOP_IMPORTER_CAP (28 test importers).
+  {
+    owns: (path) => path === "src/shared/providers.ts",
+    readers: ["src/core/claude/claudeSession.contract.integration.test.ts"],
   },
   // The publication tests pin putIn's exact arguments, through the forge
   // barrel (a hub over TWO_HOP_IMPORTER_CAP) and tests/helpers/prCiHarness.ts.

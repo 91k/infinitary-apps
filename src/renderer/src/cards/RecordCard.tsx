@@ -45,7 +45,7 @@ import { RecordTags } from "./RecordTags";
 import { recordPillToneOf } from "./recordFooter";
 import { useStageRole } from "./SurfaceReveal";
 import { TaskFilesView } from "./TaskFilesView";
-import { KeyedText } from "./TaskKey";
+import { KeyedText, RecordTaskKey } from "./TaskKey";
 import { TaskTabStrip } from "./TaskTabStrip";
 import { taskKeyGesture, useTaskLinks } from "./taskLinks";
 import { taskTabFactsOf } from "./taskTabs";
@@ -399,6 +399,7 @@ export function RecordCard({
           reading={facts?.status ?? null}
           pillTone={shown ? recordPillToneOf(shown) : "neutral"}
           taskKey={meta || null}
+          keyLink={shown?.key ? <RecordTaskKey task={shown} /> : undefined}
           title={facts?.title ?? ""}
           pin={
             shown?.key

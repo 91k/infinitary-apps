@@ -171,6 +171,8 @@ export const PHONE_PARTS = [
   // INF-7521's plan, parts 2 and 3: what the captain sent, small in each place the phone draws it and large in its
   // viewer, as reads of each picture are held back, fail or find its saved copy gone.
   { name: "sent-rows", test: "testSentPicturesAndFiles", photos: false },
+  // INF-9620 part 2: Tailscale in this app under Settings -> Devices with a stand-in Tailscale backend.
+  { name: "tailscale", test: "testTailscaleInApp", photos: false, keys: true },
   // The Crewmate tab's steer box takes a library photo (the plan to hand a whole set of pictures to a running task,
   // part 4), so the part that steers a task runs with the parts that choose one.
   { name: "talk-tasks", test: "testTasksAndSteer", photos: true, devices: ["ipad"], why: "turned, Home's stage and Tasks sit beside the wide layout's sidebar, and the strip comes back from nowhere upright" },

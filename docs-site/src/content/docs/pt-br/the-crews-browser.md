@@ -3,7 +3,7 @@ source:
   start:
     "0c94c7b0c508c877"
   "#a-tasks-own-browser":
-    "4ae29374ba9b3d6c"
+    "61545bfb88717a0f"
   "#watch-it-work":
     "5c437ad4a0b07294"
   "#take-control":
@@ -39,6 +39,8 @@ Uma compra, uma reserva ou qualquer outra coisa que comprometa você é sempre d
 O navegador roda no computador onde a tarefa roda e pertence só a essa tarefa.
 Ele começa vazio e sem login em nada, separado do seu próprio navegador, então nunca usa os logins, o histórico ou as senhas salvas do seu navegador.
 Quando o Google Chrome ou o Microsoft Edge está instalado nesse computador, o navegador da tarefa roda nele, separado da mesma forma; caso contrário, usa o do próprio Infinitary.
+A janela dele continua minimizada, e as imagens que o tripulante tira da página nunca a trazem para a sua tela.
+Ela pode aparecer por um instante quando um site abre uma segunda página, e no Linux também quando o navegador abre.
 Nada que uma página peça se abre no seu próprio navegador ou em outro app.
 
 O navegador de um tripulante pode abrir:

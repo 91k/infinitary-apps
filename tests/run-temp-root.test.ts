@@ -335,4 +335,16 @@ describe("shared-code process-state guard", () => {
     },
     120_000,
   );
+
+  // A crew computer's shell already holds the value the Claude SDK writes on import
+  // (INF-9787, fix 8): the guard still refuses the write there, as it does on CI.
+  it("refuses the Claude SDK's directory write when the shell already holds it", () => {
+    const run = runFixture(
+      scratchDir("infinitary-shared-code-"),
+      { INFINITARY_FIXTURE_STATE_LEAK: "sdk-cwd", NoDefaultCurrentDirectoryInExePath: "1" },
+      sharedConfig,
+    );
+    expect(run.status).toBe(1);
+    expect(run.output).toContain("NoDefaultCurrentDirectoryInExePath");
+  }, 120_000);
 });

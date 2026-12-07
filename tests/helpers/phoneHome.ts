@@ -251,7 +251,7 @@ export async function startPhoneHome(
     voice: { modelReady: async () => false, ensureModel: async () => {} },
     keychain: absentKeychain,
     // INF-9469: keep the phone test home off the host disk so a filling CI disk never raises a warning.
-    diskDiscovery: async () => null,
+    diskDiscovery: async (paths) => new Map(paths.map((path) => [path, null])),
     // INF-1109's phone approvals: the real Secrets controller over disposable custody. This computer's own
     // confirmation is a stand-in that counts each ask; the phone's Face ID is the simulator's own.
     secrets: {

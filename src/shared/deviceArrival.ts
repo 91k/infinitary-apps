@@ -22,7 +22,8 @@ export type DeviceArrival =
   | { remove: string }
   | { add: string }
   | { addressForm: true }
-  | { update: string; now?: true };
+  | { update: string; now?: true }
+  | { tailscale: boolean };
 
 /** The arrival an open effect on Devices carries, as the store keeps it. */
 export function deviceArrival(effect: {
@@ -33,6 +34,7 @@ export function deviceArrival(effect: {
   addressForm?: true | undefined;
   update?: string | undefined;
   updateNow?: string | undefined;
+  tailscale?: boolean | undefined;
 }): { pendingDeviceArrival: DeviceArrival } | Record<string, never> {
   // A phone's link is its own field, so a view from before opens Devices and makes nothing.
   if (effect.phone) return { pendingDeviceArrival: { make: "phone" } };
@@ -44,5 +46,7 @@ export function deviceArrival(effect: {
   // Update now on a let-go update's card: no wait for the work there (docs/devices.md).
   if (effect.updateNow) return { pendingDeviceArrival: { update: effect.updateNow, now: true } };
   if (effect.update) return { pendingDeviceArrival: { update: effect.update } };
+  if (typeof effect.tailscale === "boolean")
+    return { pendingDeviceArrival: { tailscale: effect.tailscale } };
   return {};
 }

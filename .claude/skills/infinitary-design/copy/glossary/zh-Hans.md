@@ -132,6 +132,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | plan | 套餐 | A subscription plan, distinct from a task's 计划. |
 | plan (a task's list of steps) | 计划 | |
 | Point at | 指向 | The button and the verb alike. |
+| polkit authentication agent (Linux, the desktop program that asks for the password) | polkit 身份验证代理 | The technical name Linux guides use; never an AI agent (智能体). |
 | port (a computer's SSH port) | 端口 | |
 | PR #N | PR #N | Kept as is in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | 顶级 / 困难 / 普通 / 简单, 难度 | How hard the task is, never a reasoning word. |

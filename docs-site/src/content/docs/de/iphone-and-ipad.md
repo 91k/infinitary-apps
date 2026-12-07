@@ -28,6 +28,8 @@ source:
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
     "a7f9c33d0dd52724"
+  "#tailscale-in-this-app":
+    "92123e0341046ac6"
   "#leave-or-remove":
     "059e1311ef9c76b1"
 title: iPhone und iPad
@@ -183,6 +185,11 @@ Während du an einem Computer bist, der deinen ersten Offizier zeigt, bleibt dei
 Wenn du mehr als einen Computer behältst, sendet jeder seine eigenen, und die Mitteilung nennt den Computer, von dem sie kommt; tippst du darauf, zeigt das Telefon diesen Computer und öffnet die Karte.
 Jeder Computer sendet sie weiter, während du einen anderen anzeigst: Dein Telefon hinterlässt ihm über das Relay von Infinitary eine versiegelte Nachricht, sobald seine Mitteilungsberechtigung erneuert wird, und nur dieser Computer kann sie lesen.
 
+## Tailscale in dieser App {#tailscale-in-this-app}
+
+Wenn dein iPhone oder iPad bereits eine andere VPN-App nutzt, erlaubt iOS immer nur eine aktive VPN-App gleichzeitig. Öffne **Einstellungen → Geräte** in Infinitary und aktiviere **Tailscale in dieser App** (standardmäßig aus), um deinem Tailscale-Netzwerk direkt in Infinitary beizutreten — ohne installierte Tailscale-App und ohne den VPN-Platz von iOS zu belegen. Schlägt der erste Beitritt per Link fehl, bevor dein Computer antwortet, und enthält der Link eine Tailscale-Adresse, während Tailscale aus ist, bietet die Fehlermeldung **Tailscale in dieser App einschalten**, damit du dich anmelden und den Link erneut versuchen kannst, sobald Tailscale läuft.
+
+Melde dich auf der Tailscale-Seite im In-App-Browser an; ein kostenloses Tailscale-Konto ist erforderlich, und Infinitary tritt als `infinitary-` plus Gerätename bei deaktiviertem Tailscale-Protokoll-Upload bei; der Koordinationsserver von Tailscale erfährt dennoch Gerätenamen, Adressen und Online-Zeiten. Infinitary versucht zuerst die gespeicherten Direktadressen deines Computers und startet die Tailscale-Adresse 1,5 Sekunden später in derselben Runde, sodass die erste offene Verbindung gewinnt, und kehrt beim nächsten Wiederverbinden wieder zu Direkt zuerst zurück. Kurzbefehle, mehrere Computer und der Beitritt per Link funktionieren darüber; **Übernehmen** bleibt direkt. Bei dieser Verbindung zeigt die Erreichbarkeitszeile **Live über Tailscale**, und ein abgelaufener Schlüssel zeigt **Erneut anmelden**.
 ## Verlassen oder entfernen {#leave-or-remove}
 
 Um deinen Computer nicht mehr anzuzeigen, öffne die Einstellungen des Telefons, tipp auf **Dein Computer** und wähl **Verlassen** mit dem Namen deines Computers.

@@ -133,6 +133,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | plan (billing) | 요금제 | |
 | plugin, extension | (not used) | 패널 instead |
 | Point at | 가리키기 | The button, as a noun phrase. |
+| polkit authentication agent (Linux, the desktop program that asks for the password) | polkit 인증 에이전트 | The technical name Linux guides use; never an AI agent. |
 | PR #N | PR #N | Kept as written, in mono |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | 프리미엄 / 어려움 / 보통 / 간단, 난이도 | How hard the task is, never a reasoning word. |
 | preset | 프리셋 | |

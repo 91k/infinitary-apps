@@ -140,6 +140,8 @@ Each part and task need is a `blocked_by` wait; a merged need is named in `needs
 Each step becomes its own task as `docs/required-actions.md` ("A plan's steps") says, waiting on the parts its prerequisites name, and each part that needs a step is linked as blocked by that step's task.
 The parts the careful answer names, or the call's own `careful` list instead, are filed at the Careful level (`carefulFromAnswers`); a tick on a part the answers leave out files nothing.
 The careful answer is the ticks' alone, on a chain whose card drew them, which the kept chain records as `rowTicks`, and empty when the captain cleared them all, so no answer about the approach is read as careful review; a chain kept without ticks, such as one of one part saved before a card of one part drew its tick, has no careful answer (`docs/saved-data-compatibility.md`, "Plan chains of one part saved without a tick").
+Each part also keeps the captain's click that closed the plan card as its own origin, so its cards' line reads "You chose on" that card (`docs/card-authoring.md`, "The You asked line").
+A part that builds a change reads the plan's card, choice and answers in its basis section; a part that is itself a plan, an answer, reads the same card, choice, answers and the words sent with the choice in a shorter section without the plan's reports, which it reads with `tasks` when its work turns on them (`renderAnswerBasisSection`, `src/core/orchestrator/intentBrief.ts`).
 The plan records what it filed, so a second call files nothing new and answers the same tasks.
 The parts reach the feed and the gate sweep only after the write commits.
 
@@ -543,6 +545,10 @@ The ready sweep after the close starts each step nothing else holds; the discove
 The same link keeps the step in the coverage of the captain's message the origin served (`docs/task-capture.md`, "How a message ends"), so the message stays underway until the rest of the work is done.
 A discard, refusal or unknown merge closes nothing as merged, so it files nothing.
 The settled wake names the filed steps once, with the tasks each one holds, and so does the first mate's own `settle_task` result, so the first mate can drop a step another task already covers.
+The steps a merge carries are the ones the merge card the captain clicked showed, read from that card's story revision (`mergedStoryRevision` in `src/core/tasks/taskDeliveries.ts`, INF-3623); without a kept click they are the published or confirmed story's.
+While a merge approval stands or its merge spent it, saving a later story revision never drops the revision its card showed, whether the author revised the story or the host saved it again at a repair's version: the save and the merge read that revision from one place (`clickedShownRevision`).
+The host's copy at a repair's version names the revision it copies (`refreshOf`), so a story saved before that rule still reads the clicked revision's steps from the copy.
+When the clicked card showed after-merge steps and a merge that went through files none of them, the task's record says so with the steps the card showed (`afterMergeUnfiled`), and the settled wake names them to the first mate to do, file or explain (`SettleService.unfiledShownSteps`); the click is the one the filing reads (`captainMergeCard`), and the steps are read from its card's offer as recorded, never from the story the merge read.
 A merge whose story left steps to the first mate wakes it even when nothing else would, since no crewmate's task holds those steps.
 
 A `Continue: …` filing made during the work, as older instructions asked, is still the rest of the origin's work, not a dependency holding the origin.

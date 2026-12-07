@@ -129,6 +129,15 @@
           "listing",
           "ar-SA.md"
         ]
+      },
+      {
+        "locale": "vi",
+        "sourcePath": [
+          "packaging",
+          "app-store",
+          "listing",
+          "vi.md"
+        ]
       }
     ],
     "screenshotSpecs": [

@@ -11,6 +11,7 @@ import {
   refusalIsAboutReach,
 } from "@shared/remoteLogin";
 import type { DeviceSignIns } from "@shared/signIns";
+import type { DeviceTailscale, TailscaleStatus } from "@shared/tailscale";
 import { create } from "zustand";
 import type { AddingMac, DevicePanelMake } from "./devicesWords";
 
@@ -489,4 +490,17 @@ export type DevicesTabViewProps = {
   onChangeAddress: (deviceId: string, address: string) => void;
   /** Copy a link or a command from the ways section: makes one, copies it, opens the panel. */
   onCopyWay: (what: "link" | "command") => void;
+  /** Built-in Tailscale device status, when supported by the home. */
+  tailscale?: TailscaleStatus | null;
+  tailscaleBusy?: boolean;
+  onToggleTailscale?: (enabled: boolean) => void;
+  onLogoutTailscale?: () => void;
+  /** The computer this window runs on, whose peer Tailscale row Settings omits. */
+  selfDeviceId?: string;
+  /** Built-in Tailscale statuses for connected desktop computers, keyed by deviceId. */
+  deviceTailscales?: Record<string, DeviceTailscale>;
+  deviceTailscaleBusy?: Record<string, boolean>;
+  onToggleDeviceTailscale?: (deviceId: string, enabled: boolean) => void;
+  onLogoutDeviceTailscale?: (deviceId: string) => void;
+  onOpenExternal?: (url: string) => void;
 };

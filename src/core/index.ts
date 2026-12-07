@@ -80,7 +80,8 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // the records and the crew, and only this computer's window, opened
   // beside it in another program, touches the desktop (docs/run.md, "The
   // window opened beside it"). So its own Dock call does nothing, it posts
-  // no notification, and a page's file picker is the window's to show.
+  // no notification, and a page's file picker and a panel's picture are
+  // the window's to take.
   const ownWindow = options.startedByCommand
     ? new OwnWindow((asked) => events.emit("inf:own-window:ask", asked))
     : undefined;
@@ -102,6 +103,8 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
                 },
               }
             : {}),
+          // This program draws no panel: the window beside it photographs its own.
+          capture: { capturePanel: (input) => ownWindow.capturePanel(input) },
         }
       : {}),
     openExternal: async (url) =>

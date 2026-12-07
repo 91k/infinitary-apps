@@ -714,6 +714,22 @@ export class TaskEventStore {
     return row?.at ?? undefined;
   }
 
+  /**
+   * When the task was last steered by anything but a choice or reply on
+   * one of `cardIds`: a steer's `cardId` names the card it carried, and a
+   * steer no card carried has none, which the `COALESCE` keeps counting.
+   */
+  latestSteerAtNotFromCards(taskId: string, cardIds: readonly string[]): number | undefined {
+    const row = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT MAX(at) AS at FROM task_events WHERE task_id = ? AND kind = 'steered'
+       AND COALESCE(CASE WHEN json_valid(data_json) THEN json_extract(data_json, '$.cardId') END, '')
+         NOT IN (SELECT value FROM json_each(?))`,
+    ).get(taskId, JSON.stringify(cardIds)) as { at: number | null } | undefined;
+    return row?.at ?? undefined;
+  }
+
   latestAt(taskId: string, kind: TaskEventKind): number | undefined {
     const row = prepared(
       this.db,

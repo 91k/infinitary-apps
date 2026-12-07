@@ -64,15 +64,18 @@ import type { BrowserViewer } from "../browser/browserViews";
 import { copyStream, type FarBuild } from "../devices/farBuilds";
 import { createKeyIdentity } from "../devices/identity";
 import type { CoreActor } from "../dispatcher";
+import { socketPeerAddress } from "../tailscale/callerTag";
 import { listenAddresses, listenOn } from "./addresses";
 import { automationFor } from "./automationCompatibility";
 import {
   CARD_ANSWER_SKIPPED,
   CARD_ANSWERED_BY_CREWMATE,
   CARD_DRAFTS_CHANGE,
+  CARD_FILE_KIND,
   CARD_LIVE_READS,
   CARD_NOTE_PLACES,
   cardPushFor,
+  carriesFileKinds,
   decisionsFor,
   FSEVENTSD_AUTO_RESTART,
   FSEVENTSD_RESOURCE_READING,
@@ -84,6 +87,7 @@ import {
   SENT_FILES,
   SENT_PICTURES,
   threadAnswerFor,
+  withoutFileKinds,
 } from "./cardCompatibility";
 import { describeCatchUp, watchCatchUp } from "./catchUpLog";
 import type { Client, Run } from "./connectionState";
@@ -633,6 +637,9 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       client.viewer ??= {
         show: (frame) => showLive(client, frame),
         onGone: (listener) => client.gone.push(listener),
+        get changes() {
+          return client.changes;
+        },
       };
       return client.viewer;
     };
@@ -702,6 +709,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         files: hello.system === "ios" || viewHas(hello, "card-files"),
         // An older desktop reads a card's file strictly; a phone ignores the origin.
         fileOrigins: hello.system === "ios" || listsChange(hello.changes, MERGE_CARD_FILES),
+        // An older desktop reads a card's file strictly; a phone ignores the kind.
+        fileKinds: hello.system === "ios" || listsChange(hello.changes, CARD_FILE_KIND),
         // A view without the command's mark, the phone included, gets the line without it.
         through: viewHas(hello, "from-the-command"),
         // An older desktop or phone reads answers strictly: a view gets the mark once its hello lists it.
@@ -934,12 +943,16 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           pastCardFor(channel, looked, client.changes),
           client.changes,
         );
+        const read =
+          channel === "inf:cards:list"
+            ? legacyCardSnapshot(value, client.cardReads)
+            : threadAnswerFor(channel, value, client.cardReads, client.sharedCards);
         reply({
           ok: true,
           value:
-            channel === "inf:cards:list"
-              ? legacyCardSnapshot(value, client.cardReads)
-              : threadAnswerFor(channel, value, client.cardReads, client.sharedCards),
+            client.cardReads.fileKinds || !carriesFileKinds(channel)
+              ? read
+              : withoutFileKinds(read),
         });
       } catch (error) {
         reply({ ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -981,6 +994,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           annotations: false,
           files: false,
           fileOrigins: false,
+          fileKinds: false,
           through: false,
           skipped: false,
           places: false,
@@ -1367,7 +1381,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         made.on("upgrade", (request, socket, head) => void upgrade(request, socket, head, door));
         if (!door && (devices.noticed || devices.abandoned))
           made.on("secureConnection", (socket) => {
-            handshaking.delete(`${socket.remoteAddress}|${socket.remotePort}`);
+            handshaking.delete(`${socketPeerAddress(socket)}|${socket.remotePort}`);
             devices.noticed?.(socket, shown.cert);
           });
         // Node starts a server's header and request timers only when it
@@ -1379,7 +1393,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       const shownBy = new Map<string, Server>([[identity.cert, tls]]);
       const server: NetServer = choosing
         ? new KeyFront(shownBy, (socket) => {
-            const address = socket.remoteAddress;
+            const address = socketPeerAddress(socket);
             const other = devices.identityFor?.(address);
             const shown = other ?? identity;
             let listener = shownBy.get(shown.cert);
@@ -1734,6 +1748,15 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       }));
     },
     settled: () => tail,
+    acceptSocket: (socket: Socket) => {
+      const target = run?.servers[0];
+      if (!target || !devices.any()) {
+        socket.destroy();
+        return false;
+      }
+      target.emit("connection", socket);
+      return true;
+    },
     close: async () => {
       closed = true;
       unsubscribe();

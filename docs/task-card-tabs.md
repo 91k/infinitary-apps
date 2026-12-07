@@ -56,7 +56,7 @@ A row holds its card's files, a merge card's from its saved story; its pictures 
 The count on the tab is that list's length, and a task whose cards held none of them draws no Files tab.
 
 Items sit in one group per card, newest first, under a link with the card's title that opens it as a Cards row does: an open card comes up, a past card opens as a past card.
-A group shows its files as the card's own rows, with Save and then Open, read from and saved into that card's own saved-files record as on the card (`CardFileStrip`, `useCardFileSaves`, `inf:cards:saved-files`; `docs/card-authoring.md`, "Files for the captain").
+A group shows its files as the card's own rows, with View for a file the viewer shows, Save and then Open, read from and saved into that card's own saved-files record as on the card (`CardFileStrip`, `useCardFileSaves`, `inf:cards:saved-files`; `docs/card-authoring.md`, "Files for the captain").
 Two files or more across the task add the card's counting row at the top with Save all, which saves every file into one Downloads folder named for the task and then offers Open folder (`inf:cards:save-task-files`, `inf:cards:open-task-folder`).
 Only that folder is kept under the task in the saved-files record (`inf:cards:saved-task-files`); each file it saved is also recorded on its own card, so the file's row reads Open there and here.
 Pictures and recordings are thumbnails; one opens the picture viewer, whose arrows step through every picture in the list, and a recording opens playing.

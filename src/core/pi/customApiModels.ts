@@ -202,9 +202,15 @@ export function customCapabilityProfiles(
         label: `${model.name.replace(/^[^:]+:\s*/, "")} · ${model.provider}`,
         protocol: model.api as CustomApiProtocol,
         cacheRetentions: snapshot.cacheRetentions,
+        ...catalogSizes(model),
       },
     ];
   });
+}
+
+function catalogSizes({ contextWindow: context, maxTokens: output }: Model<CustomApiProtocol>) {
+  const whole = (value: number) => Number.isSafeInteger(value) && value > 0;
+  return whole(context) && whole(output) && output < context ? { sizes: { context, output } } : {};
 }
 
 /** Captured on preparation and saved with the proof; catalog refreshes cannot alter checked work. */

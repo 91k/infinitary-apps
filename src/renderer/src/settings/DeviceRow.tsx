@@ -18,6 +18,7 @@ import {
   deviceRunsWork,
   deviceWords,
   installedThere,
+  isPhone,
 } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import { remoteLoginWords } from "@shared/remoteLogin";
@@ -29,6 +30,7 @@ import { Fragment, useState } from "react";
 import { Button, GroupedPills, Input, RowMenu, type RowMenuItem } from "../design";
 import { sshMustBeOn } from "../devices/NearbyList";
 import { useHereAs } from "../devices/useFirstMatePlace";
+import { TailscaleWayRow } from "./DevicesLinks";
 import type { CarryAsk, DevicesTabViewProps } from "./devicesState";
 import {
   addingWords,
@@ -97,6 +99,12 @@ export function DeviceRow({
   onKeepCopy,
   onAskStandbyReady,
   onAskRename,
+  selfDeviceId,
+  deviceTailscales,
+  deviceTailscaleBusy,
+  onToggleDeviceTailscale,
+  onLogoutDeviceTailscale,
+  onOpenExternal,
 }: DevicesTabViewProps & {
   device: DeviceView;
   /** Opens Rename's question in place of the row; absent where the home cannot rename. */
@@ -113,6 +121,7 @@ export function DeviceRow({
   const here = useHereAs();
   const label = deviceLabel(device);
   const works = deviceRunsWork(device.kind);
+  const peerTailscale = deviceTailscales?.[device.id];
   const own = signIns.find((entry) => entry.deviceId === device.id);
   // Its crew's work being saved before its update is part of that update, whichever window asked it.
   const saving = works && device.updateWork?.state === "saving";
@@ -371,6 +380,32 @@ export function DeviceRow({
           </Button>
         </div>
       )}
+      {!isPhone(device) &&
+        device.id !== selfDeviceId &&
+        (device.inReach || device.controlling) &&
+        peerTailscale &&
+        onToggleDeviceTailscale && (
+          <div className="fm-devices-tailscale-peer" data-device-tailscale={device.id}>
+            <TailscaleWayRow
+              tailscale={peerTailscale.status}
+              busy={Boolean(deviceTailscaleBusy?.[device.id])}
+              title={m.settingsDevicesTailscaleOnPlace({ place: label })}
+              switchLabel={m.settingsDevicesTailscaleSwitchOnPlace({ place: label })}
+              offSummary={m.settingsDevicesTailscaleOffPlace({ place: label })}
+              needsLoginSummary={m.settingsDevicesTailscaleNeedsLoginPlace({ place: label })}
+              unavailableSummary={
+                peerTailscale.needsUpdate
+                  ? m.settingsDevicesTailscaleNeedsUpdatePlace({ place: label })
+                  : undefined
+              }
+              onToggle={(enabled) => onToggleDeviceTailscale(device.id, enabled)}
+              onLogout={
+                onLogoutDeviceTailscale ? () => onLogoutDeviceTailscale(device.id) : undefined
+              }
+              onOpenExternal={onOpenExternal}
+            />
+          </div>
+        )}
       {notices.length > 0 && (
         <div className="fm-devices-notices">
           {notices.map((notice) => (

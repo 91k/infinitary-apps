@@ -15438,7 +15438,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `O servidor não informa tamanhos para este modelo. O perfil ${profile} informa ${context} tokens de contexto e ${output} de saída; os limites do seu servidor podem ser menores.`;
       case "ru":
-        return `Сервер не сообщает размеры для этой модели. Профиль ${profile} указывает контекст ${context} и вывод ${output} токенов; собственные ограничения вашего сервера могут быть ниже.`;
+        return `Сервер не сообщает размеры для этой модели. Профиль ${profile} указывает размеры в токенах: контекст — ${context}, вывод — ${output}; собственные ограничения вашего сервера могут быть ниже.`;
       case "vi":
         return `Máy chủ không nêu kích thước cho mô hình này. Cấu hình ${profile} nêu ${context} token ngữ cảnh và ${output} token đầu ra; giới hạn riêng của máy chủ bạn có thể thấp hơn.`;
       case "zh-Hans":
@@ -114670,7 +114670,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `${place} precisa de uma atualização do Infinitary para gerenciar o Tailscale integrado por aqui.`;
       case "ru":
-        return `Компьютеру ${place} нужно обновить Infinitary, чтобы управлять встроенным Tailscale отсюда.`;
+        return `На компьютере ${place} нужно обновить Infinitary, чтобы отсюда можно было управлять его встроенным Tailscale.`;
       case "vi":
         return `${place} cần cập nhật Infinitary để quản lý Tailscale tích hợp từ đây.`;
       case "zh-Hans":

@@ -655,7 +655,7 @@
   "settingsDevicesTailscaleMagicDnsOff": "В вашей сети Tailscale выключен MagicDNS.",
   "settingsDevicesTailscaleNeedsLogin": "Войдите на странице Tailscale, чтобы добавить этот компьютер в вашу сеть.",
   "settingsDevicesTailscaleNeedsLoginPlace": "Войдите на странице Tailscale, чтобы добавить компьютер {place} в вашу сеть.",
-  "settingsDevicesTailscaleNeedsUpdatePlace": "Компьютеру {place} нужно обновить Infinitary, чтобы управлять встроенным Tailscale отсюда.",
+  "settingsDevicesTailscaleNeedsUpdatePlace": "На компьютере {place} нужно обновить Infinitary, чтобы отсюда можно было управлять его встроенным Tailscale.",
   "settingsDevicesTailscaleOff": "Выключено. Подключите этот компьютер к вашей сети Tailscale прямо из Infinitary.",
   "settingsDevicesTailscaleOffPlace": "Выключено. Подключите компьютер {place} к вашей сети Tailscale прямо из Infinitary.",
   "settingsDevicesTailscaleOnPlace": "Tailscale на компьютере {place}",

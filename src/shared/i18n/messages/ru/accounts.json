@@ -294,7 +294,7 @@
   "accountsCustomApiPriceName": "Отображаемое название",
   "accountsCustomApiPriceOutput": "Вывод",
   "accountsCustomApiPriceTitle": "Название и цена",
-  "accountsCustomApiProfileSizes": "Сервер не сообщает размеры для этой модели. Профиль {profile} указывает контекст {context} и вывод {output} токенов; собственные ограничения вашего сервера могут быть ниже.",
+  "accountsCustomApiProfileSizes": "Сервер не сообщает размеры для этой модели. Профиль {profile} указывает размеры в токенах: контекст — {context}, вывод — {output}; собственные ограничения вашего сервера могут быть ниже.",
   "accountsCustomApiProfilesFailed": "Не удалось прочитать профили возможностей. Закройте и снова откройте эту форму, чтобы попробовать ещё раз.",
   "accountsCustomApiProtocol": "Протокол API",
   "accountsCustomApiRateLimit": "Сервер сейчас ограничивает запросы. Подождите немного и снова нажмите «Сохранить».",

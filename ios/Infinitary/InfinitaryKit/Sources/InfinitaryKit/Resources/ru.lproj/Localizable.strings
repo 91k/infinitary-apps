@@ -273,7 +273,7 @@
 "accountsCustomApiPriceName" = "Отображаемое название";
 "accountsCustomApiPriceOutput" = "Вывод";
 "accountsCustomApiPriceTitle" = "Название и цена";
-"accountsCustomApiProfileSizes" = "Сервер не сообщает размеры для этой модели. Профиль %3$@ указывает контекст %1$@ и вывод %2$@ токенов; собственные ограничения вашего сервера могут быть ниже.";
+"accountsCustomApiProfileSizes" = "Сервер не сообщает размеры для этой модели. Профиль %3$@ указывает размеры в токенах: контекст — %1$@, вывод — %2$@; собственные ограничения вашего сервера могут быть ниже.";
 "accountsCustomApiProfilesFailed" = "Не удалось прочитать профили возможностей. Закройте и снова откройте эту форму, чтобы попробовать ещё раз.";
 "accountsCustomApiProtocol" = "Протокол API";
 "accountsCustomApiRateLimit" = "Сервер сейчас ограничивает запросы. Подождите немного и снова нажмите «Сохранить».";
@@ -4250,7 +4250,7 @@
 "settingsDevicesTailscaleMagicDnsOff" = "В вашей сети Tailscale выключен MagicDNS.";
 "settingsDevicesTailscaleNeedsLogin" = "Войдите на странице Tailscale, чтобы добавить этот компьютер в вашу сеть.";
 "settingsDevicesTailscaleNeedsLoginPlace" = "Войдите на странице Tailscale, чтобы добавить компьютер %1$@ в вашу сеть.";
-"settingsDevicesTailscaleNeedsUpdatePlace" = "Компьютеру %1$@ нужно обновить Infinitary, чтобы управлять встроенным Tailscale отсюда.";
+"settingsDevicesTailscaleNeedsUpdatePlace" = "На компьютере %1$@ нужно обновить Infinitary, чтобы отсюда можно было управлять его встроенным Tailscale.";
 "settingsDevicesTailscaleOff" = "Выключено. Подключите этот компьютер к вашей сети Tailscale прямо из Infinitary.";
 "settingsDevicesTailscaleOffPlace" = "Выключено. Подключите компьютер %1$@ к вашей сети Tailscale прямо из Infinitary.";
 "settingsDevicesTailscaleOnPlace" = "Tailscale на компьютере %1$@";

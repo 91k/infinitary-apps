@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "فتح في الإعدادات";
 "batchesPanelOpenTask" = "فتح %1$@";
 "batchesPanelOpening" = "قيد الفتح";
+"batchesPanelPassedOnRerun" = "نجحت عند إعادة التشغيل: %1$@";
 "batchesPanelPause" = "إيقاف مؤقت";
 "batchesPanelPausedFor" = "متوقفة مؤقتًا منذ %1$@";
 "batchesPanelPausedHeading" = "الدفعات الجديدة متوقفة مؤقتًا";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "يصلح %1$@ الفحوصات الفاشلة. لا يلزمك فعل شيء.";
 "batchesPanelWhoRule" = "تُبقيها قاعدة حيث يُستضاف مشروعك معلّقة، مثل مراجعة مطلوبة.";
 "batchesPanelWhoSentBack" = "أخرج %1$@ التغييرات التي فشلت ويصلح الباقي.";
+"batchesPanelWhoStalled" = "لا شيء يحرّك هذه الدفعة: توقّف %1$@ ولا تعمل أي فحوصات.";
 "batchesReadWords" = "دفعاتك من التغييرات المعتمدة";
 "bedrockAddressInvalid" = "لا يمكن استخدام هذا العنوان: اكتبه كاملًا مبتدئًا بـ https://، دون بيانات دخول أو استعلام أو #.";
 "bedrockAddressMoved" = "يشير %1$@ الآن إلى مكان غير الذي وافقت عليه. سجّل الدخول إلى Amazon Bedrock مجددًا للموافقة عليه.";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "الدفعة معلّقة: إصلاح يعمل عليها";
 "settingsProjectsBatchHeldTitleRule" = "الدفعة معلّقة بسبب قاعدة حيث يُستضاف مشروعك";
 "settingsProjectsBatchHeldTitleSetting" = "الدفعة معلّقة: إعداد في المشروع يمنع الدمج";
+"settingsProjectsBatchHeldTitleStalled" = "الدفعة معلّقة: لا شيء يحرّكها";
 "settingsProjectsBatchHeldWhoApprove" = "أعدّ %1$@ تصحيحًا. وافق عليه لدمج هذه الدفعة.";
 "settingsProjectsBatchHeldWhoCard" = "يحتاج %1$@ إلى إجابتك للمتابعة.";
 "settingsProjectsBatchHeldWhoFixing" = "أعدّ %1$@ تصحيحًا. سينضم إلى هذه الدفعة وتعمل الفحوصات مجددًا. لا يلزمك فعل شيء.";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "نجح الفحص الفاشل عند إعادة تشغيله. لا يلزمك فعل شيء.";
 "settingsProjectsBatchHeldWhoRepairing" = "يصلح %1$@ الفحوصات الفاشلة. لا يلزمك فعل شيء.";
 "settingsProjectsBatchHeldWhoSentBack" = "أخرج %1$@ التغييرات التي فشلت ويصلح الباقي. لا يلزمك فعل شيء.";
+"settingsProjectsBatchHeldWhoStalled" = "لا شيء يحرّك هذه الدفعة: توقّف %1$@ ولا تعمل أي فحوصات.";
 "settingsProjectsBatchLatestReport" = "آخر تقرير منه: %1$@";
 "settingsProjectsBatchMemberRefused" = "تعذّر تضمين %1$@: %2$@. لم يُرسل شيء وتبقى الدفعة معلّقة.";
 "settingsProjectsBatchNeedsChange" = "اختر أولًا التغييرات المراد إرجاعها.";

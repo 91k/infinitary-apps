@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "設定で開く";
 "batchesPanelOpenTask" = "%1$@ を開く";
 "batchesPanelOpening" = "作成中";
+"batchesPanelPassedOnRerun" = "再実行で合格: %1$@";
 "batchesPanelPause" = "一時停止";
 "batchesPanelPausedFor" = "一時停止中 %1$@";
 "batchesPanelPausedHeading" = "新しい一括プルリクエストは一時停止中";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ が失敗したチェックを修正しています。あなたの操作は不要です。";
 "batchesPanelWhoRule" = "プロジェクトの保管先のルール（必須のレビューなど）により保留されています。";
 "batchesPanelWhoSentBack" = "%1$@ が失敗した変更を外し、残りを修正しています。";
+"batchesPanelWhoStalled" = "このバッチを進めているものはありません。%1$@ は止まっていて、実行中のチェックもありません。";
 "batchesReadWords" = "承認済みの変更をまとめた一括プルリクエスト";
 "bedrockAddressInvalid" = "このアドレスは使えません。https:// から始めて全体を書き、サインイン情報、クエリ、# を含めないでください。";
 "bedrockAddressMoved" = "%1$@ は承認したときとは別の場所を指しています。承認し直すには Amazon Bedrock にもう一度サインインしてください。";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "一括プルリクエストを保留中：修復が進んでいます";
 "settingsProjectsBatchHeldTitleRule" = "プロジェクトの保管先のルールにより一括プルリクエストを保留中";
 "settingsProjectsBatchHeldTitleSetting" = "一括プルリクエストを保留中：プロジェクトの設定がマージを止めています";
+"settingsProjectsBatchHeldTitleStalled" = "一括プルリクエストを保留中：進めているものはありません";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ が修正しました。承認するとこのバッチがマージされます。";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ が続行するため、あなたの返答が必要です。";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ が修正しました。このバッチに加わり、チェックが再実行されます。あなたの操作は不要です。";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "失敗したチェックは再実行で通過しました。あなたの操作は不要です。";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ が失敗したチェックを修正しています。あなたの操作は不要です。";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ が失敗した変更を外し、残りを修正しています。あなたの操作は不要です。";
+"settingsProjectsBatchHeldWhoStalled" = "このバッチを進めているものはありません。%1$@ は止まっていて、実行中のチェックもありません。";
 "settingsProjectsBatchLatestReport" = "最新の報告：%1$@";
 "settingsProjectsBatchMemberRefused" = "%1$@ を取り込めませんでした：%2$@。何も送信されておらず、一括プルリクエストは保留のままです。";
 "settingsProjectsBatchNeedsChange" = "先に、差し戻す変更を選んでください。";

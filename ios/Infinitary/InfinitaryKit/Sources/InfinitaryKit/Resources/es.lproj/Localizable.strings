@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "Abrir en Configuración";
 "batchesPanelOpenTask" = "Abrir %1$@";
 "batchesPanelOpening" = "abriendo";
+"batchesPanelPassedOnRerun" = "Superada al repetir: %1$@";
 "batchesPanelPause" = "Pausar";
 "batchesPanelPausedFor" = "en pausa %1$@";
 "batchesPanelPausedHeading" = "Lotes nuevos en pausa";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ está corrigiendo las comprobaciones fallidas. No necesitas hacer nada.";
 "batchesPanelWhoRule" = "Lo retiene una regla donde se aloja tu proyecto, como una revisión obligatoria.";
 "batchesPanelWhoSentBack" = "%1$@ sacó los cambios que fallaron y está corrigiendo el resto.";
+"batchesPanelWhoStalled" = "Nada está moviendo este lote: %1$@ se detuvo y no hay comprobaciones en curso.";
 "batchesReadWords" = "tus lotes de cambios aprobados";
 "bedrockAddressInvalid" = "Esa dirección no se puede usar: escríbela completa, empezando por https://, sin inicio de sesión, consulta ni #.";
 "bedrockAddressMoved" = "%1$@ ahora apunta a un lugar distinto del que aprobaste. Vuelve a iniciar sesión en Amazon Bedrock para aprobarlo.";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "Lote retenido: una reparación trabaja en él";
 "settingsProjectsBatchHeldTitleRule" = "Lote retenido por una regla donde se aloja tu proyecto";
 "settingsProjectsBatchHeldTitleSetting" = "Lote retenido: un ajuste del proyecto impide la fusión";
+"settingsProjectsBatchHeldTitleStalled" = "Lote retenido: nada lo está moviendo";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ hizo una corrección. Apruébala para fusionar este lote.";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ necesita tu respuesta para seguir.";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ hizo una corrección. Se suma a este lote y las comprobaciones se ejecutan de nuevo. No necesitas hacer nada.";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "La comprobación que falló se superó al volver a ejecutarse. No necesitas hacer nada.";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ está corrigiendo las comprobaciones fallidas. No necesitas hacer nada.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ sacó los cambios que fallaron y está corrigiendo el resto. No necesitas hacer nada.";
+"settingsProjectsBatchHeldWhoStalled" = "Nada está moviendo este lote: %1$@ se detuvo y no hay comprobaciones en curso.";
 "settingsProjectsBatchLatestReport" = "Su último informe: %1$@";
 "settingsProjectsBatchMemberRefused" = "No se pudo incluir %1$@: %2$@. No se envió nada y el lote sigue retenido.";
 "settingsProjectsBatchNeedsChange" = "Primero elige los cambios que quieres devolver.";

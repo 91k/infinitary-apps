@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "Mở trong Cài đặt";
 "batchesPanelOpenTask" = "Mở %1$@";
 "batchesPanelOpening" = "đang mở";
+"batchesPanelPassedOnRerun" = "Đạt khi chạy lại: %1$@";
 "batchesPanelPause" = "Tạm dừng";
 "batchesPanelPausedFor" = "tạm dừng %1$@";
 "batchesPanelPausedHeading" = "Các lô mới đang tạm dừng";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ đang sửa các kiểm tra thất bại. Bạn không cần làm gì.";
 "batchesPanelWhoRule" = "Một quy tắc tại nơi lưu trữ dự án đang giữ lô này, chẳng hạn yêu cầu rà soát.";
 "batchesPanelWhoSentBack" = "%1$@ đã rút các thay đổi thất bại ra và đang sửa phần còn lại.";
+"batchesPanelWhoStalled" = "Không có gì đang xử lý lô này: %1$@ đã dừng và không có kiểm tra nào đang chạy.";
 "batchesReadWords" = "các lô thay đổi đã duyệt của bạn";
 "bedrockAddressInvalid" = "Không thể dùng địa chỉ đó: hãy nhập đầy đủ, bắt đầu bằng https://, không có thông tin đăng nhập, chuỗi truy vấn hay dấu #.";
 "bedrockAddressMoved" = "%1$@ hiện trỏ đến một nơi khác với lúc bạn phê duyệt. Hãy đăng nhập lại vào Amazon Bedrock để phê duyệt.";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "Lô đang tạm giữ: đang có tác vụ sửa chữa xử lý";
 "settingsProjectsBatchHeldTitleRule" = "Lô đang tạm giữ do quy tắc tại nơi lưu trữ dự án của bạn";
 "settingsProjectsBatchHeldTitleSetting" = "Lô đang tạm giữ: cài đặt dự án đang chặn việc gộp";
+"settingsProjectsBatchHeldTitleStalled" = "Lô đang tạm giữ: không có gì đang xử lý";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ đã tạo bản sửa. Hãy duyệt để gộp lô này.";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ cần câu trả lời của bạn để tiếp tục.";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ đã tạo bản sửa. Bản sửa sẽ nhập vào lô này và các kiểm tra sẽ chạy lại. Bạn không cần làm gì.";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "Kiểm tra bị thất bại đã đạt khi chạy lại. Bạn không cần làm gì.";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ đang sửa các kiểm tra thất bại. Bạn không cần làm gì.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ đã rút các thay đổi thất bại ra và đang sửa phần còn lại. Bạn không cần làm gì.";
+"settingsProjectsBatchHeldWhoStalled" = "Không có gì đang xử lý lô này: %1$@ đã dừng và không có kiểm tra nào đang chạy.";
 "settingsProjectsBatchLatestReport" = "Báo cáo gần nhất: %1$@";
 "settingsProjectsBatchMemberRefused" = "Không thể đưa %1$@ vào lô: %2$@. Không có gì được đẩy lên và lô vẫn đang tạm giữ.";
 "settingsProjectsBatchNeedsChange" = "Hãy chọn các thay đổi cần gửi trả lại trước.";

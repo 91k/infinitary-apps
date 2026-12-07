@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "Ouvrir dans Réglages";
 "batchesPanelOpenTask" = "Ouvrir %1$@";
 "batchesPanelOpening" = "ouverture";
+"batchesPanelPassedOnRerun" = "Réussie à la relance : %1$@";
 "batchesPanelPause" = "Mettre en pause";
 "batchesPanelPausedFor" = "en pause depuis %1$@";
 "batchesPanelPausedHeading" = "Nouveaux lots en pause";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ corrige les vérifications en échec. Rien n’est attendu de vous.";
 "batchesPanelWhoRule" = "Une règle le retient là où votre projet est hébergé, par exemple une revue requise.";
 "batchesPanelWhoSentBack" = "%1$@ a retiré les changements en échec et corrige le reste.";
+"batchesPanelWhoStalled" = "Rien ne fait avancer ce lot : %1$@ s’est arrêté et aucune vérification ne tourne.";
 "batchesReadWords" = "vos lots de modifications approuvées";
 "bedrockAddressInvalid" = "Cette adresse ne peut pas être utilisée : écrivez-la en entier, en commençant par https://, sans identifiant, requête ni #.";
 "bedrockAddressMoved" = "%1$@ mène maintenant ailleurs qu’au moment où vous l’avez approuvée. Reconnectez-vous à Amazon Bedrock pour l’approuver.";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "Lot retenu : une réparation y travaille";
 "settingsProjectsBatchHeldTitleRule" = "Lot retenu par une règle là où votre projet est hébergé";
 "settingsProjectsBatchHeldTitleSetting" = "Lot retenu : un réglage du projet bloque la fusion";
+"settingsProjectsBatchHeldTitleStalled" = "Lot retenu : rien ne le fait avancer";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ a préparé un correctif. Approuvez-le pour fusionner ce lot.";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ a besoin de votre réponse pour continuer.";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ a préparé un correctif. Il rejoint ce lot et les vérifications repartent. Rien n’est attendu de vous.";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "La vérification en échec a réussi en étant relancée. Rien n’est attendu de vous.";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ corrige les vérifications en échec. Rien n’est attendu de vous.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ a retiré les changements en échec et corrige le reste. Rien n’est attendu de vous.";
+"settingsProjectsBatchHeldWhoStalled" = "Rien ne fait avancer ce lot : %1$@ s’est arrêté et aucune vérification ne tourne.";
 "settingsProjectsBatchLatestReport" = "Son dernier rapport : %1$@";
 "settingsProjectsBatchMemberRefused" = "%1$@ n’a pas pu être repris : %2$@. Rien n’a été poussé et le lot reste en attente.";
 "settingsProjectsBatchNeedsChange" = "Choisissez d’abord les modifications à renvoyer.";

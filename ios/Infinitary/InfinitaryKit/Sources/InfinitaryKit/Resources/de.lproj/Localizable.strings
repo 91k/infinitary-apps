@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "In den Einstellungen öffnen";
 "batchesPanelOpenTask" = "%1$@ öffnen";
 "batchesPanelOpening" = "wird geöffnet";
+"batchesPanelPassedOnRerun" = "Bei Wiederholung bestanden: %1$@";
 "batchesPanelPause" = "Pausieren";
 "batchesPanelPausedFor" = "pausiert seit %1$@";
 "batchesPanelPausedHeading" = "Neue Bündel pausiert";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ korrigiert die fehlgeschlagenen Überprüfungen. Du musst nichts tun.";
 "batchesPanelWhoRule" = "Eine Regel dort, wo dein Projekt liegt, hält es an, zum Beispiel ein erforderliches Review.";
 "batchesPanelWhoSentBack" = "%1$@ hat die fehlgeschlagenen Änderungen herausgenommen und korrigiert den Rest.";
+"batchesPanelWhoStalled" = "Nichts bringt dieses Bündel voran: %1$@ hat angehalten, und keine Überprüfungen laufen.";
 "batchesReadWords" = "deine Bündel freigegebener Änderungen";
 "bedrockAddressInvalid" = "Diese Adresse lässt sich nicht verwenden: Schreib sie vollständig, beginnend mit https://, ohne Anmeldung, Abfrage oder #.";
 "bedrockAddressMoved" = "%1$@ zeigt jetzt an einen anderen Ort als bei deiner Freigabe. Melde dich erneut bei Amazon Bedrock an, um sie freizugeben.";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "Bündel angehalten: Eine Reparatur arbeitet daran";
 "settingsProjectsBatchHeldTitleRule" = "Bündel angehalten durch eine Regel dort, wo dein Projekt liegt";
 "settingsProjectsBatchHeldTitleSetting" = "Bündel angehalten: Eine Projekteinstellung verhindert das Zusammenführen";
+"settingsProjectsBatchHeldTitleStalled" = "Bündel angehalten: Nichts bringt es voran";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ hat eine Korrektur erstellt. Bestätige sie, um dieses Bündel zusammenzuführen.";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ braucht deine Antwort, um weiterzumachen.";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ hat eine Korrektur erstellt. Sie kommt in dieses Bündel und die Überprüfungen laufen erneut. Du musst nichts tun.";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "Die fehlgeschlagene Überprüfung hat beim erneuten Lauf bestanden. Du musst nichts tun.";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ korrigiert die fehlgeschlagenen Überprüfungen. Du musst nichts tun.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ hat die fehlgeschlagenen Änderungen herausgenommen und korrigiert den Rest. Du musst nichts tun.";
+"settingsProjectsBatchHeldWhoStalled" = "Nichts bringt dieses Bündel voran: %1$@ hat angehalten, und keine Überprüfungen laufen.";
 "settingsProjectsBatchLatestReport" = "Letzter Bericht: %1$@";
 "settingsProjectsBatchMemberRefused" = "%1$@ konnte nicht übernommen werden: %2$@. Es wurde nichts gesendet und das Bündel bleibt angehalten.";
 "settingsProjectsBatchNeedsChange" = "Wähl zuerst die Änderungen, die zurückgehen sollen.";

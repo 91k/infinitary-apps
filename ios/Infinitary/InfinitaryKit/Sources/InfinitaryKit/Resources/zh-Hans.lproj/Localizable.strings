@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "在设置中打开";
 "batchesPanelOpenTask" = "打开 %1$@";
 "batchesPanelOpening" = "创建中";
+"batchesPanelPassedOnRerun" = "重新运行已通过：%1$@";
 "batchesPanelPause" = "暂停";
 "batchesPanelPausedFor" = "已暂停 %1$@";
 "batchesPanelPausedHeading" = "新的一批已暂停";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ 正在修正未通过的检查。不需要你做什么。";
 "batchesPanelWhoRule" = "项目托管处的一条规则暂缓了它，例如必需的审查。";
 "batchesPanelWhoSentBack" = "%1$@ 移除了未通过的改动，正在修正其余部分。";
+"batchesPanelWhoStalled" = "没有任何进展在推动这批改动：%1$@ 已停下，也没有检查在运行。";
 "batchesReadWords" = "你已批准改动的批量拉取请求";
 "bedrockAddressInvalid" = "这个地址无法使用：请写出完整地址，以 https:// 开头，不要包含登录信息、查询或 #。";
 "bedrockAddressMoved" = "%1$@ 现在指向的地方与你批准时不同。请重新登录 Amazon Bedrock 来批准它。";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "这批改动已暂缓：正在修复";
 "settingsProjectsBatchHeldTitleRule" = "这批改动因项目托管处的一条规则而暂缓";
 "settingsProjectsBatchHeldTitleSetting" = "这批改动已暂缓：项目的一项设置阻止了合并";
+"settingsProjectsBatchHeldTitleStalled" = "这批改动已暂缓：没有任何进展";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ 做好了修正。批准即可合并这批改动。";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ 需要你的回答才能继续。";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ 做好了修正。它会加入这批改动，检查会重新运行。不需要你做什么。";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "未通过的检查重跑后已通过。不需要你做什么。";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ 正在修正未通过的检查。不需要你做什么。";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ 移除了未通过的改动，正在修正其余部分。不需要你做什么。";
+"settingsProjectsBatchHeldWhoStalled" = "没有任何进展在推动这批改动：%1$@ 已停下，也没有检查在运行。";
 "settingsProjectsBatchLatestReport" = "它的最新报告：%1$@";
 "settingsProjectsBatchMemberRefused" = "无法带入 %1$@：%2$@。未推送任何内容，这批改动保持暂缓。";
 "settingsProjectsBatchNeedsChange" = "请先选择要退回的改动。";

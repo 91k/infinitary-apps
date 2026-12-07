@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "Abrir em Ajustes";
 "batchesPanelOpenTask" = "Abrir %1$@";
 "batchesPanelOpening" = "abrindo";
+"batchesPanelPassedOnRerun" = "Passou ao rodar de novo: %1$@";
 "batchesPanelPause" = "Pausar";
 "batchesPanelPausedFor" = "pausado há %1$@";
 "batchesPanelPausedHeading" = "Novos lotes pausados";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ está corrigindo as verificações que falharam. Nada é necessário de você.";
 "batchesPanelWhoRule" = "Uma regra onde seu projeto fica o retém, como uma revisão obrigatória.";
 "batchesPanelWhoSentBack" = "%1$@ tirou as alterações que falharam e está corrigindo o resto.";
+"batchesPanelWhoStalled" = "Nada está movendo este lote: %1$@ parou e nenhuma verificação está rodando.";
 "batchesReadWords" = "seus lotes de alterações aprovadas";
 "bedrockAddressInvalid" = "Esse endereço não pode ser usado: escreva-o inteiro, começando com https://, sem login, consulta ou #.";
 "bedrockAddressMoved" = "%1$@ agora aponta para um lugar diferente de quando você o aprovou. Faça login no Amazon Bedrock de novo para aprová-lo.";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "Lote retido: um reparo está trabalhando nele";
 "settingsProjectsBatchHeldTitleRule" = "Lote retido por uma regra onde seu projeto fica";
 "settingsProjectsBatchHeldTitleSetting" = "Lote retido: um ajuste do projeto impede a mesclagem";
+"settingsProjectsBatchHeldTitleStalled" = "Lote retido: nada está movendo ele";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ fez uma correção. Aprove para mesclar este lote.";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ precisa da sua resposta para continuar.";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ fez uma correção. Ela entra neste lote e as verificações rodam de novo. Nada é necessário de você.";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "A verificação que falhou passou ao rodar de novo. Nada é necessário de você.";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ está corrigindo as verificações que falharam. Nada é necessário de você.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ tirou as alterações que falharam e está corrigindo o resto. Nada é necessário de você.";
+"settingsProjectsBatchHeldWhoStalled" = "Nada está movendo este lote: %1$@ parou e nenhuma verificação está rodando.";
 "settingsProjectsBatchLatestReport" = "Último relatório: %1$@";
 "settingsProjectsBatchMemberRefused" = "%1$@ não pôde ser incluído: %2$@. Nada foi enviado e o lote continua retido.";
 "settingsProjectsBatchNeedsChange" = "Primeiro escolha as alterações para devolver.";

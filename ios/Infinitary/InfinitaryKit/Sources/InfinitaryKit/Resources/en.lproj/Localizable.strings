@@ -447,6 +447,7 @@
 "batchesPanelOpenSettings" = "Open in Settings";
 "batchesPanelOpenTask" = "Open %1$@";
 "batchesPanelOpening" = "opening";
+"batchesPanelPassedOnRerun" = "Passed on a rerun: %1$@";
 "batchesPanelPause" = "Pause";
 "batchesPanelPausedFor" = "paused %1$@";
 "batchesPanelPausedHeading" = "New batches paused";
@@ -496,6 +497,7 @@
 "batchesPanelWhoRepairing" = "%1$@ is fixing the failed checks. Nothing is needed from you.";
 "batchesPanelWhoRule" = "A rule where your project lives holds it, such as a required review.";
 "batchesPanelWhoSentBack" = "%1$@ took out the changes that failed and is fixing the rest.";
+"batchesPanelWhoStalled" = "Nothing is moving this batch: %1$@ stopped and no checks are running.";
 "batchesReadWords" = "your batches of approved changes";
 "bedrockAddressInvalid" = "That address cannot be used: write it whole, starting with https://, with no sign-in, query or # in it.";
 "bedrockAddressMoved" = "%1$@ now points somewhere other than when you approved it. Sign in to Amazon Bedrock again to approve it.";
@@ -4598,6 +4600,7 @@
 "settingsProjectsBatchHeldTitleRepairing" = "Batch held: a repair is working on it";
 "settingsProjectsBatchHeldTitleRule" = "Batch held by a rule where your project lives";
 "settingsProjectsBatchHeldTitleSetting" = "Batch held: a project setting blocks the merge";
+"settingsProjectsBatchHeldTitleStalled" = "Batch held: nothing is moving it";
 "settingsProjectsBatchHeldWhoApprove" = "%1$@ made a fix. Approve it to merge this batch.";
 "settingsProjectsBatchHeldWhoCard" = "%1$@ needs your answer to go on.";
 "settingsProjectsBatchHeldWhoFixing" = "%1$@ made a fix. It joins this batch and the checks run again. Nothing is needed from you.";
@@ -4607,6 +4610,7 @@
 "settingsProjectsBatchHeldWhoPassedUnnamed" = "The failed check passed when run again. Nothing is needed from you.";
 "settingsProjectsBatchHeldWhoRepairing" = "%1$@ is fixing the failed checks. Nothing is needed from you.";
 "settingsProjectsBatchHeldWhoSentBack" = "%1$@ took out the changes that failed and is fixing the rest. Nothing is needed from you.";
+"settingsProjectsBatchHeldWhoStalled" = "Nothing is moving this batch: %1$@ stopped and no checks are running.";
 "settingsProjectsBatchLatestReport" = "Its latest report: %1$@";
 "settingsProjectsBatchMemberRefused" = "%1$@ could not be carried: %2$@. Nothing was pushed and the batch stays held.";
 "settingsProjectsBatchNeedsChange" = "Choose the changes to send back first.";

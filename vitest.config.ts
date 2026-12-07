@@ -205,6 +205,10 @@ const isolatedUnit = [
   "src/core/session/answerFiles.test.ts",
   // It loads the Claude SDK through the eval runner's Claude session factory.
   "tests/before-after-pictures-eval.test.ts",
+  // It loads the Claude SDK through the eval runner's Claude session factory.
+  "tests/tool-arm-eval.test.ts",
+  // It loads the Claude SDK through the next-call fork's live driver.
+  "tests/next-call-eval.test.ts",
   // It loads the Claude SDK through claudeCrewmateTools, whose import sets an environment variable.
   "tests/served-app-tool-words.test.ts",
   // It wraps node:fs's listing to remove an entry the way a running app does.

@@ -50,11 +50,11 @@ import {
   type SecretsCommand,
   type UseCheckInput,
 } from "../secrets/requests";
-import { validateToolArgs } from "../session/toolArgs";
 import type { BoundTool } from "../session/tools";
 import type { TaskStopsAnswer, TaskStopsCommand } from "../tasks/taskStops";
-import type { AppToolAnswer, AppToolOpInput, BridgeToolSpec } from "./appToolCommands";
-import { appCommandForTool, appToolCommandSpec, isAppToolCommand } from "./appToolRegistry";
+import { answerAppToolOp } from "./appToolCalls";
+import type { AppToolAnswer, BridgeToolSpec } from "./appToolCommands";
+import { appToolCommandSpec, isAppToolCommand } from "./appToolRegistry";
 import { type AppToolWordsMode, appToolWordsChosen, withAppToolWords } from "./appToolWords";
 import { answerTaskAxiCommand } from "./cli";
 import type { FeedbackOpInput } from "./feedbackCommands";
@@ -1270,67 +1270,13 @@ export class AxiChannel {
       }));
   }
 
-  /**
-   * One bridged app-tool operation, dispatched to the session's bound
-   * `BoundTool.run` so every refusal stays with its owner.
-   */
+  /** One bridged app-tool operation, answered by the task's granted tools (`answerAppToolOp`). */
   private async appTool(
     grant: Grant,
     commandName: string,
     message: AxiCallMessage,
   ): Promise<AppToolAnswer> {
-    const def = appToolCommandSpec(commandName);
-    const bound = grant.tools.appTools;
-    if (!def || !bound || bound.length === 0) {
-      // i18n-exempt: served to the crew in English
-      return { text: `This task has no ${commandName} command.`, refused: "refused" };
-    }
-    if (message.op === "app.home") {
-      const boundNames = new Set(bound.map((t) => t.name));
-      const verbs = def.verbs.filter((entry) => boundNames.has(entry.tool)).map((e) => e.verb);
-      const extra = grant.tools.appHome ? await grant.tools.appHome(commandName) : {};
-      return {
-        data: {
-          command: commandName,
-          verbs,
-          ...extra,
-        },
-      };
-    }
-    if (message.op !== "app.call") {
-      // i18n-exempt: served to the crew in English
-      return { text: "That is not an app-tool operation.", refused: "invalid" };
-    }
-    const { tool: toolName, params } = (message.input ?? {}) as AppToolOpInput["app.call"];
-    const owner = typeof toolName === "string" ? appCommandForTool(toolName) : undefined;
-    if (!owner || owner.command !== commandName) {
-      return {
-        // i18n-exempt: served to the crew in English
-        text: `${toolName || "That tool"} does not belong to ${commandName}.`,
-        refused: "invalid",
-      };
-    }
-    const target = bound.find((t) => t.name === toolName);
-    if (!target) {
-      return {
-        // i18n-exempt: served to the crew in English
-        text: `This task does not have the ${toolName} tool.`,
-        refused: "refused",
-      };
-    }
-    const checked = validateToolArgs(target, params ?? {});
-    if (!checked.ok) {
-      return { text: checked.message, refused: "invalid" };
-    }
-    try {
-      const output = await target.run(checked.data);
-      return { text: output.text };
-    } catch (error) {
-      return {
-        text: error instanceof Error ? error.message : String(error),
-        refused: "refused",
-      };
-    }
+    return answerAppToolOp(grant.tools, commandName, message.op, message.input);
   }
 
   /** The browser's own operation, never its picture's bytes. */

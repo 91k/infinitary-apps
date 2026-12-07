@@ -4,6 +4,10 @@ import { openInMemoryDatabase } from "../storage/db";
 import { git } from "./git";
 import { RepoRegistry } from "./repoRegistry";
 
+// Both cases set up a project with real git; the slower measured about 2 s,
+// so five times that is its budget.
+vi.setConfig({ testTimeout: 10_000 });
+
 // The working branch is a project setting: a name is saved, an empty value
 // clears it, and a space or a leading dash is refused with the record unchanged.
 describe("working branch setting", () => {
@@ -41,7 +45,8 @@ describe("working branch setting", () => {
     db = openInMemoryDatabase();
     const registry = new RepoRegistry(db, scratchDir("working-branch-fleet-"));
     const { repo } = await registry.setup({ kind: "init", name: "meter" });
-    const missing = "staging is not a branch where this project lives, so work cannot start from it.";
+    const missing =
+      "staging is not a branch where this project lives, so work cannot start from it.";
     await expect(registry.checkDetails(repo.id, { workingBranch: "staging" })).rejects.toThrow(
       missing,
     );

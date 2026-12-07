@@ -1291,6 +1291,7 @@ export async function startApp(
                 ...(answerWaitMs === undefined ? {} : { answerWaitMs }),
                 presence: host.presence,
                 chooseFiles: async (choice) => (await host.browser?.chooseFiles?.(choice)) ?? [],
+                ...(host.capture ? { capturePanel: host.capture.capturePanel } : {}),
                 // Only a window installs an update on a Mac that updates itself.
                 installsUpdates: Boolean(host.macUpdates),
                 programReplaced,

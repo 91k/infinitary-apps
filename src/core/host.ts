@@ -152,18 +152,22 @@ export const absentKeychain: HostKeychain = {
   readGenericPassword: async () => ({ kind: "absent" }),
 };
 
+export type HostPanelShot = { png: Buffer; width: number; height: number };
+
 /**
  * A picture of one docked side panel as the captain sees it (talk-to-
  * personalize Step 4, `capture_panel`): the host finds `[data-side-panel]`
  * with that id and photographs a hidden copy in the asked-for token theme.
- * The live window's theme is not changed. Null when no such panel is
- * docked. An effect, not a policy: what to capture and when is the core's.
+ * The live window's theme is not changed. Null when the window draws no such
+ * panel; `no-window` when there is no window to look in, such as a first mate
+ * a command started with no window open beside it. An effect, not a policy:
+ * what to capture and when is the core's.
  */
 export type HostPanelCapture = {
   capturePanel: (input: {
     panelId: string;
     theme: "dark" | "light";
-  }) => Promise<{ png: Buffer; width: number; height: number } | null>;
+  }) => Promise<HostPanelShot | null | "no-window">;
 };
 
 /**

@@ -120146,6 +120146,57 @@
                 "properties": {
                   "kind": {
                     "type": "string",
+                    "const": "capture-panel"
+                  },
+                  "picture": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "png": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 67108864
+                          },
+                          "width": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "height": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "png",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "no-panel",
+                          "no-window"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "picture"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
                     "const": "failed"
                   },
                   "message": {
@@ -154541,6 +154592,32 @@
                 "required": [
                   "kind",
                   "step"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "capture-panel"
+                  },
+                  "panelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "dark",
+                      "light"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "panelId",
+                  "theme"
                 ]
               }
             ]
